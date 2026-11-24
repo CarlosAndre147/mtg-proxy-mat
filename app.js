@@ -3746,9 +3746,15 @@ async function openEditDialog(card, img, tile) {
  * matching a name)
  * ---------------------------------------------------------- */
 
-// Scryfall's small image (146 × 204) of a print, front face for DFCs
+// Use the normal scan (488 × 680) for readable picker images, front face for DFCs.
 const thumbUrl = (p) =>
-  p.image_uris?.small || p.card_faces?.[0]?.image_uris?.small || "";
+  p.image_uris?.normal ||
+  p.card_faces?.[0]?.image_uris?.normal ||
+  p.image_uris?.large ||
+  p.card_faces?.[0]?.image_uris?.large ||
+  p.image_uris?.small ||
+  p.card_faces?.[0]?.image_uris?.small ||
+  "";
 
 let closeThumbPicker = null; // closes the open panel, if any
 let thumbPickerAnchor = null; // the button that opened it
