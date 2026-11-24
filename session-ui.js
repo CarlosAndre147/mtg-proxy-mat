@@ -251,6 +251,11 @@ window.SessionUI = (() => {
           if (tokens.length)
             failedEntries.push(...(await loadEntries(tokens, language)));
         }
+        if (
+          cards.some((c) => c.section === "tokens") &&
+          $("include-tokens").value === "yes"
+        )
+          $("print-tokens").checked = true;
         deck.cards = cards;
         deck.failedEntries = failedEntries;
         if (source && !cards.length && !deck.deferredEntries.length)
@@ -365,7 +370,12 @@ window.SessionUI = (() => {
       ).reduce((n, x) => n + x.card.qty, 0);
       $("deck-stats").textContent = t("session.filtered", {
         included,
-        excluded: count(deck) - included,
+        excluded:
+          count(deck) +
+          deck.cards
+            .filter((c) => c.section === "tokens")
+            .reduce((n, c) => n + c.qty, 0) -
+          included,
       });
     }
     $("generate-btn").disabled = busy || !slots || hasMissingSelected();
@@ -516,28 +526,24 @@ window.SessionUI = (() => {
   }
   function renderSets() {
     const select = $("preferred-set"),
-      previous = select.value,
-      sets = new Map();
-    for (const d of decks.filter((d) => d.selected))
-      for (const c of d.cards) {
-        if (c.section === "tokens") continue;
-        const seen = new Set();
-        for (const p of c.prints) {
-          if (seen.has(p.set)) continue;
-          seen.add(p.set);
-          const item = sets.get(p.set) || { name: p.set_name || p.set, qty: 0 };
-          item.qty += c.qty;
-          sets.set(p.set, item);
-        }
-      }
-    select.replaceChildren(new Option(t("session.chooseSet"), ""));
-    for (const [code, item] of [...sets].sort((a, b) =>
-      a[1].name.localeCompare(b[1].name),
-    ))
-      select.add(
-        new Option(`${code.toUpperCase()} · ${item.name} (${item.qty})`, code),
-      );
-    if (sets.has(previous)) select.value = previous;
+      previous = select.value;
+    const codes = [];
+    for (const d of decks.filter((d) => d.selected)) {
+      const key =
+        d.reference ||
+        (d.precon?.exact?.length === 1 ? d.precon.exact[0] : null);
+      const reference = catalog?.decks.find((r) => r.fileName === key);
+      if (reference) codes.push(...reference.cards.map((c) => c.set));
+    }
+    const choices = C.collectionChoices(decks, codes);
+    select.replaceChildren(
+      new Option(t("session.chooseSet"), ""),
+      ...choices.map(
+        (c) => new Option(`${c.code.toUpperCase()} · ${c.name}`, c.code),
+      ),
+    );
+    if (choices.some((c) => c.code === previous)) select.value = previous;
+    window.CollectionPicker?.update(choices);
   }
   async function getCatalog() {
     if (!catalogPromise)

@@ -5,6 +5,7 @@ const files = [
   "style.css",
   "workspace.css",
   "workspace-ui.js",
+  "collection-picker.js",
   "workspace-i18n.js",
   "app.js",
   "i18n.js",

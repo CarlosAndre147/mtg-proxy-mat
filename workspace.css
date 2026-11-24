@@ -7,6 +7,59 @@
   --muted: #b1b8ca;
   --accent: #d8b65a;
 }
+.collection-picker {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.collection-picker input {
+  width: 100%;
+  box-sizing: border-box;
+}
+#collection-options {
+  inset: auto;
+  margin: 0;
+  max-height: 310px;
+  overflow: auto;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem;
+}
+.collection-option {
+  padding: 0.65rem 0.7rem;
+  cursor: pointer;
+  border-radius: 5px;
+  font-size: 0.875rem;
+}
+.collection-option span,
+.collection-option small {
+  display: block;
+}
+.collection-option small {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 0.3rem;
+}
+.collection-option.is-used {
+  background: #ffffff08;
+}
+.collection-option.is-used span {
+  font-weight: 650;
+}
+.collection-option.is-precon {
+  background: #d8b65a20;
+}
+.collection-option.is-precon span,
+.collection-option.is-precon small {
+  color: var(--accent);
+}
+.collection-option:hover,
+.collection-option.is-active {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  background: #ffffff12;
+}
 body {
   font-size: 16px;
   background: var(--bg);
@@ -637,12 +690,41 @@ details[open] > summary {
   color: var(--muted);
   border: 0;
 }
-.footer-main { display:flex; justify-content:space-between; gap:2rem; padding:1.5rem 0; }
-.footer-main strong { color:var(--text); font-size:1rem; }
-.footer-main p { max-width:65ch; margin:.5rem 0; font-size:.875rem; line-height:1.6; }
-.footer-main nav { display:flex; flex-direction:column; gap:.65rem; font-size:.875rem; flex:none; }
-.footer-legal { font-size:.75rem; line-height:1.6; max-width:100ch; margin:1.3rem 0 0; }
-@media(max-width:640px) { .footer-main {flex-direction:column;gap:1rem;} }
+.footer-main {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 1.5rem 0;
+}
+.footer-main strong {
+  color: var(--text);
+  font-size: 1rem;
+}
+.footer-main p {
+  max-width: 65ch;
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.footer-main nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-size: 0.875rem;
+  flex: none;
+}
+.footer-legal {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  max-width: 100ch;
+  margin: 1.3rem 0 0;
+}
+@media (max-width: 640px) {
+  .footer-main {
+    flex-direction: column;
+    gap: 1rem;
+  }
+}
 .workspace-footer details {
   max-width: 75ch;
   font-size: 0.8rem;
@@ -813,4 +895,34 @@ details[open] > summary {
   * {
     transition: none !important;
   }
+}
+
+/* Keep the quantity input and icon buttons on a shared center line. */
+.card-controls {
+  align-items: center;
+}
+.card-controls .qty-btn,
+.card-controls .remove-btn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 30px;
+  height: 32px;
+  min-height: 32px;
+  line-height: 1;
+  flex: none;
+}
+.card-controls .qty-display {
+  height: 32px;
+  min-height: 32px;
+  line-height: 1;
+}
+.card-controls svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
 }

@@ -151,6 +151,21 @@ window.WorkspaceUI = (() => {
       $("load-remaining").hidden = !required;
       $("load-remaining").disabled = busy;
     }
+    const tokens = selected.reduce(
+      (n, d) =>
+        n +
+        d.cards
+          .filter((c) => c.section === "tokens")
+          .reduce((q, c) => q + c.qty, 0),
+      0,
+    );
+    const pt = document.documentElement.lang.startsWith("pt");
+    $("token-summary").textContent = tokens
+      ? pt
+        ? `${tokens} ${tokens === 1 ? "ficha carregada" : "fichas carregadas"} · ${settings.tokens ? "incluídas no PDF" : "fora do PDF"}`
+        : `${tokens} loaded ${tokens === 1 ? "token" : "tokens"} · ${settings.tokens ? "included in PDF" : "excluded from PDF"}`
+      : "";
+    $("token-summary").hidden = !tokens;
     const signature = JSON.stringify(summary);
     if (generatedSignature && signature !== generatedSignature)
       $("pdf-result").textContent = t("workspace.changedSincePdf");

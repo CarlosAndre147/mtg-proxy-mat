@@ -2984,7 +2984,7 @@ function makeTile(card) {
 
   const minus = document.createElement("button");
   minus.className = "qty-btn";
-  minus.textContent = "−";
+  minus.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>';
   minus.title = t("tile.less");
   minus.addEventListener("click", () => {
     if (card.qty > 1) { card.qty--; renderGrid(); }
@@ -3002,13 +3002,13 @@ function makeTile(card) {
 
   const plus = document.createElement("button");
   plus.className = "qty-btn";
-  plus.textContent = "+";
+  plus.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>';
   plus.title = t("tile.more");
   plus.addEventListener("click", () => { card.qty++; renderGrid(); });
 
   const remove = document.createElement("button");
   remove.className = "remove-btn";
-  remove.textContent = "✕";
+  remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   remove.title = t("tile.remove");
   remove.addEventListener("click", () => {
     cards = cards.filter((c) => c !== card);

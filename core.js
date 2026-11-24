@@ -621,7 +621,40 @@
         .some((n) => names.has(n)),
     );
   }
+  function collectionChoices(decks, preconCodes = []) {
+    const sets = new Map(),
+      precon = new Set(preconCodes.map((c) => c.toLowerCase()));
+    for (const d of decks.filter((d) => d.selected !== false))
+      for (const c of [...d.cards, ...(d.deferredEntries || [])]) {
+        if (c.section === "tokens") continue;
+        const current = c.prints?.[c.printIndex] || c.print || c.card;
+        const pool = c.prints || [current].filter(Boolean),
+          seen = new Set();
+        for (const p of pool) {
+          const code = p.set;
+          if (!code || seen.has(code)) continue;
+          seen.add(code);
+          const item = sets.get(code) || {
+            code,
+            name: p.set_name || code,
+            used: 0,
+            available: 0,
+            precon: precon.has(code),
+          };
+          item.available += c.qty;
+          if (current?.set === code) item.used += c.qty;
+          sets.set(code, item);
+        }
+      }
+    return [...sets.values()].sort(
+      (a, b) =>
+        (a.precon ? 0 : a.used ? 1 : 2) - (b.precon ? 0 : b.used ? 1 : 2) ||
+        b.used - a.used ||
+        a.name.localeCompare(b.name),
+    );
+  }
   return {
+    collectionChoices,
     planEntries,
     boardSummary,
     printingSummary,

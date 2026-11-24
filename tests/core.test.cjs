@@ -231,3 +231,12 @@ test("rejects untrusted imports with invalid quantities, oversized customization
   );
   assert.throws(() => core.validatePortable({ version: 999, decks: [] }));
 });
+test("sheet summary counts token copies and excludes them when switched off", () => {
+  const ds = [deck("a", [card("Commander", 100), card("Drake", 10, "Token Creature", {section: "tokens"})])];
+  const included = core.printingSummary(ds, {paper: "a4", tokens: true});
+  assert.equal(included.decks[0].cards, 110);
+  assert.equal(included.sheets, 13);
+  const excluded = core.printingSummary(ds, {paper: "a4", tokens: false});
+  assert.equal(excluded.decks[0].cards, 100);
+  assert.equal(excluded.sheets, 12);
+});
