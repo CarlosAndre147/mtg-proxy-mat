@@ -3,12 +3,12 @@ window.CustomCardsUI = (() => {
     cache = new Map(),
     bindings = new Set();
   let nextId = 0;
-  async function namesFor(q, forToken, signal) {
+  async function namesFor(q, forToken, signal, language) {
     const key =
-      (forToken ? "token:" : "card:") + currentLang + ":" + q.toLowerCase();
+      (forToken ? "token:" : "card:") + language + ":" + q.toLowerCase();
     if (cache.has(key)) return cache.get(key);
     let names;
-    if (forToken) names = await tokenNameSuggestions(q);
+    if (forToken) names = await tokenNameSuggestions(q, { signal });
     else {
       const r = await fetch(
         `${SCRYFALL}/cards/autocomplete?q=${encodeURIComponent(q)}`,
@@ -37,12 +37,10 @@ window.CustomCardsUI = (() => {
         else if (loose.status !== 404) throw Error("Search unavailable");
       }
     }
-    if (currentLang !== "en") {
-      const localized = await localizedSuggestions(
-        q,
-        currentLang,
-        forToken,
-      ).catch(() => []);
+    if (language !== "en") {
+      const localized = await localizedSuggestions(q, language, forToken).catch(
+        () => [],
+      );
       names = [...localized.map((x) => x.name), ...names];
     }
     names = [
@@ -52,9 +50,20 @@ window.CustomCardsUI = (() => {
           return faces.length === 2 && faces[0] === faces[1] ? faces[0] : name;
         }),
       ),
-    ].slice(0, 12);
-    if (cache.size > 100) cache.delete(cache.keys().next().value);
-    cache.set(key, names);
+    ];
+    signal.throwIfAborted();
+    const normalized = q.toLowerCase();
+    const rank = (name) =>
+      name.toLowerCase() === normalized
+        ? 0
+        : name.toLowerCase().startsWith(normalized)
+          ? 1
+          : 2;
+    names = names.sort((a, b) => rank(a) - rank(b)).slice(0, 12);
+    if (names.length) {
+      if (cache.size > 100) cache.delete(cache.keys().next().value);
+      cache.set(key, names);
+    }
     return names;
   }
   function bindSearch(input, { state, forToken = false, list: existing } = {}) {
@@ -76,7 +85,9 @@ window.CustomCardsUI = (() => {
       sequence = 0,
       items = [],
       active = -1,
-      lastQuery = "";
+      lastQuery = "",
+      lastLanguage = "",
+      pendingKey = null;
     const status = (text) => {
       if (state) state.textContent = text;
     };
@@ -88,6 +99,7 @@ window.CustomCardsUI = (() => {
     function choose(name) {
       input.value = name;
       lastQuery = name;
+      lastLanguage = currentLang;
       items = [name];
       close();
       status("");
@@ -115,8 +127,13 @@ window.CustomCardsUI = (() => {
         close();
         return;
       }
+      place();
+      if (!list.matches(":popover-open")) list.showPopover();
+      input.setAttribute("aria-expanded", "true");
+    }
+    function place() {
       const r = input.getBoundingClientRect(),
-        height = Math.min(260, names.length * 42 + 10),
+        height = Math.min(260, items.length * 42 + 10),
         up = innerHeight - r.bottom < height + 12 && r.top > height + 12;
       list.style.width =
         Math.min(Math.max(r.width, 280), innerWidth - 24) + "px";
@@ -130,50 +147,71 @@ window.CustomCardsUI = (() => {
         (up
           ? Math.min(260, r.top - 16)
           : Math.min(260, innerHeight - r.bottom - 16)) + "px";
-      if (!list.matches(":popover-open")) list.showPopover();
-      input.setAttribute("aria-expanded", "true");
     }
     function search() {
+      const q = input.value.trim(),
+        language = currentLang,
+        key = language + ":" + q;
+      if (pendingKey === key) return;
       clearTimeout(timer);
       controller?.abort();
-      const seq = ++sequence,
-        q = input.value.trim();
+      const seq = ++sequence;
       close();
-      lastQuery = q;
       items = [];
+      lastQuery = q;
+      lastLanguage = language;
+      pendingKey = q.length >= 2 ? key : null;
+      input.setAttribute("aria-busy", String(!!pendingKey));
       if (q.length < 2) {
         status("");
         return;
       }
       status(t("workbench.searchingCards"));
       timer = setTimeout(async () => {
-        controller = new AbortController();
+        const request = new AbortController();
+        controller = request;
         try {
-          const names = await namesFor(q, forToken, controller.signal);
-          if (seq !== sequence || !input.isConnected) return;
+          const names = await namesFor(q, forToken, request.signal, language);
+          if (
+            seq !== sequence ||
+            !input.isConnected ||
+            input.value.trim() !== q ||
+            currentLang !== language
+          )
+            return;
           items = names;
           lastQuery = q;
+          lastLanguage = language;
           if (document.activeElement === input) show(names);
           else status("");
         } catch (e) {
           if (e.name !== "AbortError" && seq === sequence)
             status(t("workbench.searchUnavailable"));
+        } finally {
+          if (seq === sequence) {
+            pendingKey = null;
+            input.setAttribute("aria-busy", "false");
+          }
         }
       }, 300);
     }
     function reopen() {
       const q = input.value.trim();
       if (q.length < 2) return;
-      if (lastQuery === q && items.length) show(items);
-      else {
-        const cached = cache.get(
-          (forToken ? "token:" : "card:") + currentLang + ":" + q.toLowerCase(),
-        );
-        if (cached) {
-          lastQuery = q;
-          show(cached);
-        } else search();
+      if (lastQuery === q && lastLanguage === currentLang && items.length) {
+        show(items);
+        return;
       }
+      const cached = cache.get(
+        (forToken ? "token:" : "card:") + currentLang + ":" + q.toLowerCase(),
+      );
+      if (cached?.length) {
+        lastQuery = q;
+        lastLanguage = currentLang;
+        show(cached);
+        return;
+      }
+      search();
     }
     input.addEventListener("input", search);
     input.addEventListener("focus", reopen);
@@ -209,7 +247,9 @@ window.CustomCardsUI = (() => {
         if (e.target !== input && !list.contains(e.target)) close();
       },
       scroll = (e) => {
-        if (!list.contains(e.target)) close();
+        if (list.contains(e.target) || !list.matches(":popover-open")) return;
+        if (document.activeElement === input) place();
+        else close();
       };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("scroll", scroll, true);

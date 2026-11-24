@@ -2171,10 +2171,43 @@ details > summary::marker {
   color: var(--muted);
 }
 /* Stretch the native deck button across its row; keep independent controls above it. */
-.session-deck{position:relative;cursor:pointer}
-.session-deck .deck-select::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:1}
-.session-deck>input,.session-deck>.deck-menu-trigger{position:relative;z-index:2}
-.session-deck:hover{background:var(--panel-2)}
-.session-deck.active:hover{background:#302e24}
-.session-deck .deck-select:focus-visible{outline:none}
-.session-deck .deck-select:focus-visible::before{outline:2px solid var(--accent);outline-offset:2px}
+.session-deck {
+  position: relative;
+  cursor: pointer;
+}
+.session-deck .deck-select::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 1;
+}
+.session-deck > input,
+.session-deck > .deck-menu-trigger {
+  position: relative;
+  z-index: 2;
+}
+.session-deck:hover {
+  background: var(--panel-2);
+}
+.session-deck.active:hover {
+  background: #302e24;
+}
+.session-deck .deck-select:focus-visible {
+  outline: none;
+}
+.session-deck .deck-select:focus-visible::before {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Keep scrolling card content below the shell and close the sticky-toolbar seam. */
+.app-header {
+  position: relative;
+  z-index: 110;
+}
+.workspace-footer {
+  z-index: 110;
+}
+.review-toolbar {
+  top: 0;
+}

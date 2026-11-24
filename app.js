@@ -4253,12 +4253,14 @@ let autocompleteTimer = null;
 const TOKEN_QUERY = "(is:token or t:emblem or t:dungeon)";
 
 // Distinct token names containing `q`, for the token tile's autocomplete
-async function tokenNameSuggestions(q) {
+async function tokenNameSuggestions(q, { signal } = {}) {
   const query = `${TOKEN_QUERY} name:"${q.replace(/"/g, "")}"`;
   const resp = await fetch(
     `${SCRYFALL}/cards/search?q=${encodeURIComponent(query)}&unique=cards&order=name`,
+    { signal },
   );
-  if (!resp.ok) return [];
+  if (resp.status === 404) return [];
+  if (!resp.ok) throw Error(`Scryfall HTTP ${resp.status}`);
   return [...new Set(((await resp.json()).data || []).map((c) => c.name))];
 }
 
