@@ -2211,3 +2211,31 @@ details > summary::marker {
 .review-toolbar {
   top: 0;
 }
+
+/* Sticky offsets follow the actual responsive padding of the review scrollport. */
+.review-workspace {
+  --review-top-pad: 22px;
+}
+.review-toolbar {
+  top: calc(-1 * var(--review-top-pad));
+}
+@media (min-width: 1700px) {
+  .review-workspace {
+    --review-top-pad: 24px;
+  }
+}
+@media (max-width: 1200px) and (min-width: 1101px) {
+  .review-workspace {
+    --review-top-pad: 18px;
+  }
+}
+@media (max-width: 1100px) {
+  .review-workspace {
+    --review-top-pad: 20px;
+  }
+}
+@media (max-width: 700px) {
+  .review-workspace {
+    --review-top-pad: 16px;
+  }
+}

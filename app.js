@@ -3855,47 +3855,51 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
     panel.append(head, list);
     document.body.appendChild(panel);
 
-    // Choose a side once, then move with the opening card during scrolling.
+    const bounds = () => {
+      const review = anchor.closest(".review-workspace"),
+        r = review?.getBoundingClientRect();
+      const toolbar = review
+        ?.querySelector(".review-toolbar")
+        ?.getBoundingClientRect();
+      const bottom = Math.min(
+        innerHeight - 8,
+        r ? r.bottom - 8 : innerHeight - 8,
+      );
+      const reviewTop = Math.max(8, r ? r.top + 8 : 8);
+      const top =
+        toolbar && toolbar.bottom > reviewTop && toolbar.top < bottom
+          ? Math.min(toolbar.bottom + 8, bottom - 140)
+          : reviewTop;
+      return {
+        top: Math.max(reviewTop, top),
+        bottom,
+        left: r ? r.left + 12 : 12,
+        right: r ? r.right - 12 : innerWidth - 12,
+      };
+    };
     let placement;
     const place = () => {
-      const r = anchor.getBoundingClientRect();
-      const vw = document.documentElement.clientWidth;
-      const width = Math.min(640, vw - 24);
+      const r = anchor.getBoundingClientRect(),
+        area = bounds();
+      const width = Math.min(640, area.right - area.left);
       panel.style.width = `${width}px`;
-      const left = Math.max(12, Math.min(r.left, vw - width - 12));
-      const headerBottom =
-        document.querySelector(".app-header")?.getBoundingClientRect().bottom ||
-        0;
-      const footerTop =
-        document.querySelector(".workspace-footer")?.getBoundingClientRect()
-          .top || innerHeight;
-      const viewportTop = Math.max(8, headerBottom + 8),
-        viewportBottom = Math.min(innerHeight - 8, footerTop - 8);
-      const maxHeight = Math.min(
-        620,
-        Math.max(100, viewportBottom - viewportTop),
-      );
-      panel.style.maxHeight = `${maxHeight}px`;
-      panel.style.left = `${left}px`;
-      const height = Math.min(maxHeight, panel.offsetHeight);
-      const below = r.bottom + 6,
+      panel.style.maxHeight = `${Math.min(620, area.bottom - area.top)}px`;
+      const left = Math.max(area.left, Math.min(r.left, area.right - width));
+      const height = panel.offsetHeight,
+        below = r.bottom + 6,
         above = r.top - height - 6;
       const top =
-        below + height <= viewportBottom
+        below + height <= area.bottom
           ? below
-          : above >= viewportTop
+          : above >= area.top
             ? above
             : Math.max(
-                viewportTop,
-                Math.min(r.top - height / 2, viewportBottom - height),
+                area.top,
+                Math.min(r.top - height / 2, area.bottom - height),
               );
+      panel.style.left = `${left}px`;
       panel.style.top = `${top}px`;
-      placement = {
-        top: parseFloat(panel.style.top),
-        left,
-        anchorTop: r.top,
-        anchorLeft: r.left,
-      };
+      placement = { top, left, anchorTop: r.top, anchorLeft: r.left };
     };
     place();
     // A picker opened above its button must be re-placed once its height
@@ -3928,9 +3932,11 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
         return;
       }
       if (!placement) return;
-      const r = anchor.getBoundingClientRect();
-      panel.style.top = `${placement.top + r.top - placement.anchorTop}px`;
-      panel.style.left = `${placement.left + r.left - placement.anchorLeft}px`;
+      const r = anchor.getBoundingClientRect(),
+        area = bounds();
+      panel.style.maxHeight = `${Math.min(620, area.bottom - area.top)}px`;
+      panel.style.top = `${Math.max(area.top, Math.min(placement.top + r.top - placement.anchorTop, area.bottom - panel.offsetHeight))}px`;
+      panel.style.left = `${Math.max(area.left, Math.min(placement.left + r.left - placement.anchorLeft, area.right - panel.offsetWidth))}px`;
     };
     function done(result) {
       document.removeEventListener("pointerdown", onDocDown, true);
