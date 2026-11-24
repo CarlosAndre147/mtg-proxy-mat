@@ -397,4 +397,22 @@ Object.assign(STRINGS.pt, {
   "workbench.count.tokens": "{n} fichas",
   "workbench.count.total": "{n} total",
 });
+Object.assign(STRINGS.en, {
+  "workbench.exportDeck": "Export deck (.json)",
+  "workbench.exportFile": "Download file (.json)",
+  "workbench.fileTooLarge":
+    "The file exceeds the import limit. Export fewer decks at a time.",
+});
+Object.assign(STRINGS.pt, {
+  "workbench.exportDeck": "Exportar deck (.json)",
+  "workbench.exportFile": "Baixar arquivo (.json)",
+  "workbench.fileTooLarge":
+    "O arquivo ultrapassa o limite de importação. Exporte menos decks por vez.",
+});
+Object.assign(STRINGS.pt, {
+  "session.tooLong": "Link grande demais. Use Baixar arquivo (.json).",
+});
+Object.assign(STRINGS.en, {
+  "session.tooLong": "This link is too long. Use Download file (.json).",
+});
 setUiLang(uiLang, { persist: false });

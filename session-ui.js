@@ -667,6 +667,7 @@ window.SessionUI = (() => {
       actions.append(
         edit,
         button(t("session.save"), () => saveDeck(deck)),
+        button(t("workbench.exportDeck"), () => exportDeckFile(deck)),
         up,
         down,
         button(
@@ -1199,6 +1200,9 @@ window.SessionUI = (() => {
               changed();
             }),
           ),
+          button(t("workbench.exportDeck"), () =>
+            exportDeckFile(row.deck, row.settings || options()),
+          ),
           button(
             t("session.delete"),
             async () => {
@@ -1260,17 +1264,38 @@ window.SessionUI = (() => {
     refreshDeckBoards();
     activate(decks.find((d) => d.id === state.activeId) || decks[0]);
   }
-  function exportBackup() {
+  function downloadDeckFile(sourceDecks, filename, settings = options()) {
     sync();
-    const data = C.portableSession(decks, options());
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-    );
-    const a = el("a");
-    a.href = url;
-    a.download = "proxy-table-backup.json";
-    a.click();
+    const data = C.validatePortable(C.portableSession(sourceDecks, settings));
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: "application/json" });
+    if (blob.size > S.MAX_BYTES) throw Error(t("workbench.fileTooLarge"));
+    const url = URL.createObjectURL(blob),
+      link = el("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function exportDeckFile(deck, settings = options()) {
+    const name =
+      deck.title
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9_-]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 120) || "deck";
+    downloadDeckFile([{ ...deck, selected: true }], name + ".json", settings);
+  }
+  function exportBackup() {
+    downloadDeckFile(decks, "proxy-table-backup.json");
+  }
+  function exportSelected() {
+    sync();
+    const selected = decks.filter((d) => d.selected);
+    if (!selected.length) throw Error(t("session.noSelection"));
+    if (selected.length === 1) return exportDeckFile(selected[0]);
+    downloadDeckFile(selected, "proxy-table-decks.json");
   }
   function showImport(data) {
     pendingImport = C.validatePortable(data);
@@ -1278,14 +1303,18 @@ window.SessionUI = (() => {
       ...data.decks.map((d) =>
         el(
           "li",
-          `${d.title} · ${count(d)} ${uiLang === "pt" ? "cartas" : "cards"}`,
+          `${d.title} · ${WorkbenchUI.countLabel(C.copyCounts([{ ...d, cards: [...d.cards, ...(d.deferredEntries || [])] }]))}`,
         ),
       ),
     );
-    $("import-message").textContent = t("session.readyImport", {
-      decks: data.decks.length,
-      cards: data.decks.reduce((n, d) => n + count(d), 0),
-    });
+    $("import-message").textContent = WorkbenchUI.countLabel(
+      C.copyCounts(
+        data.decks.map((d) => ({
+          ...d,
+          cards: [...d.cards, ...(d.deferredEntries || [])],
+        })),
+      ),
+    );
     $("merge-import").disabled = !data.decks.length;
     $("replace-import").disabled = !data.decks.length;
   }
@@ -1564,7 +1593,20 @@ window.SessionUI = (() => {
   $("share-session").addEventListener("click", () =>
     share().catch(reportError),
   );
-  $("export-session").addEventListener("click", exportBackup);
+  $("export-session").addEventListener("click", () => {
+    try {
+      exportBackup();
+    } catch (error) {
+      reportError(error);
+    }
+  });
+  $("export-selected-decks").addEventListener("click", () => {
+    try {
+      exportSelected();
+    } catch (error) {
+      $("share-message").textContent = error.message;
+    }
+  });
   $("import-session").addEventListener("click", () => {
     clearImport();
     $("session-import-dialog").showModal();
