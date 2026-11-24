@@ -385,4 +385,16 @@ Object.assign(STRINGS.pt, {
   "workbench.customCards": "Cartas avulsas",
   "workbench.versionSearch": "Buscar edição, número ou ano",
 });
+Object.assign(STRINGS.en, {
+  "workbench.count.deckCards": "{n} deck cards",
+  "workbench.count.individualCards": "{n} individual cards",
+  "workbench.count.tokens": "{n} tokens",
+  "workbench.count.total": "{n} total",
+});
+Object.assign(STRINGS.pt, {
+  "workbench.count.deckCards": "{n} cartas de decks",
+  "workbench.count.individualCards": "{n} avulsas",
+  "workbench.count.tokens": "{n} fichas",
+  "workbench.count.total": "{n} total",
+});
 setUiLang(uiLang, { persist: false });

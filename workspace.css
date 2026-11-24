@@ -2104,3 +2104,22 @@ details > summary::marker {
     max-height: calc(100dvh - 24px) !important;
   }
 }
+.card-grid {
+  grid-auto-flow: row dense;
+  align-items: start;
+}
+.card-tile.wide .img-wrap > img {
+  width: 100%;
+  margin: 0;
+}
+.card-controls {
+  margin-top: 0;
+}
+.deck-count {
+  line-height: 1.5;
+  overflow-wrap: normal;
+}
+.card-tile .print-select {
+  align-self: stretch;
+}
+.card-group-grid{display:grid;grid-column:1 / -1;grid-template-columns:subgrid;gap:inherit;grid-auto-flow:row dense;align-items:start}.card-group-grid>.section-label{grid-column:1 / -1;font-size:14px;font-weight:600;color:var(--text);padding:18px 0 0;margin:0;border:0;text-transform:none;letter-spacing:0;display:flex;gap:10px;align-items:center}

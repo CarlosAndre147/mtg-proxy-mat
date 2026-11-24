@@ -3589,14 +3589,16 @@ function renderGrid({ notify = true } = {}) {
     ? WorkbenchUI.groups(visible)
     : [{ key: "main", cards: visible }];
   for (const group of grouped) {
+    const groupGrid=document.createElement("div");groupGrid.className="card-group-grid";
     const label = document.createElement("div");
     label.className = "section-label";
     label.textContent = t("workspace.category." + group.key);
     const n = document.createElement("small");
     n.textContent = group.cards.reduce((sum, c) => sum + c.qty, 0);
     label.append(n);
-    grid.append(label);
-    for (const card of group.cards) grid.append(makeTile(card));
+    groupGrid.append(label);
+    for (const card of group.cards) groupGrid.append(makeTile(card));
+    grid.append(groupGrid);
   }
   if (!$("card-search")?.value) {
     grid.append(makeAddTile());

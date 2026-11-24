@@ -237,6 +237,12 @@ window.SessionUI = (() => {
     }
     render();
   }
+  function appendDeck(deck) {
+    const title = C.uniqueDeckTitle(deck.title, decks);
+    if (title !== deck.title) delete deck.libraryId;
+    deck.title = title;
+    decks.push(deck);
+  }
   async function loadDeck(preparedSource = null) {
     return run(async () => {
       const before = active();
@@ -314,7 +320,7 @@ window.SessionUI = (() => {
           throw Error(t("status.nocard"));
         activate(before);
         await checkpoint().catch(() => {});
-        decks.push(deck);
+        appendDeck(deck);
         activeId = deck.id;
         cards = deck.cards;
         failedEntries = deck.failedEntries;
@@ -377,7 +383,7 @@ window.SessionUI = (() => {
         },
         loadedSections: { sideboard: true, maybeboard: true, tokens: true },
       };
-      decks.push(deck);
+      appendDeck(deck);
       activate(deck);
       changed();
       return deck;
@@ -626,7 +632,14 @@ window.SessionUI = (() => {
       });
       const meta = el(
         "span",
-        t("session.deckCount", { n: count(deck) }),
+        window.WorkbenchUI?.countLabel(
+          C.copyCounts([
+            {
+              ...deck,
+              cards: [...deck.cards, ...(deck.deferredEntries || [])],
+            },
+          ]),
+        ) || t("session.deckCount", { n: count(deck) }),
         "deck-count",
       );
       const actions = el("div", null, "deck-actions");
@@ -1178,7 +1191,7 @@ window.SessionUI = (() => {
               deck.id = id();
               deck.selected = true;
               deck.undo = null;
-              decks.push(deck);
+              appendDeck(deck);
               activate(deck);
               await ensureDeferred();
               cards = deck.cards;
@@ -1446,7 +1459,7 @@ window.SessionUI = (() => {
         decks = [];
         applyOptions(data.settings);
       }
-      decks.push(...imported);
+      for (const deck of imported) appendDeck(deck);
       activate(imported[0] || active());
       changed();
       $("session-import-dialog").close();

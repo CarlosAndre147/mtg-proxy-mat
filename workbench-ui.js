@@ -25,6 +25,13 @@ window.WorkbenchUI = (() => {
         ? !isLand(c) &&
           !["tokens", "sideboard", "maybeboard"].includes(c.section)
         : c.section === category);
+  function countLabel(c) {
+    const parts = [];
+    for (const key of ["deckCards", "individualCards", "tokens"])
+      if (c[key]) parts.push(t("workbench.count." + key, { n: c[key] }));
+    parts.push(t("workbench.count.total", { n: c.total }));
+    return parts.join(" · ");
+  }
   function prepare(items) {
     const active = SessionUI.activeDeck();
     if (active?.id !== activeId) {
@@ -109,10 +116,10 @@ window.WorkbenchUI = (() => {
     }
     const result = filter(items);
     $("review-empty").hidden = !!result.length || !items.length;
-    $("review-result-count").textContent = t("workbench.showing", {
-      shown: count(result),
-      total: count(items),
-    });
+    const current = SessionUI.activeDeck();
+    $("review-result-count").textContent = countLabel(
+      C.copyCounts([{ cards: result, isCustom: current?.isCustom }]),
+    );
   }
   const backdrop = document.createElement("div");
   backdrop.className = "print-backdrop";
@@ -322,6 +329,10 @@ window.WorkbenchUI = (() => {
       $("deck-print-" + section).checked = effective[section];
       $("deck-print-" + section).disabled = busy;
     }
+    $("deck-stats").textContent = countLabel(
+      C.copyCounts([{ ...active, selected: true }], SessionUI.options()),
+    );
+    $("active-deck-print-count").hidden = true;
     $("save-active-deck").disabled = busy;
     $("custom-add-panel").hidden = !active.isCustom;
     const notice = $("active-precon-notice");
@@ -346,6 +357,7 @@ window.WorkbenchUI = (() => {
   }
   queueMicrotask(() => SessionUI.refresh());
   return {
+    countLabel,
     prepare,
     filter,
     groups,

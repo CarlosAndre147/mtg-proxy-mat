@@ -210,10 +210,11 @@ window.WorkspaceUI = (() => {
         ),
         node(
           "span",
-          t("workspace.slots", {
-            cards: summary.decks.reduce((n, d) => n + d.cards, 0),
-            slots: summary.decks.reduce((n, d) => n + d.slots, 0),
-          }),
+          window.WorkbenchUI?.countLabel(summary.counts) ||
+            t("workspace.slots", {
+              cards: summary.counts.total,
+              slots: summary.decks.reduce((n, d) => n + d.slots, 0),
+            }),
         ),
       );
       if (summary.pages !== summary.sheets)
@@ -235,7 +236,9 @@ window.WorkspaceUI = (() => {
       section.append(heading);
       const use = node(
         "p",
-        t("workbench.deckUse", { cards: d.cards, sheets: d.standaloneSheets }),
+        (window.WorkbenchUI?.countLabel(d.counts) || d.cards) +
+          " · " +
+          t("workspace.costSheets", { n: d.standaloneSheets }),
       );
       section.append(use);
       if (d.slots)

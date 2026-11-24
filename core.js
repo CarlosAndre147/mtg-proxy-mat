@@ -751,6 +751,41 @@
     }
     return result;
   }
+  function uniqueDeckTitle(title, decks = []) {
+    const original = String(title || "Deck").trim() || "Deck";
+    const used = new Set(
+      decks.map((d) => normalize(typeof d === "string" ? d : d.title)),
+    );
+    if (!used.has(normalize(original))) return original;
+    const base = original.replace(/\s+\(\d+\)$/, "").trim();
+    for (let n = 1; ; n++) {
+      const suffix = ` (${n})`,
+        candidate = base.slice(0, 200 - suffix.length).trimEnd() + suffix;
+      if (!used.has(normalize(candidate))) return candidate;
+    }
+  }
+  function copyCounts(decks, options = null) {
+    const result = { deckCards: 0, individualCards: 0, tokens: 0, total: 0 };
+    for (const deck of decks) {
+      const items =
+        options == null
+          ? deck.cards || []
+          : printableCards([{ ...deck, selected: true }], options).map(
+              (x) => x.card,
+            );
+      for (const card of items) {
+        const key =
+          card.section === "tokens"
+            ? "tokens"
+            : deck.isCustom
+              ? "individualCards"
+              : "deckCards";
+        result[key] += card.qty;
+        result.total += card.qty;
+      }
+    }
+    return result;
+  }
   function printingSummary(decks, options = {}) {
     const pages = buildPages(decks, options),
       capacity = layout(options.paper, options.size).perPage;
@@ -777,6 +812,7 @@
         cards,
         slots,
         categories: printCategories(deck, options),
+        counts: copyCounts([deck], options),
         standaloneSheets: Math.ceil(slots / capacity),
         equivalentSheets: slots / capacity,
         pageRange: [first, last],
@@ -784,6 +820,10 @@
     }
     return {
       decks: summary,
+      counts: copyCounts(
+        decks.filter((d) => d.selected !== false),
+        options,
+      ),
       categories: printCategoryOrder
         .map((key) => ({
           key,
@@ -853,6 +893,8 @@
     );
   }
   return {
+    uniqueDeckTitle,
+    copyCounts,
     effectivePrintOptions,
     cardCategory,
     printCategories,
