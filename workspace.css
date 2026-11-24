@@ -2101,7 +2101,7 @@ details > summary::marker {
     font-size: 11px;
   }
   .thumb-picker {
-    max-height: calc(100dvh - 24px) !important;
+    max-height: calc(100dvh - 24px);
   }
 }
 .card-grid {
@@ -2122,4 +2122,51 @@ details > summary::marker {
 .card-tile .print-select {
   align-self: stretch;
 }
-.card-group-grid{display:grid;grid-column:1 / -1;grid-template-columns:subgrid;gap:inherit;grid-auto-flow:row dense;align-items:start}.card-group-grid>.section-label{grid-column:1 / -1;font-size:14px;font-weight:600;color:var(--text);padding:18px 0 0;margin:0;border:0;text-transform:none;letter-spacing:0;display:flex;gap:10px;align-items:center}
+.card-group-grid {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  gap: inherit;
+  grid-auto-flow: row dense;
+  align-items: start;
+}
+.card-group-grid > .section-label {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 18px 0 0;
+  margin: 0;
+  border: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.inline-card-adder {
+  grid-column: 1 / -1;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel);
+  margin-top: 16px;
+}
+.inline-card-adder h3 {
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.inline-card-adder .field-hint:empty {
+  display: none;
+}
+.manual-token-add .inline-card-adder {
+  margin: 8px 0;
+}
+.deck-select:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.deck-select:after {
+  content: " ›";
+  color: var(--muted);
+}

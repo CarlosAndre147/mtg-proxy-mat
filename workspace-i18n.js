@@ -415,4 +415,18 @@ Object.assign(STRINGS.pt, {
 Object.assign(STRINGS.en, {
   "session.tooLong": "This link is too long. Use Download file (.json).",
 });
+Object.assign(STRINGS.pt, {
+  "workbench.addToken": "Adicionar ficha",
+  "workbench.addToDeck": "Adicionar carta ao deck",
+  "workbench.noSuggestions": "Nenhuma carta encontrada.",
+});
+Object.assign(STRINGS.en, {
+  "workbench.addToken": "Add token",
+  "workbench.addToDeck": "Add card to deck",
+  "workbench.noSuggestions": "No cards found.",
+});
+Object.assign(STRINGS.pt, {
+  "workbench.backToDeck": "Voltar às cartas do deck",
+});
+Object.assign(STRINGS.en, { "workbench.backToDeck": "Back to deck cards" });
 setUiLang(uiLang, { persist: false });

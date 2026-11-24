@@ -1734,6 +1734,14 @@ window.SessionUI = (() => {
       return hasMissingSelected();
     },
     configurePrint,
+    switchDeck: (deckId) => {
+      const deck = decks.find((d) => d.id === deckId);
+      if (!busy && deck) {
+        activate(deck);
+        hideStatus();
+        changed();
+      }
+    },
     activeDeck: () => {
       sync();
       return active();

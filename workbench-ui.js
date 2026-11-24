@@ -145,6 +145,10 @@ window.WorkbenchUI = (() => {
     query = e.target.value;
     renderGrid({ notify: false });
   });
+  $("back-to-deck").addEventListener("click", () => {
+    const deck = SessionUI.decks().find((d) => !d.isCustom);
+    if (deck) SessionUI.switchDeck(deck.id);
+  });
   $("save-active-deck").addEventListener("click", () =>
     SessionUI.saveActiveDeck().catch(console.error),
   );
@@ -335,6 +339,8 @@ window.WorkbenchUI = (() => {
     $("active-deck-print-count").hidden = true;
     $("save-active-deck").disabled = busy;
     $("custom-add-panel").hidden = !active.isCustom;
+    $("back-to-deck").hidden =
+      !active.isCustom || !decks.some((d) => !d.isCustom);
     const notice = $("active-precon-notice");
     notice.hidden =
       !active.reference &&

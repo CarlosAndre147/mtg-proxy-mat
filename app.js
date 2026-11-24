@@ -3583,13 +3583,15 @@ function renderGrid({ notify = true } = {}) {
   closeThumbPicker?.(); // its button is about to be replaced
   const grid = $("card-grid");
   grid.innerHTML = "";
+  window.CustomCardsUI?.clearDetached();
 
   const visible = window.WorkbenchUI ? WorkbenchUI.filter(cards) : cards;
   const grouped = window.WorkbenchUI
     ? WorkbenchUI.groups(visible)
     : [{ key: "main", cards: visible }];
   for (const group of grouped) {
-    const groupGrid=document.createElement("div");groupGrid.className="card-group-grid";
+    const groupGrid = document.createElement("div");
+    groupGrid.className = "card-group-grid";
     const label = document.createElement("div");
     label.className = "section-label";
     label.textContent = t("workspace.category." + group.key);
@@ -3601,7 +3603,7 @@ function renderGrid({ notify = true } = {}) {
     grid.append(groupGrid);
   }
   if (!$("card-search")?.value) {
-    grid.append(makeAddTile());
+    if (!SessionUI.activeDeck()?.isCustom) grid.append(makeAddTile());
     const extra = document.createElement("details");
     extra.className = "manual-token-add";
     const summary = document.createElement("summary");
@@ -3853,23 +3855,47 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
     panel.append(head, list);
     document.body.appendChild(panel);
 
-    // Under the button (above it when there is clearly more room there),
-    // kept inside the viewport horizontally. Positioned in page coordinates
-    // so it scrolls along with its card.
+    // Choose a side once, then move with the opening card during scrolling.
+    let placement;
     const place = () => {
       const r = anchor.getBoundingClientRect();
       const vw = document.documentElement.clientWidth;
       const width = Math.min(640, vw - 24);
       panel.style.width = `${width}px`;
       const left = Math.max(12, Math.min(r.left, vw - width - 12));
-      const below = window.innerHeight - r.bottom;
-      const above = r.top;
-      const up = below < 320 && above > below;
-      panel.style.maxHeight = `${Math.max(220, Math.min(620, (up ? above : below) - 16))}px`;
+      const headerBottom =
+        document.querySelector(".app-header")?.getBoundingClientRect().bottom ||
+        0;
+      const footerTop =
+        document.querySelector(".workspace-footer")?.getBoundingClientRect()
+          .top || innerHeight;
+      const viewportTop = Math.max(8, headerBottom + 8),
+        viewportBottom = Math.min(innerHeight - 8, footerTop - 8);
+      const maxHeight = Math.min(
+        620,
+        Math.max(100, viewportBottom - viewportTop),
+      );
+      panel.style.maxHeight = `${maxHeight}px`;
       panel.style.left = `${left}px`;
-      panel.style.top = up
-        ? `${Math.max(8, r.top - panel.offsetHeight - 6)}px`
-        : `${r.bottom + 6}px`;
+      const height = Math.min(maxHeight, panel.offsetHeight);
+      const below = r.bottom + 6,
+        above = r.top - height - 6;
+      const top =
+        below + height <= viewportBottom
+          ? below
+          : above >= viewportTop
+            ? above
+            : Math.max(
+                viewportTop,
+                Math.min(r.top - height / 2, viewportBottom - height),
+              );
+      panel.style.top = `${top}px`;
+      placement = {
+        top: parseFloat(panel.style.top),
+        left,
+        anchorTop: r.top,
+        anchorLeft: r.left,
+      };
     };
     place();
     // A picker opened above its button must be re-placed once its height
@@ -3897,18 +3923,14 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
     const onResize = () => place();
     const onScroll = (e) => {
       if (list.contains(e.target)) return;
-      const r = anchor.getBoundingClientRect(),
-        parent = anchor.closest(".review-workspace"),
-        bounds = parent?.getBoundingClientRect();
-      if (
-        !anchor.isConnected ||
-        r.bottom < (bounds?.top || 0) ||
-        r.top > (bounds?.bottom || innerHeight)
-      ) {
+      if (!anchor.isConnected) {
         done(null);
         return;
       }
-      place();
+      if (!placement) return;
+      const r = anchor.getBoundingClientRect();
+      panel.style.top = `${placement.top + r.top - placement.anchorTop}px`;
+      panel.style.left = `${placement.left + r.left - placement.anchorLeft}px`;
     };
     function done(result) {
       document.removeEventListener("pointerdown", onDocDown, true);
@@ -3919,7 +3941,7 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
       panel.remove();
       closeThumbPicker = null;
       thumbPickerAnchor = null;
-      if (result === null) anchor.focus?.();
+      if (result === null) anchor.focus?.({ preventScroll: true });
       resolve(result);
     }
     close.addEventListener("click", () => done(null));
@@ -4312,121 +4334,68 @@ async function toEnglishCard(card) {
 }
 
 function makeAddTile(forToken = false) {
-  const tile = document.createElement("div");
-  tile.className = "card-tile add-tile";
-
-  const plus = document.createElement("button");
-  plus.className = "add-plus";
-  plus.textContent = "+";
-  plus.title = t(forToken ? "add.token.tile" : "add.tile");
-
-  const form = document.createElement("div");
-  form.className = "add-form hidden";
+  const tile = document.createElement("section");
+  tile.className = "inline-card-adder";
+  const heading = document.createElement("h3");
+  heading.textContent = t(
+    forToken ? "workbench.addToken" : "workbench.addToDeck",
+  );
+  const form = document.createElement("form");
+  form.className = "custom-card-form";
+  const label = document.createElement("label");
+  label.className = "custom-search-label";
+  const text = document.createElement("span");
+  text.textContent = t("workbench.cardName");
   const input = document.createElement("input");
   input.type = "text";
-  input.placeholder = t(forToken ? "add.token.placeholder" : "add.placeholder");
-  const listId = forToken ? "token-name-suggestions" : "card-name-suggestions";
-  input.setAttribute("list", listId);
-  let datalist = $(listId);
-  if (!datalist) {
-    datalist = document.createElement("datalist");
-    datalist.id = listId;
-    document.body.appendChild(datalist);
-  }
-  const qtyInput = document.createElement("input");
-  qtyInput.type = "number";
-  qtyInput.min = "1";
-  qtyInput.value = "1";
-  qtyInput.className = "add-qty";
-  qtyInput.title = t("add.qty");
-  const addBtn = document.createElement("button");
-  addBtn.className = "primary";
-  addBtn.textContent = t("add.btn");
-  const row = document.createElement("div");
-  row.className = "add-row";
-  row.append(qtyInput, addBtn);
-  form.append(input, row);
-
-  plus.addEventListener("click", () => {
-    plus.classList.add("hidden");
-    form.classList.remove("hidden");
-    input.focus();
+  input.required = true;
+  input.autocomplete = "off";
+  input.placeholder = t("workbench.typeCardName");
+  label.append(text, input);
+  const qtyLabel = document.createElement("label");
+  qtyLabel.className = "custom-qty-label";
+  const qtyText = document.createElement("span");
+  qtyText.textContent = t("workbench.quantity");
+  const qty = document.createElement("input");
+  qty.type = "number";
+  qty.min = "1";
+  qty.max = "10000";
+  qty.value = "1";
+  qty.required = true;
+  qtyLabel.append(qtyText, qty);
+  const add = document.createElement("button");
+  add.type = "submit";
+  add.className = "primary";
+  add.textContent = t("add.btn");
+  form.append(label, qtyLabel, add);
+  const state = document.createElement("p");
+  state.className = "field-hint";
+  state.setAttribute("role", "status");
+  tile.append(heading, form, state);
+  let binding;
+  queueMicrotask(() => {
+    if (input.isConnected)
+      binding = window.CustomCardsUI?.bindSearch(input, { state, forToken });
   });
-
-  input.addEventListener("input", (e) => {
-    clearTimeout(autocompleteTimer);
-    // Picking a datalist suggestion fires an input event too
-    // (inputType "insertReplacementText" / undefined): clear the list and
-    // stay quiet until the user actually types again.
-    if (!e.inputType || e.inputType === "insertReplacementText") {
-      datalist.innerHTML = "";
-      return;
-    }
-    const q = input.value.trim();
-    if (q.length < 2) return;
-    autocompleteTimer = setTimeout(async () => {
-      try {
-        // English names and names in the card language, side by side
-        const english = (async () => {
-          if (forToken) return tokenNameSuggestions(q);
-          const resp = await fetch(
-            `${SCRYFALL}/cards/autocomplete?q=${encodeURIComponent(q)}`,
-          );
-          return resp.ok ? (await resp.json()).data || [] : [];
-        })();
-        const [engNames, locNames] = await Promise.all([
-          english.catch(() => []),
-          localizedSuggestions(q, currentLang, forToken).catch(() => []),
-        ]);
-        datalist.innerHTML = "";
-        const seen = new Set();
-        const add = (value, label) => {
-          if (seen.has(value.toLowerCase())) return;
-          seen.add(value.toLowerCase());
-          const opt = document.createElement("option");
-          opt.value = value;
-          if (label && label !== value) opt.label = label; // the English name
-          datalist.appendChild(opt);
-        };
-        locNames.slice(0, 12).forEach((s) => add(s.name, s.english));
-        engNames.slice(0, 12).forEach((n) => add(n));
-      } catch {
-        /* suggestions are best-effort */
-      }
-    }, 250);
-  });
-
-  const submit = async () => {
-    const name = input.value.trim();
-    if (!name) return;
-    const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
-    const setBusy = (busy) => {
-      input.disabled = busy;
-      qtyInput.disabled = busy;
-      addBtn.disabled = busy;
-    };
-    setBusy(true);
+  input.addEventListener("cardchosen", () => qty.focus());
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = input.value.trim(),
+      n = Number(qty.value);
+    if (!name || !Number.isSafeInteger(n) || n < 1 || n > 10000) return;
+    binding?.close();
+    add.disabled = true;
+    state.textContent = t("workbench.addingCard");
     try {
-      // On success the grid is re-rendered, replacing this tile
-      const added = forToken
-        ? await addTokenByName(name, qty, addBtn)
-        : (await addCustomCard(name, qty), true);
-      if (!added) {
-        setBusy(false);
-        input.focus();
-      }
-    } catch (e) {
-      console.error(e);
-      setStatus(t("status.addfail", { name, msg: e.message }), null, true);
-      setBusy(false);
+      await SessionUI.run(() =>
+        forToken ? addTokenByName(name, n, add) : addCustomCard(name, n),
+      );
+    } catch (error) {
+      state.textContent = error.message;
+    } finally {
+      add.disabled = false;
     }
-  };
-  addBtn.addEventListener("click", submit);
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") submit();
   });
-
-  tile.append(plus, form);
   return tile;
 }
 

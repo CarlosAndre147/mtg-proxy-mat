@@ -1,130 +1,240 @@
 window.CustomCardsUI = (() => {
   const $ = (id) => document.getElementById(id),
-    input = $("custom-card-search"),
-    list = $("custom-card-options"),
-    state = $("custom-search-state");
-  let timer,
-    controller,
-    sequence = 0,
-    items = [],
-    active = -1;
-  const cache = new Map();
-  function close() {
-    if (list.matches(":popover-open")) list.hidePopover();
-    input.setAttribute("aria-expanded", "false");
-    input.removeAttribute("aria-activedescendant");
-  }
-  function choose(name) {
-    input.value = name;
-    close();
-    $("custom-card-qty").focus();
-  }
-  function show(names) {
-    items = names;
-    active = -1;
-    list.replaceChildren();
-    for (const [i, name] of names.entries()) {
-      const option = document.createElement("div");
-      option.id = "custom-option-" + i;
-      option.setAttribute("role", "option");
-      option.setAttribute("aria-selected", "false");
-      option.className = "custom-option";
-      option.textContent = name;
-      option.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        choose(name);
-      });
-      list.append(option);
-    }
-    state.textContent = t(
-      names.length ? "workbench.suggestionsFound" : "workbench.noSuggestions",
-      { n: names.length },
-    );
-    if (!names.length) {
-      close();
-      return;
-    }
-    const r = input.getBoundingClientRect();
-    list.style.width = r.width + "px";
-    list.style.left = r.left + "px";
-    list.style.top = r.bottom + 5 + "px";
-    list.style.maxHeight =
-      Math.max(120, Math.min(260, innerHeight - r.bottom - 18)) + "px";
-    if (!list.matches(":popover-open")) list.showPopover();
-    input.setAttribute("aria-expanded", "true");
-  }
-  input.addEventListener("input", () => {
-    clearTimeout(timer);
-    controller?.abort();
-    const seq = ++sequence,
-      q = input.value.trim();
-    close();
-    if (q.length < 2) {
-      state.textContent = t("workbench.customSearchHelp");
-      return;
-    }
-    state.textContent = t("workbench.searchingCards");
-    timer = setTimeout(async () => {
-      controller = new AbortController();
-      try {
-        let names = cache.get(q.toLowerCase());
-        if (!names) {
-          const response = await fetch(
-            "https://api.scryfall.com/cards/autocomplete?q=" +
-              encodeURIComponent(q),
-            { signal: controller.signal },
-          );
-          if (!response.ok) throw Error("Search unavailable");
-          names = (await response.json()).data || [];
-          cache.set(q.toLowerCase(), names);
-        }
-        if (seq === sequence && document.activeElement === input)
-          show(names.slice(0, 12));
-      } catch (error) {
-        if (error.name !== "AbortError" && seq === sequence) {
-          close();
-          state.textContent = t("workbench.searchUnavailable");
-        }
+    cache = new Map(),
+    bindings = new Set();
+  let nextId = 0;
+  async function namesFor(q, forToken, signal) {
+    const key =
+      (forToken ? "token:" : "card:") + currentLang + ":" + q.toLowerCase();
+    if (cache.has(key)) return cache.get(key);
+    let names;
+    if (forToken) names = await tokenNameSuggestions(q);
+    else {
+      const r = await fetch(
+        `${SCRYFALL}/cards/autocomplete?q=${encodeURIComponent(q)}`,
+        { signal },
+      );
+      if (!r.ok) throw Error("Search unavailable");
+      names = (await r.json()).data || [];
+      if (!names.length && q.length >= 3) {
+        const fuzzy = await fetch(
+          `${SCRYFALL}/cards/named?fuzzy=${encodeURIComponent(q)}`,
+          { signal },
+        );
+        if (fuzzy.ok) names = [(await fuzzy.json()).name];
+        else if (fuzzy.status !== 404) throw Error("Search unavailable");
       }
-    }, 300);
-  });
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" || e.key === "Tab") {
+      if (!names.length && /^[a-z]{4,24}$/i.test(q)) {
+        const pattern = q.toLowerCase().split("").join(".*");
+        const loose = await fetch(
+          `${SCRYFALL}/cards/search?q=${encodeURIComponent("name:/" + pattern + "/")}&unique=cards`,
+          { signal },
+        );
+        if (loose.ok)
+          names = ((await loose.json()).data || [])
+            .map((c) => c.name)
+            .slice(0, 12);
+        else if (loose.status !== 404) throw Error("Search unavailable");
+      }
+    }
+    if (currentLang !== "en") {
+      const localized = await localizedSuggestions(
+        q,
+        currentLang,
+        forToken,
+      ).catch(() => []);
+      names = [...localized.map((x) => x.name), ...names];
+    }
+    names = [
+      ...new Set(
+        names.map((name) => {
+          const faces = name.split(" // ");
+          return faces.length === 2 && faces[0] === faces[1] ? faces[0] : name;
+        }),
+      ),
+    ].slice(0, 12);
+    if (cache.size > 100) cache.delete(cache.keys().next().value);
+    cache.set(key, names);
+    return names;
+  }
+  function bindSearch(input, { state, forToken = false, list: existing } = {}) {
+    const list = existing || document.createElement("div");
+    if (!existing) {
+      list.className = "custom-card-options";
+      list.id = "card-search-options-" + ++nextId;
+      list.setAttribute("popover", "manual");
+      list.setAttribute("role", "listbox");
+      document.body.append(list);
+    }
+    input.removeAttribute("list");
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-controls", list.id);
+    input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("aria-expanded", "false");
+    let timer,
+      controller,
+      sequence = 0,
+      items = [],
+      active = -1,
+      lastQuery = "";
+    const status = (text) => {
+      if (state) state.textContent = text;
+    };
+    function close() {
+      if (list.matches(":popover-open")) list.hidePopover();
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+    }
+    function choose(name) {
+      input.value = name;
+      lastQuery = name;
+      items = [name];
       close();
-      return;
+      status("");
+      input.dispatchEvent(new CustomEvent("cardchosen", { detail: name }));
     }
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      if (!list.matches(":popover-open") || !items.length) return;
-      e.preventDefault();
-      active =
-        (active + (e.key === "ArrowDown" ? 1 : -1) + items.length) %
-        items.length;
-      [...list.children].forEach((node, i) => {
-        node.classList.toggle("is-active", i === active);
-        node.setAttribute("aria-selected", String(i === active));
-      });
-      input.setAttribute("aria-activedescendant", "custom-option-" + active);
-      list.children[active].scrollIntoView({ block: "nearest" });
-    } else if (
-      e.key === "Enter" &&
-      active >= 0 &&
-      list.matches(":popover-open")
-    ) {
-      e.preventDefault();
-      choose(items[active]);
+    function show(names) {
+      items = names;
+      active = -1;
+      list.replaceChildren();
+      for (const [i, name] of names.entries()) {
+        const option = document.createElement("div");
+        option.id = list.id + "-" + i;
+        option.className = "custom-option";
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", "false");
+        option.textContent = name;
+        option.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          choose(name);
+        });
+        list.append(option);
+      }
+      status(names.length ? "" : t("workbench.noSuggestions"));
+      if (!names.length) {
+        close();
+        return;
+      }
+      const r = input.getBoundingClientRect(),
+        height = Math.min(260, names.length * 42 + 10),
+        up = innerHeight - r.bottom < height + 12 && r.top > height + 12;
+      list.style.width =
+        Math.min(Math.max(r.width, 280), innerWidth - 24) + "px";
+      list.style.left =
+        Math.max(
+          12,
+          Math.min(r.left, innerWidth - parseFloat(list.style.width) - 12),
+        ) + "px";
+      list.style.top = (up ? r.top - height - 5 : r.bottom + 5) + "px";
+      list.style.maxHeight =
+        (up
+          ? Math.min(260, r.top - 16)
+          : Math.min(260, innerHeight - r.bottom - 16)) + "px";
+      if (!list.matches(":popover-open")) list.showPopover();
+      input.setAttribute("aria-expanded", "true");
     }
-  });
-  document.addEventListener("pointerdown", (e) => {
-    if (e.target !== input && !list.contains(e.target)) close();
-  });
-  document.addEventListener(
-    "scroll",
-    (e) => {
-      if (!list.contains(e.target)) close();
-    },
-    true,
-  );
-  window.addEventListener("resize", close);
+    function search() {
+      clearTimeout(timer);
+      controller?.abort();
+      const seq = ++sequence,
+        q = input.value.trim();
+      close();
+      lastQuery = q;
+      items = [];
+      if (q.length < 2) {
+        status("");
+        return;
+      }
+      status(t("workbench.searchingCards"));
+      timer = setTimeout(async () => {
+        controller = new AbortController();
+        try {
+          const names = await namesFor(q, forToken, controller.signal);
+          if (seq !== sequence || !input.isConnected) return;
+          items = names;
+          lastQuery = q;
+          if (document.activeElement === input) show(names);
+          else status("");
+        } catch (e) {
+          if (e.name !== "AbortError" && seq === sequence)
+            status(t("workbench.searchUnavailable"));
+        }
+      }, 300);
+    }
+    function reopen() {
+      const q = input.value.trim();
+      if (q.length < 2) return;
+      if (lastQuery === q && items.length) show(items);
+      else {
+        const cached = cache.get(
+          (forToken ? "token:" : "card:") + currentLang + ":" + q.toLowerCase(),
+        );
+        if (cached) {
+          lastQuery = q;
+          show(cached);
+        } else search();
+      }
+    }
+    input.addEventListener("input", search);
+    input.addEventListener("focus", reopen);
+    input.addEventListener("click", reopen);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" || e.key === "Tab") {
+        close();
+        return;
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (!list.matches(":popover-open")) reopen();
+        if (!items.length) return;
+        e.preventDefault();
+        active =
+          (active + (e.key === "ArrowDown" ? 1 : -1) + items.length) %
+          items.length;
+        [...list.children].forEach((n, i) => {
+          n.classList.toggle("is-active", i === active);
+          n.setAttribute("aria-selected", String(i === active));
+        });
+        input.setAttribute("aria-activedescendant", list.id + "-" + active);
+        list.children[active]?.scrollIntoView({ block: "nearest" });
+      } else if (
+        e.key === "Enter" &&
+        active >= 0 &&
+        list.matches(":popover-open")
+      ) {
+        e.preventDefault();
+        choose(items[active]);
+      }
+    });
+    const outside = (e) => {
+        if (e.target !== input && !list.contains(e.target)) close();
+      },
+      scroll = (e) => {
+        if (!list.contains(e.target)) close();
+      };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("scroll", scroll, true);
+    window.addEventListener("resize", close);
+    const binding = {
+      input,
+      close,
+      destroy() {
+        clearTimeout(timer);
+        controller?.abort();
+        close();
+        document.removeEventListener("pointerdown", outside);
+        document.removeEventListener("scroll", scroll, true);
+        window.removeEventListener("resize", close);
+        if (!existing) list.remove();
+        bindings.delete(binding);
+      },
+    };
+    bindings.add(binding);
+    return binding;
+  }
+  const input = $("custom-card-search"),
+    state = $("custom-search-state"),
+    search = bindSearch(input, { state, list: $("custom-card-options") });
+  input.addEventListener("cardchosen", () => $("custom-card-qty").focus());
   $("new-custom-deck").addEventListener("click", async () => {
     try {
       await SessionUI.createCustomDeck();
@@ -138,9 +248,7 @@ window.CustomCardsUI = (() => {
     const name = input.value.trim(),
       qty = Number($("custom-card-qty").value);
     if (!name || !Number.isSafeInteger(qty) || qty < 1 || qty > 10000) return;
-    close();
-    clearTimeout(timer);
-    controller?.abort();
+    search.close();
     $("custom-card-add").disabled = true;
     state.textContent = t("workbench.addingCard");
     try {
@@ -150,10 +258,18 @@ window.CustomCardsUI = (() => {
       state.textContent = t("workbench.cardAdded", { name });
       input.focus();
     } catch (error) {
-      state.textContent = t("session.importError", { msg: error.message });
+      state.textContent = error.message;
     } finally {
       $("custom-card-add").disabled = false;
     }
   });
-  return { close };
+  return {
+    bindSearch,
+    close: () => {
+      for (const b of bindings) b.close();
+    },
+    clearDetached: () => {
+      for (const b of [...bindings]) if (!b.input.isConnected) b.destroy();
+    },
+  };
 })();
