@@ -175,13 +175,56 @@ window.WorkbenchUI = (() => {
   preview.append(previewImg, previewCaption);
   document.body.append(preview);
   let previewTimer;
+  const previewRequests = new WeakMap();
+  let previewWork = null,
+    pendingPreview = null;
+  function clearPreviewImage(target) {
+    previewRequests.delete(target);
+    if (pendingPreview?.target === target) pendingPreview = null;
+    target.removeAttribute("src");
+  }
+  function loadPreviewImage(target, card, source) {
+    const token = {};
+    target.src = source;
+    previewRequests.set(target, token);
+    pendingPreview = { target, card, source, token };
+    drainPreviewWork();
+  }
+  function drainPreviewWork() {
+    if (previewWork) return;
+    // One enlarged image at a time; moving across cards replaces the queued
+    // request rather than retaining a deck of enhanced scans.
+    previewWork = (async () => {
+      while (pendingPreview) {
+        const { target, card, source, token } = pendingPreview;
+        pendingPreview = null;
+        try {
+          const url = await window.CardImageRuntime?.previewSource(
+            card,
+            source,
+          );
+          if (url && previewRequests.get(target) === token) target.src = url;
+        } catch {
+          // The selected original scan remains visible if enhancement fails.
+        }
+      }
+    })().finally(() => {
+      previewWork = null;
+      if (pendingPreview) drainPreviewWork();
+    });
+  }
   function hidePreview() {
     clearTimeout(previewTimer);
     if (preview.matches(":popover-open")) preview.hidePopover();
+    clearPreviewImage(previewImg);
   }
   function showPreview(img, card, source) {
     if (!img.isConnected) return;
-    previewImg.src = source || img.src;
+    loadPreviewImage(
+      previewImg,
+      card,
+      source || img.dataset.previewSource || img.src,
+    );
     previewImg.alt = card.name;
     previewCaption.textContent = card.name;
     const r = img.getBoundingClientRect(),
@@ -210,6 +253,7 @@ window.WorkbenchUI = (() => {
   zoomDialog.append(close, zoomImg);
   document.body.append(zoomDialog);
   close.addEventListener("click", () => zoomDialog.close());
+  zoomDialog.addEventListener("close", () => clearPreviewImage(zoomImg));
   zoomDialog.addEventListener("click", (e) => {
     if (e.target === zoomDialog) zoomDialog.close();
   });
@@ -285,7 +329,7 @@ window.WorkbenchUI = (() => {
       '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5M7 10h6M10 7v6"/></svg>';
     zoom.addEventListener("click", () => {
       hidePreview();
-      zoomImg.src = img.src;
+      loadPreviewImage(zoomImg, card, img.dataset.previewSource || img.src);
       zoomImg.alt = card.name;
       zoomDialog.showModal();
     });

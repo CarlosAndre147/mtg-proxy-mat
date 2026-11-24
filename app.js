@@ -1699,6 +1699,109 @@ function faceImageUrls(card) {
   return uris ? [uris.large || uris.normal] : [];
 }
 
+// Native scan memory runtime. Keep the original print URL as the durable
+// face; cropping, lowres enhancement and JPEG encoding happen at PDF time.
+function canUseNativeFaces(entry) {
+  const print = entry.prints?.[entry.printIndex];
+  if (!print || !entry.english || entry.rotated) return false;
+  return !printNeedsOverlay(entry);
+}
+
+function normalizeImageDeck(deck) {
+  for (const entry of deck?.cards || []) {
+    // Legacy snapshots omit private scan-verification flags. A corrected
+    // localized raster may therefore look native after reload; keep it.
+    if (entry.overlayTexts && !entry.forceEnglish && !entry.nativeFaces)
+      continue;
+    if (!canUseNativeFaces(entry)) continue;
+    const print = entry.prints[entry.printIndex];
+    const urls = faceImageUrls(print);
+    if (!urls.length || urls.some((url) => !url)) continue;
+    entry.faces = urls;
+    entry.lowResScan =
+      !!print.image_status && print.image_status !== "highres_scan";
+    entry.nativeFaces = true;
+  }
+  return deck;
+}
+
+function cardPreviewUrl(card, face = 0) {
+  if (!card.nativeFaces) return card.faces[face];
+  const print = card.prints[card.printIndex];
+  const uris =
+    TWO_IMAGE_LAYOUTS.has(print.layout) && print.card_faces?.[0]?.image_uris
+      ? print.card_faces[face]?.image_uris
+      : print.image_uris || print.card_faces?.[0]?.image_uris;
+  return uris?.normal || card.faces[face];
+}
+
+// Hover/zoom asks for an HD preview only while it is open. The UI serializes
+// these requests and drops stale results; no enhanced image enters deck state.
+async function cardPreviewSource(card, sourceURL) {
+  if (!card?.nativeFaces || !card.lowResScan || card.useOriginalImage)
+    return sourceURL;
+  const image = await loadFaceImage(card, sourceURL);
+  try {
+    return bitmapToDataUrl(image);
+  } finally {
+    releaseImage(image);
+  }
+}
+
+window.CardImageRuntime = {
+  normalizeDeck: normalizeImageDeck,
+  previewSource: cardPreviewSource,
+};
+
+// Releasing src outside the viewport lets the browser discard decoded
+// surfaces. Only URL strings remain in the card state; scrolling restores
+// the same viewed face. A margin avoids visible loading during normal scroll.
+const gridPreviewImages = new Set();
+const gridPreviewSources = new WeakMap();
+const gridPreviewObserver =
+  typeof IntersectionObserver === "undefined"
+    ? null
+    : new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const state = gridPreviewSources.get(entry.target);
+            if (!state) continue;
+            state.visible = entry.isIntersecting;
+            if (state.visible) entry.target.src = state.url;
+            else entry.target.removeAttribute("src");
+          }
+        },
+        { rootMargin: "600px" },
+      );
+
+function setCardPreview(img, card, face = 0) {
+  const state = gridPreviewSources.get(img) || { visible: true };
+  state.url = cardPreviewUrl(card, face);
+  if (card.nativeFaces) img.dataset.previewSource = card.faces[face];
+  else delete img.dataset.previewSource;
+  gridPreviewSources.set(img, state);
+  if (state.visible) img.src = state.url;
+}
+
+function watchCardPreview(img) {
+  if (!gridPreviewObserver) return;
+  const state = gridPreviewSources.get(img);
+  state.visible = false;
+  img.removeAttribute("src");
+  gridPreviewImages.add(img);
+  gridPreviewObserver.observe(img);
+  img.addEventListener("focus", () => {
+    state.visible = true;
+    img.src = state.url;
+  });
+}
+
+function clearGridPreviews() {
+  gridPreviewObserver?.disconnect();
+  for (const img of gridPreviewImages) img.removeAttribute("src");
+  gridPreviewImages.clear();
+}
+
 /* ------------------------------------------------------------
  * Image processing (canvas + translated-text overlay)
  * ---------------------------------------------------------- */
@@ -1708,6 +1811,31 @@ async function loadImage(url) {
   if (!resp.ok) throw new Error(`Image fetch failed (HTTP ${resp.status})`);
   const blob = await resp.blob();
   return await createImageBitmap(blob);
+}
+
+// Keep the original HTML-image canvas decoding for PDF rotation/corner
+// sampling; ImageBitmap can introduce small color differences on re-encode.
+function loadDisplayImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = url;
+  });
+}
+
+function releaseImage(image) {
+  if (image?.close) image.close();
+  else if (image?.getContext) image.width = image.height = 0;
+  else image?.removeAttribute?.("src");
+}
+
+function canvasJpeg(canvas) {
+  try {
+    return canvas.toDataURL("image/jpeg", 0.92);
+  } finally {
+    releaseImage(canvas);
+  }
 }
 
 /* ------------------------------------------------------------
@@ -1792,6 +1920,7 @@ function enhanceBitmap(bitmap) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(c0, 0, 0, W, H);
+  releaseImage(c0);
 
   const img = ctx.getImageData(0, 0, W, H);
   unsharp(img, W, H, 2, 0.8); // fine, at the upscaled resolution
@@ -1814,81 +1943,85 @@ function cropBackground(bitmap) {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
-  ctx.drawImage(bitmap, 0, 0);
-  let D;
   try {
-    D = ctx.getImageData(0, 0, W, H).data;
-  } catch {
-    return null;
-  }
-  const px = (x, y) => {
-    const i = (y * W + x) * 4;
-    return [D[i], D[i + 1], D[i + 2]];
-  };
+    ctx.drawImage(bitmap, 0, 0);
+    let D;
+    try {
+      D = ctx.getImageData(0, 0, W, H).data;
+    } catch {
+      return null;
+    }
+    const px = (x, y) => {
+      const i = (y * W + x) * 4;
+      return [D[i], D[i + 1], D[i + 2]];
+    };
 
-  // Background color = mean of the outermost ring.
-  const ring = [];
-  for (let x = 0; x < W; x += 2) {
-    ring.push(px(x, 0));
-    ring.push(px(x, H - 1));
-  }
-  for (let y = 0; y < H; y += 2) {
-    ring.push(px(0, y));
-    ring.push(px(W - 1, y));
-  }
-  const bg = [0, 1, 2].map(
-    (k) => ring.reduce((s, q) => s + q[k], 0) / ring.length,
-  );
-  if (Math.max(...bg) - Math.min(...bg) < 35) return null; // not a colored border
-
-  const T = 110;
-  const close = (q) =>
-    Math.abs(q[0] - bg[0]) + Math.abs(q[1] - bg[1]) + Math.abs(q[2] - bg[2]) <
-    T;
-  if (ring.filter(close).length / ring.length < 0.7) return null; // border not one uniform color
-
-  const rowFrac = (y) => {
-    let n = 0,
-      t = 0;
+    // Background color = mean of the outermost ring.
+    const ring = [];
     for (let x = 0; x < W; x += 2) {
-      t++;
-      if (close(px(x, y))) n++;
+      ring.push(px(x, 0));
+      ring.push(px(x, H - 1));
     }
-    return n / t;
-  };
-  const colFrac = (x) => {
-    let n = 0,
-      t = 0;
     for (let y = 0; y < H; y += 2) {
-      t++;
-      if (close(px(x, y))) n++;
+      ring.push(px(0, y));
+      ring.push(px(W - 1, y));
     }
-    return n / t;
-  };
-  const F = 0.5,
-    LIMx = Math.floor(W * 0.1),
-    LIMy = Math.floor(H * 0.1);
-  let top = 0;
-  while (top < LIMy && rowFrac(top) > F) top++;
-  let bottom = 0;
-  while (bottom < LIMy && rowFrac(H - 1 - bottom) > F) bottom++;
-  let left = 0;
-  while (left < LIMx && colFrac(left) > F) left++;
-  let right = 0;
-  while (right < LIMx && colFrac(W - 1 - right) > F) right++;
-  // If any side ran to the cap the "border" is really content — bail out.
-  if (top >= LIMy || bottom >= LIMy || left >= LIMx || right >= LIMx)
-    return null;
-  const sides = [top, bottom, left, right].filter((v) => v > 3).length;
-  if (sides < 2 || Math.max(top, bottom, left, right) < 4) return null;
+    const bg = [0, 1, 2].map(
+      (k) => ring.reduce((s, q) => s + q[k], 0) / ring.length,
+    );
+    if (Math.max(...bg) - Math.min(...bg) < 35) return null; // not a colored border
 
-  const cw = W - left - right,
-    ch = H - top - bottom;
-  const out = document.createElement("canvas");
-  out.width = cw;
-  out.height = ch;
-  out.getContext("2d").drawImage(bitmap, left, top, cw, ch, 0, 0, cw, ch);
-  return out;
+    const T = 110;
+    const close = (q) =>
+      Math.abs(q[0] - bg[0]) + Math.abs(q[1] - bg[1]) + Math.abs(q[2] - bg[2]) <
+      T;
+    if (ring.filter(close).length / ring.length < 0.7) return null; // border not one uniform color
+
+    const rowFrac = (y) => {
+      let n = 0,
+        t = 0;
+      for (let x = 0; x < W; x += 2) {
+        t++;
+        if (close(px(x, y))) n++;
+      }
+      return n / t;
+    };
+    const colFrac = (x) => {
+      let n = 0,
+        t = 0;
+      for (let y = 0; y < H; y += 2) {
+        t++;
+        if (close(px(x, y))) n++;
+      }
+      return n / t;
+    };
+    const F = 0.5,
+      LIMx = Math.floor(W * 0.1),
+      LIMy = Math.floor(H * 0.1);
+    let top = 0;
+    while (top < LIMy && rowFrac(top) > F) top++;
+    let bottom = 0;
+    while (bottom < LIMy && rowFrac(H - 1 - bottom) > F) bottom++;
+    let left = 0;
+    while (left < LIMx && colFrac(left) > F) left++;
+    let right = 0;
+    while (right < LIMx && colFrac(W - 1 - right) > F) right++;
+    // If any side ran to the cap the "border" is really content — bail out.
+    if (top >= LIMy || bottom >= LIMy || left >= LIMx || right >= LIMx)
+      return null;
+    const sides = [top, bottom, left, right].filter((v) => v > 3).length;
+    if (sides < 2 || Math.max(top, bottom, left, right) < 4) return null;
+
+    const cw = W - left - right,
+      ch = H - top - bottom;
+    const out = document.createElement("canvas");
+    out.width = cw;
+    out.height = ch;
+    out.getContext("2d").drawImage(bitmap, left, top, cw, ch, 0, 0, cw, ch);
+    return out;
+  } finally {
+    releaseImage(canvas);
+  }
 }
 
 // A face image of the selected print: background cropped away if present,
@@ -1898,13 +2031,15 @@ async function loadFaceImage(entry, url) {
   let bitmap = await loadImage(url);
   const cropped = cropBackground(bitmap);
   if (cropped) {
-    bitmap.close?.();
+    releaseImage(bitmap);
     bitmap = cropped;
   }
   if (!entry.lowResScan || entry.useOriginalImage) return bitmap;
-  const enhanced = enhanceBitmap(bitmap);
-  bitmap.close?.();
-  return enhanced;
+  try {
+    return enhanceBitmap(bitmap);
+  } finally {
+    releaseImage(bitmap);
+  }
 }
 
 /* ------------------------------------------------------------
@@ -2379,7 +2514,7 @@ function drawWithOverlay(
     }
   }
 
-  return canvas.toDataURL("image/jpeg", 0.92);
+  return canvasJpeg(canvas);
 }
 
 // Sagas: the art is on the right half; the left column holds the reminder
@@ -2429,7 +2564,7 @@ function drawSagaOverlay(bitmap, tr, manaSymbols) {
     );
   }
 
-  return canvas.toDataURL("image/jpeg", 0.92);
+  return canvasJpeg(canvas);
 }
 
 // Adventure cards: the text area is split into the adventure half (left
@@ -2542,7 +2677,7 @@ function drawAdventureOverlay(bitmap, texts, engFaces, hasPT) {
     );
   }
 
-  return canvas.toDataURL("image/jpeg", 0.92);
+  return canvasJpeg(canvas);
 }
 
 // Split cards, drawn on the rotated (landscape) scan: each half is a small
@@ -2669,7 +2804,7 @@ function drawTokenOverlay(bitmap, tr, hasPT, textless = false) {
     }
   }
 
-  return canvas.toDataURL("image/jpeg", 0.92);
+  return canvasJpeg(canvas);
 }
 
 // Game-aid helper cards (The Monarch, City's Blessing…): a black rounded
@@ -2771,15 +2906,19 @@ function drawHelperOverlay(bitmap, tr, geom) {
     );
   }
 
-  return canvas.toDataURL("image/jpeg", 0.92);
+  return canvasJpeg(canvas);
 }
 
 function bitmapToDataUrl(bitmap) {
   const canvas = document.createElement("canvas");
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;
-  canvas.getContext("2d").drawImage(bitmap, 0, 0);
-  return canvas.toDataURL("image/jpeg", 0.92);
+  try {
+    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+    return canvasJpeg(canvas);
+  } finally {
+    releaseImage(canvas);
+  }
 }
 
 /* ------------------------------------------------------------
@@ -2979,7 +3118,11 @@ function regionDiff(bmpA, bmpB, [rx, ry, rw, rh]) {
       W,
       H,
     );
-    return ctx.getImageData(0, 0, W, H).data;
+    try {
+      return ctx.getImageData(0, 0, W, H).data;
+    } finally {
+      releaseImage(c);
+    }
   };
   const da = sample(bmpA),
     db = sample(bmpB);
@@ -3038,6 +3181,12 @@ async function buildFaces(entry) {
   }
 
   const needsOverlay = printNeedsOverlay(entry);
+  entry.nativeFaces = false;
+  if (canUseNativeFaces(entry)) {
+    entry.nativeFaces = true;
+    entry.editRegions = [];
+    return urls;
+  }
   if (needsOverlay && !entry.overlayTexts) {
     const { texts, usedMT } = await resolveTranslations(
       entry.english,
@@ -3055,29 +3204,34 @@ async function buildFaces(entry) {
   if (entry.rotated) {
     const bitmap = await loadFaceImage(entry, urls[0]);
     const canvas = document.createElement("canvas");
-    canvas.width = bitmap.height;
-    canvas.height = bitmap.width;
-    const ctx = canvas.getContext("2d");
-    ctx.save();
-    ctx.translate(canvas.width, 0);
-    ctx.rotate(Math.PI / 2);
-    ctx.drawImage(bitmap, 0, 0);
-    ctx.restore();
-    bitmap.close?.();
-    if (needsOverlay && entry.overlayTexts) {
-      regionLog = [];
-      drawSplitOverlay(
-        ctx,
-        canvas.width,
-        canvas.height,
-        entry.overlayTexts,
-        entry.english.card_faces || [],
-        print.frame,
-      );
-      entry.editRegions = [regionLog];
+    try {
+      canvas.width = bitmap.height;
+      canvas.height = bitmap.width;
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.translate(canvas.width, 0);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(bitmap, 0, 0);
+      ctx.restore();
+      if (needsOverlay && entry.overlayTexts) {
+        regionLog = [];
+        drawSplitOverlay(
+          ctx,
+          canvas.width,
+          canvas.height,
+          entry.overlayTexts,
+          entry.english.card_faces || [],
+          print.frame,
+        );
+        entry.editRegions = [regionLog];
+        regionLog = null;
+      }
+      return [canvasJpeg(canvas)];
+    } finally {
       regionLog = null;
+      releaseImage(bitmap);
+      releaseImage(canvas);
     }
-    return [canvas.toDataURL("image/jpeg", 0.92)];
   }
 
   // Adventure cards: one image, two faces (creature + adventure column)
@@ -3089,18 +3243,22 @@ async function buildFaces(entry) {
     const engFaces = entry.english.card_faces || [];
     await preloadSymbols([{ text: engFaces[1]?.mana_cost || "" }]);
     const bitmap = await loadFaceImage(entry, urls[0]);
-    const hasPT = engFaces[0]?.power != null;
-    regionLog = [];
-    const face = drawAdventureOverlay(
-      bitmap,
-      entry.overlayTexts,
-      engFaces,
-      hasPT,
-    );
-    entry.editRegions = [regionLog];
-    regionLog = null;
-    bitmap.close?.();
-    return [face];
+    try {
+      const hasPT = engFaces[0]?.power != null;
+      regionLog = [];
+      const face = drawAdventureOverlay(
+        bitmap,
+        entry.overlayTexts,
+        engFaces,
+        hasPT,
+      );
+      entry.editRegions = [regionLog];
+      regionLog = null;
+      return [face];
+    } finally {
+      regionLog = null;
+      releaseImage(bitmap);
+    }
   }
 
   const engFaces = entry.english.card_faces?.length
@@ -3109,43 +3267,49 @@ async function buildFaces(entry) {
   const faces = [];
   for (let i = 0; i < urls.length; i++) {
     const bitmap = await loadFaceImage(entry, urls[i]);
-    const tr = needsOverlay ? entry.overlayTexts?.[i] : null;
-    regionLog = [];
-    if (tr && (tr.name || tr.type || tr.text)) {
-      const mana =
-        (printFaces[i]?.mana_cost || "").match(/{[^}]+}/g)?.length || 0;
-      const hasPT = engFaces[i]?.power != null;
-      const typeLine = engFaces[i]?.type_line || "";
-      if (TOKEN_LAYOUTS.has(entry.english.layout)) {
-        const engFace = engFaces[i] || entry.english;
-        const geom = HELPER_GEOM[engFace.name];
-        if (!overlayableFace(engFace)) {
-          faces.push(bitmapToDataUrl(bitmap)); // dungeon map / unknown helper panel
-        } else if (geom) {
-          faces.push(drawHelperOverlay(bitmap, tr, geom));
+    try {
+      const tr = needsOverlay ? entry.overlayTexts?.[i] : null;
+      regionLog = [];
+      if (tr && (tr.name || tr.type || tr.text)) {
+        const mana =
+          (printFaces[i]?.mana_cost || "").match(/{[^}]+}/g)?.length || 0;
+        const hasPT = engFaces[i]?.power != null;
+        const typeLine = engFaces[i]?.type_line || "";
+        if (TOKEN_LAYOUTS.has(entry.english.layout)) {
+          const engFace = engFaces[i] || entry.english;
+          const geom = HELPER_GEOM[engFace.name];
+          if (!overlayableFace(engFace)) {
+            faces.push(bitmapToDataUrl(bitmap)); // dungeon map / unknown helper panel
+          } else if (geom) {
+            faces.push(drawHelperOverlay(bitmap, tr, geom));
+          } else {
+            faces.push(
+              drawTokenOverlay(bitmap, tr, hasPT, !engFace.oracle_text),
+            );
+          }
+        } else if (entry.english.layout === "saga") {
+          faces.push(drawSagaOverlay(bitmap, tr, mana));
         } else {
-          faces.push(drawTokenOverlay(bitmap, tr, hasPT, !engFace.oracle_text));
+          const isPW = /planeswalker/i.test(typeLine);
+          // Ability-row count sets where the type line sits (more rows → smaller
+          // art window → higher type line).
+          const pwRows = isPW
+            ? (engFaces[i]?.oracle_text || "")
+                .split("\n")
+                .filter((s) => s.trim()).length
+            : 0;
+          faces.push(
+            drawWithOverlay(bitmap, tr, mana, hasPT, print.frame, isPW, pwRows),
+          );
         }
-      } else if (entry.english.layout === "saga") {
-        faces.push(drawSagaOverlay(bitmap, tr, mana));
       } else {
-        const isPW = /planeswalker/i.test(typeLine);
-        // Ability-row count sets where the type line sits (more rows → smaller
-        // art window → higher type line).
-        const pwRows = isPW
-          ? (engFaces[i]?.oracle_text || "").split("\n").filter((s) => s.trim())
-              .length
-          : 0;
-        faces.push(
-          drawWithOverlay(bitmap, tr, mana, hasPT, print.frame, isPW, pwRows),
-        );
+        faces.push(bitmapToDataUrl(bitmap));
       }
-    } else {
-      faces.push(bitmapToDataUrl(bitmap));
+      entry.editRegions.push(regionLog);
+    } finally {
+      regionLog = null;
+      releaseImage(bitmap);
     }
-    entry.editRegions.push(regionLog);
-    regionLog = null;
-    bitmap.close?.();
   }
   return faces;
 }
@@ -3582,6 +3746,7 @@ function renderGrid({ notify = true } = {}) {
   window.__cards__ = cards; // exposed for debugging / testing
   closeThumbPicker?.(); // its button is about to be replaced
   const grid = $("card-grid");
+  clearGridPreviews();
   grid.innerHTML = "";
   window.CustomCardsUI?.clearDetached();
 
@@ -3721,7 +3886,7 @@ async function openEditDialog(card, img, tile) {
   img.style.opacity = "0.4";
   try {
     card.faces = await buildFaces(card);
-    img.src = card.faces[0];
+    setCardPreview(img, card, 0);
     const n0 = card.overlayTexts[0]?.name,
       n1 = card.overlayTexts[1]?.name;
     card.printedName = n0 && n1 ? `${n0} // ${n1}` : n0 || card.printedName;
@@ -3983,7 +4148,7 @@ function makeTile(card) {
     try {
       card.faces = await buildFaces(card);
       face = Math.min(face, card.faces.length - 1); // keep the viewed side
-      img.src = card.faces[face];
+      setCardPreview(img, card, face);
       card.status = computeStatus(card);
       updateBadge(badgeEl, card);
     } catch (e) {
@@ -4028,7 +4193,7 @@ function makeTile(card) {
       // Keep the side the user is looking at — toggling resolution must not
       // flip a double-faced card back to its front.
       face = Math.min(face, card.faces.length - 1);
-      img.src = card.faces[face];
+      setCardPreview(img, card, face);
     } catch (e) {
       console.error(e);
       setStatus(
@@ -4054,9 +4219,11 @@ function makeTile(card) {
   badges.appendChild(resEl);
   imgWrap.appendChild(badges);
   const img = document.createElement("img");
-  img.src = card.faces[0];
+  setCardPreview(img, card, 0);
   img.alt = card.name;
   img.loading = "lazy";
+  img.decoding = "async";
+  watchCardPreview(img);
   imgWrap.appendChild(img);
 
   // The repainted (parchment) areas are clickable to edit the translation:
@@ -4090,7 +4257,7 @@ function makeTile(card) {
       '<svg viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>';
     flipBtn.addEventListener("click", () => {
       face = (face + 1) % card.faces.length;
-      img.src = card.faces[face];
+      setCardPreview(img, card, face);
     });
     badges.appendChild(flipBtn);
   }
@@ -4165,7 +4332,7 @@ function makeTile(card) {
         Object.assign(card, draft);
         refreshLabel();
         face = Math.min(face, card.faces.length - 1); // keep the viewed side
-        img.src = card.faces[face];
+        setCardPreview(img, card, face);
         card.status = computeStatus(card);
         updateBadge(badgeEl, card);
         updateResBadge(); // the new print may (not) be a low-res scan
@@ -4634,20 +4801,19 @@ function cardSize() {
 
 // Rotate a landscape face (split card) back to portrait for printing.
 async function rotateToPortrait(dataUrl) {
-  const img = new Image();
-  await new Promise((resolve, reject) => {
-    img.onload = resolve;
-    img.onerror = reject;
-    img.src = dataUrl;
-  });
-  const canvas = document.createElement("canvas");
-  canvas.width = img.height;
-  canvas.height = img.width;
-  const ctx = canvas.getContext("2d");
-  ctx.translate(0, canvas.height);
-  ctx.rotate(-Math.PI / 2);
-  ctx.drawImage(img, 0, 0);
-  return canvas.toDataURL("image/jpeg", 0.92);
+  const img = await loadDisplayImage(dataUrl);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = img.height;
+    canvas.height = img.width;
+    const ctx = canvas.getContext("2d");
+    ctx.translate(0, canvas.height);
+    ctx.rotate(-Math.PI / 2);
+    ctx.drawImage(img, 0, 0);
+    return canvasJpeg(canvas);
+  } finally {
+    releaseImage(img);
+  }
 }
 
 // Ask whether double-sided cards should print both faces or only the front.
@@ -4695,6 +4861,30 @@ function cardBackDataUrl() {
     cardBackPromise = null;
   }); // retry next time
   return cardBackPromise;
+}
+
+// A preview may stay open while another is generated. Keep its URL valid
+// until that window closes, then release the Blob rather than retaining
+// every previous PDF for the lifetime of the application.
+const pdfPreviewWindows = new Map();
+let pdfPreviewSweepTimer = null;
+function retainPdfPreview(previewWindow, url) {
+  const previous = pdfPreviewWindows.get(previewWindow);
+  if (previous) URL.revokeObjectURL(previous);
+  pdfPreviewWindows.set(previewWindow, url);
+  if (pdfPreviewSweepTimer) return;
+  const sweep = () => {
+    for (const [tab, blobUrl] of pdfPreviewWindows) {
+      if (tab.closed) {
+        URL.revokeObjectURL(blobUrl);
+        pdfPreviewWindows.delete(tab);
+      }
+    }
+    pdfPreviewSweepTimer = pdfPreviewWindows.size
+      ? setTimeout(sweep, 30000)
+      : null;
+  };
+  pdfPreviewSweepTimer = setTimeout(sweep, 30000);
 }
 
 async function onGeneratePdf(options = {}) {
@@ -4748,59 +4938,55 @@ async function generatePdfFile({ previewWindow = null } = {}) {
     const cardBack = withBacks ? await cardBackDataUrl() : null;
     const slots = pages.flat();
     if (withBacks) for (const slot of slots) slot.back ||= cardBack;
-    const portraitCache = new Map();
-    for (const s of slots) {
-      if (s.rotated && !portraitCache.has(s.url)) {
-        portraitCache.set(s.url, await rotateToPortrait(s.url));
-      }
-    }
-
     const CORNER = 3.2; // mm — matches the ~3 mm card corner radius
 
     // Each corner replicates the card's border right next to it (black,
     // white, or — on full-art frames — the artwork color), sampled from the
     // placed image. Cached per placed image.
-    const cornerColors = new Map();
     const sampleCorners = async (url) => {
-      const img = new Image();
-      await new Promise((res, rej) => {
-        img.onload = res;
-        img.onerror = rej;
-        img.src = url;
-      });
+      const img = await loadDisplayImage(url);
       const w = 200,
-        h = Math.round((200 * img.naturalHeight) / img.naturalWidth);
+        h = Math.round((200 * img.height) / img.width);
       const c = document.createElement("canvas");
       c.width = w;
       c.height = h;
-      const cx = c.getContext("2d");
-      cx.drawImage(img, 0, 0, w, h);
-      const at = (fx, fy) => {
-        const d = cx.getImageData(
-          Math.round(fx * w),
-          Math.round(fy * h),
-          1,
-          1,
-        ).data;
-        return [d[0], d[1], d[2]];
-      };
-      // ~0.7x the corner radius inward, where the border sits next to the corner
-      const rx = (0.7 * CORNER) / CARD_W,
-        ry = (0.7 * CORNER) / CARD_H;
-      return {
-        tl: at(rx, ry),
-        tr: at(1 - rx, ry),
-        bl: at(rx, 1 - ry),
-        br: at(1 - rx, 1 - ry),
-      };
-    };
-    for (const s of slots) {
-      const placed = s.rotated ? portraitCache.get(s.url) : s.url;
-      for (const url of [placed, s.back]) {
-        if (url && !cornerColors.has(url))
-          cornerColors.set(url, await sampleCorners(url));
+      try {
+        const cx = c.getContext("2d");
+        cx.drawImage(img, 0, 0, w, h);
+        const at = (fx, fy) => {
+          const d = cx.getImageData(
+            Math.round(fx * w),
+            Math.round(fy * h),
+            1,
+            1,
+          ).data;
+          return [d[0], d[1], d[2]];
+        };
+        // ~0.7x the corner radius inward, where the border sits next to the corner
+        const rx = (0.7 * CORNER) / CARD_W,
+          ry = (0.7 * CORNER) / CARD_H;
+        return {
+          tl: at(rx, ry),
+          tr: at(1 - rx, ry),
+          bl: at(rx, 1 - ry),
+          br: at(1 - rx, 1 - ry),
+        };
+      } finally {
+        releaseImage(img);
+        releaseImage(c);
       }
-    }
+    };
+
+    // jsPDF owns each embedded JPEG after addImage. Retain only its stable
+    // alias and four corner colors here, never a second deck of raster data.
+    const embeddedFaces = {
+      native: new Map(),
+      enhanced: new Map(),
+      rotated: new Map(),
+      raster: new Map(),
+    };
+    let embeddedFaceCount = 0;
+    const cachedImage = new Uint8Array(0);
 
     const drawCutMarks = () => {
       doc.setDrawColor(150);
@@ -4834,13 +5020,16 @@ async function generatePdfFile({ previewWindow = null } = {}) {
     // Square off the card's rounded corners so a straight cut looks clean.
     // Every corner takes the sampled border color right next to it, so black
     // borders get black, white borders white, and full-art art blends in.
-    const squareCorners = (x, y, placedUrl) => {
-      const cc = cornerColors.get(placedUrl) || {
+    const squareCorners = (
+      x,
+      y,
+      cc = {
         tl: [0, 0, 0],
         tr: [0, 0, 0],
         bl: [0, 0, 0],
         br: [0, 0, 0],
-      };
+      },
+    ) => {
       const r = CORNER;
       const fill = (rgb) => doc.setFillColor(rgb[0], rgb[1], rgb[2]);
       fill(cc.tl);
@@ -4876,24 +5065,56 @@ async function generatePdfFile({ previewWindow = null } = {}) {
       }
     };
 
-    const placeCard = (dataUrl, col, row) => {
+    const placeCard = async (url, col, row, card = null, rotated = false) => {
       const x = MARGIN_X + col * CARD_W;
       const y = MARGIN_Y + row * CARD_H;
-      doc.addImage(dataUrl, "JPEG", x, y, CARD_W, CARD_H);
-      squareCorners(x, y, dataUrl);
+      const native = !!card?.nativeFaces;
+      const mode = native
+        ? card.lowResScan && !card.useOriginalImage
+          ? "enhanced"
+          : "native"
+        : rotated
+          ? "rotated"
+          : "raster";
+      const cache = embeddedFaces[mode];
+      let placed = cache.get(url);
+      if (!placed) {
+        let dataUrl = url;
+        if (native) {
+          const image = await loadFaceImage(card, url);
+          try {
+            dataUrl = bitmapToDataUrl(image);
+          } finally {
+            releaseImage(image);
+          }
+        } else if (rotated) dataUrl = await rotateToPortrait(url);
+        placed = {
+          alias: `proxy-face-${embeddedFaceCount++}`,
+          corners: await sampleCorners(dataUrl),
+        };
+        doc.addImage(dataUrl, "JPEG", x, y, CARD_W, CARD_H, placed.alias);
+        cache.set(url, placed);
+      } else {
+        // Explicit alias bypasses decoding; an empty typed array also avoids
+        // jsPDF treating a placeholder string as an image URL to fetch.
+        doc.addImage(cachedImage, "JPEG", x, y, CARD_W, CARD_H, placed.alias);
+      }
+      squareCorners(x, y, placed.corners);
     };
 
     const perPage = COLS * ROWS;
     for (let start = 0; start < slots.length; start += perPage) {
       const page = slots.slice(start, start + perPage);
       if (start > 0) doc.addPage();
-      page.forEach((slot, k) => {
-        placeCard(
-          slot.rotated ? portraitCache.get(slot.url) : slot.url,
+      for (const [k, slot] of page.entries()) {
+        await placeCard(
+          slot.url,
           k % COLS,
           Math.floor(k / COLS),
+          slot.card,
+          slot.rotated,
         );
-      });
+      }
       SessionUI.drawPageLegend(
         doc,
         page,
@@ -4911,10 +5132,16 @@ async function generatePdfFile({ previewWindow = null } = {}) {
       // No cut lines there: they could show through a slight misalignment.
       if (withBacks) {
         doc.addPage();
-        page.forEach((slot, k) =>
-          placeCard(slot.back, COLS - 1 - (k % COLS), Math.floor(k / COLS)),
-        );
+        for (const [k, slot] of page.entries())
+          await placeCard(
+            slot.back,
+            COLS - 1 - (k % COLS),
+            Math.floor(k / COLS),
+            slot.card.faces[1] === slot.back ? slot.card : null,
+          );
       }
+      // Let controls, progress and the browser's memory manager run between sheets.
+      await sleep(0);
     }
 
     const safeTitle =
@@ -4926,6 +5153,7 @@ async function generatePdfFile({ previewWindow = null } = {}) {
     if (previewWindow) {
       const blob = doc.output("blob"),
         url = URL.createObjectURL(blob);
+      retainPdfPreview(previewWindow, url);
       previewWindow.location.replace(url);
     } else doc.save(`${safeTitle}_proxies.pdf`);
     window.WorkspaceUI?.pdfGenerated(

@@ -9,6 +9,8 @@ Object.assign(STRINGS.en, {
   "session.save": "Save deck",
   "session.saved": "Saved in this browser",
   "session.saving": "Saving…",
+  "session.storageBlocked":
+    "Close other Proxy Table tabs to finish restoring this session.",
   "session.storageFail":
     "Could not save in this browser. Export a backup before closing.",
   "session.share": "Share selected decks",
@@ -129,6 +131,8 @@ Object.assign(STRINGS.pt, {
   "session.save": "Salvar deck",
   "session.saved": "Salvo neste navegador",
   "session.saving": "Salvando…",
+  "session.storageBlocked":
+    "Feche as outras abas do Proxy Table para concluir a restauração desta sessão.",
   "session.storageFail":
     "Não foi possível salvar neste navegador. Exporte um backup antes de fechar.",
   "session.share": "Compartilhar decks selecionados",

@@ -6,11 +6,22 @@ window.SessionUI = (() => {
   let decks = [],
     activeId = null,
     busy = false,
-    booting = true;
+    booting = true,
+    storageBlocked = false;
   let revision = 0,
     savedRevision = -1,
-    saveTimer,
-    saving = Promise.resolve();
+    saveTimer;
+  const autosave = S.createSaveQueue({
+    canWrite: () => !booting && !busy,
+    shouldWrite: () => savedRevision !== revision,
+    capture: () => ({ token: revision, value: currentState() }),
+    write: async ({ token, value }) => {
+      await S.put("state", { id: "current", value });
+      savedRevision = token;
+      if (savedRevision === revision)
+        $("save-state").textContent = t("session.saved");
+    },
+  });
   let catalogPromise,
     catalog,
     pendingImport = null,
@@ -150,35 +161,20 @@ window.SessionUI = (() => {
     if (booting) return;
     sync();
     revision++;
+    autosave.request();
     clearTimeout(saveTimer);
     $("save-state").textContent = t("session.saving");
-    saveTimer = setTimeout(flush, 450);
+    saveTimer = setTimeout(() => flush().catch(() => {}), 450);
     render();
   }
   function flush() {
     clearTimeout(saveTimer);
-    if (booting || savedRevision === revision) return saving;
-    const token = revision;
-    let value;
-    try {
-      value = currentState();
-    } catch (error) {
+    if (booting) return Promise.resolve();
+    return autosave.flush().catch((error) => {
       $("save-state").textContent = t("session.storageFail");
-      return Promise.reject(error);
-    }
-    saving = saving
-      .catch(() => {})
-      .then(() => S.put("state", { id: "current", value }))
-      .then(() => {
-        savedRevision = Math.max(savedRevision, token);
-        if (savedRevision === revision)
-          $("save-state").textContent = t("session.saved");
-      })
-      .catch((error) => {
-        $("save-state").textContent = t("session.storageFail");
-        console.error("Autosave:", error);
-      });
-    return saving;
+      console.error("Autosave:", error);
+      throw error;
+    });
   }
   async function checkpoint() {
     sync();
@@ -189,7 +185,9 @@ window.SessionUI = (() => {
       updated: Date.now(),
       value: currentState(),
     });
-    const rows = (await S.all("history")).sort((a, b) => b.updated - a.updated);
+    const rows = (await S.list("history")).sort(
+      (a, b) => b.updated - a.updated,
+    );
     for (const row of rows.slice(5)) await S.remove("history", row.id);
     await renderLibrary();
   }
@@ -203,6 +201,7 @@ window.SessionUI = (() => {
       busy = false;
       setBusy();
       render();
+      flush().catch(() => {});
     }
   }
   function setBusy() {
@@ -1163,13 +1162,9 @@ window.SessionUI = (() => {
   }
   async function renderLibrary() {
     try {
-      const rows = (await S.all("decks")).sort((a, b) => b.updated - a.updated);
-      for (const row of rows) {
-        if (!row.deck.printOptions) {
-          initializePrint(row.deck, row.settings || options());
-          await S.put("decks", row);
-        }
-      }
+      const rows = (await S.list("decks")).sort(
+        (a, b) => b.updated - a.updated,
+      );
       const wrap = $("saved-decks");
       wrap.replaceChildren();
       if (!rows.length)
@@ -1179,16 +1174,24 @@ window.SessionUI = (() => {
         item.append(
           el(
             "span",
-            `${row.title} · ${count(row.deck)} ${uiLang === "pt" ? "cartas" : "cards"}`,
+            `${row.title} · ${
+              row.counts && window.WorkbenchUI
+                ? WorkbenchUI.countLabel(row.counts)
+                : `${row.count} ${uiLang === "pt" ? "cartas" : "cards"}`
+            }`,
           ),
           button(t("session.open"), () =>
             run(async () => {
+              const stored = await S.get("decks", row.id);
+              if (!stored?.deck)
+                throw Error("Saved deck is no longer available");
               await checkpoint();
               sync();
               const deck = initializePrint(
-                S.snapshot(row.deck),
-                row.settings || options(),
+                stored.deck,
+                stored.settings || options(),
               );
+              window.CardImageRuntime?.normalizeDeck(deck);
               deck.id = id();
               deck.selected = true;
               deck.undo = null;
@@ -1200,9 +1203,11 @@ window.SessionUI = (() => {
               changed();
             }),
           ),
-          button(t("workbench.exportDeck"), () =>
-            exportDeckFile(row.deck, row.settings || options()),
-          ),
+          button(t("workbench.exportDeck"), async () => {
+            const stored = await S.get("decks", row.id);
+            if (!stored?.deck) throw Error("Saved deck is no longer available");
+            exportDeckFile(stored.deck, stored.settings || options());
+          }),
           button(
             t("session.delete"),
             async () => {
@@ -1216,7 +1221,7 @@ window.SessionUI = (() => {
         );
         wrap.append(item);
       }
-      const histories = (await S.all("history")).sort(
+      const histories = (await S.list("history")).sort(
         (a, b) => b.updated - a.updated,
       );
       const history = $("recent-sessions");
@@ -1232,8 +1237,12 @@ window.SessionUI = (() => {
           ),
           button(t("session.replace"), () =>
             run(async () => {
+              // Fetch first: checkpoint pruning may remove this oldest entry.
+              const stored = await S.get("history", row.id);
+              if (!stored?.value)
+                throw Error("Saved session is no longer available");
               await checkpoint();
-              restore(S.snapshot(row.value));
+              restore(stored.value);
               changed();
             }),
           ),
@@ -1249,9 +1258,10 @@ window.SessionUI = (() => {
     if (state.version !== 1 || !Array.isArray(state.decks))
       throw Error("Unsupported saved session");
     activeId = null;
-    decks = state.decks.map((deck) =>
-      initializePrint(deck, state.settings || options()),
-    );
+    decks = state.decks.map((deck) => {
+      window.CardImageRuntime?.normalizeDeck(deck);
+      return initializePrint(deck, state.settings || options());
+    });
     applyOptions(state.settings);
     const draft = state.draft || {};
     $("new-deck-name").value = draft.name || "";
@@ -1669,7 +1679,6 @@ window.SessionUI = (() => {
       history.replaceState(null, "", location.pathname + location.search);
       render();
       changed();
-      await flush();
     }).catch(reportError),
   );
   $("check-precon").addEventListener("click", () =>
@@ -1717,13 +1726,21 @@ window.SessionUI = (() => {
       if (!booting) changed();
     });
   document.addEventListener("uilangchange", () => {
+    if (storageBlocked)
+      $("save-state").textContent = t("session.storageBlocked");
     render();
     renderLibrary();
   });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) flush();
+  window.addEventListener("proxystorageblocked", (event) => {
+    storageBlocked = event.detail.blocked;
+    $("save-state").textContent = storageBlocked
+      ? t("session.storageBlocked")
+      : "";
   });
-  window.addEventListener("pagehide", () => flush());
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) flush().catch(() => {});
+  });
+  window.addEventListener("pagehide", () => flush().catch(() => {}));
   const api = {
     loadDeck,
     searchPrecons,

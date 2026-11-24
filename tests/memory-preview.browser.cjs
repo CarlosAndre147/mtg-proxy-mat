@@ -1,0 +1,92 @@
+// Isolated browser regression: preview work is bounded and stale results drop.
+async (page) => {
+  const context = await page.context().browser().newContext();
+  const isolated = await context.newPage();
+  try {
+    await isolated.goto(new URL(page.url()).origin);
+    await isolated.evaluate(() => SessionUI.ready);
+    await isolated.evaluate(() => {
+      const image =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=";
+      const entries = ["One", "Two", "Three"].map((name) => ({
+        name,
+        qty: 1,
+        lang: "en",
+        section: "mainboard",
+        english: { name, layout: "normal" },
+        prints: [
+          {
+            name,
+            lang: "en",
+            set: "tst",
+            collector_number: name,
+            image_status: "highres_scan",
+            image_uris: { large: image, normal: image },
+          },
+        ],
+        printIndex: 0,
+        faces: [image],
+        nativeFaces: true,
+        status: "localized",
+      }));
+      SessionUI.decks().push({
+        id: "preview-test",
+        title: "Preview",
+        selected: true,
+        cards: entries,
+        printOptions: {
+          lands: "all",
+          tokens: false,
+          sideboard: false,
+          maybeboard: false,
+        },
+      });
+      SessionUI.switchDeck("preview-test");
+      window.previewJobs = [];
+      window.previewLive = 0;
+      window.previewPeak = 0;
+      CardImageRuntime.previewSource = (card, source) =>
+        new Promise((resolve) => {
+          previewLive++;
+          previewPeak = Math.max(previewPeak, previewLive);
+          previewJobs.push({
+            name: card.name,
+            finish() {
+              previewLive--;
+              resolve(source);
+            },
+          });
+        });
+      const images = document.querySelectorAll(".card-tile .img-wrap img");
+      images[0].focus();
+      images[1].focus();
+      images[2].focus();
+      if (previewJobs.length !== 1 || previewJobs[0].name !== "One")
+        throw Error("Preview work ran concurrently");
+      previewJobs[0].finish();
+    });
+    await isolated.waitForFunction(() => previewJobs.length === 2);
+    await isolated.evaluate(() => {
+      if (previewJobs[1].name !== "Three" || previewPeak !== 1)
+        throw Error("Stale preview was queued");
+      document.activeElement.blur();
+      previewJobs[1].finish();
+    });
+    await isolated.waitForFunction(() => previewLive === 0);
+    const result = await isolated.evaluate(() => ({
+      jobs: previewJobs.map((j) => j.name),
+      peak: previewPeak,
+      released: !document
+        .querySelector("#card-hover-preview img")
+        .hasAttribute("src"),
+      noSavedRaster: SessionUI.decks()[0].cards.every((c) =>
+        c.faces[0].startsWith("data:image/png"),
+      ),
+    }));
+    if (!result.released || !result.noSavedRaster)
+      throw Error("Preview leaked an image or changed card state");
+    return result;
+  } finally {
+    await context.close();
+  }
+};
