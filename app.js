@@ -3836,13 +3836,6 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
         name.textContent = item.title;
         btn.append(name);
       }
-      window.WorkbenchUI?.attachPreview(
-        btn,
-        img,
-        { name: item.title || item.lines?.[0] || "", rotated: false },
-        item.preview || item.thumb,
-        false,
-      );
       btn.addEventListener("click", () => done(i));
       list.appendChild(btn);
       return btn;
