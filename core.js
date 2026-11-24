@@ -99,14 +99,30 @@
       (type) => /\bLand\b/.test(type) && (!basic || /\bBasic\b/.test(type)),
     );
   }
+  const printOptionKeys = ["lands", "tokens", "sideboard", "maybeboard"];
+  function effectivePrintOptions(deck, globalOptions = {}) {
+    const local = deck.printOptions || {};
+    return {
+      lands: local.lands ?? globalOptions.lands ?? "all",
+      tokens: local.tokens ?? globalOptions.tokens ?? false,
+      sideboard: local.sideboard ?? globalOptions.sideboard ?? true,
+      maybeboard: local.maybeboard ?? globalOptions.maybeboard ?? true,
+    };
+  }
   function printableCards(decks, options = {}) {
     const result = [];
     decks.forEach((deck, index) => {
       if (deck.selected === false) return;
+      const effective = effectivePrintOptions(deck, options);
       for (const card of deck.cards || []) {
-        if (card.section === "tokens" && !options.tokens) continue;
-        if (options.lands === "none" && isLand(card)) continue;
-        if (options.lands === "no-basic" && isLand(card, true)) continue;
+        if (card.printExcluded === true) continue;
+        if (
+          ["tokens", "sideboard", "maybeboard"].includes(card.section) &&
+          !effective[card.section]
+        )
+          continue;
+        if (effective.lands === "none" && isLand(card)) continue;
+        if (effective.lands === "no-basic" && isLand(card, true)) continue;
         if (card.qty > 0 && card.faces?.length)
           result.push({
             card,
@@ -265,6 +281,25 @@
       decks: decks.map((d) => ({
         title: d.title,
         selected: d.selected !== false,
+        ...(Object.hasOwn(d, "isCustom") ? { isCustom: d.isCustom } : {}),
+        ...(d.printOptions
+          ? {
+              printOptions: Object.fromEntries(
+                printOptionKeys
+                  .filter((k) => Object.hasOwn(d.printOptions, k))
+                  .map((k) => [k, d.printOptions[k]]),
+              ),
+            }
+          : {}),
+        ...(d.loadedSections
+          ? {
+              loadedSections: Object.fromEntries(
+                ["sideboard", "maybeboard", "tokens"]
+                  .filter((k) => Object.hasOwn(d.loadedSections, k))
+                  .map((k) => [k, d.loadedSections[k]]),
+              ),
+            }
+          : {}),
         source: d.source || "",
         originalEntries: (d.originalEntries || []).map((e) => ({
           name: e.name,
@@ -296,6 +331,9 @@
             useOriginalImage: !!c.useOriginalImage,
             manual: !!c.manual,
             usedMT: !!c.usedMT,
+            ...(Object.hasOwn(c, "printExcluded")
+              ? { printExcluded: c.printExcluded }
+              : {}),
             ...(c.helper ? { helper: c.helper } : {}),
           };
         }),
@@ -306,6 +344,9 @@
                 qty: e.qty,
                 section: e.section || "mainboard",
                 lang: e.lang || d.lang || "en",
+                ...(Object.hasOwn(e, "printExcluded")
+                  ? { printExcluded: e.printExcluded }
+                  : {}),
                 ...(e.print
                   ? {
                       print: {
@@ -352,6 +393,11 @@
     let total = 0;
     const entry = (c, full) => {
       if (!c || typeof c !== "object") fail();
+      if (
+        Object.hasOwn(c, "printExcluded") &&
+        typeof c.printExcluded !== "boolean"
+      )
+        fail();
       text(c.name, 300);
       if (
         !c.name.trim() ||
@@ -427,6 +473,42 @@
       }
     };
     for (const d of data.decks) {
+      if (!d || typeof d !== "object" || Array.isArray(d)) fail();
+      if (Object.hasOwn(d, "isCustom") && typeof d.isCustom !== "boolean")
+        fail();
+      if (Object.hasOwn(d, "printOptions")) {
+        if (
+          !d.printOptions ||
+          typeof d.printOptions !== "object" ||
+          Array.isArray(d.printOptions)
+        )
+          fail();
+        if (
+          Object.hasOwn(d.printOptions, "lands") &&
+          !["all", "no-basic", "none"].includes(d.printOptions.lands)
+        )
+          fail();
+        for (const k of ["tokens", "sideboard", "maybeboard"])
+          if (
+            Object.hasOwn(d.printOptions, k) &&
+            typeof d.printOptions[k] !== "boolean"
+          )
+            fail();
+      }
+      if (Object.hasOwn(d, "loadedSections")) {
+        if (
+          !d.loadedSections ||
+          typeof d.loadedSections !== "object" ||
+          Array.isArray(d.loadedSections)
+        )
+          fail();
+        for (const k of ["tokens", "sideboard", "maybeboard"])
+          if (
+            Object.hasOwn(d.loadedSections, k) &&
+            typeof d.loadedSections[k] !== "boolean"
+          )
+            fail();
+      }
       if (d.selected != null && typeof d.selected !== "boolean") fail();
       text(d.title, 200);
       text(d.source, 2000, true);
@@ -474,8 +556,15 @@
               "manual",
               "usedMT",
               "helper",
+              "printExcluded",
             ]
-          : ["name", "qty", "section", "lang"],
+          : [
+              "name",
+              "qty",
+              "section",
+              "lang",
+              ...(deferred ? ["printExcluded"] : []),
+            ],
       );
       if (c.print) result.print = pick(c.print, ["id", "set", "cn", "lang"]);
       if (deferred) {
@@ -502,7 +591,19 @@
           }
         : {}),
       decks: data.decks.map((d) => ({
-        ...pick(d, ["title", "selected", "source"]),
+        ...pick(d, ["title", "selected", "source", "isCustom"]),
+        ...(d.printOptions
+          ? { printOptions: pick(d.printOptions, printOptionKeys) }
+          : {}),
+        ...(d.loadedSections
+          ? {
+              loadedSections: pick(d.loadedSections, [
+                "sideboard",
+                "maybeboard",
+                "tokens",
+              ]),
+            }
+          : {}),
         cards: d.cards.map((c) => cleanEntry(c, true)),
         ...(d.originalEntries
           ? {
@@ -537,6 +638,7 @@
         manual: c.manual,
         preferredSet: c.preferredSet,
         custom: c.custom,
+        printExcluded: c.printExcluded,
       })),
     );
   }
@@ -568,6 +670,87 @@
       failed: errors,
     };
   }
+  const printCategoryOrder = [
+    "commander",
+    "main",
+    "basicLands",
+    "otherLands",
+    "sideboard",
+    "maybeboard",
+    "tokens",
+    "unresolved",
+  ];
+  function cardCategory(c) {
+    if (["commander", "sideboard", "maybeboard", "tokens"].includes(c.section))
+      return c.section;
+    const data = c.english || c.card || c;
+    if (!data.type_line && !data.card_faces?.length) return "unresolved";
+    return isLand(data)
+      ? isLand(data, true)
+        ? "basicLands"
+        : "otherLands"
+      : "main";
+  }
+  function printCategories(deck, options = {}) {
+    const rows = new Map(
+      printCategoryOrder.map((key) => [key, { key, included: 0, excluded: 0 }]),
+    );
+    const included = new Set(
+      printableCards([deck], options).map((x) => x.card),
+    );
+    for (const c of [...(deck.cards || []), ...(deck.deferredEntries || [])]) {
+      rows.get(cardCategory(c))[included.has(c) ? "included" : "excluded"] +=
+        c.qty;
+    }
+    for (const c of deck.failedEntries || []) {
+      rows.get(cardCategory(c)).excluded += c.qty;
+    }
+    // Optional source boards remain visible even when excluded before loading.
+    for (const key of ["sideboard", "maybeboard"]) {
+      const source = (deck.originalEntries || [])
+        .filter((c) => c.section === key)
+        .reduce((n, c) => n + c.qty, 0);
+      const row = rows.get(key);
+      row.excluded = Math.max(row.excluded, source - row.included);
+    }
+    return [...rows.values()].filter((c) => c.included || c.excluded);
+  }
+  function printCostComparison(decks, options = {}, prices = {}) {
+    const slots = printableCards(decks, options).reduce(
+      (n, x) =>
+        n + x.card.qty * (options.dfc === "both" ? x.card.faces.length : 1),
+      0,
+    );
+    const result = { best: null, savingsCents: 0 };
+    for (const paper of ["a4", "a3"]) {
+      const price = prices[paper];
+      const unitCents =
+        typeof price === "number" &&
+        Number.isFinite(price) &&
+        price >= 0 &&
+        price <= 1000000
+          ? Math.round(price * 100)
+          : null;
+      const sheets = Math.ceil(slots / layout(paper, options.size).perPage);
+      result[paper] = {
+        sheets,
+        unitCents,
+        totalCents: unitCents == null ? null : sheets * unitCents,
+      };
+    }
+    if (slots && result.a4.totalCents != null && result.a3.totalCents != null) {
+      result.best =
+        result.a4.totalCents === result.a3.totalCents
+          ? "tie"
+          : result.a4.totalCents < result.a3.totalCents
+            ? "a4"
+            : "a3";
+      result.savingsCents = Math.abs(
+        result.a4.totalCents - result.a3.totalCents,
+      );
+    }
+    return result;
+  }
   function printingSummary(decks, options = {}) {
     const pages = buildPages(decks, options),
       capacity = layout(options.paper, options.size).perPage;
@@ -593,6 +776,7 @@
         title: deck.title,
         cards,
         slots,
+        categories: printCategories(deck, options),
         standaloneSheets: Math.ceil(slots / capacity),
         equivalentSheets: slots / capacity,
         pageRange: [first, last],
@@ -600,6 +784,21 @@
     }
     return {
       decks: summary,
+      categories: printCategoryOrder
+        .map((key) => ({
+          key,
+          included: summary.reduce(
+            (n, d) =>
+              n + (d.categories.find((c) => c.key === key)?.included || 0),
+            0,
+          ),
+          excluded: summary.reduce(
+            (n, d) =>
+              n + (d.categories.find((c) => c.key === key)?.excluded || 0),
+            0,
+          ),
+        }))
+        .filter((c) => c.included || c.excluded),
       capacity,
       sheets: pages.length,
       pages: pages.length * (options.dfc === "duplex" ? 2 : 1),
@@ -654,7 +853,11 @@
     );
   }
   return {
+    effectivePrintOptions,
+    cardCategory,
+    printCategories,
     collectionChoices,
+    printCostComparison,
     planEntries,
     boardSummary,
     printingSummary,

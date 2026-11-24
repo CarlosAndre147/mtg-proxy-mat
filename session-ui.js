@@ -53,6 +53,52 @@ window.SessionUI = (() => {
       cutLines: $("print-cutlines").checked,
     };
   }
+  // Freeze legacy filters before import defaults can change.
+  function initializePrint(deck, legacy = options()) {
+    deck.printOptions = {
+      lands: legacy.lands || "all",
+      tokens: !!legacy.tokens,
+      sideboard: true,
+      maybeboard: true,
+      ...deck.printOptions,
+    };
+    deck.cards ||= [];
+    deck.deferredEntries ||= [];
+    deck.failedEntries ||= [];
+    const entries = [
+      ...deck.cards,
+      ...deck.deferredEntries,
+      ...deck.failedEntries,
+    ];
+    deck.loadedSections = { ...deck.loadedSections };
+    for (const section of ["sideboard", "maybeboard", "tokens"])
+      if (deck.loadedSections[section] == null)
+        deck.loadedSections[section] = entries.some(
+          (e) => e.section === section,
+        );
+    return deck;
+  }
+  const effective = (deck, globals = options()) =>
+    C.effectivePrintOptions(deck, globals);
+  function entryIncluded(entry, settings) {
+    if (entry.printExcluded || entry.custom?.printExcluded) return false;
+    if (entry.section === "tokens" && !settings.tokens) return false;
+    if (entry.section === "sideboard" && !settings.sideboard) return false;
+    if (entry.section === "maybeboard" && !settings.maybeboard) return false;
+    return (
+      !entry.card ||
+      !(
+        (settings.lands === "none" && C.isLand(entry.card)) ||
+        (settings.lands === "no-basic" && C.isLand(entry.card, true))
+      )
+    );
+  }
+  const loadable = (entries) =>
+    entries.map((e) =>
+      e.printExcluded == null
+        ? e
+        : { ...e, custom: { ...e.custom, printExcluded: e.printExcluded } },
+    );
   function applyOptions(value = {}) {
     for (const [key, node] of [
       ["paper", "print-paper"],
@@ -191,14 +237,14 @@ window.SessionUI = (() => {
     }
     render();
   }
-  async function loadDeck() {
+  async function loadDeck(preparedSource = null) {
     return run(async () => {
       const before = active();
       sync();
       let added = false;
       try {
         setStatus(t("status.loadingdeck"), 0.02);
-        const source = await loadDecklist();
+        const source = preparedSource || (await loadDecklist());
         deckCache = null;
         if (!source && !(await askEmptyDeck())) {
           hideStatus();
@@ -213,13 +259,24 @@ window.SessionUI = (() => {
             source?.title ||
             t("deck.custom")
           ).slice(0, 200),
-          source: $("deck-url").value.trim(),
+          source: source?.source || $("deck-url").value.trim(),
           originalEntries,
           cards: [],
           deferredEntries: [],
           selected: true,
           failedEntries: [],
           lang: language,
+          printOptions: {
+            lands: $("print-lands").value,
+            tokens: $("include-tokens").value === "yes",
+            sideboard: $("include-sideboard").value !== "no",
+            maybeboard: $("include-maybeboard").value !== "no",
+          },
+          loadedSections: {
+            sideboard: $("include-sideboard").value !== "no",
+            maybeboard: $("include-maybeboard").value !== "no",
+            tokens: $("include-tokens").value === "yes",
+          },
         };
         activeId = null;
         cards = [];
@@ -241,7 +298,7 @@ window.SessionUI = (() => {
           language,
           !!source?.sortByType,
           cards,
-          { lands: options().lands, deferred: deck.deferredEntries },
+          { lands: deck.printOptions.lands, deferred: deck.deferredEntries },
         );
         if ($("include-tokens").value === "yes") {
           const tokens = await collectTokenEntries([
@@ -251,11 +308,6 @@ window.SessionUI = (() => {
           if (tokens.length)
             failedEntries.push(...(await loadEntries(tokens, language)));
         }
-        if (
-          cards.some((c) => c.section === "tokens") &&
-          $("include-tokens").value === "yes"
-        )
-          $("print-tokens").checked = true;
         deck.cards = cards;
         deck.failedEntries = failedEntries;
         if (source && !cards.length && !deck.deferredEntries.length)
@@ -288,32 +340,76 @@ window.SessionUI = (() => {
       }
     });
   }
+  async function createCustomDeck() {
+    return run(async () => {
+      sync();
+      const empty = decks.find(
+        (deck) =>
+          deck.isCustom &&
+          !deck.cards.length &&
+          !deck.failedEntries?.length &&
+          !deck.deferredEntries?.length &&
+          !deck.originalEntries?.length,
+      );
+      if (empty) {
+        empty.selected = true;
+        activate(empty);
+        changed();
+        return empty;
+      }
+      await checkpoint();
+      const deck = {
+        id: id(),
+        title: t("workbench.customCards"),
+        lang: "en",
+        selected: true,
+        isCustom: true,
+        source: "",
+        cards: [],
+        failedEntries: [],
+        deferredEntries: [],
+        originalEntries: [],
+        printOptions: {
+          lands: "all",
+          tokens: true,
+          sideboard: false,
+          maybeboard: false,
+        },
+        loadedSections: { sideboard: true, maybeboard: true, tokens: true },
+      };
+      decks.push(deck);
+      activate(deck);
+      changed();
+      return deck;
+    });
+  }
   function hasMissingSelected() {
     return decks.some(
       (d) =>
-        d.selected &&
-        (d.deferredEntries || []).some(
-          (e) =>
-            !e.card ||
-            options().lands === "all" ||
-            (options().lands === "no-basic" && !C.isLand(e.card, true)),
+        d.selected !== false &&
+        [...(d.deferredEntries || []), ...(d.failedEntries || [])].some((e) =>
+          entryIncluded(e, effective(d)),
         ),
     );
   }
-  async function loadDeferredDeck(deck, destination = options()) {
+  async function loadDeferredDeck(deck, destination = effective(deck)) {
     if (!deck.deferredEntries?.length) return;
     const loaded = [],
       deferred = [],
       failures = [],
       groups = new Map();
     for (const entry of deck.deferredEntries) {
+      if (!entryIncluded(entry, destination)) {
+        deferred.push(entry);
+        continue;
+      }
       const lang = entry.lang || deck.lang || "en";
       if (!groups.has(lang)) groups.set(lang, []);
       groups.get(lang).push(entry);
     }
     for (const [lang, entries] of groups)
       failures.push(
-        ...(await loadEntries(entries, lang, false, loaded, {
+        ...(await loadEntries(loadable(entries), lang, false, loaded, {
           lands: destination.lands,
           deferred,
         })),
@@ -348,6 +444,106 @@ window.SessionUI = (() => {
     sync();
     for (const d of decks.filter((d) => d.selected)) await loadDeferredDeck(d);
   }
+  async function configurePrint(deckId, partial) {
+    return run(async () => {
+      sync();
+      const deck = decks.find((d) => d.id === deckId);
+      if (!deck) throw Error("Unknown deck");
+      initializePrint(deck);
+      const previous = effective(deck),
+        next = { ...deck.printOptions };
+      if (partial.lands != null) {
+        if (!["all", "no-basic", "none"].includes(partial.lands))
+          throw Error("Invalid land setting");
+        next.lands = partial.lands;
+      }
+      for (const key of ["tokens", "sideboard", "maybeboard"])
+        if (partial[key] != null) {
+          if (typeof partial[key] !== "boolean")
+            throw Error("Invalid print setting");
+          next[key] = partial[key];
+        }
+      deck.printOptions = next;
+      try {
+        for (const section of ["sideboard", "maybeboard"]) {
+          if (
+            !next[section] ||
+            previous[section] ||
+            deck.loadedSections[section]
+          )
+            continue;
+          const source = (deck.originalEntries || []).filter(
+            (e) => e.section === section,
+          );
+          const present = [
+            ...deck.cards,
+            ...deck.deferredEntries,
+            ...deck.failedEntries,
+          ];
+          const missing = source.filter(
+            (e) =>
+              !present.some(
+                (c) =>
+                  c.section === section &&
+                  c.name === e.name &&
+                  (!e.print?.id ||
+                    c.prints?.[c.printIndex]?.id === e.print.id ||
+                    c.print?.id === e.print.id),
+              ),
+          );
+          const deferred = [];
+          deck.failedEntries.push(
+            ...(await loadEntries(
+              loadable(missing),
+              deck.lang || "en",
+              false,
+              deck.cards,
+              { lands: next.lands, deferred },
+            )),
+          );
+          deck.deferredEntries.push(...deferred);
+          deck.loadedSections[section] = true;
+        }
+        await loadDeferredDeck(deck, effective(deck));
+        if (
+          next.tokens &&
+          !previous.tokens &&
+          !deck.loadedSections.tokens &&
+          !deck.cards.some((c) => c.section === "tokens")
+        ) {
+          // Discovery deduplicates against the editor's global cards array.
+          const editorCards = cards;
+          let tokens;
+          try {
+            cards = deck.cards;
+            tokens = await collectTokenEntries([
+              ...deck.cards.map((c) => c.english),
+              ...deck.deferredEntries.map((e) => e.card).filter(Boolean),
+            ]);
+          } finally {
+            cards = editorCards;
+          }
+          deck.failedEntries.push(
+            ...(await loadEntries(
+              tokens,
+              deck.lang || "en",
+              false,
+              deck.cards,
+            )),
+          );
+          deck.loadedSections.tokens = true;
+        }
+      } finally {
+        if (deck.id === activeId) {
+          cards = deck.cards;
+          failedEntries = deck.failedEntries;
+          renderGrid();
+        }
+        changed();
+      }
+      return deck;
+    });
+  }
   function updateStats() {
     sync();
     const opt = options(),
@@ -370,12 +566,14 @@ window.SessionUI = (() => {
       ).reduce((n, x) => n + x.card.qty, 0);
       $("deck-stats").textContent = t("session.filtered", {
         included,
-        excluded:
+        excluded: Math.max(
+          0,
           count(deck) +
-          deck.cards
-            .filter((c) => c.section === "tokens")
-            .reduce((n, c) => n + c.qty, 0) -
-          included,
+            deck.cards
+              .filter((c) => c.section === "tokens")
+              .reduce((n, c) => n + c.qty, 0) -
+            included,
+        ),
       });
     }
     $("generate-btn").disabled = busy || !slots || hasMissingSelected();
@@ -571,6 +769,73 @@ window.SessionUI = (() => {
           throw error;
         });
     return catalogPromise;
+  }
+  const preconQuery = (value) =>
+    String(value || "")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, " ");
+  async function searchPrecons(query) {
+    const normalized = preconQuery(query);
+    if (normalized.length < 2) return [];
+    const data = await getCatalog();
+    return data.decks
+      .filter((deck) =>
+        preconQuery(`${deck.name} ${deck.code}`).includes(normalized),
+      )
+      .slice(0, 15)
+      .map((deck) => ({
+        fileName: deck.fileName,
+        name: deck.name,
+        code: deck.code,
+        type: deck.type,
+        count: deck.cards.reduce((total, card) => total + card.qty, 0),
+      }));
+  }
+  async function importPrecon(fileName) {
+    if (busy) throw Error(t("session.busy"));
+    const data = await getCatalog();
+    const reference = data.decks.find((deck) => deck.fileName === fileName);
+    if (!reference) throw Error(t("session.noMatch"));
+    if (busy) throw Error(t("session.busy"));
+    const entries = reference.cards.map((card) => ({
+      name: card.name,
+      qty: card.qty,
+      section: card.section || "mainboard",
+      ...(card.set
+        ? { print: { set: card.set.toLowerCase(), cn: String(card.cn || "") } }
+        : {}),
+    }));
+    const headers = {
+      commander: "Commander",
+      mainboard: "Deck",
+      sideboard: "Sideboard",
+      maybeboard: "Maybeboard",
+    };
+    const lines = [];
+    let section;
+    for (const entry of entries) {
+      if (entry.section !== section) {
+        section = entry.section;
+        lines.push(headers[section] || "Deck");
+      }
+      lines.push(
+        `${entry.qty} ${entry.name}${entry.print ? ` (${entry.print.set}) ${entry.print.cn}` : ""}`,
+      );
+    }
+    $("deck-text").value = lines.join("\n");
+    $("new-deck-name").value = reference.name;
+    $("deck-url").value = "";
+    deckCache = null;
+    // Direct source entries retain section and exact printing identities; import
+    // defaults and the existing automatic precon matching still run normally.
+    return loadDeck({
+      title: reference.name,
+      source: reference.source || "",
+      entries,
+    });
   }
   async function identify(deck, automatic = false) {
     try {
@@ -874,6 +1139,7 @@ window.SessionUI = (() => {
       title: deck.title,
       updated: Date.now(),
       deck: S.snapshot({ ...deck, libraryId: key, undo: undefined }),
+      settings: options(),
     });
     deck.libraryId = key;
     changed();
@@ -884,6 +1150,12 @@ window.SessionUI = (() => {
   async function renderLibrary() {
     try {
       const rows = (await S.all("decks")).sort((a, b) => b.updated - a.updated);
+      for (const row of rows) {
+        if (!row.deck.printOptions) {
+          initializePrint(row.deck, row.settings || options());
+          await S.put("decks", row);
+        }
+      }
       const wrap = $("saved-decks");
       wrap.replaceChildren();
       if (!rows.length)
@@ -899,7 +1171,10 @@ window.SessionUI = (() => {
             run(async () => {
               await checkpoint();
               sync();
-              const deck = S.snapshot(row.deck);
+              const deck = initializePrint(
+                S.snapshot(row.deck),
+                row.settings || options(),
+              );
               deck.id = id();
               deck.selected = true;
               deck.undo = null;
@@ -957,7 +1232,9 @@ window.SessionUI = (() => {
     if (state.version !== 1 || !Array.isArray(state.decks))
       throw Error("Unsupported saved session");
     activeId = null;
-    decks = state.decks;
+    decks = state.decks.map((deck) =>
+      initializePrint(deck, state.settings || options()),
+    );
     applyOptions(state.settings);
     const draft = state.draft || {};
     $("new-deck-name").value = draft.name || "";
@@ -1063,13 +1340,30 @@ window.SessionUI = (() => {
       title: portable.title,
       source: portable.source || "",
       selected: portable.selected !== false,
+      isCustom: !!portable.isCustom,
       cards: [],
       originalEntries: portable.originalEntries || [],
       deferredEntries: portable.deferredEntries || [],
       failedEntries: portable.failedEntries || [],
+      printOptions: portable.printOptions
+        ? { ...portable.printOptions }
+        : undefined,
+      loadedSections: portable.loadedSections
+        ? { ...portable.loadedSections }
+        : undefined,
       lang:
         portable.cards[0]?.lang || portable.deferredEntries?.[0]?.lang || "en",
     };
+    initializePrint(deck, destination);
+    // Portable cards are built below; infer legacy loaded sections from the
+    // portable content rather than the initially empty destination array.
+    for (const section of ["sideboard", "maybeboard", "tokens"])
+      if (
+        portable.loadedSections?.[section] == null &&
+        portable.cards.some((c) => c.section === section)
+      )
+        deck.loadedSections[section] = true;
+    destination = effective(deck, destination);
     const loaded = [],
       deferredFromCards = [];
     {
@@ -1086,8 +1380,10 @@ window.SessionUI = (() => {
           print: { id: c.print.id, set: c.print.set, cn: c.print.cn },
           exactPrint: print,
           manual: !!c.manual,
+          printExcluded: !!c.printExcluded,
           helper: c.helper,
           custom: {
+            printExcluded: !!c.printExcluded,
             overlayTexts: c.overlayTexts || null,
             forceEnglish: !!c.forceEnglish,
             useOriginalImage: !!c.useOriginalImage,
@@ -1141,7 +1437,8 @@ window.SessionUI = (() => {
       const destination = replace
         ? { ...options(), ...data.settings }
         : options();
-      for (const d of data.decks) imported.push(await hydrate(d, destination));
+      for (const d of data.decks)
+        imported.push(await hydrate(d, { ...destination, ...data.settings }));
       await checkpoint();
       sync();
       if (replace) {
@@ -1351,14 +1648,7 @@ window.SessionUI = (() => {
     $(key).addEventListener("change", () => {
       changed();
     });
-  $("print-lands").addEventListener("change", () =>
-    run(async () => {
-      await ensureDeferred();
-      if (active()) cards = active().cards;
-      renderGrid();
-      changed();
-    }).catch(reportError),
-  );
+  $("print-lands").addEventListener("change", changed);
   $("load-remaining")?.addEventListener("click", () =>
     run(async () => {
       await ensureDeferred();
@@ -1381,6 +1671,23 @@ window.SessionUI = (() => {
   window.addEventListener("pagehide", () => flush());
   const api = {
     loadDeck,
+    searchPrecons,
+    importPrecon,
+    createCustomDeck,
+    hasMissingSelected: () => {
+      sync();
+      return hasMissingSelected();
+    },
+    configurePrint,
+    activeDeck: () => {
+      sync();
+      return active();
+    },
+    saveActiveDeck: () =>
+      run(async () => {
+        sync();
+        if (active()) await saveDeck(active());
+      }),
     changed,
     flush,
     updateStats,

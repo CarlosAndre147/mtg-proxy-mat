@@ -1,5 +1,10 @@
 Object.assign(STRINGS.en, {
-  "footer.purpose":"Prepare your decks for the next game.","footer.storage":"Decks are saved in this browser. Export a backup to keep them elsewhere.","footer.original":"Original project · Bastien Pasdeloup","footer.legal":"Unofficial Fan Content, not approved by or affiliated with Wizards of the Coast. Magic: The Gathering and its materials belong to Wizards of the Coast LLC.",
+  "footer.purpose": "Prepare your decks for the next game.",
+  "footer.storage":
+    "Decks are saved in this browser. Export a backup to keep them elsewhere.",
+  "footer.original": "Original project · Bastien Pasdeloup",
+  "footer.legal":
+    "Unofficial Fan Content, not approved by or affiliated with Wizards of the Coast. Magic: The Gathering and its materials belong to Wizards of the Coast LLC.",
   "workspace.sideboardHelp":
     "Reserve cards saved in the source list. This does not mean they came with the precon.",
   "workspace.showSideboard": "See the {n} reserve cards",
@@ -71,10 +76,12 @@ Object.assign(STRINGS.en, {
   "workspace.awaiting": "Loading required cards before printing…",
 });
 Object.assign(STRINGS.pt, {
-  "footer.purpose":"Prepare seus decks para a próxima partida.",
-  "footer.storage":"Seus decks ficam neste navegador. Exporte um backup para guardá-los em outro lugar.",
-  "footer.original":"Projeto original · Bastien Pasdeloup",
-  "footer.legal":"Conteúdo de fãs não oficial, sem aprovação ou vínculo com a Wizards of the Coast. Magic: The Gathering e seus materiais pertencem à Wizards of the Coast LLC.",
+  "footer.purpose": "Prepare seus decks para a próxima partida.",
+  "footer.storage":
+    "Seus decks ficam neste navegador. Exporte um backup para guardá-los em outro lugar.",
+  "footer.original": "Projeto original · Bastien Pasdeloup",
+  "footer.legal":
+    "Conteúdo de fãs não oficial, sem aprovação ou vínculo com a Wizards of the Coast. Magic: The Gathering e seus materiais pertencem à Wizards of the Coast LLC.",
   "session.lands": "Terrenos",
   "session.noLands": "Sem terrenos",
   "session.noBasic": "Sem básicos",
@@ -148,5 +155,234 @@ Object.assign(STRINGS.pt, {
   "workspace.changedSincePdf":
     "As opções mudaram. Gere o PDF novamente para usar este resumo.",
   "workspace.awaiting": "Carregando cartas necessárias antes da impressão…",
+});
+Object.assign(STRINGS.en, {
+  "workspace.composition": "PDF contents",
+  "workspace.inPdf": "In PDF",
+  "workspace.outsidePdf": "Outside PDF",
+  "workspace.category.commander": "Commander",
+  "workspace.category.main": "Other deck cards",
+  "workspace.category.basicLands": "Basic lands",
+  "workspace.category.otherLands": "Nonbasic lands",
+  "workspace.category.sideboard": "Sideboard",
+  "workspace.category.maybeboard": "Maybeboard",
+  "workspace.category.tokens": "Tokens",
+  "workspace.category.unresolved": "Unloaded cards",
+  "workspace.costHeading": "Compare A4 and A3 costs",
+  "workspace.priceA4": "A4 · R$ / sheet",
+  "workspace.priceA3": "A3 · R$ / sheet",
+  "workspace.priceHint":
+    "Saved in this browser. Use the price per sheet for your chosen print mode.",
+  "workspace.costMissing": "Enter both prices to compare.",
+  "workspace.costEmpty": "Select cards to compare costs.",
+  "workspace.costInvalid": "Enter a valid price (e.g. 2.50).",
+  "workspace.costBest": "{paper} saves {amount}.",
+  "workspace.costTie": "A4 and A3 have the same total cost.",
+  "workspace.usePaper": "Use {paper}",
+  "workspace.costSheets": "{n} sheets",
+  "workspace.deckPrintUse": "{cards} items · {sheets} standalone sheets",
+  "workspace.slots": "{cards} items · {slots} printed faces",
+  "workspace.byDeck": "Composition and sheets by deck",
+});
+Object.assign(STRINGS.pt, {
+  "workspace.composition": "Composição do PDF",
+  "workspace.inPdf": "No PDF",
+  "workspace.outsidePdf": "Fora do PDF",
+  "workspace.category.commander": "Comandante",
+  "workspace.category.main": "Demais cartas do deck",
+  "workspace.category.basicLands": "Terrenos básicos",
+  "workspace.category.otherLands": "Terrenos não básicos",
+  "workspace.category.sideboard": "Sideboard",
+  "workspace.category.maybeboard": "Maybeboard",
+  "workspace.category.tokens": "Fichas",
+  "workspace.category.unresolved": "Cartas não carregadas",
+  "workspace.costHeading": "Comparar custo A4 e A3",
+  "workspace.priceA4": "A4 · R$ / folha",
+  "workspace.priceA3": "A3 · R$ / folha",
+  "workspace.priceHint":
+    "Salvo neste navegador. Use o preço por folha na modalidade escolhida (frente ou duplex).",
+  "workspace.costMissing": "Informe os dois preços para comparar.",
+  "workspace.costEmpty": "Selecione cartas para comparar os custos.",
+  "workspace.costInvalid": "Informe um preço válido (ex.: 2,50).",
+  "workspace.costBest": "{paper} economiza {amount}.",
+  "workspace.costTie": "A4 e A3 têm o mesmo custo total.",
+  "workspace.usePaper": "Usar {paper}",
+  "workspace.costSheets": "{n} folhas",
+  "workspace.deckPrintUse": "{cards} itens · {sheets} folhas sozinho",
+  "workspace.slots": "{cards} itens · {slots} faces impressas",
+  "workspace.byDeck": "Composição e folhas por deck",
+});
+Object.assign(STRINGS.en, {
+  "workbench.sessionMenu": "Session",
+  "workbench.deckHint":
+    "Choose decks for the PDF. Their order sets the print order.",
+  "workbench.importLands": "Lands to import",
+  "workbench.saveDeck": "Save deck",
+  "workbench.deckInclusion": "Print from this deck",
+  "workbench.inclusionHint":
+    "Applies only to this deck. Excluded cards stay saved.",
+  "workbench.searchCards": "Search card, set or number",
+  "workbench.noMatch": "No matching cards. Try another search or category.",
+  "workbench.helpCredits": "Help & credits",
+  "workbench.print": "Print",
+  "workbench.previewPdf": "Preview PDF",
+  "workbench.downloadPdf": "Download PDF",
+  "workbench.sheetMath":
+    "Decks share the remaining positions. The combined sheet total can be lower than separate print jobs.",
+  "workbench.filter.all": "All",
+  "workbench.filter.deck": "Deck",
+  "workbench.filter.lands": "Lands",
+  "workbench.filter.tokens": "Tokens",
+  "workbench.filter.sideboard": "Sideboard",
+  "workbench.filter.maybeboard": "Maybeboard",
+  "workbench.showing": "Showing {shown} of {total} copies · view filter only",
+  "workbench.toPrint": "{n} to print",
+  "workbench.preconMatched":
+    "Precon reference applied. Review the version report for pending printings.",
+  "workbench.preconUnavailable":
+    "Precon reference unavailable. Your deck printings were preserved.",
+  "workbench.preconCandidate":
+    "Possible precon match. Open Versions & precon to review before applying.",
+  "workbench.failedPrint":
+    "{n} entries could not be loaded. Review the error notice before printing.",
+  "workbench.printCard": "Include {name} in the PDF",
+  "workbench.zoom": "Enlarge card",
+  "workbench.zoomCard": "Enlarge {name}",
+  "workbench.deckUse": "{cards} items · {sheets} sheets printed separately",
+  "workbench.costByDeck": "Each deck separately",
+  "workbench.combinedCost": "Total · decks together",
+  "workbench.popupBlocked":
+    "Allow pop-ups to open the PDF preview in a new tab.",
+  "workbench.preparingPdf": "Preparing your PDF preview…",
+});
+Object.assign(STRINGS.pt, {
+  "workbench.sessionMenu": "Sessão",
+  "workbench.deckHint": "Marque os decks do PDF. A ordem define a impressão.",
+  "workbench.importLands": "Terrenos ao importar",
+  "workbench.saveDeck": "Salvar deck",
+  "workbench.deckInclusion": "O que imprimir deste deck",
+  "workbench.inclusionHint":
+    "Vale só para este deck. As cartas excluídas continuam salvas.",
+  "workbench.searchCards": "Buscar carta, coleção ou número",
+  "workbench.noMatch":
+    "Nenhuma carta encontrada. Tente outra busca ou categoria.",
+  "workbench.helpCredits": "Ajuda e créditos",
+  "workbench.print": "Impressão",
+  "workbench.previewPdf": "Prévia do PDF",
+  "workbench.downloadPdf": "Baixar PDF",
+  "workbench.sheetMath":
+    "Os decks compartilham os espaços restantes. Imprimir juntos pode usar menos folhas que imprimir cada um separado.",
+  "workbench.filter.all": "Todas",
+  "workbench.filter.deck": "Deck",
+  "workbench.filter.lands": "Terrenos",
+  "workbench.filter.tokens": "Fichas",
+  "workbench.filter.sideboard": "Sideboard",
+  "workbench.filter.maybeboard": "Maybeboard",
+  "workbench.showing":
+    "Exibindo {shown} de {total} cópias · filtro só da visualização",
+  "workbench.toPrint": "{n} para imprimir",
+  "workbench.preconMatched":
+    "Referência de precon aplicada. Confira as versões pendentes no relatório.",
+  "workbench.preconUnavailable":
+    "Referência de precon indisponível. As versões do deck foram preservadas.",
+  "workbench.preconCandidate":
+    "Possível precon encontrado. Confira em Versões e precon antes de aplicar.",
+  "workbench.failedPrint":
+    "Não foi possível carregar {n} entradas. Confira o aviso de erro antes de imprimir.",
+  "workbench.printCard": "Incluir {name} no PDF",
+  "workbench.zoom": "Ampliar carta",
+  "workbench.zoomCard": "Ampliar {name}",
+  "workbench.deckUse": "{cards} itens · {sheets} folhas se impresso sozinho",
+  "workbench.costByDeck": "Cada deck separado",
+  "workbench.combinedCost": "Total · decks juntos",
+  "workbench.popupBlocked":
+    "Permita pop-ups para abrir a prévia do PDF em uma nova aba.",
+  "workbench.preparingPdf": "Preparando a prévia do PDF…",
+});
+Object.assign(STRINGS.en, {
+  "workbench.customCards": "Custom cards",
+  "workbench.newCustom": "Add individual cards",
+  "workbench.addIndividual": "Add cards to this collection",
+  "workbench.cardName": "Card name",
+  "workbench.quantity": "Quantity",
+  "workbench.typeCardName": "Start typing a card name",
+  "workbench.customSearchHelp":
+    "Search by name, add a card, then choose its printing below.",
+  "workbench.suggestionsFound": "{n} suggestions found.",
+  "workbench.noSuggestions":
+    "No suggestions. You can still try adding the full name.",
+  "workbench.searchingCards": "Searching cards…",
+  "workbench.searchUnavailable":
+    "Search is unavailable. Try again or enter the full card name.",
+  "workbench.addingCard": "Adding card…",
+  "workbench.cardAdded": "{name} added. Choose its version in the card grid.",
+  "workbench.resolvePending":
+    "Load or exclude pending cards before generating the PDF.",
+});
+Object.assign(STRINGS.pt, {
+  "workbench.customCards": "Cartas personalizadas",
+  "workbench.newCustom": "Adicionar cartas avulsas",
+  "workbench.addIndividual": "Adicionar cartas a este conjunto",
+  "workbench.cardName": "Nome da carta",
+  "workbench.quantity": "Quantidade",
+  "workbench.typeCardName": "Comece a digitar o nome da carta",
+  "workbench.customSearchHelp":
+    "Busque pelo nome, adicione a carta e escolha a versão abaixo.",
+  "workbench.suggestionsFound": "{n} sugestões encontradas.",
+  "workbench.noSuggestions":
+    "Nenhuma sugestão. Você ainda pode tentar adicionar pelo nome completo.",
+  "workbench.searchingCards": "Buscando cartas…",
+  "workbench.searchUnavailable":
+    "Busca indisponível. Tente novamente ou informe o nome completo da carta.",
+  "workbench.addingCard": "Adicionando carta…",
+  "workbench.cardAdded":
+    "{name} adicionada. Escolha a versão na grade de cartas.",
+  "workbench.resolvePending":
+    "Carregue ou exclua as cartas pendentes antes de gerar o PDF.",
+});
+Object.assign(STRINGS.en, {
+  "workbench.sourceUrl": "Deck link",
+  "workbench.sourceList": "Card list",
+  "workbench.sourcePrecon": "Find a precon",
+  "workbench.preconName": "Precon name",
+  "workbench.preconSource": "Original lists with set and collector number.",
+  "workbench.preconSearching": "Searching the catalog…",
+  "workbench.preconSearchEmpty":
+    "No precons found. Try another name or set code.",
+  "workbench.preconSearchHelp": "Type at least two letters to search.",
+  "workbench.preconSelected": "{name} selected · {count} cards",
+  "workbench.pastedList": "Pasted card list",
+});
+Object.assign(STRINGS.pt, {
+  "workbench.sourceUrl": "Link do deck",
+  "workbench.sourceList": "Lista de cartas",
+  "workbench.sourcePrecon": "Buscar precon",
+  "workbench.preconName": "Nome do precon",
+  "workbench.preconSource":
+    "Listas originais com edição e número de colecionador.",
+  "workbench.preconSearching": "Buscando no catálogo…",
+  "workbench.preconSearchEmpty":
+    "Nenhum precon encontrado. Tente outro nome ou código da coleção.",
+  "workbench.preconSearchHelp": "Digite pelo menos duas letras para buscar.",
+  "workbench.preconSelected": "{name} selecionado · {count} cartas",
+  "workbench.pastedList": "Lista de cartas colada",
+});
+Object.assign(STRINGS.en, {
+  "workbench.showing": "{shown} / {total} copies",
+  "workbench.customSearchHelp": "",
+  "workbench.cardAdded": "{name} added.",
+  "workbench.preconMatched": "Precon reference applied.",
+  "workbench.preconCandidate": "Possible precon · review versions.",
+  "workbench.customCards": "Individual cards",
+  "workbench.versionSearch": "Search set, number or year",
+});
+Object.assign(STRINGS.pt, {
+  "workbench.showing": "{shown} / {total} cópias",
+  "workbench.customSearchHelp": "",
+  "workbench.cardAdded": "{name} adicionada.",
+  "workbench.preconMatched": "Referência do precon aplicada.",
+  "workbench.preconCandidate": "Possível precon · confira as versões.",
+  "workbench.customCards": "Cartas avulsas",
+  "workbench.versionSearch": "Buscar edição, número ou ano",
 });
 setUiLang(uiLang, { persist: false });

@@ -35,9 +35,21 @@
         <button
           type="button"
           popovertarget="session-tools-menu"
-          data-i18n="workspace.more"
+          data-i18n="workbench.sessionMenu"
         >
           More
+        </button>
+        <button id="import-session" type="button" data-i18n="session.import">
+          Import link or file
+        </button>
+        <button
+          id="open-print-panel"
+          class="mobile-print-trigger"
+          type="button"
+          aria-controls="print-heading"
+          data-i18n="workbench.print"
+        >
+          Print
         </button>
         <div id="ui-lang">
           <button
@@ -55,9 +67,7 @@
       </nav>
     </header>
     <div id="session-tools-menu" class="workspace-menu" popover="auto">
-      <button id="import-session" type="button" data-i18n="session.import">
-        Import link or file</button
-      ><button id="export-session" type="button" data-i18n="session.export">
+      <button id="export-session" type="button" data-i18n="session.export">
         Export backup</button
       ><button id="save-session" type="button" data-i18n="session.saveSession">
         Save session
@@ -85,9 +95,15 @@
             Add deck
           </button>
         </div>
-        <p class="sidebar-hint" data-i18n="workspace.deckHint">
-          Select the decks to print. Their order sets the PDF order.
-        </p>
+
+        <button
+          id="new-custom-deck"
+          class="custom-deck-action"
+          type="button"
+          data-i18n="workbench.newCustom"
+        >
+          Add individual cards
+        </button>
         <div id="session-decks"></div>
         <span id="save-state" role="status" aria-live="polite"></span>
       </aside>
@@ -99,7 +115,51 @@
               Close
             </button>
           </div>
-          <div class="control-row">
+          <div
+            class="import-source-tabs"
+            role="tablist"
+            aria-label="Deck source"
+          >
+            <button
+              id="source-url-tab"
+              role="tab"
+              type="button"
+              aria-selected="true"
+              aria-controls="import-url-pane"
+              data-source="url"
+              data-i18n="workbench.sourceUrl"
+            >
+              Deck link
+            </button>
+            <button
+              id="source-list-tab"
+              role="tab"
+              type="button"
+              aria-selected="false"
+              aria-controls="paste-fallback"
+              data-source="list"
+              data-i18n="workbench.sourceList"
+            >
+              Card list
+            </button>
+            <button
+              id="source-precon-tab"
+              role="tab"
+              type="button"
+              aria-selected="false"
+              aria-controls="import-precon-pane"
+              data-source="precon"
+              data-i18n="workbench.sourcePrecon"
+            >
+              Find a precon
+            </button>
+          </div>
+          <div
+            class="control-row"
+            id="import-url-pane"
+            role="tabpanel"
+            aria-labelledby="source-url-tab"
+          >
             <label for="deck-url" data-i18n="ctrl.deckurl">Decklist URL</label
             ><input
               type="url"
@@ -108,8 +168,15 @@
             />
             <p class="field-hint">Moxfield · Archidekt · MTGTop8 · CubeCobra</p>
           </div>
-          <details id="paste-fallback">
-            <summary data-i18n="workspace.paste">Or paste a card list</summary>
+          <section
+            id="paste-fallback"
+            role="tabpanel"
+            aria-labelledby="source-list-tab"
+            hidden
+          >
+            <label for="deck-text" data-i18n="workbench.sourceList"
+              >Card list</label
+            >
             <label for="deck-text" class="sr-only" data-i18n="workspace.paste"
               >Card list</label
             ><textarea
@@ -117,7 +184,37 @@
               rows="6"
               placeholder="Commander&#10;1 Valgavoth, Harrower of Souls (DSC) 6&#10;&#10;Deck&#10;1 Sol Ring (DSC) 94"
             ></textarea>
-          </details>
+          </section>
+          <section
+            id="import-precon-pane"
+            role="tabpanel"
+            aria-labelledby="source-precon-tab"
+            hidden
+          >
+            <label for="precon-search" data-i18n="workbench.preconName"
+              >Precon name</label
+            >
+            <input
+              id="precon-search"
+              type="search"
+              autocomplete="off"
+              placeholder="Endless Punishment, Riders of Rohan…"
+            />
+            <p class="field-hint">
+              <a
+                href="https://mtgjson.com/downloads/all-decks/"
+                target="_blank"
+                rel="noopener"
+                >MTGJSON</a
+              >
+              ·
+              <span data-i18n="workbench.preconSource"
+                >Original lists with set and collector number.</span
+              >
+            </p>
+            <p id="precon-search-state" class="field-hint" role="status"></p>
+            <div id="precon-search-results"></div>
+          </section>
           <div class="import-preferences">
             <div>
               <label for="language" data-i18n="ctrl.cardlang"
@@ -168,6 +265,21 @@
             </p>
           </details>
           <div class="import-extras">
+            <div>
+              <label for="print-lands" data-i18n="workbench.importLands"
+                >Lands</label
+              ><select id="print-lands">
+                <option value="all" data-i18n="session.allLands">
+                  All cards
+                </option>
+                <option value="no-basic" data-i18n="session.noBasic">
+                  Exclude basic lands
+                </option>
+                <option value="none" data-i18n="session.noLands">
+                  Exclude all lands
+                </option>
+              </select>
+            </div>
             <div id="tokens-wrap">
               <label for="include-tokens" data-i18n="ctrl.tokens">Tokens</label
               ><select id="include-tokens">
@@ -241,13 +353,6 @@
           >
             Import deck
           </button>
-          <p
-            id="import-filter-hint"
-            class="field-hint"
-            data-i18n="workspace.importFilterHint"
-          >
-            The land filter on the right also controls image loading.
-          </p>
         </section>
         <div id="status" class="status hidden" role="status" aria-live="polite">
           <div class="status-text" id="status-text"></div>
@@ -272,15 +377,126 @@
               <h2 id="deck-name"></h2>
               <p id="deck-stats"></p>
             </div>
-            <button
-              id="toggle-versions"
-              type="button"
-              aria-controls="version-tools"
-              data-i18n="workspace.versions"
-            >
-              Versions & precon
-            </button>
+            <div class="editor-actions">
+              <button
+                id="save-active-deck"
+                type="button"
+                data-i18n="workbench.saveDeck"
+              >
+                Save deck</button
+              ><button
+                id="toggle-versions"
+                type="button"
+                aria-controls="version-tools"
+                data-i18n="workspace.versions"
+              >
+                Versions & precon
+              </button>
+            </div>
           </div>
+          <section
+            class="deck-inclusion"
+            aria-labelledby="deck-inclusion-title"
+          >
+            <div class="inclusion-heading">
+              <h3 id="deck-inclusion-title" data-i18n="workbench.deckInclusion">
+                Print from this deck
+              </h3>
+              <span id="active-deck-print-count"></span>
+            </div>
+            <div class="inclusion-fields">
+              <label class="land-field" for="deck-print-lands"
+                ><span data-i18n="session.lands">Lands</span
+                ><select id="deck-print-lands">
+                  <option value="all" data-i18n="session.allLands">
+                    All cards
+                  </option>
+                  <option value="no-basic" data-i18n="session.noBasic">
+                    Exclude basics
+                  </option>
+                  <option value="none" data-i18n="session.noLands">
+                    Exclude lands
+                  </option>
+                </select></label
+              >
+              <label class="check" id="deck-tokens-field"
+                ><input type="checkbox" id="deck-print-tokens" /><span
+                  id="deck-tokens-label"
+                ></span
+              ></label>
+              <label class="check" id="deck-sideboard-field"
+                ><input type="checkbox" id="deck-print-sideboard" /><span
+                  id="deck-sideboard-label"
+                ></span
+              ></label>
+              <label class="check" id="deck-maybeboard-field"
+                ><input type="checkbox" id="deck-print-maybeboard" /><span
+                  id="deck-maybeboard-label"
+                ></span
+              ></label>
+            </div>
+          </section>
+          <section
+            id="custom-add-panel"
+            class="custom-add-panel"
+            hidden
+            aria-labelledby="custom-add-title"
+          >
+            <h3 id="custom-add-title" data-i18n="workbench.addIndividual">
+              Add individual cards
+            </h3>
+            <form id="custom-card-form" class="custom-card-form">
+              <label class="custom-search-label" for="custom-card-search"
+                ><span data-i18n="workbench.cardName">Card name</span
+                ><input
+                  id="custom-card-search"
+                  type="text"
+                  role="combobox"
+                  aria-expanded="false"
+                  aria-controls="custom-card-options"
+                  aria-autocomplete="list"
+                  autocomplete="off"
+                  required
+                  data-i18n-placeholder="workbench.typeCardName"
+                  placeholder="Start typing a card name"
+              /></label>
+              <label class="custom-qty-label" for="custom-card-qty"
+                ><span data-i18n="workbench.quantity">Quantity</span
+                ><input
+                  id="custom-card-qty"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  step="1"
+                  value="1"
+                  required
+              /></label>
+              <button
+                id="custom-card-add"
+                class="primary"
+                type="submit"
+                data-i18n="add.btn"
+              >
+                Add
+              </button>
+            </form>
+            <p
+              id="custom-search-state"
+              class="field-hint"
+              aria-live="polite"
+              data-i18n="workbench.customSearchHelp"
+            >
+              Search by name, add a card, then choose its printing below.
+            </p>
+            <div
+              id="custom-card-options"
+              class="custom-card-options"
+              popover="manual"
+              role="listbox"
+              aria-label="Card suggestions"
+            ></div>
+          </section>
+          <p id="active-precon-notice" class="precon-notice" hidden></p>
           <p id="board-summary" class="board-notice" role="status"></p>
           <div id="deferred-notice" class="deferred-notice" hidden>
             <span id="deferred-text"></span
@@ -355,105 +571,179 @@
               </details>
             </section>
           </section>
+          <div class="review-toolbar">
+            <label class="search-field" for="card-search"
+              ><span class="sr-only" data-i18n="workbench.searchCards"
+                >Search this deck</span
+              ><input
+                id="card-search"
+                type="search"
+                placeholder="Search card, set or number"
+                data-i18n-placeholder="workbench.searchCards"
+                autocomplete="off"
+            /></label>
+            <div
+              id="card-filters"
+              class="card-filters"
+              role="group"
+              aria-label="Filter card view"
+            ></div>
+            <span
+              id="review-result-count"
+              class="field-hint"
+              aria-live="polite"
+            ></span>
+          </div>
+          <p
+            id="review-empty"
+            class="review-empty"
+            hidden
+            data-i18n="workbench.noMatch"
+          >
+            No matching cards. Try another search or category.
+          </p>
           <div id="card-grid" class="card-grid"></div>
         </section>
       </section>
       <aside class="print-panel" aria-labelledby="print-heading">
-        <h2 id="print-heading" data-i18n="workspace.print">Prepare PDF</h2>
-        <div class="print-options">
-          <label for="print-paper" data-i18n="print.paper">Paper</label
-          ><select id="print-paper">
-            <option value="a4" selected data-i18n="workspace.a4">
-              A4 · 9 cards
-            </option>
-            <option value="a3" data-i18n="workspace.a3">A3 · 16 cards</option>
-            <option value="letter" data-i18n="print.paper.letter">
-              US Letter
-            </option>
-          </select>
-          <label for="print-lands" data-i18n="session.lands">Lands</label
-          ><select id="print-lands">
-            <option value="all" data-i18n="session.allLands">All cards</option>
-            <option value="no-basic" data-i18n="session.noBasic">
-              Exclude basic lands
-            </option>
-            <option value="none" data-i18n="session.noLands">
-              Exclude all lands
-            </option>
-          </select>
-          <p class="field-hint" data-i18n="workspace.landLoading">
-            Applied before downloading card images.
+        <div class="print-heading-row">
+          <h2 id="print-heading" data-i18n="workspace.print">Prepare PDF</h2>
+          <button
+            id="close-print-panel"
+            class="mobile-print-trigger"
+            type="button"
+            data-i18n="workspace.close"
+          >
+            Close
+          </button>
+        </div>
+        <div class="print-panel-body" tabindex="0">
+          <div class="print-options">
+            <label for="print-paper" data-i18n="print.paper">Paper</label
+            ><select id="print-paper">
+              <option value="a4" selected data-i18n="workspace.a4">
+                A4 · 9 cards
+              </option>
+              <option value="a3" data-i18n="workspace.a3">A3 · 16 cards</option>
+              <option value="letter" data-i18n="print.paper.letter">
+                US Letter
+              </option>
+            </select>
+
+            <p class="field-hint" data-i18n="workspace.landLoading">
+              Applied before downloading card images.
+            </p>
+          </div>
+          <details class="print-advanced">
+            <summary data-i18n="workspace.printAdvanced">
+              Size, faces & cut lines
+            </summary>
+            <div class="print-options">
+              <label for="print-size" data-i18n="print.size">Card size</label
+              ><select id="print-size">
+                <option value="card" selected>63 × 88 mm</option>
+                <option value="sleeve">62 × 87 mm</option></select
+              ><label for="print-dfc" data-i18n="session.faces"
+                >Double-faced cards</label
+              ><select id="print-dfc">
+                <option value="front" data-i18n="session.front">
+                  Front only
+                </option>
+                <option value="both" data-i18n="session.both">
+                  Both faces separately
+                </option></select
+              ><label class="check"
+                ><input type="checkbox" id="print-cutlines" checked /><span
+                  data-i18n="print.cutlines"
+                  >Cut lines</span
+                ></label
+              ><label class="check"
+                ><input type="checkbox" id="print-backs" /><span
+                  data-i18n="workspace.printBacks"
+                  >Print card backs</span
+                ></label
+              >
+              <p
+                id="print-backs-hint"
+                class="field-hint hidden"
+                data-i18n="print.backs.hint"
+              ></p>
+            </div>
+          </details>
+          <input type="checkbox" id="print-tokens" hidden />
+          <div class="print-summary">
+            <p
+              id="session-summary"
+              class="session-summary"
+              aria-live="polite"
+            ></p>
+            <div id="print-composition"></div>
+            <details id="sheet-breakdown" open>
+              <summary data-i18n="workspace.byDeck">Sheets by deck</summary>
+              <div id="sheet-summary"></div>
+            </details>
+          </div>
+          <section class="print-costs" aria-label="Print costs">
+            <details open>
+              <summary data-i18n="workspace.costHeading">
+                Compare A4 and A3 costs
+              </summary>
+              <div class="price-inputs">
+                <label for="price-a4"
+                  ><span data-i18n="workspace.priceA4">A4 · R$ / sheet</span
+                  ><input
+                    id="price-a4"
+                    type="text"
+                    inputmode="decimal"
+                    maxlength="10"
+                    placeholder="0,00"
+                    autocomplete="off"
+                /></label>
+                <label for="price-a3"
+                  ><span data-i18n="workspace.priceA3">A3 · R$ / sheet</span
+                  ><input
+                    id="price-a3"
+                    type="text"
+                    inputmode="decimal"
+                    maxlength="10"
+                    placeholder="0,00"
+                    autocomplete="off"
+                /></label>
+              </div>
+            </details>
+            <div id="cost-per-deck"></div>
+            <div id="cost-comparison" aria-live="polite"></div>
+            <p
+              id="cost-recommendation"
+              class="cost-recommendation"
+              aria-live="polite"
+            ></p>
+            <button id="use-cheaper-paper" type="button" hidden></button>
+          </section>
+        </div>
+        <div class="print-actions">
+          <p id="print-blocked-note" hidden role="status"></p>
+          <button
+            id="preview-pdf"
+            class="primary"
+            type="button"
+            data-i18n="workbench.previewPdf"
+            disabled
+          >
+            Preview PDF
+          </button>
+          <button
+            id="generate-btn"
+            class="primary big"
+            data-i18n="workbench.downloadPdf"
+          >
+            Generate PDF
+          </button>
+          <p id="pdf-result" class="field-hint" role="status"></p>
+          <p class="print-note" data-i18n="workspace.printNote">
+            Print at 100% scale. Keep “fit to page” off.
           </p>
         </div>
-        <details class="print-advanced">
-          <summary data-i18n="workspace.printAdvanced">
-            Size, faces & cut lines
-          </summary>
-          <div class="print-options">
-            <label for="print-size" data-i18n="print.size">Card size</label
-            ><select id="print-size">
-              <option value="card" selected>63 × 88 mm</option>
-              <option value="sleeve">62 × 87 mm</option></select
-            ><label for="print-dfc" data-i18n="session.faces"
-              >Double-faced cards</label
-            ><select id="print-dfc">
-              <option value="front" data-i18n="session.front">
-                Front only
-              </option>
-              <option value="both" data-i18n="session.both">
-                Both faces separately
-              </option></select
-            ><label class="check"
-              ><input type="checkbox" id="print-cutlines" checked /><span
-                data-i18n="print.cutlines"
-                >Cut lines</span
-              ></label
-            ><label class="check"
-              ><input type="checkbox" id="print-backs" /><span
-                data-i18n="workspace.printBacks"
-                >Print card backs</span
-              ></label
-            >
-            <p
-              id="print-backs-hint"
-              class="field-hint hidden"
-              data-i18n="print.backs.hint"
-            ></p>
-          </div>
-        </details>
-        <label class="check"
-          ><input type="checkbox" id="print-tokens" /><span
-            data-i18n="session.printTokens"
-            >Include loaded tokens</span
-          ></label
-        >
-        <p id="token-summary" class="field-hint" aria-live="polite"></p>
-        <div class="print-summary">
-          <p
-            id="session-summary"
-            class="session-summary"
-            aria-live="polite"
-          ></p>
-          <details id="sheet-breakdown">
-            <summary data-i18n="workspace.byDeck">Sheets by deck</summary>
-            <div id="sheet-summary"></div>
-            <p class="field-hint" data-i18n="workspace.sheetMath">
-              Standalone sheets are rounded up. Combined use is proportional;
-              decks share the remaining slots.
-            </p>
-          </details>
-        </div>
-        <button
-          id="generate-btn"
-          class="primary big"
-          data-i18n="workspace.generate"
-        >
-          Generate PDF
-        </button>
-        <p id="pdf-result" class="field-hint" role="status"></p>
-        <p class="print-note" data-i18n="workspace.printNote">
-          Print at 100% scale. Keep “fit to page” off.
-        </p>
       </aside>
     </main>
     <div id="library-panel" class="library-popover" popover="auto">
@@ -474,40 +764,45 @@
       <div id="recent-sessions"></div>
     </div>
     <footer class="workspace-footer">
-      <div class="footer-main">
-        <div>
-          <strong>Proxy Table</strong>
-          <p data-i18n="footer.purpose">
-            Prepare seus decks para a próxima partida.
-          </p>
-          <p data-i18n="footer.storage">
-            Seus decks ficam neste navegador. Exporte um backup para guardá-los
-            em outro lugar.
+      <details class="footer-disclosure">
+        <summary data-i18n="workbench.helpCredits">Help & credits</summary>
+        <div class="footer-content">
+          <div class="footer-main">
+            <div>
+              <strong>Proxy Table</strong>
+              <p data-i18n="footer.purpose">
+                Prepare seus decks para a próxima partida.
+              </p>
+              <p data-i18n="footer.storage">
+                Seus decks ficam neste navegador. Exporte um backup para
+                guardá-los em outro lugar.
+              </p>
+            </div>
+            <nav aria-label="Créditos">
+              <a
+                href="https://github.com/BastienPasdeloup/MtG-Proxy-Printer"
+                target="_blank"
+                rel="noopener"
+                data-i18n="footer.original"
+                >Projeto original · Bastien Pasdeloup</a
+              ><a href="https://scryfall.com" target="_blank" rel="noopener"
+                >Scryfall · dados e imagens</a
+              ><a href="https://mtgjson.com" target="_blank" rel="noopener"
+                >MTGJSON · referências de precons</a
+              >
+            </nav>
+          </div>
+          <details>
+            <summary data-i18n="workspace.help">Ajuda de uso</summary>
+            <p data-i18n="workspace.helpBody"></p>
+          </details>
+          <p class="footer-legal" data-i18n="footer.legal">
+            Conteúdo de fãs não oficial, sem aprovação ou vínculo com a Wizards
+            of the Coast. Magic: The Gathering e seus materiais pertencem à
+            Wizards of the Coast LLC.
           </p>
         </div>
-        <nav aria-label="Créditos">
-          <a
-            href="https://github.com/BastienPasdeloup/MtG-Proxy-Printer"
-            target="_blank"
-            rel="noopener"
-            data-i18n="footer.original"
-            >Projeto original · Bastien Pasdeloup</a
-          ><a href="https://scryfall.com" target="_blank" rel="noopener"
-            >Scryfall · dados e imagens</a
-          ><a href="https://mtgjson.com" target="_blank" rel="noopener"
-            >MTGJSON · referências de precons</a
-          >
-        </nav>
-      </div>
-      <details>
-        <summary data-i18n="workspace.help">Ajuda de uso</summary>
-        <p data-i18n="workspace.helpBody"></p>
       </details>
-      <p class="footer-legal" data-i18n="footer.legal">
-        Conteúdo de fãs não oficial, sem aprovação ou vínculo com a Wizards of
-        the Coast. Magic: The Gathering e seus materiais pertencem à Wizards of
-        the Coast LLC.
-      </p>
     </footer>
     <dialog id="session-import-dialog" class="session-dialog">
       <form method="dialog">
@@ -654,5 +949,8 @@
     <script src="session-ui.js"></script>
     <script src="workspace-ui.js"></script>
     <script src="collection-picker.js"></script>
+    <script src="workbench-ui.js"></script>
+    <script src="custom-cards-ui.js"></script>
+    <script src="precon-search-ui.js"></script>
   </body>
 </html>

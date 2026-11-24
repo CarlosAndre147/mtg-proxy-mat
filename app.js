@@ -20,8 +20,13 @@ const PROXIES = [
   { wrap: (u) => u },
   { wrap: (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}` },
   { wrap: (u) => `https://r.jina.ai/${u}`, post: stripJinaPreamble },
-  { wrap: (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}` },
-  { wrap: (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}` },
+  {
+    wrap: (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  },
+  {
+    wrap: (u) =>
+      `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+  },
 ];
 
 function stripJinaPreamble(text) {
@@ -32,7 +37,11 @@ function stripJinaPreamble(text) {
 
 // Layouts whose faces have separate images (both faces get printed as proxies).
 const TWO_IMAGE_LAYOUTS = new Set([
-  "transform", "modal_dfc", "double_faced_token", "reversible_card", "meld",
+  "transform",
+  "modal_dfc",
+  "double_faced_token",
+  "reversible_card",
+  "meld",
 ]);
 
 // State: list of {name, qty, section, status, faces: [dataURL], printedName}
@@ -44,7 +53,8 @@ const $ = (id) => document.getElementById(id);
 
 // Native name of the currently selected CARD language ("Français"…), as
 // written in the dropdown — used in the status line while searching prints.
-const cardLangName = () => $("language").selectedOptions[0]?.textContent || $("language").value;
+const cardLangName = () =>
+  $("language").selectedOptions[0]?.textContent || $("language").value;
 
 /* ------------------------------------------------------------
  * Small utilities
@@ -93,14 +103,22 @@ async function fetchWithProxies(url, { json = false } = {}) {
   let lastError = null;
   for (const { wrap, post } of PROXIES) {
     try {
-      const resp = await fetch(wrap(url), { signal: AbortSignal.timeout(45000) });
-      if (!resp.ok) { lastError = new Error(`HTTP ${resp.status}`); continue; }
+      const resp = await fetch(wrap(url), {
+        signal: AbortSignal.timeout(45000),
+      });
+      if (!resp.ok) {
+        lastError = new Error(`HTTP ${resp.status}`);
+        continue;
+      }
       let text = await resp.text();
       if (post) text = post(text);
       if (!json) return text;
       // Be tolerant of proxies that add wrappers around the JSON body
       const start = text.indexOf("{");
-      if (start === -1) { lastError = new Error("No JSON in response"); continue; }
+      if (start === -1) {
+        lastError = new Error("No JSON in response");
+        continue;
+      }
       return JSON.parse(text.slice(start, text.lastIndexOf("}") + 1));
     } catch (e) {
       lastError = e;
@@ -130,7 +148,10 @@ async function loadMoxfield(url) {
     for (const [name, info] of Object.entries(board)) {
       // Remember the exact printing chosen on the Moxfield page
       const print = info.card?.set
-        ? { set: String(info.card.set).toLowerCase(), cn: String(info.card.cn ?? "") }
+        ? {
+            set: String(info.card.set).toLowerCase(),
+            cn: String(info.card.cn ?? ""),
+          }
         : null;
       entries.push({ name, qty: info.quantity || 1, section, print });
     }
@@ -155,10 +176,14 @@ async function loadMoxfield(url) {
 async function loadArchidekt(url) {
   const m = url.match(/archidekt\.com\/(?:decks|api\/decks)\/(\d+)/i);
   if (!m) throw new Error(t("err.archidektid"));
-  const data = await fetchWithProxies(`https://archidekt.com/api/decks/${m[1]}/`, { json: true });
+  const data = await fetchWithProxies(
+    `https://archidekt.com/api/decks/${m[1]}/`,
+    { json: true },
+  );
 
-  const premier = new Set((data.categories || [])
-    .filter((c) => c.isPremier).map((c) => c.name));
+  const premier = new Set(
+    (data.categories || []).filter((c) => c.isPremier).map((c) => c.name),
+  );
   const sectionOf = (names) => {
     if (names.some((n) => premier.has(n))) return "commander";
     if (names.some((n) => /^maybeboard$/i.test(n))) return "maybeboard";
@@ -174,10 +199,16 @@ async function loadArchidekt(url) {
     // Remember the exact printing chosen on the Archidekt page
     const set = card.edition?.editioncode;
     const print = set
-      ? { set: String(set).toLowerCase(), cn: String(card.collectorNumber ?? "") }
+      ? {
+          set: String(set).toLowerCase(),
+          cn: String(card.collectorNumber ?? ""),
+        }
       : null;
     entries.push({
-      name, qty: item.quantity || 1, section: sectionOf(item.categories || []), print,
+      name,
+      qty: item.quantity || 1,
+      section: sectionOf(item.categories || []),
+      print,
     });
   }
   if (entries.length === 0) throw new Error(t("err.archidektempty"));
@@ -195,8 +226,10 @@ async function loadArchidekt(url) {
 //   another. Of the deck's export formats only XMage carries everything we
 //   need in a few lines — deck name, quantities, printings, sideboard — and
 //   like Moxfield it has to go through the proxies.
-const CUBECOBRA_DECK = /cubecobra\.com\/cube\/deck\/(?:download\/[a-z]+\/)?([A-Za-z0-9_-]+)(?:\/(\d+))?/i;
-const CUBECOBRA_CUBE = /cubecobra\.com\/cube\/(?:api\/cubeJSON|[a-z]+)\/([^/?#]+)/i;
+const CUBECOBRA_DECK =
+  /cubecobra\.com\/cube\/deck\/(?:download\/[a-z]+\/)?([A-Za-z0-9_-]+)(?:\/(\d+))?/i;
+const CUBECOBRA_CUBE =
+  /cubecobra\.com\/cube\/(?:api\/cubeJSON|[a-z]+)\/([^/?#]+)/i;
 
 async function loadCubeCobra(url) {
   const deck = url.match(CUBECOBRA_DECK);
@@ -221,7 +254,10 @@ async function loadCubeCobraCube(id) {
       const details = item.details || {};
       if (!details.name) continue;
       const print = details.set
-        ? { set: String(details.set).toLowerCase(), cn: String(details.collector_number ?? "") }
+        ? {
+            set: String(details.set).toLowerCase(),
+            cn: String(details.collector_number ?? ""),
+          }
         : null;
       entries.push({ name: details.name, qty: 1, section, print });
     }
@@ -229,7 +265,11 @@ async function loadCubeCobraCube(id) {
   addBoard(data.cards?.mainboard, "mainboard");
   addBoard(data.cards?.maybeboard, "maybeboard");
   if (entries.length === 0) throw new Error(t("err.cubecobraempty"));
-  return { title: data.name || t("deck.cubecobracube"), entries, sortByType: true };
+  return {
+    title: data.name || t("deck.cubecobracube"),
+    entries,
+    sortByType: true,
+  };
 }
 
 // XMage export: "NAME:<deck name>", then "1 [SET:123] Card Name" per line,
@@ -243,7 +283,10 @@ async function loadCubeCobraDeck(id, seat) {
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     const named = line.match(/^NAME:\s*(.+)$/i);
-    if (named) { title = named[1].trim(); continue; }
+    if (named) {
+      title = named[1].trim();
+      continue;
+    }
     const m = line.match(/^(SB:\s*)?(\d+)\s+\[([^\]:]*):([^\]]*)\]\s+(.+)$/);
     if (!m) continue;
     entries.push({
@@ -262,8 +305,9 @@ async function loadCubeCobraDeck(id, seat) {
 // the archetype (the entry selected in the left listing) is what we want.
 async function fetchMtgTop8Title(eventUrl) {
   try {
-    const md = await fetch(`https://r.jina.ai/${eventUrl}`, { signal: AbortSignal.timeout(45000) })
-      .then((r) => (r.ok ? r.text() : ""));
+    const md = await fetch(`https://r.jina.ai/${eventUrl}`, {
+      signal: AbortSignal.timeout(45000),
+    }).then((r) => (r.ok ? r.text() : ""));
     const line = md.match(/^Title:\s*(.+)$/m)?.[1] || "";
     const name = line.replace(/\s*@\s*mtgtop8\.com\s*$/i, "").trim();
     if (!name) return null;
@@ -355,7 +399,13 @@ async function resolveCards(names) {
       const keys = [card.name, ...(card.card_faces || []).map((f) => f.name)];
       for (const req of chunk) {
         const reqLower = req.toLowerCase();
-        if (keys.some((k) => k.toLowerCase() === reqLower || card.name.toLowerCase() === reqLower)) {
+        if (
+          keys.some(
+            (k) =>
+              k.toLowerCase() === reqLower ||
+              card.name.toLowerCase() === reqLower,
+          )
+        ) {
           if (!found.has(reqLower)) found.set(reqLower, card);
         }
       }
@@ -368,7 +418,9 @@ async function resolveCards(names) {
     if (found.has(name.toLowerCase())) continue;
     const front = name.split("//")[0].trim();
     try {
-      const resp = await fetchRetry(`${SCRYFALL}/cards/named?fuzzy=${encodeURIComponent(front)}`);
+      const resp = await fetchRetry(
+        `${SCRYFALL}/cards/named?fuzzy=${encodeURIComponent(front)}`,
+      );
       if (resp.ok) {
         found.set(name.toLowerCase(), await resp.json());
       } else {
@@ -399,7 +451,8 @@ const printScore = (c) => {
   if ((c.frame_effects || []).length) s += 1;
   if (c.frame !== "2015" && c.frame !== "2003") s += 1;
   if (c.security_stamp === "triangle") s += 1; // Universes Beyond
-  if (["funny", "memorabilia", "masterpiece", "promo"].includes(c.set_type)) s += 2;
+  if (["funny", "memorabilia", "masterpiece", "promo"].includes(c.set_type))
+    s += 2;
   if (c.image_status !== "highres_scan") s += 0.5;
   return s;
 };
@@ -422,7 +475,8 @@ async function findLocalizedBatch(oracleIds, lang) {
   for (let i = 0; i < oracleIds.length; i += CHUNK) {
     const ids = oracleIds.slice(i, i + CHUNK);
     const q = `(${ids.map((id) => `oracleid:${id}`).join(" or ")}) lang:${lang} game:paper`;
-    let url = `${SCRYFALL}/cards/search?q=${encodeURIComponent(q)}` +
+    let url =
+      `${SCRYFALL}/cards/search?q=${encodeURIComponent(q)}` +
       `&unique=prints&order=released&include_multilingual=true`;
     while (url) {
       const resp = await fetchRetry(url);
@@ -441,9 +495,12 @@ async function findLocalizedBatch(oracleIds, lang) {
 
   const result = new Map();
   for (const [oracleId, prints] of printsById) {
-    const usable = prints.filter(hasGoodImage).sort((a, b) => printScore(a) - printScore(b));
+    const usable = prints
+      .filter(hasGoodImage)
+      .sort((a, b) => printScore(a) - printScore(b));
     const fields = [];
-    for (const p of prints) { // newest first: prefer current wording
+    for (const p of prints) {
+      // newest first: prefer current wording
       const pFaces = p.card_faces?.length ? p.card_faces : [p];
       pFaces.forEach((f, i) => {
         fields[i] = fields[i] || {};
@@ -467,11 +524,17 @@ async function findLocalizedBatch(oracleIds, lang) {
 // split-card faces): the artist credit leaks into the rules text, and the
 // "type line" contains the first rules sentence. Repair what we can.
 function sanitizePrintedFields({ name, type, text, artist }) {
-  const artists = (artist || "").split(/\s*&\s*/).map((a) => a.trim()).filter(Boolean);
+  const artists = (artist || "")
+    .split(/\s*&\s*/)
+    .map((a) => a.trim())
+    .filter(Boolean);
   if (text && artists.length) {
-    text = text.split("\n")
-      .filter((line) => !artists.includes(line.trim()))
-      .join("\n").trim() || null;
+    text =
+      text
+        .split("\n")
+        .filter((line) => !artists.includes(line.trim()))
+        .join("\n")
+        .trim() || null;
   }
   // A real type line never ends with sentence punctuation — this is a rules
   // sentence that slipped into the wrong field: move it back to the text.
@@ -489,28 +552,60 @@ function sanitizePrintedFields({ name, type, text, artist }) {
  * ---------------------------------------------------------- */
 
 const MTGIO_LANG = {
-  fr: "French", de: "German", it: "Italian", es: "Spanish",
-  pt: "Portuguese (Brazil)", ja: "Japanese", ko: "Korean", ru: "Russian",
-  zhs: "Chinese Simplified", zht: "Chinese Traditional",
+  fr: "French",
+  de: "German",
+  it: "Italian",
+  es: "Spanish",
+  pt: "Portuguese (Brazil)",
+  ja: "Japanese",
+  ko: "Korean",
+  ru: "Russian",
+  zhs: "Chinese Simplified",
+  zht: "Chinese Traditional",
 };
 /* Machine-translation providers (all free and CORS-enabled). The one chosen
  * in the "Translator" dropdown is tried first; the others act as fallback. */
 
 const GOOGLE_LANG = {
-  fr: "fr", de: "de", it: "it", es: "es", pt: "pt", ja: "ja", ko: "ko",
-  ru: "ru", zhs: "zh-CN", zht: "zh-TW",
+  fr: "fr",
+  de: "de",
+  it: "it",
+  es: "es",
+  pt: "pt",
+  ja: "ja",
+  ko: "ko",
+  ru: "ru",
+  zhs: "zh-CN",
+  zht: "zh-TW",
 };
 const BING_LANG = {
-  fr: "fr", de: "de", it: "it", es: "es", pt: "pt", ja: "ja", ko: "ko",
-  ru: "ru", zhs: "zh-Hans", zht: "zh-Hant",
+  fr: "fr",
+  de: "de",
+  it: "it",
+  es: "es",
+  pt: "pt",
+  ja: "ja",
+  ko: "ko",
+  ru: "ru",
+  zhs: "zh-Hans",
+  zht: "zh-Hant",
 };
 const MYMEMORY_LANG = {
-  fr: "fr", de: "de", it: "it", es: "es", pt: "pt-BR", ja: "ja", ko: "ko",
-  ru: "ru", zhs: "zh-CN", zht: "zh-TW",
+  fr: "fr",
+  de: "de",
+  it: "it",
+  es: "es",
+  pt: "pt-BR",
+  ja: "ja",
+  ko: "ko",
+  ru: "ru",
+  zhs: "zh-CN",
+  zht: "zh-TW",
 };
 
 async function googleTranslateImpl(text, lang) {
-  const url = "https://translate.googleapis.com/translate_a/single" +
+  const url =
+    "https://translate.googleapis.com/translate_a/single" +
     `?client=gtx&sl=en&tl=${GOOGLE_LANG[lang]}&dt=t&q=${encodeURIComponent(text)}`;
   const resp = await fetchRetry(url, undefined, 3);
   if (!resp.ok) throw new Error(`Google Translate error (HTTP ${resp.status})`);
@@ -523,19 +618,32 @@ let bingToken = null;
 let bingTokenTime = 0;
 async function bingTranslateImpl(text, lang) {
   if (!bingToken || Date.now() - bingTokenTime > 8 * 60 * 1000) {
-    const auth = await fetchRetry("https://edge.microsoft.com/translate/auth", undefined, 2);
+    const auth = await fetchRetry(
+      "https://edge.microsoft.com/translate/auth",
+      undefined,
+      2,
+    );
     if (!auth.ok) throw new Error("Microsoft Translator auth failed");
     bingToken = await auth.text();
     bingTokenTime = Date.now();
   }
-  const url = "https://api-edge.cognitive.microsofttranslator.com/translate" +
+  const url =
+    "https://api-edge.cognitive.microsofttranslator.com/translate" +
     `?api-version=3.0&from=en&to=${BING_LANG[lang]}`;
-  const resp = await fetchRetry(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${bingToken}` },
-    body: JSON.stringify([{ Text: text }]),
-  }, 2);
-  if (!resp.ok) throw new Error(`Microsoft Translator error (HTTP ${resp.status})`);
+  const resp = await fetchRetry(
+    url,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${bingToken}`,
+      },
+      body: JSON.stringify([{ Text: text }]),
+    },
+    2,
+  );
+  if (!resp.ok)
+    throw new Error(`Microsoft Translator error (HTTP ${resp.status})`);
   const data = await resp.json();
   const out = data?.[0]?.translations?.[0]?.text;
   if (!out) throw new Error("Microsoft Translator: empty result");
@@ -553,7 +661,7 @@ async function myMemoryTranslateImpl(text, lang) {
   const chunks = [];
   let current = "";
   for (const line of text.split("\n")) {
-    if (current && (current.length + line.length + 1) > 450) {
+    if (current && current.length + line.length + 1 > 450) {
       chunks.push(current);
       current = line;
     } else {
@@ -564,13 +672,15 @@ async function myMemoryTranslateImpl(text, lang) {
 
   const out = [];
   for (const chunk of chunks) {
-    const url = "https://api.mymemory.translated.net/get" +
+    const url =
+      "https://api.mymemory.translated.net/get" +
       `?q=${encodeURIComponent(chunk)}&langpair=en|${MYMEMORY_LANG[lang]}`;
     const resp = await fetchRetry(url, undefined, 2);
     if (!resp.ok) throw new Error(`MyMemory error (HTTP ${resp.status})`);
     const data = await resp.json();
     const t = data.responseData?.translatedText;
-    if (!t || data.responseStatus !== 200) throw new Error("MyMemory: no translation");
+    if (!t || data.responseStatus !== 200)
+      throw new Error("MyMemory: no translation");
     out.push(decodeHtmlEntities(t));
     await sleep(150);
   }
@@ -581,13 +691,21 @@ async function myMemoryTranslateImpl(text, lang) {
 // MT engines it can be contextualized, so the prompt teaches it the official
 // MtG vocabulary of the target language.
 const LANG_NAME = {
-  fr: "French", de: "German", it: "Italian", es: "Spanish",
-  pt: "Brazilian Portuguese", ja: "Japanese", ko: "Korean", ru: "Russian",
-  zhs: "Simplified Chinese", zht: "Traditional Chinese",
+  fr: "French",
+  de: "German",
+  it: "Italian",
+  es: "Spanish",
+  pt: "Brazilian Portuguese",
+  ja: "Japanese",
+  ko: "Korean",
+  ru: "Russian",
+  zhs: "Simplified Chinese",
+  zht: "Traditional Chinese",
 };
 
 const MTG_GLOSSARY = {
-  fr: "Official French MTG vocabulary (use these exact terms): " +
+  fr:
+    "Official French MTG vocabulary (use these exact terms): " +
     'land = terrain (NEVER "terre"), play a land = jouer un terrain, ' +
     "this land = ce terrain, basic land = terrain de base, " +
     'tap = engager ("{T} :"), untap = dégager, tapped = engagé, ' +
@@ -623,7 +741,8 @@ const MTG_GLOSSARY = {
     'Creature types: goblin = gobelin (NEVER "gobelins" for the type), ' +
     "elf = elfe, dwarf = nain, wizard = sorcier, rogue = gredin, " +
     "wurm = guivre, drake = drakôn.",
-  de: "Official German MTG vocabulary (use these exact terms): " +
+  de:
+    "Official German MTG vocabulary (use these exact terms): " +
     "land = Land, tap = tappen, untap = enttappen, tapped = getappt, " +
     "target creature = Kreatur deiner Wahl, battlefield = Schlachtfeld, " +
     "enters = kommt aufs Schlachtfeld, graveyard = Friedhof, " +
@@ -638,7 +757,8 @@ const MTG_GLOSSARY = {
     "upkeep = Versorgungssegment, end step = Endsegment, " +
     "gain N life = erhältst N Lebenspunkte dazu, opponent = Gegner, " +
     "+1/+1 counter = +1/+1-Marke, controller = Beherrscher.",
-  es: "Official Spanish MTG vocabulary (use these exact terms): " +
+  es:
+    "Official Spanish MTG vocabulary (use these exact terms): " +
     "land = tierra, tap = girar, untap = enderezar, tapped = girada, " +
     "target creature = la criatura objetivo, " +
     "battlefield = campo de batalla, graveyard = cementerio, " +
@@ -653,7 +773,8 @@ const MTG_GLOSSARY = {
     "upkeep = mantenimiento, end step = paso final, " +
     "gain N life = ganas N vidas, opponent = oponente, " +
     "+1/+1 counter = contador +1/+1, controller = controlador.",
-  it: "Official Italian MTG vocabulary (use these exact terms): " +
+  it:
+    "Official Italian MTG vocabulary (use these exact terms): " +
     "land = terra, tap = TAPpare, untap = STAPpare, tapped = TAPpata, " +
     "target creature = la creatura bersaglio, " +
     "battlefield = campo di battaglia, graveyard = cimitero, " +
@@ -668,7 +789,8 @@ const MTG_GLOSSARY = {
     "end step = sottofase finale, gain N life = guadagni N punti vita, " +
     "opponent = avversario, +1/+1 counter = segnalino +1/+1, " +
     "controller = controllore.",
-  pt: "Official Portuguese MTG vocabulary (use these exact terms): " +
+  pt:
+    "Official Portuguese MTG vocabulary (use these exact terms): " +
     "land = terreno, tap = virar, untap = desvirar, tapped = virado, " +
     "target creature = a criatura alvo, battlefield = campo de batalha, " +
     "graveyard = cemitério, library = grimório, hand = mão, " +
@@ -682,7 +804,8 @@ const MTG_GLOSSARY = {
     "artifact = artefato, upkeep = manutenção, end step = etapa final, " +
     "gain N life = ganhe N pontos de vida, opponent = oponente, " +
     "+1/+1 counter = marcador +1/+1, controller = controlador.",
-  ja: "Official Japanese MTG vocabulary (use these exact terms): " +
+  ja:
+    "Official Japanese MTG vocabulary (use these exact terms): " +
     "land = 土地, tap = タップ, untap = アンタップ, target = 対象, " +
     "battlefield = 戦場, graveyard = 墓地, library = ライブラリー, " +
     "hand = 手札, exile = 追放, cast = 唱える, spell = 呪文, " +
@@ -712,17 +835,21 @@ async function aiTranslateImpl(text, lang, opts = {}) {
       'ALL-CAPS tokens like "CARDNAME" or "DUNGEONNAME0" are placeholders for ' +
       "names: keep them EXACTLY as-is in your output, never drop or replace them. " +
       "Output ONLY the translation, nothing else.";
-  const resp = await fetchRetry("https://text.pollinations.ai/openai", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "openai",
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: text },
-      ],
-    }),
-  }, 2);
+  const resp = await fetchRetry(
+    "https://text.pollinations.ai/openai",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "openai",
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: text },
+        ],
+      }),
+    },
+    2,
+  );
   if (!resp.ok) throw new Error(`AI translator error (HTTP ${resp.status})`);
   const data = await resp.json();
   let out = data?.choices?.[0]?.message?.content?.trim();
@@ -758,7 +885,8 @@ function mtgioLookup(faceName, lang) {
 
 async function mtgioFetch(faceName, lang) {
   try {
-    const url = "https://api.magicthegathering.io/v1/cards?name=" +
+    const url =
+      "https://api.magicthegathering.io/v1/cards?name=" +
       encodeURIComponent(`"${faceName}"`);
     const resp = await fetchRetry(url, undefined, 2);
     if (!resp.ok) return null;
@@ -785,73 +913,118 @@ async function mtgioFetch(faceName, lang) {
 // before the em-dash; subtypes are still machine-translated.
 const TYPE_DICT = {
   fr: {
-    "Land": "Terrain", "Creature": "Créature", "Artifact": "Artefact",
-    "Enchantment": "Enchantement", "Instant": "Éphémère", "Sorcery": "Rituel",
-    "Planeswalker": "Planeswalker", "Basic Land": "Terrain de base",
-    "Legendary Creature": "Créature légendaire", "Legendary Land": "Terrain légendaire",
-    "Legendary Artifact": "Artefact légendaire", "Legendary Enchantment": "Enchantement légendaire",
+    Land: "Terrain",
+    Creature: "Créature",
+    Artifact: "Artefact",
+    Enchantment: "Enchantement",
+    Instant: "Éphémère",
+    Sorcery: "Rituel",
+    Planeswalker: "Planeswalker",
+    "Basic Land": "Terrain de base",
+    "Legendary Creature": "Créature légendaire",
+    "Legendary Land": "Terrain légendaire",
+    "Legendary Artifact": "Artefact légendaire",
+    "Legendary Enchantment": "Enchantement légendaire",
     "Legendary Planeswalker": "Planeswalker légendaire",
-    "Artifact Creature": "Créature-artefact", "Enchantment Creature": "Créature-enchantement",
-    "Artifact Land": "Terrain-artefact", "Snow Land": "Terrain neigeux",
+    "Artifact Creature": "Créature-artefact",
+    "Enchantment Creature": "Créature-enchantement",
+    "Artifact Land": "Terrain-artefact",
+    "Snow Land": "Terrain neigeux",
     "Legendary Artifact Creature": "Créature-artefact légendaire",
     "World Enchantment": "Enchantement de monde",
-    "Token Creature": "Créature-jeton", "Token Artifact": "Artefact-jeton",
+    "Token Creature": "Créature-jeton",
+    "Token Artifact": "Artefact-jeton",
     "Token Enchantment": "Enchantement-jeton",
     "Token Artifact Creature": "Créature-artefact-jeton",
     "Token Enchantment Creature": "Créature-enchantement-jeton",
     "Token Legendary Creature": "Créature-jeton légendaire",
     "Legendary Token Creature": "Créature-jeton légendaire",
-    "Emblem": "Emblème",
+    Emblem: "Emblème",
   },
   de: {
-    "Emblem": "Emblem",
-    "Token Creature": "Spielstein-Kreatur", "Token Artifact": "Spielstein-Artefakt",
+    Emblem: "Emblem",
+    "Token Creature": "Spielstein-Kreatur",
+    "Token Artifact": "Spielstein-Artefakt",
     "Token Artifact Creature": "Spielstein-Artefaktkreatur",
     "Token Legendary Creature": "Legendäre Spielstein-Kreatur",
-    "Land": "Land", "Creature": "Kreatur", "Artifact": "Artefakt",
-    "Enchantment": "Verzauberung", "Instant": "Spontanzauber", "Sorcery": "Hexerei",
-    "Planeswalker": "Planeswalker", "Basic Land": "Standardland",
-    "Legendary Creature": "Legendäre Kreatur", "Legendary Land": "Legendäres Land",
-    "Legendary Artifact": "Legendäres Artefakt", "Artifact Creature": "Artefaktkreatur",
+    Land: "Land",
+    Creature: "Kreatur",
+    Artifact: "Artefakt",
+    Enchantment: "Verzauberung",
+    Instant: "Spontanzauber",
+    Sorcery: "Hexerei",
+    Planeswalker: "Planeswalker",
+    "Basic Land": "Standardland",
+    "Legendary Creature": "Legendäre Kreatur",
+    "Legendary Land": "Legendäres Land",
+    "Legendary Artifact": "Legendäres Artefakt",
+    "Artifact Creature": "Artefaktkreatur",
   },
   es: {
-    "Emblem": "Emblema",
-    "Token Creature": "Ficha de criatura", "Token Artifact": "Ficha de artefacto",
+    Emblem: "Emblema",
+    "Token Creature": "Ficha de criatura",
+    "Token Artifact": "Ficha de artefacto",
     "Token Artifact Creature": "Ficha de criatura artefacto",
     "Token Legendary Creature": "Ficha de criatura legendaria",
-    "Land": "Tierra", "Creature": "Criatura", "Artifact": "Artefacto",
-    "Enchantment": "Encantamiento", "Instant": "Instantáneo", "Sorcery": "Conjuro",
-    "Planeswalker": "Planeswalker", "Basic Land": "Tierra básica",
-    "Legendary Creature": "Criatura legendaria", "Legendary Land": "Tierra legendaria",
+    Land: "Tierra",
+    Creature: "Criatura",
+    Artifact: "Artefacto",
+    Enchantment: "Encantamiento",
+    Instant: "Instantáneo",
+    Sorcery: "Conjuro",
+    Planeswalker: "Planeswalker",
+    "Basic Land": "Tierra básica",
+    "Legendary Creature": "Criatura legendaria",
+    "Legendary Land": "Tierra legendaria",
     "Artifact Creature": "Criatura artefacto",
   },
   it: {
-    "Emblem": "Emblema",
-    "Token Creature": "Pedina Creatura", "Token Artifact": "Pedina Artefatto",
+    Emblem: "Emblema",
+    "Token Creature": "Pedina Creatura",
+    "Token Artifact": "Pedina Artefatto",
     "Token Artifact Creature": "Pedina Creatura Artefatto",
     "Token Legendary Creature": "Pedina Creatura Leggendaria",
-    "Land": "Terra", "Creature": "Creatura", "Artifact": "Artefatto",
-    "Enchantment": "Incantesimo", "Instant": "Istantaneo", "Sorcery": "Stregoneria",
-    "Planeswalker": "Planeswalker", "Basic Land": "Terra Base",
-    "Legendary Creature": "Creatura Leggendaria", "Artifact Creature": "Creatura Artefatto",
+    Land: "Terra",
+    Creature: "Creatura",
+    Artifact: "Artefatto",
+    Enchantment: "Incantesimo",
+    Instant: "Istantaneo",
+    Sorcery: "Stregoneria",
+    Planeswalker: "Planeswalker",
+    "Basic Land": "Terra Base",
+    "Legendary Creature": "Creatura Leggendaria",
+    "Artifact Creature": "Creatura Artefatto",
   },
   pt: {
-    "Emblem": "Emblema",
-    "Token Creature": "Ficha de criatura", "Token Artifact": "Ficha de artefato",
+    Emblem: "Emblema",
+    "Token Creature": "Ficha de criatura",
+    "Token Artifact": "Ficha de artefato",
     "Token Artifact Creature": "Ficha de criatura artefato",
     "Token Legendary Creature": "Ficha de criatura lendária",
-    "Land": "Terreno", "Creature": "Criatura", "Artifact": "Artefato",
-    "Enchantment": "Encantamento", "Instant": "Mágica Instantânea", "Sorcery": "Feitiço",
-    "Planeswalker": "Planeswalker", "Basic Land": "Terreno Básico",
-    "Legendary Creature": "Criatura Lendária", "Artifact Creature": "Criatura Artefato",
+    Land: "Terreno",
+    Creature: "Criatura",
+    Artifact: "Artefato",
+    Enchantment: "Encantamento",
+    Instant: "Mágica Instantânea",
+    Sorcery: "Feitiço",
+    Planeswalker: "Planeswalker",
+    "Basic Land": "Terreno Básico",
+    "Legendary Creature": "Criatura Lendária",
+    "Artifact Creature": "Criatura Artefato",
   },
   ja: {
-    "Emblem": "紋章",
-    "Token Creature": "トークン・クリーチャー", "Token Artifact": "トークン・アーティファクト",
+    Emblem: "紋章",
+    "Token Creature": "トークン・クリーチャー",
+    "Token Artifact": "トークン・アーティファクト",
     "Token Artifact Creature": "トークン・アーティファクト・クリーチャー",
-    "Land": "土地", "Creature": "クリーチャー", "Artifact": "アーティファクト",
-    "Enchantment": "エンチャント", "Instant": "インスタント", "Sorcery": "ソーサリー",
-    "Planeswalker": "プレインズウォーカー", "Basic Land": "基本土地",
+    Land: "土地",
+    Creature: "クリーチャー",
+    Artifact: "アーティファクト",
+    Enchantment: "エンチャント",
+    Instant: "インスタント",
+    Sorcery: "ソーサリー",
+    Planeswalker: "プレインズウォーカー",
+    "Basic Land": "基本土地",
     "Legendary Creature": "伝説のクリーチャー",
   },
 };
@@ -862,110 +1035,355 @@ const TYPE_SEP = { fr: " : " };
 // with "et"): translated deterministically instead of machine-translated.
 const SUBTYPE_DICT = {
   fr: {
-    goblin: "gobelin", soldier: "soldat", zombie: "zombie", spirit: "esprit",
-    elf: "elfe", dwarf: "nain", giant: "géant", ogre: "ogre", troll: "troll",
-    orc: "orque", human: "humain", kor: "kor", merfolk: "ondin",
-    vampire: "vampire", skeleton: "squelette", nightmare: "cauchemar",
-    imp: "diablotin", devil: "diable", demon: "démon", angel: "ange",
-    dragon: "dragon", drake: "drakôn", wurm: "guivre", hydra: "hydre",
-    sphinx: "sphinx", griffin: "griffon", pegasus: "pégase", phoenix: "phénix",
-    unicorn: "licorne", elemental: "élémental", golem: "golem", myr: "myr",
-    thopter: "mécanoptère", construct: "construction", gnome: "gnome",
-    gargoyle: "gargouille", illusion: "illusion", avatar: "avatar",
-    sliver: "slivoïde", eldrazi: "eldrazi", faerie: "fée", satyr: "satyre",
-    knight: "chevalier", warrior: "guerrier", wizard: "sorcier",
-    sorcerer: "ensorceleur", cleric: "clerc", rogue: "gredin",
-    monk: "moine", shaman: "shamane",
-    ninja: "ninja", samurai: "samouraï", pirate: "pirate",
-    beast: "bête", bird: "oiseau", cat: "chat", dog: "chien", wolf: "loup",
-    bear: "ours", boar: "sanglier", elephant: "éléphant", horse: "cheval",
-    goat: "chèvre", snake: "serpent", lizard: "lézard", frog: "grenouille",
-    fish: "poisson", whale: "baleine", octopus: "pieuvre", crab: "crabe",
-    kraken: "kraken", spider: "araignée", scorpion: "scorpion",
-    insect: "insecte", bat: "chauve-souris", rat: "rat", mouse: "souris",
-    squirrel: "écureuil", plant: "plante", saproling: "saprobionte",
-    wall: "mur", minotaur: "minotaure",
-    treasure: "trésor", clue: "indice", food: "nourriture",
-    blood: "sang", gold: "or", map: "carte", powerstone: "pierre de puissance",
+    goblin: "gobelin",
+    soldier: "soldat",
+    zombie: "zombie",
+    spirit: "esprit",
+    elf: "elfe",
+    dwarf: "nain",
+    giant: "géant",
+    ogre: "ogre",
+    troll: "troll",
+    orc: "orque",
+    human: "humain",
+    kor: "kor",
+    merfolk: "ondin",
+    vampire: "vampire",
+    skeleton: "squelette",
+    nightmare: "cauchemar",
+    imp: "diablotin",
+    devil: "diable",
+    demon: "démon",
+    angel: "ange",
+    dragon: "dragon",
+    drake: "drakôn",
+    wurm: "guivre",
+    hydra: "hydre",
+    sphinx: "sphinx",
+    griffin: "griffon",
+    pegasus: "pégase",
+    phoenix: "phénix",
+    unicorn: "licorne",
+    elemental: "élémental",
+    golem: "golem",
+    myr: "myr",
+    thopter: "mécanoptère",
+    construct: "construction",
+    gnome: "gnome",
+    gargoyle: "gargouille",
+    illusion: "illusion",
+    avatar: "avatar",
+    sliver: "slivoïde",
+    eldrazi: "eldrazi",
+    faerie: "fée",
+    satyr: "satyre",
+    knight: "chevalier",
+    warrior: "guerrier",
+    wizard: "sorcier",
+    sorcerer: "ensorceleur",
+    cleric: "clerc",
+    rogue: "gredin",
+    monk: "moine",
+    shaman: "shamane",
+    ninja: "ninja",
+    samurai: "samouraï",
+    pirate: "pirate",
+    beast: "bête",
+    bird: "oiseau",
+    cat: "chat",
+    dog: "chien",
+    wolf: "loup",
+    bear: "ours",
+    boar: "sanglier",
+    elephant: "éléphant",
+    horse: "cheval",
+    goat: "chèvre",
+    snake: "serpent",
+    lizard: "lézard",
+    frog: "grenouille",
+    fish: "poisson",
+    whale: "baleine",
+    octopus: "pieuvre",
+    crab: "crabe",
+    kraken: "kraken",
+    spider: "araignée",
+    scorpion: "scorpion",
+    insect: "insecte",
+    bat: "chauve-souris",
+    rat: "rat",
+    mouse: "souris",
+    squirrel: "écureuil",
+    plant: "plante",
+    saproling: "saprobionte",
+    wall: "mur",
+    minotaur: "minotaure",
+    treasure: "trésor",
+    clue: "indice",
+    food: "nourriture",
+    blood: "sang",
+    gold: "or",
+    map: "carte",
+    powerstone: "pierre de puissance",
   },
   de: {
-    goblin: "Goblin", soldier: "Soldat", zombie: "Zombie", spirit: "Geist",
-    elf: "Elf", dwarf: "Zwerg", giant: "Riese", ogre: "Oger", troll: "Troll",
-    human: "Mensch", knight: "Ritter", warrior: "Krieger", wizard: "Zauberer",
-    cleric: "Kleriker", skeleton: "Skelett", vampire: "Vampir",
-    angel: "Engel", demon: "Dämon", dragon: "Drache", hydra: "Hydra",
-    sphinx: "Sphinx", phoenix: "Phönix", unicorn: "Einhorn", wurm: "Wurm",
-    elemental: "Elementarwesen", golem: "Golem",
-    beast: "Bestie", bird: "Vogel", cat: "Katze", dog: "Hund", wolf: "Wolf",
-    bear: "Bär", boar: "Eber", elephant: "Elefant", horse: "Pferd",
-    goat: "Ziege", snake: "Schlange", insect: "Insekt", rat: "Ratte",
-    mouse: "Maus", squirrel: "Eichhörnchen", spider: "Spinne", fish: "Fisch",
-    frog: "Frosch", plant: "Pflanze", wall: "Mauer", saproling: "Saproling",
-    treasure: "Schatz", clue: "Hinweis", food: "Nahrung", blood: "Blut",
-    gold: "Gold", map: "Karte",
+    goblin: "Goblin",
+    soldier: "Soldat",
+    zombie: "Zombie",
+    spirit: "Geist",
+    elf: "Elf",
+    dwarf: "Zwerg",
+    giant: "Riese",
+    ogre: "Oger",
+    troll: "Troll",
+    human: "Mensch",
+    knight: "Ritter",
+    warrior: "Krieger",
+    wizard: "Zauberer",
+    cleric: "Kleriker",
+    skeleton: "Skelett",
+    vampire: "Vampir",
+    angel: "Engel",
+    demon: "Dämon",
+    dragon: "Drache",
+    hydra: "Hydra",
+    sphinx: "Sphinx",
+    phoenix: "Phönix",
+    unicorn: "Einhorn",
+    wurm: "Wurm",
+    elemental: "Elementarwesen",
+    golem: "Golem",
+    beast: "Bestie",
+    bird: "Vogel",
+    cat: "Katze",
+    dog: "Hund",
+    wolf: "Wolf",
+    bear: "Bär",
+    boar: "Eber",
+    elephant: "Elefant",
+    horse: "Pferd",
+    goat: "Ziege",
+    snake: "Schlange",
+    insect: "Insekt",
+    rat: "Ratte",
+    mouse: "Maus",
+    squirrel: "Eichhörnchen",
+    spider: "Spinne",
+    fish: "Fisch",
+    frog: "Frosch",
+    plant: "Pflanze",
+    wall: "Mauer",
+    saproling: "Saproling",
+    treasure: "Schatz",
+    clue: "Hinweis",
+    food: "Nahrung",
+    blood: "Blut",
+    gold: "Gold",
+    map: "Karte",
   },
   es: {
-    goblin: "Trasgo", soldier: "Soldado", zombie: "Zombie", spirit: "Espíritu",
-    elf: "Elfo", dwarf: "Enano", giant: "Gigante", ogre: "Ogro", troll: "Trol",
-    human: "Humano", knight: "Caballero", warrior: "Guerrero",
-    wizard: "Hechicero", cleric: "Clérigo", skeleton: "Esqueleto",
-    vampire: "Vampiro", angel: "Ángel", demon: "Demonio", dragon: "Dragón",
-    hydra: "Hidra", sphinx: "Esfinge", phoenix: "Fénix", unicorn: "Unicornio",
-    wurm: "Sierpe", elemental: "Elemental", golem: "Gólem",
-    beast: "Bestia", bird: "Ave", cat: "Felino", dog: "Perro", wolf: "Lobo",
-    bear: "Oso", elephant: "Elefante", horse: "Caballo", goat: "Cabra",
-    snake: "Serpiente", insect: "Insecto", rat: "Rata", mouse: "Ratón",
-    squirrel: "Ardilla", spider: "Araña", fish: "Pez", frog: "Rana",
-    plant: "Planta", wall: "Muro",
-    treasure: "Tesoro", clue: "Pista", food: "Comida", blood: "Sangre",
-    gold: "Oro", map: "Mapa",
+    goblin: "Trasgo",
+    soldier: "Soldado",
+    zombie: "Zombie",
+    spirit: "Espíritu",
+    elf: "Elfo",
+    dwarf: "Enano",
+    giant: "Gigante",
+    ogre: "Ogro",
+    troll: "Trol",
+    human: "Humano",
+    knight: "Caballero",
+    warrior: "Guerrero",
+    wizard: "Hechicero",
+    cleric: "Clérigo",
+    skeleton: "Esqueleto",
+    vampire: "Vampiro",
+    angel: "Ángel",
+    demon: "Demonio",
+    dragon: "Dragón",
+    hydra: "Hidra",
+    sphinx: "Esfinge",
+    phoenix: "Fénix",
+    unicorn: "Unicornio",
+    wurm: "Sierpe",
+    elemental: "Elemental",
+    golem: "Gólem",
+    beast: "Bestia",
+    bird: "Ave",
+    cat: "Felino",
+    dog: "Perro",
+    wolf: "Lobo",
+    bear: "Oso",
+    elephant: "Elefante",
+    horse: "Caballo",
+    goat: "Cabra",
+    snake: "Serpiente",
+    insect: "Insecto",
+    rat: "Rata",
+    mouse: "Ratón",
+    squirrel: "Ardilla",
+    spider: "Araña",
+    fish: "Pez",
+    frog: "Rana",
+    plant: "Planta",
+    wall: "Muro",
+    treasure: "Tesoro",
+    clue: "Pista",
+    food: "Comida",
+    blood: "Sangre",
+    gold: "Oro",
+    map: "Mapa",
   },
   it: {
-    goblin: "Goblin", soldier: "Soldato", zombie: "Zombie", spirit: "Spirito",
-    elf: "Elfo", dwarf: "Nano", giant: "Gigante", ogre: "Ogre", troll: "Troll",
-    human: "Umano", knight: "Cavaliere", warrior: "Guerriero", wizard: "Mago",
-    cleric: "Chierico", skeleton: "Scheletro", vampire: "Vampiro",
-    angel: "Angelo", demon: "Demone", dragon: "Drago", hydra: "Idra",
-    sphinx: "Sfinge", phoenix: "Fenice", unicorn: "Unicorno",
-    elemental: "Elementale", golem: "Golem",
-    beast: "Bestia", bird: "Uccello", cat: "Felino", dog: "Cane",
-    wolf: "Lupo", bear: "Orso", elephant: "Elefante", horse: "Cavallo",
-    goat: "Capra", snake: "Serpente", insect: "Insetto", rat: "Ratto",
-    mouse: "Topo", squirrel: "Scoiattolo", spider: "Ragno", fish: "Pesce",
-    frog: "Rana", plant: "Pianta", wall: "Muro",
-    treasure: "Tesoro", clue: "Indizio", food: "Cibo", blood: "Sangue",
-    gold: "Oro", map: "Mappa",
+    goblin: "Goblin",
+    soldier: "Soldato",
+    zombie: "Zombie",
+    spirit: "Spirito",
+    elf: "Elfo",
+    dwarf: "Nano",
+    giant: "Gigante",
+    ogre: "Ogre",
+    troll: "Troll",
+    human: "Umano",
+    knight: "Cavaliere",
+    warrior: "Guerriero",
+    wizard: "Mago",
+    cleric: "Chierico",
+    skeleton: "Scheletro",
+    vampire: "Vampiro",
+    angel: "Angelo",
+    demon: "Demone",
+    dragon: "Drago",
+    hydra: "Idra",
+    sphinx: "Sfinge",
+    phoenix: "Fenice",
+    unicorn: "Unicorno",
+    elemental: "Elementale",
+    golem: "Golem",
+    beast: "Bestia",
+    bird: "Uccello",
+    cat: "Felino",
+    dog: "Cane",
+    wolf: "Lupo",
+    bear: "Orso",
+    elephant: "Elefante",
+    horse: "Cavallo",
+    goat: "Capra",
+    snake: "Serpente",
+    insect: "Insetto",
+    rat: "Ratto",
+    mouse: "Topo",
+    squirrel: "Scoiattolo",
+    spider: "Ragno",
+    fish: "Pesce",
+    frog: "Rana",
+    plant: "Pianta",
+    wall: "Muro",
+    treasure: "Tesoro",
+    clue: "Indizio",
+    food: "Cibo",
+    blood: "Sangue",
+    gold: "Oro",
+    map: "Mappa",
   },
   pt: {
-    goblin: "Goblin", soldier: "Soldado", zombie: "Zumbi", spirit: "Espírito",
-    elf: "Elfo", dwarf: "Anão", giant: "Gigante", ogre: "Ogro", troll: "Trol",
-    human: "Humano", knight: "Cavaleiro", warrior: "Guerreiro", wizard: "Mago",
-    cleric: "Clérigo", skeleton: "Esqueleto", vampire: "Vampiro",
-    angel: "Anjo", demon: "Demônio", dragon: "Dragão", hydra: "Hidra",
-    sphinx: "Esfinge", phoenix: "Fênix", unicorn: "Unicórnio",
-    elemental: "Elemental", golem: "Golem",
-    beast: "Fera", bird: "Ave", cat: "Felino", dog: "Cão", wolf: "Lobo",
-    bear: "Urso", elephant: "Elefante", horse: "Cavalo", goat: "Cabra",
-    snake: "Serpente", insect: "Inseto", rat: "Rato",
-    squirrel: "Esquilo", spider: "Aranha", fish: "Peixe", frog: "Rã",
-    plant: "Planta", wall: "Muro",
-    treasure: "Tesouro", clue: "Pista", food: "Comida", blood: "Sangue",
-    gold: "Ouro", map: "Mapa",
+    goblin: "Goblin",
+    soldier: "Soldado",
+    zombie: "Zumbi",
+    spirit: "Espírito",
+    elf: "Elfo",
+    dwarf: "Anão",
+    giant: "Gigante",
+    ogre: "Ogro",
+    troll: "Trol",
+    human: "Humano",
+    knight: "Cavaleiro",
+    warrior: "Guerreiro",
+    wizard: "Mago",
+    cleric: "Clérigo",
+    skeleton: "Esqueleto",
+    vampire: "Vampiro",
+    angel: "Anjo",
+    demon: "Demônio",
+    dragon: "Dragão",
+    hydra: "Hidra",
+    sphinx: "Esfinge",
+    phoenix: "Fênix",
+    unicorn: "Unicórnio",
+    elemental: "Elemental",
+    golem: "Golem",
+    beast: "Fera",
+    bird: "Ave",
+    cat: "Felino",
+    dog: "Cão",
+    wolf: "Lobo",
+    bear: "Urso",
+    elephant: "Elefante",
+    horse: "Cavalo",
+    goat: "Cabra",
+    snake: "Serpente",
+    insect: "Inseto",
+    rat: "Rato",
+    squirrel: "Esquilo",
+    spider: "Aranha",
+    fish: "Peixe",
+    frog: "Rã",
+    plant: "Planta",
+    wall: "Muro",
+    treasure: "Tesouro",
+    clue: "Pista",
+    food: "Comida",
+    blood: "Sangue",
+    gold: "Ouro",
+    map: "Mapa",
   },
   ja: {
-    goblin: "ゴブリン", soldier: "兵士", zombie: "ゾンビ", spirit: "スピリット",
-    elf: "エルフ", dwarf: "ドワーフ", giant: "巨人", ogre: "オーガ", troll: "トロール",
-    human: "人間", knight: "騎士", warrior: "戦士", wizard: "ウィザード",
-    cleric: "クレリック", skeleton: "スケルトン", vampire: "吸血鬼",
-    angel: "天使", demon: "デーモン", dragon: "ドラゴン", hydra: "ハイドラ",
-    sphinx: "スフィンクス", phoenix: "フェニックス", unicorn: "ユニコーン",
-    elemental: "エレメンタル", golem: "ゴーレム",
-    beast: "ビースト", bird: "鳥", cat: "猫", dog: "犬", wolf: "狼",
-    bear: "熊", elephant: "象", horse: "馬", snake: "蛇", insect: "昆虫",
-    rat: "ネズミ", squirrel: "リス", spider: "蜘蛛", fish: "魚",
-    plant: "植物", wall: "壁",
-    treasure: "宝物", clue: "手掛かり", food: "食物", blood: "血",
-    gold: "金", map: "地図",
+    goblin: "ゴブリン",
+    soldier: "兵士",
+    zombie: "ゾンビ",
+    spirit: "スピリット",
+    elf: "エルフ",
+    dwarf: "ドワーフ",
+    giant: "巨人",
+    ogre: "オーガ",
+    troll: "トロール",
+    human: "人間",
+    knight: "騎士",
+    warrior: "戦士",
+    wizard: "ウィザード",
+    cleric: "クレリック",
+    skeleton: "スケルトン",
+    vampire: "吸血鬼",
+    angel: "天使",
+    demon: "デーモン",
+    dragon: "ドラゴン",
+    hydra: "ハイドラ",
+    sphinx: "スフィンクス",
+    phoenix: "フェニックス",
+    unicorn: "ユニコーン",
+    elemental: "エレメンタル",
+    golem: "ゴーレム",
+    beast: "ビースト",
+    bird: "鳥",
+    cat: "猫",
+    dog: "犬",
+    wolf: "狼",
+    bear: "熊",
+    elephant: "象",
+    horse: "馬",
+    snake: "蛇",
+    insect: "昆虫",
+    rat: "ネズミ",
+    squirrel: "リス",
+    spider: "蜘蛛",
+    fish: "魚",
+    plant: "植物",
+    wall: "壁",
+    treasure: "宝物",
+    clue: "手掛かり",
+    food: "食物",
+    blood: "血",
+    gold: "金",
+    map: "地図",
   },
 };
 
@@ -981,7 +1399,9 @@ async function translateTypeLine(typeLine, lang, mt = machineTranslate) {
   const dict = SUBTYPE_DICT[lang];
   const words = subtypes.split(/\s+/);
   if (dict && words.every((w) => dict[w.toLowerCase()])) {
-    const sub = words.map((w) => dict[w.toLowerCase()]).join(SUBTYPE_JOIN[lang] || " ");
+    const sub = words
+      .map((w) => dict[w.toLowerCase()])
+      .join(SUBTYPE_JOIN[lang] || " ");
     return { text: official + (TYPE_SEP[lang] || " — ") + sub, mt: false };
   }
   const sub = await mt(subtypes, lang);
@@ -992,53 +1412,110 @@ async function translateTypeLine(typeLine, lang, mt = machineTranslate) {
 // the official printed wording, never machine translation.
 const KEYWORD_DICT = {
   fr: {
-    flying: "vol", "first strike": "initiative",
-    "double strike": "double initiative", deathtouch: "contact mortel",
-    trample: "piétinement", haste: "célérité", vigilance: "vigilance",
-    lifelink: "lien de vie", reach: "portée", menace: "menace",
-    defender: "défenseur", flash: "flash", indestructible: "indestructible",
-    hexproof: "défense talismanique", prowess: "prouesse", fear: "peur",
-    shroud: "linceul", changeling: "changeforme",
+    flying: "vol",
+    "first strike": "initiative",
+    "double strike": "double initiative",
+    deathtouch: "contact mortel",
+    trample: "piétinement",
+    haste: "célérité",
+    vigilance: "vigilance",
+    lifelink: "lien de vie",
+    reach: "portée",
+    menace: "menace",
+    defender: "défenseur",
+    flash: "flash",
+    indestructible: "indestructible",
+    hexproof: "défense talismanique",
+    prowess: "prouesse",
+    fear: "peur",
+    shroud: "linceul",
+    changeling: "changeforme",
   },
   de: {
-    flying: "Fliegend", "first strike": "Erstschlag",
-    "double strike": "Doppelschlag", deathtouch: "Todesberührung",
-    trample: "Verursacht Trampelschaden", haste: "Eile",
-    vigilance: "Wachsamkeit", lifelink: "Lebensverknüpfung",
-    reach: "Reichweite", menace: "Bedrohlich", defender: "Verteidiger",
-    flash: "Aufblitzen", indestructible: "Unzerstörbar",
-    hexproof: "Fluchsicher", prowess: "Bravour", fear: "Furcht",
+    flying: "Fliegend",
+    "first strike": "Erstschlag",
+    "double strike": "Doppelschlag",
+    deathtouch: "Todesberührung",
+    trample: "Verursacht Trampelschaden",
+    haste: "Eile",
+    vigilance: "Wachsamkeit",
+    lifelink: "Lebensverknüpfung",
+    reach: "Reichweite",
+    menace: "Bedrohlich",
+    defender: "Verteidiger",
+    flash: "Aufblitzen",
+    indestructible: "Unzerstörbar",
+    hexproof: "Fluchsicher",
+    prowess: "Bravour",
+    fear: "Furcht",
   },
   es: {
-    flying: "Vuela", "first strike": "Daña primero",
-    "double strike": "Daña dos veces", deathtouch: "Toque mortal",
-    trample: "Arrolla", haste: "Prisa", vigilance: "Vigilancia",
-    lifelink: "Vínculo vital", reach: "Alcance", menace: "Amenaza",
-    defender: "Defensor", flash: "Destello", indestructible: "Indestructible",
-    hexproof: "Antimaleficio", prowess: "Valentía", fear: "Miedo",
+    flying: "Vuela",
+    "first strike": "Daña primero",
+    "double strike": "Daña dos veces",
+    deathtouch: "Toque mortal",
+    trample: "Arrolla",
+    haste: "Prisa",
+    vigilance: "Vigilancia",
+    lifelink: "Vínculo vital",
+    reach: "Alcance",
+    menace: "Amenaza",
+    defender: "Defensor",
+    flash: "Destello",
+    indestructible: "Indestructible",
+    hexproof: "Antimaleficio",
+    prowess: "Valentía",
+    fear: "Miedo",
   },
   it: {
-    flying: "Volare", "first strike": "Attacco improvviso",
-    "double strike": "Doppio attacco", deathtouch: "Tocco letale",
-    trample: "Travolgere", haste: "Rapidità", vigilance: "Cautela",
-    lifelink: "Legame vitale", reach: "Raggiungere", menace: "Minacciare",
-    defender: "Difensore", flash: "Lampo", indestructible: "Indistruttibile",
-    prowess: "Prodezza", fear: "Paura",
+    flying: "Volare",
+    "first strike": "Attacco improvviso",
+    "double strike": "Doppio attacco",
+    deathtouch: "Tocco letale",
+    trample: "Travolgere",
+    haste: "Rapidità",
+    vigilance: "Cautela",
+    lifelink: "Legame vitale",
+    reach: "Raggiungere",
+    menace: "Minacciare",
+    defender: "Difensore",
+    flash: "Lampo",
+    indestructible: "Indistruttibile",
+    prowess: "Prodezza",
+    fear: "Paura",
   },
   pt: {
-    flying: "Voar", "first strike": "Iniciativa",
-    "double strike": "Golpe duplo", deathtouch: "Toque mortífero",
-    trample: "Atropelar", haste: "Ímpeto", vigilance: "Vigilância",
-    lifelink: "Vínculo com a vida", reach: "Alcance", menace: "Ameaçar",
-    defender: "Defensor", flash: "Lampejo", indestructible: "Indestrutível",
+    flying: "Voar",
+    "first strike": "Iniciativa",
+    "double strike": "Golpe duplo",
+    deathtouch: "Toque mortífero",
+    trample: "Atropelar",
+    haste: "Ímpeto",
+    vigilance: "Vigilância",
+    lifelink: "Vínculo com a vida",
+    reach: "Alcance",
+    menace: "Ameaçar",
+    defender: "Defensor",
+    flash: "Lampejo",
+    indestructible: "Indestrutível",
     fear: "Medo",
   },
   ja: {
-    flying: "飛行", "first strike": "先制攻撃", "double strike": "二段攻撃",
-    deathtouch: "接死", trample: "トランプル", haste: "速攻",
-    vigilance: "警戒", lifelink: "絆魂", reach: "到達", menace: "威迫",
-    defender: "防衛", flash: "瞬速", indestructible: "破壊不能",
-    hexproof: "呪禁", prowess: "果敢",
+    flying: "飛行",
+    "first strike": "先制攻撃",
+    "double strike": "二段攻撃",
+    deathtouch: "接死",
+    trample: "トランプル",
+    haste: "速攻",
+    vigilance: "警戒",
+    lifelink: "絆魂",
+    reach: "到達",
+    menace: "威迫",
+    defender: "防衛",
+    flash: "瞬速",
+    indestructible: "破壊不能",
+    hexproof: "呪禁",
+    prowess: "果敢",
   },
 };
 
@@ -1049,7 +1526,11 @@ function translateKeywordText(text, lang) {
   for (const line of text.split("\n")) {
     const parts = line.split(/,\s*/).map((p) => dict[p.trim().toLowerCase()]);
     if (parts.some((p) => !p)) return null;
-    out.push(parts.map((p, i) => (i === 0 ? p.charAt(0).toUpperCase() + p.slice(1) : p)).join(", "));
+    out.push(
+      parts
+        .map((p, i) => (i === 0 ? p.charAt(0).toUpperCase() + p.slice(1) : p))
+        .join(", "),
+    );
   }
   return out.join("\n");
 }
@@ -1058,7 +1539,10 @@ function translateKeywordText(text, lang) {
 // falling back to the other providers if it fails.
 async function machineTranslate(text, lang, opts = {}) {
   const selected = $("translator").value || "google";
-  const order = [selected, ...Object.keys(MT_PROVIDERS).filter((k) => k !== selected)];
+  const order = [
+    selected,
+    ...Object.keys(MT_PROVIDERS).filter((k) => k !== selected),
+  ];
   let lastError = null;
   for (const key of order) {
     try {
@@ -1079,7 +1563,9 @@ function deckFaceName(engName) {
   for (const c of cards) {
     if (!c.english) continue;
     if (c.english.name === engName) return c.printedName || null;
-    const idx = (c.english.card_faces || []).findIndex((f) => f.name === engName);
+    const idx = (c.english.card_faces || []).findIndex(
+      (f) => f.name === engName,
+    );
     if (idx >= 0) {
       const parts = (c.printedName || "").split(" // ");
       return parts[idx] || parts[0] || null;
@@ -1092,9 +1578,16 @@ function deckFaceName(engName) {
 // With `dryRun`, machine translation is skipped (the English text is kept)
 // but still reported in `usedMT`: it tells cheaply whether the overlay
 // would get a T or an MT badge, for the pickers.
-async function resolveTranslations(englishCard, lang, loc, { dryRun = false } = {}) {
+async function resolveTranslations(
+  englishCard,
+  lang,
+  loc,
+  { dryRun = false } = {},
+) {
   const mt = dryRun ? async (text) => text : machineTranslate;
-  const faces = englishCard.card_faces?.length ? englishCard.card_faces : [englishCard];
+  const faces = englishCard.card_faces?.length
+    ? englishCard.card_faces
+    : [englishCard];
   const texts = [];
   let usedMT = false;
 
@@ -1118,8 +1611,10 @@ async function resolveTranslations(englishCard, lang, loc, { dryRun = false } = 
       if (!t.name) {
         // Tokens named after their creature type ("Goblin", "Zombie"…)
         // take the official subtype word, not machine translation.
-        const sub = /\bToken\b/.test(face.type_line || "") && !face.name.includes(" ")
-          ? SUBTYPE_DICT[lang]?.[face.name.toLowerCase()] : null;
+        const sub =
+          /\bToken\b/.test(face.type_line || "") && !face.name.includes(" ")
+            ? SUBTYPE_DICT[lang]?.[face.name.toLowerCase()]
+            : null;
         // Emblems are named after the card that produces them: reuse that
         // card's translated name from the deck (the producer may be one
         // face of a double-faced planeswalker).
@@ -1157,7 +1652,10 @@ async function resolveTranslations(englishCard, lang, loc, { dryRun = false } = 
         let substituted = false;
         if (t.name && t.name !== face.name) {
           const short = face.name.split(",")[0].trim();
-          if (src.includes(face.name) || (short !== face.name && src.includes(short))) {
+          if (
+            src.includes(face.name) ||
+            (short !== face.name && src.includes(short))
+          ) {
             src = src.split(face.name).join("CARDNAME");
             if (short !== face.name) src = src.split(short).join("CARDNAME");
             substituted = true;
@@ -1166,9 +1664,14 @@ async function resolveTranslations(englishCard, lang, loc, { dryRun = false } = 
         // Dungeon names referenced in the text (e.g. "venture into
         // Undercity" on The Initiative) are proper nouns: shield them too.
         const dungeonNames = faces
-          .filter((f) => /\bDungeon\b/.test(f.type_line || "") && src.includes(f.name))
+          .filter(
+            (f) =>
+              /\bDungeon\b/.test(f.type_line || "") && src.includes(f.name),
+          )
           .map((f) => f.name);
-        dungeonNames.forEach((n, j) => { src = src.split(n).join(`DUNGEONNAME${j}`); });
+        dungeonNames.forEach((n, j) => {
+          src = src.split(n).join(`DUNGEONNAME${j}`);
+        });
         t.text = await mt(src, lang);
         if (substituted) {
           t.text = t.text.replace(/cardname/gi, t.name);
@@ -1188,7 +1691,9 @@ async function resolveTranslations(englishCard, lang, loc, { dryRun = false } = 
 
 function faceImageUrls(card) {
   if (TWO_IMAGE_LAYOUTS.has(card.layout) && card.card_faces?.[0]?.image_uris) {
-    return card.card_faces.map((f) => f.image_uris.large || f.image_uris.normal);
+    return card.card_faces.map(
+      (f) => f.image_uris.large || f.image_uris.normal,
+    );
   }
   const uris = card.image_uris || card.card_faces?.[0]?.image_uris;
   return uris ? [uris.large || uris.normal] : [];
@@ -1232,7 +1737,9 @@ function blur121(src, W, H) {
     const up = Math.max(0, y - 1) * W * 4;
     const dn = Math.min(H - 1, y + 1) * W * 4;
     for (let x = 0; x < W; x++) {
-      const i = row + x * 4, u = up + x * 4, d = dn + x * 4;
+      const i = row + x * 4,
+        u = up + x * 4,
+        d = dn + x * 4;
       out[i] = (tmp[u] + 2 * tmp[i] + tmp[d]) / 4;
       out[i + 1] = (tmp[u + 1] + 2 * tmp[i + 1] + tmp[d + 1]) / 4;
       out[i + 2] = (tmp[u + 2] + 2 * tmp[i + 2] + tmp[d + 2]) / 4;
@@ -1263,9 +1770,11 @@ function unsharp(imgData, W, H, passes, amount) {
 //     scan tripled), giving the text enough pixels to stay sharp at 87 mm.
 //  3. A final fine + wide unsharp pair to re-crisp the interpolated edges.
 function enhanceBitmap(bitmap) {
-  const w0 = bitmap.width, h0 = bitmap.height;
+  const w0 = bitmap.width,
+    h0 = bitmap.height;
   const c0 = document.createElement("canvas");
-  c0.width = w0; c0.height = h0;
+  c0.width = w0;
+  c0.height = h0;
   const ctx0 = c0.getContext("2d");
   ctx0.drawImage(bitmap, 0, 0);
   const img0 = ctx0.getImageData(0, 0, w0, h0);
@@ -1277,7 +1786,8 @@ function enhanceBitmap(bitmap) {
   const W = Math.round(w0 * scale);
   const H = Math.round(h0 * scale);
   const canvas = document.createElement("canvas");
-  canvas.width = W; canvas.height = H;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
@@ -1297,42 +1807,86 @@ function enhanceBitmap(bitmap) {
 // card). Returns a cropped canvas, or null when there is nothing to crop —
 // black/white/grey borders (sat≈0) and varied full-art edges are left alone.
 function cropBackground(bitmap) {
-  const W = bitmap.width, H = bitmap.height;
+  const W = bitmap.width,
+    H = bitmap.height;
   if (W < 60 || H < 60) return null;
   const canvas = document.createElement("canvas");
-  canvas.width = W; canvas.height = H;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
   ctx.drawImage(bitmap, 0, 0);
   let D;
-  try { D = ctx.getImageData(0, 0, W, H).data; } catch { return null; }
-  const px = (x, y) => { const i = (y * W + x) * 4; return [D[i], D[i + 1], D[i + 2]]; };
+  try {
+    D = ctx.getImageData(0, 0, W, H).data;
+  } catch {
+    return null;
+  }
+  const px = (x, y) => {
+    const i = (y * W + x) * 4;
+    return [D[i], D[i + 1], D[i + 2]];
+  };
 
   // Background color = mean of the outermost ring.
   const ring = [];
-  for (let x = 0; x < W; x += 2) { ring.push(px(x, 0)); ring.push(px(x, H - 1)); }
-  for (let y = 0; y < H; y += 2) { ring.push(px(0, y)); ring.push(px(W - 1, y)); }
-  const bg = [0, 1, 2].map((k) => ring.reduce((s, q) => s + q[k], 0) / ring.length);
+  for (let x = 0; x < W; x += 2) {
+    ring.push(px(x, 0));
+    ring.push(px(x, H - 1));
+  }
+  for (let y = 0; y < H; y += 2) {
+    ring.push(px(0, y));
+    ring.push(px(W - 1, y));
+  }
+  const bg = [0, 1, 2].map(
+    (k) => ring.reduce((s, q) => s + q[k], 0) / ring.length,
+  );
   if (Math.max(...bg) - Math.min(...bg) < 35) return null; // not a colored border
 
   const T = 110;
-  const close = (q) => Math.abs(q[0] - bg[0]) + Math.abs(q[1] - bg[1]) + Math.abs(q[2] - bg[2]) < T;
+  const close = (q) =>
+    Math.abs(q[0] - bg[0]) + Math.abs(q[1] - bg[1]) + Math.abs(q[2] - bg[2]) <
+    T;
   if (ring.filter(close).length / ring.length < 0.7) return null; // border not one uniform color
 
-  const rowFrac = (y) => { let n = 0, t = 0; for (let x = 0; x < W; x += 2) { t++; if (close(px(x, y))) n++; } return n / t; };
-  const colFrac = (x) => { let n = 0, t = 0; for (let y = 0; y < H; y += 2) { t++; if (close(px(x, y))) n++; } return n / t; };
-  const F = 0.5, LIMx = Math.floor(W * 0.1), LIMy = Math.floor(H * 0.1);
-  let top = 0; while (top < LIMy && rowFrac(top) > F) top++;
-  let bottom = 0; while (bottom < LIMy && rowFrac(H - 1 - bottom) > F) bottom++;
-  let left = 0; while (left < LIMx && colFrac(left) > F) left++;
-  let right = 0; while (right < LIMx && colFrac(W - 1 - right) > F) right++;
+  const rowFrac = (y) => {
+    let n = 0,
+      t = 0;
+    for (let x = 0; x < W; x += 2) {
+      t++;
+      if (close(px(x, y))) n++;
+    }
+    return n / t;
+  };
+  const colFrac = (x) => {
+    let n = 0,
+      t = 0;
+    for (let y = 0; y < H; y += 2) {
+      t++;
+      if (close(px(x, y))) n++;
+    }
+    return n / t;
+  };
+  const F = 0.5,
+    LIMx = Math.floor(W * 0.1),
+    LIMy = Math.floor(H * 0.1);
+  let top = 0;
+  while (top < LIMy && rowFrac(top) > F) top++;
+  let bottom = 0;
+  while (bottom < LIMy && rowFrac(H - 1 - bottom) > F) bottom++;
+  let left = 0;
+  while (left < LIMx && colFrac(left) > F) left++;
+  let right = 0;
+  while (right < LIMx && colFrac(W - 1 - right) > F) right++;
   // If any side ran to the cap the "border" is really content — bail out.
-  if (top >= LIMy || bottom >= LIMy || left >= LIMx || right >= LIMx) return null;
+  if (top >= LIMy || bottom >= LIMy || left >= LIMx || right >= LIMx)
+    return null;
   const sides = [top, bottom, left, right].filter((v) => v > 3).length;
   if (sides < 2 || Math.max(top, bottom, left, right) < 4) return null;
 
-  const cw = W - left - right, ch = H - top - bottom;
+  const cw = W - left - right,
+    ch = H - top - bottom;
   const out = document.createElement("canvas");
-  out.width = cw; out.height = ch;
+  out.width = cw;
+  out.height = ch;
   out.getContext("2d").drawImage(bitmap, left, top, cw, ch, 0, 0, cw, ch);
   return out;
 }
@@ -1343,13 +1897,15 @@ function cropBackground(bitmap) {
 async function loadFaceImage(entry, url) {
   let bitmap = await loadImage(url);
   const cropped = cropBackground(bitmap);
-  if (cropped) { bitmap.close?.(); bitmap = cropped; }
+  if (cropped) {
+    bitmap.close?.();
+    bitmap = cropped;
+  }
   if (!entry.lowResScan || entry.useOriginalImage) return bitmap;
   const enhanced = enhanceBitmap(bitmap);
   bitmap.close?.();
   return enhanced;
 }
-
 
 /* ------------------------------------------------------------
  * Mana / game symbols: "{T}", "{2}{G}", "{W/U}"… are rendered with
@@ -1368,7 +1924,10 @@ async function loadSymbolImage(code) {
   let result = null;
   try {
     const resp = await fetchRetry(
-      `https://svgs.scryfall.io/card-symbols/${encodeURIComponent(key)}.svg`, undefined, 2);
+      `https://svgs.scryfall.io/card-symbols/${encodeURIComponent(key)}.svg`,
+      undefined,
+      2,
+    );
     if (resp.ok) {
       const url = URL.createObjectURL(await resp.blob());
       try {
@@ -1386,7 +1945,9 @@ async function loadSymbolImage(code) {
         URL.revokeObjectURL(url);
       }
     }
-  } catch { /* unknown symbol: keep the {X} text form */ }
+  } catch {
+    /* unknown symbol: keep the {X} text form */
+  }
   symbolCache.set(key, result);
 }
 
@@ -1422,7 +1983,10 @@ function atomize(paragraph) {
     current = { segs: [], glue: !!glueNext };
   };
   for (const seg of segs) {
-    if (seg.sym) { current.segs.push(seg); continue; }
+    if (seg.sym) {
+      current.segs.push(seg);
+      continue;
+    }
     if (hasSpaces) {
       seg.text.split(" ").forEach((word, i) => {
         if (i > 0) flush(false);
@@ -1446,7 +2010,8 @@ function atomize(paragraph) {
 let regionLog = null;
 function logRegion(ctx, x0, y0, x1, y1) {
   if (!regionLog) return;
-  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const W = ctx.canvas.width,
+    H = ctx.canvas.height;
   regionLog.push([x0 / W, y0 / H, x1 / W, y1 / H]);
 }
 
@@ -1457,15 +2022,29 @@ function logRegion(ctx, x0, y0, x1, y1) {
 function regionBaseColor(ctx, x0, y0, x1, y1) {
   const S = 32;
   const c = document.createElement("canvas");
-  c.width = S; c.height = S;
+  c.width = S;
+  c.height = S;
   const cx = c.getContext("2d");
-  cx.drawImage(ctx.canvas, x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0), 0, 0, S, S);
+  cx.drawImage(
+    ctx.canvas,
+    x0,
+    y0,
+    Math.max(1, x1 - x0),
+    Math.max(1, y1 - y0),
+    0,
+    0,
+    S,
+    S,
+  );
   const d = cx.getImageData(0, 0, S, S).data;
   const buckets = new Map();
   for (let i = 0; i < d.length; i += 4) {
     const key = ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4);
     const b = buckets.get(key) || { n: 0, r: 0, g: 0, b: 0 };
-    b.n++; b.r += d[i]; b.g += d[i + 1]; b.b += d[i + 2];
+    b.n++;
+    b.r += d[i];
+    b.g += d[i + 1];
+    b.b += d[i + 2];
     buckets.set(key, b);
   }
   let best = null;
@@ -1478,7 +2057,11 @@ function regionBaseColor(ctx, x0, y0, x1, y1) {
 // light text, not a glaring cream rectangle.
 function boxStyle(ctx, x0, y0, x1, y1) {
   let base = null;
-  try { base = regionBaseColor(ctx, x0, y0, x1, y1); } catch { /* keep the parchment default */ }
+  try {
+    base = regionBaseColor(ctx, x0, y0, x1, y1);
+  } catch {
+    /* keep the parchment default */
+  }
   if (!base) return { fill: "#f3eedf", ink: "#141210" };
   const fill = `rgb(${Math.round(base.r)}, ${Math.round(base.g)}, ${Math.round(base.b)})`;
   const lum = 0.299 * base.r + 0.587 * base.g + 0.114 * base.b;
@@ -1510,17 +2093,37 @@ function paintParchment(ctx, W, x0, y0, x1, y1, sampleY0 = null) {
   logRegion(ctx, x0, y0, x1, y1);
   const style = boxStyle(ctx, x0, sampleY0 == null ? y0 : sampleY0, x1, y1);
   const d = BOX_INSET * W;
-  const ix0 = x0 + d, iy0 = y0 + d, ix1 = x1 - d, iy1 = y1 - d;
+  const ix0 = x0 + d,
+    iy0 = y0 + d,
+    ix1 = x1 - d,
+    iy1 = y1 - d;
   ctx.fillStyle = style.fill; // fully opaque or the English text ghosts through
   ctx.beginPath();
-  ctx.roundRect(ix0, iy0, Math.max(0, ix1 - ix0), Math.max(0, iy1 - iy0), 0.01 * W);
+  ctx.roundRect(
+    ix0,
+    iy0,
+    Math.max(0, ix1 - ix0),
+    Math.max(0, iy1 - iy0),
+    0.01 * W,
+  );
   ctx.fill();
   return style;
 }
 
 // Single line, shrunk to fit, vertically centered in its bar
 // (horizontally centered too with `center` — token frames center the name)
-function paintBarText(ctx, W, text, x0, y0, x1, y1, style, center = false, sampleY0 = null) {
+function paintBarText(
+  ctx,
+  W,
+  text,
+  x0,
+  y0,
+  x1,
+  y1,
+  style,
+  center = false,
+  sampleY0 = null,
+) {
   const box = paintParchment(ctx, W, x0, y0, x1, y1, sampleY0);
   const pad = 0.015 * W;
   const maxW = x1 - x0 - 2 * pad;
@@ -1555,7 +2158,9 @@ function paintTextBox(ctx, W, baseFontSize, text, x0, y0, x1, y1) {
     let w = 0;
     for (const s of segs) {
       w += s.sym
-        ? (symbolFor(s.sym) ? symW : ctx.measureText(`{${s.sym}}`).width)
+        ? symbolFor(s.sym)
+          ? symW
+          : ctx.measureText(`{${s.sym}}`).width
         : ctx.measureText(s.text).width;
     }
     return w;
@@ -1570,8 +2175,12 @@ function paintTextBox(ctx, W, baseFontSize, text, x0, y0, x1, y1) {
     const spaceW = ctx.measureText(" ").width;
     lines = [];
     for (const paragraph of text.split("\n")) {
-      if (!paragraph.trim()) { lines.push([]); continue; }
-      let line = [], lineW = 0;
+      if (!paragraph.trim()) {
+        lines.push([]);
+        continue;
+      }
+      let line = [],
+        lineW = 0;
       for (const atom of atomize(paragraph)) {
         const aw = atomWidth(atom.segs, symW);
         const gap = line.length && !atom.glue ? spaceW : 0;
@@ -1586,7 +2195,11 @@ function paintTextBox(ctx, W, baseFontSize, text, x0, y0, x1, y1) {
       }
       lines.push(line);
     }
-    if (lines.length * fontSize * 1.25 <= boxH || fontSize < baseFontSize * 0.35) break;
+    if (
+      lines.length * fontSize * 1.25 <= boxH ||
+      fontSize < baseFontSize * 0.35
+    )
+      break;
     fontSize *= 0.93;
   }
 
@@ -1638,23 +2251,34 @@ function drawManaCost(ctx, manaCost, xRight, yCenter, size) {
 // `frame` is Scryfall's frame year: the pre-modern frames ("1993"/"1997")
 // have a shorter text box and put the P/T in the bottom border (outside the
 // text box), so they get their own geometry and skip the P/T handling.
-function drawWithOverlay(bitmap, tr, manaSymbols, hasPT, frame, isPW, pwRows = 3) {
-  const W = bitmap.width, H = bitmap.height;
+function drawWithOverlay(
+  bitmap,
+  tr,
+  manaSymbols,
+  hasPT,
+  frame,
+  isPW,
+  pwRows = 3,
+) {
+  const W = bitmap.width,
+    H = bitmap.height;
   const canvas = document.createElement("canvas");
-  canvas.width = W; canvas.height = H;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
   ctx.drawImage(bitmap, 0, 0);
   const old = frame === "1993" || frame === "1997";
   // Planeswalker type line moves up as ability rows are added (the art window
   // shrinks): calibrated so the box covers the printed type bar — 3 rows →
   // 0.560, 4 rows → 0.494.
-  const pwTypeTop = Math.min(0.62, Math.max(0.44, 0.560 - 0.066 * (pwRows - 3)));
+  const pwTypeTop = Math.min(0.62, Math.max(0.44, 0.56 - 0.066 * (pwRows - 3)));
 
   if (tr.name) {
     // Leave the mana cost (right side of the title bar) fully visible. The
     // title bar is taller than it looks — extend down so no English shows.
     // Planeswalker names sit a touch higher.
-    const x1 = (manaSymbols > 0 ? 0.925 - manaSymbols * 0.052 - 0.012 : 0.93) * W;
+    const x1 =
+      (manaSymbols > 0 ? 0.925 - manaSymbols * 0.052 - 0.012 : 0.93) * W;
     // Old frames (esp. artifacts, whose name sits on the border rather than a
     // plate) print the name high, just inside the outer border. Across prints
     // the black border ends ~0.039, the frame's bright top edge line sits at
@@ -1665,18 +2289,41 @@ function drawWithOverlay(bitmap, tr, manaSymbols, hasPT, frame, isPW, pwRows = 3
     // the box's lower half so the outer border (black or white) doesn't hijack
     // the box's color (see paintParchment).
     const nameY = isPW ? [0.038, 0.096] : old ? [0.036, 0.088] : [0.046, 0.108];
-    const nameSampleY0 = old && !isPW
-      ? (nameY[0] + 0.45 * (nameY[1] - nameY[0])) * H
-      : null;
-    paintBarText(ctx, W, tr.name, 0.068 * W, nameY[0] * H, x1, nameY[1] * H, "bold ", false, nameSampleY0);
+    const nameSampleY0 =
+      old && !isPW ? (nameY[0] + 0.45 * (nameY[1] - nameY[0])) * H : null;
+    paintBarText(
+      ctx,
+      W,
+      tr.name,
+      0.068 * W,
+      nameY[0] * H,
+      x1,
+      nameY[1] * H,
+      "bold ",
+      false,
+      nameSampleY0,
+    );
   }
   if (tr.type) {
     // Leave the set symbol (right side of the type bar) fully visible. On old
     // frames the expansion symbol sits further left than on the modern frame,
     // so pull the type box's right edge in more to avoid covering it.
-    const typeY = isPW ? [pwTypeTop, pwTypeTop + 0.052] : old ? [0.548, 0.600] : [0.565, 0.624];
-    const typeX1 = (old && !isPW ? 0.80 : 0.845) * W;
-    paintBarText(ctx, W, tr.type, 0.068 * W, typeY[0] * H, typeX1, typeY[1] * H, "bold ");
+    const typeY = isPW
+      ? [pwTypeTop, pwTypeTop + 0.052]
+      : old
+        ? [0.548, 0.6]
+        : [0.565, 0.624];
+    const typeX1 = (old && !isPW ? 0.8 : 0.845) * W;
+    paintBarText(
+      ctx,
+      W,
+      tr.type,
+      0.068 * W,
+      typeY[0] * H,
+      typeX1,
+      typeY[1] * H,
+      "bold ",
+    );
   }
   if (tr.text) {
     if (old) {
@@ -1685,12 +2332,24 @@ function drawWithOverlay(bitmap, tr, manaSymbols, hasPT, frame, isPW, pwRows = 3
       // Keep the fill well inside the printed beige box (interior ~0.12–0.88 W
       // depending on print) so no parchment spills onto the surrounding frame
       // border. The 0.008 W inset pulls the painted edges in a touch further.
-      paintTextBox(ctx, W, 0.032 * H, tr.text, 0.118 * W, 0.603 * H, 0.882 * W, 0.892 * H);
+      paintTextBox(
+        ctx,
+        W,
+        0.032 * H,
+        tr.text,
+        0.118 * W,
+        0.603 * H,
+        0.882 * W,
+        0.892 * H,
+      );
     } else if (isPW) {
       // Planeswalker: the ability box starts flush below the type line; shrink
       // above the loyalty count (bottom-right) so it stays visible, and
       // continue the fill down the left strip beside it.
-      const tx0 = 0.07 * W, ty0 = (pwTypeTop + 0.052) * H, tx1 = 0.93 * W, ty1 = 0.878 * H;
+      const tx0 = 0.07 * W,
+        ty0 = (pwTypeTop + 0.052) * H,
+        tx1 = 0.93 * W,
+        ty1 = 0.878 * H;
       const boxColor = boxStyle(ctx, tx0, ty0, tx1, ty1).fill;
       paintTextBox(ctx, W, 0.032 * H, tr.text, tx0, ty0, tx1, ty1);
       const d = BOX_INSET * W;
@@ -1698,13 +2357,25 @@ function drawWithOverlay(bitmap, tr, manaSymbols, hasPT, frame, isPW, pwRows = 3
     } else if (hasPT) {
       // Shrink the box above the P/T (kept visible), then continue that same
       // fill down the strip left of the P/T box so they read as one panel.
-      const tx0 = 0.07 * W, ty0 = 0.626 * H, tx1 = 0.93 * W, ty1 = 0.892 * H;
+      const tx0 = 0.07 * W,
+        ty0 = 0.626 * H,
+        tx1 = 0.93 * W,
+        ty1 = 0.892 * H;
       const boxColor = boxStyle(ctx, tx0, ty0, tx1, ty1).fill;
       paintTextBox(ctx, W, 0.034 * H, tr.text, tx0, ty0, tx1, ty1);
       const d = BOX_INSET * W; // match the text box's inset edges
       paintPatch(ctx, tx0 + d, 0.886 * H, 0.72 * W, 0.925 * H - d, boxColor);
     } else {
-      paintTextBox(ctx, W, 0.034 * H, tr.text, 0.07 * W, 0.626 * H, 0.93 * W, 0.925 * H);
+      paintTextBox(
+        ctx,
+        W,
+        0.034 * H,
+        tr.text,
+        0.07 * W,
+        0.626 * H,
+        0.93 * W,
+        0.925 * H,
+      );
     }
   }
 
@@ -1718,23 +2389,44 @@ function drawWithOverlay(bitmap, tr, manaSymbols, hasPT, frame, isPW, pwRows = 3
 // by the text box, but the translated oracle text keeps its "I, II —"/"III —"
 // labels, so the chapters stay identifiable.
 function drawSagaOverlay(bitmap, tr, manaSymbols) {
-  const W = bitmap.width, H = bitmap.height;
+  const W = bitmap.width,
+    H = bitmap.height;
   const canvas = document.createElement("canvas");
-  canvas.width = W; canvas.height = H;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
   ctx.drawImage(bitmap, 0, 0);
 
   if (tr.name) {
-    const x1 = (manaSymbols > 0 ? 0.925 - manaSymbols * 0.052 - 0.012 : 0.93) * W;
+    const x1 =
+      (manaSymbols > 0 ? 0.925 - manaSymbols * 0.052 - 0.012 : 0.93) * W;
     paintBarText(ctx, W, tr.name, 0.068 * W, 0.046 * H, x1, 0.104 * H, "bold ");
   }
   if (tr.text) {
     // Left column: reminder + chapters as one box.
-    paintTextBox(ctx, W, 0.030 * H, tr.text, 0.048 * W, 0.116 * H, 0.492 * W, 0.850 * H);
+    paintTextBox(
+      ctx,
+      W,
+      0.03 * H,
+      tr.text,
+      0.048 * W,
+      0.116 * H,
+      0.492 * W,
+      0.85 * H,
+    );
   }
   if (tr.type) {
     // Type bar along the bottom; leave the set symbol (bottom-right) visible.
-    paintBarText(ctx, W, tr.type, 0.058 * W, 0.856 * H, 0.85 * W, 0.910 * H, "bold ");
+    paintBarText(
+      ctx,
+      W,
+      tr.type,
+      0.058 * W,
+      0.856 * H,
+      0.85 * W,
+      0.91 * H,
+      "bold ",
+    );
   }
 
   return canvas.toDataURL("image/jpeg", 0.92);
@@ -1744,35 +2436,85 @@ function drawSagaOverlay(bitmap, tr, manaSymbols) {
 // column, with its own name/type/mana) and the creature text (right column).
 // Region fractions calibrated on Scryfall "large" adventure scans.
 function drawAdventureOverlay(bitmap, texts, engFaces, hasPT) {
-  const W = bitmap.width, H = bitmap.height;
+  const W = bitmap.width,
+    H = bitmap.height;
   const canvas = document.createElement("canvas");
-  canvas.width = W; canvas.height = H;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
   ctx.drawImage(bitmap, 0, 0);
 
-  const creature = texts[0] || {}, adventure = texts[1] || {};
-  const creatureMana = (engFaces[0]?.mana_cost || "").match(/{[^}]+}/g)?.length || 0;
+  const creature = texts[0] || {},
+    adventure = texts[1] || {};
+  const creatureMana =
+    (engFaces[0]?.mana_cost || "").match(/{[^}]+}/g)?.length || 0;
 
   // Creature: standard name and type bars, text in the right column
   if (creature.name) {
-    const x1 = (creatureMana > 0 ? 0.925 - creatureMana * 0.052 - 0.012 : 0.93) * W;
-    paintBarText(ctx, W, creature.name, 0.068 * W, 0.048 * H, x1, 0.100 * H, "bold ");
+    const x1 =
+      (creatureMana > 0 ? 0.925 - creatureMana * 0.052 - 0.012 : 0.93) * W;
+    paintBarText(
+      ctx,
+      W,
+      creature.name,
+      0.068 * W,
+      0.048 * H,
+      x1,
+      0.1 * H,
+      "bold ",
+    );
   }
   if (creature.type) {
-    paintBarText(ctx, W, creature.type, 0.068 * W, 0.563 * H, 0.845 * W, 0.610 * H, "bold ");
+    paintBarText(
+      ctx,
+      W,
+      creature.type,
+      0.068 * W,
+      0.563 * H,
+      0.845 * W,
+      0.61 * H,
+      "bold ",
+    );
   }
   // Adventure half (left column): name bar with the adventure's own mana
   // cost redrawn beside it, then type bar and text
   if (adventure.name) {
-    paintBarText(ctx, W, adventure.name, 0.078 * W, 0.622 * H, 0.512 * W, 0.672 * H, "bold ");
-    paintParchment(ctx, W, 0.512 * W, 0.622 * H, 0.640 * W, 0.684 * H);
+    paintBarText(
+      ctx,
+      W,
+      adventure.name,
+      0.078 * W,
+      0.622 * H,
+      0.512 * W,
+      0.672 * H,
+      "bold ",
+    );
+    paintParchment(ctx, W, 0.512 * W, 0.622 * H, 0.64 * W, 0.684 * H);
     drawManaCost(ctx, engFaces[1]?.mana_cost, 0.632 * W, 0.651 * H, 0.034 * H);
   }
   if (adventure.type) {
-    paintBarText(ctx, W, adventure.type, 0.078 * W, 0.678 * H, 0.508 * W, 0.726 * H, "bold ");
+    paintBarText(
+      ctx,
+      W,
+      adventure.type,
+      0.078 * W,
+      0.678 * H,
+      0.508 * W,
+      0.726 * H,
+      "bold ",
+    );
   }
   if (adventure.text) {
-    paintTextBox(ctx, W, 0.028 * H, adventure.text, 0.078 * W, 0.732 * H, 0.505 * W, 0.918 * H);
+    paintTextBox(
+      ctx,
+      W,
+      0.028 * H,
+      adventure.text,
+      0.078 * W,
+      0.732 * H,
+      0.505 * W,
+      0.918 * H,
+    );
   }
 
   // Creature text (right column): starts below the adventure header row —
@@ -1780,9 +2522,24 @@ function drawAdventureOverlay(bitmap, texts, engFaces, hasPT) {
   // above the P/T box
   if (creature.text) {
     paintPatch(ctx, 0.643 * W, 0.618 * H, 0.925 * W, 0.682 * H);
-    paintPatch(ctx, 0.52 * W, 0.868 * H, hasPT ? 0.72 * W : 0.925 * W, 0.922 * H);
+    paintPatch(
+      ctx,
+      0.52 * W,
+      0.868 * H,
+      hasPT ? 0.72 * W : 0.925 * W,
+      0.922 * H,
+    );
     const y1 = hasPT ? 0.885 : 0.915;
-    paintTextBox(ctx, W, 0.028 * H, creature.text, 0.52 * W, 0.678 * H, 0.925 * W, y1 * H);
+    paintTextBox(
+      ctx,
+      W,
+      0.028 * H,
+      creature.text,
+      0.52 * W,
+      0.678 * H,
+      0.925 * W,
+      y1 * H,
+    );
   }
 
   return canvas.toDataURL("image/jpeg", 0.92);
@@ -1792,8 +2549,8 @@ function drawAdventureOverlay(bitmap, texts, engFaces, hasPT) {
 // card frame. Region fractions calibrated on Scryfall "large" split scans;
 // the pre-2003 frame has its type band and text box noticeably higher.
 const SPLIT_GEOM = {
-  old: { typeY: [0.487, 0.548], textY: [0.553, 0.945] },      // 1993/1997 frames
-  modern: { typeY: [0.540, 0.600], textY: [0.605, 0.950] },   // 2003/2015 frames
+  old: { typeY: [0.487, 0.548], textY: [0.553, 0.945] }, // 1993/1997 frames
+  modern: { typeY: [0.54, 0.6], textY: [0.605, 0.95] }, // 2003/2015 frames
 };
 
 function drawSplitOverlay(ctx, W, H, texts, engFaces, frame) {
@@ -1801,7 +2558,8 @@ function drawSplitOverlay(ctx, W, H, texts, engFaces, frame) {
     { x0: 0.048, x1: 0.492 },
     { x0: 0.525, x1: 0.958 },
   ];
-  const g = (frame === "1997" || frame === "1993") ? SPLIT_GEOM.old : SPLIT_GEOM.modern;
+  const g =
+    frame === "1997" || frame === "1993" ? SPLIT_GEOM.old : SPLIT_GEOM.modern;
   for (let i = 0; i < HALVES.length; i++) {
     const tr = texts[i];
     if (!tr) continue;
@@ -1810,17 +2568,43 @@ function drawSplitOverlay(ctx, W, H, texts, engFaces, frame) {
     // Text box first: it also covers any type-line text that sits lower on
     // some split frames; the type bar is then painted at its true position.
     if (tr.text) {
-      paintTextBox(ctx, W, 0.036 * H, tr.text,
-        (h.x0 + 0.004) * W, g.textY[0] * H, (h.x1 - 0.008) * W, g.textY[1] * H);
+      paintTextBox(
+        ctx,
+        W,
+        0.036 * H,
+        tr.text,
+        (h.x0 + 0.004) * W,
+        g.textY[0] * H,
+        (h.x1 - 0.008) * W,
+        g.textY[1] * H,
+      );
     }
     if (tr.type) {
       // Leave the set symbol (right end of the type bar) fully visible
-      paintBarText(ctx, W, tr.type, (h.x0 + 0.004) * W, g.typeY[0] * H, (h.x1 - 0.07) * W, g.typeY[1] * H, "bold ");
+      paintBarText(
+        ctx,
+        W,
+        tr.type,
+        (h.x0 + 0.004) * W,
+        g.typeY[0] * H,
+        (h.x1 - 0.07) * W,
+        g.typeY[1] * H,
+        "bold ",
+      );
     }
     if (tr.name) {
       // Leave the mana cost fully visible
       const x1 = (mana > 0 ? h.x1 - mana * 0.054 - 0.012 : h.x1 - 0.005) * W;
-      paintBarText(ctx, W, tr.name, (h.x0 + 0.004) * W, 0.060 * H, x1, 0.140 * H, "bold ");
+      paintBarText(
+        ctx,
+        W,
+        tr.name,
+        (h.x0 + 0.004) * W,
+        0.06 * H,
+        x1,
+        0.14 * H,
+        "bold ",
+      );
     }
   }
 }
@@ -1831,24 +2615,47 @@ function drawSplitOverlay(ctx, W, H, texts, engFaces, frame) {
 // text box at all and the type bar sits just above the P/T box. Region
 // fractions calibrated on Scryfall "large" token scans.
 function drawTokenOverlay(bitmap, tr, hasPT, textless = false) {
-  const W = bitmap.width, H = bitmap.height;
+  const W = bitmap.width,
+    H = bitmap.height;
   const canvas = document.createElement("canvas");
-  canvas.width = W; canvas.height = H;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
   ctx.drawImage(bitmap, 0, 0);
 
   if (tr.name) {
-    paintBarText(ctx, W, tr.name, 0.085 * W, 0.050 * H, 0.915 * W, 0.104 * H, "bold ", true);
+    paintBarText(
+      ctx,
+      W,
+      tr.name,
+      0.085 * W,
+      0.05 * H,
+      0.915 * W,
+      0.104 * H,
+      "bold ",
+      true,
+    );
   }
   if (tr.type) {
     // Type bar (calibrated on the M15 token frame, which the app prefers).
     // Textless (vanilla) tokens have a taller art window, so their type bar
     // sits much lower, just above the P/T box.
     const typeY = textless ? [0.812, 0.878] : [0.678, 0.735];
-    paintBarText(ctx, W, tr.type, 0.075 * W, typeY[0] * H, 0.84 * W, typeY[1] * H, "bold ");
+    paintBarText(
+      ctx,
+      W,
+      tr.type,
+      0.075 * W,
+      typeY[0] * H,
+      0.84 * W,
+      typeY[1] * H,
+      "bold ",
+    );
   }
   if (tr.text && !textless) {
-    const tx0 = 0.075 * W, ty0 = 0.742 * H, tx1 = 0.925 * W;
+    const tx0 = 0.075 * W,
+      ty0 = 0.742 * H,
+      tx1 = 0.925 * W;
     if (hasPT) {
       // Shrink above the P/T box, then continue the same fill down the strip
       // left of it so the two read as one panel (P/T stays visible).
@@ -1873,48 +2680,95 @@ function drawTokenOverlay(bitmap, tr, hasPT, textless = false) {
 // Official localized names for the game-aid helpers — fixed game
 // vocabulary, so machine translation (which can drift) is never used.
 const HELPER_NAMES = {
-  "City's Blessing": { fr: "Agrément de la cité", de: "Segen der Stadt",
-    es: "El beneplácito de la ciudad", it: "Benedizione della città",
-    pt: "Bênção da cidade", ja: "都市の承認" },
-  "The Monarch": { fr: "Le monarque", de: "Der Monarch", es: "El monarca",
-    it: "Il monarca", pt: "O monarca", ja: "統治者" },
-  "The Initiative": { fr: "L'initiative", de: "Die Initiative",
-    es: "La iniciativa", it: "L'iniziativa", pt: "A iniciativa",
-    ja: "イニシアチブ" },
-  "Energy Reserve": { fr: "Réserve d'énergie", de: "Energiereserve",
-    es: "Reserva de energía", it: "Riserva di energia",
-    pt: "Reserva de energia" },
-  "The Ring": { fr: "l'Anneau", de: "Der Ring", es: "El Anillo",
-    it: "L'Anello", pt: "O Anel", ja: "指輪" },
+  "City's Blessing": {
+    fr: "Agrément de la cité",
+    de: "Segen der Stadt",
+    es: "El beneplácito de la ciudad",
+    it: "Benedizione della città",
+    pt: "Bênção da cidade",
+    ja: "都市の承認",
+  },
+  "The Monarch": {
+    fr: "Le monarque",
+    de: "Der Monarch",
+    es: "El monarca",
+    it: "Il monarca",
+    pt: "O monarca",
+    ja: "統治者",
+  },
+  "The Initiative": {
+    fr: "L'initiative",
+    de: "Die Initiative",
+    es: "La iniciativa",
+    it: "L'iniziativa",
+    pt: "A iniciativa",
+    ja: "イニシアチブ",
+  },
+  "Energy Reserve": {
+    fr: "Réserve d'énergie",
+    de: "Energiereserve",
+    es: "Reserva de energía",
+    it: "Riserva di energia",
+    pt: "Reserva de energia",
+  },
+  "The Ring": {
+    fr: "l'Anneau",
+    de: "Der Ring",
+    es: "El Anillo",
+    it: "L'Anello",
+    pt: "O Anel",
+    ja: "指輪",
+  },
   "The Ring Tempts You": { fr: "l'Anneau vous tente" },
 };
 
 const HELPER_GEOM = {
-  "The Monarch":         { bar: [0.569, 0.621], box: [0.628, 0.922] },
-  "City's Blessing":     { bar: [0.680, 0.732], box: null }, // flavor only: kept as printed
-  "The Initiative":      { bar: [0.569, 0.621], box: [0.628, 0.922] },
-  "Start Your Engines!": { bar: [0.674, 0.730], box: [0.737, 0.922] },
-  "Max Speed":           { bar: [0.056, 0.107], box: null },
-  "Energy Reserve":      { bar: [0.056, 0.107], box: null },
+  "The Monarch": { bar: [0.569, 0.621], box: [0.628, 0.922] },
+  "City's Blessing": { bar: [0.68, 0.732], box: null }, // flavor only: kept as printed
+  "The Initiative": { bar: [0.569, 0.621], box: [0.628, 0.922] },
+  "Start Your Engines!": { bar: [0.674, 0.73], box: [0.737, 0.922] },
+  "Max Speed": { bar: [0.056, 0.107], box: null },
+  "Energy Reserve": { bar: [0.056, 0.107], box: null },
   // The Ring emblem (LTR): title bar over the art, then one box for its 4
   // abilities. The reminder back ("The Ring Tempts You") is all text (no
   // art), so one box covers its reminder + clarifications.
-  "The Ring":            { bar: [0.406, 0.476], box: [0.478, 0.936] },
-  "The Ring Tempts You": { bar: [0.050, 0.132], box: [0.130, 0.918] },
+  "The Ring": { bar: [0.406, 0.476], box: [0.478, 0.936] },
+  "The Ring Tempts You": { bar: [0.05, 0.132], box: [0.13, 0.918] },
 };
 
 function drawHelperOverlay(bitmap, tr, geom) {
-  const W = bitmap.width, H = bitmap.height;
+  const W = bitmap.width,
+    H = bitmap.height;
   const canvas = document.createElement("canvas");
-  canvas.width = W; canvas.height = H;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
   ctx.drawImage(bitmap, 0, 0);
 
   if (tr.name) {
-    paintBarText(ctx, W, tr.name, 0.085 * W, geom.bar[0] * H, 0.915 * W, geom.bar[1] * H, "bold ", true);
+    paintBarText(
+      ctx,
+      W,
+      tr.name,
+      0.085 * W,
+      geom.bar[0] * H,
+      0.915 * W,
+      geom.bar[1] * H,
+      "bold ",
+      true,
+    );
   }
   if (tr.text && geom.box) {
-    paintTextBox(ctx, W, 0.030 * H, tr.text, 0.08 * W, geom.box[0] * H, 0.92 * W, geom.box[1] * H);
+    paintTextBox(
+      ctx,
+      W,
+      0.03 * H,
+      tr.text,
+      0.08 * W,
+      geom.box[0] * H,
+      0.92 * W,
+      geom.box[1] * H,
+    );
   }
 
   return canvas.toDataURL("image/jpeg", 0.92);
@@ -1922,7 +2776,8 @@ function drawHelperOverlay(bitmap, tr, geom) {
 
 function bitmapToDataUrl(bitmap) {
   const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width; canvas.height = bitmap.height;
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
   canvas.getContext("2d").drawImage(bitmap, 0, 0);
   return canvas.toDataURL("image/jpeg", 0.92);
 }
@@ -1936,17 +2791,34 @@ function bitmapToDataUrl(bitmap) {
 // (two-column text area), sagas (left text column + bottom type bar) and
 // tokens/emblems (M15 token frame). Others (flip, class…) keep the English scan.
 const TOKEN_LAYOUTS = new Set(["token", "double_faced_token", "emblem"]);
-const OVERLAY_LAYOUTS = new Set(["normal", "transform", "modal_dfc", "meld", "split", "adventure",
-  "saga", ...TOKEN_LAYOUTS]);
+const OVERLAY_LAYOUTS = new Set([
+  "normal",
+  "transform",
+  "modal_dfc",
+  "meld",
+  "split",
+  "adventure",
+  "saga",
+  ...TOKEN_LAYOUTS,
+]);
 
-async function buildCardEntry(englishCard, lang, loc, eng, prefPrint, versionMode = "language", custom = {}) {
-  const langPrints = lang === "en" ? [] : (loc?.prints || []);
+async function buildCardEntry(
+  englishCard,
+  lang,
+  loc,
+  eng,
+  prefPrint,
+  versionMode = "language",
+  custom = {},
+) {
+  const langPrints = lang === "en" ? [] : loc?.prints || [];
   const engPrints = eng?.prints?.length ? eng.prints : [englishCard];
 
   // The version picker offers the chosen language's printings AND the English
   // ones (translated on the fly), oldest release first.
-  const prints = [...langPrints, ...engPrints]
-    .sort((a, b) => (a.released_at || "").localeCompare(b.released_at || ""));
+  const prints = [...langPrints, ...engPrints].sort((a, b) =>
+    (a.released_at || "").localeCompare(b.released_at || ""),
+  );
 
   // Default print selection. With a deck-page printing (Moxfield):
   // - "language" mode: that printing in the chosen language, else any print
@@ -1954,12 +2826,16 @@ async function buildCardEntry(englishCard, lang, loc, eng, prefPrint, versionMod
   // - "source" mode: that printing in the chosen language (same artwork),
   //   else that printing in English (overlay).
   // Without a preferred printing: best print in the language, else English.
-  const bestOf = (pool) => pool.slice().sort((a, b) => printScore(a) - printScore(b))[0];
-  let best = prefPrint?.id ? prints.find(p => p.id === prefPrint.id) : null;
-  if (prefPrint?.id && !best) throw new Error("Selected printing is unavailable");
+  const bestOf = (pool) =>
+    pool.slice().sort((a, b) => printScore(a) - printScore(b))[0];
+  let best = prefPrint?.id ? prints.find((p) => p.id === prefPrint.id) : null;
+  if (prefPrint?.id && !best)
+    throw new Error("Selected printing is unavailable");
   if (prefPrint && !best) {
     const match = (p, l) =>
-      p.set === prefPrint.set && (!prefPrint.cn || p.collector_number === prefPrint.cn) && p.lang === l;
+      p.set === prefPrint.set &&
+      (!prefPrint.cn || p.collector_number === prefPrint.cn) &&
+      p.lang === l;
     best = prints.find((p) => match(p, lang));
     if (!best && versionMode === "language" && langPrints.length) {
       best = bestOf(langPrints);
@@ -1977,19 +2853,29 @@ async function buildCardEntry(englishCard, lang, loc, eng, prefPrint, versionMod
   }
 
   const entry = {
-    lang, english: englishCard, loc,
-    prints, printIndex: Math.max(0, prints.indexOf(best)),
-    overlayTexts: null, usedMT: false, ...custom,
+    lang,
+    english: englishCard,
+    loc,
+    prints,
+    printIndex: Math.max(0, prints.indexOf(best)),
+    overlayTexts: null,
+    usedMT: false,
+    ...custom,
     rotated: englishCard.layout === "split",
   };
   entry.faces = await buildFaces(entry);
   entry.status = computeStatus(entry);
-  const faceName = (i) => custom.overlayTexts?.[i]?.name || loc?.fields?.[i]?.name || entry.overlayTexts?.[i]?.name ||
-    langPrints[0]?.card_faces?.[i]?.printed_name || null;
+  const faceName = (i) =>
+    custom.overlayTexts?.[i]?.name ||
+    loc?.fields?.[i]?.name ||
+    entry.overlayTexts?.[i]?.name ||
+    langPrints[0]?.card_faces?.[i]?.printed_name ||
+    null;
   if (englishCard.card_faces?.length === 2 && faceName(0) && faceName(1)) {
     entry.printedName = `${faceName(0)} // ${faceName(1)}`;
   } else {
-    entry.printedName = faceName(0) || langPrints[0]?.printed_name || englishCard.name;
+    entry.printedName =
+      faceName(0) || langPrints[0]?.printed_name || englishCard.name;
   }
   return entry;
 }
@@ -2007,9 +2893,15 @@ function overlayableFace(face) {
 }
 
 function printTranslatable(entry, print = entry.prints[entry.printIndex]) {
-  const faces = entry.english.card_faces?.length ? entry.english.card_faces : [entry.english];
-  return entry.lang !== "en" && (print.lang !== entry.lang || print._badScan) &&
-    OVERLAY_LAYOUTS.has(entry.english.layout) && faces.some(overlayableFace);
+  const faces = entry.english.card_faces?.length
+    ? entry.english.card_faces
+    : [entry.english];
+  return (
+    entry.lang !== "en" &&
+    (print.lang !== entry.lang || print._badScan) &&
+    OVERLAY_LAYOUTS.has(entry.english.layout) &&
+    faces.some(overlayableFace)
+  );
 }
 
 function printNeedsOverlay(entry) {
@@ -2017,7 +2909,8 @@ function printNeedsOverlay(entry) {
 }
 
 function computeStatus(entry, print = entry.prints[entry.printIndex]) {
-  if (entry.lang === "en" || (print.lang === entry.lang && !print._badScan)) return "localized";
+  if (entry.lang === "en" || (print.lang === entry.lang && !print._badScan))
+    return "localized";
   if (entry.forceEnglish) return "english";
   if (entry.overlayTexts) return entry.usedMT ? "mt" : "overlay";
   return "english";
@@ -2026,7 +2919,9 @@ function computeStatus(entry, print = entry.prints[entry.printIndex]) {
 // T or MT: whether translating this card would need machine translation,
 // found by a dry run of resolveTranslations (nothing machine-translated).
 async function dryRunStatus(englishCard, lang, loc) {
-  const { usedMT } = await resolveTranslations(englishCard, lang, loc, { dryRun: true });
+  const { usedMT } = await resolveTranslations(englishCard, lang, loc, {
+    dryRun: true,
+  });
   return usedMT ? "mt" : "overlay";
 }
 
@@ -2034,7 +2929,11 @@ async function dryRunStatus(englishCard, lang, loc) {
 // promise of one. The translation is per card, shared by all its English
 // prints — until it has been resolved, a dry run tells T from MT.
 function predictStatus(entry, print) {
-  if (!printTranslatable(entry, print) || entry.forceEnglish || entry.overlayTexts) {
+  if (
+    !printTranslatable(entry, print) ||
+    entry.forceEnglish ||
+    entry.overlayTexts
+  ) {
     return computeStatus(entry, print);
   }
   entry._overlayStatus ||= dryRunStatus(entry.english, entry.lang, entry.loc);
@@ -2046,7 +2945,8 @@ function predictStatus(entry, print) {
 async function predictTokenStatus(card, lang, loc) {
   if (lang === "en" || loc?.prints?.length) return "localized";
   const faces = card.card_faces?.length ? card.card_faces : [card];
-  if (!OVERLAY_LAYOUTS.has(card.layout) || !faces.some(overlayableFace)) return "english";
+  if (!OVERLAY_LAYOUTS.has(card.layout) || !faces.some(overlayableFace))
+    return "english";
   return dryRunStatus(card, lang, loc);
 }
 
@@ -2061,17 +2961,28 @@ async function predictTokenStatus(card, lang, loc) {
 // to look similar (e.g. a basic land, all art and no rules text) is not
 // flagged — its name bar still differs ("Île" vs "Island").
 function regionDiff(bmpA, bmpB, [rx, ry, rw, rh]) {
-  const W = 64, H = 32;
+  const W = 64,
+    H = 32;
   const sample = (bmp) => {
     const c = document.createElement("canvas");
-    c.width = W; c.height = H;
+    c.width = W;
+    c.height = H;
     const ctx = c.getContext("2d");
-    ctx.drawImage(bmp,
-      rx * bmp.width, ry * bmp.height, rw * bmp.width, rh * bmp.height,
-      0, 0, W, H);
+    ctx.drawImage(
+      bmp,
+      rx * bmp.width,
+      ry * bmp.height,
+      rw * bmp.width,
+      rh * bmp.height,
+      0,
+      0,
+      W,
+      H,
+    );
     return ctx.getImageData(0, 0, W, H).data;
   };
-  const da = sample(bmpA), db = sample(bmpB);
+  const da = sample(bmpA),
+    db = sample(bmpB);
   let sum = 0;
   for (let i = 0; i < da.length; i += 4) {
     const la = 0.299 * da[i] + 0.587 * da[i + 1] + 0.114 * da[i + 2];
@@ -2083,15 +2994,21 @@ function regionDiff(bmpA, bmpB, [rx, ry, rw, rh]) {
 
 async function isEnglishScan(entry, print) {
   try {
-    const eng = entry.prints.find((p) => p.lang === "en" &&
-      p.set === print.set && p.collector_number === print.collector_number);
+    const eng = entry.prints.find(
+      (p) =>
+        p.lang === "en" &&
+        p.set === print.set &&
+        p.collector_number === print.collector_number,
+    );
     if (!eng) return false;
-    const urlA = faceImageUrls(print)[0], urlB = faceImageUrls(eng)[0];
+    const urlA = faceImageUrls(print)[0],
+      urlB = faceImageUrls(eng)[0];
     if (!urlA || !urlB) return false;
     const [a, b] = await Promise.all([loadImage(urlA), loadImage(urlB)]);
     const nameDiff = regionDiff(a, b, [0.08, 0.045, 0.62, 0.055]); // title bar (left of mana)
-    const textDiff = regionDiff(a, b, [0.10, 0.62, 0.80, 0.28]);   // text box
-    a.close?.(); b.close?.();
+    const textDiff = regionDiff(a, b, [0.1, 0.62, 0.8, 0.28]); // text box
+    a.close?.();
+    b.close?.();
     return nameDiff < 6 && textDiff < 8;
   } catch {
     return false; // if in doubt, trust the scan
@@ -2101,22 +3018,32 @@ async function isEnglishScan(entry, print) {
 async function buildFaces(entry) {
   const print = entry.prints[entry.printIndex];
   const urls = faceImageUrls(print);
-  if (urls.length === 0) throw new Error(`No image available for ${print.name}`);
+  if (urls.length === 0)
+    throw new Error(`No image available for ${print.name}`);
   const printFaces = print.card_faces?.length ? print.card_faces : [print];
 
   // Only a low-resolution scan exists for this print: its faces get the
   // upscale + sharpen treatment (see loadFaceImage), flagged by the HD badge.
-  entry.lowResScan = !!print.image_status && print.image_status !== "highres_scan";
+  entry.lowResScan =
+    !!print.image_status && print.image_status !== "highres_scan";
 
   // Verify (once per print) that a localized scan really is localized
-  if (entry.lang !== "en" && print.lang === entry.lang &&
-      print._badScan === undefined && OVERLAY_LAYOUTS.has(entry.english.layout)) {
+  if (
+    entry.lang !== "en" &&
+    print.lang === entry.lang &&
+    print._badScan === undefined &&
+    OVERLAY_LAYOUTS.has(entry.english.layout)
+  ) {
     print._badScan = await isEnglishScan(entry, print);
   }
 
   const needsOverlay = printNeedsOverlay(entry);
   if (needsOverlay && !entry.overlayTexts) {
-    const { texts, usedMT } = await resolveTranslations(entry.english, entry.lang, entry.loc);
+    const { texts, usedMT } = await resolveTranslations(
+      entry.english,
+      entry.lang,
+      entry.loc,
+    );
     entry.overlayTexts = texts;
     entry.usedMT = usedMT;
   }
@@ -2139,8 +3066,14 @@ async function buildFaces(entry) {
     bitmap.close?.();
     if (needsOverlay && entry.overlayTexts) {
       regionLog = [];
-      drawSplitOverlay(ctx, canvas.width, canvas.height, entry.overlayTexts,
-        entry.english.card_faces || [], print.frame);
+      drawSplitOverlay(
+        ctx,
+        canvas.width,
+        canvas.height,
+        entry.overlayTexts,
+        entry.english.card_faces || [],
+        print.frame,
+      );
       entry.editRegions = [regionLog];
       regionLog = null;
     }
@@ -2148,27 +3081,39 @@ async function buildFaces(entry) {
   }
 
   // Adventure cards: one image, two faces (creature + adventure column)
-  if (entry.english.layout === "adventure" && needsOverlay && entry.overlayTexts) {
+  if (
+    entry.english.layout === "adventure" &&
+    needsOverlay &&
+    entry.overlayTexts
+  ) {
     const engFaces = entry.english.card_faces || [];
     await preloadSymbols([{ text: engFaces[1]?.mana_cost || "" }]);
     const bitmap = await loadFaceImage(entry, urls[0]);
     const hasPT = engFaces[0]?.power != null;
     regionLog = [];
-    const face = drawAdventureOverlay(bitmap, entry.overlayTexts, engFaces, hasPT);
+    const face = drawAdventureOverlay(
+      bitmap,
+      entry.overlayTexts,
+      engFaces,
+      hasPT,
+    );
     entry.editRegions = [regionLog];
     regionLog = null;
     bitmap.close?.();
     return [face];
   }
 
-  const engFaces = entry.english.card_faces?.length ? entry.english.card_faces : [entry.english];
+  const engFaces = entry.english.card_faces?.length
+    ? entry.english.card_faces
+    : [entry.english];
   const faces = [];
   for (let i = 0; i < urls.length; i++) {
     const bitmap = await loadFaceImage(entry, urls[i]);
     const tr = needsOverlay ? entry.overlayTexts?.[i] : null;
     regionLog = [];
     if (tr && (tr.name || tr.type || tr.text)) {
-      const mana = (printFaces[i]?.mana_cost || "").match(/{[^}]+}/g)?.length || 0;
+      const mana =
+        (printFaces[i]?.mana_cost || "").match(/{[^}]+}/g)?.length || 0;
       const hasPT = engFaces[i]?.power != null;
       const typeLine = engFaces[i]?.type_line || "";
       if (TOKEN_LAYOUTS.has(entry.english.layout)) {
@@ -2188,9 +3133,12 @@ async function buildFaces(entry) {
         // Ability-row count sets where the type line sits (more rows → smaller
         // art window → higher type line).
         const pwRows = isPW
-          ? (engFaces[i]?.oracle_text || "").split("\n").filter((s) => s.trim()).length
+          ? (engFaces[i]?.oracle_text || "").split("\n").filter((s) => s.trim())
+              .length
           : 0;
-        faces.push(drawWithOverlay(bitmap, tr, mana, hasPT, print.frame, isPW, pwRows));
+        faces.push(
+          drawWithOverlay(bitmap, tr, mana, hasPT, print.frame, isPW, pwRows),
+        );
       }
     } else {
       faces.push(bitmapToDataUrl(bitmap));
@@ -2211,7 +3159,13 @@ let currentLang = "en";
 
 // Deck-page display order: commanders first, then type groups as shown on
 // Moxfield, alphabetical within each group.
-const SECTION_RANK = { commander: 0, mainboard: 1, sideboard: 2, maybeboard: 3, tokens: 4 };
+const SECTION_RANK = {
+  commander: 0,
+  mainboard: 1,
+  sideboard: 2,
+  maybeboard: 3,
+  tokens: 4,
+};
 
 function typeRank(card) {
   const tl = (card?.type_line || "").split("//")[0].toLowerCase();
@@ -2230,28 +3184,41 @@ function typeRank(card) {
 // Entries may carry a pre-resolved Scryfall card object in `card` (used for
 // tokens, which cannot be resolved by name — a token often shares its name
 // with a real card). Returns the entries that could not be loaded.
-async function loadEntries(entries, lang, sortByType = false, targetCards = cards, settings = {}) {
+async function loadEntries(
+  entries,
+  lang,
+  sortByType = false,
+  targetCards = cards,
+  settings = {},
+) {
   setStatus(t("status.resolving", { n: entries.length }), 0.02);
-  const uniqueNames = [...new Set(entries.filter((e) => !e.card).map((e) => e.name))];
-  const { found } = uniqueNames.length ? await resolveCards(uniqueNames) : { found: new Map() };
+  const uniqueNames = [
+    ...new Set(entries.filter((e) => !e.card).map((e) => e.name)),
+  ];
+  const { found } = uniqueNames.length
+    ? await resolveCards(uniqueNames)
+    : { found: new Map() };
   const cardOf = (e) => e.card || found.get(e.name.toLowerCase());
   // Resolve card types once, then skip print lists and image downloads for filtered lands.
   const plan = ProxyCore.planEntries(entries, found, settings.lands || "all");
-  settings.deferred?.push(...plan.deferred.map(e => ({...e, lang})));
+  settings.deferred?.push(...plan.deferred.map((e) => ({ ...e, lang })));
   entries = plan.load;
   if (!entries.length) return [];
 
-
   if (sortByType) {
-    entries = entries.slice().sort((a, b) =>
-      ((SECTION_RANK[a.section] ?? 1) - (SECTION_RANK[b.section] ?? 1)) ||
-      (typeRank(cardOf(a)) - typeRank(cardOf(b))) ||
-      a.name.localeCompare(b.name));
+    entries = entries
+      .slice()
+      .sort(
+        (a, b) =>
+          (SECTION_RANK[a.section] ?? 1) - (SECTION_RANK[b.section] ?? 1) ||
+          typeRank(cardOf(a)) - typeRank(cardOf(b)) ||
+          a.name.localeCompare(b.name),
+      );
   }
 
-  const oracleIds = [...new Set(
-    entries.map((e) => cardOf(e)?.oracle_id).filter(Boolean)
-  )];
+  const oracleIds = [
+    ...new Set(entries.map((e) => cardOf(e)?.oracle_id).filter(Boolean)),
+  ];
 
   let localizedMap = new Map();
   if (lang !== "en") {
@@ -2272,25 +3239,61 @@ async function loadEntries(entries, lang, sortByType = false, targetCards = card
 
   for (const entry of entries) {
     done++;
-    setStatus(t("status.images", { done, total, name: entry.name }), 0.12 + 0.88 * (done / total));
+    setStatus(
+      t("status.images", { done, total, name: entry.name }),
+      0.12 + 0.88 * (done / total),
+    );
     const englishCard = cardOf(entry);
-    if (!englishCard) { failed.push(entry); continue; }
+    if (!englishCard) {
+      failed.push(entry);
+      continue;
+    }
     try {
       if (entry.exactPrint) {
-        const target = entry.exactPrint.lang === "en" ? englishMap : localizedMap;
+        const target =
+          entry.exactPrint.lang === "en" ? englishMap : localizedMap;
         const group = target.get(englishCard.oracle_id) || { prints: [] };
-        if (!group.prints.some(p => p.id === entry.exactPrint.id)) group.prints.push(entry.exactPrint);
+        if (!group.prints.some((p) => p.id === entry.exactPrint.id))
+          group.prints.push(entry.exactPrint);
         target.set(englishCard.oracle_id, group);
       }
-      const pool=[...(localizedMap.get(englishCard.oracle_id)?.prints||[]),...(englishMap.get(englishCard.oracle_id)?.prints||[])];
-      const chosen=entry.preferredSet?ProxyCore.preferredPrint({prints:pool,printIndex:-1,lang},entry.preferredSet):-1;
-      const preferred=chosen>=0?{id:pool[chosen].id,set:pool[chosen].set,cn:pool[chosen].collector_number}:entry.print;
-      const built = await buildCardEntry(englishCard, lang,
-        localizedMap.get(englishCard.oracle_id), englishMap.get(englishCard.oracle_id),
-        preferred, entry.custom ? "source" : versionMode, entry.custom || {});
-      if(entry.preferredSet&&chosen<0)built.collectionPending=entry.preferredSet;
-      targetCards.push({ name: entry.name, qty: entry.qty, section: entry.section,
-        helper: entry.helper, manual: entry.manual, ...built });
+      const pool = [
+        ...(localizedMap.get(englishCard.oracle_id)?.prints || []),
+        ...(englishMap.get(englishCard.oracle_id)?.prints || []),
+      ];
+      const chosen = entry.preferredSet
+        ? ProxyCore.preferredPrint(
+            { prints: pool, printIndex: -1, lang },
+            entry.preferredSet,
+          )
+        : -1;
+      const preferred =
+        chosen >= 0
+          ? {
+              id: pool[chosen].id,
+              set: pool[chosen].set,
+              cn: pool[chosen].collector_number,
+            }
+          : entry.print;
+      const built = await buildCardEntry(
+        englishCard,
+        lang,
+        localizedMap.get(englishCard.oracle_id),
+        englishMap.get(englishCard.oracle_id),
+        preferred,
+        entry.custom ? "source" : versionMode,
+        entry.custom || {},
+      );
+      if (entry.preferredSet && chosen < 0)
+        built.collectionPending = entry.preferredSet;
+      targetCards.push({
+        name: entry.name,
+        qty: entry.qty,
+        section: entry.section,
+        helper: entry.helper,
+        manual: entry.manual,
+        ...built,
+      });
     } catch (e) {
       console.error(`Failed to build ${entry.name}:`, e);
       failed.push(entry);
@@ -2309,20 +3312,46 @@ const tokenPartOracle = new Map();
 // helper card(s) when tokens are included. Helpers are exact Scryfall card
 // names ("Card" / "Dungeon" type game aids, e.g. The Monarch, dungeons).
 const MECHANIC_HELPERS = [
-  { key: "ascend", test: (c) => (c.keywords || []).includes("Ascend"),
-    helpers: ["City's Blessing"] },
-  { key: "monarch", test: (c) => /becomes? the monarch/i.test(oracleTextOf(c)),
-    helpers: ["The Monarch"] },
-  { key: "dungeon", test: (c) => /venture into the dungeon/i.test(oracleTextOf(c)),
-    helpers: ["Lost Mine of Phandelver", "Dungeon of the Mad Mage", "Tomb of Annihilation"] },
-  { key: "initiative", test: (c) => /takes? the initiative|venture into undercity/i.test(oracleTextOf(c)),
-    helpers: ["Undercity // The Initiative"] },
-  { key: "engines", test: (c) => /start your engines/i.test(oracleTextOf(c)),
-    helpers: ["Start Your Engines! // Max Speed"] },
-  { key: "energy", test: (c) => oracleTextOf(c).includes("{E}"),
-    helpers: ["Energy Reserve"] },
-  { key: "storm", test: (c) => (c.keywords || []).includes("Storm"),
-    helpers: ["Storm Counter"] },
+  {
+    key: "ascend",
+    test: (c) => (c.keywords || []).includes("Ascend"),
+    helpers: ["City's Blessing"],
+  },
+  {
+    key: "monarch",
+    test: (c) => /becomes? the monarch/i.test(oracleTextOf(c)),
+    helpers: ["The Monarch"],
+  },
+  {
+    key: "dungeon",
+    test: (c) => /venture into the dungeon/i.test(oracleTextOf(c)),
+    helpers: [
+      "Lost Mine of Phandelver",
+      "Dungeon of the Mad Mage",
+      "Tomb of Annihilation",
+    ],
+  },
+  {
+    key: "initiative",
+    test: (c) =>
+      /takes? the initiative|venture into undercity/i.test(oracleTextOf(c)),
+    helpers: ["Undercity // The Initiative"],
+  },
+  {
+    key: "engines",
+    test: (c) => /start your engines/i.test(oracleTextOf(c)),
+    helpers: ["Start Your Engines! // Max Speed"],
+  },
+  {
+    key: "energy",
+    test: (c) => oracleTextOf(c).includes("{E}"),
+    helpers: ["Energy Reserve"],
+  },
+  {
+    key: "storm",
+    test: (c) => (c.keywords || []).includes("Storm"),
+    helpers: ["Storm Counter"],
+  },
 ];
 
 function oracleTextOf(c) {
@@ -2335,7 +3364,9 @@ async function fetchHelperCard(name) {
   if (helperCardCache.has(name)) return helperCardCache.get(name);
   let card = null;
   try {
-    const resp = await fetchRetry(`${SCRYFALL}/cards/named?exact=${encodeURIComponent(name)}`);
+    const resp = await fetchRetry(
+      `${SCRYFALL}/cards/named?exact=${encodeURIComponent(name)}`,
+    );
     if (resp.ok) card = await resp.json();
   } catch (e) {
     console.warn(`Helper card "${name}" could not be fetched:`, e);
@@ -2356,7 +3387,10 @@ async function collectTokenEntries(englishCards) {
   const collectParts = (card) => {
     for (const part of card?.all_parts || []) {
       if (part.id === card.id) continue;
-      if (part.component === "token" || (part.type_line || "").startsWith("Emblem")) {
+      if (
+        part.component === "token" ||
+        (part.type_line || "").startsWith("Emblem")
+      ) {
         partIds.add(part.id);
       }
     }
@@ -2401,11 +3435,22 @@ async function collectTokenEntries(englishCards) {
   }
   for (const t of tokens) {
     tokenPartOracle.set(t.id, t.oracle_id);
-    if (!already.has(t.oracle_id) && !byOracle.has(t.oracle_id)) byOracle.set(t.oracle_id, { card: t });
+    if (!already.has(t.oracle_id) && !byOracle.has(t.oracle_id))
+      byOracle.set(t.oracle_id, { card: t });
   }
   return [...byOracle.values()]
-    .sort((a, b) => a.card.name.localeCompare(b.card.name) || typeRank(a.card) - typeRank(b.card))
-    .map(({ card, helper }) => ({ name: card.name, qty: 1, section: "tokens", card, helper }));
+    .sort(
+      (a, b) =>
+        a.card.name.localeCompare(b.card.name) ||
+        typeRank(a.card) - typeRank(b.card),
+    )
+    .map(({ card, helper }) => ({
+      name: card.name,
+      qty: 1,
+      section: "tokens",
+      card,
+      helper,
+    }));
 }
 
 // Drop token-category entries whose producing cards have all been removed.
@@ -2418,13 +3463,21 @@ async function collectTokenEntries(englishCards) {
 function pruneOrphanTokens() {
   const tokenEntries = cards.filter((c) => c.section === "tokens");
   if (!tokenEntries.length) return;
-  const regular = [...cards.filter(c=>c.section!=="tokens"),...(window.SessionUI?.deferredCards()||[]).map(english=>({english}))];
+  const regular = [
+    ...cards.filter((c) => c.section !== "tokens"),
+    ...(window.SessionUI?.deferredCards() || []).map((english) => ({
+      english,
+    })),
+  ];
   const wantedOracles = new Set();
   const wantedNames = new Set();
   const addParts = (card) => {
     for (const part of card.all_parts || []) {
       if (part.id === card.id) continue;
-      if (part.component === "token" || (part.type_line || "").startsWith("Emblem")) {
+      if (
+        part.component === "token" ||
+        (part.type_line || "").startsWith("Emblem")
+      ) {
         const oid = tokenPartOracle.get(part.id);
         if (oid) wantedOracles.add(oid);
         else wantedNames.add(part.name);
@@ -2432,12 +3485,18 @@ function pruneOrphanTokens() {
     }
   };
   regular.forEach((c) => addParts(c.english));
-  const activeRules = new Set(MECHANIC_HELPERS
-    .filter((r) => regular.some((c) => r.test(c.english)))
-    .map((r) => r.key));
-  const keep = (t) => t.manual ? true : t.helper
-    ? activeRules.has(t.helper)
-    : wantedOracles.has(t.english.oracle_id) || wantedNames.has(t.english.name);
+  const activeRules = new Set(
+    MECHANIC_HELPERS.filter((r) => regular.some((c) => r.test(c.english))).map(
+      (r) => r.key,
+    ),
+  );
+  const keep = (t) =>
+    t.manual
+      ? true
+      : t.helper
+        ? activeRules.has(t.helper)
+        : wantedOracles.has(t.english.oracle_id) ||
+          wantedNames.has(t.english.name);
   tokenEntries.filter(keep).forEach((t) => addParts(t.english));
   cards = cards.filter((c) => c.section !== "tokens" || keep(c));
 }
@@ -2446,10 +3505,14 @@ function reportLoadResult() {
   renderGrid();
   $("retry-btn").classList.toggle("hidden", failedEntries.length === 0);
   if (failedEntries.length > 0) {
-    setStatus(t("status.donefailed", {
-      n: failedEntries.length,
-      list: failedEntries.map((e) => e.name).join(", "),
-    }), 1, true);
+    setStatus(
+      t("status.donefailed", {
+        n: failedEntries.length,
+        list: failedEntries.map((e) => e.name).join(", "),
+      }),
+      1,
+      true,
+    );
   } else if (cards.length === 0) {
     setStatus(t("status.nocard"), 1, true);
   } else {
@@ -2458,6 +3521,17 @@ function reportLoadResult() {
 }
 
 async function onLoadCards() {
+  if (window.PreconSearchUI?.source() === "precon") {
+    const selected = PreconSearchUI.selected();
+    if (!selected) return;
+    return SessionUI.importPrecon(selected.fileName);
+  }
+  if (window.PreconSearchUI?.source() === "list")
+    return SessionUI.loadDeck({
+      title: $("new-deck-name").value.trim() || t("workbench.pastedList"),
+      source: "",
+      entries: ProxyCore.parseList($("deck-text").value),
+    });
   return window.SessionUI?.loadDeck();
 }
 
@@ -2486,50 +3560,72 @@ async function retryFailedCards() {
  * ---------------------------------------------------------- */
 
 const BADGES = {
-  localized: { cls: "badge-localized", label: "✓", titleKey: "badge.localized" },
+  localized: {
+    cls: "badge-localized",
+    label: "✓",
+    titleKey: "badge.localized",
+  },
   overlay: { cls: "badge-overlay", label: "T", titleKey: "badge.overlay" },
   mt: { cls: "badge-mt", label: "MT", titleKey: "badge.mt" },
   english: { cls: "badge-english", label: "EN", titleKey: "badge.english" },
 };
 
-function renderGrid() {
+function renderGrid({ notify = true } = {}) {
+  const oldFocus = document.activeElement,
+    oldTile = oldFocus?.closest(".card-tile");
+  const focusIndex = oldTile?.dataset.cardIndex,
+    focusClass = oldFocus?.className;
+  const review = document.querySelector(".review-workspace"),
+    scrollTop = review?.scrollTop;
+  window.WorkbenchUI?.hidePreview();
+  window.WorkbenchUI?.prepare(cards);
   window.__cards__ = cards; // exposed for debugging / testing
   closeThumbPicker?.(); // its button is about to be replaced
   const grid = $("card-grid");
   grid.innerHTML = "";
 
-  // Cards sit under a "Cards" heading; tokens get their own category at the
-  // end. Each category ends with its own "+" tile: a card after the last
-  // regular card, a token after the last token. The token category is shown
-  // even when empty (tokens not included automatically), so tokens can
-  // always be added by hand.
-  const regular = cards.filter((c) => c.section !== "tokens");
-  const tokens = cards.filter((c) => c.section === "tokens");
-  const sectionLabel = (text) => {
+  const visible = window.WorkbenchUI ? WorkbenchUI.filter(cards) : cards;
+  const grouped = window.WorkbenchUI
+    ? WorkbenchUI.groups(visible)
+    : [{ key: "main", cards: visible }];
+  for (const group of grouped) {
     const label = document.createElement("div");
     label.className = "section-label";
-    label.textContent = text;
-    grid.appendChild(label);
-  };
-  sectionLabel(t("grid.cards"));
-  for (const card of regular) {
-    grid.appendChild(makeTile(card));
+    label.textContent = t("workspace.category." + group.key);
+    const n = document.createElement("small");
+    n.textContent = group.cards.reduce((sum, c) => sum + c.qty, 0);
+    label.append(n);
+    grid.append(label);
+    for (const card of group.cards) grid.append(makeTile(card));
   }
-  grid.appendChild(makeAddTile());
-  if (tokens.length) {
-    sectionLabel(t("grid.tokens"));
-    for (const card of tokens) grid.appendChild(makeTile(card));
-    grid.appendChild(makeAddTile(true));
-  } else {
-    const extra = document.createElement("details"); extra.className = "manual-token-add";
-    const summary = document.createElement("summary"); summary.textContent = t("workspace.manualTokens");
-    extra.append(summary, makeAddTile(true)); grid.appendChild(extra);
+  if (!$("card-search")?.value) {
+    grid.append(makeAddTile());
+    const extra = document.createElement("details");
+    extra.className = "manual-token-add";
+    const summary = document.createElement("summary");
+    summary.textContent = t("workspace.manualTokens");
+    extra.append(summary, makeAddTile(true));
+    grid.append(extra);
   }
-
+  window.WorkbenchUI?.filters(cards);
   $("deck-name").textContent = deckTitle;
-  window.SessionUI?.changed();
+  if (notify) window.SessionUI?.changed();
   updateDeckStats();
-  $("deck-section").classList.toggle("hidden", cards.length === 0 && !emptyDeck);
+  $("deck-section").classList.toggle(
+    "hidden",
+    cards.length === 0 && !emptyDeck,
+  );
+  if (review && scrollTop != null) review.scrollTop = scrollTop;
+  if (
+    focusIndex != null &&
+    typeof focusClass === "string" &&
+    ["qty-btn", "qty-display", "remove-btn"].includes(focusClass)
+  ) {
+    const target = grid.querySelector(
+      `[data-card-index="${focusIndex}"] .${focusClass}`,
+    );
+    target?.focus({ preventScroll: true });
+  }
 }
 
 // Cards / proxies / pages counters (pages named after the paper format). With the card backs option, every
@@ -2556,7 +3652,9 @@ function updateBadge(badgeEl, card) {
 // then repaint the faces with the edited content.
 async function openEditDialog(card, img, tile) {
   if (!printNeedsOverlay(card) || !card.overlayTexts) return false;
-  const engFaces = card.english.card_faces?.length ? card.english.card_faces : [card.english];
+  const engFaces = card.english.card_faces?.length
+    ? card.english.card_faces
+    : [card.english];
   const wrap = $("edit-fields");
   wrap.innerHTML = "";
   const fields = card.overlayTexts.map((face, i) => {
@@ -2582,7 +3680,8 @@ async function openEditDialog(card, img, tile) {
       const lab = document.createElement("label");
       lab.textContent = label;
       const el = document.createElement(isArea ? "textarea" : "input");
-      if (isArea) el.rows = 4; else el.type = "text";
+      if (isArea) el.rows = 4;
+      else el.type = "text";
       el.value = value || "";
       lab.appendChild(el);
       fs.appendChild(lab);
@@ -2598,7 +3697,9 @@ async function openEditDialog(card, img, tile) {
 
   const dlg = $("edit-dialog");
   const saved = await new Promise((resolve) => {
-    dlg.addEventListener("close", () => resolve(dlg.returnValue === "save"), { once: true });
+    dlg.addEventListener("close", () => resolve(dlg.returnValue === "save"), {
+      once: true,
+    });
     dlg.showModal();
   });
   if (!saved) return false;
@@ -2608,22 +3709,27 @@ async function openEditDialog(card, img, tile) {
     if (!f) return face;
     return {
       ...face,
-      name: f.name ? (f.name.value.trim() || null) : face.name,
-      type: f.type ? (f.type.value.trim() || null) : face.type,
-      text: f.text ? (f.text.value.trim() || null) : face.text,
+      name: f.name ? f.name.value.trim() || null : face.name,
+      type: f.type ? f.type.value.trim() || null : face.type,
+      text: f.text ? f.text.value.trim() || null : face.text,
     };
   });
   img.style.opacity = "0.4";
   try {
     card.faces = await buildFaces(card);
     img.src = card.faces[0];
-    const n0 = card.overlayTexts[0]?.name, n1 = card.overlayTexts[1]?.name;
-    card.printedName = n0 && n1 ? `${n0} // ${n1}` : (n0 || card.printedName);
+    const n0 = card.overlayTexts[0]?.name,
+      n1 = card.overlayTexts[1]?.name;
+    card.printedName = n0 && n1 ? `${n0} // ${n1}` : n0 || card.printedName;
     const nameDiv = tile.querySelector(".card-name");
     if (nameDiv) nameDiv.textContent = card.printedName;
   } catch (e) {
     console.error(e);
-    setStatus(t("status.updatefail", { name: card.name, msg: e.message }), null, true);
+    setStatus(
+      t("status.updatefail", { name: card.name, msg: e.message }),
+      null,
+      true,
+    );
   }
   img.style.opacity = "";
   window.SessionUI?.changed();
@@ -2637,7 +3743,8 @@ async function openEditDialog(card, img, tile) {
  * ---------------------------------------------------------- */
 
 // Scryfall's small image (146 × 204) of a print, front face for DFCs
-const thumbUrl = (p) => p.image_uris?.small || p.card_faces?.[0]?.image_uris?.small || "";
+const thumbUrl = (p) =>
+  p.image_uris?.small || p.card_faces?.[0]?.image_uris?.small || "";
 
 let closeThumbPicker = null; // closes the open panel, if any
 let thumbPickerAnchor = null; // the button that opened it
@@ -2667,7 +3774,12 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
     close.textContent = "✕";
     close.title = t("dlg.close");
     close.setAttribute("aria-label", t("dlg.close"));
-    head.append(title, close);
+    const search = document.createElement("input");
+    search.type = "search";
+    search.className = "thumb-search";
+    search.placeholder = t("workbench.versionSearch");
+    search.setAttribute("aria-label", t("workbench.versionSearch"));
+    head.append(title, close, search);
 
     const list = document.createElement("div");
     list.className = "thumb-picker-list";
@@ -2692,7 +3804,10 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
         const badge = document.createElement("span");
         const show = (status) => {
           const b = BADGES[status];
-          if (!b) { badge.remove(); return; }
+          if (!b) {
+            badge.remove();
+            return;
+          }
           badge.className = `badge thumb-badge ${b.cls}`;
           badge.textContent = b.label;
           badge.title = t(b.titleKey);
@@ -2713,9 +3828,32 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
         cap.textContent = line;
         btn.appendChild(cap);
       }
+      if (item.title) {
+        const name = document.createElement("span");
+        name.className = "thumb-set-name";
+        name.textContent = item.title;
+        btn.append(name);
+      }
+      window.WorkbenchUI?.attachPreview(
+        btn,
+        img,
+        { name: item.title || item.lines?.[0] || "", rotated: false },
+        item.preview || item.thumb,
+        false,
+      );
       btn.addEventListener("click", () => done(i));
       list.appendChild(btn);
       return btn;
+    });
+    search.addEventListener("input", () => {
+      const q = ProxyCore.normalize(search.value);
+      buttons.forEach(
+        (button, i) =>
+          (button.hidden = !ProxyCore.normalize(
+            (items[i].title || "") + " " + (items[i].lines || []).join(" "),
+          ).includes(q)),
+      );
+      list.scrollTop = 0;
     });
     panel.append(head, list);
     document.body.appendChild(panel);
@@ -2726,17 +3864,17 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
     const place = () => {
       const r = anchor.getBoundingClientRect();
       const vw = document.documentElement.clientWidth;
-      const width = Math.min(440, vw - 32);
+      const width = Math.min(640, vw - 24);
       panel.style.width = `${width}px`;
-      const left = Math.max(16, Math.min(r.left, vw - width - 16));
+      const left = Math.max(12, Math.min(r.left, vw - width - 12));
       const below = window.innerHeight - r.bottom;
       const above = r.top;
       const up = below < 320 && above > below;
-      panel.style.maxHeight = `${Math.max(220, Math.min(520, (up ? above : below) - 16))}px`;
-      panel.style.left = `${left + window.scrollX}px`;
+      panel.style.maxHeight = `${Math.max(220, Math.min(620, (up ? above : below) - 16))}px`;
+      panel.style.left = `${left}px`;
       panel.style.top = up
-        ? `${r.top + window.scrollY - panel.offsetHeight - 6}px`
-        : `${r.bottom + window.scrollY + 6}px`;
+        ? `${Math.max(8, r.top - panel.offsetHeight - 6)}px`
+        : `${r.bottom + 6}px`;
     };
     place();
     // A picker opened above its button must be re-placed once its height
@@ -2747,7 +3885,11 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
       if (!panel.contains(e.target) && !anchor.contains(e.target)) done(null);
     };
     const onKey = (e) => {
-      if (e.key === "Escape") { e.preventDefault(); done(null); return; }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        done(null);
+        return;
+      }
       const k = buttons.indexOf(document.activeElement);
       if (k === -1) return;
       const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -2758,10 +3900,27 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
     };
     // Follow layout changes (window resize, mobile keyboard closing…)
     const onResize = () => place();
+    const onScroll = (e) => {
+      if (list.contains(e.target)) return;
+      const r = anchor.getBoundingClientRect(),
+        parent = anchor.closest(".review-workspace"),
+        bounds = parent?.getBoundingClientRect();
+      if (
+        !anchor.isConnected ||
+        r.bottom < (bounds?.top || 0) ||
+        r.top > (bounds?.bottom || innerHeight)
+      ) {
+        done(null);
+        return;
+      }
+      place();
+    };
     function done(result) {
       document.removeEventListener("pointerdown", onDocDown, true);
       document.removeEventListener("keydown", onKey, true);
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("scroll", onScroll, true);
+      window.WorkbenchUI?.hidePreview();
       panel.remove();
       closeThumbPicker = null;
       thumbPickerAnchor = null;
@@ -2772,11 +3931,12 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
     document.addEventListener("pointerdown", onDocDown, true);
     document.addEventListener("keydown", onKey, true);
     window.addEventListener("resize", onResize);
+    document.addEventListener("scroll", onScroll, true);
     closeThumbPicker = () => done(null);
 
     const current = buttons[selected] || buttons[0];
     current?.focus({ preventScroll: true });
-    current?.scrollIntoView({ block: "nearest" });
+    if (current) list.scrollTop = current.offsetTop - list.offsetTop - 12;
   });
 }
 
@@ -2799,7 +3959,11 @@ function makeTile(card) {
       updateBadge(badgeEl, card);
     } catch (e) {
       console.error(e);
-      setStatus(t("status.updatefail", { name: card.name, msg: e.message }), null, true);
+      setStatus(
+        t("status.updatefail", { name: card.name, msg: e.message }),
+        null,
+        true,
+      );
     }
     img.style.opacity = "";
     window.SessionUI?.changed();
@@ -2838,7 +4002,11 @@ function makeTile(card) {
       img.src = card.faces[face];
     } catch (e) {
       console.error(e);
-      setStatus(t("status.updatefail", { name: card.name, msg: e.message }), null, true);
+      setStatus(
+        t("status.updatefail", { name: card.name, msg: e.message }),
+        null,
+        true,
+      );
     }
     updateResBadge();
     img.style.opacity = "";
@@ -2870,8 +4038,9 @@ function makeTile(card) {
     const r = img.getBoundingClientRect();
     const fx = (e.clientX - r.left) / r.width;
     const fy = (e.clientY - r.top) / r.height;
-    return (card.editRegions?.[face] || []).some(([x0, y0, x1, y1]) =>
-      fx >= x0 && fx <= x1 && fy >= y0 && fy <= y1);
+    return (card.editRegions?.[face] || []).some(
+      ([x0, y0, x1, y1]) => fx >= x0 && fx <= x1 && fy >= y0 && fy <= y1,
+    );
   };
   img.addEventListener("mousemove", (e) => {
     const hit = hitRegion(e);
@@ -2879,7 +4048,7 @@ function makeTile(card) {
     img.title = hit ? t("tile.edit") : "";
   });
   img.addEventListener("click", async (e) => {
-    if (hitRegion(e) && await openEditDialog(card, img, tile)) face = 0;
+    if (hitRegion(e) && (await openEditDialog(card, img, tile))) face = 0;
   });
 
   // Flipping a double-sided card happens only via its icon, last in the
@@ -2906,11 +4075,13 @@ function makeTile(card) {
     sel.className = "print-select";
     sel.title = t("tile.printing");
     sel.setAttribute("aria-haspopup", "listbox");
-    const langTag = (p) => card.lang !== "en" ? `${p.lang.toUpperCase()} · ` : "";
+    const langTag = (p) =>
+      card.lang !== "en" ? `${p.lang.toUpperCase()} · ` : "";
     const year = (p) => (p.released_at || "").slice(0, 4);
     const refreshLabel = () => {
       const p = card.prints[card.printIndex];
-      sel.textContent = `${langTag(p)}${p.set.toUpperCase()} #${p.collector_number} · ${p.set_name}` +
+      sel.textContent =
+        `${langTag(p)}${p.set.toUpperCase()} #${p.collector_number} · ${p.set_name}` +
         (year(p) ? ` (${year(p)})` : "");
     };
     refreshLabel();
@@ -2927,7 +4098,11 @@ function makeTile(card) {
         const dup = sib.has(printKey(p));
         return {
           thumb: thumbUrl(p),
-          lines: [`${langTag(p)}${p.set.toUpperCase()} #${p.collector_number}`, year(p)],
+          preview: faceImageUrls(p)[0],
+          lines: [
+            `${langTag(p)}${p.set.toUpperCase()} #${p.collector_number}`,
+            year(p),
+          ],
           title: `${langTag(p)}${p.set_name}${year(p) ? ` (${year(p)})` : ""}${dup ? t("tile.merge") : ""}`,
           flagged: dup,
           badge: predictStatus(card, p),
@@ -2940,9 +4115,12 @@ function makeTile(card) {
       if (chosen === null || chosen === card.printIndex) return;
       // Picking a printing another copy already uses merges the two entries:
       // drop this one and add its quantity to that copy.
-      const twin = cards.find((c) => c !== card &&
-        c.english.oracle_id === card.english.oracle_id &&
-        printKey(c.prints[c.printIndex]) === printKey(card.prints[chosen]));
+      const twin = cards.find(
+        (c) =>
+          c !== card &&
+          c.english.oracle_id === card.english.oracle_id &&
+          printKey(c.prints[c.printIndex]) === printKey(card.prints[chosen]),
+      );
       if (twin) {
         twin.qty += card.qty;
         cards = cards.filter((c) => c !== card);
@@ -2964,10 +4142,14 @@ function makeTile(card) {
         updateResBadge(); // the new print may (not) be a low-res scan
       } catch (e) {
         console.error(e);
-        setStatus(t("status.printfail", { name: card.name, msg: e.message }), null, true);
+        setStatus(
+          t("status.printfail", { name: card.name, msg: e.message }),
+          null,
+          true,
+        );
       }
       img.style.opacity = "";
-    window.SessionUI?.changed();
+      window.SessionUI?.changed();
       sel.disabled = false;
     });
     tile.appendChild(sel);
@@ -2984,31 +4166,50 @@ function makeTile(card) {
 
   const minus = document.createElement("button");
   minus.className = "qty-btn";
-  minus.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>';
+  minus.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>';
   minus.title = t("tile.less");
+  minus.disabled = card.qty <= 1;
   minus.addEventListener("click", () => {
-    if (card.qty > 1) { card.qty--; renderGrid(); }
+    if (card.qty > 1) {
+      card.qty--;
+      renderGrid();
+    }
   });
 
   const qty = document.createElement("input");
-  qty.type = "number"; qty.min = "1"; qty.max = "10000"; qty.step = "1";
-  qty.className = "qty-display"; qty.value = card.qty;
-  qty.setAttribute("aria-label", t("workspace.quantity", {name:card.name}));
+  qty.type = "number";
+  qty.min = "1";
+  qty.max = "10000";
+  qty.step = "1";
+  qty.className = "qty-display";
+  qty.value = card.qty;
+  qty.setAttribute("aria-label", t("workspace.quantity", { name: card.name }));
   qty.addEventListener("change", () => {
     const value = Number(qty.value);
-    if (!Number.isSafeInteger(value) || value < 1 || value > 10000) {qty.value = card.qty; return;}
-    card.qty = value; renderGrid();
+    if (!Number.isSafeInteger(value) || value < 1 || value > 10000) {
+      qty.value = card.qty;
+      return;
+    }
+    card.qty = value;
+    renderGrid();
   });
 
   const plus = document.createElement("button");
   plus.className = "qty-btn";
-  plus.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>';
+  plus.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>';
   plus.title = t("tile.more");
-  plus.addEventListener("click", () => { card.qty++; renderGrid(); });
+  plus.disabled = card.qty >= 10000;
+  plus.addEventListener("click", () => {
+    card.qty++;
+    renderGrid();
+  });
 
   const remove = document.createElement("button");
   remove.className = "remove-btn";
-  remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  remove.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   remove.title = t("tile.remove");
   remove.addEventListener("click", () => {
     cards = cards.filter((c) => c !== card);
@@ -3019,6 +4220,7 @@ function makeTile(card) {
 
   controls.append(minus, qty, plus, remove);
   tile.appendChild(controls);
+  window.WorkbenchUI?.decorateTile(tile, card);
   return tile;
 }
 
@@ -3036,7 +4238,9 @@ const TOKEN_QUERY = "(is:token or t:emblem or t:dungeon)";
 // Distinct token names containing `q`, for the token tile's autocomplete
 async function tokenNameSuggestions(q) {
   const query = `${TOKEN_QUERY} name:"${q.replace(/"/g, "")}"`;
-  const resp = await fetch(`${SCRYFALL}/cards/search?q=${encodeURIComponent(query)}&unique=cards&order=name`);
+  const resp = await fetch(
+    `${SCRYFALL}/cards/search?q=${encodeURIComponent(query)}&unique=cards&order=name`,
+  );
   if (!resp.ok) return [];
   return [...new Set(((await resp.json()).data || []).map((c) => c.name))];
 }
@@ -3050,7 +4254,9 @@ const capitalize = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 
 function printedNameOf(c) {
   const faces = (c.card_faces || []).map((f) => f.printed_name).filter(Boolean);
-  return faces.length > 1 ? faces.join(" // ") : (c.printed_name || faces[0] || null);
+  return faces.length > 1
+    ? faces.join(" // ")
+    : c.printed_name || faces[0] || null;
 }
 
 // Localized suggestions for `q`: [{ name, english }]. Cards are matched on
@@ -3064,15 +4270,20 @@ async function localizedSuggestions(q, lang, forToken = false) {
   const out = [];
   if (forToken) {
     for (const [en, loc] of Object.entries(SUBTYPE_DICT[lang] || {})) {
-      if (loc.toLowerCase().includes(ql)) out.push({ name: capitalize(loc), english: capitalize(en) });
+      if (loc.toLowerCase().includes(ql))
+        out.push({ name: capitalize(loc), english: capitalize(en) });
     }
     for (const [en, names] of Object.entries(HELPER_NAMES)) {
-      if (names[lang]?.toLowerCase().includes(ql)) out.push({ name: names[lang], english: en });
+      if (names[lang]?.toLowerCase().includes(ql))
+        out.push({ name: names[lang], english: en });
     }
   }
-  const query = `${forToken ? TOKEN_QUERY : ""} name:"${q.replace(/"/g, "")}" lang:${lang}`.trim();
-  const resp = await fetch(`${SCRYFALL}/cards/search?q=${encodeURIComponent(query)}` +
-    `&unique=cards&include_multilingual=true`);
+  const query =
+    `${forToken ? TOKEN_QUERY : ""} name:"${q.replace(/"/g, "")}" lang:${lang}`.trim();
+  const resp = await fetch(
+    `${SCRYFALL}/cards/search?q=${encodeURIComponent(query)}` +
+      `&unique=cards&include_multilingual=true`,
+  );
   if (resp.ok) {
     for (const c of (await resp.json()).data || []) {
       const name = printedNameOf(c);
@@ -3080,20 +4291,28 @@ async function localizedSuggestions(q, lang, forToken = false) {
     }
   }
   // Names starting with what was typed first
-  out.sort((a, b) => Number(!a.name.toLowerCase().startsWith(ql)) - Number(!b.name.toLowerCase().startsWith(ql)));
-  for (const sug of out) localizedNames.set(localizedKey(lang, sug.name), sug.english);
+  out.sort(
+    (a, b) =>
+      Number(!a.name.toLowerCase().startsWith(ql)) -
+      Number(!b.name.toLowerCase().startsWith(ql)),
+  );
+  for (const sug of out)
+    localizedNames.set(localizedKey(lang, sug.name), sug.english);
   return out;
 }
 
 // English name for a name typed in the card language, when known
-const englishNameOf = (name, lang) => localizedNames.get(localizedKey(lang, name)) || null;
+const englishNameOf = (name, lang) =>
+  localizedNames.get(localizedKey(lang, name)) || null;
 
 // The English card object for a card found through one of its localized
 // printings (Scryfall's fuzzy search also matches printed names, and then
 // returns that printing).
 async function toEnglishCard(card) {
   if (!card || card.lang === "en") return card;
-  const resp = await fetchRetry(`${SCRYFALL}/cards/named?exact=${encodeURIComponent(card.name)}`);
+  const resp = await fetchRetry(
+    `${SCRYFALL}/cards/named?exact=${encodeURIComponent(card.name)}`,
+  );
   return resp.ok ? resp.json() : card;
 }
 
@@ -3155,7 +4374,9 @@ function makeAddTile(forToken = false) {
         // English names and names in the card language, side by side
         const english = (async () => {
           if (forToken) return tokenNameSuggestions(q);
-          const resp = await fetch(`${SCRYFALL}/cards/autocomplete?q=${encodeURIComponent(q)}`);
+          const resp = await fetch(
+            `${SCRYFALL}/cards/autocomplete?q=${encodeURIComponent(q)}`,
+          );
           return resp.ok ? (await resp.json()).data || [] : [];
         })();
         const [engNames, locNames] = await Promise.all([
@@ -3174,7 +4395,9 @@ function makeAddTile(forToken = false) {
         };
         locNames.slice(0, 12).forEach((s) => add(s.name, s.english));
         engNames.slice(0, 12).forEach((n) => add(n));
-      } catch { /* suggestions are best-effort */ }
+      } catch {
+        /* suggestions are best-effort */
+      }
     }, 250);
   });
 
@@ -3190,8 +4413,13 @@ function makeAddTile(forToken = false) {
     setBusy(true);
     try {
       // On success the grid is re-rendered, replacing this tile
-      const added = forToken ? await addTokenByName(name, qty, addBtn) : (await addCustomCard(name, qty), true);
-      if (!added) { setBusy(false); input.focus(); }
+      const added = forToken
+        ? await addTokenByName(name, qty, addBtn)
+        : (await addCustomCard(name, qty), true);
+      if (!added) {
+        setBusy(false);
+        input.focus();
+      }
     } catch (e) {
       console.error(e);
       setStatus(t("status.addfail", { name, msg: e.message }), null, true);
@@ -3199,7 +4427,9 @@ function makeAddTile(forToken = false) {
     }
   };
   addBtn.addEventListener("click", submit);
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") submit();
+  });
 
   tile.append(plus, form);
   return tile;
@@ -3213,8 +4443,10 @@ async function addTokenByName(name, qty, anchor) {
   setStatus(t("status.adding", { name }), null);
   const lang = currentLang;
   const search = async (q) => {
-    const resp = await fetchRetry(`${SCRYFALL}/cards/search?q=${encodeURIComponent(`${TOKEN_QUERY} ${q}`)}` +
-      `&unique=cards&order=name`);
+    const resp = await fetchRetry(
+      `${SCRYFALL}/cards/search?q=${encodeURIComponent(`${TOKEN_QUERY} ${q}`)}` +
+        `&unique=cards&order=name`,
+    );
     await sleep(100);
     return resp.ok ? ((await resp.json()).data || []).filter(hasGoodImage) : [];
   };
@@ -3227,10 +4459,21 @@ async function addTokenByName(name, qty, anchor) {
   }
   // Else the (rare) tokens printed in that language, by their printed name
   if (!matches.length && lang !== "en") {
-    const resp = await fetchRetry(`${SCRYFALL}/cards/search?q=` +
-      encodeURIComponent(`${TOKEN_QUERY} name:"${clean}" lang:${lang}`) + "&unique=cards&include_multilingual=true");
-    const ids = resp.ok ? [...new Set(((await resp.json()).data || []).map((c) => c.oracle_id))] : [];
-    if (ids.length) matches = await search(`(${ids.slice(0, 18).map((id) => `oracleid:${id}`).join(" or ")})`);
+    const resp = await fetchRetry(
+      `${SCRYFALL}/cards/search?q=` +
+        encodeURIComponent(`${TOKEN_QUERY} name:"${clean}" lang:${lang}`) +
+        "&unique=cards&include_multilingual=true",
+    );
+    const ids = resp.ok
+      ? [...new Set(((await resp.json()).data || []).map((c) => c.oracle_id))]
+      : [];
+    if (ids.length)
+      matches = await search(
+        `(${ids
+          .slice(0, 18)
+          .map((id) => `oracleid:${id}`)
+          .join(" or ")})`,
+      );
   }
   if (!matches.length) throw new Error(t("err.notoken"));
 
@@ -3238,10 +4481,17 @@ async function addTokenByName(name, qty, anchor) {
   if (matches.length > 1) {
     hideStatus();
     const lang = currentLang;
-    const locs = lang === "en" ? Promise.resolve(new Map())
-      : findLocalizedBatch(matches.map((c) => c.oracle_id), lang);
-    const pt = (c) => c.power !== undefined ? `${c.power}/${c.toughness}` : "";
-    const colors = (c) => (c.colors || c.card_faces?.[0]?.colors || []).join("") || "C";
+    const locs =
+      lang === "en"
+        ? Promise.resolve(new Map())
+        : findLocalizedBatch(
+            matches.map((c) => c.oracle_id),
+            lang,
+          );
+    const pt = (c) =>
+      c.power !== undefined ? `${c.power}/${c.toughness}` : "";
+    const colors = (c) =>
+      (c.colors || c.card_faces?.[0]?.colors || []).join("") || "C";
     const items = matches.map((c) => ({
       thumb: thumbUrl(c),
       lines: [c.name, [pt(c), colors(c)].filter(Boolean).join(" · ")],
@@ -3260,7 +4510,11 @@ async function addTokenByName(name, qty, anchor) {
 
 // Add a card by name to the grid — or, with `card` given (pre-resolved:
 // tokens cannot be found by name), that exact card in the given section.
-async function addCustomCard(name, qty = 1, { card = null, section = "mainboard" } = {}) {
+async function addCustomCard(
+  name,
+  qty = 1,
+  { card = null, section = "mainboard" } = {},
+) {
   setStatus(t("status.adding", { name }), null);
   let englishCard = card;
   if (!englishCard) {
@@ -3268,14 +4522,18 @@ async function addCustomCard(name, qty = 1, { card = null, section = "mainboard"
     // search knows both (a suggestion picked in the list maps to its exact
     // English name). Failing that, any card whose printed name contains it.
     const known = englishNameOf(name, currentLang);
-    const resp = await fetchRetry(known
-      ? `${SCRYFALL}/cards/named?exact=${encodeURIComponent(known)}`
-      : `${SCRYFALL}/cards/named?fuzzy=${encodeURIComponent(name)}`);
+    const resp = await fetchRetry(
+      known
+        ? `${SCRYFALL}/cards/named?exact=${encodeURIComponent(known)}`
+        : `${SCRYFALL}/cards/named?fuzzy=${encodeURIComponent(name)}`,
+    );
     if (resp.ok) {
       englishCard = await resp.json();
     } else if (currentLang !== "en") {
       const q = `name:"${name.replace(/"/g, "")}" lang:${currentLang}`;
-      const r = await fetchRetry(`${SCRYFALL}/cards/search?q=${encodeURIComponent(q)}&include_multilingual=true`);
+      const r = await fetchRetry(
+        `${SCRYFALL}/cards/search?q=${encodeURIComponent(q)}&include_multilingual=true`,
+      );
       if (r.ok) englishCard = ((await r.json()).data || [])[0] || null;
     }
     if (!englishCard) throw new Error(t("err.notfound"));
@@ -3284,26 +4542,39 @@ async function addCustomCard(name, qty = 1, { card = null, section = "mainboard"
   const isToken = section === "tokens";
 
   const lang = currentLang;
-  const existingEntries = cards.filter((c) => c.english.oracle_id === englishCard.oracle_id);
+  const existingEntries = cards.filter(
+    (c) => c.english.oracle_id === englishCard.oracle_id,
+  );
 
-  const loc = lang !== "en"
-    ? (await findLocalizedBatch([englishCard.oracle_id], lang)).get(englishCard.oracle_id)
-    : undefined;
-  const eng = (await findLocalizedBatch([englishCard.oracle_id], "en")).get(englishCard.oracle_id);
+  const loc =
+    lang !== "en"
+      ? (await findLocalizedBatch([englishCard.oracle_id], lang)).get(
+          englishCard.oracle_id,
+        )
+      : undefined;
+  const eng = (await findLocalizedBatch([englishCard.oracle_id], "en")).get(
+    englishCard.oracle_id,
+  );
   // A token picked from its thumbnail keeps that artwork when it has no
   // printing in the chosen language
-  const prefPrint = card ? { set: card.set, cn: card.collector_number } : undefined;
+  const prefPrint = card
+    ? { set: card.set, cn: card.collector_number }
+    : undefined;
   const built = await buildCardEntry(englishCard, lang, loc, eng, prefPrint);
 
   // Card already in the list: add a SECOND entry only if we can give it a
   // printing different from every copy already present (so the two show
   // different artworks). If no distinct version exists, just bump the first.
   if (existingEntries.length) {
-    const used = new Set(existingEntries.map((c) => printKey(c.prints[c.printIndex])));
+    const used = new Set(
+      existingEntries.map((c) => printKey(c.prints[c.printIndex])),
+    );
     if (used.has(printKey(built.prints[built.printIndex]))) {
       const alt = built.prints
         .map((_, i) => i)
-        .sort((a, b) => printScore(built.prints[a]) - printScore(built.prints[b]))
+        .sort(
+          (a, b) => printScore(built.prints[a]) - printScore(built.prints[b]),
+        )
         .find((i) => !used.has(printKey(built.prints[i])));
       if (alt === undefined) {
         existingEntries[0].qty += qty;
@@ -3321,17 +4592,34 @@ async function addCustomCard(name, qty = 1, { card = null, section = "mainboard"
 
   if (isToken) {
     // Hand-added tokens go at the end of the token category
-    cards.push({ name: englishCard.name, qty, section, manual: true, ...built });
+    cards.push({
+      name: englishCard.name,
+      qty,
+      section,
+      manual: true,
+      ...built,
+    });
   } else {
     // Insert before the token category so display and PDF order match
     const firstToken = cards.findIndex((c) => c.section === "tokens");
     const insertAt = firstToken === -1 ? cards.length : firstToken;
-    cards.splice(insertAt, 0, { name: englishCard.name, qty, section, ...built });
+    cards.splice(insertAt, 0, {
+      name: englishCard.name,
+      qty,
+      section,
+      ...built,
+    });
   }
 
   // If tokens are included, also add the tokens/emblems this card creates
   // (skipping any already in the grid).
-  if (!isToken && $("include-tokens").value === "yes") {
+  if (
+    !isToken &&
+    ProxyCore.effectivePrintOptions(
+      SessionUI.activeDeck() || {},
+      SessionUI.options(),
+    ).tokens
+  ) {
     const tokenEntries = await collectTokenEntries([englishCard]);
     if (tokenEntries.length) await loadEntries(tokenEntries, lang);
   }
@@ -3389,7 +4677,9 @@ async function rotateToPortrait(dataUrl) {
 function askEmptyDeck() {
   return new Promise((resolve) => {
     const dlg = $("empty-dialog");
-    dlg.addEventListener("close", () => resolve(dlg.returnValue === "start"), { once: true });
+    dlg.addEventListener("close", () => resolve(dlg.returnValue === "start"), {
+      once: true,
+    });
     dlg.showModal();
   });
 }
@@ -3401,16 +4691,21 @@ function askDfcChoice(count) {
   return new Promise((resolve) => {
     const dlg = $("dfc-dialog");
     $("dfc-text").innerHTML = t("dlg.dfc.body", { n: count });
-    dlg.addEventListener("close", () => {
-      const v = dlg.returnValue;
-      resolve(v === "both" || v === "front" ? v : null);
-    }, { once: true });
+    dlg.addEventListener(
+      "close",
+      () => {
+        const v = dlg.returnValue;
+        resolve(v === "both" || v === "front" ? v : null);
+      },
+      { once: true },
+    );
     dlg.showModal();
   });
 }
 
 // The regular Magic card back (Scryfall's card_back_id of almost every card)
-const CARD_BACK_URL = "https://backs.scryfall.io/large/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg";
+const CARD_BACK_URL =
+  "https://backs.scryfall.io/large/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg";
 let cardBackPromise = null;
 function cardBackDataUrl() {
   cardBackPromise ||= loadImage(CARD_BACK_URL).then((bmp) => {
@@ -3418,27 +4713,50 @@ function cardBackDataUrl() {
     bmp.close?.();
     return url;
   });
-  cardBackPromise.catch(() => { cardBackPromise = null; }); // retry next time
+  cardBackPromise.catch(() => {
+    cardBackPromise = null;
+  }); // retry next time
   return cardBackPromise;
 }
 
-async function onGeneratePdf() {
+async function onGeneratePdf(options = {}) {
+  try {
+    return await SessionUI.run(() => generatePdfFile(options));
+  } catch (error) {
+    options.previewWindow?.close();
+    setStatus(t("status.pdffail", { msg: error.message }), 1, true);
+  }
+}
+async function generatePdfFile({ previewWindow = null } = {}) {
   const btn = $("generate-btn");
   btn.disabled = true;
   try {
+    if (SessionUI.hasMissingSelected()) {
+      previewWindow?.close();
+      setStatus(t("workbench.resolvePending"), null, true);
+      return;
+    }
     const options = SessionUI.options();
     const pages = ProxyCore.buildPages(SessionUI.decks(), options);
-    if (!pages.length) { setStatus(t("session.printNoCards"), null, true); return; }
+    if (!pages.length) {
+      previewWindow?.close();
+      setStatus(t("session.printNoCards"), null, true);
+      return;
+    }
     const withBacks = options.dfc === "duplex";
     const cutLines = options.cutLines;
     const { jsPDF } = window.jspdf;
     const paper = paperFormat();
     const doc = new jsPDF({ unit: "mm", format: paper.jspdf });
     const geometry = ProxyCore.layout(options.paper, options.size);
-    const PAGE_W = geometry.w, PAGE_H = geometry.h;
-    const CARD_W = geometry.cw, CARD_H = geometry.ch;
-    const COLS = geometry.cols, ROWS = geometry.rows;
-    const MARGIN_X = geometry.marginX, MARGIN_Y = geometry.marginY;
+    const PAGE_W = geometry.w,
+      PAGE_H = geometry.h;
+    const CARD_W = geometry.cw,
+      CARD_H = geometry.ch;
+    const COLS = geometry.cols,
+      ROWS = geometry.rows;
+    const MARGIN_X = geometry.marginX,
+      MARGIN_Y = geometry.marginY;
 
     // Corner treatment depends on the printing's frame:
     // - full-art / borderless: the art runs to the edge, so adding a corner
@@ -3467,22 +4785,42 @@ async function onGeneratePdf() {
     const cornerColors = new Map();
     const sampleCorners = async (url) => {
       const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
-      const w = 200, h = Math.round(200 * img.naturalHeight / img.naturalWidth);
-      const c = document.createElement("canvas"); c.width = w; c.height = h;
-      const cx = c.getContext("2d"); cx.drawImage(img, 0, 0, w, h);
+      await new Promise((res, rej) => {
+        img.onload = res;
+        img.onerror = rej;
+        img.src = url;
+      });
+      const w = 200,
+        h = Math.round((200 * img.naturalHeight) / img.naturalWidth);
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const cx = c.getContext("2d");
+      cx.drawImage(img, 0, 0, w, h);
       const at = (fx, fy) => {
-        const d = cx.getImageData(Math.round(fx * w), Math.round(fy * h), 1, 1).data;
+        const d = cx.getImageData(
+          Math.round(fx * w),
+          Math.round(fy * h),
+          1,
+          1,
+        ).data;
         return [d[0], d[1], d[2]];
       };
       // ~0.7x the corner radius inward, where the border sits next to the corner
-      const rx = 0.7 * CORNER / CARD_W, ry = 0.7 * CORNER / CARD_H;
-      return { tl: at(rx, ry), tr: at(1 - rx, ry), bl: at(rx, 1 - ry), br: at(1 - rx, 1 - ry) };
+      const rx = (0.7 * CORNER) / CARD_W,
+        ry = (0.7 * CORNER) / CARD_H;
+      return {
+        tl: at(rx, ry),
+        tr: at(1 - rx, ry),
+        bl: at(rx, 1 - ry),
+        br: at(1 - rx, 1 - ry),
+      };
     };
     for (const s of slots) {
       const placed = s.rotated ? portraitCache.get(s.url) : s.url;
       for (const url of [placed, s.back]) {
-        if (url && !cornerColors.has(url)) cornerColors.set(url, await sampleCorners(url));
+        if (url && !cornerColors.has(url))
+          cornerColors.set(url, await sampleCorners(url));
       }
     }
 
@@ -3491,16 +4829,27 @@ async function onGeneratePdf() {
       doc.setLineWidth(0.1);
       // 6 mm marks, shortened to stay 4 mm clear of the paper edge (Letter
       // only leaves 9.2 mm above and below the grid, 7.7 mm with 63 x 88 cards)
-      const lenX = Math.min(6, MARGIN_X - 4), lenY = Math.min(6, MARGIN_Y - 4);
+      const lenX = Math.min(6, MARGIN_X - 4),
+        lenY = Math.min(6, MARGIN_Y - 4);
       for (let c = 0; c <= COLS; c++) {
         const x = MARGIN_X + c * CARD_W;
         doc.line(x, MARGIN_Y - lenY, x, MARGIN_Y);
-        doc.line(x, MARGIN_Y + ROWS * CARD_H, x, MARGIN_Y + ROWS * CARD_H + lenY);
+        doc.line(
+          x,
+          MARGIN_Y + ROWS * CARD_H,
+          x,
+          MARGIN_Y + ROWS * CARD_H + lenY,
+        );
       }
       for (let r = 0; r <= ROWS; r++) {
         const y = MARGIN_Y + r * CARD_H;
         doc.line(MARGIN_X - lenX, y, MARGIN_X, y);
-        doc.line(MARGIN_X + COLS * CARD_W, y, MARGIN_X + COLS * CARD_W + lenX, y);
+        doc.line(
+          MARGIN_X + COLS * CARD_W,
+          y,
+          MARGIN_X + COLS * CARD_W + lenX,
+          y,
+        );
       }
     };
 
@@ -3508,14 +4857,30 @@ async function onGeneratePdf() {
     // Every corner takes the sampled border color right next to it, so black
     // borders get black, white borders white, and full-art art blends in.
     const squareCorners = (x, y, placedUrl) => {
-      const cc = cornerColors.get(placedUrl) ||
-        { tl: [0, 0, 0], tr: [0, 0, 0], bl: [0, 0, 0], br: [0, 0, 0] };
+      const cc = cornerColors.get(placedUrl) || {
+        tl: [0, 0, 0],
+        tr: [0, 0, 0],
+        bl: [0, 0, 0],
+        br: [0, 0, 0],
+      };
       const r = CORNER;
       const fill = (rgb) => doc.setFillColor(rgb[0], rgb[1], rgb[2]);
-      fill(cc.tl); doc.triangle(x, y, x + r, y, x, y + r, "F");
-      fill(cc.tr); doc.triangle(x + CARD_W, y, x + CARD_W - r, y, x + CARD_W, y + r, "F");
-      fill(cc.bl); doc.triangle(x, y + CARD_H, x + r, y + CARD_H, x, y + CARD_H - r, "F");
-      fill(cc.br); doc.triangle(x + CARD_W, y + CARD_H, x + CARD_W - r, y + CARD_H, x + CARD_W, y + CARD_H - r, "F");
+      fill(cc.tl);
+      doc.triangle(x, y, x + r, y, x, y + r, "F");
+      fill(cc.tr);
+      doc.triangle(x + CARD_W, y, x + CARD_W - r, y, x + CARD_W, y + r, "F");
+      fill(cc.bl);
+      doc.triangle(x, y + CARD_H, x + r, y + CARD_H, x, y + CARD_H - r, "F");
+      fill(cc.br);
+      doc.triangle(
+        x + CARD_W,
+        y + CARD_H,
+        x + CARD_W - r,
+        y + CARD_H,
+        x + CARD_W,
+        y + CARD_H - r,
+        "F",
+      );
     };
 
     // Thin grey lines between adjacent cards, drawn on top of the images as
@@ -3545,9 +4910,19 @@ async function onGeneratePdf() {
       const page = slots.slice(start, start + perPage);
       if (start > 0) doc.addPage();
       page.forEach((slot, k) => {
-        placeCard(slot.rotated ? portraitCache.get(slot.url) : slot.url, k % COLS, Math.floor(k / COLS));
+        placeCard(
+          slot.rotated ? portraitCache.get(slot.url) : slot.url,
+          k % COLS,
+          Math.floor(k / COLS),
+        );
       });
-      SessionUI.drawPageLegend(doc, page, geometry, start / perPage + 1, pages.length);
+      SessionUI.drawPageLegend(
+        doc,
+        page,
+        geometry,
+        start / perPage + 1,
+        pages.length,
+      );
       if (cutLines) {
         drawCutMarks();
         drawInnerLines();
@@ -3558,19 +4933,33 @@ async function onGeneratePdf() {
       // No cut lines there: they could show through a slight misalignment.
       if (withBacks) {
         doc.addPage();
-        page.forEach((slot, k) => placeCard(slot.back, COLS - 1 - (k % COLS), Math.floor(k / COLS)));
+        page.forEach((slot, k) =>
+          placeCard(slot.back, COLS - 1 - (k % COLS), Math.floor(k / COLS)),
+        );
       }
     }
 
-    const safeTitle = ("proxy_table_session").replace(/[^\w\s-]/g, "").trim()
-      .replace(/\s+/g, "_").toLowerCase() || "proxies";
-    doc.save(`${safeTitle}_proxies.pdf`);
-    window.WorkspaceUI?.pdfGenerated(ProxyCore.printingSummary(SessionUI.decks(), options));
+    const safeTitle =
+      "proxy_table_session"
+        .replace(/[^\w\s-]/g, "")
+        .trim()
+        .replace(/\s+/g, "_")
+        .toLowerCase() || "proxies";
+    if (previewWindow) {
+      const blob = doc.output("blob"),
+        url = URL.createObjectURL(blob);
+      previewWindow.location.replace(url);
+    } else doc.save(`${safeTitle}_proxies.pdf`);
+    window.WorkspaceUI?.pdfGenerated(
+      ProxyCore.printingSummary(SessionUI.decks(), options),
+    );
   } catch (e) {
+    previewWindow?.close();
     console.error(e);
     setStatus(t("status.pdffail", { msg: e.message }), 1, true);
   } finally {
     btn.disabled = false;
+    window.SessionUI?.updateStats();
   }
 }
 
@@ -3581,16 +4970,36 @@ async function onGeneratePdf() {
 $("load-btn").addEventListener("click", onLoadCards);
 $("retry-btn").addEventListener("click", onRetryFailed);
 $("generate-btn").addEventListener("click", onGeneratePdf);
+$("preview-pdf").addEventListener("click", () => {
+  const tab = window.open("about:blank", "_blank");
+  if (!tab) {
+    setStatus(t("workbench.popupBlocked"), null, true);
+    return;
+  }
+  tab.opener = null;
+  tab.document.title = t("workbench.previewPdf");
+  tab.document.body.textContent = t("workbench.preparingPdf");
+  onGeneratePdf({ previewWindow: tab });
+});
 
 // Print options, remembered in the browser (a per-viewer convenience)
-for (const [id, key] of [["print-backs", "mtg-proxy-print-backs"], ["print-cutlines", "mtg-proxy-print-cutlines"]]) {
+for (const [id, key] of [
+  ["print-backs", "mtg-proxy-print-backs"],
+  ["print-cutlines", "mtg-proxy-print-cutlines"],
+]) {
   const box = $(id);
   try {
     const stored = localStorage.getItem(key);
     if (stored !== null) box.checked = stored === "1";
-  } catch { /* private mode */ }
+  } catch {
+    /* private mode */
+  }
   box.addEventListener("change", () => {
-    try { localStorage.setItem(key, box.checked ? "1" : "0"); } catch { /* private mode */ }
+    try {
+      localStorage.setItem(key, box.checked ? "1" : "0");
+    } catch {
+      /* private mode */
+    }
     $("print-backs-hint").classList.toggle("hidden", !$("print-backs").checked);
     updateDeckStats();
   });
@@ -3601,18 +5010,30 @@ $("print-backs-hint").classList.toggle("hidden", !$("print-backs").checked);
   try {
     const stored = localStorage.getItem("mtg-proxy-print-paper");
     if (stored in PAPER_FORMATS) paper.value = stored;
-  } catch { /* private mode */ }
+  } catch {
+    /* private mode */
+  }
   paper.addEventListener("change", () => {
-    try { localStorage.setItem("mtg-proxy-print-paper", paper.value); } catch { /* private mode */ }
+    try {
+      localStorage.setItem("mtg-proxy-print-paper", paper.value);
+    } catch {
+      /* private mode */
+    }
     updateDeckStats();
   });
   const size = $("print-size");
   try {
     const stored = localStorage.getItem("mtg-proxy-print-size");
     if (stored in CARD_SIZES) size.value = stored;
-  } catch { /* private mode */ }
+  } catch {
+    /* private mode */
+  }
   size.addEventListener("change", () => {
-    try { localStorage.setItem("mtg-proxy-print-size", size.value); } catch { /* private mode */ }
+    try {
+      localStorage.setItem("mtg-proxy-print-size", size.value);
+    } catch {
+      /* private mode */
+    }
     updateDeckStats();
     window.SessionUI?.changed();
   });
@@ -3636,7 +5057,9 @@ let deckBoards = null;
 // The tokens filter is always shown: tokens are not a board, they are created
 // by the deck's own cards and only known once every card is resolved.
 function updateOptionalControls() {
-  const rich = /moxfield\.com|archidekt\.com|cubecobra\.com/i.test($("deck-url").value);
+  const rich = /moxfield\.com|archidekt\.com|cubecobra\.com/i.test(
+    $("deck-url").value,
+  );
   const translating = $("language").value !== "en";
   $("translator-wrap").classList.toggle("hidden", !translating);
   $("version-wrap").classList.remove("hidden");
@@ -3649,7 +5072,8 @@ function updateOptionalControls() {
 // debounced while typing, and only once the URL looks complete, so a
 // half-typed address is not sent to the proxies. The fetch is the one
 // "Load Cards" will reuse, so nothing is paid twice.
-const DECK_URL_READY = /moxfield\.com\/decks\/[A-Za-z0-9_-]+|archidekt\.com\/decks\/\d+|mtgtop8\.com\/.*[?&]d=\d+|cubecobra\.com\/cube\/(?:deck\/[A-Za-z0-9_-]+|[a-z]+\/[^/?#]+)/i;
+const DECK_URL_READY =
+  /moxfield\.com\/decks\/[A-Za-z0-9_-]+|archidekt\.com\/decks\/\d+|mtgtop8\.com\/.*[?&]d=\d+|cubecobra\.com\/cube\/(?:deck\/[A-Za-z0-9_-]+|[a-z]+\/[^/?#]+)/i;
 let boardsTimer = null;
 let boardsToken = 0;
 
@@ -3670,26 +5094,37 @@ function refreshDeckBoards() {
       if (deck) {
         boards = {
           sideboard: deck.entries.some((e) => e.section === "sideboard"),
-          sideboardCount: deck.entries.filter(e => e.section === "sideboard").reduce((n,e)=>n+e.qty,0),
-          sideboardEntries: deck.entries.filter(e=>e.section==="sideboard"),
+          sideboardCount: deck.entries
+            .filter((e) => e.section === "sideboard")
+            .reduce((n, e) => n + e.qty, 0),
+          sideboardEntries: deck.entries.filter(
+            (e) => e.section === "sideboard",
+          ),
           maybeboard: deck.entries.some((e) => e.section === "maybeboard"),
         };
       }
-    } catch { /* unreadable for now: keep every filter available */ }
+    } catch {
+      /* unreadable for now: keep every filter available */
+    }
     if (token !== boardsToken) return; // the inputs changed meanwhile
     deckBoards = boards;
     updateOptionalControls();
   }, 600);
 }
 
-$("deck-url").addEventListener("input", () => { updateOptionalControls(); refreshDeckBoards(); });
+$("deck-url").addEventListener("input", () => {
+  updateOptionalControls();
+  refreshDeckBoards();
+});
 $("deck-text").addEventListener("input", refreshDeckBoards);
 $("language").addEventListener("change", updateOptionalControls);
 
 // The card language defaults to the interface language, and keeps following
 // it until the user picks a card language explicitly.
 let cardLangPinned = false;
-$("language").addEventListener("change", () => { cardLangPinned = true; });
+$("language").addEventListener("change", () => {
+  cardLangPinned = true;
+});
 const syncCardLang = () => {
   if (!cardLangPinned) $("language").value = "en";
   updateOptionalControls();
