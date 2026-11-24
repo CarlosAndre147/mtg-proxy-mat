@@ -115,29 +115,7 @@ async function fetchWithProxies(url, { json = false } = {}) {
  * ---------------------------------------------------------- */
 
 function parseDeckText(text) {
-  const entries = [];
-  let section = "mainboard";
-  let sawMain = false;
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line) {
-      if (sawMain) section = "sideboard";
-      continue;
-    }
-    if (/^(sideboard|side\b|sb:?)\b/i.test(line)) { section = "sideboard"; continue; }
-    if (/^(deck|mainboard|maindeck|main\b)\b:?$/i.test(line)) { section = "mainboard"; continue; }
-    if (/^(commander|companion)\b:?$/i.test(line)) { section = "mainboard"; continue; }
-    if (/^\/\//.test(line)) continue; // comments
-    const m = line.match(/^(?:SB:\s*)?(\d+)x?\s+(.+)$/i);
-    if (m) {
-      const explicitSB = /^SB:/i.test(line);
-      // Strip trailing set/collector info like "(M21) 155" or "[M21]"
-      let name = m[2].replace(/\s*[([][A-Z0-9]{2,6}[)\]]\s*\S*\s*$/i, "").trim();
-      entries.push({ name, qty: parseInt(m[1], 10), section: explicitSB ? "sideboard" : section });
-      if (section === "mainboard" && !explicitSB) sawMain = true;
-    }
-  }
-  return { title: t("deck.pasted"), entries };
+  return { title: t("deck.pasted"), entries: ProxyCore.parseList(text) };
 }
 
 async function loadMoxfield(url) {
@@ -1961,7 +1939,7 @@ const TOKEN_LAYOUTS = new Set(["token", "double_faced_token", "emblem"]);
 const OVERLAY_LAYOUTS = new Set(["normal", "transform", "modal_dfc", "meld", "split", "adventure",
   "saga", ...TOKEN_LAYOUTS]);
 
-async function buildCardEntry(englishCard, lang, loc, eng, prefPrint, versionMode = "language") {
+async function buildCardEntry(englishCard, lang, loc, eng, prefPrint, versionMode = "language", custom = {}) {
   const langPrints = lang === "en" ? [] : (loc?.prints || []);
   const engPrints = eng?.prints?.length ? eng.prints : [englishCard];
 
@@ -1977,10 +1955,11 @@ async function buildCardEntry(englishCard, lang, loc, eng, prefPrint, versionMod
   //   else that printing in English (overlay).
   // Without a preferred printing: best print in the language, else English.
   const bestOf = (pool) => pool.slice().sort((a, b) => printScore(a) - printScore(b))[0];
-  let best = null;
-  if (prefPrint) {
+  let best = prefPrint?.id ? prints.find(p => p.id === prefPrint.id) : null;
+  if (prefPrint?.id && !best) throw new Error("Selected printing is unavailable");
+  if (prefPrint && !best) {
     const match = (p, l) =>
-      p.set === prefPrint.set && p.collector_number === prefPrint.cn && p.lang === l;
+      p.set === prefPrint.set && (!prefPrint.cn || p.collector_number === prefPrint.cn) && p.lang === l;
     best = prints.find((p) => match(p, lang));
     if (!best && versionMode === "language" && langPrints.length) {
       best = bestOf(langPrints);
@@ -2000,12 +1979,12 @@ async function buildCardEntry(englishCard, lang, loc, eng, prefPrint, versionMod
   const entry = {
     lang, english: englishCard, loc,
     prints, printIndex: Math.max(0, prints.indexOf(best)),
-    overlayTexts: null, usedMT: false,
+    overlayTexts: null, usedMT: false, ...custom,
     rotated: englishCard.layout === "split",
   };
   entry.faces = await buildFaces(entry);
   entry.status = computeStatus(entry);
-  const faceName = (i) => loc?.fields?.[i]?.name || entry.overlayTexts?.[i]?.name ||
+  const faceName = (i) => custom.overlayTexts?.[i]?.name || loc?.fields?.[i]?.name || entry.overlayTexts?.[i]?.name ||
     langPrints[0]?.card_faces?.[i]?.printed_name || null;
   if (englishCard.card_faces?.length === 2 && faceName(0) && faceName(1)) {
     entry.printedName = `${faceName(0)} // ${faceName(1)}`;
@@ -2251,7 +2230,7 @@ function typeRank(card) {
 // Entries may carry a pre-resolved Scryfall card object in `card` (used for
 // tokens, which cannot be resolved by name — a token often shares its name
 // with a real card). Returns the entries that could not be loaded.
-async function loadEntries(entries, lang, sortByType = false) {
+async function loadEntries(entries, lang, sortByType = false, targetCards = cards) {
   setStatus(t("status.resolving", { n: entries.length }), 0.02);
   const uniqueNames = [...new Set(entries.filter((e) => !e.card).map((e) => e.name))];
   const { found } = uniqueNames.length ? await resolveCards(uniqueNames) : { found: new Map() };
@@ -2291,11 +2270,17 @@ async function loadEntries(entries, lang, sortByType = false) {
     const englishCard = cardOf(entry);
     if (!englishCard) { failed.push(entry); continue; }
     try {
+      if (entry.exactPrint) {
+        const target = entry.exactPrint.lang === "en" ? englishMap : localizedMap;
+        const group = target.get(englishCard.oracle_id) || { prints: [] };
+        if (!group.prints.some(p => p.id === entry.exactPrint.id)) group.prints.push(entry.exactPrint);
+        target.set(englishCard.oracle_id, group);
+      }
       const built = await buildCardEntry(englishCard, lang,
         localizedMap.get(englishCard.oracle_id), englishMap.get(englishCard.oracle_id),
-        entry.print, versionMode);
-      cards.push({ name: entry.name, qty: entry.qty, section: entry.section,
-        helper: entry.helper, ...built });
+        entry.print, entry.custom ? "source" : versionMode, entry.custom || {});
+      targetCards.push({ name: entry.name, qty: entry.qty, section: entry.section,
+        helper: entry.helper, manual: entry.manual, ...built });
     } catch (e) {
       console.error(`Failed to build ${entry.name}:`, e);
       failed.push(entry);
@@ -2463,71 +2448,14 @@ function reportLoadResult() {
 }
 
 async function onLoadCards() {
-  const btn = $("load-btn");
-  btn.disabled = true;
-  $("retry-btn").classList.add("hidden");
-  $("deck-section").classList.add("hidden");
-  cards = [];
-  failedEntries = [];
-
-  try {
-    setStatus(t("status.loadingdeck"), 0.02);
-    const deck = await loadDecklist();
-    // The preview's copy is good enough to start from, but a later reload
-    // should see the deck page as it is then, not as it was when typed.
-    deckCache = null;
-    if (!deck) {
-      // Nothing provided: offer to start an empty deck built card by card
-      hideStatus();
-      if (await askEmptyDeck()) {
-        deckTitle = t("deck.custom");
-        currentLang = $("language").value;
-        emptyDeck = true;
-        renderGrid();
-      }
-      return;
-    }
-    emptyDeck = false;
-    deckTitle = deck.title;
-
-    let entries = deck.entries;
-    if ($("include-sideboard").value === "no") {
-      entries = entries.filter((e) => e.section !== "sideboard");
-    }
-    if ($("include-maybeboard").value === "no") {
-      entries = entries.filter((e) => e.section !== "maybeboard");
-    }
-
-    // Merge duplicates by name across all boards: a card can appear in both
-    // the main deck and the sideboard — print the total number of copies.
-    const merged = new Map();
-    for (const e of entries) {
-      const key = e.name.toLowerCase();
-      if (merged.has(key)) merged.get(key).qty += e.qty;
-      else merged.set(key, { ...e });
-    }
-    entries = [...merged.values()];
-
-    currentLang = $("language").value;
-    failedEntries = await loadEntries(entries, currentLang, !!deck.sortByType);
-
-    if ($("include-tokens").value === "yes") {
-      const tokenEntries = await collectTokenEntries(cards.map((c) => c.english));
-      if (tokenEntries.length) {
-        failedEntries.push(...await loadEntries(tokenEntries, currentLang));
-      }
-    }
-
-    reportLoadResult();
-  } catch (e) {
-    console.error(e);
-    setStatus(t("status.error", { msg: e.message }), 1, true);
-  } finally {
-    btn.disabled = false;
-  }
+  return window.SessionUI?.loadDeck();
 }
 
 async function onRetryFailed() {
+  return SessionUI.run(retryFailedCards);
+}
+
+async function retryFailedCards() {
   const btn = $("retry-btn");
   btn.disabled = true;
   $("load-btn").disabled = true;
@@ -2585,6 +2513,7 @@ function renderGrid() {
   grid.appendChild(makeAddTile(true));
 
   $("deck-name").textContent = deckTitle;
+  window.SessionUI?.changed();
   updateDeckStats();
   $("deck-section").classList.toggle("hidden", cards.length === 0 && !emptyDeck);
 }
@@ -2593,16 +2522,7 @@ function renderGrid() {
 // card is one proxy (a double-faced card gets its other face on the back)
 // and each page of cards is followed by its page of backs.
 function updateDeckStats() {
-  const withBacks = $("print-backs").checked;
-  const totalCards = cards.reduce((s, c) => s + c.qty, 0);
-  const totalSlots = withBacks ? totalCards : cards.reduce((s, c) => s + c.qty * c.faces.length, 0);
-  const pages = Math.ceil(totalSlots / 9) * (withBacks ? 2 : 1);
-  $("deck-stats").textContent = t("grid.stats", {
-    cards: totalCards, slots: totalSlots, pages,
-    cardword: plural("grid.card", totalCards),
-    proxyword: plural("grid.proxy", totalSlots),
-    pageword: plural("grid.page", pages, { format: paperFormat().label }),
-  });
+  window.SessionUI?.updateStats();
 }
 
 function updateBadge(badgeEl, card) {
@@ -2692,6 +2612,7 @@ async function openEditDialog(card, img, tile) {
     setStatus(t("status.updatefail", { name: card.name, msg: e.message }), null, true);
   }
   img.style.opacity = "";
+  window.SessionUI?.changed();
   return true;
 }
 
@@ -2867,6 +2788,7 @@ function makeTile(card) {
       setStatus(t("status.updatefail", { name: card.name, msg: e.message }), null, true);
     }
     img.style.opacity = "";
+    window.SessionUI?.changed();
     delete badgeEl.dataset.busy;
   });
 
@@ -2906,6 +2828,7 @@ function makeTile(card) {
     }
     updateResBadge();
     img.style.opacity = "";
+    window.SessionUI?.changed();
     delete resEl.dataset.busy;
   });
 
@@ -3012,12 +2935,14 @@ function makeTile(card) {
         renderGrid();
         return;
       }
-      card.printIndex = chosen;
-      refreshLabel();
       sel.disabled = true;
       img.style.opacity = "0.4";
       try {
-        card.faces = await buildFaces(card);
+        const draft = { ...card, printIndex: chosen };
+        draft.faces = await buildFaces(draft);
+        draft.status = computeStatus(draft);
+        Object.assign(card, draft);
+        refreshLabel();
         face = Math.min(face, card.faces.length - 1); // keep the viewed side
         img.src = card.faces[face];
         card.status = computeStatus(card);
@@ -3028,6 +2953,7 @@ function makeTile(card) {
         setStatus(t("status.printfail", { name: card.name, msg: e.message }), null, true);
       }
       img.style.opacity = "";
+    window.SessionUI?.changed();
       sel.disabled = false;
     });
     tile.appendChild(sel);
@@ -3403,6 +3329,7 @@ async function addCustomCard(name, qty = 1, { card = null, section = "mainboard"
 // up on duplex prints.
 const PAPER_FORMATS = {
   a4: { jspdf: "a4", label: "A4", w: 210, h: 297 },
+  a3: { jspdf: "a3", label: "A3", w: 297, h: 420 },
   letter: { jspdf: "letter", label: "Letter", w: 215.9, h: 279.4 },
 };
 function paperFormat() {
@@ -3479,28 +3406,19 @@ async function onGeneratePdf() {
   const btn = $("generate-btn");
   btn.disabled = true;
   try {
-    const withBacks = $("print-backs").checked; // a page of backs after each page
-    const cutLines = $("print-cutlines").checked;
-    // With card backs, double-faced cards simply get their other face on the
-    // back: the question below is only for one-sided printing.
-    const dfcCount = cards.filter((c) => c.faces.length > 1).length;
-    let includeBacks = false;
-    if (dfcCount > 0 && !withBacks) {
-      const choice = await askDfcChoice(dfcCount);
-      if (choice === null) return; // dismissed
-      includeBacks = choice === "both";
-    }
+    const options = SessionUI.options();
+    const pages = ProxyCore.buildPages(SessionUI.decks(), options);
+    if (!pages.length) { setStatus(t("session.printNoCards"), null, true); return; }
+    const withBacks = options.dfc === "duplex";
+    const cutLines = options.cutLines;
     const { jsPDF } = window.jspdf;
     const paper = paperFormat();
     const doc = new jsPDF({ unit: "mm", format: paper.jspdf });
-
-    const PAGE_W = paper.w, PAGE_H = paper.h;
-    const { w: CARD_W, h: CARD_H } = cardSize();
-    const COLS = 3, ROWS = 3;
-    // 62 x 87 mm cards: A4 12 x 18 mm, Letter 14.95 x 9.2 mm
-    // 63 x 88 mm cards: A4 10.5 x 16.5 mm, Letter 13.45 x 7.7 mm
-    const MARGIN_X = (PAGE_W - COLS * CARD_W) / 2;
-    const MARGIN_Y = (PAGE_H - ROWS * CARD_H) / 2;
+    const geometry = ProxyCore.layout(options.paper, options.size);
+    const PAGE_W = geometry.w, PAGE_H = geometry.h;
+    const CARD_W = geometry.cw, CARD_H = geometry.ch;
+    const COLS = geometry.cols, ROWS = geometry.rows;
+    const MARGIN_X = geometry.marginX, MARGIN_Y = geometry.marginY;
 
     // Corner treatment depends on the printing's frame:
     // - full-art / borderless: the art runs to the edge, so adding a corner
@@ -3512,15 +3430,8 @@ async function onGeneratePdf() {
     // With card backs, each slot also carries what goes behind it: the
     // card's other face, or the regular Magic card back.
     const cardBack = withBacks ? await cardBackDataUrl() : null;
-    const slots = [];
-    for (const card of cards) {
-      const faces = includeBacks ? card.faces : card.faces.slice(0, 1);
-      for (let i = 0; i < card.qty; i++) {
-        for (const f of faces) {
-          slots.push({ url: f, rotated: !!card.rotated, back: withBacks ? (card.faces[1] || cardBack) : null });
-        }
-      }
-    }
+    const slots = pages.flat();
+    if (withBacks) for (const slot of slots) slot.back ||= cardBack;
     const portraitCache = new Map();
     for (const s of slots) {
       if (s.rotated && !portraitCache.has(s.url)) {
@@ -3616,6 +3527,7 @@ async function onGeneratePdf() {
       page.forEach((slot, k) => {
         placeCard(slot.rotated ? portraitCache.get(slot.url) : slot.url, k % COLS, Math.floor(k / COLS));
       });
+      SessionUI.drawPageLegend(doc, page, geometry, start / perPage + 1, pages.length);
       if (cutLines) {
         drawCutMarks();
         drawInnerLines();
@@ -3630,7 +3542,7 @@ async function onGeneratePdf() {
       }
     }
 
-    const safeTitle = (deckTitle || "proxies").replace(/[^\w\s-]/g, "").trim()
+    const safeTitle = ("proxy_table_session").replace(/[^\w\s-]/g, "").trim()
       .replace(/\s+/g, "_").toLowerCase() || "proxies";
     doc.save(`${safeTitle}_proxies.pdf`);
   } catch (e) {
@@ -3680,6 +3592,8 @@ $("print-backs-hint").classList.toggle("hidden", !$("print-backs").checked);
   } catch { /* private mode */ }
   size.addEventListener("change", () => {
     try { localStorage.setItem("mtg-proxy-print-size", size.value); } catch { /* private mode */ }
+    updateDeckStats();
+    window.SessionUI?.changed();
   });
 }
 $("deck-url").addEventListener("keydown", (e) => {
@@ -3769,6 +3683,7 @@ document.addEventListener("uilangchange", () => {
 // Nothing is persisted (no backend, no storage): warn before leaving once a
 // deck has been loaded, so a built-up list isn't lost by accident.
 window.addEventListener("beforeunload", (e) => {
+  if (window.SessionUI?.isSaved()) return;
   if (cards.length === 0 && !emptyDeck) return;
   e.preventDefault();
   e.returnValue = ""; // required for the native prompt in some browsers

@@ -1,0 +1,10 @@
+{
+  "name": "proxy-table",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "node scripts/serve.cjs",
+    "update-precons": "node scripts/update-precons.mjs"
+  }
+}

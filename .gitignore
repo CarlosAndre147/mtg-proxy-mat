@@ -1,0 +1,7 @@
+node_modules/
+work/
+.vercel/
+.superpowers/
+test-results/
+.playwright-cli/
+public/

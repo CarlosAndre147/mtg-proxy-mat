@@ -1,0 +1,483 @@
+/* Pure deck/session operations shared by the editor, PDF generator and tests. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.ProxyCore = api;
+})(globalThis, function () {
+  "use strict";
+  const normalize = (name) =>
+    String(name || "")
+      .normalize("NFKC")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ");
+  const baseName = (name) => normalize(name).split(" // ")[0];
+  function parseList(text) {
+    let section = "mainboard";
+    const entries = [];
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || line.startsWith("//")) continue;
+      if (/^(commander|commanders|companion)s?:?$/i.test(line)) {
+        section = "commander";
+        continue;
+      }
+      if (/^(deck|mainboard|maindeck|main):?$/i.test(line)) {
+        section = "mainboard";
+        continue;
+      }
+      if (/^(sideboard|side|sb):?$/i.test(line)) {
+        section = "sideboard";
+        continue;
+      }
+      if (/^(considering|maybeboard):?$/i.test(line)) {
+        section = "maybeboard";
+        continue;
+      }
+      const match = line.match(/^(SB:\s*)?(\d+)x?\s+(.+)$/i);
+      if (!match) continue;
+      let name = match[3].replace(/\s+\*[^*]+\*$/, "").trim(),
+        print = null;
+      const printing = name.match(
+        /\s+[([]([a-z0-9]{2,8})[)\]](?:\s+([^\s]+))?$/i,
+      );
+      if (printing) {
+        print = { set: printing[1].toLowerCase(), cn: printing[2] || "" };
+        name = name.slice(0, printing.index).trim();
+      }
+      const qty = Number(match[2]);
+      if (name && Number.isSafeInteger(qty) && qty > 0 && qty <= 10000)
+        entries.push({
+          name,
+          qty,
+          section: match[1] ? "sideboard" : section,
+          ...(print ? { print } : {}),
+        });
+    }
+    return entries;
+  }
+  function mergeEntries(entries) {
+    const out = new Map();
+    for (const entry of entries) {
+      const p = entry.print;
+      const key = [
+        normalize(entry.name),
+        entry.section || "mainboard",
+        p?.set || "",
+        p?.cn || "",
+      ].join("|");
+      if (out.has(key)) out.get(key).qty += entry.qty;
+      else out.set(key, { ...entry });
+    }
+    return [...out.values()];
+  }
+  const papers = {
+    a4: { w: 210, h: 297, cols: 3, rows: 3 },
+    a3: { w: 297, h: 420, cols: 4, rows: 4 },
+    letter: { w: 215.9, h: 279.4, cols: 3, rows: 3 },
+  };
+  function layout(paper = "a4", size = "card") {
+    const p = papers[paper] || papers.a4;
+    const cw = size === "sleeve" ? 62 : 63,
+      ch = size === "sleeve" ? 87 : 88;
+    return {
+      ...p,
+      cw,
+      ch,
+      perPage: p.cols * p.rows,
+      marginX: (p.w - p.cols * cw) / 2,
+      marginY: (p.h - p.rows * ch) / 2,
+    };
+  }
+  function isLand(card, basic = false) {
+    const c = card.english || card;
+    const types = [
+      c.type_line,
+      ...(c.card_faces || []).map((f) => f.type_line),
+    ].filter(Boolean);
+    return types.some(
+      (type) => /\bLand\b/.test(type) && (!basic || /\bBasic\b/.test(type)),
+    );
+  }
+  function printableCards(decks, options = {}) {
+    const result = [];
+    decks.forEach((deck, index) => {
+      if (deck.selected === false) return;
+      for (const card of deck.cards || []) {
+        if (card.section === "tokens" && !options.tokens) continue;
+        if (options.lands === "none" && isLand(card)) continue;
+        if (options.lands === "no-basic" && isLand(card, true)) continue;
+        if (card.qty > 0 && card.faces?.length)
+          result.push({
+            card,
+            deckId: deck.id,
+            deckTitle: deck.title,
+            deckNumber: index + 1,
+          });
+      }
+    });
+    return result;
+  }
+  function buildPages(decks, options = {}) {
+    const slots = [];
+    for (const item of printableCards(decks, options)) {
+      const faces =
+        options.dfc === "both" ? item.card.faces : item.card.faces.slice(0, 1);
+      for (let i = 0; i < item.card.qty; i++)
+        for (const url of faces)
+          slots.push({
+            ...item,
+            url,
+            rotated: !!item.card.rotated,
+            back: item.card.faces[1] || null,
+          });
+    }
+    const pages = [],
+      count = layout(options.paper, options.size).perPage;
+    for (let i = 0; i < slots.length; i += count)
+      pages.push(slots.slice(i, i + count));
+    return pages;
+  }
+  function composition(entries) {
+    const map = new Map();
+    for (const e of entries) {
+      if (e.section === "tokens" || e.section === "maybeboard") continue;
+      const key = `${e.section === "sideboard" ? "side" : "main"}|${baseName(e.name)}`;
+      map.set(key, (map.get(key) || 0) + e.qty);
+    }
+    return map;
+  }
+  function matchPrecons(entries, catalog) {
+    const actual = composition(entries),
+      candidates = [];
+    const actualNames = new Map(entries.map((e) => [baseName(e.name), e.name]));
+    for (const reference of catalog) {
+      const expected = composition(reference.cards),
+        keys = new Set([...actual.keys(), ...expected.keys()]);
+      let shared = 0,
+        total = 0;
+      for (const key of keys) {
+        const have = actual.get(key) || 0,
+          want = expected.get(key) || 0;
+        shared += Math.min(have, want);
+        total += Math.max(have, want);
+      }
+      const score = total ? shared / total : 0;
+      if (score < 0.5) continue;
+      const names = new Map(
+          reference.cards.map((e) => [baseName(e.name), e.name]),
+        ),
+        differences = [];
+      for (const key of keys) {
+        const have = actual.get(key) || 0,
+          want = expected.get(key) || 0;
+        if (have !== want)
+          differences.push({
+            name:
+              actualNames.get(key.slice(5)) ||
+              names.get(key.slice(5)) ||
+              key.slice(5),
+            section: key.startsWith("side|") ? "sideboard" : "mainboard",
+            have,
+            want,
+          });
+      }
+      candidates.push({ reference, score, differences });
+    }
+    candidates.sort(
+      (a, b) =>
+        b.score - a.score || a.reference.name.localeCompare(b.reference.name),
+    );
+    return {
+      exact: candidates.filter((c) => !c.differences.length),
+      candidates: candidates.slice(0, 5),
+    };
+  }
+
+  function preconAssignments(cards, reference) {
+    const remaining = reference.cards.map((c) => ({ ...c })),
+      result = [];
+    for (const card of cards) {
+      let qty = card.qty;
+      const matches = remaining.filter(
+        (r) =>
+          baseName(r.name) === baseName(card.name) &&
+          (r.section === "sideboard") === (card.section === "sideboard"),
+      );
+      for (const r of matches) {
+        if (!qty) break;
+        const take = Math.min(qty, r.qty);
+        if (take > 0) {
+          result.push({ card, qty: take, set: r.set, cn: r.cn });
+          qty -= take;
+          r.qty -= take;
+        }
+      }
+      if (qty) result.push({ card, qty, set: null, cn: null });
+    }
+    return result;
+  }
+  function preferredPrint(entry, set) {
+    const selected = entry.prints[entry.printIndex];
+    if (selected?.set === set) return entry.printIndex;
+    const candidates = entry.prints
+      .map((p, i) => ({ p, i }))
+      .filter((x) => x.p.set === set);
+    const score = (p) =>
+      (p.lang === entry.lang ? 0 : 4) +
+      (p.promo ? 10 : 0) +
+      (p.full_art ? 3 : 0) +
+      (p.frame_effects?.length ? 2 : 0);
+    candidates.sort(
+      (a, b) =>
+        score(a.p) - score(b.p) ||
+        String(a.p.collector_number).localeCompare(
+          String(b.p.collector_number),
+          undefined,
+          { numeric: true },
+        ),
+    );
+    return candidates[0]?.i ?? -1;
+  }
+  function portableSession(decks, settings = {}) {
+    return {
+      version: 1,
+      settings: { ...settings },
+      decks: decks.map((d) => ({
+        title: d.title,
+        selected: d.selected !== false,
+        source: d.source || "",
+        originalEntries: (d.originalEntries || []).map((e) => ({
+          name: e.name,
+          qty: e.qty,
+          section: e.section || "mainboard",
+          ...(e.print ? { print: e.print } : {}),
+        })),
+        cards: d.cards.map((c) => {
+          const p = c.prints[c.printIndex];
+          return {
+            name: c.name,
+            qty: c.qty,
+            section: c.section || "mainboard",
+            lang: c.lang || "en",
+            print: {
+              id: p.id,
+              set: p.set,
+              cn: p.collector_number,
+              lang: p.lang,
+            },
+            overlayTexts: c.overlayTexts
+              ? c.overlayTexts.map((f) => ({
+                  name: f.name || null,
+                  type: f.type || null,
+                  text: f.text || null,
+                }))
+              : null,
+            forceEnglish: !!c.forceEnglish,
+            useOriginalImage: !!c.useOriginalImage,
+            manual: !!c.manual,
+            usedMT: !!c.usedMT,
+            ...(c.helper ? { helper: c.helper } : {}),
+          };
+        }),
+        ...(d.failedEntries?.length
+          ? {
+              failedEntries: d.failedEntries.map((e) => ({
+                name: e.name,
+                qty: e.qty,
+                section: e.section || "mainboard",
+                ...(e.print ? { print: e.print } : {}),
+              })),
+            }
+          : {}),
+      })),
+    };
+  }
+  function validatePortable(data) {
+    const fail = () => {
+      throw new Error("Invalid or oversized deck file");
+    };
+    if (
+      !data ||
+      data.version !== 1 ||
+      !Array.isArray(data.decks) ||
+      data.decks.length > 30
+    )
+      fail();
+    const text = (v, max, optional = false) => {
+      if (optional && v == null) return;
+      if (typeof v !== "string" || v.length > max) fail();
+    };
+    let total = 0;
+    const entry = (c, full) => {
+      if (!c || typeof c !== "object") fail();
+      text(c.name, 300);
+      if (
+        !c.name.trim() ||
+        !Number.isSafeInteger(c.qty) ||
+        c.qty < 1 ||
+        c.qty > 10000
+      )
+        fail();
+      total += c.qty;
+      if (total > 100000) fail();
+      if (
+        c.section &&
+        ![
+          "commander",
+          "mainboard",
+          "sideboard",
+          "maybeboard",
+          "tokens",
+        ].includes(c.section)
+      )
+        fail();
+      if (c.print) {
+        text(c.print.set, 12);
+        text(c.print.cn, 32, true);
+        text(c.print.id, 100, true);
+        text(c.print.lang, 8, true);
+      }
+      if (full) {
+        if (
+          !c.print ||
+          !c.print.id ||
+          !c.print.set ||
+          !c.print.cn ||
+          !c.print.lang
+        )
+          fail();
+        for (const key of [
+          "forceEnglish",
+          "useOriginalImage",
+          "manual",
+          "usedMT",
+        ])
+          if (c[key] != null && typeof c[key] !== "boolean") fail();
+        text(c.helper, 300, true);
+        text(c.lang, 8, true);
+        if (c.overlayTexts != null) {
+          if (!Array.isArray(c.overlayTexts) || c.overlayTexts.length > 4)
+            fail();
+          for (const f of c.overlayTexts) {
+            if (!f || typeof f !== "object") fail();
+            for (const key of ["name", "type", "text"])
+              text(f[key], 12000, true);
+          }
+        }
+      }
+    };
+    for (const d of data.decks) {
+      if (d.selected != null && typeof d.selected !== "boolean") fail();
+      text(d.title, 200);
+      text(d.source, 2000, true);
+      if (!Array.isArray(d.cards) || d.cards.length > 2000) fail();
+      d.cards.forEach((c) => entry(c, true));
+      for (const list of [d.originalEntries, d.failedEntries])
+        if (list != null) {
+          if (!Array.isArray(list) || list.length > 2000) fail();
+          list.forEach((c) => entry(c, false));
+        }
+    }
+    if (data.settings) {
+      const enums = {
+        paper: ["a4", "a3", "letter"],
+        size: ["card", "sleeve"],
+        lands: ["all", "no-basic", "none"],
+        dfc: ["front", "both", "duplex"],
+      };
+      for (const [k, values] of Object.entries(enums))
+        if (data.settings[k] != null && !values.includes(data.settings[k]))
+          fail();
+      for (const k of ["tokens", "cutLines"])
+        if (data.settings[k] != null && typeof data.settings[k] !== "boolean")
+          fail();
+    }
+    const pick = (value, keys) =>
+      Object.fromEntries(
+        keys.filter((k) => Object.hasOwn(value, k)).map((k) => [k, value[k]]),
+      );
+    const cleanEntry = (c, full) => {
+      const result = pick(
+        c,
+        full
+          ? [
+              "name",
+              "qty",
+              "section",
+              "lang",
+              "forceEnglish",
+              "useOriginalImage",
+              "manual",
+              "usedMT",
+              "helper",
+            ]
+          : ["name", "qty", "section"],
+      );
+      if (c.print) result.print = pick(c.print, ["id", "set", "cn", "lang"]);
+      if (full && Object.hasOwn(c, "overlayTexts"))
+        result.overlayTexts =
+          c.overlayTexts?.map((f) => pick(f, ["name", "type", "text"])) || null;
+      return result;
+    };
+    return {
+      version: 1,
+      ...(data.settings
+        ? {
+            settings: pick(data.settings, [
+              "paper",
+              "size",
+              "lands",
+              "dfc",
+              "tokens",
+              "cutLines",
+            ]),
+          }
+        : {}),
+      decks: data.decks.map((d) => ({
+        ...pick(d, ["title", "selected", "source"]),
+        cards: d.cards.map((c) => cleanEntry(c, true)),
+        ...(d.originalEntries
+          ? {
+              originalEntries: d.originalEntries.map((c) =>
+                cleanEntry(c, false),
+              ),
+            }
+          : {}),
+        ...(d.failedEntries
+          ? { failedEntries: d.failedEntries.map((c) => cleanEntry(c, false)) }
+          : {}),
+      })),
+    };
+  }
+  function cardEditSignature(cards) {
+    return JSON.stringify(
+      cards.map((c) => ({
+        name: c.name,
+        qty: c.qty,
+        section: c.section,
+        print: c.prints?.[c.printIndex]?.id,
+        overlayTexts: c.overlayTexts,
+        forceEnglish: c.forceEnglish,
+        useOriginalImage: c.useOriginalImage,
+        manual: c.manual,
+      })),
+    );
+  }
+  return {
+    cardEditSignature,
+    normalize,
+    baseName,
+    parseList,
+    mergeEntries,
+    layout,
+    isLand,
+    printableCards,
+    buildPages,
+    matchPrecons,
+    preconAssignments,
+    preferredPrint,
+    portableSession,
+    validatePortable,
+  };
+});

@@ -1,4 +1,47 @@
-# MtG Proxy Printer
+# Proxy Table
+
+Aplicação publicada: **https://proxy-table.vercel.app/**
+
+Versão independente do [MtG Proxy Printer de Bastien Pasdeloup](https://github.com/BastienPasdeloup/MtG-Proxy-Printer), mantendo JavaScript, HTML/CSS, Scryfall e jsPDF.
+
+## Nossa versão
+
+- Adicione vários decks e escolha quais entram no PDF. Edite os nomes e a ordem na sessão.
+- O próximo deck preenche os espaços restantes da folha; a margem identifica os decks e as posições.
+- A4: 9 cartas por folha. A3: 16 cartas por folha. Letter também disponível. As cartas mantêm 62 × 87 ou 63 × 88 mm.
+- Escolha uma coleção das cartas e aplique aos decks selecionados. As versões indisponíveis permanecem intactas e aparecem no relatório de cada deck.
+- Precons são comparados com um catálogo de 1.691 produtos físicos do MTGJSON. Apenas correspondência exata e única recebe aplicação automática. Candidatos, diferenças e impressões ausentes ficam visíveis. O idioma escolhido é respeitado.
+- Filtros de impressão: todas as cartas, sem terrenos básicos ou sem nenhum terreno. A composição original permanece intacta. Se qualquer face de uma carta for terreno, o filtro a considera terreno.
+- Escolha somente frente, ambas as faces em posições separadas ou impressão duplex. Tokens carregados são opcionais.
+- A sessão e o formulário são salvos automaticamente no IndexedDB deste navegador. A biblioteca permite salvar decks individuais, reabrir para editar e adicionar a outras sessões; também há cinco sessões recentes.
+- “Compartilhar decks selecionados” cria um link com as impressões exatas, quantidades, idioma e textos personalizados. Um amigo abre o link e escolhe mesclar ou substituir sua sessão. É uma cópia independente, sem sincronização posterior.
+- O compartilhamento usa o fragmento da URL, sem enviar os decks a um servidor de armazenamento. Quem receber o link pode ler os dados. A importação consulta o Scryfall novamente para recuperar as imagens.
+- Seleções grandes usam “Exportar backup” e “Importar link ou arquivo” com JSON. A exportação inclui todos os decks da sessão, inclusive os desmarcados.
+- O botão de reset limpa a sessão atual, mantendo os decks salvos e uma cópia recente. Limpar os dados do navegador apaga o armazenamento local: use backups para guardá-los fora desse dispositivo.
+
+Use sempre o domínio principal da aplicação: o armazenamento é separado por navegador, perfil e domínio.
+
+## Desenvolvimento
+
+Node.js 20 ou superior. Sem dependências de npm para executar ou testar.
+
+```sh
+npm start
+npm test
+node scripts/build.cjs
+```
+
+`npm start` serve o projeto em `http://127.0.0.1:4173`. O build opcional copia somente os arquivos públicos para `public/`; a Vercel usa `vercel.json`. A biblioteca jsPDF 2.5.1 está incluída em `vendor/`, com sua licença preservada no cabeçalho.
+
+`npm run update-precons` atualiza o catálogo de produtos físicos do MTGJSON. Requer internet e preserva a fonte de cada referência; não inclui produtos digitais ou conjuntos de terrenos. O catálogo compactado é distribuído como JSON para evitar que gerenciadores de downloads capturem arquivos `.gz`.
+
+## Verificação
+
+Os testes cobrem paginação, filtros, composição e artes dos precons, preservação de impressões, dados compartilhados, limites de importação e limpeza de campos internos. Também foram exercitados em navegador: importação de dois decks, PDFs A4/A3, biblioteca, reload, compartilhamento, mesclagem, personalizações e restauração de precon.
+
+## Documentação do projeto original
+
+As instruções abaixo descrevem a base original. Nesta versão, prevalecem os controles e comportamentos documentados acima.
 
 A static web app to print Magic: The Gathering proxies from a decklist, hosted on GitHub Pages:
 **https://bastienpasdeloup.github.io/MtG-Proxy-Printer/**
