@@ -1,294 +1,631 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Proxy Table — decks e impressão</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="icon"
-    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🃏</text></svg>">
-  <script src="vendor/jspdf.umd.min.js"></script>
-</head>
-
-<body>
-  <nav id="gh-links">
-    <div id="ui-lang">
-      <button type="button" id="ui-lang-btn" class="gh-btn" data-i18n-title="nav.uilang.title" aria-haspopup="listbox"
-        aria-controls="ui-lang-menu">
-        <span id="ui-lang-flag" class="flag">🇬🇧</span>
-        <span id="ui-lang-short">EN</span>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Proxy Table — decks e impressão</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='3' width='18' height='24' rx='3' fill='%2314161d' stroke='%23d8b65a' stroke-width='2'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="workspace.css" />
+    <script src="vendor/jspdf.umd.min.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <a class="app-brand" href="#" aria-label="Proxy Table"
+        ><svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="5" y="3" width="18" height="24" rx="3" />
+          <path d="M12 29h12a3 3 0 0 0 3-3V9" /></svg
+        ><span>Proxy Table</span></a
+      >
+      <nav class="app-actions" aria-label="Workspace">
+        <button
+          id="open-library"
+          type="button"
+          popovertarget="library-panel"
+          data-i18n="workspace.library"
+        >
+          Library
+        </button>
+        <button id="share-session" type="button" data-i18n="workspace.share">
+          Share
+        </button>
+        <button
+          type="button"
+          popovertarget="session-tools-menu"
+          data-i18n="workspace.more"
+        >
+          More
+        </button>
+        <div id="ui-lang">
+          <button
+            type="button"
+            id="ui-lang-btn"
+            aria-haspopup="listbox"
+            aria-controls="ui-lang-menu"
+            data-i18n-title="nav.uilang.title"
+          >
+            <span id="ui-lang-flag" class="flag"></span
+            ><span id="ui-lang-short">PT</span>
+          </button>
+          <ul id="ui-lang-menu" class="hidden" role="listbox"></ul>
+        </div>
+      </nav>
+    </header>
+    <div id="session-tools-menu" class="workspace-menu" popover="auto">
+      <button id="import-session" type="button" data-i18n="session.import">
+        Import link or file</button
+      ><button id="export-session" type="button" data-i18n="session.export">
+        Export backup</button
+      ><button id="save-session" type="button" data-i18n="session.saveSession">
+        Save session
       </button>
-      <ul id="ui-lang-menu" class="hidden" role="listbox"></ul>
+      <hr />
+      <button
+        id="reset-session"
+        class="danger-text"
+        type="button"
+        data-i18n="session.reset"
+      >
+        Reset session
+      </button>
     </div>
-    <a class="gh-btn" href="https://github.com/BastienPasdeloup/MtG-Proxy-Printer" target="_blank"
-      rel="noopener" data-i18n-title="nav.report.title">
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"></path>
-        <path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z"></path>
-      </svg>
-      <span data-i18n="session.original">Original project</span>
-    </a>
-    <a class="gh-btn" href="https://github.com/BastienPasdeloup/MtG-Proxy-Printer" target="_blank" rel="noopener"
-      data-i18n-title="nav.star.title">
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path
-          d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z">
-        </path>
-      </svg>
-      <span data-i18n="nav.star">Star on GitHub</span>
-    </a>
-  </nav>
-  <header>
-    <h1>Proxy Table</h1>
-    <p class="subtitle" data-i18n="header.subtitle">Load a decklist, pick a language, print proxies (9 per page)</p>
-  </header>
-
-  <main>
-    <section class="panel session-panel" aria-labelledby="session-heading">
-      <div class="session-heading"><h2 id="session-heading" data-i18n="session.heading">Print session</h2><span id="save-state" role="status" aria-live="polite"></span></div>
-      <p class="session-help" data-i18n="session.selectionHelp">The next deck fills the remaining positions; the margin identifies each deck.</p>
-      <div id="session-decks"></div>
-      <p id="session-summary" class="session-summary" aria-live="polite"></p>
-      <div class="session-tools">
-        <button id="share-session" type="button" data-i18n="session.share">Share selected decks</button>
-        <button id="export-session" type="button" data-i18n="session.export">Export backup</button>
-        <button id="import-session" type="button" data-i18n="session.import">Import link or file</button>
-        <button id="save-session" type="button" data-i18n="session.saveSession">Save session snapshot</button>
-        <button id="reset-session" class="danger-text" type="button" data-i18n="session.reset">Reset session</button>
-      </div>
-      <details id="library-panel"><summary data-i18n="session.library">Saved decks & recent sessions</summary>
-        <p class="session-help" data-i18n="session.localNote">Saved on this device and browser. Export a backup to move it.</p>
-        <div id="saved-decks"></div><h3 data-i18n="session.history">Recent sessions</h3><div id="recent-sessions"></div>
-      </details>
-    </section>
-    <section class="panel" id="controls">
-      <div class="control-row"><label for="new-deck-name" data-i18n="session.name">Name of the new deck (optional)</label><input id="new-deck-name" type="text" maxlength="200"></div>
-      <div class="control-row">
-        <label for="deck-url"><span data-i18n="ctrl.deckurl">Decklist URL</span> <span class="hint"
-            data-i18n="ctrl.deckurl.hint">(Moxfield, Archidekt, MTGTop8 or CubeCobra)</span></label>
-        <input type="url" id="deck-url" placeholder="https://…">
-      </div>
-
-      <details id="paste-fallback">
-        <summary data-i18n="ctrl.paste">…and/or paste a decklist manually</summary>
-        <textarea id="deck-text" rows="8"
-          placeholder="4 Lightning Bolt&#10;2 Counterspell&#10;&#10;Sideboard&#10;2 Duress"></textarea>
-      </details>
-
-      <div class="control-row inline">
-        <div>
-          <label for="language" data-i18n="ctrl.cardlang">Card language</label>
-          <select id="language">
-            <option value="en">English</option>
-            <option value="fr">Français</option>
-            <option value="de">Deutsch</option>
-            <option value="it">Italiano</option>
-            <option value="es">Español</option>
-            <option value="pt">Português</option>
-            <option value="ja">日本語</option>
-            <option value="ko">한국어</option>
-            <option value="ru">Русский</option>
-            <option value="zhs">简体中文</option>
-            <option value="zht">繁體中文</option>
-          </select>
+    <main class="workspace">
+      <aside class="deck-sidebar" aria-labelledby="session-heading">
+        <div class="sidebar-heading">
+          <h2 id="session-heading" data-i18n="workspace.decks">Decks</h2>
+          <button
+            id="open-import"
+            class="add-deck"
+            type="button"
+            data-i18n="workspace.add"
+          >
+            Add deck
+          </button>
         </div>
-        <div id="translator-wrap">
-          <label for="translator" data-i18n="ctrl.translator">Translator</label>
-          <select id="translator">
-            <option value="ai" selected data-i18n="opt.ai" data-stars="★☆☆|★★★">MtG-aware AI</option>
-            <option value="google" data-i18n="opt.google" data-stars="★★★|★★☆">Google Translate</option>
-            <option value="bing" data-i18n="opt.bing" data-stars="★★★|★☆☆">Microsoft Translator</option>
-            <option value="mymemory" data-i18n="opt.mymemory" data-stars="★★☆|★☆☆">MyMemory</option>
-          </select>
-        </div>
-        <div id="version-wrap" class="hidden">
-          <label for="preferred-version" data-i18n="ctrl.version">Preferred version</label>
-          <select id="preferred-version">
-            <option value="source" selected data-i18n="opt.version.source">As on the deck page (same artworks, more
-              translated cards)</option>
-            <option value="language" data-i18n="opt.version.language">Chosen language (more alternate artworks,
-              fewer translated cards)</option>
-          </select>
-        </div>
-      </div>
-      <div class="control-row inline">
-        <div id="tokens-wrap">
-          <label for="include-tokens" data-i18n="ctrl.tokens">Tokens</label>
-          <select id="include-tokens">
-            <option value="no" data-i18n="opt.exclude">Exclude</option>
-            <option value="yes" data-i18n="opt.include">Include</option>
-          </select>
-        </div>
-        <div id="sideboard-wrap" class="hidden">
-          <label for="include-sideboard" data-i18n="ctrl.sideboard">Sideboard</label>
-          <select id="include-sideboard">
-            <option value="yes" data-i18n="opt.include">Include</option>
-            <option value="no" data-i18n="opt.exclude">Exclude</option>
-          </select>
-        </div>
-        <div id="maybeboard-wrap" class="hidden">
-          <label for="include-maybeboard" data-i18n="ctrl.maybeboard">Considering</label>
-          <select id="include-maybeboard">
-            <option value="no" data-i18n="opt.exclude">Exclude</option>
-            <option value="yes" data-i18n="opt.include">Include</option>
-          </select>
-        </div>
-      </div>
-      <div class="control-row">
-        <button id="load-btn" class="primary" data-i18n="btn.load">Load Cards</button>
-      </div>
-
-      <div id="status" class="status hidden">
-        <div class="status-text" id="status-text"></div>
-        <div class="progress-track">
-          <div class="progress-bar" id="progress-bar"></div>
-        </div>
-        <button id="retry-btn" class="primary hidden" data-i18n="btn.retry">Retry failed cards</button>
-      </div>
-    </section>
-
-    <section id="deck-section" class="hidden">
-      <div class="deck-header">
-        <h2 id="deck-name"></h2>
-        <div class="deck-stats" id="deck-stats"></div>
-      </div>
-      <section id="precon-panel" class="panel compact-panel" aria-label="Precon">
-        <div class="session-tools"><h3 data-i18n="session.precon">Precon reference</h3><button id="check-precon" type="button" data-i18n="session.check">Check precon</button><button id="undo-versions" type="button" data-i18n="session.undo" disabled>Undo last version change</button></div>
-        <p id="precon-result"></p><p id="catalog-info" class="session-help"></p><div id="precon-candidates"></div>
-        <details id="version-report"><summary data-i18n="session.report">Version report</summary><div id="version-report-content"></div></details>
-      </section>
-      <div id="card-grid" class="card-grid"></div>
-      <div class="print-panel">
-        <h3 data-i18n="print.heading">Print settings</h3>
-        <div class="print-body">
-          <div class="print-options">
-            <label for="print-paper" data-i18n="print.paper" data-i18n-title="print.paper.title">Paper</label>
-            <select id="print-paper">
-              <option value="a4" selected>A4</option>
-              <option value="a3">A3</option>
-              <option value="letter" data-i18n="print.paper.letter">US Letter</option>
-            </select>
-            <label for="print-size" data-i18n="print.size" data-i18n-title="print.size.title">Card size</label>
-            <select id="print-size">
-              <option value="sleeve" data-i18n="print.size.sleeve">62 × 87 mm (if using perfect fit sleeves)</option>
-              <option value="card" selected data-i18n="print.size.card">63 × 88 mm (Magic card size)</option>
-            </select>
-            <label class="check" data-i18n-title="print.cutlines.title">
-              <input type="checkbox" id="print-cutlines" checked>
-              <span data-i18n="print.cutlines">Cut lines</span>
-            </label>
-            <label class="check hidden" data-i18n-title="print.backs.title">
-              <input type="checkbox" id="print-backs">
-              <span data-i18n="print.backs">Card backs</span>
-            </label>
-            <label for="print-dfc" data-i18n="session.faces">Double-faced cards</label><select id="print-dfc"><option value="front" data-i18n="session.front">Front only</option><option value="both" data-i18n="session.both">Both faces as separate cards</option><option value="duplex" data-i18n="session.duplex">Print card backs (duplex)</option></select>
-            <label for="print-lands" data-i18n="session.lands">Lands to print</label><select id="print-lands"><option value="all" data-i18n="session.allLands">All cards</option><option value="no-basic" data-i18n="session.noBasic">Exclude basic lands</option><option value="none" data-i18n="session.noLands">Exclude all lands</option></select>
-            <p class="print-hint" data-i18n="session.landHelp">A double-faced card is a land if either face is a Land.</p>
-            <label class="check"><input type="checkbox" id="print-tokens"><span data-i18n="session.printTokens">Include loaded tokens</span></label>
-            <label for="preferred-set" data-i18n="session.collection">Preferred set</label><select id="preferred-set"><option value="" data-i18n="session.chooseSet">Choose a set from the cards</option></select>
-            <button type="button" id="apply-set" data-i18n="session.applySet">Apply to selected decks</button>
-            <p class="print-hint" data-i18n="session.setHelp">Other cards keep their versions.</p>
-            <p id="print-backs-hint" class="print-hint hidden" data-i18n="print.backs.hint">Each page of cards is followed
-              by a page of backs: print double-sided, flipping on the long edge.</p>
+        <p class="sidebar-hint" data-i18n="workspace.deckHint">
+          Select the decks to print. Their order sets the PDF order.
+        </p>
+        <div id="session-decks"></div>
+        <span id="save-state" role="status" aria-live="polite"></span>
+      </aside>
+      <section class="review-workspace" aria-label="Cards">
+        <section id="controls" class="import-surface">
+          <div class="surface-heading">
+            <h2 data-i18n="workspace.importHeading">Add a deck</h2>
+            <button id="close-import" type="button" data-i18n="workspace.close">
+              Close
+            </button>
           </div>
-          <button id="generate-btn" class="primary big" data-i18n="btn.generate">Generate Proxies (PDF)</button>
+          <div class="control-row">
+            <label for="deck-url" data-i18n="ctrl.deckurl">Decklist URL</label
+            ><input
+              type="url"
+              id="deck-url"
+              placeholder="https://moxfield.com/decks/…"
+            />
+            <p class="field-hint">Moxfield · Archidekt · MTGTop8 · CubeCobra</p>
+          </div>
+          <details id="paste-fallback">
+            <summary data-i18n="workspace.paste">Or paste a card list</summary>
+            <label for="deck-text" class="sr-only" data-i18n="workspace.paste"
+              >Card list</label
+            ><textarea
+              id="deck-text"
+              rows="6"
+              placeholder="Commander&#10;1 Valgavoth, Harrower of Souls (DSC) 6&#10;&#10;Deck&#10;1 Sol Ring (DSC) 94"
+            ></textarea>
+          </details>
+          <div class="import-preferences">
+            <div>
+              <label for="language" data-i18n="ctrl.cardlang"
+                >Card language</label
+              ><select id="language">
+                <option value="en" selected>English</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="it">Italiano</option>
+                <option value="es">Español</option>
+                <option value="pt">Português</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+                <option value="ru">Русский</option>
+                <option value="zhs">简体中文</option>
+                <option value="zht">繁體中文</option>
+              </select>
+            </div>
+            <div id="version-wrap">
+              <label for="preferred-version" data-i18n="ctrl.version"
+                >Preferred version</label
+              ><select id="preferred-version">
+                <option
+                  value="source"
+                  selected
+                  data-i18n="workspace.keepSource"
+                >
+                  Keep deck printings
+                </option>
+                <option value="language" data-i18n="workspace.preferLanguage">
+                  Prefer card language
+                </option>
+              </select>
+            </div>
+          </div>
+          <div
+            id="source-board-summary"
+            class="board-notice"
+            role="status"
+            hidden
+          ></div>
+          <details id="source-board-details" hidden>
+            <summary id="source-board-title"></summary>
+            <ul id="source-board-list"></ul>
+            <p class="field-hint" data-i18n="workspace.sideboardHelp">
+              Optional reserve cards from the source list, separate from the
+              precon.
+            </p>
+          </details>
+          <div class="import-extras">
+            <div id="tokens-wrap">
+              <label for="include-tokens" data-i18n="ctrl.tokens">Tokens</label
+              ><select id="include-tokens">
+                <option value="no" data-i18n="opt.exclude">Exclude</option>
+                <option value="yes" data-i18n="opt.include">Include</option>
+              </select>
+            </div>
+            <div id="sideboard-wrap" class="hidden">
+              <label for="include-sideboard">Sideboard</label
+              ><select id="include-sideboard">
+                <option value="yes" data-i18n="opt.include">Include</option>
+                <option value="no" selected data-i18n="opt.exclude">
+                  Exclude
+                </option>
+              </select>
+            </div>
+            <div id="maybeboard-wrap" class="hidden">
+              <label for="include-maybeboard" data-i18n="ctrl.maybeboard"
+                >Considering</label
+              ><select id="include-maybeboard">
+                <option value="no" data-i18n="opt.exclude">Exclude</option>
+                <option value="yes" data-i18n="opt.include">Include</option>
+              </select>
+            </div>
+          </div>
+          <details class="advanced-import">
+            <summary data-i18n="workspace.importAdvanced">
+              More import options
+            </summary>
+            <div class="control-row">
+              <label for="new-deck-name" data-i18n="session.name"
+                >Deck name (optional)</label
+              ><input id="new-deck-name" type="text" maxlength="200" />
+            </div>
+            <div id="translator-wrap">
+              <label for="translator" data-i18n="ctrl.translator"
+                >Translator</label
+              ><select id="translator">
+                <option
+                  value="ai"
+                  selected
+                  data-i18n="opt.ai"
+                  data-stars="★☆☆|★★★"
+                >
+                  MtG-aware AI
+                </option>
+                <option
+                  value="google"
+                  data-i18n="opt.google"
+                  data-stars="★★★|★★☆"
+                >
+                  Google Translate
+                </option>
+                <option value="bing" data-i18n="opt.bing" data-stars="★★★|★☆☆">
+                  Microsoft Translator
+                </option>
+                <option
+                  value="mymemory"
+                  data-i18n="opt.mymemory"
+                  data-stars="★★☆|★☆☆"
+                >
+                  MyMemory
+                </option>
+              </select>
+            </div>
+          </details>
+          <button
+            id="load-btn"
+            class="primary"
+            data-i18n="workspace.importAction"
+          >
+            Import deck
+          </button>
+          <p
+            id="import-filter-hint"
+            class="field-hint"
+            data-i18n="workspace.importFilterHint"
+          >
+            The land filter on the right also controls image loading.
+          </p>
+        </section>
+        <div id="status" class="status hidden" role="status" aria-live="polite">
+          <div class="status-text" id="status-text"></div>
+          <div class="progress-track">
+            <div class="progress-bar" id="progress-bar"></div>
+          </div>
+          <button id="retry-btn" class="hidden" data-i18n="btn.retry">
+            Retry failed cards
+          </button>
         </div>
+        <div id="workspace-empty" class="workspace-empty">
+          <h2 data-i18n="workspace.emptyHeading">
+            A place for your next game.
+          </h2>
+          <p data-i18n="workspace.emptyBody">
+            Import a deck, review the cards and combine everything into one PDF.
+          </p>
+        </div>
+        <section id="deck-section" class="hidden">
+          <div class="editor-heading">
+            <div>
+              <h2 id="deck-name"></h2>
+              <p id="deck-stats"></p>
+            </div>
+            <button
+              id="toggle-versions"
+              type="button"
+              aria-controls="version-tools"
+              data-i18n="workspace.versions"
+            >
+              Versions & precon
+            </button>
+          </div>
+          <p id="board-summary" class="board-notice" role="status"></p>
+          <div id="deferred-notice" class="deferred-notice" hidden>
+            <span id="deferred-text"></span
+            ><button
+              id="load-remaining"
+              type="button"
+              data-i18n="workspace.loadRemaining"
+            >
+              Load remaining cards
+            </button>
+          </div>
+          <section id="version-tools" class="version-tools" hidden>
+            <h3 data-i18n="workspace.versions">Versions & precon</h3>
+            <div class="bulk-set">
+              <label for="preferred-set" data-i18n="session.collection"
+                >Preferred set</label
+              ><select id="preferred-set">
+                <option value="" data-i18n="session.chooseSet">
+                  Choose a set
+                </option></select
+              ><button
+                type="button"
+                id="apply-set"
+                data-i18n="session.applySet"
+              >
+                Apply to selected decks
+              </button>
+            </div>
+            <p class="field-hint" data-i18n="session.setHelp"></p>
+            <section id="precon-panel">
+              <div class="session-tools">
+                <button
+                  id="check-precon"
+                  type="button"
+                  data-i18n="session.check"
+                >
+                  Check precon</button
+                ><button
+                  id="undo-versions"
+                  type="button"
+                  data-i18n="session.undo"
+                  disabled
+                >
+                  Undo version change
+                </button>
+              </div>
+              <p id="precon-result"></p>
+              <p id="catalog-info" class="field-hint"></p>
+              <div id="precon-candidates"></div>
+              <details id="version-report">
+                <summary data-i18n="session.report">Version report</summary>
+                <div id="version-report-content"></div>
+              </details>
+            </section>
+          </section>
+          <div id="card-grid" class="card-grid"></div>
+        </section>
+      </section>
+      <aside class="print-panel" aria-labelledby="print-heading">
+        <h2 id="print-heading" data-i18n="workspace.print">Prepare PDF</h2>
+        <div class="print-options">
+          <label for="print-paper" data-i18n="print.paper">Paper</label
+          ><select id="print-paper">
+            <option value="a4" selected data-i18n="workspace.a4">
+              A4 · 9 cards
+            </option>
+            <option value="a3" data-i18n="workspace.a3">A3 · 16 cards</option>
+            <option value="letter" data-i18n="print.paper.letter">
+              US Letter
+            </option>
+          </select>
+          <label for="print-lands" data-i18n="session.lands">Lands</label
+          ><select id="print-lands">
+            <option value="all" data-i18n="session.allLands">All cards</option>
+            <option value="no-basic" data-i18n="session.noBasic">
+              Exclude basic lands
+            </option>
+            <option value="none" data-i18n="session.noLands">
+              Exclude all lands
+            </option>
+          </select>
+          <p class="field-hint" data-i18n="workspace.landLoading">
+            Applied before downloading card images.
+          </p>
+        </div>
+        <details class="print-advanced">
+          <summary data-i18n="workspace.printAdvanced">
+            Size, faces & cut lines
+          </summary>
+          <div class="print-options">
+            <label for="print-size" data-i18n="print.size">Card size</label
+            ><select id="print-size">
+              <option value="card" selected>63 × 88 mm</option>
+              <option value="sleeve">62 × 87 mm</option></select
+            ><label for="print-dfc" data-i18n="session.faces"
+              >Double-faced cards</label
+            ><select id="print-dfc">
+              <option value="front" data-i18n="session.front">
+                Front only
+              </option>
+              <option value="both" data-i18n="session.both">
+                Both faces separately
+              </option></select
+            ><label class="check"
+              ><input type="checkbox" id="print-cutlines" checked /><span
+                data-i18n="print.cutlines"
+                >Cut lines</span
+              ></label
+            ><label class="check"
+              ><input type="checkbox" id="print-tokens" /><span
+                data-i18n="session.printTokens"
+                >Include loaded tokens</span
+              ></label
+            ><label class="check"
+              ><input type="checkbox" id="print-backs" /><span
+                data-i18n="workspace.printBacks"
+                >Print card backs</span
+              ></label
+            >
+            <p
+              id="print-backs-hint"
+              class="field-hint hidden"
+              data-i18n="print.backs.hint"
+            ></p>
+          </div>
+        </details>
+        <div class="print-summary">
+          <p
+            id="session-summary"
+            class="session-summary"
+            aria-live="polite"
+          ></p>
+          <details id="sheet-breakdown">
+            <summary data-i18n="workspace.byDeck">Sheets by deck</summary>
+            <div id="sheet-summary"></div>
+            <p class="field-hint" data-i18n="workspace.sheetMath">
+              Standalone sheets are rounded up. Combined use is proportional;
+              decks share the remaining slots.
+            </p>
+          </details>
+        </div>
+        <button
+          id="generate-btn"
+          class="primary big"
+          data-i18n="workspace.generate"
+        >
+          Generate PDF
+        </button>
+        <p id="pdf-result" class="field-hint" role="status"></p>
+        <p class="print-note" data-i18n="workspace.printNote">
+          Print at 100% scale. Keep “fit to page” off.
+        </p>
+      </aside>
+    </main>
+    <div id="library-panel" class="library-popover" popover="auto">
+      <div class="surface-heading">
+        <h2 data-i18n="workspace.library">Library</h2>
+        <button
+          type="button"
+          popovertarget="library-panel"
+          popovertargetaction="hide"
+          data-i18n="workspace.close"
+        >
+          Close
+        </button>
       </div>
-    </section>
+      <p class="field-hint" data-i18n="session.localNote"></p>
+      <div id="saved-decks"></div>
+      <h3 data-i18n="session.history">Recent sessions</h3>
+      <div id="recent-sessions"></div>
+    </div>
+    <footer class="workspace-footer">
+      <details>
+        <summary data-i18n="workspace.help">Help & credits</summary>
+        <p data-i18n="session.localVersion"></p>
+        <p data-i18n="workspace.helpBody">
+          Use the quantity field or + / − on each card. Click the printing to
+          select another version. Changes are saved in this browser.
+        </p>
+        <p>
+          <a
+            href="https://github.com/BastienPasdeloup/MtG-Proxy-Printer"
+            target="_blank"
+            rel="noopener"
+            >Bastien Pasdeloup / MtG Proxy Printer</a
+          >
+          ·
+          <a href="https://scryfall.com" target="_blank" rel="noopener"
+            >Scryfall</a
+          >
+          ·
+          <a href="https://mtgjson.com" target="_blank" rel="noopener"
+            >MTGJSON</a
+          >
+        </p>
+        <p>
+          Unofficial Fan Content. Not approved or endorsed by Wizards of the
+          Coast. Portions of the materials are property of Wizards of the Coast
+          LLC.
+        </p>
+      </details>
+    </footer>
+    <dialog id="session-import-dialog" class="session-dialog">
+      <form method="dialog">
+        <button class="dialog-close" aria-label="Close">×</button>
+      </form>
+      <h2 data-i18n="session.importHeading">Import shared decks</h2>
+      <p data-i18n="session.importHelp"></p>
+      <label for="shared-link" data-i18n="session.link">Shared link</label
+      ><textarea id="shared-link" rows="3"></textarea>
+      <div class="session-tools">
+        <button type="button" id="preview-import" data-i18n="session.preview">
+          Preview import</button
+        ><label class="file-label" for="import-file" data-i18n="session.file"
+          >Choose JSON file</label
+        ><input type="file" id="import-file" accept=".json,application/json" />
+      </div>
+      <p id="import-message" role="status"></p>
+      <ul id="import-preview"></ul>
+      <div class="session-tools">
+        <button
+          type="button"
+          id="merge-import"
+          class="primary"
+          data-i18n="session.merge"
+          disabled
+        >
+          Merge into my session</button
+        ><button
+          type="button"
+          id="replace-import"
+          data-i18n="session.replaceImport"
+          disabled
+        >
+          Replace my session
+        </button>
+      </div>
+    </dialog>
+    <dialog id="session-share-dialog" class="session-dialog">
+      <form method="dialog">
+        <button class="dialog-close" aria-label="Close">×</button>
+      </form>
+      <h2 data-i18n="session.shareHeading">Share decks</h2>
+      <p data-i18n="session.shareHelp"></p>
+      <label for="share-link" data-i18n="session.link">Shared link</label
+      ><textarea id="share-link" rows="4" readonly></textarea>
+      <p id="share-message" role="status"></p>
+      <button
+        id="copy-share"
+        type="button"
+        class="primary"
+        data-i18n="session.copy"
+      >
+        Copy link
+      </button>
+    </dialog>
 
-    <section class="panel legend">
-      <h3 data-i18n="legend.title">Legend</h3>
-      <ul class="badge-list">
-        <li><span class="badge badge-localized">✓</span> <span data-i18n="legend.localized">Card found in the chosen
-            language.</span></li>
-        <li><span class="badge badge-overlay">T</span> <span data-i18n="legend.overlay">No usable scan in the chosen
-            language — Official translated text added over the English scan.</span></li>
-        <li><span class="badge badge-mt">MT</span> <span data-i18n="legend.mt">No official translation found — Machine
-            translation (using chosen translator) added over the English scan.</span></li>
-        <li><span class="badge badge-english">EN</span> <span data-i18n="legend.english">Kept in English.</span></li>
-        <li><span class="badge badge-res">HD</span> <span data-i18n-html="legend.hd">Upscaled for better printing
-            quality — Click the badge to switch back to the original image (<strong>LR</strong>).</span></li>
-      </ul>
-      <h3 data-i18n="legend.notes">Additional notes</h3>
-      <ul class="notes">
-        <li data-i18n-html="legend.note.badge">Click a <strong>T</strong>/<strong>MT</strong> badge to keep the English
-          text instead (click again to restore the translation).</li>
-        <li data-i18n="legend.note.edit">Translated cards can be manually edited by clicking on the translated text.
-        </li>
-      </ul>
-    </section>
-  </main>
+    <dialog id="empty-dialog">
+      <form method="dialog" class="dialog-close-form">
+        <button
+          value="cancel"
+          class="dialog-close"
+          data-i18n-title="dlg.close"
+          data-i18n-aria="dlg.close"
+        >
+          ✕
+        </button>
+      </form>
+      <h3 data-i18n="dlg.empty.title">No decklist</h3>
+      <p data-i18n-html="dlg.empty.body">
+        You didn't provide a deck URL or a pasted list.<br />
+        Start with an empty deck and add cards one by one?
+      </p>
+      <form method="dialog" class="dialog-buttons">
+        <button
+          value="start"
+          class="primary"
+          autofocus
+          data-i18n="dlg.empty.start"
+        >
+          Start empty deck
+        </button>
+        <button value="cancel" class="primary secondary" data-i18n="dlg.cancel">
+          Cancel
+        </button>
+      </form>
+    </dialog>
 
-  <dialog id="session-import-dialog" class="session-dialog">
-    <form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form>
-    <h2 data-i18n="session.importHeading">Import shared decks</h2><p data-i18n="session.importHelp"></p>
-    <label for="shared-link" data-i18n="session.link">Shared link</label><textarea id="shared-link" rows="3"></textarea>
-    <div class="session-tools"><button type="button" id="preview-import" data-i18n="session.preview">Preview import</button><label class="file-label" for="import-file" data-i18n="session.file">Choose JSON file</label><input type="file" id="import-file" accept=".json,application/json"></div>
-    <p id="import-message" role="status"></p><ul id="import-preview"></ul>
-    <div class="session-tools"><button type="button" id="merge-import" class="primary" data-i18n="session.merge" disabled>Merge into my session</button><button type="button" id="replace-import" data-i18n="session.replaceImport" disabled>Replace my session</button></div>
-  </dialog>
-  <dialog id="session-share-dialog" class="session-dialog">
-    <form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form>
-    <h2 data-i18n="session.shareHeading">Share decks</h2><p data-i18n="session.shareHelp"></p>
-    <label for="share-link" data-i18n="session.link">Shared link</label><textarea id="share-link" rows="4" readonly></textarea>
-    <p id="share-message" role="status"></p><button id="copy-share" type="button" class="primary" data-i18n="session.copy">Copy link</button>
-  </dialog>
+    <dialog id="edit-dialog">
+      <form method="dialog" class="dialog-close-form">
+        <button
+          value="cancel"
+          class="dialog-close"
+          data-i18n-title="dlg.close"
+          data-i18n-aria="dlg.close"
+        >
+          ✕
+        </button>
+      </form>
+      <h3 data-i18n="dlg.edit.title">Edit translated text</h3>
+      <div id="edit-fields"></div>
+      <form method="dialog" class="dialog-buttons">
+        <button value="save" class="primary" autofocus data-i18n="dlg.save">
+          Save
+        </button>
+        <button value="cancel" class="primary secondary" data-i18n="dlg.cancel">
+          Cancel
+        </button>
+      </form>
+    </dialog>
 
-  <dialog id="empty-dialog">
-    <form method="dialog" class="dialog-close-form">
-      <button value="cancel" class="dialog-close" data-i18n-title="dlg.close"
-        data-i18n-aria="dlg.close">✕</button>
-    </form>
-    <h3 data-i18n="dlg.empty.title">No decklist</h3>
-    <p data-i18n-html="dlg.empty.body">You didn't provide a deck URL or a pasted list.<br>
-      Start with an empty deck and add cards one by one?</p>
-    <form method="dialog" class="dialog-buttons">
-      <button value="start" class="primary" autofocus data-i18n="dlg.empty.start">Start empty deck</button>
-      <button value="cancel" class="primary secondary" data-i18n="dlg.cancel">Cancel</button>
-    </form>
-  </dialog>
+    <dialog id="dfc-dialog">
+      <form method="dialog" class="dialog-close-form">
+        <button
+          value="cancel"
+          class="dialog-close"
+          data-i18n-title="dlg.close"
+          data-i18n-aria="dlg.close"
+        >
+          ✕
+        </button>
+      </form>
+      <h3 data-i18n="dlg.dfc.title">Double-sided cards</h3>
+      <p id="dfc-text"></p>
+      <form method="dialog" class="dialog-buttons">
+        <button value="both" class="primary" autofocus data-i18n="dlg.dfc.both">
+          Front + back
+        </button>
+        <button
+          value="front"
+          class="primary secondary"
+          data-i18n="dlg.dfc.front"
+        >
+          Front only
+        </button>
+      </form>
+    </dialog>
 
-  <dialog id="edit-dialog">
-    <form method="dialog" class="dialog-close-form">
-      <button value="cancel" class="dialog-close" data-i18n-title="dlg.close"
-        data-i18n-aria="dlg.close">✕</button>
-    </form>
-    <h3 data-i18n="dlg.edit.title">Edit translated text</h3>
-    <div id="edit-fields"></div>
-    <form method="dialog" class="dialog-buttons">
-      <button value="save" class="primary" autofocus data-i18n="dlg.save">Save</button>
-      <button value="cancel" class="primary secondary" data-i18n="dlg.cancel">Cancel</button>
-    </form>
-  </dialog>
-
-  <dialog id="dfc-dialog">
-    <form method="dialog" class="dialog-close-form">
-      <button value="cancel" class="dialog-close" data-i18n-title="dlg.close"
-        data-i18n-aria="dlg.close">✕</button>
-    </form>
-    <h3 data-i18n="dlg.dfc.title">Double-sided cards</h3>
-    <p id="dfc-text"></p>
-    <form method="dialog" class="dialog-buttons">
-      <button value="both" class="primary" autofocus data-i18n="dlg.dfc.both">Front + back</button>
-      <button value="front" class="primary secondary" data-i18n="dlg.dfc.front">Front only</button>
-    </form>
-  </dialog>
-
-  <footer>
-    <p data-i18n="session.localVersion">Independent version based on Bastien’s MtG Proxy Printer</p>
-    <p data-i18n-html="footer">Card data and images courtesy of <a href="https://scryfall.com" target="_blank"
-        rel="noopener">Scryfall</a>.
-      Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.
-      Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
-  </footer>
-
-  <script src="i18n.js"></script>
-  <script src="session-i18n.js"></script>
-  <script src="core.js"></script>
-  <script src="persistence.js"></script>
-  <script src="app.js"></script>
-  <script src="session-ui.js"></script>
-</body>
-
+    <script src="i18n.js"></script>
+    <script src="session-i18n.js"></script>
+    <script src="workspace-i18n.js"></script>
+    <script src="core.js"></script>
+    <script src="persistence.js"></script>
+    <script src="app.js"></script>
+    <script src="session-ui.js"></script>
+    <script src="workspace-ui.js"></script>
+  </body>
 </html>

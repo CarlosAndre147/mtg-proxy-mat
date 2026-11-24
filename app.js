@@ -2230,11 +2230,17 @@ function typeRank(card) {
 // Entries may carry a pre-resolved Scryfall card object in `card` (used for
 // tokens, which cannot be resolved by name — a token often shares its name
 // with a real card). Returns the entries that could not be loaded.
-async function loadEntries(entries, lang, sortByType = false, targetCards = cards) {
+async function loadEntries(entries, lang, sortByType = false, targetCards = cards, settings = {}) {
   setStatus(t("status.resolving", { n: entries.length }), 0.02);
   const uniqueNames = [...new Set(entries.filter((e) => !e.card).map((e) => e.name))];
   const { found } = uniqueNames.length ? await resolveCards(uniqueNames) : { found: new Map() };
   const cardOf = (e) => e.card || found.get(e.name.toLowerCase());
+  // Resolve card types once, then skip print lists and image downloads for filtered lands.
+  const plan = ProxyCore.planEntries(entries, found, settings.lands || "all");
+  settings.deferred?.push(...plan.deferred.map(e => ({...e, lang})));
+  entries = plan.load;
+  if (!entries.length) return [];
+
 
   if (sortByType) {
     entries = entries.slice().sort((a, b) =>
@@ -2276,9 +2282,13 @@ async function loadEntries(entries, lang, sortByType = false, targetCards = card
         if (!group.prints.some(p => p.id === entry.exactPrint.id)) group.prints.push(entry.exactPrint);
         target.set(englishCard.oracle_id, group);
       }
+      const pool=[...(localizedMap.get(englishCard.oracle_id)?.prints||[]),...(englishMap.get(englishCard.oracle_id)?.prints||[])];
+      const chosen=entry.preferredSet?ProxyCore.preferredPrint({prints:pool,printIndex:-1,lang},entry.preferredSet):-1;
+      const preferred=chosen>=0?{id:pool[chosen].id,set:pool[chosen].set,cn:pool[chosen].collector_number}:entry.print;
       const built = await buildCardEntry(englishCard, lang,
         localizedMap.get(englishCard.oracle_id), englishMap.get(englishCard.oracle_id),
-        entry.print, entry.custom ? "source" : versionMode, entry.custom || {});
+        preferred, entry.custom ? "source" : versionMode, entry.custom || {});
+      if(entry.preferredSet&&chosen<0)built.collectionPending=entry.preferredSet;
       targetCards.push({ name: entry.name, qty: entry.qty, section: entry.section,
         helper: entry.helper, manual: entry.manual, ...built });
     } catch (e) {
@@ -2408,7 +2418,7 @@ async function collectTokenEntries(englishCards) {
 function pruneOrphanTokens() {
   const tokenEntries = cards.filter((c) => c.section === "tokens");
   if (!tokenEntries.length) return;
-  const regular = cards.filter((c) => c.section !== "tokens");
+  const regular = [...cards.filter(c=>c.section!=="tokens"),...(window.SessionUI?.deferredCards()||[]).map(english=>({english}))];
   const wantedOracles = new Set();
   const wantedNames = new Set();
   const addParts = (card) => {
@@ -2506,11 +2516,15 @@ function renderGrid() {
     grid.appendChild(makeTile(card));
   }
   grid.appendChild(makeAddTile());
-  sectionLabel(t("grid.tokens"));
-  for (const card of tokens) {
-    grid.appendChild(makeTile(card));
+  if (tokens.length) {
+    sectionLabel(t("grid.tokens"));
+    for (const card of tokens) grid.appendChild(makeTile(card));
+    grid.appendChild(makeAddTile(true));
+  } else {
+    const extra = document.createElement("details"); extra.className = "manual-token-add";
+    const summary = document.createElement("summary"); summary.textContent = t("workspace.manualTokens");
+    extra.append(summary, makeAddTile(true)); grid.appendChild(extra);
   }
-  grid.appendChild(makeAddTile(true));
 
   $("deck-name").textContent = deckTitle;
   window.SessionUI?.changed();
@@ -2976,9 +2990,15 @@ function makeTile(card) {
     if (card.qty > 1) { card.qty--; renderGrid(); }
   });
 
-  const qty = document.createElement("span");
-  qty.className = "qty-display";
-  qty.textContent = `×${card.qty}`;
+  const qty = document.createElement("input");
+  qty.type = "number"; qty.min = "1"; qty.max = "10000"; qty.step = "1";
+  qty.className = "qty-display"; qty.value = card.qty;
+  qty.setAttribute("aria-label", t("workspace.quantity", {name:card.name}));
+  qty.addEventListener("change", () => {
+    const value = Number(qty.value);
+    if (!Number.isSafeInteger(value) || value < 1 || value > 10000) {qty.value = card.qty; return;}
+    card.qty = value; renderGrid();
+  });
 
   const plus = document.createElement("button");
   plus.className = "qty-btn";
@@ -3545,6 +3565,7 @@ async function onGeneratePdf() {
     const safeTitle = ("proxy_table_session").replace(/[^\w\s-]/g, "").trim()
       .replace(/\s+/g, "_").toLowerCase() || "proxies";
     doc.save(`${safeTitle}_proxies.pdf`);
+    window.WorkspaceUI?.pdfGenerated(ProxyCore.printingSummary(SessionUI.decks(), options));
   } catch (e) {
     console.error(e);
     setStatus(t("status.pdffail", { msg: e.message }), 1, true);
@@ -3618,9 +3639,10 @@ function updateOptionalControls() {
   const rich = /moxfield\.com|archidekt\.com|cubecobra\.com/i.test($("deck-url").value);
   const translating = $("language").value !== "en";
   $("translator-wrap").classList.toggle("hidden", !translating);
-  $("version-wrap").classList.toggle("hidden", !(rich && translating));
+  $("version-wrap").classList.remove("hidden");
   $("sideboard-wrap").classList.toggle("hidden", !deckBoards?.sideboard);
   $("maybeboard-wrap").classList.toggle("hidden", !deckBoards?.maybeboard);
+  window.WorkspaceUI?.sourceBoards(deckBoards);
 }
 
 // Read the deck behind the current inputs to learn which boards it has. Runs
@@ -3648,6 +3670,8 @@ function refreshDeckBoards() {
       if (deck) {
         boards = {
           sideboard: deck.entries.some((e) => e.section === "sideboard"),
+          sideboardCount: deck.entries.filter(e => e.section === "sideboard").reduce((n,e)=>n+e.qty,0),
+          sideboardEntries: deck.entries.filter(e=>e.section==="sideboard"),
           maybeboard: deck.entries.some((e) => e.section === "maybeboard"),
         };
       }
@@ -3667,7 +3691,7 @@ $("language").addEventListener("change", updateOptionalControls);
 let cardLangPinned = false;
 $("language").addEventListener("change", () => { cardLangPinned = true; });
 const syncCardLang = () => {
-  if (!cardLangPinned) $("language").value = uiLang;
+  if (!cardLangPinned) $("language").value = "en";
   updateOptionalControls();
 };
 syncCardLang();

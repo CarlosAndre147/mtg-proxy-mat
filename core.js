@@ -148,10 +148,16 @@
     return map;
   }
   function matchPrecons(entries, catalog) {
-    const actual = composition(entries),
+    const actualWithSide = composition(entries),
+      actualMain = composition(
+        entries.filter((e) => e.section !== "sideboard"),
+      ),
       candidates = [];
     const actualNames = new Map(entries.map((e) => [baseName(e.name), e.name]));
     for (const reference of catalog) {
+      const actual = reference.cards.some((c) => c.section === "sideboard")
+        ? actualWithSide
+        : actualMain;
       const expected = composition(reference.cards),
         keys = new Set([...actual.keys(), ...expected.keys()]);
       let shared = 0,
@@ -239,6 +245,19 @@
     );
     return candidates[0]?.i ?? -1;
   }
+  function cleanCustomization(c) {
+    const out = {};
+    for (const k of ["forceEnglish", "useOriginalImage", "usedMT"])
+      if (Object.hasOwn(c, k)) out[k] = c[k];
+    if (Object.hasOwn(c, "overlayTexts"))
+      out.overlayTexts =
+        c.overlayTexts?.map((f) => ({
+          name: f.name || null,
+          type: f.type || null,
+          text: f.text || null,
+        })) || null;
+    return out;
+  }
   function portableSession(decks, settings = {}) {
     return {
       version: 1,
@@ -280,6 +299,28 @@
             ...(c.helper ? { helper: c.helper } : {}),
           };
         }),
+        ...(d.deferredEntries?.length
+          ? {
+              deferredEntries: d.deferredEntries.map((e) => ({
+                name: e.name,
+                qty: e.qty,
+                section: e.section || "mainboard",
+                lang: e.lang || d.lang || "en",
+                ...(e.print
+                  ? {
+                      print: {
+                        set: e.print.set,
+                        cn: e.print.cn || "",
+                        ...(e.print.id ? { id: e.print.id } : {}),
+                        ...(e.print.lang ? { lang: e.print.lang } : {}),
+                      },
+                    }
+                  : {}),
+                ...(e.preferredSet ? { preferredSet: e.preferredSet } : {}),
+                ...(e.custom ? { custom: cleanCustomization(e.custom) } : {}),
+              })),
+            }
+          : {}),
         ...(d.failedEntries?.length
           ? {
               failedEntries: d.failedEntries.map((e) => ({
@@ -338,6 +379,24 @@
         text(c.print.id, 100, true);
         text(c.print.lang, 8, true);
       }
+      text(c.lang, 8, true);
+      text(c.preferredSet, 12, true);
+      if (c.custom != null) {
+        if (typeof c.custom !== "object" || Array.isArray(c.custom)) fail();
+        for (const k of ["forceEnglish", "useOriginalImage", "usedMT"])
+          if (c.custom[k] != null && typeof c.custom[k] !== "boolean") fail();
+        if (c.custom.overlayTexts != null) {
+          if (
+            !Array.isArray(c.custom.overlayTexts) ||
+            c.custom.overlayTexts.length > 4
+          )
+            fail();
+          for (const f of c.custom.overlayTexts) {
+            if (!f || typeof f !== "object") fail();
+            for (const k of ["name", "type", "text"]) text(f[k], 12000, true);
+          }
+        }
+      }
       if (full) {
         if (
           !c.print ||
@@ -373,7 +432,11 @@
       text(d.source, 2000, true);
       if (!Array.isArray(d.cards) || d.cards.length > 2000) fail();
       d.cards.forEach((c) => entry(c, true));
-      for (const list of [d.originalEntries, d.failedEntries])
+      for (const list of [
+        d.originalEntries,
+        d.failedEntries,
+        d.deferredEntries,
+      ])
         if (list != null) {
           if (!Array.isArray(list) || list.length > 2000) fail();
           list.forEach((c) => entry(c, false));
@@ -397,7 +460,7 @@
       Object.fromEntries(
         keys.filter((k) => Object.hasOwn(value, k)).map((k) => [k, value[k]]),
       );
-    const cleanEntry = (c, full) => {
+    const cleanEntry = (c, full, deferred = false) => {
       const result = pick(
         c,
         full
@@ -412,9 +475,13 @@
               "usedMT",
               "helper",
             ]
-          : ["name", "qty", "section"],
+          : ["name", "qty", "section", "lang"],
       );
       if (c.print) result.print = pick(c.print, ["id", "set", "cn", "lang"]);
+      if (deferred) {
+        if (c.preferredSet) result.preferredSet = c.preferredSet;
+        if (c.custom) result.custom = cleanCustomization(c.custom);
+      }
       if (full && Object.hasOwn(c, "overlayTexts"))
         result.overlayTexts =
           c.overlayTexts?.map((f) => pick(f, ["name", "type", "text"])) || null;
@@ -444,6 +511,13 @@
               ),
             }
           : {}),
+        ...(d.deferredEntries
+          ? {
+              deferredEntries: d.deferredEntries.map((c) =>
+                cleanEntry(c, false, true),
+              ),
+            }
+          : {}),
         ...(d.failedEntries
           ? { failedEntries: d.failedEntries.map((c) => cleanEntry(c, false)) }
           : {}),
@@ -456,15 +530,102 @@
         name: c.name,
         qty: c.qty,
         section: c.section,
-        print: c.prints?.[c.printIndex]?.id,
+        print: c.prints?.[c.printIndex]?.id || c.print,
         overlayTexts: c.overlayTexts,
         forceEnglish: c.forceEnglish,
         useOriginalImage: c.useOriginalImage,
         manual: c.manual,
+        preferredSet: c.preferredSet,
+        custom: c.custom,
       })),
     );
   }
+  function planEntries(entries, found, lands = "all") {
+    const load = [],
+      deferred = [];
+    for (const entry of entries) {
+      const card = entry.card || found.get(entry.name.toLowerCase());
+      const excluded =
+        card &&
+        ((lands === "none" && isLand(card)) ||
+          (lands === "no-basic" && isLand(card, true)));
+      (excluded ? deferred : load).push(card ? { ...entry, card } : entry);
+    }
+    return { load, deferred };
+  }
+  function boardSummary(original, loaded, failed = [], section = "sideboard") {
+    const qty = (entries) =>
+      entries
+        .filter((c) => c.section === section)
+        .reduce((n, c) => n + c.qty, 0);
+    const found = qty(original),
+      included = qty(loaded),
+      errors = qty(failed);
+    return {
+      found,
+      loaded: included,
+      excluded: Math.max(0, found - included - errors),
+      failed: errors,
+    };
+  }
+  function printingSummary(decks, options = {}) {
+    const pages = buildPages(decks, options),
+      capacity = layout(options.paper, options.size).perPage;
+    const summary = [];
+    for (const deck of decks.filter((d) => d.selected !== false)) {
+      let slots = 0,
+        first = 0,
+        last = 0;
+      pages.forEach((page, i) => {
+        const n = page.filter((s) => s.deckId === deck.id).length;
+        if (n) {
+          slots += n;
+          first ||= i + 1;
+          last = i + 1;
+        }
+      });
+      const cards = printableCards([deck], options).reduce(
+        (n, c) => n + c.card.qty,
+        0,
+      );
+      summary.push({
+        id: deck.id,
+        title: deck.title,
+        cards,
+        slots,
+        standaloneSheets: Math.ceil(slots / capacity),
+        equivalentSheets: slots / capacity,
+        pageRange: [first, last],
+      });
+    }
+    return {
+      decks: summary,
+      capacity,
+      sheets: pages.length,
+      pages: pages.length * (options.dfc === "duplex" ? 2 : 1),
+    };
+  }
+  function tokenReference(card, references = []) {
+    const names = new Set(
+      [
+        card.name,
+        card.english?.name,
+        ...(card.english?.card_faces || []).map((f) => f.name),
+      ]
+        .filter(Boolean)
+        .flatMap((n) => normalize(n).split(" // ")),
+    );
+    return references.filter((r) =>
+      normalize(r.name)
+        .split(" // ")
+        .some((n) => names.has(n)),
+    );
+  }
   return {
+    planEntries,
+    boardSummary,
+    printingSummary,
+    tokenReference,
     cardEditSignature,
     normalize,
     baseName,

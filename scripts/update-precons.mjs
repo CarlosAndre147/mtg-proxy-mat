@@ -27,7 +27,9 @@ try {
   previous = JSON.parse(await readFile("data/precons.json", "utf8"));
 } catch {}
 const completed = new Map((previous?.decks || []).map((d) => [d.fileName, d]));
-const pending = physical.filter((d) => !completed.has(d.fileName));
+const pending = physical.filter(
+  (d) => process.argv.includes("--refresh") || !completed.has(d.fileName),
+);
 let cursor = 0,
   done = 0;
 const failures = [];
@@ -61,6 +63,17 @@ async function worker() {
           type: d.type,
           source: meta.source || base + "decks/" + meta.fileName + ".json",
           cards,
+          tokens: (d.tokens || [])
+            .filter((c) => !c.side || c.side === "a")
+            .map((c) => ({
+              name: c.name,
+              qty: c.count || 1,
+              set: c.setCode.toLowerCase(),
+              cn: c.number,
+              ...(c.identifiers?.scryfallId
+                ? { id: c.identifiers.scryfallId }
+                : {}),
+            })),
         });
     } catch (e) {
       failures.push(meta.fileName);
