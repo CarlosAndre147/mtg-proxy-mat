@@ -429,4 +429,12 @@ Object.assign(STRINGS.pt, {
   "workbench.backToDeck": "Voltar às cartas do deck",
 });
 Object.assign(STRINGS.en, { "workbench.backToDeck": "Back to deck cards" });
+Object.assign(STRINGS.en, {
+  "workbench.individualCost": "Total · individual cards",
+  "workbench.combinedCost": "Overall combined total",
+});
+Object.assign(STRINGS.pt, {
+  "workbench.individualCost": "Total das cartas avulsas",
+  "workbench.combinedCost": "Total geral combinado",
+});
 setUiLang(uiLang, { persist: false });

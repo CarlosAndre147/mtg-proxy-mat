@@ -110,34 +110,47 @@ window.WorkspaceUI = (() => {
     const jobs = $("cost-per-deck");
     jobs.replaceChildren();
     const selected = decks.filter((d) => d.selected !== false);
-    if (selected.length) {
-      jobs.append(node("h3", t("workbench.costByDeck")));
-      for (const d of selected) {
-        const cost = ProxyCore.printCostComparison([d], settings, prices()),
-          job = node("div");
-        job.className = "cost-deck-job";
-        job.append(node("h4", d.title));
-        const list = node("dl");
-        list.className = "cost-totals";
-        for (const paper of ["a4", "a3"]) {
-          const line = node("div");
-          line.append(
-            node(
-              "dt",
-              `${paper.toUpperCase()} · ${t("workspace.costSheets", { n: cost[paper].sheets })}`,
-            ),
-            node(
-              "dd",
-              cost[paper].totalCents == null
-                ? "—"
-                : money(cost[paper].totalCents),
-            ),
-          );
-          list.append(line);
-        }
-        job.append(list);
-        jobs.append(job);
+    function costJob(group, title) {
+      const cost = ProxyCore.printCostComparison(group, settings, prices()),
+        job = node("div");
+      job.className = "cost-deck-job";
+      job.append(node("h4", title));
+      const quantities = node(
+        "p",
+        WorkbenchUI.countLabel(ProxyCore.copyCounts(group, settings)),
+      );
+      quantities.className = "field-hint";
+      job.append(quantities);
+      const list = node("dl");
+      list.className = "cost-totals";
+      for (const paper of ["a4", "a3"]) {
+        const line = node("div");
+        if (cost.best === paper) line.className = "best-cost";
+        line.append(
+          node(
+            "dt",
+            `${paper.toUpperCase()} · ${t("workspace.costSheets", { n: cost[paper].sheets })}`,
+          ),
+          node(
+            "dd",
+            cost[paper].totalCents == null
+              ? "—"
+              : money(cost[paper].totalCents),
+          ),
+        );
+        list.append(line);
       }
+      job.append(list);
+      jobs.append(job);
+    }
+    if (selected.length) {
+      const regular = selected.filter((d) => !d.isCustom),
+        individual = selected.filter((d) => d.isCustom);
+      if (regular.length) {
+        jobs.append(node("h3", t("workbench.costByDeck")));
+        for (const d of regular) costJob([d], d.title);
+      }
+      if (individual.length) costJob(individual, t("workbench.individualCost"));
       const title = node("h3", t("workbench.combinedCost"));
       title.className = "cost-job-title";
       wrap.prepend(title);
