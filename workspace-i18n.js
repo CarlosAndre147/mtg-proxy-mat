@@ -1,4 +1,5 @@
 Object.assign(STRINGS.en, {
+  "footer.purpose":"Prepare your decks for the next game.","footer.storage":"Decks are saved in this browser. Export a backup to keep them elsewhere.","footer.original":"Original project · Bastien Pasdeloup","footer.legal":"Unofficial Fan Content, not approved by or affiliated with Wizards of the Coast. Magic: The Gathering and its materials belong to Wizards of the Coast LLC.",
   "workspace.sideboardHelp":
     "Reserve cards saved in the source list. This does not mean they came with the precon.",
   "workspace.showSideboard": "See the {n} reserve cards",
@@ -70,6 +71,10 @@ Object.assign(STRINGS.en, {
   "workspace.awaiting": "Loading required cards before printing…",
 });
 Object.assign(STRINGS.pt, {
+  "footer.purpose":"Prepare seus decks para a próxima partida.",
+  "footer.storage":"Seus decks ficam neste navegador. Exporte um backup para guardá-los em outro lugar.",
+  "footer.original":"Projeto original · Bastien Pasdeloup",
+  "footer.legal":"Conteúdo de fãs não oficial, sem aprovação ou vínculo com a Wizards of the Coast. Magic: The Gathering e seus materiais pertencem à Wizards of the Coast LLC.",
   "session.lands": "Terrenos",
   "session.noLands": "Sem terrenos",
   "session.noBasic": "Sem básicos",

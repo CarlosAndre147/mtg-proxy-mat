@@ -629,6 +629,7 @@ details[open] > summary {
   margin-top: 2rem;
 }
 .workspace-footer {
+  border-top: 1px solid var(--border);
   text-align: left;
   max-width: 1680px;
   margin: auto;
@@ -636,6 +637,12 @@ details[open] > summary {
   color: var(--muted);
   border: 0;
 }
+.footer-main { display:flex; justify-content:space-between; gap:2rem; padding:1.5rem 0; }
+.footer-main strong { color:var(--text); font-size:1rem; }
+.footer-main p { max-width:65ch; margin:.5rem 0; font-size:.875rem; line-height:1.6; }
+.footer-main nav { display:flex; flex-direction:column; gap:.65rem; font-size:.875rem; flex:none; }
+.footer-legal { font-size:.75rem; line-height:1.6; max-width:100ch; margin:1.3rem 0 0; }
+@media(max-width:640px) { .footer-main {flex-direction:column;gap:1rem;} }
 .workspace-footer details {
   max-width: 75ch;
   font-size: 0.8rem;

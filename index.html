@@ -453,35 +453,10 @@
       <div id="recent-sessions"></div>
     </div>
     <footer class="workspace-footer">
-      <details>
-        <summary data-i18n="workspace.help">Help & credits</summary>
-        <p data-i18n="session.localVersion"></p>
-        <p data-i18n="workspace.helpBody">
-          Use the quantity field or + / − on each card. Click the printing to
-          select another version. Changes are saved in this browser.
-        </p>
-        <p>
-          <a
-            href="https://github.com/BastienPasdeloup/MtG-Proxy-Printer"
-            target="_blank"
-            rel="noopener"
-            >Bastien Pasdeloup / MtG Proxy Printer</a
-          >
-          ·
-          <a href="https://scryfall.com" target="_blank" rel="noopener"
-            >Scryfall</a
-          >
-          ·
-          <a href="https://mtgjson.com" target="_blank" rel="noopener"
-            >MTGJSON</a
-          >
-        </p>
-        <p>
-          Unofficial Fan Content. Not approved or endorsed by Wizards of the
-          Coast. Portions of the materials are property of Wizards of the Coast
-          LLC.
-        </p>
-      </details>
+      <div class="footer-main"><div><strong>Proxy Table</strong><p data-i18n="footer.purpose">Prepare seus decks para a próxima partida.</p><p data-i18n="footer.storage">Seus decks ficam neste navegador. Exporte um backup para guardá-los em outro lugar.</p></div>
+      <nav aria-label="Créditos"><a href="https://github.com/BastienPasdeloup/MtG-Proxy-Printer" target="_blank" rel="noopener" data-i18n="footer.original">Projeto original · Bastien Pasdeloup</a><a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall · dados e imagens</a><a href="https://mtgjson.com" target="_blank" rel="noopener">MTGJSON · referências de precons</a></nav></div>
+      <details><summary data-i18n="workspace.help">Ajuda de uso</summary><p data-i18n="workspace.helpBody"></p></details>
+      <p class="footer-legal" data-i18n="footer.legal">Conteúdo de fãs não oficial, sem aprovação ou vínculo com a Wizards of the Coast. Magic: The Gathering e seus materiais pertencem à Wizards of the Coast LLC.</p>
     </footer>
     <dialog id="session-import-dialog" class="session-dialog">
       <form method="dialog">

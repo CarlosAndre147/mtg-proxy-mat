@@ -8,6 +8,7 @@ window.WorkspaceUI = (() => {
   };
   const openImport = () => {
     $("controls").hidden = false;
+    $("open-import").hidden = true;
     $("workspace-empty").hidden = true;
     $("deck-url").focus();
     $("controls").scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -38,6 +39,7 @@ window.WorkspaceUI = (() => {
       $("controls").hidden = true;
     if (!decks.length) $("controls").hidden = false;
     previousCount = decks.length;
+    $("open-import").hidden = !$("controls").hidden;
     $("close-import").hidden = !decks.length;
     $("workspace-empty").hidden = !!decks.length || !$("controls").hidden;
     const selected = decks.filter((d) => d.selected !== false);
@@ -168,6 +170,7 @@ window.WorkspaceUI = (() => {
   $("open-import").addEventListener("click", openImport);
   $("close-import").addEventListener("click", () => {
     $("controls").hidden = true;
+    $("open-import").hidden = false;
   });
   $("toggle-versions").addEventListener("click", () => {
     const panel = $("version-tools");
