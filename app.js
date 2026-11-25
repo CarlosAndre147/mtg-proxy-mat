@@ -88,7 +88,11 @@ let scryfallNextStart = 0,
 async function scryfallTurn(url) {
   const now = performance.now();
   const search = /\/cards\/(search|named|autocomplete)/.test(String(url));
-  const start = Math.max(now, scryfallNextStart, search ? scryfallNextSearch : 0);
+  const start = Math.max(
+    now,
+    scryfallNextStart,
+    search ? scryfallNextSearch : 0,
+  );
   scryfallNextStart = start + 100;
   if (search) scryfallNextSearch = start + 500;
   if (start > now) await sleep(start - now);
@@ -442,7 +446,8 @@ async function resolveCards(allNames) {
   }
   const names = allNames.filter((name) => !found.has(name.toLowerCase()));
   const chunks = [];
-  for (let i = 0; i < names.length; i += 75) chunks.push(names.slice(i, i + 75));
+  for (let i = 0; i < names.length; i += 75)
+    chunks.push(names.slice(i, i + 75));
   // Chunks are requested together (paced by scryfallTurn) and matched in
   // order, so the first match for a name still wins.
   const responses = await Promise.all(
@@ -535,11 +540,7 @@ const printKey = (p) => `${p.lang}|${p.set}|${p.collector_number}`;
 // - prints: usable prints (good image), best-looking first
 // - fields: per-face official translations merged across ALL prints of that
 //   language — old prints often carry printed_name but no printed_text.
-async function findLocalizedBatch(
-  oracleIds,
-  lang,
-  options = {},
-) {
+async function findLocalizedBatch(oracleIds, lang, options = {}) {
   const { normalElsewhere = new Set(), maxPages = Infinity } = options;
   // Results already fetched this session are reused per card; callers get
   // their own prints array, since they may append exact editions to it.
@@ -4541,10 +4542,51 @@ let thumbPickerAnchor = null; // the button that opened it
 // badge is the status badge picking it would give (a BADGES key, or a
 // promise of one, shown as "…" meanwhile). Resolves with the chosen index,
 // or null when dismissed (Escape, click outside, ✕).
+function printingStyleText(print) {
+  const frameKeys = {
+    2015: "modern",
+    2003: "classic",
+    1993: "retro",
+    1997: "retro",
+    future: "future",
+  };
+  const labels = [t("picker.style." + (frameKeys[print.frame] || "other"))];
+  const effectKeys = {
+    showcase: "showcase",
+    extendedart: "extended",
+    inverted: "inverted",
+    etched: "etched",
+    shatteredglass: "shattered",
+  };
+  for (const effect of print.frame_effects || []) {
+    if (effectKeys[effect])
+      labels.push(t("picker.style." + effectKeys[effect]));
+  }
+  if (print.full_art) labels.push(t("picker.style.fullArt"));
+  if (print.textless) labels.push(t("picker.style.textless"));
+  if (print.border_color === "borderless")
+    labels.push(t("picker.style.borderless"));
+  else if (print.border_color && print.border_color !== "black")
+    labels.push(t("picker.style.border", { color: print.border_color }));
+  const watermark =
+    print.watermark ||
+    print.card_faces?.find((face) => face.watermark)?.watermark;
+  if (watermark)
+    labels.push(
+      t("picker.style.watermark", {
+        name: watermark.charAt(0).toUpperCase() + watermark.slice(1),
+      }),
+    );
+  if (print.security_stamp === "triangle") labels.push("Universes Beyond");
+  if (print.flavor_name) labels.push(print.flavor_name);
+  if (print.lang && print.lang !== "en") labels.push(print.lang.toUpperCase());
+  return labels.join(" · ");
+}
+
 function openThumbPicker(
   anchor,
   items,
-  { selected = -1, heading = "", artGroups = null } = {},
+  { selected = -1, heading = "", artGroups = null, cardName = "" } = {},
 ) {
   // Clicking the button of the open panel again just closes it
   const toggledOff = thumbPickerAnchor === anchor;
@@ -4554,6 +4596,7 @@ function openThumbPicker(
   return new Promise((resolve) => {
     const panel = document.createElement("div");
     panel.className = "thumb-picker";
+    panel.classList.toggle("thumb-printing-picker", !!artGroups);
     panel.setAttribute("role", artGroups ? "dialog" : "listbox");
     panel.setAttribute("aria-label", heading);
 
@@ -4585,7 +4628,22 @@ function openThumbPicker(
     search.className = "thumb-search";
     search.placeholder = t("workbench.versionSearch");
     search.setAttribute("aria-label", t("workbench.versionSearch"));
-    head.append(titleGroup, close, search);
+    const pathSteps = [];
+    if (artGroups) {
+      const name = document.createElement("strong");
+      name.className = "thumb-card-name";
+      name.textContent = cardName || t("picker.chooseVersion");
+      const path = document.createElement("div");
+      path.className = "thumb-path";
+      path.setAttribute("aria-label", t("picker.navigation"));
+      for (const key of ["artStep", "styleStep", "editionStep"]) {
+        const step = document.createElement("span");
+        step.textContent = t("picker." + key);
+        path.append(step);
+        pathSteps.push(step);
+      }
+      head.append(name, close, path, titleGroup, search);
+    } else head.append(titleGroup, close, search);
 
     const list = document.createElement("div");
     list.className = "thumb-picker-list";
@@ -4638,7 +4696,7 @@ function openThumbPicker(
     const paint = ({ minimum = 30, reveal = [] } = {}) => {
       const q = ProxyCore.normalize(search.value);
       title.textContent = activeFrame
-        ? t("picker.editionCount", { n: activeFrame.indices.length })
+        ? t("picker.sameStyle", { n: activeFrame.indices.length })
         : activeGroup
           ? t(
               activeGroup.frames.length === 1
@@ -4656,7 +4714,17 @@ function openThumbPicker(
           ? "picker.frameBack"
           : "picker.artBack",
       );
-      panel.setAttribute("aria-label", title.textContent);
+      const stepIndex = activeFrame ? 2 : activeGroup ? 1 : 0;
+      pathSteps.forEach((step, index) => {
+        if (index === stepIndex) step.setAttribute("aria-current", "step");
+        else step.removeAttribute("aria-current");
+      });
+      panel.setAttribute(
+        "aria-label",
+        [cardName, pathSteps[stepIndex]?.textContent, title.textContent]
+          .filter(Boolean)
+          .join(" · "),
+      );
       buttons = [];
       imageLoader.reset();
       moreObserver?.disconnect();
@@ -4703,7 +4771,13 @@ function openThumbPicker(
           if (artGroups && i === selected) {
             const current = document.createElement("span");
             current.className = "thumb-current";
-            current.textContent = t("picker.current");
+            current.textContent = t(
+              activeFrame
+                ? "picker.current"
+                : activeGroup
+                  ? "picker.currentStyle"
+                  : "picker.currentArt",
+            );
             imgBox.append(current);
           }
           if (item.badge) {
@@ -4729,14 +4803,22 @@ function openThumbPicker(
             }
             imgBox.appendChild(badge);
           }
-          for (const line of item.lines || []) {
+          const styleView =
+            artGroups && activeGroup && !activeFrame && item.styleLabel;
+          if (styleView) {
+            const label = document.createElement("span");
+            label.className = "thumb-style-label";
+            label.textContent = item.styleLabel();
+            btn.append(label);
+          }
+          for (const line of styleView ? [] : item.lines || []) {
             if (!line) continue;
             const cap = document.createElement("span");
             cap.className = "thumb-caption";
             cap.textContent = line;
             btn.appendChild(cap);
           }
-          if (item.title) {
+          if (item.title && !styleView) {
             const name = document.createElement("span");
             name.className = "thumb-set-name";
             name.textContent = item.title;
@@ -4753,9 +4835,19 @@ function openThumbPicker(
             const editions = document.createElement("button");
             editions.type = "button";
             editions.className = "thumb-art-open";
-            editions.textContent = t("picker.editionCount", {
-              n: indices.length,
-            });
+            const opensStyles = !activeGroup && group.frames.length > 1;
+            editions.textContent = t(
+              opensStyles ? "picker.viewStyles" : "picker.viewEditions",
+              {
+                n: opensStyles ? group.frames.length : indices.length,
+              },
+            );
+            btn.setAttribute(
+              "aria-label",
+              [styleView ? item.styleLabel() : item.title, editions.textContent]
+                .filter(Boolean)
+                .join(" · "),
+            );
             editions.insertAdjacentHTML(
               "beforeend",
               '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
@@ -4765,7 +4857,7 @@ function openThumbPicker(
           } else if (artGroups && !activeFrame) {
             const editionCount = document.createElement("span");
             editionCount.className = "thumb-single-edition";
-            editionCount.textContent = t("picker.singleEdition");
+            editionCount.textContent = t("picker.selectEdition");
             wrapper.prepend(editionCount);
           }
           fragment.appendChild(wrapper);
@@ -5134,6 +5226,7 @@ function makeTile(card) {
         return {
           thumb: thumbUrl(p),
           preview: faceImageUrls(p)[0],
+          styleLabel: () => printingStyleText(p),
           lines: [
             `${langTag(p)}${p.set.toUpperCase()} #${p.collector_number}`,
             year(p),
@@ -5154,6 +5247,7 @@ function makeTile(card) {
         );
       const chosen = await openThumbPicker(sel, items, {
         selected: card.printIndex,
+        cardName: card.name,
         artGroups,
         heading: t(
           artGroups.length === 1 ? "picker.singleArtwork" : "picker.artworks",

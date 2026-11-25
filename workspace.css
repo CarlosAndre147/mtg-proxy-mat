@@ -2743,6 +2743,50 @@ details > summary::marker {
   padding: 6px 8px;
   font-size: 12px;
 }
+.thumb-card-name {
+  color: var(--text);
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.thumb-path {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.thumb-path span + span::before {
+  content: "/";
+  margin-right: 6px;
+  color: var(--muted);
+}
+.thumb-path [aria-current="step"] {
+  color: var(--accent);
+  font-weight: 650;
+}
+.thumb-printing-picker .thumb-picker-title {
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.thumb-printing-picker .thumb-heading {
+  font-size: 12px;
+  padding-block: 5px;
+  min-width: 0;
+}
+.thumb-style-label {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  padding: 2px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
 .thumb-picker-title {
   display: flex;
   align-items: center;

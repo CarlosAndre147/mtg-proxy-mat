@@ -41,7 +41,7 @@ async (page) => {
     if(!await artButton.isVisible())throw Error('Edition groups are not visible');
     await artButton.click();
     await p.waitForFunction(()=>document.querySelectorAll('.thumb-picker .thumb-item').length===2);
-    if(!await p.locator('.thumb-heading').textContent().then(t=>t.includes('2 molduras')))throw Error('Common art did not group modern and classic frames');
+    if(!await p.locator('.thumb-heading').textContent().then(t=>t.includes('2 estilos')))throw Error('Common art did not group modern and classic frames');
     await p.waitForFunction(()=>[...document.querySelectorAll('.thumb-picker img')].every(img=>img.complete&&img.naturalWidth>0));
     await p.screenshot({path:'work/art-picker-frames.png'});
     await p.locator('.thumb-item.selected').click();
@@ -81,7 +81,7 @@ async (page) => {
     await p.locator('.print-select').click();
     await p.locator('.thumb-search').fill('P10');
     await p.locator('.thumb-item').click();
-    if(await p.locator('.thumb-item').count()!==2||await p.locator('.thumb-heading').textContent()!=='2 edições')throw Error('Single-frame artwork did not open exact editions directly');
+    if(await p.locator('.thumb-item').count()!==2||await p.locator('.thumb-heading').textContent()!=='Mesmo estilo · 2 edições')throw Error('Single-frame artwork did not open exact editions directly');
     await p.locator('.thumb-back').click();
     if(await p.locator('.thumb-item').count()!==1)throw Error('Single-frame Back did not restore filtered artworks');
     await p.keyboard.press('Escape');
