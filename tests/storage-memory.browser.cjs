@@ -333,4 +333,4 @@ async (page) => {
   } finally {
     await context.close();
   }
-};
+}

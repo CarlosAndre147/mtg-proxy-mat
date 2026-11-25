@@ -142,6 +142,7 @@ window.SessionUI = (() => {
   }
   function currentState() {
     sync();
+    S.sharePrints(decks);
     return S.snapshot({
       version: 1,
       decks,
@@ -231,12 +232,13 @@ window.SessionUI = (() => {
     emptyDeck = !!deck;
     if (deck) renderGrid();
     else {
-      $("card-grid").replaceChildren();
+      clearCardGrid();
       $("deck-section").classList.add("hidden");
     }
     render();
   }
   function appendDeck(deck) {
+    S.sharePrints(deck);
     const title = C.uniqueDeckTitle(deck.title, decks);
     if (title !== deck.title) delete deck.libraryId;
     deck.title = title;
@@ -587,6 +589,7 @@ window.SessionUI = (() => {
   }
   function render() {
     sync();
+    if (!active()) clearCardGrid();
     const list = $("session-decks");
     list.replaceChildren();
     if (!decks.length) list.append(el("p", t("session.empty"), "session-help"));
@@ -1262,6 +1265,7 @@ window.SessionUI = (() => {
       window.CardImageRuntime?.normalizeDeck(deck);
       return initializePrint(deck, state.settings || options());
     });
+    S.sharePrints(decks);
     applyOptions(state.settings);
     const draft = state.draft || {};
     $("new-deck-name").value = draft.name || "";

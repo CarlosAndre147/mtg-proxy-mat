@@ -85,8 +85,19 @@ async (page) => {
     }));
     if (!result.released || !result.noSavedRaster)
       throw Error("Preview leaked an image or changed card state");
+    isolated.on("dialog", dialog => dialog.accept());
+    await isolated.evaluate(() => document.querySelector("#reset-session").click());
+    await isolated.waitForFunction(() => SessionUI.decks().length === 0 && !document.body.classList.contains("session-busy"));
+    const empty = await isolated.evaluate(() => ({
+      cards: window.__cards__?.length || 0,
+      watched: gridPreviewImages.size,
+      tiles: document.querySelectorAll("#card-grid .card-tile").length,
+    }));
+    if (empty.cards || empty.watched || empty.tiles)
+      throw Error("Empty workspace retained its previous card graph: " + JSON.stringify(empty));
+    result.emptyWorkspaceReleased = true;
     return result;
   } finally {
     await context.close();
   }
-};
+}

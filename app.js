@@ -3734,6 +3734,16 @@ const BADGES = {
   english: { cls: "badge-english", label: "EN", titleKey: "badge.english" },
 };
 
+function clearCardGrid() {
+  window.WorkbenchUI?.hidePreview();
+  window.WorkbenchUI?.prepare([]);
+  closeThumbPicker?.();
+  clearGridPreviews();
+  $("card-grid").replaceChildren();
+  window.CustomCardsUI?.clearDetached();
+  window.__cards__ = [];
+}
+
 function renderGrid({ notify = true } = {}) {
   const oldFocus = document.activeElement,
     oldTile = oldFocus?.closest(".card-tile");

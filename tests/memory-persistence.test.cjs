@@ -2,6 +2,84 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const S = require("../persistence.js");
 
+test("equal exact prints share metadata across decks and undo without changing user state", () => {
+  const print = {
+    object: "card",
+    id: "metadata-test-exact",
+    oracle_id: "oracle",
+    lang: "en",
+    set: "tst",
+    collector_number: "1",
+    image_uris: { large: "large.jpg", normal: "normal.jpg" },
+    image_status: "highres_scan",
+  };
+  const first = { prints: [print], qty: 1, overlayTexts: [{ text: "First" }] };
+  const second = {
+    prints: [JSON.parse(JSON.stringify(print))],
+    qty: 3,
+    overlayTexts: [{ text: "Second" }],
+  };
+  const decks = [
+    { cards: [first], undo: S.snapshot([first]) },
+    { cards: [second] },
+  ];
+  assert.equal(S.sharePrints(decks), decks);
+  assert.equal(second.prints[0], first.prints[0]);
+  assert.equal(decks[0].undo[0].prints[0], first.prints[0]);
+  assert.notEqual(first.overlayTexts, second.overlayTexts);
+  assert.equal(second.qty, 3);
+  assert.equal(
+    S.snapshot(decks)[0].cards[0].prints[0].image_uris.large,
+    "large.jpg",
+  );
+});
+
+test("art identity or exact ID alone cannot replace a different scan or edition", () => {
+  const base = {
+    object: "card",
+    id: "metadata-test-quality",
+    oracle_id: "oracle",
+    illustration_id: "same-art",
+    lang: "en",
+    set: "old",
+    collector_number: "1",
+    image_status: "lowres",
+    image_uris: { large: "old.jpg" },
+  };
+  const cards = [
+    base,
+    { ...base, id: "metadata-test-other", set: "new" },
+    { ...base, image_status: "highres_scan", image_uris: { large: "new.jpg" } },
+  ];
+  S.sharePrints(cards);
+  assert.notEqual(cards[0], cards[1]);
+  assert.notEqual(cards[0], cards[2]);
+  assert.equal(cards[2].image_uris.large, "new.jpg");
+});
+
+test("sharing exact scans preserves verified localization and rejects conflicting flags", () => {
+  const base = {
+    object: "card",
+    id: "metadata-test-badscan",
+    oracle_id: "oracle",
+    lang: "fr",
+    set: "tst",
+    collector_number: "1",
+    image_uris: { large: "scan.jpg" },
+  };
+  const cards = [
+    { ...base },
+    { ...base, _badScan: true },
+    { ...base, _badScan: false },
+  ];
+  S.sharePrints(cards);
+  assert.equal(cards[0], cards[1]);
+  assert.equal(cards[0]._badScan, true);
+  assert.notEqual(cards[0], cards[2]);
+  assert.equal(cards[2]._badScan, false);
+  assert.equal(S.snapshot(cards)[0]._badScan, undefined);
+});
+
 test("snapshot preserves shared print graphs without sharing mutable source objects", () => {
   const print = { id: "exact-print", image_uris: { large: "scan" } };
   const source = {

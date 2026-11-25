@@ -10,6 +10,83 @@
   "use strict";
   const MAX_BYTES = 4000000,
     MAX_LINK = 24000;
+  // Share only equal API metadata for the same printing. Artwork IDs never
+  // participate: editions, scan URLs and quality flags remain independent.
+  // Weak references let removed decks release their print catalogs.
+  const printPool = new Map();
+  const printFinalizer =
+    typeof FinalizationRegistry === "function"
+      ? new FinalizationRegistry(({ id, ref }) => {
+          const live = (printPool.get(id) || []).filter(
+            (r) => r !== ref && r.deref(),
+          );
+          if (live.length) printPool.set(id, live);
+          else printPool.delete(id);
+        })
+      : null;
+  function samePublicData(a, b) {
+    if (Object.is(a, b)) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object")
+      return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    if (Array.isArray(a) && a.length !== b.length) return false;
+    const keys = Object.keys(a).filter((k) => !k.startsWith("_"));
+    if (keys.length !== Object.keys(b).filter((k) => !k.startsWith("_")).length)
+      return false;
+    return keys.every((k) => Object.hasOwn(b, k) && samePublicData(a[k], b[k]));
+  }
+  function sharePrints(value) {
+    const visited = new WeakMap(),
+      local = new Map();
+    const weak = typeof WeakRef === "function";
+    const pool = weak ? printPool : local;
+    function visit(input) {
+      if (
+        !input ||
+        typeof input !== "object" ||
+        typeof input.then === "function"
+      )
+        return input;
+      if (visited.has(input)) return visited.get(input);
+      let result = input;
+      if (
+        input.object === "card" &&
+        input.id &&
+        input.oracle_id &&
+        input.set &&
+        input.lang
+      ) {
+        const refs = (pool.get(input.id) || []).filter((ref) => ref.deref());
+        const matching = refs
+          .map((ref) => ref.deref())
+          .find(
+            (card) =>
+              !(
+                card._badScan != null &&
+                input._badScan != null &&
+                card._badScan !== input._badScan
+              ) && samePublicData(card, input),
+          );
+        if (matching) {
+          result = matching;
+          if (result._badScan == null && input._badScan != null)
+            result._badScan = input._badScan;
+        } else {
+          const ref = weak ? new WeakRef(input) : { deref: () => input };
+          refs.push(ref);
+          if (weak) printFinalizer?.register(input, { id: input.id, ref });
+        }
+        pool.set(input.id, refs);
+      }
+      visited.set(input, result);
+      if (visited.has(result) && input !== result) return result;
+      visited.set(result, result);
+      for (const key of Object.keys(result))
+        if (!key.startsWith("_")) result[key] = visit(result[key]);
+      return result;
+    }
+    return visit(value);
+  }
   function snapshot(value) {
     // Clone each object once. JSON round-tripping used to duplicate shared
     // Scryfall print graphs (and allocate a second copy of every image string).
@@ -313,6 +390,7 @@
     });
   }
   return {
+    sharePrints,
     snapshot,
     createSaveQueue,
     encode,
