@@ -268,6 +268,58 @@ test("save queue defers capture until busy imports finish and can retry failed s
   assert.equal(captures, 2);
 });
 
+test("a database already at a newer version opens at that version", async () => {
+  const fs = require("node:fs"),
+    vm = require("node:vm");
+  const opened = [],
+    saved = { id: "current", value: { decks: [{ title: "Kept" }] } };
+  const conn = {
+    objectStoreNames: { contains: () => false },
+    transaction() {
+      const tx = {
+        objectStore: () => ({
+          get: () => {
+            const req = {};
+            setImmediate(() => {
+              req.result = saved;
+              req.onsuccess();
+              setImmediate(() => tx.oncomplete());
+            });
+            return req;
+          },
+        }),
+      };
+      return tx;
+    },
+  };
+  const sandbox = {
+    module: { exports: {} },
+    require: () => require("../core.js"),
+    indexedDB: {
+      open: (...args) => {
+        opened.push(args.length > 1 ? args[1] : null);
+        const req = {};
+        setImmediate(() => {
+          if (args.length > 1) {
+            req.error = { name: "VersionError" };
+            req.onerror();
+          } else {
+            req.result = conn;
+            req.onsuccess();
+          }
+        });
+        return req;
+      },
+    },
+  };
+  vm.runInNewContext(
+    fs.readFileSync(require.resolve("../persistence.js"), "utf8"),
+    sandbox,
+  );
+  assert.equal(await sandbox.module.exports.get("state", "current"), saved);
+  assert.deepEqual(opened, [2, null]);
+});
+
 test("blocked database upgrades keep restoration pending and reuse the original open request", async () => {
   const fs = require("node:fs"),
     vm = require("node:vm");

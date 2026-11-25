@@ -301,9 +301,19 @@
     return result;
   }
   async function db() {
-    if (!connection)
-      connection = new Promise((resolve, reject) => {
-        const req = indexedDB.open("proxy-table", 2);
+    if (!connection) connection = openDatabase(2);
+    return connection;
+  }
+  // A browser may already hold this database at a newer version (a newer
+  // deploy, or a development build). Asking for an older version fails with
+  // VersionError, so open it at whatever version it has: every version keeps
+  // the same stores this code uses.
+  function openDatabase(version) {
+    return new Promise((resolve, reject) => {
+        const req =
+          version == null
+            ? indexedDB.open("proxy-table")
+            : indexedDB.open("proxy-table", version);
         let blocked = false;
         const notifyBlocked = (value) => {
           blocked = value;
@@ -348,6 +358,10 @@
         };
         req.onerror = () => {
           if (blocked) notifyBlocked(false);
+          if (version != null && req.error?.name === "VersionError") {
+            resolve(openDatabase(null));
+            return;
+          }
           connection = null;
           reject(req.error);
         };
@@ -357,7 +371,6 @@
         // session that would later overwrite the user's saved current state.
         req.onblocked = () => notifyBlocked(true);
       });
-    return connection;
   }
   async function operation(store, mode, fn, additionalStores = []) {
     const conn = await db();
@@ -531,19 +544,31 @@
     const conn = await db();
     const refs = [...catalogRefs(value)];
     const catalogs = new Map();
-    if (refs.length)
-      await new Promise((resolve, reject) => {
-        const store = conn.transaction("state", "readonly").objectStore("state");
-        let pending = refs.length;
-        for (const key of refs) {
-          const req = store.get(catalogRow(key));
-          req.onsuccess = () => {
-            if (req.result) catalogs.set(key, req.result.prints);
-            if (!--pending) resolve();
-          };
-          req.onerror = () => reject(req.error);
-        }
-      });
+    const read = (storeName, keys, rowId) =>
+      keys.length
+        ? new Promise((resolve, reject) => {
+            const store = conn
+              .transaction(storeName, "readonly")
+              .objectStore(storeName);
+            let pending = keys.length;
+            for (const key of keys) {
+              const req = store.get(rowId(key));
+              req.onsuccess = () => {
+                if (req.result) catalogs.set(key, req.result.prints);
+                if (!--pending) resolve();
+              };
+              req.onerror = () => reject(req.error);
+            }
+          })
+        : Promise.resolve();
+    await read("state", refs, catalogRow);
+    // A development build briefly kept catalogs in a store of their own.
+    if (conn.objectStoreNames.contains("catalogs"))
+      await read(
+        "catalogs",
+        refs.filter((key) => !catalogs.has(key)),
+        (key) => key,
+      );
     attachCatalogs(value, catalogs);
     return value;
   }
