@@ -1936,9 +1936,12 @@ details > summary::marker {
   margin: 10px 0;
 }
 #precon-search-results button {
+  flex: 0 0 auto;
   text-align: left;
   padding: 10px 12px;
   background: var(--panel-2);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 #precon-search-results strong,
 #precon-search-results span {

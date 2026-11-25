@@ -5,3 +5,4 @@ work/
 test-results/
 .playwright-cli/
 public/
+output/playwright/
