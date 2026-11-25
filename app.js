@@ -62,6 +62,38 @@ const cardLangName = () =>
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Let input and progress run between chunks of work. Unlike setTimeout(0),
+// a message is not held back to one per second when the tab is hidden.
+const yieldToUI = () =>
+  globalThis.scheduler?.yield
+    ? globalThis.scheduler.yield()
+    : typeof MessageChannel === "function"
+      ? new Promise((resolve) => {
+          const channel = new MessageChannel();
+          channel.port1.onmessage = () => {
+            channel.port1.close();
+            resolve();
+          };
+          channel.port2.postMessage(0);
+        })
+      : sleep(0);
+
+// Scryfall asks for 50–100 ms between requests, and searches are limited
+// further (bursts of parallel searches got refused). Starts are spaced here:
+// 100 ms between any two requests, 500 ms between two searches. Callers need
+// no fixed pause after each response (pauses that a hidden tab would stretch
+// to a full second).
+let scryfallNextStart = 0,
+  scryfallNextSearch = 0;
+async function scryfallTurn(url) {
+  const now = performance.now();
+  const search = /\/cards\/(search|named|autocomplete)/.test(String(url));
+  const start = Math.max(now, scryfallNextStart, search ? scryfallNextSearch : 0);
+  scryfallNextStart = start + 100;
+  if (search) scryfallNextSearch = start + 500;
+  if (start > now) await sleep(start - now);
+}
+
 // Fetch with retry + exponential backoff. Scryfall throttling can surface
 // either as HTTP 429 or as a CORS/network failure (Cloudflare error responses
 // carry no CORS headers, so fetch throws), and the block can last several
@@ -70,10 +102,16 @@ async function fetchRetry(url, opts = undefined, tries = 6) {
   let lastError = null;
   for (let i = 0; i < tries; i++) {
     try {
+      const scryfall = String(url).startsWith("https://api.scryfall.com/");
+      if (scryfall) await scryfallTurn(url);
       const resp = await fetch(url, opts);
       if (resp.status === 429 || resp.status >= 500) {
         lastError = new Error(`HTTP ${resp.status}`);
       } else {
+        if (scryfall) {
+          const json = resp.json.bind(resp);
+          resp.json = async () => ProxyCore.slimScryfall(await json());
+        }
         return resp; // includes 404 etc. — the caller decides
       }
     } catch (e) {
@@ -84,10 +122,12 @@ async function fetchRetry(url, opts = undefined, tries = 6) {
   throw lastError || new Error("Request failed");
 }
 
+// While several decks import, every status line names which one it is.
+let importBatchLabel = "";
 function setStatus(text, frac = null, isError = false) {
   $("status").classList.remove("hidden");
   const st = $("status-text");
-  st.textContent = text;
+  st.textContent = importBatchLabel ? `${importBatchLabel} · ${text}` : text;
   st.classList.toggle("error", isError);
   if (frac !== null) {
     $("progress-bar").style.width = `${Math.round(frac * 100)}%`;
@@ -382,18 +422,42 @@ async function fetchDecklist() {
  * ---------------------------------------------------------- */
 
 // Resolve unique names to canonical (English) cards, 75 per request.
-async function resolveCards(names) {
+// Cards and catalogs already fetched this session. Importing several decks
+// (precons of one set share many cards) then asks Scryfall only for what is
+// new. Entries are capped; the oldest leave first.
+const resolvedNames = new Map(),
+  catalogCache = new Map();
+function rememberLookup(cache, key, value, limit) {
+  cache.delete(key);
+  cache.set(key, value);
+  if (cache.size > limit) cache.delete(cache.keys().next().value);
+}
+
+async function resolveCards(allNames) {
   const found = new Map(); // lowercased requested name -> card object
   const notFound = [];
-  for (let i = 0; i < names.length; i += 75) {
-    const chunk = names.slice(i, i + 75);
-    const resp = await fetchRetry(`${SCRYFALL}/cards/collection`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ identifiers: chunk.map((name) => ({ name })) }),
-    });
-    if (!resp.ok) throw new Error(`Scryfall error (HTTP ${resp.status})`);
-    const data = await resp.json();
+  for (const name of allNames) {
+    const known = resolvedNames.get(name.toLowerCase());
+    if (known) found.set(name.toLowerCase(), known);
+  }
+  const names = allNames.filter((name) => !found.has(name.toLowerCase()));
+  const chunks = [];
+  for (let i = 0; i < names.length; i += 75) chunks.push(names.slice(i, i + 75));
+  // Chunks are requested together (paced by scryfallTurn) and matched in
+  // order, so the first match for a name still wins.
+  const responses = await Promise.all(
+    chunks.map(async (chunk) => {
+      const resp = await fetchRetry(`${SCRYFALL}/cards/collection`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifiers: chunk.map((name) => ({ name })) }),
+      });
+      if (!resp.ok) throw new Error(`Scryfall error (HTTP ${resp.status})`);
+      return resp.json();
+    }),
+  );
+  for (const [index, chunk] of chunks.entries()) {
+    const data = responses[index];
     for (const card of data.data || []) {
       // Match returned card back to the requested name (front-face names count too)
       const keys = [card.name, ...(card.card_faces || []).map((f) => f.name)];
@@ -410,7 +474,6 @@ async function resolveCards(names) {
         }
       }
     }
-    await sleep(100);
   }
   // The bulk endpoint can't resolve some names (notably "Front // Back"
   // double-faced cards); retry those one at a time via the named endpoint.
@@ -429,7 +492,10 @@ async function resolveCards(names) {
     } catch {
       notFound.push(name);
     }
-    await sleep(100);
+  }
+  for (const name of names) {
+    const card = found.get(name.toLowerCase());
+    if (card) rememberLookup(resolvedNames, name.toLowerCase(), card, 3000);
   }
   return { found, notFound };
 }
@@ -472,24 +538,70 @@ const printKey = (p) => `${p.lang}|${p.set}|${p.collector_number}`;
 async function findLocalizedBatch(
   oracleIds,
   lang,
-  { normalElsewhere = new Set() } = {},
+  options = {},
+) {
+  const { normalElsewhere = new Set(), maxPages = Infinity } = options;
+  // Results already fetched this session are reused per card; callers get
+  // their own prints array, since they may append exact editions to it.
+  const cacheKey = (id) =>
+    `${lang}|${id}|${maxPages}|${normalElsewhere.has(id) ? 1 : 0}`;
+  const result = new Map(),
+    pending = [];
+  for (const id of new Set(oracleIds)) {
+    const key = cacheKey(id);
+    if (!catalogCache.has(key)) pending.push(id);
+    else {
+      const known = catalogCache.get(key);
+      if (known) result.set(id, { ...known, prints: known.prints.slice() });
+    }
+  }
+  if (pending.length) {
+    const fresh = await fetchLocalizedBatch(pending, lang, options);
+    for (const id of pending) {
+      const group = fresh.get(id) || null;
+      rememberLookup(catalogCache, cacheKey(id), group, 4000);
+      if (group) result.set(id, { ...group, prints: group.prints.slice() });
+    }
+    // Cards returned beside the requested ones (none are expected) still
+    // reach the caller as before.
+    for (const [id, group] of fresh) if (!result.has(id)) result.set(id, group);
+  }
+  return result;
+}
+
+async function fetchLocalizedBatch(
+  oracleIds,
+  lang,
+  { normalElsewhere = new Set(), chunk = 18, maxPages = Infinity } = {},
 ) {
   const printsById = new Map();
-  const CHUNK = 18;
+  const CHUNK = chunk;
   const idsToFind = [...new Set(oracleIds)];
+  // Search pages are large (about 1 MB) and slow to arrive one by one. Up to
+  // three chunks run at once, each paging in order, staggered and paced to
+  // stay well inside Scryfall's request rate.
   const fetchPrints = async (requested, normalOnly) => {
-    for (let i = 0; i < requested.length; i += CHUNK) {
-      const ids = requested.slice(i, i + CHUNK);
+    const chunks = [];
+    for (let i = 0; i < requested.length; i += CHUNK)
+      chunks.push(requested.slice(i, i + CHUNK));
+    let next = 0;
+    const worker = async () => {
+      while (next < chunks.length) await fetchChunk(chunks[next++], normalOnly);
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(3, chunks.length) }, worker),
+    );
+  };
+  const fetchChunk = async (ids, normalOnly) => {
+    {
       const q = `(${ids.map((id) => `oracleid:${id}`).join(" or ")}) lang:${lang} game:paper${normalOnly ? " is:nonfoil" : ""}`;
       let url =
         `${SCRYFALL}/cards/search?q=${encodeURIComponent(q)}` +
         `&unique=prints&order=released&include_multilingual=true`;
-      while (url) {
+      let pages = 0;
+      while (url && pages++ < maxPages) {
         const resp = await fetchRetry(url);
-        if (resp.status === 404) {
-          await sleep(120);
-          break; // none of this chunk exists in that language
-        }
+        if (resp.status === 404) break; // none of this chunk exists in that language
         if (!resp.ok) throw new Error(`Scryfall error (HTTP ${resp.status})`);
         const data = await resp.json();
         for (const c of data.data || []) {
@@ -498,7 +610,6 @@ async function findLocalizedBatch(
           printsById.get(c.oracle_id).push(c);
         }
         url = data.has_more ? data.next_page : null;
-        await sleep(120);
       }
     }
   };
@@ -537,6 +648,50 @@ async function findLocalizedBatch(
     result.set(oracleId, { prints: usable, fields });
   }
   return result;
+}
+
+// Fetch the rest of a basic land's printings (imports keep only the newest
+// page). One request per card and language, shared by every copy.
+const fullCatalogs = new Map();
+async function completePrintCatalog(card) {
+  const oracle = card?.english?.oracle_id;
+  if (!card?.catalogPartial || !oracle) return card;
+  const lang = card.lang || "en";
+  const key = `${oracle}|${lang}`;
+  if (!fullCatalogs.has(key))
+    fullCatalogs.set(
+      key,
+      (async () => {
+        const english = await findLocalizedBatch([oracle], "en");
+        const localized =
+          lang === "en"
+            ? new Map()
+            : await findLocalizedBatch([oracle], lang, {
+                normalElsewhere: new Set(
+                  english.get(oracle)?.prints.length ? [oracle] : [],
+                ),
+              });
+        return [
+          ...(localized.get(oracle)?.prints || []),
+          ...(english.get(oracle)?.prints || []),
+        ];
+      })().catch((error) => {
+        fullCatalogs.delete(key);
+        throw error;
+      }),
+    );
+  const fresh = await fullCatalogs.get(key);
+  if (!card.catalogPartial) return card;
+  const selected = card.prints[card.printIndex];
+  const known = new Set(card.prints.map((p) => p.id));
+  const merged = ProxyCore.preferNonfoilPrints(
+    [...card.prints, ...fresh.filter((p) => !known.has(p.id))],
+    selected ? [selected.id] : [],
+  ).sort((a, b) => (a.released_at || "").localeCompare(b.released_at || ""));
+  card.prints = merged;
+  card.printIndex = Math.max(0, merged.indexOf(selected));
+  delete card.catalogPartial;
+  return card;
 }
 
 // Scryfall's printed_* fields are sometimes mis-segmented OCR (notably on
@@ -1785,22 +1940,69 @@ window.CardImageRuntime = {
 // Releasing src outside the viewport lets the browser discard decoded
 // surfaces. Only URL strings remain in the card state; scrolling restores
 // the same viewed face. A margin avoids visible loading during normal scroll.
+// Card images stay hidden behind a skeleton until they finish loading. The
+// class is reset only when the source really changes, since reassigning the
+// same URL fires no new load event.
+function showImageSource(img, url) {
+  const current = img.getAttribute ? img.getAttribute("src") : img.src;
+  if (current === url) return;
+  img.classList?.remove("is-loaded", "is-failed");
+  img.src = url;
+}
+function dropImageSource(img) {
+  img.classList?.remove("is-loaded", "is-failed");
+  img.removeAttribute("src");
+}
+if (
+  typeof document !== "undefined" &&
+  typeof document.addEventListener === "function" &&
+  typeof HTMLImageElement === "function"
+) {
+  document.addEventListener(
+    "load",
+    (e) => {
+      if (e.target instanceof HTMLImageElement)
+        e.target.classList.add("is-loaded");
+    },
+    true,
+  );
+  document.addEventListener(
+    "error",
+    (e) => {
+      if (e.target instanceof HTMLImageElement && e.target.getAttribute("src"))
+        e.target.classList.add("is-failed");
+    },
+    true,
+  );
+}
 const gridPreviewImages = new Set();
 const gridPreviewSources = new WeakMap();
+// Tiles use content-visibility, so the observer watches each tile (always
+// laid out) rather than its image (skipped while offscreen).
+const gridPreviewTargets = new WeakMap();
 const gridPreviewObserver =
   typeof IntersectionObserver === "undefined"
     ? null
     : new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
-            const state = gridPreviewSources.get(entry.target);
+            const img = gridPreviewTargets.get(entry.target) || entry.target;
+            const state = gridPreviewSources.get(img);
             if (!state) continue;
             state.visible = entry.isIntersecting;
-            if (state.visible) entry.target.src = state.url;
-            else entry.target.removeAttribute("src");
+            if (state.visible) showImageSource(img, state.url);
+            else dropImageSource(img);
           }
         },
-        { rootMargin: "600px" },
+        // The grid scrolls inside the review pane, which would clip any
+        // margin set on the viewport.
+        {
+          root:
+            typeof document === "undefined"
+              ? null
+              : document.querySelector(".review-workspace"),
+          rootMargin: "600px 0px",
+        },
       );
 
 function setCardPreview(img, card, face = 0) {
@@ -1809,25 +2011,26 @@ function setCardPreview(img, card, face = 0) {
   if (card.nativeFaces) img.dataset.previewSource = card.faces[face];
   else delete img.dataset.previewSource;
   gridPreviewSources.set(img, state);
-  if (state.visible) img.src = state.url;
+  if (state.visible) showImageSource(img, state.url);
 }
 
-function watchCardPreview(img) {
+function watchCardPreview(img, target = img) {
   if (!gridPreviewObserver) return;
   const state = gridPreviewSources.get(img);
   state.visible = false;
-  img.removeAttribute("src");
+  dropImageSource(img);
   gridPreviewImages.add(img);
-  gridPreviewObserver.observe(img);
+  gridPreviewTargets.set(target, img);
+  gridPreviewObserver.observe(target);
   img.addEventListener("focus", () => {
     state.visible = true;
-    img.src = state.url;
+    showImageSource(img, state.url);
   });
 }
 
 function clearGridPreviews() {
   gridPreviewObserver?.disconnect();
-  for (const img of gridPreviewImages) img.removeAttribute("src");
+  for (const img of gridPreviewImages) dropImageSource(img);
   gridPreviewImages.clear();
 }
 
@@ -3003,7 +3206,6 @@ async function buildCardEntry(
           );
       for (const path of paths) {
         const response = await fetchRetry(`${SCRYFALL}/cards/${path}`);
-        await sleep(100);
         if (response.status === 404) continue;
         if (!response.ok)
           throw new Error(`Scryfall error (HTTP ${response.status})`);
@@ -3459,9 +3661,31 @@ async function loadEntries(
   const oracleIds = [
     ...new Set(entries.map((e) => cardOf(e)?.oracle_id).filter(Boolean)),
   ];
+  // Basic lands have hundreds of printings each; paging all of them was most
+  // of the import time and of the memory. In English a basic keeps the deck's
+  // printing (or Scryfall's default) and the version picker loads the full
+  // catalog when it is opened. Other languages fetch their newest page.
+  const basicIds = new Set(
+    entries
+      .map(cardOf)
+      .filter((c) => c && ProxyCore.isLand(c, true))
+      .map((c) => c.oracle_id),
+  );
+  const otherIds = oracleIds.filter((id) => !basicIds.has(id));
+  const lookup = async (language, options = {}) => {
+    const map = await findLocalizedBatch(otherIds, language, options);
+    if (basicIds.size && language !== "en")
+      for (const [id, group] of await findLocalizedBatch(
+        [...basicIds],
+        language,
+        { ...options, chunk: 1, maxPages: 1 },
+      ))
+        map.set(id, group);
+    return map;
+  };
 
   setStatus(t("status.lookup"), 0.06);
-  const englishMap = await findLocalizedBatch(oracleIds, "en");
+  const englishMap = await lookup("en");
   const normalElsewhere = new Set(
     [...englishMap]
       .filter(([, group]) => group.prints.some((p) => !ProxyCore.isFoilOnly(p)))
@@ -3470,9 +3694,55 @@ async function loadEntries(
   let localizedMap = new Map();
   if (lang !== "en") {
     setStatus(t("status.lookuplang", { lang: cardLangName() }), 0.06);
-    localizedMap = await findLocalizedBatch(oracleIds, lang, {
-      normalElsewhere,
-    });
+    localizedMap = await lookup(lang, { normalElsewhere });
+  }
+
+  // Exact editions named by the source (precon set/number, Moxfield ids) that
+  // the catalogs above lack arrive in one batched request, instead of one
+  // request per card while building.
+  if (lang === "en") {
+    const missing = new Map();
+    for (const entry of entries) {
+      const card = cardOf(entry),
+        p = entry.print;
+      if (!card || !p || entry.exactPrint) continue;
+      const pool = englishMap.get(card.oracle_id)?.prints || [];
+      const has = p.id
+        ? pool.some((x) => x.id === p.id)
+        : p.set &&
+          p.cn &&
+          pool.some(
+            (x) => x.set === p.set && x.collector_number === String(p.cn),
+          );
+      if (has || !(p.id || (p.set && p.cn))) continue;
+      const identifier = p.id
+        ? { id: p.id }
+        : { set: String(p.set), collector_number: String(p.cn) };
+      missing.set(JSON.stringify(identifier), identifier);
+    }
+    const identifiers = [...missing.values()];
+    for (let i = 0; i < identifiers.length; i += 75) {
+      try {
+        const resp = await fetchRetry(`${SCRYFALL}/cards/collection`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifiers: identifiers.slice(i, i + 75) }),
+        });
+        if (!resp.ok) continue;
+        for (const exact of (await resp.json()).data || []) {
+          if (exact.lang !== "en" || !hasGoodImage(exact)) continue;
+          const group = englishMap.get(exact.oracle_id) || {
+            prints: [],
+            fields: [],
+          };
+          if (!group.prints.some((x) => x.id === exact.id))
+            group.prints.push(exact);
+          englishMap.set(exact.oracle_id, group);
+        }
+      } catch {
+        // Building falls back to fetching each missing edition by itself.
+      }
+    }
   }
 
   // English print lists are always fetched: they fill the version picker
@@ -3534,6 +3804,7 @@ async function loadEntries(
       );
       if (entry.preferredSet && chosen < 0)
         built.collectionPending = entry.preferredSet;
+      if (basicIds.has(englishCard.oracle_id)) built.catalogPartial = true;
       targetCards.push({
         name: entry.name,
         qty: entry.qty,
@@ -3549,7 +3820,7 @@ async function loadEntries(
     // Native faces now keep URLs, so local preparation needs no network
     // throttle. Yield by elapsed work to keep progress and input responsive.
     if (performance.now() - lastYield >= 16) {
-      await sleep(0);
+      await yieldToUI();
       lastYield = performance.now();
     }
   }
@@ -3625,7 +3896,6 @@ async function fetchHelperCard(name) {
     console.warn(`Helper card "${name}" could not be fetched:`, e);
   }
   helperCardCache.set(name, card);
-  await sleep(100);
   return card;
 }
 
@@ -3676,7 +3946,6 @@ async function collectTokenEntries(englishCards) {
     });
     if (!resp.ok) throw new Error(`Scryfall error (HTTP ${resp.status})`);
     tokens.push(...((await resp.json()).data || []));
-    await sleep(100);
   }
 
   const already = new Set(cards.map((c) => c.english.oracle_id));
@@ -3773,11 +4042,67 @@ function reportLoadResult() {
   }
 }
 
+// Links pasted one per line (blank lines and spaces around them ignored).
+const deckLinks = () =>
+  $("deck-url")
+    .value.split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+// The import button says how many decks it will add.
+function updateImportButton() {
+  const source = window.PreconSearchUI?.source() || "url";
+  const n =
+    source === "precon"
+      ? PreconSearchUI.selectedList().length
+      : source === "url"
+        ? deckLinks().length
+        : 1;
+  $("load-btn").textContent =
+    n > 1 ? t("workspace.importMany", { n }) : t("workspace.importAction");
+  $("load-btn").disabled =
+    document.body.classList.contains("session-busy") ||
+    (source === "precon" && !n);
+}
+
 async function onLoadCards() {
   if (window.PreconSearchUI?.source() === "precon") {
-    const selected = PreconSearchUI.selected();
-    if (!selected) return;
-    return SessionUI.importPrecon(selected.fileName);
+    const list = PreconSearchUI.selectedList();
+    if (!list.length) return;
+    if (list.length === 1) {
+      await SessionUI.importPrecon(list[0].fileName);
+      PreconSearchUI.clear();
+      return;
+    }
+    const failed = await SessionUI.importBatch(
+      list.map((item) => ({
+        label: item.name,
+        fileName: item.fileName,
+        run: () => SessionUI.importPrecon(item.fileName),
+      })),
+    );
+    // Whatever failed stays selected, ready for another try.
+    PreconSearchUI.keep(failed.map((job) => job.fileName));
+    return;
+  }
+  if (window.PreconSearchUI?.source() !== "list" && deckLinks().length > 1) {
+    const links = deckLinks();
+    $("new-deck-name").value = "";
+    const failed = await SessionUI.importBatch(
+      links.map((link) => ({
+        label: link.replace(/^https?:\/\/(www\.)?/i, ""),
+        link,
+        run: () => {
+          $("deck-url").value = link;
+          deckCache = null;
+          return SessionUI.loadDeck();
+        },
+      })),
+    );
+    // Links that failed stay in the box, ready for another try.
+    $("deck-url").value = failed.map((job) => job.link).join("\n");
+    updateImportButton();
+    return;
   }
   if (window.PreconSearchUI?.source() === "list")
     return SessionUI.loadDeck({
@@ -3894,6 +4219,27 @@ function renderGrid({ notify = true } = {}) {
     );
     target?.focus({ preventScroll: true });
   }
+}
+
+// Counters that follow quantities and PDF inclusion, without rebuilding tiles.
+function refreshGridCounts() {
+  window.WorkbenchUI?.prepare(cards);
+  for (const group of $("card-grid").querySelectorAll(".card-group-grid")) {
+    let total = 0;
+    for (const tile of group.querySelectorAll(".card-tile")) {
+      const card = cards[Number(tile.dataset.cardIndex)];
+      if (!card) continue;
+      total += card.qty;
+      tile.classList.toggle(
+        "is-print-excluded",
+        window.WorkbenchUI ? !WorkbenchUI.isPrinted(card) : false,
+      );
+    }
+    const count = group.querySelector(".section-label small");
+    if (count) count.textContent = total;
+  }
+  window.WorkbenchUI?.filters(cards);
+  window.SessionUI?.changed();
 }
 
 // Cards / proxies / pages counters (pages named after the paper format). With the card backs option, every
@@ -4027,6 +4373,7 @@ function createPickerImageLoader(root) {
     disposed = false,
     frame = 0;
   const clearSource = (state) => {
+    state.img.classList?.remove("is-loaded", "is-failed");
     state.img.removeAttribute("src");
     if (state.objectURL) URL.revokeObjectURL(state.objectURL);
     state.objectURL = null;
@@ -4072,6 +4419,7 @@ function createPickerImageLoader(root) {
           )
             return;
           state.objectURL = URL.createObjectURL(blob);
+          state.img.classList?.remove("is-loaded", "is-failed");
           state.img.src = state.objectURL;
           await state.img.decode();
         } catch (error) {
@@ -4700,7 +5048,7 @@ function makeTile(card) {
   img.alt = card.name;
   img.loading = "lazy";
   img.decoding = "async";
-  watchCardPreview(img);
+  watchCardPreview(img, tile);
   imgWrap.appendChild(img);
 
   // The repainted (parchment) areas are clickable to edit the translation:
@@ -4740,7 +5088,7 @@ function makeTile(card) {
   }
   tile.appendChild(imgWrap);
 
-  if (card.prints.length > 1) {
+  if (card.prints.length > 1 || card.catalogPartial) {
     // Version picker: a button showing the current printing, which opens a
     // panel with the thumbnails of every available printing.
     const sel = document.createElement("button");
@@ -4759,6 +5107,20 @@ function makeTile(card) {
     };
     refreshLabel();
     sel.addEventListener("click", async () => {
+      if (card.catalogPartial) {
+        sel.disabled = true;
+        sel.classList.add("is-loading");
+        try {
+          await completePrintCatalog(card);
+          window.SessionUI?.changed();
+        } catch (e) {
+          // The newest printings stay available if the rest fails to load.
+          console.error(e);
+        } finally {
+          sel.disabled = false;
+          sel.classList.remove("is-loading");
+        }
+      }
       // Printings already used by another copy of the same card (a distinct
       // entry in the grid) are flagged: picking one merges the two copies.
       const sib = new Set();
@@ -4842,6 +5204,19 @@ function makeTile(card) {
       sel.disabled = false;
     });
     tile.appendChild(sel);
+  } else {
+    // A single printing still shows where it comes from, and keeps every
+    // tile's controls on the same line.
+    const p = card.prints[card.printIndex];
+    const only = document.createElement("span");
+    only.className = "print-static";
+    if (p)
+      only.textContent =
+        `${p.set.toUpperCase()} #${p.collector_number} · ${p.set_name}` +
+        ((p.released_at || "").slice(0, 4)
+          ? ` (${p.released_at.slice(0, 4)})`
+          : "");
+    tile.appendChild(only);
   }
 
   const nameEl = document.createElement("div");
@@ -4859,10 +5234,18 @@ function makeTile(card) {
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>';
   minus.title = t("tile.less");
   minus.disabled = card.qty <= 1;
+  // A quantity edit touches only this tile and the counters; rebuilding the
+  // whole grid for it was the slowest interaction on modest machines.
+  const quantityChanged = () => {
+    qty.value = card.qty;
+    minus.disabled = card.qty <= 1;
+    plus.disabled = card.qty >= 10000;
+    refreshGridCounts();
+  };
   minus.addEventListener("click", () => {
     if (card.qty > 1) {
       card.qty--;
-      renderGrid();
+      quantityChanged();
     }
   });
 
@@ -4881,7 +5264,7 @@ function makeTile(card) {
       return;
     }
     card.qty = value;
-    renderGrid();
+    quantityChanged();
   });
 
   const plus = document.createElement("button");
@@ -4891,8 +5274,9 @@ function makeTile(card) {
   plus.title = t("tile.more");
   plus.disabled = card.qty >= 10000;
   plus.addEventListener("click", () => {
+    if (card.qty >= 10000) return;
     card.qty++;
-    renderGrid();
+    quantityChanged();
   });
 
   const remove = document.createElement("button");
@@ -5085,7 +5469,6 @@ async function addTokenByName(name, qty, anchor) {
       `${SCRYFALL}/cards/search?q=${encodeURIComponent(`${TOKEN_QUERY} ${q}`)}` +
         `&unique=cards&order=name`,
     );
-    await sleep(100);
     return resp.ok ? ((await resp.json()).data || []).filter(hasGoodImage) : [];
   };
   // A name typed in the card language goes through its English name
@@ -5641,7 +6024,7 @@ async function generatePdfFile({ previewWindow = null } = {}) {
           );
       }
       // Let controls, progress and the browser's memory manager run between sheets.
-      await sleep(0);
+      await yieldToUI();
     }
 
     const safeTitle =
@@ -5744,8 +6127,14 @@ $("print-backs-hint").classList.toggle("hidden", !$("print-backs").checked);
     window.SessionUI?.changed();
   });
 }
+// Enter imports a single link; with several lines it adds a new line, and
+// Ctrl+Enter imports them all.
 $("deck-url").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") onLoadCards();
+  if (e.key !== "Enter" || e.shiftKey) return;
+  if (e.ctrlKey || e.metaKey || !$("deck-url").value.includes("\n")) {
+    e.preventDefault();
+    onLoadCards();
+  }
 });
 // Which boards the deck currently entered actually has, or null while that is
 // unknown (nothing entered, still loading, or the source could not be read).
@@ -5788,7 +6177,12 @@ function refreshDeckBoards() {
   const token = ++boardsToken;
   const url = $("deck-url").value.trim();
   const pasted = $("deck-text").value.trim();
-  if ((url && !DECK_URL_READY.test(url)) || (!url && !pasted)) {
+  // Several links import one by one; there is no single deck to preview.
+  if (
+    url.includes("\n") ||
+    (url && !DECK_URL_READY.test(url)) ||
+    (!url && !pasted)
+  ) {
     deckBoards = null; // nothing usable to look at yet
     updateOptionalControls();
     return;
@@ -5821,6 +6215,7 @@ function refreshDeckBoards() {
 $("deck-url").addEventListener("input", () => {
   updateOptionalControls();
   refreshDeckBoards();
+  updateImportButton();
 });
 $("deck-text").addEventListener("input", refreshDeckBoards);
 $("language").addEventListener("change", updateOptionalControls);

@@ -2,23 +2,64 @@ window.PreconSearchUI = (() => {
   const $ = (id) => document.getElementById(id),
     input = $("precon-search"),
     state = $("precon-search-state"),
-    results = $("precon-search-results");
+    results = $("precon-search-results"),
+    chosenList = $("precon-selected");
   let source = "url",
-    selected = null,
     timer,
     sequence = 0;
-  function choose(item) {
-    selected = item;
+  // Precons picked across searches: search one name, pick it, search the
+  // next, pick that too, then import them all.
+  const selected = new Map();
+  function summary() {
+    const items = [...selected.values()];
+    if (!items.length) return "";
+    return items.length === 1
+      ? t("workbench.preconSelected", {
+          name: items[0].name,
+          count: items[0].count,
+        })
+      : t("workbench.preconSelectedMany", {
+          n: items.length,
+          count: items.reduce((n, item) => n + item.count, 0),
+        });
+  }
+  function sync() {
     for (const button of results.querySelectorAll("button"))
       button.setAttribute(
         "aria-pressed",
-        String(button.dataset.key === item.fileName),
+        String(selected.has(button.dataset.key)),
       );
-    state.textContent = t("workbench.preconSelected", {
-      name: item.name,
-      count: item.count,
-    });
-    $("load-btn").disabled = false;
+    chosenList.replaceChildren(
+      ...[...selected.values()].map((item) => {
+        const chip = document.createElement("li");
+        const name = document.createElement("span");
+        name.textContent = item.name;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "×";
+        remove.setAttribute(
+          "aria-label",
+          t("workbench.preconUnselect", { name: item.name }),
+        );
+        remove.addEventListener("click", () => {
+          selected.delete(item.fileName);
+          sync();
+        });
+        chip.append(name, remove);
+        return chip;
+      }),
+    );
+    chosenList.hidden = !selected.size;
+    if (source === "precon") {
+      state.textContent =
+        summary() || (input.value.trim().length < 2 ? t("workbench.preconSearchHelp") : "");
+      window.updateImportButton?.();
+    }
+  }
+  function toggle(item) {
+    if (selected.has(item.fileName)) selected.delete(item.fileName);
+    else selected.set(item.fileName, item);
+    sync();
   }
   for (const button of document.querySelectorAll("[data-source]"))
     button.addEventListener("click", () => {
@@ -31,14 +72,9 @@ window.PreconSearchUI = (() => {
         ["precon", "import-precon-pane"],
       ])
         $(id).hidden = key !== source;
-      $("load-btn").disabled = source === "precon" && !selected;
+      window.updateImportButton?.();
       if (source === "precon") {
-        state.textContent = selected
-          ? t("workbench.preconSelected", {
-              name: selected.name,
-              count: selected.count,
-            })
-          : t("workbench.preconSearchHelp");
+        state.textContent = summary() || t("workbench.preconSearchHelp");
         input.focus();
       } else $(source === "list" ? "deck-text" : "deck-url").focus();
     });
@@ -46,11 +82,9 @@ window.PreconSearchUI = (() => {
     clearTimeout(timer);
     const seq = ++sequence,
       q = input.value.trim();
-    selected = null;
     results.replaceChildren();
-    $("load-btn").disabled = true;
     if (q.length < 2) {
-      state.textContent = t("workbench.preconSearchHelp");
+      state.textContent = summary() || t("workbench.preconSearchHelp");
       return;
     }
     state.textContent = t("workbench.preconSearching");
@@ -60,19 +94,19 @@ window.PreconSearchUI = (() => {
         if (seq !== sequence) return;
         results.replaceChildren();
         state.textContent = items.length
-          ? ""
+          ? summary()
           : t("workbench.preconSearchEmpty");
         for (const item of items) {
           const b = document.createElement("button");
           b.type = "button";
           b.dataset.key = item.fileName;
-          b.setAttribute("aria-pressed", "false");
+          b.setAttribute("aria-pressed", String(selected.has(item.fileName)));
           const title = document.createElement("strong"),
             meta = document.createElement("span");
           title.textContent = item.name;
           meta.textContent = `${item.code} · ${item.type} · ${item.count} ${t("workspace.cards").toLowerCase()}`;
           b.append(title, meta);
-          b.addEventListener("click", () => choose(item));
+          b.addEventListener("click", () => toggle(item));
           results.append(b);
         }
       } catch (error) {
@@ -80,5 +114,18 @@ window.PreconSearchUI = (() => {
       }
     }, 180);
   });
-  return { source: () => source, selected: () => selected };
+  return {
+    source: () => source,
+    selected: () => [...selected.values()][0] || null,
+    selectedList: () => [...selected.values()],
+    clear() {
+      selected.clear();
+      sync();
+    },
+    keep(fileNames) {
+      for (const key of [...selected.keys()])
+        if (!fileNames.includes(key)) selected.delete(key);
+      sync();
+    },
+  };
 })();

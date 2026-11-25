@@ -87,7 +87,29 @@
     }
     return visit(value);
   }
-  function snapshot(value) {
+  // Version catalogs (every printing of a card) are large and almost never
+  // change after import. The autosave writes them once, under a key tied to
+  // the array instance, and every later save stores only that key plus the
+  // selected printing. Replacing a catalog means assigning a new array.
+  const catalogKeys = new WeakMap();
+  let catalogSerial = 0;
+  const newCatalogKey = () =>
+    typeof crypto === "object" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `catalog-${Date.now().toString(36)}-${(catalogSerial++).toString(36)}`;
+  function catalogKey(prints) {
+    let key = catalogKeys.get(prints);
+    if (!key) catalogKeys.set(prints, (key = newCatalogKey()));
+    return key;
+  }
+  const hasCatalog = (input) =>
+    !Array.isArray(input) &&
+    Array.isArray(input.prints) &&
+    input.prints.length > 1 &&
+    Number.isInteger(input.printIndex) &&
+    input.printIndex >= 0 &&
+    input.printIndex < input.prints.length;
+  function snapshot(value, catalogs = null) {
     // Clone each object once. JSON round-tripping used to duplicate shared
     // Scryfall print graphs (and allocate a second copy of every image string).
     const copies = new WeakMap(),
@@ -127,8 +149,24 @@
         for (let i = 0; i < input.length; i++)
           output.push(clone(input[i], String(i)) ?? null);
       } else {
+        // The saved card keeps a complete one-printing catalog of its own, so
+        // a version of the app that knows nothing of separate catalogs (an
+        // older deploy, a rollback) still reads every deck.
+        const catalog = catalogs && hasCatalog(input);
+        if (catalog) {
+          const ref = catalogKey(input.prints);
+          catalogs.set(ref, input.prints);
+          output.printsRef = ref;
+          output.printsIndex = input.printIndex;
+          output.prints = [clone(input.prints[input.printIndex])];
+          output.printIndex = 0;
+        }
         for (const key of Object.keys(input)) {
-          if (key.startsWith("_")) continue;
+          if (
+            key.startsWith("_") ||
+            (catalog && (key === "prints" || key === "printIndex"))
+          )
+            continue;
           const value = clone(input[key], key);
           if (value !== undefined)
             Object.defineProperty(output, key, {
@@ -284,6 +322,8 @@
             if (!req.result.objectStoreNames.contains(name))
               req.result.createObjectStore(name, { keyPath: "id" });
           for (const name of ["decks", "history"]) {
+            if (req.result.objectStoreNames.contains(metadataStore(name)))
+              continue;
             const metadata = req.result.createObjectStore(metadataStore(name), {
               keyPath: "id",
             });
@@ -389,9 +429,139 @@
         reject(tx.error || Error("Storage transaction aborted"));
     });
   }
+  // Catalogs live in the existing "state" store under a prefixed id. No
+  // database upgrade is needed, so an older deploy still opens the same data.
+  const CATALOG_PREFIX = "catalog:";
+  const catalogRow = (key) => CATALOG_PREFIX + key;
+  // Keys of catalogs known to be stored. Filled when the session is restored
+  // and kept in step with each committed save.
+  let storedCatalogs = null;
+  async function knownCatalogs(conn) {
+    if (storedCatalogs) return storedCatalogs;
+    const keys = await new Promise((resolve, reject) => {
+      const req = conn
+        .transaction("state", "readonly")
+        .objectStore("state")
+        .getAllKeys();
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return (storedCatalogs ??= new Set(
+      keys
+        .filter((key) => String(key).startsWith(CATALOG_PREFIX))
+        .map((key) => String(key).slice(CATALOG_PREFIX.length)),
+    ));
+  }
+  // Capture a session for the autosave: the state itself stays small, and
+  // version catalogs not yet stored travel beside it.
+  function captureSession(state) {
+    const catalogs = new Map();
+    const value = snapshot(state, catalogs);
+    const fresh = [...catalogs].filter(
+      ([key]) => !storedCatalogs?.has(key),
+    );
+    return {
+      value,
+      keys: new Set(catalogs.keys()),
+      fresh: fresh.map(([id, prints]) => ({ id, prints: snapshot(prints) })),
+    };
+  }
+  async function saveSession({ value, keys, fresh }) {
+    const conn = await db();
+    const stored = await knownCatalogs(conn);
+    const stale = [...stored].filter((key) => !keys.has(key));
+    await new Promise((resolve, reject) => {
+      const tx = conn.transaction("state", "readwrite"),
+        store = tx.objectStore("state");
+      for (const row of fresh)
+        if (!stored.has(row.id))
+          store.put({ id: catalogRow(row.id), prints: row.prints });
+      store.put({ id: "current", value });
+      for (const key of stale) store.delete(catalogRow(key));
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || Error("Storage transaction aborted"));
+    });
+    for (const row of fresh) stored.add(row.id);
+    for (const key of stale) stored.delete(key);
+  }
+  function catalogRefs(value, found = new Set(), seen = new WeakSet()) {
+    if (!value || typeof value !== "object" || seen.has(value)) return found;
+    seen.add(value);
+    if (typeof value.printsRef === "string") found.add(value.printsRef);
+    for (const item of Array.isArray(value) ? value : Object.values(value))
+      catalogRefs(item, found, seen);
+    return found;
+  }
+  function attachCatalogs(value, catalogs, seen = new WeakSet()) {
+    if (!value || typeof value !== "object" || seen.has(value)) return;
+    seen.add(value);
+    if (typeof value.printsRef === "string") {
+      const prints = catalogs.get(value.printsRef);
+      const chosen = value.prints?.[value.printIndex] || value.printsSelected;
+      // Find the saved printing in the catalog by id: another version of the
+      // app may have edited this card in the meantime.
+      let index = -1;
+      if (prints && chosen) {
+        index =
+          prints[value.printsIndex]?.id === chosen.id
+            ? value.printsIndex
+            : prints.findIndex((p) => p.id === chosen.id);
+      }
+      if (index >= 0) {
+        catalogKeys.set(prints, value.printsRef);
+        value.prints = prints;
+        value.printIndex = index;
+      } else if (chosen) {
+        // A missing catalog keeps the chosen printing; the picker refetches.
+        value.prints = [chosen];
+        value.printIndex = 0;
+        value.catalogPartial = true;
+      }
+      delete value.printsRef;
+      delete value.printsIndex;
+      delete value.printsSelected;
+    }
+    for (const item of Array.isArray(value) ? value : Object.values(value))
+      attachCatalogs(item, catalogs, seen);
+  }
+  // Attach stored catalogs to a saved value; cards whose catalog is gone keep
+  // their chosen printing and load the rest when the version picker opens.
+  async function restoreCatalogs(value) {
+    const conn = await db();
+    const refs = [...catalogRefs(value)];
+    const catalogs = new Map();
+    if (refs.length)
+      await new Promise((resolve, reject) => {
+        const store = conn.transaction("state", "readonly").objectStore("state");
+        let pending = refs.length;
+        for (const key of refs) {
+          const req = store.get(catalogRow(key));
+          req.onsuccess = () => {
+            if (req.result) catalogs.set(key, req.result.prints);
+            if (!--pending) resolve();
+          };
+          req.onerror = () => reject(req.error);
+        }
+      });
+    attachCatalogs(value, catalogs);
+    return value;
+  }
+  async function loadSession() {
+    const conn = await db();
+    const saved = await get("state", "current");
+    await knownCatalogs(conn);
+    if (saved?.value) await restoreCatalogs(saved.value);
+    return saved;
+  }
   return {
     sharePrints,
     snapshot,
+    captureSession,
+    saveSession,
+    loadSession,
+    restoreCatalogs,
+    attachCatalogs,
     createSaveQueue,
     encode,
     decode,

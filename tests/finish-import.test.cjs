@@ -16,6 +16,8 @@ function batch(respond) {
       return respond(new URL(url));
     },
     sleep: async () => {},
+    catalogCache: new Map(),
+    rememberLookup: (cache, key, value) => cache.set(key, value),
     hasGoodImage: (c) => c.good !== false,
     printScore: () => 0,
     sanitizePrintedFields: (x) => x,
@@ -78,6 +80,28 @@ test("normal in English prevents requesting localized foil-only fallback", async
     normalElsewhere: new Set(["a"]),
   });
   assert.equal(calls.length, 1);
+});
+test("a second deck reuses catalogs fetched for the first and gets its own arrays", async () => {
+  const { context, calls } = batch((url) => {
+    const q = url.searchParams.get("q");
+    const ids = [...q.matchAll(/oracleid:(\w+)/g)].map((m) => m[1]);
+    return ok(
+      ids.map((id) => ({
+        id: "print-" + id,
+        oracle_id: id,
+        lang: "en",
+        finishes: ["nonfoil"],
+      })),
+    );
+  });
+  const first = await context.findLocalizedBatch(["a", "b"], "en");
+  const second = await context.findLocalizedBatch(["b", "c"], "en");
+  assert.equal(calls.length, 2);
+  assert.doesNotMatch(new URL(calls[1]).searchParams.get("q"), /oracleid:b/);
+  assert.equal(second.get("b").prints[0].id, "print-b");
+  assert.notEqual(second.get("b").prints, first.get("b").prints);
+  second.get("b").prints.push({ id: "exact" });
+  assert.equal(first.get("b").prints.length, 1);
 });
 test("network/server errors do not pretend normal editions are absent", async () => {
   const { context, calls } = batch(() => ({ ok: false, status: 503 }));

@@ -963,7 +963,62 @@
         a.name.localeCompare(b.name),
     );
   }
+  // Scryfall card fields the app never reads (store links, prices, formats,
+  // API URLs, other catalogs' ids). Dropping them on arrival keeps every
+  // open deck's version catalogs about 40% smaller in memory and storage.
+  const unusedCardFields = [
+    "related_uris",
+    "purchase_uris",
+    "legalities",
+    "prices",
+    "prints_search_uri",
+    "rulings_uri",
+    "set_search_uri",
+    "set_uri",
+    "scryfall_set_uri",
+    "scryfall_uri",
+    "uri",
+    "artist_ids",
+    "set_id",
+    "image_updated_at",
+    "multiverse_ids",
+    "mtgo_id",
+    "mtgo_foil_id",
+    "arena_id",
+    "tcgplayer_id",
+    "tcgplayer_etched_id",
+    "cardmarket_id",
+    "edhrec_rank",
+    "penny_rank",
+  ];
+  const unusedImageSizes = ["png", "art_crop", "border_crop"];
+  function slimScryfall(value) {
+    if (!value || typeof value !== "object") return value;
+    if (Array.isArray(value)) {
+      value.forEach(slimScryfall);
+      return value;
+    }
+    if (value.object === "list") slimScryfall(value.data);
+    if (value.object === "card") {
+      for (const key of unusedCardFields) delete value[key];
+      for (const face of [value, ...(value.card_faces || [])])
+        if (face.image_uris)
+          for (const size of unusedImageSizes) delete face.image_uris[size];
+    }
+    return value;
+  }
+  // Saved sessions from before slimming: walk the whole graph once.
+  function slimScryfallDeep(value, seen = new WeakSet()) {
+    if (!value || typeof value !== "object" || seen.has(value)) return value;
+    seen.add(value);
+    if (value.object === "card") slimScryfall(value);
+    for (const item of Array.isArray(value) ? value : Object.values(value))
+      slimScryfallDeep(item, seen);
+    return value;
+  }
   return {
+    slimScryfall,
+    slimScryfallDeep,
     uniqueDeckTitle,
     copyCounts,
     effectivePrintOptions,

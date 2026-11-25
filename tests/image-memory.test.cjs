@@ -374,6 +374,7 @@ async function pdfFixture(options, entries) {
       else image.width = image.height = 0;
     },
     sleep: async () => {},
+    yieldToUI: async () => {},
     setStatus: (message) => {
       throw Error(message);
     },

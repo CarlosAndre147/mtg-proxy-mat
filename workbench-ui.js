@@ -106,7 +106,10 @@ window.WorkbenchUI = (() => {
       if (!list.length && key !== "all") continue;
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = t("workbench.filter." + key) + " " + count(list);
+      const n = document.createElement("span");
+      n.className = "filter-count";
+      n.textContent = count(list);
+      b.append(t("workbench.filter." + key), " ", n);
       b.setAttribute("aria-pressed", String(category === key));
       b.addEventListener("click", () => {
         category = key;
@@ -315,7 +318,7 @@ window.WorkbenchUI = (() => {
     wrap.append(printLabel);
     check.addEventListener("change", () => {
       card.printExcluded = !check.checked;
-      renderGrid();
+      refreshGridCounts();
     });
     const zoom = document.createElement("button");
     zoom.type = "button";

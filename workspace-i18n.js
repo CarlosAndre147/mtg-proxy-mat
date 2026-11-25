@@ -457,4 +457,68 @@ Object.assign(STRINGS.pt, {
   "workbench.individualCost": "Total das cartas avulsas",
   "workbench.combinedCost": "Total geral combinado",
 });
+Object.assign(STRINGS.en, {
+  "workbench.preconSelectedMany": "{n} precons selected · {count} cards",
+  "workbench.preconUnselect": "Remove {name} from the selection",
+  "workspace.howTo": "How to use",
+  "workspace.importMany": "Import {n} decks",
+  "status.batch": "Deck {i} of {n}: {name}",
+  "workbench.batchDone": "{n} decks imported.",
+  "workbench.batchFailed":
+    "{ok} of {n} decks imported. These could not be imported: {list}",
+});
+Object.assign(STRINGS.pt, {
+  "workbench.preconSelectedMany": "{n} precons selecionados · {count} cartas",
+  "workbench.preconUnselect": "Tirar {name} da seleção",
+  "workspace.howTo": "Como usar",
+  "workspace.importMany": "Importar {n} decks",
+  "status.batch": "Deck {i} de {n}: {name}",
+  "workbench.batchDone": "{n} decks importados.",
+  "workbench.batchFailed":
+    "{ok} de {n} decks importados. Não foi possível importar: {list}",
+});
+Object.assign(STRINGS.en, {
+  "session.preconBlock": "Original precon",
+  "session.setBlock": "Switch editions by set",
+  "session.exact": "This deck is the {name} ({code}) precon.",
+  "session.usingPrecon":
+    "The cards already use the original editions of {name} ({code}).",
+  "session.partial":
+    "Looks like the {name} precon: {percent}% of the cards match.",
+  "session.applyReference": "Use the precon's editions",
+  "session.reapplyReference": "Apply again",
+  "session.reference": "View original list",
+  "session.catalog": "Compared against {n} precons in the {date} catalog.",
+  "session.applySetOne": "Apply to {name}",
+  "session.applySetMany": "Apply to the {n} checked decks",
+  "session.reportSummary": "What changed: {changed} switched, {pending} kept",
+  "session.undo": "Undo last switch",
+});
+Object.assign(STRINGS.pt, {
+  "session.preconBlock": "Precon original",
+  "session.setBlock": "Trocar edições por coleção",
+  "session.exact": "Este deck é o precon {name} ({code}).",
+  "session.usingPrecon":
+    "As cartas já usam as edições originais de {name} ({code}).",
+  "session.partial":
+    "Parece o precon {name}: {percent}% das cartas batem.",
+  "session.applyReference": "Usar as edições do precon",
+  "session.reapplyReference": "Aplicar de novo",
+  "session.reference": "Ver lista original",
+  "session.catalog": "Comparado com {n} precons do catálogo de {date}.",
+  "session.applySetOne": "Aplicar em {name}",
+  "session.applySetMany": "Aplicar nos {n} decks marcados",
+  "session.reportSummary": "O que mudou: {changed} trocadas, {pending} mantidas",
+  "session.undo": "Desfazer última troca",
+});
+Object.assign(STRINGS.en, {
+  "session.renameAction": "Rename",
+  "session.up": "Move up",
+  "session.down": "Move down",
+});
+Object.assign(STRINGS.pt, {
+  "session.renameAction": "Renomear",
+  "session.up": "Mover para cima",
+  "session.down": "Mover para baixo",
+});
 setUiLang(uiLang, { persist: false });

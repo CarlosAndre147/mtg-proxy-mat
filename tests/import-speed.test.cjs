@@ -32,6 +32,9 @@ test("preparing a deck yields for the UI without per-card delays or changed prin
     sleep: async (ms) => {
       delays.push(ms);
     },
+    yieldToUI: async () => {
+      delays.push(0);
+    },
     findLocalizedBatch: async () => new Map(),
     buildCardEntry: async (card, lang) => {
       clock += 6;

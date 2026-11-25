@@ -245,7 +245,15 @@ window.WorkspaceUI = (() => {
     for (const d of summary.decks) {
       const section = node("details");
       section.className = "deck-print-breakdown";
-      const heading = node("summary", d.title);
+      const heading = node("summary"),
+        title = node("span", d.title);
+      title.className = "breakdown-title";
+      const sheets = node(
+        "span",
+        t("workspace.costSheets", { n: d.standaloneSheets }),
+      );
+      sheets.className = "breakdown-sheets";
+      heading.append(title, sheets);
       section.append(heading);
       const use = node(
         "p",
@@ -311,6 +319,19 @@ window.WorkspaceUI = (() => {
     if (!$("library-panel").matches(":popover-open"))
       $("library-panel").showPopover();
   }
+  // The help card floats over the workspace; a click elsewhere or Escape
+  // closes it like any other popup.
+  const footerHelp = document.querySelector(".footer-disclosure");
+  document.addEventListener("click", (e) => {
+    if (footerHelp?.open && !footerHelp.contains(e.target))
+      footerHelp.open = false;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && footerHelp?.open) {
+      footerHelp.open = false;
+      footerHelp.querySelector("summary").focus();
+    }
+  });
   $("open-import").addEventListener("click", openImport);
   $("close-import").addEventListener("click", () => {
     $("controls").hidden = true;

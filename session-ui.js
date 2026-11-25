@@ -14,9 +14,9 @@ window.SessionUI = (() => {
   const autosave = S.createSaveQueue({
     canWrite: () => !booting && !busy,
     shouldWrite: () => savedRevision !== revision,
-    capture: () => ({ token: revision, value: currentState() }),
+    capture: () => ({ token: revision, value: autosaveState() }),
     write: async ({ token, value }) => {
-      await S.put("state", { id: "current", value });
+      await S.saveSession(value);
       savedRevision = token;
       if (savedRevision === revision)
         $("save-state").textContent = t("session.saved");
@@ -143,7 +143,18 @@ window.SessionUI = (() => {
   function currentState() {
     sync();
     S.sharePrints(decks);
-    return S.snapshot({
+    return S.snapshot(stateValue());
+  }
+  // Autosave runs after every edit. It snapshots only the session itself;
+  // version catalogs are written once, when they first appear.
+  function autosaveState() {
+    sync();
+    const captured = S.captureSession(stateValue());
+    if (captured.fresh.length) S.sharePrints(decks);
+    return captured;
+  }
+  function stateValue() {
+    return {
       version: 1,
       decks,
       activeId,
@@ -156,7 +167,7 @@ window.SessionUI = (() => {
         languagePinned: cardLangPinned,
       },
       updated: Date.now(),
-    });
+    };
   }
   function changed() {
     if (booting) return;
@@ -180,11 +191,14 @@ window.SessionUI = (() => {
   async function checkpoint() {
     sync();
     if (!decks.length) return;
+    // Recovery points keep each card's chosen printing and a reference to its
+    // version catalog, not the catalog itself: copying every catalog made each
+    // import or removal slower as decks accumulated.
     await S.put("history", {
       id: id(),
       title: decks.map((d) => d.title).join(" + "),
       updated: Date.now(),
-      value: currentState(),
+      value: S.captureSession(stateValue()).value,
     });
     const rows = (await S.list("history")).sort(
       (a, b) => b.updated - a.updated,
@@ -205,6 +219,45 @@ window.SessionUI = (() => {
       flush().catch(() => {});
     }
   }
+  // Import several decks one after another. Each keeps its own autosave, so
+  // an interrupted batch keeps the decks already done; a failure does not
+  // stop the rest. Returns the jobs that added no deck.
+  async function importBatch(jobs) {
+    const failed = [];
+    let added = 0;
+    try {
+      for (const [index, job] of jobs.entries()) {
+        importBatchLabel = t("status.batch", {
+          i: index + 1,
+          n: jobs.length,
+          name: job.label,
+        });
+        const before = decks.length;
+        try {
+          await job.run();
+        } catch (error) {
+          console.error(error);
+        }
+        if (decks.length > before) added++;
+        else failed.push(job);
+      }
+    } finally {
+      importBatchLabel = "";
+    }
+    if (failed.length) {
+      setStatus(
+        t("workbench.batchFailed", {
+          ok: added,
+          n: jobs.length,
+          list: failed.map((job) => job.label).join(", "),
+        }),
+        1,
+        true,
+      );
+      window.WorkspaceUI?.openImport();
+    } else setStatus(t("workbench.batchDone", { n: added }), 1);
+    return failed;
+  }
   function setBusy() {
     for (const selector of [
       "#controls",
@@ -221,6 +274,7 @@ window.SessionUI = (() => {
     for (const key of ["load-btn", "retry-btn", "generate-btn"])
       $(key).disabled = busy;
     document.body.classList.toggle("session-busy", busy);
+    if (!busy && typeof updateImportButton === "function") updateImportButton();
   }
   function activate(deck) {
     sync();
@@ -593,6 +647,7 @@ window.SessionUI = (() => {
     const list = $("session-decks");
     list.replaceChildren();
     if (!decks.length) list.append(el("p", t("session.empty"), "session-help"));
+    $("deck-total").textContent = decks.length > 1 ? decks.length : "";
     decks.forEach((deck, index) => {
       const row = el(
         "div",
@@ -672,6 +727,7 @@ window.SessionUI = (() => {
         button(t("workbench.exportDeck"), () => exportDeckFile(deck)),
         up,
         down,
+        el("hr"),
         button(
           t("session.remove"),
           async () => {
@@ -690,15 +746,60 @@ window.SessionUI = (() => {
         ),
       );
       const select = button(
-        deck.title,
+        "",
         () => {
           activate(deck);
           changed();
         },
         "deck-select",
       );
+      const name = el("span", deck.title, "deck-title");
+      // The row-wide click area sits above the text, so the tooltip with the
+      // full name belongs to the button itself.
+      select.title = deck.title;
+      select.append(name, meta);
       select.setAttribute("aria-pressed", String(deck.id === activeId));
-      const rename = button(t("session.rename"), () => {
+      row.classList.toggle("is-excluded", !deck.selected);
+      // Drag a row to change the print order; the menu keeps Move up/down
+      // for keyboards.
+      row.draggable = !busy;
+      row.dataset.index = String(index);
+      row.addEventListener("dragstart", (e) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/x-proxy-deck", String(index));
+        row.classList.add("is-dragging");
+      });
+      row.addEventListener("dragend", () => {
+        row.classList.remove("is-dragging");
+        for (const r of list.querySelectorAll(".drop-before, .drop-after"))
+          r.classList.remove("drop-before", "drop-after");
+      });
+      row.addEventListener("dragover", (e) => {
+        if (!e.dataTransfer.types.includes("text/x-proxy-deck")) return;
+        e.preventDefault();
+        const r = row.getBoundingClientRect(),
+          after = e.clientY > r.top + r.height / 2;
+        row.classList.toggle("drop-after", after);
+        row.classList.toggle("drop-before", !after);
+      });
+      row.addEventListener("dragleave", () =>
+        row.classList.remove("drop-before", "drop-after"),
+      );
+      row.addEventListener("drop", (e) => {
+        const from = Number(e.dataTransfer.getData("text/x-proxy-deck"));
+        if (!Number.isInteger(from) || busy) return;
+        e.preventDefault();
+        const after = row.classList.contains("drop-after");
+        row.classList.remove("drop-before", "drop-after");
+        let to = index + (after ? 1 : 0);
+        if (from < to) to--;
+        if (from === to) return;
+        sync();
+        const [moved] = decks.splice(from, 1);
+        decks.splice(to, 0, moved);
+        changed();
+      });
+      const rename = button(t("session.renameAction"), () => {
         title.hidden = false;
         title.focus();
         title.select();
@@ -711,14 +812,18 @@ window.SessionUI = (() => {
       edit.remove();
       actions.setAttribute("popover", "auto");
       actions.id = "deck-actions-" + deck.id;
-      const menu = button(t("workspace.actions"), () => {});
+      const menu = button("", () => {});
       menu.className = "deck-menu-trigger";
+      menu.title = t("workspace.actions");
+      menu.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
       menu.popoverTargetElement = actions;
       menu.setAttribute(
         "aria-label",
         t("workspace.deckActions", { name: deck.title }),
       );
       actions.addEventListener("beforetoggle", (e) => {
+        menu.setAttribute("aria-expanded", String(e.newState === "open"));
         if (e.newState === "open") {
           const r = menu.getBoundingClientRect();
           actions.style.left = Math.min(r.left, innerWidth - 220) + "px";
@@ -729,7 +834,7 @@ window.SessionUI = (() => {
         if (e.target.closest("button") && actions.matches(":popover-open"))
           actions.hidePopover();
       });
-      row.append(check, number, select, meta, menu, title, actions);
+      row.append(check, number, select, menu, title, actions);
       list.append(row);
     });
     updateStats();
@@ -749,6 +854,13 @@ window.SessionUI = (() => {
       const reference = catalog?.decks.find((r) => r.fileName === key);
       if (reference) codes.push(...reference.cards.map((c) => c.set));
     }
+    // Say exactly where a set switch lands: this tool covers every checked
+    // deck, not only the one open in the editor.
+    const checked = decks.filter((d) => d.selected);
+    $("apply-set").textContent =
+      checked.length === 1
+        ? t("session.applySetOne", { name: checked[0].title })
+        : t("session.applySetMany", { n: checked.length });
     const choices = C.collectionChoices(decks, codes);
     select.replaceChildren(
       new Option(t("session.chooseSet"), ""),
@@ -758,6 +870,7 @@ window.SessionUI = (() => {
     );
     if (choices.some((c) => c.code === previous)) select.value = previous;
     window.CollectionPicker?.update(choices);
+    if (!checked.length) $("apply-set").disabled = true;
   }
   async function getCatalog() {
     if (!catalogPromise)
@@ -910,7 +1023,12 @@ window.SessionUI = (() => {
         info.exact.length === 1
           ? catalog?.decks.find((d) => d.fileName === info.exact[0])
           : null;
-      out.textContent = exact
+      const applied = deck.reference
+        ? catalog?.decks.find((d) => d.fileName === deck.reference)
+        : null;
+      out.textContent = applied
+        ? t("session.usingPrecon", { name: applied.name, code: applied.code })
+        : exact
         ? t("session.exact", { name: exact.name, code: exact.code })
         : info.exact.length > 1
           ? t("session.ambiguous")
@@ -953,28 +1071,50 @@ window.SessionUI = (() => {
           ? ref.source
           : "https://mtgjson.com";
       };
-      select.addEventListener("change", refresh);
-      refresh();
-      choices.append(
-        select,
-        button(t("session.applyReference"), () =>
-          run(async () => {
-            await applyReference(
-              deck,
-              catalog.decks.find((d) => d.fileName === select.value),
-            );
-            cards = deck.cards;
-            renderGrid();
-            changed();
-          }),
-        ),
-        link,
-        details,
+      if (
+        deck.reference &&
+        info.candidates.some((c) => c.fileName === deck.reference)
+      )
+        select.value = deck.reference;
+      // A single candidate needs no chooser; its name is in the sentence.
+      select.hidden = info.candidates.length < 2;
+      const apply = button("", () =>
+        run(async () => {
+          await applyReference(
+            deck,
+            catalog.decks.find((d) => d.fileName === select.value),
+          );
+          cards = deck.cards;
+          renderGrid();
+          changed();
+        }),
       );
+      const applyLabel = () => {
+        apply.textContent = t(
+          deck.reference === select.value
+            ? "session.reapplyReference"
+            : "session.applyReference",
+        );
+      };
+      select.addEventListener("change", () => {
+        refresh();
+        applyLabel();
+      });
+      refresh();
+      applyLabel();
+      const actions = el("div", null, "precon-actions");
+      actions.append(apply, link);
+      choices.append(select, actions, details);
     }
     $("undo-versions").disabled = busy || !deck.undo;
     const report = $("version-report-content");
     report.replaceChildren();
+    $("version-report").hidden = !deck.report;
+    if (deck.report)
+      $("version-report-title").textContent = t("session.reportSummary", {
+        changed: deck.report.changed,
+        pending: deck.report.pending.length,
+      });
     if (deck.report) {
       report.append(
         el("p", t("session.applied", { n: deck.report.changed })),
@@ -1037,13 +1177,18 @@ window.SessionUI = (() => {
         result.push(c);
         continue;
       }
-      const index = c.prints.findIndex(
-        (p) =>
-          p.set === assignment.set &&
-          String(p.collector_number) === String(assignment.cn) &&
-          p.lang === c.lang,
-      );
-      const target = index;
+      const findTarget = () =>
+        c.prints.findIndex(
+          (p) =>
+            p.set === assignment.set &&
+            String(p.collector_number) === String(assignment.cn) &&
+            p.lang === c.lang,
+        );
+      let target = findTarget();
+      if (target < 0 && c.catalogPartial) {
+        await completePrintCatalog(c).catch(() => {});
+        target = findTarget();
+      }
       if (target < 0) {
         report.pending.push({
           name: c.name,
@@ -1111,7 +1256,11 @@ window.SessionUI = (() => {
           });
         const next = [];
         for (const c of d.cards) {
-          const index = C.preferredPrint(c, set);
+          let index = C.preferredPrint(c, set);
+          if (index < 0 && c.catalogPartial) {
+            await completePrintCatalog(c).catch(() => {});
+            index = C.preferredPrint(c, set);
+          }
           if (index < 0) {
             d.report.pending.push({ name: c.name, reason: t("session.noSet") });
             next.push(c);
@@ -1163,6 +1312,13 @@ window.SessionUI = (() => {
     if (window.WorkspaceUI) WorkspaceUI.openLibrary();
     else $("library-panel").open = true;
   }
+  function libraryLabel(title, meta) {
+    const label = el("div", null, "library-label");
+    const name = el("span", title, "library-title");
+    name.title = title;
+    label.append(name, el("small", meta));
+    return label;
+  }
   async function renderLibrary() {
     try {
       const rows = (await S.list("decks")).sort(
@@ -1175,13 +1331,11 @@ window.SessionUI = (() => {
       for (const row of rows) {
         const item = el("div", null, "library-row");
         item.append(
-          el(
-            "span",
-            `${row.title} · ${
-              row.counts && window.WorkbenchUI
-                ? WorkbenchUI.countLabel(row.counts)
-                : `${row.count} ${uiLang === "pt" ? "cartas" : "cards"}`
-            }`,
+          libraryLabel(
+            row.title,
+            row.counts && window.WorkbenchUI
+              ? WorkbenchUI.countLabel(row.counts)
+              : t("session.deckCount", { n: row.count }),
           ),
           button(t("session.open"), () =>
             run(async () => {
@@ -1190,6 +1344,7 @@ window.SessionUI = (() => {
                 throw Error("Saved deck is no longer available");
               await checkpoint();
               sync();
+              C.slimScryfallDeep(stored.deck);
               const deck = initializePrint(
                 stored.deck,
                 stored.settings || options(),
@@ -1234,9 +1389,12 @@ window.SessionUI = (() => {
       for (const row of histories) {
         const item = el("div", null, "library-row");
         item.append(
-          el(
-            "span",
-            `${row.title.slice(0, 140)} · ${new Date(row.updated).toLocaleString()}`,
+          libraryLabel(
+            row.title.slice(0, 140),
+            new Date(row.updated).toLocaleString(uiLangEntry(uiLang).tag, {
+              dateStyle: "medium",
+              timeStyle: "short",
+            }),
           ),
           button(t("session.replace"), () =>
             run(async () => {
@@ -1245,6 +1403,7 @@ window.SessionUI = (() => {
               if (!stored?.value)
                 throw Error("Saved session is no longer available");
               await checkpoint();
+              await S.restoreCatalogs(stored.value);
               restore(stored.value);
               changed();
             }),
@@ -1261,6 +1420,7 @@ window.SessionUI = (() => {
     if (state.version !== 1 || !Array.isArray(state.decks))
       throw Error("Unsupported saved session");
     activeId = null;
+    C.slimScryfallDeep(state.decks);
     decks = state.decks.map((deck) => {
       window.CardImageRuntime?.normalizeDeck(deck);
       return initializePrint(deck, state.settings || options());
@@ -1389,7 +1549,6 @@ window.SessionUI = (() => {
       });
       if (!response.ok) throw Error("Scryfall HTTP " + response.status);
       for (const p of (await response.json()).data || []) selected.set(p.id, p);
-      await sleep(120);
     }
     const deck = {
       id: id(),
@@ -1581,7 +1740,7 @@ window.SessionUI = (() => {
     busy = true;
     setBusy();
     try {
-      const saved = await S.get("state", "current");
+      const saved = await S.loadSession();
       if (saved?.value) {
         restore(saved.value);
         $("save-state").textContent = t("session.restored");
@@ -1628,6 +1787,15 @@ window.SessionUI = (() => {
   $("preview-import").addEventListener("click", () =>
     previewLink($("shared-link").value.trim()),
   );
+  // A pasted share link previews by itself; the button stays for retries.
+  let linkPreviewTimer;
+  $("shared-link").addEventListener("input", () => {
+    clearTimeout(linkPreviewTimer);
+    const text = $("shared-link").value.trim();
+    if (!text) return clearImport();
+    if (!/[#&]share=/.test(text)) return;
+    linkPreviewTimer = setTimeout(() => previewLink(text), 250);
+  });
   $("import-file").addEventListener("change", async (event) => {
     clearImport();
     try {
@@ -1747,6 +1915,7 @@ window.SessionUI = (() => {
   window.addEventListener("pagehide", () => flush().catch(() => {}));
   const api = {
     loadDeck,
+    importBatch,
     searchPrecons,
     importPrecon,
     createCustomDeck,

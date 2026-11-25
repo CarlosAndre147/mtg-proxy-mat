@@ -39,9 +39,6 @@
         >
           More
         </button>
-        <button id="import-session" type="button" data-i18n="session.import">
-          Import link or file
-        </button>
         <button
           id="open-print-panel"
           class="mobile-print-trigger"
@@ -67,7 +64,9 @@
       </nav>
     </header>
     <div id="session-tools-menu" class="workspace-menu" popover="auto">
-      <button id="export-session" type="button" data-i18n="session.export">
+      <button id="import-session" type="button" data-i18n="session.import">
+        Import link or file</button
+      ><button id="export-session" type="button" data-i18n="session.export">
         Export backup</button
       ><button id="save-session" type="button" data-i18n="session.saveSession">
         Save session
@@ -85,26 +84,25 @@
     <main class="workspace">
       <aside class="deck-sidebar" aria-labelledby="session-heading">
         <div class="sidebar-heading">
-          <h2 id="session-heading" data-i18n="workspace.decks">Decks</h2>
-          <button
-            id="open-import"
-            class="add-deck"
-            type="button"
-            data-i18n="workspace.add"
-          >
-            Add deck
+          <h2 id="session-heading">
+            <span data-i18n="workspace.decks">Decks</span
+            ><span id="deck-total" class="deck-total"></span>
+          </h2>
+        </div>
+        <div id="session-decks"></div>
+        <div class="sidebar-adds">
+          <button id="open-import" class="add-deck" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" /></svg
+            ><span data-i18n="workspace.add">Add deck</span>
+          </button>
+          <button id="new-custom-deck" class="custom-deck-action" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6" y="3.5" width="12" height="17" rx="2" />
+              <path d="M12 9v6M9 12h6" /></svg
+            ><span data-i18n="workbench.newCustom">Add individual cards</span>
           </button>
         </div>
-
-        <button
-          id="new-custom-deck"
-          class="custom-deck-action"
-          type="button"
-          data-i18n="workbench.newCustom"
-        >
-          Add individual cards
-        </button>
-        <div id="session-decks"></div>
         <span id="save-state" role="status" aria-live="polite"></span>
       </aside>
       <section class="review-workspace" aria-label="Cards">
@@ -161,11 +159,13 @@
             aria-labelledby="source-url-tab"
           >
             <label for="deck-url" data-i18n="ctrl.deckurl">Decklist URL</label
-            ><input
-              type="url"
+            ><textarea
               id="deck-url"
-              placeholder="https://moxfield.com/decks/…"
-            />
+              rows="2"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="https://moxfield.com/decks/…&#10;https://archidekt.com/decks/…"
+            ></textarea>
             <p class="field-hint">Moxfield · Archidekt · MTGTop8 · CubeCobra</p>
           </div>
           <section
@@ -213,6 +213,7 @@
               >
             </p>
             <p id="precon-search-state" class="field-hint" role="status"></p>
+            <ul id="precon-selected" class="precon-selected" hidden></ul>
             <div id="precon-search-results"></div>
           </section>
           <div class="import-preferences">
@@ -517,9 +518,34 @@
             </button>
           </div>
           <section id="version-tools" class="version-tools" hidden>
-            <h3 data-i18n="workspace.versions">Versions & precon</h3>
+            <div class="version-tools-head">
+              <h3 data-i18n="workspace.versions">Versions & precon</h3>
+              <button
+                id="undo-versions"
+                type="button"
+                data-i18n="session.undo"
+                disabled
+              >
+                Undo last version change
+              </button>
+            </div>
+            <section id="precon-panel" class="version-block">
+              <h4 data-i18n="session.preconBlock">Original precon</h4>
+              <p id="precon-result"></p>
+              <div id="precon-candidates"></div>
+              <button id="check-precon" type="button" data-i18n="session.check">
+                Check precon
+              </button>
+              <p id="catalog-info" class="field-hint"></p>
+            </section>
+            <section class="version-block">
+              <h4 data-i18n="session.setBlock">Switch editions by set</h4>
+              <p class="field-hint" data-i18n="session.setHelp"></p>
             <div class="bulk-set">
-              <label for="collection-search" data-i18n="session.collection"
+              <label
+                for="collection-search"
+                class="sr-only"
+                data-i18n="session.collection"
                 >Preferred set</label
               >
               <div class="collection-picker">
@@ -544,40 +570,17 @@
                 <option value="" data-i18n="session.chooseSet">
                   Choose a set
                 </option></select
-              ><button
-                type="button"
-                id="apply-set"
-                data-i18n="session.applySet"
-              >
+              ><button type="button" id="apply-set">
                 Apply to selected decks
               </button>
             </div>
-            <p class="field-hint" data-i18n="session.setHelp"></p>
-            <section id="precon-panel">
-              <div class="session-tools">
-                <button
-                  id="check-precon"
-                  type="button"
-                  data-i18n="session.check"
-                >
-                  Check precon</button
-                ><button
-                  id="undo-versions"
-                  type="button"
-                  data-i18n="session.undo"
-                  disabled
-                >
-                  Undo version change
-                </button>
-              </div>
-              <p id="precon-result"></p>
-              <p id="catalog-info" class="field-hint"></p>
-              <div id="precon-candidates"></div>
-              <details id="version-report">
-                <summary data-i18n="session.report">Version report</summary>
-                <div id="version-report-content"></div>
-              </details>
             </section>
+            <details id="version-report" hidden>
+              <summary id="version-report-title" data-i18n="session.report">
+                Version report
+              </summary>
+              <div id="version-report-content"></div>
+            </details>
           </section>
           <div class="review-toolbar">
             <label class="search-field" for="card-search"
@@ -801,7 +804,7 @@
             </nav>
           </div>
           <details>
-            <summary data-i18n="workspace.help">Ajuda de uso</summary>
+            <summary data-i18n="workspace.howTo">Como usar</summary>
             <p data-i18n="workspace.helpBody"></p>
           </details>
           <p class="footer-legal" data-i18n="footer.legal">
@@ -823,28 +826,33 @@
       <div class="session-tools">
         <button type="button" id="preview-import" data-i18n="session.preview">
           Preview import</button
-        ><label class="file-label" for="import-file" data-i18n="session.file"
+        ><input
+          type="file"
+          id="import-file"
+          class="file-input"
+          accept=".json,application/json"
+        /><label class="file-label" for="import-file" data-i18n="session.file"
           >Choose JSON file</label
-        ><input type="file" id="import-file" accept=".json,application/json" />
+        >
       </div>
       <p id="import-message" role="status"></p>
       <ul id="import-preview"></ul>
-      <div class="session-tools">
+      <div class="dialog-actions">
         <button
+          type="button"
+          id="replace-import"
+          data-i18n="session.replaceImport"
+          disabled
+        >
+          Replace my session</button
+        ><button
           type="button"
           id="merge-import"
           class="primary"
           data-i18n="session.merge"
           disabled
         >
-          Merge into my session</button
-        ><button
-          type="button"
-          id="replace-import"
-          data-i18n="session.replaceImport"
-          disabled
-        >
-          Replace my session
+          Merge into my session
         </button>
       </div>
     </dialog>
@@ -857,21 +865,23 @@
       <label for="share-link" data-i18n="session.link">Shared link</label
       ><textarea id="share-link" rows="4" readonly></textarea>
       <p id="share-message" role="status"></p>
-      <button
-        id="export-selected-decks"
-        type="button"
-        data-i18n="workbench.exportFile"
-      >
-        Download file (.json)
-      </button>
-      <button
-        id="copy-share"
-        type="button"
-        class="primary"
-        data-i18n="session.copy"
-      >
-        Copy link
-      </button>
+      <div class="dialog-actions">
+        <button
+          id="export-selected-decks"
+          type="button"
+          data-i18n="workbench.exportFile"
+        >
+          Download file (.json)
+        </button>
+        <button
+          id="copy-share"
+          type="button"
+          class="primary"
+          data-i18n="session.copy"
+        >
+          Copy link
+        </button>
+      </div>
     </dialog>
 
     <dialog id="empty-dialog">

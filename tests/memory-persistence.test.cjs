@@ -118,6 +118,82 @@ test("snapshot rejects cycles and bigint instead of silently damaging saved data
   assert.throws(() => S.snapshot({ qty: 1n }), TypeError);
 });
 
+test("autosave stores each version catalog once and restores it beside the light state", () => {
+  const prints = [
+    { id: "a", set: "one", collector_number: "1" },
+    { id: "b", set: "two", collector_number: "2", _badScan: true },
+  ];
+  const card = { name: "Card", qty: 2, printIndex: 1, prints };
+  const single = { name: "Only", qty: 1, printIndex: 0, prints: [prints[0]] };
+  const state = { decks: [{ cards: [card, single], undo: [card] }] };
+  const first = S.captureSession(state);
+  assert.equal(first.fresh.length, 1);
+  assert.equal(first.keys.size, 1);
+  const saved = first.value.decks[0].cards[0];
+  // Without the catalog, the saved card is still a valid one-printing card.
+  assert.deepEqual(
+    saved.prints.map((p) => p.id),
+    ["b"],
+  );
+  assert.equal(saved.printIndex, 0);
+  assert.equal(saved.printsIndex, 1);
+  assert.equal(saved.prints[0]._badScan, undefined);
+  assert.deepEqual(first.value.decks[0].cards[1].prints, [prints[0]]);
+  assert.equal(first.value.decks[0].undo[0], saved);
+  // The same catalog keeps its key, so later captures can skip it.
+  card.qty = 3;
+  const again = S.captureSession(state);
+  assert.equal([...again.keys][0], [...first.keys][0]);
+  const restored = JSON.parse(JSON.stringify(again.value));
+  S.attachCatalogs(
+    restored,
+    new Map(first.fresh.map((row) => [row.id, row.prints])),
+  );
+  const back = restored.decks[0].cards[0];
+  assert.equal(back.qty, 3);
+  assert.equal(back.printIndex, 1);
+  assert.deepEqual(
+    back.prints.map((p) => p.id),
+    ["a", "b"],
+  );
+  assert.equal("printsRef" in back || "printsIndex" in back, false);
+  assert.equal(S.captureSession(restored).keys.has([...first.keys][0]), true);
+});
+
+test("a missing catalog falls back to the chosen printing and reloads later", () => {
+  const value = {
+    cards: [
+      {
+        prints: [{ id: "kept", set: "abc" }],
+        printIndex: 0,
+        printsIndex: 4,
+        printsRef: "gone",
+      },
+    ],
+  };
+  S.attachCatalogs(value, new Map());
+  assert.deepEqual(value.cards[0].prints, [{ id: "kept", set: "abc" }]);
+  assert.equal(value.cards[0].printIndex, 0);
+  assert.equal(value.cards[0].catalogPartial, true);
+});
+
+test("a catalog reattaches by printing id after another app version edited the card", () => {
+  const catalog = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  const value = {
+    cards: [
+      {
+        prints: [{ id: "c" }],
+        printIndex: 0,
+        printsIndex: 1,
+        printsRef: "kept",
+      },
+    ],
+  };
+  S.attachCatalogs(value, new Map([["kept", catalog]]));
+  assert.equal(value.cards[0].prints, catalog);
+  assert.equal(value.cards[0].printIndex, 2);
+});
+
 const turn = () => new Promise((resolve) => setImmediate(resolve));
 test("save queue captures only one pending payload and flush awaits newest edits", async () => {
   let version = 1,
