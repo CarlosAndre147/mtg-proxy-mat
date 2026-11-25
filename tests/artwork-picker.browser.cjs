@@ -1,0 +1,74 @@
+async (page) => {
+  const all=await(await page.request.get('http://127.0.0.1:4180/all-prints.json')).json();
+  const imageMap=await(await page.request.get('http://127.0.0.1:4180/image-map.json')).json();
+  const prints=all.filter(p=>p.name==='Sign in Blood').sort((a,b)=>a.released_at.localeCompare(b.released_at));
+  const context=await page.context().browser().newContext({viewport:{width:1440,height:960}});
+  const p=await context.newPage();
+  try {
+    await p.route('https://cards.scryfall.io/**',async route=>{
+      const cached=imageMap[route.request().url()];
+      if(cached)return route.fulfill({path:'fixtures/images/'+cached,headers:{'Content-Type':'image/jpeg','Access-Control-Allow-Origin':'*'}});
+      const response=await p.request.get(route.request().url());
+      return route.fulfill({response});
+    });
+    await p.goto(new URL(page.url()).origin);
+    await p.evaluate(()=>SessionUI.ready);
+    await p.evaluate(async prints=>{
+      setUiLang('pt',{persist:false});
+      const index=prints.findIndex(p=>p.set==='dsc'&&p.collector_number==='156');
+      const card={name:'Sign in Blood',qty:2,lang:'en',english:prints[index],prints,printIndex:index,section:'mainboard'};
+      card.faces=await buildFaces(card);card.status=computeStatus(card);
+      SessionUI.decks().push({id:'art-test',title:'Sign in Blood',selected:true,cards:[card],printOptions:{lands:'all',tokens:false,sideboard:false,maybeboard:false}});
+      SessionUI.switchDeck('art-test');
+      window.artBefore=JSON.stringify(ProxyCore.portableSession(SessionUI.decks(),SessionUI.options()));
+    },prints);
+    await p.locator('.print-select').click();
+    await p.waitForFunction(()=>document.querySelectorAll('.thumb-picker .thumb-item').length===4);
+    const initial=await p.evaluate(()=>({title:document.querySelector('.thumb-picker-head span').textContent,images:document.querySelectorAll('.thumb-picker img').length,editionGroups:document.querySelectorAll('.thumb-art-open').length,unchanged:artBefore===JSON.stringify(ProxyCore.portableSession(SessionUI.decks(),SessionUI.options()))}));
+    if(initial.images!==4||!initial.unchanged||!initial.title.includes('4 artes'))throw Error('Art grouping changed selection or duplicated images');
+    await p.locator('.thumb-search').fill('P10');
+    if(await p.locator('.thumb-item').count()!==1)throw Error('Search did not include hidden editions');
+    await p.locator('.thumb-search').fill('nothing-matches-this');
+    if(await p.locator('.thumb-empty').count()!==1)throw Error('Missing empty search state');
+    await p.locator('.thumb-search').fill('');
+    const selectedArt=await p.locator('.thumb-item.selected').count();
+    if(selectedArt!==1)throw Error('Search lost the selected artwork marker');
+    await p.locator('.thumb-picker img').evaluateAll(images=>images.forEach(img=>img.loading='eager'));
+    await p.waitForFunction(()=>[...document.querySelectorAll('.thumb-picker img')].every(img=>img.complete&&img.naturalWidth>0));
+    await p.screenshot({path:'work/art-picker-desktop.png'});
+    const target=prints.findIndex(p=>p.set==='m10'&&p.collector_number==='112');
+    const artButton=p.locator('.thumb-art-group').filter({has:p.locator('.thumb-item.selected')}).locator('.thumb-art-open');
+    if(!await artButton.isVisible())throw Error('Edition groups are not visible');
+    await artButton.click();
+    await p.waitForFunction(()=>document.querySelectorAll('.thumb-picker .thumb-item').length===16);
+    if(!await p.locator('.thumb-back').isVisible())throw Error('Missing back to artworks action');
+    if(!await p.evaluate(()=>artBefore===JSON.stringify(ProxyCore.portableSession(SessionUI.decks(),SessionUI.options()))))throw Error('Opening visual editions changed current print');
+    await p.waitForFunction(()=>[...document.querySelectorAll('.thumb-picker img')].slice(0,3).every(img=>img.complete&&img.naturalWidth>0));
+    await p.screenshot({path:'work/art-picker-editions.png'});
+    await p.locator('.thumb-back').click();
+    if(await p.locator('.thumb-item').count()!==4)throw Error('Back did not restore artwork groups');
+    await p.locator('.thumb-item.selected').click();
+    await p.waitForFunction(()=>document.querySelectorAll('.thumb-picker .thumb-item').length===16);
+    await p.locator('.thumb-item[data-print-index="'+target+'"]').click();
+    await p.waitForFunction(()=>!document.querySelector('.thumb-picker'));
+    const chosen=await p.evaluate(()=>{const c=SessionUI.activeDeck().cards[0],s=c.prints[c.printIndex];return{id:s.id,qty:c.qty,faces:c.faces,pool:c.prints.length};});
+    if(chosen.id!==prints[target].id||chosen.qty!==2||chosen.pool!==20||chosen.faces[0]!==prints[target].image_uris.large)throw Error('Visual edition selection chose the wrong print or scan');
+    await p.setViewportSize({width:390,height:844});
+    await p.locator('.print-select').click();
+    await p.waitForFunction(()=>document.querySelectorAll('.thumb-picker .thumb-item').length===4);
+    const box=await p.locator('.thumb-picker').boundingBox();
+    if(box.x<0||box.y<0||box.x+box.width>391||box.y+box.height>845)throw Error('Mobile picker is outside viewport '+JSON.stringify(box));
+    await p.locator('.thumb-picker img').evaluateAll(images=>images.forEach(img=>img.loading='eager'));
+    await p.waitForFunction(()=>[...document.querySelectorAll('.thumb-picker img')].every(img=>img.complete&&img.naturalWidth>0));
+    await p.locator('.thumb-item.selected').click();
+    await p.waitForFunction(()=>document.querySelectorAll('.thumb-picker .thumb-item').length===16);
+    await p.waitForFunction(()=>[...document.querySelectorAll('.thumb-picker img')].slice(0,2).every(img=>img.complete&&img.naturalWidth>0));
+    await p.screenshot({path:'work/art-picker-mobile.png'});
+    await p.keyboard.press('Escape');
+    if(await p.locator('.thumb-picker').count())throw Error('Escape did not close picker');
+    await p.evaluate(()=>{window.genericResult=null;openThumbPicker(document.querySelector('.print-select'),[{thumb:'',lines:['Token one']},{thumb:'',lines:['Token two']}],{heading:'Tokens'}).then(i=>genericResult=i);});
+    await p.locator('.thumb-item').nth(1).click();
+    if(await p.evaluate(()=>genericResult)!==1)throw Error('Ungrouped token picker changed indices');
+    return {initial,visualEditions:16,chosen:{id:chosen.id,qty:chosen.qty,pool:chosen.pool},mobileFits:true,tokenPickerPreserved:true};
+  } finally {await p.unrouteAll({behavior:'wait'});await context.close();}
+}

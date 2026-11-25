@@ -18,6 +18,7 @@ Import decks, preserve exact printings and customizations, review and combine de
 - English cards by default; UI localized in Portuguese and English. Exclude filtered lands before image work; load omitted sections on demand.
 - Keep native scans as exact-print URLs, including low-resolution scans. Enhance on demand for enlarged previews and at PDF generation; never lower PDF resolution to save browser memory.
 - Share artwork visually only when it preserves edition choice. An illustration ID is not a printing identity and cannot select another scan or silently replace a set/collector number.
+- The printing picker shows one image per confirmed artwork. Opening an artwork displays visual thumbnails of its exact editions, with a back action to the artwork overview. Keep the current printing as its group's preview; otherwise prefer a high-resolution scan. Search includes every edition inside the groups. Unknown artwork remains separate; DFC grouping checks both faces.
 - Coalesce browser saves, list library/history metadata before reading selected records, and preserve existing sessions during storage upgrades. Portable JSON contains user choices rather than image data or version catalogs.
 - Reuse API metadata only for identical exact printing IDs and equal public content. Preserve different scans, resolution flags, editions and localization verification. Release unused catalogs through weak references.
 ## Operating principles

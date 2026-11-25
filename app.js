@@ -3944,7 +3944,11 @@ let thumbPickerAnchor = null; // the button that opened it
 // badge is the status badge picking it would give (a BADGES key, or a
 // promise of one, shown as "…" meanwhile). Resolves with the chosen index,
 // or null when dismissed (Escape, click outside, ✕).
-function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
+function openThumbPicker(
+  anchor,
+  items,
+  { selected = -1, heading = "", artGroups = null } = {},
+) {
   // Clicking the button of the open panel again just closes it
   const toggledOff = thumbPickerAnchor === anchor;
   closeThumbPicker?.();
@@ -3953,12 +3957,23 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
   return new Promise((resolve) => {
     const panel = document.createElement("div");
     panel.className = "thumb-picker";
-    panel.setAttribute("role", "listbox");
+    panel.setAttribute("role", artGroups ? "dialog" : "listbox");
+    panel.setAttribute("aria-label", heading);
 
     const head = document.createElement("div");
     head.className = "thumb-picker-head";
     const title = document.createElement("span");
     title.textContent = heading;
+    const titleGroup = document.createElement("div");
+    titleGroup.className = "thumb-picker-title";
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "thumb-back";
+    back.hidden = true;
+    back.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>';
+    back.append(document.createTextNode(t("picker.artBack")));
+    titleGroup.append(back, title);
     const close = document.createElement("button");
     close.type = "button";
     close.className = "dialog-close";
@@ -3970,74 +3985,165 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
     search.className = "thumb-search";
     search.placeholder = t("workbench.versionSearch");
     search.setAttribute("aria-label", t("workbench.versionSearch"));
-    head.append(title, close, search);
+    head.append(titleGroup, close, search);
 
     const list = document.createElement("div");
     list.className = "thumb-picker-list";
-    const buttons = items.map((item, i) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "thumb-item";
-      btn.setAttribute("role", "option");
-      btn.setAttribute("aria-selected", String(i === selected));
-      btn.classList.toggle("selected", i === selected);
-      btn.classList.toggle("flagged", !!item.flagged);
-      btn.title = item.title || "";
-      const img = document.createElement("img");
-      img.src = item.thumb;
-      img.alt = item.title || "";
-      img.loading = "lazy";
-      const imgBox = document.createElement("div");
-      imgBox.className = "thumb-img";
-      imgBox.appendChild(img);
-      btn.appendChild(imgBox);
-      if (item.badge) {
-        const badge = document.createElement("span");
-        const show = (status) => {
-          const b = BADGES[status];
-          if (!b) {
-            badge.remove();
-            return;
-          }
-          badge.className = `badge thumb-badge ${b.cls}`;
-          badge.textContent = b.label;
-          badge.title = t(b.titleKey);
-        };
-        if (typeof item.badge === "string") {
-          show(item.badge);
-        } else {
-          badge.className = "badge thumb-badge badge-pending";
-          badge.textContent = "…";
-          item.badge.then(show, () => badge.remove());
-        }
-        imgBox.appendChild(badge);
-      }
-      for (const line of item.lines || []) {
-        if (!line) continue;
-        const cap = document.createElement("span");
-        cap.className = "thumb-caption";
-        cap.textContent = line;
-        btn.appendChild(cap);
-      }
-      if (item.title) {
-        const name = document.createElement("span");
-        name.className = "thumb-set-name";
-        name.textContent = item.title;
-        btn.append(name);
-      }
-      btn.addEventListener("click", () => done(i));
-      list.appendChild(btn);
-      return btn;
-    });
-    search.addEventListener("input", () => {
+    let buttons = [];
+    let activeGroup = null;
+    let artworkScroll = 0;
+    const groups = artGroups || items.map((_, i) => ({ indices: [i] }));
+    const paint = () => {
       const q = ProxyCore.normalize(search.value);
-      buttons.forEach(
-        (button, i) =>
-          (button.hidden = !ProxyCore.normalize(
+      title.textContent = activeGroup
+        ? t("picker.editionCount", { n: activeGroup.indices.length })
+        : heading;
+      back.hidden = !activeGroup;
+      panel.setAttribute("aria-label", title.textContent);
+      buttons = [];
+      list.replaceChildren();
+      const visible = activeGroup
+        ? activeGroup.indices.map((i) => ({ indices: [i] }))
+        : groups;
+      for (const group of visible) {
+        const indices = group.indices.filter((i) =>
+          ProxyCore.normalize(
             (items[i].title || "") + " " + (items[i].lines || []).join(" "),
-          ).includes(q)),
-      );
+          ).includes(q),
+        );
+        if (!indices.length) continue;
+        const i = indices[0],
+          item = items[i];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "thumb-item";
+        btn.setAttribute("role", artGroups ? "button" : "option");
+        btn.setAttribute(
+          artGroups ? "aria-pressed" : "aria-selected",
+          String(i === selected),
+        );
+        btn.dataset.printIndex = String(i);
+        btn.classList.toggle("selected", i === selected);
+        btn.classList.toggle("flagged", !!item.flagged);
+        btn.title = item.title || "";
+        const img = document.createElement("img");
+        img.src = item.thumb;
+        img.alt = item.title || "";
+        img.loading = "lazy";
+        const imgBox = document.createElement("div");
+        imgBox.className = "thumb-img";
+        imgBox.appendChild(img);
+        btn.appendChild(imgBox);
+        if (artGroups && i === selected) {
+          const current = document.createElement("span");
+          current.className = "thumb-current";
+          current.textContent = t("picker.current");
+          imgBox.append(current);
+        }
+        if (item.badge) {
+          const badge = document.createElement("span");
+          const show = (status) => {
+            const b = BADGES[status];
+            if (!b) {
+              badge.remove();
+              return;
+            }
+            badge.className = `badge thumb-badge ${b.cls}`;
+            badge.textContent = b.label;
+            badge.title = t(b.titleKey);
+          };
+          if (typeof item.badge === "string") {
+            show(item.badge);
+          } else {
+            badge.className = "badge thumb-badge badge-pending";
+            badge.textContent = "…";
+            item.badge.then(show, () => badge.remove());
+          }
+          imgBox.appendChild(badge);
+        }
+        for (const line of item.lines || []) {
+          if (!line) continue;
+          const cap = document.createElement("span");
+          cap.className = "thumb-caption";
+          cap.textContent = line;
+          btn.appendChild(cap);
+        }
+        if (item.title) {
+          const name = document.createElement("span");
+          name.className = "thumb-set-name";
+          name.textContent = item.title;
+          btn.append(name);
+        }
+        const opensGroup = artGroups && !activeGroup && indices.length > 1;
+        btn.addEventListener("click", () =>
+          opensGroup ? showGroup(group) : done(i),
+        );
+        const wrapper = document.createElement("div");
+        wrapper.className = "thumb-art-group";
+        wrapper.append(btn);
+        if (opensGroup) {
+          const editions = document.createElement("button");
+          editions.type = "button";
+          editions.className = "thumb-art-open";
+          editions.textContent = t("picker.editionCount", {
+            n: indices.length,
+          });
+          editions.insertAdjacentHTML(
+            "beforeend",
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+          );
+          editions.addEventListener("click", () => showGroup(group));
+          wrapper.prepend(editions);
+        } else if (artGroups && !activeGroup) {
+          const editionCount = document.createElement("span");
+          editionCount.className = "thumb-single-edition";
+          editionCount.textContent = t("picker.singleEdition");
+          wrapper.prepend(editionCount);
+        }
+        list.appendChild(wrapper);
+        buttons.push(btn);
+      }
+      if (!buttons.length) {
+        const empty = document.createElement("p");
+        empty.className = "thumb-empty";
+        empty.textContent = t("picker.noEditions");
+        list.append(empty);
+      }
+    };
+    function showGroup(group) {
+      artworkScroll = list.scrollTop;
+      activeGroup = group;
+      paint();
       list.scrollTop = 0;
+      place();
+      (
+        buttons.find((btn) => Number(btn.dataset.printIndex) === selected) ||
+        buttons[0]
+      )?.focus({ preventScroll: true });
+    }
+    back.addEventListener("click", () => {
+      const previous = activeGroup;
+      activeGroup = null;
+      paint();
+      list.scrollTop = artworkScroll;
+      place();
+      const target = buttons.find((btn) =>
+        previous?.indices.includes(Number(btn.dataset.printIndex)),
+      );
+      target?.focus({ preventScroll: true });
+      if (target) {
+        const tile = target.getBoundingClientRect(),
+          area = list.getBoundingClientRect();
+        if (tile.top < area.top) list.scrollTop -= area.top - tile.top;
+        else if (tile.bottom > area.bottom)
+          list.scrollTop += tile.bottom - area.bottom;
+      }
+    });
+    paint();
+    search.addEventListener("input", () => {
+      paint();
+      list.scrollTop = 0;
+      requestAnimationFrame(place);
     });
     panel.append(head, list);
     document.body.appendChild(panel);
@@ -4144,7 +4250,9 @@ function openThumbPicker(anchor, items, { selected = -1, heading = "" } = {}) {
     document.addEventListener("scroll", onScroll, true);
     closeThumbPicker = () => done(null);
 
-    const current = buttons[selected] || buttons[0];
+    const current =
+      buttons.find((btn) => Number(btn.dataset.printIndex) === selected) ||
+      buttons[0];
     current?.focus({ preventScroll: true });
     if (current) list.scrollTop = current.offsetTop - list.offsetTop - 12;
   });
@@ -4286,7 +4394,7 @@ function makeTile(card) {
     sel.type = "button";
     sel.className = "print-select";
     sel.title = t("tile.printing");
-    sel.setAttribute("aria-haspopup", "listbox");
+    sel.setAttribute("aria-haspopup", "dialog");
     const langTag = (p) =>
       card.lang !== "en" ? `${p.lang.toUpperCase()} · ` : "";
     const year = (p) => (p.released_at || "").slice(0, 4);
@@ -4320,9 +4428,17 @@ function makeTile(card) {
           badge: predictStatus(card, p),
         };
       });
+      const artGroups = ProxyCore.groupPrintingsByArt(
+        card.prints,
+        card.printIndex,
+      );
       const chosen = await openThumbPicker(sel, items, {
         selected: card.printIndex,
-        heading: t("picker.versions", { n: items.length }),
+        artGroups,
+        heading: t("picker.artworks", {
+          arts: artGroups.length,
+          n: items.length,
+        }),
       });
       if (chosen === null || chosen === card.printIndex) return;
       // Picking a printing another copy already uses merges the two entries:

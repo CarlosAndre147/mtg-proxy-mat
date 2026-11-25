@@ -1,4 +1,10 @@
 Object.assign(STRINGS.en, {
+  "picker.artworks": "{arts} artworks · {n} editions",
+  "picker.editionCount": "{n} editions",
+  "picker.singleEdition": "1 edition",
+  "picker.artBack": "Artworks",
+  "picker.current": "Current",
+  "picker.noEditions": "No editions found.",
   "footer.purpose": "Prepare your decks for the next game.",
   "footer.storage":
     "Decks are saved in this browser. Export a backup to keep them elsewhere.",
@@ -76,6 +82,12 @@ Object.assign(STRINGS.en, {
   "workspace.awaiting": "Loading required cards before printing…",
 });
 Object.assign(STRINGS.pt, {
+  "picker.artworks": "{arts} artes · {n} edições",
+  "picker.editionCount": "{n} edições",
+  "picker.singleEdition": "1 edição",
+  "picker.artBack": "Artes",
+  "picker.current": "Atual",
+  "picker.noEditions": "Nenhuma edição encontrada.",
   "footer.purpose": "Prepare seus decks para a próxima partida.",
   "footer.storage":
     "Seus decks ficam neste navegador. Exporte um backup para guardá-los em outro lugar.",

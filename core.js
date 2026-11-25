@@ -625,6 +625,35 @@
       })),
     };
   }
+  function groupPrintingsByArt(prints, selected = -1) {
+    const groups = new Map();
+    prints.forEach((print, index) => {
+      const art =
+        print.image_uris && print.illustration_id
+          ? [print.illustration_id]
+          : print.card_faces?.length
+            ? print.card_faces.map((face) => face.illustration_id)
+            : [print.illustration_id];
+      const key = art.every(Boolean)
+        ? JSON.stringify([print.layout || "normal", ...art])
+        : `unknown:${index}`;
+      if (!groups.has(key)) groups.set(key, { key, indices: [] });
+      groups.get(key).indices.push(index);
+    });
+    const quality = (print) =>
+      ({ highres_scan: 3, lowres: 1, placeholder: 0 })[print.image_status] ?? 2;
+    for (const group of groups.values())
+      group.indices.sort(
+        (a, b) =>
+          Number(b === selected) - Number(a === selected) ||
+          quality(prints[b]) - quality(prints[a]) ||
+          (prints[b].released_at || "").localeCompare(
+            prints[a].released_at || "",
+          ) ||
+          a - b,
+      );
+    return [...groups.values()];
+  }
   function cardEditSignature(cards) {
     return JSON.stringify(
       cards.map((c) => ({
@@ -904,6 +933,7 @@
     boardSummary,
     printingSummary,
     tokenReference,
+    groupPrintingsByArt,
     cardEditSignature,
     normalize,
     baseName,
