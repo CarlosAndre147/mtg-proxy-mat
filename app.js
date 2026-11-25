@@ -3399,6 +3399,7 @@ async function loadEntries(
   const versionMode = $("preferred-version").value || "language";
   const total = entries.length;
   let done = 0;
+  let lastYield = performance.now();
   const failed = [];
 
   for (const entry of entries) {
@@ -3462,7 +3463,12 @@ async function loadEntries(
       console.error(`Failed to build ${entry.name}:`, e);
       failed.push(entry);
     }
-    await sleep(60); // images come from Scryfall's CDN, which is not rate-limited
+    // Native faces now keep URLs, so local preparation needs no network
+    // throttle. Yield by elapsed work to keep progress and input responsive.
+    if (performance.now() - lastYield >= 16) {
+      await sleep(0);
+      lastYield = performance.now();
+    }
   }
   return failed;
 }
