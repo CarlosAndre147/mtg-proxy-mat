@@ -2144,6 +2144,10 @@ details > summary::marker {
   padding: 12px 0;
   color: var(--muted);
 }
+.thumb-more {
+  grid-column: 1 / -1;
+  height: 1px;
+}
 .custom-add-panel .field-hint:empty {
   display: none;
 }

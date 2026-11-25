@@ -31,6 +31,7 @@ function runtime(globals = {}) {
     start,
   );
   const ctx = vm.createContext({
+    ProxyCore: require("../core.js"),
     window: {},
     TWO_IMAGE_LAYOUTS: new Set(["transform", "modal_dfc"]),
     printNeedsOverlay: (c) => !!c.needsOverlay,

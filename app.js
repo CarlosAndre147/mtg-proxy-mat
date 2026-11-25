@@ -469,29 +469,48 @@ const printKey = (p) => `${p.lang}|${p.set}|${p.collector_number}`;
 // - prints: usable prints (good image), best-looking first
 // - fields: per-face official translations merged across ALL prints of that
 //   language — old prints often carry printed_name but no printed_text.
-async function findLocalizedBatch(oracleIds, lang) {
+async function findLocalizedBatch(
+  oracleIds,
+  lang,
+  { normalElsewhere = new Set() } = {},
+) {
   const printsById = new Map();
   const CHUNK = 18;
-  for (let i = 0; i < oracleIds.length; i += CHUNK) {
-    const ids = oracleIds.slice(i, i + CHUNK);
-    const q = `(${ids.map((id) => `oracleid:${id}`).join(" or ")}) lang:${lang} game:paper`;
-    let url =
-      `${SCRYFALL}/cards/search?q=${encodeURIComponent(q)}` +
-      `&unique=prints&order=released&include_multilingual=true`;
-    while (url) {
-      const resp = await fetchRetry(url);
-      if (resp.status === 404) break; // none of this chunk exists in that language
-      if (!resp.ok) throw new Error(`Scryfall error (HTTP ${resp.status})`);
-      const data = await resp.json();
-      for (const c of data.data || []) {
-        if (c.lang !== lang) continue;
-        if (!printsById.has(c.oracle_id)) printsById.set(c.oracle_id, []);
-        printsById.get(c.oracle_id).push(c);
+  const idsToFind = [...new Set(oracleIds)];
+  const fetchPrints = async (requested, normalOnly) => {
+    for (let i = 0; i < requested.length; i += CHUNK) {
+      const ids = requested.slice(i, i + CHUNK);
+      const q = `(${ids.map((id) => `oracleid:${id}`).join(" or ")}) lang:${lang} game:paper${normalOnly ? " is:nonfoil" : ""}`;
+      let url =
+        `${SCRYFALL}/cards/search?q=${encodeURIComponent(q)}` +
+        `&unique=prints&order=released&include_multilingual=true`;
+      while (url) {
+        const resp = await fetchRetry(url);
+        if (resp.status === 404) {
+          await sleep(120);
+          break; // none of this chunk exists in that language
+        }
+        if (!resp.ok) throw new Error(`Scryfall error (HTTP ${resp.status})`);
+        const data = await resp.json();
+        for (const c of data.data || []) {
+          if (c.lang !== lang) continue;
+          if (!printsById.has(c.oracle_id)) printsById.set(c.oracle_id, []);
+          printsById.get(c.oracle_id).push(c);
+        }
+        url = data.has_more ? data.next_page : null;
+        await sleep(120);
       }
-      url = data.has_more ? data.next_page : null;
-      await sleep(120);
     }
-  }
+  };
+  await fetchPrints(idsToFind, true);
+  // A missing language does not justify downloading foil alternatives when
+  // an English normal printing is already available. Errors above propagate.
+  const missing = idsToFind.filter(
+    (id) =>
+      !(printsById.get(id) || []).some(hasGoodImage) &&
+      !normalElsewhere.has(id),
+  );
+  if (missing.length) await fetchPrints(missing, false);
 
   const result = new Map();
   for (const [oracleId, prints] of printsById) {
@@ -1707,8 +1726,18 @@ function canUseNativeFaces(entry) {
   return !printNeedsOverlay(entry);
 }
 
+function preferNormalCardPrints(entry) {
+  const selected = entry.prints?.[entry.printIndex];
+  if (!selected) return;
+  const eligible = ProxyCore.preferNonfoilPrints(entry.prints, [selected.id]);
+  if (eligible.length === entry.prints.length) return;
+  entry.prints = eligible;
+  entry.printIndex = eligible.indexOf(selected);
+}
+
 function normalizeImageDeck(deck) {
   for (const entry of deck?.cards || []) {
+    preferNormalCardPrints(entry);
     // Legacy snapshots omit private scan-verification flags. A corrected
     // localized raster may therefore look native after reload; keep it.
     if (entry.overlayTexts && !entry.forceEnglish && !entry.nativeFaces)
@@ -2950,12 +2979,59 @@ async function buildCardEntry(
   versionMode = "language",
   custom = {},
 ) {
-  const langPrints = lang === "en" ? [] : loc?.prints || [];
-  const engPrints = eng?.prints?.length ? eng.prints : [englishCard];
+  const available = [
+    ...(lang === "en" ? [] : loc?.prints || []),
+    ...(eng?.prints?.length ? eng.prints : [englishCard]),
+  ];
+  // Explicit saved/source editions are the exception to the normal-first
+  // catalog. Resolve only a missing exact choice, never all foil variants.
+  if (prefPrint) {
+    const hasPreferred = prefPrint.id
+      ? available.some((p) => p.id === prefPrint.id)
+      : available.some(
+          (p) =>
+            p.set === prefPrint.set &&
+            (!prefPrint.cn || p.collector_number === String(prefPrint.cn)) &&
+            p.lang === lang,
+        );
+    if (!hasPreferred && (prefPrint.id || (prefPrint.set && prefPrint.cn))) {
+      const paths = prefPrint.id
+        ? [encodeURIComponent(prefPrint.id)]
+        : [...new Set([lang, "en"])].map(
+            (l) =>
+              `${encodeURIComponent(prefPrint.set)}/${encodeURIComponent(prefPrint.cn)}/${l}`,
+          );
+      for (const path of paths) {
+        const response = await fetchRetry(`${SCRYFALL}/cards/${path}`);
+        await sleep(100);
+        if (response.status === 404) continue;
+        if (!response.ok)
+          throw new Error(`Scryfall error (HTTP ${response.status})`);
+        const exact = await response.json();
+        if (exact.oracle_id !== englishCard.oracle_id || !hasGoodImage(exact))
+          continue;
+        if (!available.some((p) => p.id === exact.id)) available.push(exact);
+        break;
+      }
+    }
+  }
+  const preserved = available
+    .filter((p) =>
+      prefPrint?.id
+        ? p.id === prefPrint.id
+        : prefPrint?.set &&
+          p.set === prefPrint.set &&
+          (!prefPrint.cn || p.collector_number === String(prefPrint.cn)),
+    )
+    .map((p) => p.id);
+  const eligible = ProxyCore.preferNonfoilPrints(available, preserved);
+  const langPrints =
+    lang === "en" ? [] : eligible.filter((p) => p.lang === lang);
+  const engPrints = eligible.filter((p) => p.lang === "en");
 
   // The version picker offers the chosen language's printings AND the English
   // ones (translated on the fly), oldest release first.
-  const prints = [...langPrints, ...engPrints].sort((a, b) =>
+  const prints = eligible.sort((a, b) =>
     (a.released_at || "").localeCompare(b.released_at || ""),
   );
 
@@ -2973,7 +3049,7 @@ async function buildCardEntry(
   if (prefPrint && !best) {
     const match = (p, l) =>
       p.set === prefPrint.set &&
-      (!prefPrint.cn || p.collector_number === prefPrint.cn) &&
+      (!prefPrint.cn || p.collector_number === String(prefPrint.cn)) &&
       p.lang === l;
     best = prints.find((p) => match(p, lang));
     if (!best && versionMode === "language" && langPrints.length) {
@@ -3384,17 +3460,24 @@ async function loadEntries(
     ...new Set(entries.map((e) => cardOf(e)?.oracle_id).filter(Boolean)),
   ];
 
+  setStatus(t("status.lookup"), 0.06);
+  const englishMap = await findLocalizedBatch(oracleIds, "en");
+  const normalElsewhere = new Set(
+    [...englishMap]
+      .filter(([, group]) => group.prints.some((p) => !ProxyCore.isFoilOnly(p)))
+      .map(([id]) => id),
+  );
   let localizedMap = new Map();
   if (lang !== "en") {
     setStatus(t("status.lookuplang", { lang: cardLangName() }), 0.06);
-    localizedMap = await findLocalizedBatch(oracleIds, lang);
+    localizedMap = await findLocalizedBatch(oracleIds, lang, {
+      normalElsewhere,
+    });
   }
 
   // English print lists are always fetched: they fill the version picker
   // (translated on the fly when selected) and are the display fallback for
   // cards without a usable localized scan.
-  setStatus(t("status.lookup"), 0.09);
-  const englishMap = await findLocalizedBatch(oracleIds, "en");
 
   const versionMode = $("preferred-version").value || "language";
   const total = entries.length;
@@ -3937,6 +4020,172 @@ const thumbUrl = (p) =>
   p.card_faces?.[0]?.image_uris?.small ||
   "";
 
+function createPickerImageLoader(root) {
+  const states = new Map(),
+    queue = new Set();
+  let active = 0,
+    disposed = false,
+    frame = 0;
+  const clearSource = (state) => {
+    state.img.removeAttribute("src");
+    if (state.objectURL) URL.revokeObjectURL(state.objectURL);
+    state.objectURL = null;
+  };
+  const visible = (state, near) => {
+    if (near && !state.near) state.failed = false;
+    state.near = near;
+    if (near) queue.add(state);
+    else {
+      queue.delete(state);
+      state.controller?.abort();
+      clearSource(state);
+    }
+  };
+  function pump() {
+    if (disposed) return;
+    while (active < 4 && queue.size) {
+      const state = queue.values().next().value;
+      queue.delete(state);
+      if (
+        !state.near ||
+        state.controller ||
+        state.objectURL ||
+        state.failed ||
+        !states.has(state.img)
+      )
+        continue;
+      const controller = new AbortController();
+      state.controller = controller;
+      active++;
+      (async () => {
+        try {
+          const response = await fetch(state.url, {
+            signal: controller.signal,
+          });
+          if (!response.ok) throw new Error(`Preview HTTP ${response.status}`);
+          const blob = await response.blob();
+          if (
+            controller.signal.aborted ||
+            !state.near ||
+            disposed ||
+            !states.has(state.img)
+          )
+            return;
+          state.objectURL = URL.createObjectURL(blob);
+          state.img.src = state.objectURL;
+          await state.img.decode();
+        } catch (error) {
+          state.failed =
+            error.name !== "AbortError" && !controller.signal.aborted;
+        } finally {
+          state.controller = null;
+          active--;
+          if (
+            state.failed ||
+            controller.signal.aborted ||
+            !state.near ||
+            disposed ||
+            !states.has(state.img)
+          )
+            clearSource(state);
+          if (
+            !state.failed &&
+            state.near &&
+            !state.objectURL &&
+            !disposed &&
+            states.has(state.img)
+          )
+            queue.add(state);
+          pump();
+        }
+      })();
+    }
+  }
+  const observer =
+    typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              const state = states.get(entry.target);
+              if (state) visible(state, entry.isIntersecting);
+            }
+            pump();
+          },
+          { root, rootMargin: "160px 0px" },
+        )
+      : null;
+  const scan = () => {
+    frame = 0;
+    if (disposed) return;
+    const bounds = root.getBoundingClientRect();
+    const entries = [...states.values()].map((state) => ({
+      state,
+      rect: state.img.getBoundingClientRect(),
+    }));
+    for (const { state, rect } of entries)
+      visible(
+        state,
+        rect.bottom >= bounds.top - 160 && rect.top <= bounds.bottom + 160,
+      );
+    pump();
+  };
+  const schedule = () => {
+    if (!frame && !disposed) frame = requestAnimationFrame(scan);
+  };
+  const onFocus = (event) => {
+    const img = event.target
+      .closest?.(".thumb-art-group")
+      ?.querySelector("img");
+    const state = states.get(img);
+    if (state) {
+      visible(state, true);
+      pump();
+    }
+  };
+  root.addEventListener("focusin", onFocus);
+  if (!observer) {
+    root.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+  }
+  const reset = () => {
+    observer?.disconnect();
+    for (const state of states.values()) {
+      state.controller?.abort();
+      clearSource(state);
+    }
+    states.clear();
+    queue.clear();
+  };
+  return {
+    watch(img, url) {
+      if (!url || disposed) return;
+      img.loading = "eager"; // Explicit viewport gating replaces browser prefetch heuristics.
+      img.decoding = "async";
+      states.set(img, {
+        img,
+        url,
+        near: false,
+        failed: false,
+        objectURL: null,
+        controller: null,
+      });
+      if (observer) observer.observe(img);
+      else schedule();
+    },
+    reset,
+    destroy() {
+      disposed = true;
+      reset();
+      if (frame) cancelAnimationFrame(frame);
+      root.removeEventListener("focusin", onFocus);
+      if (!observer) {
+        root.removeEventListener("scroll", schedule);
+        window.removeEventListener("resize", schedule);
+      }
+    },
+  };
+}
+
 let closeThumbPicker = null; // closes the open panel, if any
 let thumbPickerAnchor = null; // the button that opened it
 
@@ -3992,13 +4241,53 @@ function openThumbPicker(
 
     const list = document.createElement("div");
     list.className = "thumb-picker-list";
+    const imageLoader = createPickerImageLoader(list);
+    const searchText = items.map((item) =>
+      ProxyCore.normalize(
+        (item.title || "") + " " + (item.lines || []).join(" "),
+      ),
+    );
     let buttons = [];
     let activeGroup = null;
     let activeFrame = null;
     let artworkScroll = 0;
     let frameScroll = 0;
-    const groups = artGroups || items.map((_, i) => ({ indices: [i] }));
-    const paint = () => {
+    let artworkCount = 30,
+      frameCount = 30,
+      rendered = 0,
+      rows = [],
+      closed = false;
+    let appendBatch = () => {};
+    const sentinel = document.createElement("div");
+    sentinel.className = "thumb-more";
+    sentinel.setAttribute("aria-hidden", "true");
+    const maybeAppend = () => {
+      if (closed || sentinel.hidden || !sentinel.isConnected) return;
+      if (
+        sentinel.getBoundingClientRect().top <=
+        list.getBoundingClientRect().bottom + 240
+      )
+        appendBatch();
+    };
+    const moreObserver =
+      typeof IntersectionObserver === "function"
+        ? new IntersectionObserver(
+            (entries) => {
+              if (entries.some((entry) => entry.isIntersecting)) maybeAppend();
+            },
+            { root: list, rootMargin: "240px 0px" },
+          )
+        : null;
+    if (!moreObserver)
+      list.addEventListener("scroll", maybeAppend, { passive: true });
+    const groups = [
+      ...(artGroups || items.map((_, i) => ({ indices: [i] }))),
+    ].sort(
+      (a, b) =>
+        Number(b.indices.includes(selected)) -
+        Number(a.indices.includes(selected)),
+    );
+    const paint = ({ minimum = 30, reveal = [] } = {}) => {
       const q = ProxyCore.normalize(search.value);
       title.textContent = activeFrame
         ? t("picker.editionCount", { n: activeFrame.indices.length })
@@ -4021,110 +4310,129 @@ function openThumbPicker(
       );
       panel.setAttribute("aria-label", title.textContent);
       buttons = [];
+      imageLoader.reset();
+      moreObserver?.disconnect();
       list.replaceChildren();
       const visible = activeFrame
         ? activeFrame.indices.map((i) => ({ indices: [i] }))
         : activeGroup
           ? activeGroup.frames
           : groups;
+      rows = [];
       for (const group of visible) {
-        const indices = group.indices.filter((i) =>
-          ProxyCore.normalize(
-            (items[i].title || "") + " " + (items[i].lines || []).join(" "),
-          ).includes(q),
-        );
+        const indices = group.indices.filter((i) => searchText[i].includes(q));
         if (!indices.length) continue;
-        const i = indices[0],
-          item = items[i];
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "thumb-item";
-        btn.setAttribute("role", artGroups ? "button" : "option");
-        btn.setAttribute(
-          artGroups ? "aria-pressed" : "aria-selected",
-          String(i === selected),
-        );
-        btn.dataset.printIndex = String(i);
-        btn.classList.toggle("selected", i === selected);
-        btn.classList.toggle("flagged", !!item.flagged);
-        btn.title = item.title || "";
-        const img = document.createElement("img");
-        img.src = item.thumb;
-        img.alt = item.title || "";
-        img.loading = "lazy";
-        const imgBox = document.createElement("div");
-        imgBox.className = "thumb-img";
-        imgBox.appendChild(img);
-        btn.appendChild(imgBox);
-        if (artGroups && i === selected) {
-          const current = document.createElement("span");
-          current.className = "thumb-current";
-          current.textContent = t("picker.current");
-          imgBox.append(current);
-        }
-        if (item.badge) {
-          const badge = document.createElement("span");
-          const show = (status) => {
-            const b = BADGES[status];
-            if (!b) {
-              badge.remove();
-              return;
-            }
-            badge.className = `badge thumb-badge ${b.cls}`;
-            badge.textContent = b.label;
-            badge.title = t(b.titleKey);
-          };
-          if (typeof item.badge === "string") {
-            show(item.badge);
-          } else {
-            badge.className = "badge thumb-badge badge-pending";
-            badge.textContent = "…";
-            item.badge.then(show, () => badge.remove());
-          }
-          imgBox.appendChild(badge);
-        }
-        for (const line of item.lines || []) {
-          if (!line) continue;
-          const cap = document.createElement("span");
-          cap.className = "thumb-caption";
-          cap.textContent = line;
-          btn.appendChild(cap);
-        }
-        if (item.title) {
-          const name = document.createElement("span");
-          name.className = "thumb-set-name";
-          name.textContent = item.title;
-          btn.append(name);
-        }
-        const opensGroup = artGroups && !activeFrame && indices.length > 1;
-        btn.addEventListener("click", () =>
-          opensGroup ? showGroup(group) : done(i),
-        );
-        const wrapper = document.createElement("div");
-        wrapper.className = "thumb-art-group";
-        wrapper.append(btn);
-        if (opensGroup) {
-          const editions = document.createElement("button");
-          editions.type = "button";
-          editions.className = "thumb-art-open";
-          editions.textContent = t("picker.editionCount", {
-            n: indices.length,
-          });
-          editions.insertAdjacentHTML(
-            "beforeend",
-            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
-          );
-          editions.addEventListener("click", () => showGroup(group));
-          wrapper.prepend(editions);
-        } else if (artGroups && !activeFrame) {
-          const editionCount = document.createElement("span");
-          editionCount.className = "thumb-single-edition";
-          editionCount.textContent = t("picker.singleEdition");
-          wrapper.prepend(editionCount);
-        }
-        list.appendChild(wrapper);
-        buttons.push(btn);
+        rows.push({ group, indices });
       }
+      rendered = 0;
+      list.append(sentinel);
+      appendBatch = (limit = rendered + 30) => {
+        if (closed) return;
+        const end = Math.min(limit, rows.length),
+          fragment = document.createDocumentFragment();
+        for (const { group, indices } of rows.slice(rendered, end)) {
+          const i = indices[0],
+            item = items[i];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "thumb-item";
+          btn.setAttribute("role", artGroups ? "button" : "option");
+          btn.setAttribute(
+            artGroups ? "aria-pressed" : "aria-selected",
+            String(i === selected),
+          );
+          btn.dataset.printIndex = String(i);
+          btn.classList.toggle("selected", i === selected);
+          btn.classList.toggle("flagged", !!item.flagged);
+          btn.title = item.title || "";
+          const img = document.createElement("img");
+          img.alt = item.title || "";
+          imageLoader.watch(img, item.thumb);
+          const imgBox = document.createElement("div");
+          imgBox.className = "thumb-img";
+          imgBox.appendChild(img);
+          btn.appendChild(imgBox);
+          if (artGroups && i === selected) {
+            const current = document.createElement("span");
+            current.className = "thumb-current";
+            current.textContent = t("picker.current");
+            imgBox.append(current);
+          }
+          if (item.badge) {
+            const badge = document.createElement("span");
+            const show = (status) => {
+              const b = BADGES[status];
+              if (!b) {
+                badge.remove();
+                return;
+              }
+              badge.className = `badge thumb-badge ${b.cls}`;
+              badge.textContent = b.label;
+              badge.title = t(b.titleKey);
+            };
+            const status =
+              typeof item.badge === "function" ? item.badge() : item.badge;
+            if (typeof status === "string") {
+              show(status);
+            } else {
+              badge.className = "badge thumb-badge badge-pending";
+              badge.textContent = "…";
+              status.then(show, () => badge.remove());
+            }
+            imgBox.appendChild(badge);
+          }
+          for (const line of item.lines || []) {
+            if (!line) continue;
+            const cap = document.createElement("span");
+            cap.className = "thumb-caption";
+            cap.textContent = line;
+            btn.appendChild(cap);
+          }
+          if (item.title) {
+            const name = document.createElement("span");
+            name.className = "thumb-set-name";
+            name.textContent = item.title;
+            btn.append(name);
+          }
+          const opensGroup = artGroups && !activeFrame && indices.length > 1;
+          btn.addEventListener("click", () =>
+            opensGroup ? showGroup(group) : done(i),
+          );
+          const wrapper = document.createElement("div");
+          wrapper.className = "thumb-art-group";
+          wrapper.append(btn);
+          if (opensGroup) {
+            const editions = document.createElement("button");
+            editions.type = "button";
+            editions.className = "thumb-art-open";
+            editions.textContent = t("picker.editionCount", {
+              n: indices.length,
+            });
+            editions.insertAdjacentHTML(
+              "beforeend",
+              '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+            );
+            editions.addEventListener("click", () => showGroup(group));
+            wrapper.prepend(editions);
+          } else if (artGroups && !activeFrame) {
+            const editionCount = document.createElement("span");
+            editionCount.className = "thumb-single-edition";
+            editionCount.textContent = t("picker.singleEdition");
+            wrapper.prepend(editionCount);
+          }
+          fragment.appendChild(wrapper);
+          buttons.push(btn);
+        }
+        list.insertBefore(fragment, sentinel);
+        rendered = end;
+        sentinel.hidden = rendered >= rows.length;
+      };
+      const revealSet = new Set(reveal);
+      const revealAt = rows.findIndex((row) =>
+        row.indices.some((i) => revealSet.has(i)),
+      );
+      appendBatch(Math.max(minimum, revealAt + 1));
+      if (!sentinel.hidden) moreObserver?.observe(sentinel);
       if (!buttons.length) {
         const empty = document.createElement("p");
         empty.className = "thumb-empty";
@@ -4135,9 +4443,11 @@ function openThumbPicker(
     function showGroup(group) {
       if (activeGroup) {
         frameScroll = list.scrollTop;
+        frameCount = rendered;
         activeFrame = group;
       } else {
         artworkScroll = list.scrollTop;
+        artworkCount = rendered;
         activeGroup = group;
         if (group.frames.length === 1) activeFrame = group.frames[0];
       }
@@ -4155,7 +4465,10 @@ function openThumbPicker(
       const scroll = returnToFrames ? frameScroll : artworkScroll;
       activeFrame = null;
       if (!returnToFrames) activeGroup = null;
-      paint();
+      paint({
+        minimum: returnToFrames ? frameCount : artworkCount,
+        reveal: previous?.indices || [],
+      });
       list.scrollTop = scroll;
       place();
       const target = buttons.find((btn) =>
@@ -4244,6 +4557,10 @@ function openThumbPicker(
       const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (step) {
         e.preventDefault();
+        if (step > 0 && k + step >= buttons.length && rendered < rows.length)
+          appendBatch();
+        if (step < 0 && k === 0 && rendered < rows.length)
+          appendBatch(rows.length);
         buttons[(k + step + buttons.length) % buttons.length].focus();
       }
     };
@@ -4263,6 +4580,10 @@ function openThumbPicker(
       panel.style.left = `${Math.max(area.left, Math.min(placement.left + r.left - placement.anchorLeft, area.right - panel.offsetWidth))}px`;
     };
     function done(result) {
+      closed = true;
+      moreObserver?.disconnect();
+      if (!moreObserver) list.removeEventListener("scroll", maybeAppend);
+      imageLoader.destroy();
       document.removeEventListener("pointerdown", onDocDown, true);
       document.removeEventListener("keydown", onKey, true);
       window.removeEventListener("resize", onResize);
@@ -4290,6 +4611,7 @@ function openThumbPicker(
 }
 
 function makeTile(card) {
+  preferNormalCardPrints(card);
   const tile = document.createElement("div");
   tile.className = "card-tile";
 
@@ -4456,7 +4778,7 @@ function makeTile(card) {
           ],
           title: `${langTag(p)}${p.set_name}${year(p) ? ` (${year(p)})` : ""}${dup ? t("tile.merge") : ""}`,
           flagged: dup,
-          badge: predictStatus(card, p),
+          badge: () => predictStatus(card, p),
         };
       });
       const artGroups = ProxyCore.groupPrintingsByArt(
@@ -4862,15 +5184,22 @@ async function addCustomCard(
     (c) => c.english.oracle_id === englishCard.oracle_id,
   );
 
-  const loc =
-    lang !== "en"
-      ? (await findLocalizedBatch([englishCard.oracle_id], lang)).get(
-          englishCard.oracle_id,
-        )
-      : undefined;
   const eng = (await findLocalizedBatch([englishCard.oracle_id], "en")).get(
     englishCard.oracle_id,
   );
+  const normalElsewhere = new Set(
+    eng?.prints.some((p) => !ProxyCore.isFoilOnly(p))
+      ? [englishCard.oracle_id]
+      : [],
+  );
+  const loc =
+    lang !== "en"
+      ? (
+          await findLocalizedBatch([englishCard.oracle_id], lang, {
+            normalElsewhere,
+          })
+        ).get(englishCard.oracle_id)
+      : undefined;
   // A token picked from its thumbnail keeps that artwork when it has no
   // printing in the chosen language
   const prefPrint = card

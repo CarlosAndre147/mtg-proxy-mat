@@ -239,6 +239,22 @@
     }
     return result;
   }
+  function isFoilOnly(print) {
+    const finishes = print.finishes;
+    if (Array.isArray(finishes) && finishes.length)
+      return finishes.every(
+        (finish) => finish === "foil" || finish === "etched",
+      );
+    return print.nonfoil === false && print.foil === true;
+  }
+  // Pass one oracle's complete pool, including all available languages.
+  function preferNonfoilPrints(prints, preservedIDs = []) {
+    if (!prints.some((print) => !isFoilOnly(print))) return prints.slice();
+    const preserved = new Set(preservedIDs);
+    return prints.filter(
+      (print) => !isFoilOnly(print) || preserved.has(print.id),
+    );
+  }
   function preferredPrint(entry, set) {
     const selected = entry.prints[entry.printIndex];
     if (selected?.set === set) return entry.printIndex;
@@ -972,6 +988,8 @@
     buildPages,
     matchPrecons,
     preconAssignments,
+    isFoilOnly,
+    preferNonfoilPrints,
     preferredPrint,
     portableSession,
     validatePortable,
