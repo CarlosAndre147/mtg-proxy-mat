@@ -3963,6 +3963,7 @@ function openThumbPicker(
     const head = document.createElement("div");
     head.className = "thumb-picker-head";
     const title = document.createElement("span");
+    title.className = "thumb-heading";
     title.textContent = heading;
     const titleGroup = document.createElement("div");
     titleGroup.className = "thumb-picker-title";
@@ -3972,7 +3973,9 @@ function openThumbPicker(
     back.hidden = true;
     back.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>';
-    back.append(document.createTextNode(t("picker.artBack")));
+    const backText = document.createElement("span");
+    backText.textContent = t("picker.artBack");
+    back.append(backText);
     titleGroup.append(back, title);
     const close = document.createElement("button");
     close.type = "button";
@@ -3991,20 +3994,39 @@ function openThumbPicker(
     list.className = "thumb-picker-list";
     let buttons = [];
     let activeGroup = null;
+    let activeFrame = null;
     let artworkScroll = 0;
+    let frameScroll = 0;
     const groups = artGroups || items.map((_, i) => ({ indices: [i] }));
     const paint = () => {
       const q = ProxyCore.normalize(search.value);
-      title.textContent = activeGroup
-        ? t("picker.editionCount", { n: activeGroup.indices.length })
-        : heading;
+      title.textContent = activeFrame
+        ? t("picker.editionCount", { n: activeFrame.indices.length })
+        : activeGroup
+          ? t(
+              activeGroup.frames.length === 1
+                ? "picker.singleFrame"
+                : "picker.frames",
+              {
+                n: activeGroup.frames.length,
+                editions: activeGroup.indices.length,
+              },
+            )
+          : heading;
       back.hidden = !activeGroup;
+      backText.textContent = t(
+        activeFrame && activeGroup.frames.length > 1
+          ? "picker.frameBack"
+          : "picker.artBack",
+      );
       panel.setAttribute("aria-label", title.textContent);
       buttons = [];
       list.replaceChildren();
-      const visible = activeGroup
-        ? activeGroup.indices.map((i) => ({ indices: [i] }))
-        : groups;
+      const visible = activeFrame
+        ? activeFrame.indices.map((i) => ({ indices: [i] }))
+        : activeGroup
+          ? activeGroup.frames
+          : groups;
       for (const group of visible) {
         const indices = group.indices.filter((i) =>
           ProxyCore.normalize(
@@ -4074,7 +4096,7 @@ function openThumbPicker(
           name.textContent = item.title;
           btn.append(name);
         }
-        const opensGroup = artGroups && !activeGroup && indices.length > 1;
+        const opensGroup = artGroups && !activeFrame && indices.length > 1;
         btn.addEventListener("click", () =>
           opensGroup ? showGroup(group) : done(i),
         );
@@ -4094,7 +4116,7 @@ function openThumbPicker(
           );
           editions.addEventListener("click", () => showGroup(group));
           wrapper.prepend(editions);
-        } else if (artGroups && !activeGroup) {
+        } else if (artGroups && !activeFrame) {
           const editionCount = document.createElement("span");
           editionCount.className = "thumb-single-edition";
           editionCount.textContent = t("picker.singleEdition");
@@ -4111,8 +4133,14 @@ function openThumbPicker(
       }
     };
     function showGroup(group) {
-      artworkScroll = list.scrollTop;
-      activeGroup = group;
+      if (activeGroup) {
+        frameScroll = list.scrollTop;
+        activeFrame = group;
+      } else {
+        artworkScroll = list.scrollTop;
+        activeGroup = group;
+        if (group.frames.length === 1) activeFrame = group.frames[0];
+      }
       paint();
       list.scrollTop = 0;
       place();
@@ -4122,10 +4150,13 @@ function openThumbPicker(
       )?.focus({ preventScroll: true });
     }
     back.addEventListener("click", () => {
-      const previous = activeGroup;
-      activeGroup = null;
+      const returnToFrames = activeFrame && activeGroup.frames.length > 1;
+      const previous = returnToFrames ? activeFrame : activeGroup;
+      const scroll = returnToFrames ? frameScroll : artworkScroll;
+      activeFrame = null;
+      if (!returnToFrames) activeGroup = null;
       paint();
-      list.scrollTop = artworkScroll;
+      list.scrollTop = scroll;
       place();
       const target = buttons.find((btn) =>
         previous?.indices.includes(Number(btn.dataset.printIndex)),
@@ -4432,13 +4463,21 @@ function makeTile(card) {
         card.prints,
         card.printIndex,
       );
+      for (const group of artGroups)
+        group.frames = ProxyCore.groupPrintingsByFrame(
+          card.prints,
+          group.indices,
+        );
       const chosen = await openThumbPicker(sel, items, {
         selected: card.printIndex,
         artGroups,
-        heading: t("picker.artworks", {
-          arts: artGroups.length,
-          n: items.length,
-        }),
+        heading: t(
+          artGroups.length === 1 ? "picker.singleArtwork" : "picker.artworks",
+          {
+            arts: artGroups.length,
+            n: items.length,
+          },
+        ),
       });
       if (chosen === null || chosen === card.printIndex) return;
       // Picking a printing another copy already uses merges the two entries:

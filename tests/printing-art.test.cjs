@@ -74,3 +74,36 @@ test("single-image split cards use their combined top-level artwork identity", (
   assert.equal(groups.length, 2);
   assert.equal(groups[0].indices.length, 2);
 });
+
+test("frame subgroups combine reprints but preserve visible treatments and language", () => {
+  const base = {
+    frame: "2015",
+    frame_effects: ["legendary", "showcase"],
+    border_color: "black",
+    lang: "en",
+  };
+  const prints = [
+    base,
+    { ...base, set: "reprint", frame_effects: ["showcase", "legendary"] },
+    { ...base, frame: "2003" },
+    { ...base, border_color: "white" },
+    { ...base, full_art: true },
+    { ...base, textless: true },
+    { ...base, security_stamp: "triangle" },
+    { ...base, lang: "fr" },
+    { ...base, frame_effects: [] },
+  ];
+  const before = JSON.stringify(prints);
+  const groups = C.groupPrintingsByFrame(
+    prints,
+    prints.map((_, i) => i),
+  );
+  assert.deepEqual(groups[0].indices, [0, 1]);
+  assert.equal(groups.length, prints.length - 1);
+  assert.equal(JSON.stringify(prints), before);
+  assert.equal(
+    C.groupPrintingsByFrame([{}, {}], [0, 1]).length,
+    2,
+    "unknown frames remain separate",
+  );
+});

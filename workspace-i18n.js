@@ -1,5 +1,9 @@
 Object.assign(STRINGS.en, {
   "picker.artworks": "{arts} artworks · {n} editions",
+  "picker.singleArtwork": "1 artwork · {n} editions",
+  "picker.frames": "{n} frames · {editions} editions",
+  "picker.singleFrame": "1 frame · {editions} editions",
+  "picker.frameBack": "Frames",
   "picker.editionCount": "{n} editions",
   "picker.singleEdition": "1 edition",
   "picker.artBack": "Artworks",
@@ -83,6 +87,10 @@ Object.assign(STRINGS.en, {
 });
 Object.assign(STRINGS.pt, {
   "picker.artworks": "{arts} artes · {n} edições",
+  "picker.singleArtwork": "1 arte · {n} edições",
+  "picker.frames": "{n} molduras · {editions} edições",
+  "picker.singleFrame": "1 moldura · {editions} edições",
+  "picker.frameBack": "Molduras",
   "picker.editionCount": "{n} edições",
   "picker.singleEdition": "1 edição",
   "picker.artBack": "Artes",

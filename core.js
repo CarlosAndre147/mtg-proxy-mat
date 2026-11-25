@@ -654,6 +654,32 @@
       );
     return [...groups.values()];
   }
+  function groupPrintingsByFrame(prints, indices) {
+    const groups = new Map();
+    for (const index of indices) {
+      const print = prints[index];
+      const style = (face) => [
+        face.frame || print.frame,
+        [...(face.frame_effects || print.frame_effects || [])].sort(),
+        face.border_color || print.border_color || "",
+        face.full_art ?? print.full_art ?? false,
+        face.textless ?? print.textless ?? false,
+        face.security_stamp || print.security_stamp || "",
+        face.watermark || print.watermark || "",
+        face.flavor_name || print.flavor_name || "",
+      ];
+      const key = print.frame
+        ? JSON.stringify([
+            print.lang || "en",
+            style(print),
+            ...(print.card_faces || []).map(style),
+          ])
+        : `unknown:${index}`;
+      if (!groups.has(key)) groups.set(key, { key, indices: [] });
+      groups.get(key).indices.push(index);
+    }
+    return [...groups.values()];
+  }
   function cardEditSignature(cards) {
     return JSON.stringify(
       cards.map((c) => ({
@@ -934,6 +960,7 @@
     printingSummary,
     tokenReference,
     groupPrintingsByArt,
+    groupPrintingsByFrame,
     cardEditSignature,
     normalize,
     baseName,
