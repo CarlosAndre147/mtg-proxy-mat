@@ -2118,10 +2118,15 @@ function canvasJpeg(canvas) {
  * card lets the user switch back to the original scan.
  * ---------------------------------------------------------- */
 
-// One pass of a separable 3x3 (1-2-1) Gaussian blur; returns a new buffer.
-function blur121(src, W, H) {
-  const tmp = new Uint8ClampedArray(src.length);
-  const out = new Uint8ClampedArray(src.length);
+// One pass of a separable 3x3 (1-2-1) Gaussian blur into `out` (a new buffer
+// unless one is passed; it must not be `src`). Returns `out`.
+function blur121(
+  src,
+  W,
+  H,
+  out = new Uint8ClampedArray(src.length),
+  tmp = new Uint8ClampedArray(src.length),
+) {
   for (let y = 0; y < H; y++) {
     const row = y * W * 4;
     for (let x = 0; x < W; x++) {
@@ -2153,8 +2158,15 @@ function blur121(src, W, H) {
 // `amount` scales how hard edges are pushed apart.
 function unsharp(imgData, W, H, passes, amount) {
   const data = imgData.data;
+  // Two result buffers alternate between passes and one scratch buffer is
+  // shared: an upscaled card is ~22 MB per buffer, so allocating fresh ones
+  // on every pass cost time and memory churn for the same pixels.
+  const tmp = new Uint8ClampedArray(data.length),
+    buffers = [new Uint8ClampedArray(data.length)];
+  if (passes > 1) buffers.push(new Uint8ClampedArray(data.length));
   let blurred = data;
-  for (let p = 0; p < passes; p++) blurred = blur121(blurred, W, H);
+  for (let p = 0; p < passes; p++)
+    blurred = blur121(blurred, W, H, buffers[p % buffers.length], tmp);
   for (let i = 0; i < data.length; i += 4) {
     data[i] += amount * (data[i] - blurred[i]);
     data[i + 1] += amount * (data[i + 1] - blurred[i + 1]);
@@ -2170,12 +2182,18 @@ function unsharp(imgData, W, H, passes, amount) {
 //  2. Upscale 3x with smooth interpolation (capped near a highres "large"
 //     scan tripled), giving the text enough pixels to stay sharp at 87 mm.
 //  3. A final fine + wide unsharp pair to re-crisp the interpolated edges.
-function enhanceBitmap(bitmap) {
+function enhanceBitmap(bitmap, makeCanvas = null) {
+  const newCanvas =
+    makeCanvas ||
+    ((w, h) => {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      return c;
+    });
   const w0 = bitmap.width,
     h0 = bitmap.height;
-  const c0 = document.createElement("canvas");
-  c0.width = w0;
-  c0.height = h0;
+  const c0 = newCanvas(w0, h0);
   const ctx0 = c0.getContext("2d");
   ctx0.drawImage(bitmap, 0, 0);
   const img0 = ctx0.getImageData(0, 0, w0, h0);
@@ -2186,9 +2204,7 @@ function enhanceBitmap(bitmap) {
   const scale = Math.max(1, Math.min(3, 2016 / w0));
   const W = Math.round(w0 * scale);
   const H = Math.round(h0 * scale);
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
+  const canvas = newCanvas(W, H);
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
@@ -2200,6 +2216,91 @@ function enhanceBitmap(bitmap) {
   unsharp(img, W, H, 5, 0.5); // wide, to keep strokes solid
   ctx.putImageData(img, 0, 0);
   return canvas;
+}
+
+// The enhancement takes about a second per card on a fast computer and much
+// longer on a modest one. It runs in a worker built from the very functions
+// above, so the page stays responsive and the pixels are the same. Browsers
+// without workers or OffscreenCanvas use the same code on the page.
+let enhanceWorker = null,
+  enhanceSerial = 0;
+const enhanceJobs = new Map();
+function enhanceWorkerInstance() {
+  if (enhanceWorker !== null) return enhanceWorker;
+  enhanceWorker = false;
+  if (typeof Worker !== "function" || typeof OffscreenCanvas !== "function")
+    return false;
+  try {
+    const source = [releaseImage, blur121, unsharp, enhanceBitmap]
+      .map(String)
+      .concat(
+        `const offscreen = (w, h) => new OffscreenCanvas(w, h);
+self.onmessage = ({ data: { id, bitmap } }) => {
+  try {
+    const canvas = enhanceBitmap(bitmap, offscreen);
+    bitmap.close();
+    const result = canvas.transferToImageBitmap();
+    releaseImage(canvas);
+    self.postMessage({ id, result }, [result]);
+  } catch (error) {
+    self.postMessage({ id, error: String((error && error.message) || error) });
+  }
+};`,
+      )
+      .join("\n");
+    const worker = new Worker(
+      URL.createObjectURL(new Blob([source], { type: "text/javascript" })),
+    );
+    worker.onmessage = ({ data }) => {
+      const job = enhanceJobs.get(data.id);
+      enhanceJobs.delete(data.id);
+      if (data.error) job?.reject(Error(data.error));
+      else job?.resolve(data.result);
+    };
+    worker.onerror = (event) => {
+      event.preventDefault?.();
+      for (const job of enhanceJobs.values())
+        job.reject(Error("Enhancement worker failed"));
+      enhanceJobs.clear();
+      worker.terminate();
+      enhanceWorker = false;
+    };
+    enhanceWorker = worker;
+  } catch {
+    enhanceWorker = false;
+  }
+  return enhanceWorker;
+}
+// Takes ownership of `image` (released here) and returns an enhanced image.
+// The worker receives a copy, so a failed worker leaves the original here
+// for the on-page fallback.
+async function enhanceImage(image) {
+  try {
+    const worker = enhanceWorkerInstance();
+    if (worker) {
+      try {
+        const bitmap =
+          typeof ImageBitmap === "function" && image instanceof ImageBitmap
+            ? image
+            : await createImageBitmap(image);
+        try {
+          const id = ++enhanceSerial;
+          const done = new Promise((resolve, reject) =>
+            enhanceJobs.set(id, { resolve, reject }),
+          );
+          worker.postMessage({ id, bitmap });
+          return await done;
+        } finally {
+          if (bitmap !== image) releaseImage(bitmap);
+        }
+      } catch (error) {
+        console.warn("Enhancing on the page instead:", error);
+      }
+    }
+    return enhanceBitmap(image);
+  } finally {
+    releaseImage(image);
+  }
 }
 
 // Some scans (notably old French dual lands) show the card inset on a solid
@@ -2308,11 +2409,7 @@ async function loadFaceImage(entry, url) {
     bitmap = cropped;
   }
   if (!entry.lowResScan || entry.useOriginalImage) return bitmap;
-  try {
-    return enhanceBitmap(bitmap);
-  } finally {
-    releaseImage(bitmap);
-  }
+  return enhanceImage(bitmap);
 }
 
 /* ------------------------------------------------------------
@@ -6125,6 +6222,13 @@ async function generatePdfFile({ previewWindow = null } = {}) {
     const progress = (sheet) => {
       const text = t("status.pdfSheet", { n: sheet, total: sheetCount });
       setStatus(text, (sheet - 1) / sheetCount);
+      // Also beside the PDF buttons, where the click happened.
+      const box = $("pdf-progress"),
+        bar = $("pdf-progress-bar");
+      if (box) box.hidden = false;
+      if ($("pdf-progress-text")) $("pdf-progress-text").textContent = text;
+      if (bar?.style)
+        bar.style.width = Math.round(((sheet - 1) / sheetCount) * 100) + "%";
       try {
         if (previewWindow && !previewWindow.closed)
           previewWindow.document.body.textContent = text;
@@ -6220,6 +6324,7 @@ async function generatePdfFile({ previewWindow = null } = {}) {
   } finally {
     // Downloads that ran ahead but were not used are dropped with the job.
     globalThis.clearPrefetchedScans?.();
+    if ($("pdf-progress")) $("pdf-progress").hidden = true;
     btn.disabled = false;
     window.SessionUI?.updateStats();
   }
