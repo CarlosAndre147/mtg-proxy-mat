@@ -2039,10 +2039,50 @@ function clearGridPreviews() {
  * Image processing (canvas + translated-text overlay)
  * ---------------------------------------------------------- */
 
-async function loadImage(url) {
+async function fetchScan(url) {
   const resp = await fetchRetry(url);
   if (!resp.ok) throw new Error(`Image fetch failed (HTTP ${resp.status})`);
-  const blob = await resp.blob();
+  return resp.blob();
+}
+
+// PDF generation downloads upcoming scans in the background, up to six at a
+// time, while the current one is decoded and placed. Each compressed file is
+// handed over once and then forgotten.
+const prefetchedScans = new Map();
+let prefetchQueue = [],
+  prefetchActive = 0;
+function prefetchScans(urls) {
+  for (const url of urls)
+    if (!prefetchedScans.has(url) && !prefetchQueue.includes(url))
+      prefetchQueue.push(url);
+  while (prefetchActive < 6 && prefetchQueue.length) {
+    const url = prefetchQueue.shift();
+    prefetchActive++;
+    const pending = fetchScan(url).finally(() => {
+      prefetchActive--;
+      prefetchScans([]);
+    });
+    pending.catch(() => prefetchedScans.delete(url));
+    prefetchedScans.set(url, pending);
+  }
+}
+
+function clearPrefetchedScans() {
+  prefetchQueue = [];
+  prefetchedScans.clear();
+}
+
+async function loadImage(url) {
+  const pending = prefetchedScans.get(url);
+  prefetchedScans.delete(url);
+  let blob;
+  try {
+    blob = await (pending || fetchScan(url));
+  } catch (error) {
+    // A failed background download gets one ordinary attempt.
+    if (!pending) throw error;
+    blob = await fetchScan(url);
+  }
   return await createImageBitmap(blob);
 }
 
@@ -6042,22 +6082,23 @@ async function generatePdfFile({ previewWindow = null } = {}) {
       }
     };
 
-    const placeCard = async (url, col, row, card = null, rotated = false) => {
-      const x = MARGIN_X + col * CARD_W;
-      const y = MARGIN_Y + row * CARD_H;
-      const native = !!card?.nativeFaces;
-      const mode = native
+    const faceMode = (card, rotated) =>
+      card?.nativeFaces
         ? card.lowResScan && !card.useOriginalImage
           ? "enhanced"
           : "native"
         : rotated
           ? "rotated"
           : "raster";
+    const placeCard = async (url, col, row, card = null, rotated = false) => {
+      const x = MARGIN_X + col * CARD_W;
+      const y = MARGIN_Y + row * CARD_H;
+      const mode = faceMode(card, rotated);
       const cache = embeddedFaces[mode];
       let placed = cache.get(url);
       if (!placed) {
         let dataUrl = url;
-        if (native) {
+        if (card?.nativeFaces) {
           const image = await loadFaceImage(card, url);
           try {
             dataUrl = bitmapToDataUrl(image);
@@ -6080,8 +6121,41 @@ async function generatePdfFile({ previewWindow = null } = {}) {
     };
 
     const perPage = COLS * ROWS;
+    const sheetCount = Math.ceil(slots.length / perPage);
+    const progress = (sheet) => {
+      const text = t("status.pdfSheet", { n: sheet, total: sheetCount });
+      setStatus(text, (sheet - 1) / sheetCount);
+      try {
+        if (previewWindow && !previewWindow.closed)
+          previewWindow.document.body.textContent = text;
+      } catch {
+        // The preview tab may already show the finished PDF or be closed.
+      }
+    };
+    // Downloads run ahead, a few at a time, for this sheet and the next one;
+    // decoding and enhancing stay one image at a time to bound memory.
+    const sheetScans = (from) =>
+      slots
+        .slice(from, from + perPage)
+        .flatMap((slot) =>
+          slot.card?.nativeFaces
+            ? [slot.url, withBacks ? slot.back : null]
+            : [],
+        )
+        .filter(
+          (url) =>
+            typeof url === "string" &&
+            /^https:/.test(url) &&
+            !embeddedFaces.native.has(url) &&
+            !embeddedFaces.enhanced.has(url),
+        );
     for (let start = 0; start < slots.length; start += perPage) {
       const page = slots.slice(start, start + perPage);
+      progress(start / perPage + 1);
+      globalThis.prefetchScans?.([
+        ...sheetScans(start),
+        ...sheetScans(start + perPage),
+      ]);
       if (start > 0) doc.addPage();
       for (const [k, slot] of page.entries()) {
         await placeCard(
@@ -6091,6 +6165,8 @@ async function generatePdfFile({ previewWindow = null } = {}) {
           slot.card,
           slot.rotated,
         );
+        // jsPDF copies each new image synchronously; keep input responsive.
+        await yieldToUI();
       }
       SessionUI.drawPageLegend(
         doc,
@@ -6133,6 +6209,7 @@ async function generatePdfFile({ previewWindow = null } = {}) {
       retainPdfPreview(previewWindow, url);
       previewWindow.location.replace(url);
     } else doc.save(`${safeTitle}_proxies.pdf`);
+    hideStatus();
     window.WorkspaceUI?.pdfGenerated(
       ProxyCore.printingSummary(SessionUI.decks(), options),
     );
@@ -6141,6 +6218,8 @@ async function generatePdfFile({ previewWindow = null } = {}) {
     console.error(e);
     setStatus(t("status.pdffail", { msg: e.message }), 1, true);
   } finally {
+    // Downloads that ran ahead but were not used are dropped with the job.
+    globalThis.clearPrefetchedScans?.();
     btn.disabled = false;
     window.SessionUI?.updateStats();
   }
