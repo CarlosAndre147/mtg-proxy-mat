@@ -375,9 +375,11 @@ async function pdfFixture(options, entries) {
     },
     sleep: async () => {},
     yieldToUI: async () => {},
-    setStatus: (message) => {
-      throw Error(message);
+    // Progress lines are expected; only an error status fails the test.
+    setStatus: (message, frac, isError) => {
+      if (isError) throw Error(message);
     },
+    hideStatus: () => {},
     t: (s) => s,
     console,
     Uint8Array,
