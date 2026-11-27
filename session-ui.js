@@ -219,6 +219,39 @@ window.SessionUI = (() => {
       flush().catch(() => {});
     }
   }
+  // Load full version catalogs for cards imported with only their exact
+  // edition, in one batched pass, showing what is happening.
+  async function ensureCatalogs(list) {
+    const partial = list.filter((c) => c?.catalogPartial);
+    if (!partial.length) return;
+    setStatus(t("status.catalogs", { done: 0, n: partial.length }), 0);
+    // Progress counts distinct cards; copies across decks share one lookup.
+    await completePrintCatalogs(partial, (done, total) =>
+      setStatus(
+        t("status.catalogs", {
+          done: Math.round((done / total) * partial.length),
+          n: partial.length,
+        }),
+        done / total,
+      ),
+    );
+    hideStatus();
+  }
+  // The set list in Versions & precon comes from the catalogs of the checked
+  // decks; complete them the first time that list is opened.
+  async function prepareSetChoices() {
+    const list = decks.filter((d) => d.selected).flatMap((d) => d.cards);
+    if (busy || !list.some((c) => c.catalogPartial)) return;
+    try {
+      await run(async () => {
+        sync();
+        await ensureCatalogs(list);
+        changed();
+      });
+    } catch (error) {
+      reportError(error);
+    }
+  }
   // Import several decks one after another. Each keeps its own autosave, so
   // an interrupted batch keeps the decks already done; a failure does not
   // stop the rest. Returns the jobs that added no deck.
@@ -232,6 +265,7 @@ window.SessionUI = (() => {
           n: jobs.length,
           name: job.label,
         });
+        importBatchStep = { i: index + 1, n: jobs.length };
         const before = decks.length;
         try {
           await job.run();
@@ -243,6 +277,7 @@ window.SessionUI = (() => {
       }
     } finally {
       importBatchLabel = "";
+      importBatchStep = null;
     }
     if (failed.length) {
       setStatus(
@@ -1166,6 +1201,22 @@ window.SessionUI = (() => {
           cn: ref?.cn,
         };
       });
+    // Cards imported with only their exact edition load their full catalog
+    // here, all at once, when a reference edition is not among them.
+    if (
+      [...regular, ...tokens].some(
+        (a) =>
+          a.set &&
+          a.card.catalogPartial &&
+          !a.card.prints.some(
+            (p) =>
+              p.set === a.set &&
+              String(p.collector_number) === String(a.cn) &&
+              p.lang === a.card.lang,
+          ),
+      )
+    )
+      await ensureCatalogs(deck.cards);
     for (const assignment of [...regular, ...tokens]) {
       const c = { ...assignment.card, qty: assignment.qty };
       if (!assignment.set) {
@@ -1184,11 +1235,7 @@ window.SessionUI = (() => {
             String(p.collector_number) === String(assignment.cn) &&
             p.lang === c.lang,
         );
-      let target = findTarget();
-      if (target < 0 && c.catalogPartial) {
-        await completePrintCatalog(c).catch(() => {});
-        target = findTarget();
-      }
+      const target = findTarget();
       if (target < 0) {
         report.pending.push({
           name: c.name,
@@ -1240,6 +1287,9 @@ window.SessionUI = (() => {
     if (!set) return;
     return run(async () => {
       sync();
+      await ensureCatalogs(
+        decks.filter((d) => d.selected).flatMap((d) => d.cards),
+      );
       for (const d of decks.filter((d) => d.selected)) {
         const undo = S.snapshot(d.cards);
         d.undoDeferred = S.snapshot(d.deferredEntries || []);
@@ -1256,11 +1306,7 @@ window.SessionUI = (() => {
           });
         const next = [];
         for (const c of d.cards) {
-          let index = C.preferredPrint(c, set);
-          if (index < 0 && c.catalogPartial) {
-            await completePrintCatalog(c).catch(() => {});
-            index = C.preferredPrint(c, set);
-          }
+          const index = C.preferredPrint(c, set);
           if (index < 0) {
             d.report.pending.push({ name: c.name, reason: t("session.noSet") });
             next.push(c);
@@ -1534,11 +1580,44 @@ window.SessionUI = (() => {
     $("share-link").value = url.href;
     $("copy-share").disabled = false;
   }
-  async function hydrate(portable, destination = options()) {
+  // Exact printings of every deck in a shared link or backup, fetched in one
+  // batched pass (75 per request) before the decks are built.
+  async function fetchPortablePrints(portableDecks) {
+    const known = new Map();
+    const ids = [
+      ...new Set(
+        portableDecks.flatMap((d) =>
+          d.cards.map((c) => c.print?.id).filter(Boolean),
+        ),
+      ),
+    ];
+    const total = Math.ceil(ids.length / 75);
+    for (let i = 0; i < ids.length; i += 75) {
+      setStatus(
+        t("status.portablePrints", { n: i / 75 + 1, total }),
+        (0.3 * (i / 75)) / Math.max(1, total),
+      );
+      const response = await fetchRetry(`${SCRYFALL}/cards/collection`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifiers: ids.slice(i, i + 75).map((id) => ({ id })),
+        }),
+      });
+      if (!response.ok) throw Error("Scryfall HTTP " + response.status);
+      for (const p of (await response.json()).data || []) known.set(p.id, p);
+    }
+    return known;
+  }
+  async function hydrate(portable, destination = options(), known = null) {
     const selected = new Map();
     const ids = [
       ...new Set(portable.cards.map((c) => c.print?.id).filter(Boolean)),
-    ];
+    ].filter((id) => {
+      const print = known?.get(id);
+      if (print) selected.set(id, print);
+      return !print;
+    });
     for (let i = 0; i < ids.length; i += 75) {
       const response = await fetchRetry(`${SCRYFALL}/cards/collection`, {
         method: "POST",
@@ -1648,12 +1727,44 @@ window.SessionUI = (() => {
     if (!pendingImport) return;
     const data = C.validatePortable(pendingImport);
     return run(async () => {
-      const imported = [];
+      const imported = [],
+        failed = [];
       const destination = replace
         ? { ...options(), ...data.settings }
         : options();
-      for (const d of data.decks)
-        imported.push(await hydrate(d, { ...destination, ...data.settings }));
+      // One deck that cannot load does not hold back the others; whatever
+      // fails stays in the dialog, ready to try again.
+      let known = null;
+      try {
+        known = await fetchPortablePrints(data.decks);
+      } catch (error) {
+        console.error(error);
+      }
+      try {
+        for (const [index, d] of data.decks.entries()) {
+          importBatchLabel = t("status.batch", {
+            i: index + 1,
+            n: data.decks.length,
+            name: d.title,
+          });
+          importBatchStep = { i: index + 1, n: data.decks.length };
+          try {
+            imported.push(
+              await hydrate(d, { ...destination, ...data.settings }, known),
+            );
+          } catch (error) {
+            console.error(error);
+            failed.push({ deck: d, error });
+          }
+        }
+      } finally {
+        importBatchLabel = "";
+        importBatchStep = null;
+      }
+      if (!imported.length) {
+        hideStatus();
+        throw failed[0]?.error || Error(t("session.networkPending"));
+      }
       await checkpoint();
       sync();
       if (replace) {
@@ -1664,11 +1775,31 @@ window.SessionUI = (() => {
       for (const deck of imported) appendDeck(deck);
       activate(imported[0] || active());
       changed();
-      $("session-import-dialog").close();
-      history.replaceState(null, "", location.pathname + location.search);
-      clearImport();
       hideStatus();
+      history.replaceState(null, "", location.pathname + location.search);
+      if (failed.length) {
+        showImport({ ...data, decks: failed.map((f) => f.deck) });
+        $("import-message").textContent = t("workbench.importPartial", {
+          ok: imported.length,
+          n: data.decks.length,
+          reason: friendlyError(failed[0].error),
+        });
+        // The session already holds the imported decks; add the rest to it.
+        $("replace-import").disabled = true;
+        return;
+      }
+      $("session-import-dialog").close();
+      clearImport();
     });
+  }
+  // "Failed to fetch" is what a browser reports when Scryfall turns requests
+  // away for coming too fast; say that instead.
+  function friendlyError(error) {
+    return /failed to fetch|networkerror|load failed/i.test(
+      String(error?.message || error),
+    )
+      ? t("workbench.scryfallBusy")
+      : error?.message || String(error);
   }
   function drawPageLegend(doc, page, g, number, total) {
     // ASCII labels avoid jsPDF standard fonts corrupting accented deck names.
@@ -1813,14 +1944,14 @@ window.SessionUI = (() => {
   $("merge-import").addEventListener("click", () =>
     importPending(false).catch((error) => {
       $("import-message").textContent = t("session.importError", {
-        msg: error.message,
+        msg: friendlyError(error),
       });
     }),
   );
   $("replace-import").addEventListener("click", () =>
     importPending(true).catch((error) => {
       $("import-message").textContent = t("session.importError", {
-        msg: error.message,
+        msg: friendlyError(error),
       });
     }),
   );
@@ -1873,6 +2004,7 @@ window.SessionUI = (() => {
     changed();
   });
   $("apply-set").addEventListener("click", () => applySet().catch(reportError));
+  $("collection-search").addEventListener("focus", prepareSetChoices);
   for (const key of [
     "print-paper",
     "print-size",
