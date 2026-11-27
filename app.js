@@ -79,22 +79,23 @@ const yieldToUI = () =>
       : sleep(0);
 
 // Scryfall asks for 50–100 ms between requests, and searches are limited
-// further (bursts of parallel searches got refused). Starts are spaced here:
-// 100 ms between any two requests, 500 ms between two searches. Callers need
+// further: about 25 searches in 15 s got the browser blocked for a while.
+// Starts are spaced here: 100 ms between any two requests, one second
+// between two searches. Imports avoid most searches altogether. Callers need
 // no fixed pause after each response (pauses that a hidden tab would stretch
 // to a full second).
 let scryfallNextStart = 0,
   scryfallNextSearch = 0;
 async function scryfallTurn(url) {
   const now = performance.now();
-  const search = /\/cards\/(search|named|autocomplete)/.test(String(url));
+  const search = /\/cards\/search/.test(String(url));
   const start = Math.max(
     now,
     scryfallNextStart,
     search ? scryfallNextSearch : 0,
   );
   scryfallNextStart = start + 100;
-  if (search) scryfallNextSearch = start + 500;
+  if (search) scryfallNextSearch = start + 1000;
   if (start > now) await sleep(start - now);
 }
 
@@ -121,26 +122,45 @@ async function fetchRetry(url, opts = undefined, tries = 6) {
     } catch (e) {
       lastError = e;
     }
-    await sleep(Math.min(30000, 1000 * 2 ** i));
+    const wait = Math.min(30000, 1000 * 2 ** i);
+    // A refused burst can last a while; say so instead of looking stuck.
+    if (i >= 1 && String(url).startsWith("https://api.scryfall.com/"))
+      setStatus(t("status.scryfallWait", { s: Math.round(wait / 1000) }));
+    await sleep(wait);
   }
   throw lastError || new Error("Request failed");
 }
 
-// While several decks import, every status line names which one it is.
-let importBatchLabel = "";
+// While several decks import, every status line names which one it is, and
+// the bar covers the whole batch rather than restarting for each deck.
+let importBatchLabel = "",
+  importBatchStep = null; // { i, n }, 1-based
 function setStatus(text, frac = null, isError = false) {
   $("status").classList.remove("hidden");
   const st = $("status-text");
-  st.textContent = importBatchLabel ? `${importBatchLabel} · ${text}` : text;
+  const line = importBatchLabel ? `${importBatchLabel} · ${text}` : text;
+  st.textContent = line;
   st.classList.toggle("error", isError);
-  if (frac !== null) {
-    $("progress-bar").style.width = `${Math.round(frac * 100)}%`;
+  const overall =
+    frac !== null && importBatchStep
+      ? (importBatchStep.i - 1 + frac) / importBatchStep.n
+      : frac;
+  if (overall !== null) {
+    $("progress-bar").style.width = `${Math.round(overall * 100)}%`;
+  }
+  // The import dialog covers the page; it shows the same progress inside.
+  if ($("session-import-dialog")?.open && !isError) {
+    $("import-progress").hidden = false;
+    $("import-progress-text").textContent = line;
+    if (overall !== null)
+      $("import-progress-bar").style.width = `${Math.round(overall * 100)}%`;
   }
 }
 
 function hideStatus() {
   $("status").classList.add("hidden");
   $("progress-bar").style.width = "0%";
+  if ($("import-progress")) $("import-progress").hidden = true;
 }
 
 async function fetchWithProxies(url, { json = false } = {}) {
@@ -651,47 +671,62 @@ async function fetchLocalizedBatch(
   return result;
 }
 
-// Fetch the rest of a basic land's printings (imports keep only the newest
-// page). One request per card and language, shared by every copy.
-const fullCatalogs = new Map();
+// Load the full version catalog of cards imported with only their exact
+// edition (or a basic land's newest page). Cards are grouped by language and
+// searched together, 18 per request; findLocalizedBatch caches each result,
+// so copies across decks cost nothing more. Each card keeps its selection.
+async function completePrintCatalogs(list, onProgress = null) {
+  const partial = list.filter((c) => c?.catalogPartial && c.english?.oracle_id);
+  const byLang = new Map();
+  for (const card of partial) {
+    const lang = card.lang || "en";
+    if (!byLang.has(lang)) byLang.set(lang, new Set());
+    byLang.get(lang).add(card.english.oracle_id);
+  }
+  const found = new Map();
+  const total = [...byLang.values()].reduce((n, ids) => n + ids.size, 0);
+  let done = 0;
+  for (const [lang, ids] of byLang) {
+    // Blocks of 54 cards (three searches) report progress as they finish.
+    const all = [...ids];
+    for (let start = 0; start < all.length; start += 54) {
+      const oracles = all.slice(start, start + 54);
+      const english = await findLocalizedBatch(oracles, "en");
+      const localized =
+        lang === "en"
+          ? new Map()
+          : await findLocalizedBatch(oracles, lang, {
+              normalElsewhere: new Set(
+                oracles.filter((id) => english.get(id)?.prints.length),
+              ),
+            });
+      for (const id of oracles)
+        found.set(`${id}|${lang}`, [
+          ...(localized.get(id)?.prints || []),
+          ...(english.get(id)?.prints || []),
+        ]);
+      done += oracles.length;
+      onProgress?.(done, total);
+    }
+  }
+  for (const card of partial) {
+    if (!card.catalogPartial) continue;
+    const fresh =
+      found.get(`${card.english.oracle_id}|${card.lang || "en"}`) || [];
+    const selected = card.prints[card.printIndex];
+    const known = new Set(card.prints.map((p) => p.id));
+    const merged = ProxyCore.preferNonfoilPrints(
+      [...card.prints, ...fresh.filter((p) => !known.has(p.id))],
+      selected ? [selected.id] : [],
+    ).sort((a, b) => (a.released_at || "").localeCompare(b.released_at || ""));
+    card.prints = merged;
+    card.printIndex = Math.max(0, merged.indexOf(selected));
+    delete card.catalogPartial;
+  }
+  return list;
+}
 async function completePrintCatalog(card) {
-  const oracle = card?.english?.oracle_id;
-  if (!card?.catalogPartial || !oracle) return card;
-  const lang = card.lang || "en";
-  const key = `${oracle}|${lang}`;
-  if (!fullCatalogs.has(key))
-    fullCatalogs.set(
-      key,
-      (async () => {
-        const english = await findLocalizedBatch([oracle], "en");
-        const localized =
-          lang === "en"
-            ? new Map()
-            : await findLocalizedBatch([oracle], lang, {
-                normalElsewhere: new Set(
-                  english.get(oracle)?.prints.length ? [oracle] : [],
-                ),
-              });
-        return [
-          ...(localized.get(oracle)?.prints || []),
-          ...(english.get(oracle)?.prints || []),
-        ];
-      })().catch((error) => {
-        fullCatalogs.delete(key);
-        throw error;
-      }),
-    );
-  const fresh = await fullCatalogs.get(key);
-  if (!card.catalogPartial) return card;
-  const selected = card.prints[card.printIndex];
-  const known = new Set(card.prints.map((p) => p.id));
-  const merged = ProxyCore.preferNonfoilPrints(
-    [...card.prints, ...fresh.filter((p) => !known.has(p.id))],
-    selected ? [selected.id] : [],
-  ).sort((a, b) => (a.released_at || "").localeCompare(b.released_at || ""));
-  card.prints = merged;
-  card.printIndex = Math.max(0, merged.indexOf(selected));
-  delete card.catalogPartial;
+  await completePrintCatalogs([card]);
   return card;
 }
 
@@ -3809,7 +3844,28 @@ async function loadEntries(
       .filter((c) => c && ProxyCore.isLand(c, true))
       .map((c) => c.oracle_id),
   );
-  const otherIds = oracleIds.filter((id) => !basicIds.has(id));
+  // Cards whose source names the exact edition (a precon set and number, a
+  // Moxfield or backup printing id) need no catalog search to import: the
+  // edition comes in one batched request below and the full catalog loads
+  // when it is needed (version picker, set switch, Versions panel). Searches
+  // are slow and Scryfall refuses them after a burst, which made large
+  // imports fail. English only; a set preference still needs the catalog.
+  const hasExact = (e) =>
+    !!(e.exactPrint || e.print?.id || (e.print?.set && e.print?.cn));
+  const lazyIds = new Set(basicIds);
+  if (lang === "en") {
+    const byOracle = new Map();
+    for (const entry of entries) {
+      const oracle = cardOf(entry)?.oracle_id;
+      if (!oracle) continue;
+      const exact = hasExact(entry) && !entry.preferredSet;
+      byOracle.set(oracle, (byOracle.get(oracle) ?? true) && exact);
+    }
+    for (const [oracle, exact] of byOracle) if (exact) lazyIds.add(oracle);
+  }
+  const otherIds = oracleIds.filter(
+    (id) => !(lang === "en" ? lazyIds : basicIds).has(id),
+  );
   const lookup = async (language, options = {}) => {
     const map = await findLocalizedBatch(otherIds, language, options);
     if (basicIds.size && language !== "en")
@@ -3942,7 +3998,8 @@ async function loadEntries(
       );
       if (entry.preferredSet && chosen < 0)
         built.collectionPending = entry.preferredSet;
-      if (basicIds.has(englishCard.oracle_id)) built.catalogPartial = true;
+      if ((lang === "en" ? lazyIds : basicIds).has(englishCard.oracle_id))
+        built.catalogPartial = true;
       targetCards.push({
         name: entry.name,
         qty: entry.qty,

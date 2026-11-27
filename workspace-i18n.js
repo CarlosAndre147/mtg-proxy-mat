@@ -513,6 +513,14 @@ Object.assign(STRINGS.en, {
   "workbench.preconSelectedMany": "{n} precons selected · {count} cards",
   "workbench.preconUnselect": "Remove {name} from the selection",
   "workspace.howTo": "How to use",
+  "status.catalogs": "Loading editions: {done} of {n} cards…",
+  "status.portablePrints": "Fetching the saved editions ({n} of {total})…",
+  "status.scryfallWait":
+    "Scryfall asked for a pause. Trying again in {s} s…",
+  "workbench.importPartial":
+    "{ok} of {n} decks imported. The ones below could not load: {reason}",
+  "workbench.scryfallBusy":
+    "Scryfall turned requests away for coming too fast. Wait a minute and try again.",
   "status.pdfSheet": "Generating PDF: sheet {n} of {total}",
   "workspace.importMany": "Import {n} decks",
   "status.batch": "Deck {i} of {n}: {name}",
@@ -524,6 +532,14 @@ Object.assign(STRINGS.pt, {
   "workbench.preconSelectedMany": "{n} precons selecionados · {count} cartas",
   "workbench.preconUnselect": "Tirar {name} da seleção",
   "workspace.howTo": "Como usar",
+  "status.catalogs": "Carregando edições: {done} de {n} cartas…",
+  "status.portablePrints": "Buscando as edições salvas ({n} de {total})…",
+  "status.scryfallWait":
+    "O Scryfall pediu uma pausa. Tentando de novo em {s} s…",
+  "workbench.importPartial":
+    "{ok} de {n} decks importados. Os decks abaixo não carregaram: {reason}",
+  "workbench.scryfallBusy":
+    "O Scryfall recusou pedidos por excesso. Espere um minuto e tente de novo.",
   "status.pdfSheet": "Gerando PDF: folha {n} de {total}",
   "workspace.importMany": "Importar {n} decks",
   "status.batch": "Deck {i} de {n}: {name}",
