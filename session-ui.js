@@ -59,7 +59,7 @@ window.SessionUI = (() => {
       paper: $("print-paper").value,
       size: $("print-size").value,
       lands: $("print-lands").value,
-      dfc: $("print-backs").checked ? "duplex" : $("print-dfc").value,
+      dfc: $("print-dfc").checked ? "both" : "front",
       tokens: $("print-tokens").checked,
       cutLines: $("print-cutlines").checked,
     };
@@ -115,17 +115,14 @@ window.SessionUI = (() => {
       ["paper", "print-paper"],
       ["size", "print-size"],
       ["lands", "print-lands"],
-      ["dfc", "print-dfc"],
     ])
-      if (value[key] != null)
-        $(node).value =
-          key === "dfc" && value[key] === "duplex" ? "front" : value[key];
+      if (value[key] != null) $(node).value = value[key];
     for (const [key, node] of [
       ["tokens", "print-tokens"],
       ["cutLines", "print-cutlines"],
     ])
       if (value[key] != null) $(node).checked = value[key];
-    if (value.dfc != null) $("print-backs").checked = value.dfc === "duplex";
+    if (value.dfc != null) $("print-dfc").checked = value.dfc !== "front";
   }
   function sync() {
     const deck = active();
@@ -674,7 +671,6 @@ window.SessionUI = (() => {
     }
     $("generate-btn").disabled = busy || !slots || hasMissingSelected();
     window.WorkspaceUI?.render(decks, activeId, busy);
-    $("print-backs-hint").classList.toggle("hidden", opt.dfc !== "duplex");
   }
   function render() {
     sync();
@@ -1064,16 +1060,16 @@ window.SessionUI = (() => {
       out.textContent = applied
         ? t("session.usingPrecon", { name: applied.name, code: applied.code })
         : exact
-        ? t("session.exact", { name: exact.name, code: exact.code })
-        : info.exact.length > 1
-          ? t("session.ambiguous")
-          : t("session.partial", {
-              name:
-                catalog?.decks.find(
-                  (d) => d.fileName === info.candidates[0].fileName,
-                )?.name || "",
-              percent: Math.round(info.candidates[0].score * 100),
-            });
+          ? t("session.exact", { name: exact.name, code: exact.code })
+          : info.exact.length > 1
+            ? t("session.ambiguous")
+            : t("session.partial", {
+                name:
+                  catalog?.decks.find(
+                    (d) => d.fileName === info.candidates[0].fileName,
+                  )?.name || "",
+                percent: Math.round(info.candidates[0].score * 100),
+              });
       const select = el("select");
       select.setAttribute("aria-label", t("session.chooseReference"));
       for (const candidate of info.candidates) {
@@ -1811,14 +1807,15 @@ window.SessionUI = (() => {
     const rows = [];
     let previous;
     page.forEach((slot, i) => {
-      if (slot.deckId === previous?.id) previous.end = i + 1;
+      const position = (slot.position ?? i) + 1;
+      if (slot.deckId === previous?.id) previous.end = position;
       else {
         previous = {
           id: slot.deckId,
           n: slot.deckNumber,
           title: slot.deckTitle,
-          start: i + 1,
-          end: i + 1,
+          start: position,
+          end: position,
         };
         rows.push(previous);
       }
@@ -2011,7 +2008,6 @@ window.SessionUI = (() => {
     "print-dfc",
     "print-tokens",
     "print-cutlines",
-    "print-backs",
   ])
     $(key).addEventListener("change", () => {
       changed();

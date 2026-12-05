@@ -1,8 +1,9 @@
 window.WorkspaceUI = (() => {
   let previousCount = null,
     generatedSignature = null;
-  const node = (tag, text) => {
+  const node = (tag, text, className = "") => {
     const el = document.createElement(tag);
+    if (className) el.className = className;
     if (text != null) el.textContent = text;
     return el;
   };
@@ -193,7 +194,7 @@ window.WorkspaceUI = (() => {
       hasTokens = selected.some((d) =>
         d.cards.some((c) => c.section === "tokens"),
       );
-    $("print-dfc").hidden = !hasDfc || $("print-backs").checked;
+    $("print-dfc").hidden = !hasDfc;
     document.querySelector('label[for="print-dfc"]').hidden =
       $("print-dfc").hidden;
 
@@ -228,6 +229,18 @@ window.WorkspaceUI = (() => {
               cards: summary.counts.total,
               slots: summary.decks.reduce((n, d) => n + d.slots, 0),
             }),
+        ),
+      );
+      const printedFaces = summary.decks.reduce((n, deck) => n + deck.slots, 0);
+      const extraFaces = Math.max(0, printedFaces - summary.counts.total);
+      $("session-summary").append(
+        node(
+          "span",
+          t(hasDfc ? "workspace.dfcFaceCount" : "workspace.faceCount", {
+            n: printedFaces,
+            backs: extraFaces,
+          }),
+          "print-face-count",
         ),
       );
       if (summary.pages !== summary.sheets)

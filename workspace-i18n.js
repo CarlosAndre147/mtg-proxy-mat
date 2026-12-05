@@ -1,4 +1,7 @@
 Object.assign(STRINGS.en, {
+  "workspace.dfcFaceCount": "{n} printed faces · {backs} back faces included",
+  "workspace.faceCount": "{n} printed faces",
+  "workspace.includeDfcBacks": "Print both faces side by side",
   "picker.artworks": "{arts} artworks · {n} editions",
   "picker.singleArtwork": "1 artwork · {n} editions",
   "picker.frames": "Same artwork · {n} styles · {editions} editions",
@@ -112,6 +115,9 @@ Object.assign(STRINGS.en, {
   "picker.style.watermark": "Watermark: {name}",
 });
 Object.assign(STRINGS.pt, {
+  "workspace.dfcFaceCount": "{n} faces impressas · {backs} versos incluídos",
+  "workspace.faceCount": "{n} faces impressas",
+  "workspace.includeDfcBacks": "Imprimir as duas faces lado a lado",
   "picker.artworks": "{arts} artes · {n} edições",
   "picker.singleArtwork": "1 arte · {n} edições",
   "picker.frames": "Mesma arte · {n} estilos · {editions} edições",
@@ -515,8 +521,7 @@ Object.assign(STRINGS.en, {
   "workspace.howTo": "How to use",
   "status.catalogs": "Loading editions: {done} of {n} cards…",
   "status.portablePrints": "Fetching the saved editions ({n} of {total})…",
-  "status.scryfallWait":
-    "Scryfall asked for a pause. Trying again in {s} s…",
+  "status.scryfallWait": "Scryfall asked for a pause. Trying again in {s} s…",
   "workbench.importPartial":
     "{ok} of {n} decks imported. The ones below could not load: {reason}",
   "workbench.scryfallBusy":

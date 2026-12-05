@@ -541,39 +541,39 @@
             <section class="version-block">
               <h4 data-i18n="session.setBlock">Switch editions by set</h4>
               <p class="field-hint" data-i18n="session.setHelp"></p>
-            <div class="bulk-set">
-              <label
-                for="collection-search"
-                class="sr-only"
-                data-i18n="session.collection"
-                >Preferred set</label
-              >
-              <div class="collection-picker">
-                <input
-                  id="collection-search"
-                  type="text"
-                  role="combobox"
-                  aria-autocomplete="list"
-                  aria-expanded="false"
-                  aria-controls="collection-options"
-                  autocomplete="off"
-                  placeholder="Search set name or code"
-                />
-                <div
-                  id="collection-options"
-                  popover="manual"
-                  role="listbox"
-                  aria-label="Sets"
-                ></div>
+              <div class="bulk-set">
+                <label
+                  for="collection-search"
+                  class="sr-only"
+                  data-i18n="session.collection"
+                  >Preferred set</label
+                >
+                <div class="collection-picker">
+                  <input
+                    id="collection-search"
+                    type="text"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    aria-controls="collection-options"
+                    autocomplete="off"
+                    placeholder="Search set name or code"
+                  />
+                  <div
+                    id="collection-options"
+                    popover="manual"
+                    role="listbox"
+                    aria-label="Sets"
+                  ></div>
+                </div>
+                <select id="preferred-set" hidden aria-hidden="true">
+                  <option value="" data-i18n="session.chooseSet">
+                    Choose a set
+                  </option></select
+                ><button type="button" id="apply-set">
+                  Apply to selected decks
+                </button>
               </div>
-              <select id="preferred-set" hidden aria-hidden="true">
-                <option value="" data-i18n="session.chooseSet">
-                  Choose a set
-                </option></select
-              ><button type="button" id="apply-set">
-                Apply to selected decks
-              </button>
-            </div>
             </section>
             <details id="version-report" hidden>
               <summary id="version-report-title" data-i18n="session.report">
@@ -645,6 +645,12 @@
               Applied before downloading card images.
             </p>
           </div>
+          <label class="check dfc-print-option" for="print-dfc">
+            <input type="checkbox" id="print-dfc" checked />
+            <span data-i18n="workspace.includeDfcBacks"
+              >Print both faces side by side</span
+            >
+          </label>
           <details class="print-advanced">
             <summary data-i18n="workspace.printAdvanced">
               Size, faces & cut lines
@@ -654,31 +660,12 @@
               ><select id="print-size">
                 <option value="card" selected>63 × 88 mm</option>
                 <option value="sleeve">62 × 87 mm</option></select
-              ><label for="print-dfc" data-i18n="session.faces"
-                >Double-faced cards</label
-              ><select id="print-dfc">
-                <option value="front" data-i18n="session.front">
-                  Front only
-                </option>
-                <option value="both" data-i18n="session.both">
-                  Both faces separately
-                </option></select
               ><label class="check"
                 ><input type="checkbox" id="print-cutlines" checked /><span
                   data-i18n="print.cutlines"
                   >Cut lines</span
                 ></label
-              ><label class="check"
-                ><input type="checkbox" id="print-backs" /><span
-                  data-i18n="workspace.printBacks"
-                  >Print card backs</span
-                ></label
               >
-              <p
-                id="print-backs-hint"
-                class="field-hint hidden"
-                data-i18n="print.backs.hint"
-              ></p>
             </div>
           </details>
           <input type="checkbox" id="print-tokens" hidden />
@@ -735,7 +722,11 @@
         <div class="print-actions">
           <p id="print-blocked-note" hidden role="status"></p>
           <div id="pdf-progress" class="pdf-progress" hidden>
-            <span id="pdf-progress-text" role="status" aria-live="polite"></span>
+            <span
+              id="pdf-progress-text"
+              role="status"
+              aria-live="polite"
+            ></span>
             <div class="progress-track">
               <div id="pdf-progress-bar" class="progress-bar"></div>
             </div>

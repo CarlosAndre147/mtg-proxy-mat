@@ -2974,3 +2974,15 @@ details > summary::marker {
     --review-top-pad: 16px;
   }
 }
+
+.dfc-print-option {
+  margin: 12px 0;
+  align-items: flex-start;
+}
+.dfc-print-option input {
+  flex: none;
+  margin-top: 2px;
+}
+.print-face-count {
+  font-variant-numeric: tabular-nums;
+}

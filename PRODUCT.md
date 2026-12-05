@@ -12,7 +12,7 @@ Import decks, preserve exact printings and customizations, review and combine de
 - Per-deck lands (all/no basics/no lands), tokens, sideboard and maybeboard; per-card print exclusion without deleting a deck entry.
 - Collections searchable by code/name; currently used sets prioritized; confirmed precon references distinguished from candidates.
 - Sideboard in a public list is not necessarily original precon content; only show optional controls when relevant.
-- Print A4/A3 at actual card size, cutlines, DFC modes; packs share spare positions across decks.
+- Print A4/A3 at actual card size, cutlines, DFC modes; packs share spare positions across decks. Double-faced cards default to printing both faces beside each other on the same row and sheet. One visible checkbox switches to front-only; duplex is absent from the interface and legacy duplex settings restore as both faces. Printed face/back counts update separately from card-copy counts. Packing, sheet totals, cost comparisons and PDF generation share the same positions. Saved explicit front-only preferences are respected.
 - Per-deck and combined compositions and paper/cost comparisons. User-entered BRL sheet prices persist in this browser.
 - Local browser storage, saved decks and recent sessions; portable links and JSON backups preserve settings and card customizations.
 - English cards by default; UI localized in Portuguese and English. Exclude filtered lands before image work; load omitted sections on demand.

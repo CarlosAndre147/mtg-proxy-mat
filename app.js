@@ -6274,8 +6274,7 @@ async function generatePdfFile({ previewWindow = null } = {}) {
       squareCorners(x, y, placed.corners);
     };
 
-    const perPage = COLS * ROWS;
-    const sheetCount = Math.ceil(slots.length / perPage);
+    const sheetCount = pages.length;
     const progress = (sheet) => {
       const text = t("status.pdfSheet", { n: sheet, total: sheetCount });
       setStatus(text, (sheet - 1) / sheetCount);
@@ -6295,9 +6294,8 @@ async function generatePdfFile({ previewWindow = null } = {}) {
     };
     // Downloads run ahead, a few at a time, for this sheet and the next one;
     // decoding and enhancing stay one image at a time to bound memory.
-    const sheetScans = (from) =>
-      slots
-        .slice(from, from + perPage)
+    const sheetScans = (pageIndex) =>
+      (pages[pageIndex] || [])
         .flatMap((slot) =>
           slot.card?.nativeFaces
             ? [slot.url, withBacks ? slot.back : null]
@@ -6310,19 +6308,18 @@ async function generatePdfFile({ previewWindow = null } = {}) {
             !embeddedFaces.native.has(url) &&
             !embeddedFaces.enhanced.has(url),
         );
-    for (let start = 0; start < slots.length; start += perPage) {
-      const page = slots.slice(start, start + perPage);
-      progress(start / perPage + 1);
+    for (const [pageIndex, page] of pages.entries()) {
+      progress(pageIndex + 1);
       globalThis.prefetchScans?.([
-        ...sheetScans(start),
-        ...sheetScans(start + perPage),
+        ...sheetScans(pageIndex),
+        ...sheetScans(pageIndex + 1),
       ]);
-      if (start > 0) doc.addPage();
+      if (pageIndex > 0) doc.addPage();
       for (const [k, slot] of page.entries()) {
         await placeCard(
           slot.url,
-          k % COLS,
-          Math.floor(k / COLS),
+          (slot.position ?? k) % COLS,
+          Math.floor((slot.position ?? k) / COLS),
           slot.card,
           slot.rotated,
         );
@@ -6333,7 +6330,7 @@ async function generatePdfFile({ previewWindow = null } = {}) {
         doc,
         page,
         geometry,
-        start / perPage + 1,
+        pageIndex + 1,
         pages.length,
       );
       if (cutLines) {
@@ -6349,8 +6346,8 @@ async function generatePdfFile({ previewWindow = null } = {}) {
         for (const [k, slot] of page.entries())
           await placeCard(
             slot.back,
-            COLS - 1 - (k % COLS),
-            Math.floor(k / COLS),
+            COLS - 1 - ((slot.position ?? k) % COLS),
+            Math.floor((slot.position ?? k) / COLS),
             slot.card.faces[1] === slot.back ? slot.card : null,
           );
       }
@@ -6407,10 +6404,7 @@ $("preview-pdf").addEventListener("click", () => {
 });
 
 // Print options, remembered in the browser (a per-viewer convenience)
-for (const [id, key] of [
-  ["print-backs", "mtg-proxy-print-backs"],
-  ["print-cutlines", "mtg-proxy-print-cutlines"],
-]) {
+for (const [id, key] of [["print-cutlines", "mtg-proxy-print-cutlines"]]) {
   const box = $(id);
   try {
     const stored = localStorage.getItem(key);
@@ -6424,11 +6418,9 @@ for (const [id, key] of [
     } catch {
       /* private mode */
     }
-    $("print-backs-hint").classList.toggle("hidden", !$("print-backs").checked);
     updateDeckStats();
   });
 }
-$("print-backs-hint").classList.toggle("hidden", !$("print-backs").checked);
 {
   const paper = $("print-paper");
   try {

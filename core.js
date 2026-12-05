@@ -135,23 +135,52 @@
     return result;
   }
   function buildPages(decks, options = {}) {
-    const slots = [];
+    const units = [];
     for (const item of printableCards(decks, options)) {
       const faces =
-        options.dfc === "both" ? item.card.faces : item.card.faces.slice(0, 1);
+        (options.dfc ?? "both") === "both"
+          ? item.card.faces
+          : item.card.faces.slice(0, 1);
       for (let i = 0; i < item.card.qty; i++)
-        for (const url of faces)
-          slots.push({
+        units.push(
+          faces.map((url) => ({
             ...item,
             url,
             rotated: !!item.card.rotated,
             back: item.card.faces[1] || null,
-          });
+          })),
+        );
     }
     const pages = [],
-      count = layout(options.paper, options.size).perPage;
-    for (let i = 0; i < slots.length; i += count)
-      pages.push(slots.slice(i, i + count));
+      geometry = layout(options.paper, options.size);
+    let page = [],
+      position = 0;
+    for (let i = 0; i < units.length; i++) {
+      const unit = units[i],
+        remaining = geometry.cols - (position % geometry.cols);
+      if (unit.length <= geometry.cols && unit.length > remaining) {
+        let filler = -1;
+        if (remaining === 1)
+          for (let j = i + 1; j < units.length; j++) {
+            if (units[j][0].deckId !== unit[0].deckId) break;
+            if (units[j].length === 1) {
+              filler = j;
+              break;
+            }
+          }
+        if (filler >= 0) {
+          page.push({ ...units.splice(filler, 1)[0][0], position });
+          position++;
+        } else position += remaining;
+      }
+      if (position + unit.length > geometry.perPage) {
+        if (page.length) pages.push(page);
+        page = [];
+        position = 0;
+      }
+      for (const slot of unit) page.push({ ...slot, position: position++ });
+    }
+    if (page.length) pages.push(page);
     return pages;
   }
   function composition(entries) {
@@ -789,7 +818,9 @@
   function printCostComparison(decks, options = {}, prices = {}) {
     const slots = printableCards(decks, options).reduce(
       (n, x) =>
-        n + x.card.qty * (options.dfc === "both" ? x.card.faces.length : 1),
+        n +
+        x.card.qty *
+          ((options.dfc ?? "both") === "both" ? x.card.faces.length : 1),
       0,
     );
     const result = { best: null, savingsCents: 0 };
@@ -802,7 +833,7 @@
         price <= 1000000
           ? Math.round(price * 100)
           : null;
-      const sheets = Math.ceil(slots / layout(paper, options.size).perPage);
+      const sheets = buildPages(decks, { ...options, paper }).length;
       result[paper] = {
         sheets,
         unitCents,
@@ -884,7 +915,7 @@
         slots,
         categories: printCategories(deck, options),
         counts: copyCounts([deck], options),
-        standaloneSheets: Math.ceil(slots / capacity),
+        standaloneSheets: buildPages([deck], options).length,
         equivalentSheets: slots / capacity,
         pageRange: [first, last],
       });

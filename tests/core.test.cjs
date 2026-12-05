@@ -89,7 +89,7 @@ test("DFC mode determines slots and tokens are excluded unless selected", () => 
   assert.equal(core.buildPages(ds, { dfc: "front" })[0].length, 2);
   assert.equal(core.buildPages(ds, { dfc: "both" })[0].length, 4);
   assert.equal(core.buildPages(ds, { dfc: "duplex" })[0].length, 2);
-  assert.equal(core.buildPages(ds, { tokens: true })[0].length, 3);
+  assert.equal(core.buildPages(ds, { tokens: true })[0].length, 5);
 });
 test("parses pasted printing identifiers, distinct arts, commander and mainboard after blank line", () => {
   const parsed = core.parseList(
@@ -232,11 +232,41 @@ test("rejects untrusted imports with invalid quantities, oversized customization
   assert.throws(() => core.validatePortable({ version: 999, decks: [] }));
 });
 test("sheet summary counts token copies and excludes them when switched off", () => {
-  const ds = [deck("a", [card("Commander", 100), card("Drake", 10, "Token Creature", {section: "tokens"})])];
-  const included = core.printingSummary(ds, {paper: "a4", tokens: true});
+  const ds = [
+    deck("a", [
+      card("Commander", 100),
+      card("Drake", 10, "Token Creature", { section: "tokens" }),
+    ]),
+  ];
+  const included = core.printingSummary(ds, { paper: "a4", tokens: true });
   assert.equal(included.decks[0].cards, 110);
   assert.equal(included.sheets, 13);
-  const excluded = core.printingSummary(ds, {paper: "a4", tokens: false});
+  const excluded = core.printingSummary(ds, { paper: "a4", tokens: false });
   assert.equal(excluded.decks[0].cards, 100);
   assert.equal(excluded.sheets, 12);
+});
+
+test("double-faced cards print both faces by default and front-only stays explicit", () => {
+  const decks = [
+    deck("dfc-default", [
+      card("Transform", 2, "Creature", { faces: ["front", "back"] }),
+    ]),
+  ];
+  assert.deepEqual(
+    core
+      .buildPages(decks)
+      .flat()
+      .map((slot) => slot.url),
+    ["front", "back", "front", "back"],
+  );
+  assert.equal(core.printingSummary(decks).decks[0].slots, 4);
+  assert.deepEqual(
+    core
+      .buildPages(decks, { dfc: "front" })
+      .flat()
+      .map((slot) => slot.url),
+    ["front", "front"],
+  );
+  assert.equal(core.printingSummary(decks, { dfc: "front" }).decks[0].slots, 2);
+  assert.equal(core.buildPages(decks, { dfc: "duplex" }).flat().length, 2);
 });

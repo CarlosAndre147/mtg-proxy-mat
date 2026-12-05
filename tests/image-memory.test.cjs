@@ -485,3 +485,15 @@ test("PDF keeps split rotation and pre-rendered custom/enhanced faces", async ()
   assert.deepEqual(result.fetched, ["rotated:split-landscape"]);
   assert.equal(result.placements.length, 2);
 });
+
+test("PDF follows paired DFC positions across A4 row and page boundaries", async () => {
+  const result = await pdfFixture({ paper: "a4", size: "card", dfc: "both" }, [
+    fixture({ nativeFaces: true, faces: ["front", "back"], qty: 4 }),
+  ]);
+  assert.equal(result.doc.getNumberOfPages(), 2);
+  assert.equal(result.placements.length, 8);
+  for (let i = 0; i < 8; i += 2) {
+    assert.equal(result.placements[i][3], result.placements[i + 1][3]);
+    assert.equal(result.placements[i + 1][2] - result.placements[i][2], 63);
+  }
+});
