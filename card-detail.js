@@ -167,7 +167,7 @@ window.CardDetail = (() => {
     const note = document.createElement("p");
     note.className = "field-hint";
     note.setAttribute("role", "status");
-    note.textContent = t("workbench.loadingVersions");
+    note.textContent = t("main.loadingEditions");
     host.append(note);
     pickerTimer = setTimeout(async () => {
       try {
