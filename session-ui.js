@@ -883,7 +883,8 @@ window.SessionUI = (() => {
         d.reference ||
         (d.precon?.exact?.length === 1 ? d.precon.exact[0] : null);
       const reference = catalog?.decks.find((r) => r.fileName === key);
-      if (reference) codes.push(...reference.cards.map((c) => c.set));
+      if (reference?.cards)
+        codes.push(...reference.cards.map((c) => c.set));
     }
     // Say exactly where a set switch lands: this tool covers every checked
     // deck, not only the one open in the editor.
@@ -903,23 +904,16 @@ window.SessionUI = (() => {
     window.CollectionPicker?.update(choices);
     if (!checked.length) $("apply-set").disabled = true;
   }
+  // catalog é o índice leve. Cada entrada ganha cards, tokens e source quando
+  // o arquivo do precon é baixado (loadReference).
+  const fetchCatalog = async (url) => {
+    const r = await fetch(url);
+    if (!r.ok) throw Error(t("session.catalogFail"));
+    return r.json();
+  };
   async function getCatalog() {
     if (!catalogPromise)
-      catalogPromise = fetch("data/precons.pack.json")
-        .then(async (r) => {
-          if (!r.ok) throw Error(t("session.catalogFail"));
-          const pack = await r.json();
-          const bytes = Uint8Array.from(atob(pack.data), (c) =>
-            c.charCodeAt(0),
-          );
-          return JSON.parse(
-            await new Response(
-              new Blob([bytes])
-                .stream()
-                .pipeThrough(new DecompressionStream("gzip")),
-            ).text(),
-          );
-        })
+      catalogPromise = fetchCatalog("data/precons-index.json")
         .then((data) => {
           catalog = data;
           return data;
@@ -929,6 +923,43 @@ window.SessionUI = (() => {
           throw error;
         });
     return catalogPromise;
+  }
+  const referenceLoads = new Map();
+  async function loadReference(entry) {
+    if (!entry || entry.cards) return entry;
+    if (!referenceLoads.has(entry))
+      referenceLoads.set(
+        entry,
+        fetchCatalog(
+          `data/precons/${encodeURIComponent(entry.fileName)}.json`,
+        )
+          .then((deck) => Object.assign(entry, deck))
+          .finally(() => referenceLoads.delete(entry)),
+      );
+    return referenceLoads.get(entry);
+  }
+  // Os arquivos que o painel do precon usa para um deck já identificado.
+  const shownReferences = (deck) =>
+    [
+      deck.reference,
+      ...(deck.precon?.candidates || []).map((c) => c.fileName),
+    ].map((name) => catalog?.decks.find((d) => d.fileName === name));
+  const referencesReady = (deck) =>
+    !!catalog && shownReferences(deck).every((d) => !d || d.cards);
+  async function loadReferences(deck) {
+    await getCatalog();
+    await Promise.all(shownReferences(deck).map(loadReference));
+  }
+  let signaturePromise;
+  async function getSignatures() {
+    if (!signaturePromise)
+      signaturePromise = fetchCatalog("data/precons-signatures.json")
+        .then(PreconIndex.decode)
+        .catch((error) => {
+          signaturePromise = null;
+          throw error;
+        });
+    return signaturePromise;
   }
   const preconQuery = (value) =>
     String(value || "")
@@ -951,13 +982,15 @@ window.SessionUI = (() => {
         name: deck.name,
         code: deck.code,
         type: deck.type,
-        count: deck.cards.reduce((total, card) => total + card.qty, 0),
+        count: deck.count,
       }));
   }
   async function importPrecon(fileName) {
     if (busy) throw Error(t("session.busy"));
     const data = await getCatalog();
-    const reference = data.decks.find((deck) => deck.fileName === fileName);
+    const reference = await loadReference(
+      data.decks.find((deck) => deck.fileName === fileName),
+    );
     if (!reference) throw Error(t("session.noMatch"));
     if (busy) throw Error(t("session.busy"));
     const entries = reference.cards.map((card) => ({
@@ -999,11 +1032,21 @@ window.SessionUI = (() => {
   }
   async function identify(deck, automatic = false) {
     try {
-      const data = await getCatalog();
-      const result = C.matchPrecons(
-        deck.originalEntries?.length ? deck.originalEntries : deck.cards,
-        data.decks,
+      const entries = deck.originalEntries?.length
+        ? deck.originalEntries
+        : deck.cards;
+      const [data, signatures] = await Promise.all([
+        getCatalog(),
+        getSignatures(),
+      ]);
+      // Só os candidatos são baixados; matchPrecons dá neles o mesmo resultado
+      // que daria no catálogo inteiro.
+      const references = await Promise.all(
+        PreconIndex.candidates(entries, signatures, data.decks).map((i) =>
+          loadReference(data.decks[i]),
+        ),
       );
+      const result = C.matchPrecons(entries, references);
       deck.precon = {
         exact: result.exact.map((c) => c.reference.fileName),
         candidates: result.candidates.map((c) => ({
@@ -1034,10 +1077,13 @@ window.SessionUI = (() => {
     const out = $("precon-result"),
       choices = $("precon-candidates");
     choices.replaceChildren();
-    if (info?.candidates?.length && !catalog) {
+    if (info?.candidates?.length && !referencesReady(deck)) {
       out.textContent = t("session.loading");
-      getCatalog()
-        .then(renderPrecon)
+      loadReferences(deck)
+        .then(() => {
+          renderPrecon();
+          renderSets();
+        })
         .catch((error) => {
           out.textContent = error.message;
         });
