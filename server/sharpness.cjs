@@ -18,7 +18,8 @@
  * parte das ONC, que só é lavada, escapa. */
 "use strict";
 
-const VERSION = 1;
+// Muda quando a medida muda: o que está no banco com outra versão é refeito.
+const VERSION = 2;
 const LIMIT = 0.47;
 const W = 672,
   H = 936;
@@ -79,6 +80,17 @@ function measureRegions(pixels, regions) {
 
 const isSoft = ({ edge, black }) => edge - 0.001 * Math.min(black, 40) < LIMIT;
 
+const gray = (sharp, pixels, width, height) =>
+  sharp(pixels, { raw: { width, height, channels: 1 } });
+
+// Sem o toColourspace o sharp devolve três canais depois do extract.
+const textBox = (sharp, pixels) =>
+  gray(sharp, pixels, W, H)
+    .extract(TEXT_BOX)
+    .toColourspace("b-w")
+    .raw()
+    .toBuffer();
+
 // image é o arquivo baixado; sharp chega de fora para o módulo existir sem ele.
 async function measure(sharp, image) {
   const input = sharp(image, { limitInputPixels: 4_000_000 });
@@ -91,7 +103,6 @@ async function measure(sharp, image) {
     .toBuffer();
   const art = measureRegions(pixels, ART),
     printed = measureRegions(pixels, PRINTED);
-  const raw = () => sharp(pixels, { raw: { width: W, height: H, channels: 1 } });
   const thumb = (pipeline, width, height) =>
     pipeline
       .resize(width, height, { fit: "fill" })
@@ -100,11 +111,10 @@ async function measure(sharp, image) {
       .raw()
       .toBuffer();
   // Duas passagens: o sharp aplica um só resize por pipeline.
-  const card = await thumb(raw(), 24, 34);
+  const card = await thumb(gray(sharp, pixels, W, H), 24, 34);
+  const { width, height } = TEXT_BOX;
   const box = await thumb(
-    sharp(await raw().extract(TEXT_BOX).raw().toBuffer(), {
-      raw: { width: TEXT_BOX.width, height: TEXT_BOX.height, channels: 1 },
-    }),
+    gray(sharp, await textBox(sharp, pixels), width, height),
     48,
     16,
   );
@@ -118,4 +128,4 @@ async function measure(sharp, image) {
   };
 }
 
-module.exports = { VERSION, LIMIT, measure, isSoft };
+module.exports = { VERSION, LIMIT, TEXT_BOX, measure, textBox, isSoft };
