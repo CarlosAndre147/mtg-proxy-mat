@@ -36,6 +36,14 @@ Object.assign(STRINGS.en, {
     "The library already holds {n} decks. Delete some to keep the new ones.",
   "imp.quota":
     "This browser's storage is full, so the deck didn't reach the library. Delete old decks or download a backup.",
+  "imp.keptDeckNoCopy":
+    "A copy couldn't be saved, so the deck stays in the session.",
+  "imp.keptDeckFull":
+    "The library is full, so the deck stays in the session. Delete some saved decks first.",
+  "imp.keptSessionNoCopy":
+    "A copy couldn't be saved, so the session wasn't cleared.",
+  "imp.keptSessionFull":
+    "The library is full, so the session wasn't cleared. Delete some saved decks first.",
   "imp.making": "Creating the link…",
   "imp.shortNote":
     "The link keeps working as long as someone opens it every 180 days.",
@@ -87,6 +95,14 @@ Object.assign(STRINGS.pt, {
     "A biblioteca já tem {n} decks. Apague alguns para guardar os novos.",
   "imp.quota":
     "O armazenamento deste navegador encheu e o deck não foi para a biblioteca. Apague decks antigos ou baixe um backup.",
+  "imp.keptDeckNoCopy":
+    "Não deu para guardar uma cópia, então o deck continua na sessão.",
+  "imp.keptDeckFull":
+    "A biblioteca está cheia, então o deck continua na sessão. Apague alguns decks salvos antes.",
+  "imp.keptSessionNoCopy":
+    "Não deu para guardar uma cópia, então a sessão não foi limpa.",
+  "imp.keptSessionFull":
+    "A biblioteca está cheia, então a sessão não foi limpa. Apague alguns decks salvos antes.",
   "imp.making": "Criando o link…",
   "imp.shortNote":
     "O link continua valendo enquanto alguém abrir pelo menos uma vez a cada 180 dias.",

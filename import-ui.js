@@ -69,6 +69,14 @@
     return { ...found, kind: "list" };
   }
 
+  // Opening a shared link takes its line out of the field and nothing else.
+  function withoutLine(text, line) {
+    const lines = String(text).split(/\r?\n/);
+    const at = lines.findIndex((l) => l.trim() === line);
+    if (at >= 0) lines.splice(at, 1);
+    return lines.join("\n").trim() ? lines.join("\n") : "";
+  }
+
   // "Use as a card from the list": lines without a quantity get one copy.
   function asCardLines(text) {
     return (
@@ -86,7 +94,7 @@
   }
 
   if (typeof module === "object" && module.exports) {
-    module.exports = { detectImport, asCardLines };
+    module.exports = { detectImport, asCardLines, withoutLine };
     return;
   }
 
@@ -330,8 +338,7 @@
     if (!jobs.length) {
       if (found.kind === "share") {
         SessionUI.openImportLink(found.share);
-        field.value = "";
-        changed();
+        setField(withoutLine(field.value, found.share));
       }
       return;
     }
@@ -356,7 +363,8 @@
       root.PreconSearchUI?.keep(
         failed.filter((j) => j.type === "precon").map((j) => j.fileName),
       );
-      if (failed.length < jobs.length) {
+      // With a shared link in the field nothing else of it was imported.
+      if (failed.length < jobs.length && found.kind !== "share") {
         if (jobs.some((j) => j.type === "list" && !failed.includes(j)))
           pendingMox = [];
         const left = [

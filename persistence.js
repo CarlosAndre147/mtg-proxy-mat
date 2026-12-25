@@ -261,6 +261,8 @@
       undo: undefined,
       undoDeferred: undefined,
       undoSignature: undefined,
+      librarySig: undefined,
+      libraryLocal: undefined,
     });
   }
   // A deck renamed only to tell it apart inside a session ("Name (1)") keeps
@@ -269,6 +271,16 @@
     deck.sessionTitle === deck.title && deck.libraryTitle
       ? deck.libraryTitle
       : deck.title;
+  function hashText(text) {
+    let a = 0x811c9dc5,
+      b = 0x01000193;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      a = Math.imul(a ^ c, 0x01000193);
+      b = Math.imul(b ^ c, 0x85ebca6b);
+    }
+    return `${text.length}-${a >>> 0}-${b >>> 0}`;
+  }
   // `imported` describes the deck as it came, before any scan was exchanged for
   // a sharper one: importing the same list again has to find the same record.
   function deckSignature(deck, imported = false) {
@@ -281,15 +293,49 @@
         delete card.scanSwap;
         delete card.scanSoft;
       }
-    const text = JSON.stringify([portable, deck.reference || ""]);
-    let a = 0x811c9dc5,
-      b = 0x01000193;
-    for (let i = 0; i < text.length; i++) {
-      const c = text.charCodeAt(i);
-      a = Math.imul(a ^ c, 0x01000193);
-      b = Math.imul(b ^ c, 0x85ebca6b);
+    return hashText(JSON.stringify([portable, deck.reference || ""]));
+  }
+  // A record written by an older version has no signature of its own.
+  function rowSignature(row) {
+    if (row.sig) return row.sig;
+    try {
+      return deckSignature(row.deck);
+    } catch {
+      return "unreadable";
     }
-    return `${text.length}-${a >>> 0}-${b >>> 0}`;
+  }
+  // Same cards, printings and choices, whatever else each version stores.
+  function sameContent(stored, deck) {
+    try {
+      const [a, b] = core.portableSession([stored, deck]).decks;
+      const content = (d, title) =>
+        JSON.stringify([
+          title,
+          d.cards.map((c) => [
+            c.name,
+            c.qty,
+            c.section,
+            c.lang,
+            c.print.id,
+            !!c.printExcluded,
+            c.overlayTexts,
+            c.forceEnglish,
+            c.useOriginalImage,
+          ]),
+          (d.deferredEntries || []).map((e) => [e.name, e.qty, e.section]),
+        ]);
+      const options =
+        !a.printOptions ||
+        !b.printOptions ||
+        ["lands", "tokens", "sideboard", "maybeboard"].every(
+          (k) =>
+            a.printOptions[k] === undefined ||
+            a.printOptions[k] === b.printOptions[k],
+        );
+      return options && content(a, a.title) === content(b, libraryName(deck));
+    } catch {
+      return false;
+    }
   }
   const hasContent = (deck) =>
     !!(
@@ -297,65 +343,163 @@
       deck.deferredEntries?.length ||
       deck.originalEntries?.length
     );
-  function createLibrary(storage, max = LIBRARY_MAX) {
-    // Signature last seen for each session deck.
-    const seen = new Map();
+  // What a session deck was built on: `librarySig` is the record it came from
+  // ("" when unknown) and `libraryLocal` how the deck itself looked then, kept
+  // only when the two differ. Both travel with the session and its history.
+  function setBase(deck, sig, local = sig) {
+    deck.librarySig = sig;
+    if (local !== sig) deck.libraryLocal = local;
+    else delete deck.libraryLocal;
+  }
+  const unchanged = (deck, signature = deckSignature(deck)) =>
+    signature === (deck.libraryLocal ?? deck.librarySig);
+  const sameDeck = (a, b) =>
+    a.id === b.id || (!!a.libraryId && a.libraryId === b.libraryId);
+  // Undoing "clear session": a deck that already came back another way stays
+  // as it is now, in its old place.
+  function mergeSessions(previous, present) {
+    const used = new Set();
+    const decks = previous.map((old) => {
+      const now = present.find((d) => !used.has(d) && sameDeck(d, old));
+      if (!now) return old;
+      used.add(now);
+      return now;
+    });
+    return { decks, added: present.filter((d) => !used.has(d)) };
+  }
+  // Decks of a restored session never share an id or a list of cards.
+  function separateDecks(decks, newId = newCatalogKey) {
+    const ids = new Set(),
+      lists = new Set();
+    for (const deck of decks) {
+      if (ids.has(deck.id)) deck.id = newId();
+      ids.add(deck.id);
+      for (const key of ["cards", "deferredEntries", "failedEntries"]) {
+        if (!deck[key]) continue;
+        if (lists.has(deck[key]))
+          deck[key] = deck[key].map((entry) => ({ ...entry }));
+        lists.add(deck[key]);
+      }
+    }
+    return decks;
+  }
+  // What "Open" in the library does when the session may hold that record.
+  function openChoice(open, row) {
+    if (!open) return "add";
+    if (!row || open.librarySig === rowSignature(row)) return "activate";
+    return unchanged(open) ? "refresh" : "separate";
+  }
+  function createLibrary(storage, max = LIBRARY_MAX, newId = newCatalogKey) {
+    const record = (deck, key, signature, settings) => ({
+      id: key,
+      title: libraryName(deck),
+      updated: Date.now(),
+      sig: signature,
+      base: deckSignature(deck, true),
+      deck: libraryDeck({
+        ...deck,
+        libraryId: key,
+        title: libraryName(deck),
+      }),
+      settings,
+    });
+    // A new record beside whatever is there, under a name of its own.
+    async function add(deck, decks, settings, result) {
+      const rows = await storage.list("decks");
+      if (rows.length >= max) {
+        result.full = true;
+        return;
+      }
+      let key = deck.id;
+      if (rows.some((r) => r.id === key) || deck.libraryId) key = newId();
+      const taken = [...rows, ...decks.filter((d) => d !== deck)];
+      // Only a copy of a record that is still there needs telling apart.
+      if (deck.libraryId || rows.some((r) => r.id === deck.id)) {
+        const title = core.uniqueDeckTitle(libraryName(deck), taken);
+        if (title !== deck.title) {
+          deck.title = title;
+          delete deck.libraryTitle;
+          delete deck.sessionTitle;
+          result.renamed.push(deck);
+        }
+      }
+      let signature;
+      await storage.update("decks", key, () => {
+        signature = deckSignature(deck);
+        return record(deck, key, signature, settings);
+      });
+      deck.libraryId = key;
+      setBase(deck, signature);
+      result.written++;
+      result.linked++;
+    }
     return {
-      // Decks that come back from a saved session or from the library are
-      // already where they should be: only a later change writes them.
-      baseline(decks) {
-        for (const deck of decks)
-          if (deck.libraryId) seen.set(deck.id, deckSignature(deck));
+      // Whether the library already holds what this deck is now.
+      isCurrent: (deck) =>
+        !hasContent(deck) || (!!deck.libraryId && unchanged(deck)),
+      opened(deck, row) {
+        setBase(deck, rowSignature(row), deckSignature(deck));
+      },
+      // Decks that point to a record without saying which state of it they came
+      // from, as saved by an older version of the app.
+      async baseline(decks) {
+        let found = 0;
+        for (const deck of decks) {
+          if (!deck.libraryId || deck.librarySig !== undefined) continue;
+          const row = await storage.get("decks", deck.libraryId);
+          const local = deckSignature(deck);
+          const same =
+            row &&
+            (row.sig ? row.sig === local : sameContent(row.deck, deck));
+          setBase(deck, same ? rowSignature(row) : "", local);
+          found++;
+        }
+        return found;
       },
       async sync(decks, settings) {
-        const result = { written: 0, linked: 0, full: false };
+        const result = { written: 0, linked: 0, full: false, renamed: [] };
         for (const deck of [...decks]) {
           if (!hasContent(deck)) continue;
-          const signature = deckSignature(deck);
-          if (seen.get(deck.id) === signature) continue;
-          const base = deckSignature(deck, true);
-          let key = deck.libraryId;
-          if (key) {
-            // A record that is gone was deleted on purpose.
-            const row = await storage.get("decks", key);
-            if (!row || row.sig === signature) {
-              seen.set(deck.id, signature);
-              continue;
-            }
-          } else {
+          let signature = deckSignature(deck);
+          // Nothing of its own to write, however old the deck may be.
+          if (deck.libraryId && unchanged(deck, signature)) continue;
+          if (!deck.libraryId) {
             const rows = await storage.list("decks");
+            const base = deckSignature(deck, true);
             const same =
               deck.ownCopy !== true &&
               rows.find((r) => r.sig === signature || r.base === base);
             if (same) {
               deck.libraryId = same.id;
-              seen.set(deck.id, signature);
+              setBase(deck, same.sig, signature);
               result.linked++;
-              continue;
-            }
-            key = deck.id;
-            if (rows.length >= max && !rows.some((r) => r.id === key)) {
-              result.full = true;
-              continue;
-            }
+            } else await add(deck, decks, settings, result);
+            continue;
           }
-          await storage.put("decks", {
-            id: key,
-            title: libraryName(deck),
-            updated: Date.now(),
-            sig: signature,
-            base,
-            deck: libraryDeck({
-              ...deck,
-              libraryId: key,
-              title: libraryName(deck),
-            }),
-            settings,
+          let verdict;
+          // Compared and written in one transaction, so that another tab
+          // cannot get in between.
+          await storage.update("decks", deck.libraryId, (row) => {
+            signature = deckSignature(deck);
+            if (!row) verdict = "deleted";
+            else if (row.sig === signature) verdict = "same";
+            else if (rowSignature(row) !== deck.librarySig)
+              verdict = "diverged";
+            else {
+              verdict = "write";
+              return record(deck, deck.libraryId, signature, settings);
+            }
+            return null;
           });
-          if (!deck.libraryId) result.linked++;
-          deck.libraryId = key;
-          seen.set(deck.id, signature);
-          result.written++;
+          // A record that is gone was deleted on purpose.
+          if (verdict === "deleted")
+            setBase(deck, deck.librarySig ?? "", signature);
+          else if (verdict === "diverged")
+            await add(deck, decks, settings, result);
+          else {
+            setBase(deck, signature);
+            if (verdict === "write") result.written++;
+          }
         }
         return result;
       },
@@ -543,6 +687,34 @@
       },
       indexedStore(store) ? [metadataStore(store)] : [],
     );
+  // Reads a record and writes what `decide` returns, in one transaction.
+  async function update(store, id, decide) {
+    const conn = await db();
+    const stores = indexedStore(store) ? [store, metadataStore(store)] : [store];
+    return new Promise((resolve, reject) => {
+      const tx = conn.transaction(stores, "readwrite");
+      let written = null,
+        failure;
+      const req = tx.objectStore(store).get(id);
+      req.onsuccess = () => {
+        try {
+          written = decide(req.result) || null;
+          if (!written) return;
+          tx.objectStore(store).put(written);
+          if (indexedStore(store))
+            tx.objectStore(metadataStore(store)).put(
+              recordMetadata(store, written),
+            );
+        } catch (error) {
+          failure = error;
+          tx.abort();
+        }
+      };
+      tx.oncomplete = () => resolve(written);
+      tx.onerror = tx.onabort = () =>
+        reject(failure || tx.error || Error("Storage transaction aborted"));
+    });
+  }
   async function list(store) {
     if (!indexedStore(store)) throw Error("No metadata for this store");
     const conn = await db();
@@ -713,6 +885,12 @@
     createLibrary,
     libraryDeck,
     deckSignature,
+    rowSignature,
+    sameDeck,
+    mergeSessions,
+    separateDecks,
+    openChoice,
+    update,
     LIBRARY_MAX,
     encode,
     decode,
