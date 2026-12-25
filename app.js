@@ -4343,12 +4343,14 @@ function renderGrid({ notify = true } = {}) {
   gridSections = [];
   for (const group of grouped) {
     // Sections follow one another in the same rows; the name sits above the
-    // first card of each. Split cards take two columns and come first, so
-    // they never leave a hole in the middle of their section.
-    const list = [
+    // first card of each. Split cards take two columns and come right after
+    // it: the next cards then fill the place they may leave at a row's end.
+    const list = group.cards.filter((c) => !c.rotated);
+    list.splice(
+      list.length > 2 ? 1 : 0,
+      0,
       ...group.cards.filter((c) => c.rotated),
-      ...group.cards.filter((c) => !c.rotated),
-    ];
+    );
     const label = document.createElement("h3"),
       name = document.createElement("span"),
       count = document.createElement("small");
@@ -4866,6 +4868,17 @@ function mountPicker(
     if (root === list) list.scrollTop = 0;
     else panel.scrollIntoView({ block: "start" });
   };
+  // With a single artwork there is nothing to choose in the first step.
+  const soleArt =
+    artGroups && groups.length === 1 && groups[0].indices.length > 1
+      ? groups[0]
+      : null;
+  const enter = (group) => {
+    activeGroup = group;
+    if (group.frames.length === 1) activeFrame = group.frames[0];
+  };
+  const leavesFrame = () => activeFrame && activeGroup.frames.length > 1;
+  if (soleArt) enter(soleArt);
   const paint = ({ minimum = 30, reveal = [] } = {}) => {
     const q = ProxyCore.normalize(search.value);
     title.textContent = activeFrame
@@ -4881,9 +4894,9 @@ function mountPicker(
             },
           )
         : heading;
-    back.hidden = !activeGroup;
+    back.hidden = !activeGroup || (!!soleArt && !leavesFrame());
     backText.textContent = t(
-      activeFrame && activeGroup.frames.length > 1
+      leavesFrame()
         ? "picker.frameBack"
         : "picker.artBack",
     );
@@ -4996,8 +5009,7 @@ function mountPicker(
     } else {
       artworkScroll = root.scrollTop;
       artworkCount = rendered;
-      activeGroup = group;
-      if (group.frames.length === 1) activeFrame = group.frames[0];
+      enter(group);
     }
     paint();
     toStart();
@@ -5010,7 +5022,7 @@ function mountPicker(
     )?.focus({ preventScroll: true });
   }
   back.addEventListener("click", () => {
-    const returnToFrames = activeFrame && activeGroup.frames.length > 1;
+    const returnToFrames = leavesFrame();
     const previous = returnToFrames ? activeFrame : activeGroup;
     const scroll = returnToFrames ? frameScroll : artworkScroll;
     activeFrame = null;

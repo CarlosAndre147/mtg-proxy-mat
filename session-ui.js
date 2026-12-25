@@ -734,11 +734,12 @@ window.SessionUI = (() => {
     const row = document.activeElement?.closest?.(".session-deck"),
       control = row && document.activeElement.dataset.control,
       deckId = row?.dataset.deck,
-      left = list.scrollLeft,
-      top = list.scrollTop;
+      pane = list.parentElement,
+      left = pane.scrollLeft,
+      top = pane.scrollTop;
     return () => {
-      list.scrollLeft = left;
-      list.scrollTop = top;
+      pane.scrollLeft = left;
+      pane.scrollTop = top;
       if (shownDeck !== activeId)
         list
           .querySelector(".session-deck.active")
@@ -928,11 +929,13 @@ window.SessionUI = (() => {
         t("workspace.deckActions", { name: deck.title }),
       );
       window.WorkspaceUI?.anchorMenu(actions, menu, "left");
-      row.append(check, select, menu, title, actions);
+      const box = el("label", null, "deck-check");
+      box.append(check);
+      row.append(box, select, menu, title, actions);
       list.append(row);
     });
-    keepPlace();
     updateStats();
+    keepPlace();
     renderPrecon();
     renderSets();
     $("deck-section").classList.toggle("hidden", !active());

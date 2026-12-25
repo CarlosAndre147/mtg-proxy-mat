@@ -595,15 +595,15 @@ button.dialog-close {
   content: "! ";
   font-weight: 700;
 }
-.session-deck > input[type="checkbox"] {
+/* A larger area to press than the box itself. */
+.deck-check {
   position: relative;
   z-index: 1;
-}
-/* A larger area to press than the box itself. */
-.session-deck > input[type="checkbox"]::after {
-  content: "";
-  position: absolute;
-  inset: -12px -8px -12px -10px;
+  display: grid;
+  align-self: stretch;
+  place-items: center;
+  margin: 0 -10px;
+  cursor: pointer;
 }
 .session-deck > input[type="text"] {
   position: relative;
@@ -690,9 +690,9 @@ button.dialog-close {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 60px;
+  height: 56px;
   margin: 0 -28px;
-  padding: 6px 28px 0;
+  padding: 4px 28px 0;
   background: var(--bg);
 }
 .deck-bar h2 {
@@ -751,6 +751,7 @@ button.dialog-close {
   --gap: 14px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  grid-auto-flow: dense;
   gap: var(--gap);
   align-items: end;
 }
@@ -758,10 +759,10 @@ button.dialog-close {
 .section-label {
   display: flex;
   gap: 8px;
-  height: 24px;
+  height: 21px;
   color: var(--muted);
   font-size: 13px;
-  line-height: 18px;
+  line-height: 16px;
   white-space: nowrap;
 }
 .section-label small {
@@ -771,7 +772,7 @@ button.dialog-close {
   font-variant-numeric: tabular-nums;
 }
 .card-tile {
-  --tint: #333a45;
+  --tint: #2c323c;
   --tint-art: #ffffff12;
   position: relative;
   aspect-ratio: 63 / 88;
@@ -794,25 +795,25 @@ button.dialog-close {
 /* Waiting for the image, the card shows its color, its name and the frame of
  * the artwork. */
 [data-tint="w"] {
-  --tint: #57523f;
+  --tint: #454236;
 }
 [data-tint="u"] {
-  --tint: #20415f;
+  --tint: #1b344b;
 }
 [data-tint="b"] {
-  --tint: #2f2a35;
+  --tint: #29252e;
 }
 [data-tint="r"] {
-  --tint: #5a2b22;
+  --tint: #47251e;
 }
 [data-tint="g"] {
-  --tint: #22452f;
+  --tint: #1d3728;
 }
 [data-tint="gold"] {
-  --tint: #59481f;
+  --tint: #463a1e;
 }
 [data-tint="land"] {
-  --tint: #463a2c;
+  --tint: #382f25;
 }
 .card-tile .tile-open {
   position: absolute;
@@ -857,10 +858,15 @@ button.dialog-close {
 .card-face img.is-loaded {
   opacity: 1;
 }
-.card-tile:hover,
 .card-tile:has(:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+@media (hover: hover) {
+  .card-tile:hover {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 .card-tile :focus-visible {
   outline: none;
@@ -1116,7 +1122,7 @@ button.tile-add:hover:not(:disabled) {
 .card-dialog {
   width: 920px;
   max-width: calc(100vw - 48px);
-  height: min(640px, calc(100dvh - 48px));
+  height: min(600px, calc(100dvh - 48px));
   max-height: none;
   overflow: hidden;
 }
@@ -1141,7 +1147,7 @@ button.tile-add:hover:not(:disabled) {
   aspect-ratio: 63 / 88;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
-  background: var(--tint, #333a45);
+  background: var(--tint, #2c323c);
 }
 .card-face.wide {
   aspect-ratio: 88 / 63;
@@ -1231,8 +1237,19 @@ button.tile-add:hover:not(:disabled) {
 .card-panel > .error-text {
   margin-top: 12px;
 }
+.card-editions-title,
+#card-editions .thumb-path {
+  margin-top: 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
 .card-editions-title {
-  margin: 20px 0 8px;
+  margin-bottom: 8px;
+}
+/* The steps say it already. */
+.card-editions-title:has(+ div .thumb-path) {
+  position: absolute;
+  clip-path: inset(50%);
 }
 #card-editions {
   display: flex;
@@ -1291,6 +1308,7 @@ button.tile-add:hover:not(:disabled) {
 .thumb-picker-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  grid-auto-rows: max-content;
   align-content: start;
   gap: 14px 10px;
   min-height: 0;
@@ -1305,7 +1323,7 @@ button.tile-add:hover:not(:disabled) {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
+  min-height: auto;
   padding: 0;
   border: 0;
   color: var(--muted);
@@ -1760,6 +1778,11 @@ button.tile-add:hover:not(:disabled) {
   .card-dialog[open] {
     display: flex;
     flex-direction: column;
+    gap: 0;
+  }
+  .card-dialog > *,
+  .card-panel > * {
+    flex: none;
   }
   .card-dialog .card-head {
     position: sticky;
@@ -1812,12 +1835,12 @@ button.tile-add:hover:not(:disabled) {
   input:not([type="checkbox"], [type="radio"]),
   select,
   textarea {
-    min-height: 42px;
+    min-height: 40px;
     font-size: 16px;
   }
   button.icon-button {
     width: 42px;
-    min-height: 42px;
+    min-height: 40px;
   }
   .only-narrow,
   .workspace-menu .only-narrow {
@@ -1844,7 +1867,7 @@ button.tile-add:hover:not(:disabled) {
     display: flex;
     flex: none;
     gap: 8px;
-    padding: 8px 12px 2px;
+    padding: 7px 12px 0;
     overflow: auto hidden;
     border: 0;
     background: none;
@@ -1859,6 +1882,10 @@ button.tile-add:hover:not(:disabled) {
   }
   #session-decks:empty {
     display: none;
+  }
+  .session-deck .deck-select {
+    min-height: 40px;
+    padding-block: 5px;
   }
   .session-deck {
     flex: none;
@@ -1880,7 +1907,7 @@ button.tile-add:hover:not(:disabled) {
   }
   .sidebar-adds button {
     width: auto;
-    min-height: 42px;
+    min-height: 40px;
     padding: 8px 12px;
     background: var(--panel);
     white-space: nowrap;
@@ -1896,7 +1923,7 @@ button.tile-add:hover:not(:disabled) {
     gap: 8px;
     height: auto;
     margin: 0 -12px;
-    padding: 6px 12px 8px;
+    padding: 7px 12px;
   }
   /* Its name is the lit one in the strip right above. */
   .deck-bar h2 {
@@ -1919,9 +1946,6 @@ button.tile-add:hover:not(:disabled) {
   .card-grid {
     --gap: 9px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .section-label {
-    height: 22px;
   }
   .section-label span {
     overflow: hidden;
