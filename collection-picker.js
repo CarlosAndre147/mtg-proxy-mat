@@ -19,7 +19,7 @@ window.CollectionPicker = (() => {
   };
   function choose(item) {
     select.value = item.code;
-    input.value = `${item.code.toUpperCase()} · ${item.name}`;
+    input.value = `${item.code.toUpperCase()}, ${item.name}`;
     apply.disabled = false;
     close();
     input.focus();
@@ -28,7 +28,7 @@ window.CollectionPicker = (() => {
     const selected = choices.find((c) => c.code === select.value),
       text = input.value;
     const query =
-      selected && text === `${selected.code.toUpperCase()} · ${selected.name}`
+      selected && text === `${selected.code.toUpperCase()}, ${selected.name}`
         ? ""
         : normalized(text);
     shown = choices.filter((c) =>
@@ -45,7 +45,7 @@ window.CollectionPicker = (() => {
         "collection-option" +
         (c.precon ? " is-precon" : c.used ? " is-used" : "");
       const title = document.createElement("span");
-      title.textContent = `${c.code.toUpperCase()} · ${c.name}`;
+      title.textContent = `${c.code.toUpperCase()}, ${c.name}`;
       const info = document.createElement("small");
       info.textContent = [
         c.precon ? (pt() ? "Referência do precon" : "Precon reference") : "",
@@ -53,7 +53,7 @@ window.CollectionPicker = (() => {
         pt() ? `${c.available} compatíveis` : `${c.available} available`,
       ]
         .filter(Boolean)
-        .join(" · ");
+        .join(", ");
       option.append(title, info);
       option.addEventListener("pointerdown", (e) => {
         e.preventDefault();
@@ -126,7 +126,7 @@ window.CollectionPicker = (() => {
       const selected = choices.find((c) => c.code === select.value);
       if (document.activeElement !== input)
         input.value = selected
-          ? `${selected.code.toUpperCase()} · ${selected.name}`
+          ? `${selected.code.toUpperCase()}, ${selected.name}`
           : "";
       input.placeholder = pt()
         ? "Buscar coleção por nome ou código"

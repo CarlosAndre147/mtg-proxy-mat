@@ -194,7 +194,7 @@ test("a failed scan reports the error and closes the preview tab", async () => {
   assert.equal(p.tabs[0].closed, true);
   assert.deepEqual(p.events.at(-1), {
     type: "pdferror",
-    message: "status.pdffail: HTTP 404",
+    message: "HTTP 404",
   });
   assert.equal(p.job.running, false);
 });

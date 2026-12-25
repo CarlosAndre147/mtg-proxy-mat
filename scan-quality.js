@@ -509,26 +509,15 @@
   };
 });
 
-const tileOfCard = (card) => {
-  const index = cards.indexOf(card);
-  return index < 0
-    ? null
-    : $("card-grid").querySelector(`[data-card-index="${index}"]`);
-};
-function isPickingEdition(card) {
-  return !!thumbPickerAnchor && !!tileOfCard(card)?.contains(thumbPickerAnchor);
-}
-// Rebuilds one card's tile in place, leaving the rest of the grid alone.
+// The user is changing this card right now, in the open card.
+const isPickingEdition = (card) => !!window.CardDetail?.changing(card);
+
+// The image and the marks of one card, leaving the rest of the page alone.
 function refreshCardTile(card) {
-  const old = tileOfCard(card);
-  if (!old) return;
-  const focused = old.contains(document.activeElement)
-    ? document.activeElement.className
-    : null;
-  const tile = makeTile(card);
-  old.replaceWith(tile);
-  if (focused && typeof focused === "string")
-    tile
-      .querySelector(`.${CSS.escape(focused.split(" ")[0])}`)
-      ?.focus({ preventScroll: true });
+  const tile = tileOf.get(card);
+  if (tile?.isConnected) {
+    setCardPreview(tile.querySelector("img"), card, 0);
+    syncTile(tile, card);
+  }
+  window.CardDetail?.refresh(card);
 }

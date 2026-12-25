@@ -80,7 +80,7 @@ async function fetchScan(url, { signal = null, tries = 6 } = {}) {
       lastError = new Error(`Image fetch failed (HTTP ${resp.status})`);
       if (resp.status !== 429 && resp.status < 500) break;
     }
-    throw lastError;
+    throw Object.assign(lastError, { network: true });
   }, signal);
 }
 

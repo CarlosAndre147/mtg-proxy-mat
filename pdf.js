@@ -27,7 +27,11 @@ function loadScriptOnce(url) {
           // The next attempt gets a fresh request.
           script.remove();
           loadedScripts.delete(url);
-          reject(new Error(`Could not load ${url}`));
+          reject(
+            Object.assign(new Error(`Could not load ${url}`), {
+              network: true,
+            }),
+          );
         };
         document.head.append(script);
       }),
@@ -358,8 +362,7 @@ window.PdfJob = (() => {
     const options = SessionUI.options();
     const decks = copyDecks(SessionUI.decks(), originals);
     let sheetCount = ProxyCore.buildPages(decks, options).length;
-    if (!sheetCount)
-      throw Object.assign(Error(t("session.printNoCards")), { plain: true });
+    if (!sheetCount) throw Error(t("session.printNoCards"));
     const report = (phase, sheet) => {
       emit("pdfprogress", { sheet, total: sheetCount, phase });
       const tab = job.previewWindow;
@@ -367,10 +370,9 @@ window.PdfJob = (() => {
       // Closing the preview tab is giving up on this PDF.
       if (tab.closed) return cancel();
       try {
-        tab.document.body.textContent = pdfProgressText({
-          sheet,
+        tab.document.body.textContent = t("main.pdf." + phase, {
+          n: sheet,
           total: sheetCount,
-          phase,
         });
       } catch {
         // The tab was taken to another page.
@@ -446,9 +448,7 @@ window.PdfJob = (() => {
         }
         console.error(error);
         emit("pdferror", {
-          message: error.plain
-            ? error.message
-            : t("status.pdffail", { msg: error.message }),
+          message: error.network ? t("pdf.network") : error.message,
         });
         return "error";
       },
@@ -468,53 +468,12 @@ window.PdfJob = (() => {
   };
 })();
 
-function pdfProgressText({ sheet, total, phase }) {
-  if (phase === "prepare") return t("pdf.preparing");
-  if (phase === "save") return t("pdf.saving");
-  return t("status.pdfSheet", { n: sheet, total });
-}
-
-/* ------------------------------------------------------------
- * Buttons and progress beside them
- * ---------------------------------------------------------- */
-
-$("generate-btn").addEventListener("click", () => PdfJob.start());
-$("preview-pdf").addEventListener("click", () =>
-  PdfJob.start({ preview: true }),
-);
-
-// The PDF library is only needed here: fetch it when a PDF looks likely.
+// The buttons, the progress and Cancel live in workspace-ui.js. The PDF
+// library is only needed here: fetch it when a PDF looks likely.
 for (const type of ["pointerover", "focusin"])
   document.addEventListener(type, (event) => {
-    if (!event.target.closest?.("#generate-btn, #preview-pdf")) return;
+    if (!event.target.closest?.("#generate-btn, #preview-pdf, #bar-download"))
+      return;
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 200));
     idle(() => loadPdfLibrary().catch(() => {}));
   });
-
-{
-  const buttons = () =>
-    [$("generate-btn"), $("preview-pdf")].filter((button) => button);
-  document.addEventListener("pdfprogress", ({ detail }) => {
-    for (const button of buttons()) button.disabled = true;
-    if ($("pdf-progress")) $("pdf-progress").hidden = false;
-    if ($("pdf-progress-text"))
-      $("pdf-progress-text").textContent = pdfProgressText(detail);
-    const done = detail.phase === "sheets" ? detail.sheet - 1 : detail.sheet;
-    if ($("pdf-progress-bar"))
-      $("pdf-progress-bar").style.width =
-        Math.round((done / detail.total) * 100) + "%";
-  });
-  const settle = () => {
-    if ($("pdf-progress")) $("pdf-progress").hidden = true;
-    window.SessionUI?.updateStats();
-  };
-  document.addEventListener("pdfcancel", settle);
-  document.addEventListener("pdfdone", ({ detail }) => {
-    settle();
-    window.WorkspaceUI?.pdfGenerated(detail.summary);
-  });
-  document.addEventListener("pdferror", ({ detail }) => {
-    settle();
-    setStatus(detail.message, null, true);
-  });
-}

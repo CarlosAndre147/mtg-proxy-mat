@@ -1,9 +1,8 @@
-// Text of the PDF job and of the scan comparison.
+// Text of the PDF job. Its progress is in main-i18n.js.
 Object.assign(STRINGS.en, {
-  "pdf.preparing": "Getting the images ready…",
-  "pdf.saving": "Putting the file together…",
+  "pdf.network":
+    "An image did not arrive. Check your connection and try again.",
 });
 Object.assign(STRINGS.pt, {
-  "pdf.preparing": "Preparando as imagens…",
-  "pdf.saving": "Montando o arquivo…",
+  "pdf.network": "Uma imagem não chegou. Confira a internet e tente de novo.",
 });

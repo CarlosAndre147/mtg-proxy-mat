@@ -1,18 +1,30 @@
+/* The frame around the deck: header menus, paper and price, the PDF buttons
+ * and what follows from them. The deck itself is in workbench-ui.js. */
 window.WorkspaceUI = (() => {
-  let previousCount = null,
-    generatedSignature = null;
+  const C = ProxyCore,
+    papers = ["a4", "a3", "letter"];
   const node = (tag, text, className = "") => {
     const el = document.createElement(tag);
     if (className) el.className = className;
     if (text != null) el.textContent = text;
     return el;
   };
+  // Portuguese says "0 folhas", though its plural rules group 0 with 1.
+  const sheetsText = (n) => plural("main.sheets", n || 2, { n });
+  const money = (cents) =>
+    new Intl.NumberFormat(uiLangEntry(uiLang).tag, {
+      style: "currency",
+      currency: "BRL",
+    }).format(cents / 100);
+
+  /* ---- Importing ---- */
+
+  let previousCount = null;
   const openImport = () => {
     $("controls").hidden = false;
-    $("open-import").hidden = true;
     $("workspace-empty").hidden = true;
     $("import-field").focus();
-    $("controls").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    $("controls").scrollIntoView({ block: "nearest" });
   };
   function sourceBoards(boards) {
     const summary = $("source-board-summary");
@@ -26,12 +38,14 @@ window.WorkspaceUI = (() => {
         node("li", `${e.qty} × ${e.name}`),
       ),
     );
-
     if (boards)
       summary.textContent = boards.sideboard
         ? t("workspace.sourceSideboard", { n: boards.sideboardCount || 0 })
         : t("workspace.noSideboard");
   }
+
+  /* ---- Paper, sheets and price ---- */
+
   const priceKey = "proxy-table.print-prices.v1";
   const prices = () =>
     Object.fromEntries(
@@ -47,338 +61,268 @@ window.WorkspaceUI = (() => {
         return [paper, valid ? value : null];
       }),
     );
-  function categoryTable(categories, caption) {
-    const table = node("table");
-    table.className = "composition-table";
-    if (caption) table.append(node("caption", caption));
-    const head = node("thead"),
-      row = node("tr");
-    for (const text of [
-      t("workspace.cards"),
-      t("workspace.inPdf"),
-      t("workspace.outsidePdf"),
-    ]) {
-      const th = node("th", text);
-      th.scope = "col";
-      row.append(th);
+  const choices = Object.fromEntries(
+    papers.map((paper) => {
+      const el = document.querySelector(`.paper-choice[data-paper="${paper}"]`);
+      return [
+        paper,
+        {
+          el,
+          radio: el.querySelector("input"),
+          sheets: el.querySelector(".paper-sheets"),
+          cost: el.querySelector(".paper-cost"),
+          saving: el.querySelector(".paper-saving"),
+        },
+      ];
+    }),
+  );
+  function renderPapers(decks, settings) {
+    const comparison = C.printCostComparison(decks, settings, prices());
+    // Letter holds the same grid as A4, so it is only laid out when looked at.
+    const wantsLetter =
+      settings.paper === "letter" || $("other-paper").open;
+    const sheets = {
+      a4: comparison.a4.sheets,
+      a3: comparison.a3.sheets,
+      letter: wantsLetter
+        ? C.buildPages(decks, { ...settings, paper: "letter" }).length
+        : 0,
+    };
+    for (const paper of papers) {
+      const choice = choices[paper],
+        cents = comparison[paper]?.totalCents;
+      choice.radio.checked = settings.paper === paper;
+      choice.sheets.textContent = sheetsText(sheets[paper]);
+      choice.cost.textContent =
+        sheets[paper] && cents != null ? money(cents) : "";
+      choice.saving.textContent =
+        comparison.best === paper && comparison.savingsCents
+          ? t("main.saving", { amount: money(comparison.savingsCents) })
+          : "";
     }
-    head.append(row);
-    table.append(head);
-    const body = node("tbody");
+    if (settings.paper === "letter") $("other-paper").open = true;
+    $("bar-paper").textContent =
+      { a4: "A4", a3: "A3" }[settings.paper] || "Letter";
+    $("bar-sheets").textContent = sheetsText(sheets[settings.paper]);
+  }
+  function categoryTable(categories) {
+    const table = node("table", null, "composition-table"),
+      head = node("tr");
+    for (const key of ["cards", "inPdf", "outsidePdf"]) {
+      const th = node("th", t("workspace." + key));
+      th.scope = "col";
+      head.append(th);
+    }
+    table.append(node("thead"), node("tbody"));
+    table.tHead.append(head);
     for (const c of categories) {
-      const tr = node("tr"),
+      const row = node("tr"),
         title = node("th", t("workspace.category." + c.key));
       title.scope = "row";
-      const included = node("td", c.included),
-        excluded = node("td", c.excluded);
-      if (!c.included) included.className = "zero-count";
-      if (!c.excluded) excluded.className = "zero-count";
-      tr.append(title, included, excluded);
-      body.append(tr);
+      row.append(title);
+      for (const n of [c.included, c.excluded])
+        row.append(node("td", n, n ? "" : "zero-count"));
+      table.tBodies[0].append(row);
     }
-    table.append(body);
     return table;
   }
-  function renderCosts(decks, settings) {
-    const comparison = ProxyCore.printCostComparison(decks, settings, prices());
-    const money = (cents) =>
-      new Intl.NumberFormat(uiLangEntry(uiLang).tag, {
-        style: "currency",
-        currency: "BRL",
-      }).format(cents / 100);
-    const wrap = $("cost-comparison");
-    wrap.replaceChildren();
-    if (comparison.a4.sheets) {
-      const list = node("dl");
-      list.className = "cost-totals";
-      for (const paper of ["a4", "a3"]) {
-        const item = node("div"),
-          value = comparison[paper];
-        if (comparison.best === paper) item.className = "best-cost";
-        item.append(
-          node(
-            "dt",
-            paper.toUpperCase() +
-              " · " +
-              t("workspace.costSheets", { n: value.sheets }),
-          ),
-          node("dd", value.totalCents == null ? "—" : money(value.totalCents)),
-        );
-        list.append(item);
-      }
-      wrap.append(list);
-    }
-    const jobs = $("cost-per-deck");
-    jobs.replaceChildren();
-    const selected = decks.filter((d) => d.selected !== false);
-    function costJob(group, title) {
-      const cost = ProxyCore.printCostComparison(group, settings, prices()),
-        job = node("div");
-      job.className = "cost-deck-job";
-      job.append(node("h4", title));
-      const quantities = node(
-        "p",
-        WorkbenchUI.countLabel(ProxyCore.copyCounts(group, settings)),
-      );
-      quantities.className = "field-hint";
-      job.append(quantities);
-      const list = node("dl");
-      list.className = "cost-totals";
-      for (const paper of ["a4", "a3"]) {
-        const line = node("div");
-        if (cost.best === paper) line.className = "best-cost";
-        line.append(
-          node(
-            "dt",
-            `${paper.toUpperCase()} · ${t("workspace.costSheets", { n: cost[paper].sheets })}`,
-          ),
-          node(
-            "dd",
-            cost[paper].totalCents == null
-              ? "—"
-              : money(cost[paper].totalCents),
-          ),
-        );
-        list.append(line);
-      }
-      job.append(list);
-      jobs.append(job);
-    }
-    if (selected.length) {
-      const regular = selected.filter((d) => !d.isCustom),
-        individual = selected.filter((d) => d.isCustom);
-      if (regular.length) {
-        jobs.append(node("h3", t("workbench.costByDeck")));
-        for (const d of regular) costJob([d], d.title);
-      }
-      if (individual.length) costJob(individual, t("workbench.individualCost"));
-      const title = node("h3", t("workbench.combinedCost"));
-      title.className = "cost-job-title";
-      wrap.prepend(title);
-    }
-    const best = comparison.best;
-    $("cost-recommendation").textContent = !comparison.a4.sheets
-      ? t("workspace.costEmpty")
-      : !best
-        ? t("workspace.costMissing")
-        : best === "tie"
-          ? t("workspace.costTie")
-          : t("workspace.costBest", {
-              paper: best.toUpperCase(),
-              amount: money(comparison.savingsCents),
-            });
-    const button = $("use-cheaper-paper");
-    button.hidden = !best || best === "tie" || settings.paper === best;
-    button.dataset.paper = best || "";
-    button.textContent = t("workspace.usePaper", {
-      paper: best?.toUpperCase() || "",
-    });
+  // Which decks are unfolded in "Sheets by deck".
+  const unfolded = new Set();
+  function renderSheets(decks, settings) {
+    if (!$("sheet-breakdown").open) return;
+    const summary = C.printingSummary(decks, settings),
+      cost = prices()[settings.paper],
+      rows = summary.decks.map((d) => [d.id, d.title, d.standaloneSheets, d]);
+    if (rows.length > 1)
+      rows.push(["all", t("main.together"), summary.sheets, summary]);
+    $("sheet-summary").replaceChildren(
+      ...rows.map(([id, title, sheets, part]) => {
+        const box = node("details", null, "deck-sheets"),
+          head = node("summary"),
+          name = node("span", title, "deck-sheets-name");
+        name.title = title;
+        head.append(name, node("span", sheetsText(sheets)));
+        if (cost != null)
+          head.append(node("span", money(Math.round(cost * 100) * sheets)));
+        box.append(head);
+        box.open = unfolded.has(id);
+        if (box.open) box.append(categoryTable(part.categories));
+        box.addEventListener("toggle", () => {
+          if (box.open === unfolded.has(id)) return;
+          if (box.open) unfolded.add(id);
+          else unfolded.delete(id);
+          if (box.open && !box.querySelector("table"))
+            box.append(categoryTable(part.categories));
+        });
+        return box;
+      }),
+    );
   }
+
+  /* ---- Everything that follows an edit ---- */
+
   function render(decks, activeId, busy) {
-    const active = decks.find((d) => d.id === activeId),
-      settings = SessionUI.options(),
-      summary = ProxyCore.printingSummary(decks, settings);
+    const settings = SessionUI.options(),
+      selected = decks.filter((d) => d.selected !== false);
     if (previousCount != null && decks.length > previousCount)
       $("controls").hidden = true;
     if (!decks.length) $("controls").hidden = false;
     previousCount = decks.length;
-    $("open-import").hidden = !$("controls").hidden;
     $("close-import").hidden = !decks.length;
     $("workspace-empty").hidden = !!decks.length || !$("controls").hidden;
-    const selected = decks.filter((d) => d.selected !== false);
-    const eligible = ProxyCore.printableCards(decks, {
-      ...settings,
-      tokens: true,
-    });
-    const hasDfc = eligible.some((x) => x.card.faces.length > 1),
-      hasTokens = selected.some((d) =>
-        d.cards.some((c) => c.section === "tokens"),
-      );
-    $("print-dfc").hidden = !hasDfc;
-    document.querySelector('label[for="print-dfc"]').hidden =
-      $("print-dfc").hidden;
-
+    document.body.classList.toggle("no-decks", !decks.length);
     $("share-session").hidden = !decks.length;
-    if (active) {
-      const p = active.precon;
-      $("precon-panel").hidden = !!p && !p.error && !p.candidates?.length;
-      $("check-precon").hidden = !!p && !p.error;
-      $("undo-versions").hidden = !active.undo;
-    }
     $("share-session").disabled =
       busy ||
       !decks.some(
         (d) => d.selected && (d.cards.length || d.deferredEntries?.length),
       );
-    $("session-summary").replaceChildren();
-    if (!summary.sheets)
-      $("session-summary").append(node("span", t("workspace.noSelection")));
-    else {
-      $("session-summary").append(
-        node(
-          "strong",
-          t("workspace.totalSheets", {
-            n: summary.sheets,
-            paper: settings.paper.toUpperCase(),
-          }),
-        ),
-        node(
-          "span",
-          window.WorkbenchUI?.countLabel(summary.counts) ||
-            t("workspace.slots", {
-              cards: summary.counts.total,
-              slots: summary.decks.reduce((n, d) => n + d.slots, 0),
-            }),
-        ),
-      );
-      const printedFaces = summary.decks.reduce((n, deck) => n + deck.slots, 0);
-      const extraFaces = Math.max(0, printedFaces - summary.counts.total);
-      $("session-summary").append(
-        node(
-          "span",
-          t(hasDfc ? "workspace.dfcFaceCount" : "workspace.faceCount", {
-            n: printedFaces,
-            backs: extraFaces,
-          }),
-          "print-face-count",
-        ),
-      );
-      if (summary.pages !== summary.sheets)
-        $("session-summary").append(
-          node("span", t("workspace.totalPages", { n: summary.pages })),
-        );
-    }
-    $("print-composition").replaceChildren(
-      ...(summary.categories.length
-        ? [categoryTable(summary.categories, t("workspace.composition"))]
-        : []),
+    const doubleFaced = C.printableCards(decks, settings).some(
+      (x) => x.card.faces.length > 1,
     );
-    const wrap = $("sheet-summary");
-    wrap.replaceChildren();
-    for (const d of summary.decks) {
-      const section = node("details");
-      section.className = "deck-print-breakdown";
-      const heading = node("summary"),
-        title = node("span", d.title);
-      title.className = "breakdown-title";
-      const sheets = node(
-        "span",
-        t("workspace.costSheets", { n: d.standaloneSheets }),
-      );
-      sheets.className = "breakdown-sheets";
-      heading.append(title, sheets);
-      section.append(heading);
-      const use = node(
-        "p",
-        (window.WorkbenchUI?.countLabel(d.counts) || d.cards) +
-          " · " +
-          t("workspace.costSheets", { n: d.standaloneSheets }),
-      );
-      section.append(use);
-      if (d.slots)
-        section.append(
-          node(
-            "p",
-            t("workspace.pageRange", {
-              first: d.pageRange[0],
-              last: d.pageRange[1],
-            }),
-          ),
-        );
-      section.append(categoryTable(d.categories));
-      wrap.append(section);
+    document.querySelector(".dfc-print-option").hidden = !doubleFaced;
+    $("sheet-breakdown").hidden = !selected.length;
+    renderPapers(decks, settings);
+    renderSheets(decks, settings);
+    if (finished && finished !== printSignature(decks, settings)) {
+      finished = null;
+      showResult("");
     }
-    renderCosts(decks, settings);
-    $("sheet-breakdown").hidden = !summary.decks.length;
-    if (active) {
-      const board = ProxyCore.boardSummary(
-        active.originalEntries || [],
-        [...active.cards, ...(active.deferredEntries || [])],
-        active.failedEntries || [],
-      );
-      $("board-summary").textContent = board.found
-        ? t("workspace.sideboardResult", board)
-        : t("workspace.noSideboard");
-      const deferred = active.deferredEntries || [];
-      $("deferred-notice").hidden = !deferred.length;
-      $("deferred-text").textContent = t("workspace.deferred", {
-        n: deferred.reduce((n, e) => n + e.qty, 0),
-      });
-      const required = deferred.some(
-        (e) =>
-          !e.card ||
-          ProxyCore.effectivePrintOptions(active, settings).lands === "all" ||
-          (ProxyCore.effectivePrintOptions(active, settings).lands ===
-            "no-basic" &&
-            !ProxyCore.isLand(e.card, true)),
-      );
-      $("load-remaining").hidden = !required;
-      $("load-remaining").disabled = busy;
+    window.WorkbenchUI?.render(decks, activeId, busy);
+    $("bar-download").disabled = $("preview-pdf").disabled =
+      $("generate-btn").disabled;
+    renderBarNote();
+  }
+
+  /* ---- The PDF ---- */
+
+  let finished = null; // what the last PDF held, while its message is shown
+  const printSignature = (decks, settings) =>
+    JSON.stringify([
+      settings,
+      C.printableCards(decks, settings).map(({ card, deckId }) => [
+        deckId,
+        card.qty,
+        card.prints?.[card.printIndex]?.id || card.name,
+      ]),
+    ]);
+  // The bar of small screens repeats what the closed panel would say.
+  function renderBarNote() {
+    const note = $("bar-note"),
+      blocked = $("print-blocked-note"),
+      result = $("pdf-result");
+    note.textContent = blocked.hidden ? result.textContent : blocked.textContent;
+    note.classList.toggle(
+      "error-text",
+      !blocked.hidden || result.classList.contains("error-text"),
+    );
+  }
+  function showResult(text, isError = false) {
+    const el = $("pdf-result");
+    el.textContent = text;
+    el.classList.toggle("error-text", isError);
+    renderBarNote();
+  }
+  const meters = [
+    ["pdf-progress", "pdf-progress-text", "pdf-progress-bar"],
+    ["bar-progress", "bar-progress-text", "bar-progress-bar"],
+  ].map((ids) => ids.map($));
+  const cancels = [$("cancel-pdf"), $("bar-cancel")],
+    starters = [$("generate-btn"), $("bar-download"), $("preview-pdf")];
+  function showProgress({ sheet = 0, total = 0, phase = "sheets" } = {}) {
+    const starting = !document.body.classList.contains("pdf-running"),
+      text =
+        phase === "prepare" || phase === "save"
+          ? t("main.pdf." + phase)
+          : t("main.pdf.sheets", { n: sheet, total }),
+      done =
+        phase === "save" ? 1 : total ? Math.max(0, sheet - 1) / total : 0;
+    const from = starters.indexOf(document.activeElement);
+    document.body.classList.add("pdf-running");
+    for (const [box, label, bar] of meters) {
+      box.hidden = false;
+      label.textContent = text;
+      bar.style.width = Math.round(done * 100) + "%";
+      const track = bar.parentElement;
+      track.setAttribute("role", "progressbar");
+      track.setAttribute("aria-label", t("workspace.print"));
+      track.setAttribute("aria-valuenow", Math.round(done * 100));
+      track.setAttribute("aria-valuetext", text);
     }
-    window.WorkbenchUI?.render(decks, activeId, busy, summary);
-    const signature = JSON.stringify(summary);
-    if (generatedSignature && signature !== generatedSignature)
-      $("pdf-result").textContent = t("workspace.changedSincePdf");
+    if (starting) {
+      finished = null;
+      showResult("");
+      if (from >= 0) cancels[from === 1 ? 1 : 0].focus();
+    }
   }
-  function pdfGenerated(summary) {
-    generatedSignature = JSON.stringify(summary);
-    $("pdf-result").textContent = t("workspace.generated", {
-      n: summary.sheets,
-      pages: summary.pages,
-    });
-    $("sheet-breakdown").open = true;
+  function endProgress(text, isError) {
+    const from = cancels.indexOf(document.activeElement);
+    document.body.classList.remove("pdf-running");
+    for (const [box] of meters) box.hidden = true;
+    showResult(text, isError);
+    if (from >= 0) starters[from].focus();
   }
-  function openLibrary() {
-    if (!$("library-panel").matches(":popover-open"))
-      $("library-panel").showPopover();
-  }
-  // The help card floats over the workspace; a click elsewhere or Escape
-  // closes it like any other popup.
-  const footerHelp = document.querySelector(".footer-disclosure");
-  document.addEventListener("click", (e) => {
-    if (footerHelp?.open && !footerHelp.contains(e.target))
-      footerHelp.open = false;
+  document.addEventListener("pdfprogress", (e) => showProgress(e.detail || {}));
+  document.addEventListener("pdfdone", () => {
+    endProgress(t("main.pdf.done"));
+    finished = printSignature(SessionUI.decks(), SessionUI.options());
   });
+  document.addEventListener("pdferror", (e) =>
+    endProgress(t("main.pdf.failed", { msg: e.detail?.message || "" }), true),
+  );
+  document.addEventListener("pdfcancel", () => {
+    const text = t("main.pdf.cancelled");
+    endProgress(text);
+    setTimeout(() => {
+      if ($("pdf-result").textContent === text) showResult("");
+    }, 4000);
+  });
+  function startPdf(preview) {
+    if (!PdfJob.running) PdfJob.start({ preview });
+  }
+  $("generate-btn").addEventListener("click", () => startPdf(false));
+  $("bar-download").addEventListener("click", () => startPdf(false));
+  $("preview-pdf").addEventListener("click", () => startPdf(true));
+  for (const button of cancels)
+    button.addEventListener("click", () => window.PdfJob?.cancel());
+
+  /* ---- The panel as a drawer on small screens ---- */
+
+  const panel = $("print-panel"),
+    narrow = matchMedia("(max-width: 1000px)"),
+    backdrop = node("div", null, "print-backdrop"),
+    behind = () => [
+      document.querySelector(".app-header"),
+      document.querySelector(".deck-sidebar"),
+      document.querySelector(".review-workspace"),
+      document.querySelector(".print-bar"),
+    ];
+  backdrop.hidden = true;
+  document.querySelector(".workspace").append(backdrop);
+  function printPanel(open) {
+    if (panel.classList.contains("is-open") === open) return;
+    panel.classList.toggle("is-open", open);
+    backdrop.hidden = !open;
+    for (const el of behind()) el.inert = open;
+    $("open-print-panel").setAttribute("aria-expanded", String(open));
+    if (open) $("close-print-panel").focus();
+    else if (narrow.matches) $("open-print-panel").focus();
+  }
+  $("open-print-panel").addEventListener("click", () => printPanel(true));
+  $("close-print-panel").addEventListener("click", () => printPanel(false));
+  backdrop.addEventListener("click", () => printPanel(false));
+  narrow.addEventListener("change", () => printPanel(false));
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && footerHelp?.open) {
-      footerHelp.open = false;
-      footerHelp.querySelector("summary").focus();
-    }
+    if (e.key === "Escape") printPanel(false);
   });
-  $("open-import").addEventListener("click", openImport);
-  $("close-import").addEventListener("click", () => {
-    $("controls").hidden = true;
-    $("open-import").hidden = false;
-  });
-  $("toggle-versions").addEventListener("click", () => {
-    const panel = $("version-tools");
-    panel.hidden = !panel.hidden;
-    $("toggle-versions").setAttribute("aria-expanded", String(!panel.hidden));
-  });
-  $("session-tools-menu").addEventListener("click", (e) => {
-    if (
-      e.target.closest("button") &&
-      $("session-tools-menu").matches(":popover-open")
-    )
-      $("session-tools-menu").hidePopover();
-  });
-  $("session-tools-menu").addEventListener("beforetoggle", (e) => {
-    if (e.newState === "open") {
-      const r = document
-        .querySelector('[popovertarget="session-tools-menu"]')
-        .getBoundingClientRect();
-      $("session-tools-menu").style.left =
-        Math.min(r.left, innerWidth - 250) + "px";
-      $("session-tools-menu").style.top = r.bottom + 8 + "px";
-    }
-  });
-  $("library-panel").addEventListener("beforetoggle", (e) => {
-    if (e.newState === "open") {
-      $("library-panel").style.top = "70px";
-      $("library-panel").style.left =
-        Math.max(12, innerWidth - Math.min(600, innerWidth - 24) - 24) + "px";
-    }
-  });
+
+  /* ---- Paper and price controls ---- */
+
+  for (const paper of papers)
+    choices[paper].radio.addEventListener("change", () => {
+      $("print-paper").value = paper;
+      $("print-paper").dispatchEvent(new Event("change", { bubbles: true }));
+    });
   try {
     const stored = JSON.parse(localStorage.getItem(priceKey) || "{}");
     for (const paper of ["a4", "a3"])
@@ -392,6 +336,10 @@ window.WorkspaceUI = (() => {
   } catch {
     /* Browser storage may be unavailable. */
   }
+  const refresh = () => {
+    renderPapers(SessionUI.decks(), SessionUI.options());
+    renderSheets(SessionUI.decks(), SessionUI.options());
+  };
   for (const paper of ["a4", "a3"])
     $("price-" + paper).addEventListener("input", () => {
       try {
@@ -399,13 +347,88 @@ window.WorkspaceUI = (() => {
       } catch {
         /* Keep the calculator usable without storage. */
       }
-      renderCosts(SessionUI.decks(), SessionUI.options());
+      refresh();
     });
-  $("use-cheaper-paper").addEventListener("click", () => {
-    $("print-paper").value = $("use-cheaper-paper").dataset.paper;
-    $("print-paper").dispatchEvent(new Event("change", { bubbles: true }));
+  for (const id of ["sheet-breakdown", "other-paper"])
+    $(id).addEventListener("toggle", refresh);
+
+  /* ---- Header menus ---- */
+
+  // Menus open below their button and stay inside the window.
+  function anchorMenu(menu, button, side = "right") {
+    menu.addEventListener("beforetoggle", (e) => {
+      if (e.target !== menu) return;
+      button.setAttribute("aria-expanded", String(e.newState === "open"));
+      if (e.newState !== "open") return;
+      const r = button.getBoundingClientRect(),
+        below = innerHeight - r.bottom > 300 || r.top < innerHeight / 2;
+      Object.assign(menu.style, {
+        left: side === "left" ? Math.max(12, r.left) + "px" : "auto",
+        right:
+          side === "left"
+            ? "auto"
+            : Math.max(12, document.documentElement.clientWidth - r.right) +
+              "px",
+        top: below ? r.bottom + 6 + "px" : "auto",
+        bottom: below ? "auto" : innerHeight - r.top + 6 + "px",
+        maxHeight: (below ? innerHeight - r.bottom : r.top) - 18 + "px",
+      });
+    });
+    menu.addEventListener("click", (e) => {
+      if (e.target.closest("button") && menu.matches(":popover-open"))
+        menu.hidePopover();
+    });
+  }
+  const sessionMenu = $("session-tools-menu");
+  anchorMenu(sessionMenu, $("open-session-menu"));
+  const forwards = [...sessionMenu.querySelectorAll("[data-forward]")];
+  sessionMenu.addEventListener("beforetoggle", () => {
+    for (const button of forwards) {
+      const target = $(button.dataset.forward);
+      button.hidden = target.hidden;
+      button.disabled = target.disabled;
+    }
   });
-  const api = { render, sourceBoards, pdfGenerated, openLibrary, openImport };
+  for (const button of forwards)
+    button.addEventListener("click", () =>
+      // After the menu is gone, so closing it does not take the panel along.
+      setTimeout(() => $(button.dataset.forward).click()),
+    );
+  $("open-help").addEventListener("click", () => $("help-dialog").showModal());
+  const language = $("ui-language");
+  language.append(...UI_LANGS.map((l) => new Option(l.name, l.code)));
+  language.value = uiLang;
+  language.addEventListener("change", () => setUiLang(language.value));
+  document.addEventListener("uilangchange", () => {
+    language.value = uiLang;
+    if (!document.body.classList.contains("pdf-running")) showResult("");
+  });
+  function openLibrary() {
+    if (!$("library-panel").matches(":popover-open"))
+      $("library-panel").showPopover();
+  }
+  $("open-import").addEventListener("click", openImport);
+  $("close-import").addEventListener("click", () => {
+    $("controls").hidden = true;
+  });
+
+  // Saving works on its own; the line only shows up when it stopped working.
+  const saveState = $("save-state");
+  new MutationObserver(() => {
+    saveState.hidden = ![
+      "session.storageFail",
+      "session.storageBlocked",
+      "session.restoreFail",
+    ].some((key) => t(key) === saveState.textContent);
+  }).observe(saveState, { childList: true });
+
+  const api = {
+    render,
+    sourceBoards,
+    openLibrary,
+    openImport,
+    anchorMenu,
+  };
   queueMicrotask(() => SessionUI.refresh());
   return api;
 })();

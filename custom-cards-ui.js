@@ -275,18 +275,16 @@ window.CustomCardsUI = (() => {
     state = $("custom-search-state"),
     search = bindSearch(input, { state, list: $("custom-card-options") });
   input.addEventListener("cardchosen", () => $("custom-card-qty").focus());
-  for (const id of ["new-custom-deck", "imp-custom"])
-    $(id).addEventListener("click", async () => {
-      try {
-        await SessionUI.createCustomDeck();
-        // From the import panel, the next step is the card name.
-        if (id === "imp-custom" && !$("controls").hidden)
-          $("close-import").click();
-        input.focus();
-      } catch (error) {
-        state.textContent = error.message;
-      }
-    });
+  $("imp-custom").addEventListener("click", async () => {
+    try {
+      await SessionUI.createCustomDeck();
+      // From the import panel, the next step is the card name.
+      if (!$("controls").hidden) $("close-import").click();
+      input.focus();
+    } catch (error) {
+      state.textContent = error.message;
+    }
+  });
   $("custom-card-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = input.value.trim(),

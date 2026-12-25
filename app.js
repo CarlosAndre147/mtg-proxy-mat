@@ -98,8 +98,16 @@ async function fetchRetry(url, opts = undefined, tries = 6) {
       lastError = e;
     }
     const wait = Math.min(30000, 1000 * 2 ** i);
-    // A refused burst can last a while; say so instead of looking stuck.
-    if (i >= 1 && String(url).startsWith("https://api.scryfall.com/"))
+    // A refused burst can last a while; say so instead of looking stuck. Only
+    // where progress is already showing: a lookup behind the open card has its
+    // own note, and a line here would push the grid down and stay.
+    const status = $("status");
+    if (
+      i >= 1 &&
+      String(url).startsWith("https://api.scryfall.com/") &&
+      !status.classList.contains("hidden") &&
+      !status.querySelector(".error")
+    )
       setStatus(t("status.scryfallWait", { s: Math.round(wait / 1000) }));
     await sleep(wait);
   }
@@ -2936,6 +2944,32 @@ const OVERLAY_LAYOUTS = new Set([
   ...TOKEN_LAYOUTS,
 ]);
 
+// Aftermath cards share the "split" layout, but their first half is upright:
+// they are shown and printed as they are, and only the scan has their text.
+const isAftermath = (card) =>
+  card?.layout === "split" &&
+  (!!card.keywords?.includes("Aftermath") ||
+    /^aftermath\b/im.test(card.card_faces?.[1]?.oracle_text || ""));
+const canOverlayLayout = (card) =>
+  OVERLAY_LAYOUTS.has(card.layout) && !isAftermath(card);
+
+// Decks saved before this kept them lying down, with the turned image.
+function uprightAftermath(card) {
+  if (!card?.rotated || !isAftermath(card.english)) return;
+  const print = card.prints?.[card.printIndex],
+    urls = print ? faceImageUrls(print) : [];
+  if (!urls.length) return;
+  Object.assign(card, {
+    rotated: false,
+    faces: urls,
+    nativeFaces: true,
+    overlayTexts: null,
+    usedMT: false,
+    editRegions: [],
+  });
+  card.status = computeStatus(card);
+}
+
 async function buildCardEntry(
   englishCard,
   lang,
@@ -3041,7 +3075,7 @@ async function buildCardEntry(
     overlayTexts: null,
     usedMT: false,
     ...custom,
-    rotated: englishCard.layout === "split",
+    rotated: englishCard.layout === "split" && !isAftermath(englishCard),
   };
   entry.faces = await buildFaces(entry);
   entry.status = computeStatus(entry);
@@ -3079,7 +3113,7 @@ function printTranslatable(entry, print = entry.prints[entry.printIndex]) {
   return (
     entry.lang !== "en" &&
     (print.lang !== entry.lang || print._badScan) &&
-    OVERLAY_LAYOUTS.has(entry.english.layout) &&
+    canOverlayLayout(entry.english) &&
     faces.some(overlayableFace)
   );
 }
@@ -3125,7 +3159,7 @@ function predictStatus(entry, print) {
 async function predictTokenStatus(card, lang, loc) {
   if (lang === "en" || loc?.prints?.length) return "localized";
   const faces = card.card_faces?.length ? card.card_faces : [card];
-  if (!OVERLAY_LAYOUTS.has(card.layout) || !faces.some(overlayableFace))
+  if (!canOverlayLayout(card) || !faces.some(overlayableFace))
     return "english";
   return dryRunStatus(card, lang, loc);
 }
@@ -3870,134 +3904,201 @@ async function retryFailedCards() {
  * Grid rendering
  * ---------------------------------------------------------- */
 
-const BADGES = {
-  localized: {
-    cls: "badge-localized",
-    label: "✓",
-    titleKey: "badge.localized",
-  },
-  overlay: { cls: "badge-overlay", label: "T", titleKey: "badge.overlay" },
-  mt: { cls: "badge-mt", label: "MT", titleKey: "badge.mt" },
-  english: { cls: "badge-english", label: "EN", titleKey: "badge.english" },
+// What a card's status becomes on screen. Only what changes how the card
+// prints gets a mark; a card already in its language gets none.
+const STATUS_MARKS = {
+  overlay: "translated",
+  mt: "machine",
+  english: "english",
 };
+const MARK_ICONS = {
+  enhanced: '<path d="M12 4l1.9 5.1L19 11l-5.1 1.9L12 18l-1.9-5.1L5 11l5.1-1.9z"/>',
+  low: '<path d="M5 5h6v6H5zM13 13h6v6h-6z"/>',
+  swapped: '<path d="M6 8h12l-3.5-3.5M18 16H6l3.5 3.5"/>',
+  translated:
+    '<path d="M4 6.5h9M8.5 4.5v2c0 3.5-2 6-4.5 7.5M6 9.5c1 2 3 3.5 5.5 4.5M12 20l4-9.5 4 9.5M13.5 17h5"/>',
+  failed: '<path d="M12 5v9M12 18.2v.3"/>',
+};
+MARK_ICONS.machine = MARK_ICONS.translated;
+
+function cardMarks(card) {
+  const marks = [];
+  if (card.scanSwap) marks.push("swapped");
+  if (card.lowResScan || card.scanSoft)
+    marks.push(card.useOriginalImage ? "low" : "enhanced");
+  if (STATUS_MARKS[card.status]) marks.push(STATUS_MARKS[card.status]);
+  return marks;
+}
+function markElement(mark) {
+  const el = document.createElement("span");
+  el.className = "card-mark" + (mark === "failed" ? " is-warning" : "");
+  el.title = t("main.mark." + mark);
+  if (MARK_ICONS[mark])
+    el.innerHTML = `<svg viewBox="0 0 24 24" class="line" aria-hidden="true">${MARK_ICONS[mark]}</svg>`;
+  else el.textContent = "EN";
+  return el;
+}
+
+// The grid keeps, for the card on screen: its tile, the order shown (the open
+// card walks through it) and the count beside each section name.
+const tileOf = new WeakMap(),
+  tileCard = new WeakMap();
+let gridOrder = [],
+  gridSections = [];
 
 function clearCardGrid() {
-  window.WorkbenchUI?.hidePreview();
   window.WorkbenchUI?.prepare([]);
-  closeThumbPicker?.();
   clearGridPreviews();
+  gridOrder = [];
+  gridSections = [];
   $("card-grid").replaceChildren();
   window.CustomCardsUI?.clearDetached();
   window.__cards__ = [];
 }
 
 function renderGrid({ notify = true } = {}) {
-  const oldFocus = document.activeElement,
-    oldTile = oldFocus?.closest(".card-tile");
-  const focusIndex = oldTile?.dataset.cardIndex,
-    focusClass = oldFocus?.className;
-  const review = document.querySelector(".review-workspace"),
-    scrollTop = review?.scrollTop;
-  window.WorkbenchUI?.hidePreview();
+  const grid = $("card-grid"),
+    review = document.querySelector(".review-workspace"),
+    scrollTop = review?.scrollTop,
+    focused = document.activeElement,
+    focusedCard = tileCard.get(focused?.closest?.(".card-tile"));
   window.WorkbenchUI?.prepare(cards);
   window.__cards__ = cards; // exposed for debugging / testing
-  closeThumbPicker?.(); // its button is about to be replaced
-  const grid = $("card-grid");
   clearGridPreviews();
-  grid.innerHTML = "";
   window.CustomCardsUI?.clearDetached();
 
   const visible = window.WorkbenchUI ? WorkbenchUI.filter(cards) : cards;
   const grouped = window.WorkbenchUI
     ? WorkbenchUI.groups(visible)
     : [{ key: "main", cards: visible }];
+  const index = new Map(cards.map((card, i) => [card, i])),
+    content = document.createDocumentFragment();
+  gridOrder = [];
+  gridSections = [];
   for (const group of grouped) {
-    const groupGrid = document.createElement("div");
-    groupGrid.className = "card-group-grid";
-    const label = document.createElement("div");
+    // Sections follow one another in the same rows; the name sits above the
+    // first card of each. Split cards take two columns and come right after
+    // it: the next cards then fill the place they may leave at a row's end.
+    const list = group.cards.filter((c) => !c.rotated);
+    list.splice(
+      list.length > 2 ? 1 : 0,
+      0,
+      ...group.cards.filter((c) => c.rotated),
+    );
+    const label = document.createElement("h3"),
+      name = document.createElement("span"),
+      count = document.createElement("small");
     label.className = "section-label";
-    label.textContent = t("workspace.category." + group.key);
-    const n = document.createElement("small");
-    n.textContent = group.cards.reduce((sum, c) => sum + c.qty, 0);
-    label.append(n);
-    groupGrid.append(label);
-    for (const card of group.cards) groupGrid.append(makeTile(card));
-    grid.append(groupGrid);
+    name.textContent = t("main.section." + group.key);
+    count.textContent = list.reduce((sum, c) => sum + c.qty, 0);
+    label.append(name, count);
+    gridSections.push({ cards: list, count });
+    list.forEach((card, i) => {
+      const tile = makeTile(card, index.get(card));
+      gridOrder.push(card);
+      if (i) return content.append(tile);
+      const start = document.createElement("div");
+      start.className = "section-start";
+      start.classList.toggle("wide", !!card.rotated);
+      start.append(label, tile);
+      content.append(start);
+    });
   }
-  if (!$("card-search")?.value) {
-    if (!SessionUI.activeDeck()?.isCustom) grid.append(makeAddTile());
-    const extra = document.createElement("details");
-    extra.className = "manual-token-add";
-    const summary = document.createElement("summary");
-    summary.textContent = t("workspace.manualTokens");
-    extra.append(summary, makeAddTile(true));
-    grid.append(extra);
-  }
-  window.WorkbenchUI?.filters(cards);
+  // A deck made card by card has its form right above the grid.
+  if (!$("card-search")?.value && !window.SessionUI?.activeDeck()?.isCustom)
+    content.append(makeAddTile());
+  grid.replaceChildren(content);
   $("deck-name").textContent = deckTitle;
+  $("deck-name").title = deckTitle;
   if (notify) window.SessionUI?.changed();
-  updateDeckStats();
+  else window.WorkbenchUI?.filters(cards);
   $("deck-section").classList.toggle(
     "hidden",
     cards.length === 0 && !emptyDeck,
   );
   if (review && scrollTop != null) review.scrollTop = scrollTop;
-  if (
-    focusIndex != null &&
-    typeof focusClass === "string" &&
-    ["qty-btn", "qty-display", "remove-btn"].includes(focusClass)
-  ) {
-    const target = grid.querySelector(
-      `[data-card-index="${focusIndex}"] .${focusClass}`,
-    );
-    target?.focus({ preventScroll: true });
-  }
+  if (focusedCard) focusTile(focusedCard);
+}
+
+function focusTile(card) {
+  const tile = tileOf.get(card);
+  if (!tile?.isConnected) return false;
+  tile.scrollIntoView({ block: "nearest" });
+  tile.querySelector(".tile-open").focus({ preventScroll: true });
+  return true;
 }
 
 // Counters that follow quantities and PDF inclusion, without rebuilding tiles.
 function refreshGridCounts() {
   window.WorkbenchUI?.prepare(cards);
-  for (const group of $("card-grid").querySelectorAll(".card-group-grid")) {
+  for (const { cards: list, count } of gridSections) {
     let total = 0;
-    for (const tile of group.querySelectorAll(".card-tile")) {
-      const card = cards[Number(tile.dataset.cardIndex)];
-      if (!card) continue;
+    for (const card of list) {
       total += card.qty;
-      tile.classList.toggle(
-        "is-print-excluded",
-        window.WorkbenchUI ? !WorkbenchUI.isPrinted(card) : false,
-      );
+      syncTile(tileOf.get(card), card);
     }
-    const count = group.querySelector(".section-label small");
-    if (count) count.textContent = total;
+    count.textContent = total;
   }
-  window.WorkbenchUI?.filters(cards);
   window.SessionUI?.changed();
 }
 
-// Cards / proxies / pages counters (pages named after the paper format). With the card backs option, every
-// card is one proxy (a double-faced card gets its other face on the back)
-// and each page of cards is followed by its page of backs.
 function updateDeckStats() {
   window.SessionUI?.updateStats();
 }
 
-function updateBadge(badgeEl, card) {
-  const badge = BADGES[card.status];
-  badgeEl.className = `badge ${badge.cls}`;
-  badgeEl.textContent = badge.label;
-  badgeEl.title = t(badge.titleKey);
-  if (printTranslatable(card)) {
-    badgeEl.classList.add("badge-click");
-    badgeEl.title = card.forceEnglish
-      ? t("badge.translate")
-      : t("badge.keepenglish", { title: t(badge.titleKey) });
-  }
+// After the image or the edition of a card changed: its tile and the counters.
+function updateCardTile(card) {
+  const tile = tileOf.get(card);
+  if (tile) setCardPreview(tile.querySelector("img"), card, 0);
+  refreshGridCounts();
 }
 
-// Double-click on a translated card: edit its overlay texts in a dialog,
-// then repaint the faces with the edited content.
-async function openEditDialog(card, img, tile) {
+// Repaint a card with other choices. Works on a draft, so a failure leaves
+// the card as it was and edits made meanwhile (a quantity) are not lost.
+const cardRebuilds = new WeakMap();
+async function rebuildCard(card, changes = {}) {
+  const turn = {};
+  cardRebuilds.set(card, turn);
+  const before = { ...card },
+    draft = { ...before, ...changes };
+  draft.faces = await buildFaces(draft);
+  draft.status = computeStatus(draft);
+  if (cardRebuilds.get(card) !== turn) return; // a newer choice took over
+  for (const key of Object.keys(draft)) {
+    if (draft[key] === before[key]) continue;
+    if (draft[key] === undefined) delete card[key];
+    else card[key] = draft[key];
+  }
+  updateCardTile(card);
+}
+
+// Use another edition. One that another copy of the card already uses joins
+// the two: this entry goes and its quantity moves over. Returns the card that
+// remains.
+async function choosePrinting(card, chosen) {
+  const key = printKey(card.prints[chosen]);
+  const twin = cards.find(
+    (c) =>
+      c !== card &&
+      c.english.oracle_id === card.english.oracle_id &&
+      printKey(c.prints[c.printIndex]) === key,
+  );
+  if (twin) {
+    twin.qty = Math.min(10000, twin.qty + card.qty);
+    cards = cards.filter((c) => c !== card);
+    renderGrid();
+    return twin;
+  }
+  await rebuildCard(card, {
+    printIndex: chosen,
+    scanSwap: undefined,
+    scanSoft: undefined,
+  });
+  return card;
+}
+
+// Edit the texts painted over a translated card, then repaint its faces.
+async function openEditDialog(card) {
   if (!printNeedsOverlay(card) || !card.overlayTexts) return false;
   const engFaces = card.english.card_faces?.length
     ? card.english.card_faces
@@ -4051,7 +4152,7 @@ async function openEditDialog(card, img, tile) {
   });
   if (!saved) return false;
 
-  card.overlayTexts = card.overlayTexts.map((face, i) => {
+  const overlayTexts = card.overlayTexts.map((face, i) => {
     const f = fields[i];
     if (!f) return face;
     return {
@@ -4061,32 +4162,17 @@ async function openEditDialog(card, img, tile) {
       text: f.text ? f.text.value.trim() || null : face.text,
     };
   });
-  img.style.opacity = "0.4";
-  try {
-    card.faces = await buildFaces(card);
-    setCardPreview(img, card, 0);
-    const n0 = card.overlayTexts[0]?.name,
-      n1 = card.overlayTexts[1]?.name;
-    card.printedName = n0 && n1 ? `${n0} // ${n1}` : n0 || card.printedName;
-    const nameDiv = tile.querySelector(".card-name");
-    if (nameDiv) nameDiv.textContent = card.printedName;
-  } catch (e) {
-    console.error(e);
-    setStatus(
-      t("status.updatefail", { name: card.name, msg: e.message }),
-      null,
-      true,
-    );
-  }
-  img.style.opacity = "";
-  window.SessionUI?.changed();
+  const [front, back] = overlayTexts.map((face) => face?.name);
+  await rebuildCard(card, {
+    overlayTexts,
+    printedName: front && back ? `${front} // ${back}` : front || card.printedName,
+  });
   return true;
 }
 
 /* ------------------------------------------------------------
- * Thumbnail picker: a panel dropping down under its button, listing
- * card images to choose from (printings of a card, or the tokens
- * matching a name)
+ * Edition picker: the images to choose from (printings of a card, or the
+ * tokens matching a name), shown inside the open card or the add dialog
  * ---------------------------------------------------------- */
 
 // Use the normal scan (488 × 680) for readable picker images, front face for DFCs.
@@ -4267,13 +4353,6 @@ function createPickerImageLoader(root) {
   };
 }
 
-let closeThumbPicker = null; // closes the open panel, if any
-let thumbPickerAnchor = null; // the button that opened it
-
-// items: [{ thumb, lines: [caption lines], title, flagged, badge }], where
-// badge is the status badge picking it would give (a BADGES key, or a
-// promise of one, shown as "…" meanwhile). Resolves with the chosen index,
-// or null when dismissed (Escape, click outside, ✕).
 function printingStyleText(print) {
   const frameKeys = {
     2015: "modern",
@@ -4299,7 +4378,7 @@ function printingStyleText(print) {
   if (print.border_color === "borderless")
     labels.push(t("picker.style.borderless"));
   else if (print.border_color && print.border_color !== "black")
-    labels.push(t("picker.style.border", { color: print.border_color }));
+    labels.push(t("picker.style.border." + print.border_color));
   const watermark =
     print.watermark ||
     print.card_faces?.find((face) => face.watermark)?.watermark;
@@ -4312,815 +4391,586 @@ function printingStyleText(print) {
   if (print.security_stamp === "triangle") labels.push("Universes Beyond");
   if (print.flavor_name) labels.push(print.flavor_name);
   if (print.lang && print.lang !== "en") labels.push(print.lang.toUpperCase());
-  return labels.join(" · ");
+  return labels.join(", ");
 }
 
-function openThumbPicker(
-  anchor,
+// The language of a scan and its place in the set: "LTC 15".
+const printingLabel = (print) =>
+  `${print.lang && print.lang !== "en" ? `${print.lang.toUpperCase()} ` : ""}${print.set.toUpperCase()} ${print.collector_number}`;
+
+// items: [{ thumb, lines: [caption lines], title, note, low, badge }], where
+// badge is the status picking it would give (or a promise of one). Mounts the
+// picker in `host`; `scroller` is what scrolls the images (its own list by
+// default). onPick receives the chosen index; the picker stays open.
+function mountPicker(
+  host,
   items,
-  { selected = -1, heading = "", artGroups = null, cardName = "" } = {},
+  {
+    selected = -1,
+    heading = "",
+    artGroups = null,
+    scroller = null,
+    onPick = () => {},
+  } = {},
 ) {
-  // Clicking the button of the open panel again just closes it
-  const toggledOff = thumbPickerAnchor === anchor;
-  closeThumbPicker?.();
-  if (toggledOff) return Promise.resolve(null);
-  thumbPickerAnchor = anchor;
-  return new Promise((resolve) => {
-    const panel = document.createElement("div");
-    panel.className = "thumb-picker";
-    panel.classList.toggle("thumb-printing-picker", !!artGroups);
-    panel.setAttribute("role", artGroups ? "dialog" : "listbox");
-    panel.setAttribute("aria-label", heading);
-
-    const head = document.createElement("div");
-    head.className = "thumb-picker-head";
-    const title = document.createElement("span");
-    title.className = "thumb-heading";
-    title.textContent = heading;
-    const titleGroup = document.createElement("div");
-    titleGroup.className = "thumb-picker-title";
-    const back = document.createElement("button");
-    back.type = "button";
-    back.className = "thumb-back";
-    back.hidden = true;
-    back.innerHTML =
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>';
-    const backText = document.createElement("span");
-    backText.textContent = t("picker.artBack");
-    back.append(backText);
-    titleGroup.append(back, title);
-    const close = document.createElement("button");
-    close.type = "button";
-    close.className = "dialog-close";
-    close.textContent = "✕";
-    close.title = t("dlg.close");
-    close.setAttribute("aria-label", t("dlg.close"));
-    const search = document.createElement("input");
-    search.type = "search";
-    search.className = "thumb-search";
-    search.placeholder = t("workbench.versionSearch");
-    search.setAttribute("aria-label", t("workbench.versionSearch"));
-    const pathSteps = [];
-    if (artGroups) {
-      const name = document.createElement("strong");
-      name.className = "thumb-card-name";
-      name.textContent = cardName || t("picker.chooseVersion");
-      const path = document.createElement("div");
-      path.className = "thumb-path";
-      path.setAttribute("aria-label", t("picker.navigation"));
-      for (const key of ["artStep", "styleStep", "editionStep"]) {
-        const step = document.createElement("span");
-        step.textContent = t("picker." + key);
-        path.append(step);
-        pathSteps.push(step);
-      }
-      head.append(name, close, path, titleGroup, search);
-    } else head.append(titleGroup, close, search);
-
-    const list = document.createElement("div");
-    list.className = "thumb-picker-list";
-    const imageLoader = createPickerImageLoader(list);
-    const searchText = items.map((item) =>
-      ProxyCore.normalize(
-        (item.title || "") + " " + (item.lines || []).join(" "),
-      ),
-    );
-    let buttons = [];
-    let activeGroup = null;
-    let activeFrame = null;
-    let artworkScroll = 0;
-    let frameScroll = 0;
-    let artworkCount = 30,
-      frameCount = 30,
-      rendered = 0,
-      rows = [],
-      closed = false;
-    let appendBatch = () => {};
-    const sentinel = document.createElement("div");
-    sentinel.className = "thumb-more";
-    sentinel.setAttribute("aria-hidden", "true");
-    const maybeAppend = () => {
-      if (closed || sentinel.hidden || !sentinel.isConnected) return;
-      if (
-        sentinel.getBoundingClientRect().top <=
-        list.getBoundingClientRect().bottom + 240
-      )
-        appendBatch();
-    };
-    const moreObserver =
-      typeof IntersectionObserver === "function"
-        ? new IntersectionObserver(
-            (entries) => {
-              if (entries.some((entry) => entry.isIntersecting)) maybeAppend();
-            },
-            { root: list, rootMargin: "240px 0px" },
-          )
-        : null;
-    if (!moreObserver)
-      list.addEventListener("scroll", maybeAppend, { passive: true });
-    const groups = [
-      ...(artGroups || items.map((_, i) => ({ indices: [i] }))),
-    ].sort(
-      (a, b) =>
-        Number(b.indices.includes(selected)) -
-        Number(a.indices.includes(selected)),
-    );
-    const paint = ({ minimum = 30, reveal = [] } = {}) => {
-      const q = ProxyCore.normalize(search.value);
-      title.textContent = activeFrame
-        ? t("picker.sameStyle", { n: activeFrame.indices.length })
-        : activeGroup
-          ? t(
-              activeGroup.frames.length === 1
-                ? "picker.singleFrame"
-                : "picker.frames",
-              {
-                n: activeGroup.frames.length,
-                editions: activeGroup.indices.length,
-              },
-            )
-          : heading;
-      back.hidden = !activeGroup;
-      backText.textContent = t(
-        activeFrame && activeGroup.frames.length > 1
-          ? "picker.frameBack"
-          : "picker.artBack",
-      );
-      const stepIndex = activeFrame ? 2 : activeGroup ? 1 : 0;
-      pathSteps.forEach((step, index) => {
-        if (index === stepIndex) step.setAttribute("aria-current", "step");
-        else step.removeAttribute("aria-current");
-      });
-      panel.setAttribute(
-        "aria-label",
-        [cardName, pathSteps[stepIndex]?.textContent, title.textContent]
-          .filter(Boolean)
-          .join(" · "),
-      );
-      buttons = [];
-      imageLoader.reset();
-      moreObserver?.disconnect();
-      list.replaceChildren();
-      const visible = activeFrame
-        ? activeFrame.indices.map((i) => ({ indices: [i] }))
-        : activeGroup
-          ? activeGroup.frames
-          : groups;
-      rows = [];
-      for (const group of visible) {
-        const indices = group.indices.filter((i) => searchText[i].includes(q));
-        if (!indices.length) continue;
-        rows.push({ group, indices });
-      }
-      rendered = 0;
-      list.append(sentinel);
-      appendBatch = (limit = rendered + 30) => {
-        if (closed) return;
-        const end = Math.min(limit, rows.length),
-          fragment = document.createDocumentFragment();
-        for (const { group, indices } of rows.slice(rendered, end)) {
-          const i = indices[0],
-            item = items[i];
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "thumb-item";
-          btn.setAttribute("role", artGroups ? "button" : "option");
-          btn.setAttribute(
-            artGroups ? "aria-pressed" : "aria-selected",
-            String(i === selected),
-          );
-          btn.dataset.printIndex = String(i);
-          btn.classList.toggle("selected", i === selected);
-          btn.classList.toggle("flagged", !!item.flagged);
-          btn.title = item.title || "";
-          const img = document.createElement("img");
-          img.alt = item.title || "";
-          imageLoader.watch(img, item.thumb);
-          const imgBox = document.createElement("div");
-          imgBox.className = "thumb-img";
-          imgBox.appendChild(img);
-          btn.appendChild(imgBox);
-          if (artGroups && i === selected) {
-            const current = document.createElement("span");
-            current.className = "thumb-current";
-            current.textContent = t(
-              activeFrame
-                ? "picker.current"
-                : activeGroup
-                  ? "picker.currentStyle"
-                  : "picker.currentArt",
-            );
-            imgBox.append(current);
-          }
-          if (item.badge) {
-            const badge = document.createElement("span");
-            const show = (status) => {
-              const b = BADGES[status];
-              if (!b) {
-                badge.remove();
-                return;
-              }
-              badge.className = `badge thumb-badge ${b.cls}`;
-              badge.textContent = b.label;
-              badge.title = t(b.titleKey);
-            };
-            const status =
-              typeof item.badge === "function" ? item.badge() : item.badge;
-            if (typeof status === "string") {
-              show(status);
-            } else {
-              badge.className = "badge thumb-badge badge-pending";
-              badge.textContent = "…";
-              status.then(show, () => badge.remove());
-            }
-            imgBox.appendChild(badge);
-          }
-          const styleView =
-            artGroups && activeGroup && !activeFrame && item.styleLabel;
-          if (styleView) {
-            const label = document.createElement("span");
-            label.className = "thumb-style-label";
-            label.textContent = item.styleLabel();
-            btn.append(label);
-          }
-          for (const line of styleView ? [] : item.lines || []) {
-            if (!line) continue;
-            const cap = document.createElement("span");
-            cap.className = "thumb-caption";
-            cap.textContent = line;
-            btn.appendChild(cap);
-          }
-          if (item.title && !styleView) {
-            const name = document.createElement("span");
-            name.className = "thumb-set-name";
-            name.textContent = item.title;
-            btn.append(name);
-          }
-          const opensGroup = artGroups && !activeFrame && indices.length > 1;
-          btn.addEventListener("click", () =>
-            opensGroup ? showGroup(group) : done(i),
-          );
-          const wrapper = document.createElement("div");
-          wrapper.className = "thumb-art-group";
-          wrapper.append(btn);
-          if (opensGroup) {
-            const editions = document.createElement("button");
-            editions.type = "button";
-            editions.className = "thumb-art-open";
-            const opensStyles = !activeGroup && group.frames.length > 1;
-            editions.textContent = t(
-              opensStyles ? "picker.viewStyles" : "picker.viewEditions",
-              {
-                n: opensStyles ? group.frames.length : indices.length,
-              },
-            );
-            btn.setAttribute(
-              "aria-label",
-              [styleView ? item.styleLabel() : item.title, editions.textContent]
-                .filter(Boolean)
-                .join(" · "),
-            );
-            editions.insertAdjacentHTML(
-              "beforeend",
-              '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
-            );
-            editions.addEventListener("click", () => showGroup(group));
-            wrapper.prepend(editions);
-          } else if (artGroups && !activeFrame) {
-            const editionCount = document.createElement("span");
-            editionCount.className = "thumb-single-edition";
-            editionCount.textContent = t("picker.selectEdition");
-            wrapper.prepend(editionCount);
-          }
-          fragment.appendChild(wrapper);
-          buttons.push(btn);
-        }
-        list.insertBefore(fragment, sentinel);
-        rendered = end;
-        sentinel.hidden = rendered >= rows.length;
-      };
-      const revealSet = new Set(reveal);
-      const revealAt = rows.findIndex((row) =>
-        row.indices.some((i) => revealSet.has(i)),
-      );
-      appendBatch(Math.max(minimum, revealAt + 1));
-      if (!sentinel.hidden) moreObserver?.observe(sentinel);
-      if (!buttons.length) {
-        const empty = document.createElement("p");
-        empty.className = "thumb-empty";
-        empty.textContent = t("picker.noEditions");
-        list.append(empty);
-      }
-    };
-    function showGroup(group) {
-      if (activeGroup) {
-        frameScroll = list.scrollTop;
-        frameCount = rendered;
-        activeFrame = group;
-      } else {
-        artworkScroll = list.scrollTop;
-        artworkCount = rendered;
-        activeGroup = group;
-        if (group.frames.length === 1) activeFrame = group.frames[0];
-      }
-      paint();
-      list.scrollTop = 0;
-      place();
-      (
-        buttons.find((btn) => Number(btn.dataset.printIndex) === selected) ||
-        buttons[0]
-      )?.focus({ preventScroll: true });
+  const node = (tag, className, text) => {
+    const el = document.createElement(tag);
+    el.className = className;
+    if (text != null) el.textContent = text;
+    return el;
+  };
+  const panel = node("div", "thumb-picker");
+  panel.classList.toggle("thumb-printing-picker", !!artGroups);
+  const head = node("div", "thumb-picker-head"),
+    title = node("span", "thumb-heading", heading),
+    back = node("button", "thumb-back quiet"),
+    backText = document.createElement("span"),
+    search = node("input", "thumb-search"),
+    list = node("div", "thumb-picker-list");
+  back.type = "button";
+  back.hidden = true;
+  back.innerHTML =
+    '<svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>';
+  back.append(backText);
+  search.type = "search";
+  search.placeholder = t("workbench.versionSearch");
+  search.setAttribute("aria-label", t("workbench.versionSearch"));
+  const pathSteps = [];
+  if (artGroups && items.length > 1) {
+    const path = node("div", "thumb-path");
+    path.setAttribute("aria-label", t("picker.navigation"));
+    for (const key of ["artStep", "styleStep", "editionStep"]) {
+      const step = node("span", "", t("picker." + key));
+      path.append(step);
+      pathSteps.push(step);
     }
-    back.addEventListener("click", () => {
-      const returnToFrames = activeFrame && activeGroup.frames.length > 1;
-      const previous = returnToFrames ? activeFrame : activeGroup;
-      const scroll = returnToFrames ? frameScroll : artworkScroll;
-      activeFrame = null;
-      if (!returnToFrames) activeGroup = null;
-      paint({
-        minimum: returnToFrames ? frameCount : artworkCount,
-        reveal: previous?.indices || [],
-      });
-      list.scrollTop = scroll;
-      place();
-      const target = buttons.find((btn) =>
-        previous?.indices.includes(Number(btn.dataset.printIndex)),
-      );
-      target?.focus({ preventScroll: true });
-      if (target) {
-        const tile = target.getBoundingClientRect(),
-          area = list.getBoundingClientRect();
-        if (tile.top < area.top) list.scrollTop -= area.top - tile.top;
-        else if (tile.bottom > area.bottom)
-          list.scrollTop += tile.bottom - area.bottom;
-      }
+    head.append(path);
+  }
+  head.append(back, title);
+  // A handful of images is faster to look at than to search.
+  if (artGroups && items.length > 6) head.append(search);
+  if (items.length < 2) head.hidden = true;
+  if (!artGroups) list.setAttribute("role", "listbox");
+  panel.append(head, list);
+  host.replaceChildren(panel);
+
+  const root = scroller || list,
+    imageLoader = createPickerImageLoader(root);
+  const searchText = items.map((item) =>
+    ProxyCore.normalize((item.title || "") + " " + (item.lines || []).join(" ")),
+  );
+  let buttons = [],
+    activeGroup = null,
+    activeFrame = null,
+    artworkScroll = 0,
+    frameScroll = 0,
+    artworkCount = 30,
+    frameCount = 30,
+    rendered = 0,
+    rows = [],
+    closed = false,
+    appendBatch = () => {};
+  const sentinel = node("div", "thumb-more");
+  sentinel.setAttribute("aria-hidden", "true");
+  const maybeAppend = () => {
+    if (closed || sentinel.hidden || !sentinel.isConnected) return;
+    if (
+      sentinel.getBoundingClientRect().top <=
+      root.getBoundingClientRect().bottom + 240
+    )
+      appendBatch();
+  };
+  const moreObserver =
+    typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) maybeAppend();
+          },
+          { root, rootMargin: "240px 0px" },
+        )
+      : null;
+  if (!moreObserver)
+    root.addEventListener("scroll", maybeAppend, { passive: true });
+  const groups = [
+    ...(artGroups || items.map((_, i) => ({ indices: [i] }))),
+  ].sort(
+    (a, b) =>
+      Number(b.indices.includes(selected)) -
+      Number(a.indices.includes(selected)),
+  );
+  // Back to the first images: the list itself, or its place in the page that
+  // scrolls when the list does not.
+  const toStart = () => {
+    if (root === list) list.scrollTop = 0;
+    else panel.scrollIntoView({ block: "start" });
+  };
+  // With a single artwork there is nothing to choose in the first step.
+  const soleArt =
+    artGroups && groups.length === 1 && groups[0].indices.length > 1
+      ? groups[0]
+      : null;
+  const enter = (group) => {
+    activeGroup = group;
+    if (group.frames.length === 1) activeFrame = group.frames[0];
+  };
+  const leavesFrame = () => activeFrame && activeGroup.frames.length > 1;
+  if (soleArt) enter(soleArt);
+  const paint = ({ minimum = 30, reveal = [] } = {}) => {
+    const q = ProxyCore.normalize(search.value);
+    title.textContent = activeFrame
+      ? t("picker.sameStyle", { n: activeFrame.indices.length })
+      : activeGroup
+        ? t(
+            activeGroup.frames.length === 1
+              ? "picker.singleFrame"
+              : "picker.frames",
+            {
+              n: activeGroup.frames.length,
+              editions: activeGroup.indices.length,
+            },
+          )
+        : heading;
+    back.hidden = !activeGroup || (!!soleArt && !leavesFrame());
+    backText.textContent = t(
+      leavesFrame()
+        ? "picker.frameBack"
+        : "picker.artBack",
+    );
+    const stepIndex = activeFrame ? 2 : activeGroup ? 1 : 0;
+    pathSteps.forEach((step, index) => {
+      if (index === stepIndex) step.setAttribute("aria-current", "step");
+      else step.removeAttribute("aria-current");
     });
+    buttons = [];
+    imageLoader.reset();
+    moreObserver?.disconnect();
+    list.replaceChildren();
+    const visible = activeFrame
+      ? activeFrame.indices.map((i) => ({ indices: [i] }))
+      : activeGroup
+        ? activeGroup.frames
+        : groups;
+    rows = [];
+    for (const group of visible) {
+      const indices = group.indices.filter((i) => searchText[i].includes(q));
+      if (indices.length) rows.push({ group, indices });
+    }
+    rendered = 0;
+    list.append(sentinel);
+    appendBatch = (limit = rendered + 30) => {
+      if (closed) return;
+      const end = Math.min(limit, rows.length),
+        fragment = document.createDocumentFragment();
+      for (const { group, indices } of rows.slice(rendered, end)) {
+        // The edition in use stands for its group.
+        const i = indices.includes(selected) ? selected : indices[0],
+          item = items[i],
+          opensGroup = artGroups && !activeFrame && indices.length > 1,
+          styleView =
+            artGroups && activeGroup && !activeFrame && item.styleLabel;
+        const btn = node("button", "thumb-item");
+        btn.type = "button";
+        if (!artGroups) btn.setAttribute("role", "option");
+        btn.dataset.printIndex = String(i);
+        btn.title = item.title || "";
+        mark(btn, i);
+        const img = document.createElement("img"),
+          imgBox = node("span", "thumb-img");
+        img.alt = "";
+        imageLoader.watch(img, item.thumb);
+        imgBox.append(img);
+        if (item.low) imgBox.append(markElement("low"));
+        if (item.badge) statusMark(imgBox, item.badge);
+        const captions = styleView
+          ? [item.styleLabel()]
+          : (item.lines || []).filter(Boolean);
+        if (opensGroup) captions.splice(1);
+        btn.append(
+          imgBox,
+          ...captions.map((line) => node("span", "thumb-caption", line)),
+        );
+        if (item.note && !opensGroup)
+          btn.append(node("span", "thumb-caption thumb-note", item.note));
+        if (opensGroup) {
+          const opensStyles = !activeGroup && group.frames.length > 1;
+          btn.append(
+            node(
+              "span",
+              "thumb-art-open",
+              t(opensStyles ? "picker.viewStyles" : "picker.viewEditions", {
+                n: opensStyles ? group.frames.length : indices.length,
+              }),
+            ),
+          );
+        }
+        btn.addEventListener("click", () =>
+          opensGroup ? showGroup(group) : onPick(i),
+        );
+        fragment.append(btn);
+        buttons.push(btn);
+      }
+      list.insertBefore(fragment, sentinel);
+      rendered = end;
+      sentinel.hidden = rendered >= rows.length;
+    };
+    const revealSet = new Set(reveal);
+    const revealAt = rows.findIndex((row) =>
+      row.indices.some((i) => revealSet.has(i)),
+    );
+    appendBatch(Math.max(minimum, revealAt + 1));
+    if (!sentinel.hidden) moreObserver?.observe(sentinel);
+    if (!buttons.length)
+      list.append(node("p", "thumb-empty", t("picker.noEditions")));
+  };
+  function mark(btn, i) {
+    btn.classList.toggle("selected", i === selected);
+    btn.setAttribute(
+      artGroups ? "aria-pressed" : "aria-selected",
+      String(i === selected),
+    );
+  }
+  function statusMark(box, badge) {
+    const show = (status) => {
+      if (STATUS_MARKS[status] && !closed)
+        box.append(markElement(STATUS_MARKS[status]));
+    };
+    const status = typeof badge === "function" ? badge() : badge;
+    if (typeof status === "string") show(status);
+    else status?.then(show, () => {});
+  }
+  function showGroup(group) {
+    if (activeGroup) {
+      frameScroll = root.scrollTop;
+      frameCount = rendered;
+      activeFrame = group;
+    } else {
+      artworkScroll = root.scrollTop;
+      artworkCount = rendered;
+      enter(group);
+    }
     paint();
-    search.addEventListener("input", () => {
-      paint();
-      list.scrollTop = 0;
-      requestAnimationFrame(place);
+    toStart();
+    focusSelected();
+  }
+  function focusSelected() {
+    (
+      buttons.find((btn) => Number(btn.dataset.printIndex) === selected) ||
+      buttons[0]
+    )?.focus({ preventScroll: true });
+  }
+  back.addEventListener("click", () => {
+    const returnToFrames = leavesFrame();
+    const previous = returnToFrames ? activeFrame : activeGroup;
+    const scroll = returnToFrames ? frameScroll : artworkScroll;
+    activeFrame = null;
+    if (!returnToFrames) activeGroup = null;
+    paint({
+      minimum: returnToFrames ? frameCount : artworkCount,
+      reveal: previous?.indices || [],
     });
-    panel.append(head, list);
-    document.body.appendChild(panel);
-
-    const bounds = () => {
-      const review = anchor.closest(".review-workspace"),
-        r = review?.getBoundingClientRect();
-      const toolbar = review
-        ?.querySelector(".review-toolbar")
-        ?.getBoundingClientRect();
-      const bottom = Math.min(
-        innerHeight - 8,
-        r ? r.bottom - 8 : innerHeight - 8,
-      );
-      const reviewTop = Math.max(8, r ? r.top + 8 : 8);
-      const top =
-        toolbar && toolbar.bottom > reviewTop && toolbar.top < bottom
-          ? Math.min(toolbar.bottom + 8, bottom - 140)
-          : reviewTop;
-      return {
-        top: Math.max(reviewTop, top),
-        bottom,
-        left: r ? r.left + 12 : 12,
-        right: r ? r.right - 12 : innerWidth - 12,
-      };
-    };
-    let placement;
-    const place = () => {
-      const r = anchor.getBoundingClientRect(),
-        area = bounds();
-      const width = Math.min(640, area.right - area.left);
-      panel.style.width = `${width}px`;
-      panel.style.maxHeight = `${Math.min(620, area.bottom - area.top)}px`;
-      const left = Math.max(area.left, Math.min(r.left, area.right - width));
-      const height = panel.offsetHeight,
-        below = r.bottom + 6,
-        above = r.top - height - 6;
-      const top =
-        below + height <= area.bottom
-          ? below
-          : above >= area.top
-            ? above
-            : Math.max(
-                area.top,
-                Math.min(r.top - height / 2, area.bottom - height),
-              );
-      panel.style.left = `${left}px`;
-      panel.style.top = `${top}px`;
-      placement = { top, left, anchorTop: r.top, anchorLeft: r.left };
-    };
-    place();
-    // A picker opened above its button must be re-placed once its height
-    // is known (thumbnails load lazily but have a fixed aspect ratio).
-    requestAnimationFrame(place);
-
-    const onDocDown = (e) => {
-      if (!panel.contains(e.target) && !anchor.contains(e.target)) done(null);
-    };
-    const onKey = (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        done(null);
-        return;
-      }
-      const k = buttons.indexOf(document.activeElement);
-      if (k === -1) return;
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (step) {
-        e.preventDefault();
-        if (step > 0 && k + step >= buttons.length && rendered < rows.length)
-          appendBatch();
-        if (step < 0 && k === 0 && rendered < rows.length)
-          appendBatch(rows.length);
-        buttons[(k + step + buttons.length) % buttons.length].focus();
-      }
-    };
-    // Follow layout changes (window resize, mobile keyboard closing…)
-    const onResize = () => place();
-    const onScroll = (e) => {
-      if (list.contains(e.target)) return;
-      if (!anchor.isConnected) {
-        done(null);
-        return;
-      }
-      if (!placement) return;
-      const r = anchor.getBoundingClientRect(),
-        area = bounds();
-      panel.style.maxHeight = `${Math.min(620, area.bottom - area.top)}px`;
-      panel.style.top = `${Math.max(area.top, Math.min(placement.top + r.top - placement.anchorTop, area.bottom - panel.offsetHeight))}px`;
-      panel.style.left = `${Math.max(area.left, Math.min(placement.left + r.left - placement.anchorLeft, area.right - panel.offsetWidth))}px`;
-    };
-    function done(result) {
+    root.scrollTop = scroll;
+    const target = buttons.find((btn) =>
+      previous?.indices.includes(Number(btn.dataset.printIndex)),
+    );
+    target?.focus({ preventScroll: true });
+    if (target) {
+      const tile = target.getBoundingClientRect(),
+        area = root.getBoundingClientRect();
+      if (tile.top < area.top) root.scrollTop -= area.top - tile.top;
+      else if (tile.bottom > area.bottom)
+        root.scrollTop += tile.bottom - area.bottom;
+    }
+  });
+  search.addEventListener("input", () => {
+    paint();
+    if (root === list) list.scrollTop = 0;
+  });
+  // Up and down walk the rows of images; left and right belong to the open
+  // card, which moves to the previous or the next one.
+  list.addEventListener("keydown", (e) => {
+    const k = buttons.indexOf(document.activeElement);
+    if (k === -1 || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
+    e.preventDefault();
+    const columns =
+        getComputedStyle(list).gridTemplateColumns.split(" ").length || 1,
+      next = k + (e.key === "ArrowDown" ? columns : -columns);
+    if (next >= buttons.length && rendered < rows.length) appendBatch();
+    buttons[Math.min(next, buttons.length - 1)]?.focus();
+  });
+  paint();
+  return {
+    panel,
+    focus: focusSelected,
+    // Another edition is in use now.
+    select(index) {
+      selected = index;
+      for (const btn of buttons) mark(btn, Number(btn.dataset.printIndex));
+    },
+    destroy() {
+      if (closed) return;
       closed = true;
       moreObserver?.disconnect();
-      if (!moreObserver) list.removeEventListener("scroll", maybeAppend);
+      if (!moreObserver) root.removeEventListener("scroll", maybeAppend);
       imageLoader.destroy();
-      document.removeEventListener("pointerdown", onDocDown, true);
-      document.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("scroll", onScroll, true);
-      window.WorkbenchUI?.hidePreview();
       panel.remove();
-      closeThumbPicker = null;
-      thumbPickerAnchor = null;
-      if (result === null) anchor.focus?.({ preventScroll: true });
-      resolve(result);
-    }
-    close.addEventListener("click", () => done(null));
-    document.addEventListener("pointerdown", onDocDown, true);
-    document.addEventListener("keydown", onKey, true);
-    window.addEventListener("resize", onResize);
-    document.addEventListener("scroll", onScroll, true);
-    closeThumbPicker = () => done(null);
+    },
+  };
+}
 
-    const current =
-      buttons.find((btn) => Number(btn.dataset.printIndex) === selected) ||
-      buttons[0];
-    current?.focus({ preventScroll: true });
-    if (current) list.scrollTop = current.offsetTop - list.offsetTop - 12;
+// One choice among images: resolves with the chosen index, or null when the
+// dialog around it closes or another choice replaces it.
+let closeThumbPicker = null;
+function openThumbPicker(host, items, options = {}) {
+  closeThumbPicker?.();
+  return new Promise((resolve) => {
+    const dialog = host.closest("dialog");
+    const done = (result) => {
+      picker.destroy();
+      dialog?.removeEventListener("close", dismiss);
+      closeThumbPicker = null;
+      resolve(result);
+    };
+    const dismiss = () => done(null);
+    const picker = mountPicker(host, items, { ...options, onPick: done });
+    dialog?.addEventListener("close", dismiss);
+    closeThumbPicker = dismiss;
+    picker.focus();
   });
 }
 
-function makeTile(card) {
+// The editions of a card as picker items, grouped by artwork and then style.
+function printingChoices(card) {
+  const year = (p) => (p.released_at || "").slice(0, 4);
+  // Editions already used by another copy of the card: picking one joins them.
+  const used = new Set();
+  for (const c of cards)
+    if (c !== card && c.english.oracle_id === card.english.oracle_id)
+      used.add(printKey(c.prints[c.printIndex]));
+  const items = card.prints.map((p) => ({
+    thumb: thumbUrl(p),
+    styleLabel: () => printingStyleText(p),
+    lines: [printingLabel(p), [p.set_name, year(p)].filter(Boolean).join(", ")],
+    title: [printingLabel(p), p.set_name, year(p)].filter(Boolean).join(", "),
+    note: used.has(printKey(p)) ? t("main.inUse") : "",
+    low: !!p.image_status && p.image_status !== "highres_scan",
+    badge: () => predictStatus(card, p),
+  }));
+  // Sharpest scan first when that is known; the edition in use stays ahead.
+  const sorted = (indices) => {
+    const ordered = window.ScanQuality?.sortEditions
+      ? ScanQuality.sortEditions(card.prints, [...indices])
+      : indices;
+    return ordered.includes(card.printIndex)
+      ? [card.printIndex, ...ordered.filter((i) => i !== card.printIndex)]
+      : ordered;
+  };
+  const artGroups = ProxyCore.groupPrintingsByArt(card.prints, card.printIndex);
+  for (const group of artGroups) {
+    group.indices = sorted(group.indices);
+    group.frames = ProxyCore.groupPrintingsByFrame(card.prints, group.indices);
+  }
+  return {
+    items,
+    artGroups,
+    selected: card.printIndex,
+    heading: t(
+      artGroups.length === 1 ? "picker.singleArtwork" : "picker.artworks",
+      { arts: artGroups.length, n: items.length },
+    ),
+  };
+}
+
+// Colors of the card, for the shape that waits for the image.
+function cardTint(card) {
+  const data = card.english || {};
+  if (ProxyCore.isLand(data)) return "land";
+  const colors = data.colors || data.card_faces?.[0]?.colors || [];
+  return colors.length > 1 ? "gold" : colors[0]?.toLowerCase() || "none";
+}
+
+function makeTile(card, index) {
   preferNormalCardPrints(card);
-  const tile = document.createElement("div");
+  const tile = document.createElement("div"),
+    open = document.createElement("button"),
+    name = document.createElement("span"),
+    img = document.createElement("img"),
+    marks = document.createElement("span"),
+    qty = document.createElement("span");
   tile.className = "card-tile";
-
-  const badgeEl = document.createElement("span");
-  updateBadge(badgeEl, card);
-  badgeEl.addEventListener("click", async () => {
-    if (!printTranslatable(card) || badgeEl.dataset.busy) return;
-    badgeEl.dataset.busy = "1";
-    card.forceEnglish = !card.forceEnglish;
-    img.style.opacity = "0.4";
-    try {
-      card.faces = await buildFaces(card);
-      face = Math.min(face, card.faces.length - 1); // keep the viewed side
-      setCardPreview(img, card, face);
-      card.status = computeStatus(card);
-      updateBadge(badgeEl, card);
-    } catch (e) {
-      console.error(e);
-      setStatus(
-        t("status.updatefail", { name: card.name, msg: e.message }),
-        null,
-        true,
-      );
-    }
-    img.style.opacity = "";
-    window.SessionUI?.changed();
-    delete badgeEl.dataset.busy;
-  });
-
   tile.classList.toggle("wide", !!card.rotated);
-
-  // HD badge (top left): shown when the selected print only has a
-  // low-resolution scan, which the app upscales and sharpens by default —
-  // clicking toggles back to the original image.
-  const resEl = document.createElement("span");
-  resEl.className = "badge badge-res badge-click";
-  const updateResBadge = () => {
-    resEl.classList.toggle("hidden", !card.lowResScan);
-    if (!card.lowResScan) return;
-    if (card.useOriginalImage) {
-      resEl.textContent = "LR";
-      resEl.title = t("badge.lr");
-    } else {
-      resEl.textContent = "HD";
-      resEl.title = t("badge.hd");
-    }
-  };
-  updateResBadge();
-  resEl.addEventListener("click", async () => {
-    if (resEl.dataset.busy) return;
-    resEl.dataset.busy = "1";
-    card.useOriginalImage = !card.useOriginalImage;
-    img.style.opacity = "0.4";
-    try {
-      card.faces = await buildFaces(card);
-      // Keep the side the user is looking at — toggling resolution must not
-      // flip a double-faced card back to its front.
-      face = Math.min(face, card.faces.length - 1);
-      setCardPreview(img, card, face);
-    } catch (e) {
-      console.error(e);
-      setStatus(
-        t("status.updatefail", { name: card.name, msg: e.message }),
-        null,
-        true,
-      );
-    }
-    updateResBadge();
-    img.style.opacity = "";
-    window.SessionUI?.changed();
-    delete resEl.dataset.busy;
-  });
-
-  const imgWrap = document.createElement("div");
-  imgWrap.className = "img-wrap";
-  // Right-side control stack, top to bottom: version/status badge, HD badge,
-  // then (for double-faced cards) the flip button last. A hidden HD badge
-  // collapses out, so the flip button moves up to fill its slot.
-  const badges = document.createElement("div");
-  badges.className = "card-badges";
-  badges.appendChild(badgeEl);
-  badges.appendChild(resEl);
-  imgWrap.appendChild(badges);
-  const img = document.createElement("img");
-  setCardPreview(img, card, 0);
-  img.alt = card.name;
-  img.loading = "lazy";
+  tile.dataset.cardIndex = String(index);
+  tile.dataset.tint = cardTint(card);
+  open.type = "button";
+  open.className = "tile-open";
+  name.className = "tile-name";
+  marks.className = "card-marks";
+  qty.className = "tile-qty";
+  img.alt = "";
   img.decoding = "async";
+  img.draggable = false;
+  open.append(name, img, marks, qty);
+  tile.append(open);
+  tileOf.set(card, tile);
+  tileCard.set(tile, card);
+  syncTile(tile, card);
+  setCardPreview(img, card, 0);
   watchCardPreview(img, tile);
-  imgWrap.appendChild(img);
-
-  // The repainted (parchment) areas are clickable to edit the translation:
-  // pointer cursor when hovering one, click opens the dialog.
-  let face = 0; // face currently displayed (flip button below)
-  const hitRegion = (e) => {
-    if (!printNeedsOverlay(card)) return false;
-    const r = img.getBoundingClientRect();
-    const fx = (e.clientX - r.left) / r.width;
-    const fy = (e.clientY - r.top) / r.height;
-    return (card.editRegions?.[face] || []).some(
-      ([x0, y0, x1, y1]) => fx >= x0 && fx <= x1 && fy >= y0 && fy <= y1,
-    );
-  };
-  img.addEventListener("mousemove", (e) => {
-    const hit = hitRegion(e);
-    img.style.cursor = hit ? "pointer" : "";
-    img.title = hit ? t("tile.edit") : "";
-  });
-  img.addEventListener("click", async (e) => {
-    if (hitRegion(e) && (await openEditDialog(card, img, tile))) face = 0;
-  });
-
-  // Flipping a double-sided card happens only via its icon, last in the
-  // right-side control stack (below the badges).
-  if (card.faces.length > 1) {
-    const flipBtn = document.createElement("button");
-    flipBtn.className = "flip-btn";
-    flipBtn.title = t("tile.flip");
-    flipBtn.innerHTML =
-      '<svg viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>';
-    flipBtn.addEventListener("click", () => {
-      face = (face + 1) % card.faces.length;
-      setCardPreview(img, card, face);
-    });
-    badges.appendChild(flipBtn);
-  }
-  tile.appendChild(imgWrap);
-
-  if (card.prints.length > 1 || card.catalogPartial) {
-    // Version picker: a button showing the current printing, which opens a
-    // panel with the thumbnails of every available printing.
-    const sel = document.createElement("button");
-    sel.type = "button";
-    sel.className = "print-select";
-    sel.title = t("tile.printing");
-    sel.setAttribute("aria-haspopup", "dialog");
-    const langTag = (p) =>
-      card.lang !== "en" ? `${p.lang.toUpperCase()} · ` : "";
-    const year = (p) => (p.released_at || "").slice(0, 4);
-    const refreshLabel = () => {
-      const p = card.prints[card.printIndex];
-      sel.textContent =
-        `${langTag(p)}${p.set.toUpperCase()} #${p.collector_number} · ${p.set_name}` +
-        (year(p) ? ` (${year(p)})` : "");
-    };
-    refreshLabel();
-    sel.addEventListener("click", async () => {
-      if (card.catalogPartial) {
-        sel.disabled = true;
-        sel.classList.add("is-loading");
-        try {
-          await completePrintCatalog(card);
-          window.SessionUI?.changed();
-        } catch (e) {
-          // The newest printings stay available if the rest fails to load.
-          console.error(e);
-        } finally {
-          sel.disabled = false;
-          sel.classList.remove("is-loading");
-        }
-      }
-      // Printings already used by another copy of the same card (a distinct
-      // entry in the grid) are flagged: picking one merges the two copies.
-      const sib = new Set();
-      for (const c of cards) {
-        if (c !== card && c.english.oracle_id === card.english.oracle_id) {
-          sib.add(printKey(c.prints[c.printIndex]));
-        }
-      }
-      const items = card.prints.map((p) => {
-        const dup = sib.has(printKey(p));
-        return {
-          thumb: thumbUrl(p),
-          preview: faceImageUrls(p)[0],
-          styleLabel: () => printingStyleText(p),
-          lines: [
-            `${langTag(p)}${p.set.toUpperCase()} #${p.collector_number}`,
-            year(p),
-          ],
-          title: `${langTag(p)}${p.set_name}${year(p) ? ` (${year(p)})` : ""}${dup ? t("tile.merge") : ""}`,
-          flagged: dup,
-          badge: () => predictStatus(card, p),
-        };
-      });
-      const artGroups = ProxyCore.groupPrintingsByArt(
-        card.prints,
-        card.printIndex,
-      );
-      for (const group of artGroups)
-        group.frames = ProxyCore.groupPrintingsByFrame(
-          card.prints,
-          group.indices,
-        );
-      const chosen = await openThumbPicker(sel, items, {
-        selected: card.printIndex,
-        cardName: card.name,
-        artGroups,
-        heading: t(
-          artGroups.length === 1 ? "picker.singleArtwork" : "picker.artworks",
-          {
-            arts: artGroups.length,
-            n: items.length,
-          },
-        ),
-      });
-      if (chosen === null || chosen === card.printIndex) return;
-      // Picking a printing another copy already uses merges the two entries:
-      // drop this one and add its quantity to that copy.
-      const twin = cards.find(
-        (c) =>
-          c !== card &&
-          c.english.oracle_id === card.english.oracle_id &&
-          printKey(c.prints[c.printIndex]) === printKey(card.prints[chosen]),
-      );
-      if (twin) {
-        twin.qty += card.qty;
-        cards = cards.filter((c) => c !== card);
-        renderGrid();
-        return;
-      }
-      sel.disabled = true;
-      img.style.opacity = "0.4";
-      try {
-        const draft = { ...card, printIndex: chosen };
-        draft.faces = await buildFaces(draft);
-        draft.status = computeStatus(draft);
-        Object.assign(card, draft);
-        refreshLabel();
-        face = Math.min(face, card.faces.length - 1); // keep the viewed side
-        setCardPreview(img, card, face);
-        card.status = computeStatus(card);
-        updateBadge(badgeEl, card);
-        updateResBadge(); // the new print may (not) be a low-res scan
-      } catch (e) {
-        console.error(e);
-        setStatus(
-          t("status.printfail", { name: card.name, msg: e.message }),
-          null,
-          true,
-        );
-      }
-      img.style.opacity = "";
-      window.SessionUI?.changed();
-      sel.disabled = false;
-    });
-    tile.appendChild(sel);
-  } else {
-    // A single printing still shows where it comes from, and keeps every
-    // tile's controls on the same line.
-    const p = card.prints[card.printIndex];
-    const only = document.createElement("span");
-    only.className = "print-static";
-    if (p)
-      only.textContent =
-        `${p.set.toUpperCase()} #${p.collector_number} · ${p.set_name}` +
-        ((p.released_at || "").slice(0, 4)
-          ? ` (${p.released_at.slice(0, 4)})`
-          : "");
-    tile.appendChild(only);
-  }
-
-  const nameEl = document.createElement("div");
-  nameEl.className = "card-name";
-  nameEl.textContent = card.printedName;
-  nameEl.title = card.name;
-  tile.appendChild(nameEl);
-
-  const controls = document.createElement("div");
-  controls.className = "card-controls";
-
-  const minus = document.createElement("button");
-  minus.className = "qty-btn";
-  minus.innerHTML =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>';
-  minus.title = t("tile.less");
-  minus.disabled = card.qty <= 1;
-  // A quantity edit touches only this tile and the counters; rebuilding the
-  // whole grid for it was the slowest interaction on modest machines.
-  const quantityChanged = () => {
-    qty.value = card.qty;
-    minus.disabled = card.qty <= 1;
-    plus.disabled = card.qty >= 10000;
-    refreshGridCounts();
-  };
-  minus.addEventListener("click", () => {
-    if (card.qty > 1) {
-      card.qty--;
-      quantityChanged();
-    }
-  });
-
-  const qty = document.createElement("input");
-  qty.type = "number";
-  qty.min = "1";
-  qty.max = "10000";
-  qty.step = "1";
-  qty.className = "qty-display";
-  qty.value = card.qty;
-  qty.setAttribute("aria-label", t("workspace.quantity", { name: card.name }));
-  qty.addEventListener("change", () => {
-    const value = Number(qty.value);
-    if (!Number.isSafeInteger(value) || value < 1 || value > 10000) {
-      qty.value = card.qty;
-      return;
-    }
-    card.qty = value;
-    quantityChanged();
-  });
-
-  const plus = document.createElement("button");
-  plus.className = "qty-btn";
-  plus.innerHTML =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>';
-  plus.title = t("tile.more");
-  plus.disabled = card.qty >= 10000;
-  plus.addEventListener("click", () => {
-    if (card.qty >= 10000) return;
-    card.qty++;
-    quantityChanged();
-  });
-
-  const remove = document.createElement("button");
-  remove.className = "remove-btn";
-  remove.innerHTML =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  remove.title = t("tile.remove");
-  remove.addEventListener("click", () => {
-    cards = cards.filter((c) => c !== card);
-    // Removing a card may orphan tokens only that card produced
-    if (card.section !== "tokens") pruneOrphanTokens();
-    renderGrid();
-  });
-
-  controls.append(minus, qty, plus, remove);
-  tile.appendChild(controls);
-  window.WorkbenchUI?.decorateTile(tile, card);
   return tile;
+}
+
+// What the tile says besides the image. Runs for the whole grid after every
+// edit, so it touches the page only when something changed.
+function syncTile(tile, card) {
+  if (!tile) return;
+  const off = window.WorkbenchUI ? !WorkbenchUI.isPrinted(card) : false,
+    marks = tile.classList.contains("is-broken")
+      ? ["failed"]
+      : cardMarks(card),
+    label = card.printedName || card.name,
+    key = [label, card.qty, off, marks.join()].join("|");
+  if (tile.dataset.shown === key) return;
+  tile.dataset.shown = key;
+  const open = tile.firstElementChild,
+    [name, , markBox, qty] = open.children;
+  name.textContent = label;
+  qty.textContent = card.qty;
+  qty.hidden = card.qty < 2;
+  markBox.replaceChildren(...marks.map(markElement));
+  tile.classList.toggle("is-print-excluded", off);
+  if (off) tile.dataset.off = t("main.offPdf");
+  else delete tile.dataset.off;
+  open.setAttribute(
+    "aria-label",
+    [
+      card.qty > 1 ? t("main.copies", { name: label, n: card.qty }) : label,
+      off ? t("main.offPdf") : "",
+      ...marks.map((mark) => t("main.mark." + mark)),
+    ]
+      .filter(Boolean)
+      .join(", "),
+  );
+  const stepper = tile.querySelector(".tile-stepper");
+  if (stepper) {
+    stepper.children[0].disabled = card.qty <= 1;
+    stepper.children[1].textContent = card.qty;
+    stepper.children[2].disabled = card.qty >= 10000;
+  }
+}
+
+function setCardQuantity(card, value) {
+  if (!Number.isSafeInteger(value) || value < 1 || value > 10000) return false;
+  card.qty = value;
+  refreshGridCounts();
+  return true;
+}
+
+// − n + over the card under the pointer or the focus, made when first needed.
+function addTileStepper(tile) {
+  const card = tileCard.get(tile);
+  if (!card || tile.querySelector(".tile-stepper")) return;
+  const box = document.createElement("div"),
+    value = document.createElement("b");
+  box.className = "tile-stepper";
+  const step = (by, key, path) => {
+    const b = document.createElement("button"),
+      label = t(key, { name: card.printedName || card.name });
+    b.type = "button";
+    b.setAttribute("aria-label", label);
+    b.innerHTML = `<svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="${path}"/></svg>`;
+    b.addEventListener("click", () => setCardQuantity(card, card.qty + by));
+    return b;
+  };
+  box.append(
+    step(-1, "main.less", "M5 12h14"),
+    value,
+    step(1, "main.more", "M5 12h14M12 5v14"),
+  );
+  value.textContent = card.qty;
+  box.children[0].disabled = card.qty <= 1;
+  box.children[2].disabled = card.qty >= 10000;
+  tile.append(box);
+}
+{
+  const grid = $("card-grid");
+  for (const type of ["pointerover", "focusin"])
+    grid.addEventListener(type, (e) => {
+      if (e.pointerType === "touch") return;
+      const tile = e.target.closest(".card-tile");
+      if (tile) addTileStepper(tile);
+    });
+  // An image that did not load leaves the name of the card and a mark.
+  for (const type of ["load", "error"])
+    grid.addEventListener(
+      type,
+      (e) => {
+        const tile = e.target.closest(".card-tile");
+        if (!tile || !e.target.getAttribute("src")) return;
+        tile.classList.toggle("is-broken", type === "error");
+        syncTile(tile, tileCard.get(tile));
+      },
+      true,
+    );
+  grid.addEventListener("click", (e) => {
+    const tile = e.target.closest(".tile-open")?.closest(".card-tile");
+    if (tile) window.CardDetail?.open(tileCard.get(tile));
+  });
+  // Arrows walk the grid; Tab still reaches the buttons of each card.
+  grid.addEventListener("keydown", (e) => {
+    if (!e.target.classList.contains("tile-open")) return;
+    const here = tileCard.get(e.target.closest(".card-tile")),
+      at = gridOrder.indexOf(here);
+    let next = { ArrowLeft: at - 1, ArrowRight: at + 1 }[e.key];
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      // The nearest card in the row above or below.
+      const from = e.target.getBoundingClientRect(),
+        middle = from.left + from.width / 2,
+        down = e.key === "ArrowDown";
+      let best = Infinity;
+      for (
+        let i = at + (down ? 1 : -1), seen = 0;
+        i >= 0 && i < gridOrder.length && seen < 40;
+        i += down ? 1 : -1, seen++
+      ) {
+        const r = tileOf.get(gridOrder[i]).getBoundingClientRect(),
+          rows = Math.abs(r.bottom - from.bottom);
+        if (rows < 4) continue;
+        const distance = rows * 10 + Math.abs(r.left + r.width / 2 - middle);
+        if (distance < best) {
+          best = distance;
+          next = i;
+        }
+      }
+    }
+    if (next == null) return;
+    e.preventDefault();
+    if (gridOrder[next]) focusTile(gridOrder[next]);
+  });
+}
+
+function removeCard(card) {
+  const deck = window.SessionUI?.activeDeck(),
+    before = [...cards];
+  cards = cards.filter((c) => c !== card);
+  // Removing a card may orphan tokens only that card produced
+  if (card.section !== "tokens") pruneOrphanTokens();
+  const gone = before.filter((c) => !cards.includes(c));
+  renderGrid();
+  window.Undo?.push({
+    text: t("main.removed", { name: card.printedName || card.name }),
+    undo: () => {
+      const target = SessionUI.decks().find((d) => d === deck);
+      if (!target) return;
+      const next = [...target.cards];
+      for (const c of gone)
+        if (!next.includes(c)) next.splice(before.indexOf(c), 0, c);
+      target.cards = next;
+      if (SessionUI.activeDeck() !== target) return SessionUI.changed();
+      cards = next;
+      target.cards = next;
+      renderGrid();
+      focusTile(card);
+    },
+  });
 }
 
 /* ------------------------------------------------------------
@@ -5217,77 +5067,23 @@ async function toEnglishCard(card) {
   return resp.ok ? resp.json() : card;
 }
 
-function makeAddTile(forToken = false) {
-  const tile = document.createElement("section");
-  tile.className = "inline-card-adder";
-  const heading = document.createElement("h3");
-  heading.textContent = t(
-    forToken ? "workbench.addToken" : "workbench.addToDeck",
-  );
-  const form = document.createElement("form");
-  form.className = "custom-card-form";
-  const label = document.createElement("label");
-  label.className = "custom-search-label";
-  const text = document.createElement("span");
-  text.textContent = t("workbench.cardName");
-  const input = document.createElement("input");
-  input.type = "text";
-  input.required = true;
-  input.autocomplete = "off";
-  input.placeholder = t("workbench.typeCardName");
-  label.append(text, input);
-  const qtyLabel = document.createElement("label");
-  qtyLabel.className = "custom-qty-label";
-  const qtyText = document.createElement("span");
-  qtyText.textContent = t("workbench.quantity");
-  const qty = document.createElement("input");
-  qty.type = "number";
-  qty.min = "1";
-  qty.max = "10000";
-  qty.value = "1";
-  qty.required = true;
-  qtyLabel.append(qtyText, qty);
-  const add = document.createElement("button");
-  add.type = "submit";
-  add.className = "primary";
-  add.textContent = t("add.btn");
-  form.append(label, qtyLabel, add);
-  const state = document.createElement("p");
-  state.className = "field-hint";
-  state.setAttribute("role", "status");
-  tile.append(heading, form, state);
-  let binding;
-  queueMicrotask(() => {
-    if (input.isConnected)
-      binding = window.CustomCardsUI?.bindSearch(input, { state, forToken });
-  });
-  input.addEventListener("cardchosen", () => qty.focus());
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const name = input.value.trim(),
-      n = Number(qty.value);
-    if (!name || !Number.isSafeInteger(n) || n < 1 || n > 10000) return;
-    binding?.close();
-    add.disabled = true;
-    state.textContent = t("workbench.addingCard");
-    try {
-      await SessionUI.run(() =>
-        forToken ? addTokenByName(name, n, add) : addCustomCard(name, n),
-      );
-    } catch (error) {
-      state.textContent = error.message;
-    } finally {
-      add.disabled = false;
-    }
-  });
+// The last place of the grid: opens the dialog that adds a card or a token.
+function makeAddTile() {
+  const tile = document.createElement("button");
+  tile.type = "button";
+  tile.className = "tile-add";
+  tile.innerHTML =
+    '<svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>';
+  tile.append(t("main.addCard"));
+  tile.addEventListener("click", () => window.CardDetail?.add());
   return tile;
 }
 
 // Tokens matching a name, one per distinct token (oracle_id): the exact name
 // first ("Soldier" alone has a dozen variants), else any name containing it.
-// Several matches open a thumbnail picker anchored on `anchor`. Returns
+// Several matches open a picker with their images inside `host`. Returns
 // false if the picker was dismissed.
-async function addTokenByName(name, qty, anchor) {
+async function addTokenByName(name, qty, host) {
   setStatus(t("status.adding", { name }), null);
   const lang = currentLang;
   const search = async (q) => {
@@ -5341,11 +5137,11 @@ async function addTokenByName(name, qty, anchor) {
       (c.colors || c.card_faces?.[0]?.colors || []).join("") || "C";
     const items = matches.map((c) => ({
       thumb: thumbUrl(c),
-      lines: [c.name, [pt(c), colors(c)].filter(Boolean).join(" · ")],
-      title: `${c.name} — ${c.type_line}${oracleTextOf(c) ? `\n${oracleTextOf(c)}` : ""}`,
+      lines: [c.name, [pt(c), colors(c)].filter(Boolean).join(" ")],
+      title: `${c.name}\n${c.type_line}${oracleTextOf(c) ? `\n${oracleTextOf(c)}` : ""}`,
       badge: locs.then((m) => predictTokenStatus(c, lang, m.get(c.oracle_id))),
     }));
-    const chosen = await openThumbPicker(anchor, items, {
+    const chosen = await openThumbPicker(host, items, {
       heading: t("picker.tokens", { n: matches.length }),
     });
     if (chosen === null) return false;
@@ -5539,6 +5335,7 @@ function askDfcChoice(count) {
 
 $("load-btn").addEventListener("click", onLoadCards);
 $("retry-btn").addEventListener("click", onRetryFailed);
+
 // Print options, remembered in the browser (a per-viewer convenience)
 for (const [id, key] of [["print-cutlines", "mtg-proxy-print-cutlines"]]) {
   const box = $(id);

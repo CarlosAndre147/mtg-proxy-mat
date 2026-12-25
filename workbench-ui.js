@@ -1,11 +1,12 @@
+/* The open deck: its bar (search, filters, menu), its notices and what the
+ * grid shows. The grid itself is built in app.js. */
 window.WorkbenchUI = (() => {
   const C = ProxyCore;
   let query = "",
     category = "all",
     activeId = null,
     included = new Set();
-  const $ = (id) => document.getElementById(id);
-  const categories = [
+  const sections = [
     "commander",
     "main",
     "basicLands",
@@ -15,31 +16,35 @@ window.WorkbenchUI = (() => {
     "tokens",
     "unresolved",
   ];
+  const boards = ["sideboard", "maybeboard", "tokens"];
   const count = (items) => items.reduce((n, c) => n + c.qty, 0);
   const isLand = (c) => C.isLand(c.english || c.card || c);
-  const matchesCategory = (c) =>
-    category === "all" ||
-    (category === "lands"
-      ? isLand(c) && !["tokens", "sideboard", "maybeboard"].includes(c.section)
-      : category === "deck"
-        ? !isLand(c) &&
-          !["tokens", "sideboard", "maybeboard"].includes(c.section)
-        : c.section === category);
+  const inCategory = (c, key) =>
+    key === "all" ||
+    (boards.includes(key)
+      ? c.section === key
+      : !boards.includes(c.section) && isLand(c) === (key === "lands"));
+
+  // "100 cards", "98 cards and 5 tokens"
   function countLabel(c) {
-    const parts = [];
-    for (const key of ["deckCards", "individualCards", "tokens"])
-      if (c[key]) parts.push(t("workbench.count." + key, { n: c[key] }));
-    parts.push(t("workbench.count.total", { n: c.total }));
-    return parts.join(" · ");
+    const n = c.deckCards + c.individualCards,
+      cardText = plural("main.cards", n, { n }),
+      tokenText = plural("main.tokens", c.tokens, { n: c.tokens });
+    if (!c.tokens) return cardText;
+    return n
+      ? t("main.cardsAndTokens", { cards: cardText, tokens: tokenText })
+      : tokenText;
   }
-  function prepare(items) {
+  function follow(id) {
+    if (id === activeId) return;
+    activeId = id;
+    query = "";
+    category = "all";
+    $("card-search").value = "";
+  }
+  function prepare() {
     const active = SessionUI.activeDeck();
-    if (active?.id !== activeId) {
-      activeId = active?.id;
-      query = "";
-      category = "all";
-      $("card-search").value = "";
-    }
+    follow(active?.id);
     included = new Set(
       active
         ? C.printableCards(
@@ -50,108 +55,147 @@ window.WorkbenchUI = (() => {
     );
   }
   function filter(items) {
-    const normalized = C.normalize(query);
-    return items.filter(
-      (c) =>
-        matchesCategory(c) &&
-        (!normalized ||
-          C.normalize(
-            [
-              c.name,
-              c.printedName,
-              c.prints?.[c.printIndex]?.set,
-              c.prints?.[c.printIndex]?.set_name,
-              c.prints?.[c.printIndex]?.collector_number,
-            ].join(" "),
-          ).includes(normalized)),
-    );
+    const text = C.normalize(query);
+    return items.filter((c) => {
+      if (!inCategory(c, category)) return false;
+      if (!text) return true;
+      const p = c.prints?.[c.printIndex];
+      return C.normalize(
+        [c.name, c.printedName, p?.set, p?.set_name, p?.collector_number].join(
+          " ",
+        ),
+      ).includes(text);
+    });
   }
   function groups(items) {
-    return categories
-      .map((key) => ({
-        key,
-        cards: items.filter((c) => C.cardCategory(c) === key),
-      }))
+    const found = new Map(sections.map((key) => [key, []]));
+    for (const c of items) found.get(C.cardCategory(c)).push(c);
+    return [...found]
+      .map(([key, cards]) => ({ key, cards }))
       .filter((x) => x.cards.length);
   }
+  function show(key) {
+    category = key;
+    renderGrid({ notify: false });
+    document.querySelector(".review-workspace").scrollTop = 0;
+  }
   function filters(items) {
-    const wrap = $("card-filters");
-    wrap.replaceChildren();
-    const types = [
-      ["all", items],
-      [
-        "deck",
-        items.filter(
-          (c) =>
-            !isLand(c) &&
-            !["tokens", "sideboard", "maybeboard"].includes(c.section),
-        ),
-      ],
-      [
-        "lands",
-        items.filter(
-          (c) =>
-            isLand(c) &&
-            !["tokens", "sideboard", "maybeboard"].includes(c.section),
-        ),
-      ],
-      ...["sideboard", "maybeboard", "tokens"].map((k) => [
-        k,
-        items.filter((c) => c.section === k),
-      ]),
-    ];
-    if (!types.some(([key, list]) => key === category && list.length))
-      category = "all";
-    for (const [key, list] of types) {
-      if (!list.length && key !== "all") continue;
-      const b = document.createElement("button");
-      b.type = "button";
-      const n = document.createElement("span");
-      n.className = "filter-count";
-      n.textContent = count(list);
-      b.append(t("workbench.filter." + key), " ", n);
-      b.setAttribute("aria-pressed", String(category === key));
-      b.addEventListener("click", () => {
-        category = key;
-        renderGrid({ notify: false });
-      });
-      wrap.append(b);
-    }
-    const result = filter(items);
-    $("review-empty").hidden = !!result.length || !items.length;
-    const current = SessionUI.activeDeck();
-    $("review-result-count").textContent = countLabel(
-      C.copyCounts([{ cards: result, isCustom: current?.isCustom }]),
+    const kinds = ["all", "deck", "lands", ...boards]
+      .map((key) => [key, count(items.filter((c) => inCategory(c, key)))])
+      .filter(([key, n]) => n || key === "all");
+    if (!kinds.some(([key]) => key === category)) category = "all";
+    const wrap = $("card-filters"),
+      select = $("card-filter-select"),
+      focused = wrap.contains(document.activeElement);
+    wrap.replaceChildren(
+      ...kinds.map(([key, n]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.append(t("workbench.filter." + key), " ", n);
+        b.setAttribute("aria-pressed", String(category === key));
+        b.addEventListener("click", () => show(key));
+        return b;
+      }),
     );
+    if (focused) wrap.querySelector('[aria-pressed="true"]').focus();
+    select.replaceChildren(
+      ...kinds.map(
+        ([key, n]) => new Option(`${t("workbench.filter." + key)} ${n}`, key),
+      ),
+    );
+    select.value = category;
+    // The bar shows them side by side while they fit.
+    wrap.dataset.kinds = String(kinds.length);
+    wrap.hidden = select.hidden = kinds.length < 2;
+    const found = query ? count(filter(items)) : 0;
+    $("review-empty").hidden = !query || !!found;
+    $("review-result-count").textContent = query
+      ? plural("main.found", found, { n: found })
+      : "";
   }
-  const backdrop = document.createElement("div");
-  backdrop.className = "print-backdrop";
-  backdrop.hidden = true;
-  document.body.append(backdrop);
-  function printPanel(open) {
-    document.querySelector(".print-panel").classList.toggle("is-open", open);
-    backdrop.hidden = !open;
-    $("open-print-panel").setAttribute("aria-expanded", String(open));
-    if (open) $("close-print-panel").focus();
-    else $("open-print-panel").focus();
-  }
-  $("open-print-panel").addEventListener("click", () => printPanel(true));
-  $("close-print-panel").addEventListener("click", () => printPanel(false));
-  backdrop.addEventListener("click", () => printPanel(false));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      if (document.querySelector(".print-panel.is-open")) printPanel(false);
-      hidePreview();
+
+  function renderOptions(active, busy) {
+    const effective = C.effectivePrintOptions(active, SessionUI.options()),
+      all = [...active.cards, ...(active.deferredEntries || [])],
+      ofSection = (list, section) =>
+        count((list || []).filter((c) => c.section === section));
+    $("deck-print-lands").value = effective.lands;
+    $("deck-print-lands").disabled = busy;
+    for (const section of ["tokens", "sideboard", "maybeboard"]) {
+      const n = Math.max(
+        ofSection(all, section),
+        ofSection(active.originalEntries, section),
+      );
+      const possible =
+        section === "tokens" &&
+        active.cards.some(
+          (c) =>
+            (c.english?.all_parts || []).some((p) => p.component === "token") ||
+            MECHANIC_HELPERS.some((r) => r.test(c.english)),
+        );
+      $("deck-" + section + "-field").hidden = !(n || possible);
+      $("deck-" + section + "-label").textContent =
+        t("workspace.category." + section) + (n ? ` ${n}` : "");
+      $("deck-print-" + section).checked = effective[section];
+      $("deck-print-" + section).disabled = busy;
     }
-  });
+  }
+  function renderNotices(decks, active, busy) {
+    const failed = active.failedEntries || [],
+      missing = count(failed),
+      names = [...new Set(failed.map((e) => e.name))];
+    $("missing-notice").hidden = !missing;
+    $("missing-text").textContent = missing
+      ? plural("main.missing", missing, {
+          n: missing,
+          list: new Intl.ListFormat(uiLangEntry(uiLang).tag).format(
+            names.slice(0, 2),
+          ),
+        })
+      : "";
+    $("retry-missing").disabled = busy;
+    // Lands left out of the PDF wait without an image; that needs no notice.
+    const lands = C.effectivePrintOptions(active, SessionUI.options()).lands,
+      pending = count(
+        (active.deferredEntries || []).filter(
+          (e) =>
+            !e.card ||
+            lands === "all" ||
+            (lands === "no-basic" && !C.isLand(e.card, true)),
+        ),
+      );
+    $("deferred-notice").hidden = !pending;
+    $("deferred-text").textContent = plural("main.pending", pending, {
+      n: pending,
+    });
+    $("load-remaining").disabled = busy;
+    const blocked = decks
+      .filter((d) => d.selected !== false)
+      .reduce((n, d) => n + count(d.failedEntries || []), 0);
+    $("print-blocked-note").hidden = !blocked;
+    $("print-blocked-note").textContent = plural("main.blocked", blocked, {
+      n: blocked,
+    });
+  }
+  function render(decks, id, busy) {
+    follow(id);
+    const active = decks.find((d) => d.id === id);
+    if (!active) return;
+    renderOptions(active, busy);
+    renderNotices(decks, active, busy);
+    $("custom-add-panel").hidden = !active.isCustom;
+    filters(active.cards);
+  }
+
   $("card-search").addEventListener("input", (e) => {
     query = e.target.value;
     renderGrid({ notify: false });
   });
-  $("back-to-deck").addEventListener("click", () => {
-    const deck = SessionUI.decks().find((d) => !d.isCustom);
-    if (deck) SessionUI.switchDeck(deck.id);
-  });
+  $("card-filter-select").addEventListener("change", (e) =>
+    show(e.target.value),
+  );
+  $("add-card").addEventListener("click", () => window.CardDetail?.add());
+  $("retry-missing").addEventListener("click", () => onRetryFailed());
   for (const key of ["lands", "tokens", "sideboard", "maybeboard"])
     $("deck-print-" + key).addEventListener("change", async (e) => {
       const active = SessionUI.activeDeck();
@@ -165,245 +209,43 @@ window.WorkbenchUI = (() => {
         SessionUI.refresh();
       }
     });
-  const preview = document.createElement("div");
-  preview.className = "card-hover-preview";
-  preview.id = "card-hover-preview";
-  preview.setAttribute("popover", "manual");
-  preview.setAttribute("role", "tooltip");
-  const previewImg = document.createElement("img"),
-    previewCaption = document.createElement("p");
-  preview.append(previewImg, previewCaption);
-  document.body.append(preview);
-  let previewTimer;
-  const previewRequests = new WeakMap();
-  let previewWork = null,
-    pendingPreview = null;
-  function clearPreviewImage(target) {
-    previewRequests.delete(target);
-    if (pendingPreview?.target === target) pendingPreview = null;
-    target.removeAttribute("src");
+
+  function versions(open) {
+    $("version-tools").hidden = !open;
+    $("toggle-versions").setAttribute("aria-expanded", String(open));
+    if (open) {
+      SessionUI.refresh();
+      $("version-tools").scrollIntoView({ block: "nearest" });
+      $("close-versions").focus({ preventScroll: true });
+    } else $("open-deck-menu").focus();
   }
-  function loadPreviewImage(target, card, source) {
-    const token = {};
-    target.src = source;
-    previewRequests.set(target, token);
-    pendingPreview = { target, card, source, token };
-    drainPreviewWork();
-  }
-  function drainPreviewWork() {
-    if (previewWork) return;
-    // One enlarged image at a time; moving across cards replaces the queued
-    // request rather than retaining a deck of enhanced scans.
-    previewWork = (async () => {
-      while (pendingPreview) {
-        const { target, card, source, token } = pendingPreview;
-        pendingPreview = null;
-        try {
-          const url = await window.CardImageRuntime?.previewSource(
-            card,
-            source,
-          );
-          if (url && previewRequests.get(target) === token) target.src = url;
-        } catch {
-          // The selected original scan remains visible if enhancement fails.
-        }
-      }
-    })().finally(() => {
-      previewWork = null;
-      if (pendingPreview) drainPreviewWork();
-    });
-  }
-  function hidePreview() {
-    clearTimeout(previewTimer);
-    if (preview.matches(":popover-open")) preview.hidePopover();
-    clearPreviewImage(previewImg);
-  }
-  function showPreview(img, card, source) {
-    if (!img.isConnected) return;
-    loadPreviewImage(
-      previewImg,
-      card,
-      source || img.dataset.previewSource || img.src,
-    );
-    previewImg.alt = card.name;
-    previewCaption.textContent = card.name;
-    const r = img.getBoundingClientRect(),
-      height = Math.min(innerHeight - 40, 480),
-      width = Math.min(
-        345,
-        card.rotated ? (height * 88) / 63 : (height * 63) / 88,
-      );
-    const left =
-      r.right + 14 + width < innerWidth ? r.right + 14 : r.left - width - 14;
-    preview.style.width = width + "px";
-    preview.style.left =
-      Math.max(10, Math.min(left, innerWidth - width - 10)) + "px";
-    preview.style.top =
-      Math.max(10, Math.min(r.top, innerHeight - height - 40)) + "px";
-    preview.showPopover();
-  }
-  const zoomDialog = document.createElement("dialog");
-  zoomDialog.className = "card-preview-dialog";
-  const close = document.createElement("button");
-  close.type = "button";
-  close.className = "dialog-close";
-  close.textContent = "×";
-  close.setAttribute("aria-label", "Close");
-  const zoomImg = document.createElement("img");
-  zoomDialog.append(close, zoomImg);
-  document.body.append(zoomDialog);
-  close.addEventListener("click", () => zoomDialog.close());
-  zoomDialog.addEventListener("close", () => clearPreviewImage(zoomImg));
-  zoomDialog.addEventListener("click", (e) => {
-    if (e.target === zoomDialog) zoomDialog.close();
-  });
-  document.addEventListener(
-    "scroll",
-    () => {
-      if (preview.matches(":popover-open")) hidePreview();
-    },
-    true,
+  $("toggle-versions").addEventListener("click", () =>
+    versions($("version-tools").hidden),
   );
-  window.addEventListener("resize", hidePreview);
-  function attachPreview(target, img, card, source = null, keyboard = true) {
-    target.addEventListener("mouseenter", () => {
-      if (matchMedia("(hover:hover)").matches) {
-        clearTimeout(previewTimer);
-        previewTimer = setTimeout(() => showPreview(img, card, source), 650);
-      }
-    });
-    target.addEventListener("mouseleave", hidePreview);
-    if (keyboard) {
-      img.addEventListener("focus", () => showPreview(img, card, source));
-      img.addEventListener("blur", hidePreview);
+  $("close-versions").addEventListener("click", () => versions(false));
+
+  // The deck menu repeats, for the open deck, what its row in the list offers.
+  for (const button of document.querySelectorAll("[data-deck-action]"))
+    button.addEventListener("click", () =>
+      setTimeout(() =>
+        document
+          .querySelector(
+            `.session-deck.active [data-action="${button.dataset.deckAction}"]`,
+          )
+          ?.click(),
+      ),
+    );
+  const deckMenu = $("deck-menu");
+  WorkspaceUI.anchorMenu(deckMenu, $("open-deck-menu"));
+  deckMenu.addEventListener("beforetoggle", () => {
+    for (const button of deckMenu.querySelectorAll("[data-deck-action]")) {
+      const source = document.querySelector(
+        `.session-deck.active [data-action="${button.dataset.deckAction}"]`,
+      );
+      button.disabled = !source || source.disabled;
     }
-  }
-  function decorateTile(tile, card) {
-    tile.dataset.cardIndex = String(cards.indexOf(card));
-    tile.classList.toggle("is-print-excluded", !included.has(card));
-    const wrap = tile.querySelector(".img-wrap"),
-      img = wrap.querySelector("img");
-    img.tabIndex = 0;
-    img.setAttribute("aria-describedby", "card-hover-preview");
-    attachPreview(wrap, img, card);
-    const printLabel = document.createElement("label");
-    printLabel.className = "card-print-toggle";
-    const check = document.createElement("input");
-    check.type = "checkbox";
-    const active = SessionUI.activeDeck();
-    const allowed =
-      !!active &&
-      ProxyCore.printableCards(
-        [
-          {
-            ...active,
-            selected: true,
-            cards: [{ ...card, printExcluded: false }],
-          },
-        ],
-        SessionUI.options(),
-      ).length > 0;
-    check.checked = allowed && !card.printExcluded;
-    check.disabled = !allowed;
-    check.setAttribute(
-      "aria-label",
-      t("workbench.printCard", { name: card.name }),
-    );
-    const label = document.createElement("span");
-    label.textContent = "PDF";
-    printLabel.append(check, label);
-    wrap.append(printLabel);
-    check.addEventListener("change", () => {
-      card.printExcluded = !check.checked;
-      refreshGridCounts();
-    });
-    const zoom = document.createElement("button");
-    zoom.type = "button";
-    zoom.className = "card-zoom";
-    zoom.title = t("workbench.zoom");
-    zoom.setAttribute(
-      "aria-label",
-      t("workbench.zoomCard", { name: card.name }),
-    );
-    zoom.innerHTML =
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5M7 10h6M10 7v6"/></svg>';
-    zoom.addEventListener("click", () => {
-      hidePreview();
-      loadPreviewImage(zoomImg, card, img.dataset.previewSource || img.src);
-      zoomImg.alt = card.name;
-      zoomDialog.showModal();
-    });
-    wrap.append(zoom);
-  }
-  function render(decks, id, busy, summary) {
-    const active = decks.find((d) => d.id === id);
-    if (id !== activeId) {
-      activeId = id;
-      query = "";
-      category = "all";
-      $("card-search").value = "";
-    }
-    $("preview-pdf").disabled = $("generate-btn").disabled;
-    if (!active) return;
-    const effective = C.effectivePrintOptions(active, SessionUI.options()),
-      all = [...active.cards, ...(active.deferredEntries || [])];
-    const printed = C.printableCards(
-      [{ ...active, selected: true }],
-      SessionUI.options(),
-    );
-    $("active-deck-print-count").textContent = t("workbench.toPrint", {
-      n: count(printed.map((x) => x.card)),
-    });
-    const lands = $("deck-print-lands");
-    lands.value = effective.lands;
-    lands.disabled = busy;
-    for (const section of ["tokens", "sideboard", "maybeboard"]) {
-      const loaded = count(all.filter((c) => c.section === section)),
-        source = count(
-          (active.originalEntries || []).filter((c) => c.section === section),
-        );
-      const possible =
-        section === "tokens" &&
-        active.cards.some(
-          (c) =>
-            (c.english?.all_parts || []).some((p) => p.component === "token") ||
-            (typeof MECHANIC_HELPERS !== "undefined" &&
-              MECHANIC_HELPERS.some((r) => r.test(c.english))),
-        );
-      $("deck-" + section + "-field").hidden = !(loaded || source || possible);
-      $("deck-" + section + "-label").textContent =
-        t("workspace.category." + section) +
-        (loaded || source ? " · " + Math.max(loaded, source) : "");
-      $("deck-print-" + section).checked = effective[section];
-      $("deck-print-" + section).disabled = busy;
-    }
-    $("deck-stats").textContent = countLabel(
-      C.copyCounts([{ ...active, selected: true }], SessionUI.options()),
-    );
-    $("active-deck-print-count").hidden = true;
-    $("custom-add-panel").hidden = !active.isCustom;
-    $("back-to-deck").hidden =
-      !active.isCustom || !decks.some((d) => !d.isCustom);
-    const notice = $("active-precon-notice");
-    notice.hidden =
-      !active.reference &&
-      !active.precon?.candidates?.length &&
-      !active.precon?.error;
-    notice.textContent = active.reference
-      ? t("workbench.preconMatched")
-      : active.precon?.error
-        ? t("workbench.preconUnavailable")
-        : t("workbench.preconCandidate");
-    $("board-summary").hidden = true;
-    filters(active.cards);
-    const missing = decks
-      .filter((d) => d.selected !== false)
-      .reduce((n, d) => n + (d.failedEntries || []).length, 0);
-    $("print-blocked-note").hidden = !missing;
-    $("print-blocked-note").textContent = t("workbench.failedPrint", {
-      n: missing,
-    });
-  }
+  });
+
   queueMicrotask(() => SessionUI.refresh());
   return {
     countLabel,
@@ -411,10 +253,7 @@ window.WorkbenchUI = (() => {
     filter,
     groups,
     filters,
-    decorateTile,
-    attachPreview,
     render,
     isPrinted: (card) => included.has(card),
-    hidePreview,
   };
 })();
