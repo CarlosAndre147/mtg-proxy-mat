@@ -4237,75 +4237,13 @@ function reportLoadResult() {
   }
 }
 
-// Links pasted one per line (blank lines and spaces around them ignored).
-const deckLinks = () =>
-  $("deck-url")
-    .value.split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-// The import button says how many decks it will add.
+// The import button says what it will add; the single field decides what runs.
 function updateImportButton() {
-  const source = window.PreconSearchUI?.source() || "url";
-  const n =
-    source === "precon"
-      ? PreconSearchUI.selectedList().length
-      : source === "url"
-        ? deckLinks().length
-        : 1;
-  $("load-btn").textContent =
-    n > 1 ? t("workspace.importMany", { n }) : t("workspace.importAction");
-  $("load-btn").disabled =
-    document.body.classList.contains("session-busy") ||
-    (source === "precon" && !n);
+  window.ImportUI?.update();
 }
 
-async function onLoadCards() {
-  if (window.PreconSearchUI?.source() === "precon") {
-    const list = PreconSearchUI.selectedList();
-    if (!list.length) return;
-    if (list.length === 1) {
-      await SessionUI.importPrecon(list[0].fileName);
-      PreconSearchUI.clear();
-      return;
-    }
-    const failed = await SessionUI.importBatch(
-      list.map((item) => ({
-        label: item.name,
-        fileName: item.fileName,
-        run: () => SessionUI.importPrecon(item.fileName),
-      })),
-    );
-    // Whatever failed stays selected, ready for another try.
-    PreconSearchUI.keep(failed.map((job) => job.fileName));
-    return;
-  }
-  if (window.PreconSearchUI?.source() !== "list" && deckLinks().length > 1) {
-    const links = deckLinks();
-    $("new-deck-name").value = "";
-    const failed = await SessionUI.importBatch(
-      links.map((link) => ({
-        label: link.replace(/^https?:\/\/(www\.)?/i, ""),
-        link,
-        run: () => {
-          $("deck-url").value = link;
-          deckCache = null;
-          return SessionUI.loadDeck();
-        },
-      })),
-    );
-    // Links that failed stay in the box, ready for another try.
-    $("deck-url").value = failed.map((job) => job.link).join("\n");
-    updateImportButton();
-    return;
-  }
-  if (window.PreconSearchUI?.source() === "list")
-    return SessionUI.loadDeck({
-      title: $("new-deck-name").value.trim() || t("workbench.pastedList"),
-      source: "",
-      entries: ProxyCore.parseList($("deck-text").value),
-    });
-  return window.SessionUI?.loadDeck();
+function onLoadCards() {
+  return window.ImportUI?.submit();
 }
 
 async function onRetryFailed() {
@@ -6454,15 +6392,6 @@ for (const [id, key] of [["print-cutlines", "mtg-proxy-print-cutlines"]]) {
     window.SessionUI?.changed();
   });
 }
-// Enter imports a single link; with several lines it adds a new line, and
-// Ctrl+Enter imports them all.
-$("deck-url").addEventListener("keydown", (e) => {
-  if (e.key !== "Enter" || e.shiftKey) return;
-  if (e.ctrlKey || e.metaKey || !$("deck-url").value.includes("\n")) {
-    e.preventDefault();
-    onLoadCards();
-  }
-});
 // Which boards the deck currently entered actually has, or null while that is
 // unknown (nothing entered, still loading, or the source could not be read).
 let deckBoards = null;
@@ -6485,8 +6414,12 @@ function updateOptionalControls() {
   const translating = $("language").value !== "en";
   $("translator-wrap").classList.toggle("hidden", !translating);
   $("version-wrap").classList.remove("hidden");
-  $("sideboard-wrap").classList.toggle("hidden", !deckBoards?.sideboard);
-  $("maybeboard-wrap").classList.toggle("hidden", !deckBoards?.maybeboard);
+  // A remembered "include" stays in reach even before the source is read.
+  for (const board of ["sideboard", "maybeboard"])
+    $(board + "-wrap").classList.toggle(
+      "hidden",
+      !deckBoards?.[board] && $("include-" + board).value !== "yes",
+    );
   window.WorkspaceUI?.sourceBoards(deckBoards);
 }
 
@@ -6536,15 +6469,10 @@ function refreshDeckBoards() {
     if (token !== boardsToken) return; // the inputs changed meanwhile
     deckBoards = boards;
     updateOptionalControls();
+    window.ImportUI?.update();
   }, 600);
 }
 
-$("deck-url").addEventListener("input", () => {
-  updateOptionalControls();
-  refreshDeckBoards();
-  updateImportButton();
-});
-$("deck-text").addEventListener("input", refreshDeckBoards);
 $("language").addEventListener("change", updateOptionalControls);
 
 // The card language defaults to the interface language, and keeps following
