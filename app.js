@@ -98,8 +98,16 @@ async function fetchRetry(url, opts = undefined, tries = 6) {
       lastError = e;
     }
     const wait = Math.min(30000, 1000 * 2 ** i);
-    // A refused burst can last a while; say so instead of looking stuck.
-    if (i >= 1 && String(url).startsWith("https://api.scryfall.com/"))
+    // A refused burst can last a while; say so instead of looking stuck. Only
+    // where progress is already showing: a lookup behind the open card has its
+    // own note, and a line here would push the grid down and stay.
+    const status = $("status");
+    if (
+      i >= 1 &&
+      String(url).startsWith("https://api.scryfall.com/") &&
+      !status.classList.contains("hidden") &&
+      !status.querySelector(".error")
+    )
       setStatus(t("status.scryfallWait", { s: Math.round(wait / 1000) }));
     await sleep(wait);
   }
@@ -4346,7 +4354,9 @@ function renderGrid({ notify = true } = {}) {
       content.append(start);
     });
   }
-  if (!$("card-search")?.value) content.append(makeAddTile());
+  // A deck made card by card has its form right above the grid.
+  if (!$("card-search")?.value && !window.SessionUI?.activeDeck()?.isCustom)
+    content.append(makeAddTile());
   grid.replaceChildren(content);
   $("deck-name").textContent = deckTitle;
   $("deck-name").title = deckTitle;
@@ -4906,7 +4916,8 @@ function mountPicker(
         const i = indices.includes(selected) ? selected : indices[0],
           item = items[i],
           opensGroup = artGroups && !activeFrame && indices.length > 1,
-          styleView = artGroups && activeGroup && !activeFrame;
+          styleView =
+            artGroups && activeGroup && !activeFrame && item.styleLabel;
         const btn = node("button", "thumb-item");
         btn.type = "button";
         if (!artGroups) btn.setAttribute("role", "option");

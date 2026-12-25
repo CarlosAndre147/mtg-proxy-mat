@@ -9,7 +9,8 @@ window.WorkspaceUI = (() => {
     if (text != null) el.textContent = text;
     return el;
   };
-  const sheetsText = (n) => plural("main.sheets", n, { n });
+  // Portuguese says "0 folhas", though its plural rules group 0 with 1.
+  const sheetsText = (n) => plural("main.sheets", n || 2, { n });
   const money = (cents) =>
     new Intl.NumberFormat(uiLangEntry(uiLang).tag, {
       style: "currency",

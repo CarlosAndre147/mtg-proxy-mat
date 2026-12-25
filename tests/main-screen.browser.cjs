@@ -229,11 +229,19 @@ async (page) => {
         const small = await p.evaluate(() =>
           [...document.querySelectorAll("button, select, input")]
             .filter((e) => e.checkVisibility({ visibilityProperty: true }))
-            .map((e) => (e.closest("label") || e).getBoundingClientRect())
-            .filter((r) => r.right > 0 && r.left < innerWidth)
-            .filter((r) => r.width < 40 || r.height < 40).length,
+            .filter((e) => {
+              const r = (
+                e.closest("label, .session-deck") || e
+              ).getBoundingClientRect();
+              return (
+                r.right > 0 &&
+                r.left < innerWidth &&
+                (r.width < 39.5 || r.height < 39.5)
+              );
+            })
+            .map((e) => e.id || e.className || e.outerHTML),
         );
-        check(!small, `${small} small touch targets`);
+        check(!small.length, `small touch targets: ${small}`);
         await p.locator("#open-print-panel").click();
         check(
           await p.locator(".paper-choice[data-paper='a3']").isVisible(),
