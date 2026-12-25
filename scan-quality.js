@@ -318,6 +318,21 @@
     return true;
   }
 
+  // For the list of editions of an open card: measures the printings with the
+  // artwork in use. Resolves to true when there is something new to sort by.
+  async function learnArtwork(card) {
+    const group = core()
+      .groupPrintingsByArt(card.prints)
+      .find(({ indices }) => indices.includes(card.printIndex));
+    const ids = (group?.indices || [])
+      .map((index) => card.prints[index].id)
+      .filter((id) => !measures.has(id))
+      .slice(0, BATCH);
+    if (ids.length < 1 || group.indices.length < 2) return false;
+    await requestBatch(ids);
+    return ids.some((id) => measures.get(id));
+  }
+
   /* ---------- applying ---------- */
 
   // Builds the card with another printing and copies over only what belongs
@@ -503,6 +518,7 @@
     settled,
     revert,
     sortEditions,
+    learnArtwork,
     choose,
     candidatesFor,
     sameImage,

@@ -196,14 +196,18 @@ window.WorkspaceUI = (() => {
 
   /* ---- The PDF ---- */
 
-  let finished = null; // what the last PDF held, while its message is shown
+  let finished = null, // what the last PDF held, while its message is shown
+    making = null; // what the PDF being made holds: the decks at the click
   const printSignature = (decks, settings) =>
     JSON.stringify([
       settings,
       C.printableCards(decks, settings).map(({ card, deckId }) => [
         deckId,
         card.qty,
-        card.prints?.[card.printIndex]?.id || card.name,
+        // A sharper scan of the same card is no change to the deck.
+        card.scanSwap?.from ||
+          card.prints?.[card.printIndex]?.id ||
+          card.name,
       ]),
     ]);
   // The bar of small screens repeats what the closed panel would say.
@@ -251,6 +255,7 @@ window.WorkspaceUI = (() => {
     }
     if (starting) {
       finished = null;
+      making = printSignature(SessionUI.decks(), SessionUI.options());
       showResult("");
       if (from >= 0) cancels[from === 1 ? 1 : 0].focus();
     }
@@ -264,8 +269,9 @@ window.WorkspaceUI = (() => {
   }
   document.addEventListener("pdfprogress", (e) => showProgress(e.detail || {}));
   document.addEventListener("pdfdone", () => {
-    endProgress(t("main.pdf.done"));
-    finished = printSignature(SessionUI.decks(), SessionUI.options());
+    const now = printSignature(SessionUI.decks(), SessionUI.options());
+    endProgress(t(making === now ? "main.pdf.done" : "main.pdf.doneBefore"));
+    finished = now;
   });
   document.addEventListener("pdferror", (e) =>
     endProgress(t("main.pdf.failed", { msg: e.detail?.message || "" }), true),

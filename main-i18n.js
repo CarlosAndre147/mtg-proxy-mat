@@ -87,6 +87,8 @@ Object.assign(STRINGS.en, {
   "main.pdf.sheets": "Sheet {n} of {total}",
   "main.pdf.save": "Finishing the file",
   "main.pdf.done": "Done. Print at 100%, without fitting to the page.",
+  "main.pdf.doneBefore":
+    "Done, with the decks as they were when you started. Make it again to include what changed.",
   "main.pdf.cancelled": "The PDF was cancelled.",
   "main.pdf.failed": "The PDF could not be made. {msg}",
   "main.help.cards":
@@ -199,6 +201,8 @@ Object.assign(STRINGS.pt, {
   "main.pdf.sheets": "Folha {n} de {total}",
   "main.pdf.save": "Fechando o arquivo",
   "main.pdf.done": "Pronto. Imprima em 100%, sem ajustar à página.",
+  "main.pdf.doneBefore":
+    "Pronto, com os decks como estavam no começo. Gere de novo para incluir o que mudou.",
   "main.pdf.cancelled": "O PDF foi cancelado.",
   "main.pdf.failed": "Não deu para gerar o PDF. {msg}",
   "main.help.cards":

@@ -423,6 +423,23 @@ test("the PDF waits for a running comparison, but not past its limit", async () 
   await job;
 });
 
+test("an open card measures the printings of its artwork once", async () => {
+  const c = card([
+    print("scd"),
+    print("lcc", { set: "lcc" }),
+    print("other", { illustration_id: "another" }),
+  ]);
+  const { Q, requests } = setup({ scd: BLURRY(), lcc: SHARP() });
+  assert.equal(await Q.learnArtwork(c), true);
+  assert.deepEqual(
+    requests.map((ids) => [...ids]),
+    [["scd", "lcc"]],
+  );
+  assert.deepEqual([...Q.sortEditions(c.prints, [0, 1])], [1, 0]);
+  assert.equal(await Q.learnArtwork(c), false);
+  assert.equal(requests.length, 1);
+});
+
 test("editions sort by known sharpness, unknown before blurry, low resolution last", async () => {
   const prints = [
     print("low", { image_status: "lowres" }),

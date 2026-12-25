@@ -163,7 +163,7 @@ window.CardDetail = (() => {
       onPick: (index) => pick(here, index),
     });
     // A card imported with its exact edition only learns the others now.
-    if (!card.catalogPartial) return;
+    if (!card.catalogPartial) return sortBySharpness(here);
     const note = document.createElement("p");
     note.className = "field-hint";
     note.setAttribute("role", "status");
@@ -186,6 +186,13 @@ window.CardDetail = (() => {
       SessionUI.changed();
       if (card === here && dialog.open) mountEditions();
     }, 350);
+  }
+
+  // Sharpest first, once known. Someone already choosing keeps the order.
+  async function sortBySharpness(here) {
+    if (!(await window.ScanQuality?.learnArtwork?.(here))) return;
+    if (card === here && dialog.open && !host.contains(document.activeElement))
+      mountEditions();
   }
 
   // Runs a change on the open card; a failure is told here and the card stays
@@ -434,9 +441,11 @@ window.CardDetail = (() => {
   // The scan comparison may change the card while it is open.
   function refresh(changed) {
     if (changed !== card || !dialog.open) return;
-    picker?.select(card.printIndex);
     render();
     showImage();
+    // Someone going through the editions keeps their place in the list.
+    if (host.contains(document.activeElement)) picker?.select(card.printIndex);
+    else mountEditions();
   }
   const changing = (other) => working > 0 && other === card;
 
