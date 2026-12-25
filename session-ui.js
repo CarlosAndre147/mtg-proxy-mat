@@ -22,6 +22,60 @@ window.SessionUI = (() => {
         $("save-state").textContent = t("session.saved");
     },
   });
+  // Every deck with cards keeps a record in the library.
+  const library = S.createLibrary(S);
+  let libraryTimer;
+  const libraryQueue = S.createSaveQueue({
+    canWrite: () => !booting && !busy,
+    capture: () => {
+      sync();
+      return { list: decks, settings: options() };
+    },
+    write: async ({ list, settings }) => {
+      const result = await library.sync(list, settings);
+      libraryNotice(
+        result.full ? t("imp.full", { n: S.LIBRARY_MAX }) : "",
+        result.full,
+      );
+      if (result.linked) {
+        revision++;
+        autosave.request();
+        flush().catch(() => {});
+      }
+      if (result.written || result.linked) await renderLibrary();
+    },
+  });
+  function libraryNotice(text, announce) {
+    const node = $("library-notice");
+    node.textContent = text;
+    node.hidden = !text;
+    if (announce) $("save-state").textContent = text;
+  }
+  function flushLibrary() {
+    clearTimeout(libraryTimer);
+    // While an action runs the queue waits; it is flushed when it ends.
+    if (booting || busy) return Promise.resolve();
+    return libraryQueue.flush().catch((error) => {
+      console.error("Library:", error);
+      const full = error?.name === "QuotaExceededError";
+      libraryNotice(t(full ? "imp.quota" : "session.storageFail"), true);
+      if (full) setStatus(t("imp.quota"), null, true);
+    });
+  }
+  function saveToLibrary() {
+    clearTimeout(libraryTimer);
+    libraryTimer = setTimeout(flushLibrary, 1200);
+  }
+  let persistenceAsked = false;
+  // Asks the browser not to clear the decks when space runs short.
+  function requestPersistence() {
+    if (persistenceAsked) return;
+    persistenceAsked = true;
+    navigator.storage
+      ?.persisted?.()
+      .then((granted) => granted || navigator.storage.persist())
+      .catch(() => {});
+  }
   let catalogPromise,
     catalog,
     pendingImport = null,
@@ -158,13 +212,17 @@ window.SessionUI = (() => {
       settings: options(),
       draft: {
         name: $("new-deck-name").value,
-        url: $("deck-url").value,
-        text: $("deck-text").value,
+        ...draftParts(window.ImportUI?.value() || ""),
         language: $("language").value,
         languagePinned: cardLangPinned,
       },
       updated: Date.now(),
     };
+  }
+  // "url" and "text" keep an older version of the app able to read the draft.
+  function draftParts(field) {
+    const links = window.ImportUI?.detectImport(field).kind === "links";
+    return { field, url: links ? field : "", text: links ? "" : field };
   }
   function changed() {
     if (booting) return;
@@ -181,6 +239,7 @@ window.SessionUI = (() => {
     clearTimeout(saveTimer);
     $("save-state").textContent = t("session.saving");
     saveTimer = setTimeout(() => flush().catch(() => {}), 450);
+    saveToLibrary();
   }
   function flush() {
     clearTimeout(saveTimer);
@@ -220,6 +279,7 @@ window.SessionUI = (() => {
       setBusy();
       render();
       flush().catch(() => {});
+      saveToLibrary();
     }
   }
   // Load full version catalogs for cards imported with only their exact
@@ -332,7 +392,10 @@ window.SessionUI = (() => {
   function appendDeck(deck) {
     S.sharePrints(deck);
     const title = C.uniqueDeckTitle(deck.title, decks);
-    if (title !== deck.title) delete deck.libraryId;
+    if (title !== deck.title && deck.libraryId) {
+      deck.libraryTitle = deck.title;
+      deck.sessionTitle = title;
+    }
     deck.title = title;
     decks.push(deck);
   }
@@ -421,6 +484,7 @@ window.SessionUI = (() => {
         currentLang = language;
         emptyDeck = true;
         added = true;
+        requestPersistence();
         await identify(deck, true);
         cards = deck.cards;
         failedEntries = deck.failedEntries;
@@ -433,17 +497,25 @@ window.SessionUI = (() => {
         deckCache = null;
         refreshDeckBoards();
         changed();
-        // Runs on after the import; precons are left out inside.
-        window.ScanQuality?.improve(deck, {
-          onChange: (card) => {
-            refreshCardTile(card);
-            saveSoon();
-          },
-        });
+        // A precon keeps the printings of the box; links and lists may get a
+        // sharper image of the same card, in the background.
+        if (source && !source.precon) improveScans(deck);
       } catch (error) {
         if (!added) activate(before);
-        reportError(error);
+        if (error.code === "moxfield") {
+          hideStatus();
+          window.ImportUI?.moxfield($("deck-url").value.trim());
+        } else reportError(error);
       }
+    });
+  }
+  function improveScans(deck) {
+    window.ScanQuality?.improve(deck, {
+      // One tile at a time: the user may be busy elsewhere on the page.
+      onChange: (card) => {
+        refreshCardTile(card);
+        saveSoon();
+      },
     });
   }
   async function createCustomDeck() {
@@ -767,25 +839,13 @@ window.SessionUI = (() => {
       down.disabled = busy || index === decks.length - 1;
       actions.append(
         edit,
-        button(t("session.save"), () => saveDeck(deck)),
         button(t("workbench.exportDeck"), () => exportDeckFile(deck)),
         up,
         down,
         el("hr"),
         button(
           t("session.remove"),
-          async () => {
-            if (!confirm(t("session.removeConfirm"))) return;
-            await checkpoint();
-            const next = decks.filter((d) => d !== deck);
-            if (activeId === deck.id) {
-              sync();
-              decks = next;
-              activeId = null;
-              activate(decks[0]);
-            } else decks = next;
-            changed();
-          },
+          () => removeDeck(deck),
           "danger-text",
         ),
       );
@@ -1008,6 +1068,7 @@ window.SessionUI = (() => {
       title: reference.name,
       source: reference.source || "",
       entries,
+      precon: true,
     });
   }
   async function identify(deck, automatic = false) {
@@ -1351,98 +1412,227 @@ window.SessionUI = (() => {
       $("version-report").open = true;
     });
   }
-  async function saveDeck(deck) {
-    sync();
-    const key = deck.libraryId || id();
-    await S.put("decks", {
-      id: key,
-      title: deck.title,
-      updated: Date.now(),
-      deck: S.snapshot({ ...deck, libraryId: key, undo: undefined }),
-      settings: options(),
+  async function removeDeck(deck) {
+    await flushLibrary();
+    return run(async () => {
+      sync();
+      const index = decks.indexOf(deck);
+      if (index < 0) return;
+      await checkpoint().catch(() => {});
+      const next = decks.filter((d) => d !== deck);
+      if (activeId === deck.id) {
+        sync();
+        decks = next;
+        activeId = null;
+        activate(decks[0]);
+      } else decks = next;
+      changed();
+      Undo.push({
+        text: t("undo.deckRemoved", { name: deck.title }),
+        undo: () =>
+          run(async () => {
+            if (decks.includes(deck)) return;
+            sync();
+            const title = C.uniqueDeckTitle(deck.title, decks);
+            deck.title = title;
+            decks.splice(Math.min(index, decks.length), 0, deck);
+            activate(deck);
+            changed();
+          }),
+      });
     });
-    deck.libraryId = key;
-    changed();
-    await renderLibrary();
-    if (window.WorkspaceUI) WorkspaceUI.openLibrary();
-    else $("library-panel").open = true;
   }
-  function libraryLabel(title, meta) {
-    const label = el("div", null, "library-label");
-    const name = el("span", title, "library-title");
+  async function resetSession() {
+    await flushLibrary();
+    return run(async () => {
+      sync();
+      if (!decks.length) return;
+      await checkpoint().catch(() => {});
+      const previous = {
+        decks,
+        activeId,
+        name: $("new-deck-name").value,
+        field: window.ImportUI?.value() || "",
+      };
+      activeId = null;
+      decks = [];
+      cards = [];
+      failedEntries = [];
+      emptyDeck = false;
+      deckTitle = "";
+      $("new-deck-name").value = "";
+      window.ImportUI?.setField("");
+      history.replaceState(null, "", location.pathname + location.search);
+      render();
+      changed();
+      Undo.push({
+        text: t("undo.sessionCleared"),
+        undo: () =>
+          run(async () => {
+            sync();
+            const added = decks;
+            decks = [...previous.decks];
+            for (const deck of added) appendDeck(deck);
+            $("new-deck-name").value = previous.name;
+            window.ImportUI?.setField(previous.field);
+            activate(
+              decks.find((d) => d.id === previous.activeId) || decks[0],
+            );
+            changed();
+          }),
+      });
+    });
+  }
+  async function openSavedDeck(rowId) {
+    const panel = $("library-panel");
+    const open = decks.find((d) => d.libraryId === rowId);
+    if (open) {
+      activate(open);
+      changed();
+      panel.hidePopover();
+      return;
+    }
+    await run(async () => {
+      const stored = await S.get("decks", rowId);
+      if (!stored?.deck) throw Error("Saved deck is no longer available");
+      await checkpoint();
+      sync();
+      C.slimScryfallDeep(stored.deck);
+      const deck = initializePrint(stored.deck, stored.settings || options());
+      window.CardImageRuntime?.normalizeDeck(deck);
+      deck.id = id();
+      deck.libraryId = rowId;
+      delete deck.libraryTitle;
+      delete deck.sessionTitle;
+      deck.selected = true;
+      deck.undo = null;
+      panel.hidePopover();
+      appendDeck(deck);
+      activate(deck);
+      await ensureDeferred();
+      library.baseline([deck]);
+      cards = deck.cards;
+      renderGrid();
+      changed();
+    });
+  }
+  async function deleteSavedDeck(rowId, title) {
+    await flushLibrary();
+    const record = await S.get("decks", rowId);
+    await S.remove("decks", rowId);
+    libraryNotice("");
+    await renderLibrary();
+    if (!record) return;
+    Undo.push({
+      text: t("undo.libraryDeleted", { name: title }),
+      undo: async () => {
+        await S.put("decks", record);
+        await renderLibrary();
+      },
+    });
+  }
+  const day = (time) =>
+    new Date(time).toLocaleDateString(uiLangEntry(uiLang).tag, {
+      day: "numeric",
+      month: "short",
+      ...(new Date(time).getFullYear() === new Date().getFullYear()
+        ? {}
+        : { year: "numeric" }),
+    });
+  function libraryLabel(title, ...meta) {
+    const label = el("div", null, "imp-row-label");
+    const name = el("span", title, "imp-row-title");
     name.title = title;
-    label.append(name, el("small", meta));
+    const details = el("span", null, "imp-row-meta");
+    details.append(...meta.map((text) => el("span", text)));
+    label.append(name, details);
     return label;
+  }
+  function deckMenu(row) {
+    const menu = el("div", null, "imp-menu");
+    menu.id = "library-menu-" + row.id;
+    menu.setAttribute("popover", "auto");
+    const trigger = el("button", null, "imp-more");
+    trigger.type = "button";
+    trigger.popoverTargetElement = menu;
+    trigger.setAttribute("aria-label", t("imp.more", { name: row.title }));
+    trigger.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+    menu.addEventListener("beforetoggle", (event) => {
+      if (event.newState !== "open") return;
+      const r = trigger.getBoundingClientRect(),
+        below = r.bottom + 100 < innerHeight;
+      menu.style.left = Math.max(8, r.right - 190) + "px";
+      menu.style.top = below ? r.bottom + 4 + "px" : "auto";
+      menu.style.bottom = below ? "auto" : innerHeight - r.top + 4 + "px";
+    });
+    menu.append(
+      button(t("imp.download"), async () => {
+        menu.hidePopover();
+        const stored = await S.get("decks", row.id);
+        if (!stored?.deck) throw Error("Saved deck is no longer available");
+        exportDeckFile(stored.deck, stored.settings || options());
+      }),
+      button(
+        t("imp.delete"),
+        () => {
+          menu.hidePopover();
+          return deleteSavedDeck(row.id, row.title);
+        },
+        "imp-danger",
+      ),
+    );
+    return [trigger, menu];
+  }
+  function filterLibrary() {
+    const query = preconQuery($("library-search").value);
+    let shown = 0;
+    for (const row of $("saved-decks").querySelectorAll(".imp-row")) {
+      row.hidden = !!query && !row.dataset.name.includes(query);
+      if (!row.hidden) shown++;
+    }
+    $("saved-decks").querySelector(".imp-empty-search")?.remove();
+    if (query && !shown)
+      $("saved-decks").append(
+        el("p", t("imp.noMatch"), "imp-note imp-empty-search"),
+      );
   }
   async function renderLibrary() {
     try {
       const rows = (await S.list("decks")).sort(
         (a, b) => b.updated - a.updated,
       );
-      const wrap = $("saved-decks");
-      wrap.replaceChildren();
-      if (!rows.length)
-        wrap.append(el("p", t("session.libraryEmpty"), "session-help"));
-      for (const row of rows) {
-        const item = el("div", null, "library-row");
-        item.append(
-          libraryLabel(
-            row.title,
-            row.counts && window.WorkbenchUI
-              ? WorkbenchUI.countLabel(row.counts)
-              : t("session.deckCount", { n: row.count }),
-          ),
-          button(t("session.open"), () =>
-            run(async () => {
-              const stored = await S.get("decks", row.id);
-              if (!stored?.deck)
-                throw Error("Saved deck is no longer available");
-              await checkpoint();
-              sync();
-              C.slimScryfallDeep(stored.deck);
-              const deck = initializePrint(
-                stored.deck,
-                stored.settings || options(),
-              );
-              window.CardImageRuntime?.normalizeDeck(deck);
-              deck.id = id();
-              deck.selected = true;
-              deck.undo = null;
-              appendDeck(deck);
-              activate(deck);
-              await ensureDeferred();
-              cards = deck.cards;
-              renderGrid();
-              changed();
-            }),
-          ),
-          button(t("workbench.exportDeck"), async () => {
-            const stored = await S.get("decks", row.id);
-            if (!stored?.deck) throw Error("Saved deck is no longer available");
-            exportDeckFile(stored.deck, stored.settings || options());
-          }),
-          button(
-            t("session.delete"),
-            async () => {
-              if (confirm(t("session.deleteConfirm"))) {
-                await S.remove("decks", row.id);
-                await renderLibrary();
-              }
-            },
-            "danger-text",
-          ),
-        );
-        wrap.append(item);
-      }
       const histories = (await S.list("history")).sort(
         (a, b) => b.updated - a.updated,
       );
-      const history = $("recent-sessions");
-      history.replaceChildren();
+      const wrap = $("saved-decks");
+      wrap.replaceChildren();
+      $("library-search").hidden = rows.length <= 8;
+      if (rows.length <= 8) $("library-search").value = "";
+      if (!rows.length)
+        wrap.append(el("p", t("session.libraryEmpty"), "imp-note"));
+      for (const row of rows) {
+        const item = el("div", null, "imp-row");
+        item.dataset.name = preconQuery(row.title);
+        const n = row.counts ? row.counts.total : row.count;
+        item.append(
+          libraryLabel(
+            row.title,
+            plural("imp.cards", n, { n }),
+            day(row.updated),
+          ),
+          button(t("imp.open"), () => openSavedDeck(row.id)),
+          ...deckMenu(row),
+        );
+        wrap.append(item);
+      }
+      filterLibrary();
+      const recent = $("recent-sessions");
+      recent.replaceChildren();
       if (!histories.length)
-        history.append(el("p", t("session.historyEmpty"), "session-help"));
+        recent.append(el("p", t("session.historyEmpty"), "imp-note"));
       for (const row of histories) {
-        const item = el("div", null, "library-row");
+        const item = el("div", null, "imp-row");
         item.append(
           libraryLabel(
             row.title.slice(0, 140),
@@ -1451,7 +1641,7 @@ window.SessionUI = (() => {
               timeStyle: "short",
             }),
           ),
-          button(t("session.replace"), () =>
+          button(t("imp.open"), () =>
             run(async () => {
               // Fetch first: checkpoint pruning may remove this oldest entry.
               const stored = await S.get("history", row.id);
@@ -1459,12 +1649,14 @@ window.SessionUI = (() => {
                 throw Error("Saved session is no longer available");
               await checkpoint();
               await S.restoreCatalogs(stored.value);
+              $("library-panel").hidePopover();
               restore(stored.value);
+              library.baseline(decks);
               changed();
             }),
           ),
         );
-        history.append(item);
+        recent.append(item);
       }
     } catch (error) {
       $("saved-decks").textContent = t("session.storageFail");
@@ -1484,13 +1676,14 @@ window.SessionUI = (() => {
     applyOptions(state.settings);
     const draft = state.draft || {};
     $("new-deck-name").value = draft.name || "";
-    $("deck-url").value = draft.url || "";
-    $("deck-text").value = draft.text || "";
+    // Older sessions saved the link and the list apart.
+    $("import-field").value =
+      draft.field ?? [draft.url, draft.text].filter(Boolean).join("\n");
     cardLangPinned = !!draft.languagePinned;
     $("language").value =
       cardLangPinned && draft.language ? draft.language : "en";
-    updateOptionalControls();
-    refreshDeckBoards();
+    window.ImportUI?.applyPreferences();
+    window.ImportUI?.refresh();
     activate(decks.find((d) => d.id === state.activeId) || decks[0]);
   }
   function downloadDeckFile(sourceDecks, filename, settings = options()) {
@@ -1526,24 +1719,27 @@ window.SessionUI = (() => {
     if (selected.length === 1) return exportDeckFile(selected[0]);
     downloadDeckFile(selected, "proxy-table-decks.json");
   }
-  function showImport(data) {
+  // Decks opened from someone's link become items of their own.
+  let pendingShared = false;
+  function showImport(data, shared = false) {
     pendingImport = C.validatePortable(data);
+    pendingShared = shared;
+    const all = data.decks.map((d) => ({
+      ...d,
+      cards: [...d.cards, ...(d.deferredEntries || [])],
+    }));
     $("import-preview").replaceChildren(
-      ...data.decks.map((d) =>
-        el(
-          "li",
-          `${d.title} · ${WorkbenchUI.countLabel(C.copyCounts([{ ...d, cards: [...d.cards, ...(d.deferredEntries || [])] }]))}`,
-        ),
-      ),
+      ...all.map((d) => {
+        const item = el("li");
+        const n = C.copyCounts([d]).total;
+        item.append(
+          el("span", d.title),
+          el("span", plural("imp.cards", n, { n })),
+        );
+        return item;
+      }),
     );
-    $("import-message").textContent = WorkbenchUI.countLabel(
-      C.copyCounts(
-        data.decks.map((d) => ({
-          ...d,
-          cards: [...d.cards, ...(d.deferredEntries || [])],
-        })),
-      ),
-    );
+    $("import-message").textContent = "";
     $("merge-import").disabled = !data.decks.length;
     $("replace-import").disabled = !data.decks.length;
   }
@@ -1554,40 +1750,91 @@ window.SessionUI = (() => {
     $("import-preview").replaceChildren();
     $("import-message").textContent = "";
   }
+  let previewSequence = 0;
   async function previewLink(text) {
     clearImport();
+    const sequence = ++previewSequence;
     try {
       const url = new URL(text, location.href);
       const hash = new URLSearchParams(url.hash.slice(1));
-      const encoded = hash.get("share");
-      if (!encoded) throw Error("Missing share data");
-      showImport(await S.decode(encoded));
+      const short = hash.get("d"),
+        encoded = hash.get("share");
+      let data;
+      if (short && /^[\w-]{4,64}$/.test(short)) {
+        $("import-message").textContent = t("session.loading");
+        const response = await fetch("/api/links/" + short, {
+          signal: AbortSignal.timeout(15000),
+        }).catch(() => null);
+        if (response?.status === 404) throw Error(t("imp.linkGone"));
+        data = response?.ok ? await response.json().catch(() => null) : null;
+        if (!data) throw Error(t("imp.linkDown"));
+      } else if (encoded) data = await S.decode(encoded);
+      else throw Error("Missing share data");
+      if (sequence === previewSequence) showImport(data, true);
     } catch (error) {
-      $("import-message").textContent = t("session.importError", {
-        msg: error.message,
-      });
+      if (sequence === previewSequence)
+        $("import-message").textContent = t("session.importError", {
+          msg: error.message,
+        });
     }
   }
+  function openImportLink(link) {
+    const dialog = $("session-import-dialog");
+    if (!dialog.open) dialog.showModal();
+    $("shared-link").value = link;
+    return previewLink(link);
+  }
+  async function shortLink(data) {
+    try {
+      const body = JSON.stringify(data);
+      if (new TextEncoder().encode(body).length > 2000000) return null;
+      const response = await fetch("/api/links", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!response.ok) return null;
+      const { id } = await response.json();
+      return /^[\w-]{4,64}$/.test(id) ? id : null;
+    } catch {
+      return null;
+    }
+  }
+  let shareSequence = 0;
   async function share() {
     sync();
     const selected = decks.filter(
       (d) => d.selected && (d.cards.length || d.deferredEntries?.length),
     );
     if (!selected.length) throw Error(t("session.noSelection"));
+    const sequence = ++shareSequence;
     $("session-share-dialog").showModal();
     $("share-link").value = "";
-    $("share-message").textContent = "";
+    $("share-message").textContent = t("imp.making");
     $("copy-share").disabled = true;
-    const encoded = await S.encode(C.portableSession(selected, options()));
-    if (encoded.length > S.MAX_LINK) {
-      $("share-message").textContent = t("session.tooLong");
-      return;
-    }
+    $("native-share").hidden = true;
+    const data = C.portableSession(selected, options());
+    const short = await shortLink(data);
     const url = new URL(location.href);
     url.search = "";
-    url.hash = "share=" + encoded;
+    if (short) url.hash = "d=" + short;
+    else {
+      const encoded = await S.encode(data);
+      if (sequence !== shareSequence) return;
+      if (encoded.length > S.MAX_LINK) {
+        $("share-message").textContent = t("session.tooLong");
+        return;
+      }
+      url.hash = "share=" + encoded;
+    }
+    if (sequence !== shareSequence) return;
+    $("share-message").textContent = short ? t("imp.shortNote") : "";
     $("share-link").value = url.href;
     $("copy-share").disabled = false;
+    $("native-share").hidden = !(
+      navigator.share && matchMedia("(pointer: coarse)").matches
+    );
   }
   // Exact printings of every deck in a shared link or backup, fetched in one
   // batched pass (75 per request) before the decks are built.
@@ -1783,7 +2030,11 @@ window.SessionUI = (() => {
         decks = [];
         applyOptions(data.settings);
       }
-      for (const deck of imported) appendDeck(deck);
+      for (const deck of imported) {
+        if (pendingShared) deck.ownCopy = true;
+        appendDeck(deck);
+      }
+      requestPersistence();
       activate(imported[0] || active());
       changed();
       hideStatus();
@@ -1889,6 +2140,12 @@ window.SessionUI = (() => {
         $("save-state").textContent = t("session.restored");
       }
       savedRevision = revision;
+      // Records written before the library saved by itself are left as they
+      // are until the deck changes.
+      const rows = await S.list("decks");
+      library.baseline(
+        decks.filter((d) => !rows.find((r) => r.id === d.libraryId)?.sig),
+      );
     } catch (error) {
       $("save-state").textContent = t("session.restoreFail");
       console.error(error);
@@ -1898,15 +2155,20 @@ window.SessionUI = (() => {
       setBusy();
       render();
     }
+    window.ImportUI?.applyPreferences();
     await renderLibrary();
-    const params = new URLSearchParams(location.hash.slice(1));
-    if (params.has("share")) {
-      $("session-import-dialog").showModal();
-      $("shared-link").value = location.href;
-      await previewLink(location.href);
-    }
+    saveToLibrary();
+    openHashLink();
   }
+  function openHashLink() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (params.has("share") || params.has("d")) openImportLink(location.href);
+  }
+  window.addEventListener("hashchange", openHashLink);
   $("share-session").addEventListener("click", () =>
+    share().catch(reportError),
+  );
+  $("menu-share").addEventListener("click", () =>
     share().catch(reportError),
   );
   $("export-session").addEventListener("click", () => {
@@ -1936,7 +2198,7 @@ window.SessionUI = (() => {
     clearTimeout(linkPreviewTimer);
     const text = $("shared-link").value.trim();
     if (!text) return clearImport();
-    if (!/[#&]share=/.test(text)) return;
+    if (!/[#&](share|d)=/.test(text)) return;
     linkPreviewTimer = setTimeout(() => previewLink(text), 250);
   });
   $("import-file").addEventListener("change", async (event) => {
@@ -1967,34 +2229,27 @@ window.SessionUI = (() => {
       });
     }),
   );
+  let copiedTimer;
   $("copy-share").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText($("share-link").value);
-      $("share-message").textContent = t("session.copied");
+      $("copy-share").textContent = t("imp.copied");
+      clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => {
+        $("copy-share").textContent = t("imp.copy");
+      }, 2000);
     } catch {
       $("share-link").select();
     }
   });
-  $("save-session").addEventListener("click", () =>
-    checkpoint().catch(reportError),
+  $("native-share").addEventListener("click", () =>
+    navigator
+      .share({ title: "Proxy Table", url: $("share-link").value })
+      .catch(() => {}),
   );
+  $("library-search").addEventListener("input", filterLibrary);
   $("reset-session").addEventListener("click", () =>
-    run(async () => {
-      if (!confirm(t("session.resetConfirm"))) return;
-      await checkpoint();
-      activeId = null;
-      decks = [];
-      cards = [];
-      failedEntries = [];
-      emptyDeck = false;
-      deckTitle = "";
-      $("deck-url").value = "";
-      $("deck-text").value = "";
-      $("new-deck-name").value = "";
-      history.replaceState(null, "", location.pathname + location.search);
-      render();
-      changed();
-    }).catch(reportError),
+    resetSession().catch(reportError),
   );
   $("check-precon").addEventListener("click", () =>
     run(async () => {
@@ -2036,7 +2291,7 @@ window.SessionUI = (() => {
       changed();
     }).catch(reportError),
   );
-  for (const key of ["new-deck-name", "deck-url", "deck-text", "language"])
+  for (const key of ["new-deck-name", "import-field", "language"])
     $(key).addEventListener("input", () => {
       if (!booting) changed();
     });
@@ -2052,10 +2307,14 @@ window.SessionUI = (() => {
       ? t("session.storageBlocked")
       : "";
   });
+  const flushAll = () => {
+    flushLibrary();
+    flush().catch(() => {});
+  };
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) flush().catch(() => {});
+    if (document.hidden) flushAll();
   });
-  window.addEventListener("pagehide", () => flush().catch(() => {}));
+  window.addEventListener("pagehide", flushAll);
   const api = {
     loadDeck,
     importBatch,
@@ -2079,11 +2338,8 @@ window.SessionUI = (() => {
       sync();
       return active();
     },
-    saveActiveDeck: () =>
-      run(async () => {
-        sync();
-        if (active()) await saveDeck(active());
-      }),
+    removeDeck,
+    openImportLink,
     changed,
     flush,
     updateStats,

@@ -11,7 +11,7 @@ window.WorkspaceUI = (() => {
     $("controls").hidden = false;
     $("open-import").hidden = true;
     $("workspace-empty").hidden = true;
-    $("deck-url").focus();
+    $("import-field").focus();
     $("controls").scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
   function sourceBoards(boards) {

@@ -10,6 +10,7 @@
     />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="workspace.css" />
+    <link rel="stylesheet" href="import.css" />
   </head>
   <body>
     <header class="app-header">
@@ -63,13 +64,20 @@
       </nav>
     </header>
     <div id="session-tools-menu" class="workspace-menu" popover="auto">
-      <button id="import-session" type="button" data-i18n="session.import">
+      <button
+        id="menu-share"
+        class="imp-narrow"
+        type="button"
+        popovertarget="session-tools-menu"
+        popovertargetaction="hide"
+        data-i18n="workspace.share"
+      >
+        Share</button
+      ><button id="import-session" type="button" data-i18n="session.import">
         Import link or file</button
       ><button id="export-session" type="button" data-i18n="session.export">
         Export backup</button
-      ><button id="save-session" type="button" data-i18n="session.saveSession">
-        Save session
-      </button>
+      >
       <hr />
       <button
         id="reset-session"
@@ -105,254 +113,196 @@
         <span id="save-state" role="status" aria-live="polite"></span>
       </aside>
       <section class="review-workspace" aria-label="Cards">
-        <section id="controls" class="import-surface">
-          <div class="surface-heading">
-            <h2 data-i18n="workspace.importHeading">Add a deck</h2>
-            <button id="close-import" type="button" data-i18n="workspace.close">
+        <section id="controls" class="imp" aria-labelledby="imp-heading">
+          <div class="imp-head">
+            <h2 id="imp-heading" data-i18n="workspace.importHeading">
+              Add a deck
+            </h2>
+            <button
+              id="close-import"
+              class="imp-quiet"
+              type="button"
+              data-i18n="workspace.close"
+            >
               Close
             </button>
           </div>
-          <div
-            class="import-source-tabs"
-            role="tablist"
-            aria-label="Deck source"
+          <label class="imp-sr" for="import-field" data-i18n="imp.fieldLabel"
+            >Deck link, card list or precon name</label
           >
-            <button
-              id="source-url-tab"
-              role="tab"
-              type="button"
-              aria-selected="true"
-              aria-controls="import-url-pane"
-              data-source="url"
-              data-i18n="workbench.sourceUrl"
-            >
-              Deck link
-            </button>
-            <button
-              id="source-list-tab"
-              role="tab"
-              type="button"
-              aria-selected="false"
-              aria-controls="paste-fallback"
-              data-source="list"
-              data-i18n="workbench.sourceList"
-            >
-              Card list
-            </button>
-            <button
-              id="source-precon-tab"
-              role="tab"
-              type="button"
-              aria-selected="false"
-              aria-controls="import-precon-pane"
-              data-source="precon"
-              data-i18n="workbench.sourcePrecon"
-            >
-              Find a precon
-            </button>
-          </div>
-          <div
-            class="control-row"
-            id="import-url-pane"
-            role="tabpanel"
-            aria-labelledby="source-url-tab"
-          >
-            <label for="deck-url" data-i18n="ctrl.deckurl">Decklist URL</label
-            ><textarea
-              id="deck-url"
-              rows="2"
-              spellcheck="false"
-              autocomplete="off"
-              placeholder="https://moxfield.com/decks/…&#10;https://archidekt.com/decks/…"
-            ></textarea>
-            <p class="field-hint">Moxfield · Archidekt · MTGTop8 · CubeCobra</p>
-          </div>
-          <section
-            id="paste-fallback"
-            role="tabpanel"
-            aria-labelledby="source-list-tab"
-            hidden
-          >
-            <label for="deck-text" data-i18n="workbench.sourceList"
-              >Card list</label
-            >
-            <label for="deck-text" class="sr-only" data-i18n="workspace.paste"
-              >Card list</label
-            ><textarea
-              id="deck-text"
-              rows="6"
-              placeholder="Commander&#10;1 Valgavoth, Harrower of Souls (DSC) 6&#10;&#10;Deck&#10;1 Sol Ring (DSC) 94"
-            ></textarea>
-          </section>
-          <section
-            id="import-precon-pane"
-            role="tabpanel"
-            aria-labelledby="source-precon-tab"
-            hidden
-          >
-            <label for="precon-search" data-i18n="workbench.preconName"
-              >Precon name</label
-            >
-            <input
-              id="precon-search"
-              type="search"
-              autocomplete="off"
-              placeholder="Endless Punishment, Riders of Rohan…"
-            />
-            <p class="field-hint">
-              <a
-                href="https://mtgjson.com/downloads/all-decks/"
-                target="_blank"
-                rel="noopener"
-                >MTGJSON</a
-              >
-              ·
-              <span data-i18n="workbench.preconSource"
-                >Original lists with set and collector number.</span
-              >
-            </p>
-            <p id="precon-search-state" class="field-hint" role="status"></p>
-            <ul id="precon-selected" class="precon-selected" hidden></ul>
-            <div id="precon-search-results"></div>
-          </section>
-          <div class="import-preferences">
-            <div>
-              <label for="language" data-i18n="ctrl.cardlang"
-                >Card language</label
-              ><select id="language">
-                <option value="en" selected>English</option>
-                <option value="fr">Français</option>
-                <option value="de">Deutsch</option>
-                <option value="it">Italiano</option>
-                <option value="es">Español</option>
-                <option value="pt">Português</option>
-                <option value="ja">日本語</option>
-                <option value="ko">한국어</option>
-                <option value="ru">Русский</option>
-                <option value="zhs">简体中文</option>
-                <option value="zht">繁體中文</option>
-              </select>
-            </div>
-            <div id="version-wrap">
-              <label for="preferred-version" data-i18n="ctrl.version"
-                >Preferred version</label
-              ><select id="preferred-version">
-                <option
-                  value="source"
-                  selected
-                  data-i18n="workspace.keepSource"
-                >
-                  Keep deck printings
-                </option>
-                <option value="language" data-i18n="workspace.preferLanguage">
-                  Prefer card language
-                </option>
-              </select>
+          <textarea
+            id="import-field"
+            class="imp-field"
+            rows="2"
+            spellcheck="false"
+            autocomplete="off"
+            data-i18n-placeholder="imp.placeholder"
+          ></textarea>
+          <!-- What the field holds, in the shape the loader reads. -->
+          <input type="hidden" id="deck-url" />
+          <textarea id="deck-text" hidden></textarea>
+          <p id="imp-read" class="imp-read" role="status"></p>
+          <div id="imp-moxfield" class="imp-moxfield" hidden>
+            <p data-i18n="imp.moxText"></p>
+            <div class="imp-mox-row">
+              <div id="imp-mox-links"></div>
+              <label
+                ><span class="imp-sr" data-i18n="imp.moxName">Deck name</span
+                ><input
+                  id="imp-mox-name"
+                  type="text"
+                  maxlength="200"
+                  data-i18n-placeholder="imp.moxName"
+              /></label>
             </div>
           </div>
+          <ul id="precon-selected" class="imp-chips" hidden></ul>
+          <p id="precon-search-state" class="imp-note" role="status"></p>
+          <div id="precon-search-results" class="imp-results"></div>
+          <button id="imp-as-card" class="imp-link" type="button" hidden></button>
           <div
             id="source-board-summary"
-            class="board-notice"
+            class="imp-note"
             role="status"
             hidden
           ></div>
-          <details id="source-board-details" hidden>
+          <details id="source-board-details" class="imp-board" hidden>
             <summary id="source-board-title"></summary>
             <ul id="source-board-list"></ul>
-            <p class="field-hint" data-i18n="workspace.sideboardHelp">
-              Optional reserve cards from the source list, separate from the
-              precon.
-            </p>
           </details>
-          <div class="import-extras">
-            <div>
-              <label for="print-lands" data-i18n="workbench.importLands"
-                >Lands</label
-              ><select id="print-lands">
-                <option value="all" data-i18n="session.allLands">
-                  All cards
-                </option>
-                <option value="no-basic" data-i18n="session.noBasic">
-                  Exclude basic lands
-                </option>
-                <option value="none" data-i18n="session.noLands">
-                  Exclude all lands
-                </option>
-              </select>
-            </div>
-            <div id="tokens-wrap">
-              <label for="include-tokens" data-i18n="ctrl.tokens">Tokens</label
-              ><select id="include-tokens">
-                <option value="no" data-i18n="opt.exclude">Exclude</option>
-                <option value="yes" data-i18n="opt.include">Include</option>
-              </select>
-            </div>
-            <div id="sideboard-wrap" class="hidden">
-              <label for="include-sideboard">Sideboard</label
-              ><select id="include-sideboard">
-                <option value="yes" data-i18n="opt.include">Include</option>
-                <option value="no" selected data-i18n="opt.exclude">
-                  Exclude
-                </option>
-              </select>
-            </div>
-            <div id="maybeboard-wrap" class="hidden">
-              <label for="include-maybeboard" data-i18n="ctrl.maybeboard"
-                >Considering</label
-              ><select id="include-maybeboard">
-                <option value="no" data-i18n="opt.exclude">Exclude</option>
-                <option value="yes" data-i18n="opt.include">Include</option>
-              </select>
-            </div>
-          </div>
-          <details class="advanced-import">
-            <summary data-i18n="workspace.importAdvanced">
-              More import options
+          <details class="imp-options">
+            <summary>
+              <span data-i18n="imp.options">Options</span
+              ><span id="imp-tags"></span>
             </summary>
-            <div class="control-row">
-              <label for="new-deck-name" data-i18n="session.name"
-                >Deck name (optional)</label
-              ><input id="new-deck-name" type="text" maxlength="200" />
-            </div>
-            <div id="translator-wrap">
-              <label for="translator" data-i18n="ctrl.translator"
-                >Translator</label
-              ><select id="translator">
-                <option
-                  value="ai"
-                  selected
-                  data-i18n="opt.ai"
-                  data-stars="★☆☆|★★★"
-                >
-                  MtG-aware AI
-                </option>
-                <option
-                  value="google"
-                  data-i18n="opt.google"
-                  data-stars="★★★|★★☆"
-                >
-                  Google Translate
-                </option>
-                <option value="bing" data-i18n="opt.bing" data-stars="★★★|★☆☆">
-                  Microsoft Translator
-                </option>
-                <option
-                  value="mymemory"
-                  data-i18n="opt.mymemory"
-                  data-stars="★★☆|★☆☆"
-                >
-                  MyMemory
-                </option>
-              </select>
+            <div class="imp-grid">
+              <div>
+                <label for="language" data-i18n="ctrl.cardlang"
+                  >Card language</label
+                ><select id="language">
+                  <option value="en" selected>English</option>
+                  <option value="fr">Français</option>
+                  <option value="de">Deutsch</option>
+                  <option value="it">Italiano</option>
+                  <option value="es">Español</option>
+                  <option value="pt">Português</option>
+                  <option value="ja">日本語</option>
+                  <option value="ko">한국어</option>
+                  <option value="ru">Русский</option>
+                  <option value="zhs">简体中文</option>
+                  <option value="zht">繁體中文</option>
+                </select>
+              </div>
+              <div id="version-wrap">
+                <label for="preferred-version" data-i18n="ctrl.version"
+                  >Preferred version</label
+                ><select id="preferred-version">
+                  <option
+                    value="source"
+                    selected
+                    data-i18n="workspace.keepSource"
+                  >
+                    Keep deck printings
+                  </option>
+                  <option value="language" data-i18n="workspace.preferLanguage">
+                    Prefer card language
+                  </option>
+                </select>
+              </div>
+              <div>
+                <label for="print-lands" data-i18n="workbench.importLands"
+                  >Lands</label
+                ><select id="print-lands">
+                  <option value="all" data-i18n="session.allLands">
+                    All cards
+                  </option>
+                  <option value="no-basic" data-i18n="session.noBasic">
+                    Exclude basic lands
+                  </option>
+                  <option value="none" data-i18n="session.noLands">
+                    Exclude all lands
+                  </option>
+                </select>
+              </div>
+              <div id="tokens-wrap">
+                <label for="include-tokens" data-i18n="ctrl.tokens">Tokens</label
+                ><select id="include-tokens">
+                  <option value="no" data-i18n="opt.exclude">Exclude</option>
+                  <option value="yes" data-i18n="opt.include">Include</option>
+                </select>
+              </div>
+              <div id="sideboard-wrap" class="hidden">
+                <label for="include-sideboard">Sideboard</label
+                ><select id="include-sideboard">
+                  <option value="yes" data-i18n="opt.include">Include</option>
+                  <option value="no" selected data-i18n="opt.exclude">
+                    Exclude
+                  </option>
+                </select>
+              </div>
+              <div id="maybeboard-wrap" class="hidden">
+                <label for="include-maybeboard" data-i18n="ctrl.maybeboard"
+                  >Considering</label
+                ><select id="include-maybeboard">
+                  <option value="no" data-i18n="opt.exclude">Exclude</option>
+                  <option value="yes" data-i18n="opt.include">Include</option>
+                </select>
+              </div>
+              <div>
+                <label for="new-deck-name" data-i18n="session.name"
+                  >Deck name (optional)</label
+                ><input id="new-deck-name" type="text" maxlength="200" />
+              </div>
+              <div id="translator-wrap">
+                <label for="translator" data-i18n="ctrl.translator"
+                  >Translator</label
+                ><select id="translator">
+                  <option
+                    value="ai"
+                    selected
+                    data-i18n="opt.ai"
+                    data-stars="★☆☆|★★★"
+                  >
+                    MtG-aware AI
+                  </option>
+                  <option
+                    value="google"
+                    data-i18n="opt.google"
+                    data-stars="★★★|★★☆"
+                  >
+                    Google Translate
+                  </option>
+                  <option
+                    value="bing"
+                    data-i18n="opt.bing"
+                    data-stars="★★★|★☆☆"
+                  >
+                    Microsoft Translator
+                  </option>
+                  <option
+                    value="mymemory"
+                    data-i18n="opt.mymemory"
+                    data-stars="★★☆|★☆☆"
+                  >
+                    MyMemory
+                  </option>
+                </select>
+              </div>
             </div>
           </details>
-          <button
-            id="load-btn"
-            class="primary"
-            data-i18n="workspace.importAction"
-          >
-            Import deck
-          </button>
+          <div class="imp-actions">
+            <button id="load-btn" class="primary" type="button">
+              Import deck
+            </button>
+            <button
+              id="imp-custom"
+              class="imp-quiet"
+              type="button"
+              data-i18n="imp.custom"
+            >
+              Add individual cards
+            </button>
+          </div>
         </section>
         <div id="status" class="status hidden" role="status" aria-live="polite">
           <div class="status-text" id="status-text"></div>
@@ -387,12 +337,6 @@
                 Back to deck cards
               </button>
               <button
-                id="save-active-deck"
-                type="button"
-                data-i18n="workbench.saveDeck"
-              >
-                Save deck</button
-              ><button
                 id="toggle-versions"
                 type="button"
                 aria-controls="version-tools"
@@ -753,10 +697,11 @@
         </div>
       </aside>
     </main>
-    <div id="library-panel" class="library-popover" popover="auto">
-      <div class="surface-heading">
+    <div id="library-panel" class="imp-library" popover="auto">
+      <div class="imp-head">
         <h2 data-i18n="workspace.library">Library</h2>
         <button
+          class="imp-quiet"
           type="button"
           popovertarget="library-panel"
           popovertargetaction="hide"
@@ -765,7 +710,15 @@
           Close
         </button>
       </div>
-      <p class="field-hint" data-i18n="session.localNote"></p>
+      <input
+        id="library-search"
+        type="search"
+        autocomplete="off"
+        data-i18n-placeholder="imp.search"
+        data-i18n-aria="imp.search"
+        hidden
+      />
+      <p id="library-notice" class="imp-alert" role="status" hidden></p>
       <div id="saved-decks"></div>
       <h3 data-i18n="session.history">Recent sessions</h3>
       <div id="recent-sessions"></div>
@@ -811,23 +764,29 @@
         </div>
       </details>
     </footer>
-    <dialog id="session-import-dialog" class="session-dialog">
-      <form method="dialog">
-        <button class="dialog-close" aria-label="Close">×</button>
-      </form>
-      <h2 data-i18n="session.importHeading">Import shared decks</h2>
-      <p data-i18n="session.importHelp"></p>
+    <dialog id="session-import-dialog" class="imp-dialog">
+      <div class="imp-head">
+        <h2 data-i18n="session.importHeading">Import shared decks</h2>
+        <form method="dialog">
+          <button class="imp-x" data-i18n-aria="dlg.close" aria-label="Close">
+            ×
+          </button>
+        </form>
+      </div>
       <label for="shared-link" data-i18n="session.link">Shared link</label
-      ><textarea id="shared-link" rows="3"></textarea>
-      <div class="session-tools">
+      ><textarea id="shared-link" autofocus rows="2" spellcheck="false"></textarea>
+      <div class="imp-file-row">
         <button type="button" id="preview-import" data-i18n="session.preview">
           Preview import</button
         ><input
           type="file"
           id="import-file"
-          class="file-input"
+          class="imp-file"
           accept=".json,application/json"
-        /><label class="file-label" for="import-file" data-i18n="session.file"
+        /><label
+          class="imp-button"
+          for="import-file"
+          data-i18n="session.file"
           >Choose JSON file</label
         >
       </div>
@@ -839,7 +798,7 @@
       </div>
       <p id="import-message" role="status"></p>
       <ul id="import-preview"></ul>
-      <div class="dialog-actions">
+      <div class="imp-end">
         <button
           type="button"
           id="replace-import"
@@ -858,16 +817,29 @@
         </button>
       </div>
     </dialog>
-    <dialog id="session-share-dialog" class="session-dialog">
-      <form method="dialog">
-        <button class="dialog-close" aria-label="Close">×</button>
-      </form>
-      <h2 data-i18n="session.shareHeading">Share decks</h2>
-      <p data-i18n="session.shareHelp"></p>
-      <label for="share-link" data-i18n="session.link">Shared link</label
-      ><textarea id="share-link" rows="4" readonly></textarea>
+    <dialog id="session-share-dialog" class="imp-dialog">
+      <div class="imp-head">
+        <h2 data-i18n="session.shareHeading">Share decks</h2>
+        <form method="dialog">
+          <button class="imp-x" data-i18n-aria="dlg.close" aria-label="Close">
+            ×
+          </button>
+        </form>
+      </div>
+      <label for="share-link" data-i18n="session.link">Shared link</label>
+      <div class="imp-copy-row">
+        <input id="share-link" type="text" readonly />
+        <button
+          id="copy-share"
+          type="button"
+          class="primary"
+          data-i18n="imp.copy"
+        >
+          Copy link
+        </button>
+      </div>
       <p id="share-message" role="status"></p>
-      <div class="dialog-actions">
+      <div class="imp-end">
         <button
           id="export-selected-decks"
           type="button"
@@ -876,12 +848,12 @@
           Download file (.json)
         </button>
         <button
-          id="copy-share"
+          id="native-share"
           type="button"
-          class="primary"
-          data-i18n="session.copy"
+          data-i18n="imp.send"
+          hidden
         >
-          Copy link
+          Send
         </button>
       </div>
     </dialog>
@@ -971,8 +943,10 @@
     <script src="session-i18n.js"></script>
     <script src="workspace-i18n.js"></script>
     <script src="images-i18n.js"></script>
+    <script src="import-i18n.js"></script>
     <script src="core.js"></script>
     <script src="persistence.js"></script>
+    <script src="undo.js"></script>
     <script src="images.js"></script>
     <script src="app.js"></script>
     <script src="pdf.js"></script>
@@ -983,5 +957,6 @@
     <script src="workbench-ui.js"></script>
     <script src="custom-cards-ui.js"></script>
     <script src="precon-search-ui.js"></script>
+    <script src="import-ui.js"></script>
   </body>
 </html>

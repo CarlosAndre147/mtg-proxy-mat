@@ -316,7 +316,6 @@
   const eligibleDeck = (deck) =>
     !!deck?.cards?.length &&
     !deck.isCustom &&
-    !deck.libraryId &&
     !deck.reference &&
     // Without the catalog there is no telling whether this is a precon.
     !!deck.precon &&
@@ -413,6 +412,9 @@
   // the limit of one Scryfall search per second and matter more.
   let last = Promise.resolve();
   function improve(deck, { onChange } = {}) {
+    // A new deck joins the library by itself moments later, so whether it
+    // was opened from there can only be told now.
+    if (deck?.libraryId) return Promise.resolve({ trocadas: 0 });
     const job = last
       .then(async () => {
         while (importing()) await wait(300);

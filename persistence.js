@@ -241,6 +241,115 @@
       },
     };
   }
+  // The library keeps one record per deck, written again only when the deck
+  // itself changes. Version catalogs stay out: each card keeps its chosen
+  // printing and loads the others when the picker opens.
+  const LIBRARY_MAX = 200;
+  function libraryDeck(deck) {
+    const slim = (card) =>
+      card.prints?.length > 1
+        ? {
+            ...card,
+            prints: [card.prints[card.printIndex]],
+            printIndex: 0,
+            catalogPartial: true,
+          }
+        : card;
+    return snapshot({
+      ...deck,
+      cards: deck.cards.map(slim),
+      undo: undefined,
+      undoDeferred: undefined,
+      undoSignature: undefined,
+    });
+  }
+  // A deck renamed only to tell it apart inside a session ("Name (1)") keeps
+  // its own name in the library.
+  const libraryName = (deck) =>
+    deck.sessionTitle === deck.title && deck.libraryTitle
+      ? deck.libraryTitle
+      : deck.title;
+  function deckSignature(deck) {
+    const [portable] = core.portableSession([deck]).decks;
+    delete portable.selected;
+    portable.title = libraryName(deck);
+    const text = JSON.stringify([portable, deck.reference || ""]);
+    let a = 0x811c9dc5,
+      b = 0x01000193;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      a = Math.imul(a ^ c, 0x01000193);
+      b = Math.imul(b ^ c, 0x85ebca6b);
+    }
+    return `${text.length}-${a >>> 0}-${b >>> 0}`;
+  }
+  const hasContent = (deck) =>
+    !!(
+      deck.cards?.length ||
+      deck.deferredEntries?.length ||
+      deck.originalEntries?.length
+    );
+  function createLibrary(storage, max = LIBRARY_MAX) {
+    // Signature last seen for each session deck.
+    const seen = new Map();
+    return {
+      // Decks that come back from a saved session or from the library are
+      // already where they should be: only a later change writes them.
+      baseline(decks) {
+        for (const deck of decks)
+          if (deck.libraryId) seen.set(deck.id, deckSignature(deck));
+      },
+      async sync(decks, settings) {
+        const result = { written: 0, linked: 0, full: false };
+        for (const deck of [...decks]) {
+          if (!hasContent(deck)) continue;
+          const signature = deckSignature(deck);
+          if (seen.get(deck.id) === signature) continue;
+          let key = deck.libraryId;
+          if (key) {
+            // A record that is gone was deleted on purpose.
+            const row = await storage.get("decks", key);
+            if (!row || row.sig === signature) {
+              seen.set(deck.id, signature);
+              continue;
+            }
+          } else {
+            const rows = await storage.list("decks");
+            const same =
+              deck.ownCopy !== true && rows.find((r) => r.sig === signature);
+            if (same) {
+              deck.libraryId = same.id;
+              seen.set(deck.id, signature);
+              result.linked++;
+              continue;
+            }
+            key = deck.id;
+            if (rows.length >= max && !rows.some((r) => r.id === key)) {
+              result.full = true;
+              continue;
+            }
+          }
+          await storage.put("decks", {
+            id: key,
+            title: libraryName(deck),
+            updated: Date.now(),
+            sig: signature,
+            deck: libraryDeck({
+              ...deck,
+              libraryId: key,
+              title: libraryName(deck),
+            }),
+            settings,
+          });
+          if (!deck.libraryId) result.linked++;
+          deck.libraryId = key;
+          seen.set(deck.id, signature);
+          result.written++;
+        }
+        return result;
+      },
+    };
+  }
   async function encode(data) {
     core.validatePortable(data);
     const json = JSON.stringify(data);
@@ -291,6 +400,7 @@
   const metadataStore = (store) => `${store}-metadata`;
   function recordMetadata(store, row) {
     const result = { id: row.id, title: row.title, updated: row.updated };
+    if (row.sig) result.sig = row.sig;
     if (store === "decks") {
       result.counts = core.copyCounts([
         { isCustom: row.deck?.isCustom, cards: row.deck?.cards },
@@ -588,6 +698,10 @@
     restoreCatalogs,
     attachCatalogs,
     createSaveQueue,
+    createLibrary,
+    libraryDeck,
+    deckSignature,
+    LIBRARY_MAX,
     encode,
     decode,
     put,
