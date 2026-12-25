@@ -15,7 +15,7 @@ Versão independente do [MtG Proxy Printer de Bastien Pasdeloup](https://github.
 - Escolha somente frente, ambas as faces em posições separadas ou impressão duplex. Tokens carregados são opcionais.
 - A sessão e o formulário são salvos automaticamente no IndexedDB deste navegador. A biblioteca permite salvar decks individuais, reabrir para editar e adicionar a outras sessões; também há cinco sessões recentes.
 - “Compartilhar decks selecionados” cria um link com as impressões exatas, quantidades, idioma e textos personalizados. Um amigo abre o link e escolhe mesclar ou substituir sua sessão. É uma cópia independente, sem sincronização posterior.
-- O compartilhamento usa o fragmento da URL, sem enviar os decks a um servidor de armazenamento. Quem receber o link pode ler os dados. A importação consulta o Scryfall novamente para recuperar as imagens.
+- O link de compartilhamento pode ser curto (`/#d=…`), com os dados guardados no servidor e apagados depois de 180 dias sem uso, ou longo, com tudo no fragmento da URL. Quem receber o link pode ler o deck. A importação consulta o Scryfall novamente para recuperar as imagens.
 - Seleções grandes usam “Exportar backup” e “Importar link ou arquivo” com JSON. A exportação inclui todos os decks da sessão, inclusive os desmarcados.
 - O botão de reset limpa a sessão atual, mantendo os decks salvos e uma cópia recente. Limpar os dados do navegador apaga o armazenamento local: use backups para guardá-los fora desse dispositivo.
 
@@ -23,23 +23,43 @@ Use sempre o domínio principal da aplicação: o armazenamento é separado por 
 
 ## Desenvolvimento
 
-Node.js 20 ou superior. Sem dependências de npm para executar ou testar.
+Node.js 22.13 ou superior (o banco usa `node:sqlite`; a imagem usa o 26).
 
 ```sh
+npm ci
 npm start
 npm test
-node scripts/build.cjs
+npm run build
 ```
 
-`npm start` serve o projeto em `http://127.0.0.1:4173`. O build opcional copia somente os arquivos públicos para `public/`; a imagem do site é montada com ele. A biblioteca jsPDF 2.5.1 está incluída em `vendor/`, com sua licença preservada no cabeçalho.
+`npm start` serve a árvore crua e a API em `http://127.0.0.1:4173`, com o banco em `.dados/`. Sem o sharp instalado a nitidez responde `null` e o resto funciona. `npm test` não usa a internet.
 
-`npm run update-precons` atualiza o catálogo de produtos físicos do MTGJSON. Requer internet e preserva a fonte de cada referência; não inclui produtos digitais ou conjuntos de terrenos. O catálogo compactado é distribuído como JSON para evitar que gerenciadores de downloads capturem arquivos `.gz`.
+`npm run build` monta `public/` a partir do `index.html`: junta e reduz os scripts e o CSS sem renomear identificadores, põe o hash no nome e grava um `.gz` ao lado. A biblioteca jsPDF 2.5.1 está em `vendor/`, com sua licença preservada no cabeçalho.
+
+## Servidor
+
+`server/` entrega os arquivos e uma API pequena no mesmo endereço.
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/saude` | responde `{"ok":true}` |
+| `GET /api/deck?url=` | lê um deck do Archidekt, do MTGTop8 ou do CubeCobra. O endereço recebido não é buscado: sai dele só o identificador |
+| `POST /api/nitidez` | mede a nitidez dos scans do Scryfall pelos ids e guarda o resultado |
+| `POST /api/links`, `GET /api/links/<id>` | links curtos |
+
+Há limite por IP (cabeçalho `CF-Connecting-IP`), e o log não registra deck nem IP. O Moxfield recusa pedidos de servidor e não é contornado: a tela pede a lista exportada.
+
+A medida de nitidez e o limiar estão explicados em `server/sharpness.cjs`. `node scripts/calibrar-nitidez.mjs` repete a conferência em cartas reais.
+
+## Precons
+
+`npm run update-precons` atualiza o catálogo de produtos físicos do MTGJSON em `data/`: um índice para a busca, um de assinaturas para a identificação automática e um arquivo por precon, baixado só quando é usado. Produtos digitais e conjuntos de terrenos ficam de fora. O workflow `precons.yml` faz isso toda segunda, comita no `main` se algo mudou e chama a publicação.
 
 ## Publicação
 
-O site roda num contêiner nginx na VPS, atrás do túnel do Cloudflare. Cada push no `main` passa pelos testes, monta a imagem e a guarda no GHCR (`.github/workflows/publicar.yml`). A VPS procura uma imagem nova a cada 2 minutos e troca sozinha. Se a nova não subir, ela volta para a anterior.
+O site roda num contêiner Node na VPS, atrás do túnel do Cloudflare. Cada push no `main` passa pelos testes, monta a imagem e a guarda no GHCR (`.github/workflows/publicar.yml`). A VPS procura uma imagem nova a cada 2 minutos e troca sozinha. Se a nova não subir, ela volta para a anterior.
 
-Os arquivos de `infra/` ficam em `/opt/proxy-table` na VPS e são copiados à mão quando mudam. A exceção é o `nginx.conf`, que vai dentro da imagem.
+Os arquivos de `infra/` ficam em `/opt/proxy-table` na VPS e são copiados à mão quando mudam. Os links curtos e as medidas ficam no volume `proxy-table_dados`.
 
 O endereço antigo era `proxy-table.vercel.app`. Os decks salvos nele ficam presos àquele domínio, e para trazê-los é preciso usar “Exportar backup” lá e “Importar link ou arquivo” aqui.
 
@@ -180,12 +200,10 @@ image (black/white borders and full-art edges are left alone).
 
 ## Technical notes
 
-- Pure static HTML/CSS/JS, no build step, no backend. `i18n.js` must be loaded before `app.js`. PDF generation via [jsPDF](https://github.com/parallax/jsPDF).
+- The original is pure static HTML/CSS/JS, with no build step and no backend. `i18n.js` must be loaded before `app.js`. PDF generation via [jsPDF](https://github.com/parallax/jsPDF).
 - Scryfall's API is called directly from the browser (CORS-enabled), and so is CubeCobra's public
-  cube API (`/cube/api/cubeJSON/…`). Moxfield, Archidekt, MTGTop8 and CubeCobra's deck exports
-  do not allow cross-origin requests, so those decklists are fetched through public CORS proxies
-  (corsproxy.io, r.jina.ai, allorigins.win, codetabs.com — tried in order). If all proxies are down,
-  use the manual paste fallback.
+  cube API (`/cube/api/cubeJSON/…`). In this version Archidekt, MTGTop8 and CubeCobra's deck
+  exports are read by our own server, and Moxfield decks have to be pasted as a list.
 
 ## Legal
 

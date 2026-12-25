@@ -2,38 +2,13 @@
 
 /* ============================================================
  * MtG Proxy Printer
- * - Load a decklist from Moxfield, Archidekt, MTGTop8 or CubeCobra
- *   (or pasted text)
+ * - Load a decklist from Archidekt, MTGTop8 or CubeCobra (or pasted text)
  * - Fetch card images from Scryfall in a chosen language
  * - Fallback: English image + official translated text overlay
  * - Generate an A4 or US Letter PDF, 9 cards per page, 62 x 87 or 63 x 88 mm each
  * ============================================================ */
 
 const SCRYFALL = "https://api.scryfall.com";
-
-// Proxies tried in order (Moxfield / MTGTop8 / CubeCobra deck exports do
-// not send CORS headers).
-// - corsproxy.io works for MTGTop8 but is blocked by Moxfield's Cloudflare.
-// - r.jina.ai reaches Moxfield too; it wraps the response in a markdown
-//   preamble ("Markdown Content:") that gets stripped by `post`.
-const PROXIES = [
-  { wrap: (u) => u },
-  { wrap: (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}` },
-  { wrap: (u) => `https://r.jina.ai/${u}`, post: stripJinaPreamble },
-  {
-    wrap: (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-  },
-  {
-    wrap: (u) =>
-      `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
-  },
-];
-
-function stripJinaPreamble(text) {
-  const marker = "Markdown Content:";
-  const i = text.indexOf(marker);
-  return i === -1 ? text : text.slice(i + marker.length).trimStart();
-}
 
 // Layouts whose faces have separate images (both faces get printed as proxies).
 const TWO_IMAGE_LAYOUTS = new Set([
@@ -163,32 +138,52 @@ function hideStatus() {
   if ($("import-progress")) $("import-progress").hidden = true;
 }
 
-async function fetchWithProxies(url, { json = false } = {}) {
-  let lastError = null;
-  for (const { wrap, post } of PROXIES) {
-    try {
-      const resp = await fetch(wrap(url), {
-        signal: AbortSignal.timeout(45000),
-      });
-      if (!resp.ok) {
-        lastError = new Error(`HTTP ${resp.status}`);
-        continue;
-      }
-      let text = await resp.text();
-      if (post) text = post(text);
-      if (!json) return text;
-      // Be tolerant of proxies that add wrappers around the JSON body
-      const start = text.indexOf("{");
-      if (start === -1) {
-        lastError = new Error("No JSON in response");
-        continue;
-      }
-      return JSON.parse(text.slice(start, text.lastIndexOf("}") + 1));
-    } catch (e) {
-      lastError = e;
-    }
+// Erro que a tela sabe tratar: code para decidir, message para mostrar.
+function sourceError(code, key) {
+  return Object.assign(new Error(t(key)), { code });
+}
+
+const SOURCE_ERRORS = {
+  400: ["url", "err.url"],
+  404: ["nao_encontrado", "src.notFound"],
+  429: ["limite", "src.rate"],
+  502: ["origem_indisponivel", "src.unavailable"],
+};
+
+async function fetchSource(url) {
+  let response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  } catch {
+    throw sourceError("offline", "src.offline");
   }
-  throw lastError || new Error("All fetch attempts failed");
+  if (response.ok) return response;
+  const [code, key] = SOURCE_ERRORS[response.status] || SOURCE_ERRORS[502];
+  throw sourceError(code, key);
+}
+
+// Archidekt, MTGTop8 and the CubeCobra deck export send no CORS headers, so
+// our own server reads them (server/deck.cjs).
+const viaServer = (url) =>
+  fetchSource(`/api/deck?url=${encodeURIComponent(url)}`);
+
+// Uma página de erro com status 200 (ou um servidor sem a API, que devolve o
+// próprio site) não é um deck.
+async function sourceJson(response) {
+  try {
+    return await response.json();
+  } catch {
+    throw sourceError("origem_indisponivel", "src.unavailable");
+  }
+}
+
+// MTGTop8 answers in Latin-1; Response.text() would mangle the accents.
+async function sourceText(response) {
+  const charset = response.headers
+    ?.get("content-type")
+    ?.match(/charset=([\w-]+)/i)?.[1];
+  if (!charset || /^utf-?8$/i.test(charset)) return response.text();
+  return new TextDecoder(charset).decode(await response.arrayBuffer());
 }
 
 /* ------------------------------------------------------------
@@ -200,37 +195,14 @@ function parseDeckText(text) {
   return { title: t("deck.pasted"), entries: ProxyCore.parseList(text) };
 }
 
-async function loadMoxfield(url) {
-  const m = url.match(/moxfield\.com\/decks\/([A-Za-z0-9_-]+)/i);
-  if (!m) throw new Error(t("err.moxfieldid"));
-  const api = `https://api2.moxfield.com/v2/decks/all/${m[1]}`;
-  const data = await fetchWithProxies(api, { json: true });
-
-  const entries = [];
-  const addBoard = (board, section) => {
-    if (!board) return;
-    for (const [name, info] of Object.entries(board)) {
-      // Remember the exact printing chosen on the Moxfield page
-      const print = info.card?.set
-        ? {
-            set: String(info.card.set).toLowerCase(),
-            cn: String(info.card.cn ?? ""),
-          }
-        : null;
-      entries.push({ name, qty: info.quantity || 1, section, print });
-    }
-  };
-  addBoard(data.commanders, "commander");
-  addBoard(data.companions, "commander");
-  addBoard(data.mainboard, "mainboard");
-  addBoard(data.sideboard, "sideboard");
-  addBoard(data.maybeboard, "maybeboard"); // "Considering" in the Moxfield UI
-  if (entries.length === 0) throw new Error(t("err.moxfieldempty"));
-  return { title: data.name || t("deck.moxfield"), entries, sortByType: true };
+// Moxfield refuses requests from servers and sends no CORS headers, and we do
+// not work around it: the screen asks for the exported list instead.
+async function loadMoxfield() {
+  throw sourceError("moxfield", "src.moxfield");
 }
 
 // Archidekt exposes the whole deck as JSON (no CORS headers for us, so it
-// goes through the proxies like Moxfield). Boards are expressed as card
+// goes through our server). Boards are expressed as card
 // "categories": the deck lists them with an `includedInDeck` flag, the
 // premier one is the commander category, and the built-in "Sideboard" /
 // "Maybeboard" names map to our sideboard / considering boards. Categories
@@ -239,10 +211,9 @@ async function loadMoxfield(url) {
 // Maybeboard actually pulls a card out of the deck.
 async function loadArchidekt(url) {
   const m = url.match(/archidekt\.com\/(?:decks|api\/decks)\/(\d+)/i);
-  if (!m) throw new Error(t("err.archidektid"));
-  const data = await fetchWithProxies(
-    `https://archidekt.com/api/decks/${m[1]}/`,
-    { json: true },
+  if (!m) throw sourceError("id", "err.archidektid");
+  const data = await sourceJson(
+    await viaServer(`https://archidekt.com/decks/${m[1]}`),
   );
 
   const premier = new Set(
@@ -275,7 +246,7 @@ async function loadArchidekt(url) {
       print,
     });
   }
-  if (entries.length === 0) throw new Error(t("err.archidektempty"));
+  if (entries.length === 0) throw sourceError("empty", "err.archidektempty");
   return { title: data.name || t("deck.archidekt"), entries, sortByType: true };
 }
 
@@ -289,7 +260,7 @@ async function loadArchidekt(url) {
 //   The deck page shows the first seat (the drafter); `?seat=N` picks
 //   another. Of the deck's export formats only XMage carries everything we
 //   need in a few lines — deck name, quantities, printings, sideboard — and
-//   like Moxfield it has to go through the proxies.
+//   it sends no CORS headers, so it goes through our server.
 const CUBECOBRA_DECK =
   /cubecobra\.com\/cube\/deck\/(?:download\/[a-z]+\/)?([A-Za-z0-9_-]+)(?:\/(\d+))?/i;
 const CUBECOBRA_CUBE =
@@ -303,12 +274,12 @@ async function loadCubeCobra(url) {
   }
   const cube = url.match(CUBECOBRA_CUBE);
   if (cube) return loadCubeCobraCube(cube[1]);
-  throw new Error(t("err.cubecobraid"));
+  throw sourceError("id", "err.cubecobraid");
 }
 
 async function loadCubeCobraCube(id) {
   const api = `https://cubecobra.com/cube/api/cubeJSON/${encodeURIComponent(id)}`;
-  const data = await fetchWithProxies(api, { json: true });
+  const data = await sourceJson(await fetchSource(api));
 
   const entries = [];
   const addBoard = (board, section) => {
@@ -328,7 +299,7 @@ async function loadCubeCobraCube(id) {
   };
   addBoard(data.cards?.mainboard, "mainboard");
   addBoard(data.cards?.maybeboard, "maybeboard");
-  if (entries.length === 0) throw new Error(t("err.cubecobraempty"));
+  if (entries.length === 0) throw sourceError("empty", "err.cubecobraempty");
   return {
     title: data.name || t("deck.cubecobracube"),
     entries,
@@ -339,8 +310,8 @@ async function loadCubeCobraCube(id) {
 // XMage export: "NAME:<deck name>", then "1 [SET:123] Card Name" per line,
 // with "SB: " in front of the sideboard ones.
 async function loadCubeCobraDeck(id, seat) {
-  const url = `https://cubecobra.com/cube/deck/download/xmage/${encodeURIComponent(id)}/${seat}`;
-  const text = await fetchWithProxies(url);
+  const url = `https://cubecobra.com/cube/deck/${encodeURIComponent(id)}/${seat}`;
+  const text = await sourceText(await viaServer(url));
 
   let title = "";
   const entries = [];
@@ -361,7 +332,7 @@ async function loadCubeCobraDeck(id, seat) {
       print: m[3] ? { set: m[3].toLowerCase(), cn: m[4].trim() } : null,
     });
   }
-  if (entries.length === 0) throw new Error(t("err.cubecobraempty"));
+  if (entries.length === 0) throw sourceError("empty", "err.cubecobraempty");
   return { title: title || t("deck.cubecobra"), entries, sortByType: true };
 }
 
@@ -369,11 +340,13 @@ async function loadCubeCobraDeck(id, seat) {
 // the archetype (the entry selected in the left listing) is what we want.
 async function fetchMtgTop8Title(eventUrl) {
   try {
-    const md = await fetch(`https://r.jina.ai/${eventUrl}`, {
-      signal: AbortSignal.timeout(45000),
-    }).then((r) => (r.ok ? r.text() : ""));
-    const line = md.match(/^Title:\s*(.+)$/m)?.[1] || "";
-    const name = line.replace(/\s*@\s*mtgtop8\.com\s*$/i, "").trim();
+    const html = await sourceText(await viaServer(eventUrl));
+    const name = (html.match(/<title>([^<]*)/i)?.[1] || "")
+      .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, "&")
+      .replace(/\s*@\s*mtgtop8\.com\s*$/i, "")
+      .trim();
     if (!name) return null;
     // Drop the trailing " - Player" segment, keep the archetype
     const parts = name.split(" - ");
@@ -385,13 +358,16 @@ async function fetchMtgTop8Title(eventUrl) {
 
 async function loadMtgTop8(url) {
   const m = url.match(/[?&]d=(\d+)/);
-  if (!m) throw new Error(t("err.mtgtop8id"));
+  if (!m) throw sourceError("id", "err.mtgtop8id");
+  // Only an event page has a title to read.
+  const event = /\/event\?/i.test(url) && /[?&]e=\d+/.test(url);
   const [text, title] = await Promise.all([
-    fetchWithProxies(`https://mtgtop8.com/mtgo?d=${m[1]}`),
-    fetchMtgTop8Title(url),
+    viaServer(`https://mtgtop8.com/mtgo?d=${m[1]}`).then(sourceText),
+    event ? fetchMtgTop8Title(url) : null,
   ]);
   const parsed = parseDeckText(text);
-  if (parsed.entries.length === 0) throw new Error(t("err.mtgtop8empty"));
+  if (parsed.entries.length === 0)
+    throw sourceError("empty", "err.mtgtop8empty");
   parsed.title = title || t("deck.mtgtop8");
   parsed.sortByType = true;
   return parsed;
@@ -428,7 +404,7 @@ async function fetchDecklist() {
     else if (/archidekt\.com/i.test(url)) deck = await loadArchidekt(url);
     else if (/mtgtop8\.com/i.test(url)) deck = await loadMtgTop8(url);
     else if (/cubecobra\.com/i.test(url)) deck = await loadCubeCobra(url);
-    else throw new Error(t("err.url"));
+    else throw sourceError("url", "err.url");
   }
   if (pasted) {
     const parsed = parseDeckText(pasted);
