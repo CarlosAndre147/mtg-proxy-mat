@@ -123,7 +123,7 @@ async (page) => {
       const saved = await ProxyStorage.get("state", "current");
       const result = {
         title: SessionUI.decks()[0]?.title,
-        draft: document.querySelector("#deck-text").value,
+        draft: document.querySelector("#import-field").value,
         persistedTitle: saved?.value.decks[0]?.title,
         status: document.querySelector("#save-state").textContent,
       };
@@ -274,7 +274,7 @@ async (page) => {
     )
       throw Error("Metadata library did not render");
     await isolated.evaluate(() => WorkspaceUI.openLibrary());
-    await isolated.locator("#saved-decks .library-row button").first().click();
+    await isolated.locator("#saved-decks .imp-row > button").first().click();
     await isolated.waitForFunction(
       () =>
         SessionUI.decks().length === 1 &&

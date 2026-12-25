@@ -437,7 +437,7 @@ button.dialog-close {
   gap: 5px;
 }
 
-/* Names offered while typing; also used by the import surface. */
+/* Names offered while typing. */
 .custom-card-options {
   position: fixed;
   inset: auto;
@@ -511,9 +511,9 @@ button.dialog-close {
   height: calc(100dvh - 56px);
 }
 .no-decks .workspace {
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
-.no-decks :is(.print-panel, .print-bar) {
+.no-decks :is(.deck-sidebar, .print-panel, .print-bar) {
   display: none;
 }
 
@@ -680,7 +680,7 @@ button.dialog-close {
   scrollbar-width: thin;
   scrollbar-color: #465268 transparent;
 }
-.review-workspace > :is(.import-surface, .workspace-empty, .status, .notice) {
+.review-workspace > :is(#controls, .workspace-empty, .status, .notice) {
   margin-top: 20px;
 }
 .deck-bar {
@@ -730,6 +730,15 @@ button.dialog-close {
   #card-filters:is([data-kinds="5"], [data-kinds="6"]) + select {
     display: block;
   }
+}
+.workspace-empty {
+  max-width: 60ch;
+  padding: 24px 0;
+  color: var(--muted);
+}
+.workspace-empty h2 {
+  margin-bottom: 6px;
+  color: var(--text);
 }
 .review-empty {
   padding: 24px 0;
@@ -1644,9 +1653,6 @@ button.tile-add:hover:not(:disabled) {
   .workspace {
     grid-template-columns: 200px minmax(0, 1fr) 248px;
   }
-  .no-decks .workspace {
-    grid-template-columns: 200px minmax(0, 1fr);
-  }
   .deck-sidebar {
     padding: 14px 10px;
   }
@@ -1883,7 +1889,7 @@ button.tile-add:hover:not(:disabled) {
     flex: 1;
     padding: 0 12px 16px;
   }
-  .review-workspace > :is(.import-surface, .workspace-empty, .status, .notice) {
+  .review-workspace > :is(#controls, .workspace-empty, .status, .notice) {
     margin-top: 10px;
   }
   .deck-bar {

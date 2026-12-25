@@ -1,0 +1,659 @@
+/* Adding decks, the library, the sharing dialogs and the undo notice. */
+.imp,
+.imp-library,
+.imp-dialog,
+.imp-toast {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.imp [hidden],
+.imp-library [hidden],
+.imp-dialog [hidden],
+.imp .hidden,
+.imp[hidden] {
+  display: none !important;
+}
+.imp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.imp input:not([type="hidden"]),
+.imp select,
+.imp textarea,
+.imp-library input,
+.imp-dialog input,
+.imp-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.imp input::placeholder,
+.imp textarea::placeholder,
+.imp-library input::placeholder {
+  color: #8f9bb0;
+}
+.imp input:focus-visible,
+.imp select:focus-visible,
+.imp textarea:focus-visible,
+.imp-library input:focus-visible,
+.imp-dialog input:focus-visible,
+.imp-dialog textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+.imp label,
+.imp-dialog > label {
+  display: block;
+  margin: 0 0 5px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.imp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+}
+.imp-head h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+}
+.imp-head form {
+  margin: 0;
+}
+button.imp-quiet,
+button.imp-x {
+  border-color: transparent;
+  color: var(--muted);
+}
+button.imp-x {
+  width: 36px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+.imp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+}
+.imp .imp-button {
+  color: var(--text);
+  margin: 0;
+}
+.imp-dialog label.imp-button {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+}
+.imp-button:hover {
+  background: var(--panel-2);
+  border-color: #65738a;
+}
+.imp-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.imp-note:empty {
+  display: none;
+}
+.imp-alert {
+  margin: 0 0 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* The single field. */
+.imp {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto 24px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.imp textarea.imp-field {
+  display: block;
+  min-height: 64px;
+  max-height: 40vh;
+  resize: vertical;
+  padding: 12px 14px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.imp-read {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 10px 0 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.imp-read:empty {
+  display: none;
+}
+.imp-moxfield {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: #23231f;
+}
+.imp-moxfield p {
+  margin: 0 0 12px;
+}
+.imp-mox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.imp-mox-row > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.imp-mox-row label {
+  flex: 1 1 200px;
+  margin: 0;
+}
+.imp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.imp-chips li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0 2px 0 12px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+}
+.imp-chips li span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.imp-chips button {
+  min-height: 32px;
+  width: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  font-size: 18px;
+}
+.imp-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 8px;
+  max-height: 340px;
+  margin-top: 10px;
+  overflow: auto;
+}
+.imp-results:empty {
+  display: none;
+}
+.imp-results button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 56px;
+  padding: 9px 34px 9px 12px;
+  text-align: left;
+}
+.imp-results strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#precon-search-results .imp-precon-meta span {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+}
+#precon-search-results .imp-precon-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.imp-results button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #2a2820;
+}
+.imp-results button[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  translate: 0 -50%;
+  color: var(--accent);
+  font-weight: 700;
+}
+button.imp-link {
+  margin-top: 8px;
+  padding-inline: 0;
+  border: 0;
+  color: var(--accent);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+button.imp-link:hover:not(:disabled) {
+  background: transparent;
+}
+.imp-board {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.imp-board summary {
+  cursor: pointer;
+}
+.imp-board ul {
+  max-height: 160px;
+  overflow: auto;
+}
+.imp-options {
+  margin-top: 16px;
+  border-block: 1px solid var(--border);
+}
+.imp-options summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 42px;
+  padding: 6px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.imp-options summary::-webkit-details-marker {
+  display: none;
+}
+.imp-options summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-inline: 2px 0;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  rotate: -45deg;
+}
+.imp-options[open] summary::before {
+  rotate: 45deg;
+}
+#imp-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.imp-tag {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: var(--panel-2);
+  font-size: 12px;
+}
+.imp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 12px;
+  padding: 6px 0 16px;
+}
+.imp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+.imp #load-btn {
+  width: auto;
+  min-width: 190px;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 20px;
+}
+
+/* The header drops its Share button on a phone; the session menu keeps one. */
+#session-tools-menu .imp-narrow {
+  display: none;
+}
+@media (max-width: 700px) {
+  #session-tools-menu .imp-narrow {
+    display: block;
+    min-height: 40px;
+  }
+}
+
+/* Library. */
+.imp-library {
+  position: fixed;
+  /* The panel sits against the right edge whatever script positions it. */
+  inset: 64px 16px auto auto !important;
+  width: min(580px, calc(100vw - 32px));
+  max-height: calc(100dvh - 80px);
+  margin: 0;
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 18px 48px #000a;
+  z-index: 90;
+}
+.imp-library > input {
+  margin-bottom: 8px;
+}
+.imp-library h3 {
+  margin: 24px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.imp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #2a3240;
+}
+.imp-row:last-of-type {
+  border-bottom: 0;
+}
+.imp-row-label {
+  flex: 1;
+  min-width: 0;
+}
+.imp-row-title {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.imp-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.imp-row > button {
+  flex: none;
+}
+button.imp-more {
+  width: 36px;
+  padding: 0;
+  border-color: transparent;
+}
+.imp-more svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  vertical-align: middle;
+}
+.imp-menu {
+  position: fixed;
+  inset: auto;
+  width: 190px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: var(--text);
+  box-shadow: 0 12px 32px #0008;
+}
+.imp-menu:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.imp-menu button {
+  width: 100%;
+  border: 0;
+  text-align: left;
+}
+.imp-menu button:hover:not(:disabled) {
+  background: #323b4c;
+}
+button.imp-danger {
+  color: var(--danger, #f19898);
+}
+
+/* Import and share dialogs. */
+.imp-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-width: none;
+  max-height: 90dvh;
+  padding: 20px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 24px 64px #000b;
+}
+.imp-dialog::backdrop {
+  background: #0b0d11c9;
+}
+.imp-dialog textarea {
+  resize: vertical;
+}
+#shared-link,
+#share-link {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+}
+.imp-file-row,
+.imp-end,
+.imp-copy-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.imp-file-row {
+  position: relative;
+  align-items: center;
+  margin-top: 10px;
+}
+.imp-end {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.imp-copy-row {
+  flex-wrap: nowrap;
+}
+.imp-copy-row input {
+  flex: 1;
+}
+.imp-copy-row button {
+  flex: none;
+  min-width: 112px;
+}
+.imp-dialog input.imp-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+}
+.imp-file:focus-visible + label {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.imp-dialog p {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.imp-dialog p:empty,
+.imp-dialog #import-preview:empty {
+  display: none;
+}
+.imp-dialog #import-preview {
+  max-height: 220px;
+  margin: 12px 0 0;
+  padding: 0 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--panel-2);
+  list-style: none;
+}
+#import-preview li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+#import-preview li:last-child {
+  border-bottom: 0;
+}
+#import-preview li span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#import-preview li span:last-child {
+  flex: none;
+  color: var(--muted);
+}
+
+/* Undo notice: bottom left on a desktop, under the header on a phone, away
+   from the PDF button either way. */
+.imp-toast {
+  position: fixed;
+  inset: auto auto 56px 16px;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 32px));
+  margin: 0;
+  padding: 8px 8px 8px 16px;
+  overflow: visible;
+  border: 1px solid #4a566a;
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--text);
+  box-shadow: 0 12px 32px #000a;
+}
+.imp-toast:popover-open {
+  display: flex;
+  animation: imp-in 0.18s ease-out;
+}
+.imp-toast-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+button.imp-toast-action {
+  flex: none;
+  border-color: transparent;
+  color: var(--accent);
+  font-weight: 650;
+}
+@keyframes imp-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .imp {
+    padding: 14px;
+  }
+  .imp textarea.imp-field,
+  .imp input:not([type="hidden"]),
+  .imp select,
+  .imp-library input,
+  .imp-dialog input,
+  .imp-dialog textarea {
+    font-size: 16px;
+  }
+  .imp button,
+  .imp-button,
+  .imp-dialog button,
+  .imp-library button,
+  .imp-toast button,
+  .imp-options summary,
+  .imp select,
+  .imp-dialog label.imp-button {
+    min-height: 40px;
+  }
+  .imp-chips button,
+  button.imp-x,
+  button.imp-more {
+    width: 40px;
+  }
+  .imp #load-btn {
+    width: 100%;
+  }
+  .imp-library {
+    inset: 0 !important;
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: 16px;
+    border: 0;
+    border-radius: 0;
+  }
+  .imp-toast {
+    inset: 62px 12px auto 12px;
+    width: auto;
+    justify-content: space-between;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .imp-toast:popover-open {
+    animation-name: imp-fade;
+  }
+  @keyframes imp-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}

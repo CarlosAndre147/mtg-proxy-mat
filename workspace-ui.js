@@ -22,7 +22,7 @@ window.WorkspaceUI = (() => {
   const openImport = () => {
     $("controls").hidden = false;
     $("workspace-empty").hidden = true;
-    $("deck-url").focus();
+    $("import-field").focus();
     $("controls").scrollIntoView({ block: "nearest" });
   };
   function sourceBoards(boards) {
@@ -398,15 +398,6 @@ window.WorkspaceUI = (() => {
     if (!$("library-panel").matches(":popover-open"))
       $("library-panel").showPopover();
   }
-  $("library-panel").addEventListener("beforetoggle", (e) => {
-    if (e.newState !== "open" || e.target !== $("library-panel")) return;
-    const width = Math.min(640, innerWidth - 24);
-    $("library-panel").style.top =
-      document.querySelector(".app-header").offsetHeight + 8 + "px";
-    $("library-panel").style.left =
-      Math.max(12, innerWidth - width - 24) + "px";
-  });
-
   $("open-import").addEventListener("click", openImport);
   $("close-import").addEventListener("click", () => {
     $("controls").hidden = true;

@@ -183,7 +183,6 @@ window.WorkbenchUI = (() => {
     if (!active) return;
     renderOptions(active, busy);
     renderNotices(decks, active, busy);
-    $("save-active-deck").disabled = busy;
     $("custom-add-panel").hidden = !active.isCustom;
     filters(active.cards);
   }
@@ -194,9 +193,6 @@ window.WorkbenchUI = (() => {
   });
   $("card-filter-select").addEventListener("change", (e) =>
     show(e.target.value),
-  );
-  $("save-active-deck").addEventListener("click", () =>
-    SessionUI.saveActiveDeck().catch(console.error),
   );
   $("add-card").addEventListener("click", () => window.CardDetail?.add());
   $("retry-missing").addEventListener("click", () => onRetryFailed());
