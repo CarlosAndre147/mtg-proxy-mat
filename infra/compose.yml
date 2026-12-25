@@ -6,9 +6,14 @@ services:
   site:
     image: ghcr.io/carlosandre147/proxy-table:latest
     restart: unless-stopped
-    mem_limit: 64m
+    mem_limit: 256m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      # Medidas de nitidez e links curtos.
+      - dados:/dados
     logging:
       driver: json-file
       options:
@@ -17,6 +22,9 @@ services:
     networks:
       borda:
         aliases: [proxy-table]
+
+volumes:
+  dados:
 
 networks:
   borda:

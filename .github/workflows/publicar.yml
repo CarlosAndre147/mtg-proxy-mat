@@ -27,21 +27,30 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
       - name: Testar
-        run: npm test
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
 
       - name: Montar
         run: docker build --tag site --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
 
       - name: Conferir se ela responde
         run: |
-          docker run --detach --name prova --publish 127.0.0.1:8080:8080 --cap-drop ALL site
+          docker run --detach --name prova --publish 127.0.0.1:8080:8080 --cap-drop ALL \
+            --read-only --tmpfs /tmp --volume prova-dados:/dados --memory 256m site
           trap 'docker logs prova' ERR
-          curl --silent --fail --retry 20 --retry-delay 1 --retry-all-errors --output /dev/null http://127.0.0.1:8080/
+          curl --silent --fail --retry 20 --retry-delay 1 --retry-all-errors --output /dev/null http://127.0.0.1:8080/api/saude
+          docker exec prova node -e 'require("sharp"); require("./server/db.cjs").openDatabase("/dados") || process.exit(1)'
           node scripts/build.cjs
-          (cd public && find . -type f) | while read -r arquivo; do
-            curl --silent --show-error --fail "http://127.0.0.1:8080/$arquivo" | cmp - "public/$arquivo"
-          done
+          node scripts/conferir-imagem.cjs http://127.0.0.1:8080
+          docker stop prova
+          test "$(docker inspect -f '{{.State.ExitCode}}' prova)" = 0
 
       - name: Guardar no GHCR
         env:
