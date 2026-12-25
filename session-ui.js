@@ -18,13 +18,15 @@ window.SessionUI = (() => {
     write: async ({ token, value }) => {
       await S.saveSession(value);
       savedRevision = token;
+      // A deck the library could not take is not reported as saved.
       if (savedRevision === revision)
-        $("save-state").textContent = t("session.saved");
+        $("save-state").textContent = libraryProblem || t("session.saved");
     },
   });
   // Every deck with cards keeps a record in the library.
   const library = S.createLibrary(S);
-  let libraryTimer;
+  let libraryTimer,
+    libraryProblem = "";
   const libraryQueue = S.createSaveQueue({
     canWrite: () => !booting && !busy,
     capture: () => {
@@ -33,23 +35,28 @@ window.SessionUI = (() => {
     },
     write: async ({ list, settings }) => {
       const result = await library.sync(list, settings);
-      libraryNotice(
-        result.full ? t("imp.full", { n: S.LIBRARY_MAX }) : "",
-        result.full,
-      );
-      if (result.linked) {
-        revision++;
-        autosave.request();
-        flush().catch(() => {});
+      libraryNotice(result.full ? t("imp.full", { n: S.LIBRARY_MAX }) : "");
+      if (result.renamed.length) {
+        deckTitle = active()?.title || "";
+        $("deck-name").textContent = deckTitle;
+        render();
       }
+      // The session remembers which record each deck now stands on.
+      persistSession();
       if (result.written || result.linked) await renderLibrary();
     },
   });
-  function libraryNotice(text, announce) {
+  function persistSession() {
+    revision++;
+    autosave.request();
+    flush().catch(() => {});
+  }
+  function libraryNotice(text) {
     const node = $("library-notice");
     node.textContent = text;
     node.hidden = !text;
-    if (announce) $("save-state").textContent = text;
+    libraryProblem = text;
+    if (text) $("save-state").textContent = text;
   }
   function flushLibrary() {
     clearTimeout(libraryTimer);
@@ -58,8 +65,11 @@ window.SessionUI = (() => {
     return libraryQueue.flush().catch((error) => {
       console.error("Library:", error);
       const full = error?.name === "QuotaExceededError";
-      libraryNotice(t(full ? "imp.quota" : "session.storageFail"), true);
-      if (full) setStatus(t("imp.quota"), null, true);
+      const text = t(full ? "imp.quota" : "session.storageFail"),
+        already = libraryProblem === text;
+      libraryNotice(text);
+      // Said once: later tries must not cover what was said since.
+      if (full && !already) setStatus(text, null, true);
     });
   }
   function saveToLibrary() {
@@ -1468,13 +1478,41 @@ window.SessionUI = (() => {
       $("version-report").open = true;
     });
   }
+  // A deck leaves the session only if something else still holds it: the
+  // library, or a recovery point when the library is merely behind.
+  async function canDiscard(list, whole = false) {
+    let copied = true;
+    try {
+      await checkpoint();
+    } catch (error) {
+      console.error(error);
+      copied = false;
+    }
+    const behind = list.filter((d) => !library.isCurrent(d));
+    if (!behind.length) return true;
+    let full = false;
+    try {
+      full = (await S.list("decks")).length >= S.LIBRARY_MAX;
+    } catch {
+      copied = false;
+    }
+    if (copied && !full) return true;
+    const whenFull = whole
+        ? t("imp.keptSessionFull")
+        : t("imp.keptDeckFull"),
+      noCopy = whole
+        ? t("imp.keptSessionNoCopy")
+        : t("imp.keptDeckNoCopy");
+    setStatus(copied ? whenFull : noCopy, null, true);
+    return false;
+  }
   async function removeDeck(deck) {
     await flushLibrary();
     return run(async () => {
       sync();
       const index = decks.indexOf(deck);
       if (index < 0) return;
-      await checkpoint().catch(() => {});
+      if (!(await canDiscard([deck]))) return;
       const next = decks.filter((d) => d !== deck);
       if (activeId === deck.id) {
         sync();
@@ -1487,8 +1525,14 @@ window.SessionUI = (() => {
         text: t("undo.deckRemoved", { name: deck.title }),
         undo: () =>
           run(async () => {
-            if (decks.includes(deck)) return;
             sync();
+            // It may have come back from the library or a recent session.
+            const back = decks.find((d) => S.sameDeck(d, deck));
+            if (back) {
+              activate(back);
+              changed();
+              return;
+            }
             const title = C.uniqueDeckTitle(deck.title, decks);
             deck.title = title;
             decks.splice(Math.min(index, decks.length), 0, deck);
@@ -1503,7 +1547,7 @@ window.SessionUI = (() => {
     return run(async () => {
       sync();
       if (!decks.length) return;
-      await checkpoint().catch(() => {});
+      if (!(await canDiscard(decks, true))) return;
       const previous = {
         decks,
         activeId,
@@ -1526,9 +1570,10 @@ window.SessionUI = (() => {
         undo: () =>
           run(async () => {
             sync();
-            const added = decks;
-            decks = [...previous.decks];
-            for (const deck of added) appendDeck(deck);
+            const merged = S.mergeSessions(previous.decks, decks);
+            decks = merged.decks;
+            for (const deck of merged.added) appendDeck(deck);
+            S.separateDecks(decks, id);
             $("new-deck-name").value = previous.name;
             window.ImportUI?.setField(previous.field);
             activate(
@@ -1541,32 +1586,46 @@ window.SessionUI = (() => {
   }
   async function openSavedDeck(rowId) {
     const panel = $("library-panel");
-    const open = decks.find((d) => d.libraryId === rowId);
-    if (open) {
-      activate(open);
-      changed();
-      panel.hidePopover();
-      return;
-    }
+    await flushLibrary();
     await run(async () => {
+      sync();
+      const open = decks.find((d) => d.libraryId === rowId);
       const stored = await S.get("decks", rowId);
+      const choice = S.openChoice(open, stored);
+      if (choice === "activate") {
+        panel.hidePopover();
+        activate(open);
+        changed();
+        return;
+      }
       if (!stored?.deck) throw Error("Saved deck is no longer available");
       await checkpoint();
-      sync();
+      // The session holds an older state of this record. Untouched, it is
+      // brought up to date; edited, it goes on as a deck of its own.
+      if (choice === "separate") {
+        delete open.libraryId;
+        delete open.librarySig;
+        delete open.libraryLocal;
+        open.ownCopy = true;
+      }
+      const at = choice === "refresh" ? decks.indexOf(open) : -1;
+      if (at >= 0) decks.splice(at, 1);
       C.slimScryfallDeep(stored.deck);
       const deck = initializePrint(stored.deck, stored.settings || options());
       window.CardImageRuntime?.normalizeDeck(deck);
-      deck.id = id();
+      deck.id = at >= 0 ? open.id : id();
       deck.libraryId = rowId;
       delete deck.libraryTitle;
       delete deck.sessionTitle;
-      deck.selected = true;
+      deck.selected = at >= 0 ? open.selected : true;
       deck.undo = null;
       panel.hidePopover();
+      if (at >= 0 && activeId === open.id) activeId = null;
       appendDeck(deck);
+      if (at >= 0) decks.splice(at, 0, decks.pop());
       activate(deck);
       await ensureDeferred();
-      library.baseline([deck]);
+      library.opened(deck, stored);
       cards = deck.cards;
       renderGrid();
       changed();
@@ -1707,7 +1766,7 @@ window.SessionUI = (() => {
               await S.restoreCatalogs(stored.value);
               $("library-panel").hidePopover();
               restore(stored.value);
-              library.baseline(decks);
+              await library.baseline(decks);
               changed();
             }),
           ),
@@ -1728,6 +1787,7 @@ window.SessionUI = (() => {
       window.CardImageRuntime?.normalizeDeck(deck);
       return initializePrint(deck, state.settings || options());
     });
+    S.separateDecks(decks, id);
     S.sharePrints(decks);
     applyOptions(state.settings);
     const draft = state.draft || {};
@@ -2196,12 +2256,8 @@ window.SessionUI = (() => {
         $("save-state").textContent = t("session.restored");
       }
       savedRevision = revision;
-      // Records written before the library saved by itself are left as they
-      // are until the deck changes.
-      const rows = await S.list("decks");
-      library.baseline(
-        decks.filter((d) => !rows.find((r) => r.id === d.libraryId)?.sig),
-      );
+      // Only a deck changed since the record it stands on is written.
+      if (await library.baseline(decks)) revision++;
     } catch (error) {
       $("save-state").textContent = t("session.restoreFail");
       console.error(error);

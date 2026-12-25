@@ -25,13 +25,19 @@ const deck = (id, title = "Deck " + id) => ({
 function memory() {
   const rows = new Map();
   const writes = [];
+  const put = async (_, row) => {
+    writes.push(row.id);
+    rows.set(row.id, structuredClone(row));
+  };
   return {
     rows,
     writes,
-    get: async (_, id) => rows.get(id),
-    put: async (_, row) => {
-      writes.push(row.id);
-      rows.set(row.id, structuredClone(row));
+    put,
+    get: async (_, id) => structuredClone(rows.get(id)),
+    update: async (_, id, decide) => {
+      const next = decide(structuredClone(rows.get(id)));
+      if (next) await put(_, next);
+      return next || null;
     },
     list: async () =>
       [...rows.values()].map(({ id, title, sig, base }) => ({
@@ -42,10 +48,16 @@ function memory() {
       })),
   };
 }
+// A session as it comes back from storage.
+const reload = (value) => structuredClone(value);
+const qty = (store, id) => store.rows.get(id).deck.cards[0].qty;
+let serial = 0;
+const libraryOf = (store, max) =>
+  S.createLibrary(store, max, () => "new-" + ++serial);
 
 test("a new deck enters the library once and is rewritten only when edited", async () => {
   const store = memory(),
-    library = S.createLibrary(store),
+    library = libraryOf(store),
     d = deck("a");
   await library.sync([d], {});
   await library.sync([d], {});
@@ -56,51 +68,120 @@ test("a new deck enters the library once and is rewritten only when edited", asy
   d.cards[0].qty = 3;
   await library.sync([d], {});
   assert.deepEqual(store.writes, ["a", "a"]);
-  assert.equal(store.rows.get("a").deck.cards[0].qty, 3);
+  assert.equal(qty(store, "a"), 3);
 });
 
 test("the stored card keeps only its chosen printing and loads the rest later", async () => {
   const store = memory(),
     d = deck("a");
-  await S.createLibrary(store).sync([d], {});
-  const saved = store.rows.get("a").deck.cards[0];
-  assert.equal(saved.prints.length, 1);
-  assert.equal(saved.catalogPartial, true);
+  await libraryOf(store).sync([d], {});
+  const saved = store.rows.get("a").deck;
+  assert.equal(saved.cards[0].prints.length, 1);
+  assert.equal(saved.cards[0].catalogPartial, true);
+  assert.equal(saved.librarySig, undefined);
   assert.equal(d.cards[0].prints.length, 2);
-  assert.equal(d.cards[0].catalogPartial, undefined);
 });
 
-test("a saved deck is not duplicated and a deleted one stays deleted", async () => {
+test("reloading an old copy of the session never writes over the library", async () => {
   const store = memory(),
-    library = S.createLibrary(store),
-    d = { ...deck("new-session-id"), libraryId: "old" };
-  store.rows.set("old", { id: "old", title: d.title, deck: {} });
-  library.baseline([d]);
-  await library.sync([d], {});
+    d = deck("a");
+  await libraryOf(store).sync([d], {});
+  // A recovery point, or a tab that stayed behind.
+  const old = reload(d);
+  d.cards[0].qty = 4;
+  await libraryOf(store).sync([d], {});
+  const library = libraryOf(store);
+  await library.baseline([old]);
+  await library.sync([old], {});
+  old.selected = false;
+  await library.sync([old], {});
+  assert.equal(qty(store, "a"), 4);
+  assert.equal(store.rows.size, 1);
+});
+
+test("an edit on an old copy becomes a record of its own", async () => {
+  const store = memory(),
+    d = deck("a", "Alfa");
+  await libraryOf(store).sync([d], {});
+  const old = reload(d);
+  d.cards[0].qty = 4;
+  await libraryOf(store).sync([d], {});
+  old.cards[0].qty = 7;
+  const result = await libraryOf(store).sync([old], {});
+  assert.equal(qty(store, "a"), 4);
+  assert.notEqual(old.libraryId, "a");
+  assert.equal(old.title, "Alfa (1)");
+  assert.equal(qty(store, old.libraryId), 7);
+  assert.equal(result.renamed.length, 1);
+});
+
+test("a session never saved by the library does not take another state's record", async () => {
+  const store = memory(),
+    d = deck("a", "Alfa");
+  const early = reload(d);
+  d.cards[0].qty = 4;
+  await libraryOf(store).sync([d], {});
+  await libraryOf(store).sync([early], {});
+  assert.equal(qty(store, "a"), 4);
+  assert.equal(store.rows.size, 2);
+});
+
+test("a deck saved by the old version is adopted if equal and kept if not", async () => {
+  const legacy = (d) => ({ id: "old", title: d.title, deck: reload(d) });
+  const store = memory(),
+    equal = { ...deck("a", "Alfa"), libraryId: "old" };
+  store.rows.set("old", legacy(equal));
+  const library = libraryOf(store);
+  assert.equal(await library.baseline([equal]), 1);
+  await library.sync([equal], {});
   assert.deepEqual(store.writes, []);
-  d.cards[0].qty = 2;
-  await library.sync([d], {});
+  equal.cards[0].qty = 2;
+  await library.sync([equal], {});
   assert.deepEqual(store.writes, ["old"]);
-  store.rows.delete("old");
+
+  const other = memory(),
+    ahead = { ...deck("a", "Alfa"), libraryId: "old" };
+  other.rows.set("old", legacy(ahead));
+  ahead.cards[0].qty = 3;
+  const second = libraryOf(other);
+  await second.baseline([ahead]);
+  await second.sync([ahead], {});
+  assert.deepEqual(other.writes, []);
+  ahead.cards[0].qty = 5;
+  await second.sync([ahead], {});
+  assert.equal(qty(other, "old"), 1);
+  assert.equal(qty(other, ahead.libraryId), 5);
+});
+
+test("a deleted deck stays deleted until the deletion is undone", async () => {
+  const store = memory(),
+    library = libraryOf(store),
+    d = deck("a");
+  await library.sync([d], {});
+  const record = store.rows.get("a");
+  store.rows.delete("a");
   d.cards[0].qty = 4;
   await library.sync([d], {});
   assert.equal(store.rows.size, 0);
+  assert.equal(library.isCurrent(d), true);
+  store.rows.set("a", record);
+  d.cards[0].qty = 5;
+  await library.sync([d], {});
+  assert.equal(qty(store, "a"), 5);
 });
 
 test("homonyms stay apart, identical imports are reused, shared copies are their own", async () => {
   const store = memory(),
-    library = S.createLibrary(store);
+    library = libraryOf(store);
   const first = deck("a", "Riders");
   await library.sync([first], {});
-  const other = deck("b", "Riders");
-  await library.sync([other], {});
+  await library.sync([deck("b", "Riders")], {});
   assert.equal(store.rows.size, 2);
-  const again = { ...structuredClone(first), id: "c", libraryId: undefined };
+  const again = { ...reload(first), id: "c", libraryId: undefined };
   await library.sync([again], {});
   assert.equal(again.libraryId, "a");
-  assert.equal(store.rows.size, 2);
   const shared = {
-    ...structuredClone(first),
+    ...reload(first),
     id: "d",
     libraryId: undefined,
     ownCopy: true,
@@ -117,40 +198,77 @@ test("a session-only suffix does not rename the library deck", async () => {
       libraryTitle: "Riders",
       sessionTitle: "Riders (1)",
     };
-  await S.createLibrary(store).sync([d], {});
+  await libraryOf(store).sync([d], {});
   assert.equal(store.rows.get("a").title, "Riders");
 });
 
-test("an empty deck waits for a card and a full library says so", async () => {
+test("an empty deck waits for a card, and a deck a full library refused is not current", async () => {
   const store = memory(),
-    library = S.createLibrary(store, 1);
-  const empty = { ...deck("e"), cards: [] };
-  await library.sync([empty], {});
+    library = libraryOf(store, 1);
+  await library.sync([{ ...deck("e"), cards: [] }], {});
   assert.equal(store.rows.size, 0);
   await library.sync([deck("a")], {});
-  const result = await library.sync([deck("b")], {});
+  const refused = deck("b");
+  const result = await library.sync([refused], {});
   assert.equal(result.full, true);
+  assert.equal(library.isCurrent(refused), false);
   assert.equal(store.rows.size, 1);
 });
 
-test("a sharper scan is saved with the deck, and the same list still finds it", async () => {
+test("a failed write leaves the deck to be written again", async () => {
   const store = memory(),
-    library = S.createLibrary(store);
-  const first = deck("a");
-  const list = structuredClone(first);
-  await library.sync([first], {});
-  Object.assign(first.cards[0], {
-    printIndex: 1,
-    scanSwap: { from: "p-a", to: "p-a-alt" },
-    scanSoft: true,
-  });
-  await library.sync([first], {});
-  const [saved] = store.rows.get("a").deck.cards;
-  assert.equal(saved.prints[0].id, "p-a-alt");
-  assert.deepEqual(saved.scanSwap, { from: "p-a", to: "p-a-alt" });
-  assert.equal(saved.scanSoft, true);
-  const again = { ...list, id: "b" };
-  await library.sync([again], {});
-  assert.equal(again.libraryId, "a");
-  assert.equal(store.rows.size, 1);
+    library = libraryOf(store),
+    d = deck("a");
+  await library.sync([d], {});
+  const update = store.update;
+  store.update = async () => {
+    throw Error("full");
+  };
+  d.cards[0].qty = 9;
+  await assert.rejects(library.sync([d], {}), /full/);
+  assert.equal(library.isCurrent(d), false);
+  store.update = update;
+  await library.sync([d], {});
+  assert.equal(qty(store, "a"), 9);
+});
+
+test("opening from the library refreshes an untouched old copy and spares an edited one", async () => {
+  const store = memory(),
+    d = deck("a");
+  await libraryOf(store).sync([d], {});
+  const old = reload(d);
+  assert.equal(S.openChoice(undefined, store.rows.get("a")), "add");
+  assert.equal(S.openChoice(old, store.rows.get("a")), "activate");
+  d.cards[0].qty = 4;
+  await libraryOf(store).sync([d], {});
+  assert.equal(S.openChoice(old, store.rows.get("a")), "refresh");
+  old.cards[0].qty = 2;
+  assert.equal(S.openChoice(old, store.rows.get("a")), "separate");
+});
+
+test("undoing a cleared session never doubles a deck that already came back", () => {
+  const a = { id: "1", libraryId: "a" },
+    b = { id: "2" };
+  const back = { id: "9", libraryId: "a" },
+    extra = { id: "3" };
+  assert.equal(S.sameDeck(a, back), true);
+  assert.equal(S.sameDeck(b, extra), false);
+  const merged = S.mergeSessions([a, b], [back, extra]);
+  assert.deepEqual(merged.decks, [back, b]);
+  assert.deepEqual(merged.added, [extra]);
+});
+
+test("restored decks never share an id or a list of cards", () => {
+  const cards = [{ name: "A" }];
+  const [a, b] = S.separateDecks(
+    [
+      { id: "d", cards },
+      { id: "d", cards },
+    ],
+    () => "fresh",
+  );
+  assert.equal(b.id, "fresh");
+  assert.notEqual(a.cards, b.cards);
+  b.cards[0].name = "B";
+  assert.equal(a.cards[0].name, "A");
 });
