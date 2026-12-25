@@ -5,12 +5,16 @@
   "scripts": {
     "test": "node --test",
     "start": "node scripts/serve.cjs",
-    "update-precons": "node scripts/update-precons.mjs"
+    "update-precons": "node scripts/update-precons.mjs",
+    "build": "node scripts/build.cjs"
   },
   "dependencies": {
     "sharp": "^0.35.6"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }

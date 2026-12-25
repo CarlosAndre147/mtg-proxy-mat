@@ -1,0 +1,49 @@
+name: Atualizar precons
+
+# Toda segunda baixa do MTGJSON o que há de novo. Se mudou, comita no main e
+# chama o Publicar, porque um push feito com o token do Actions não dispara
+# outro workflow sozinho.
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: precons
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    name: Atualizar o catálogo
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Baixar e testar
+        run: |
+          npm ci --no-audit --no-fund
+          npm run update-precons
+          npm test
+
+      - name: Guardar e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(precons): catálogo atualizado do MTGJSON"
+          git push
+          gh workflow run publicar.yml --ref main
