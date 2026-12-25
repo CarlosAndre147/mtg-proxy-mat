@@ -1,0 +1,24 @@
+# O Proxy Table na VPS. Nenhuma porta é publicada: quem chega é o túnel do Cloudflare, que
+# já existe para o Skulled e enxerga este contêiner pela rede skulled_borda.
+name: proxy-table
+
+services:
+  site:
+    image: ghcr.io/carlosandre147/proxy-table:latest
+    restart: unless-stopped
+    mem_limit: 64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      borda:
+        aliases: [proxy-table]
+
+networks:
+  borda:
+    external: true
+    name: skulled_borda

@@ -1,0 +1,10 @@
+.git
+.github
+.vercel
+.claude
+node_modules
+public
+output
+work
+docs
+tests
