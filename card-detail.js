@@ -11,6 +11,7 @@ window.CardDetail = (() => {
   let card = null,
     side = 0,
     picker = null,
+    shown = [], // the printings in the order the picker got them
     pickerTimer = null,
     working = 0;
 
@@ -157,6 +158,7 @@ window.CardDetail = (() => {
     dropPicker();
     const { items, ...options } = printingChoices(card),
       here = card;
+    shown = card.prints;
     picker = mountPicker(host, items, {
       ...options,
       scroller: whole.matches ? dialog : null,
@@ -195,10 +197,18 @@ window.CardDetail = (() => {
       mountEditions();
   }
 
+  // The full catalog may arrive after the picker was made and put the
+  // printings in another order.
+  const samePlace = (from, index, to) =>
+    from === to ? index : to.findIndex((p) => p.id === from[index]?.id);
+  const markInUse = () =>
+    picker?.select(samePlace(card.prints, card.printIndex, shown));
+
   // Runs a change on the open card; a failure is told here and the card stays
   // as it was.
   async function change(action, errorKey = "status.updatefail") {
     const here = card;
+    if (sessionBusy()) return showError(t("session.busy"));
     working++;
     showError("");
     render();
@@ -212,16 +222,17 @@ window.CardDetail = (() => {
       if (card && dialog.open) render();
     }
   }
-  async function pick(here, index) {
-    if (index === here.printIndex) return;
-    picker?.select(index);
+  async function pick(here, place) {
+    const index = samePlace(shown, place, here.prints);
+    if (index < 0 || index === here.printIndex) return;
+    picker?.select(place);
     const kept = await change(
       () => choosePrinting(here, index),
       "status.printfail",
     );
     if (!dialog.open || card !== here) return;
     if (kept && kept !== here) return show(kept);
-    picker?.select(here.printIndex);
+    markInUse();
     render();
     showImage();
   }
@@ -297,11 +308,13 @@ window.CardDetail = (() => {
     render();
   });
   $("card-print").addEventListener("click", () => {
+    if (sessionBusy()) return;
     card.printExcluded = !card.printExcluded;
     refreshGridCounts();
     render();
   });
   $("card-remove").addEventListener("click", () => {
+    if (sessionBusy()) return;
     const gone = card,
       at = gridOrder.indexOf(gone);
     card = null; // the focus goes to a neighbour, not to the removed card
@@ -339,7 +352,7 @@ window.CardDetail = (() => {
     await change((c) => window.ScanQuality?.revert(c));
     updateCardTile(here);
     if (card !== here) return;
-    picker?.select(here.printIndex);
+    markInUse();
     showImage();
     dialog.focus({ preventScroll: true });
   });
@@ -444,10 +457,15 @@ window.CardDetail = (() => {
     render();
     showImage();
     // Someone going through the editions keeps their place in the list.
-    if (host.contains(document.activeElement)) picker?.select(card.printIndex);
+    if (host.contains(document.activeElement)) markInUse();
     else mountEditions();
   }
-  const changing = (other) => working > 0 && other === card;
+  // While decks load, the open card can be read and closed, not changed.
+  new MutationObserver(() => {
+    const busy = sessionBusy();
+    for (const part of dialog.querySelectorAll(".card-panel > :not(.card-head)"))
+      if (part.inert !== busy) part.inert = busy;
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
-  return { open, add, refresh, changing };
+  return { open, add, refresh };
 })();

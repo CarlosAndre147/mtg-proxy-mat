@@ -3,6 +3,13 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const source = fs.readFileSync(require.resolve("../scan-quality.js"), "utf8");
+const app = fs.readFileSync(require.resolve("../app.js"), "utf8");
+// rebuildCard and choosePrinting: the edits a comparison may run into.
+const edits =
+  app.slice(
+    app.indexOf("const cardRebuilds"),
+    app.indexOf("// Edit the texts painted"),
+  ) + ";Object.assign(globalThis, { rebuildCard, choosePrinting });";
 
 // A picture of the card and of its text box, as the server sends them. Words
 // are blocks of ink; `ink` washes them out and `tint` slopes the background.
@@ -101,6 +108,9 @@ function setup(measures, { pendingRounds = 0, ...globals } = {}) {
     },
     computeStatus: () => "english",
     hideStatus() {},
+    cards: [],
+    printKey: (chosen) => chosen.id,
+    updateCardTile() {},
     fetch: async (url, { body }) => {
       assert.equal(url, "api/nitidez");
       const { ids } = JSON.parse(body);
@@ -115,9 +125,10 @@ function setup(measures, { pendingRounds = 0, ...globals } = {}) {
     },
     ...globals,
   });
+  ctx.window = ctx;
   vm.runInContext(source, ctx);
+  vm.runInContext(edits, ctx);
   ctx.refreshCardTile = (c) => calls.tiles.push(c);
-  ctx.isPickingEdition = globals.isPickingEdition || (() => false);
   ctx.SessionUI ||= { changed: () => calls.changed++ };
   return { Q: ctx.ScanQuality, ctx, requests, calls };
 }
@@ -240,7 +251,7 @@ test("a deck that joins the library while it waits is still compared", async () 
   assert.equal((await job).trocadas, 1);
 });
 
-test("an edition picked, a removed card or an open picker during the comparison wins", async () => {
+test("an edition picked or a removed card during the comparison wins", async () => {
   const prints = () => [
     print("scd"),
     print("lcc", { set: "lcc" }),
@@ -260,11 +271,100 @@ test("an edition picked, a removed card or an open picker during the comparison 
   assert.equal(picked.printIndex, 2);
   assert.equal(picked.scanSwap, undefined);
   assert.equal(removed.printIndex, 0);
+});
 
-  const open = card(prints());
-  const picking = setup(measures, { isPickingEdition: () => true });
-  await picking.Q.improve(deckOf(open));
-  assert.equal(open.printIndex, 0);
+test("a card chosen by hand while its deck waits is never replaced", async () => {
+  const other = { illustration_id: "other" };
+  const measures = {
+    a1: BLURRY(),
+    a2: SHARP(),
+    b1: BLURRY(),
+    b2: measure(2729, { art: 3 }),
+    b3: SHARP({ art: 3 }),
+    c1: BLURRY(),
+    c2: SHARP(),
+  };
+  const first = card([print("a1"), print("a2")]),
+    chosen = card([print("b1"), print("b2", other), print("b3", other)]),
+    // Went to another edition and back to where it was.
+    back = card([print("c1"), print("c2")]);
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  let waited = false;
+  const { Q, ctx } = setup(measures, {
+    completePrintCatalogs: async () => {
+      if (!waited) await gate;
+      waited = true;
+    },
+  });
+  const jobs = [Q.improve(deckOf(first)), Q.improve(deckOf(chosen, back))];
+  await ctx.choosePrinting(chosen, 1);
+  await ctx.choosePrinting(back, 1);
+  await ctx.choosePrinting(back, 0);
+  release();
+  await Promise.all(jobs);
+  assert.equal(first.prints[first.printIndex].id, "a2");
+  assert.equal(chosen.prints[chosen.printIndex].id, "b2");
+  assert.equal(chosen.scanSwap, undefined);
+  assert.equal(back.prints[back.printIndex].id, "c1");
+});
+
+test("a text or language changed while the sharper image is built is kept", async () => {
+  for (const change of [
+    { overlayTexts: [{ text: "mine" }] },
+    { forceEnglish: true },
+  ])
+    // The change may start before or after the replacement does.
+    for (const early of [true, false]) {
+      const c = card([print("scd"), print("lcc", { set: "lcc" })], {
+        overlayTexts: [{ text: "automatic" }],
+      });
+      let building;
+      const started = new Promise((resolve) => (building = resolve));
+      const { Q, ctx } = setup(
+        { scd: BLURRY(), lcc: SHARP() },
+        {
+          buildFaces: async (entry) => {
+            const { id } = entry.prints[entry.printIndex],
+              shown = entry.forceEnglish
+                ? "english"
+                : entry.overlayTexts[0].text;
+            building();
+            await new Promise((resolve) => setTimeout(resolve, 15));
+            return [id + "|" + shown];
+          },
+        },
+      );
+      const edit = early ? ctx.rebuildCard(c, change) : null;
+      const job = Q.improve(deckOf(c));
+      await started;
+      await (edit || ctx.rebuildCard(c, change));
+      await job;
+      const shown = change.forceEnglish ? "english" : "mine";
+      assert.deepEqual([...c.faces], ["lcc|" + shown]);
+      assert.equal(c.forceEnglish, change.forceEnglish);
+      assert.equal(c.scanSwap.to, "lcc");
+    }
+});
+
+test("an original that is another card is refused and its mark goes", async () => {
+  const c = card([print("lcc", { oracle_id: "beast" })], {
+    english: { type_line: "Instant", oracle_id: "beast" },
+    scanSwap: { from: "stranger", to: "lcc" },
+  });
+  const { Q, calls } = setup(
+    {},
+    {
+      t: (key) => key,
+      fetchRetry: async () =>
+        Response.json(print("stranger", { oracle_id: "another" })),
+    },
+  );
+  await assert.rejects(Q.revert(c), /scan\.notSameCard/);
+  assert.deepEqual([...c.prints.map((p) => p.id)], ["lcc"]);
+  assert.deepEqual([...c.faces], ["lcc.jpg"]);
+  assert.equal(c.scanSwap, undefined);
+  assert.equal(calls.changed, 1);
 });
 
 test("a quantity changed while the faces are built is kept", async () => {
@@ -384,7 +484,7 @@ test("going back restores the original edition and it is not replaced again", as
 });
 
 test("going back fetches the original when the file brought only the replacement", async () => {
-  const c = card([print("lcc", { set: "lcc" })], {
+  const c = card([print("lcc", { set: "lcc", oracle_id: "beast" })], {
     scanSwap: { from: "scd", to: "lcc" },
     catalogPartial: true,
   });
@@ -395,7 +495,7 @@ test("going back fetches the original when the file brought only the replacement
       completePrintCatalog: async () => {},
       fetchRetry: async (url) => {
         assert.match(url, /\/cards\/scd$/);
-        return Response.json(print("scd"));
+        return Response.json(print("scd", { oracle_id: "beast" }));
       },
     },
   );

@@ -26,7 +26,7 @@
     (typeof require === "function" ? require("./core.js") : null);
   const measures = new Map(); // printing id -> measure, or null if no image
   const running = new Set();
-  const reverted = new WeakSet(); // cards whose original the user asked back
+  const kept = new WeakSet(); // cards whose edition the user chose
   const printOf = (card) => card.prints?.[card.printIndex];
 
   /* ---------- comparing two scans ---------- */
@@ -336,33 +336,41 @@
   /* ---------- applying ---------- */
 
   // Builds the card with another printing and copies over only what belongs
-  // to the printing: the quantity may change while the faces are built.
+  // to the printing: the quantity may change while the faces are built. A
+  // text or language the user changes meanwhile goes first, and the faces are
+  // built again with it.
   async function usePrinting(card, id, marks, stillValid = () => true) {
-    const draft = {
-      ...card,
-      printIndex: card.prints.findIndex((print) => print.id === id),
-      ...marks,
-    };
-    draft.faces = await root.buildFaces(draft);
-    draft.status = root.computeStatus(draft);
-    if (!stillValid()) return false;
-    const index = card.prints.findIndex((print) => print.id === id);
-    if (index < 0) return false;
-    card.printIndex = index;
-    for (const key of [
-      "faces",
-      "status",
-      "nativeFaces",
-      "lowResScan",
-      "editRegions",
-      "overlayTexts",
-      "usedMT",
-      "scanSwap",
-      "scanSoft",
-      "scanSoftId",
-    ])
-      if (key in draft) card[key] = draft[key];
-    return true;
+    for (;;) {
+      while (root.isCardRebuilding(card)) await wait(30);
+      const index = card.prints.findIndex((print) => print.id === id);
+      if (index < 0 || !stillValid()) return false;
+      const turn = root.takeCardTurn(card);
+      try {
+        const draft = { ...card, printIndex: index, ...marks };
+        draft.faces = await root.buildFaces(draft);
+        draft.status = root.computeStatus(draft);
+        if (!stillValid()) return false;
+        if (!turn.isCurrent()) continue;
+        // The catalog may have arrived meanwhile, in another order.
+        card.printIndex = card.prints.findIndex((print) => print.id === id);
+        for (const key of [
+          "faces",
+          "status",
+          "nativeFaces",
+          "lowResScan",
+          "editRegions",
+          "overlayTexts",
+          "usedMT",
+          "scanSwap",
+          "scanSoft",
+          "scanSoftId",
+        ])
+          if (key in draft) card[key] = draft[key];
+        return true;
+      } finally {
+        turn.end();
+      }
+    }
   }
 
   const eligibleDeck = (deck) =>
@@ -377,24 +385,29 @@
     !!printOf(card)?.id &&
     !card.manual &&
     !card.scanSwap &&
-    !reverted.has(card) &&
+    !kept.has(card) &&
     !core().isLand(card, true);
 
-  async function improveDeck(deck, onChange) {
+  // `editions` holds the printing each card had when the comparison was
+  // asked for: whatever changed since then was somebody's choice.
+  async function improveDeck(deck, editions, onChange) {
     const result = { trocadas: 0 };
     if (!eligibleDeck(deck)) return result;
     const open = new Map(
-      deck.cards.filter(eligibleCard).map((card) => [card, printOf(card).id]),
+      deck.cards
+        .filter(
+          (card) =>
+            eligibleCard(card) && editions.get(card) === printOf(card).id,
+        )
+        .map((card) => [card, printOf(card).id]),
     );
     if (!open.size) return result;
-    // Cards removed, copied or given another edition meanwhile are left
-    // alone, and so is the one whose edition is being picked right now.
+    // Cards removed, copied or given another edition meanwhile are left alone.
     const untouched = (card, from) =>
       (root.SessionUI?.decks?.() || [deck]).includes(deck) &&
       deck.cards.includes(card) &&
       printOf(card)?.id === from &&
-      !reverted.has(card) &&
-      !root.isPickingEdition?.(card);
+      !kept.has(card);
     // Nothing to look for when the service is missing: ask before loading
     // the version catalogs.
     const first = [...new Set(open.values())]
@@ -467,10 +480,13 @@
     // A new deck joins the library by itself moments later, so whether it
     // was opened from there can only be told now.
     if (deck?.libraryId) return Promise.resolve({ trocadas: 0 });
+    const editions = new Map(
+      (deck?.cards || []).map((card) => [card, printOf(card)?.id]),
+    );
     const job = last
       .then(async () => {
         while (importing()) await wait(300);
-        return improveDeck(deck, onChange);
+        return improveDeck(deck, editions, onChange);
       })
       .catch((error) => {
         console.warn("Scan comparison stopped:", error);
@@ -486,10 +502,16 @@
       ? Promise.race([Promise.all([...running]), wait(ms)]).then(() => {})
       : Promise.resolve();
 
+  // The user chose the edition of this card: it is not replaced any more.
+  const keep = (card) => kept.add(card);
+
+  const oracleOf = (print) =>
+    print?.oracle_id || print?.card_faces?.[0]?.oracle_id;
+
   async function revert(card) {
     const from = card?.scanSwap?.from;
     if (!from) return;
-    reverted.add(card);
+    keep(card);
     if (!card.prints.some((print) => print.id === from)) {
       // Decks from a file or link carry only the printing in use.
       if (card.catalogPartial) await root.completePrintCatalog(card);
@@ -498,8 +520,17 @@
           `https://api.scryfall.com/cards/${encodeURIComponent(from)}`,
         );
         if (!response.ok) throw Error(`Scryfall HTTP ${response.status}`);
+        const original = await response.json();
+        // The mark may come from somebody's link and name any card.
+        const own = oracleOf(card.english) || oracleOf(printOf(card));
+        if (!own || oracleOf(original) !== own) {
+          card.scanSwap = undefined;
+          root.refreshCardTile?.(card);
+          root.SessionUI?.changed();
+          throw Error(root.t("scan.notSameCard"));
+        }
         // A new array: saved catalogs are identified by their instance.
-        card.prints = [...card.prints, await response.json()];
+        card.prints = [...card.prints, original];
       }
     }
     await measureAll([from], Date.now() + 1500);
@@ -517,6 +548,7 @@
     improve,
     settled,
     revert,
+    keep,
     sortEditions,
     learnArtwork,
     choose,
@@ -524,9 +556,6 @@
     sameImage,
   };
 });
-
-// The user is changing this card right now, in the open card.
-const isPickingEdition = (card) => !!window.CardDetail?.changing(card);
 
 // The image and the marks of one card, leaving the rest of the page alone.
 function refreshCardTile(card) {

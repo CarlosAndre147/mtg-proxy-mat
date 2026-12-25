@@ -4053,21 +4053,44 @@ function updateCardTile(card) {
   refreshGridCounts();
 }
 
+// The image of a card is built by one change at a time: the last one to take
+// the turn is the one that counts. The scan comparison takes turns too, but
+// waits for the changes of the user (scan-quality.js).
+const cardRebuilds = new WeakMap();
+function takeCardTurn(card) {
+  const turn = {
+    isCurrent: () => cardRebuilds.get(card) === turn,
+    end: () => turn.isCurrent() && cardRebuilds.delete(card),
+  };
+  cardRebuilds.set(card, turn);
+  return turn;
+}
+function isCardRebuilding(card) {
+  return cardRebuilds.has(card);
+}
+
 // Repaint a card with other choices. Works on a draft, so a failure leaves
 // the card as it was and edits made meanwhile (a quantity) are not lost.
-const cardRebuilds = new WeakMap();
 async function rebuildCard(card, changes = {}) {
-  const turn = {};
-  cardRebuilds.set(card, turn);
-  const before = { ...card },
-    draft = { ...before, ...changes };
-  draft.faces = await buildFaces(draft);
-  draft.status = computeStatus(draft);
-  if (cardRebuilds.get(card) !== turn) return; // a newer choice took over
-  for (const key of Object.keys(draft)) {
-    if (draft[key] === before[key]) continue;
-    if (draft[key] === undefined) delete card[key];
-    else card[key] = draft[key];
+  const turn = takeCardTurn(card);
+  try {
+    const before = { ...card },
+      draft = { ...before, ...changes };
+    draft.faces = await buildFaces(draft);
+    draft.status = computeStatus(draft);
+    if (!turn.isCurrent()) return; // a newer choice took over
+    for (const key of Object.keys(draft)) {
+      if (draft[key] === before[key] || key === "printIndex") continue;
+      if (draft[key] === undefined) delete card[key];
+      else card[key] = draft[key];
+    }
+    // The full catalog may have arrived meanwhile, in another order.
+    if (draft.printIndex !== before.printIndex) {
+      const { id } = draft.prints[draft.printIndex];
+      card.printIndex = card.prints.findIndex((print) => print.id === id);
+    }
+  } finally {
+    turn.end();
   }
   updateCardTile(card);
 }
@@ -4076,6 +4099,7 @@ async function rebuildCard(card, changes = {}) {
 // the two: this entry goes and its quantity moves over. Returns the card that
 // remains.
 async function choosePrinting(card, chosen) {
+  window.ScanQuality?.keep?.(card);
   const key = printKey(card.prints[chosen]);
   const twin = cards.find(
     (c) =>
@@ -4084,6 +4108,7 @@ async function choosePrinting(card, chosen) {
       printKey(c.prints[c.printIndex]) === key,
   );
   if (twin) {
+    window.ScanQuality?.keep?.(twin);
     twin.qty = Math.min(10000, twin.qty + card.qty);
     cards = cards.filter((c) => c !== card);
     renderGrid();
@@ -4858,6 +4883,7 @@ function syncTile(tile, card) {
 }
 
 function setCardQuantity(card, value) {
+  if (sessionBusy()) return false;
   if (!Number.isSafeInteger(value) || value < 1 || value > 10000) return false;
   card.qty = value;
   refreshGridCounts();
@@ -4947,7 +4973,12 @@ function addTileStepper(tile) {
   });
 }
 
+// Loading a section or changing the editions of a deck works on its list of
+// cards until the end: an edit in the middle would be lost, or lose the load.
+const sessionBusy = () => document.body.classList.contains("session-busy");
+
 function removeCard(card) {
+  if (sessionBusy()) return false;
   const deck = window.SessionUI?.activeDeck(),
     before = [...cards];
   cards = cards.filter((c) => c !== card);
@@ -4957,20 +4988,23 @@ function removeCard(card) {
   renderGrid();
   window.Undo?.push({
     text: t("main.removed", { name: card.printedName || card.name }),
-    undo: () => {
-      const target = SessionUI.decks().find((d) => d === deck);
-      if (!target) return;
-      const next = [...target.cards];
-      for (const c of gone)
-        if (!next.includes(c)) next.splice(before.indexOf(c), 0, c);
-      target.cards = next;
-      if (SessionUI.activeDeck() !== target) return SessionUI.changed();
-      cards = next;
-      target.cards = next;
-      renderGrid();
-      focusTile(card);
+    // Refused while the session is busy; the notice then keeps the action.
+    undo: async () => {
+      await SessionUI.run(async () => {
+        const target = SessionUI.decks().find((d) => d === deck);
+        if (!target) return;
+        const next = [...target.cards];
+        for (const c of gone)
+          if (!next.includes(c)) next.splice(before.indexOf(c), 0, c);
+        target.cards = next;
+        if (SessionUI.activeDeck() !== target) return SessionUI.changed();
+        cards = next;
+        renderGrid();
+      });
+      if (cards.includes(card)) focusTile(card);
     },
   });
+  return true;
 }
 
 /* ------------------------------------------------------------
