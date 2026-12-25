@@ -28,10 +28,13 @@ async (page) => {
     if (await p.locator('.thumb-item').count() !== 30) throw Error('Initial land DOM is not bounded');
     await p.locator('.thumb-picker-list').evaluate(list => { list.scrollTop = list.scrollHeight; });
     await p.waitForFunction(() => document.querySelectorAll('.thumb-item').length === 60);
-    const branch = p.locator('.thumb-item').filter({ has: p.locator('.thumb-art-open') }).last();
-    if (await branch.count()) {
-      const index = await branch.getAttribute('data-print-index');
+    const last = p.locator('.thumb-item').filter({ has: p.locator('.thumb-art-open') }).last();
+    if (await last.count()) {
+      // Scrolling to it loads the next images, and "last" would become another one.
+      const index = await last.getAttribute('data-print-index');
+      const branch = p.locator('.thumb-item[data-print-index="' + index + '"]');
       await branch.scrollIntoViewIfNeeded();
+      await p.waitForFunction(() => document.querySelectorAll('.thumb-item').length === 90);
       const savedScroll = await p.locator('.thumb-picker-list').evaluate(list => list.scrollTop);
       await branch.click();
       await p.locator('.thumb-back').click();
