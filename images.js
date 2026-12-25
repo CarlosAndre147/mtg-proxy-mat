@@ -192,7 +192,7 @@ function enhanceBitmap(bitmap, newCanvas) {
   const w0 = bitmap.width,
     h0 = bitmap.height;
   const c0 = newCanvas(w0, h0);
-  const ctx0 = c0.getContext("2d");
+  const ctx0 = c0.getContext("2d", { willReadFrequently: true });
   ctx0.drawImage(bitmap, 0, 0);
   const img0 = ctx0.getImageData(0, 0, w0, h0);
   unsharp(img0, w0, h0, 1, 1.1); // fine: glyph edges
@@ -203,7 +203,7 @@ function enhanceBitmap(bitmap, newCanvas) {
   const W = Math.round(w0 * scale);
   const H = Math.round(h0 * scale);
   const canvas = newCanvas(W, H);
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(c0, 0, 0, W, H);
@@ -227,7 +227,7 @@ function cropBackground(bitmap, newCanvas) {
     H = bitmap.height;
   if (W < 60 || H < 60) return null;
   const canvas = newCanvas(W, H);
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   try {
     ctx.drawImage(bitmap, 0, 0);
     let D;
@@ -314,7 +314,7 @@ function cornerColors(image, newCanvas) {
     h = Math.round((200 * image.height) / image.width);
   const canvas = newCanvas(w, h);
   try {
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     ctx.drawImage(image, 0, 0, w, h);
     const at = (fx, fy) => {
       const d = ctx.getImageData(
