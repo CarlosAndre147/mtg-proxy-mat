@@ -1,6 +1,6 @@
 # Proxy Table
 
-Aplicação publicada: **https://proxy-table.vercel.app/**
+Aplicação publicada: **https://proxy-table.carlosandrealmeida.dev/**
 
 Versão independente do [MtG Proxy Printer de Bastien Pasdeloup](https://github.com/BastienPasdeloup/MtG-Proxy-Printer), mantendo JavaScript, HTML/CSS, Scryfall e jsPDF.
 
@@ -31,9 +31,17 @@ npm test
 node scripts/build.cjs
 ```
 
-`npm start` serve o projeto em `http://127.0.0.1:4173`. O build opcional copia somente os arquivos públicos para `public/`; a Vercel usa `vercel.json`. A biblioteca jsPDF 2.5.1 está incluída em `vendor/`, com sua licença preservada no cabeçalho.
+`npm start` serve o projeto em `http://127.0.0.1:4173`. O build opcional copia somente os arquivos públicos para `public/`; a imagem do site é montada com ele. A biblioteca jsPDF 2.5.1 está incluída em `vendor/`, com sua licença preservada no cabeçalho.
 
 `npm run update-precons` atualiza o catálogo de produtos físicos do MTGJSON. Requer internet e preserva a fonte de cada referência; não inclui produtos digitais ou conjuntos de terrenos. O catálogo compactado é distribuído como JSON para evitar que gerenciadores de downloads capturem arquivos `.gz`.
+
+## Publicação
+
+O site roda num contêiner nginx na VPS, atrás do túnel do Cloudflare. Cada push no `main` passa pelos testes, monta a imagem e a guarda no GHCR (`.github/workflows/publicar.yml`). A VPS procura uma imagem nova a cada 2 minutos e troca sozinha. Se a nova não subir, ela volta para a anterior.
+
+Os arquivos de `infra/` ficam em `/opt/proxy-table` na VPS e são copiados à mão quando mudam. A exceção é o `nginx.conf`, que vai dentro da imagem.
+
+O endereço antigo era `proxy-table.vercel.app`. Os decks salvos nele ficam presos àquele domínio, e para trazê-los é preciso usar “Exportar backup” lá e “Importar link ou arquivo” aqui.
 
 ## Verificação
 
