@@ -2165,6 +2165,9 @@ window.SessionUI = (() => {
   $("share-session").addEventListener("click", () =>
     share().catch(reportError),
   );
+  $("menu-share").addEventListener("click", () =>
+    share().catch(reportError),
+  );
   $("export-session").addEventListener("click", () => {
     try {
       exportBackup();

@@ -353,6 +353,17 @@ button.imp-link:hover:not(:disabled) {
   padding: 10px 20px;
 }
 
+/* The header drops its Share button on a phone; the session menu keeps one. */
+#session-tools-menu .imp-narrow {
+  display: none;
+}
+@media (max-width: 700px) {
+  #session-tools-menu .imp-narrow {
+    display: block;
+    min-height: 40px;
+  }
+}
+
 /* Library. */
 .imp-library {
   position: fixed;
