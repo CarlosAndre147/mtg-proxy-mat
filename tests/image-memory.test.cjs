@@ -3,6 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const source = fs.readFileSync(require.resolve("../app.js"), "utf8");
+const imagesSource = fs.readFileSync(require.resolve("../images.js"), "utf8");
+const pdfSource = fs.readFileSync(require.resolve("../pdf.js"), "utf8");
 function fixture(extra = {}) {
   return {
     name: "Fixture",
@@ -39,7 +41,11 @@ function runtime(globals = {}) {
   });
   vm.runInContext(
     source.slice(source.indexOf("function faceImageUrls("), start) +
-      source.slice(start, end),
+      source.slice(start, end) +
+      imagesSource.slice(
+        imagesSource.indexOf("const wantsEnhancement ="),
+        imagesSource.indexOf("// One pass of a separable"),
+      ),
     ctx,
   );
   return ctx;
@@ -288,13 +294,13 @@ test("offscreen previews release src and restore the current DFC side at normal 
 });
 
 test("JPEG preparation preserves quality and releases canvas backing storage", () => {
-  const start = source.indexOf("function releaseImage("),
-    end = source.indexOf(
+  const start = imagesSource.indexOf("function releaseImage("),
+    end = imagesSource.indexOf(
       "/* ------------------------------------------------------------",
       start,
     );
   const ctx = vm.createContext({});
-  vm.runInContext(source.slice(start, end), ctx);
+  vm.runInContext(imagesSource.slice(start, end), ctx);
   let settings;
   const canvas = {
     width: 672,
@@ -312,103 +318,103 @@ test("JPEG preparation preserves quality and releases canvas backing storage", (
 });
 
 const JPEG = "data:image/jpeg;base64,/9j/2Q==";
-async function pdfFixture(options, entries) {
+const ROTATED = "data:image/jpeg;base64,/9j//9k=";
+const CORNERS = { tl: [1, 2, 3], tr: [1, 2, 3], bl: [1, 2, 3], br: [1, 2, 3] };
+// Runs the real pdf.js against jsPDF, with the scans already prepared.
+async function pdfFixture(options, entries, { during = null } = {}) {
   const { jsPDF } = require("../vendor/jspdf.umd.min.js");
   const core = require("../core.js");
   const docs = [],
     placements = [],
     fetched = [],
-    released = [];
-  let liveImages = 0,
-    peakImages = 0;
-  function bitmap(url) {
-    liveImages++;
-    peakImages = Math.max(peakImages, liveImages);
-    return {
-      width: 672,
-      height: 936,
-      url,
-      close() {
-        liveImages--;
-        released.push(url);
-      },
-    };
-  }
+    turned = [],
+    events = [],
+    saved = [];
+  let waiting = 0,
+    peakWaiting = 0,
+    decoded = 0;
   function Pdf(args) {
     const doc = new jsPDF(args);
     const add = doc.addImage.bind(doc);
     doc.addImage = (...args) => {
       placements.push(args);
+      if (args[0].length) waiting--;
       return add(...args);
     };
-    doc.save = () => {};
+    doc.save = (name) => saved.push(name);
     docs.push(doc);
     return doc;
   }
-  const btn = {};
+  const prepared = (url) => {
+    fetched.push(url);
+    waiting++;
+    peakWaiting = Math.max(peakWaiting, waiting);
+    return { data: JPEG, corners: CORNERS };
+  };
+  const btn = { addEventListener() {}, style: {} };
+  const deck = { id: "a", title: "A", cards: entries };
   const ctx = vm.createContext({
     window: { jspdf: { jsPDF: Pdf } },
     SessionUI: {
       hasMissingSelected: () => false,
       options: () => options,
-      decks: () => [{ id: "a", title: "A", cards: entries }],
+      decks: () => [deck],
       drawPageLegend() {},
     },
     ProxyCore: core,
     $: () => btn,
-    paperFormat: () => ({ jspdf: options.paper || "a4" }),
-    loadFaceImage: async (card, url) => {
-      fetched.push(url);
-      return bitmap(url);
+    prepareScan: async (url, { enhance }) => {
+      // Finishing out of order must not change where each face lands.
+      await new Promise((r) => setTimeout(r, fetched.length % 3));
+      return prepared(enhance ? url + "|enhanced" : url);
     },
-    loadImage: async (url) => bitmap(url),
-    loadDisplayImage: async (url) => bitmap(url),
+    wantsEnhancement: (card) =>
+      !!(card.lowResScan || card.scanSoft) && !card.useOriginalImage,
+    scanWorkers: () => ({ size: 1 }),
+    pageScans: (work) => work(),
+    pageCanvas: null,
+    trimScanCache: async () => {},
+    abortError: (signal) => signal.reason,
+    loadDisplayImage: async (url) => {
+      decoded++;
+      if (url === ROTATED) prepared("rotated");
+      else if (url === JPEG) prepared("raster");
+      else turned.push(url);
+      return {};
+    },
+    cornerColors: () => CORNERS,
+    loadImage: async () => ({}),
     bitmapToDataUrl: () => JPEG,
-    cardBackDataUrl: async () => JPEG,
-    rotateToPortrait: async (url) => {
-      fetched.push("rotated:" + url);
-      return JPEG;
-    },
-    releaseImage: (image) => {
-      if (image.close) image.close();
-      else image.width = image.height = 0;
-    },
-    sleep: async () => {},
+    canvasJpeg: () => ROTATED,
+    releaseImage: () => decoded--,
     yieldToUI: async () => {},
-    // Progress lines are expected; only an error status fails the test.
-    setStatus: (message, frac, isError) => {
-      if (isError) throw Error(message);
-    },
-    hideStatus: () => {},
+    setStatus: () => {},
     t: (s) => s,
     console,
     Uint8Array,
+    AbortController,
+    CustomEvent,
+    setTimeout,
     document: {
+      addEventListener() {},
+      dispatchEvent: (event) => {
+        events.push({ type: event.type, ...event.detail });
+        during?.(event, { ctx, deck });
+      },
+      head: { append: (script) => setTimeout(() => script.onload(), 0) },
       createElement: () => ({
         width: 0,
         height: 0,
-        getContext: () => ({
-          drawImage() {},
-          getImageData: () => ({ data: [10, 20, 30, 255] }),
-        }),
+        getContext: () => ({ translate() {}, rotate() {}, drawImage() {} }),
       }),
     },
   });
-  const start = source.indexOf("async function generatePdfFile(");
-  vm.runInContext(
-    source.slice(
-      start,
-      source.indexOf(
-        "/* ------------------------------------------------------------",
-        start,
-      ),
-    ),
-    ctx,
-  );
-  await ctx.generatePdfFile();
-  assert.equal(liveImages, 0, "all prepared and sampled bitmaps released");
-  assert.ok(peakImages <= 1, "PDF never retains more than one decoded image");
-  return { doc: docs[0], placements, fetched, released, btn };
+  vm.runInContext(pdfSource, ctx);
+  const result = await ctx.window.PdfJob.start();
+  assert.equal(result, "done", JSON.stringify(events.at(-1)));
+  assert.ok(decoded === 0, "every image decoded on the page is released");
+  assert.ok(peakWaiting <= 9, "only a few prepared files wait to be placed");
+  return { doc: docs[0], placements, fetched, turned, events, result, saved };
 }
 
 test("PDF embeds a native scan once for repeated copies and preserves A4 card geometry", async () => {
@@ -418,7 +424,7 @@ test("PDF embeds a native scan once for repeated copies and preserves A4 card ge
     qty: 10,
     section: "mainboard",
   });
-  const { doc, placements, fetched, btn } = await pdfFixture(
+  const { doc, placements, fetched, saved, events, result } = await pdfFixture(
     { paper: "a4", size: "sleeve" },
     [card],
   );
@@ -429,7 +435,16 @@ test("PDF embeds a native scan once for repeated copies and preserves A4 card ge
   assert.equal(placements[0][4], 62);
   assert.equal(placements[0][5], 87);
   assert.equal(placements[1][0].length, 0, "repeated copies reuse jsPDF alias");
-  assert.equal(btn.disabled, false);
+  assert.equal(result, "done");
+  assert.deepEqual(saved, ["proxy_table_session_proxies.pdf"]);
+  assert.deepEqual(
+    events.filter((e) => e.phase === "sheets").map((e) => [e.sheet, e.total]),
+    [
+      [1, 2],
+      [2, 2],
+    ],
+  );
+  assert.equal(events.at(-1).type, "pdfdone");
 });
 
 test("PDF keeps HD and original lowres variants separate for the same scan URL", async () => {
@@ -443,7 +458,10 @@ test("PDF keeps HD and original lowres variants separate for the same scan URL",
     }),
   );
   const { doc, fetched, placements } = await pdfFixture({ paper: "a4" }, cards);
-  assert.deepEqual(fetched, ["same-lowres-scan", "same-lowres-scan"]);
+  assert.deepEqual(fetched.sort(), [
+    "same-lowres-scan",
+    "same-lowres-scan|enhanced",
+  ]);
   assert.equal(Object.keys(doc.internal.collections.addImage_images).length, 2);
   assert.equal(placements[0][6], placements[1][6]);
   assert.equal(placements[2][6], placements[3][6]);
@@ -482,7 +500,8 @@ test("PDF keeps split rotation and pre-rendered custom/enhanced faces", async ()
     fixture({ rotated: true, qty: 1, faces: ["split-landscape"] }),
     fixture({ qty: 1, faces: [JPEG], overlayTexts: [{ name: "Custom" }] }),
   ]);
-  assert.deepEqual(result.fetched, ["rotated:split-landscape"]);
+  assert.deepEqual(result.turned, ["split-landscape"]);
+  assert.deepEqual(result.fetched.sort(), ["raster", "rotated"]);
   assert.equal(result.placements.length, 2);
 });
 

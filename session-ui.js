@@ -168,13 +168,19 @@ window.SessionUI = (() => {
   }
   function changed() {
     if (booting) return;
+    saveSoon();
+    render();
+  }
+  // Records an edit without redrawing the panels, for changes that arrive on
+  // their own while the user may be typing in one of them.
+  function saveSoon() {
+    if (booting) return;
     sync();
     revision++;
     autosave.request();
     clearTimeout(saveTimer);
     $("save-state").textContent = t("session.saving");
     saveTimer = setTimeout(() => flush().catch(() => {}), 450);
-    render();
   }
   function flush() {
     clearTimeout(saveTimer);
@@ -427,6 +433,13 @@ window.SessionUI = (() => {
         deckCache = null;
         refreshDeckBoards();
         changed();
+        // Runs on after the import; precons are left out inside.
+        window.ScanQuality?.improve(deck, {
+          onChange: (card) => {
+            refreshCardTile(card);
+            saveSoon();
+          },
+        });
       } catch (error) {
         if (!added) activate(before);
         reportError(error);
@@ -1678,6 +1691,8 @@ window.SessionUI = (() => {
             forceEnglish: !!c.forceEnglish,
             useOriginalImage: !!c.useOriginalImage,
             usedMT: !!c.usedMT,
+            ...(c.scanSwap ? { scanSwap: c.scanSwap } : {}),
+            ...(c.scanSoft ? { scanSoft: true } : {}),
           },
         };
         const lang = c.lang || "en";
