@@ -1,6 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { detectImport, asCardLines } = require("../import-ui.js");
+const {
+  detectImport,
+  asCardLines,
+  withoutLine,
+} = require("../import-ui.js");
 
 test("one or several deck links, with or without the scheme", () => {
   const one = detectImport("archidekt.com/decks/123/name");
@@ -56,4 +60,12 @@ test("plain names can become card lines", () => {
     asCardLines("Sol Ring\n2 Opt\nDeck"),
     "1 Sol Ring\n2 Opt\nDeck\n",
   );
+});
+
+test("opening a shared link leaves the rest of the field", () => {
+  const link = "https://site.test/#d=abcDEF1234";
+  const field = "1 Sol Ring\n" + link + "\n1 Opt";
+  assert.equal(detectImport(field).share, link);
+  assert.equal(withoutLine(field, link), "1 Sol Ring\n1 Opt");
+  assert.equal(withoutLine(link, link), "");
 });
