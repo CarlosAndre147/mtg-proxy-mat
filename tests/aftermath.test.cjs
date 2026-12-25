@@ -11,7 +11,9 @@ const cut = (from, to) => {
 };
 const ctx = vm.createContext({});
 vm.runInContext(
-  cut("function faceImageUrls(", "// Native scan memory runtime") +
+  cut("const TWO_IMAGE_LAYOUTS", "\n]);") +
+    "\n]);" +
+    cut("function faceImageUrls(", "// Native scan memory runtime") +
     cut("const TOKEN_LAYOUTS", "async function buildCardEntry(") +
     cut("function computeStatus(", "// T or MT:") +
     ";globalThis.api = { isAftermath, canOverlayLayout, uprightAftermath };",
