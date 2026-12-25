@@ -269,10 +269,18 @@
     deck.sessionTitle === deck.title && deck.libraryTitle
       ? deck.libraryTitle
       : deck.title;
-  function deckSignature(deck) {
+  // `imported` describes the deck as it came, before any scan was exchanged for
+  // a sharper one: importing the same list again has to find the same record.
+  function deckSignature(deck, imported = false) {
     const [portable] = core.portableSession([deck]).decks;
     delete portable.selected;
     portable.title = libraryName(deck);
+    if (imported)
+      for (const card of portable.cards) {
+        card.print = { id: card.scanSwap?.from || card.print.id };
+        delete card.scanSwap;
+        delete card.scanSoft;
+      }
     const text = JSON.stringify([portable, deck.reference || ""]);
     let a = 0x811c9dc5,
       b = 0x01000193;
@@ -305,6 +313,7 @@
           if (!hasContent(deck)) continue;
           const signature = deckSignature(deck);
           if (seen.get(deck.id) === signature) continue;
+          const base = deckSignature(deck, true);
           let key = deck.libraryId;
           if (key) {
             // A record that is gone was deleted on purpose.
@@ -316,7 +325,8 @@
           } else {
             const rows = await storage.list("decks");
             const same =
-              deck.ownCopy !== true && rows.find((r) => r.sig === signature);
+              deck.ownCopy !== true &&
+              rows.find((r) => r.sig === signature || r.base === base);
             if (same) {
               deck.libraryId = same.id;
               seen.set(deck.id, signature);
@@ -334,6 +344,7 @@
             title: libraryName(deck),
             updated: Date.now(),
             sig: signature,
+            base,
             deck: libraryDeck({
               ...deck,
               libraryId: key,
@@ -401,6 +412,7 @@
   function recordMetadata(store, row) {
     const result = { id: row.id, title: row.title, updated: row.updated };
     if (row.sig) result.sig = row.sig;
+    if (row.base) result.base = row.base;
     if (store === "decks") {
       result.counts = core.copyCounts([
         { isCustom: row.deck?.isCustom, cards: row.deck?.cards },

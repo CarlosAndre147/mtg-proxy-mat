@@ -80,20 +80,26 @@
     }
     return ab / Math.sqrt(aa * bb || 1);
   }
-  function sampleBox(box, x, y) {
-    const { w, h } = BOX,
-      x0 = Math.floor(x),
-      y0 = Math.floor(y),
-      fx = x - x0,
-      fy = y - y0;
-    const at = (i, j) =>
-      box[
-        Math.max(0, Math.min(h - 1, j)) * w + Math.max(0, Math.min(w - 1, i))
-      ];
-    return (
-      (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) +
-      (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy
-    );
+  // The box without its outermost points, displaced by a fraction of one.
+  const INNER = { w: BOX.w - 2, h: BOX.h - 4 };
+  function displaced(box, dx, dy) {
+    const { w } = BOX,
+      out = new Float64Array(INNER.w * INNER.h),
+      x0 = Math.floor(1 + dx),
+      y0 = Math.floor(2 + dy),
+      fx = 1 + dx - x0,
+      fy = 2 + dy - y0,
+      weights = [(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy];
+    for (let y = 0, i = 0; y < INNER.h; y++)
+      for (let x = 0; x < INNER.w; x++, i++) {
+        const k = (y0 + y) * w + x0 + x;
+        out[i] =
+          box[k] * weights[0] +
+          box[k + 1] * weights[1] +
+          box[k + w] * weights[2] +
+          box[k + w + 1] * weights[3];
+      }
+    return out;
   }
   // Reprints move the text by a fraction of a line, so the two boxes are
   // first aligned; then the worst stretch of about one word decides. One
@@ -101,25 +107,21 @@
   // library". The limits come from 1,370 pairs of printings of 30 staples:
   // different text starts at 0.97 and most equal ones stay under 0.7.
   function sameText(a, b) {
-    const W = BOX.w - 2,
-      H = BOX.h - 4;
+    const { w: W, h: H } = INNER;
     let best = null;
     for (let dy = -1.5; dy <= 1.5; dy += 0.25)
       for (let dx = -1; dx <= 1; dx += 0.25) {
-        const p = new Float64Array(W * H),
-          q = new Float64Array(W * H);
+        // Half the shift on each side blurs both equally.
+        const p = displaced(a, -dx / 2, -dy / 2),
+          q = displaced(b, dx / 2, dy / 2);
         let pq = 0,
           pp = 0,
           qq = 0;
-        for (let y = 0, i = 0; y < H; y++)
-          for (let x = 0; x < W; x++, i++) {
-            // Half the shift on each side blurs both equally.
-            p[i] = sampleBox(a, x + 1 - dx / 2, y + 2 - dy / 2);
-            q[i] = sampleBox(b, x + 1 + dx / 2, y + 2 + dy / 2);
-            pq += p[i] * q[i];
-            pp += p[i] * p[i];
-            qq += q[i] * q[i];
-          }
+        for (let i = 0; i < p.length; i++) {
+          pq += p[i] * q[i];
+          pp += p[i] * p[i];
+          qq += q[i] * q[i];
+        }
         const match = pq / Math.sqrt(pp * qq || 1);
         if (!best || match > best.match) best = { match, p, q, pp, qq };
       }

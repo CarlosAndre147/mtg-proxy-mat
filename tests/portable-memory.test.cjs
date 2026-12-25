@@ -74,3 +74,63 @@ test("portable JSON excludes runtime images, unused print pools and internal his
   assert.equal(out.decks[0].cards[0].printExcluded, true);
   assert.deepEqual(out.decks[0].printOptions, deck.printOptions);
 });
+
+test("a replaced scan and a blurry one survive export, share link and saving", async () => {
+  const S = require("../persistence.js");
+  const print = (id) => ({ id, set: "abc", collector_number: "1", lang: "en" });
+  const card = (extra) => ({
+    name: "Beast Within",
+    qty: 1,
+    section: "mainboard",
+    lang: "en",
+    prints: [print("old"), print("sharp")],
+    printIndex: 1,
+    ...extra,
+  });
+  const swap = { from: "old", to: "sharp" };
+  const deck = {
+    title: "D",
+    cards: [
+      card({ scanSwap: swap }),
+      card({ scanSoft: true, scanSoftId: "sharp" }),
+      // The user picked another edition later: the replacement is over.
+      card({ scanSwap: swap, printIndex: 0 }),
+      card(),
+    ],
+    deferredEntries: [
+      {
+        name: "Forest",
+        qty: 1,
+        print: { id: "sharp", set: "abc", cn: "1" },
+        custom: { scanSwap: swap, scanSoft: true },
+      },
+    ],
+  };
+  const portable = C.validatePortable(C.portableSession([deck]));
+  const check = (data) => {
+    const [a, b, c, d] = data.decks[0].cards;
+    assert.deepEqual(a.scanSwap, swap);
+    assert.equal(a.scanSoft, undefined);
+    assert.equal(b.scanSoft, true);
+    for (const plain of [c, d]) {
+      assert.ok(!Object.hasOwn(plain, "scanSwap"));
+      assert.ok(!Object.hasOwn(plain, "scanSoft"));
+    }
+    const [later] = data.decks[0].deferredEntries;
+    assert.deepEqual(later.custom.scanSwap, swap);
+    assert.equal(later.custom.scanSoft, true);
+  };
+  check(portable);
+  check(await S.decode(await S.encode(portable)));
+  check(C.validatePortable(JSON.parse(JSON.stringify(portable))));
+  const saved = S.snapshot(deck, new Map());
+  assert.deepEqual(saved.cards[0].scanSwap, swap);
+  assert.equal(saved.cards[0].prints[0].id, "sharp");
+  assert.equal(saved.cards[1].scanSoft, true);
+  assert.equal(saved.cards[1].scanSoftId, "sharp");
+  for (const bad of [{ scanSwap: "x" }, { scanSwap: {} }, { scanSoft: 1 }]) {
+    const broken = structuredClone(portable);
+    Object.assign(broken.decks[0].cards[0], bad);
+    assert.throws(() => C.validatePortable(broken));
+  }
+});

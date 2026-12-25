@@ -34,7 +34,12 @@ function memory() {
       rows.set(row.id, structuredClone(row));
     },
     list: async () =>
-      [...rows.values()].map(({ id, title, sig }) => ({ id, title, sig })),
+      [...rows.values()].map(({ id, title, sig, base }) => ({
+        id,
+        title,
+        sig,
+        base,
+      })),
   };
 }
 
@@ -125,5 +130,27 @@ test("an empty deck waits for a card and a full library says so", async () => {
   await library.sync([deck("a")], {});
   const result = await library.sync([deck("b")], {});
   assert.equal(result.full, true);
+  assert.equal(store.rows.size, 1);
+});
+
+test("a sharper scan is saved with the deck, and the same list still finds it", async () => {
+  const store = memory(),
+    library = S.createLibrary(store);
+  const first = deck("a");
+  const list = structuredClone(first);
+  await library.sync([first], {});
+  Object.assign(first.cards[0], {
+    printIndex: 1,
+    scanSwap: { from: "p-a", to: "p-a-alt" },
+    scanSoft: true,
+  });
+  await library.sync([first], {});
+  const [saved] = store.rows.get("a").deck.cards;
+  assert.equal(saved.prints[0].id, "p-a-alt");
+  assert.deepEqual(saved.scanSwap, { from: "p-a", to: "p-a-alt" });
+  assert.equal(saved.scanSoft, true);
+  const again = { ...list, id: "b" };
+  await library.sync([again], {});
+  assert.equal(again.libraryId, "a");
   assert.equal(store.rows.size, 1);
 });
