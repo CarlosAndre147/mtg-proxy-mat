@@ -190,6 +190,7 @@ window.WorkspaceUI = (() => {
     window.WorkbenchUI?.render(decks, activeId, busy);
     $("bar-download").disabled = $("preview-pdf").disabled =
       $("generate-btn").disabled;
+    renderBarNote();
   }
 
   /* ---- The PDF ---- */
@@ -204,10 +205,22 @@ window.WorkspaceUI = (() => {
         card.prints?.[card.printIndex]?.id || card.name,
       ]),
     ]);
+  // The bar of small screens repeats what the closed panel would say.
+  function renderBarNote() {
+    const note = $("bar-note"),
+      blocked = $("print-blocked-note"),
+      result = $("pdf-result");
+    note.textContent = blocked.hidden ? result.textContent : blocked.textContent;
+    note.classList.toggle(
+      "error-text",
+      !blocked.hidden || result.classList.contains("error-text"),
+    );
+  }
   function showResult(text, isError = false) {
     const el = $("pdf-result");
     el.textContent = text;
     el.classList.toggle("error-text", isError);
+    renderBarNote();
   }
   const meters = [
     ["pdf-progress", "pdf-progress-text", "pdf-progress-bar"],
@@ -256,9 +269,13 @@ window.WorkspaceUI = (() => {
   document.addEventListener("pdferror", (e) =>
     endProgress(t("main.pdf.failed", { msg: e.detail?.message || "" }), true),
   );
-  document.addEventListener("pdfcancel", () =>
-    endProgress(t("main.pdf.cancelled")),
-  );
+  document.addEventListener("pdfcancel", () => {
+    const text = t("main.pdf.cancelled");
+    endProgress(text);
+    setTimeout(() => {
+      if ($("pdf-result").textContent === text) showResult("");
+    }, 4000);
+  });
   function startPdf(preview) {
     if (window.PdfJob) {
       if (!PdfJob.running) PdfJob.start({ preview });
@@ -393,6 +410,7 @@ window.WorkspaceUI = (() => {
   language.addEventListener("change", () => setUiLang(language.value));
   document.addEventListener("uilangchange", () => {
     language.value = uiLang;
+    if (!document.body.classList.contains("pdf-running")) showResult("");
   });
   function openLibrary() {
     if (!$("library-panel").matches(":popover-open"))

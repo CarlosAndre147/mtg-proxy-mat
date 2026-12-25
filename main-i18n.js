@@ -102,6 +102,13 @@ Object.assign(STRINGS.en, {
   "picker.frames": "{n} styles of this artwork in {editions} editions",
   "picker.singleFrame": "1 style of this artwork in {editions} editions",
   "picker.sameStyle": "{n} editions in the same style",
+  "picker.tokens": "{n} tokens with this name",
+  "edit.text": "Text, with symbols written as {T}, {2} or {W}",
+  "picker.style.border.white": "White border",
+  "picker.style.border.silver": "Silver border",
+  "picker.style.border.gold": "Gold border",
+  "picker.style.border.yellow": "Yellow border",
+  "picker.style.watermark": "{name} watermark",
 });
 Object.assign(STRINGS.pt, {
   "main.menu": "Menu",
@@ -206,5 +213,12 @@ Object.assign(STRINGS.pt, {
   "picker.frames": "{n} estilos desta arte em {editions} edições",
   "picker.singleFrame": "1 estilo desta arte em {editions} edições",
   "picker.sameStyle": "{n} edições no mesmo estilo",
+  "picker.tokens": "{n} fichas com esse nome",
+  "edit.text": "Texto, com os símbolos escritos como {T}, {2} ou {W}",
+  "picker.style.border.white": "Borda branca",
+  "picker.style.border.silver": "Borda prateada",
+  "picker.style.border.gold": "Borda dourada",
+  "picker.style.border.yellow": "Borda amarela",
+  "picker.style.watermark": "Marca-d’água {name}",
 });
 setUiLang(uiLang, { persist: false });

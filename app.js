@@ -4718,7 +4718,7 @@ function printingStyleText(print) {
   if (print.border_color === "borderless")
     labels.push(t("picker.style.borderless"));
   else if (print.border_color && print.border_color !== "black")
-    labels.push(t("picker.style.border", { color: print.border_color }));
+    labels.push(t("picker.style.border." + print.border_color));
   const watermark =
     print.watermark ||
     print.card_faces?.find((face) => face.watermark)?.watermark;
@@ -4788,7 +4788,7 @@ function mountPicker(
   }
   head.append(back, title);
   // A handful of images is faster to look at than to search.
-  if (items.length > 6) head.append(search);
+  if (artGroups && items.length > 6) head.append(search);
   if (items.length < 2) head.hidden = true;
   if (!artGroups) list.setAttribute("role", "listbox");
   panel.append(head, list);

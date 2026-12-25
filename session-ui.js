@@ -347,7 +347,13 @@ window.SessionUI = (() => {
         true,
       );
       window.WorkspaceUI?.openImport();
-    } else setStatus(t("workbench.batchDone", { n: added }), 1);
+    } else {
+      const done = t("workbench.batchDone", { n: added });
+      setStatus(done, 1);
+      setTimeout(() => {
+        if ($("status-text").textContent === done) hideStatus();
+      }, 5000);
+    }
     return failed;
   }
   function setBusy() {

@@ -57,10 +57,14 @@ async (page) => {
             },
           });
         });
-      const images = document.querySelectorAll(".card-tile .img-wrap img");
-      images[0].focus();
-      images[1].focus();
-      images[2].focus();
+      document.querySelector(".tile-open").click();
+    });
+    await isolated.waitForFunction(() => previewJobs.length === 1);
+    // Walking the cards while the first image is still being treated.
+    await isolated.keyboard.press("ArrowRight");
+    await isolated.keyboard.press("ArrowRight");
+    await isolated.waitForTimeout(400);
+    await isolated.evaluate(() => {
       if (previewJobs.length !== 1 || previewJobs[0].name !== "One")
         throw Error("Preview work ran concurrently");
       previewJobs[0].finish();
@@ -69,15 +73,19 @@ async (page) => {
     await isolated.evaluate(() => {
       if (previewJobs[1].name !== "Three" || previewPeak !== 1)
         throw Error("Stale preview was queued");
-      document.activeElement.blur();
+      document.querySelector("#card-close").click();
       previewJobs[1].finish();
     });
-    await isolated.waitForFunction(() => previewLive === 0);
+    await isolated.waitForFunction(
+      () =>
+        previewLive === 0 &&
+        !document.querySelector("#card-image").hasAttribute("src"),
+    );
     const result = await isolated.evaluate(() => ({
       jobs: previewJobs.map((j) => j.name),
       peak: previewPeak,
       released: !document
-        .querySelector("#card-hover-preview img")
+        .querySelector("#card-image")
         .hasAttribute("src"),
       noSavedRaster: SessionUI.decks()[0].cards.every((c) =>
         c.faces[0].startsWith("data:image/png"),

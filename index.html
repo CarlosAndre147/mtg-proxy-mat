@@ -50,6 +50,13 @@
     </header>
     <div id="session-tools-menu" class="workspace-menu" popover="auto">
       <button
+        class="only-narrow"
+        type="button"
+        data-forward="open-library"
+        data-i18n="workspace.library"
+      >
+        Library</button
+      ><button
         id="menu-share"
         class="only-narrow"
         type="button"
@@ -74,14 +81,7 @@
       </button>
       <div class="menu-extra">
         <hr />
-        <button
-          class="only-narrow"
-          type="button"
-          data-forward="open-library"
-          data-i18n="workspace.library"
-        >
-          Library</button
-        ><button id="open-help" type="button" data-i18n="workbench.helpCredits">
+        <button id="open-help" type="button" data-i18n="workbench.helpCredits">
           Help & credits
         </button>
         <label class="menu-row" for="ui-language"
@@ -424,7 +424,7 @@
             </button>
           </div>
           <div id="missing-notice" class="notice" hidden>
-            <span id="missing-text"></span
+            <span id="missing-text" role="status"></span
             ><button id="retry-missing" type="button" data-i18n="main.tryAgain">
               Try again
             </button>
@@ -720,6 +720,7 @@
         </div>
       </aside>
       <div class="print-bar">
+        <p id="bar-note" role="status"></p>
         <button
           id="open-print-panel"
           type="button"

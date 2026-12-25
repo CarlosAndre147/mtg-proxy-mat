@@ -377,6 +377,15 @@ window.CardDetail = (() => {
     inputs.card.focus();
   }
   closeOnBackdrop(adding);
+  // Escape first puts the list of names away, then closes the dialog.
+  adding.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape" && adding.querySelector(":popover-open"))
+        e.preventDefault();
+    },
+    true,
+  );
   $("add-close").addEventListener("click", () => adding.close());
   adding.addEventListener("close", () => {
     for (const s of Object.values(searches || {})) s.close();
