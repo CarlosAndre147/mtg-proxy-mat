@@ -639,54 +639,53 @@ window.SessionUI = (() => {
   }
   function updateStats() {
     sync();
-    const opt = options(),
-      pages = C.buildPages(decks, opt),
-      items = C.printableCards(decks, opt);
-    const total = items.reduce((n, x) => n + x.card.qty, 0),
-      slots = pages.reduce((n, p) => n + p.length, 0);
-    $("session-summary").textContent = t("session.summary", {
-      decks: decks.filter((d) => d.selected).length,
-      cards: total,
-      slots,
-      pages: pages.length * (opt.dfc === "duplex" ? 2 : 1),
-      paper: opt.paper.toUpperCase(),
-    });
-    const deck = active();
-    if (deck) {
-      const included = C.printableCards(
-        [{ ...deck, selected: true }],
-        opt,
-      ).reduce((n, x) => n + x.card.qty, 0);
-      $("deck-stats").textContent = t("session.filtered", {
-        included,
-        excluded: Math.max(
-          0,
-          count(deck) +
-            deck.cards
-              .filter((c) => c.section === "tokens")
-              .reduce((n, c) => n + c.qty, 0) -
-            included,
-        ),
-      });
-    }
-    $("generate-btn").disabled = busy || !slots || hasMissingSelected();
+    $("generate-btn").disabled =
+      busy ||
+      !C.printableCards(decks, options()).length ||
+      hasMissingSelected();
     window.WorkspaceUI?.render(decks, activeId, busy);
+  }
+  // The deck list is rebuilt on every edit; this keeps the keyboard and the
+  // sideways scroll where they were, and shows the open deck when it changes.
+  let shownDeck = null;
+  function keepListPlace(list) {
+    const row = document.activeElement?.closest?.(".session-deck"),
+      control = row && document.activeElement.dataset.control,
+      deckId = row?.dataset.deck,
+      left = list.scrollLeft,
+      top = list.scrollTop;
+    return () => {
+      list.scrollLeft = left;
+      list.scrollTop = top;
+      if (shownDeck !== activeId)
+        list
+          .querySelector(".session-deck.active")
+          ?.scrollIntoView({ block: "nearest", inline: "center" });
+      shownDeck = activeId;
+      if (control)
+        list
+          .querySelector(
+            `[data-deck="${CSS.escape(deckId)}"] [data-control="${control}"]`,
+          )
+          ?.focus({ preventScroll: true });
+    };
   }
   function render() {
     sync();
     if (!active()) clearCardGrid();
-    const list = $("session-decks");
+    const list = $("session-decks"),
+      keepPlace = keepListPlace(list);
     list.replaceChildren();
-    if (!decks.length) list.append(el("p", t("session.empty"), "session-help"));
-    $("deck-total").textContent = decks.length > 1 ? decks.length : "";
     decks.forEach((deck, index) => {
       const row = el(
         "div",
         null,
         "session-deck" + (deck.id === activeId ? " active" : ""),
       );
+      row.dataset.deck = deck.id;
       const check = el("input");
       check.type = "checkbox";
+      check.dataset.control = "check";
       check.checked = deck.selected;
       check.setAttribute(
         "aria-label",
@@ -703,7 +702,6 @@ window.SessionUI = (() => {
             changed();
           }).catch(reportError);
       });
-      const number = el("span", String(index + 1), "deck-index");
       const title = el("input");
       title.type = "text";
       title.value = deck.title;
@@ -718,28 +716,21 @@ window.SessionUI = (() => {
         }
         changed();
       });
+      const total = C.copyCounts([
+          {
+            ...deck,
+            cards: [...deck.cards, ...(deck.deferredEntries || [])],
+          },
+        ]).total,
+        printed = C.copyCounts([deck], options()).total;
       const meta = el(
         "span",
-        window.WorkbenchUI?.countLabel(
-          C.copyCounts([
-            {
-              ...deck,
-              cards: [...deck.cards, ...(deck.deferredEntries || [])],
-            },
-          ]),
-        ) || t("session.deckCount", { n: count(deck) }),
+        printed === total ? total : `${printed}/${total}`,
         "deck-count",
       );
+      if (printed !== total)
+        meta.title = t("main.deckPrints", { included: printed, total });
       const actions = el("div", null, "deck-actions");
-      const edit = button(
-        t(deck.id === activeId ? "session.editing" : "session.edit"),
-        () => {
-          activate(deck);
-          changed();
-          $("deck-name").scrollIntoView({ behavior: "smooth", block: "start" });
-        },
-      );
-      edit.setAttribute("aria-pressed", String(deck.id === activeId));
       const up = button(t("session.up"), () => {
         sync();
         [decks[index - 1], decks[index]] = [decks[index], decks[index - 1]];
@@ -752,10 +743,12 @@ window.SessionUI = (() => {
         changed();
       });
       down.disabled = busy || index === decks.length - 1;
+      const exportFile = button(t("main.exportDeck"), () =>
+        exportDeckFile(deck),
+      );
       actions.append(
-        edit,
-        button(t("session.save"), () => saveDeck(deck)),
-        button(t("workbench.exportDeck"), () => exportDeckFile(deck)),
+        button(t("main.saveDeck"), () => saveDeck(deck)),
+        exportFile,
         up,
         down,
         el("hr"),
@@ -784,11 +777,12 @@ window.SessionUI = (() => {
         },
         "deck-select",
       );
-      const name = el("span", deck.title, "deck-title");
       // The row-wide click area sits above the text, so the tooltip with the
       // full name belongs to the button itself.
       select.title = deck.title;
-      select.append(name, meta);
+      select.dataset.control = "select";
+      select.append(el("span", deck.title, "deck-title"), meta);
+      if (deck.failedEntries?.length) row.classList.add("has-missing");
       select.setAttribute("aria-pressed", String(deck.id === activeId));
       row.classList.toggle("is-excluded", !deck.selected);
       // Drag a row to change the print order; the menu keeps Move up/down
@@ -840,41 +834,43 @@ window.SessionUI = (() => {
         title.hidden = true;
       });
       actions.prepend(rename);
-      edit.remove();
+      // The menu of the open deck reaches these by name.
+      for (const [name, action] of Object.entries({
+        rename,
+        export: exportFile,
+        up,
+        down,
+        remove: actions.querySelector(".danger-text"),
+      }))
+        if (action) action.dataset.action = name;
+      actions.classList.add("workspace-menu");
       actions.setAttribute("popover", "auto");
       actions.id = "deck-actions-" + deck.id;
       const menu = button("", () => {});
-      menu.className = "deck-menu-trigger";
+      menu.className = "deck-menu-trigger icon-button";
+      menu.dataset.control = "menu";
       menu.title = t("workspace.actions");
       menu.innerHTML =
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
       menu.popoverTargetElement = actions;
       menu.setAttribute(
         "aria-label",
         t("workspace.deckActions", { name: deck.title }),
       );
-      actions.addEventListener("beforetoggle", (e) => {
-        menu.setAttribute("aria-expanded", String(e.newState === "open"));
-        if (e.newState === "open") {
-          const r = menu.getBoundingClientRect();
-          actions.style.left = Math.min(r.left, innerWidth - 220) + "px";
-          actions.style.top = Math.min(r.bottom + 4, innerHeight - 250) + "px";
-        }
-      });
-      actions.addEventListener("click", (e) => {
-        if (e.target.closest("button") && actions.matches(":popover-open"))
-          actions.hidePopover();
-      });
-      row.append(check, number, select, menu, title, actions);
+      window.WorkspaceUI?.anchorMenu(actions, menu, "left");
+      row.append(check, select, menu, title, actions);
       list.append(row);
     });
+    keepPlace();
     updateStats();
     renderPrecon();
     renderSets();
     $("deck-section").classList.toggle("hidden", !active());
     $("retry-btn").classList.toggle("hidden", !failedEntries.length);
   }
+  // Both belong to Versions & precon and are only worked out while it is open.
   function renderSets() {
+    if ($("version-tools").hidden) return;
     const select = $("preferred-set"),
       previous = select.value;
     const codes = [];
@@ -896,7 +892,7 @@ window.SessionUI = (() => {
     select.replaceChildren(
       new Option(t("session.chooseSet"), ""),
       ...choices.map(
-        (c) => new Option(`${c.code.toUpperCase()} · ${c.name}`, c.code),
+        (c) => new Option(`${c.code.toUpperCase()}, ${c.name}`, c.code),
       ),
     );
     if (choices.some((c) => c.code === previous)) select.value = previous;
@@ -1026,8 +1022,12 @@ window.SessionUI = (() => {
   }
   function renderPrecon() {
     const deck = active();
-    if (!deck) return;
+    if (!deck || $("version-tools").hidden) return;
     const info = deck.precon;
+    $("precon-panel").hidden =
+      !!info && !info.error && !info.candidates?.length;
+    $("check-precon").hidden = !!info && !info.error;
+    $("undo-versions").hidden = !deck.undo;
     $("catalog-info").textContent = catalog
       ? t("session.catalog", { n: catalog.decks.length, date: catalog.updated })
       : "";
@@ -1079,7 +1079,7 @@ window.SessionUI = (() => {
         if (ref)
           select.add(
             new Option(
-              `${ref.name} (${ref.code}) · ${Math.round(candidate.score * 100)}%`,
+              `${ref.name} (${ref.code}), ${Math.round(candidate.score * 100)}%`,
               ref.fileName,
             ),
           );

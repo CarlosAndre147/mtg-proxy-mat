@@ -1,0 +1,426 @@
+/* The open card: large image, quantity, PDF, edition and text choices. Left
+ * and right walk the cards of the grid in the order shown. Adding a card by
+ * hand is the other dialog here. */
+window.CardDetail = (() => {
+  const dialog = $("card-dialog"),
+    face = $("card-face"),
+    image = $("card-image"),
+    host = $("card-editions"),
+    whole = matchMedia("(max-width: 760px)"); // the dialog itself scrolls
+  const nameOf = (card) => card.printedName || card.name;
+  let card = null,
+    side = 0,
+    picker = null,
+    pickerTimer = null,
+    working = 0;
+
+  // Browsers without closedby: a press and release on the backdrop closes.
+  function closeOnBackdrop(dlg) {
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+    const outside = (e) => {
+      const r = dlg.getBoundingClientRect();
+      return (
+        e.target === dlg &&
+        (e.clientX < r.left ||
+          e.clientX > r.right ||
+          e.clientY < r.top ||
+          e.clientY > r.bottom)
+      );
+    };
+    let pressed = false;
+    dlg.addEventListener("pointerdown", (e) => (pressed = outside(e)));
+    dlg.addEventListener("click", (e) => {
+      if (pressed && outside(e)) dlg.close();
+      pressed = false;
+    });
+  }
+
+  /* ---- The large image ---- */
+
+  // The scan already in the browser cache shows first; the treated one takes
+  // its place when ready. One at a time, and only the last request counts.
+  let wanted = null,
+    loading = null;
+  function showImage() {
+    side = Math.min(side, card.faces.length - 1);
+    face.dataset.tint = cardTint(card);
+    face.classList.toggle("wide", !!card.rotated);
+    $("card-face-name").textContent = nameOf(card);
+    image.alt = nameOf(card);
+    showImageSource(image, cardPreviewUrl(card, side));
+    wanted = { card, source: card.faces[side], enhance: true };
+    if (!loading) loading = drainImages().finally(() => (loading = null));
+  }
+  async function drainImages() {
+    while (wanted) {
+      const request = wanted,
+        current = () =>
+          dialog.open && card === request.card && wanted === request;
+      let url = null;
+      try {
+        // Passing by with the arrows should not start heavy work.
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        if (!current()) continue;
+        url = await window.CardImageRuntime?.previewSource(
+          request.card,
+          request.source,
+        );
+        if (url) await decoded(url);
+      } catch {
+        // The image already on screen stays.
+      }
+      if (!current()) continue;
+      if (url) image.src = url;
+      wanted = null;
+    }
+  }
+  const decoded = (url) => {
+    const probe = new Image();
+    probe.src = url;
+    return probe.decode();
+  };
+
+  /* ---- The panel ---- */
+
+  function render() {
+    const at = gridOrder.indexOf(card),
+      off = !WorkbenchUI.isPrinted(card),
+      deck = SessionUI.activeDeck();
+    // Left out by the options of the deck, whatever the card says.
+    const offByDeck =
+      !!deck &&
+      !ProxyCore.printableCards(
+        [{ ...deck, selected: true, cards: [{ ...card, printExcluded: false }] }],
+        SessionUI.options(),
+      ).length;
+    $("card-title").textContent = nameOf(card);
+    $("card-prev").disabled = at < 1;
+    $("card-next").disabled = at < 0 || at === gridOrder.length - 1;
+    const qty = $("card-qty");
+    if (document.activeElement !== qty) qty.value = card.qty;
+    qty.setAttribute("aria-label", t("workbench.quantity"));
+    $("card-less").disabled = card.qty <= 1;
+    $("card-more").disabled = card.qty >= 10000;
+    for (const [id, key] of [
+      ["card-less", "main.less"],
+      ["card-more", "main.more"],
+    ])
+      $(id).setAttribute("aria-label", t(key, { name: nameOf(card) }));
+    $("card-print").textContent = t(
+      card.printExcluded ? "main.putIn" : "main.takeOut",
+    );
+    $("card-print").hidden = offByDeck;
+    $("card-off-note").hidden = !offByDeck;
+    $("card-off-note").textContent = offByDeck ? t("main.offByDeck") : "";
+    face.classList.toggle("is-print-excluded", off);
+    $("card-flip").hidden = card.faces.length < 2;
+
+    $("card-swap").hidden = !card.scanSwap;
+    if (card.scanSwap) {
+      const from = card.prints.find((p) => p.id === card.scanSwap.from);
+      $("card-swap-undo").textContent = from
+        ? t("main.swapUndo", { edition: printingLabel(from) })
+        : t("main.original");
+    }
+    const soft = !!(card.lowResScan || card.scanSoft),
+      translatable = printTranslatable(card),
+      editable = printNeedsOverlay(card) && !!card.overlayTexts;
+    $("card-scan").hidden = !soft;
+    for (const b of $("card-scan").children)
+      b.setAttribute(
+        "aria-pressed",
+        String((b.dataset.scan === "original") === !!card.useOriginalImage),
+      );
+    $("card-language").hidden = !translatable;
+    for (const b of $("card-language").children)
+      b.setAttribute(
+        "aria-pressed",
+        String((b.dataset.text === "english") === !!card.forceEnglish),
+      );
+    $("card-edit-text").hidden = !editable;
+    $("card-options").hidden = !soft && !translatable && !editable;
+    dialog.setAttribute("aria-busy", String(working > 0));
+  }
+  function showError(text) {
+    $("card-error").textContent = text;
+    $("card-error").hidden = !text;
+  }
+
+  /* ---- Editions ---- */
+
+  function dropPicker() {
+    clearTimeout(pickerTimer);
+    picker?.destroy();
+    picker = null;
+  }
+  function mountEditions() {
+    dropPicker();
+    const { items, ...options } = printingChoices(card),
+      here = card;
+    picker = mountPicker(host, items, {
+      ...options,
+      scroller: whole.matches ? dialog : null,
+      onPick: (index) => pick(here, index),
+    });
+    // A card imported with its exact edition only learns the others now.
+    if (!card.catalogPartial) return;
+    const note = document.createElement("p");
+    note.className = "field-hint";
+    note.setAttribute("role", "status");
+    note.textContent = t("workbench.loadingVersions");
+    host.append(note);
+    pickerTimer = setTimeout(async () => {
+      try {
+        await completePrintCatalog(here);
+      } catch {
+        if (card === here && note.isConnected) {
+          note.textContent = t("main.moreEditionsFailed");
+          const again = document.createElement("button");
+          again.type = "button";
+          again.textContent = t("main.tryAgain");
+          again.addEventListener("click", mountEditions);
+          note.append(" ", again);
+        }
+        return;
+      }
+      SessionUI.changed();
+      if (card === here && dialog.open) mountEditions();
+    }, 350);
+  }
+
+  // Runs a change on the open card; a failure is told here and the card stays
+  // as it was.
+  async function change(action, errorKey = "status.updatefail") {
+    const here = card;
+    working++;
+    showError("");
+    render();
+    try {
+      return await action(here);
+    } catch (error) {
+      if (card === here)
+        showError(t(errorKey, { name: nameOf(here), msg: error.message }));
+    } finally {
+      working--;
+      if (card && dialog.open) render();
+    }
+  }
+  async function pick(here, index) {
+    if (index === here.printIndex) return;
+    picker?.select(index);
+    const kept = await change(
+      () => choosePrinting(here, index),
+      "status.printfail",
+    );
+    if (!dialog.open || card !== here) return;
+    if (kept && kept !== here) return show(kept);
+    picker?.select(here.printIndex);
+    render();
+    showImage();
+  }
+
+  /* ---- Opening, walking, closing ---- */
+
+  function show(next) {
+    const same = next === card;
+    card = next;
+    if (!same) side = 0;
+    showError("");
+    render();
+    showImage();
+    if (whole.matches) dialog.scrollTop = 0;
+    mountEditions();
+  }
+  function open(next) {
+    if (!next || !cards.includes(next)) return;
+    if (!dialog.open) dialog.showModal();
+    show(next);
+    // Not the first button: the arrows work from here at once.
+    dialog.focus({ preventScroll: true });
+  }
+  function walk(by) {
+    const next = gridOrder[gridOrder.indexOf(card) + by];
+    if (!next) return;
+    const from = document.activeElement;
+    show(next);
+    if (!from?.isConnected || from.disabled || !dialog.contains(from))
+      dialog.focus({ preventScroll: true });
+  }
+  dialog.tabIndex = -1;
+  closeOnBackdrop(dialog);
+  $("card-close").addEventListener("click", () => dialog.close());
+  $("card-prev").addEventListener("click", () => walk(-1));
+  $("card-next").addEventListener("click", () => walk(1));
+  dialog.addEventListener("keydown", (e) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!by || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.matches("input, select, textarea")) return;
+    e.preventDefault();
+    walk(by);
+  });
+  dialog.addEventListener("close", () => {
+    const last = card;
+    card = null;
+    wanted = null;
+    dropPicker();
+    dropImageSource(image);
+    if (last) focusTile(last);
+  });
+  whole.addEventListener("change", () => {
+    if (dialog.open && card) mountEditions();
+  });
+  document.addEventListener("uilangchange", () => {
+    if (dialog.open && card) show(card);
+  });
+
+  /* ---- Actions ---- */
+
+  for (const [id, by] of [
+    ["card-less", -1],
+    ["card-more", 1],
+  ])
+    $(id).addEventListener("click", () => {
+      setCardQuantity(card, card.qty + by);
+      $("card-qty").value = card.qty;
+      render();
+    });
+  $("card-qty").addEventListener("change", (e) => {
+    setCardQuantity(card, Number(e.target.value));
+    e.target.value = card.qty;
+    render();
+  });
+  $("card-print").addEventListener("click", () => {
+    card.printExcluded = !card.printExcluded;
+    refreshGridCounts();
+    render();
+  });
+  $("card-remove").addEventListener("click", () => {
+    const gone = card,
+      at = gridOrder.indexOf(gone);
+    card = null; // the focus goes to a neighbour, not to the removed card
+    dialog.close();
+    removeCard(gone);
+    const near = gridOrder[Math.min(at, gridOrder.length - 1)];
+    if (near) focusTile(near);
+  });
+  $("card-flip").addEventListener("click", () => {
+    side = (side + 1) % card.faces.length;
+    showImage();
+  });
+  $("card-scan").addEventListener("click", async (e) => {
+    const choice = e.target.closest("button")?.dataset.scan;
+    if (!choice || (choice === "original") === !!card.useOriginalImage) return;
+    await change((c) =>
+      rebuildCard(c, { useOriginalImage: choice === "original" }),
+    );
+    if (card) showImage();
+  });
+  $("card-language").addEventListener("click", async (e) => {
+    const choice = e.target.closest("button")?.dataset.text;
+    if (!choice || (choice === "english") === !!card.forceEnglish) return;
+    await change((c) =>
+      rebuildCard(c, { forceEnglish: choice === "english" }),
+    );
+    if (card) showImage();
+  });
+  $("card-edit-text").addEventListener("click", async () => {
+    const saved = await change((c) => openEditDialog(c));
+    if (saved && card) showImage();
+  });
+  $("card-swap-undo").addEventListener("click", async () => {
+    const here = card;
+    await change((c) => window.ScanQuality?.revert(c));
+    updateCardTile(here);
+    if (card !== here) return;
+    picker?.select(here.printIndex);
+    showImage();
+    dialog.focus({ preventScroll: true });
+  });
+
+  /* ---- Adding a card by hand ---- */
+
+  const adding = $("add-dialog"),
+    form = $("add-form"),
+    state = $("add-state"),
+    inputs = { card: $("add-card-name"), token: $("add-token-name") };
+  let kind = "card",
+    searches = null;
+  function setKind(next) {
+    kind = next;
+    for (const b of form.querySelectorAll("[data-kind]"))
+      b.setAttribute("aria-pressed", String(b.dataset.kind === kind));
+    for (const [key, input] of Object.entries(inputs))
+      input.closest("label").hidden = key !== kind;
+    for (const s of Object.values(searches || {})) s.close();
+    state.textContent = "";
+    closeThumbPicker?.();
+  }
+  function add() {
+    if (!SessionUI.activeDeck()) return;
+    searches ||= Object.fromEntries(
+      Object.entries(inputs).map(([key, input]) => {
+        input.addEventListener("cardchosen", () => $("add-submit").focus());
+        return [
+          key,
+          CustomCardsUI.bindSearch(input, {
+            state,
+            forToken: key === "token",
+            list: $(`add-${key}-options`),
+          }),
+        ];
+      }),
+    );
+    setKind("card");
+    for (const input of Object.values(inputs)) input.value = "";
+    $("add-qty").value = "1";
+    adding.showModal();
+    inputs.card.focus();
+  }
+  closeOnBackdrop(adding);
+  $("add-close").addEventListener("click", () => adding.close());
+  adding.addEventListener("close", () => {
+    for (const s of Object.values(searches || {})) s.close();
+  });
+  for (const b of form.querySelectorAll("[data-kind]"))
+    b.addEventListener("click", () => {
+      const typed = inputs[kind].value;
+      setKind(b.dataset.kind);
+      inputs[kind].value = typed;
+      inputs[kind].focus();
+    });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = inputs[kind],
+      name = input.value.trim(),
+      qty = Number($("add-qty").value);
+    if (!name) return input.focus();
+    if (!Number.isSafeInteger(qty) || qty < 1 || qty > 10000)
+      return $("add-qty").focus();
+    searches[kind].close();
+    $("add-submit").disabled = true;
+    state.textContent = t("workbench.addingCard");
+    state.classList.remove("error-text");
+    try {
+      const done =
+        kind === "card"
+          ? await SessionUI.run(() => addCustomCard(name, qty)).then(() => true)
+          : await SessionUI.run(() =>
+              addTokenByName(name, qty, $("add-choices")),
+            );
+      state.textContent = done ? t("workbench.cardAdded", { name }) : "";
+      if (done) {
+        input.value = "";
+        $("add-qty").value = "1";
+      }
+      if (adding.open) input.focus();
+    } catch (error) {
+      hideStatus();
+      state.textContent = error.message;
+      state.classList.add("error-text");
+    } finally {
+      $("add-submit").disabled = false;
+    }
+  });
+
+  return { open, add };
+})();
