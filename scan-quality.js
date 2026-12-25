@@ -160,8 +160,42 @@
   const newest = (a, b) =>
     (b.released_at || "").localeCompare(a.released_at || "");
 
+  // Rules text changed wording over the years, often by a word or two at the
+  // end of a line, which the small image of the text box cannot always tell
+  // ("shuffle your library" and "shuffle"). Scryfall only has the current
+  // wording, so printings from opposite sides of a change are not the same
+  // when the card has the words it touched, or when its text is unknown.
+  const REWORDINGS = [
+    // "Add {W} to your mana pool", "his or her", "target creature or player"
+    ["2018-04-27", /\b(add|they|their|any target|planeswalker)\b/i],
+    // "shuffle your library", "converted mana cost", "Activate this ability only"
+    ["2021-04-23", /\b(shuffles?|mana value|activate only)\b/i],
+    // "enters the battlefield"
+    ["2024-08-02", /\benters?\b/i],
+    // "When Solemn Simulacrum enters", "Sacrifice Evolving Wilds"
+    [
+      "2024-11-15",
+      /\bthis (creature|land|artifact|enchantment|equipment|vehicle|aura|token)\b/i,
+    ],
+  ];
+  const oracle = (print) =>
+    [print, ...(print.card_faces || [])]
+      .map((face) => face.oracle_text || "")
+      .join("\n");
+  function sameWording(a, b) {
+    const text = oracle(a) || oracle(b);
+    return REWORDINGS.every(
+      ([since, words]) =>
+        (text && !words.test(text)) ||
+        // The List reprints the old wording under a new date.
+        (!isListReprint(a) &&
+          !isListReprint(b) &&
+          (a.released_at || "") >= since === (b.released_at || "") >= since),
+    );
+  }
+
   // Printings that may stand in for the card's own: same artwork, frame,
-  // language and flavor text, a highres scan and not foil-only.
+  // language, flavor text and wording, a highres scan and not foil-only.
   function candidatesFor(card) {
     const C = core(),
       current = printOf(card);
@@ -182,7 +216,8 @@
           !print.digital &&
           !print.oversized &&
           !C.isFoilOnly(print) &&
-          flavor(print) === flavor(current),
+          flavor(print) === flavor(current) &&
+          sameWording(print, current),
       )
       .sort(
         (a, b) =>

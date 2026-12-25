@@ -57,6 +57,7 @@ const print = (id, extra = {}) => ({
   border_color: "black",
   finishes: ["nonfoil"],
   released_at: "2022-12-02",
+  oracle_text: "Destroy target permanent.",
   ...extra,
 });
 const card = (prints, extra = {}) => ({
@@ -166,6 +167,43 @@ test("different text, art, frame, language, flavor, foil or image keep the editi
     assert.equal(c.scanSwap, undefined, why);
     assert.equal(c.scanSoft, true, why + ": blurry with nothing better");
   }
+});
+
+// Real pairs the image alone accepted: Orzhov Basilica DMC 224 and C17 268
+// ("to your mana pool"), Myriad Landscape SCD 311 and ZNC 135 ("shuffle your
+// library").
+test("printings from opposite sides of a change of wording are not the same", () => {
+  const { Q } = setup({});
+  const allowed = (oracle_text, own, other, extra = {}) =>
+    Q.candidatesFor(
+      card([
+        print("own", { oracle_text, released_at: own }),
+        print("other", { oracle_text, released_at: other, ...extra }),
+      ]),
+    ).length === 1;
+  const mana = "{T}: Add {W}{B}.",
+    search = "Search your library for a basic land card, then shuffle.",
+    enters = "Path of Ancestry enters tapped.",
+    self = "Sacrifice this artifact: Draw a card.",
+    plain = "Destroy target permanent.";
+  assert.equal(allowed(mana, "2022-09-09", "2017-08-25"), false);
+  assert.equal(allowed(mana, "2022-09-09", "2020-04-17"), true);
+  assert.equal(allowed(search, "2022-12-02", "2020-09-25"), false);
+  assert.equal(allowed(search, "2022-12-02", "2023-08-04"), true);
+  assert.equal(allowed(enters, "2022-12-02", "2024-08-02"), false);
+  assert.equal(allowed(enters, "2022-12-02", "2024-06-14"), true);
+  assert.equal(allowed(self, "2022-12-02", "2025-02-14"), false);
+  assert.equal(allowed(plain, "2022-12-02", "2026-10-02"), true);
+  assert.equal(allowed("", "2022-12-02", "2026-10-02"), false);
+  // The List keeps the wording of the printing it copies.
+  assert.equal(
+    allowed(mana, "2022-09-09", "2023-05-08", { set: "plst" }),
+    false,
+  );
+  assert.equal(
+    allowed(plain, "2022-09-09", "2023-05-08", { set: "plst" }),
+    true,
+  );
 });
 
 test("precons, library and custom decks, basics and cards added by hand are left alone", async () => {
