@@ -30,6 +30,7 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="import.css" />
     <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="privacy.css" />
     <!-- The address without a language sends people to theirs. The list is
          filled by the build (site/gerar.cjs). -->
     <script data-choose-language>
@@ -219,6 +220,7 @@
         <button id="open-help" type="button" data-i18n="workbench.helpCredits">
           Help & credits
         </button>
+        <button type="button" data-privacy-choice popovertarget="session-tools-menu" popovertargetaction="hide" data-i18n="privacy.choice">Cookies</button>
       </div>
     </div>
     <main class="workspace">
@@ -1570,6 +1572,22 @@
       </form>
     </dialog>
 
+    <!-- Also on the other pages of the site (site/gerar.cjs). -->
+    <section id="privacy-notice" tabindex="-1" data-i18n-aria="privacy.page" hidden>
+      <p class="aviso-ask">
+        <span data-i18n="privacy.text"></span>
+        <a href="/privacy" data-i18n="privacy.page">Privacy</a>
+      </p>
+      <p class="aviso-signal" data-i18n="privacy.signal"></p>
+      <div class="aviso-buttons aviso-ask">
+        <button type="button" data-choose="no" data-i18n="privacy.refuse">Decline</button>
+        <button type="button" data-choose="yes" data-i18n="privacy.accept">Accept</button>
+      </div>
+      <div class="aviso-buttons aviso-signal">
+        <button type="button" data-privacy-close data-i18n="dlg.close">Close</button>
+      </div>
+    </section>
+
     <script src="theme.js"></script>
     <script src="i18n.js"></script>
     <script src="session-i18n.js"></script>
@@ -1578,6 +1596,7 @@
     <script src="images-i18n.js"></script>
     <script src="main-i18n.js"></script>
     <script src="import-i18n.js"></script>
+    <script src="privacy-i18n.js"></script>
     <script src="account-i18n.js"></script>
     <script src="core.js"></script>
     <script src="deck-history.js"></script>
@@ -1603,5 +1622,8 @@
     <script src="precon-search-ui.js"></script>
     <script src="import-ui.js"></script>
     <script src="account-ui.js"></script>
+    <script src="privacy.js"></script>
+    <script src="usage.js"></script>
+    <script src="usage-app.js"></script>
   </body>
 </html>

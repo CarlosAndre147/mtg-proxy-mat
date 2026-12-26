@@ -1,0 +1,45 @@
+# Privacidade
+
+Aqui está tudo o que o site guarda, por que guarda e como apagar.
+
+## No seu navegador
+
+Os decks, o histórico deles e as suas escolhas, como o idioma, o tema e o papel, ficam guardados no próprio navegador. Eles continuam lá até você excluir os decks na biblioteca ou limpar os dados do site nas configurações do navegador.
+
+## Links para compartilhar
+
+Quando você cria um link, uma cópia dos decks vai para o nosso servidor, e quem tem o link consegue abrir. A cópia é apagada 180 dias depois da última vez que alguém abrir o link. Se você estiver com a conta aberta, o link mostra o deck como ele está na conta e para de funcionar quando o deck ou a conta é excluído.
+
+## Conta com o Google
+
+Entrar é opcional. Guardamos o seu primeiro nome, o número que identifica a sua conta no Google e os decks da sua biblioteca com o histórico, para eles aparecerem nos seus outros aparelhos. O Google também nos informa o nome completo e o endereço da foto, que descartamos na hora. E-mail e senha não chegam até nós.
+
+São dois cookies. Um dura dez minutos, só durante o login, e o outro mantém você conectado e vence depois de 180 dias sem uso.
+
+Para apagar tudo, use a opção de excluir a conta no menu com o seu nome. O nome, os decks e os links saem do servidor na hora. O número interno da conta excluída fica por 60 dias, para ela sair também das cópias de segurança, que são apagadas em algumas semanas.
+
+## O que contamos
+
+Contamos as páginas abertas, os decks importados, os PDFs baixados, as ferramentas usadas e os erros. Isso mostra o que precisa melhorar e permite publicar números como os precons mais impressos. São totais por dia, sem nada que identifique alguém. As cartas impressas entram num total por mês, separadas do deck e de quem imprimiu. O nome e o endereço dos seus decks e o que você digita não entram na contagem.
+
+Quando alguém chega ao site, o servidor também soma o país, o site de onde a pessoa veio, a língua, o navegador, o sistema e o tipo de aparelho, cada um num total separado. Todos esses totais ficam guardados sem prazo.
+
+## Se você aceitar ou recusar
+
+Se você aceitar, o navegador guarda um número aleatório, trocado a cada 180 dias. Por 90 dias, o que você faz no site fica ligado a esse número no servidor, junto com o país, o tipo de aparelho e de navegador, o tamanho da janela, o tema, o site ou a campanha de onde você veio e a velocidade das páginas. Com isso sabemos quantas pessoas voltam e em que ordem elas usam o site. O número não é ligado à sua conta, e as cartas impressas continuam de fora.
+
+Se você recusar, o navegador para de enviar contagens, e o que estava ligado ao número é apagado do servidor. Só a chegada à página continua somada nos totais. Se o seu navegador envia o sinal Global Privacy Control ou Do Not Track, nem a chegada é contada.
+
+Você pode mudar de ideia quando quiser em Cookies, no rodapé das páginas ou no menu da mesa. Os totais se apoiam no nosso legítimo interesse em saber como o site é usado, e o número aleatório, no seu consentimento.
+
+## Outros serviços
+
+O Cloudflare fica entre você e o site. Ele recebe o seu endereço IP, conta as visitas sem cookies e pode usar um cookie próprio para barrar robôs. O nosso servidor usa o IP só na memória, para limitar pedidos repetidos, e não o grava.
+
+As imagens e os dados das cartas vêm direto do Scryfall, e os cubes vêm direto do CubeCobra, então esses sites recebem o seu IP e o que foi pedido a eles. Decks do Archidekt e do MTGTop8 são buscados pelo nosso servidor. Quando uma carta precisa de tradução, o texto dela vai para o tradutor escolhido nas opções, que pode ser o Google, a Microsoft, o MyMemory ou o Pollinations.
+
+Seus dados não são vendidos nem usados para publicidade.
+
+## Seus direitos
+
+Você pode pedir para ver, corrigir ou apagar o que temos sobre você. O contato de quem cuida do site está na página [Sobre](/pt/about).

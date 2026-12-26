@@ -12,13 +12,13 @@ Deine Decks bleiben nur in deinem eigenen Browser. Wenn du einen Link zum Teilen
 
 ## Mit Konto
 
-Wenn du dich mit Google anmeldest, speichern wir deinen Vornamen, die Nummer, die dein Google-Konto identifiziert, und die Decks in deiner Bibliothek, damit sie auf deinen anderen Geräten erscheinen. Wir bekommen weder deine E-Mail-Adresse noch dein Foto oder dein Passwort. Links aus einem Konto zeigen das Deck so, wie es beim Öffnen ist, und gelten so lange, wie das Deck dort liegt.
+Wenn du dich mit Google anmeldest, speichern wir deinen Vornamen, die Nummer, die dein Google-Konto identifiziert, und die Decks in deiner Bibliothek, damit sie auf deinen anderen Geräten erscheinen. Wir speichern weder deine E-Mail-Adresse noch dein Foto oder dein Passwort. Links aus einem Konto zeigen das Deck so, wie es beim Öffnen ist, und gelten so lange, wie das Deck dort liegt.
 
 Du kannst das Konto über das Menü mit deinem Namen löschen. Alles verschwindet sofort vom Server, und die Sicherungskopien werden innerhalb weniger Wochen gelöscht.
 
 ## Cookies und Drittanbieter
 
-Es gibt zwei Cookies, eins während der Anmeldung und eins, damit du angemeldet bleibst, und keins davon dient der Werbung. Besuche werden von Cloudflare gezählt, ohne Cookies. Die Bilder kommen direkt von Scryfall, und wenn du eine Karte übersetzen lässt, wird ihr Text an den Übersetzer geschickt, den du gewählt hast. Der Server merkt sich, wie scharf das Bild jeder Karte ist, was nichts damit zu tun hat, wer danach gefragt hat. Deine Daten werden weder verkauft noch für etwas anderes verwendet.
+Es gibt zwei Cookies, eins während der Anmeldung und eins, damit du angemeldet bleibst, und keins davon dient der Werbung. Die Website zählt, wie sie benutzt wird, ohne zu wissen, wer du bist, und verbindet deine Besuche nur, wenn du zustimmst. Einzelheiten stehen auf der Seite [Datenschutz](/de/privacy). Die Bilder kommen direkt von Scryfall, und wenn du eine Karte übersetzen lässt, wird ihr Text an den Übersetzer geschickt, den du gewählt hast. Der Server merkt sich, wie scharf das Bild jeder Karte ist, was nichts damit zu tun hat, wer danach gefragt hat. Deine Daten werden weder verkauft noch für Werbung verwendet.
 
 ## Wizards of the Coast
 

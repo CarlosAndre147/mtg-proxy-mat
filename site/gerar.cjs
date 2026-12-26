@@ -153,10 +153,11 @@ const links = (lang, p) =>
     .join("");
 const rodape = (lang, p) => `<footer class="site-footer">
       <p>${esc(TEXTOS[lang].legal)}</p>
-      <nav aria-label="${esc(TEXTOS[lang]["home.languages"])}">${LANGS.map(
+      <div class="aviso-footer"><nav aria-label="${esc(TEXTOS[lang]["home.languages"])}">${LANGS.map(
         (l) =>
           `<a href="${url(l, p)}" hreflang="${l}" lang="${IDIOMAS[l].tag}"${l === lang ? ' aria-current="true"' : ""}>${IDIOMAS[l].nome}</a>`,
       ).join("")}</nav>
+      <nav aria-label="${esc(TEXTOS[lang]["home.privacy"])}"><a href="${url(lang, "/privacy")}"${p === "/privacy" ? ' aria-current="page"' : ""}>${esc(TEXTOS[lang]["home.privacy"])}</a><button type="button" data-privacy-choice>${esc(TEXTOS[lang]["home.cookies"])}</button></nav></div>
     </footer>`;
 
 // O mesmo cabeçalho do app, tirado do próprio index.html, com links no lugar do
@@ -210,7 +211,7 @@ const comNome = (lang, titulo) =>
 const noTamanho = (lang, texto) =>
   texto.length > CABE(lang).descricao ? texto.replace(/(?<=[.。])\s*[^.。]+[.。]$/, "") : texto;
 
-function pagina({ lang, p, titulo, descricao, corpo, md, css, js, topo, fonte = "", dados = [], extra, busca = true }) {
+function pagina({ lang, p, titulo, descricao, corpo, md, css, js, topo, aviso, fonte = "", dados = [], extra, busca = true }) {
   const cabecalho = busca
     ? cabeca({ lang, p, titulo: comNome(lang, titulo), descricao, md, extra })
     : `    <title>${esc(titulo)} | ${NOME}</title>\n    <meta name="robots" content="noindex">\n    <link rel="icon" href="/icon.svg" type="image/svg+xml">\n`;
@@ -228,6 +229,7 @@ ${dados.map((d) => `    ${json(d)}\n`).join("")}    <script type="speculationrul
 ${corpo}
     </div></main>
     ${rodape(lang, busca ? p : "/")}
+    ${aviso(lang)}
   </body>
 </html>
 `;
@@ -350,6 +352,10 @@ function gerar({ root, emit, html, css, js, idiomas }) {
   const STRINGS = strings(root);
   const decks = precons(root);
   const topo = moldura(html, STRINGS);
+  // O aviso do app também está nas páginas, já no idioma de cada uma.
+  const doAviso = html.match(/<section id="privacy-notice"[\s\S]*?<\/section>/)[0];
+  const aviso = (lang) =>
+    traduzir(doAviso, lang, STRINGS).replace('href="/privacy"', `href="${url(lang, "/privacy")}"`);
   const nomes = (lang) => (d) => d.commanders.map((c) => c.name).join(TEXTOS[lang].e);
   // A fonte chega junto com o estilo, como na tela inicial.
   // Quem escolheu claro ou escuro também vê assim desde o começo.
@@ -360,7 +366,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
   ]
     .map((tag) => tag.replace(/\s+/g, " "))
     .join("\n    ");
-  const montar = (o) => pagina({ css, js, topo, fonte: `    ${fonte}\n`, ...o });
+  const montar = (o) => pagina({ css, js, topo, aviso, fonte: `    ${fonte}\n`, ...o });
   for (const f of ["folha.webp", "folha-380.webp"])
     emit(f, fs.readFileSync(path.join(root, "data", f)));
   // As outras densidades da régua, que a página cita só no srcset.
@@ -452,6 +458,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
         a.replace(" data-site-links", "") + links(lang, "/") + b,
       )
       .replace(/<footer id="site-footer"[^>]*><\/footer>/, rodape(lang, "/").replace("<footer ", '<footer data-home '))
+      .replace('href="/privacy" data-i18n', `href="${url(lang, "/privacy")}" data-i18n`)
       .replace(/href="\/precons" data-all/, `href="${url(lang, "/precons")}"`)
       .replace(/[ \t]*<script defer src/, (tag) =>
         idiomas[lang] ? `    <script defer src="${idiomas[lang]}"></script>\n${tag}` : tag,
@@ -461,7 +468,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
   }
 
   const forma = (md) => [...md.matchAll(/^(##+) /gm)].map((m) => m[1]).join();
-  for (const nome of ["guide", "about"])
+  for (const nome of ["guide", "about", "privacy"])
     for (const lang of LANGS) {
       const T = TEXTOS[lang],
         p = `/${nome}`,
@@ -487,7 +494,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
           titulo: T[`${nome}Titulo`],
           descricao: T[`${nome}Descricao`],
           md: `${url(lang, p)}.md`,
-          corpo: `<article class="${nome}"${emDia ? "" : ' lang="en"'}>\n<header class="finder-head">${abertura.replace("<p>", '<p class="lead">')}</header>\n${indice}<div class="topics">\n${corpo}</div></article>`,
+          corpo: `<article class="${nome === "guide" ? nome : "about"}"${emDia ? "" : ' lang="en"'}>\n<header class="finder-head">${abertura.replace("<p>", '<p class="lead">')}</header>\n${indice}<div class="topics">\n${corpo}</div></article>`,
           dados: [trilha(lang, [[T[`home.${nome}`], p]])],
         }),
       );
@@ -625,7 +632,8 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 - [Print a deck](${abs("en", "/")}): the tool itself
 - [How to print at the right size](${SITE}/guide.md): printer settings, paper, sleeves, cutting and sheets per deck
 - [Commander precons](${abs("en", "/precons")}): ${decks.length} preconstructed Commander decks, with what each one does, how it plays, colors, difficulty and the full list
-- [About, credits and privacy](${SITE}/about.md): data sources, what is stored, relation to Wizards of the Coast
+- [About, credits and privacy](${SITE}/about.md): data sources, accounts, relation to Wizards of the Coast
+- [Privacy](${SITE}/privacy.md): everything that is stored, why, for how long and how to erase it
 
 ## How to link to it
 
@@ -641,7 +649,7 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
   emit("index.md", llms);
   emit(
     "llms-full.txt",
-    `${llms}\n${["guide", "about"].map((n) => absoluto(textos(n, "en"))).join("\n")}\n# Commander precons\n\n${P.decks
+    `${llms}\n${["guide", "about", "privacy"].map((n) => absoluto(textos(n, "en"))).join("\n")}\n# Commander precons\n\n${P.decks
       .map((d) => `- [${d.name}](${SITE}/precons/${d.slug}.md): ${d.set}, ${d.date}, ${d.commanders.map((c) => c.name).join(" and ")}. ${P.textos("en", d).faz}`)
       .join("\n")}\n`,
   );
@@ -679,6 +687,20 @@ ${urls
       chave: INDEXNOW,
       paginas: urls.map((u) => [abs(u.lang, u.p), u.resumo]),
     }),
+  );
+  // Para os números de uso darem nome e tema aos precons (server/consultas.cjs).
+  emit(
+    ".precons.json",
+    JSON.stringify(
+      Object.fromEntries(
+        P.decks.flatMap((d) =>
+          d.versoes.map((v) => [
+            v.fileName,
+            { nome: v.name, slug: d.slug, cores: d.cores, temas: d.temas, comandantes: d.commanders.map((c) => c.name) },
+          ]),
+        ),
+      ),
+    ),
   );
   emit(
     "site.webmanifest",

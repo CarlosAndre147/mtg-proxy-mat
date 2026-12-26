@@ -1,0 +1,45 @@
+# Datenschutz
+
+Hier steht alles, was die Website speichert, warum sie es tut und wie du es löschst.
+
+## In deinem Browser
+
+Deine Decks, ihr Verlauf und deine Einstellungen wie Sprache, Design und Papier werden im Browser selbst gespeichert. Sie bleiben dort, bis du die Decks in der Bibliothek löschst oder die Websitedaten in den Browsereinstellungen entfernst.
+
+## Links zum Teilen
+
+Wenn du einen Link erstellst, geht eine Kopie der Decks an unseren Server, und wer den Link hat, kann sie öffnen. Die Kopie wird 180 Tage nach dem letzten Öffnen des Links gelöscht. Wenn du angemeldet bist, zeigt der Link das Deck so, wie es in deinem Konto liegt, und funktioniert nicht mehr, sobald das Deck oder das Konto gelöscht ist.
+
+## Google-Konto
+
+Die Anmeldung ist freiwillig. Wir speichern deinen Vornamen, die Nummer, die dein Google-Konto identifiziert, und die Decks deiner Bibliothek mit ihrem Verlauf, damit sie auf deinen anderen Geräten erscheinen. Google teilt uns auch deinen vollen Namen und die Adresse deines Fotos mit, beides verwerfen wir sofort. E-Mail-Adresse und Passwort erreichen uns nicht.
+
+Es gibt zwei Cookies. Eins hält zehn Minuten, nur während der Anmeldung, und das andere hält dich angemeldet und läuft nach 180 Tagen ohne Nutzung ab.
+
+Um alles zu löschen, wähle im Menü mit deinem Namen das Löschen des Kontos. Name, Decks und Links verschwinden sofort vom Server. Die interne Nummer des gelöschten Kontos bleibt 60 Tage, damit es auch aus den Sicherungskopien verschwindet, die innerhalb weniger Wochen gelöscht werden.
+
+## Was wir zählen
+
+Wir zählen geöffnete Seiten, importierte Decks, heruntergeladene PDFs, benutzte Werkzeuge und Fehler. Das zeigt, was besser werden muss, und erlaubt uns, Zahlen wie die meistgedruckten Precons zu veröffentlichen. Es sind Summen pro Tag, ohne etwas, das jemanden identifiziert. Gedruckte Karten gehen in eine Summe pro Monat ein, getrennt vom Deck und von der Person, die sie gedruckt hat. Name und Adresse deiner Decks und alles, was du eintippst, werden nicht mitgezählt.
+
+Wenn jemand auf die Website kommt, zählt der Server auch das Land, die Website davor, die Sprache, den Browser, das System und die Art des Geräts, jeweils in einer eigenen Summe. All diese Summen werden unbefristet gespeichert.
+
+## Wenn du zustimmst oder ablehnst
+
+Wenn du zustimmst, behält der Browser eine Zufallszahl, die alle 180 Tage wechselt. Was du auf der Website tust, bleibt auf dem Server 90 Tage lang mit dieser Zahl verbunden, zusammen mit dem Land, der Art von Gerät und Browser, der Fenstergröße, dem Design, der Website oder Kampagne, über die du gekommen bist, und der Geschwindigkeit der Seiten. So wissen wir, wie viele Leute wiederkommen und in welcher Reihenfolge sie die Website benutzen. Die Zahl wird nicht mit deinem Konto verbunden, und gedruckte Karten bleiben auch dann außen vor.
+
+Wenn du ablehnst, sendet der Browser keine Zählungen mehr, und was mit der Zahl verbunden war, wird vom Server gelöscht. Nur die Ankunft auf einer Seite geht weiter in die Summen ein. Sendet dein Browser das Signal Global Privacy Control oder Do Not Track, wird nicht einmal die Ankunft gezählt.
+
+Du kannst es dir jederzeit unter Cookies anders überlegen, in der Fußzeile der Seiten oder im Menü des Tisches. Die Summen stützen sich auf unser berechtigtes Interesse zu wissen, wie die Website benutzt wird, die Zufallszahl auf deine Einwilligung.
+
+## Andere Dienste
+
+Cloudflare steht zwischen dir und der Website. Es erhält deine IP-Adresse, zählt Besuche ohne Cookies und kann ein eigenes Cookie verwenden, um Bots abzuhalten. Unser Server benutzt die IP nur im Arbeitsspeicher, um wiederholte Anfragen zu begrenzen, und schreibt sie nicht auf.
+
+Bilder und Daten der Karten kommen direkt von Scryfall und Cubes direkt von CubeCobra, deshalb erhalten diese Websites deine IP und das, was dort angefragt wurde. Decks von Archidekt und MTGTop8 holt unser Server. Wenn eine Karte übersetzt werden muss, geht ihr Text an den Übersetzer, der in den Optionen gewählt ist, also Google, Microsoft, MyMemory oder Pollinations.
+
+Deine Daten werden weder verkauft noch für Werbung verwendet.
+
+## Deine Rechte
+
+Du kannst verlangen, dass wir dir zeigen, was wir über dich haben, es berichtigen oder löschen. Den Kontakt zu der Person, die die Website betreibt, findest du auf der Seite [Info](/de/about).
