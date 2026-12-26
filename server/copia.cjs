@@ -1,10 +1,12 @@
 /* A cópia diária, chamada por infra/copia.sh dentro do contêiner.
      node server/copia.cjs guardar   escreve o SQL que leva tudo para o Postgres
      node server/copia.cjs voltar    lê as linhas da cópia e põe no site o que falta
-   Sessões e medidas ficam de fora: quem usa entra de novo, e o site mede de novo. */
+   Sessões e medidas ficam de fora: quem usa entra de novo, e o site mede de novo.
+   Das estatísticas vão as contagens; o caminho de quem aceitou fica só no site. */
 "use strict";
 const fs = require("node:fs"),
   path = require("node:path");
+const { abrirUso, mesDaCauda } = require("./uso.cjs");
 
 const TABELAS = {
   links: ["id", "hash", "corpo", "aberto"],
@@ -12,6 +14,16 @@ const TABELAS = {
   decks: ["conta", "id", "rev", "sig", "corpo", "portatil", "hist"],
   links_conta: ["id", "conta", "chave", "ajustes"],
 };
+// Num arquivo à parte (server/uso.cjs). Só crescem: vale sempre o número maior.
+const USO = {
+  contagens: ["dia", "nome", "chave", "n", "soma"],
+  cartas: ["mes", "carta", "colecao", "decks", "copias", "comandante"],
+};
+const CHAVES_USO = 3;
+const CRIAR_USO = `set client_min_messages = warning;
+create table if not exists uso_contagens (dia text not null, nome text not null, chave text not null, n bigint not null, soma double precision not null, primary key (nome, dia, chave));
+create table if not exists uso_cartas (mes text not null, carta text not null, colecao text not null, decks bigint not null, copias bigint not null, comandante bigint not null, primary key (mes, carta, colecao));
+`;
 const EXCLUIDAS = ["id", "quando"];
 const BLOBS = ["corpo", "portatil"];
 
@@ -80,9 +92,37 @@ commit;
 `;
 }
 
+// Num commit próprio, depois das contas: estatística com defeito não segura a cópia delas.
+function* guardarUso(db) {
+  yield CRIAR_USO + "begin;\n";
+  db.exec("BEGIN");
+  try {
+    for (const [tabela, colunas] of Object.entries(USO)) {
+      yield `create temp table novos_${tabela} (like uso_${tabela}) on commit drop;
+copy novos_${tabela} (${colunas.join(", ")}) from stdin;\n`;
+      for (const linha of db.prepare(`SELECT ${colunas.join(", ")} FROM ${tabela}`).iterate())
+        yield colunas.map((c) => campo(linha[c])).join("\t") + "\n";
+      yield "\\.\n";
+    }
+  } finally {
+    db.exec("COMMIT");
+  }
+  // Só escreve a linha que mudou, para a cópia da cópia não inchar.
+  for (const [tabela, colunas] of Object.entries(USO)) {
+    const soma = colunas.slice(CHAVES_USO);
+    yield `insert into uso_${tabela} as antes select * from novos_${tabela}
+  on conflict (${colunas.slice(0, CHAVES_USO).join(", ")}) do update set ${soma.map((c) => `${c} = greatest(antes.${c}, excluded.${c})`).join(", ")}
+  where ${soma.map((c) => `antes.${c} < excluded.${c}`).join(" or ")};\n`;
+  }
+  yield `delete from uso_cartas where decks = 1 and mes < '${mesDaCauda(Date.now())}';
+select (select count(*) from uso_contagens) || ' contagens e ' || (select count(*) from uso_cartas) || ' cartas nas estatísticas';
+commit;
+`;
+}
+
 // Cada linha é [tabela, colunas…], com o corpo em hexadecimal. O que já existe no
 // site não é tocado: ele pode ter mudado depois da cópia.
-async function voltar(db, linhas, now = Date.now()) {
+async function voltar(db, linhas, now = Date.now(), uso = null) {
   const saiu = db.prepare("SELECT 1 FROM excluidas WHERE id = ?");
   const total = {};
   const por = Object.fromEntries(
@@ -93,9 +133,28 @@ async function voltar(db, linhas, now = Date.now()) {
       ),
     ]),
   );
+  const porUso = Object.fromEntries(
+    Object.entries(uso ? USO : {}).map(([tabela, colunas]) => [
+      "uso_" + tabela,
+      uso.prepare(
+        `INSERT INTO ${tabela} (${colunas.join(", ")}) VALUES (${colunas.map(() => "?").join(", ")})
+         ON CONFLICT DO UPDATE SET ${colunas
+           .slice(CHAVES_USO)
+           .map((c) => `${c} = MAX(${c}, excluded.${c})`)
+           .join(", ")}`,
+      ),
+    ]),
+  );
+  // São muitas linhas pequenas: um commit só no fim.
+  uso?.exec("BEGIN");
   for await (const linha of linhas) {
     if (!linha) continue;
     const [tabela, ...valores] = JSON.parse(linha);
+    if (tabela.startsWith("uso_")) {
+      if (porUso[tabela])
+        total[tabela] = (total[tabela] || 0) + Number(porUso[tabela].run(...valores).changes);
+      continue;
+    }
     const colunas = TABELAS[tabela];
     const conta = valores[colunas.indexOf(tabela === "contas" ? "id" : "conta")];
     if (conta && saiu.get(conta)) continue;
@@ -106,6 +165,7 @@ async function voltar(db, linhas, now = Date.now()) {
     total[tabela] =
       (total[tabela] || 0) + Number(por[tabela].run(...valores).changes);
   }
+  uso?.exec("COMMIT");
   // Os números continuam depois do maior deck que voltou, e a era nova faz cada
   // aparelho comparar tudo de novo.
   if (total.contas || total.decks)
@@ -115,7 +175,7 @@ async function voltar(db, linhas, now = Date.now()) {
     ).run(now);
   return total;
 }
-const consulta = Object.entries(TABELAS)
+const consulta = CRIAR_USO + Object.entries(TABELAS)
   .map(
     ([tabela, colunas]) =>
       `select json_build_array('${tabela}', ${colunas.map((c) =>
@@ -126,25 +186,38 @@ const consulta = Object.entries(TABELAS)
           ? "coalesce(to_jsonb(decks) ->> 'hist', '')"
           : c).join(", ")}) from ${tabela};`,
   )
+  .concat(
+    Object.entries(USO).map(
+      ([tabela, colunas]) =>
+        `select json_build_array('uso_${tabela}', ${colunas.join(", ")}) from uso_${tabela};`,
+    ),
+  )
   .join("\n");
 
-module.exports = { guardar, voltar, consulta };
+module.exports = { guardar, guardarUso, voltar, consulta };
 
 if (require.main === module)
   (async () => {
     const acao = process.argv[2];
     if (acao === "consulta") return console.log(consulta);
     const { DatabaseSync } = require("node:sqlite");
-    const db = new DatabaseSync(
-      path.join(process.env.DATA_DIR || "/dados", "proxy-table.db"),
-      { readOnly: acao === "guardar", timeout: 10000 },
-    );
+    const dir = process.env.DATA_DIR || "/dados";
+    const db = new DatabaseSync(path.join(dir, "proxy-table.db"), {
+      readOnly: acao === "guardar",
+      timeout: 10000,
+    });
+    const uso = fs.existsSync(path.join(dir, "uso.db"))
+      ? abrirUso(dir, { readOnly: acao === "guardar" })
+      : null;
     if (acao === "guardar") {
       for (const trecho of guardar(db)) fs.writeFileSync(1, trecho);
+      if (uso) for (const trecho of guardarUso(uso)) fs.writeFileSync(1, trecho);
     } else if (acao === "voltar") {
       const total = await voltar(
         db,
         require("node:readline").createInterface({ input: process.stdin }),
+        Date.now(),
+        uso,
       );
       console.log("devolvidos:", JSON.stringify(total));
     } else throw Error("guardar, voltar ou consulta");
