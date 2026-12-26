@@ -1,7 +1,7 @@
 {
   "pt": {
-    "titulo": "A4 ou A3 para imprimir proxies: qual compensa?",
-    "descricao": "Na A4 cabem 9 cartas e na A3 cabem 18. A A3 compensa quando a folha custa menos que o dobro da A4. Coloque os preços e compare o total do seu deck.",
+    "title": "A4 ou A3 para imprimir proxies: qual compensa?",
+    "description": "Na A4 cabem 9 cartas e na A3 cabem 18. A A3 compensa quando a folha custa menos que o dobro da A4. Coloque os preços e compare o total do seu deck.",
     "cards": "Cartas",
     "a4": "Preço da folha A4",
     "a3": "Preço da folha A3",
@@ -15,8 +15,8 @@
     "more": "A4 ou A3?"
   },
   "en": {
-    "titulo": "A4 or A3 for printing proxies: which is cheaper?",
-    "descricao": "An A4 sheet holds 9 cards and an A3 sheet holds 18. A3 pays off when the sheet costs less than twice the A4 one. Enter the prices and compare your deck.",
+    "title": "A4 or A3 for printing proxies: which is cheaper?",
+    "description": "An A4 sheet holds 9 cards and an A3 sheet holds 18. A3 pays off when the sheet costs less than twice the A4 one. Enter the prices and compare your deck.",
     "cards": "Cards",
     "a4": "Price of an A4 sheet",
     "a3": "Price of an A3 sheet",
@@ -30,8 +30,8 @@
     "more": "A4 or A3?"
   },
   "es": {
-    "titulo": "A4 o A3 para imprimir proxies: ¿cuál conviene?",
-    "descricao": "En una hoja A4 caben 9 cartas y en una A3 caben 18. La A3 conviene si la hoja cuesta menos del doble que la A4. Pon los precios y compara tu mazo.",
+    "title": "A4 o A3 para imprimir proxies: ¿cuál conviene?",
+    "description": "En una hoja A4 caben 9 cartas y en una A3 caben 18. La A3 conviene si la hoja cuesta menos del doble que la A4. Pon los precios y compara tu mazo.",
     "cards": "Cartas",
     "a4": "Precio de la hoja A4",
     "a3": "Precio de la hoja A3",
@@ -45,8 +45,8 @@
     "more": "¿A4 o A3?"
   },
   "de": {
-    "titulo": "Proxys auf A4 oder A3 drucken: Was ist günstiger?",
-    "descricao": "Auf A4 passen 9 Karten, auf A3 passen 18. A3 lohnt sich, wenn der Bogen weniger als das Doppelte kostet. Preise eingeben und das eigene Deck vergleichen.",
+    "title": "Proxys auf A4 oder A3 drucken: Was ist günstiger?",
+    "description": "Auf A4 passen 9 Karten, auf A3 passen 18. A3 lohnt sich, wenn der Bogen weniger als das Doppelte kostet. Preise eingeben und das eigene Deck vergleichen.",
     "cards": "Karten",
     "a4": "Preis pro A4-Bogen",
     "a3": "Preis pro A3-Bogen",
@@ -60,8 +60,8 @@
     "more": "A4 oder A3?"
   },
   "fr": {
-    "titulo": "A4 ou A3 pour imprimer des proxies : que choisir ?",
-    "descricao": "Une feuille A4 contient 9 cartes, une A3 en contient 18. L'A3 est avantageux si la feuille coûte moins du double de l'A4. Entrez les prix et comparez.",
+    "title": "A4 ou A3 pour imprimer des proxies : que choisir ?",
+    "description": "Une feuille A4 contient 9 cartes, une A3 en contient 18. L'A3 est avantageux si la feuille coûte moins du double de l'A4. Entrez les prix et comparez.",
     "cards": "Cartes",
     "a4": "Prix de la feuille A4",
     "a3": "Prix de la feuille A3",
@@ -75,8 +75,8 @@
     "more": "A4 ou A3 ?"
   },
   "it": {
-    "titulo": "A4 o A3 per stampare proxy: quale conviene?",
-    "descricao": "Su un foglio A4 entrano 9 carte e su un A3 ne entrano 18. L'A3 conviene se il foglio costa meno del doppio dell'A4. Inserisci i prezzi e confronta.",
+    "title": "A4 o A3 per stampare proxy: quale conviene?",
+    "description": "Su un foglio A4 entrano 9 carte e su un A3 ne entrano 18. L'A3 conviene se il foglio costa meno del doppio dell'A4. Inserisci i prezzi e confronta.",
     "cards": "Carte",
     "a4": "Prezzo del foglio A4",
     "a3": "Prezzo del foglio A3",
@@ -90,8 +90,8 @@
     "more": "A4 o A3?"
   },
   "ja": {
-    "titulo": "プロキシの印刷はA4とA3のどちらが得か",
-    "descricao": "A4には9枚、A3には18枚のカードが入ります。A3の料金がA4の2倍より安ければA3が得です。料金を入れてデッキ全体で比べられます。",
+    "title": "プロキシの印刷はA4とA3のどちらが得か",
+    "description": "A4には9枚、A3には18枚のカードが入ります。A3の料金がA4の2倍より安ければA3が得です。料金を入れてデッキ全体で比べられます。",
     "cards": "カードの枚数",
     "a4": "A4 1枚の料金",
     "a3": "A3 1枚の料金",
@@ -105,8 +105,8 @@
     "more": "A4とA3のどちらが得か"
   },
   "ru": {
-    "titulo": "A4 или A3 для печати прокси: что выгоднее?",
-    "descricao": "На лист A4 помещается 9 карт, на A3 помещается 18. A3 выгоднее, если лист стоит меньше двух листов A4. Введите цены и сравните свою колоду.",
+    "title": "A4 или A3 для печати прокси: что выгоднее?",
+    "description": "На лист A4 помещается 9 карт, на A3 помещается 18. A3 выгоднее, если лист стоит меньше двух листов A4. Введите цены и сравните свою колоду.",
     "cards": "Карты",
     "a4": "Цена листа A4",
     "a3": "Цена листа A3",

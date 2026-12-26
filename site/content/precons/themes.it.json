@@ -1,0 +1,172 @@
+{
+ "tokens": {
+  "name": "Pedine",
+  "title": "Precon che riempiono il campo di pedine",
+  "text": "Creano tante creature piccole insieme e vincono col numero, attaccando con tutte o spendendone ognuna come risorsa. Di solito si riprendono a fatica quando qualcuno spazza il campo."
+ },
+ "counters": {
+  "name": "Segnalini +1/+1",
+  "title": "Precon con segnalini +1/+1",
+  "text": "Le creature partono piccole e crescono a ogni turno. Il mazzo diventa più forte quanto più dura la partita, quindi gli avversari devono muoversi presto."
+ },
+ "minus": {
+  "name": "Segnalini -1/-1",
+  "title": "Precon con segnalini -1/-1",
+  "text": "Spargono segnalini che rimpiccioliscono le creature fino a farle morire, e sfruttano quelle morti."
+ },
+ "artifacts": {
+  "name": "Artefatti",
+  "title": "Precon di artefatti",
+  "text": "Quasi tutto quello che giocano è un artefatto, e i pezzi si migliorano a vicenda. È il tipo di mazzo che monta una macchina piano piano e poi fa tantissimo in un solo turno."
+ },
+ "enchantments": {
+  "name": "Incantesimi",
+  "title": "Precon di incantesimi",
+  "text": "Giocano incantesimi che restano in campo a lavorare turno dopo turno, e ricavano qualcosa da ogni nuovo arrivo."
+ },
+ "auras": {
+  "name": "Aure",
+  "title": "Precon di Aure",
+  "text": "Vestono una creatura di Aure finché è troppo grossa per essere bloccata. Si può vincere in fretta, ma perdere quella creatura fa male."
+ },
+ "equipment": {
+  "name": "Equipaggiamenti",
+  "title": "Precon di equipaggiamenti",
+  "text": "Armano le creature con equipaggiamenti, che restano in campo anche quando muore chi li portava."
+ },
+ "vehicles": {
+  "name": "Veicoli",
+  "title": "Precon di veicoli",
+  "text": "Usano veicoli che diventano creature solo quando vengono manovrati, il che li tiene al riparo da buona parte delle rimozioni."
+ },
+ "spells": {
+  "name": "Istantanei e stregonerie",
+  "title": "Precon di istantanei e stregonerie",
+  "text": "Hanno poche creature e tante magie, e ricavano qualcosa ogni volta che ne lanci una. Vanno bene per chi ama agire nei turni degli altri."
+ },
+ "graveyard": {
+  "name": "Cimitero",
+  "title": "Precon da cimitero",
+  "text": "Trattano il cimitero come una seconda mano. Quello che muore o viene scartato torna, quindi le carte che esiliano i cimiteri sono il problema più grosso."
+ },
+ "sacrifice": {
+  "name": "Sacrificio",
+  "title": "Precon di sacrificio",
+  "text": "Sacrificano le proprie creature per pescare, prosciugare gli avversari o fare mana. I pezzi sono semplici da soli e forti insieme."
+ },
+ "lifegain": {
+  "name": "Guadagno di punti vita",
+  "title": "Precon che guadagnano punti vita",
+  "text": "Guadagnano punti vita di continuo e li trasformano in creature più grosse, carte o danni. Reggono bene le partite lunghe."
+ },
+ "lifeloss": {
+  "name": "Prosciugare",
+  "title": "Precon che prosciugano il tavolo",
+  "text": "Tolgono punti vita a tutti gli avversari un po' alla volta, senza bisogno di attaccare. Il pericolo è diventare il bersaglio quando tutti se ne accorgono."
+ },
+ "draw": {
+  "name": "Pescare carte",
+  "title": "Precon basati sulla pesca",
+  "text": "Pescano molto più di una carta a turno e vengono premiati per questo. Hai sempre qualcosa da fare, e anche più da decidere."
+ },
+ "lands": {
+  "name": "Terre",
+  "title": "Precon di terre",
+  "text": "Giocano terre extra e innescano effetti con ognuna. Di rado restano senza mana, e le magie grosse arrivano presto."
+ },
+ "blink": {
+  "name": "Blink",
+  "title": "Precon di blink",
+  "text": "Tolgono le proprie creature e le riportano subito, per ripetere quello che fanno entrando e schivare le rimozioni."
+ },
+ "theft": {
+  "name": "Carte degli avversari",
+  "title": "Precon che usano le carte degli avversari",
+  "text": "Si prendono creature, magie e carte del grimorio degli altri giocatori. Ogni partita è diversa, perché dipende da cosa hanno portato gli altri."
+ },
+ "damage": {
+  "name": "Danni diretti",
+  "title": "Precon di danni diretti",
+  "text": "Feriscono gli avversari senza dipendere dal combattimento, con effetti che si ripetono a ogni magia o creatura."
+ },
+ "attack": {
+  "name": "Combattimento",
+  "title": "Precon da combattimento",
+  "text": "Vogliono attaccare ogni turno, e l'attacco stesso dà carte, pedine o combattimenti aggiuntivi. Rendono di più quando prendi l'iniziativa."
+ },
+ "politics": {
+  "name": "Politica da tavolo",
+  "title": "Precon di politica da tavolo",
+  "text": "Giocano sui rapporti tra le persone al tavolo, forzando attacchi o facendo regali avvelenati. Brillano in quattro e perdono forza nell'uno contro uno."
+ },
+ "exile": {
+  "name": "Giocare dall'esilio",
+  "title": "Precon che giocano carte dall'esilio",
+  "text": "Esiliano carte dalla cima del grimorio e le usano da lì, di solito con poco tempo. Danno tante opzioni e puniscono chi aspetta."
+ },
+ "wheels": {
+  "name": "Scarto e mani nuove",
+  "title": "Precon di scarto",
+  "text": "Cambiano spesso tutta la mano o ci guadagnano quando qualcuno scarta. Serve un po' di abitudine, perché le carte in mano cambiano di continuo."
+ },
+ "mill": {
+  "name": "Mill",
+  "title": "Precon mill",
+  "text": "Mettono nel cimitero carte dalla cima di un grimorio, il tuo o quello di un altro, e usano ciò che ci finisce."
+ },
+ "copy": {
+  "name": "Copie",
+  "title": "Precon di copie",
+  "text": "Copiano creature o magie per fare due volte ciò che era già buono una. Migliorano quanto più forti sono le carte sul tavolo."
+ },
+ "planeswalkers": {
+  "name": "Planeswalker",
+  "title": "Precon di planeswalker",
+  "text": "Riuniscono più planeswalker e passano la partita a proteggerli tutti."
+ },
+ "big": {
+  "name": "Creature enormi",
+  "title": "Precon con creature enormi",
+  "text": "Accelerano il mana nei primi turni per calare creature che nessuno vuole affrontare. Il piano è facile da capire e la mano iniziale conta molto."
+ },
+ "energy": {
+  "name": "Energia",
+  "title": "Precon di energia",
+  "text": "Accumulano segnalini energia e li spendono dove conviene in quel momento. Scegli tu se usarli subito o tenerli per qualcosa di più grande."
+ },
+ "poison": {
+  "name": "Veleno",
+  "title": "Precon di veleno",
+  "text": "Dieci segnalini veleno eliminano un giocatore, qualunque sia il suo totale di punti vita."
+ },
+ "treasure": {
+  "name": "Tesori",
+  "title": "Precon di Tesori",
+  "text": "Creano pedine Tesoro che diventano mana al momento giusto, e sfruttano ognuna di quelle spese."
+ },
+ "food": {
+  "name": "Cibo",
+  "title": "Precon di Cibo",
+  "text": "Creano pedine Cibo, che ridanno punti vita e alimentano il resto del mazzo."
+ },
+ "morph": {
+  "name": "A faccia in giù",
+  "title": "Precon di carte a faccia in giù",
+  "text": "Giocano creature a faccia in giù, e il tavolo scopre cosa sono solo quando le riveli."
+ },
+ "legends": {
+  "name": "Leggendarie",
+  "title": "Precon di carte leggendarie",
+  "text": "Raccolgono tanti permanenti leggendari, che si aiutano tra loro proprio perché leggendari."
+ },
+ "xspells": {
+  "name": "Magie con X",
+  "title": "Precon di magie con X",
+  "text": "Usano magie in cui decidi tu quanto spendere. Più mana ti avanza, più grande è l'effetto."
+ },
+ "tribal": {
+  "name": "Tribale",
+  "title": "Precon tribali",
+  "text": "Quasi tutte le creature condividono un tipo e si potenziano a vicenda. È un buon modo per cominciare, perché le carte si incastrano già da sole."
+ }
+}

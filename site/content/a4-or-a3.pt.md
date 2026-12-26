@@ -2,7 +2,7 @@
 
 Na A4 cabem 9 cartas e na A3 cabem 18. A A3 compensa quando a folha custa menos que o dobro da A4.
 
-<!-- conta -->
+<!-- math -->
 
 ## Quantas folhas o deck gasta
 
@@ -22,7 +22,7 @@ A maioria das impressoras de casa só puxa até A4, então a A3 costuma depender
 
 ## Como cortar uma A3
 
-<!-- figura: metade -->
+<!-- figure: half -->
 
 Corte primeiro a linha do meio, entre a terceira e a quarta coluna. A folha vira duas do tamanho de uma A4, com nove cartas cada, e cabe na guilhotina de sempre. O resto do corte está [no guia](/pt/guide#how-to-cut).
 

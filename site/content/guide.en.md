@@ -8,19 +8,19 @@ Most people start with thin paper in front of a real card, which costs the least
 
 ### Paper in front of a card
 
-<!-- figura: frente -->
+<!-- figure: front -->
 
 Print, cut and slide the paper into the sleeve in front of a card you have to spare, such as a basic land. The card gives it weight and stiffness, so the deck shuffles almost like the real thing. It is the fastest to make and to undo, which suits a deck that is still changing. Colors look a little dull on plain paper.
 
 ### Cardstock on its own
 
-<!-- figura: grosso -->
+<!-- figure: thick -->
 
 Paper of 250 to 300 gsm goes straight into the sleeve with no card behind it. It gets close to the thickness of a card but is less stiff, because the original is two sheets glued together. Many home printers can't feed it, and then a copy shop is the way to go.
 
 ### Sticker on a card
 
-<!-- figura: adesivo -->
+<!-- figure: adhesive -->
 
 Print on a sticker sheet, cut it slightly large, line it up along the long edge and trim it after it is stuck down. This one feels the most like a card. It is also the most work, with a hundred stickers in a Commander deck, and the card underneath can't be used again.
 
@@ -49,7 +49,7 @@ The thicknesses come from the data sheets of [Chambril](https://www.rbpapeis.net
 
 ## Print at 100%
 
-<!-- figura: escala -->
+<!-- figure: scale -->
 
 Pick the option that leaves the scale alone. Each program has its own name for it.
 
@@ -78,7 +78,7 @@ Let the ink dry before you cut. Glossy paper takes much longer than plain paper,
 
 ## How to cut
 
-<!-- figura: corte -->
+<!-- figure: cut -->
 
 The cards touch each other, so every cut separates two of them. Make the long cuts first and then separate the cards in each strip.
 
@@ -88,7 +88,7 @@ The corner of a card has a radius of about 3 mm, the size of an R3 corner punch.
 
 ## Which sleeves to use
 
-<!-- figura: medidas -->
+<!-- figure: measures -->
 
 Any standard size sleeve works, as long as the whole deck uses the same one. It is about 66 × 91 mm on the outside, with room for the paper and the card together.
 

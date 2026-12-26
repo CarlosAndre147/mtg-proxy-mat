@@ -1,24 +1,23 @@
 "use strict";
-// As páginas dos precons: a lista com filtros, a mesma lista por jeito de jogar
-// e a página de cada deck. O texto de cada um é escrito à mão em
-// textos/precons/<idioma>.json; o precon novo, que ainda não tem, usa o texto
-// do tema dele, tirado das próprias cartas (scripts/precon-profile.cjs).
+// The precon pages: the filtered list, the same list per theme and one page per
+// deck. Deck texts are hand written in content/precons/<lang>.json. A new precon
+// without one borrows the text of its theme (scripts/precon-profile.cjs).
 const fs = require("node:fs"),
   path = require("node:path");
-const { TEXTOS, LOCALES, preencher } = require("./config.cjs");
+const { TEXTS, LANGUAGES, fill } = require("./config.cjs");
 
 const dir = path.join(__dirname, "content", "precons");
-const ler = (nome) => {
-  const file = path.join(dir, `${nome}.json`);
+const load = (name) => {
+  const file = path.join(dir, `${name}.json`);
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
 };
-const LANGS = Object.keys(LOCALES);
-const ESCRITOS = Object.fromEntries(LANGS.map((l) => [l, ler(l)]));
-const TEMAS = Object.fromEntries(LANGS.map((l) => [l, ler(`temas.${l}`)]));
-const DECKS = ler("temas");
-// Quantos decks um tema precisa ter para ganhar página.
-const MINIMO = 3;
-const CORES = ["w", "u", "b", "r", "g"];
+const LANGS = Object.keys(LANGUAGES);
+const WRITTEN = Object.fromEntries(LANGS.map((l) => [l, load(l)]));
+const THEMES = Object.fromEntries(LANGS.map((l) => [l, load(`themes.${l}`)]));
+const DECKS = load("themes");
+// How many decks a theme needs to get its own page.
+const MIN_DECKS = 3;
+const COLORS = ["w", "u", "b", "r", "g"];
 
 const esc = (s) =>
   String(s)
@@ -27,259 +26,259 @@ const esc = (s) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-const tema = (lang, k) => TEMAS[lang][k] || TEMAS.en[k];
-// Enquanto um idioma não tem a tradução, o texto é o inglês, dito como inglês.
-const emIngles = (lang, tem) => (tem || lang === "en" ? "" : ' lang="en"');
+const theme = (lang, k) => THEMES[lang][k] || THEMES.en[k];
+// Until a language has its translation, the text is English and marked as English.
+const englishAttr = (lang, translated) => (translated || lang === "en" ? "" : ' lang="en"');
 
-function completar(deck) {
+function complete(deck) {
   const manual = DECKS[deck.fileName],
-    temas = manual?.temas || deck.perfil.temas;
+    themes = manual?.themes || deck.profile.themes;
   return {
     ...deck,
-    temas,
-    nivel: manual?.nivel || null,
-    ano: deck.date.slice(0, 4),
-    cores: deck.perfil.cores.toLowerCase(),
+    themes,
+    level: manual?.level || null,
+    year: deck.date.slice(0, 4),
+    colors: deck.profile.colors.toLowerCase(),
   };
 }
-function textos(lang, deck) {
-  const seu = ESCRITOS[lang][deck.fileName],
-    ingles = ESCRITOS.en[deck.fileName];
-  if (seu || ingles) return { ...(seu || ingles), attr: emIngles(lang, seu) };
-  const k = deck.temas[0];
-  return { faz: tema(lang, k).texto, joga: "", attr: emIngles(lang, TEMAS[lang][k]) };
+function describe(lang, deck) {
+  const own = WRITTEN[lang][deck.fileName],
+    english = WRITTEN.en[deck.fileName];
+  if (own || english) return { ...(own || english), attr: englishAttr(lang, own) };
+  const k = deck.themes[0];
+  return { does: theme(lang, k).text, plays: "", attr: englishAttr(lang, THEMES[lang][k]) };
 }
 
-module.exports = ({ decks: todos, url, capa, imagem, nomes, slug, t: ui, colecionador }) => {
-  const decks = todos.map(completar);
-  const quantos = new Map();
-  for (const d of decks) for (const k of d.temas) quantos.set(k, (quantos.get(k) || 0) + 1);
-  const comPagina = [...quantos].filter(([, n]) => n >= MINIMO).map(([k]) => k);
-  // O endereço vem do nome em inglês, o mesmo em todos os idiomas.
-  const pagina = (k) => `/precons/theme/${slug(TEMAS.en[k].nome.replace("+1/+1", "plus-one"))}`;
+module.exports = ({ decks: all, url, cover, image, commanderNames, slug, t: ui, collectors }) => {
+  const decks = all.map(complete);
+  const themeCounts = new Map();
+  for (const d of decks) for (const k of d.themes) themeCounts.set(k, (themeCounts.get(k) || 0) + 1);
+  const themePages = [...themeCounts].filter(([, n]) => n >= MIN_DECKS).map(([k]) => k);
+  // The address comes from the English name, the same in every language.
+  const themePath = (k) => `/precons/theme/${slug(THEMES.en[k].name.replace("+1/+1", "plus-one"))}`;
 
-  const pontos = (lang, cores) =>
-    `<span class="pips" role="img" aria-label="${(cores || "c")
+  const pips = (lang, colors) =>
+    `<span class="pips" role="img" aria-label="${(colors || "c")
       .split("")
-      .map((c) => TEXTOS[lang][`precons.${c}`])
-      .join(", ")}">${(cores || "c")
+      .map((c) => TEXTS[lang][`precons.${c}`])
+      .join(", ")}">${(colors || "c")
       .split("")
       .map((c) => `<i data-c="${c}"></i>`)
       .join("")}</span>`;
-  const nomeTema = (lang, k, d) =>
-    k === "tribal" && d?.perfil.tribo
-      ? `${tema(lang, k).nome} (${d.perfil.tribo})`
-      : tema(lang, k).nome;
-  const colecao = (d) => (d.set.includes(d.ano) ? d.set : `${d.set}, ${d.ano}`);
+  const themeName = (lang, k, d) =>
+    k === "tribal" && d?.profile.tribe
+      ? `${theme(lang, k).name} (${d.profile.tribe})`
+      : theme(lang, k).name;
+  const setLabel = (d) => (d.set.includes(d.year) ? d.set : `${d.set}, ${d.year}`);
 
-  // O que separa uma versão da outra: a coleção ou, na mesma coleção, a edição.
-  const ano = (d) => d.date.slice(0, 4);
-  const versao = (lang, d, v) =>
-    colecionador.test(v.name)
+  // What tells one printing from another: the set or, within a set, the edition.
+  const yearOf = (d) => d.date.slice(0, 4);
+  const versionName = (lang, d, v) =>
+    collectors.test(v.name)
       ? "Collector's Edition"
-      : v !== d.versoes[0] || d.versoes.some((o) => o.code !== v.code)
-        ? colecao({ ...v, ano: ano(v) })
-        : TEXTOS[lang]["precons.comum"];
-  // A mesma carta em cada versão, na ordem delas.
-  function impressoes(d) {
-    const filas = d.versoes.map((v) => {
-      const fila = new Map();
-      for (const [nome, , id] of Object.values(v.perfil.lista).flat())
-        fila.set(nome, [...(fila.get(nome) || []), id]);
-      return fila;
+      : v !== d.versions[0] || d.versions.some((o) => o.code !== v.code)
+        ? setLabel({ ...v, year: yearOf(v) })
+        : TEXTS[lang]["precons.regular"];
+  // The same card in each printing, in printing order.
+  function printings(d) {
+    const byVersion = d.versions.map((v) => {
+      const ids = new Map();
+      for (const [name, , id] of Object.values(v.profile.list).flat())
+        ids.set(name, [...(ids.get(name) || []), id]);
+      return ids;
     });
-    // O nome repetido (terrenos com duas artes) segue a ordem da lista.
-    const vez = new Map();
+    // A repeated name (lands with two arts) follows the order of the list.
+    const seen = new Map();
     return {
-      daLista(nome) {
-        const n = vez.get(nome) || 0;
-        vez.set(nome, n + 1);
-        return filas.map((f) => f.get(nome)[n]);
+      next(name) {
+        const n = seen.get(name) || 0;
+        seen.set(name, n + 1);
+        return byVersion.map((ids) => ids.get(name)[n]);
       },
-      doNome: (nome, id) => filas.map((f) => f.get(nome)?.[0] || id),
+      first: (name, id) => byVersion.map((ids) => ids.get(name)?.[0] || id),
     };
   }
 
-  const ficha = (lang, urgentes, noAno) => (d, i) => {
-    const t = textos(lang, d);
-    const varias = d.versoes.length > 1,
-      anos = [...new Set(d.versoes.map(ano))].join(" "),
-      // O que também se acha pela busca, sem estar escrito.
-      busca = [
-        ...d.temas.map((k) => nomeTema(lang, k, d)),
-        ...(varias ? d.versoes.map((v) => `${v.name} ${v.set}`) : []),
-        anos,
+  const listItem = (lang, eager, inYear) => (d, i) => {
+    const t = describe(lang, d);
+    const several = d.versions.length > 1,
+      years = [...new Set(d.versions.map(yearOf))].join(" "),
+      // Searchable even though it is not written on screen.
+      keywords = [
+        ...d.themes.map((k) => themeName(lang, k, d)),
+        ...(several ? d.versions.map((v) => `${v.name} ${v.set}`) : []),
+        years,
       ].join(" ");
-    return `<li data-c="${d.cores || "c"}" data-n="${d.nivel || ""}" data-a="${anos}"${noAno ? ` data-v="${esc(busca)}"` : ""}><a href="${url(lang, `/precons/${d.slug}`)}"><img src="${capa(d.commanders[0].id)}" width="146" height="204"${i < urgentes ? "" : ' loading="lazy"'} decoding="async" alt=""><span class="precon-say"><b>${esc(d.name)}</b><span class="precon-cmd">${esc(nomes(lang)(d))}</span>${pontos(lang, d.cores)}<span class="precon-does"${t.attr}>${esc(t.faz)}</span><small>${esc(noAno ? d.set : colecao(d))}${varias ? ` (${esc(preencher(TEXTOS[lang]["precons.versoes"], { n: d.versoes.length }))})` : ""}</small></span></a></li>`;
+    return `<li data-c="${d.colors || "c"}" data-n="${d.level || ""}" data-a="${years}"${inYear ? ` data-v="${esc(keywords)}"` : ""}><a href="${url(lang, `/precons/${d.slug}`)}"><img src="${cover(d.commanders[0].id)}" width="146" height="204"${i < eager ? "" : ' loading="lazy"'} decoding="async" alt=""><span class="precon-say"><b>${esc(d.name)}</b><span class="precon-cmd">${esc(commanderNames(lang)(d))}</span>${pips(lang, d.colors)}<span class="precon-does"${t.attr}>${esc(t.does)}</span><small>${esc(inYear ? d.set : setLabel(d))}${several ? ` (${esc(fill(TEXTS[lang]["precons.versions"], { n: d.versions.length }))})` : ""}</small></span></a></li>`;
   };
-  const lista = (lang, itens) =>
-    `<ul class="precon-list">${itens.map(ficha(lang, 0)).join("\n")}</ul>`;
-  const porAno = (lang, itens, urgentes) => {
-    const cada = ficha(lang, urgentes, true);
-    return [...Map.groupBy(itens.map((d, i) => [d.ano, cada(d, i)]), ([a]) => a)]
+  const deckList = (lang, items) =>
+    `<ul class="precon-list">${items.map(listItem(lang, 0)).join("\n")}</ul>`;
+  const byYear = (lang, items, eager) => {
+    const render = listItem(lang, eager, true);
+    return [...Map.groupBy(items.map((d, i) => [d.year, render(d, i)]), ([year]) => year)]
       .map(
-        ([a, fichas]) =>
-          `<section class="precon-year"><h2>${a}</h2><ul class="precon-list">${fichas.map(([, html]) => html).join("\n")}</ul></section>`,
+        ([year, entries]) =>
+          `<section class="precon-year"><h2>${year}</h2><ul class="precon-list">${entries.map(([, html]) => html).join("\n")}</ul></section>`,
       )
       .join("\n");
   };
 
-  // A lista inteira, ou só a de um tema: os mesmos filtros nas duas.
-  function indice(lang, k = null) {
-    const T = TEXTOS[lang],
-      itens = k ? decks.filter((d) => d.temas.includes(k)) : decks;
-    const anos = [...new Set(itens.flatMap((d) => d.versoes.map(ano)))].sort().reverse(),
-      niveis = [1, 2, 3].filter((n) => itens.some((d) => d.nivel === n));
-    const temasLinks = comPagina
-      .map((o) => [tema(lang, o).nome, o])
-      .sort(([a], [b]) => a.localeCompare(b, LOCALES[lang].tag))
+  // The whole list or a single theme, with the same filters.
+  function index(lang, k = null) {
+    const T = TEXTS[lang],
+      items = k ? decks.filter((d) => d.themes.includes(k)) : decks;
+    const years = [...new Set(items.flatMap((d) => d.versions.map(yearOf)))].sort().reverse(),
+      levels = [1, 2, 3].filter((n) => items.some((d) => d.level === n));
+    const themeLinks = themePages
+      .map((o) => [theme(lang, o).name, o])
+      .sort(([a], [b]) => a.localeCompare(b, LANGUAGES[lang].tag))
       .map(
-        ([nome, o]) =>
-          `<li><a href="${url(lang, pagina(o))}" data-theme-link${o === k ? ' aria-current="page"' : ""}>${esc(nome)}<small>${quantos.get(o)}</small></a></li>`,
+        ([name, o]) =>
+          `<li><a href="${url(lang, themePath(o))}" data-theme-link${o === k ? ' aria-current="page"' : ""}>${esc(name)}<small>${themeCounts.get(o)}</small></a></li>`,
       )
       .join("");
     return `<div class="finder">
-<header class="finder-head"><h1${k ? emIngles(lang, TEMAS[lang][k]) : ""}>${esc(k ? tema(lang, k).titulo : T.preconsH1)}</h1>
-${k ? `<p class="lead"${emIngles(lang, TEMAS[lang][k])}>${esc(tema(lang, k).texto)}</p>` : ""}</header>
+<header class="finder-head"><h1${k ? englishAttr(lang, THEMES[lang][k]) : ""}>${esc(k ? theme(lang, k).title : T.preconsH1)}</h1>
+${k ? `<p class="lead"${englishAttr(lang, THEMES[lang][k])}>${esc(theme(lang, k).text)}</p>` : ""}</header>
 <form class="finder-filters" id="precon-form" role="search" onsubmit="return false">
-<input id="precon-filter" type="search" name="q" placeholder="${esc(T["precons.campo"])}" aria-label="${esc(T.buscar)}" autocomplete="off">
-<details class="finder-more" open><summary>${esc(T["precons.filtros"])}</summary>
-<fieldset class="finder-colors"><legend>${esc(T["precons.cores"])}</legend>${[...CORES, "c"]
+<input id="precon-filter" type="search" name="q" placeholder="${esc(T["precons.placeholder"])}" aria-label="${esc(T.search)}" autocomplete="off">
+<details class="finder-more" open><summary>${esc(T["precons.filters"])}</summary>
+<fieldset class="finder-colors"><legend>${esc(T["precons.colors"])}</legend>${[...COLORS, "c"]
       .map(
         (c) =>
           `<label class="pip" title="${esc(T[`precons.${c}`])}"><input type="checkbox" name="c" value="${c}" aria-label="${esc(T[`precons.${c}`])}"><i data-c="${c}" aria-hidden="true"></i></label>`,
       )
       .join("")}</fieldset>
-<fieldset class="finder-level"><legend>${esc(T["precons.nivel"])}</legend>${niveis
+<fieldset class="finder-level"><legend>${esc(T["precons.level"])}</legend>${levels
       .map(
         (n) =>
-          `<label class="check"><input type="checkbox" name="n" value="${n}">${esc(T[`precons.nivel${n}`])}</label>`,
+          `<label class="check"><input type="checkbox" name="n" value="${n}">${esc(T[`precons.level${n}`])}</label>`,
       )
       .join("")}</fieldset>
-<label class="finder-year"><span>${esc(T["precons.ano"])}</span><select name="a"><option value="">${esc(T["precons.todos"])}</option>${anos.map((a) => `<option>${a}</option>`).join("")}</select></label>
-<nav class="finder-themes" aria-label="${esc(T["precons.temas"])}"><h2>${esc(T["precons.temas"])}</h2><ul><li><a href="${url(lang, "/precons")}" data-theme-link${k ? "" : ' aria-current="page"'}>${esc(T["precons.todos"])}<small>${decks.length}</small></a></li>${temasLinks}</ul></nav>
+<label class="finder-year"><span>${esc(T["precons.year"])}</span><select name="a"><option value="">${esc(T["precons.all"])}</option>${years.map((a) => `<option>${a}</option>`).join("")}</select></label>
+<nav class="finder-themes" aria-label="${esc(T["precons.themes"])}"><h2>${esc(T["precons.themes"])}</h2><ul><li><a href="${url(lang, "/precons")}" data-theme-link${k ? "" : ' aria-current="page"'}>${esc(T["precons.all"])}<small>${decks.length}</small></a></li>${themeLinks}</ul></nav>
 </details></form>
-<div class="finder-results"><p class="finder-count"><b id="precon-count" role="status" data-text="${esc(T["precons.conta"])}" data-one="${esc(T["precons.conta1"])}">${esc(preencher(T["precons.conta"], { n: itens.length }))}</b><button id="precon-clear" class="quiet" type="button" hidden>${esc(T["precons.limpar"])}</button></p>
-<p id="precon-none" hidden>${esc(T.nada)}</p>
-${porAno(lang, itens, 6)}
-<button id="precon-more" type="button" data-text="${esc(T["precons.mais"])}" hidden></button></div>
+<div class="finder-results"><p class="finder-count"><b id="precon-count" role="status" data-text="${esc(T["precons.count"])}" data-one="${esc(T["precons.count1"])}">${esc(fill(T["precons.count"], { n: items.length }))}</b><button id="precon-clear" class="quiet" type="button" hidden>${esc(T["precons.clear"])}</button></p>
+<p id="precon-none" hidden>${esc(T.noPrecons)}</p>
+${byYear(lang, items, 6)}
+<button id="precon-more" type="button" data-text="${esc(T["precons.more"])}" hidden></button></div>
 </div>
 <noscript><style>#precon-filter,.finder-colors,.finder-level,.finder-year{display:none}</style></noscript>`;
   }
 
-  // Quem divide tema e cor vem primeiro; os da mesma coleção já têm lugar.
-  function parecidos(d) {
-    const nota = (o) =>
-      o.temas.reduce((n, k) => n + (k === d.temas[0] ? 3 : d.temas.includes(k) ? 2 : 0), 0) +
-      (o.perfil.tribo && o.perfil.tribo === d.perfil.tribo ? 4 : 0) +
-      [...o.cores].filter((c) => d.cores.includes(c)).length -
-      [...o.cores].filter((c) => !d.cores.includes(c)).length;
-    const vistos = new Set([d.commanders[0].name]);
+  // Shared themes and colors rank first. Decks of the same set have their own section.
+  function similar(d) {
+    const score = (o) =>
+      o.themes.reduce((n, k) => n + (k === d.themes[0] ? 3 : d.themes.includes(k) ? 2 : 0), 0) +
+      (o.profile.tribe && o.profile.tribe === d.profile.tribe ? 4 : 0) +
+      [...o.colors].filter((c) => d.colors.includes(c)).length -
+      [...o.colors].filter((c) => !d.colors.includes(c)).length;
+    const seen = new Set([d.commanders[0].name]);
     return decks
       .filter((o) => o !== d && o.code !== d.code)
-      .map((o) => [nota(o), o])
+      .map((o) => [score(o), o])
       .sort(([a], [b]) => b - a)
-      .filter(([, o]) => !vistos.has(o.commanders[0].name) && vistos.add(o.commanders[0].name))
+      .filter(([, o]) => !seen.has(o.commanders[0].name) && seen.add(o.commanders[0].name))
       .slice(0, 6)
       .map(([, o]) => o);
   }
 
-  // O nome é um botão que mostra a carta (pagina.js).
-  const abre = (id, verso, dentro, classe = "", ids = [id]) =>
-    `<button type="button"${classe} data-card="${id}"${verso ? " data-back" : ""}${ids.some((o) => o !== id) ? ` data-cards="${ids.join(" ")}"` : ""}>${dentro}</button>`;
-  const visor = (lang) => {
-    const rotulo = (k) => `aria-label="${esc(ui(lang, k))}" title="${esc(ui(lang, k))}"`;
+  // Each card name is a button that shows the card (page.js).
+  const cardButton = (id, back, content, attrs = "", ids = [id]) =>
+    `<button type="button"${attrs} data-card="${id}"${back ? " data-back" : ""}${ids.some((o) => o !== id) ? ` data-cards="${ids.join(" ")}"` : ""}>${content}</button>`;
+  const viewer = (lang) => {
+    const label = (k) => `aria-label="${esc(ui(lang, k))}" title="${esc(ui(lang, k))}"`;
     return `<dialog id="card-view" class="card-view" aria-labelledby="card-view-name" closedby="any">
-<header><b id="card-view-name"></b><form method="dialog"><button class="icon-button" ${rotulo("dlg.close")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form></header>
+<header><b id="card-view-name"></b><form method="dialog"><button class="icon-button" ${label("dlg.close")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form></header>
 <div class="card-view-slot"></div>
-<footer><button class="icon-button" type="button" data-step="-1" ${rotulo("main.previousCard")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-turn>${esc(ui(lang, "main.flip"))}</button><button class="icon-button" type="button" data-step="1" ${rotulo("main.nextCard")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></footer>
+<footer><button class="icon-button" type="button" data-step="-1" ${label("main.previousCard")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-turn>${esc(ui(lang, "main.flip"))}</button><button class="icon-button" type="button" data-step="1" ${label("main.nextCard")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></footer>
 </dialog>`;
   };
 
-  function deck(lang, d, { linha, linhaDe, capas, vizinhos }) {
-    const T = TEXTOS[lang],
-      t = textos(lang, d),
-      { curva, media, lista: tipos, destaques } = d.perfil,
-      alto = Math.max(...curva),
-      imprimir = (v) => `${url(lang, "/")}#precon=${encodeURIComponent(v.fileName)}`,
-      sai = impressoes(d),
-      versos = new Set(Object.values(tipos).flatMap((l) => l.filter((c) => c[3]).map((c) => c[2])));
-    const numero = new Intl.NumberFormat(LOCALES[lang].tag, { maximumFractionDigits: 1 }).format(media);
+  function deck(lang, d, { line, lineFor, covers, neighbors }) {
+    const T = TEXTS[lang],
+      t = describe(lang, d),
+      { curve, average, list, highlights } = d.profile,
+      peak = Math.max(...curve),
+      printUrl = (v) => `${url(lang, "/")}#precon=${encodeURIComponent(v.fileName)}`,
+      ids = printings(d),
+      backs = new Set(Object.values(list).flatMap((l) => l.filter((c) => c[3]).map((c) => c[2])));
+    const averageText = new Intl.NumberFormat(LANGUAGES[lang].tag, { maximumFractionDigits: 1 }).format(average);
     return `<article class="deck">
 <div class="deck-top">
 <div class="deck-art">${d.commanders
       .slice(0, 2)
       .map(
         (c, i) =>
-          abre(
+          cardButton(
             c.id,
-            c.verso,
-            `<img src="${imagem(c.id)}" width="488" height="680" alt="${esc(c.name)}"${i ? "" : ' fetchpriority="high"'}>`,
+            c.back,
+            `<img src="${image(c.id)}" width="488" height="680" alt="${esc(c.name)}"${i ? "" : ' fetchpriority="high"'}>`,
             "",
-            d.versoes.map((v) => v.commanders[i]?.id || c.id),
+            d.versions.map((v) => v.commanders[i]?.id || c.id),
           ),
       )
       .join("")}</div>
 <div class="deck-say"><nav class="crumbs"><a href="${url(lang, "/precons")}">${T.preconsH1}</a></nav>
 <h1>${esc(d.name)}</h1>
-<p class="deck-cmd">${esc(nomes(lang)(d))} ${pontos(lang, d.cores)}</p>
-<p class="deck-does"${t.attr}>${esc(t.faz)}</p>
-${t.joga ? `<p${t.attr}>${esc(t.joga)}</p>` : ""}
-<p class="tags">${d.temas
+<p class="deck-cmd">${esc(commanderNames(lang)(d))} ${pips(lang, d.colors)}</p>
+<p class="deck-does"${t.attr}>${esc(t.does)}</p>
+${t.plays ? `<p${t.attr}>${esc(t.plays)}</p>` : ""}
+<p class="tags">${d.themes
       .map((k) =>
-        comPagina.includes(k)
-          ? `<a href="${url(lang, pagina(k))}">${esc(nomeTema(lang, k, d))}</a>`
-          : `<span>${esc(nomeTema(lang, k, d))}</span>`,
+        themePages.includes(k)
+          ? `<a href="${url(lang, themePath(k))}">${esc(themeName(lang, k, d))}</a>`
+          : `<span>${esc(themeName(lang, k, d))}</span>`,
       )
       .join("")}</p>
 ${
-  d.versoes.length > 1
-    ? `<fieldset class="versions"><legend>${esc(T["precons.versao"])}</legend>${d.versoes
+  d.versions.length > 1
+    ? `<fieldset class="versions"><legend>${esc(T["precons.version"])}</legend>${d.versions
         .map(
           (v, i) =>
-            `<label><input type="radio" name="versao" value="${v.ancora}" data-href="${esc(imprimir(v))}" data-line="${esc(linhaDe(v))}"${i ? "" : " checked"}>${esc(versao(lang, d, v))}</label>`,
+            `<label><input type="radio" name="version" value="${v.anchor}" data-href="${esc(printUrl(v))}" data-line="${esc(lineFor(v))}"${i ? "" : " checked"}>${esc(versionName(lang, d, v))}</label>`,
         )
         .join("")}</fieldset><noscript><style>.versions{display:none}</style></noscript>`
     : ""
 }
-<a class="action" href="${imprimir(d)}">${T.imprimir}</a>
-<p class="deck-from">${esc(linha)}</p></div>
-<div class="deck-facts">${d.nivel ? `<h2>${esc(T["precons.nivel"])}</h2><p class="level" data-n="${d.nivel}">${esc(T[`precons.nivel${d.nivel}`])}<span aria-hidden="true"><i></i><i></i><i></i></span></p>` : ""}
-<h2>${esc(T["precons.curva"])}</h2>
-<ol class="curve">${curva
+<a class="action" href="${printUrl(d)}">${T.printDeck}</a>
+<p class="deck-from">${esc(line)}</p></div>
+<div class="deck-facts">${d.level ? `<h2>${esc(T["precons.level"])}</h2><p class="level" data-n="${d.level}">${esc(T[`precons.level${d.level}`])}<span aria-hidden="true"><i></i><i></i><i></i></span></p>` : ""}
+<h2>${esc(T["precons.curve"])}</h2>
+<ol class="curve">${curve
       .map(
         (n, i) =>
-          `<li style="--n:${alto ? (n / alto).toFixed(2) : 0}"><b>${n}</b><i></i><span>${i === 7 ? "7+" : i}</span></li>`,
+          `<li style="--n:${peak ? (n / peak).toFixed(2) : 0}"><b>${n}</b><i></i><span>${i === 7 ? "7+" : i}</span></li>`,
       )
       .join("")}</ol>
-<p class="deck-from">${esc(preencher(T["precons.media"], { n: numero }))}</p></div>
+<p class="deck-from">${esc(fill(T["precons.average"], { n: averageText }))}</p></div>
 </div>
 ${
-  destaques.length
-    ? `<section class="set deck-moves"><h2>${esc(T["precons.destaques"])}</h2><ul class="covers">${destaques
+  highlights.length
+    ? `<section class="set deck-moves"><h2>${esc(T["precons.highlights"])}</h2><ul class="covers">${highlights
         .map(
-          ([nome, id]) =>
-            `<li>${abre(id, versos.has(id), `<img src="${imagem(id)}" width="146" height="204" loading="lazy" decoding="async" alt=""><b>${esc(nome)}</b>`, ' class="cover"', sai.doNome(nome, id))}</li>`,
+          ([name, id]) =>
+            `<li>${cardButton(id, backs.has(id), `<img src="${image(id)}" width="146" height="204" loading="lazy" decoding="async" alt=""><b>${esc(name)}</b>`, ' class="cover"', ids.first(name, id))}</li>`,
         )
         .join("")}</ul></section>`
     : ""
 }
-<section class="deck-list"><h2>${esc(T["precons.lista"])}</h2><div class="deck-types">${Object.entries(tipos)
+<section class="deck-list"><h2>${esc(T["precons.list"])}</h2><div class="deck-types">${Object.entries(list)
       .map(
-        ([k, cartas]) =>
-          `<div><h3>${esc(T[`tipo.${k}`])} <small>${cartas.reduce((n, [, q]) => n + q, 0)}</small></h3><ul class="cards">${cartas
-            .map(([nome, q, id, verso]) => {
-              const linha = `${q > 1 ? `<b>${q}</b> ` : ""}${esc(nome)}`;
-              return `<li>${id ? abre(id, verso, linha, "", sai.daLista(nome)) : linha}</li>`;
+        ([k, cards]) =>
+          `<div><h3>${esc(T[`type.${k}`])} <small>${cards.reduce((n, [, q]) => n + q, 0)}</small></h3><ul class="cards">${cards
+            .map(([name, q, id, back]) => {
+              const label = `${q > 1 ? `<b>${q}</b> ` : ""}${esc(name)}`;
+              return `<li>${id ? cardButton(id, back, label, "", ids.next(name)) : label}</li>`;
             })
             .join("")}</ul></div>`,
       )
       .join("\n")}</div></section>
-<section class="set"><h2>${esc(T["precons.parecidos"])}</h2>${lista(lang, parecidos(d))}</section>
-${vizinhos.length ? `<section class="set"><h2>${esc(preencher(T.mesma, { colecao: d.set }))}</h2><ul class="covers">${capas}</ul></section>` : ""}
+<section class="set"><h2>${esc(T["precons.similar"])}</h2>${deckList(lang, similar(d))}</section>
+${neighbors.length ? `<section class="set"><h2>${esc(fill(T.sameSet, { set: d.set }))}</h2><ul class="covers">${covers}</ul></section>` : ""}
 </article>
-${visor(lang)}`;
+${viewer(lang)}`;
   }
 
-  return { decks, comPagina, pagina, indice, deck, textos, tema, nomeTema, versao };
+  return { decks, themePages, themePath, index, deck, describe, theme, themeName, versionName };
 };

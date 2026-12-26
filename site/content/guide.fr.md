@@ -8,19 +8,19 @@ Quand on débute, on commence souvent avec du papier fin devant une vraie carte,
 
 ### Du papier devant une carte
 
-<!-- figura: frente -->
+<!-- figure: front -->
 
 Imprimez, découpez et glissez le papier dans le protège-carte devant une carte en trop, comme un terrain de base. Elle donne le poids et la tenue, et le deck se mélange presque comme un original. C'est le plus rapide à faire et à défaire, pratique pour un deck qui va encore changer. Sur du papier ordinaire les couleurs sortent un peu ternes.
 
 ### Du papier épais seul
 
-<!-- figura: grosso -->
+<!-- figure: thick -->
 
 Un papier de 250 à 300 g/m² va directement dans le protège-carte, sans carte derrière. Il approche l'épaisseur d'une carte mais il est moins rigide, car l'originale est faite de deux feuilles collées. Beaucoup d'imprimantes domestiques ne l'entraînent pas, et il faut alors passer par l'imprimeur.
 
 ### Un autocollant sur une carte
 
-<!-- figura: adesivo -->
+<!-- figure: adhesive -->
 
 Imprimez sur une feuille autocollante, découpez un peu large, alignez sur le grand côté et ajustez après avoir collé. C'est ce qui ressemble le plus à une carte en main. C'est aussi le plus long, avec cent collages dans un deck Commander, et la carte du dessous ne resservira pas.
 
@@ -49,7 +49,7 @@ Les épaisseurs viennent des fiches techniques de [Chambril](https://www.rbpapei
 
 ## Imprimez à 100 %
 
-<!-- figura: escala -->
+<!-- figure: scale -->
 
 Choisissez l'option qui ne change pas l'échelle. Chaque logiciel lui donne un nom différent.
 
@@ -78,7 +78,7 @@ Attendez que l'encre sèche avant de découper. Le papier brillant met bien plus
 
 ## La découpe
 
-<!-- figura: corte -->
+<!-- figure: cut -->
 
 Les cartes se touchent, chaque coupe en sépare donc deux. Faites d'abord les longues coupes puis séparez les cartes de chaque bande.
 
@@ -88,7 +88,7 @@ Le coin d'une carte a un rayon d'environ 3 mm, celui d'un coupe-coins R3. Dans l
 
 ## Quel protège-carte utiliser
 
-<!-- figura: medidas -->
+<!-- figure: measures -->
 
 N'importe quel protège-carte au format standard convient, pourvu qu'il soit le même pour tout le deck. Il mesure environ 66 × 91 mm à l'extérieur, avec de la place pour le papier et la carte ensemble.
 

@@ -10,10 +10,10 @@ try {
 } catch {
   builder = null;
 }
-const { SITE, INDEXNOW, LOCALES, TEXTOS } = require("../site/config.cjs");
+const { SITE, INDEXNOW, LANGUAGES, TEXTS } = require("../site/config.cjs");
 const { createApp } = require("../server/app.cjs");
 const { avisar } = require("../server/indexnow.cjs");
-const options = { skip: !builder && "dependências de build não instaladas" };
+const options = { skip: !builder && "build dependencies not installed" };
 const project = path.resolve(__dirname, "..");
 const out = fs.mkdtempSync(path.join(os.tmpdir(), "proxy-seo-"));
 let app, base;
@@ -23,7 +23,7 @@ const urls = () => [...page("sitemap.xml").matchAll(/<loc>([^<]+)</g)].map((m) =
 before(async () => {
   if (!builder) return;
   builder.build({ root: project, out });
-  app = createApp({ root: out, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), "seo-dados-")) });
+  app = createApp({ root: out, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), "seo-data-")) });
   await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   base = `http://127.0.0.1:${app.server.address().port}`;
 });
@@ -39,7 +39,7 @@ test("every address of the sitemap opens, points to itself and has its own title
     assert.equal(res.status, 200, url);
     const html = await res.text();
     assert.equal(html.match(/<link rel="canonical" href="([^"]+)"/)[1], url);
-    assert.equal(html.match(/<h1\b/g)?.length, 1, `${url}: um h1`);
+    assert.equal(html.match(/<h1\b/g)?.length, 1, `${url}: one h1`);
     assert.doesNotMatch(html, /noindex/);
     for (const data of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g))
       JSON.parse(data[1]);
@@ -48,7 +48,7 @@ test("every address of the sitemap opens, points to itself and has its own title
       ["description", /<meta name="description" content="([^"]+)"/],
     ]) {
       const value = html.match(re)[1];
-      assert.ok(!seen[name].has(value), `${name} repetido: ${url} e ${seen[name].get(value)}`);
+      assert.ok(!seen[name].has(value), `repeated ${name}: ${url} and ${seen[name].get(value)}`);
       seen[name].set(value, url);
     }
   }
@@ -63,7 +63,7 @@ test("each page names its versions in the other languages, and they name it back
     [...page(file(url)).matchAll(/hreflang="([^"]+)" href="(https[^"]+)"/g)].map((m) => m.slice(1).join(" "));
   for (const url of urls()) {
     const own = alternates(url);
-    assert.equal(own.length, Object.keys(LOCALES).length + 1, url);
+    assert.equal(own.length, Object.keys(LANGUAGES).length + 1, url);
     for (const other of own) assert.deepEqual(alternates(other.split(" ")[1]), own);
   }
 });
@@ -75,7 +75,7 @@ test("links inside the pages lead somewhere", options, () => {
       assert.ok(
         known.has(href) ||
           href.startsWith("/api/account/sign-in") ||
-          // Um arquivo pronto, como a folha de teste, tem que estar lá.
+          // A ready-made file, such as the test sheet, has to exist.
           (href.startsWith("/files/") && fs.existsSync(path.join(out, href))),
         `${name}: ${href}`,
       );
@@ -119,15 +119,15 @@ test("the button of a precon names a file the app can open", options, () => {
 });
 
 test("the start page arrives translated, in the language of the address", options, () => {
-  for (const [lang, { tag }] of Object.entries(LOCALES)) {
+  for (const [lang, { tag }] of Object.entries(LANGUAGES)) {
     const html = page(lang === "en" ? "index.html" : `${lang}.html`);
     assert.ok(html.includes(`<html lang="${tag}" data-page-lang="${lang}">`), lang);
-    assert.ok(html.includes(`>${TEXTOS[lang]["home.title"]}</h1>`), lang);
+    assert.ok(html.includes(`>${TEXTS[lang]["home.title"]}</h1>`), lang);
     assert.equal(html.match(/id="home-precons"[^>]*>(.*?)<\/ul>/s)[1].match(/<li>/g).length, 14);
     assert.doesNotMatch(html, /data-site|data-choose-language|id="site-footer"/);
-    // Só o endereço sem idioma manda a pessoa para o dela.
+    // Only the address without a language sends visitors to their own.
     assert.equal(/location\.replace/.test(html), lang === "en");
-    // O idioma da página já vem com ela, antes do programa.
+    // The page's locale arrives with it, before the app code.
     const own = html.match(/locales\/(\w+)\.\w+\.js/g) || [];
     assert.equal(own.length, ["en", "pt"].includes(lang) ? 0 : 1, lang);
   }
@@ -138,16 +138,16 @@ test("every page has the same header and footer, and the texts are complete", op
     html.match(/<nav class="site-nav"[^>]*>(.*?)<\/nav>/s)[1].replace(/ aria-current="page"/g, ""),
     html.match(/<footer[^>]*>\s*(<p>.*?<\/p>)/s)[1],
   ];
-  for (const lang of Object.keys(LOCALES)) {
-    assert.deepEqual(Object.keys(TEXTOS[lang]).sort(), Object.keys(TEXTOS.en).sort(), lang);
+  for (const lang of Object.keys(LANGUAGES)) {
+    assert.deepEqual(Object.keys(TEXTS[lang]).sort(), Object.keys(TEXTS.en).sort(), lang);
     const p = lang === "en" ? "" : `${lang}/`;
     const home = frame(page(p ? `${lang}.html` : "index.html"));
     for (const name of ["guide", "a4-or-a3", "about", "precons", "precons/endless-punishment", "404"]) {
       const html = page(`${p}${name}.html`);
       assert.deepEqual(frame(html), home, `${lang} ${name}`);
-      // A contagem da lista e a conta das folhas levam a lacuna para o navegador preencher.
-      const lido = html.replace(/<script[\s\S]*?<\/script>|\sdata-(?:text|math)="[^"]*"/g, "");
-      assert.doesNotMatch(lido, /\{\w+\}|undefined/, `${lang} ${name}`);
+      // The list count and the price calculator carry gaps for the browser to fill.
+      const visible = html.replace(/<script[\s\S]*?<\/script>|\sdata-(?:text|math)="[^"]*"/g, "");
+      assert.doesNotMatch(visible, /\{\w+\}|undefined/, `${lang} ${name}`);
     }
   }
 });
@@ -164,8 +164,8 @@ test("one address per page, Markdown on request, and a real 404", options, async
   assert.match(md.headers.get("vary"), /Accept(,|$)/);
   assert.match(await md.text(), /^# How to print/);
   assert.match((await get("/guide", { accept: "text/html" })).headers.get("content-type"), /^text\/html/);
-  assert.match(await (await get("/es/nada")).text(), /<html lang="es">/);
-  const missing = await get("/nada-aqui");
+  assert.match(await (await get("/es/nothing")).text(), /<html lang="es">/);
+  const missing = await get("/nothing-here");
   assert.equal(missing.status, 404);
   assert.match(await missing.text(), /noindex/);
   assert.equal((await get("/.pages.json")).status, 404);
@@ -185,15 +185,15 @@ test("robots, llms.txt and the crawler key are served", options, async () => {
 test("search engines hear only about pages that changed", options, async () => {
   const { DatabaseSync } = require("node:sqlite");
   const db = new DatabaseSync(":memory:"),
-    root = fs.mkdtempSync(path.join(os.tmpdir(), "seo-aviso-")),
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "seo-ping-")),
     calls = [];
-  const write = (paginas) =>
-    fs.writeFileSync(path.join(root, ".pages.json"), JSON.stringify({ site: "https://x.dev", chave: "k", paginas }));
+  const write = (pages) =>
+    fs.writeFileSync(path.join(root, ".pages.json"), JSON.stringify({ site: "https://x.dev", key: "k", pages }));
   let ok = false;
   const run = () =>
     avisar({ root, db, fetch: async (_, o) => (calls.push(JSON.parse(o.body).urlList), { ok, status: 500 }) });
   write([["https://x.dev/a", "1"], ["https://x.dev/b", "1"]]);
-  assert.equal(await run(), 0, "recusado não conta");
+  assert.equal(await run(), 0, "a refused ping does not count");
   ok = true;
   assert.equal(await run(), 2);
   assert.equal(await run(), 0);
@@ -205,7 +205,7 @@ test("search engines hear only about pages that changed", options, async () => {
 
 test("every page carries the privacy notice, and each language has its privacy page", options, () => {
   let sections = 0;
-  for (const lang of Object.keys(LOCALES)) {
+  for (const lang of Object.keys(LANGUAGES)) {
     const at = lang === "en" ? "" : `${lang}/`;
     for (const name of ["precons", "guide", "about", "privacy"]) {
       const html = page(`${at}${name}.html`);

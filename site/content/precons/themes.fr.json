@@ -1,0 +1,172 @@
+{
+ "tokens": {
+  "name": "Jetons",
+  "title": "Précons qui inondent la table de jetons",
+  "text": "Ils créent beaucoup de petites créatures d'un coup et gagnent par le nombre, en attaquant avec toutes ou en dépensant chacune comme ressource. Ils se relèvent en général mal quand quelqu'un nettoie la table."
+ },
+ "counters": {
+  "name": "Marqueurs +1/+1",
+  "title": "Précons à marqueurs +1/+1",
+  "text": "Les créatures commencent petites et grandissent à chaque tour. Le deck se renforce à mesure que la partie dure, les adversaires doivent donc agir tôt."
+ },
+ "minus": {
+  "name": "Marqueurs -1/-1",
+  "title": "Précons à marqueurs -1/-1",
+  "text": "Ils répandent des marqueurs qui rapetissent les créatures jusqu'à leur mort, et profitent de ces morts."
+ },
+ "artifacts": {
+  "name": "Artefacts",
+  "title": "Précons artefacts",
+  "text": "Presque tout ce qu'ils jouent est un artefact, et les pièces s'améliorent entre elles. Ce genre de deck monte une machine lentement puis fait énormément en un seul tour."
+ },
+ "enchantments": {
+  "name": "Enchantements",
+  "title": "Précons enchantements",
+  "text": "Ils jouent des enchantements qui restent sur la table à travailler tour après tour, et tirent quelque chose de chaque nouveau."
+ },
+ "auras": {
+  "name": "Auras",
+  "title": "Précons Auras",
+  "text": "Ils habillent une créature d'Auras jusqu'à ce qu'elle soit trop grosse pour être bloquée. La victoire peut être rapide, mais perdre cette créature fait mal."
+ },
+ "equipment": {
+  "name": "Équipements",
+  "title": "Précons équipements",
+  "text": "Ils arment leurs créatures avec des équipements, qui restent sur la table même quand leur porteur meurt."
+ },
+ "vehicles": {
+  "name": "Véhicules",
+  "title": "Précons véhicules",
+  "text": "Ils utilisent des véhicules qui ne deviennent des créatures qu'une fois pilotés, ce qui les met à l'abri d'une bonne partie des anti-bêtes."
+ },
+ "spells": {
+  "name": "Éphémères et rituels",
+  "title": "Précons éphémères et rituels",
+  "text": "Ils ont peu de créatures et beaucoup de sorts, et tirent quelque chose de chacun que vous lancez. Ils conviennent à qui aime agir pendant le tour des autres."
+ },
+ "graveyard": {
+  "name": "Cimetière",
+  "title": "Précons cimetière",
+  "text": "Ils traitent le cimetière comme une seconde main. Ce qui meurt ou est défaussé revient, les cartes qui exilent les cimetières sont donc leur plus gros problème."
+ },
+ "sacrifice": {
+  "name": "Sacrifice",
+  "title": "Précons sacrifice",
+  "text": "Ils sacrifient leurs propres créatures pour piocher, drainer les adversaires ou produire du mana. Les pièces sont simples seules et fortes ensemble."
+ },
+ "lifegain": {
+  "name": "Gain de points de vie",
+  "title": "Précons qui gagnent des points de vie",
+  "text": "Ils gagnent des points de vie sans arrêt et les changent en créatures plus grosses, en cartes ou en blessures. Ils tiennent bien les longues parties."
+ },
+ "lifeloss": {
+  "name": "Drain",
+  "title": "Précons qui saignent la table",
+  "text": "Ils retirent des points de vie à tous les adversaires petit à petit, sans avoir à attaquer. Le danger est de devenir la cible quand tout le monde s'en aperçoit."
+ },
+ "draw": {
+  "name": "Pioche",
+  "title": "Précons axés sur la pioche",
+  "text": "Ils piochent bien plus d'une carte par tour et en sont récompensés. Vous avez toujours quelque chose à faire, et davantage à décider."
+ },
+ "lands": {
+  "name": "Terrains",
+  "title": "Précons terrains",
+  "text": "Ils posent des terrains en plus et déclenchent des effets à chacun. Ils manquent rarement de mana, et les gros sorts arrivent tôt."
+ },
+ "blink": {
+  "name": "Blink",
+  "title": "Précons blink",
+  "text": "Ils retirent leurs propres créatures et les ramènent aussitôt, pour répéter ce qu'elles font en arrivant et esquiver les anti-bêtes."
+ },
+ "theft": {
+  "name": "Cartes des adversaires",
+  "title": "Précons qui jouent avec les cartes adverses",
+  "text": "Ils prennent les créatures, les sorts et les cartes des bibliothèques des autres joueurs. Chaque partie est différente, car elle dépend de ce que les autres ont apporté."
+ },
+ "damage": {
+  "name": "Blessures directes",
+  "title": "Précons à blessures directes",
+  "text": "Ils blessent les adversaires sans dépendre du combat, avec des effets qui se répètent à chaque sort ou créature."
+ },
+ "attack": {
+  "name": "Combat",
+  "title": "Précons combat",
+  "text": "Ils veulent attaquer à chaque tour, et l'attaque elle-même donne cartes, jetons ou combats supplémentaires. Ils marchent mieux quand vous prenez l'initiative."
+ },
+ "politics": {
+  "name": "Politique de table",
+  "title": "Précons de politique de table",
+  "text": "Ils jouent sur les relations entre joueurs, en forçant des attaques ou en offrant des cadeaux piégés. Ils brillent à quatre et faiblissent en un contre un."
+ },
+ "exile": {
+  "name": "Jouer depuis l'exil",
+  "title": "Précons qui jouent des cartes depuis l'exil",
+  "text": "Ils exilent des cartes du dessus de la bibliothèque et les utilisent de là, souvent avec un délai court. Ils offrent beaucoup d'options et punissent ceux qui attendent."
+ },
+ "wheels": {
+  "name": "Défausse et mains neuves",
+  "title": "Précons défausse",
+  "text": "Ils changent souvent toute la main ou profitent des défausses. Il faut s'y habituer, car les cartes en main changent sans cesse."
+ },
+ "mill": {
+  "name": "Meule",
+  "title": "Précons meule",
+  "text": "Ils envoient des cartes du dessus d'une bibliothèque au cimetière, la vôtre ou celle d'un autre, et utilisent ce qui y tombe."
+ },
+ "copy": {
+  "name": "Copies",
+  "title": "Précons copies",
+  "text": "Ils copient des créatures ou des sorts pour faire deux fois ce qui était déjà bon une fois. Ils s'améliorent quand les cartes sur la table s'améliorent."
+ },
+ "planeswalkers": {
+  "name": "Planeswalkers",
+  "title": "Précons planeswalkers",
+  "text": "Ils réunissent plusieurs planeswalkers et passent la partie à les protéger tous."
+ },
+ "big": {
+  "name": "Créatures énormes",
+  "title": "Précons à créatures énormes",
+  "text": "Ils accélèrent leur mana aux premiers tours pour poser des créatures que personne ne veut affronter. Le plan est facile à comprendre, et la main de départ compte beaucoup."
+ },
+ "energy": {
+  "name": "Énergie",
+  "title": "Précons énergie",
+  "text": "Ils accumulent des marqueurs d'énergie et les dépensent là où c'est le plus utile sur le moment. Vous choisissez entre les utiliser maintenant ou garder pour plus gros."
+ },
+ "poison": {
+  "name": "Poison",
+  "title": "Précons poison",
+  "text": "Dix marqueurs poison éliminent un joueur, quel que soit son total de points de vie."
+ },
+ "treasure": {
+  "name": "Trésors",
+  "title": "Précons Trésors",
+  "text": "Ils créent des jetons Trésor qui deviennent du mana au bon moment, et profitent de chacun de ceux qu'ils dépensent."
+ },
+ "food": {
+  "name": "Nourriture",
+  "title": "Précons Nourriture",
+  "text": "Ils créent des jetons Nourriture, qui rendent des points de vie et alimentent le reste du deck."
+ },
+ "morph": {
+  "name": "Face cachée",
+  "title": "Précons de cartes face cachée",
+  "text": "Ils jouent des créatures face cachée, et la table ne découvre ce qu'elles sont que quand vous les révélez."
+ },
+ "legends": {
+  "name": "Légendaires",
+  "title": "Précons de cartes légendaires",
+  "text": "Ils réunissent beaucoup de permanents légendaires, qui s'entraident parce qu'ils sont légendaires."
+ },
+ "xspells": {
+  "name": "Sorts avec X",
+  "title": "Précons de sorts avec X",
+  "text": "Ils utilisent des sorts pour lesquels vous décidez combien dépenser. Plus il vous reste de mana, plus l'effet est grand."
+ },
+ "tribal": {
+  "name": "Tribal",
+  "title": "Précons tribaux",
+  "text": "Presque toutes les créatures partagent un type et se renforcent entre elles. C'est une bonne façon de débuter, car les cartes vont déjà ensemble."
+ }
+}

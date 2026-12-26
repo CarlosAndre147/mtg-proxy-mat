@@ -2,7 +2,7 @@
 
 Auf A4 passen 9 Karten, auf A3 passen 18. A3 lohnt sich, wenn der Bogen weniger als das Doppelte von A4 kostet.
 
-<!-- conta -->
+<!-- math -->
 
 ## Wie viele Bögen das Deck braucht
 
@@ -22,7 +22,7 @@ Die meisten Drucker zu Hause können höchstens A4, für A3 brauchst du also mei
 
 ## So schneidest du einen A3-Bogen
 
-<!-- figura: metade -->
+<!-- figure: half -->
 
 Schneide zuerst die Linie in der Mitte, zwischen der dritten und der vierten Spalte. Daraus werden zwei Bögen in A4-Größe mit je neun Karten, die in den üblichen Papierschneider passen. Wie es weitergeht, steht [in der Anleitung](/de/guide#how-to-cut).
 

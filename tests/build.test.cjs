@@ -9,7 +9,7 @@ let builder = null;
 try {
   builder = require("../scripts/build.cjs");
 } catch {}
-const options = { skip: !builder && "esbuild não instalado" };
+const options = { skip: !builder && "esbuild not installed" };
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "proxy-build-"));
 const project = path.resolve(__dirname, "..");
 
@@ -28,7 +28,7 @@ test("the build keeps every script of index.html, hashed and deferred", options,
   }
   assert.ok(files.includes("data/precons-signatures.json"));
   assert.ok(files.includes("data/precons-index.json"));
-  // Identificadores preservados: o worker e os globais dependem deles.
+  // Identifiers survive: the worker and the globals depend on them.
   const code = tags
     .map((tag) => fs.readFileSync(path.join(out, tag.match(/src="([^"]+)"/)[1])))
     .join("\n");
@@ -50,7 +50,7 @@ test("strictness is kept and lazy vendor addresses get the hashed name", options
   write("a.css", ".a { color: red }");
   write("b.css", ".b { color: blue }");
   write("a.js", "var loose = this === globalThis");
-  write("b.js", '// nota\n"use strict";\nconst fromStrict = 1');
+  write("b.js", '// note\n"use strict";\nconst fromStrict = 1');
   write("c.js", 'let lazy = "vendor/lib.js"; function keep(longName) { return longName }');
   write("vendor/lib.js", "var lib=1");
   write("data/precons-index.json", "{}");

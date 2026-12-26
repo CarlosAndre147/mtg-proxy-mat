@@ -1,6 +1,5 @@
-/* As páginas fora do app. Cabeçalho, capas, rodapé e botões vêm do style.css e
-   do site.css, os mesmos da tela inicial. O que é para ler fica numa folha sobre
-   a mesa; a mesa aparece em volta, no cabeçalho e no rodapé. */
+/* The pages outside the app. Header, covers, footer and buttons come from the
+   app's stylesheets. What is read sits on a sheet, with the mat around it. */
 .page {
   display: flex;
   flex-direction: column;
@@ -51,8 +50,8 @@
   text-wrap: pretty;
 }
 
-/* Guia e sobre: os assuntos ficam dois por fileira quando a
-   janela dá. O índice ocupa o mesmo lugar dos filtros dos precons. */
+/* Guide and about: two topics per row when the window allows. The table of
+   contents takes the place of the precon filters. */
 .guide {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
@@ -156,7 +155,7 @@
 .ways p {
   max-width: 58ch;
 }
-/* O pedido se copia inteiro com um toque. */
+/* One tap selects the whole note for the print shop. */
 blockquote {
   margin: 0;
   padding: 20px 24px;
@@ -175,8 +174,8 @@ blockquote {
   padding-bottom: calc(18 * var(--mm));
   break-inside: avoid;
 }
-/* As figuras são desenho técnico: tinta, um fio de corte e o amarelo
-   do estilete para o que a pessoa faz. */
+/* The figures are technical drawings: ink, plus the cut color for what the
+   reader does with the knife. */
 .figure svg {
   display: block;
   width: 100%;
@@ -303,8 +302,8 @@ td:not(:last-child) {
 tr:last-child > td {
   border-bottom: 0;
 }
-/* A barra tem a espessura do papel na mesma escala para todos, e a carta fecha
-   a lista como medida. */
+/* The bar shows paper thickness at one scale for all rows, with a card last as
+   the reference. */
 .thick {
   min-width: 128px;
   white-space: nowrap;
@@ -616,7 +615,7 @@ i[data-c="c"] {
   display: flex;
   gap: calc(7 * var(--mm));
 }
-/* The cards of the page open large (pagina.js). */
+/* The cards of the page open large (page.js). */
 [data-card] {
   min-height: 0;
   padding: 0;
@@ -770,7 +769,7 @@ i[data-c="c"] {
 .deck-list {
   margin-top: calc(22 * var(--mm));
 }
-/* Com a janela larga, as cartas que movem o deck sobem para o lado dele. */
+/* On a wide window the key cards move up beside the deck. */
 @media (min-width: 2100px) {
   .deck {
     display: grid;
@@ -857,7 +856,7 @@ i[data-c="c"] {
   height: 100%;
 }
 .card-view {
-  --alto: min(100dvh - 190px, 680px, (100vw - 56px) * 88 / 63);
+  --view-height: min(100dvh - 190px, 680px, (100vw - 56px) * 88 / 63);
   width: max-content;
   max-width: calc(100vw - 24px);
   padding: 14px 16px;
@@ -876,8 +875,8 @@ i[data-c="c"] {
   line-height: 1.25;
 }
 .card-view-slot {
-  width: calc(var(--alto) * 63 / 88);
-  height: var(--alto);
+  width: calc(var(--view-height) * 63 / 88);
+  height: var(--view-height);
   margin: 10px 0 12px;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
@@ -1049,7 +1048,7 @@ i[data-c="c"] {
   }
 }
 
-/* A4 ou A3: os números de um lado e as duas folhas do outro, na mesma escala. */
+/* A4 or A3: the numbers on one side, both sheets on the other at the same scale. */
 .paper-math {
   display: grid;
   grid-template: auto 1fr / 280px minmax(0, 1fr);

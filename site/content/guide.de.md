@@ -8,19 +8,19 @@ Die meisten fangen mit dünnem Papier vor einer echten Karte an. Das kostet am w
 
 ### Papier vor einer Karte
 
-<!-- figura: frente -->
+<!-- figure: front -->
 
 Drucken, ausschneiden und das Papier in die Hülle vor eine Karte schieben, die du übrig hast, zum Beispiel ein Standardland. Die Karte gibt Gewicht und Steifigkeit, das Deck mischt sich also fast wie ein echtes. So ist es am schnellsten gemacht und auch wieder rückgängig gemacht, ideal für ein Deck, das sich noch ändert. Auf normalem Papier wirken die Farben etwas matt.
 
 ### Nur dickes Papier
 
-<!-- figura: grosso -->
+<!-- figure: thick -->
 
 Papier mit 250 bis 300 g/m² kommt ohne Karte dahinter direkt in die Hülle. Es kommt der Dicke einer Karte nahe, ist aber weniger steif, weil das Original aus zwei verklebten Lagen besteht. Viele Heimdrucker ziehen es nicht ein, dann ist ein Copyshop der richtige Weg.
 
 ### Aufkleber auf einer Karte
 
-<!-- figura: adesivo -->
+<!-- figure: adhesive -->
 
 Druck auf einen Klebebogen, schneide etwas größer aus, richte den Aufkleber an der langen Kante aus und schneide ihn nach dem Aufkleben bündig. Das fühlt sich am ehesten wie eine Karte an. Es macht auch am meisten Arbeit, bei einem Commander-Deck sind es hundert Aufkleber, und die Karte darunter lässt sich nicht mehr verwenden.
 
@@ -49,7 +49,7 @@ Die Dicken stammen aus den Datenblättern von [Chambril](https://www.rbpapeis.ne
 
 ## Mit 100 % drucken
 
-<!-- figura: escala -->
+<!-- figure: scale -->
 
 Wähl die Einstellung, die die Größe unverändert lässt. Jedes Programm nennt sie anders.
 
@@ -78,7 +78,7 @@ Lass die Tinte trocknen, bevor du schneidest. Glanzpapier braucht viel länger a
 
 ## So schneidest du
 
-<!-- figura: corte -->
+<!-- figure: cut -->
 
 Die Karten stoßen aneinander, jeder Schnitt trennt also zwei. Mach zuerst die langen Schnitte und trenne dann die Karten in jedem Streifen.
 
@@ -88,7 +88,7 @@ Die Ecke einer Karte hat einen Radius von etwa 3 mm, so groß wie bei einem R3-E
 
 ## Welche Hüllen
 
-<!-- figura: medidas -->
+<!-- figure: measures -->
 
 Jede Hülle in Standardgröße geht, solange das ganze Deck dieselbe benutzt. Sie misst außen etwa 66 × 91 mm und hat Platz für Papier und Karte zusammen.
 

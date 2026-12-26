@@ -45,7 +45,7 @@ test("index, signatures and files describe the same precons", () => {
     );
 });
 
-// O resultado pelo índice de assinatura tem de ser o mesmo do catálogo inteiro.
+// Matching through the signatures has to give the same result as the whole catalog.
 function variants(deck, seed) {
   let state = seed + 1;
   const random = () => (state = (state * 48271) % 2147483647) / 2147483647;
@@ -105,5 +105,5 @@ test("signature matching recognizes the same precons as the whole catalog", () =
     }
   }
   assert.ok(queries >= 200 && recognized > queries / 2);
-  assert.ok(loaded / queries < 8, `baixa ${loaded / queries} arquivos`);
+  assert.ok(loaded / queries < 8, `downloads ${loaded / queries} files`);
 });

@@ -1,138 +1,138 @@
-// As páginas funcionam sem isto; aqui ficam a conta já aberta, a escolha do
-// idioma e a busca nos precons.
+// The pages work without this. It opens the price calculator, the language picker
+// and the precon search.
 (() => {
   const all = (s) => document.querySelectorAll(s);
-  const guardar = (lang) => {
+  const rememberLanguage = (lang) => {
     try {
       localStorage.setItem("mtg-proxy-ui-lang", lang);
     } catch {}
   };
-  let inicial = "";
+  let initial = "";
   try {
-    inicial = localStorage.getItem("proxy-table-account") || "";
+    initial = localStorage.getItem("proxy-table-account") || "";
   } catch {}
-  if (inicial) {
+  if (initial) {
     for (const node of all('[data-account="enter"]')) node.hidden = true;
     for (const node of all('[data-account="home"]')) {
       node.hidden = false;
-      node.firstElementChild.textContent = inicial;
+      node.firstElementChild.textContent = initial;
     }
   }
-  // Quantos decks estão na mesa, ao lado do nome dela.
-  let decks = 0;
+  // How many decks are on the table, next to its name.
+  let deckCount = 0;
   try {
-    decks = Number(localStorage.getItem("proxy-table-has-decks")) || 0;
+    deckCount = Number(localStorage.getItem("proxy-table-has-decks")) || 0;
   } catch {}
-  if (decks) for (const node of all("[data-table-count]")) node.textContent = decks;
+  if (deckCount) for (const node of all("[data-table-count]")) node.textContent = deckCount;
   for (const link of all(".site-footer a[hreflang]"))
-    link.addEventListener("click", () => guardar(link.hreflang));
+    link.addEventListener("click", () => rememberLanguage(link.hreflang));
   for (const select of all("select[data-languages]"))
     select.addEventListener("change", () => {
-      guardar(select.value);
+      rememberLanguage(select.value);
       location.href = select.selectedOptions[0].dataset.href;
     });
 
-  // A4 ou A3: folhas e preço de cada uma. Os preços são os mesmos da mesa.
-  const balanca = document.querySelector("[data-math]");
-  if (balanca) {
-    const T = JSON.parse(balanca.dataset.math),
-      CHAVE = "proxy-table.print-prices.v1",
-      CABE = { a4: 9, a3: 18 },
-      form = balanca.querySelector("form"),
+  // A4 or A3: sheets and price of each. The prices are the ones saved on the table.
+  const calculator = document.querySelector("[data-math]");
+  if (calculator) {
+    const T = JSON.parse(calculator.dataset.math),
+      PRICES_KEY = "proxy-table.print-prices.v1",
+      PER_SHEET = { a4: 9, a3: 18 },
+      form = calculator.querySelector("form"),
       plural = new Intl.PluralRules(T.tag),
-      numero = new Intl.NumberFormat(T.tag, { maximumFractionDigits: 2 }),
-      dinheiro = new Intl.NumberFormat(
+      decimal = new Intl.NumberFormat(T.tag, { maximumFractionDigits: 2 }),
+      money = new Intl.NumberFormat(
         T.tag,
-        T.real
+        T.brl
           ? { style: "currency", currency: "BRL" }
           : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
       ),
-      por = (texto, x) => texto.replace("{x}", x).replace("{paper}", x),
-      // Centavos, ou nada enquanto o campo não tem um preço.
-      preco = (nome) => {
-        const texto = form[nome].value.trim(),
-          bom = /^\d+(?:[.,]\d{1,2})?$/.test(texto);
-        form[nome].setAttribute("aria-invalid", String(!!texto && !bom));
-        return bom ? Math.round(+texto.replace(",", ".") * 100) : null;
+      withValue = (text, x) => text.replace("{x}", x).replace("{paper}", x),
+      // Cents, or nothing while the field holds no price.
+      price = (name) => {
+        const text = form[name].value.trim(),
+          valid = /^\d+(?:[.,]\d{1,2})?$/.test(text);
+        form[name].setAttribute("aria-invalid", String(!!text && !valid));
+        return valid ? Math.round(+text.replace(",", ".") * 100) : null;
       };
-    const refazer = () => {
-      const cartas = Math.floor(+form.cards.value) || 0,
-        p = { a4: preco("a4"), a3: preco("a3") },
+    const update = () => {
+      const cards = Math.floor(+form.cards.value) || 0,
+        p = { a4: price("a4"), a3: price("a3") },
         n = {},
         total = {};
-      form.cards.setAttribute("aria-invalid", String(!(cartas > 0)));
-      if (!(cartas > 0)) return;
-      for (const papel of ["a4", "a3"]) {
-        n[papel] = Math.ceil(cartas / CABE[papel]);
-        total[papel] = p[papel] == null ? null : n[papel] * p[papel];
-        const lugar = balanca.querySelector(`[data-paper="${papel}"]`),
-          tem = total[papel] != null;
-        lugar.querySelector("[data-sheets]").textContent = (
-          T.folhas[plural.select(n[papel])] || T.folhas.other
-        ).replace("{n}", n[papel]);
-        lugar.querySelector("[data-total]").textContent = tem
-          ? dinheiro.format(total[papel] / 100)
+      form.cards.setAttribute("aria-invalid", String(!(cards > 0)));
+      if (!(cards > 0)) return;
+      for (const paper of ["a4", "a3"]) {
+        n[paper] = Math.ceil(cards / PER_SHEET[paper]);
+        total[paper] = p[paper] == null ? null : n[paper] * p[paper];
+        const column = calculator.querySelector(`[data-paper="${paper}"]`),
+          priced = total[paper] != null;
+        column.querySelector("[data-sheets]").textContent = (
+          T.sheets[plural.select(n[paper])] || T.sheets.other
+        ).replace("{n}", n[paper]);
+        column.querySelector("[data-total]").textContent = priced
+          ? money.format(total[paper] / 100)
           : "";
-        lugar.querySelector("[data-each]").textContent = tem
-          ? por(T.each, dinheiro.format(total[papel] / cartas / 100))
+        column.querySelector("[data-each]").textContent = priced
+          ? withValue(T.each, money.format(total[paper] / cards / 100))
           : "";
       }
-      const dois = total.a4 != null && total.a3 != null,
-        melhor = !dois
+      const both = total.a4 != null && total.a3 != null,
+        best = !both
           ? null
           : total.a4 === total.a3
             ? "tie"
             : total.a4 < total.a3
               ? "a4"
               : "a3";
-      for (const lugar of balanca.querySelectorAll(".math-paper"))
-        lugar.classList.toggle("is-best", lugar.dataset.paper === melhor);
-      balanca.querySelector(".math-say p").textContent =
-        melhor === "tie"
+      for (const column of calculator.querySelectorAll(".math-paper"))
+        column.classList.toggle("is-best", column.dataset.paper === best);
+      calculator.querySelector(".math-say p").textContent =
+        best === "tie"
           ? T.tie
-          : melhor
+          : best
             ? T.wins
-                .replace("{paper}", melhor.toUpperCase())
-                .replace("{x}", dinheiro.format(Math.abs(total.a4 - total.a3) / 100))
+                .replace("{paper}", best.toUpperCase())
+                .replace("{x}", money.format(Math.abs(total.a4 - total.a3) / 100))
             : p.a4 != null
-              ? por(T.below, dinheiro.format(total.a4 / n.a3 / 100))
+              ? withValue(T.below, money.format(total.a4 / n.a3 / 100))
               : p.a3 != null
-                ? por(T.above, dinheiro.format(total.a3 / n.a4 / 100))
-                : por(T.times, numero.format(n.a4 / n.a3));
-      const papel = melhor === "a4" ? "a4" : "a3",
-        ir = balanca.querySelector(".action");
-      ir.textContent = T.make.replace("{paper}", papel.toUpperCase());
-      ir.hash = "table&paper=" + papel;
+                ? withValue(T.above, money.format(total.a3 / n.a4 / 100))
+                : withValue(T.times, decimal.format(n.a4 / n.a3));
+      const paper = best === "a4" ? "a4" : "a3",
+        action = calculator.querySelector(".action");
+      action.textContent = T.make.replace("{paper}", paper.toUpperCase());
+      action.hash = "table&paper=" + paper;
     };
     try {
-      const guardados = JSON.parse(localStorage.getItem(CHAVE) || "{}");
-      for (const papel of ["a4", "a3"])
-        if (guardados[papel] >= 0 && guardados[papel] <= 1e6)
-          form[papel].value = Number(guardados[papel])
+      const saved = JSON.parse(localStorage.getItem(PRICES_KEY) || "{}");
+      for (const paper of ["a4", "a3"])
+        if (saved[paper] >= 0 && saved[paper] <= 1e6)
+          form[paper].value = Number(saved[paper])
             .toFixed(2)
             .replace(".", (1.5).toLocaleString(T.tag)[1]);
     } catch {}
     form.addEventListener("submit", (e) => e.preventDefault());
     form.addEventListener("input", () => {
-      refazer();
-      const vale = (papel) => {
-        const centavos = preco(papel);
-        return centavos == null ? null : centavos / 100;
+      update();
+      const amount = (paper) => {
+        const cents = price(paper);
+        return cents == null ? null : cents / 100;
       };
       try {
-        localStorage.setItem(CHAVE, JSON.stringify({ a4: vale("a4"), a3: vale("a3") }));
+        localStorage.setItem(PRICES_KEY, JSON.stringify({ a4: amount("a4"), a3: amount("a3") }));
       } catch {}
     });
-    refazer();
+    update();
   }
 
-  // O deck que saiu em mais de uma versão troca as cartas, o que vai para a mesa
-  // e a data. A escolhida fica no endereço.
-  const versoes = [...all('.versions input')];
-  if (versoes.length) {
-    const vestir = (n) => {
-      const { href, line } = versoes[n].dataset;
-      versoes[n].checked = true;
+  // A deck released more than once swaps its cards, what goes to the table and
+  // the date. The chosen printing stays in the address.
+  const versions = [...all('.versions input')];
+  if (versions.length) {
+    const showVersion = (n) => {
+      const { href, line } = versions[n].dataset;
+      versions[n].checked = true;
       for (const el of all("[data-cards]")) {
         const id = el.dataset.cards.split(" ")[n];
         el.dataset.card = id;
@@ -142,201 +142,201 @@
       document.querySelector(".deck-say .action").href = href;
       document.querySelector(".deck-say .deck-from").textContent = line;
     };
-    const doLink = () => Math.max(0, versoes.findIndex((v) => "#" + v.value === location.hash));
-    for (const [n, v] of versoes.entries())
+    const fromHash = () => Math.max(0, versions.findIndex((v) => "#" + v.value === location.hash));
+    for (const [n, v] of versions.entries())
       v.addEventListener("change", () => {
         history.replaceState(history.state, "", n ? "#" + v.value : location.pathname + location.search);
-        vestir(n);
+        showVersion(n);
       });
-    addEventListener("hashchange", () => vestir(doLink()));
-    if (doLink() || !versoes[0].checked) vestir(doLink());
+    addEventListener("hashchange", () => showVersion(fromHash()));
+    if (fromHash() || !versions[0].checked) showVersion(fromHash());
   }
 
-  // O nome de cada carta da página mostra a carta: ao lado, com o mouse em
-  // cima, e grande, com um clique ou um toque.
-  const visor = document.getElementById("card-view");
-  if (visor) {
-    const nome = (el) => el.lastChild.alt || el.lastChild.textContent.trim();
-    const foto = (id, tamanho, lado = "front") =>
-      `https://cards.scryfall.io/${tamanho}/${lado}/${id[0]}/${id[1]}/${id}.jpg`;
-    const por = (onde, src, alt) => {
+  // Each card name on the page shows the card: beside it on mouse over, and large
+  // on a click or tap.
+  const viewer = document.getElementById("card-view");
+  if (viewer) {
+    const cardName = (el) => el.lastChild.alt || el.lastChild.textContent.trim();
+    const imageUrl = (id, size, side = "front") =>
+      `https://cards.scryfall.io/${size}/${side}/${id[0]}/${id[1]}/${id}.jpg`;
+    const showImage = (target, src, alt) => {
       const img = new Image();
       img.alt = alt;
       img.draggable = false;
       img.src = src;
-      onde.replaceChildren(img);
+      target.replaceChildren(img);
     };
 
-    const ao = document.createElement("div");
-    ao.className = "card-peek";
-    ao.popover = "manual";
-    visor.before(ao);
-    let sobre = null;
-    const esconder = () => {
-      sobre = null;
-      if (ao.matches(":popover-open")) ao.hidePopover();
+    const peek = document.createElement("div");
+    peek.className = "card-peek";
+    peek.popover = "manual";
+    viewer.before(peek);
+    let hovered = null;
+    const hidePeek = () => {
+      hovered = null;
+      if (peek.matches(":popover-open")) peek.hidePopover();
     };
     document.addEventListener("pointerover", (e) => {
       const el = e.pointerType === "mouse" && e.target.closest?.(".cards [data-card]");
-      if (el === sobre) return;
-      if (!el) return esconder();
-      sobre = el;
-      por(ao, foto(el.dataset.card, "normal"), "");
-      ao.showPopover();
+      if (el === hovered) return;
+      if (!el) return hidePeek();
+      hovered = el;
+      showImage(peek, imageUrl(el.dataset.card, "normal"), "");
+      peek.showPopover();
       const r = el.getBoundingClientRect(),
-        { offsetWidth: w, offsetHeight: h } = ao,
-        direita = r.right + 14;
-      ao.style.left =
-        (direita + w + 8 <= document.documentElement.clientWidth ? direita : Math.max(8, r.left - w - 20)) + "px";
-      ao.style.top =
+        { offsetWidth: w, offsetHeight: h } = peek,
+        right = r.right + 14;
+      peek.style.left =
+        (right + w + 8 <= document.documentElement.clientWidth ? right : Math.max(8, r.left - w - 20)) + "px";
+      peek.style.top =
         Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + "px";
     });
-    document.addEventListener("scroll", esconder, { passive: true });
-    document.documentElement.addEventListener("pointerleave", esconder);
+    document.addEventListener("scroll", hidePeek, { passive: true });
+    document.documentElement.addEventListener("pointerleave", hidePeek);
 
-    const vaga = visor.querySelector(".card-view-slot"),
-      virar = visor.querySelector("[data-turn]");
-    let fila = [],
-      atual = 0,
-      verso = false;
-    const mostrar = () => {
-      const el = fila[atual];
-      por(vaga, foto(el.dataset.card, "large", verso ? "back" : "front"), nome(el));
-      document.getElementById("card-view-name").textContent = nome(el);
-      virar.hidden = !("back" in el.dataset);
-      for (const b of visor.querySelectorAll("[data-step]"))
-        b.style.visibility = fila.length > 1 ? "" : "hidden";
+    const slot = viewer.querySelector(".card-view-slot"),
+      flip = viewer.querySelector("[data-turn]");
+    let queue = [],
+      current = 0,
+      flipped = false;
+    const show = () => {
+      const el = queue[current];
+      showImage(slot, imageUrl(el.dataset.card, "large", flipped ? "back" : "front"), cardName(el));
+      document.getElementById("card-view-name").textContent = cardName(el);
+      flip.hidden = !("back" in el.dataset);
+      for (const b of viewer.querySelectorAll("[data-step]"))
+        b.style.visibility = queue.length > 1 ? "" : "hidden";
       for (const d of [1, -1])
-        new Image().src = foto(fila.at((atual + d) % fila.length).dataset.card, "large");
+        new Image().src = imageUrl(queue.at((current + d) % queue.length).dataset.card, "large");
     };
-    const andar = (d) => {
-      atual = (atual + d + fila.length) % fila.length;
-      verso = false;
-      mostrar();
+    const step = (d) => {
+      current = (current + d + queue.length) % queue.length;
+      flipped = false;
+      show();
     };
     document.addEventListener("click", (e) => {
       const el = e.target.closest("[data-card]");
       if (!el) return;
-      esconder();
-      fila = [...el.closest("section, .deck-art").querySelectorAll("[data-card]")];
-      atual = fila.indexOf(el);
-      verso = false;
-      mostrar();
-      visor.showModal();
+      hidePeek();
+      queue = [...el.closest("section, .deck-art").querySelectorAll("[data-card]")];
+      current = queue.indexOf(el);
+      flipped = false;
+      show();
+      viewer.showModal();
     });
-    for (const b of visor.querySelectorAll("[data-step]"))
-      b.addEventListener("click", () => andar(Number(b.dataset.step)));
-    virar.addEventListener("click", () => {
-      verso = !verso;
-      mostrar();
+    for (const b of viewer.querySelectorAll("[data-step]"))
+      b.addEventListener("click", () => step(Number(b.dataset.step)));
+    flip.addEventListener("click", () => {
+      flipped = !flipped;
+      show();
     });
-    visor.addEventListener("keydown", (e) => {
+    viewer.addEventListener("keydown", (e) => {
       const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (d) andar(d);
+      if (d) step(d);
     });
-    // Fora do cartão fecha, também onde o navegador não conhece closedby.
-    visor.addEventListener("click", (e) => {
-      const r = visor.getBoundingClientRect();
-      if (e.target === visor && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right))
-        visor.close();
+    // A click outside closes it, also in browsers without closedby.
+    viewer.addEventListener("click", (e) => {
+      const r = viewer.getBoundingClientRect();
+      if (e.target === viewer && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right))
+        viewer.close();
     });
-    let toque = null;
-    vaga.addEventListener("pointerdown", (e) => (toque = e.pointerType === "mouse" ? null : e.clientX));
-    vaga.addEventListener("pointerup", (e) => {
-      const d = toque === null ? 0 : e.clientX - toque;
-      toque = null;
-      if (Math.abs(d) > 40) andar(d < 0 ? 1 : -1);
+    let touchX = null;
+    slot.addEventListener("pointerdown", (e) => (touchX = e.pointerType === "mouse" ? null : e.clientX));
+    slot.addEventListener("pointerup", (e) => {
+      const d = touchX === null ? 0 : e.clientX - touchX;
+      touchX = null;
+      if (Math.abs(d) > 40) step(d < 0 ? 1 : -1);
     });
-    // Ao fechar, a página fica na carta em que a pessoa parou.
-    visor.addEventListener("close", () => fila[atual]?.focus());
+    // On close, the page stays on the card where the visitor stopped.
+    viewer.addEventListener("close", () => queue[current]?.focus());
   }
 
-  // A lista de precons. O que foi escolhido fica no endereço, para voltar de um
-  // deck, trocar de tema ou mandar para alguém com os mesmos filtros.
+  // The precon list. The filters stay in the address, to survive going back from a
+  // deck, changing theme or sharing the link.
   const form = document.getElementById("precon-form");
   if (!form) return;
-  const LEVA = 24;
+  const BATCH = 24;
   const $ = (id) => document.getElementById(id);
-  const simples = (s) =>
-    s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’]/g, "").toLowerCase();
-  const itens = [...all(".finder-results .precon-list > li")].map((li) => ({
+  const plain = (s) =>
+    s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/['’]/g, "").toLowerCase();
+  const items = [...all(".finder-results .precon-list > li")].map((li) => ({
     li,
-    texto: simples(`${li.textContent} ${li.dataset.v || ""}`),
+    text: plain(`${li.textContent} ${li.dataset.v || ""}`),
     ...li.dataset,
   }));
-  const mais = $("precon-more"),
-    conta = $("precon-count");
-  let limite = LEVA;
-  const lido = () => {
-    const dados = new FormData(form);
+  const more = $("precon-more"),
+    count = $("precon-count");
+  let limit = BATCH;
+  const readFilters = () => {
+    const data = new FormData(form);
     return {
-      q: (dados.get("q") || "").trim(),
-      c: dados.getAll("c").join(""),
-      n: dados.getAll("n").join(""),
-      a: dados.get("a") || "",
+      q: (data.get("q") || "").trim(),
+      c: data.getAll("c").join(""),
+      n: data.getAll("n").join(""),
+      a: data.get("a") || "",
     };
   };
-  function filtrar() {
-    const f = lido(),
-      termos = simples(f.q).split(/\s+/).filter(Boolean);
-    let achados = 0;
-    for (const { li, texto, c, n, a } of itens) {
-      const serve =
-        [...f.c].every((cor) => c.includes(cor)) &&
+  function applyFilters() {
+    const f = readFilters(),
+      terms = plain(f.q).split(/\s+/).filter(Boolean);
+    let found = 0;
+    for (const { li, text, c, n, a } of items) {
+      const matches =
+        [...f.c].every((color) => c.includes(color)) &&
         (!f.n || (n && f.n.includes(n))) &&
         (!f.a || a.split(" ").includes(f.a)) &&
-        termos.every((t) => texto.includes(t));
-      li.hidden = !serve || ++achados > limite;
+        terms.every((t) => text.includes(t));
+      li.hidden = !matches || ++found > limit;
     }
-    for (const ano of all(".precon-year")) ano.hidden = !ano.querySelector("li:not([hidden])");
+    for (const year of all(".precon-year")) year.hidden = !year.querySelector("li:not([hidden])");
     form.parentElement.classList.toggle("one-year", !!f.a);
-    conta.textContent =
-      achados === 1 ? conta.dataset.one : conta.dataset.text.replace("{n}", achados);
-    $("precon-none").hidden = achados > 0;
-    mais.hidden = achados <= limite;
-    mais.textContent = mais.dataset.text.replace("{n}", Math.min(LEVA, achados - limite));
-    const busca = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString(),
-      fim = busca ? "?" + busca : "";
-    $("precon-clear").hidden = !busca;
-    history.replaceState(history.state, "", location.pathname + fim);
-    for (const link of all("[data-theme-link]")) link.search = fim;
+    count.textContent =
+      found === 1 ? count.dataset.one : count.dataset.text.replace("{n}", found);
+    $("precon-none").hidden = found > 0;
+    more.hidden = found <= limit;
+    more.textContent = more.dataset.text.replace("{n}", Math.min(BATCH, found - limit));
+    const query = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString(),
+      search = query ? "?" + query : "";
+    $("precon-clear").hidden = !query;
+    history.replaceState(history.state, "", location.pathname + search);
+    for (const link of all("[data-theme-link]")) link.search = search;
   }
-  function doEndereco() {
-    const vem = new URLSearchParams(location.search);
-    form.q.value = vem.get("q") || "";
-    for (const nome of ["c", "n"])
-      for (const caixa of form.querySelectorAll(`[name="${nome}"]`))
-        caixa.checked = (vem.get(nome) || "").includes(caixa.value);
-    form.a.value = vem.get("a") || "";
+  function fillFromAddress() {
+    const params = new URLSearchParams(location.search);
+    form.q.value = params.get("q") || "";
+    for (const name of ["c", "n"])
+      for (const box of form.querySelectorAll(`[name="${name}"]`))
+        box.checked = (params.get(name) || "").includes(box.value);
+    form.a.value = params.get("a") || "";
     if (form.a.selectedIndex < 0) form.a.value = "";
   }
-  const mudou = () => {
-    limite = LEVA;
-    filtrar();
+  const changed = () => {
+    limit = BATCH;
+    applyFilters();
   };
-  form.addEventListener("input", mudou);
+  form.addEventListener("input", changed);
   $("precon-clear").addEventListener("click", () => {
     history.replaceState(history.state, "", location.pathname);
-    doEndereco();
-    mudou();
+    fillFromAddress();
+    changed();
     form.q.focus();
   });
-  mais.addEventListener("click", () => {
-    const primeiro = itens.filter(({ li }) => !li.hidden).length;
-    limite += LEVA;
-    filtrar();
-    itens.filter(({ li }) => !li.hidden)[primeiro]?.li.firstElementChild.focus({ preventScroll: true });
+  more.addEventListener("click", () => {
+    const firstNew = items.filter(({ li }) => !li.hidden).length;
+    limit += BATCH;
+    applyFilters();
+    items.filter(({ li }) => !li.hidden)[firstNew]?.li.firstElementChild.focus({ preventScroll: true });
   });
-  // No celular os filtros começam fechados, com a lista à vista.
+  // On a phone the filters start closed, with the list in view.
   if (matchMedia("(max-width: 760px)").matches && !location.search)
     form.querySelector("details").open = false;
-  // Voltar de um deck mantém quantos já estavam à mostra.
+  // Going back from a deck keeps as many as were showing.
   try {
-    limite = Number(sessionStorage.getItem("precons:" + location.pathname)) || LEVA;
+    limit = Number(sessionStorage.getItem("precons:" + location.pathname)) || BATCH;
     addEventListener("pagehide", () =>
-      sessionStorage.setItem("precons:" + location.pathname, limite),
+      sessionStorage.setItem("precons:" + location.pathname, limit),
     );
   } catch {}
-  doEndereco();
-  filtrar();
+  fillFromAddress();
+  applyFilters();
 })();

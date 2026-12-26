@@ -1,8 +1,8 @@
-// Atualiza o catálogo de precons a partir do MTGJSON:
-//   data/precons-index.json       lista para a busca (nome, código, tipo…)
-//   data/precons-signatures.json  o que a identificação automática compara
-//   data/precons/<arquivo>.json   um por precon, baixado só quando é usado
-// --refresh baixa de novo os que já existem; sem isso, só os novos.
+// Updates the precon catalog from MTGJSON:
+//   data/precons-index.json       the list for search (name, code, type…)
+//   data/precons-signatures.json  what automatic identification compares
+//   data/precons/<file>.json      one per precon, downloaded only when used
+// --refresh downloads the existing ones again, otherwise only new ones.
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
@@ -68,8 +68,8 @@ export const slim = (d, meta, fileName) => {
   };
 };
 
-// Escreve os três a partir das referências. updated só muda quando algo muda,
-// para o workflow semanal não commitar uma data nova sozinha.
+// Writes all three from the references. `updated` only changes with the content,
+// so the weekly workflow does not commit a new date on its own.
 export async function save(dir, references, today) {
   const decks = [...references].sort((a, b) => a.name.localeCompare(b.name));
   const names = new Map();
@@ -78,7 +78,7 @@ export async function save(dir, references, today) {
       const name = ProxyCore.baseName(card.name),
         hash = PreconIndex.hash(name);
       if (names.has(hash) && names.get(hash) !== name)
-        throw Error(`hash repetido: ${names.get(hash)} e ${name}`);
+        throw Error(`hash collision: ${names.get(hash)} and ${name}`);
       names.set(hash, name);
     }
   await mkdir(`${dir}/precons`, { recursive: true });
@@ -126,10 +126,10 @@ async function update() {
         d.type,
       ),
   );
-  // Um DeckList quebrado não pode apagar o catálogo.
+  // A broken DeckList must not wipe the catalog.
   const known = (await readJson("data/precons-index.json"))?.decks || [];
   if (physical.length < known.length * 0.9)
-    throw Error(`DeckList veio com ${physical.length} de ${known.length}`);
+    throw Error(`DeckList returned ${physical.length} of ${known.length}`);
   const references = new Map();
   for (const deck of known) {
     const saved = await readJson(`data/precons/${deck.fileName}.json`);
@@ -148,7 +148,7 @@ async function update() {
         const { data } = await get(base + "decks/" + meta.fileName + ".json");
         const deck = slim(data, meta, meta.fileName);
         if (!/^[^/\\:*?"<>|.][^/\\:*?"<>|]*$/.test(meta.fileName))
-          throw Error("nome de arquivo recusado");
+          throw Error("file name refused");
         if (deck.cards.length) references.set(meta.fileName, deck);
       } catch (e) {
         missing++;
