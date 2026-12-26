@@ -21,6 +21,25 @@ function openDatabase(dir) {
         aberto INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS links_aberto ON links (aberto);
+      CREATE TABLE IF NOT EXISTS contas (
+        id TEXT PRIMARY KEY, google TEXT NOT NULL UNIQUE, nome TEXT NOT NULL,
+        rev INTEGER NOT NULL DEFAULT 0, criada INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS sessoes (
+        hash TEXT PRIMARY KEY, conta TEXT NOT NULL, expira INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS sessoes_conta ON sessoes (conta);
+      -- corpo nulo: deck apagado, para os outros aparelhos saberem.
+      CREATE TABLE IF NOT EXISTS decks (
+        conta TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL,
+        sig TEXT NOT NULL, corpo BLOB, PRIMARY KEY (conta, id)
+      );
+      CREATE INDEX IF NOT EXISTS decks_rev ON decks (conta, rev);
+      -- Links que mostram o deck como ele está hoje na conta.
+      CREATE TABLE IF NOT EXISTS links_conta (
+        id TEXT PRIMARY KEY, conta TEXT NOT NULL, chave TEXT NOT NULL,
+        ajustes TEXT NOT NULL, UNIQUE (conta, chave)
+      );
     `);
     return db;
   } catch (error) {

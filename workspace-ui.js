@@ -387,6 +387,7 @@ window.WorkspaceUI = (() => {
   }
   const sessionMenu = $("session-tools-menu");
   anchorMenu(sessionMenu, $("open-session-menu"));
+  anchorMenu($("account-menu"), $("account-open"));
   const forwards = [...sessionMenu.querySelectorAll("[data-forward]")];
   sessionMenu.addEventListener("beforetoggle", () => {
     for (const button of forwards) {

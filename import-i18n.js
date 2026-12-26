@@ -47,6 +47,8 @@ Object.assign(STRINGS.en, {
   "imp.making": "Creating the link…",
   "imp.shortNote":
     "The link keeps working as long as someone opens it every 180 days.",
+  "imp.liveNote":
+    "Whoever opens the link sees the deck as it is at that moment, with your later changes.",
   "imp.send": "Send",
   "imp.copy": "Copy link",
   "imp.copied": "Copied",
@@ -106,6 +108,8 @@ Object.assign(STRINGS.pt, {
   "imp.making": "Criando o link…",
   "imp.shortNote":
     "O link continua valendo enquanto alguém abrir pelo menos uma vez a cada 180 dias.",
+  "imp.liveNote":
+    "Quem abrir o link vê o deck como ele estiver na hora, com o que você mudar depois.",
   "imp.send": "Enviar",
   "imp.copy": "Copiar link",
   "imp.copied": "Copiado",

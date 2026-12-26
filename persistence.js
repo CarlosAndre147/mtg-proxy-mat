@@ -440,6 +440,23 @@
         (!!deck.libraryId &&
           unchanged(deck) &&
           (!rows || rows.some((r) => r.id === deck.libraryId))),
+      // The session holds an older state of this record and nothing of its own.
+      isStale: (deck, row) =>
+        !!row?.sig && row.sig !== deck.librarySig && unchanged(deck),
+      // The record a deck stands on went on under another key and name.
+      moved(deck, { to, title, sig, was }) {
+        const followed = deck.librarySig === was,
+          untouched = unchanged(deck);
+        deck.libraryId = to;
+        if (!followed) return;
+        if (libraryName(deck) !== title) {
+          deck.title = title;
+          delete deck.libraryTitle;
+          delete deck.sessionTitle;
+        }
+        // An edit not yet in the library still counts as one.
+        setBase(deck, sig, untouched ? deckSignature(deck) : sig);
+      },
       opened(deck, rowSig) {
         setBase(deck, rowSig, deckSignature(deck));
       },
@@ -718,6 +735,24 @@
         reject(failure || tx.error || Error("Storage transaction aborted"));
     });
   }
+  // Removes a record only if it is still the one `test` accepts.
+  async function removeIf(store, id, test) {
+    const conn = await db();
+    return new Promise((resolve, reject) => {
+      const tx = conn.transaction([store, metadataStore(store)], "readwrite");
+      let removed = false;
+      const req = tx.objectStore(store).get(id);
+      req.onsuccess = () => {
+        if (!req.result || !test(req.result)) return;
+        tx.objectStore(store).delete(id);
+        tx.objectStore(metadataStore(store)).delete(id);
+        removed = true;
+      };
+      tx.oncomplete = () => resolve(removed);
+      tx.onerror = tx.onabort = () =>
+        reject(tx.error || Error("Storage transaction aborted"));
+    });
+  }
   async function list(store) {
     if (!indexedStore(store)) throw Error("No metadata for this store");
     const conn = await db();
@@ -902,6 +937,7 @@
     all,
     list,
     remove,
+    removeIf,
     MAX_LINK,
     MAX_BYTES,
   };

@@ -7,3 +7,4 @@ test-results/
 public/
 output/playwright/
 .dados/
+google.env

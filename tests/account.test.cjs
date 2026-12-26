@@ -1,0 +1,553 @@
+const { test } = require("node:test"),
+  assert = require("node:assert/strict");
+const fs = require("node:fs"),
+  os = require("node:os"),
+  path = require("node:path");
+const { gzipSync } = require("node:zlib");
+const { createApp } = require("../server/app.cjs");
+const { createAccountSync } = require("../account-sync.js");
+const Storage = require("../persistence.js");
+
+let sqlite = true;
+try {
+  require("node:sqlite");
+} catch {
+  sqlite = false;
+}
+const options = { skip: !sqlite && "node:sqlite indisponível" };
+const ORIGIN = "https://site.test";
+
+// A Google that answers any code "name" with that person's identity.
+function google(change = (claims) => claims) {
+  const calls = [];
+  const nonces = new Map();
+  return {
+    calls,
+    nonces,
+    fetch: async (url, { body }) => {
+      const sent = Object.fromEntries(new URLSearchParams(body));
+      calls.push({ url, sent });
+      const claims = change({
+        iss: "https://accounts.google.com",
+        aud: "cliente",
+        exp: Date.now() / 1000 + 3600,
+        sub: "g-" + sent.code,
+        given_name: sent.code,
+        nonce: nonces.get(sent.code),
+      });
+      const part = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
+      return Response.json({ id_token: `${part({})}.${part(claims)}.x` });
+    },
+  };
+}
+
+async function start(t, extra = {}, fake = google()) {
+  const dataDir =
+    extra.dataDir || fs.mkdtempSync(path.join(os.tmpdir(), "proxy-conta-"));
+  const app = createApp({
+    root: dataDir,
+    dataDir,
+    fetch: fake.fetch,
+    conta: {
+      origem: ORIGIN,
+      clientId: "cliente",
+      clientSecret: "segredo",
+      ...extra.conta,
+    },
+  });
+  await new Promise((r) => app.server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  let closed = false;
+  const close = async () => {
+    if (!closed) ((closed = true), await app.close());
+  };
+  t.after(close);
+  const jar = () => {
+    const cookies = new Map();
+    const call = async (target, init = {}) => {
+      const response = await fetch(base + target, {
+        redirect: "manual",
+        ...init,
+        headers: {
+          cookie: [...cookies].map(([k, v]) => `${k}=${v}`).join("; "),
+          ...init.headers,
+        },
+      });
+      for (const line of response.headers.getSetCookie()) {
+        const [, name, value] = /^([^=]+)=([^;]*)/.exec(line);
+        if (/Max-Age=0\b/.test(line)) cookies.delete(name);
+        else cookies.set(name, value);
+      }
+      return response;
+    };
+    const login = async (who, { state } = {}) => {
+      const to = new URL(
+        (await call("/api/conta/entrar")).headers.get("location"),
+      );
+      fake.nonces.set(who, to.searchParams.get("nonce"));
+      return call(
+        `/api/conta/volta?code=${who}&state=${state ?? to.searchParams.get("state")}`,
+      );
+    };
+    return { call, cookies, login };
+  };
+  return { app, base, jar, fake, dataDir, close };
+}
+
+const card = (name, qty = 1) => ({
+  name,
+  qty,
+  section: "mainboard",
+  lang: "en",
+  prints: [{ id: name, set: "tst", collector_number: "1", lang: "en" }],
+  printIndex: 0,
+});
+function record(id, title, qty = 1) {
+  const deck = {
+    id,
+    title,
+    libraryId: id,
+    selected: true,
+    cards: [card("A", qty)],
+    deferredEntries: [],
+    failedEntries: [],
+    originalEntries: [],
+  };
+  return {
+    id,
+    title,
+    updated: 1,
+    sig: Storage.deckSignature(deck),
+    base: Storage.deckSignature(deck, true),
+    deck,
+    settings: {},
+  };
+}
+
+function memory() {
+  const stores = { decks: new Map(), state: new Map() };
+  const clone = (v) => (v === undefined ? v : structuredClone(v));
+  return {
+    ...Storage,
+    stores,
+    put: async (s, row) => void stores[s].set(row.id, clone(row)),
+    get: async (s, id) => clone(stores[s].get(id)),
+    list: async (s) =>
+      [...stores[s].values()].map(({ id, title, sig, base }) => ({
+        id,
+        title,
+        sig,
+        base,
+      })),
+    remove: async (s, id) => void stores[s].delete(id),
+    removeIf: async (s, id, ok) =>
+      stores[s].has(id) && ok(clone(stores[s].get(id)))
+        ? stores[s].delete(id)
+        : false,
+    update: async (s, id, decide) => {
+      const next = decide(clone(stores[s].get(id)));
+      if (next) stores[s].set(id, clone(next));
+      return next || null;
+    },
+  };
+}
+let serial = 0;
+async function device(server, who) {
+  const browser = server.jar();
+  await browser.login(who);
+  const ask = async (target, init) => {
+    const response = await browser.call("/api/conta" + target, init);
+    if (!response.ok) {
+      const error = Error("HTTP " + response.status);
+      error.status = response.status;
+      throw error;
+    }
+    return response;
+  };
+  const account = (await (await ask("")).json()).conta.id;
+  const storage = memory(),
+    moves = [];
+  const api = {
+    changes: async (since) => (await ask("/decks?desde=" + since)).json(),
+    read: async (id) => {
+      const r = await ask("/decks/" + id);
+      return { rev: Number(r.headers.get("x-rev")), record: await r.json() };
+    },
+    write: async (id, base, value) =>
+      (
+        await ask(`/decks/${id}?base=${base}`, {
+          method: "PUT",
+          body: gzipSync(JSON.stringify(value)),
+        })
+      ).json(),
+    remove: async (id, base) =>
+      (await ask(`/decks/${id}?base=${base}`, { method: "DELETE" })).json(),
+  };
+  const engine = createAccountSync({
+    storage,
+    api,
+    newId: () => "novo-" + ++serial,
+    onMoved: (m) => moves.push(m),
+  });
+  return {
+    ...browser,
+    ask,
+    api,
+    account,
+    storage,
+    engine,
+    moves,
+    sync: () => engine.sync(account),
+    save: (row) => storage.put("decks", row),
+    drop: (id) => storage.remove("decks", id),
+    decks: () =>
+      [...storage.stores.decks.values()]
+        .map((r) => [r.title, r.deck.cards[0].qty])
+        .sort((a, b) => (a[0] < b[0] ? -1 : 1)),
+  };
+}
+
+test("without the Google keys nothing is offered and nothing breaks", options, async (t) => {
+  const { jar } = await start(t, { conta: { clientSecret: undefined } });
+  const { call } = jar();
+  assert.deepEqual(await (await call("/api/conta")).json(), { login: false });
+  assert.equal((await call("/api/conta/entrar")).status, 404);
+  assert.equal((await call("/api/conta/decks")).status, 401);
+});
+
+test("signing in: what goes to Google, what comes back, and the cookie", options, async (t) => {
+  const server = await start(t);
+  const { call, cookies, login } = server.jar();
+  assert.deepEqual(await (await call("/api/conta")).json(), {
+    login: true,
+    conta: null,
+  });
+  const to = new URL((await call("/api/conta/entrar")).headers.get("location"));
+  assert.equal(to.origin, "https://accounts.google.com");
+  assert.equal(to.searchParams.get("scope"), "openid profile");
+  assert.equal(to.searchParams.get("redirect_uri"), ORIGIN + "/api/conta/volta");
+  assert.equal(to.searchParams.get("code_challenge_method"), "S256");
+  const back = await login("Ana");
+  assert.equal(back.headers.get("location"), "/#entrou");
+  const line = back.headers.getSetCookie().find((c) => c.startsWith("__Host-sessao"));
+  for (const flag of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"])
+    assert.ok(line.includes(flag), flag);
+  assert.ok(server.fake.calls[0].sent.code_verifier.length > 40);
+  assert.equal((await (await call("/api/conta")).json()).conta.nome, "Ana");
+  // Only a hash of the cookie is stored.
+  const raw = fs
+    .readdirSync(server.dataDir)
+    .map((f) => fs.readFileSync(path.join(server.dataDir, f), "latin1"))
+    .join("");
+  assert.ok(!raw.includes(cookies.get("__Host-sessao")));
+  assert.equal((await call("/api/conta/sair", { method: "POST" })).status, 200);
+  assert.equal((await (await call("/api/conta")).json()).conta, null);
+});
+
+test("a sign-in that does not match is refused", options, async (t) => {
+  const plain = await start(t);
+  const other = plain.jar();
+  assert.equal(
+    (await other.login("Ana", { state: "outro" })).headers.get("location"),
+    "/#login-falhou",
+  );
+  assert.equal(
+    (await plain.jar().call("/api/conta/volta?code=Ana&state=")).headers.get("location"),
+    "/#login-falhou",
+  );
+  for (const change of [
+    (c) => ({ ...c, aud: "outro site" }),
+    (c) => ({ ...c, iss: "https://mal.test" }),
+    (c) => ({ ...c, exp: Date.now() / 1000 - 3600 }),
+    (c) => ({ ...c, nonce: "outro" }),
+    (c) => ({ ...c, sub: undefined }),
+  ]) {
+    const browser = (await start(t, {}, google(change))).jar();
+    assert.equal(
+      (await browser.login("Ana")).headers.get("location"),
+      "/#login-falhou",
+    );
+    assert.equal(browser.cookies.has("__Host-sessao"), false);
+  }
+});
+
+test("another site cannot use the visitor's account", options, async (t) => {
+  const server = await start(t);
+  const ana = await device(server, "Ana");
+  for (const from of ["cross-site", "same-site"])
+    for (const [target, method] of [
+      ["", "GET"],
+      ["", "DELETE"],
+      ["/sair", "POST"],
+      ["/decks", "GET"],
+    ])
+      assert.equal(
+        (
+          await ana.call("/api/conta" + target, {
+            method,
+            headers: { "sec-fetch-site": from },
+          })
+        ).status,
+        403,
+      );
+  assert.equal((await ana.call("/api/conta/decks")).status, 200);
+});
+
+test("a session ends when it expires", options, async (t) => {
+  let now = Date.now();
+  const { jar } = await start(t, { conta: { now: () => now } });
+  const { call, login } = jar();
+  await login("Ana");
+  now += 100 * 86400000;
+  // The visit renews it, so it outlives the first 180 days.
+  assert.ok((await (await call("/api/conta")).json()).conta);
+  now += 100 * 86400000;
+  assert.ok((await (await call("/api/conta")).json()).conta);
+  now += 181 * 86400000;
+  assert.equal((await (await call("/api/conta")).json()).conta, null);
+});
+
+test("decks go from one device to the other and follow edits and deletions", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana"),
+    phone = await device(server, "Ana"),
+    stranger = await device(server, "Bia");
+  await pc.save(record("d1", "Alfa"));
+  await pc.save(record("d2", "Beta"));
+  assert.equal((await pc.sync()).sent, 2);
+  assert.equal((await phone.sync()).received, 2);
+  assert.deepEqual(phone.storage.stores.decks.get("d1"), record("d1", "Alfa"));
+  await phone.save(record("d1", "Alfa", 4));
+  await phone.drop("d2");
+  await phone.sync();
+  await pc.sync();
+  assert.deepEqual(pc.decks(), [["Alfa", 4]]);
+  await stranger.sync();
+  assert.deepEqual(stranger.decks(), []);
+  await assert.rejects(stranger.api.read("d1"), { status: 404 });
+  // With nothing new, nothing moves.
+  assert.deepEqual(await pc.sync(), { received: 0, sent: 0, problem: "" });
+});
+
+test("a deck changed on both sides becomes two", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana"),
+    phone = await device(server, "Ana");
+  await pc.save(record("d1", "Alfa"));
+  await pc.sync();
+  await phone.sync();
+  await pc.save(record("d1", "Alfa", 2));
+  await phone.save(record("d1", "Alfa", 3));
+  await pc.sync();
+  await phone.sync();
+  await pc.sync();
+  const both = [
+    ["Alfa", 2],
+    ["Alfa (1)", 3],
+  ];
+  assert.deepEqual(phone.decks(), both);
+  assert.deepEqual(pc.decks(), both);
+  assert.equal(phone.moves[0].from, "d1");
+  assert.equal(
+    phone.storage.stores.decks.get(phone.moves[0].to).sig,
+    phone.moves[0].sig,
+  );
+});
+
+test("an edit wins over a deletion, on either side", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana"),
+    phone = await device(server, "Ana");
+  await pc.save(record("d1", "Alfa"));
+  await pc.save(record("d2", "Beta"));
+  await pc.sync();
+  await phone.sync();
+  await pc.drop("d1");
+  await pc.save(record("d2", "Beta", 5));
+  await phone.save(record("d1", "Alfa", 7));
+  await phone.drop("d2");
+  await pc.sync();
+  await phone.sync();
+  await pc.sync();
+  const both = [
+    ["Alfa", 7],
+    ["Beta", 5],
+  ];
+  assert.deepEqual(phone.decks(), both);
+  assert.deepEqual(pc.decks(), both);
+});
+
+test("undoing a deletion brings the deck back everywhere", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana"),
+    phone = await device(server, "Ana");
+  await pc.save(record("d1", "Alfa"));
+  await pc.sync();
+  await phone.sync();
+  await pc.drop("d1");
+  await pc.sync();
+  await pc.save(record("d1", "Alfa"));
+  await pc.sync();
+  await phone.sync();
+  assert.deepEqual(phone.decks(), [["Alfa", 1]]);
+});
+
+test("the same deck imported on both devices before signing in is one deck", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana"),
+    phone = await device(server, "Ana");
+  await pc.save(record("d1", "Alfa"));
+  await phone.save(record("x9", "Alfa"));
+  await pc.sync();
+  await phone.sync();
+  await pc.sync();
+  assert.deepEqual(phone.decks(), [["Alfa", 1]]);
+  assert.deepEqual(pc.decks(), [["Alfa", 1]]);
+  assert.deepEqual(
+    phone.moves.map((m) => [m.from, m.to]),
+    [["x9", "d1"]],
+  );
+});
+
+test("another person signing in on the same browser does not take the decks", options, async (t) => {
+  const server = await start(t);
+  const ana = await device(server, "Ana"),
+    bia = await device(server, "Bia");
+  await ana.save(record("d1", "Alfa"));
+  await ana.sync();
+  const engine = createAccountSync({
+    storage: ana.storage,
+    api: bia.api,
+    newId: () => "x",
+  });
+  await ana.save(record("d2", "Da Bia"));
+  await engine.sync(bia.account);
+  await bia.sync();
+  assert.deepEqual(bia.decks(), [["Da Bia", 1]]);
+  await ana.save(record("d1", "Alfa", 3));
+  await ana.sync();
+  assert.equal((await ana.api.read("d1")).record.deck.cards[0].qty, 3);
+  await assert.rejects(ana.api.read("d2"), { status: 404 });
+});
+
+test("an answer lost on the way does not double or lose a deck", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana");
+  await pc.save(record("d1", "Alfa"));
+  const write = pc.api.write;
+  pc.api.write = async (...args) => {
+    await write(...args);
+    throw Error("sem rede");
+  };
+  await assert.rejects(pc.sync());
+  pc.api.write = write;
+  await pc.sync();
+  assert.deepEqual(pc.decks(), [["Alfa", 1]]);
+  assert.equal((await pc.api.changes(0)).decks.length, 1);
+});
+
+test("an account restored from an older backup gets the decks again", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana");
+  await pc.save(record("d1", "Alfa"));
+  await pc.save(record("d2", "Beta"));
+  await pc.sync();
+  await pc.call("/api/conta", { method: "DELETE" });
+  await pc.login("Ana");
+  await pc.sync();
+  assert.deepEqual(
+    (await pc.api.changes(0)).decks.map((d) => d.id),
+    ["d1", "d2"],
+  );
+});
+
+test("a deck that changes while the account answers is not overwritten", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana"),
+    phone = await device(server, "Ana");
+  await pc.save(record("d1", "Alfa"));
+  await pc.sync();
+  await phone.sync();
+  await pc.save(record("d1", "Alfa", 2));
+  await pc.sync();
+  const read = phone.api.read;
+  phone.api.read = async (id) => {
+    const got = await read(id);
+    await phone.save(record("d1", "Alfa", 9));
+    phone.api.read = read;
+    return got;
+  };
+  await phone.sync();
+  await phone.sync();
+  await pc.sync();
+  assert.deepEqual(phone.decks(), [
+    ["Alfa", 2],
+    ["Alfa (1)", 9],
+  ]);
+  assert.deepEqual(pc.decks(), phone.decks());
+});
+
+test("limits: size, number of decks and content", options, async (t) => {
+  const server = await start(t, { conta: { decks: { maxDecks: 1, maxGz: 5000 } } });
+  const pc = await device(server, "Ana");
+  await pc.save(record("d1", "Alfa"));
+  await pc.save(record("d2", "Beta"));
+  const result = await pc.sync();
+  assert.equal(result.sent, 1);
+  assert.equal(result.problem, "full");
+  // Changing the deck that is already there still works.
+  await pc.save(record("d1", "Alfa", 2));
+  assert.equal((await pc.sync()).sent, 1);
+  const put = async (body, id = "d1") =>
+    (await pc.call(`/api/conta/decks/${id}?base=2`, { method: "PUT", body })).status;
+  assert.equal(await put("não é gzip"), 400);
+  assert.equal(await put(gzipSync("{}")), 400);
+  assert.equal(await put(gzipSync(JSON.stringify(record("d2", "B")))), 400);
+  assert.equal(await put(Buffer.alloc(6000)), 413);
+  assert.equal(await put(gzipSync(JSON.stringify(record("d1", "B"))), "..%2f"), 400);
+});
+
+test("a link from an account shows the deck as it is now, and goes with it", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana");
+  const visitor = server.jar();
+  await pc.save(record("d1", "Alfa"));
+  await pc.sync();
+  const make = async (decks) =>
+    pc.call("/api/conta/links", {
+      method: "POST",
+      body: JSON.stringify({ decks, ajustes: { paper: "a4" } }),
+    });
+  assert.equal((await make(["nenhum"])).status, 400);
+  const { id } = await (await make(["d1"])).json();
+  assert.equal((await (await make(["d1"])).json()).id, id);
+  const open = async () => visitor.call("/api/links/" + id);
+  const first = await (await open()).json();
+  assert.equal(first.decks[0].cards[0].qty, 1);
+  assert.equal(first.settings.paper, "a4");
+  assert.ok(!JSON.stringify(first).includes("libraryId"));
+  await pc.save(record("d1", "Alfa", 6));
+  await pc.sync();
+  assert.equal((await (await open()).json()).decks[0].cards[0].qty, 6);
+  assert.equal(await pc.engine.holds(pc.account, [{ id: "d1", sig: record("d1", "Alfa", 6).sig }]), true);
+  assert.equal(await pc.engine.holds(pc.account, [{ id: "d1", sig: "velha" }]), false);
+  await pc.drop("d1");
+  await pc.sync();
+  assert.equal((await open()).status, 404);
+});
+
+test("deleting the account erases everything it kept", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana"),
+    phone = await device(server, "Ana");
+  await pc.save(record("d1", "Alfa"));
+  await pc.sync();
+  assert.equal((await pc.call("/api/conta", { method: "DELETE" })).status, 200);
+  await assert.rejects(phone.api.changes(0), { status: 401 });
+  await server.close();
+  const { DatabaseSync } = require("node:sqlite");
+  const db = new DatabaseSync(path.join(server.dataDir, "proxy-table.db"));
+  for (const table of ["contas", "sessoes", "decks", "links_conta"])
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0);
+  db.close();
+});
