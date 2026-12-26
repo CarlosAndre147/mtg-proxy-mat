@@ -2290,6 +2290,12 @@ window.SessionUI = (() => {
   function openHashLink() {
     const params = new URLSearchParams(location.hash.slice(1));
     if (params.has("share") || params.has("d")) openImportLink(location.href);
+    // The button on the page of a precon. The address is cleaned first, so a
+    // reload does not add the deck again.
+    const precon = params.get("precon");
+    if (!precon) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    importPrecon(precon).catch(reportError);
   }
   window.addEventListener("hashchange", openHashLink);
   $("share-session").addEventListener("click", () =>
@@ -2443,6 +2449,7 @@ window.SessionUI = (() => {
   });
   window.addEventListener("pagehide", flushAll);
   const api = {
+    isReady: () => !booting,
     loadDeck,
     importBatch,
     searchPrecons,

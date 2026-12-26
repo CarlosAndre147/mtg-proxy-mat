@@ -3,11 +3,18 @@ const path = require("node:path");
 const { createApp } = require("./app.cjs");
 
 const port = Number(process.env.PORT || 8080);
-const { server, close } = createApp({
-  root: process.env.PUBLIC_DIR || path.join(__dirname, "..", "public"),
+const root = process.env.PUBLIC_DIR || path.join(__dirname, "..", "public");
+const { server, close, db } = createApp({
+  root,
   dataDir: process.env.DATA_DIR || "/dados",
 });
 server.listen(port, "0.0.0.0", () => console.log(`no ar na porta ${port}`));
+// Só no ar de verdade (compose.yml). Espera a troca de versão terminar.
+if (process.env.AVISAR_BUSCADORES === "1")
+  setTimeout(
+    () => require("./indexnow.cjs").avisar({ root, db }),
+    5 * 60000,
+  ).unref();
 
 let closing = false;
 for (const signal of ["SIGTERM", "SIGINT"])

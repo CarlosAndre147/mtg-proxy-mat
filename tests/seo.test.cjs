@@ -1,0 +1,144 @@
+const { test, before, after } = require("node:test"),
+  assert = require("node:assert/strict");
+const fs = require("node:fs"),
+  os = require("node:os"),
+  path = require("node:path");
+let builder = null;
+try {
+  builder = require("../scripts/build.cjs");
+  require("marked");
+} catch {
+  builder = null;
+}
+const { SITE, INDEXNOW } = require("../site/config.cjs");
+const { createApp } = require("../server/app.cjs");
+const { avisar } = require("../server/indexnow.cjs");
+const options = { skip: !builder && "dependências de build não instaladas" };
+const project = path.resolve(__dirname, "..");
+const out = fs.mkdtempSync(path.join(os.tmpdir(), "proxy-seo-"));
+let app, base;
+const page = (name) => fs.readFileSync(path.join(out, name), "utf8");
+const urls = () => [...page("sitemap.xml").matchAll(/<loc>([^<]+)</g)].map((m) => m[1]);
+
+before(async () => {
+  if (!builder) return;
+  builder.build({ root: project, out });
+  app = createApp({ root: out, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), "seo-dados-")) });
+  await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
+  base = `http://127.0.0.1:${app.server.address().port}`;
+});
+after(() => app?.close());
+
+test("every address of the sitemap opens, points to itself and has its own title", options, async () => {
+  const seen = { title: new Map(), description: new Map() };
+  const all = urls();
+  assert.ok(all.length > 300);
+  assert.equal(new Set(all).size, all.length);
+  for (const url of all) {
+    const res = await fetch(base + url.slice(SITE.length), { redirect: "manual" });
+    assert.equal(res.status, 200, url);
+    const html = await res.text();
+    assert.equal(html.match(/<link rel="canonical" href="([^"]+)"/)[1], url);
+    assert.equal(html.match(/<h1\b/g)?.length, 1, `${url}: um h1`);
+    assert.doesNotMatch(html, /noindex/);
+    for (const data of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g))
+      JSON.parse(data[1]);
+    for (const [name, re] of [
+      ["title", /<title>([^<]+)</],
+      ["description", /<meta name="description" content="([^"]+)"/],
+    ]) {
+      const value = html.match(re)[1];
+      assert.ok(!seen[name].has(value), `${name} repetido: ${url} e ${seen[name].get(value)}`);
+      seen[name].set(value, url);
+    }
+  }
+});
+
+test("each page names its version in the other language, and it names it back", options, () => {
+  const file = (url) => {
+    const p = url.slice(SITE.length);
+    return p === "/" || p === "" ? "index.html" : `${p.slice(1)}.html`;
+  };
+  const alternates = (url) =>
+    [...page(file(url)).matchAll(/hreflang="([^"]+)" href="(https[^"]+)"/g)].map((m) => m.slice(1).join(" "));
+  for (const url of urls()) {
+    const own = alternates(url);
+    assert.equal(own.length, 3, url);
+    for (const other of own) assert.deepEqual(alternates(other.split(" ")[1]), own);
+  }
+});
+
+test("links inside the pages lead somewhere", options, () => {
+  const known = new Set(urls().map((u) => u.slice(SITE.length) || "/"));
+  for (const name of ["index", "pt", "guide", "pt/guide", "about", "pt/precons", "precons", "precons/endless-punishment"])
+    for (const [, href] of page(`${name}.html`).matchAll(/<a\b[^>]*\shref="(\/[^"#]*)/g))
+      assert.ok(known.has(href), `${name}: ${href}`);
+});
+
+test("the button of a precon names a file the app can open", options, () => {
+  const files = new Set(
+    JSON.parse(page("data/precons-index.json")).decks.map((d) => d.fileName),
+  );
+  for (const url of urls().filter((u) => /\/precons\//.test(u))) {
+    const html = page(`${url.slice(SITE.length + 1)}.html`);
+    assert.ok(files.has(decodeURIComponent(html.match(/#precon=([^"]+)"/)[1])), url);
+  }
+});
+
+test("the start page arrives translated, in the language of the address", options, () => {
+  assert.match(page("pt.html"), /<h1[^>]*>Imprima proxies de Magic/);
+  assert.match(page("pt.html"), /<html lang="pt-BR" data-page-lang="pt">/);
+  assert.match(page("index.html"), /<h1[^>]*>Print Magic proxies/);
+  assert.doesNotMatch(page("index.html"), /data-page-lang/);
+  assert.equal(page("pt.html").match(/id="home-precons">(.*?)<\/ul>/s)[1].match(/<li>/g).length, 6);
+});
+
+test("one address per page, Markdown on request, and a real 404", options, async () => {
+  const get = (p, headers = {}) => fetch(base + p, { headers, redirect: "manual" });
+  for (const [from, to] of [["/guide/", "/guide"], ["/guide.html", "/guide"], ["/index.html", "/"], ["/pt/", "/pt"]]) {
+    const res = await get(from);
+    assert.equal(res.status, 301, from);
+    assert.equal(res.headers.get("location"), to);
+  }
+  const md = await get("/guide", { accept: "text/markdown, text/html;q=0.8" });
+  assert.match(md.headers.get("content-type"), /^text\/markdown/);
+  assert.match(md.headers.get("vary"), /Accept(,|$)/);
+  assert.match(await md.text(), /^# How to print/);
+  assert.match((await get("/guide", { accept: "text/html" })).headers.get("content-type"), /^text\/html/);
+  const missing = await get("/nada-aqui");
+  assert.equal(missing.status, 404);
+  assert.match(await missing.text(), /noindex/);
+  assert.equal((await get("/.paginas.json")).status, 404);
+  assert.equal((await get("//example.com/")).status, 404);
+});
+
+test("robots, llms.txt and the crawler key are served", options, async () => {
+  const text = async (p) => (await fetch(base + p)).text();
+  assert.match(await text("/robots.txt"), /Sitemap: https:.*\/sitemap\.xml/);
+  const llms = await text("/llms.txt");
+  assert.match(llms, /^# Proxy Table\n\n> /);
+  for (const [, url] of llms.matchAll(/\]\((https[^)]+)\)/g))
+    assert.equal((await fetch(base + url.slice(SITE.length))).status, 200, url);
+  assert.equal(await text(`/${INDEXNOW}.txt`), INDEXNOW);
+});
+
+test("search engines hear only about pages that changed", options, async () => {
+  const { DatabaseSync } = require("node:sqlite");
+  const db = new DatabaseSync(":memory:"),
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "seo-aviso-")),
+    calls = [];
+  const write = (paginas) =>
+    fs.writeFileSync(path.join(root, ".paginas.json"), JSON.stringify({ site: "https://x.dev", chave: "k", paginas }));
+  let ok = false;
+  const run = () =>
+    avisar({ root, db, fetch: async (_, o) => (calls.push(JSON.parse(o.body).urlList), { ok, status: 500 }) });
+  write([["https://x.dev/a", "1"], ["https://x.dev/b", "1"]]);
+  assert.equal(await run(), 0, "recusado não conta");
+  ok = true;
+  assert.equal(await run(), 2);
+  assert.equal(await run(), 0);
+  write([["https://x.dev/a", "1"], ["https://x.dev/b", "2"]]);
+  await run();
+  assert.deepEqual(calls.at(-1), ["https://x.dev/b"]);
+  assert.equal(calls.length, 3);
+});

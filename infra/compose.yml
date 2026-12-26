@@ -11,6 +11,8 @@ services:
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: [/tmp]
+    environment:
+      AVISAR_BUSCADORES: "1"
     volumes:
       # Medidas de nitidez e links curtos.
       - dados:/dados

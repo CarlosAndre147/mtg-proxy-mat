@@ -17,7 +17,7 @@ test("the build keeps every script of index.html, hashed and deferred", options,
   const out = temp();
   const files = builder.build({ root: project, out });
   const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
-  const tags = [...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
+  const tags = [...html.matchAll(/<script\b[^>]*\bsrc=[^>]*>/g)].map((m) => m[0]);
   assert.ok(tags.length);
   for (const tag of tags)
     assert.match(tag, /^<script defer src="[^"]+\.[0-9a-f]{10}\.js">$/);

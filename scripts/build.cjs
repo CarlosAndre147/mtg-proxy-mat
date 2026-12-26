@@ -44,7 +44,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     const to = path.join(out, name);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.writeFileSync(to, data);
-    if (/\.(html|js|css|json|svg)$/.test(name))
+    if (/\.(html|js|css|json|svg|xml|txt|md|webmanifest)$/.test(name))
       fs.writeFileSync(`${to}.gz`, gzipSync(data, { level: 9 }));
     emitted.push(name);
   };
@@ -150,7 +150,20 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   for (const file of fs.readdirSync(path.join(root, "data", "precons")))
     emit(`data/precons/${file}`, read(`data/precons/${file}`));
 
-  emit("index.html", html);
+  // Só o projeto de verdade tem as páginas de busca; os testes montam pedaços.
+  if (fs.existsSync(path.join(root, "site", "gerar.cjs"))) {
+    const tokens = read("style.css").toString("utf8").match(/:root\s*\{[^}]*\}/)[0];
+    const css = esbuild.transformSync(
+      tokens + read("site/paginas.css").toString("utf8"),
+      { loader: "css", minify: true, charset: "utf8" },
+    ).code;
+    require(path.join(root, "site", "gerar.cjs")).gerar({
+      root,
+      emit,
+      html,
+      css: hashed("paginas.css", css),
+    });
+  } else emit("index.html", html);
   return emitted;
 }
 

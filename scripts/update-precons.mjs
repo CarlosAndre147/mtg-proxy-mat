@@ -6,6 +6,7 @@
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
+import { savePages } from "./precons-pages.mjs";
 const require = createRequire(import.meta.url);
 const PreconIndex = require("../precon-index.js");
 const ProxyCore = require("../core.js");
@@ -162,6 +163,12 @@ async function update() {
     references.values(),
     new Date().toISOString().slice(0, 10),
   );
+  await savePages({
+    get,
+    base,
+    decks: physical.filter((d) => references.has(d.fileName)),
+    file: "data/precons-pages.json",
+  });
   console.log(
     JSON.stringify({ decks: references.size, new: pending.length, missing }),
   );

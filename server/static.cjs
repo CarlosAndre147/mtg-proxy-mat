@@ -18,6 +18,9 @@ const TYPES = {
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
   ".gz": "application/gzip",
+  ".xml": "application/xml; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
 };
 // Nome com o hash do conteúdo, posto pelo build: nunca muda.
 const HASHED = /\.[0-9a-f]{10}\.[a-z0-9]+$/;
@@ -67,19 +70,45 @@ function createStatic({ root, dev = false }) {
     return `"${entry.tag}"`;
   }
 
+  // Cada página tem um endereço só: /guide. Quem pede Markdown recebe a mesma
+  // página em Markdown, quando ela existe.
+  async function page(pathname, accept) {
+    const name = pathname === "/" ? "/index" : pathname;
+    const names = /\btext\/markdown\b/.test(accept || "") ? [".md", ".html"] : [".html"];
+    for (const ext of names) {
+      const file = resolve(name + ext);
+      if (file && (await fs.stat(file).catch(() => null))?.isFile()) return file;
+    }
+    return null;
+  }
+
   return async function handle(req, res, pathname) {
-    const file = resolve(pathname);
+    const clean = pathname
+      .replace(/\/(?:index)?\.html$|\/index$/, "/")
+      .replace(/\.html$/, "")
+      .replace(/(?!^)\/+$/, "");
+    if (!dev && clean !== pathname && (await page(clean))) {
+      res.writeHead(301, { ...SECURITY, Location: clean });
+      return res.end();
+    }
+    const isPage = !path.posix.extname(pathname);
+    const file =
+      (isPage && (await page(pathname, req.headers.accept))) || resolve(pathname);
     const gzip =
       !dev && /\bgzip\b/.test(req.headers["accept-encoding"] || "");
     const packed = file && gzip ? await read(`${file}.gz`) : null;
     const found = file && (packed || (await read(file)));
-    if (!found)
+    if (!found) {
+      const missing = isPage && (await read(path.join(base, "404.html")));
       return send(
         res,
         404,
-        { "Content-Type": "text/plain; charset=utf-8" },
-        Buffer.from("Not found"),
+        {
+          "Content-Type": missing ? TYPES[".html"] : "text/plain; charset=utf-8",
+        },
+        missing ? missing.data : Buffer.from("Not found"),
       );
+    }
     const headers = {
       "Content-Type": TYPES[path.extname(file)] || "application/octet-stream",
       "Cache-Control": dev
@@ -87,7 +116,7 @@ function createStatic({ root, dev = false }) {
         : HASHED.test(file)
           ? "public, max-age=31536000, immutable"
           : "public, max-age=0, must-revalidate",
-      ...(dev ? {} : { Vary: "Accept-Encoding" }),
+      ...(dev ? {} : { Vary: isPage ? "Accept-Encoding, Accept" : "Accept-Encoding" }),
       ...(packed ? { "Content-Encoding": "gzip" } : {}),
     };
     if (!dev) {

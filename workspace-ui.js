@@ -171,6 +171,14 @@ window.WorkspaceUI = (() => {
     $("close-import").hidden = !decks.length;
     $("workspace-empty").hidden = !!decks.length || !$("controls").hidden;
     document.body.classList.toggle("no-decks", !decks.length);
+    // Before the session is restored the list is always empty.
+    if (decks.length || SessionUI.isReady()) {
+      document.documentElement.classList.toggle("has-decks", !!decks.length);
+      try {
+        if (decks.length) localStorage.setItem("proxy-table-has-decks", "1");
+        else localStorage.removeItem("proxy-table-has-decks");
+      } catch {}
+    }
     $("share-session").hidden = !decks.length;
     $("share-session").disabled =
       busy ||

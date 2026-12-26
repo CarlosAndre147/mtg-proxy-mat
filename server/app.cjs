@@ -129,7 +129,7 @@ function createApp({
       server.closeIdleConnections();
     });
 
-  return { server, close, nitidez };
+  return { server, close, nitidez, db };
 }
 
 module.exports = { createApp };

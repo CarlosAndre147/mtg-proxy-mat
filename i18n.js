@@ -1565,6 +1565,10 @@ function applyI18n() {
   for (const el of document.querySelectorAll("[data-i18n-title]")) {
     el.title = t(el.dataset.i18nTitle, globals);
   }
+  // The pages outside the app exist in English and Portuguese.
+  for (const el of document.querySelectorAll("a[data-page]")) {
+    el.setAttribute("href", (uiLang === "pt" ? "/pt" : "") + el.dataset.page);
+  }
   for (const el of document.querySelectorAll("[data-i18n-label]")) {
     el.label = t(el.dataset.i18nLabel);
   }
@@ -1631,4 +1635,8 @@ buildLangPicker();
 
 let storedLang = null;
 try { storedLang = localStorage.getItem(UI_LANG_KEY); } catch { /* private mode */ }
-setUiLang(storedLang || detectUiLang(), { persist: false });
+// /pt is served in Portuguese whatever the browser prefers.
+setUiLang(
+  storedLang || document.documentElement.dataset.pageLang || detectUiLang(),
+  { persist: false },
+);

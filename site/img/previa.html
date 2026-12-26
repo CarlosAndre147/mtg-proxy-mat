@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><!-- Fonte do preview.png (1200 × 630). Folha A4 de verdade: 210 × 297 com nove cartas de 63 × 88. -->
+<style>
+body{margin:0;width:1200px;height:630px;overflow:hidden;background:#11141a;color:#f0f2f7;font-family:Inter,"Segoe UI",sans-serif;position:relative}
+.t{position:absolute;left:76px;top:0;height:630px;width:470px;display:flex;flex-direction:column;justify-content:center;gap:22px}
+.t svg{width:76px;height:76px;fill:none;stroke:#dfbe68;stroke-width:1.8}
+h1{margin:0;font-size:76px;line-height:1;letter-spacing:-.03em;font-weight:700}
+p{margin:0;font-size:31px;line-height:1.3;color:#b2bdcf}
+.f{--u:3.05px;position:absolute;left:640px;top:-70px;width:calc(210*var(--u));height:calc(297*var(--u));background:#f4f2ec;transform:rotate(-7deg);box-shadow:0 30px 80px #000c}
+.c{position:absolute;width:calc(63*var(--u));height:calc(88*var(--u));background:#0c0b0a}
+.c i{position:absolute;inset:4.2% 5.5%;border-radius:5px;background:var(--b)}
+.c i::before{content:"";position:absolute;left:5%;right:5%;top:3%;height:6.5%;border-radius:4px;background:#ffffff40}
+.c i::after{content:"";position:absolute;left:5%;right:5%;top:11.5%;height:43%;background:linear-gradient(160deg,#ffffff2e,#0000003d)}
+.c b{position:absolute;left:10%;right:10%;top:60%;bottom:9%;background:#ffffffc9;border-radius:3px}
+.c b::after{content:"";position:absolute;left:8%;right:22%;top:16%;height:46px;background:repeating-linear-gradient(#0009 0 4px,transparent 4px 14px)}
+.m{position:absolute;background:#0008}
+</style>
+<div class="t"><svg viewBox="0 0 32 32"><rect x="5" y="3" width="18" height="24" rx="3"/><path d="M12 29h12a3 3 0 0 0 3-3V9"/></svg><h1>Proxy Table</h1><p>63 × 88 mm</p></div>
+<div class="f" id="f"></div>
+<script>
+const cores=["#b9a66b","#35648c","#39343f","#a34a38","#3c7350","#c9c1a4","#5c4a7a","#77808b","#8a5a33"],f=document.getElementById("f");let h="";
+for(let i=0;i<9;i++){const x=10.5+(i%3)*63,y=16.5+Math.floor(i/3)*88;h+=`<div class="c" style="left:calc(${x}*var(--u));top:calc(${y}*var(--u));--b:${cores[i]}"><i></i><b></b></div>`}
+for(let i=0;i<4;i++){h+=`<span class="m" style="left:calc(${10.5+i*63}*var(--u));top:calc(7*var(--u));width:2px;height:calc(7*var(--u))"></span><span class="m" style="left:calc(${10.5+i*63}*var(--u));bottom:calc(7*var(--u));width:2px;height:calc(7*var(--u))"></span><span class="m" style="top:calc(${16.5+i*88}*var(--u));left:calc(2*var(--u));height:2px;width:calc(6*var(--u))"></span><span class="m" style="top:calc(${16.5+i*88}*var(--u));right:calc(2*var(--u));height:2px;width:calc(6*var(--u))"></span>`}
+f.innerHTML=h</script>
