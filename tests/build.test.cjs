@@ -79,7 +79,7 @@ test("the test sheet comes ready in each paper, the same in every build", option
   builder.build({ root: project, out: b });
   for (const [name, box] of [
     ["a4", "595.28 841.89"],
-    ["a3", "841.89 1190.55"],
+    ["a3", "1190.55 841.89"],
   ]) {
     const file = path.join("files", `test-sheet-${name}.pdf`);
     const data = fs.readFileSync(path.join(a, file));

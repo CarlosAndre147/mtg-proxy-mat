@@ -31,18 +31,19 @@ test("packs two 100 card decks into 23 A4 sheets with a shared boundary sheet", 
   );
   assert.equal(pages[22].length, 2);
 });
-test("A3 fits 16 full size cards and 200 cards take 13 sheets", () => {
+test("A3 on its side fits 18 full size cards and 200 cards take 12 sheets", () => {
   const pages = core.buildPages([deck("a", [card("A", 200)])], {
     paper: "a3",
     size: "card",
   });
-  assert.equal(pages.length, 13);
+  assert.equal(pages.length, 12);
   const l = core.layout("a3", "card");
-  assert.equal(l.cols, 4);
-  assert.equal(l.rows, 4);
-  assert.ok(l.marginY >= 12);
-  assert.equal(l.w, 297);
-  assert.equal(l.h, 420);
+  assert.equal(l.cols, 6);
+  assert.equal(l.rows, 3);
+  // The same border as on A4, where the ruler and the cut marks go.
+  assert.equal(l.marginY, core.layout("a4", "card").marginY);
+  assert.equal(l.w, 420);
+  assert.equal(l.h, 297);
 });
 test("selection and order determine PDF ownership, never merging equal names", () => {
   const pages = core.buildPages(

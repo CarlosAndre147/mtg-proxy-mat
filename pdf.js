@@ -129,6 +129,7 @@ async function drawPdf(pages, options, { signal, progress, onSheet }) {
   const doc = new window.jspdf.jsPDF({
     unit: "mm",
     format: options.paper || "a4",
+    orientation: geometry.w > geometry.h ? "landscape" : "portrait",
   });
   // With card backs, each slot also carries what goes behind it: the card's
   // other face, or the regular Magic card back.

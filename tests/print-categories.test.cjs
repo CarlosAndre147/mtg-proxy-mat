@@ -100,10 +100,10 @@ test("A4 versus A3 compares rounded sheet totals in cents and honors filters and
   const b = C.printCostComparison(
     ds,
     { tokens: false, dfc: "duplex" },
-    { a4: 1.5, a3: 3 },
+    { a4: 1.5, a3: 3.1 },
   );
   assert.equal(b.a4.sheets, 12);
-  assert.equal(b.a3.sheets, 7);
+  assert.equal(b.a3.sheets, 6);
   assert.equal(b.best, "a4");
   const tie = C.printCostComparison(
     [{ id: "a", cards: [card("One", 1)] }],

@@ -1048,3 +1048,85 @@ i[data-c="c"] {
     height: auto;
   }
 }
+
+/* A4 ou A3: os números de um lado e as duas folhas do outro, na mesma escala. */
+.paper-math {
+  display: grid;
+  grid-template: auto 1fr / 280px minmax(0, 1fr);
+  gap: 22px calc(26 * var(--mm));
+  max-width: 1080px;
+  margin: 26px 0 calc(28 * var(--mm));
+}
+.math-in {
+  display: grid;
+  align-content: start;
+}
+.math-in label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.math-in input {
+  width: 104px;
+  min-height: 44px;
+  text-align: right;
+}
+.math-say p {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.math-out {
+  display: grid;
+  grid-area: 1 / 2 / 3;
+  grid-template-columns: 210fr 420fr;
+  align-items: start;
+  gap: calc(14 * var(--mm));
+}
+.math-paper {
+  display: grid;
+  line-height: 1.45;
+}
+.math-paper .figure {
+  margin-bottom: 12px;
+  box-shadow: var(--contact);
+}
+.math-paper b {
+  font-size: 19px;
+  font-weight: 800;
+}
+.math-paper span:empty {
+  display: none;
+}
+.math-paper [data-total] {
+  font-size: 19px;
+  font-weight: 700;
+}
+.math-paper [data-each] {
+  color: var(--muted);
+  font-size: 14.5px;
+}
+.math-paper.is-best .figure {
+  outline: 3px solid var(--yellow);
+  outline-offset: 5px;
+}
+@media (max-width: 900px) {
+  .paper-math {
+    grid-template: none / minmax(0, 1fr);
+  }
+  .math-out {
+    grid-area: auto;
+    order: 1;
+  }
+  .math-say {
+    order: 2;
+  }
+  .math-say .action {
+    display: flex;
+    justify-content: center;
+  }
+}

@@ -73,7 +73,8 @@
   }
   const papers = {
     a4: { w: 210, h: 297, cols: 3, rows: 3 },
-    a3: { w: 297, h: 420, cols: 4, rows: 4 },
+    // On its side it is two A4 sheets, 18 cards; upright only 16 would fit.
+    a3: { w: 420, h: 297, cols: 6, rows: 3 },
   };
   function layout(paper = "a4", size = "card") {
     const p = papers[paper] || papers.a4;

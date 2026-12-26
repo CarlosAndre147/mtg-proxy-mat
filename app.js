@@ -5464,7 +5464,7 @@ async function addCustomCard(
 // up on duplex prints.
 const PAPER_FORMATS = {
   a4: { jspdf: "a4", label: "A4", w: 210, h: 297 },
-  a3: { jspdf: "a3", label: "A3", w: 297, h: 420 },
+  a3: { jspdf: "a3", label: "A3", w: 420, h: 297 },
 };
 
 // Printed card sizes, in mm: slightly under a real card so the proxy slides

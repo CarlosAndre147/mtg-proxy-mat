@@ -2685,6 +2685,13 @@ window.SessionUI = (() => {
       if (!$("library-panel").matches(":popover-open"))
         $("library-panel").showPopover();
     }
+    // From the page that compares the two papers: the chosen one comes along.
+    const paper = params.get("paper");
+    if (paper === "a4" || paper === "a3") {
+      history.replaceState(null, "", location.pathname + location.search + "#table");
+      $("print-paper").value = paper;
+      $("print-paper").dispatchEvent(new Event("change", { bubbles: true }));
+    }
     const precon = params.get("precon");
     if (!precon) return;
     history.replaceState(

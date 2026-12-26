@@ -32,6 +32,100 @@
       location.href = select.selectedOptions[0].dataset.href;
     });
 
+  // A4 ou A3: folhas e preço de cada uma. Os preços são os mesmos da mesa.
+  const balanca = document.querySelector("[data-math]");
+  if (balanca) {
+    const T = JSON.parse(balanca.dataset.math),
+      CHAVE = "proxy-table.print-prices.v1",
+      CABE = { a4: 9, a3: 18 },
+      form = balanca.querySelector("form"),
+      plural = new Intl.PluralRules(T.tag),
+      numero = new Intl.NumberFormat(T.tag, { maximumFractionDigits: 2 }),
+      dinheiro = new Intl.NumberFormat(
+        T.tag,
+        T.real
+          ? { style: "currency", currency: "BRL" }
+          : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+      ),
+      por = (texto, x) => texto.replace("{x}", x).replace("{paper}", x),
+      // Centavos, ou nada enquanto o campo não tem um preço.
+      preco = (nome) => {
+        const texto = form[nome].value.trim(),
+          bom = /^\d+(?:[.,]\d{1,2})?$/.test(texto);
+        form[nome].setAttribute("aria-invalid", String(!!texto && !bom));
+        return bom ? Math.round(+texto.replace(",", ".") * 100) : null;
+      };
+    const refazer = () => {
+      const cartas = Math.floor(+form.cards.value) || 0,
+        p = { a4: preco("a4"), a3: preco("a3") },
+        n = {},
+        total = {};
+      form.cards.setAttribute("aria-invalid", String(!(cartas > 0)));
+      if (!(cartas > 0)) return;
+      for (const papel of ["a4", "a3"]) {
+        n[papel] = Math.ceil(cartas / CABE[papel]);
+        total[papel] = p[papel] == null ? null : n[papel] * p[papel];
+        const lugar = balanca.querySelector(`[data-paper="${papel}"]`),
+          tem = total[papel] != null;
+        lugar.querySelector("[data-sheets]").textContent = (
+          T.folhas[plural.select(n[papel])] || T.folhas.other
+        ).replace("{n}", n[papel]);
+        lugar.querySelector("[data-total]").textContent = tem
+          ? dinheiro.format(total[papel] / 100)
+          : "";
+        lugar.querySelector("[data-each]").textContent = tem
+          ? por(T.each, dinheiro.format(total[papel] / cartas / 100))
+          : "";
+      }
+      const dois = total.a4 != null && total.a3 != null,
+        melhor = !dois
+          ? null
+          : total.a4 === total.a3
+            ? "tie"
+            : total.a4 < total.a3
+              ? "a4"
+              : "a3";
+      for (const lugar of balanca.querySelectorAll(".math-paper"))
+        lugar.classList.toggle("is-best", lugar.dataset.paper === melhor);
+      balanca.querySelector(".math-say p").textContent =
+        melhor === "tie"
+          ? T.tie
+          : melhor
+            ? T.wins
+                .replace("{paper}", melhor.toUpperCase())
+                .replace("{x}", dinheiro.format(Math.abs(total.a4 - total.a3) / 100))
+            : p.a4 != null
+              ? por(T.below, dinheiro.format(total.a4 / n.a3 / 100))
+              : p.a3 != null
+                ? por(T.above, dinheiro.format(total.a3 / n.a4 / 100))
+                : por(T.times, numero.format(n.a4 / n.a3));
+      const papel = melhor === "a4" ? "a4" : "a3",
+        ir = balanca.querySelector(".action");
+      ir.textContent = T.make.replace("{paper}", papel.toUpperCase());
+      ir.hash = "table&paper=" + papel;
+    };
+    try {
+      const guardados = JSON.parse(localStorage.getItem(CHAVE) || "{}");
+      for (const papel of ["a4", "a3"])
+        if (guardados[papel] >= 0 && guardados[papel] <= 1e6)
+          form[papel].value = Number(guardados[papel])
+            .toFixed(2)
+            .replace(".", (1.5).toLocaleString(T.tag)[1]);
+    } catch {}
+    form.addEventListener("submit", (e) => e.preventDefault());
+    form.addEventListener("input", () => {
+      refazer();
+      const vale = (papel) => {
+        const centavos = preco(papel);
+        return centavos == null ? null : centavos / 100;
+      };
+      try {
+        localStorage.setItem(CHAVE, JSON.stringify({ a4: vale("a4"), a3: vale("a3") }));
+      } catch {}
+    });
+    refazer();
+  }
+
   // O deck que saiu em mais de uma versão troca as cartas, o que vai para a mesa
   // e a data. A escolhida fica no endereço.
   const versoes = [...all('.versions input')];

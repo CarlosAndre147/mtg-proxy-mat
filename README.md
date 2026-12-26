@@ -25,7 +25,7 @@
 ## What it does
 
 - Prints cards at 63 × 88 mm, or 62 × 87 mm for perfect fit sleeves. A ruler in the margin shows whether your printer shrank the page.
-- Fits nine cards on an A4 sheet and sixteen on an A3 sheet. The A4 PDF also prints whole on US Letter paper.
+- Fits nine cards on an A4 sheet and eighteen on an A3 sheet. The A4 PDF also prints whole on US Letter paper.
 - Puts several decks on the same sheets, and can print only the cards that changed since your last PDF.
 - Swaps a blurry scan for a sharper one with the same artwork and text. You can go back to the original.
 - Handles double-faced cards, split cards, tokens and emblems.

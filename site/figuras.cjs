@@ -111,4 +111,23 @@ const corte = svg(
     `<g transform="translate(514 54.500) scale(1.900)"><path class="card flat" d="M6 0h51c3.300 0 6 2.700 6 6v76c0 3.300-2.700 6-6 6H6c-3.300 0-6-2.700-6-6V6c0-3.300 2.700-6 6-6z"/><path class="cut fine" d="M-3 7.500C-1.500 1.500 1.500-1.500 7.500-3M55.500-3C61.500-1.500 64.500 1.500 66 7.500M66 80.500C64.500 86.500 61.500 89.500 55.500 91M7.500 91C1.500 89.500-1.500 86.500-3 80.500"/></g><text class="step" x="573.800" y="22">3</text>`,
 );
 
-module.exports = { escala, frente, grosso, adesivo, medidas, corte };
+// As folhas da conta, na mesma escala, e a A3 partida no meio.
+const cartas = (colunas, x0 = 21 * (colunas / 6)) =>
+  Array.from(
+    { length: colunas * 3 },
+    (_, i) =>
+      carta(x0 + 63 * (i % colunas), 16.5 + 88 * Math.floor(i / colunas)),
+  ).join("");
+const folha = (largura, colunas) =>
+  svg(largura, 297, `<rect class="paper" width="${largura}" height="297"/>${cartas(colunas)}`);
+const folhaA4 = folha(210, 3),
+  folhaA3 = folha(420, 6);
+const meia = (x, x0) =>
+  `<g transform="translate(${x} 14)"><rect class="paper" width="210" height="297"/>${cartas(3, x0)}</g>`;
+const metade = svg(
+  468,
+  325,
+  `${meia(4, 21)}${meia(254, 0)}<path class="cut" d="M234 2v321"/>`,
+);
+
+module.exports = { escala, frente, grosso, adesivo, medidas, corte, folhaA4, folhaA3, metade };

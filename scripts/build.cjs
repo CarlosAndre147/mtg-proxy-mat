@@ -185,9 +185,9 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     const { testSheet } = require(path.join(root, "print-ruler.js"));
     for (const [name, w, h] of [
       ["a4", 210, 297],
-      ["a3", 297, 420],
+      ["a3", 420, 297],
     ]) {
-      const doc = new jsPDF({ unit: "mm", format: name, compress: true });
+      const doc = new jsPDF({ unit: "mm", format: name, orientation: w > h ? "landscape" : "portrait", compress: true });
       // O mesmo arquivo em toda montagem.
       doc.setCreationDate(new Date(Date.UTC(2026, 11, 26)));
       doc.setFileId("0".repeat(32));

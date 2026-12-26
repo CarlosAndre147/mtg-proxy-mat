@@ -8,6 +8,7 @@ const { createHash } = require("node:crypto");
 const { marked } = require("marked");
 const { porData, SITE, NOME, IDIOMAS, INDEXNOW, TEXTOS, preencher } = require("./config.cjs");
 const FIGURAS = require("./figuras.cjs");
+const A4A3 = require("./textos/a4-or-a3.json");
 const paginasDePrecons = require("./precons.cjs");
 
 const LANGS = Object.keys(IDIOMAS);
@@ -273,6 +274,28 @@ function secao(parte, id) {
   return `<section>${titulo}${resto ? `<div class="body">${resto}</div>` : ""}${ver ? `<div class="show">${ver}</div>` : ""}</section>`;
 }
 
+// A conta das duas folhas. Sai pronta para 100 cartas, sem preço; o navegador a
+// refaz com os números de cada um (pagina.js).
+function conta(lang, STRINGS) {
+  const t = A4A3[lang],
+    formas = Object.fromEntries(
+      Object.entries(STRINGS[lang])
+        .filter(([k]) => k.startsWith("main.sheets."))
+        .map(([k, v]) => [k.slice(12), v]),
+    ),
+    folhas = (n) =>
+      (formas[new Intl.PluralRules(IDIOMAS[lang].tag).select(n)] || formas.other).replace("{n}", n),
+    campo = (nome, texto, extra) =>
+      `<label><span>${esc(texto)}</span><input name="${nome}" type="text" autocomplete="off" ${extra}></label>`,
+    papel = (nome, figura, n) =>
+      `<div class="math-paper" data-paper="${nome}"><div class="figure">${figura}</div><b>${nome.toUpperCase()}</b><span data-sheets>${esc(folhas(n))}</span><span data-total></span><span data-each></span></div>`;
+  return `<div class="paper-math" data-math="${esc(JSON.stringify({ tag: IDIOMAS[lang].tag, real: lang === "pt", folhas: formas, ...t, titulo: undefined, descricao: undefined }))}">
+<form class="math-in">${campo("cards", t.cards, 'inputmode="numeric" maxlength="5" value="100"')}${campo("a4", t.a4, 'inputmode="decimal" maxlength="10"')}${campo("a3", t.a3, 'inputmode="decimal" maxlength="10"')}</form>
+<div class="math-say"><p role="status">${esc(preencher(t.times, { x: 2 }))}</p><a class="action" href="${url(lang, "/")}#table&amp;paper=a3" rel="nofollow">${esc(preencher(t.make, { paper: "A3" }))}</a></div>
+<div class="math-out">${papel("a4", FIGURAS.folhaA4, 12)}${papel("a3", FIGURAS.folhaA3, 6)}</div>
+</div>`;
+}
+
 // O mesmo deck pode ter saído mais de uma vez: na edição de colecionador ou, anos
 // depois, no Commander Anthology. Com a lista igual ele é um deck só, com as
 // versões para escolher. Vale por principal a primeira, e a comum antes da de
@@ -461,9 +484,17 @@ function gerar({ root, emit, html, css, js, idiomas }) {
   }
 
   const forma = (md) => [...md.matchAll(/^(##+) /gm)].map((m) => m[1]).join();
-  for (const nome of ["guide", "about"])
+  for (const nome of ["guide", "about", "a4-or-a3"])
     for (const lang of LANGS) {
-      const T = TEXTOS[lang],
+      const T =
+          nome === "a4-or-a3"
+            ? {
+                ...TEXTOS[lang],
+                [`${nome}Titulo`]: A4A3[lang].titulo,
+                [`${nome}Descricao`]: A4A3[lang].descricao,
+                [`home.${nome}`]: A4A3[lang].more,
+              }
+            : TEXTOS[lang],
         p = `/${nome}`,
         ingles = textos(nome, "en"),
         // Tradução que ainda não acompanhou o texto novo dá lugar ao inglês.
@@ -487,7 +518,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
           titulo: T[`${nome}Titulo`],
           descricao: T[`${nome}Descricao`],
           md: `${url(lang, p)}.md`,
-          corpo: `<article class="${nome}"${emDia ? "" : ' lang="en"'}>\n<header class="finder-head">${abertura.replace("<p>", '<p class="lead">')}</header>\n${indice}<div class="topics">\n${corpo}</div></article>`,
+          corpo: `<article class="${nome}"${emDia ? "" : ' lang="en"'}>\n<header class="finder-head">${abertura.replace("<!-- conta -->", "").replace("<p>", '<p class="lead">')}</header>${abertura.includes("<!-- conta -->") ? conta(lang, STRINGS) : ""}\n${indice}<div class="topics">\n${corpo}</div></article>`,
           dados: [trilha(lang, [[T[`home.${nome}`], p]])],
         }),
       );
@@ -616,7 +647,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
 
 > ${NOME} is a free website that turns Magic: The Gathering decks into a PDF of playtest cards at real card size (63 × 88 mm). It runs in the browser and needs no account. Signing in with Google is optional and keeps the decks in sync between devices.
 
-People paste a card list, a deck link from Archidekt, MTGTop8 or CubeCobra, or the name of a preconstructed deck. They check the cards, pick editions and quantities, and download a PDF with nine cards per A4 sheet or sixteen per A3 sheet. The A4 PDF also prints whole on US Letter paper at 100%. Several decks can share the same sheets. When an edition has a blurry scan, the site uses a sharper scan of the same card. Cards can be in 11 languages. The site is in ${LANGS.map((l) => new Intl.DisplayNames("en", { type: "language" }).of(l)).join(", ")}.
+People paste a card list, a deck link from Archidekt, MTGTop8 or CubeCobra, or the name of a preconstructed deck. They check the cards, pick editions and quantities, and download a PDF with nine cards per A4 sheet or eighteen per A3 sheet. The A4 PDF also prints whole on US Letter paper at 100%. Several decks can share the same sheets. When an edition has a blurry scan, the site uses a sharper scan of the same card. Cards can be in 11 languages. The site is in ${LANGS.map((l) => new Intl.DisplayNames("en", { type: "language" }).of(l)).join(", ")}.
 
 The cards are for personal playtesting. They are not valid in sanctioned events and must not be sold as real cards. The site is not affiliated with Wizards of the Coast.
 
@@ -624,6 +655,7 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 
 - [Print a deck](${abs("en", "/")}): the tool itself
 - [How to print at the right size](${SITE}/guide.md): printer settings, paper, sleeves, cutting and sheets per deck
+- [A4 or A3](${SITE}/a4-or-a3.md): which sheet is cheaper for proxies, with a calculator for sheets and price
 - [Commander precons](${abs("en", "/precons")}): ${decks.length} preconstructed Commander decks, with what each one does, how it plays, colors, difficulty and the full list
 - [About, credits and privacy](${SITE}/about.md): data sources, what is stored, relation to Wizards of the Coast
 
@@ -635,13 +667,13 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 
 ## Optional
 
-- [Full text](${SITE}/llms-full.txt): the guide, the about page and the index of every Commander precon
+- [Full text](${SITE}/llms-full.txt): the guide, A4 or A3, the about page and the index of every Commander precon
 `;
   emit("llms.txt", llms);
   emit("index.md", llms);
   emit(
     "llms-full.txt",
-    `${llms}\n${["guide", "about"].map((n) => absoluto(textos(n, "en"))).join("\n")}\n# Commander precons\n\n${P.decks
+    `${llms}\n${["guide", "a4-or-a3", "about"].map((n) => absoluto(textos(n, "en"))).join("\n")}\n# Commander precons\n\n${P.decks
       .map((d) => `- [${d.name}](${SITE}/precons/${d.slug}.md): ${d.set}, ${d.date}, ${d.commanders.map((c) => c.name).join(" and ")}. ${P.textos("en", d).faz}`)
       .join("\n")}\n`,
   );

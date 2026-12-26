@@ -120,11 +120,13 @@ Para um cube ou um deck que vai durar anos, existem as gráficas de baralho, com
 
 Uma carta de duas faces ocupa dois lugares quando as duas são impressas. Vários decks juntos gastam menos, porque um aproveita o lugar que sobra do outro.
 
+Para comparar pelo preço da folha, veja [A4 ou A3](/pt/a4-or-a3).
+
 | Cartas | A4 | A3 |
 | --- | --- | --- |
 | 60 | 7 folhas | 4 folhas |
 | 75 | 9 folhas | 5 folhas |
-| 100 | 12 folhas | 7 folhas |
+| 100 | 12 folhas | 6 folhas |
 
 ## De onde dá para trazer o deck
 

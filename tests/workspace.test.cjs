@@ -73,9 +73,9 @@ test("per-deck sheet costs respect shared pages instead of summing rounding", ()
     paper: "a3",
     dfc: "duplex",
   });
-  assert.equal(a3.sheets, 7);
-  assert.equal(a3.pages, 14);
-  assert.equal(a3.decks[0].standaloneSheets, 7);
+  assert.equal(a3.sheets, 6);
+  assert.equal(a3.pages, 12);
+  assert.equal(a3.decks[0].standaloneSheets, 6);
 });
 test("precon token lookup matches exact set and collector number, including face names", () => {
   const refs = [

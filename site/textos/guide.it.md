@@ -120,11 +120,13 @@ Per un cube o un mazzo che deve durare anni ci sono le tipografie di carte da gi
 
 Una carta bifronte occupa due posti quando si stampano entrambe le facce. Più mazzi insieme consumano meno, perché uno sfrutta il posto lasciato libero dall'altro.
 
+Per confrontarli in base al prezzo del foglio, vedi [A4 o A3](/it/a4-or-a3).
+
 | Carte | A4 | A3 |
 | --- | --- | --- |
 | 60 | 7 fogli | 4 fogli |
 | 75 | 9 fogli | 5 fogli |
-| 100 | 12 fogli | 7 fogli |
+| 100 | 12 fogli | 6 fogli |
 
 ## Da dove puoi portare il mazzo
 

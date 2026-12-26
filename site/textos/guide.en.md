@@ -120,11 +120,13 @@ For a cube or a deck that should last for years there are playing card printers,
 
 A double-faced card takes two places when both faces are printed. Several decks together take fewer sheets, because one fills the places left over by another.
 
+To compare them by the price of the sheet, see [A4 or A3](/a4-or-a3).
+
 | Cards | A4 | A3 |
 | --- | --- | --- |
 | 60 | 7 sheets | 4 sheets |
 | 75 | 9 sheets | 5 sheets |
-| 100 | 12 sheets | 7 sheets |
+| 100 | 12 sheets | 6 sheets |
 
 ## Where you can bring a deck from
 

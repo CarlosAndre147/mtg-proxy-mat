@@ -120,11 +120,13 @@ Für einen Cube oder ein Deck, das Jahre halten soll, gibt es Spielkartendrucker
 
 Eine doppelseitige Karte belegt zwei Plätze, wenn beide Seiten gedruckt werden. Mehrere Decks zusammen brauchen weniger Bögen, weil eins die Plätze füllt, die ein anderes übrig lässt.
 
+Den Vergleich nach Bogenpreis gibt es unter [A4 oder A3](/de/a4-or-a3).
+
 | Karten | A4 | A3 |
 | --- | --- | --- |
 | 60 | 7 Bögen | 4 Bögen |
 | 75 | 9 Bögen | 5 Bögen |
-| 100 | 12 Bögen | 7 Bögen |
+| 100 | 12 Bögen | 6 Bögen |
 
 ## Woher du ein Deck holen kannst
 

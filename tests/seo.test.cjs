@@ -70,7 +70,7 @@ test("each page names its versions in the other languages, and they name it back
 
 test("links inside the pages lead somewhere", options, () => {
   const known = new Set(urls().map((u) => u.slice(SITE.length) || "/"));
-  for (const name of ["index", "pt", "guide", "pt/guide", "about", "ja/about", "pt/precons", "precons", "pt/precons/theme/graveyard", "ru/precons/endless-punishment", "404", "es/404"])
+  for (const name of ["index", "pt", "guide", "pt/guide", "a4-or-a3", "pt/a4-or-a3", "about", "ja/about", "pt/precons", "precons", "pt/precons/theme/graveyard", "ru/precons/endless-punishment", "404", "es/404"])
     for (const [, href] of page(`${name}.html`).matchAll(/<a\b[^>]*\shref="(\/[^"#]*)/g))
       assert.ok(
         known.has(href) ||
@@ -142,11 +142,11 @@ test("every page has the same header and footer, and the texts are complete", op
     assert.deepEqual(Object.keys(TEXTOS[lang]).sort(), Object.keys(TEXTOS.en).sort(), lang);
     const p = lang === "en" ? "" : `${lang}/`;
     const home = frame(page(p ? `${lang}.html` : "index.html"));
-    for (const name of ["guide", "about", "precons", "precons/endless-punishment", "404"]) {
+    for (const name of ["guide", "a4-or-a3", "about", "precons", "precons/endless-punishment", "404"]) {
       const html = page(`${p}${name}.html`);
       assert.deepEqual(frame(html), home, `${lang} ${name}`);
-      // A contagem da lista leva a lacuna para o navegador preencher.
-      const lido = html.replace(/<script[\s\S]*?<\/script>|\sdata-text="[^"]*"/g, "");
+      // A contagem da lista e a conta das folhas levam a lacuna para o navegador preencher.
+      const lido = html.replace(/<script[\s\S]*?<\/script>|\sdata-(?:text|math)="[^"]*"/g, "");
       assert.doesNotMatch(lido, /\{\w+\}|undefined/, `${lang} ${name}`);
     }
   }

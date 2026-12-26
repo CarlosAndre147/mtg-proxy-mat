@@ -120,11 +120,13 @@ Para un cube o un mazo que va a durar años existen las imprentas de naipes, com
 
 Una carta de doble cara ocupa dos huecos cuando se imprimen las dos caras. Varios mazos juntos gastan menos, porque uno aprovecha el hueco que le sobra a otro.
 
+Para comparar por el precio de la hoja, mira [A4 o A3](/es/a4-or-a3).
+
 | Cartas | A4 | A3 |
 | --- | --- | --- |
 | 60 | 7 hojas | 4 hojas |
 | 75 | 9 hojas | 5 hojas |
-| 100 | 12 hojas | 7 hojas |
+| 100 | 12 hojas | 6 hojas |
 
 ## Desde dónde puedes traer el mazo
 

@@ -120,11 +120,13 @@ Pour un cube ou un deck destiné à durer des années, il existe des imprimeurs 
 
 Une carte recto-verso occupe deux emplacements quand ses deux faces sont imprimées. Plusieurs decks ensemble en consomment moins, car l'un profite de la place que l'autre laisse.
 
+Pour comparer selon le prix de la feuille, voir [A4 ou A3](/fr/a4-or-a3).
+
 | Cartes | A4 | A3 |
 | --- | --- | --- |
 | 60 | 7 feuilles | 4 feuilles |
 | 75 | 9 feuilles | 5 feuilles |
-| 100 | 12 feuilles | 7 feuilles |
+| 100 | 12 feuilles | 6 feuilles |
 
 ## D'où importer le deck
 
