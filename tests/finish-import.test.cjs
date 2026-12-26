@@ -11,6 +11,7 @@ function batch(respond) {
     Set,
     SCRYFALL: "https://api.scryfall.com",
     ProxyCore: core,
+    ownCards: async () => null, // our server out: Scryfall answers
     fetchRetry: async (url) => {
       calls.push(url);
       return respond(new URL(url));
@@ -147,6 +148,7 @@ function entryBuilder(respond) {
       entry.prints[entry.printIndex].id + "-large.jpg",
     ],
     computeStatus: () => "localized",
+    ownCards: async () => null, // our server out: Scryfall answers
     fetchRetry: async (url) => {
       calls.push(url);
       return respond(url);
