@@ -418,7 +418,7 @@
   "account.deleteText": "I mazzi e i link salvati lì vengono cancellati e non si apriranno più altrove. Quelli in questo browser restano.",
   "account.storage": "I tuoi mazzi sono salvati nel tuo account.",
   "account.help": "Accedere è facoltativo. Da Google conserviamo solo il nome di battesimo e un numero dell'account, insieme ai tuoi mazzi, ed eliminando l'account si cancella tutto.",
-  "privacy.text": "Contiamo che cosa viene usato qui, senza niente che dica chi sei. Se accetti, questo browser conserva un numero casuale che collega le tue visite.",
+  "privacy.text": "Possiamo usare i cookie per capire come viene usato il sito?",
   "privacy.signal": "Il tuo browser chiede di non essere tracciato, quindi niente di quello che fai qui viene contato.",
   "privacy.accept": "Accetta",
   "privacy.refuse": "Rifiuta",

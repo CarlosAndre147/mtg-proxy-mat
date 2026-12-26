@@ -418,7 +418,7 @@
   "account.deleteText": "Los mazos y enlaces guardados en ella se borran y dejan de abrirse en otros sitios. Los que están en este navegador se quedan.",
   "account.storage": "Tus mazos se guardan en tu cuenta.",
   "account.help": "Entrar es opcional. De Google solo se guardan tu nombre de pila y un número de cuenta, junto con tus mazos, y al eliminar la cuenta se borra todo.",
-  "privacy.text": "Contamos lo que se usa aquí, sin nada que diga quién eres. Si aceptas, este navegador guarda un número aleatorio que une tus visitas.",
+  "privacy.text": "¿Te parece bien que usemos cookies para entender cómo se usa el sitio?",
   "privacy.signal": "Tu navegador pide que no se te siga, así que nada de lo que haces aquí se cuenta.",
   "privacy.accept": "Aceptar",
   "privacy.refuse": "Rechazar",

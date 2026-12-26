@@ -13,9 +13,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 18px;
+  gap: 10px 16px;
   box-sizing: border-box;
-  width: min(560px, calc(100% - 24px));
+  width: min(480px, calc(100% - 24px));
   padding: 12px 14px;
   background: var(--paper-fill);
   box-shadow: var(--lifted);
@@ -44,7 +44,8 @@
   visibility: hidden;
 }
 #privacy-notice p {
-  flex: 1 1 300px;
+  flex: 1 1 220px;
+  text-wrap: pretty;
   margin: 0;
 }
 #privacy-notice a {
@@ -60,7 +61,8 @@
 /* The same button twice: neither answer is the one we want. */
 .aviso-buttons button {
   min-height: 40px;
-  min-width: 92px;
+  min-width: 0;
+  padding-inline: 14px;
 }
 .aviso-buttons button[aria-pressed="true"] {
   border-color: var(--ink);
