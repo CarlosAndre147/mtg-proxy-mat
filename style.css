@@ -57,11 +57,11 @@
    * data-theme (theme.js) for who wants the other one. In the dark the mat
    * and the paper dim together. */
   color-scheme: light dark;
-  --mat: light-dark(#cdd1d4, #24282c);
-  --mat-deep: light-dark(#dfe2e4, #1a1d20);
-  --printed: light-dark(#1a1d21, #e2e5e6);
-  --printed-2: light-dark(#454c53, #b0b7bc);
-  --grid-line: light-dark(rgb(38 48 58 / 0.4), rgb(214 224 232 / 0.2));
+  --mat: light-dark(#1c5563, #0f2c34);
+  --mat-deep: light-dark(#133a43, #0a1d22);
+  --printed: light-dark(#e2e4d4, #d6d8c8);
+  --printed-2: light-dark(#bac7bd, #a4ada3);
+  --grid-line: light-dark(rgb(241 239 220 / 0.42), rgb(241 239 220 / 0.2));
   /* Panels, menus and dialogs. A real sheet of paper is --sheet, white in
    * both themes. */
   --paper: light-dark(#fafaf8, #30353a);
@@ -99,18 +99,18 @@
   /* What a piece sits on decides these: here, the mat. */
   --bg: var(--mat);
   --panel: var(--mat-deep);
-  --panel-2: light-dark(rgb(38 48 58 / 0.09), rgb(214 224 232 / 0.09));
-  --raised: light-dark(rgb(38 48 58 / 0.16), rgb(214 224 232 / 0.17));
-  --line: light-dark(rgb(38 48 58 / 0.24), rgb(214 224 232 / 0.2));
-  --border: light-dark(rgb(38 48 58 / 0.62), rgb(214 224 232 / 0.5));
+  --panel-2: rgb(241 239 220 / 0.1);
+  --raised: rgb(241 239 220 / 0.2);
+  --line: rgb(241 239 220 / 0.22);
+  --border: rgb(241 239 220 / 0.55);
   --border-strong: var(--printed);
   --text: var(--printed);
   --muted: var(--printed-2);
   --faint: var(--printed-2);
-  --accent: light-dark(#1a1d21, #f5c400);
-  --accent-ink: light-dark(#fafaf8, #14110a);
-  --accent-soft: light-dark(rgb(38 48 58 / 0.12), rgb(245 196 0 / 0.16));
-  --danger: var(--cut);
+  --accent: var(--yellow);
+  --accent-ink: var(--yellow-ink);
+  --accent-soft: rgb(245 196 0 / 0.16);
+  --danger: #ffc4b5;
   --overlay: var(--paper);
   --radius: 2px;
   --shadow: var(--lifted);
@@ -137,11 +137,11 @@
 @supports not (color: light-dark(red, red)) {
   :root {
     color-scheme: light;
-    --mat: #cdd1d4;
-    --mat-deep: #dfe2e4;
-    --printed: #1a1d21;
-    --printed-2: #454c53;
-    --grid-line: rgb(38 48 58 / 0.4);
+    --mat: #1c5563;
+    --mat-deep: #133a43;
+    --printed: #e2e4d4;
+    --printed-2: #bac7bd;
+    --grid-line: rgb(241 239 220 / 0.42);
     --paper: #fafaf8;
     --page: #ffffff;
     --ink: #1a1d21;
@@ -155,13 +155,6 @@
     --contact: 0 1px 1px rgb(22 30 38 / 0.36), 0 2px 5px rgb(22 30 38 / 0.2);
     --lifted: 0 2px 3px rgb(22 30 38 / 0.3), 0 14px 30px rgb(22 30 38 / 0.3);
     --veil: rgb(12 14 18 / 0.6);
-    --panel-2: rgb(38 48 58 / 0.09);
-    --raised: rgb(38 48 58 / 0.16);
-    --line: rgb(38 48 58 / 0.24);
-    --border: rgb(38 48 58 / 0.62);
-    --accent: #1a1d21;
-    --accent-ink: #fafaf8;
-    --accent-soft: rgb(38 48 58 / 0.12);
   }
 }
 /* Paper: everything written on or read at length. Square corners, as a cut

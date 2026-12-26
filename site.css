@@ -107,7 +107,7 @@ html[data-view="home"] .workspace {
  * gives more mat around it, never more room between the parts. */
 html[data-view="home"] {
   --home: calc(8 * var(--step-x));
-  --grid-line: light-dark(rgb(38 48 58 / 0.24), rgb(214 224 232 / 0.14));
+  --grid-line: light-dark(rgb(241 239 220 / 0.24), rgb(241 239 220 / 0.14));
 }
 html[data-view="home"] .review-workspace {
   display: grid;
