@@ -994,6 +994,15 @@
               ><span class="paper-saving"></span
             ></label>
           </div>
+          <a
+            id="which-paper"
+            class="quiet-link"
+            href="/a4-or-a3"
+            target="_blank"
+            rel="noopener"
+            data-i18n="main.whichPaper"
+            >A4 or A3?</a
+          >
           <label class="print-row" for="print-size"
             ><span data-i18n="print.size">Card size</span
             ><select id="print-size">
@@ -1339,6 +1348,32 @@
         popover="manual"
         role="listbox"
       ></div>
+    </dialog>
+    <dialog
+      id="history-dialog"
+      class="history-dialog"
+      aria-labelledby="history-dialog-name"
+      closedby="any"
+    >
+      <div class="card-head">
+        <h2 id="history-dialog-name"></h2>
+        <form method="dialog">
+          <button
+            class="icon-button"
+            data-i18n-aria="workspace.close"
+            data-i18n-title="workspace.close"
+          >
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </form>
+      </div>
+      <p id="history-dialog-what"></p>
+      <div id="history-dialog-cards" class="history-pair"></div>
+      <button id="history-dialog-undo" type="button" data-i18n="undo.action">
+        Undo
+      </button>
     </dialog>
     <dialog
       id="help-dialog"
