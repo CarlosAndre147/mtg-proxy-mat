@@ -1,10 +1,10 @@
 [Unit]
-Description=Põe no ar a versão nova do Proxy Table, se houver
+Description=Põe no ar a versão nova do site público do Proxy Table, se houver
 After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
 Type=oneshot
 User=skulled
-ExecStart=/bin/bash /opt/proxy-table/atualizar.sh
+ExecStart=/bin/bash /opt/playtest/atualizar.sh
 TimeoutStartSec=10min

@@ -5,9 +5,9 @@
 #   copia.sh guardar   leva do site para o Postgres
 #   copia.sh voltar    devolve ao site o que faltar nele (não mexe no que já existe)
 set -euo pipefail
-site=${SITE_CONTEINER:-proxy-table-site-1}
+site=${SITE_CONTEINER:-playtest-site-1}
 postgres=${BANCO_CONTEINER:-skulled-banco-db-1}
-banco=${BANCO_NOME:-proxy_table}
+banco=${BANCO_NOME:-playtest}
 psql() { docker exec -i "$postgres" psql -U supabase_admin -v ON_ERROR_STOP=1 -qAt "$@"; }
 copia() { docker exec -i "$site" node server/copia.cjs "$1"; }
 

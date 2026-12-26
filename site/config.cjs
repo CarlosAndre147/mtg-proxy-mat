@@ -1,7 +1,7 @@
 "use strict";
 // Endereço público. Mudou o domínio, muda só aqui (e o compose, que liga o aviso
 // aos buscadores).
-const SITE = "https://example.com";
+const SITE = "https://playtest.carlosandrealmeida.dev";
 const NOME = "Proxy Table";
 // Só entram idiomas com a interface e as páginas inteiras traduzidas.
 const IDIOMAS = {
@@ -14,7 +14,7 @@ const TEXTOS = {
   en: {
     homeTitulo: "Print MTG proxies at real card size, free",
     homeDescricao:
-      "Paste a decklist, a deck link or the name of a Commander precon and download a PDF with every card at 63 × 88 mm. Free and without an account.",
+      "Paste a decklist, a deck link or the name of a Commander precon and download a PDF with every card at 63 × 88 mm. Free, no account needed.",
     guideTitulo: "How to print MTG proxies at the right size",
     guideDescricao:
       "Printer settings, paper, sleeves, cutting and how many sheets a deck takes, so your Magic proxies come out at 63 × 88 mm.",

@@ -435,7 +435,7 @@ ${vizinhos.length ? `<h2>${esc(T.mesma(d.set))}</h2><ul class="vizinhos">${vizin
 
   const llms = `# ${NOME}
 
-> ${NOME} is a free website that turns Magic: The Gathering decks into a PDF of playtest cards at real card size (63 × 88 mm). It runs in the browser, without an account.
+> ${NOME} is a free website that turns Magic: The Gathering decks into a PDF of playtest cards at real card size (63 × 88 mm). It runs in the browser and needs no account. Signing in with Google is optional and keeps the decks in sync between devices.
 
 People paste a card list, a deck link from Archidekt, MTGTop8 or CubeCobra, or the name of a preconstructed deck. They check the cards, pick editions and quantities, and download a PDF with nine cards per A4 or Letter sheet, or sixteen per A3 sheet. Several decks can share the same sheets. When an edition has a blurry scan, the site uses a sharper scan of the same card. Cards can be in 11 languages. The interface is complete in English and Portuguese.
 

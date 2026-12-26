@@ -1,6 +1,6 @@
 # Proxy Table
 
-Aplicação publicada: **https://proxy-table.carlosandrealmeida.dev/**
+Aplicação publicada: **https://playtest.carlosandrealmeida.dev/**
 
 Versão independente do [MtG Proxy Printer de Bastien Pasdeloup](https://github.com/BastienPasdeloup/MtG-Proxy-Printer), mantendo JavaScript, HTML/CSS, Scryfall e jsPDF.
 
@@ -68,9 +68,8 @@ Do Google o servidor guarda o identificador da conta e o primeiro nome. Ele prec
 
 O site roda num contêiner Node na VPS, atrás do túnel do Cloudflare. Cada push no `main` passa pelos testes, monta a imagem e a guarda no GHCR (`.github/workflows/publicar.yml`). A VPS procura uma imagem nova a cada 2 minutos e troca sozinha. Se a nova não subir, ela volta para a anterior.
 
-Os arquivos de `infra/` ficam em `/opt/proxy-table` na VPS e são copiados à mão quando mudam. Os links curtos e as medidas ficam no volume `proxy-table_dados`. Todo dia às 6h30 UTC o `proxy-table-copia.timer` leva os links para o banco `proxy_table`, no Postgres do Skulled, que tem backup fora da máquina. Se o volume se perder, `sudo bash /opt/proxy-table/copia.sh voltar` devolve os links.
+Os arquivos de `infra/` ficam em `/opt/playtest` na VPS e são copiados à mão quando mudam. Os links curtos e as medidas ficam no volume `playtest_dados`. Todo dia às 6h35 UTC o `playtest-copia.timer` leva os links para o banco `playtest`, no Postgres do Skulled, que tem backup fora da máquina. Se o volume se perder, `sudo bash /opt/playtest/copia.sh voltar` devolve os links.
 
-O endereço antigo era `proxy-table.vercel.app`. Os decks salvos nele ficam presos àquele domínio, e para trazê-los é preciso usar “Exportar backup” lá e “Importar link ou arquivo” aqui.
 
 ## Verificação
 

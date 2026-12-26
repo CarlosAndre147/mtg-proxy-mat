@@ -1,17 +1,17 @@
-# O Proxy Table na VPS. Nenhuma porta é publicada: quem chega é o túnel do Cloudflare, que
+# O site público do Proxy Table na VPS. Nenhuma porta é publicada: quem chega é o túnel do Cloudflare, que
 # já existe para o Skulled e enxerga este contêiner pela rede skulled_borda.
-name: proxy-table
+name: playtest
 
 services:
   site:
-    image: ghcr.io/carlosandre147/proxy-table:latest
+    image: ghcr.io/carlosandre147/playtest:latest
     restart: unless-stopped
     mem_limit: 256m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
     environment:
-      SITE_ORIGEM: https://proxy-table.carlosandrealmeida.dev
+      SITE_ORIGEM: https://playtest.carlosandrealmeida.dev
     # GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET. Sem o arquivo, o site fica sem login.
     env_file:
       - path: ./google.env
@@ -29,7 +29,7 @@ services:
         max-file: "3"
     networks:
       borda:
-        aliases: [proxy-table]
+        aliases: [playtest]
 
 volumes:
   dados:

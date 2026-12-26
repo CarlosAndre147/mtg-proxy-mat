@@ -1,0 +1,9 @@
+[Unit]
+Description=Guarda os links do site público do Proxy Table todo dia, antes da cópia do banco
+
+[Timer]
+OnCalendar=*-*-* 06:35:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
