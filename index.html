@@ -44,7 +44,7 @@
   <body class="no-decks">
     <script>
       if (document.documentElement.classList.contains("has-decks"))
-        document.body.classList.remove("no-decks");
+        document.body.classList.replace("no-decks", "is-booting");
     </script>
     <header class="app-header">
       <a class="app-brand" href="#" aria-label="Proxy Table"

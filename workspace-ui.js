@@ -179,6 +179,8 @@ window.WorkspaceUI = (() => {
       empty = !decks.length && !opening;
     document.body.classList.toggle("no-decks", empty);
     document.body.classList.toggle("first-deck", !decks.length && opening);
+    if (opening || SessionUI.isReady())
+      document.body.classList.remove("is-booting");
     // Before the session is restored the list is always empty.
     if (!empty || SessionUI.isReady()) {
       document.documentElement.classList.toggle("has-decks", !empty);

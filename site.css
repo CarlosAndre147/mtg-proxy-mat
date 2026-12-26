@@ -62,8 +62,12 @@ html:not(.has-decks) {
 
 /* ---- Start page ---- */
 
-.has-decks .home-only {
+.has-decks .home-only,
+.is-booting #controls {
   display: none;
+}
+.is-booting :is(.print-panel, .print-bar) > * {
+  opacity: 0.45;
 }
 .no-decks .workspace {
   display: block;
