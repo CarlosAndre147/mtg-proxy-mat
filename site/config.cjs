@@ -1,7 +1,7 @@
 "use strict";
 // Endereço público. Mudou o domínio, muda só aqui (e o compose, que liga o aviso
 // aos buscadores).
-const SITE = "https://proxy-table.carlosandrealmeida.dev";
+const SITE = "https://example.com";
 const NOME = "Proxy Table";
 // Só entram idiomas com a interface e as páginas inteiras traduzidas.
 const IDIOMAS = {
@@ -84,4 +84,11 @@ const TEXTOS = {
     inicio: "Início",
   },
 };
-module.exports = { SITE, NOME, IDIOMAS, INDEXNOW, TEXTOS };
+// Os seis precons da tela inicial.
+const maisNovos = (decks) =>
+  [...decks]
+    .sort((a, b) =>
+      a.date === b.date ? (a.name < b.name ? -1 : 1) : a.date < b.date ? 1 : -1,
+    )
+    .slice(0, 6);
+module.exports = { maisNovos, SITE, NOME, IDIOMAS, INDEXNOW, TEXTOS };

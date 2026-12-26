@@ -6,7 +6,7 @@ const fs = require("node:fs"),
   vm = require("node:vm");
 const { createHash } = require("node:crypto");
 const { marked } = require("marked");
-const { SITE, NOME, IDIOMAS, INDEXNOW, TEXTOS } = require("./config.cjs");
+const { maisNovos, SITE, NOME, IDIOMAS, INDEXNOW, TEXTOS } = require("./config.cjs");
 
 const LANGS = Object.keys(IDIOMAS);
 const BASICOS = /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
@@ -224,16 +224,27 @@ function gerar({ root, emit, html, css }) {
       data,
       resumo: createHash("sha256").update(conteudo).digest("hex").slice(0, 16),
     });
+  // Sem a cópia do tamanho certo, vale a do Scryfall.
+  const capa = (id) => {
+    const file = path.join(root, "data", "capas", `${id}.webp`);
+    return fs.existsSync(file) ? `/${guardada(file, id)}` : imagem(id);
+  };
+  const guardada = (file, id) => {
+    const name = `capas/${id}.webp`;
+    if (!guardadas.has(name)) emit(name, fs.readFileSync(file));
+    guardadas.add(name);
+    return name;
+  };
+  const guardadas = new Set();
   const absoluto = (md) => md.replace(/\]\(\//g, `](${SITE}/`);
 
   // Tela inicial: o próprio site, já no idioma, com os precons novos embaixo.
   for (const lang of LANGS) {
     const T = TEXTOS[lang];
-    const novos = decks
-      .slice(0, 6)
+    const novos = maisNovos(decks)
       .map(
-        (d) =>
-          `<li><a href="${url(lang, `/precons/${d.slug}`)}"><img src="${imagem(d.commanders[0].id, "small")}" srcset="${imagem(d.commanders[0].id, "small")} 146w, ${imagem(d.commanders[0].id)} 488w" sizes="(max-width: 700px) 30vw, 110px" width="146" height="204" loading="lazy" decoding="async" alt=""><span>${esc(d.name)}</span></a></li>`,
+        (d, i) =>
+          `<li><a href="${url(lang, `/precons/${d.slug}`)}"><img src="${capa(d.commanders[0].id)}" width="146" height="204"${i ? (i < 3 ? "" : ' loading="lazy"') : ' fetchpriority="high"'} decoding="async" alt=""><span>${esc(d.name)}</span></a></li>`,
       )
       .join("");
     const dados = {

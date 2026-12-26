@@ -19,7 +19,11 @@
       } catch {}
     </script>
   </head>
-  <body>
+  <body class="no-decks">
+    <script>
+      if (document.documentElement.classList.contains("has-decks"))
+        document.body.classList.remove("no-decks");
+    </script>
     <header class="app-header">
       <a class="app-brand" href="#" aria-label="Proxy Table"
         ><svg viewBox="0 0 32 32" aria-hidden="true">
@@ -36,7 +40,7 @@
         >
           Library
         </button>
-        <button id="share-session" type="button" data-i18n="workspace.share">
+        <button id="share-session" hidden type="button" data-i18n="workspace.share">
           Share
         </button>
         <button
@@ -129,7 +133,7 @@
               Add a deck
             </h2>
             <button
-              id="close-import"
+              id="close-import" hidden
               class="imp-quiet"
               type="button"
               data-i18n="workspace.close"
@@ -324,7 +328,7 @@
             Retry failed cards
           </button>
         </div>
-        <div id="workspace-empty" class="workspace-empty">
+        <div id="workspace-empty" class="workspace-empty" hidden>
           <h2 data-i18n="workspace.emptyHeading">
             A place for your next game.
           </h2>
