@@ -399,6 +399,13 @@
             Import a deck, review the cards and combine everything into one PDF.
           </p>
         </div>
+        <section id="deck-ghost" aria-hidden="true">
+          <div class="deck-bar">
+            <h2 id="ghost-name"></h2>
+            <input class="ghost-field" disabled />
+          </div>
+          <div id="ghost-grid"></div>
+        </section>
         <section id="deck-section" class="hidden">
           <div class="deck-bar">
             <h2 id="deck-name"></h2>
@@ -1309,6 +1316,7 @@
     <script src="pdf.js"></script>
     <script src="scan-quality.js"></script>
     <script src="card-detail.js"></script>
+    <script src="deck-ghost.js"></script>
     <script src="session-ui.js"></script>
     <script src="workspace-ui.js"></script>
     <script src="collection-picker.js"></script>

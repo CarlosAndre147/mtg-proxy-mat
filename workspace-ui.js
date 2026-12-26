@@ -174,8 +174,12 @@ window.WorkspaceUI = (() => {
     previousCount = decks.length;
     $("close-import").hidden = !decks.length;
     $("workspace-empty").hidden = !!decks.length || !$("controls").hidden;
-    document.body.classList.toggle("no-decks", !decks.length);
-    $("share-session").hidden = !decks.length;
+    // A deck on its way already has its place on the screen.
+    const opening = !!window.DeckGhost?.isOpen(),
+      empty = !decks.length && !opening;
+    document.body.classList.toggle("no-decks", empty);
+    document.body.classList.toggle("first-deck", !decks.length && opening);
+    $("share-session").hidden = empty;
     $("share-session").disabled =
       busy ||
       !decks.some(

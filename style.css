@@ -899,7 +899,7 @@ button.dialog-close {
   object-fit: cover;
   border-radius: inherit;
   opacity: 0;
-  transition: opacity 0.16s;
+  transition: opacity 0.32s ease-out;
 }
 .card-tile img.is-loaded,
 .card-face img.is-loaded {
@@ -912,6 +912,101 @@ button.dialog-close {
 }
 :is(.tile-open, .card-face):has(> img.is-loaded:not(.is-failed)) > .tile-name {
   visibility: hidden;
+  transition: visibility 0s 0.32s;
+}
+:is(.card-tile, .card-face, .thumb-img) img.is-instant,
+:is(.tile-open, .card-face):has(> img.is-instant) > .tile-name {
+  transition: none;
+}
+/* While the image is on its way the frame of the artwork breathes, one card
+ * after the other (the delay of each comes from deck-ghost.js). */
+:is(.tile-open, .card-face, .thumb-img):not(
+    :has(> img:is(.is-loaded, .is-failed))
+  )::before {
+  animation: card-wait 1.8s ease-in-out var(--beat, 0ms) infinite;
+}
+.thumb-item:nth-child(3n + 2) {
+  --beat: -1.65s;
+}
+.thumb-item:nth-child(3n) {
+  --beat: -1.5s;
+}
+@keyframes card-wait {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* A deck being opened: its place comes first, the cards fill it. */
+#deck-ghost {
+  display: none;
+}
+.is-opening #deck-ghost {
+  display: block;
+}
+.is-opening .review-workspace > :not(#deck-ghost, #status) {
+  display: none !important;
+}
+#deck-ghost {
+  pointer-events: none;
+}
+#deck-ghost .card-tile {
+  transition: background-color 0.4s;
+}
+.deck-bar .ghost-field {
+  flex: 1 1 150px;
+  min-width: 0;
+  border-color: transparent;
+  background: var(--panel);
+  opacity: 1;
+}
+body.is-opening #status {
+  position: sticky;
+  z-index: 4;
+  top: 54px;
+  height: 0;
+  margin: 0;
+}
+.is-opening #status > * {
+  position: absolute;
+  right: 0;
+}
+.is-opening #status .progress-track {
+  left: 0;
+  height: 2px;
+  background: none;
+}
+.is-opening #status .progress-bar {
+  transition: width 0.6s ease-out;
+}
+/* Only a wait that is long is explained. */
+.is-opening #status .status-text {
+  top: -37px;
+  max-width: 60%;
+  overflow: hidden;
+  padding: 0 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: appear 0.3s 2.5s backwards;
+}
+.session-deck.is-ghost {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 42px;
+  padding-left: 38px;
+}
+:is(.print-panel, .print-bar) > * {
+  transition: opacity 0.3s;
+}
+.first-deck :is(.print-panel, .print-bar) > * {
+  opacity: 0.45;
+}
+.first-deck :is(.paper-sheets, .paper-cost, .paper-saving, #bar-sheets) {
+  visibility: hidden;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 .card-tile:has(:focus-visible) {
   outline: 2px solid var(--accent);
@@ -1402,12 +1497,20 @@ button.tile-add:hover:not(:disabled) {
   background: var(--panel-2);
 }
 .thumb-img img {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 0.16s;
+  transition: opacity 0.32s ease-out;
+}
+.thumb-img::before {
+  content: "";
+  position: absolute;
+  inset: 12% 6% 44%;
+  border-radius: 2px;
+  background: #ffffff12;
 }
 .thumb-img img.is-loaded {
   opacity: 1;
@@ -2040,6 +2143,13 @@ button.tile-add:hover:not(:disabled) {
   .card-marks {
     bottom: 5px;
     left: 5px;
+  }
+  body.is-opening #status {
+    top: 52px;
+  }
+  .session-deck.is-ghost {
+    min-height: 40px;
+    padding-left: 12px;
   }
   .notice {
     padding: 8px 8px 8px 12px;

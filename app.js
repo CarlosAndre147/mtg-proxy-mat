@@ -1965,11 +1965,14 @@ window.CardImageRuntime = {
 function showImageSource(img, url) {
   const current = img.getAttribute ? img.getAttribute("src") : img.src;
   if (current === url) return;
-  img.classList?.remove("is-loaded", "is-failed");
+  img.classList?.remove("is-loaded", "is-failed", "is-instant");
   img.src = url;
+  // Already downloaded: it is simply there, with nothing to wait for.
+  if (img.complete && img.naturalWidth)
+    img.classList?.add("is-loaded", "is-instant");
 }
 function dropImageSource(img) {
-  img.classList?.remove("is-loaded", "is-failed");
+  img.classList?.remove("is-loaded", "is-failed", "is-instant");
   img.removeAttribute("src");
 }
 if (
@@ -3464,6 +3467,7 @@ async function loadEntries(
           a.name.localeCompare(b.name),
       );
   }
+  settings.onKnown?.(entries, cardOf);
 
   const oracleIds = [
     ...new Set(entries.map((e) => cardOf(e)?.oracle_id).filter(Boolean)),
@@ -4840,6 +4844,7 @@ function makeTile(card, index) {
   tile.classList.toggle("wide", !!card.rotated);
   tile.dataset.cardIndex = String(index);
   tile.dataset.tint = cardTint(card);
+  tile.style?.setProperty("--beat", window.DeckGhost?.beat(index) || "0ms");
   open.type = "button";
   open.className = "tile-open";
   name.className = "tile-name";

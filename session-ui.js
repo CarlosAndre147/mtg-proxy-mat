@@ -429,6 +429,8 @@ window.SessionUI = (() => {
     deck.title = title;
     decks.push(deck);
   }
+  const BASIC_NAME =
+    /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
   async function loadDeck(preparedSource = null) {
     return run(async () => {
       const before = active();
@@ -485,12 +487,26 @@ window.SessionUI = (() => {
               e.section === "maybeboard"
             ),
         );
+        if (entries.length) {
+          window.DeckGhost?.show(
+            deck.title,
+            deck.printOptions.lands === "all"
+              ? entries
+              : entries.filter((e) => !BASIC_NAME.test(e.name)),
+          );
+          render();
+        }
         failedEntries = await loadEntries(
           entries,
           language,
           !!source?.sortByType,
           cards,
-          { lands: deck.printOptions.lands, deferred: deck.deferredEntries },
+          {
+            lands: deck.printOptions.lands,
+            deferred: deck.deferredEntries,
+            onKnown: (known, cardOf) =>
+              window.DeckGhost?.known(known, cardOf),
+          },
         );
         if ($("include-tokens").value === "yes") {
           const tokens = await collectTokenEntries([
@@ -514,11 +530,13 @@ window.SessionUI = (() => {
         currentLang = language;
         emptyDeck = true;
         added = true;
+        window.DeckGhost?.listed();
         requestPersistence();
         await identify(deck, true);
         cards = deck.cards;
         failedEntries = deck.failedEntries;
         deckTitle = deck.title;
+        window.DeckGhost?.end();
         renderGrid();
         reportLoadResult();
         $("deck-url").value = "";
@@ -531,6 +549,7 @@ window.SessionUI = (() => {
         // sharper image of the same card, in the background.
         if (source && !source.precon) improveScans(deck);
       } catch (error) {
+        window.DeckGhost?.end();
         if (!added) activate(before);
         if (error.code === "moxfield") {
           hideStatus();
@@ -967,6 +986,8 @@ window.SessionUI = (() => {
       row.append(box, select, menu, title, actions);
       list.append(row);
     });
+    const coming = window.DeckGhost?.row();
+    if (coming) list.append(coming);
     updateStats();
     keepPlace();
     renderPrecon();
