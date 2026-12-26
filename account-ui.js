@@ -60,6 +60,7 @@ window.AccountUI = (() => {
     },
   });
 
+  let refusedName = ""; // the deck the account did not take
   function show(next = state) {
     state = next;
     for (const node of document.querySelectorAll('[data-account="enter"]'))
@@ -90,10 +91,13 @@ window.AccountUI = (() => {
       saved: t("account.saved"),
       offline: t("account.offline"),
       full: t("account.full"),
-      refused: t("account.refused"),
+      refused: refusedName
+        ? t("account.refusedName", { name: refusedName })
+        : t("account.refused"),
     };
     $("account-state").textContent = texts[state] || "";
     $("account-again").hidden = !["offline", "full", "refused"].includes(state);
+    $("account-library").hidden = !["full", "refused"].includes(state);
   }
   function signedOut(text) {
     account = null;
@@ -114,6 +118,7 @@ window.AccountUI = (() => {
       const result = await alone(() => library.sync(id));
       last = Date.now();
       if (account?.id !== id) return;
+      refusedName = result.refusedName || "";
       show(result.problem || "saved");
       // Also when nothing arrived: another tab may have received it.
       await follow();
@@ -223,24 +228,37 @@ window.AccountUI = (() => {
       await request("/sair", { method: "POST" });
       signedOut(t("account.left"));
     } catch {
-      if (account) show("offline");
+      if (!account) return;
+      show("offline");
+      // The menu is already closed: said on the page.
+      setStatus(t("account.leaveFailed"), null, true, () =>
+        $("account-leave").click(),
+      );
     }
   });
-  $("account-delete").addEventListener("click", () =>
-    $("account-delete-dialog").showModal(),
-  );
+  $("account-delete").addEventListener("click", () => {
+    $("account-delete-error").hidden = true;
+    $("account-delete-dialog").showModal();
+  });
   $("account-delete-confirm").addEventListener("click", async () => {
-    const id = account?.id;
+    const id = account?.id,
+      problem = $("account-delete-error");
+    problem.hidden = true;
+    $("account-delete-confirm").disabled = true;
     wait(null);
     await running;
     try {
       await request("", { method: "DELETE" });
       await library.forgetAccount(id);
       signedOut(t("account.deleted"));
+      $("account-delete-dialog").close();
     } catch {
       show("offline");
+      problem.textContent = t("account.deleteFailed");
+      problem.hidden = false;
+    } finally {
+      $("account-delete-confirm").disabled = false;
     }
-    $("account-delete-dialog").close();
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {

@@ -196,6 +196,16 @@ window.WorkbenchUI = (() => {
     $("missing-notice").hidden = !failed.length;
     $("missing-text").textContent = failed.length ? missingText(failed) : "";
     solve("missing", failed, busy);
+    const english = active.cards.filter(
+      (c) => c.mtFailed && printNeedsOverlay(c),
+    );
+    $("english-notice").hidden = !english.length;
+    $("english-text").textContent = plural(
+      "main.keptEnglish",
+      english.length || 1,
+      { n: english.length },
+    );
+    $("translate-again").disabled = busy;
     // Lands left out of the PDF wait without an image; that needs no notice.
     const lands = C.effectivePrintOptions(active, SessionUI.options()).lands,
       pending = count(
@@ -222,6 +232,11 @@ window.WorkbenchUI = (() => {
           : plural("main.blocked", count(held), { n: count(held) });
     solve("print-blocked", held, busy);
     if (!held.length) tried = false;
+    $("print-empty-note").hidden =
+      busy ||
+      !!held.length ||
+      !active.cards.length ||
+      !!C.printableCards(decks, SessionUI.options()).length;
     $("print-blocked-skip").textContent = plural("main.without", count(held));
     // A bad moment of the network should not need a click.
     if (!autoTried && !busy && navigator.onLine && held.some((e) => !unknown(e))) {
@@ -253,6 +268,32 @@ window.WorkbenchUI = (() => {
     $(prefix + "-retry").addEventListener("click", retry);
     $(prefix + "-find").addEventListener("click", find);
   }
+  $("translate-again").addEventListener("click", () =>
+    SessionUI.run(async () => {
+      const list = SessionUI.activeDeck().cards.filter((c) => c.mtFailed);
+      for (const [i, card] of list.entries()) {
+        setStatus(
+          t("status.images", { done: i + 1, total: list.length, name: card.name }),
+          (i + 1) / list.length,
+        );
+        await rebuildCard(card);
+        // One that fails again says the translator is still out.
+        if (card.mtFailed) break;
+      }
+      hideStatus();
+      SessionUI.changed();
+    }).catch(console.error),
+  );
+  $("print-all").addEventListener("click", async () => {
+    const active = SessionUI.activeDeck();
+    active.selected = true;
+    for (const card of active.cards) card.printExcluded = false;
+    try {
+      await SessionUI.configurePrint(active.id, { lands: "all" });
+    } catch (error) {
+      setStatus(friendlyError(error), null, true);
+    }
+  });
   $("print-blocked-skip").addEventListener("click", () => {
     SessionUI.leaveOut(SessionUI.missing());
     if (!$("generate-btn").disabled) $("generate-btn").click();
@@ -266,7 +307,7 @@ window.WorkbenchUI = (() => {
           [key]: key === "lands" ? e.target.value : e.target.checked,
         });
       } catch (error) {
-        setStatus(t("session.importError", { msg: error.message }), null, true);
+        setStatus(friendlyError(error), null, true);
         SessionUI.refresh();
       }
     });

@@ -300,7 +300,8 @@ window.CustomCardsUI = (() => {
       state.textContent = t("workbench.cardAdded", { name });
       input.focus();
     } catch (error) {
-      state.textContent = error.message;
+      hideStatus();
+      state.textContent = friendlyError(error);
     } finally {
       $("custom-card-add").disabled = false;
     }

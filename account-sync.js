@@ -196,6 +196,7 @@
           continue;
         if (refused.has(row.id + was)) {
           result.problem ||= "refused";
+          result.refusedName ||= row.title;
           continue;
         }
         const record = await storage.get("decks", row.id);
@@ -211,6 +212,7 @@
           else if (error.status === 400 || error.status === 413) {
             refused.add(row.id + was);
             result.problem ||= "refused";
+            result.refusedName ||= record.title;
           } else throw error;
         }
       }

@@ -121,8 +121,14 @@ async function fetchRetry(url, opts = undefined, tries = 6) {
 // the bar covers the whole batch rather than restarting for each deck.
 let importBatchLabel = "",
   importBatchStep = null; // { i, n }, 1-based
-function setStatus(text, frac = null, isError = false) {
+// `again` is what solves an error: a button beside it runs it.
+function setStatus(text, frac = null, isError = false, again = null) {
   $("status").classList.remove("hidden");
+  $("status-again").hidden = !again;
+  $("status-again").onclick = again && (() => {
+    hideStatus();
+    again();
+  });
   const st = $("status-text");
   const line = importBatchLabel ? `${importBatchLabel} · ${text}` : text;
   st.textContent = line;
@@ -141,6 +147,43 @@ function setStatus(text, frac = null, isError = false) {
     if (overall !== null)
       $("import-progress-bar").style.width = `${Math.round(overall * 100)}%`;
   }
+}
+
+// Text followed by the buttons that solve what it tells.
+function tellWith(node, text, actions = []) {
+  node.replaceChildren(text);
+  if (!text || !actions.length) return;
+  const box = document.createElement("span");
+  box.className = "error-actions";
+  for (const [key, run, params] of actions) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = t(key, params);
+    b.addEventListener("click", run);
+    box.append(b);
+  }
+  node.append(box);
+}
+// What went wrong, in words of the page: the browser's own messages are in
+// English and say nothing about what to do.
+function friendlyError(error) {
+  const text = String(error?.message || error);
+  if (error?.name === "QuotaExceededError") return t("imp.quota");
+  if (/failed to fetch|networkerror|load failed|timed? ?out/i.test(text))
+    return t("err.net");
+  if (/^HTTP (429|5\d\d)$/.test(text)) return t("workbench.scryfallBusy");
+  if (/invalid share link|missing share data/i.test(text)) return t("err.badLink");
+  if (
+    error?.name === "SyntaxError" ||
+    /oversized deck file|file too large|unsupported saved/i.test(text)
+  )
+    return t("err.badFile");
+  if (/no longer available/i.test(text)) return t("err.gone");
+  if (error && error.constructor !== Error) {
+    console.error(error);
+    return t("err.unknown");
+  }
+  return text;
 }
 
 function hideStatus() {
@@ -1789,7 +1832,8 @@ async function resolveTranslations(
     ? englishCard.card_faces
     : [englishCard];
   const texts = [];
-  let usedMT = false;
+  let usedMT = false,
+    failed = false; // a translator that does not answer leaves the English text
 
   for (let i = 0; i < faces.length; i++) {
     const face = faces[i];
@@ -1883,10 +1927,11 @@ async function resolveTranslations(
       }
     } catch (e) {
       console.error(`Machine translation failed for ${face.name}:`, e);
+      failed = true;
     }
     texts.push(t);
   }
-  return { texts, usedMT };
+  return { texts, usedMT, failed };
 }
 
 function faceImageUrls(card) {
@@ -3135,6 +3180,7 @@ function computeStatus(entry, print = entry.prints[entry.printIndex]) {
   if (entry.lang === "en" || (print.lang === entry.lang && !print._badScan))
     return "localized";
   if (entry.forceEnglish) return "english";
+  if (entry.mtFailed) return "english";
   if (entry.overlayTexts) return entry.usedMT ? "mt" : "overlay";
   return "english";
 }
@@ -3281,14 +3327,15 @@ async function buildFaces(entry) {
     entry.editRegions = [];
     return urls;
   }
-  if (needsOverlay && !entry.overlayTexts) {
-    const { texts, usedMT } = await resolveTranslations(
+  if (needsOverlay && (!entry.overlayTexts || entry.mtFailed)) {
+    const { texts, usedMT, failed } = await resolveTranslations(
       entry.english,
       entry.lang,
       entry.loc,
     );
     entry.overlayTexts = texts;
     entry.usedMT = usedMT;
+    entry.mtFailed = failed || undefined;
   }
   if (needsOverlay) await preloadSymbols(entry.overlayTexts);
   entry.editRegions = []; // per face, filled while painting (see logRegion)
@@ -4220,6 +4267,7 @@ async function openEditDialog(card) {
   const [front, back] = overlayTexts.map((face) => face?.name);
   await rebuildCard(card, {
     overlayTexts,
+    mtFailed: undefined, // the person wrote it
     printedName: front && back ? `${front} // ${back}` : front || card.printedName,
   });
   return true;
@@ -5002,6 +5050,16 @@ function addTileStepper(tile) {
       const tile = e.target.closest(".card-tile");
       if (tile) addTileStepper(tile);
     });
+  const reloadTile = (tile) => {
+    const img = tile.querySelector("img"),
+      src = img?.getAttribute("src");
+    if (!src || !tile.isConnected || !tile.classList.contains("is-broken")) return;
+    img.removeAttribute("src");
+    img.src = src;
+  };
+  window.addEventListener("online", () => {
+    for (const tile of grid.querySelectorAll(".is-broken")) reloadTile(tile);
+  });
   // An image that did not load leaves the name of the card and a mark.
   for (const type of ["load", "error"])
     grid.addEventListener(
@@ -5010,6 +5068,13 @@ function addTileStepper(tile) {
         const tile = e.target.closest(".card-tile");
         if (!tile || !e.target.getAttribute("src")) return;
         tile.classList.toggle("is-broken", type === "error");
+        // Asked once more by itself; after that, when the connection is back
+        // or in the open card.
+        if (type === "load") delete e.target.dataset.again;
+        else if (!e.target.dataset.again) {
+          e.target.dataset.again = "1";
+          setTimeout(() => reloadTile(tile), 4000);
+        }
         syncTile(tile, tileCard.get(tile));
       },
       true,

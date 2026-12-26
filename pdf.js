@@ -31,6 +31,7 @@ function loadScriptOnce(url) {
           reject(
             Object.assign(new Error(`Could not load ${url}`), {
               network: true,
+              script: true,
             }),
           );
         };
@@ -168,7 +169,11 @@ async function drawPdf(pages, options, { signal, progress }) {
   }));
   const nextFace = createLookahead(
     [...faces.values()],
-    (face) => prepareFace(face, signal),
+    (face) =>
+      prepareFace(face, signal).catch((error) => {
+        if (!signal.aborted) error.card = face.card;
+        throw error;
+      }),
     2 * (scanWorkers()?.size || 1) + 6,
   );
 
@@ -336,7 +341,7 @@ window.PdfJob = (() => {
 
   async function run(job, preview, only) {
     const { signal } = job.controller;
-    const originals = new Map();
+    const originals = (job.originals = new Map());
     const options = SessionUI.options();
     const left = DeckHistory.missing(SessionUI.decks(), options);
     const decks = copyDecks(
@@ -418,8 +423,19 @@ window.PdfJob = (() => {
           return "cancel";
         }
         console.error(error);
+        // The card on screen the image belongs to, to change it or go without.
+        const card = job.originals?.get(error.card) || null;
         emit("pdferror", {
-          message: error.network ? t("pdf.network") : error.message,
+          message: error.script
+            ? t("pdf.library")
+            : card
+              ? t("pdf.card", { name: card.printedName || card.name })
+              : error.network
+                ? t("pdf.network")
+                : friendlyError(error),
+          card,
+          preview,
+          only,
         });
         return "error";
       },

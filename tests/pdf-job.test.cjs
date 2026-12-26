@@ -65,6 +65,7 @@ function page({
     abortError: (signal) => signal.reason,
     yieldToUI: () => tick(),
     setStatus() {},
+    friendlyError: (error) => error.message,
     t: (key, params) => key + (params?.msg ? ": " + params.msg : ""),
     console: { ...console, error() {} },
     AbortController,
@@ -180,7 +181,7 @@ test("a scan comparison that ends in time reaches the PDF; a new edition does no
   assert.deepEqual(seen, ["sharp", "soft+", "mine"]);
 });
 
-test("a failed scan reports the error and frees the job", async () => {
+test("a failed scan says which card it was and frees the job", async () => {
   const p = page({
     cards: [card("a")],
     prepare: async () => {
@@ -188,10 +189,11 @@ test("a failed scan reports the error and frees the job", async () => {
     },
   });
   assert.equal(await p.job.start({ preview: true }), "error");
-  assert.deepEqual(p.events.at(-1), {
-    type: "pdferror",
-    message: "HTTP 404",
-  });
+  const told = p.events.at(-1);
+  assert.equal(told.type, "pdferror");
+  assert.equal(told.message, "pdf.card");
+  assert.equal(told.card, p.deck.cards[0], "the card on screen, not its copy");
+  assert.equal(told.preview, true);
   assert.equal(p.job.running, false);
 });
 

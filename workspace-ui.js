@@ -453,7 +453,7 @@ window.WorkspaceUI = (() => {
       blocked = $("print-blocked-note"),
       result = $("pdf-result");
     note.textContent = blocked.hidden
-      ? result.textContent
+      ? result.firstChild?.textContent || ""
       : $("print-blocked-text").textContent;
     note.classList.toggle(
       "error-text",
@@ -512,9 +512,36 @@ window.WorkspaceUI = (() => {
     endProgress(t(making === now ? "main.pdf.done" : "main.pdf.doneBefore"));
     finished = now;
   });
-  document.addEventListener("pdferror", (e) =>
-    endProgress(t("main.pdf.failed", { msg: e.detail?.message || "" }), true),
-  );
+  document.addEventListener("pdferror", ({ detail = {} }) => {
+    const text = t("main.pdf.failed", { msg: detail.message || "" }),
+      again = () => PdfJob.running || PdfJob.start(detail),
+      { card } = detail,
+      deck = card && SessionUI.decks().find((d) => d.cards.includes(card));
+    endProgress(text, true);
+    tellWith($("pdf-result"), text, [
+      ["main.tryAgain", again],
+      ...(deck
+        ? [
+            [
+              "main.otherEdition",
+              () => {
+                if (deck !== SessionUI.activeDeck()) SessionUI.switchDeck(deck.id);
+                printPanel(false);
+                window.CardDetail?.open(card);
+              },
+            ],
+            [
+              "main.without.one",
+              () => {
+                card.printExcluded = true;
+                SessionUI.changed();
+                again();
+              },
+            ],
+          ]
+        : []),
+    ]);
+  });
   document.addEventListener("pdfcancel", () => {
     const text = t("main.pdf.cancelled");
     endProgress(text);
@@ -687,11 +714,21 @@ window.WorkspaceUI = (() => {
   // Saving works on its own; the line only shows up when it stopped working.
   const saveState = $("save-state");
   new MutationObserver(() => {
-    saveState.hidden = ![
-      "session.storageFail",
-      "session.storageBlocked",
-      "session.restoreFail",
-    ].some((key) => t(key) === saveState.textContent);
+    if (saveState.querySelector(".error-actions")) return;
+    const backup = ["session.export", () => $("export-session").click()],
+      library = ["workspace.library", openLibrary],
+      solve = {
+        "session.storageFail": [backup, library],
+        "imp.quota": [library, backup],
+        "session.storageBlocked": [],
+        "session.restoreFail": [
+          ["main.tryAgain", () => location.reload()],
+          library,
+        ],
+      },
+      key = Object.keys(solve).find((k) => t(k) === saveState.textContent);
+    saveState.hidden = !key;
+    if (key) tellWith(saveState, saveState.textContent, solve[key]);
   }).observe(saveState, { childList: true });
 
   const api = {

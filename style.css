@@ -647,6 +647,19 @@ label {
 .notice button {
   flex: none;
 }
+/* The buttons that solve an error, after its text. */
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 8px;
+}
+:is(p, div):not(.notice) > .error-actions {
+  margin-top: 8px;
+}
+.error-actions button {
+  color: var(--text);
+}
 .progress-track {
   height: 4px;
   overflow: hidden;

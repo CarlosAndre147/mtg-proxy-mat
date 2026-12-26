@@ -93,7 +93,11 @@ window.PreconSearchUI = (() => {
       } catch (error) {
         if (seq !== sequence) return;
         pending = false;
-        state.textContent = t("session.importError", { msg: error.message });
+        const failed = query;
+        query = ""; // the same name can be asked again
+        tellWith(state, friendlyError(error), [
+          ["main.tryAgain", () => search(failed)],
+        ]);
         told();
       }
     }, 180);

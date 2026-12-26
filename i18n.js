@@ -275,6 +275,10 @@ function setUiLang(code, { persist = true } = {}) {
         wantedLang = uiLang;
         applyI18n();
         document.dispatchEvent(new CustomEvent("uilangchange", { detail: uiLang }));
+        if (typeof setStatus === "function")
+          setStatus(t("err.language"), null, true, () =>
+            setUiLang(entry.code, { persist }),
+          );
       },
     );
     return;

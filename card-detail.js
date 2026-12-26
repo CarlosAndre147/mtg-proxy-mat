@@ -138,13 +138,25 @@ window.CardDetail = (() => {
         String((b.dataset.text === "english") === !!card.forceEnglish),
       );
     $("card-edit-text").hidden = !editable;
+    if (card.mtFailed && printNeedsOverlay(card) && $("card-error").hidden)
+      showError(t("main.keptEnglish.one"), async () => {
+        await change((c) => rebuildCard(c));
+        if (card) showImage();
+      });
     $("card-options").hidden = !soft && !translatable && !editable;
     dialog.setAttribute("aria-busy", String(working > 0));
   }
-  function showError(text) {
-    $("card-error").textContent = text;
+  function showError(text, again) {
+    tellWith($("card-error"), text, again ? [["main.tryAgain", again]] : []);
     $("card-error").hidden = !text;
   }
+  image.addEventListener("error", () => {
+    if (card && image.getAttribute("src"))
+      showError(t("main.mark.failed"), () => {
+        showError("");
+        showImage();
+      });
+  });
 
   /* ---- Editions ---- */
 
@@ -468,7 +480,7 @@ window.CardDetail = (() => {
       if (adding.open) input.focus();
     } catch (error) {
       hideStatus();
-      state.textContent = error.message;
+      state.textContent = friendlyError(error);
       state.classList.add("error-text");
     } finally {
       $("add-submit").disabled = false;

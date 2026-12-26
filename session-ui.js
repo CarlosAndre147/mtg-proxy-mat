@@ -134,16 +134,14 @@ window.SessionUI = (() => {
     const b = el("button", label, cls);
     b.type = "button";
     b.addEventListener("click", () => {
-      if (!busy) Promise.resolve(action()).catch(reportError);
+      const go = () => Promise.resolve(action()).catch((e) => reportError(e, go));
+      if (!busy) go();
     });
     return b;
   };
-  const reportError = (error) =>
-    setStatus(
-      t("session.importError", { msg: error.message || String(error) }),
-      null,
-      true,
-    );
+  // `again` repeats what failed, from a button beside the message.
+  const reportError = (error, again = null) =>
+    setStatus(friendlyError(error), null, true, again);
   function options() {
     return {
       paper: $("print-paper").value,
@@ -288,7 +286,11 @@ window.SessionUI = (() => {
       throw error;
     });
   }
-  async function checkpoint() {
+  // A copy of the way things were is a safety net: without room for it, what
+  // the person asked goes on.
+  const checkpoint = () =>
+    keepCheckpoint().catch((error) => console.warn("Checkpoint:", error));
+  async function keepCheckpoint() {
     sync();
     if (!decks.length) return;
     // Recovery points keep each card's chosen printing and a reference to its
@@ -1429,7 +1431,7 @@ window.SessionUI = (() => {
       }
       renderPrecon();
     } catch (error) {
-      deck.precon = { error: error.message };
+      deck.precon = { error: friendlyError(error) };
     }
   }
   function renderPrecon() {
@@ -1454,7 +1456,7 @@ window.SessionUI = (() => {
           renderSets();
         })
         .catch((error) => {
-          out.textContent = error.message;
+          tellWith(out, friendlyError(error), [["main.tryAgain", renderPrecon]]);
         });
       return;
     }
@@ -2109,7 +2111,9 @@ window.SessionUI = (() => {
         recent.append(item);
       }
     } catch (error) {
-      $("saved-decks").textContent = t("session.storageFail");
+      tellWith($("saved-decks"), t("err.libraryRead"), [
+        ["main.tryAgain", renderLibrary],
+      ]);
       console.error(error);
     }
   }
@@ -2231,7 +2235,8 @@ window.SessionUI = (() => {
         const response = await fetch("/api/links/" + short, {
           signal: AbortSignal.timeout(15000),
         }).catch(() => null);
-        if (response?.status === 404) throw Error(t("imp.linkGone"));
+        if (response?.status === 404) 
+          throw Object.assign(Error(t("imp.linkGone")), { lasting: true });
         data = response?.ok ? await response.json().catch(() => null) : null;
         if (!data) throw Error(t("imp.linkDown"));
       } else if (encoded) data = await S.decode(encoded);
@@ -2239,9 +2244,14 @@ window.SessionUI = (() => {
       if (sequence === previewSequence) showImport(data, true);
     } catch (error) {
       if (sequence === previewSequence)
-        $("import-message").textContent = t("session.importError", {
-          msg: error.message,
-        });
+        tellWith(
+          $("import-message"),
+          friendlyError(error),
+          // A link that is wrong or gone will not get better by asking again.
+          error.lasting || friendlyError(error) === t("err.badLink")
+            ? []
+            : [["main.tryAgain", () => previewLink(text)]],
+        );
     }
   }
   function openImportLink(link) {
@@ -2275,7 +2285,7 @@ window.SessionUI = (() => {
     );
     if (!selected.length) throw Error(t("session.noSelection"));
     const sequence = ++shareSequence;
-    $("session-share-dialog").showModal();
+    if (!$("session-share-dialog").open) $("session-share-dialog").showModal();
     $("share-link").value = "";
     $("share-message").textContent = t("imp.making");
     $("copy-share").disabled = true;
@@ -2532,13 +2542,6 @@ window.SessionUI = (() => {
   }
   // "Failed to fetch" is what a browser reports when Scryfall turns requests
   // away for coming too fast; say that instead.
-  function friendlyError(error) {
-    return /failed to fetch|networkerror|load failed/i.test(
-      String(error?.message || error),
-    )
-      ? t("workbench.scryfallBusy")
-      : error?.message || String(error);
-  }
   function drawPageLegend(doc, page, g, number, total) {
     // ASCII labels avoid jsPDF standard fonts corrupting accented deck names.
     const ascii = (text) =>
@@ -2606,6 +2609,22 @@ window.SessionUI = (() => {
       });
     });
   }
+  // The session that did not open goes to the recent ones before a new one is
+  // written in its place.
+  async function keepUnread() {
+    try {
+      const value = (await S.get("state", "current"))?.value;
+      if (!value?.decks?.length) return;
+      await S.put("history", {
+        id: "unread-" + (value.updated || 0),
+        title: value.decks.map((d) => d?.title || "").join(" + "),
+        updated: Date.now(),
+        value,
+      });
+    } catch (error) {
+      console.error("Unread session:", error);
+    }
+  }
   async function boot() {
     busy = true;
     // Coming from the page of a precon, its cards are on the way.
@@ -2629,8 +2648,9 @@ window.SessionUI = (() => {
       // Only a deck changed since the record it stands on is written.
       if (await library.baseline(decks)) revision++;
     } catch (error) {
-      $("save-state").textContent = t("session.restoreFail");
       console.error(error);
+      await keepUnread();
+      $("save-state").textContent = t("session.restoreFail");
     } finally {
       booting = false;
       busy = false;
@@ -2663,19 +2683,24 @@ window.SessionUI = (() => {
         "",
         location.pathname + location.search,
       );
-    importPrecon(precon).catch((error) => {
-      window.DeckGhost?.end();
-      render();
-      reportError(error);
-    });
+    const bring = () =>
+      importPrecon(precon).catch((error) => {
+        window.DeckGhost?.end();
+        render();
+        reportError(error, bring);
+      });
+    bring();
   }
   window.addEventListener("hashchange", openHashLink);
-  $("share-session").addEventListener("click", () =>
-    share().catch(reportError),
-  );
-  $("menu-share").addEventListener("click", () =>
-    share().catch(reportError),
-  );
+  const startShare = () =>
+    share().catch((error) => {
+      if (!$("session-share-dialog").open) return reportError(error);
+      tellWith($("share-message"), friendlyError(error), [
+        ["main.tryAgain", startShare],
+      ]);
+    });
+  $("share-session").addEventListener("click", startShare);
+  $("menu-share").addEventListener("click", startShare);
   $("export-session").addEventListener("click", () => {
     try {
       exportBackup();
@@ -2714,26 +2739,20 @@ window.SessionUI = (() => {
       if (file.size > S.MAX_BYTES) throw Error("File too large");
       showImport(JSON.parse(await file.text()));
     } catch (error) {
-      $("import-message").textContent = t("session.importError", {
-        msg: error.message,
-      });
+      $("import-message").textContent = friendlyError(error);
     }
     event.target.value = "";
   });
-  $("merge-import").addEventListener("click", () =>
-    importPending(false).catch((error) => {
-      $("import-message").textContent = t("session.importError", {
-        msg: friendlyError(error),
-      });
-    }),
-  );
-  $("replace-import").addEventListener("click", () =>
-    importPending(true).catch((error) => {
-      $("import-message").textContent = t("session.importError", {
-        msg: friendlyError(error),
-      });
-    }),
-  );
+  // The buttons that import stay right below, ready for another try.
+  for (const [button, replace] of [
+    ["merge-import", false],
+    ["replace-import", true],
+  ])
+    $(button).addEventListener("click", () =>
+      importPending(replace).catch((error) => {
+        $("import-message").textContent = friendlyError(error);
+      }),
+    );
   let copiedTimer;
   $("copy-share").addEventListener("click", async () => {
     try {

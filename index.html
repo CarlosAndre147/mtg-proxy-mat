@@ -170,6 +170,15 @@
       <button id="account-again" type="button" data-i18n="account.again" hidden>
         Try again
       </button>
+      <button
+        id="account-library"
+        type="button"
+        popovertarget="library-panel"
+        data-i18n="workspace.library"
+        hidden
+      >
+        Library
+      </button>
       <hr />
       <button id="account-leave" type="button" data-i18n="account.leave">
         Sign out
@@ -471,6 +480,9 @@
           <button id="retry-btn" class="hidden" data-i18n="btn.retry">
             Retry failed cards
           </button>
+          <button id="status-again" type="button" data-i18n="main.tryAgain" hidden>
+            Try again
+          </button>
         </div>
         <div id="workspace-empty" class="workspace-empty" hidden>
           <h2 data-i18n="workspace.emptyHeading">
@@ -705,6 +717,12 @@
               hidden
             >
               Find the card
+            </button>
+          </div>
+          <div id="english-notice" class="notice" hidden>
+            <span id="english-text" role="status"></span
+            ><button id="translate-again" type="button" data-i18n="main.tryAgain">
+              Try again
             </button>
           </div>
           <div id="deferred-notice" class="notice" hidden>
@@ -1026,6 +1044,12 @@
               Find the card
             </button>
             <button id="print-blocked-skip" class="quiet" type="button"></button>
+          </div>
+          <div id="print-empty-note" class="notice print-blocked" hidden>
+            <p data-i18n="session.printNoCards" role="status"></p>
+            <button id="print-all" type="button" data-i18n="main.printAll">
+              Print every card
+            </button>
           </div>
           <p id="pdf-result" class="field-hint" role="status"></p>
           <div id="pdf-progress" class="pdf-progress" hidden>
@@ -1417,6 +1441,7 @@
         Delete your account?
       </h2>
       <p data-i18n="account.deleteText"></p>
+      <p id="account-delete-error" class="error-text" role="status" hidden></p>
       <form method="dialog" class="imp-end">
         <button autofocus data-i18n="dlg.cancel">Cancel</button>
         <button
