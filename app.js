@@ -4069,6 +4069,15 @@ function isCardRebuilding(card) {
   return cardRebuilds.has(card);
 }
 
+// Where an edition is among those of the card. The full catalog leaves out what
+// it can replace (foil only), so a chosen one that is gone comes back.
+function placePrint(card, chosen) {
+  const index = card.prints.findIndex((print) => print.id === chosen.id);
+  if (index >= 0) return index;
+  card.prints = [...card.prints, chosen];
+  return card.prints.length - 1;
+}
+
 // Repaint a card with other choices. Works on a draft, so a failure leaves
 // the card as it was and edits made meanwhile (a quantity) are not lost.
 async function rebuildCard(card, changes = {}) {
@@ -4086,8 +4095,7 @@ async function rebuildCard(card, changes = {}) {
     }
     // The full catalog may have arrived meanwhile, in another order.
     if (draft.printIndex !== before.printIndex) {
-      const { id } = draft.prints[draft.printIndex];
-      card.printIndex = card.prints.findIndex((print) => print.id === id);
+      card.printIndex = placePrint(card, draft.prints[draft.printIndex]);
     }
   } finally {
     turn.end();

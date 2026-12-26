@@ -199,7 +199,10 @@ async function open(db) {
     },
     history: { replaceState() {} },
     navigator: {},
-    addEventListener() {},
+    listeners: {},
+    addEventListener(type, handler) {
+      (context.listeners[type] ||= []).push(handler);
+    },
     document: {
       createElement: (tag) => new El(tag),
       addEventListener() {},
@@ -230,6 +233,10 @@ async function open(db) {
       $(list)
         .children[0].children.find((n) => n.tag === "button")
         .click();
+      await settle();
+    },
+    leave: async () => {
+      for (const handler of context.listeners.pagehide) handler({});
       await settle();
     },
     undo: async () => {
@@ -339,4 +346,33 @@ test("a full library keeps the deck it could not take in the session", async () 
   await page.settle();
   assert.equal(page.ui.decks().length, 1);
   assert.equal(page.context.statuses.at(-1), "imp.keptDeckFull");
+});
+
+test("leaving an idle tab does not undo what another tab did", async () => {
+  const { db, page: idle } = await sessionWith(deck("d1", "Alfa"));
+  await idle.leave();
+  const working = await open(db);
+  await working.edit(0, 5);
+  await working.leave();
+  await idle.leave();
+  const { decks } = db.stores.state.get("current").value;
+  assert.equal(decks[0].cards[0].qty, 5);
+  for (let qty = 6; qty < 9; qty++) {
+    const again = await open(db);
+    await again.edit(0, qty);
+    await again.leave();
+    await idle.leave();
+  }
+  assert.deepEqual(saved(db), [["Alfa", 8]]);
+});
+
+test("a deck whose record was deleted is not removed without another copy", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"));
+  assert.equal(db.stores.decks.size, 1);
+  db.stores.decks.clear();
+  await page.edit(0, 4);
+  db.fail.add("history");
+  await page.ui.removeDeck(page.ui.decks()[0]);
+  await page.settle();
+  assert.equal(page.ui.decks().length, 1);
 });

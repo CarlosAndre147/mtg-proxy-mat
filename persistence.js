@@ -435,10 +435,13 @@
     }
     return {
       // Whether the library already holds what this deck is now.
-      isCurrent: (deck) =>
-        !hasContent(deck) || (!!deck.libraryId && unchanged(deck)),
-      opened(deck, row) {
-        setBase(deck, rowSignature(row), deckSignature(deck));
+      isCurrent: (deck, rows) =>
+        !hasContent(deck) ||
+        (!!deck.libraryId &&
+          unchanged(deck) &&
+          (!rows || rows.some((r) => r.id === deck.libraryId))),
+      opened(deck, rowSig) {
+        setBase(deck, rowSig, deckSignature(deck));
       },
       // Decks that point to a record without saying which state of it they came
       // from, as saved by an older version of the app.
@@ -482,7 +485,7 @@
           await storage.update("decks", deck.libraryId, (row) => {
             signature = deckSignature(deck);
             if (!row) verdict = "deleted";
-            else if (row.sig === signature) verdict = "same";
+            else if (rowSignature(row) === signature) verdict = "same";
             else if (rowSignature(row) !== deck.librarySig)
               verdict = "diverged";
             else {

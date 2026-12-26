@@ -34,6 +34,7 @@ window.SessionUI = (() => {
       return { list: decks, settings: options() };
     },
     write: async ({ list, settings }) => {
+      const before = basesOf(list);
       const result = await library.sync(list, settings);
       libraryNotice(result.full ? t("imp.full", { n: S.LIBRARY_MAX }) : "");
       if (result.renamed.length) {
@@ -41,11 +42,22 @@ window.SessionUI = (() => {
         $("deck-name").textContent = deckTitle;
         render();
       }
-      // The session remembers which record each deck now stands on.
-      persistSession();
+      // The session remembers which record each deck now stands on. A tab where
+      // nothing moved writes nothing: another one may have a newer session.
+      if (basesOf(list) !== before) persistSession();
       if (result.written || result.linked) await renderLibrary();
     },
   });
+  const basesOf = (list) =>
+    JSON.stringify(
+      list.map((d) => [
+        d.id,
+        d.title,
+        d.libraryId,
+        d.librarySig,
+        d.libraryLocal,
+      ]),
+    );
   function persistSession() {
     revision++;
     autosave.request();
@@ -1488,14 +1500,15 @@ window.SessionUI = (() => {
       console.error(error);
       copied = false;
     }
-    const behind = list.filter((d) => !library.isCurrent(d));
-    if (!behind.length) return true;
-    let full = false;
+    let rows;
     try {
-      full = (await S.list("decks")).length >= S.LIBRARY_MAX;
+      rows = await S.list("decks");
     } catch {
       copied = false;
     }
+    const behind = list.filter((d) => !library.isCurrent(d, rows));
+    if (!behind.length) return true;
+    const full = rows?.length >= S.LIBRARY_MAX;
     if (copied && !full) return true;
     const whenFull = whole
         ? t("imp.keptSessionFull")
@@ -1599,6 +1612,8 @@ window.SessionUI = (() => {
         return;
       }
       if (!stored?.deck) throw Error("Saved deck is no longer available");
+      // Read now: opening may complete the stored deck.
+      const storedSignature = S.rowSignature(stored);
       await checkpoint();
       // The session holds an older state of this record. Untouched, it is
       // brought up to date; edited, it goes on as a deck of its own.
@@ -1625,7 +1640,7 @@ window.SessionUI = (() => {
       if (at >= 0) decks.splice(at, 0, decks.pop());
       activate(deck);
       await ensureDeferred();
-      library.opened(deck, stored);
+      library.opened(deck, storedSignature);
       cards = deck.cards;
       renderGrid();
       changed();

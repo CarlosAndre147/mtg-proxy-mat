@@ -151,3 +151,35 @@ test("an edition chosen while the full catalog arrives is the one that stays", a
   assert.equal(card.prints.length, 4);
   assert.deepEqual([...card.faces], ["p20"]);
 });
+
+test("a foil-only edition the full catalog leaves out stays chosen", async () => {
+  const print = (id) => ({ id, set: id, collector_number: "1" });
+  const card = {
+    english: { oracle_id: "o" },
+    prints: [print("p10"), print("foil")],
+    printIndex: 0,
+    faces: ["p10"],
+  };
+  const ctx = vm.createContext({
+    cards: [card],
+    updateCardTile() {},
+    computeStatus: () => "english",
+    printKey: (p) => p.id,
+    buildFaces: async (draft) => {
+      const { id } = draft.prints[draft.printIndex];
+      await later();
+      return [id];
+    },
+  });
+  ctx.window = ctx;
+  vm.runInContext(
+    cut("const cardRebuilds", "// Edit the texts painted") +
+      ";globalThis.choosePrinting = choosePrinting",
+    ctx,
+  );
+  const choosing = ctx.choosePrinting(card, 1);
+  card.prints = [print("p01"), print("p10")];
+  card.printIndex = 1;
+  await choosing;
+  assert.equal(card.prints[card.printIndex]?.id, "foil");
+});

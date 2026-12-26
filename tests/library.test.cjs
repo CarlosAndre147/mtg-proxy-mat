@@ -272,3 +272,18 @@ test("restored decks never share an id or a list of cards", () => {
   b.cards[0].name = "B";
   assert.equal(a.cards[0].name, "A");
 });
+
+test("a record rewritten by the old version, equal to the session, gets no copy", async () => {
+  const store = memory(),
+    library = libraryOf(store),
+    d = deck("a");
+  await library.sync([d], {});
+  d.cards[0].qty = 3;
+  const row = store.rows.get("a");
+  delete row.sig;
+  delete row.base;
+  row.deck.cards[0].qty = 3;
+  await library.sync([d], {});
+  assert.equal(store.rows.size, 1);
+  assert.equal(d.title, "Deck a");
+});

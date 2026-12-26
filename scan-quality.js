@@ -352,7 +352,7 @@
         if (!stillValid()) return false;
         if (!turn.isCurrent()) continue;
         // The catalog may have arrived meanwhile, in another order.
-        card.printIndex = card.prints.findIndex((print) => print.id === id);
+        card.printIndex = root.placePrint(card, draft.prints[index]);
         for (const key of [
           "faces",
           "status",
