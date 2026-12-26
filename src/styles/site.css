@@ -364,26 +364,10 @@ html[data-view="home"] .imp-options {
 #home-precons :is(a, .cover) {
   width: auto;
 }
-/* Without room beside the field, the sheet goes below it as a small sample
- * with its caption at the side: the field stays the largest thing. */
+/* Without room beside the field, the sheet would be too small to show anything. */
 @media (max-width: 900px) {
-  html[data-view="home"] .review-workspace > .sheet {
-    margin-top: 26px;
-  }
-  html[data-view="home"][data-decks]:not([data-decks="0"]) .review-workspace > .sheet {
-    display: none;
-  }
   .sheet {
-    --mm: 0.56px;
-    display: grid;
-    grid-template-columns: calc(210 * var(--mm)) minmax(0, 32ch);
-    align-items: center;
-    gap: 18px;
-    width: auto;
-    margin-top: 26px;
-  }
-  .sheet figcaption {
-    margin: 0;
+    display: none;
   }
 }
 /* With room beside the field, the decks go there while they fit in one row,
