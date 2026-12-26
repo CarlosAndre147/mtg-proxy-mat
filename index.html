@@ -180,6 +180,41 @@
             autocomplete="off"
             data-i18n-placeholder="imp.placeholder"
           ></textarea>
+          <!-- What it takes. Each one shows its example in the field. -->
+          <div
+            id="imp-from"
+            class="imp-from"
+            role="group"
+            data-i18n-aria="imp.from"
+          >
+            <button type="button" data-example="https://archidekt.com/decks/123456">
+              Archidekt
+            </button>
+            <button
+              type="button"
+              data-example="https://mtgtop8.com/event?e=12345&amp;d=678901"
+            >
+              MTGTop8
+            </button>
+            <button type="button" data-example="https://cubecobra.com/cube/deck/…">
+              CubeCobra
+            </button>
+            <button type="button" data-moxfield>Moxfield</button>
+            <button
+              type="button"
+              data-example="4 Lightning Bolt&#10;1 Sol Ring (CMM) 410"
+              data-i18n="imp.from.list"
+            >
+              Card list
+            </button>
+            <button
+              type="button"
+              data-example="Riders of Rohan"
+              data-i18n="imp.from.precon"
+            >
+              Precon
+            </button>
+          </div>
           <!-- What the field holds, in the shape the loader reads. -->
           <input type="hidden" id="deck-url" />
           <textarea id="deck-text" hidden></textarea>

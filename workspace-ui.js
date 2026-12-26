@@ -11,11 +11,15 @@ window.WorkspaceUI = (() => {
   };
   // Portuguese says "0 folhas", though its plural rules group 0 with 1.
   const sheetsText = (n) => plural("main.sheets", n || 2, { n });
+  // Nobody says in which currency the price was typed. In Portuguese it is the
+  // real; elsewhere the number goes alone.
   const money = (cents) =>
-    new Intl.NumberFormat(uiLangEntry(uiLang).tag, {
-      style: "currency",
-      currency: "BRL",
-    }).format(cents / 100);
+    new Intl.NumberFormat(
+      uiLangEntry(uiLang).tag,
+      uiLang === "pt"
+        ? { style: "currency", currency: "BRL" }
+        : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+    ).format(cents / 100);
 
   /* ---- Importing ---- */
 

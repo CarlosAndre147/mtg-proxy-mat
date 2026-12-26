@@ -67,6 +67,20 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
         `vendor/${file}`,
         hashed(`vendor/${file}`, read(`vendor/${file}`)),
       );
+  // Os idiomas também só carregam quando alguém usa.
+  if (fs.existsSync(path.join(root, "idiomas")))
+    for (const file of fs.readdirSync(path.join(root, "idiomas")))
+      vendor.set(
+        `idiomas/${file}`,
+        hashed(
+          `idiomas/${file}`,
+          esbuild.transformSync(read(`idiomas/${file}`).toString("utf8"), {
+            loader: "js",
+            minifyWhitespace: true,
+            charset: "utf8",
+          }).code,
+        ),
+      );
   const withVendor = (code) => {
     for (const [name, result] of vendor)
       code = code.replace(

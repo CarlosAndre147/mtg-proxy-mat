@@ -147,6 +147,37 @@ button.imp-x {
   font-size: 15px;
   line-height: 1.5;
 }
+.imp-from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.imp-from button {
+  min-height: 32px;
+  padding: 4px 11px;
+  border-color: var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.imp-from button:hover {
+  color: var(--text);
+}
+.imp-from button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+@media (max-width: 700px) {
+  .imp-from {
+    gap: 8px;
+  }
+  .imp-from button {
+    min-height: 40px;
+    padding-inline: 14px;
+  }
+}
 .imp-read {
   display: flex;
   flex-direction: column;

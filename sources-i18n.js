@@ -1,4 +1,4 @@
-// Mensagens dos sites de deck. Os outros idiomas caem no inglês.
+// Mensagens dos sites de deck.
 Object.assign(STRINGS.en, {
   "src.moxfield":
     "Moxfield doesn't let other sites read its decks. Export the list there and paste it here.",
