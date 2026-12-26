@@ -408,6 +408,8 @@
   "imp.linkDown": "Сейчас не получилось открыть ссылку. Попробуйте ещё раз.",
   "undo.action": "Отменить",
   "undo.deckRemoved": "Убрано из сессии: {name}.",
+  "undo.listUpdated": "Обновлено: {name}.",
+  "undo.listRestored": "Возвращено к тому моменту: {name}.",
   "undo.libraryDeleted": "Удалено из библиотеки: {name}.",
   "undo.sessionCleared": "Сессия очищена.",
   "account.enter": "Войти через Google",

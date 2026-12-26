@@ -2,7 +2,8 @@
 window.SessionUI = (() => {
   "use strict";
   const C = ProxyCore,
-    S = ProxyStorage;
+    S = ProxyStorage,
+    H = DeckHistory;
   let decks = [],
     activeId = null,
     busy = false,
@@ -31,9 +32,9 @@ window.SessionUI = (() => {
     canWrite: () => !booting && !busy,
     capture: () => {
       sync();
-      return { list: decks, settings: options() };
+      return { list: decks, settings: options(), noted: note() };
     },
-    write: async ({ list, settings }) => {
+    write: async ({ list, settings, noted }) => {
       const before = basesOf(list);
       const result = await library.sync(list, settings);
       libraryNotice(result.full ? t("imp.full", { n: S.LIBRARY_MAX }) : "");
@@ -44,7 +45,7 @@ window.SessionUI = (() => {
       }
       // The session remembers which record each deck now stands on. A tab where
       // nothing moved writes nothing: another one may have a newer session.
-      if (basesOf(list) !== before) persistSession();
+      if (noted || basesOf(list) !== before) persistSession();
       if (result.written || result.linked) await renderLibrary();
       if (result.written) window.AccountUI?.changed();
     },
@@ -57,8 +58,20 @@ window.SessionUI = (() => {
         d.libraryId,
         d.librarySig,
         d.libraryLocal,
+        d.historyMark,
       ]),
     );
+  // Writes down what changed in each deck since the last time it was seen.
+  function note(list = decks, settings) {
+    let changed = false;
+    for (const deck of list) {
+      const type = settings?.type || (deck.libraryId ? "start" : "edit");
+      if (H.record(deck, { ...settings, type: deck.history ? settings?.type || "edit" : type }))
+        changed = true;
+    }
+    if (changed) document.dispatchEvent(new CustomEvent("deckhistorychange"));
+    return changed;
+  }
   function persistSession() {
     revision++;
     autosave.request();
@@ -566,6 +579,179 @@ window.SessionUI = (() => {
         saveSoon();
       },
     });
+  }
+  /* The history of a deck and what can be done from it. */
+  const isLink = (text) => /^https?:\/\//i.test(text || "");
+  function history(deckId = activeId) {
+    sync();
+    const deck = decks.find((d) => d.id === deckId);
+    if (!deck) return null;
+    if (!busy && !booting && note([deck])) saveSoon();
+    return {
+      canUpdate: isLink(deck.source),
+      source: deck.source || "",
+      events: H.view(deck.history),
+    };
+  }
+  // Loads first and only then touches the deck: a network failure leaves it as
+  // it was.
+  async function applyPlan(deck, plan, { type, text, originalEntries }) {
+    const previous = {
+      cards: deck.cards.map((c) => [c, c.qty]),
+      deferredEntries: deck.deferredEntries.map((e) => [e, e.qty]),
+      failedEntries: (deck.failedEntries || []).map((e) => [e, e.qty]),
+      originalEntries: deck.originalEntries,
+    };
+    const loaded = [],
+      deferred = [],
+      failed = [];
+    if (plan.load.length)
+      failed.push(
+        ...(await loadEntries(plan.load, deck.lang || "en", false, loaded, {
+          lands: effective(deck).lands,
+          deferred,
+        })),
+      );
+    let tokens = [];
+    if (loaded.length && effective(deck).tokens)
+      tokens = await collectTokenEntries(loaded.map((c) => c.english));
+    const extra = [];
+    if (tokens.length)
+      failed.push(...(await loadEntries(tokens, deck.lang || "en", false, extra)));
+    for (const [entry, qty] of plan.qty) entry.qty = qty;
+    const kept = (list) => (list || []).filter((e) => e.qty > 0);
+    const next = kept(deck.cards),
+      firstToken = next.findIndex((c) => c.section === "tokens");
+    next.splice(firstToken < 0 ? next.length : firstToken, 0, ...loaded);
+    cards = deck.cards = [...next, ...extra];
+    if (typeof pruneOrphanTokens === "function") pruneOrphanTokens();
+    deck.cards = cards;
+    deck.deferredEntries = [...kept(deck.deferredEntries), ...deferred];
+    failedEntries = deck.failedEntries = [...kept(deck.failedEntries), ...failed];
+    if (originalEntries) deck.originalEntries = originalEntries;
+    note([deck], { type });
+    renderGrid();
+    changed();
+    hideStatus();
+    if (loaded.length && !deck.precon?.exact?.length) improveScans(deck);
+    window.Undo?.push({
+      text: t(text, { name: deck.title }),
+      undo: () =>
+        run(async () => {
+          sync();
+          if (!decks.includes(deck)) return;
+          for (const key of ["cards", "deferredEntries", "failedEntries"])
+            deck[key] = previous[key].map(([entry, qty]) => {
+              entry.qty = qty;
+              return entry;
+            });
+          deck.originalEntries = previous.originalEntries;
+          if (activeId === deck.id) {
+            cards = deck.cards;
+            failedEntries = deck.failedEntries;
+            renderGrid();
+          }
+          changed();
+        }),
+    });
+    return {
+      changes: H.view(deck.history)[0]?.changes || [],
+      failed: failed.map((e) => e.name),
+    };
+  }
+  const NOTHING = { changes: [], failed: [] };
+  const isEmptyPlan = (plan) => !plan.qty.size && !plan.load.length;
+  function openForChange(deckId) {
+    sync();
+    const deck = decks.find((d) => d.id === deckId);
+    if (!deck) throw Error("Unknown deck");
+    note([deck]);
+    if (activeId !== deck.id) activate(deck);
+    return deck;
+  }
+  // The same link again, or the list as it is now: what changed there reaches
+  // the deck, and what was changed here stays.
+  async function updateDeck(deckId, text = "") {
+    return run(async () => {
+      const deck = openForChange(deckId);
+      try {
+        if (!text && !isLink(deck.source)) throw Error(t("err.url"));
+        setStatus(t("status.loadingdeck"), 0.02);
+        const link = isLink(text.trim()) ? text.trim() : text ? "" : deck.source;
+        const found = await fetchDecklist(link, link ? "" : text);
+        const after = C.mergeEntries(found?.entries || []);
+        if (!after.length) throw Error(t("err.parse"));
+        const before = deck.originalEntries?.length
+          ? deck.originalEntries
+          : H.listNow(deck);
+        const plan = H.planUpdate(deck, before, after);
+        if (link && link !== deck.source) deck.source = link;
+        if (isEmptyPlan(plan)) {
+          deck.originalEntries = after;
+          hideStatus();
+          changed();
+          return NOTHING;
+        }
+        return await applyPlan(deck, plan, {
+          type: "update",
+          text: "undo.listUpdated",
+          originalEntries: after,
+        });
+      } catch (error) {
+        hideStatus();
+        throw error;
+      }
+    });
+  }
+  async function restoreVersion(deckId, eventId) {
+    return run(async () => {
+      const deck = openForChange(deckId);
+      const plan = H.planRestore(deck, eventId);
+      if (!plan) throw Error("Unknown event");
+      if (isEmptyPlan(plan)) return NOTHING;
+      try {
+        return await applyPlan(deck, plan, {
+          type: "restore",
+          text: "undo.listRestored",
+        });
+      } catch (error) {
+        hideStatus();
+        throw error;
+      }
+    });
+  }
+  // What the last PDF of the chosen decks did not have. Null when none of them
+  // was in a PDF yet, or when everything is new.
+  function changedSincePdf() {
+    sync();
+    const settings = options(),
+      left = H.missing(decks, settings);
+    if (!left.known) return null;
+    const cards = C.printableCards(decks, settings).reduce(
+      (n, x) => n + x.card.qty,
+      0,
+    );
+    if (left.cards === cards) return null;
+    return {
+      cards: left.cards,
+      sheets: C.buildPages(left.decks, settings).length,
+      all: { cards, sheets: C.buildPages(decks, settings).length },
+    };
+  }
+  // Called by pdf.js once the file was saved.
+  function pdfMade(left, summary, only) {
+    note();
+    const at = Date.now();
+    let marked = false;
+    for (const made of summary.decks) {
+      const deck = decks.find((d) => d.id === made.id);
+      if (!deck || !made.cards) continue;
+      if (H.printed(deck, left, { at, sheets: summary.sheets, only, cards: made.cards }))
+        marked = true;
+    }
+    if (!marked) return;
+    document.dispatchEvent(new CustomEvent("deckhistorychange"));
+    saveSoon();
   }
   async function createCustomDeck() {
     return run(async () => {
@@ -2560,6 +2746,11 @@ window.SessionUI = (() => {
       return hasMissingSelected();
     },
     configurePrint,
+    history,
+    updateDeck,
+    restoreVersion,
+    changedSincePdf,
+    pdfMade,
     switchDeck: (deckId) => {
       const deck = decks.find((d) => d.id === deckId);
       if (!busy && deck) {

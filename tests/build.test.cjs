@@ -72,3 +72,21 @@ test("strictness is kept and lazy vendor addresses get the hashed name", options
   write("b.js", "const later = 1");
   assert.throws(() => builder.build({ root, out }), /typeof later/);
 });
+
+test("the test sheet comes ready in each paper, the same in every build", options, () => {
+  const [a, b] = [temp(), temp()];
+  builder.build({ root: project, out: a });
+  builder.build({ root: project, out: b });
+  for (const [name, box] of [
+    ["a4", "595.28 841.89"],
+    ["a3", "841.89 1190.55"],
+    ["letter", "612. 792."],
+  ]) {
+    const file = path.join("files", `test-sheet-${name}.pdf`);
+    const data = fs.readFileSync(path.join(a, file));
+    assert.deepEqual(data, fs.readFileSync(path.join(b, file)));
+    const text = data.toString("latin1");
+    const [, w, h] = /MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(text);
+    assert.deepEqual([w, h].map((v) => Math.round(v)), box.split(" ").map((v) => Math.round(v)));
+  }
+});

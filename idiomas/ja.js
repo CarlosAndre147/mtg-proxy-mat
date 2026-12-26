@@ -386,6 +386,8 @@
   "imp.linkDown": "今はリンクを開けませんでした。もう一度お試しください。",
   "undo.action": "元に戻す",
   "undo.deckRemoved": "{name}をセッションから外しました。",
+  "undo.listUpdated": "{name}を更新しました。",
+  "undo.listRestored": "{name}をその時点に戻しました。",
   "undo.libraryDeleted": "{name}を保存デッキから削除しました。",
   "undo.sessionCleared": "セッションを消去しました。",
   "account.enter": "Googleでログイン",

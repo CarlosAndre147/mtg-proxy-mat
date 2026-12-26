@@ -40,11 +40,12 @@ function memory() {
       return next || null;
     },
     list: async () =>
-      [...rows.values()].map(({ id, title, sig, base }) => ({
+      [...rows.values()].map(({ id, title, sig, base, hist }) => ({
         id,
         title,
         sig,
         base,
+        hist,
       })),
   };
 }
@@ -286,4 +287,64 @@ test("a record rewritten by the old version, equal to the session, gets no copy"
   await library.sync([d], {});
   assert.equal(store.rows.size, 1);
   assert.equal(d.title, "Deck a");
+});
+
+const H = require("../deck-history.js");
+const print = (d, at) =>
+  H.printed(d, H.missing([d], {}), { at, sheets: 1 });
+const printable = (d) => {
+  d.cards[0].faces = ["face"];
+  d.cards[0].english = { name: "Sol Ring", type_line: "Artifact" };
+  return d;
+};
+
+test("a PDF reaches the record without counting as an edit", async () => {
+  const store = memory(),
+    library = libraryOf(store),
+    d = printable(deck("a"));
+  H.record(d, { at: 0 });
+  await library.sync([d], {});
+  const { sig, updated } = store.rows.get("a");
+  print(d, 1);
+  assert.equal((await library.sync([d], {})).written, 1);
+  const row = store.rows.get("a");
+  assert.equal(row.sig, sig);
+  assert.equal(row.updated, updated);
+  assert.equal(H.view(row.deck.history)[0].type, "pdf");
+  assert.equal(row.hist, H.mark(d.history));
+  assert.equal((await library.sync([d], {})).written, 0);
+});
+
+test("importing the same list again finds what was printed before", async () => {
+  const store = memory(),
+    library = libraryOf(store),
+    d = printable(deck("a"));
+  H.record(d, { at: 0 });
+  print(d, 1);
+  await library.sync([d], {});
+  const again = printable(deck("b", "Deck a"));
+  again.cards = structuredClone(d.cards);
+  H.record(again, { at: 9 });
+  await library.sync([again], {});
+  assert.equal(again.libraryId, "a");
+  assert.equal(H.missing([again], {}).cards, 0);
+});
+
+test("an edit keeps what another tab added to the history", async () => {
+  const store = memory(),
+    library = libraryOf(store),
+    d = printable(deck("a"));
+  H.record(d, { at: 0 });
+  await library.sync([d], {});
+  const tab = reload(d);
+  print(tab, 1);
+  await libraryOf(store).sync([tab], {});
+  d.cards[0].qty = 3;
+  H.record(d, { at: 2 });
+  await library.sync([d], {});
+  assert.deepEqual(
+    H.view(store.rows.get("a").deck.history).map((e) => e.type),
+    ["edit", "pdf", "import"],
+  );
+  assert.equal(H.missing([d], {}).cards, 2);
 });

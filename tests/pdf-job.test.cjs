@@ -16,7 +16,9 @@ function page({
   const events = [],
     placed = [],
     scripts = [],
-    tabs = [];
+    tabs = [],
+    rulers = [],
+    made = [];
   const deck = { id: "d", title: "Deck", selected: true, cards };
   const doc = {
     addImage: (...args) => placed.push(args),
@@ -59,8 +61,11 @@ function page({
       options: () => ({ paper: "a4", size: "card", dfc: "both", ...options }),
       decks: () => [deck],
       drawPageLegend() {},
+      pdfMade: (left, summary, only) => made.push({ left, summary, only }),
     },
     ProxyCore: require("../core.js"),
+    DeckHistory: require("../deck-history.js"),
+    PrintRuler: { onSheet: () => rulers.push(1) },
     $: () => node,
     prepareScan: prepare,
     wantsEnhancement: (c) => !!(c.lowResScan || c.scanSoft),
@@ -98,6 +103,8 @@ function page({
     placed,
     scripts,
     tabs,
+    rulers,
+    made,
     types: () => events.map((e) => e.type).filter((x) => x !== "pdfprogress"),
   };
 }
@@ -235,4 +242,33 @@ test("a script loads once, and again only after failing", async () => {
   await assert.rejects(p.ctx.loadOnce("other.js"), /other\.js/);
   await assert.rejects(p.ctx.loadOnce("other.js"));
   assert.equal(p.scripts.length, 3);
+});
+
+test("only what changed: the file holds the rest of the last one, and says so", async () => {
+  const H = require("../deck-history.js");
+  const p = page({
+    cards: Array.from({ length: 12 }, (_, i) => card("u" + i)),
+    prepare: ready,
+  });
+  H.record(p.deck, { at: 0 });
+  await p.job.start();
+  assert.equal(p.placed.length, 12);
+  assert.equal(p.rulers.length, 1, "one ruler, on the first of two sheets");
+  assert.equal(p.made[0].only, false);
+  H.printed(p.deck, p.made[0].left, { at: 1, sheets: 2 });
+  p.deck.cards[3] = card("new");
+  p.deck.cards[4].qty = 3;
+  p.placed.length = 0;
+  await p.job.start({ only: "changed" });
+  assert.equal(p.placed.length, 3);
+  assert.equal(p.made[1].only, true);
+  assert.equal(p.made[1].summary.sheets, 1);
+  assert.equal(p.deck.cards[4].qty, 3);
+});
+
+test("a preview does not count as printed", async () => {
+  const p = page({ cards: [card("a")], prepare: ready });
+  await p.job.start({ preview: true });
+  p.tabs[0].closed = true;
+  assert.equal(p.made.length, 0);
 });

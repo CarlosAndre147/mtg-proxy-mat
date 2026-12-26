@@ -1,12 +1,12 @@
 (function (root, factory) {
+  const node = typeof module === "object" && module.exports;
   const api = factory(
-    typeof module === "object" && module.exports
-      ? require("./core.js")
-      : root.ProxyCore,
+    node ? require("./core.js") : root.ProxyCore,
+    node ? require("./deck-history.js") : root.DeckHistory,
   );
-  if (typeof module === "object" && module.exports) module.exports = api;
+  if (node) module.exports = api;
   else root.ProxyStorage = api;
-})(globalThis, function (core) {
+})(globalThis, function (core, History) {
   "use strict";
   const MAX_BYTES = 4000000,
     MAX_LINK = 24000;
@@ -265,6 +265,7 @@
       libraryLocal: undefined,
       libraryKept: undefined,
       libraryRemoved: undefined,
+      historyMark: undefined,
     });
   }
   // A deck renamed only to tell it apart inside a session ("Name (1)") keeps
@@ -399,6 +400,9 @@
       title: libraryName(deck),
       updated: Date.now(),
       sig: signature,
+      ...(History.mark(deck.history)
+        ? { hist: History.mark(deck.history) }
+        : {}),
       base: deckSignature(deck, true),
       deck: libraryDeck({
         ...deck,
@@ -407,6 +411,34 @@
       }),
       settings,
     });
+    // What the record knows of the deck's past joins what the session knows.
+    // The deck's own list is the one that stays.
+    function joinHistory(deck, row) {
+      const joined = History.merge(row?.deck?.history, deck.history);
+      if (joined) deck.history = joined;
+    }
+    // A PDF changes the history without touching the deck: only that part of
+    // the record is written again.
+    async function shareHistory(deck) {
+      const mark = History.mark(deck.history);
+      if (!mark || mark === deck.historyMark) return false;
+      let wrote = false;
+      await storage.update("decks", deck.libraryId, (row) => {
+        if (!row?.deck) return null;
+        const own = deck.history;
+        joinHistory(deck, row);
+        const joined = History.mark(deck.history);
+        if (joined === row.hist) return null;
+        wrote = true;
+        return {
+          ...row,
+          hist: joined,
+          deck: { ...row.deck, history: History.merge(own, row.deck.history) || own },
+        };
+      });
+      deck.historyMark = History.mark(deck.history);
+      return wrote;
+    }
     // A new record beside whatever is there, under a name of its own.
     async function add(deck, decks, settings, result) {
       const rows = await storage.list("decks");
@@ -501,7 +533,10 @@
           if (!hasContent(deck)) continue;
           let signature = deckSignature(deck);
           // Nothing of its own to write, however old the deck may be.
-          if (deck.libraryId && unchanged(deck, signature)) continue;
+          if (deck.libraryId && unchanged(deck, signature)) {
+            if (await shareHistory(deck)) result.written++;
+            continue;
+          }
           if (!deck.libraryId) {
             const rows = await storage.list("decks");
             const base = deckSignature(deck, true);
@@ -511,6 +546,7 @@
             if (same) {
               deck.libraryId = same.id;
               setBase(deck, same.sig, signature);
+              if (await shareHistory(deck)) result.written++;
               result.linked++;
             } else await add(deck, decks, settings, result);
             continue;
@@ -526,6 +562,7 @@
               verdict = "diverged";
             else {
               verdict = "write";
+              joinHistory(deck, row);
               return record(deck, deck.libraryId, signature, settings);
             }
             return null;
@@ -541,7 +578,10 @@
             await add(deck, decks, settings, result);
           else {
             setBase(deck, signature);
-            if (verdict === "write") result.written++;
+            if (verdict === "write") {
+              result.written++;
+              deck.historyMark = History.mark(deck.history);
+            }
           }
         }
         return result;
@@ -600,6 +640,7 @@
     const result = { id: row.id, title: row.title, updated: row.updated };
     if (row.sig) result.sig = row.sig;
     if (row.base) result.base = row.base;
+    if (row.hist) result.hist = row.hist;
     if (store === "decks") {
       result.counts = core.copyCounts([
         { isCustom: row.deck?.isCustom, cards: row.deck?.cards },

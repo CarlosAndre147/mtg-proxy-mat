@@ -46,6 +46,9 @@ function openDatabase(dir) {
         ajustes TEXT NOT NULL, UNIQUE (conta, chave)
       );
     `);
+    // O resumo do histórico de cada deck chegou depois da tabela.
+    if (!db.prepare("PRAGMA table_info(decks)").all().some((c) => c.name === "hist"))
+      db.exec("ALTER TABLE decks ADD COLUMN hist TEXT NOT NULL DEFAULT ''");
     return db;
   } catch (error) {
     console.error(`banco indisponível (${error.code || error.name})`);

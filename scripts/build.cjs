@@ -178,6 +178,25 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   for (const file of fs.readdirSync(path.join(root, "data", "precons")))
     emit(`data/precons/${file}`, read(`data/precons/${file}`));
 
+  // A folha de teste sai pronta: serve a quem está sem JavaScript e a qualquer
+  // idioma, porque só tem números.
+  if (fs.existsSync(path.join(root, "print-ruler.js"))) {
+    const { jsPDF } = require(path.join(root, "vendor", "jspdf.umd.min.js"));
+    const { testSheet } = require(path.join(root, "print-ruler.js"));
+    for (const [name, w, h] of [
+      ["a4", 210, 297],
+      ["a3", 297, 420],
+      ["letter", 215.9, 279.4],
+    ]) {
+      const doc = new jsPDF({ unit: "mm", format: name, compress: true });
+      // O mesmo arquivo em toda montagem.
+      doc.setCreationDate(new Date(Date.UTC(2026, 11, 26)));
+      doc.setFileId("0".repeat(32));
+      testSheet(doc, { w, h });
+      emit(`files/test-sheet-${name}.pdf`, Buffer.from(doc.output("arraybuffer")));
+    }
+  }
+
   // Só o projeto de verdade tem as páginas de busca; os testes montam pedaços.
   if (fs.existsSync(path.join(root, "site", "gerar.cjs"))) {
     const css = esbuild.transformSync(read("site/paginas.css").toString("utf8"), {

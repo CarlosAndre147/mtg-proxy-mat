@@ -133,11 +133,12 @@ function memory() {
     put: async (s, row) => void stores[s].set(row.id, clone(row)),
     get: async (s, id) => clone(stores[s].get(id)),
     list: async (s) =>
-      [...stores[s].values()].map(({ id, title, sig, base }) => ({
+      [...stores[s].values()].map(({ id, title, sig, base, hist }) => ({
         id,
         title,
         sig,
         base,
+        hist,
       })),
     remove: async (s, id) => void stores[s].delete(id),
     removeIf: async (s, id, ok) =>
@@ -653,4 +654,97 @@ test("links of an account have a limit", options, async (t) => {
   assert.equal(await make("d1"), 201);
   assert.equal(await make("d1"), 201);
   assert.equal(await make("d2"), 507);
+});
+
+const H = require("../deck-history.js");
+// The deck as the page keeps it, with a face so that it can be printed.
+function told(row, change) {
+  const deck = structuredClone(row.deck);
+  deck.cards[0].faces = ["face"];
+  change(deck);
+  const sig = Storage.deckSignature(deck);
+  return { ...row, deck, sig, base: Storage.deckSignature(deck, true), hist: H.mark(deck.history) };
+}
+const types = (device, id) =>
+  H.view(device.storage.stores.decks.get(id).deck.history).map((e) => e.type);
+
+test("a PDF made on one device is known on the other, and never doubles a deck", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana"),
+    phone = await device(server, "Ana");
+  await pc.save(told(record("d1", "Alfa"), (d) => H.record(d, { at: 0 })));
+  await pc.sync();
+  await phone.sync();
+  // Printed here, edited there, before either one heard of the other.
+  const here = pc.storage.stores.decks.get("d1");
+  await pc.save(told(here, (d) => H.printed(d, H.missing([d], {}), { at: 1, sheets: 1 })));
+  const there = phone.storage.stores.decks.get("d1");
+  await phone.save(
+    told(there, (d) => {
+      d.cards[0].qty = 3;
+      H.record(d, { at: 2 });
+    }),
+  );
+  await phone.sync();
+  await pc.sync();
+  await phone.sync();
+  for (const device of [pc, phone]) {
+    assert.deepEqual(device.decks(), [["Alfa", 3]]);
+    assert.deepEqual(types(device, "d1"), ["edit", "pdf", "import"]);
+    assert.equal(
+      H.missing([device.storage.stores.decks.get("d1").deck], {}).cards,
+      2,
+    );
+  }
+  // Settled: one more pass on each side moves nothing.
+  for (const device of [pc, phone, pc])
+    assert.deepEqual(await device.sync(), { received: 0, sent: 0, problem: "" });
+});
+
+test("two PDFs of the same deck, one on each device, both stay", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana"),
+    phone = await device(server, "Ana");
+  await pc.save(told(record("d1", "Alfa"), (d) => H.record(d, { at: 0 })));
+  await pc.sync();
+  await phone.sync();
+  for (const [device, at] of [[pc, 1], [phone, 2]])
+    await device.save(
+      told(device.storage.stores.decks.get("d1"), (d) =>
+        H.printed(d, H.missing([d], {}), { at, sheets: 1 }),
+      ),
+    );
+  await pc.sync();
+  await phone.sync();
+  await pc.sync();
+  for (const device of [pc, phone]) {
+    assert.deepEqual(types(device, "d1"), ["pdf", "pdf", "import"]);
+    assert.deepEqual(device.decks(), [["Alfa", 1]]);
+  }
+});
+
+test("an older page that knows no history does not erase it", options, async (t) => {
+  const server = await start(t);
+  const ana = await device(server, "Ana");
+  const row = told(record("d1", "Alfa"), (d) => H.record(d, { at: 0 }));
+  await ana.save(row);
+  await ana.sync();
+  const { rev } = await ana.api.write("d1", 1, { ...row, hist: undefined, deck: { ...row.deck, history: undefined } });
+  assert.equal(rev, 1);
+  assert.ok((await ana.api.read("d1")).record.deck.history);
+});
+
+test("a database from before the history opens with everything in place", options, async (t) => {
+  const { DatabaseSync } = require("node:sqlite");
+  const { openDatabase } = require("../server/db.cjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "proxy-antes-"));
+  const old = new DatabaseSync(path.join(dir, "proxy-table.db"));
+  old.exec(`CREATE TABLE decks (conta TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL,
+    sig TEXT NOT NULL, corpo BLOB, portatil BLOB, PRIMARY KEY (conta, id));
+    INSERT INTO decks VALUES ('c', 'd', 1, 's', x'00', x'00')`);
+  old.close();
+  const db = openDatabase(dir);
+  assert.equal(db.prepare("SELECT hist FROM decks").get().hist, "");
+  db.close();
+  openDatabase(dir).close();
 });

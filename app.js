@@ -402,10 +402,10 @@ function loadDecklist() {
   return deckCache.promise;
 }
 
-async function fetchDecklist() {
-  const url = $("deck-url").value.trim();
-  const pasted = $("deck-text").value.trim();
-
+async function fetchDecklist(
+  url = $("deck-url").value.trim(),
+  pasted = $("deck-text").value.trim(),
+) {
   let deck = null;
   if (url) {
     if (/moxfield\.com/i.test(url)) deck = await loadMoxfield(url);

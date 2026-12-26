@@ -3,10 +3,13 @@
    two decks, and an edit wins over a deletion. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
-  const api = factory(node ? require("./core.js") : root.ProxyCore);
+  const api = factory(
+    node ? require("./core.js") : root.ProxyCore,
+    node ? require("./deck-history.js") : root.DeckHistory,
+  );
   if (node) module.exports = api;
   else root.AccountSync = api;
-})(globalThis, function (core) {
+})(globalThis, function (core, History) {
   "use strict";
   const STATE = "account";
   // `api` talks to the server: changes(since), read(id), write(id, base, record)
@@ -38,8 +41,8 @@
         base: (id) => (mine(id) ? state.decks[id] : null),
         foreign: (id) => !!state.decks[id] && !mine(id),
         ids: () => Object.keys(state.decks).filter(mine),
-        agree(id, rev, sig) {
-          state.decks[id] = { account, rev, sig };
+        agree(id, rev, sig, hist) {
+          state.decks[id] = { account, rev, sig, ...(hist ? { hist } : {}) };
           return storage.put("state", state);
         },
         forget(id) {
@@ -72,10 +75,20 @@
           kept = true;
           return null;
         }
-        return record;
+        return withHistory(record, row?.deck?.history);
       });
-      if (!kept) await state.agree(id, rev, record.sig);
+      if (!kept) await state.agree(id, rev, record.sig, record.hist);
       return !kept;
+    }
+    // Histories never compete: what each side saw is joined.
+    function withHistory(record, other) {
+      const history = History.merge(other, record.deck?.history);
+      if (!history) return record;
+      return {
+        ...record,
+        hist: History.mark(history),
+        deck: { ...record.deck, history },
+      };
     }
     // Both sides changed: the account keeps the deck and this browser's version
     // goes on beside it, under a name of its own.
@@ -122,7 +135,12 @@
         rows.delete(id);
         return base && state.forget(id);
       }
-      if (row && row.sig === change.sig) return state.agree(id, rev, row.sig);
+      if (
+        row &&
+        row.sig === change.sig &&
+        (!change.hist || change.hist === row.hist)
+      )
+        return state.agree(id, rev, row.sig, change.hist);
       let remote;
       try {
         remote = await api.read(id);
@@ -131,8 +149,15 @@
         if (error.status === 404) return;
         throw error;
       }
-      if (row && row.sig === remote.record.sig)
-        return state.agree(id, remote.rev, row.sig);
+      if (row && row.sig === remote.record.sig) {
+        await storage.update("decks", id, (here) => {
+          if (!here) return null;
+          const joined = withHistory(here, remote.record.deck?.history);
+          return joined.hist === here.hist ? null : joined;
+        });
+        if (remote.record.hist !== row.hist) result.received++;
+        return state.agree(id, remote.rev, row.sig, remote.record.hist);
+      }
       if (edited) {
         if (await separate(state, id, remote, rows)) result.received++;
         return;
@@ -166,8 +191,10 @@
       let again = false;
       for (const row of rows.values()) {
         const base = state.base(row.id);
-        if (state.foreign(row.id) || base?.sig === row.sig) continue;
-        if (refused.has(row.id + row.sig)) {
+        const was = row.sig + (row.hist || "");
+        if (state.foreign(row.id) || (base && base.sig + (base.hist || "") === was))
+          continue;
+        if (refused.has(row.id + was)) {
           result.problem ||= "refused";
           continue;
         }
@@ -176,13 +203,13 @@
         record.sig = storage.rowSignature(record);
         try {
           const { rev } = await api.write(row.id, base?.rev || 0, record);
-          await state.agree(row.id, rev, record.sig);
+          await state.agree(row.id, rev, record.sig, record.hist);
           result.sent++;
         } catch (error) {
           if (error.status === 409) again = true;
           else if (error.status === 507) result.problem = "full";
           else if (error.status === 400 || error.status === 413) {
-            refused.add(row.id + row.sig);
+            refused.add(row.id + was);
             result.problem ||= "refused";
           } else throw error;
         }

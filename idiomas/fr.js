@@ -386,6 +386,8 @@
   "imp.linkDown": "Impossible d'ouvrir le lien pour le moment. Réessayez.",
   "undo.action": "Annuler",
   "undo.deckRemoved": "{name} a quitté la session.",
+  "undo.listUpdated": "{name} a été mis à jour.",
+  "undo.listRestored": "{name} est revenu à ce moment-là.",
   "undo.libraryDeleted": "{name} a été supprimé de la bibliothèque.",
   "undo.sessionCleared": "La session a été vidée.",
   "account.enter": "Se connecter avec Google",
