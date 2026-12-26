@@ -187,7 +187,7 @@ async function device(server, who) {
   const engine = createAccountSync({
     storage,
     api,
-    newId: () => "novo-" + ++serial,
+    newId: () => "new-" + ++serial,
     onMoved: (m) => moves.push(m),
   });
   return {
@@ -265,7 +265,7 @@ test("a sign-in that does not match is refused", options, async (t) => {
   const plain = await start(t);
   const other = plain.jar();
   assert.equal(
-    (await other.login("Ana", { state: "outro" })).headers.get("location"),
+    (await other.login("Ana", { state: "another" })).headers.get("location"),
     "/#sign-in-failed",
   );
   assert.equal(
@@ -273,10 +273,10 @@ test("a sign-in that does not match is refused", options, async (t) => {
     "/#sign-in-failed",
   );
   for (const change of [
-    (c) => ({ ...c, aud: "outro site" }),
+    (c) => ({ ...c, aud: "another site" }),
     (c) => ({ ...c, iss: "https://mal.test" }),
     (c) => ({ ...c, exp: Date.now() / 1000 - 3600 }),
-    (c) => ({ ...c, nonce: "outro" }),
+    (c) => ({ ...c, nonce: "another" }),
     (c) => ({ ...c, sub: undefined }),
   ]) {
     const browser = (await start(t, {}, google(change))).jar();
@@ -454,7 +454,7 @@ test("an answer lost on the way does not double or lose a deck", options, async 
   const write = pc.api.write;
   pc.api.write = async (...args) => {
     await write(...args);
-    throw Error("sem rede");
+    throw Error("offline");
   };
   await assert.rejects(pc.sync());
   pc.api.write = write;

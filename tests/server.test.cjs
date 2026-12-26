@@ -36,7 +36,7 @@ async function start(t, options = {}) {
   });
   await new Promise((r) => app.server.listen(0, "127.0.0.1", r));
   const { port } = app.server.address();
-  // http cru: sem descompactar e sem normalizar o caminho.
+  // Raw http, so nothing is decompressed and the path is not normalised.
   const request = (target, { method = "GET", headers = {}, body } = {}) =>
     new Promise((resolve, reject) => {
       const req = http.request(
@@ -118,7 +118,7 @@ test("static files: no listing, no traversal, no hidden files", async (t) => {
   for (const target of [
     "/data",
     "/data/",
-    "/nada",
+    "/nothing",
     "/.secret",
     "/../package.json",
     "/..%2f..%2fpackage.json",
@@ -235,10 +235,10 @@ test("deck: errors, redirects, size and rate limits", async (t) => {
     [502, "source_unavailable"],
     [404, "not_found"],
   ];
-  for (const [i, [status, erro]] of expected.entries()) {
+  for (const [i, [status, error]] of expected.entries()) {
     const res = await deckRequest(request, `archidekt.com/decks/${i + 1}`);
     assert.equal(res.status, status, `deck ${i + 1}`);
-    assert.deepEqual(res.json(), { error: erro });
+    assert.deepEqual(res.json(), { error });
   }
   assert.ok(asked.every((u) => u.startsWith("https://archidekt.com/")));
   const bad = await deckRequest(request, "https://example.com/decks/1");
@@ -315,7 +315,7 @@ test("links: same content same id, validated, limited and expiring", needsDb, as
   clock += 100 * 86400000;
   assert.equal((await request(`/api/links/${id}`)).status, 200);
   clock += 100 * 86400000;
-  // O primeiro foi aberto há 100 dias, o segundo há 200.
+  // The first was opened 100 days ago, the second 200.
   assert.equal((await request(`/api/links/${id}`)).status, 200);
   assert.equal((await post(request, "/api/links", deck("c"))).status, 201);
   clock += 181 * 86400000;
