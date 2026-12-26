@@ -964,6 +964,10 @@ i[data-c="wu"] {
   font-size: 14px;
   vertical-align: 1px;
 }
+/* Images stay on the page once loaded, for whoever comes back to them. */
+.deck-list[data-view="text"] .cards img {
+  display: none;
+}
 /* The same list with the cards themselves: spread out, or in piles that show the
    title of each one. */
 .deck-list:is([data-view="images"], [data-view="piles"]) {
