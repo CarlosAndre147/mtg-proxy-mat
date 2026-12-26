@@ -70,8 +70,15 @@ function createConta({
     esticar: db.prepare("UPDATE sessoes SET expira = ? WHERE hash = ?"),
     fechar: db.prepare("DELETE FROM sessoes WHERE hash = ?"),
     vencer: db.prepare("DELETE FROM sessoes WHERE expira <= ?"),
+    excluir: db.prepare(
+      "INSERT OR REPLACE INTO excluidas (id, quando) VALUES (?, ?)",
+    ),
+    esquecer: db.prepare("DELETE FROM excluidas WHERE quando < ?"),
   };
-  const purge = () => q.vencer.run(now());
+  const purge = () => {
+    q.vencer.run(now());
+    q.esquecer.run(now() - 60 * DAY);
+  };
   purge();
 
   const redirect = (res, to, cookies) => {
@@ -229,6 +236,7 @@ function createConta({
       for (const table of ["decks", "links_conta", "sessoes"])
         db.prepare(`DELETE FROM ${table} WHERE conta = ?`).run(conta);
       db.prepare("DELETE FROM contas WHERE id = ?").run(conta);
+      q.excluir.run(conta, now());
       db.exec("COMMIT");
     } catch (error) {
       db.exec("ROLLBACK");

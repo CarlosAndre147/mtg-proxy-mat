@@ -11,13 +11,19 @@
   const STATE = "account";
   // `api` talks to the server: changes(since), read(id), write(id, base, record)
   // and remove(id, base). A refused request throws an error with its `status`.
-  function createAccountSync({ storage, api, newId, onMoved = () => {} }) {
+  function createAccountSync({
+    storage,
+    api,
+    newId,
+    onMoved = () => {},
+    onRemoved = () => {},
+  }) {
     const refused = new Set();
     // What this browser last agreed on with the account, deck by deck. A deck
     // that belongs to another account is left alone.
     async function load(account) {
       const saved = await storage.get("state", STATE);
-      const state = { id: STATE, since: {}, decks: {}, ...saved };
+      const state = { id: STATE, since: {}, eras: {}, decks: {}, ...saved };
       const mine = (id) => state.decks[id]?.account === account;
       return {
         since: () => state.since[account] || 0,
@@ -27,6 +33,8 @@
             state.since[account] || 0,
           ),
         advance: (rev) => (state.since[account] = rev),
+        era: () => state.eras[account],
+        setEra: (era) => (state.eras[account] = era),
         base: (id) => (mine(id) ? state.decks[id] : null),
         foreign: (id) => !!state.decks[id] && !mine(id),
         ids: () => Object.keys(state.decks).filter(mine),
@@ -107,7 +115,10 @@
         if (edited) return base && state.agree(id, rev, "");
         if (row && !(await storage.removeIf("decks", id, (r) => storage.rowSignature(r) === row.sig)))
           return;
-        if (row) result.received++;
+        if (row) {
+          result.received++;
+          onRemoved(id);
+        }
         rows.delete(id);
         return base && state.forget(id);
       }
@@ -196,12 +207,17 @@
         let since = state.since();
         for (let round = 0; round < 4; round++) {
           let list = await api.changes(since);
-          // The account went back in time (restored or made again): compare
+          // The account was made again or came back from a copy: compare
           // everything from the start.
-          if (list.rev < state.newest()) {
+          const known = state.era();
+          if (
+            list.rev < state.newest() ||
+            (known !== undefined && known !== list.era)
+          ) {
             await state.reset();
             list = await api.changes(0);
           }
+          state.setEra(list.era);
           const rows = await library();
           for (const change of list.decks)
             await receive(state, change, rows, result);
@@ -212,6 +228,15 @@
           since = 0;
         }
         return result;
+      },
+      // Right after signing in: a deck missing here was not deleted from the
+      // account, it was cleared from this browser while nobody was signed in.
+      async arrive(account) {
+        const state = await load(account);
+        const rows = await library();
+        for (const id of state.ids()) if (!rows.has(id)) await state.forget(id);
+        state.advance(0);
+        await state.save();
       },
       // Whether the account holds these decks exactly as they are here.
       async holds(account, decks) {

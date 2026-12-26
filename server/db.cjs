@@ -29,12 +29,17 @@ function openDatabase(dir) {
         hash TEXT PRIMARY KEY, conta TEXT NOT NULL, expira INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS sessoes_conta ON sessoes (conta);
-      -- corpo nulo: deck apagado, para os outros aparelhos saberem.
+      -- corpo nulo: deck apagado, para os outros aparelhos saberem. portatil é só o
+      -- que um link mostra.
       CREATE TABLE IF NOT EXISTS decks (
         conta TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL,
-        sig TEXT NOT NULL, corpo BLOB, PRIMARY KEY (conta, id)
+        sig TEXT NOT NULL, corpo BLOB, portatil BLOB, PRIMARY KEY (conta, id)
       );
       CREATE INDEX IF NOT EXISTS decks_rev ON decks (conta, rev);
+      -- Para a cópia diária saber que a conta saiu, e não que o volume se perdeu.
+      CREATE TABLE IF NOT EXISTS excluidas (
+        id TEXT PRIMARY KEY, quando INTEGER NOT NULL
+      );
       -- Links que mostram o deck como ele está hoje na conta.
       CREATE TABLE IF NOT EXISTS links_conta (
         id TEXT PRIMARY KEY, conta TEXT NOT NULL, chave TEXT NOT NULL,

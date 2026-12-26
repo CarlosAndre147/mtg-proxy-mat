@@ -263,6 +263,8 @@
       undoSignature: undefined,
       librarySig: undefined,
       libraryLocal: undefined,
+      libraryKept: undefined,
+      libraryRemoved: undefined,
     });
   }
   // A deck renamed only to tell it apart inside a session ("Name (1)") keeps
@@ -350,6 +352,8 @@
     deck.librarySig = sig;
     if (local !== sig) deck.libraryLocal = local;
     else delete deck.libraryLocal;
+    delete deck.libraryKept;
+    delete deck.libraryRemoved;
   }
   const unchanged = (deck, signature = deckSignature(deck)) =>
     signature === (deck.libraryLocal ?? deck.librarySig);
@@ -442,7 +446,22 @@
           (!rows || rows.some((r) => r.id === deck.libraryId))),
       // The session holds an older state of this record and nothing of its own.
       isStale: (deck, row) =>
-        !!row?.sig && row.sig !== deck.librarySig && unchanged(deck),
+        !!row?.sig &&
+        !!deck.librarySig &&
+        !deck.libraryKept &&
+        row.sig !== deck.librarySig &&
+        unchanged(deck),
+      // Brought back on purpose as it was: it does not follow a record that has
+      // moved on since.
+      async keepOld(decks) {
+        const rows = await storage.list("decks");
+        for (const deck of decks) {
+          const row = rows.find((r) => r.id === deck.libraryId);
+          if (row && row.sig !== deck.librarySig) deck.libraryKept = true;
+        }
+      },
+      // Deleted on another device: the next edit made here brings it back.
+      removed: (deck) => (deck.libraryRemoved = true),
       // The record a deck stands on went on under another key and name.
       moved(deck, { to, title, sig, was }) {
         const followed = deck.librarySig === was,
@@ -512,9 +531,13 @@
             return null;
           });
           // A record that is gone was deleted on purpose.
-          if (verdict === "deleted")
+          if (verdict === "deleted" && deck.libraryRemoved) {
+            delete deck.libraryId;
+            await add(deck, decks, settings, result);
+          } else if (verdict === "deleted") {
             setBase(deck, deck.librarySig ?? "", signature);
-          else if (verdict === "diverged")
+            deck.libraryKept = true;
+          } else if (verdict === "diverged")
             await add(deck, decks, settings, result);
           else {
             setBase(deck, signature);
