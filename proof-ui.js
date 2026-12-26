@@ -17,6 +17,7 @@
     !(/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   let file = null, // { name, url, taken, … } once it is made
     pages = [],
+    images = new Map(), // sheet -> the images the PDF got for it
     fell = 0,
     waiting = 0,
     timer = 0,
@@ -33,7 +34,9 @@
         SessionUI.options(),
         number,
         pages.length,
+        images.get(number),
       );
+    for (const n of images.keys()) if (n > 1 && n <= number) images.delete(n);
     if (mine !== round || number < top) return SheetsUI.discard(sheet);
     top = number;
     sheet.style.setProperty("--lean", LEAN[number % LEAN.length] + "deg");
@@ -64,6 +67,7 @@
     if (file) URL.revokeObjectURL(file.url);
     file = null;
     pages = [];
+    images.clear();
   }
   function open() {
     clear();
@@ -101,6 +105,9 @@
     if (phase === "sheets") next(sheet - 1);
     else if (phase === "save") next(sheet);
   });
+  document.addEventListener("pdfsheet", ({ detail }) => {
+    if (dialog.open) images.set(detail.sheet, detail.images);
+  });
   document.addEventListener("pdfdone", ({ detail }) => {
     if (!detail?.preview || !dialog.open) return;
     file = { ...detail, url: URL.createObjectURL(detail.blob) };
@@ -115,7 +122,13 @@
     // The first sheet stays on top: the last one may hold a single card.
     if (!inside) {
       round++;
-      SheetsUI.picture(pages[0], SessionUI.options(), 1, pages.length, 4000).then(
+      SheetsUI.picture(
+        pages[0],
+        SessionUI.options(),
+        1,
+        pages.length,
+        images.get(1),
+      ).then(
         (sheet) => (file ? pile.append(sheet) : SheetsUI.discard(sheet)),
       );
       return;

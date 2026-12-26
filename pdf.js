@@ -120,7 +120,7 @@ function faceMode(card, rotated) {
 }
 
 // Draws every sheet and resolves to the jsPDF document.
-async function drawPdf(pages, options, { signal, progress }) {
+async function drawPdf(pages, options, { signal, progress, onSheet }) {
   const withBacks = options.dfc === "duplex";
   const geometry = ProxyCore.layout(options.paper, options.size);
   const { cw: CARD_W, ch: CARD_H, cols: COLS, rows: ROWS } = geometry;
@@ -248,6 +248,10 @@ async function drawPdf(pages, options, { signal, progress }) {
   // alias and four corner colors here, never a second deck of raster data.
   const embedded = new Map();
   const alreadyEmbedded = new Uint8Array(0);
+  // The preview shows the images that went into the file. Those of the last
+  // sheets are enough; a card repeated far later is asked for by address.
+  const VIEWS = 60,
+    views = new Map();
   const place = async ({ key, x, y }) => {
     let face = embedded.get(key),
       data = alreadyEmbedded;
@@ -259,6 +263,10 @@ async function drawPdf(pages, options, { signal, progress }) {
         corners: prepared.corners,
       };
       embedded.set(key, face);
+      if (onSheet && data.length && typeof data !== "string") {
+        views.set(key, new Blob([data], { type: "image/jpeg" }));
+        if (views.size > VIEWS) views.delete(views.keys().next().value);
+      }
     }
     signal.throwIfAborted();
     // An explicit alias bypasses decoding; the empty typed array also keeps
@@ -274,6 +282,13 @@ async function drawPdf(pages, options, { signal, progress }) {
     if (index > 0) doc.addPage();
     else PrintRuler.onSheet(doc, geometry);
     for (const slot of sheet.fronts) await place(slot);
+    onSheet?.(
+      index + 1,
+      // A turned card is stored upright; on screen its own image is turned.
+      sheet.fronts.map(({ key }) =>
+        key.startsWith("rotated|") ? null : views.get(key),
+      ),
+    );
     SessionUI.drawPageLegend(
       doc,
       sheet.page,
@@ -371,6 +386,9 @@ window.PdfJob = (() => {
     const doc = await drawPdf(pages, options, {
       signal,
       progress: (sheet) => report("sheets", sheet),
+      onSheet: preview
+        ? (sheet, images) => emit("pdfsheet", { sheet, images })
+        : null,
     });
     report("save", sheetCount);
     // Assembling the file holds the page for a moment; show it first.
