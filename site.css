@@ -1,0 +1,332 @@
+/* What only the public site has: links in the header, the start page and the
+ * footer. The other pages load this file too, so all of them look the same. */
+:root {
+  --column: 1032px;
+}
+html:not(.has-decks) {
+  scrollbar-gutter: stable;
+}
+.app-brand {
+  margin-right: 0;
+}
+.app-actions {
+  margin-left: auto;
+}
+.site-nav {
+  display: flex;
+  gap: 4px;
+  margin-left: 18px;
+}
+.site-nav a,
+.app-actions > a:not(.icon-button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.site-nav a:hover,
+.site-nav [aria-current],
+.app-actions > a:hover {
+  color: var(--text);
+}
+.site-nav {
+  align-self: stretch;
+}
+.site-nav a {
+  padding: 0 11px;
+}
+.site-nav [aria-current] {
+  box-shadow: inset 0 -2px var(--accent);
+}
+.menu-nav {
+  display: none;
+}
+/* Japanese breaks between phrases, not in the middle of a word. */
+:lang(ja) :is(h1, h2, p) {
+  word-break: auto-phrase;
+}
+@media (max-width: 1080px) {
+  .site-nav {
+    display: none;
+  }
+  .menu-nav {
+    display: block;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+}
+
+/* ---- Start page ---- */
+
+.has-decks .home-only {
+  display: none;
+}
+.no-decks .workspace {
+  display: block;
+  height: auto;
+}
+.no-decks .review-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 348px;
+  grid-template-rows: auto auto 1fr auto;
+  column-gap: 72px;
+  max-width: calc(var(--column) + 48px);
+  margin: 0 auto;
+  padding: 0 24px 72px;
+  overflow: visible;
+  container-type: normal;
+}
+.no-decks .review-workspace > * {
+  grid-column: 1;
+  min-width: 0;
+}
+.home-head {
+  padding: 56px 0 0;
+}
+.home-head h1,
+.page h1 {
+  font-size: clamp(30px, 4.4vw, 46px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.home-head p,
+.page .lead {
+  max-width: 56ch;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.no-decks .imp {
+  max-width: none;
+  margin: 26px 0 0;
+}
+/* The title right above already says it. */
+.no-decks .imp-head {
+  display: none;
+}
+.no-decks .imp textarea.imp-field {
+  min-height: 84px;
+  font-size: 16px;
+}
+.no-decks .review-workspace > .sheet {
+  grid-row: 1 / span 3;
+  grid-column: 2;
+}
+.sheet {
+  position: relative;
+  align-self: start;
+  margin: 62px 0 0;
+}
+.sheet img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  box-shadow:
+    0 1px 2px #0008,
+    0 22px 44px -14px #000c;
+}
+/* The two sizes of a card, measured on the first one: 10.5 and 16.5 mm of
+   margin on a sheet of 210 × 297. */
+.sheet span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sheet span::before {
+  content: "";
+  position: absolute;
+  border: 0 solid var(--accent);
+}
+.sheet .across {
+  bottom: calc(100% + 8px);
+  left: 5%;
+  width: 30%;
+  padding-bottom: 11px;
+}
+.sheet .across::before {
+  inset: auto 0 0;
+  height: 9px;
+  border-width: 0 1px;
+  background: linear-gradient(var(--accent) 0 0) center / 100% 1px no-repeat;
+}
+.sheet .down {
+  top: 5.556%;
+  right: calc(100% + 8px);
+  height: 29.63%;
+  padding-right: 11px;
+  writing-mode: sideways-lr;
+}
+.sheet .down::before {
+  inset: 0 0 0 auto;
+  width: 9px;
+  border-width: 1px 0;
+  background: linear-gradient(var(--accent) 0 0) center / 1px 100% no-repeat;
+}
+.no-decks .review-workspace > .home-more {
+  grid-column: 1 / -1;
+}
+.home-more {
+  padding-top: 64px;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.home-more h2,
+.page h2 {
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.section-head a {
+  flex: none;
+  padding: 10px 0;
+}
+.covers {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 22px 18px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.covers a {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.covers img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 9px;
+  border-radius: 4.6% / 3.3%;
+  background: var(--panel-2);
+}
+.covers :is(b, span) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.covers b {
+  font-weight: 600;
+}
+.covers span {
+  color: var(--faint);
+  font-size: 13px;
+}
+@media (hover: hover) {
+  .covers img {
+    transition: translate 0.16s ease-out;
+  }
+  .covers a:hover img {
+    translate: 0 -4px;
+  }
+  .covers a:hover b {
+    color: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .covers img {
+    transition: none;
+  }
+}
+
+/* ---- Footer ---- */
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px 48px;
+  padding: 26px 24px 34px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.has-decks .site-footer[data-home] {
+  display: none;
+}
+.site-footer p {
+  max-width: 66ch;
+  margin: 0;
+}
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin: -8px 0;
+}
+.site-footer a {
+  padding: 8px 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+.site-footer a:hover,
+.site-footer [aria-current] {
+  color: var(--text);
+}
+.site-footer a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .no-decks .review-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 48px;
+  }
+  .no-decks .review-workspace > .sheet {
+    grid-row: auto;
+    grid-column: 1;
+    width: min(100% - 60px, 300px);
+    margin: 68px auto 0;
+    translate: 14px 0;
+  }
+  .covers {
+    grid-template-columns: repeat(auto-fill, minmax(min(30%, 150px), 1fr));
+    gap: 18px 12px;
+  }
+}
+@media (max-width: 700px) {
+  .app-actions > a:not(.icon-button) {
+    display: none;
+  }
+  .no-decks .review-workspace {
+    padding: 0 16px 40px;
+  }
+  .home-head {
+    padding-top: 28px;
+  }
+  .home-head p,
+  .page .lead {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  .no-decks .imp {
+    margin-top: 18px;
+    padding: 14px;
+  }
+  .home-more {
+    padding-top: 48px;
+  }
+  .site-footer {
+    padding-inline: 16px;
+  }
+}

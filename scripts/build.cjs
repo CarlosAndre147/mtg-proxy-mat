@@ -67,6 +67,20 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
         `vendor/${file}`,
         hashed(`vendor/${file}`, read(`vendor/${file}`)),
       );
+  // Os idiomas também só carregam quando alguém usa.
+  if (fs.existsSync(path.join(root, "idiomas")))
+    for (const file of fs.readdirSync(path.join(root, "idiomas")))
+      vendor.set(
+        `idiomas/${file}`,
+        hashed(
+          `idiomas/${file}`,
+          esbuild.transformSync(read(`idiomas/${file}`).toString("utf8"), {
+            loader: "js",
+            minifyWhitespace: true,
+            charset: "utf8",
+          }).code,
+        ),
+      );
   const withVendor = (code) => {
     for (const [name, result] of vendor)
       code = code.replace(
@@ -152,16 +166,27 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
 
   // Só o projeto de verdade tem as páginas de busca; os testes montam pedaços.
   if (fs.existsSync(path.join(root, "site", "gerar.cjs"))) {
-    const tokens = read("style.css").toString("utf8").match(/:root\s*\{[^}]*\}/)[0];
-    const css = esbuild.transformSync(
-      tokens + read("site/paginas.css").toString("utf8"),
-      { loader: "css", minify: true, charset: "utf8" },
-    ).code;
+    const css = esbuild.transformSync(read("site/paginas.css").toString("utf8"), {
+      loader: "css",
+      minify: true,
+      charset: "utf8",
+    }).code;
+    const js = esbuild.transformSync(read("site/pagina.js").toString("utf8"), {
+      minify: true,
+      charset: "utf8",
+    }).code;
     require(path.join(root, "site", "gerar.cjs")).gerar({
       root,
       emit,
       html,
-      css: hashed("paginas.css", css),
+      // O estilo do app também veste as páginas.
+      css: [styleTag.match(/href="([^"]+)"/)[1], hashed("paginas.css", css)],
+      js: hashed("pagina.js", js),
+      idiomas: Object.fromEntries(
+        [...vendor]
+          .filter(([name]) => name.startsWith("idiomas/"))
+          .map(([name, result]) => [path.basename(name, ".js"), result]),
+      ),
     });
   } else emit("index.html", html);
   return emitted;

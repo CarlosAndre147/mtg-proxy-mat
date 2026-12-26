@@ -11,11 +11,15 @@ window.WorkspaceUI = (() => {
   };
   // Portuguese says "0 folhas", though its plural rules group 0 with 1.
   const sheetsText = (n) => plural("main.sheets", n || 2, { n });
+  // Nobody says in which currency the price was typed. In Portuguese it is the
+  // real; elsewhere the number goes alone.
   const money = (cents) =>
-    new Intl.NumberFormat(uiLangEntry(uiLang).tag, {
-      style: "currency",
-      currency: "BRL",
-    }).format(cents / 100);
+    new Intl.NumberFormat(
+      uiLangEntry(uiLang).tag,
+      uiLang === "pt"
+        ? { style: "currency", currency: "BRL" }
+        : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+    ).format(cents / 100);
 
   /* ---- Importing ---- */
 
@@ -413,7 +417,25 @@ window.WorkspaceUI = (() => {
   const language = $("ui-language");
   language.append(...UI_LANGS.map((l) => new Option(l.name, l.code)));
   language.value = uiLang;
-  language.addEventListener("change", () => setUiLang(language.value));
+  language.addEventListener("change", async () => {
+    if (!pageLang) return setUiLang(language.value);
+    await openLanguage(language.value, language.value === "en" ? "/" : "/" + language.value);
+  });
+  // The decks go to the disk before the page changes.
+  async function openLanguage(code, address) {
+    try {
+      localStorage.setItem(UI_LANG_KEY, code);
+    } catch {}
+    await SessionUI.flushLibrary();
+    await SessionUI.flush().catch(() => {});
+    location.href = address;
+  }
+  for (const link of document.querySelectorAll(".site-footer a[hreflang]"))
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      openLanguage(link.hreflang, link.getAttribute("href"));
+    });
   document.addEventListener("uilangchange", () => {
     language.value = uiLang;
     if (!document.body.classList.contains("pdf-running")) showResult("");

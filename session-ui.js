@@ -2352,6 +2352,11 @@ window.SessionUI = (() => {
     if (params.has("share") || params.has("d")) openImportLink(location.href);
     // The button on the page of a precon. The address is cleaned first, so a
     // reload does not add the deck again.
+    if (params.has("library")) {
+      history.replaceState(null, "", location.pathname + location.search);
+      if (!$("library-panel").matches(":popover-open"))
+        $("library-panel").showPopover();
+    }
     const precon = params.get("precon");
     if (!precon) return;
     history.replaceState(null, "", location.pathname + location.search);

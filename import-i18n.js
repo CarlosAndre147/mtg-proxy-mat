@@ -2,6 +2,9 @@
 Object.assign(STRINGS.en, {
   "imp.placeholder": "Deck link, card list or precon name",
   "imp.fieldLabel": "Deck link, card list or precon name",
+  "imp.from": "Where the deck can come from",
+  "imp.from.list": "Card list",
+  "imp.from.precon": "Precon",
   "imp.links.one": "1 link",
   "imp.links.other": "{n} links",
   "imp.cards.one": "1 card",
@@ -63,6 +66,9 @@ Object.assign(STRINGS.en, {
 Object.assign(STRINGS.pt, {
   "imp.placeholder": "Link do deck, lista de cartas ou nome de um precon",
   "imp.fieldLabel": "Link do deck, lista de cartas ou nome de um precon",
+  "imp.from": "De onde o deck pode vir",
+  "imp.from.list": "Lista de cartas",
+  "imp.from.precon": "Precon",
   "imp.links.one": "1 link",
   "imp.links.other": "{n} links",
   "imp.cards.one": "1 carta",
@@ -121,4 +127,4 @@ Object.assign(STRINGS.pt, {
   "undo.libraryDeleted": "{name} foi apagado da biblioteca.",
   "undo.sessionCleared": "A sessão foi limpa.",
 });
-setUiLang(uiLang, { persist: false });
+setUiLang(wantedLang, { persist: false });

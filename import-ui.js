@@ -109,6 +109,9 @@
   // Moxfield links waiting for the exported list.
   let pendingMox = [],
     submitting = false;
+  // The source whose example is in the empty field.
+  const sources = [...$("imp-from").children];
+  let source = null;
   const PREFS_KEY = "proxy-table.import-options.v1";
   const PREFS = {
     language: ["language", "en"],
@@ -233,7 +236,9 @@
   }
   function renderMoxfield(found) {
     const links = [...new Set([...pendingMox, ...found.moxfield])];
-    $("imp-moxfield").hidden = !links.length;
+    const asked = !field.value && source?.hasAttribute("data-moxfield");
+    $("imp-moxfield").hidden = !links.length && !asked;
+    $("imp-mox-links").hidden = !links.length;
     $("imp-mox-links").replaceChildren(
       ...links.map((link) => {
         const a = el(
@@ -249,9 +254,9 @@
         return a;
       }),
     );
-    field.placeholder = t(
-      links.length ? "imp.moxPlaceholder" : "imp.placeholder",
-    );
+    field.placeholder =
+      source?.dataset.example ||
+      t(links.length || asked ? "imp.moxPlaceholder" : "imp.placeholder");
   }
   function update() {
     const found = detectImport(field.value),
@@ -261,6 +266,9 @@
       ...readout(found).map((line) => el("span", line)),
     );
     renderMoxfield(found);
+    $("imp-from").hidden = found.kind !== "empty" || precons().length > 0;
+    for (const button of sources)
+      button.setAttribute("aria-pressed", button === source);
     const unreadable = found.kind === "list" && found.ignored > 0;
     // The name just picked as a precon needs no second reading.
     const picked = precons().some((item) =>
@@ -417,6 +425,12 @@
       root.PreconSearchUI?.pickOnly();
     }
   });
+  for (const button of sources)
+    button.addEventListener("click", () => {
+      source = button === source ? null : button;
+      update();
+      field.focus();
+    });
   $("imp-as-card").addEventListener("click", () => {
     setField(asCardLines(field.value));
     field.focus();

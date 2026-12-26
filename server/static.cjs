@@ -99,7 +99,11 @@ function createStatic({ root, dev = false }) {
     const packed = file && gzip ? await read(`${file}.gz`) : null;
     const found = file && (packed || (await read(file)));
     if (!found) {
-      const missing = isPage && (await read(path.join(base, "404.html")));
+      const lang = /^\/([a-z]{2})\//.exec(pathname)?.[1];
+      const missing =
+        isPage &&
+        ((lang && (await read(path.join(base, lang, "404.html")))) ||
+          (await read(path.join(base, "404.html"))));
       return send(
         res,
         404,

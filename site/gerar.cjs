@@ -6,7 +6,8 @@ const fs = require("node:fs"),
   vm = require("node:vm");
 const { createHash } = require("node:crypto");
 const { marked } = require("marked");
-const { maisNovos, SITE, NOME, IDIOMAS, INDEXNOW, TEXTOS } = require("./config.cjs");
+const { porData, SITE, NOME, IDIOMAS, INDEXNOW, TEXTOS, preencher } = require("./config.cjs");
+const FIGURAS = require("./figuras.cjs");
 
 const LANGS = Object.keys(IDIOMAS);
 const BASICOS = /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
@@ -52,8 +53,10 @@ function strings(root) {
     Intl,
   };
   context.window = context;
+  const idiomas = fs.readdirSync(path.join(root, "idiomas")).map((f) => read(`idiomas/${f}`));
   vm.runInNewContext(
-    files.map(read).join("\n;\n") + "\n;globalThis.lidas = STRINGS;",
+    [...idiomas, ...files.map(read)].join("\n;\n") +
+      "\n;globalThis.lidas = { ...STRINGS, ...IDIOMAS };",
     context,
   );
   return context.lidas;
@@ -62,6 +65,15 @@ function strings(root) {
 // A mesma tradução que o navegador faz, já no HTML.
 function traduzir(html, lang, STRINGS) {
   const t = (key) => STRINGS[lang]?.[key] ?? STRINGS.en[key];
+  // O que só as páginas do site têm; o navegador não mexe nisso.
+  html = html.replace(
+    /(<[a-z0-9]+\b[^>]*?)\sdata-site="([^"]+)"([^>]*>)[^<]*/g,
+    (_, a, key, b) => a + b + esc(TEXTOS[lang][key]),
+  );
+  html = html.replace(
+    /\salt=""\s+data-site-alt="([^"]+)"/g,
+    (_, key) => ` alt="${esc(TEXTOS[lang][key])}"`,
+  );
   html = html.replace(
     /<([a-z][a-z0-9]*)\b((?:"[^"]*"|[^">])*?\sdata-i18n="([^"]+)"(?:"[^"]*"|[^">])*)>([^<]*)<\/\1(\s*)>/g,
     (all, tag, attrs, key, _text, space) => {
@@ -126,18 +138,66 @@ function cabeca({ lang, p, titulo, descricao, md, extra = "" }) {
     .join("");
 }
 
-const MARCA =
-  '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="18" height="24" rx="3"/><path d="M12 29h12a3 3 0 0 0 3-3V9"/></svg>';
-
-function pagina({ lang, p, titulo, descricao, corpo, md, css, dados = [], extra, busca = true }) {
-  const T = TEXTOS[lang],
-    outro = LANGS.find((l) => l !== lang);
-  const nav = Object.entries(T.nav)
-    .map(([key, nome]) => {
-      const atual = p === `/${key}` ? ' aria-current="page"' : "";
-      return `<a href="${url(lang, `/${key}`)}"${atual}>${nome}</a>`;
-    })
+const NAV = { "/": "home.print", "/precons": "home.preconLists", "/guide": "home.guide", "/about": "home.about" };
+const links = (lang, p) =>
+  Object.entries(NAV)
+    .map(
+      ([to, key]) =>
+        `<a href="${url(lang, to)}"${p === to ? ' aria-current="page"' : ""}>${esc(TEXTOS[lang][key])}</a>`,
+    )
     .join("");
+const rodape = (lang, p) => `<footer class="site-footer">
+      <p>${esc(TEXTOS[lang].legal)}</p>
+      <nav aria-label="${esc(TEXTOS[lang]["home.languages"])}">${LANGS.map(
+        (l) =>
+          `<a href="${url(l, p)}" hreflang="${l}" lang="${IDIOMAS[l].tag}"${l === lang ? ' aria-current="true"' : ""}>${IDIOMAS[l].nome}</a>`,
+      ).join("")}</nav>
+    </footer>`;
+
+// O mesmo cabeçalho do app, tirado do próprio index.html, com links no lugar do
+// que lá depende dos decks abertos.
+function moldura(html, STRINGS) {
+  const marca = html.match(/<a class="app-brand"[\s\S]*?<\/a\s*>/)[0];
+  const google = html.match(/<svg viewBox="0 0 18 18"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, " ");
+  const pontos = html.match(/id="open-session-menu"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1].replace(/\s+/g, " ");
+  return (lang, p) => {
+    const t = (key) => esc(STRINGS[lang][key]),
+      inicio = url(lang, "/");
+    const entrar = (classe) =>
+      `<a class="${classe}account-enter" data-account="enter" rel="nofollow" href="/api/conta/entrar?volta=${encodeURIComponent(inicio)}">${google}<span>${t("account.enter")}</span></a>`;
+    const biblioteca = (classe) =>
+      `<a${classe} rel="nofollow" href="${inicio}#library">${t("workspace.library")}</a>`;
+    return `<header class="app-header">
+      ${marca.replace('href="#"', `href="${inicio}"`)}
+      <nav class="site-nav" aria-label="${NOME}">${links(lang, p)}</nav>
+      <div class="app-actions">
+        ${biblioteca("")}
+        ${entrar("")}
+        <a class="icon-button" data-account="home" href="${inicio}" aria-label="${t("account.menu")}" hidden><span class="account-initial"></span></a>
+        <button class="icon-button" type="button" popovertarget="site-menu" aria-label="${t("main.menu")}" title="${t("main.menu")}">${pontos}</button>
+      </div>
+    </header>
+    <div id="site-menu" class="workspace-menu" popover="auto">
+      ${entrar("only-narrow ")}
+      ${biblioteca(' class="only-narrow"')}
+      <div class="menu-nav">${links(lang, p)}</div>
+      <label class="menu-row"><span>${t("main.language")}</span><select data-languages>${LANGS.map(
+        (l) => `<option value="${l}" data-href="${url(l, p)}"${l === lang ? " selected" : ""}>${IDIOMAS[l].nome}</option>`,
+      ).join("")}</select></label>
+    </div>`;
+  };
+}
+
+// O mesmo quadro de precons na tela inicial e na lista.
+const capas = (itens, { capa, lang, nomes, urgentes = 0 }) =>
+  itens
+    .map(
+      (d, i) =>
+        `<li><a href="${url(lang, `/precons/${d.slug}`)}"><img src="${capa(d.commanders[0].id)}" width="146" height="204"${i < urgentes ? "" : ' loading="lazy"'} decoding="async" alt=""><b>${esc(d.name)}</b><span>${esc(nomes(d))}</span></a></li>`,
+    )
+    .join("");
+
+function pagina({ lang, p, titulo, descricao, corpo, md, css, js, topo, dados = [], extra, busca = true }) {
   const cabecalho = busca
     ? cabeca({ lang, p, titulo: `${titulo} | ${NOME}`, descricao, md, extra })
     : `    <title>${esc(titulo)} | ${NOME}</title>\n    <meta name="robots" content="noindex">\n    <link rel="icon" href="/icon.svg" type="image/svg+xml">\n`;
@@ -146,22 +206,15 @@ function pagina({ lang, p, titulo, descricao, corpo, md, css, dados = [], extra,
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-${cabecalho}    <link rel="stylesheet" href="/${css}">
-${dados.map((d) => `    ${json(d)}\n`).join("")}    <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+${cabecalho}${css.map((f) => `    <link rel="stylesheet" href="/${f}">\n`).join("")}    <script defer src="/${js}"></script>
+${dados.map((d) => `    ${json(d)}\n`).join("")}    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}}]},"eagerness":"moderate"}]}</script>
   </head>
-  <body>
-    <header class="topo">
-      <a class="marca" href="${url(lang, "/")}">${MARCA}<span>${NOME}</span></a>
-      <nav aria-label="${T.navegacao}">${nav}</nav>
-      <a class="acao" href="${url(lang, "/")}">${T.abrir}</a>
-    </header>
-    <main>
+  <body class="page">
+    ${topo(lang, busca ? p : "/")}
+    <main class="page-main">
 ${corpo}
     </main>
-    <footer>
-      <p>${T.legal}</p>
-      ${busca ? `<a href="${url(outro, p)}" hreflang="${outro}" lang="${IDIOMAS[outro].tag}">${IDIOMAS[outro].nome}</a>` : ""}
-    </footer>
+    ${rodape(lang, busca ? p : "/")}
   </body>
 </html>
 `;
@@ -209,12 +262,18 @@ function precons(root) {
     .sort((a, b) => (a.date === b.date ? (a.name < b.name ? -1 : 1) : a.date < b.date ? 1 : -1));
 }
 
-function gerar({ root, emit, html, css }) {
+function gerar({ root, emit, html, css, js, idiomas }) {
   const STRINGS = strings(root);
   const decks = precons(root);
+  const topo = moldura(html, STRINGS);
+  const nomes = (lang) => (d) => d.commanders.map((c) => c.name).join(TEXTOS[lang].e);
+  const montar = (o) => pagina({ css, js, topo, ...o });
+  for (const f of ["folha.webp", "folha-380.webp"])
+    emit(f, fs.readFileSync(path.join(root, "data", f)));
   const urls = [];
   const textos = (nome, lang) =>
     fs.readFileSync(path.join(__dirname, "textos", `${nome}.${lang}.md`), "utf8").replace(/\r\n/g, "\n");
+  const semFiguras = (md) => md.replace(/<!--[\s\S]*?-->\s*/g, "");
   const arquivo = (lang, p) => (p === "/" ? (lang === "en" ? "index" : lang) : url(lang, p).slice(1));
   // O que a página diz, sem os endereços com hash: só mudança de verdade conta.
   const anotar = (lang, p, conteudo, data) =>
@@ -236,17 +295,12 @@ function gerar({ root, emit, html, css }) {
     return name;
   };
   const guardadas = new Set();
-  const absoluto = (md) => md.replace(/\]\(\//g, `](${SITE}/`);
+  const absoluto = (md) => semFiguras(md).replace(/\]\(\//g, `](${SITE}/`);
 
   // Tela inicial: o próprio site, já no idioma, com os precons novos embaixo.
   for (const lang of LANGS) {
     const T = TEXTOS[lang];
-    const novos = maisNovos(decks)
-      .map(
-        (d, i) =>
-          `<li><a href="${url(lang, `/precons/${d.slug}`)}"><img src="${capa(d.commanders[0].id)}" width="146" height="204"${i ? (i < 3 ? "" : ' loading="lazy"') : ' fetchpriority="high"'} decoding="async" alt=""><span>${esc(d.name)}</span></a></li>`,
-      )
-      .join("");
+    const novos = capas(decks.slice(0, 6), { capa, lang, nomes: nomes(lang) });
     const dados = {
       "@context": "https://schema.org",
       "@graph": [
@@ -275,13 +329,26 @@ function gerar({ root, emit, html, css }) {
     };
     const titulo = `${T.homeTitulo} | ${NOME}`;
     const pagina = traduzir(html, lang, STRINGS)
-      .replace(/<html\b[^>]*>/, `<html lang="${IDIOMAS[lang].tag}"${lang === "en" ? "" : ` data-page-lang="${lang}"`}>`)
+      .replace(/<html\b[^>]*>/, `<html lang="${IDIOMAS[lang].tag}" data-page-lang="${lang}">`)
       .replace(/[ \t]*<title>[^<]*<\/title>\r?\n/, () =>
         cabeca({ lang, p: "/", titulo, descricao: T.homeDescricao, md: "/index.md", extra: json(dados) }),
       )
       .replace(/[ \t]*<link\s+rel="icon"[^>]*data:[^>]*>\r?\n/, "")
       .replace(/(<ul id="home-precons"[^>]*>)\s*(<\/ul>)/, (_, a, b) => a + novos + b)
-      .replace(/(<a\b[^>]*\bdata-page="([^"]+)"[^>]*?)\shref="[^"]*"/g, (_, a, p) => `${a} href="${url(lang, p)}"`);
+      // Só o inglês, que é o endereço sem idioma, manda cada um para o seu.
+      .replace(/[ \t]*<script data-choose-language>[\s\S]*?<\/script>\r?\n/, (tag) =>
+        lang === "en"
+          ? tag.replace(" data-choose-language", "").replace("[]", JSON.stringify(LANGS.slice(1)))
+          : "",
+      )
+      .replace(/(<(nav|div)\b[^>]*data-site-links[^>]*>)\s*(<\/\2>)/g, (_, a, _t, b) =>
+        a.replace(" data-site-links", "") + links(lang, "/") + b,
+      )
+      .replace(/<footer id="site-footer"[^>]*><\/footer>/, rodape(lang, "/").replace("<footer ", '<footer data-home '))
+      .replace(/href="\/precons" data-all/, `href="${url(lang, "/precons")}"`)
+      .replace(/[ \t]*<script defer src/, (tag) =>
+        idiomas[lang] ? `    <script defer src="${idiomas[lang]}"></script>\n${tag}` : tag,
+      );
     emit(`${arquivo(lang, "/")}.html`, pagina);
     anotar(lang, "/", titulo + T.homeDescricao + novos);
   }
@@ -291,23 +358,38 @@ function gerar({ root, emit, html, css }) {
       const T = TEXTOS[lang],
         p = `/${nome}`,
         md = textos(nome, lang);
-      const corpo = marked
-        .parse(md)
-        .replace(/<h2>(.*?)<\/h2>/g, (_, t) => `<h2 id="${slug(t.replace(/<[^>]+>|&\w+;|&#\d+;/g, ""))}">${t}</h2>`)
-        .replace(/<table>/g, '<div class="tabela"><table>')
-        .replace(/<\/table>/g, "</table></div>");
+      // A âncora vem do título em inglês, a mesma em todos os idiomas.
+      const ancoras = [...textos(nome, "en").matchAll(/^## (.*)/gm)].map((m) => slug(m[1]));
+      const [abertura, ...partes] = marked.parse(md).split(/(?=<h2>)/);
+      const corpo =
+        abertura.replace("<p>", '<p class="lead">') +
+        partes
+          .map((parte, i) => {
+            const figura = parte.match(/<!-- figura: (\w+) -->/)?.[1];
+            const html = parte
+              .replace("<h2>", `<h2 id="${ancoras[i]}">`)
+              .replace(/<!--[\s\S]*?-->\s*/g, "")
+              .replace(/<table>/g, '<div class="table"><table>')
+              .replace(/<\/table>/g, "</table></div>");
+            const titulo = html.match(/<h2[\s\S]*?<\/h2>/)[0];
+            return `<section>${figura ? `<div class="figure">${FIGURAS[figura]}</div>` : ""}${titulo}<div class="body">${html.replace(titulo, "")}</div></section>`;
+          })
+          .join("\n")
+          // O que não tem desenho vai em duas colunas.
+          .replace(/(?:<section><h2[\s\S]*?<\/section>\s*)+$/, (resto) =>
+            nome === "guide" ? `<div class="pairs">\n${resto}</div>` : resto,
+          );
       emit(`${arquivo(lang, p)}.md`, absoluto(md));
       emit(
         `${arquivo(lang, p)}.html`,
-        pagina({
+        montar({
           lang,
           p,
           titulo: T[`${nome}Titulo`],
           descricao: T[`${nome}Descricao`],
           md: `${url(lang, p)}.md`,
-          css,
-          corpo: `<article class="texto">\n${corpo}</article>`,
-          dados: [trilha(lang, [[T.nav[nome], p]])],
+          corpo: `<article class="${nome}">\n${corpo}</article>`,
+          dados: [trilha(lang, [[T[`home.${nome}`], p]])],
         }),
       );
       anotar(lang, p, md);
@@ -321,8 +403,6 @@ function gerar({ root, emit, html, css }) {
         dateStyle: "long",
         timeZone: "UTC",
       });
-    const nomes = (d) => d.commanders.map((c) => c.name).join(T.e);
-
     const colecoes = Map.groupBy(decks, (d) => `${d.set}|${d.date.slice(0, 4)}`);
     const blocos = [...colecoes].map(([chave, itens]) => {
       const [colecao, ano] = chave.split("|");
@@ -331,26 +411,22 @@ function gerar({ root, emit, html, css }) {
     });
     emit(
       `${arquivo(lang, "/precons")}.html`,
-      pagina({
+      montar({
         lang,
         p: "/precons",
         titulo: T.preconsTitulo,
-        descricao: T.preconsDescricao(decks.length),
-        css,
+        descricao: preencher(T.preconsDescricao, { n: decks.length }),
         corpo: `<h1>${T.preconsH1}</h1>
-<p class="intro">${T.preconsIntro(decks.length)}</p>
+<p class="lead">${esc(preencher(T.preconsIntro, { n: decks.length }))}</p>
+<input id="precon-filter" type="search" hidden placeholder="${esc(T.buscar)}" aria-label="${esc(T.buscar)}" autocomplete="off">
+<p id="precon-none" role="status" hidden>${esc(T.nada)}</p>
 ${blocos
   .map(
-    (b) =>
-      `<section class="colecao"><h2>${esc(b.titulo)}</h2><ul>${b.itens
-        .map(
-          (d) =>
-            `<li><a href="${url(lang, `/precons/${d.slug}`)}">${esc(d.name)}</a><span>${esc(nomes(d))}</span></li>`,
-        )
-        .join("")}</ul></section>`,
+    (b, i) =>
+      `<section class="set"><h2>${esc(b.titulo)}</h2><ul class="covers">${capas(b.itens, { capa, lang, nomes: nomes(lang), urgentes: i ? 0 : 6 })}</ul></section>`,
   )
   .join("\n")}`,
-        dados: [trilha(lang, [[T.nav.precons, "/precons"]])],
+        dados: [trilha(lang, [[T["home.preconLists"], "/precons"]])],
       }),
     );
     anotar(lang, "/precons", decks.map((d) => d.slug).join());
@@ -360,19 +436,26 @@ ${blocos
       const info = {
         nome: d.name,
         total: d.total,
-        comandantes: nomes(d),
+        comandantes: nomes(lang)(d),
         colecao: d.set,
         ano: d.date.slice(0, 4),
         data: data(d.date),
       };
       const grupos = [
-        [T.comandante[Number(d.grupos.comandante.length > 1)], d.grupos.comandante],
+        [d.grupos.comandante.length > 1 ? T.comandantes : T.comandante, d.grupos.comandante],
         [T.deck, d.grupos.deck],
         [T.basicos, d.grupos.basicos],
       ].filter(([, cartas]) => cartas.length);
+      // A mesma carta em artes diferentes é uma linha só para quem lê.
+      const juntas = (cartas) => [
+        ...cartas
+          .reduce((m, c) => m.set(c.name, (m.get(c.name) || 0) + c.qty), new Map())
+          .entries(),
+      ];
       const soma = (cartas) => cartas.reduce((n, c) => n + c.qty, 0);
       const vizinhos = decks.filter((o) => o.code === d.code && o !== d);
-      const linha = T.deckLinha(info);
+      // Em russo a data já acaba em ponto.
+      const linha = preencher(T.deckLinha, info).replace(/\.\.$/, ".");
       if (lang === "en")
         emit(
           `precons/${d.slug}.md`,
@@ -382,34 +465,35 @@ ${blocos
         );
       emit(
         `${arquivo(lang, p)}.html`,
-        pagina({
+        montar({
           lang,
           p,
-          titulo: T.deckTitulo(d.titulo),
-          descricao: T.deckDescricao(info),
+          titulo: preencher(T.deckTitulo, { nome: d.titulo }),
+          descricao: preencher(T.deckDescricao, info),
           md: `/precons/${d.slug}.md`,
-          css,
           extra: '<link rel="preconnect" href="https://cards.scryfall.io">',
-          corpo: `<nav class="trilha"><a href="${url(lang, "/precons")}">${T.preconsH1}</a></nav>
-<div class="deck">
-<div class="capa">${d.commanders
+          corpo: `<div class="deck">
+<div class="deck-head"><nav class="crumbs"><a href="${url(lang, "/precons")}">${T.preconsH1}</a></nav>
+<h1>${esc(d.name)}</h1>
+<p class="lead">${esc(linha)}</p>
+<a class="action" href="${url(lang, "/")}#precon=${encodeURIComponent(d.fileName)}">${T.imprimir}</a></div>
+<div class="deck-art">${d.commanders
             .slice(0, 2)
             .map(
               (c, i) =>
                 `<img src="${imagem(c.id)}" width="488" height="680" alt="${esc(c.name)}"${i ? "" : ' fetchpriority="high"'}>`,
             )
             .join("")}</div>
-<div class="lista"><h1>${esc(d.name)}</h1>
-<p class="intro">${esc(linha)}</p>
-<a class="acao grande" href="${url(lang, "/")}#precon=${encodeURIComponent(d.fileName)}">${T.imprimir}</a>
-${grupos
+<div class="deck-list">${grupos
   .map(
     ([t, cartas]) =>
-      `<h2>${t} <small>${soma(cartas)}</small></h2><ul class="cartas">${cartas.map((c) => `<li><b>${c.qty}</b> ${esc(c.name)}</li>`).join("")}</ul>`,
+      `<h2>${t} <small>${soma(cartas)}</small></h2><ul class="cards">${juntas(cartas)
+        .map(([name, qty]) => `<li><b>${qty}</b> ${esc(name)}</li>`)
+        .join("")}</ul>`,
   )
-  .join("\n")}
-${vizinhos.length ? `<h2>${esc(T.mesma(d.set))}</h2><ul class="vizinhos">${vizinhos.map((o) => `<li><a href="${url(lang, `/precons/${o.slug}`)}">${esc(o.name)}</a></li>`).join("")}</ul>` : ""}
-</div></div>`,
+  .join("\n")}</div>
+</div>
+${vizinhos.length ? `<section class="set"><h2>${esc(preencher(T.mesma, info))}</h2><ul class="covers">${capas(vizinhos.slice(0, 6), { capa, lang, nomes: nomes(lang) })}</ul></section>` : ""}`,
           dados: [trilha(lang, [[T.preconsH1, "/precons"], [d.name, p]])],
         }),
       );
@@ -417,27 +501,25 @@ ${vizinhos.length ? `<h2>${esc(T.mesma(d.set))}</h2><ul class="vizinhos">${vizin
     }
   }
 
-  const T = TEXTOS.en;
-  emit(
-    "404.html",
-    pagina({
-      lang: "en",
-      p: "",
-      titulo: T.naoAchei,
-      css,
-      busca: false,
-      corpo: LANGS.map(
-        (l) =>
-          `<section class="texto" lang="${IDIOMAS[l].tag}"><h${l === "en" ? 1 : 2}>${TEXTOS[l].naoAchei}</h${l === "en" ? 1 : 2}><p>${TEXTOS[l].naoAcheiTexto} <a href="${url(l, "/")}">${NOME}</a></p></section>`,
-      ).join("\n"),
-    }),
-  );
+  for (const lang of LANGS) {
+    const T = TEXTOS[lang];
+    emit(
+      `${IDIOMAS[lang].prefixo.slice(1)}${lang === "en" ? "" : "/"}404.html`,
+      montar({
+        lang,
+        p: "",
+        titulo: T.naoAchei,
+        busca: false,
+        corpo: `<h1>${esc(T.naoAchei)}</h1><p class="lead">${esc(T.naoAcheiTexto)}</p><a class="action" href="${url(lang, "/")}">${esc(T["home.print"])}</a>`,
+      }),
+    );
+  }
 
   const llms = `# ${NOME}
 
 > ${NOME} is a free website that turns Magic: The Gathering decks into a PDF of playtest cards at real card size (63 × 88 mm). It runs in the browser and needs no account. Signing in with Google is optional and keeps the decks in sync between devices.
 
-People paste a card list, a deck link from Archidekt, MTGTop8 or CubeCobra, or the name of a preconstructed deck. They check the cards, pick editions and quantities, and download a PDF with nine cards per A4 or Letter sheet, or sixteen per A3 sheet. Several decks can share the same sheets. When an edition has a blurry scan, the site uses a sharper scan of the same card. Cards can be in 11 languages. The interface is complete in English and Portuguese.
+People paste a card list, a deck link from Archidekt, MTGTop8 or CubeCobra, or the name of a preconstructed deck. They check the cards, pick editions and quantities, and download a PDF with nine cards per A4 or Letter sheet, or sixteen per A3 sheet. Several decks can share the same sheets. When an edition has a blurry scan, the site uses a sharper scan of the same card. Cards can be in 11 languages. The site is in ${LANGS.map((l) => new Intl.DisplayNames("en", { type: "language" }).of(l)).join(", ")}.
 
 The cards are for personal playtesting. They are not valid in sanctioned events and must not be sold as real cards. The site is not affiliated with Wizards of the Coast.
 
@@ -452,7 +534,7 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 
 - A precon opens ready to print at \`${SITE}/#precon=FILE\`. The link is on the page of each deck.
 - Every page of text has a Markdown version at the same address plus \`.md\`, for example ${SITE}/precons/${decks[0].slug}.md
-- Portuguese pages start with /pt, for example ${abs("pt", "/guide")}
+- The other languages start with their code, for example ${abs("pt", "/guide")} or ${abs("es", "/guide")}
 
 ## Optional
 
@@ -506,7 +588,7 @@ ${urls
     JSON.stringify({
       name: NOME,
       short_name: NOME,
-      description: T.homeDescricao,
+      description: TEXTOS.en.homeDescricao,
       start_url: "/",
       display: "minimal-ui",
       background_color: "#11141a",

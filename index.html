@@ -11,6 +11,25 @@
     <link rel="preconnect" href="https://cards.scryfall.io" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="import.css" />
+    <link rel="stylesheet" href="site.css" />
+    <!-- The address without a language sends people to theirs. The list is
+         filled by the build (site/gerar.cjs). -->
+    <script data-choose-language>
+      (() => {
+        const others = [];
+        let lang = "";
+        try {
+          lang = localStorage.getItem("mtg-proxy-ui-lang") || "";
+        } catch {}
+        if (!lang)
+          lang =
+            navigator.languages
+              .map((l) => l.toLowerCase().split("-")[0])
+              .find((l) => l === "en" || others.includes(l)) || "";
+        if (others.includes(lang))
+          location.replace("/" + lang + location.search + location.hash);
+      })();
+    </script>
     <!-- Who already has decks does not see the welcome before they load. -->
     <script>
       try {
@@ -31,6 +50,7 @@
           <path d="M12 29h12a3 3 0 0 0 3-3V9" /></svg
         ><span>Proxy Table</span></a
       >
+      <nav class="site-nav" aria-label="Proxy Table" data-site-links></nav>
       <nav class="app-actions" aria-label="Proxy Table">
         <button
           id="open-library"
@@ -149,13 +169,7 @@
         <button id="open-help" type="button" data-i18n="workbench.helpCredits">
           Help & credits
         </button>
-        <a data-page="/precons" href="/precons" data-i18n="home.preconLists"
-          >Commander precons</a
-        >
-        <a data-page="/guide" href="/guide" data-i18n="home.guide"
-          >How to print</a
-        >
-        <a data-page="/about" href="/about" data-i18n="home.about">About</a>
+        <div class="menu-nav" data-site-links></div>
         <label class="menu-row" for="ui-language"
           ><span data-i18n="main.language">Language</span
           ><select id="ui-language"></select
@@ -175,11 +189,8 @@
       </aside>
       <section class="review-workspace" aria-label="Cards">
         <header class="home-only home-head">
-          <h1 data-i18n="home.title">Print Magic proxies at real card size</h1>
-          <p data-i18n="home.lead">
-            Paste a card list, a deck link or the name of a precon, check the
-            cards and download the PDF.
-          </p>
+          <h1 data-site="home.title">Print Magic proxies at real card size</h1>
+          <p data-site="home.lead"></p>
         </header>
         <section id="controls" class="imp" aria-labelledby="imp-heading">
           <div class="imp-head">
@@ -206,6 +217,41 @@
             autocomplete="off"
             data-i18n-placeholder="imp.placeholder"
           ></textarea>
+          <!-- What it takes. Each one shows its example in the field. -->
+          <div
+            id="imp-from"
+            class="imp-from"
+            role="group"
+            data-i18n-aria="imp.from"
+          >
+            <button type="button" data-example="https://archidekt.com/decks/123456">
+              Archidekt
+            </button>
+            <button
+              type="button"
+              data-example="https://mtgtop8.com/event?e=12345&amp;d=678901"
+            >
+              MTGTop8
+            </button>
+            <button type="button" data-example="https://cubecobra.com/cube/deck/…">
+              CubeCobra
+            </button>
+            <button type="button" data-moxfield>Moxfield</button>
+            <button
+              type="button"
+              data-example="4 Lightning Bolt&#10;1 Sol Ring (CMM) 410"
+              data-i18n="imp.from.list"
+            >
+              Card list
+            </button>
+            <button
+              type="button"
+              data-example="Riders of Rohan"
+              data-i18n="imp.from.precon"
+            >
+              Precon
+            </button>
+          </div>
           <!-- What the field holds, in the shape the loader reads. -->
           <input type="hidden" id="deck-url" />
           <textarea id="deck-text" hidden></textarea>
@@ -390,20 +436,26 @@
             Import a deck, review the cards and combine everything into one PDF.
           </p>
         </div>
+        <figure class="home-only sheet">
+          <img
+            src="/folha.webp"
+            srcset="/folha-380.webp 380w, /folha.webp 760w"
+            sizes="(max-width: 900px) 300px, 348px"
+            width="760"
+            height="1075"
+            alt=""
+            data-site-alt="home.sheet"
+          />
+          <span class="across" aria-hidden="true">63 mm</span>
+          <span class="down" aria-hidden="true">88 mm</span>
+        </figure>
         <section class="home-only home-more" aria-labelledby="home-new">
-          <h2 id="home-new" data-i18n="home.new">New Commander precons</h2>
+          <div class="section-head">
+            <h2 id="home-new" data-site="home.new">New Commander precons</h2>
+            <a href="/precons" data-all data-site="home.allPrecons">See all</a>
+          </div>
           <!-- Filled by the build (site/gerar.cjs). -->
-          <ul id="home-precons"></ul>
-          <nav data-i18n-aria="home.more">
-            <a data-page="/precons" href="/precons" data-i18n="home.allPrecons"
-              >All precons</a
-            >
-            <a data-page="/guide" href="/guide" data-i18n="home.guide"
-              >How to print</a
-            >
-            <a data-page="/about" href="/about" data-i18n="home.about">About</a>
-          </nav>
-          <p data-i18n="footer.legal"></p>
+          <ul id="home-precons" class="covers"></ul>
         </section>
         <section id="deck-section" class="hidden">
           <div class="deck-bar">
@@ -849,6 +901,7 @@
         </div>
       </div>
     </main>
+    <footer id="site-footer" class="home-only"></footer>
     <dialog
       id="card-dialog"
       class="card-dialog"

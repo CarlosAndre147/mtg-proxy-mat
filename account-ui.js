@@ -69,6 +69,15 @@ window.AccountUI = (() => {
     const storage = $("help-storage");
     storage.dataset.i18n = account ? "account.storage" : "footer.storage";
     storage.textContent = account ? t("account.storage") : t("footer.storage");
+    // The other pages show the account without asking the server.
+    try {
+      if (!account) localStorage.removeItem("proxy-table-account");
+      else
+        localStorage.setItem(
+          "proxy-table-account",
+          [...(account.nome || t("account.menu"))][0].toUpperCase(),
+        );
+    } catch {}
     if (!account) return;
     const label = account.nome || t("account.menu");
     $("account-initial").textContent = [...label][0].toUpperCase();

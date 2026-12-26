@@ -10,7 +10,7 @@ try {
 } catch {
   builder = null;
 }
-const { SITE, INDEXNOW } = require("../site/config.cjs");
+const { SITE, INDEXNOW, IDIOMAS, TEXTOS } = require("../site/config.cjs");
 const { createApp } = require("../server/app.cjs");
 const { avisar } = require("../server/indexnow.cjs");
 const options = { skip: !builder && "dependências de build não instaladas" };
@@ -32,7 +32,7 @@ after(() => app?.close());
 test("every address of the sitemap opens, points to itself and has its own title", options, async () => {
   const seen = { title: new Map(), description: new Map() };
   const all = urls();
-  assert.ok(all.length > 300);
+  assert.ok(all.length > 300 * 4);
   assert.equal(new Set(all).size, all.length);
   for (const url of all) {
     const res = await fetch(base + url.slice(SITE.length), { redirect: "manual" });
@@ -54,7 +54,7 @@ test("every address of the sitemap opens, points to itself and has its own title
   }
 });
 
-test("each page names its version in the other language, and it names it back", options, () => {
+test("each page names its versions in the other languages, and they name it back", options, () => {
   const file = (url) => {
     const p = url.slice(SITE.length);
     return p === "/" || p === "" ? "index.html" : `${p.slice(1)}.html`;
@@ -63,16 +63,16 @@ test("each page names its version in the other language, and it names it back", 
     [...page(file(url)).matchAll(/hreflang="([^"]+)" href="(https[^"]+)"/g)].map((m) => m.slice(1).join(" "));
   for (const url of urls()) {
     const own = alternates(url);
-    assert.equal(own.length, 3, url);
+    assert.equal(own.length, Object.keys(IDIOMAS).length + 1, url);
     for (const other of own) assert.deepEqual(alternates(other.split(" ")[1]), own);
   }
 });
 
 test("links inside the pages lead somewhere", options, () => {
   const known = new Set(urls().map((u) => u.slice(SITE.length) || "/"));
-  for (const name of ["index", "pt", "guide", "pt/guide", "about", "pt/precons", "precons", "precons/endless-punishment"])
+  for (const name of ["index", "pt", "guide", "pt/guide", "about", "ja/about", "pt/precons", "precons", "ru/precons/endless-punishment", "404", "es/404"])
     for (const [, href] of page(`${name}.html`).matchAll(/<a\b[^>]*\shref="(\/[^"#]*)/g))
-      assert.ok(known.has(href), `${name}: ${href}`);
+      assert.ok(known.has(href) || href.startsWith("/api/conta/entrar"), `${name}: ${href}`);
 });
 
 test("the button of a precon names a file the app can open", options, () => {
@@ -86,11 +86,35 @@ test("the button of a precon names a file the app can open", options, () => {
 });
 
 test("the start page arrives translated, in the language of the address", options, () => {
-  assert.match(page("pt.html"), /<h1[^>]*>Imprima proxies de Magic/);
-  assert.match(page("pt.html"), /<html lang="pt-BR" data-page-lang="pt">/);
-  assert.match(page("index.html"), /<h1[^>]*>Print Magic proxies/);
-  assert.doesNotMatch(page("index.html"), /data-page-lang/);
-  assert.equal(page("pt.html").match(/id="home-precons">(.*?)<\/ul>/s)[1].match(/<li>/g).length, 6);
+  for (const [lang, { tag }] of Object.entries(IDIOMAS)) {
+    const html = page(lang === "en" ? "index.html" : `${lang}.html`);
+    assert.ok(html.includes(`<html lang="${tag}" data-page-lang="${lang}">`), lang);
+    assert.ok(html.includes(`>${TEXTOS[lang]["home.title"]}</h1>`), lang);
+    assert.equal(html.match(/id="home-precons"[^>]*>(.*?)<\/ul>/s)[1].match(/<li>/g).length, 6);
+    assert.doesNotMatch(html, /data-site|data-choose-language|id="site-footer"/);
+    // Só o endereço sem idioma manda a pessoa para o dela.
+    assert.equal(/location\.replace/.test(html), lang === "en");
+    // O idioma da página já vem com ela, antes do programa.
+    const own = html.match(/idiomas\/(\w+)\.\w+\.js/g) || [];
+    assert.equal(own.length, ["en", "pt"].includes(lang) ? 0 : 1, lang);
+  }
+});
+
+test("every page has the same header and footer, and the texts are complete", options, () => {
+  const frame = (html) => [
+    html.match(/<nav class="site-nav"[^>]*>(.*?)<\/nav>/s)[1].replace(/ aria-current="page"/g, ""),
+    html.match(/<footer[^>]*>\s*(<p>.*?<\/p>)/s)[1],
+  ];
+  for (const lang of Object.keys(IDIOMAS)) {
+    assert.deepEqual(Object.keys(TEXTOS[lang]).sort(), Object.keys(TEXTOS.en).sort(), lang);
+    const p = lang === "en" ? "" : `${lang}/`;
+    const home = frame(page(p ? `${lang}.html` : "index.html"));
+    for (const name of ["guide", "about", "precons", "precons/endless-punishment", "404"]) {
+      const html = page(`${p}${name}.html`);
+      assert.deepEqual(frame(html), home, `${lang} ${name}`);
+      assert.doesNotMatch(html.replace(/<script[\s\S]*?<\/script>/g, ""), /\{\w+\}|undefined/, `${lang} ${name}`);
+    }
+  }
 });
 
 test("one address per page, Markdown on request, and a real 404", options, async () => {
@@ -105,6 +129,7 @@ test("one address per page, Markdown on request, and a real 404", options, async
   assert.match(md.headers.get("vary"), /Accept(,|$)/);
   assert.match(await md.text(), /^# How to print/);
   assert.match((await get("/guide", { accept: "text/html" })).headers.get("content-type"), /^text\/html/);
+  assert.match(await (await get("/es/nada")).text(), /<html lang="es">/);
   const missing = await get("/nada-aqui");
   assert.equal(missing.status, 404);
   assert.match(await missing.text(), /noindex/);
