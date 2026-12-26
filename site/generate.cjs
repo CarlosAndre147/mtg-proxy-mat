@@ -769,8 +769,9 @@ function generate({ root, emit, html, css, js, locales }) {
   const render = pageRenderer({ html, css, js, STRINGS });
   for (const f of ["sheet.webp", "sheet-380.webp"])
     emit(f, fs.readFileSync(path.join(root, "data", f)));
-  // The other ruler densities, which the page only names in a srcset.
-  for (const f of ["img/ruler-2x.webp", "img/ruler-3x.webp"])
+  // The other ruler densities, which the page only names in a srcset, and
+  // the long rule of the figures.
+  for (const f of ["img/ruler-2x.webp", "img/ruler-3x.webp", "img/rule-30cm.webp"])
     emit(f, fs.readFileSync(path.join(root, f)));
 
   const urls = [];

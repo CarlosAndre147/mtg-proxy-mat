@@ -115,9 +115,6 @@
 .show > .table:first-child {
   margin-top: -9px;
 }
-.show > .figure:has(> svg[viewBox="0 0 108 126"]) {
-  max-width: 270px;
-}
 @container (min-width: 760px) {
   .body:has(+ .show) {
     float: left;
@@ -174,109 +171,241 @@ blockquote {
   padding-bottom: calc(18 * var(--mm));
   break-inside: avoid;
 }
-/* The figures are technical drawings: ink, plus the cut color for what the
-   reader does with the knife. */
+/* The figures are plates of the cutting mat seen from above, with paper, cards
+   and tools lying on it in real millimeters. Yellow is what to do, the cut
+   color is what to look at, and measures are printed like the grid of the mat.
+   Paper and ink are the same in both themes; only the mat gets darker. */
 .figure svg {
   display: block;
   width: 100%;
   height: auto;
   fill: none;
+  font-weight: 700;
 }
-.figure .card {
-  fill: #14110e;
-  stroke: light-dark(#14110e, #757d84);
-  stroke-width: 0.7;
+.figure .plate {
+  border-radius: var(--radius);
+  background: url(/img/mat-grain.webp) 0 0 / 512px 512px var(--mat);
+  background-blend-mode: overlay;
 }
-.figure .card.flat {
-  fill: light-dark(#2c3035, #4b5259);
-  stroke-width: 1.2;
+.figure .grid {
+  stroke: var(--grid-line);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.4;
 }
-.figure .art {
-  fill: #5b6067;
+.figure .grid.bold {
+  opacity: 0.85;
 }
-.figure .art.print {
-  fill: #aeb1b5;
+.figure .sh {
+  fill: rgb(3 14 18 / 0.36);
 }
-.figure .ink {
-  stroke: #80848a;
-  stroke-width: 2.4;
-}
-.figure .ink.dark {
-  stroke: #9a9ea3;
-}
-.figure .land {
-  fill: #80848a;
+.figure .sh.far {
+  fill: rgb(3 14 18 / 0.15);
 }
 .figure .paper {
-  fill: #fff;
-  stroke: #9aa29a;
+  fill: var(--sheet);
+}
+.figure .paper-edge {
+  stroke: rgb(0 0 0 / 0.2);
+  stroke-width: 0.25;
+}
+/* The border of a card. Its face brings its own colors (figures.cjs). */
+.figure .c-border {
+  fill: #17181a;
+}
+/* Plain paper takes less ink than a card. */
+.figure .print.plain {
+  opacity: 0.93;
+}
+.figure .hair {
+  stroke: #9c9c9c;
+  stroke-width: 0.3;
+}
+.figure .mark {
+  stroke: #707070;
+  stroke-width: 0.3;
+}
+.figure .mark.ruler {
+  stroke: #2a2a2a;
+  stroke-width: 0.22;
+}
+/* Sleeves: an opaque back and a clear film that shines. */
+.figure .sleeve-back {
+  fill: #1c1e22;
+  stroke: rgb(255 255 255 / 0.2);
+  stroke-width: 0.3;
+}
+.figure .film {
+  fill: rgb(255 255 255 / 0.1);
+}
+.figure .film.clear {
+  fill: rgb(255 255 255 / 0.17);
+  stroke: rgb(255 255 255 / 0.62);
+  stroke-width: 0.35;
+}
+.figure .shine {
+  fill: rgb(255 255 255 / 0.07);
+}
+.figure .weld {
+  stroke: rgb(255 255 255 / 0.22);
   stroke-width: 0.5;
 }
-.figure .edge {
-  fill: #d3d5d3;
-  stroke: #9aa29a;
+.figure .mouth {
+  stroke: rgb(255 255 255 / 0.75);
+  stroke-width: 0.4;
+}
+.figure .sticker-back {
+  fill: #e7e4d9;
+  stroke: rgb(0 0 0 / 0.2);
+  stroke-width: 0.25;
+}
+/* The knife. The steel rules are pictures. */
+.figure .blade {
+  fill: #dfe2e3;
+  stroke: #70777b;
+  stroke-width: 0.3;
+}
+.figure .blade-score {
+  stroke: #8b9296;
+  stroke-width: 0.3;
+}
+.figure .holder {
+  fill: #a9afb2;
+}
+.figure .handle {
+  fill: var(--yellow);
+  stroke: var(--yellow-edge);
+  stroke-width: 0.4;
+}
+.figure .handle-dark {
+  fill: #c99f00;
+}
+.figure .handle-slot {
+  stroke: var(--yellow-edge);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+.figure .grip {
+  fill: #25282c;
+}
+.figure .grip-rib {
+  stroke: #6a7076;
+  stroke-width: 0.6;
+}
+/* What the drawing says: cut here, do this, this long. */
+.figure .cut {
+  stroke: #a52a15;
+  stroke-width: 0.6;
+}
+.figure .cut.on-mat {
+  stroke: #ff9d86;
+}
+.figure .cut-edge,
+.figure .cut-go {
+  stroke: #d8371c;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.figure .cut-edge {
+  stroke: var(--sheet);
+  stroke-width: 4.6;
+}
+.figure .cut-go.later {
+  stroke-width: 1.3;
+}
+.figure .cut-edge.later {
+  stroke-width: 2.7;
+}
+.figure .cut.gap {
   stroke-width: 0.5;
 }
-.figure .sleeve {
-  fill: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.07));
-  stroke: var(--ink-2);
-  stroke-width: 0.9;
+.figure .cut.thick {
+  stroke-width: 2.4;
 }
-.figure .lip,
-.figure .move {
-  stroke: var(--ink-2);
-  stroke-width: 0.9;
-}
-.figure .move {
+.figure .do,
+.figure .do-edge {
+  fill: var(--yellow);
+  stroke: var(--yellow);
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.figure .ghost {
-  stroke: var(--ink-2);
-  stroke-width: 0.6;
-  stroke-dasharray: 2 2;
+.figure .do-edge {
+  fill: var(--mat-deep);
+  stroke: var(--mat-deep);
+  stroke-width: 3.2;
 }
-.figure .steel {
-  fill: light-dark(#c9cbcc, #85898b);
-  stroke: #8a908a;
-  stroke-width: 0.3;
-}
-.figure .tick {
-  stroke: var(--ink);
+.figure .agree {
+  stroke: #1a1d21;
   stroke-width: 0.35;
 }
+.figure .dim,
+.figure .lead {
+  stroke: var(--printed);
+  stroke-width: 0.45;
+}
 .figure text {
-  fill: var(--ink);
-  font-size: 4.4px;
+  fill: var(--printed);
+  font-size: 7.5px;
+}
+.figure .mid {
   text-anchor: middle;
 }
 .figure .big {
-  fill: var(--ink-2);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 800;
 }
-.figure .big.ok {
-  fill: var(--ink);
+.figure .radius {
+  font-size: 13px;
+  font-weight: 800;
 }
-.figure .ok-line {
-  stroke: var(--ink);
-  stroke-width: 0.8;
+.figure .verdict {
+  font-size: 27px;
+  font-weight: 800;
 }
-.figure .bad-line {
-  stroke: var(--cut);
-  stroke-width: 0.6;
+.figure .gap-n {
+  fill: #a52a15;
+  font-size: 2.3px;
 }
-.figure .cut {
-  stroke: var(--cut);
-  stroke-width: 2.6;
+.figure .do-text {
+  fill: var(--yellow);
 }
-.figure .cut.fine {
-  stroke-width: 1.3;
+.figure .cut-text {
+  fill: #ff9d86;
+}
+.figure .tiny {
+  fill: #333;
+  font-size: 1.94px;
+  font-weight: 400;
 }
 .figure .step {
-  fill: var(--ink);
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+/* The loupe and the edge of the pile seen through it. */
+.figure .lens {
+  fill: light-dark(#2a6978, #173f4a);
+}
+.figure .lens-ring {
+  stroke: var(--printed);
+  stroke-width: 0.8;
+}
+.figure .edge-film {
+  fill: rgb(255 255 255 / 0.6);
+}
+.figure .edge-back,
+.figure .edge-ink {
+  fill: #17181a;
+}
+.figure .edge-paper {
+  fill: #fbfaf4;
+}
+.figure .edge-card {
+  fill: #ded5bf;
+}
+.figure .edge-core {
+  fill: #2b466f;
 }
 .table {
   overflow-x: auto;
