@@ -6,7 +6,7 @@ const fs = require("node:fs"),
   path = require("node:path");
 const { pipeline } = require("node:stream/promises");
 const { Readable } = require("node:stream");
-const { ApiError, SECURITY, sendJson } = require("./http.cjs");
+const { ApiError, SECURITY, send, sendJson } = require("./http.cjs");
 const { createQueries } = require("./usage-queries.cjs");
 
 const DAY = 86400000;
@@ -169,7 +169,12 @@ function createStats({ db, usage, root, dataDir, now = Date.now }) {
     await pipeline(Readable.from(lines()), res);
   }
 
-  return { report, card, table };
+  function page(req, res) {
+    const html = fs.readFileSync(path.join(root, ".stats.html"));
+    send(res, 200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }, html);
+  }
+
+  return { page, report, card, table };
 }
 
 module.exports = { createStats };

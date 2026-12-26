@@ -1,5 +1,5 @@
-// The numbers page. It asks who is signed in, fetches one period at a time from
-// /api/account/stats and draws it. Whatever came from outside (domains, campaigns)
+// The numbers page, which the server only gives to the owner. It fetches one period at a
+// time from /api/account/stats and draws it. Whatever came from outside (domains, campaigns)
 // only enters the page as text.
 (() => {
   "use strict";
@@ -684,8 +684,8 @@
       if (first) return load();
     } catch (error) {
       if (mine !== turn) return;
-      if (error.status === 401) return gate(true);
-      if (error.status === 404) return gate(false, true);
+      // Signed out meanwhile: from here on the address does not exist.
+      if (error.status === 401 || error.status === 404) return location.reload();
       status.replaceChildren(
         state.data ? "Não deu para atualizar. Os números abaixo são os da última leitura. " : "Os números não carregaram. ",
         h("button.quiet", { type: "button", onclick: () => load() }, "Tentar de novo"),
@@ -694,30 +694,16 @@
     body.removeAttribute("aria-busy");
   }
 
-  // Nobody signed in, or somebody else.
-  function gate(offer, other, failed) {
-    root.replaceChildren(
-      h("h1", null, "Números do site"),
-      h("p.st-state", { role: "status" }, failed ? "O login não deu certo." : other ? "Esta conta não abre os números do site." : offer ? "Entre com a conta do dono do site." : "O login está desligado neste servidor."),
-      offer || other ? h("a.action", { rel: "nofollow", href: "/api/account/sign-in?return=%2Fstats" }, other ? "Entrar com outra conta" : "Entrar com o Google") : "",
-    );
-  }
-
   async function start() {
-    const failed = location.hash === "#sign-in-failed";
-    if (["#signed-in", "#sign-in-failed"].includes(location.hash))
-      history.replaceState(null, "", location.pathname + location.search);
-    let who;
     try {
-      who = await get("");
+      // Keeps the session from expiring, as on the start page.
+      await get("");
     } catch {
       return root.querySelector(".st-state").replaceChildren(
         "O site não respondeu. ",
         h("button.quiet", { type: "button", onclick: start }, "Tentar de novo"),
       );
     }
-    if (!who.account) return gate(who.login, false, failed);
-    if (!who.account.owner) return gate(false, true);
     readAddress();
     root.replaceChildren(h("div.guide.st-guide", null, toc, h("div.st-main", null, h("h1", null, "Números do site"), bar, status, body)));
     await load();
