@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const S = require("../persistence.js");
+const S = require("../src/core/persistence.js");
 
 const card = (name, id, qty = 1) => ({
   name,
@@ -289,7 +289,7 @@ test("a record rewritten by the old version, equal to the session, gets no copy"
   assert.equal(d.title, "Deck a");
 });
 
-const H = require("../deck-history.js");
+const H = require("../src/core/deck-history.js");
 const print = (d, at) =>
   H.printed(d, H.missing([d], {}), { at, sheets: 1 });
 const printable = (d) => {

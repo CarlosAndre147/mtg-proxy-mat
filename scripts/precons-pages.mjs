@@ -1,14 +1,14 @@
 // data/precons-pages.json: o que as páginas dos precons de Commander mostram e
 // a busca do site não precisa (data, coleção, imagem do comandante e o perfil
 // de precons-perfil.cjs: cores, curva, temas e a lista por tipo).
-// data/capas/: a carta do comandante de cada precon, no tamanho em que aparece.
+// data/covers/: a carta do comandante de cada precon, no tamanho em que aparece.
 // data/folha.webp: a folha A4 da tela inicial, com nove precons, os
 // que vêm logo depois dos seis que a tela já mostra.
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { porData } = require("../site/config.cjs");
-const { perfil, temVerso } = require("./precons-perfil.cjs");
+const { perfil, temVerso } = require("./precon-profile.cjs");
 
 // A edição de colecionador repete a lista da comum; uma página basta.
 export const withPage = (decks) =>
@@ -56,7 +56,7 @@ export async function savePages({ get, base, decks, file }) {
   const ids = porData(
     withPage(decks).map((d) => ({ ...d, ...sorted[d.fileName] })),
   ).map((d) => d.commanders[0].id);
-  await saveCovers(new URL("../data/capas/", import.meta.url), [...new Set(ids)]);
+  await saveCovers(new URL("../data/covers", import.meta.url), [...new Set(ids)]);
   await saveSheet(new URL("../data/", import.meta.url), [...new Set(ids)].slice(6, 15));
   return Object.keys(sorted).length;
 }

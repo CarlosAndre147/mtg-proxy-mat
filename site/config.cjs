@@ -18,7 +18,7 @@ const IDIOMAS = {
 // Chave pública do IndexNow: só prova que o aviso veio de quem publica o site.
 const INDEXNOW = "5f1c7be2a94d4d0f8a36c1e7d2b90c44";
 const TEXTOS = Object.fromEntries(
-  Object.keys(IDIOMAS).map((lang) => [lang, require(`./textos/${lang}.json`)]),
+  Object.keys(IDIOMAS).map((lang) => [lang, require(`./content/${lang}.json`)]),
 );
 const preencher = (texto, valores) =>
   texto.replace(/\{(\w+)\}/g, (tudo, nome) => valores[nome] ?? tudo);

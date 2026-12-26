@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const C = require("../core.js");
+const C = require("../src/core/core.js");
 const card = (name, qty, section = "mainboard", type = "Creature") => ({
   name,
   qty,

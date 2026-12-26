@@ -1,6 +1,6 @@
 const { test } = require("node:test"),
   assert = require("node:assert/strict"),
-  C = require("../core.js");
+  C = require("../src/core/core.js");
 const dfc = (qty = 1) => ({
   name: "Joshua",
   qty,

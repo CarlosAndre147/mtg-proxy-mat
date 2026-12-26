@@ -1,0 +1,242 @@
+/* ---- The open deck ---- */
+
+.review-workspace {
+  container: review / inline-size;
+  padding: 0 calc(10 * var(--mm)) calc(20 * var(--mm));
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.review-workspace > :is(#controls, .workspace-empty, .status, .notice) {
+  margin-top: calc(10 * var(--mm));
+}
+/* The bar stays while the cards go under it. It is the mat itself: the same
+ * grain, cuts and grid, held to the window, so no edge shows. */
+.deck-bar {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: calc(30 * var(--mm));
+  margin: 0 calc(-10 * var(--mm));
+  padding: 0 calc(10 * var(--mm));
+  background-color: var(--mat);
+  background-image: var(--grid), url(/img/mat-cuts.svg), url(/img/mat-grain.webp);
+  background-position:
+    calc(10 * var(--mm) + 1px) calc(var(--header) + 1px),
+    0 0,
+    0 0;
+  background-size:
+    calc(50 * var(--mm)) calc(50 * var(--mm)),
+    1180px 860px,
+    512px 512px;
+  background-blend-mode: normal, normal, overlay;
+  background-attachment: fixed;
+}
+.deck-bar h2 {
+  flex: 0 1 auto;
+  min-width: 80px;
+  max-width: 42%;
+  overflow: hidden;
+  font-size: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-bar #card-search {
+  flex: 1 1 150px;
+  min-width: 120px;
+  max-width: calc(100 * var(--mm));
+  margin-left: auto;
+}
+.deck-bar .icon-button {
+  margin-right: -10px;
+}
+#card-filter-select {
+  display: none;
+  flex: none;
+}
+/* From many small cards to a few large ones, on a scale with its marks. */
+.card-zoom {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--muted);
+}
+.card-zoom:hover {
+  color: var(--text);
+}
+.card-zoom svg {
+  width: 17px;
+  height: 17px;
+}
+input#card-zoom {
+  width: 92px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  appearance: none;
+  cursor: pointer;
+}
+#card-zoom::-webkit-slider-runnable-track {
+  height: 9px;
+  background:
+    linear-gradient(currentColor, currentColor) 5px 4px / calc(100% - 10px) 1px
+      no-repeat,
+    repeating-linear-gradient(
+        90deg,
+        currentColor 0 1px,
+        transparent 1px calc((100% - 1px) / 4)
+      )
+      5px 0 / calc(100% - 10px) 9px no-repeat;
+}
+#card-zoom::-moz-range-track {
+  height: 9px;
+  background:
+    linear-gradient(currentColor, currentColor) 5px 4px / calc(100% - 10px) 1px
+      no-repeat,
+    repeating-linear-gradient(
+        90deg,
+        currentColor 0 1px,
+        transparent 1px calc((100% - 1px) / 4)
+      )
+      5px 0 / calc(100% - 10px) 9px no-repeat;
+}
+#card-zoom::-webkit-slider-thumb {
+  width: 11px;
+  height: 19px;
+  margin-top: -5px;
+  border-radius: 1px;
+  background: var(--printed);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+  appearance: none;
+}
+#card-zoom::-moz-range-thumb {
+  width: 11px;
+  height: 19px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--printed);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+@media (pointer: coarse) {
+  .card-zoom,
+  input#card-zoom {
+    height: 44px;
+  }
+}
+#deck-section.off-cards .deck-bar .card-zoom {
+  margin-left: auto;
+}
+#deck-section.off-cards .card-zoom + .icon-button {
+  margin-left: 0;
+}
+#deck-section:has(#history-view:not([hidden])) .card-zoom {
+  display: none;
+}
+/* Without room for it, the name stays in the list of decks, where the open
+ * one is marked, and the bar keeps what is used. */
+@container review (max-width: 940px) {
+  .deck-bar h2 {
+    position: absolute;
+    width: 1px;
+    min-width: 0;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+@container review (max-width: 760px) {
+  .deck-bar {
+    gap: 12px;
+  }
+  .deck-bar #card-search {
+    min-width: 80px;
+  }
+}
+/* Between the deck column and the PDF panel of a tablet there is room for
+ * two rows, not for everything in one. */
+@media (min-height: 501px) {
+  @container review (max-width: 620px) {
+    .deck-bar {
+      flex-wrap: wrap;
+      align-content: center;
+      height: auto;
+      padding-block: 8px;
+    }
+    .deck-view {
+      flex: 1 1 auto;
+    }
+    .deck-bar .icon-button {
+      order: 1;
+    }
+    .deck-bar #card-search {
+      order: 2;
+      flex: 1 1 calc(100% - 150px);
+      max-width: none;
+    }
+    .deck-bar #card-filter-select {
+      order: 3;
+    }
+  }
+}
+@media (max-height: 500px) {
+  @container review (max-width: 480px) {
+    .deck-bar .card-zoom {
+      display: none;
+    }
+  }
+}
+@container review (max-width: 900px) {
+  #card-filters {
+    display: none;
+  }
+  #card-filter-select {
+    display: inline-flex;
+    flex: none;
+  }
+}
+@container review (max-width: 1040px) {
+  #card-filters:is([data-kinds="5"], [data-kinds="6"]) {
+    display: none;
+  }
+  #card-filters:is([data-kinds="5"], [data-kinds="6"]) + select {
+    display: inline-flex;
+    flex: none;
+  }
+}
+/* Cards or sheets: the same deck, to edit or as it will be printed. */
+.deck-view {
+  gap: 14px;
+}
+#deck-section.off-cards
+  :is(
+    #card-search,
+    #card-filters,
+    #card-filter-select,
+    #card-grid,
+    #review-empty
+  ) {
+  display: none;
+}
+#deck-section.off-cards .deck-bar .icon-button {
+  margin-left: auto;
+}
+.workspace-empty {
+  max-width: 60ch;
+  padding: 24px 0;
+  color: var(--muted);
+}
+.workspace-empty h2 {
+  margin-bottom: 6px;
+  color: var(--text);
+}
+.review-empty {
+  padding: 24px 0;
+  color: var(--muted);
+}

@@ -9,7 +9,8 @@ FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production DATA_DIR=/dados
 COPY --from=montagem /app/node_modules ./node_modules
-COPY --from=montagem /app/package.json /app/core.js ./
+COPY --from=montagem /app/package.json ./
+COPY --from=montagem /app/src/core/core.js ./src/core/core.js
 COPY --from=montagem /app/server ./server
 COPY --from=montagem /app/public ./public
 # O volume nomeado nasce com o dono desta pasta.

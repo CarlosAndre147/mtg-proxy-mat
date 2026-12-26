@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const S = require("../persistence.js");
+const S = require("../src/core/persistence.js");
 
 test("equal exact prints share metadata across decks and undo without changing user state", () => {
   const print = {
@@ -294,7 +294,7 @@ test("a database already at a newer version opens at that version", async () => 
   };
   const sandbox = {
     module: { exports: {} },
-    require: () => require("../core.js"),
+    require: () => require("../src/core/core.js"),
     indexedDB: {
       open: (...args) => {
         opened.push(args.length > 1 ? args[1] : null);
@@ -313,7 +313,7 @@ test("a database already at a newer version opens at that version", async () => 
     },
   };
   vm.runInNewContext(
-    fs.readFileSync(require.resolve("../persistence.js"), "utf8"),
+    fs.readFileSync(require.resolve("../src/core/persistence.js"), "utf8"),
     sandbox,
   );
   assert.equal(await sandbox.module.exports.get("state", "current"), saved);
@@ -346,7 +346,7 @@ test("blocked database upgrades keep restoration pending and reuse the original 
   };
   const sandbox = {
     module: { exports: {} },
-    require: () => require("../core.js"),
+    require: () => require("../src/core/core.js"),
     CustomEvent: class {
       constructor(type, options) {
         this.type = type;
@@ -365,7 +365,7 @@ test("blocked database upgrades keep restoration pending and reuse the original 
     },
   };
   vm.runInNewContext(
-    fs.readFileSync(require.resolve("../persistence.js"), "utf8"),
+    fs.readFileSync(require.resolve("../src/core/persistence.js"), "utf8"),
     sandbox,
   );
   const storage = sandbox.module.exports;

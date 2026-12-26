@@ -8,8 +8,8 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { savePages } from "./precons-pages.mjs";
 const require = createRequire(import.meta.url);
-const PreconIndex = require("../precon-index.js");
-const ProxyCore = require("../core.js");
+const PreconIndex = require("../src/core/precon-index.js");
+const ProxyCore = require("../src/core/core.js");
 const base = "https://mtgjson.com/api/v5/";
 const get = async (url) => {
   for (let attempt = 0; attempt < 3; attempt++) {

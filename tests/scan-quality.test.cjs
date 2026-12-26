@@ -2,8 +2,8 @@ const { test, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const source = fs.readFileSync(require.resolve("../scan-quality.js"), "utf8");
-const app = fs.readFileSync(require.resolve("../app.js"), "utf8");
+const source = fs.readFileSync(require.resolve("../src/print/scan-quality.js"), "utf8");
+const app = require("./helpers/app-source.cjs");
 // rebuildCard and choosePrinting: the edits a comparison may run into.
 const edits =
   app.slice(
@@ -95,7 +95,7 @@ function setup(measures, { pendingRounds = 0, ...globals } = {}) {
     console: { ...console, warn() {} },
     atob,
     Uint8Array,
-    ProxyCore: require("../core.js"),
+    ProxyCore: require("../src/core/core.js"),
     setTimeout: (fn, ms) => setTimeout(fn, ms > 60000 ? ms : ms / 1000),
     completePrintCatalogs: async (list) => {
       calls.catalogs++;

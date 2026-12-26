@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { fileName } = require("../core.js");
+const { fileName } = require("../src/core/core.js");
 
 test("a file keeps the name of the deck in any alphabet", () => {
   assert.equal(fileName("World Shaper - proxies A4", "pdf"), "World Shaper - proxies A4.pdf");

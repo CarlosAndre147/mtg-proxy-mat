@@ -68,13 +68,13 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
         hashed(`vendor/${file}`, read(`vendor/${file}`)),
       );
   // Os idiomas também só carregam quando alguém usa.
-  if (fs.existsSync(path.join(root, "idiomas")))
-    for (const file of fs.readdirSync(path.join(root, "idiomas")))
+  if (fs.existsSync(path.join(root, "src/i18n/locales")))
+    for (const file of fs.readdirSync(path.join(root, "src/i18n/locales")))
       vendor.set(
-        `idiomas/${file}`,
+        `src/i18n/locales/${file}`,
         hashed(
-          `idiomas/${file}`,
-          esbuild.transformSync(read(`idiomas/${file}`).toString("utf8"), {
+          `locales/${file}`,
+          esbuild.transformSync(read(`src/i18n/locales/${file}`).toString("utf8"), {
             loader: "js",
             minifyWhitespace: true,
             charset: "utf8",
@@ -180,9 +180,9 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
 
   // A folha de teste sai pronta: serve a quem está sem JavaScript e a qualquer
   // idioma, porque só tem números.
-  if (fs.existsSync(path.join(root, "print-ruler.js"))) {
+  if (fs.existsSync(path.join(root, "src/print/print-ruler.js"))) {
     const { jsPDF } = require(path.join(root, "vendor", "jspdf.umd.min.js"));
-    const { testSheet } = require(path.join(root, "print-ruler.js"));
+    const { testSheet } = require(path.join(root, "src/print/print-ruler.js"));
     for (const [name, w, h] of [
       ["a4", 210, 297],
       ["a3", 420, 297],
@@ -197,17 +197,17 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   }
 
   // Só o projeto de verdade tem as páginas de busca; os testes montam pedaços.
-  if (fs.existsSync(path.join(root, "site", "gerar.cjs"))) {
-    const css = esbuild.transformSync(read("site/paginas.css").toString("utf8"), {
+  if (fs.existsSync(path.join(root, "site", "generate.cjs"))) {
+    const css = esbuild.transformSync(read("site/pages.css").toString("utf8"), {
       loader: "css",
       minify: true,
       charset: "utf8",
     }).code;
-    const js = esbuild.transformSync(["theme.js", "fold.js", "privacy.js", "usage.js", "site/pagina.js"].map(read).join("\n"), {
+    const js = esbuild.transformSync(["src/ui/theme.js", "src/ui/fold.js", "src/usage/privacy.js", "src/usage/usage.js", "site/page.js"].map(read).join("\n"), {
       minify: true,
       charset: "utf8",
     }).code;
-    require(path.join(root, "site", "gerar.cjs")).gerar({
+    require(path.join(root, "site", "generate.cjs")).gerar({
       root,
       emit,
       html,
@@ -216,7 +216,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       js: hashed("pagina.js", js),
       idiomas: Object.fromEntries(
         [...vendor]
-          .filter(([name]) => name.startsWith("idiomas/"))
+          .filter(([name]) => name.startsWith("src/i18n/locales/"))
           .map(([name, result]) => [path.basename(name, ".js"), result]),
       ),
     });

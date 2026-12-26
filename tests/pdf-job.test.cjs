@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const source = fs.readFileSync(require.resolve("../pdf.js"), "utf8");
+const source = fs.readFileSync(require.resolve("../src/print/pdf.js"), "utf8");
 const CORNERS = { tl: [0, 0, 0], tr: [0, 0, 0], bl: [0, 0, 0], br: [0, 0, 0] };
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
@@ -55,8 +55,8 @@ function page({
         `${decks.map((d) => d.title).join()}${only ? " changed" : ""}.pdf`,
       pdfMade: (left, summary, only) => made.push({ left, summary, only }),
     },
-    ProxyCore: require("../core.js"),
-    DeckHistory: require("../deck-history.js"),
+    ProxyCore: require("../src/core/core.js"),
+    DeckHistory: require("../src/core/deck-history.js"),
     PrintRuler: { onSheet: () => rulers.push(1) },
     $: () => node,
     prepareScan: prepare,
@@ -236,7 +236,7 @@ test("a script loads once, and again only after failing", async () => {
 });
 
 test("only what changed: the file holds the rest of the last one, and says so", async () => {
-  const H = require("../deck-history.js");
+  const H = require("../src/core/deck-history.js");
   const p = page({
     cards: Array.from({ length: 12 }, (_, i) => card("u" + i)),
     prepare: ready,

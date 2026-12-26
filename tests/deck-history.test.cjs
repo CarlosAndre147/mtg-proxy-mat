@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const H = require("../deck-history.js");
+const H = require("../src/core/deck-history.js");
 
 const MIN = 60000;
 const card = (name, qty = 1, id = "p-" + name, extra = {}) => ({

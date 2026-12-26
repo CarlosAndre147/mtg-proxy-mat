@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const C = require("../core.js");
+const C = require("../src/core/core.js");
 test("portable JSON excludes runtime images, unused print pools and internal history while preserving user choices", () => {
   const heavy = {
     id: "selected",
@@ -76,7 +76,7 @@ test("portable JSON excludes runtime images, unused print pools and internal his
 });
 
 test("a replaced scan and a blurry one survive export, share link and saving", async () => {
-  const S = require("../persistence.js");
+  const S = require("../src/core/persistence.js");
   const print = (id) => ({ id, set: "abc", collector_number: "1", lang: "en" });
   const card = (extra) => ({
     name: "Beast Within",

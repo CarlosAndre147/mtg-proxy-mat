@@ -5,9 +5,9 @@ const fs = require("node:fs"),
   os = require("node:os"),
   path = require("node:path");
 const { createApp } = require("../server/app.cjs");
-const { abrirUso, TIPOS } = require("../server/uso.cjs");
-const { createConsultas } = require("../server/consultas.cjs");
-const { guardarUso, voltar, consulta } = require("../server/copia.cjs");
+const { abrirUso, TIPOS } = require("../server/usage.cjs");
+const { createConsultas } = require("../server/usage-queries.cjs");
+const { guardarUso, voltar, consulta } = require("../server/backup.cjs");
 const { openDatabase } = require("../server/db.cjs");
 
 let sqlite = true;

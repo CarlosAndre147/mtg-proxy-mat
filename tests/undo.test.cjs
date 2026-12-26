@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createUndo, isTextField, DURATION } = require("../undo.js");
+const { createUndo, isTextField, DURATION } = require("../src/core/undo.js");
 
 function setup() {
   const log = [];

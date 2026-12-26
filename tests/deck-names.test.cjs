@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const C = require("../core.js");
+const C = require("../src/core/core.js");
 test("duplicate imports get the first available numbered title without changing existing decks", () => {
   const decks = [
     { title: "Endless Punishment" },

@@ -12,7 +12,7 @@
  *   preto: percentil 1 da luminância. Scan lavado não chega perto do preto.
  *   borrada = borda − 0,001 × min(preto, 40) < 0,470
  *
- * Calibração em 25/12/2026 (scripts/calibrar-nitidez.mjs): 74 de 79 cartas de
+ * Calibração em 25/12/2026 (scripts/calibrate-sharpness.mjs): 74 de 79 cartas de
  * SCD, NCC, DMC e ONC acusam, contra 3 de 80 de coleções boas. Erra em cartas
  * sem texto impresso escuro (full art com nome em branco sobre a arte), e uma
  * parte das ONC, que só é lavada, escapa. */

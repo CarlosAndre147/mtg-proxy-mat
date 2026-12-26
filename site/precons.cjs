@@ -2,12 +2,12 @@
 // As páginas dos precons: a lista com filtros, a mesma lista por jeito de jogar
 // e a página de cada deck. O texto de cada um é escrito à mão em
 // textos/precons/<idioma>.json; o precon novo, que ainda não tem, usa o texto
-// do tema dele, tirado das próprias cartas (scripts/precons-perfil.cjs).
+// do tema dele, tirado das próprias cartas (scripts/precon-profile.cjs).
 const fs = require("node:fs"),
   path = require("node:path");
 const { TEXTOS, IDIOMAS, preencher } = require("./config.cjs");
 
-const dir = path.join(__dirname, "textos", "precons");
+const dir = path.join(__dirname, "content", "precons");
 const ler = (nome) => {
   const file = path.join(dir, `${nome}.json`);
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};

@@ -5,8 +5,8 @@ const fs = require("node:fs"),
   path = require("node:path");
 const { gzipSync } = require("node:zlib");
 const { createApp } = require("../server/app.cjs");
-const { createAccountSync } = require("../account-sync.js");
-const Storage = require("../persistence.js");
+const { createAccountSync } = require("../src/account/account-sync.js");
+const Storage = require("../src/core/persistence.js");
 
 let sqlite = true;
 try {
@@ -656,7 +656,7 @@ test("links of an account have a limit", options, async (t) => {
   assert.equal(await make("d2"), 507);
 });
 
-const H = require("../deck-history.js");
+const H = require("../src/core/deck-history.js");
 // The deck as the page keeps it, with a face so that it can be printed.
 function told(row, change) {
   const deck = structuredClone(row.deck);

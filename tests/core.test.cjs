@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 let core = {};
 try {
-  core = require("../core.js");
+  core = require("../src/core/core.js");
 } catch {}
 const card = (name, qty = 1, type = "Creature", extra = {}) => ({
   name,

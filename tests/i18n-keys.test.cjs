@@ -7,10 +7,10 @@ const vm = require("node:vm");
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const html = read("index.html");
-const scripts = [...html.matchAll(/<script src="([\w-]+\.js)"/g)].map((m) => m[1]);
+const scripts = [...html.matchAll(/<script src="([\w/-]+\.js)"/g)].map((m) => m[1]);
 
 function strings() {
-  const base = read("i18n.js");
+  const base = read("src/i18n/i18n.js");
   const context = vm.createContext({ wantedLang: "en", setUiLang() {} });
   // Only the tables: the rest of i18n.js needs a page.
   vm.runInContext(

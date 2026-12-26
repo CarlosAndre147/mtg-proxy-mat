@@ -1,0 +1,325 @@
+"use strict";
+
+/* ------------------------------------------------------------
+ * Small utilities
+ * ---------------------------------------------------------- */
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Let input and progress run between chunks of work. Unlike setTimeout(0),
+// a message is not held back to one per second when the tab is hidden.
+const yieldToUI = () =>
+  globalThis.scheduler?.yield
+    ? globalThis.scheduler.yield()
+    : typeof MessageChannel === "function"
+      ? new Promise((resolve) => {
+          const channel = new MessageChannel();
+          channel.port1.onmessage = () => {
+            channel.port1.close();
+            resolve();
+          };
+          channel.port2.postMessage(0);
+        })
+      : sleep(0);
+
+// Scryfall's published limits (scryfall.com/docs/api/rate-limits): two requests
+// per second to the routes below, ten to the others, and whoever goes over is
+// refused for 30 seconds. Starts are spaced here with some slack; searches stay
+// one second apart. Callers need no pause of their own (a hidden tab would
+// stretch it to a full second).
+const SCRYFALL_SLOW = /\/cards\/(search|named|collection|random)\b/;
+const SCRYFALL_PAUSE = 31000;
+let scryfallNextStart = 0,
+  scryfallNextSlow = 0,
+  scryfallPausedUntil = 0;
+async function scryfallTurn(url) {
+  const slow = SCRYFALL_SLOW.exec(String(url))?.[1];
+  do {
+    const now = performance.now();
+    const start = Math.max(
+      now,
+      scryfallNextStart,
+      scryfallPausedUntil,
+      slow ? scryfallNextSlow : 0,
+    );
+    scryfallNextStart = start + 100;
+    if (slow) scryfallNextSlow = start + (slow === "search" ? 1000 : 600);
+    if (start > now) await sleep(start - now);
+    // Refused while this one waited: it lines up again after the pause.
+  } while (performance.now() < scryfallPausedUntil);
+}
+
+// Card data comes from our own server first: every day it takes the files
+// Scryfall publishes for bulk use (server/cards.cjs). api.scryfall.com is
+// asked only for what they lack, or for everything while the route is out.
+let ownCardsOutUntil = 0;
+async function ownCards(path, body = null) {
+  if (Date.now() < ownCardsOutUntil) return null;
+  try {
+    const resp = await fetch(`/api/cartas/${path}`, {
+      signal: AbortSignal.timeout(15000),
+      ...(body && {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    });
+    if (!body && resp.status === 404) return null; // a name it does not know
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return ProxyCore.slimScryfall(await resp.json());
+  } catch {
+    // Without a connection it is not the route that is out.
+    if (navigator.onLine !== false) ownCardsOutUntil = Date.now() + 60000;
+    return null;
+  }
+}
+
+// Exact editions fetched ahead of a deck: path -> card, or null if there is none.
+const exactEditions = new Map();
+const editionPath = (set, number, lang) =>
+  `/cards/${encodeURIComponent(set)}/${encodeURIComponent(number)}/${lang}`;
+async function fetchExactEditions(identifiers) {
+  for (let i = 0; i < identifiers.length; i += 75) {
+    const own = await ownCards("colecao", {
+      identifiers: identifiers.slice(i, i + 75),
+    });
+    if (!own) return;
+    for (const c of own.data)
+      rememberLookup(
+        exactEditions,
+        editionPath(c.set, c.collector_number, c.lang),
+        c,
+        2000,
+      );
+    for (const p of own.inexistentes)
+      rememberLookup(
+        exactEditions,
+        editionPath(p.set, p.collector_number, p.lang),
+        null,
+        2000,
+      );
+  }
+}
+
+// The answer to a Scryfall request, in Scryfall's own format, without asking
+// Scryfall. Null when only Scryfall can tell.
+async function ownAnswer(url, opts) {
+  const { pathname, search } = new URL(url);
+  const answer = (data) => ({
+    ok: !!data,
+    status: data ? 200 : 404,
+    json: async () => data,
+  });
+  if (pathname === "/cards/named") {
+    const card = await ownCards(`nome${search}`);
+    return card && answer(card);
+  }
+  if (pathname === "/cards/collection") {
+    const { identifiers } = JSON.parse(opts.body);
+    const own = await ownCards("colecao", { identifiers });
+    if (!own?.data.length) return null;
+    if (!own.not_found.length) return answer(own);
+    try {
+      const resp = await fetchDirect(url, {
+        ...opts,
+        body: JSON.stringify({ identifiers: own.not_found }),
+      });
+      if (!resp.ok) return answer(own);
+      const rest = await resp.json();
+      return answer({ ...rest, data: [...own.data, ...(rest.data || [])] });
+    } catch {
+      return answer(own); // the cards it does know still load
+    }
+  }
+  if (exactEditions.has(pathname)) return answer(exactEditions.get(pathname));
+  const [, , first, number, lang] = pathname.split("/").map(decodeURIComponent);
+  const byId = /^[0-9a-f-]{36}$/i.test(first) && !number;
+  if (!byId && !(number && lang)) return null;
+  const own = await ownCards("colecao", {
+    identifiers: [
+      byId ? { id: first } : { set: first, collector_number: number, lang },
+    ],
+  });
+  if (own?.data.length) return answer(own.data[0]);
+  return own?.inexistentes.length ? answer(null) : null;
+}
+
+async function fetchRetry(url, opts = undefined, tries = 6) {
+  if (!String(url).startsWith("https://api.scryfall.com/"))
+    return fetchDirect(url, opts, tries);
+  return (
+    (await ownAnswer(url, opts)) || fetchDirect(url, opts, Math.min(tries, 4))
+  );
+}
+
+// Fetch with retry + exponential backoff. Scryfall throttling can surface
+// either as HTTP 429 or as a CORS/network failure (Cloudflare error responses
+// carry no CORS headers, so fetch throws). It lasts 30 s, and asking again
+// meanwhile makes it worse: every request to Scryfall waits it out together.
+async function fetchDirect(url, opts = undefined, tries = 4) {
+  const scryfall = String(url).startsWith("https://api.scryfall.com/");
+  let lastError = null;
+  for (let i = 0; i < tries; i++) {
+    let refused = false;
+    try {
+      if (scryfall) await scryfallTurn(url);
+      const resp = await fetch(url, opts);
+      if (resp.status === 429 || resp.status >= 500) {
+        lastError = new Error(`HTTP ${resp.status}`);
+        refused = resp.status === 429;
+      } else {
+        if (scryfall) {
+          const json = resp.json.bind(resp);
+          resp.json = async () => ProxyCore.slimScryfall(await json());
+        }
+        return resp; // includes 404 etc. — the caller decides
+      }
+    } catch (e) {
+      lastError = e;
+      refused = i >= 1; // failing twice in a row is no longer a blip
+    }
+    // Without a connection there is nothing to wait for; the page asks again
+    // by itself when it comes back.
+    if (i >= 1 && navigator.onLine === false) break;
+    if (i === tries - 1) break;
+    const pause = scryfall && refused;
+    const wait = pause ? SCRYFALL_PAUSE : Math.min(30000, 1000 * 2 ** i);
+    if (pause) scryfallPausedUntil = performance.now() + wait;
+    // A refused burst can last a while; say so instead of looking stuck. Only
+    // where progress is already showing: a lookup behind the open card has its
+    // own note, and a line here would push the grid down and stay.
+    const status = $("status");
+    if (
+      scryfall &&
+      (pause || i >= 1) &&
+      !status.classList.contains("hidden") &&
+      !status.querySelector(".error")
+    )
+      setStatus(t("status.scryfallWait", { s: Math.round(wait / 1000) }));
+    await sleep(wait);
+  }
+  throw lastError || new Error("Request failed");
+}
+
+// While several decks import, every status line names which one it is, and
+// the bar covers the whole batch rather than restarting for each deck.
+let importBatchLabel = "",
+  importBatchStep = null; // { i, n }, 1-based
+// `again` is what solves an error: a button beside it runs it.
+function setStatus(text, frac = null, isError = false, again = null) {
+  $("status").classList.remove("hidden");
+  $("status-again").hidden = !again;
+  $("status-again").onclick = again && (() => {
+    hideStatus();
+    again();
+  });
+  const st = $("status-text");
+  const line = importBatchLabel ? `${importBatchLabel} · ${text}` : text;
+  st.textContent = line;
+  st.classList.toggle("error", isError);
+  const overall =
+    frac !== null && importBatchStep
+      ? (importBatchStep.i - 1 + frac) / importBatchStep.n
+      : frac;
+  if (overall !== null) {
+    $("progress-bar").style.width = `${Math.round(overall * 100)}%`;
+  }
+  // The import dialog covers the page; it shows the same progress inside.
+  if ($("session-import-dialog")?.open && !isError) {
+    $("import-progress").hidden = false;
+    $("import-progress-text").textContent = line;
+    if (overall !== null)
+      $("import-progress-bar").style.width = `${Math.round(overall * 100)}%`;
+  }
+}
+
+// Text followed by the buttons that solve what it tells.
+function tellWith(node, text, actions = []) {
+  node.replaceChildren(text);
+  if (!text || !actions.length) return;
+  const box = document.createElement("span");
+  box.className = "error-actions";
+  for (const [key, run, params] of actions) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = t(key, params);
+    b.addEventListener("click", run);
+    box.append(b);
+  }
+  node.append(box);
+}
+// What went wrong, in words of the page: the browser's own messages are in
+// English and say nothing about what to do.
+function friendlyError(error) {
+  const text = String(error?.message || error);
+  if (error?.name === "QuotaExceededError") return t("imp.quota");
+  if (/failed to fetch|networkerror|load failed|timed? ?out/i.test(text))
+    return t("err.net");
+  if (/^HTTP (429|5\d\d)$/.test(text)) return t("workbench.scryfallBusy");
+  if (/invalid share link|missing share data/i.test(text)) return t("err.badLink");
+  if (
+    error?.name === "SyntaxError" ||
+    /oversized deck file|file too large|unsupported saved/i.test(text)
+  )
+    return t("err.badFile");
+  if (/no longer available/i.test(text)) return t("err.gone");
+  if (error && error.constructor !== Error) {
+    console.error(error);
+    return t("err.unknown");
+  }
+  return text;
+}
+
+function hideStatus() {
+  $("status").classList.add("hidden");
+  $("progress-bar").style.width = "0%";
+  if ($("import-progress")) $("import-progress").hidden = true;
+}
+
+// Erro que a tela sabe tratar: code para decidir, message para mostrar.
+function sourceError(code, key) {
+  return Object.assign(new Error(t(key)), { code });
+}
+
+const SOURCE_ERRORS = {
+  400: ["url", "err.url"],
+  404: ["nao_encontrado", "src.notFound"],
+  429: ["limite", "src.rate"],
+  502: ["origem_indisponivel", "src.unavailable"],
+};
+
+async function fetchSource(url) {
+  let response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  } catch {
+    throw sourceError("offline", "src.offline");
+  }
+  if (response.ok) return response;
+  const [code, key] = SOURCE_ERRORS[response.status] || SOURCE_ERRORS[502];
+  throw sourceError(code, key);
+}
+
+// Archidekt, MTGTop8 and the CubeCobra deck export send no CORS headers, so
+// our own server reads them (server/deck.cjs).
+const viaServer = (url) =>
+  fetchSource(`/api/deck?url=${encodeURIComponent(url)}`);
+
+// Uma página de erro com status 200 (ou um servidor sem a API, que devolve o
+// próprio site) não é um deck.
+async function sourceJson(response) {
+  try {
+    return await response.json();
+  } catch {
+    throw sourceError("origem_indisponivel", "src.unavailable");
+  }
+}
+
+// MTGTop8 answers in Latin-1; Response.text() would mangle the accents.
+async function sourceText(response) {
+  const charset = response.headers
+    ?.get("content-type")
+    ?.match(/charset=([\w-]+)/i)?.[1];
+  if (!charset || /^utf-?8$/i.test(charset)) return response.text();
+  return new TextDecoder(charset).decode(await response.arrayBuffer());
+}

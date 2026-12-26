@@ -2,8 +2,8 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const source = fs.readFileSync(require.resolve("../app.js"), "utf8");
-const core = require("../core.js");
+const source = require("./helpers/app-source.cjs");
+const core = require("../src/core/core.js");
 function batch(respond) {
   const calls = [];
   const context = vm.createContext({

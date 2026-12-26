@@ -1,0 +1,174 @@
+"use strict";
+
+function faceImageUrls(card) {
+  if (TWO_IMAGE_LAYOUTS.has(card.layout) && card.card_faces?.[0]?.image_uris) {
+    return card.card_faces.map(
+      (f) => f.image_uris.large || f.image_uris.normal,
+    );
+  }
+  const uris = card.image_uris || card.card_faces?.[0]?.image_uris;
+  return uris ? [uris.large || uris.normal] : [];
+}
+
+// Native scan memory runtime. Keep the original print URL as the durable
+// face; cropping, lowres enhancement and JPEG encoding happen at PDF time.
+function canUseNativeFaces(entry) {
+  const print = entry.prints?.[entry.printIndex];
+  if (!print || !entry.english || entry.rotated) return false;
+  return !printNeedsOverlay(entry);
+}
+
+function preferNormalCardPrints(entry) {
+  const selected = entry.prints?.[entry.printIndex];
+  if (!selected) return;
+  const eligible = ProxyCore.preferNonfoilPrints(entry.prints, [selected.id]);
+  if (eligible.length === entry.prints.length) return;
+  entry.prints = eligible;
+  entry.printIndex = eligible.indexOf(selected);
+}
+
+function normalizeImageDeck(deck) {
+  for (const entry of deck?.cards || []) {
+    preferNormalCardPrints(entry);
+    // Legacy snapshots omit private scan-verification flags. A corrected
+    // localized raster may therefore look native after reload; keep it.
+    if (entry.overlayTexts && !entry.forceEnglish && !entry.nativeFaces)
+      continue;
+    if (!canUseNativeFaces(entry)) continue;
+    const print = entry.prints[entry.printIndex];
+    const urls = faceImageUrls(print);
+    if (!urls.length || urls.some((url) => !url)) continue;
+    entry.faces = urls;
+    entry.lowResScan =
+      !!print.image_status && print.image_status !== "highres_scan";
+    entry.nativeFaces = true;
+  }
+  return deck;
+}
+
+function cardPreviewUrl(card, face = 0) {
+  if (!card.nativeFaces) return card.faces[face];
+  const print = card.prints[card.printIndex];
+  const uris =
+    TWO_IMAGE_LAYOUTS.has(print.layout) && print.card_faces?.[0]?.image_uris
+      ? print.card_faces[face]?.image_uris
+      : print.image_uris || print.card_faces?.[0]?.image_uris;
+  return uris?.normal || card.faces[face];
+}
+
+// Hover/zoom asks for an HD preview only while it is open. The UI serializes
+// these requests and drops stale results; no enhanced image enters deck state.
+async function cardPreviewSource(card, sourceURL) {
+  if (!card?.nativeFaces || !wantsEnhancement(card)) return sourceURL;
+  const image = await loadFaceImage(card, sourceURL);
+  try {
+    return bitmapToDataUrl(image);
+  } finally {
+    releaseImage(image);
+  }
+}
+
+window.CardImageRuntime = {
+  normalizeDeck: normalizeImageDeck,
+  previewSource: cardPreviewSource,
+};
+
+// Releasing src outside the viewport lets the browser discard decoded
+// surfaces. Only URL strings remain in the card state; scrolling restores
+// the same viewed face. A margin avoids visible loading during normal scroll.
+// Card images stay hidden behind a skeleton until they finish loading. The
+// class is reset only when the source really changes, since reassigning the
+// same URL fires no new load event.
+function showImageSource(img, url) {
+  const current = img.getAttribute ? img.getAttribute("src") : img.src;
+  if (current === url) return;
+  img.classList?.remove("is-loaded", "is-failed", "is-instant");
+  img.src = url;
+  // Already downloaded: it is simply there, with nothing to wait for.
+  if (img.complete && img.naturalWidth)
+    img.classList?.add("is-loaded", "is-instant");
+}
+function dropImageSource(img) {
+  img.classList?.remove("is-loaded", "is-failed", "is-instant");
+  img.removeAttribute("src");
+}
+if (
+  typeof document !== "undefined" &&
+  typeof document.addEventListener === "function" &&
+  typeof HTMLImageElement === "function"
+) {
+  document.addEventListener(
+    "load",
+    (e) => {
+      if (e.target instanceof HTMLImageElement)
+        e.target.classList.add("is-loaded");
+    },
+    true,
+  );
+  document.addEventListener(
+    "error",
+    (e) => {
+      if (e.target instanceof HTMLImageElement && e.target.getAttribute("src"))
+        e.target.classList.add("is-failed");
+    },
+    true,
+  );
+}
+const gridPreviewImages = new Set();
+const gridPreviewSources = new WeakMap();
+// Tiles use content-visibility, so the observer watches each tile (always
+// laid out) rather than its image (skipped while offscreen).
+const gridPreviewTargets = new WeakMap();
+const gridPreviewObserver =
+  typeof IntersectionObserver === "undefined"
+    ? null
+    : new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const img = gridPreviewTargets.get(entry.target) || entry.target;
+            const state = gridPreviewSources.get(img);
+            if (!state) continue;
+            state.visible = entry.isIntersecting;
+            if (state.visible) showImageSource(img, state.url);
+            else dropImageSource(img);
+          }
+        },
+        // The grid scrolls inside the review pane, which would clip any
+        // margin set on the viewport.
+        {
+          root:
+            typeof document === "undefined"
+              ? null
+              : document.querySelector(".review-workspace"),
+          rootMargin: "600px 0px",
+        },
+      );
+
+function setCardPreview(img, card, face = 0) {
+  const state = gridPreviewSources.get(img) || { visible: true };
+  state.url = cardPreviewUrl(card, face);
+  if (card.nativeFaces) img.dataset.previewSource = card.faces[face];
+  else delete img.dataset.previewSource;
+  gridPreviewSources.set(img, state);
+  if (state.visible) showImageSource(img, state.url);
+}
+
+function watchCardPreview(img, target = img) {
+  if (!gridPreviewObserver) return;
+  const state = gridPreviewSources.get(img);
+  state.visible = false;
+  dropImageSource(img);
+  gridPreviewImages.add(img);
+  gridPreviewTargets.set(target, img);
+  gridPreviewObserver.observe(target);
+  img.addEventListener("focus", () => {
+    state.visible = true;
+    showImageSource(img, state.url);
+  });
+}
+
+function clearGridPreviews() {
+  gridPreviewObserver?.disconnect();
+  for (const img of gridPreviewImages) dropImageSource(img);
+  gridPreviewImages.clear();
+}

@@ -1,8 +1,8 @@
 const { test } = require("node:test"),
   assert = require("node:assert/strict");
 const fs = require("node:fs"),
-  C = require("../core.js"),
-  P = require("../precon-index.js");
+  C = require("../src/core/core.js"),
+  P = require("../src/core/precon-index.js");
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const index = read("data/precons-index.json");
 const references = index.decks.map((d) => ({

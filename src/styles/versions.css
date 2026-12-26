@@ -1,0 +1,124 @@
+/* ---- Versions, precon and the form of a deck made card by card ---- */
+
+.version-tools,
+.custom-add-panel {
+  margin: calc(4 * var(--mm)) 0 calc(6 * var(--mm));
+  padding: 18px 20px 20px;
+}
+.version-tools-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.version-tools-head h3 {
+  margin-right: auto;
+  font-size: 18px;
+  font-weight: 800;
+}
+.version-block {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.version-block p {
+  max-width: 68ch;
+}
+.version-block p:empty,
+#precon-candidates:empty,
+.reference-differences:empty {
+  display: none;
+}
+#precon-candidates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.precon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.reference-differences,
+#version-report-content {
+  flex-basis: 100%;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 13.5px;
+}
+#version-report {
+  margin-top: 16px;
+}
+.bulk-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.collection-picker {
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+.collection-picker input {
+  width: 100%;
+}
+#collection-options {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: var(--lifted);
+}
+.collection-option {
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.collection-option :is(span, small) {
+  display: block;
+}
+.collection-option small {
+  color: var(--muted);
+}
+.collection-option:is(.is-used, .is-precon) span {
+  font-weight: 700;
+}
+.collection-option:is(:hover, .is-active) {
+  background: var(--panel-2);
+}
+.custom-add-panel h3 {
+  display: none;
+}
+.custom-card-form,
+.add-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.custom-card-form label,
+.add-form label {
+  display: grid;
+  gap: 5px;
+}
+.custom-search-label,
+.add-name {
+  flex: 1 1 200px;
+}
+.custom-qty-label input,
+.add-qty input {
+  width: 84px;
+}
+.custom-card-form button,
+.add-form > button {
+  min-height: 36px;
+}
+.custom-add-panel .field-hint {
+  margin-top: 8px;
+}

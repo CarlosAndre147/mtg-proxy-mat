@@ -24,7 +24,7 @@ const TYPES = {
   ".webmanifest": "application/manifest+json; charset=utf-8",
 };
 // Nome com o hash do conteúdo, posto pelo build: nunca muda.
-const HASHED = /\.[0-9a-f]{10}\.[a-z0-9]+$|[\\/]capas[\\/][0-9a-f-]{36}\.webp$/;
+const HASHED = /\.[0-9a-f]{10}\.[a-z0-9]+$|[\\/]covers[\\/][0-9a-f-]{36}\.webp$/;
 
 function createStatic({ root, dev = false }) {
   const base = path.resolve(root);

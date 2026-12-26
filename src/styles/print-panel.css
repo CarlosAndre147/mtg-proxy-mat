@@ -1,0 +1,410 @@
+/* ---- The PDF panel ---- */
+
+/* A sheet beside the cards, as long as what it holds: the download comes right
+ * after the choices, and stays in reach when they are longer than the window. */
+.print-panel {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  min-height: 0;
+  max-height: calc(100% - 20 * var(--mm));
+  margin: calc(10 * var(--mm)) calc(10 * var(--mm)) 0 0;
+  padding: calc(8 * var(--mm)) calc(8 * var(--mm)) 0;
+}
+.print-panel-head {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 0 20px;
+}
+.print-panel-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 0 0 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+/* The two papers, one under the other, so sheets and price are compared down
+ * the same columns. Each is a white sheet with its cards, at one small scale. */
+.paper-choices {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.paper-choice {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: baseline;
+  column-gap: 14px;
+  min-height: 62px;
+  padding: 8px 12px 8px 10px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.35;
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+  transition: background-color 0.14s;
+}
+.paper-choice:hover {
+  background: var(--panel-2);
+}
+.paper-choice:has(:checked) {
+  background: var(--panel-2);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.paper-choice:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.paper-choice i {
+  --u: 0.09px;
+  position: relative;
+  grid-row: 1 / 3;
+  place-self: center;
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  background: var(--sheet);
+  box-shadow:
+    0 0 0 0.5px rgb(22 30 38 / 0.5),
+    0 1px 2px rgb(0 0 0 / 0.3);
+}
+.paper-choice i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: calc(63 * var(--n) * var(--u));
+  height: calc(88 * 3 * var(--u));
+  margin: auto;
+  background:
+    linear-gradient(90deg, transparent 88%, var(--sheet) 88%) 0 0 /
+      calc(63 * var(--u)) calc(88 * var(--u)),
+    linear-gradient(transparent 91%, var(--sheet) 91%) 0 0 / calc(63 * var(--u))
+      calc(88 * var(--u)),
+    #4a525a;
+}
+.paper-choice[data-paper="a4"] i {
+  --w: 210;
+  --h: 297;
+  --n: 3;
+}
+.paper-choice[data-paper="a3"] i {
+  --w: 420;
+  --h: 297;
+  --n: 6;
+}
+.paper-choice input {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.paper-choice b {
+  grid-area: 1 / 2;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+}
+.paper-sheets {
+  grid-area: 2 / 2;
+}
+.paper-cost {
+  grid-area: 1 / 3;
+  color: var(--text);
+  font-size: 15px;
+  text-align: right;
+}
+.paper-saving {
+  grid-area: 2 / 3;
+  color: var(--text);
+  text-align: right;
+}
+.print-row,
+.print-row-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--text);
+  cursor: pointer;
+}
+.print-row,
+.print-row-details {
+  border-top: 1px solid var(--line);
+}
+.print-row select {
+  flex: none;
+  white-space: nowrap;
+  min-height: 34px;
+  padding: 4px 10px;
+}
+.print-row-details > summary {
+  list-style: none;
+}
+.print-row-details > summary::-webkit-details-marker {
+  display: none;
+}
+.print-row-details > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.print-row-details[open]:not(.is-closing) > summary::after {
+  transform: rotate(135deg);
+}
+.print-row-details > :not(summary) {
+  margin-bottom: 14px;
+}
+.price-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.price-inputs label {
+  display: grid;
+  gap: 4px;
+}
+.price-inputs input {
+  width: 100%;
+}
+.deck-sheets > summary {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) max-content;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 0;
+  color: var(--muted);
+  list-style: none;
+}
+.deck-sheets > summary::-webkit-details-marker {
+  display: none;
+}
+/* With the price of a sheet known, each deck has its own. */
+.deck-sheets > summary:has(> :nth-child(3)) {
+  grid-template-columns: 12px minmax(0, 1fr) max-content minmax(
+      72px,
+      max-content
+    );
+}
+.deck-sheets > summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  translate: 0 -2px;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.deck-sheets[open]:not(.is-closing) > summary::before {
+  transform: rotate(135deg);
+}
+.deck-sheets > summary:hover {
+  color: var(--text);
+}
+.deck-sheets > summary:hover > .deck-sheets-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.deck-sheets > summary > span {
+  text-align: right;
+}
+.deck-sheets > summary > .deck-sheets-name {
+  text-align: left;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.composition-table {
+  width: 100%;
+  margin: 2px 0 10px;
+  border-collapse: collapse;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.composition-table :is(th, td) {
+  padding: 4px 0 4px 8px;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: right;
+}
+.composition-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.composition-table .zero-count {
+  opacity: 0.7;
+}
+.print-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 14px 0 calc(7 * var(--mm));
+  border-top: 1px solid var(--line);
+}
+.print-actions > * {
+  flex: 0 0 100%;
+}
+/* Looking first and the test sheet are the two things to do before. */
+.print-actions > :is(#preview-pdf, .quiet-link) {
+  flex: none;
+}
+.print-actions > .quiet-link {
+  align-self: center;
+  color: var(--muted);
+  font-weight: 500;
+}
+.print-actions > .quiet-link:hover {
+  color: var(--text);
+}
+.changed-offer {
+  color: var(--muted);
+  font-size: 13.5px;
+  text-wrap: pretty;
+}
+.print-blocked.notice {
+  flex-wrap: wrap;
+  justify-content: start;
+  gap: 10px 14px;
+  margin: 0 0 4px;
+  padding: 12px 14px;
+}
+.print-blocked > .quiet {
+  padding-inline: 0;
+}
+.print-blocked > p {
+  flex: 1 0 100%;
+  margin: 0;
+  text-wrap: pretty;
+}
+.changed-offer.notice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  justify-items: start;
+  gap: 10px;
+  margin: 0 0 4px;
+  padding: 12px 14px;
+  color: var(--text);
+  font-size: inherit;
+}
+#changed-ignore {
+  margin: -8px -10px 0 0;
+}
+#changed-download {
+  grid-column: 1 / -1;
+}
+.print-actions > p {
+  text-wrap: pretty;
+}
+.print-actions > button.primary {
+  min-height: 48px;
+  font-size: 16px;
+}
+.print-actions > button.quiet {
+  justify-self: start;
+  min-height: 36px;
+  padding-inline: 0;
+}
+.pdf-running
+  :is(
+    #generate-btn,
+    #preview-pdf,
+    #bar-download,
+    #print-blocked-note,
+    #changed-offer,
+    #test-sheet-link
+  ) {
+  display: none;
+}
+.pdf-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+.pdf-progress .progress-track {
+  grid-area: 2 / 1;
+}
+.pdf-progress button {
+  grid-area: 1 / 2 / 3;
+}
+.print-bar {
+  display: none;
+}
+.print-bar button {
+  min-height: 46px;
+}
+#bar-note {
+  flex: 1 0 100%;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+#bar-note.error-text {
+  color: var(--danger);
+}
+#bar-note:empty,
+.pdf-running #bar-note {
+  display: none;
+}
+#open-print-panel {
+  display: grid;
+  align-content: center;
+  padding: 0;
+  border: 0;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+#open-print-panel:hover:not(:disabled) {
+  background: none;
+}
+#open-print-panel span {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 400;
+}
+#bar-download {
+  margin-left: auto;
+  min-width: 220px;
+  font-size: 16px;
+}
+#bar-progress {
+  flex: 1;
+}
+#bar-note button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#open-print-panel svg {
+  display: none;
+}
+.print-panel-head .for-side {
+  display: none;
+}

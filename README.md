@@ -46,7 +46,7 @@ npm test
 npm run build
 ```
 
-The site is plain HTML, CSS and JavaScript, with a small Node server and SQLite. PDFs are made in the browser with [jsPDF](https://github.com/parallax/jsPDF). The server, the accounts, the weekly precon update and the deploy are described in [docs/operacao.md](docs/operacao.md), in Portuguese.
+The site is plain HTML, CSS and JavaScript, with a small Node server and SQLite. PDFs are made in the browser with [jsPDF](https://github.com/parallax/jsPDF). The server, the accounts, the weekly precon update and the deploy are described in [docs/operations.md](docs/operations.md), in Portuguese.
 
 ## Credits
 

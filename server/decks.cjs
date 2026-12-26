@@ -10,7 +10,7 @@ const {
   readBytes,
   readJson,
 } = require("./http.cjs");
-const ProxyCore = require("../core.js");
+const ProxyCore = require("../src/core/core.js");
 
 const ID = /^[\w-]{1,64}$/;
 const MB = 1024 * 1024;

@@ -1,6 +1,6 @@
 const { test } = require("node:test"),
   assert = require("node:assert/strict"),
-  C = require("../core.js");
+  C = require("../src/core/core.js");
 test("defers lands before print/image lookup while keeping original entries", () => {
   const entries = [
     { name: "Sol Ring", qty: 1, section: "mainboard" },

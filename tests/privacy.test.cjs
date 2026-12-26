@@ -49,8 +49,8 @@ function browser({ stored = {}, signal = false, answer = true } = {}) {
   };
   context.window = context;
   vm.createContext(context);
-  vm.runInContext(read("privacy.js"), context);
-  vm.runInContext(read("usage.js"), context);
+  vm.runInContext(read("src/usage/privacy.js"), context);
+  vm.runInContext(read("src/usage/usage.js"), context);
   return {
     clock, kept, context, sent,
     bodies: () => sent.filter(([m]) => m === "POST").map(([, b]) => JSON.parse(b)),

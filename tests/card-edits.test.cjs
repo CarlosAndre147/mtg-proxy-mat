@@ -3,7 +3,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const app = fs.readFileSync(require.resolve("../app.js"), "utf8");
+const app = require("./helpers/app-source.cjs");
 const cut = (from, to) => {
   const start = app.indexOf(from),
     end = app.indexOf(to, start);
@@ -12,7 +12,7 @@ const cut = (from, to) => {
 };
 const later = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-// The grid functions of app.js over a session that works like the real one:
+// The grid functions of src/app over a session that works like the real one:
 // one operation at a time, and the open deck shares the `cards` array.
 function table(names) {
   const classes = new Set();

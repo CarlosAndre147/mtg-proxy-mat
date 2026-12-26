@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 let persistence = {};
 try {
-  persistence = require("../persistence.js");
+  persistence = require("../src/core/persistence.js");
 } catch {}
 const fixture = {
   version: 1,

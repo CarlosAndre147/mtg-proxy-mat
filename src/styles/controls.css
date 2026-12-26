@@ -1,0 +1,392 @@
+/* ---- Buttons and fields ---- */
+
+button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.14s,
+    border-color 0.14s,
+    transform 0.12s ease-out;
+}
+button:hover:not(:disabled) {
+  background: var(--panel-2);
+  border-color: var(--border-strong);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* The one key of each screen: cutter yellow, and it goes down when pressed. */
+button.primary,
+.action {
+  --accent: var(--printed);
+  min-height: 44px;
+  padding: 6px 20px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  font-weight: 700;
+  box-shadow:
+    0 2px 0 var(--yellow-edge),
+    0 3px 4px rgb(0 0 0 / 0.35);
+}
+:is(dialog, .paper, .imp, .notice, .workspace-menu)
+  :is(button.primary, .action) {
+  --accent: var(--ink);
+}
+button.primary:hover:not(:disabled),
+.action:hover {
+  background: #ffd21f;
+}
+button.primary:active:not(:disabled),
+.action:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 0 0 var(--yellow-edge),
+    0 1px 2px rgb(0 0 0 / 0.35);
+}
+button.primary:disabled {
+  opacity: 1;
+  background: light-dark(#d9d2a8, #5a5438);
+  color: light-dark(#57533d, #c9c3a2);
+  box-shadow: none;
+}
+button.primary.secondary {
+  border: 1.5px solid var(--border);
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: none;
+}
+button.primary.secondary:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--panel-2);
+}
+button.quiet,
+button.icon-button {
+  border-color: transparent;
+  color: var(--muted);
+  font-weight: 500;
+}
+button.quiet:hover:not(:disabled),
+button.icon-button:hover:not(:disabled) {
+  border-color: transparent;
+  color: var(--text);
+}
+button.quiet {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+button.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  padding: 0;
+}
+.danger-text {
+  color: var(--danger);
+}
+input,
+select,
+textarea {
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  caret-color: currentColor;
+  accent-color: var(--ink);
+}
+/* A field: the same on the mat and on a panel, in both themes. */
+input:not([type="checkbox"], [type="radio"], [type="file"]),
+select,
+textarea {
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--field);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+}
+input:not([type="checkbox"], [type="radio"], [type="file"]):hover,
+select:hover,
+textarea:hover {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--cut);
+}
+/* The box of a real form: empty, or marked. */
+input[type="checkbox"] {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  appearance: none;
+  border: 1.5px solid var(--text);
+  border-radius: 2px;
+  cursor: pointer;
+}
+input[type="checkbox"]::after {
+  content: "";
+  width: 10px;
+  height: 6px;
+  border: solid var(--yellow-ink);
+  border-width: 0 0 2.5px 2.5px;
+  transform: translateY(-1.5px) rotate(-45deg) scale(0);
+  transition: transform 0.12s ease-out;
+}
+input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+input[type="checkbox"]:checked::after {
+  border-color: var(--accent-ink);
+  transform: translateY(-1.5px) rotate(-45deg) scale(1);
+}
+input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+textarea {
+  resize: vertical;
+}
+select {
+  max-width: 100%;
+  cursor: pointer;
+}
+option,
+optgroup {
+  background: var(--paper);
+  color: var(--ink);
+}
+/* Where the browser lets the list be drawn, it is one of our menus; the
+ * others keep the list of the system. */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    line-height: 1.3;
+  }
+  select::picker-icon {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    translate: 0 -2px;
+    rotate: 45deg;
+    transition:
+      rotate 0.16s,
+      translate 0.16s;
+  }
+  select:open::picker-icon {
+    translate: 0 2px;
+    rotate: 225deg;
+  }
+  select::picker(select) {
+    min-width: max(anchor-size(self-inline), 150px);
+    max-height: min(60dvh, 420px);
+    margin-block: 5px;
+    padding: 5px;
+    border: 0;
+    background: var(--paper-fill);
+    color: var(--ink);
+    box-shadow:
+      0 0 0 1px var(--rule),
+      var(--lifted);
+    opacity: 0;
+    translate: 0 -5px;
+    transition:
+      opacity 0.14s ease-out,
+      translate 0.14s ease-out,
+      display 0.14s allow-discrete,
+      overlay 0.14s allow-discrete;
+  }
+  select::picker(select):popover-open {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    select::picker(select):popover-open {
+      opacity: 0;
+      translate: 0 -5px;
+    }
+  }
+  option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 14px;
+    align-items: center;
+    column-gap: 18px;
+    min-height: 36px;
+    padding: 7px 10px;
+    background: none;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+  }
+  option:is(:hover, :focus-visible) {
+    background: light-dark(#eceef0, #43474a);
+    outline: none;
+  }
+  option:checked {
+    font-weight: 700;
+  }
+  option::checkmark {
+    content: "";
+    grid-area: 1 / 2;
+    width: 12px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    translate: 0 -2px;
+    rotate: -45deg;
+  }
+  /* At the right edge of the window the list grows to the left. */
+  :is(.print-row, .menu-row) select::picker(select) {
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block;
+  }
+  option[data-note]::after {
+    content: attr(data-note);
+    grid-area: 2 / 1;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
+label {
+  color: var(--muted);
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+.field-hint {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.field-hint:empty,
+.error-text:empty {
+  display: none;
+}
+.error-text {
+  color: var(--danger);
+  font-size: 13.5px;
+}
+
+/* Choices side by side: the one in use is underlined, as in the header. */
+.segmented {
+  display: flex;
+  flex: none;
+  gap: 16px;
+}
+.segmented button {
+  min-height: 36px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.segmented button:hover:not(:disabled) {
+  background: none;
+  color: var(--text);
+}
+.segmented button[aria-pressed="true"] {
+  border-bottom-color: currentColor;
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* Something to act on: a slip of paper with its button at the end. */
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  padding: 9px 9px 9px 14px;
+}
+.notice button {
+  flex: none;
+}
+/* The buttons that solve an error, after its text. */
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 8px;
+}
+:is(p, div):not(.notice) > .error-actions {
+  margin-top: 8px;
+}
+.error-actions button {
+  color: var(--text);
+}
+.progress-track {
+  height: 4px;
+  overflow: hidden;
+  background: var(--panel-2);
+}
+.progress-bar {
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+.status {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.status-text {
+  color: var(--muted);
+}
+.status-text.error {
+  color: var(--danger);
+}
+/* The bar means work going on; a failure already told in the notice of the
+ * open deck is not told twice. */
+.status:has(.error) .progress-track,
+.status:has(> #retry-btn:not(.hidden)):has(
+    ~ #deck-section:not(.hidden) #missing-notice:not([hidden])
+  ) {
+  display: none;
+}
+.status > button {
+  justify-self: start;
+}
+.session-busy {
+  cursor: progress;
+}

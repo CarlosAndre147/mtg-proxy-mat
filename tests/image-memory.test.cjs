@@ -2,9 +2,9 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const source = fs.readFileSync(require.resolve("../app.js"), "utf8");
-const imagesSource = fs.readFileSync(require.resolve("../images.js"), "utf8");
-const pdfSource = fs.readFileSync(require.resolve("../pdf.js"), "utf8");
+const source = require("./helpers/app-source.cjs");
+const imagesSource = fs.readFileSync(require.resolve("../src/print/images.js"), "utf8");
+const pdfSource = fs.readFileSync(require.resolve("../src/print/pdf.js"), "utf8");
 function fixture(extra = {}) {
   return {
     name: "Fixture",
@@ -33,7 +33,7 @@ function runtime(globals = {}) {
     start,
   );
   const ctx = vm.createContext({
-    ProxyCore: require("../core.js"),
+    ProxyCore: require("../src/core/core.js"),
     window: {},
     TWO_IMAGE_LAYOUTS: new Set(["transform", "modal_dfc"]),
     printNeedsOverlay: (c) => !!c.needsOverlay,
@@ -323,7 +323,7 @@ const CORNERS = { tl: [1, 2, 3], tr: [1, 2, 3], bl: [1, 2, 3], br: [1, 2, 3] };
 // Runs the real pdf.js against jsPDF, with the scans already prepared.
 async function pdfFixture(options, entries, { during = null } = {}) {
   const { jsPDF } = require("../vendor/jspdf.umd.min.js");
-  const core = require("../core.js");
+  const core = require("../src/core/core.js");
   const docs = [],
     placements = [],
     fetched = [],
@@ -363,7 +363,7 @@ async function pdfFixture(options, entries, { during = null } = {}) {
       drawPageLegend() {},
     },
     ProxyCore: core,
-    DeckHistory: require("../deck-history.js"),
+    DeckHistory: require("../src/core/deck-history.js"),
     PrintRuler: { onSheet() {} },
     $: () => btn,
     prepareScan: async (url, { enhance }) => {
@@ -494,7 +494,7 @@ test("DFC both/front/duplex keep exact faces and mirrored back positions on A3",
   );
   assert.equal(duplex.doc.getNumberOfPages(), 2);
   assert.deepEqual(duplex.fetched, ["large-front", "large-back"]);
-  const g = require("../core.js").layout("a3", "card");
+  const g = require("../src/core/core.js").layout("a3", "card");
   assert.equal(duplex.placements[1][2], g.marginX + (g.cols - 1) * g.cw);
 });
 

@@ -1,0 +1,226 @@
+/* ---- Frame ---- */
+
+/* The margin of the mat: the name, the places to go and, on its lower edge,
+ * the scale in centimetres that starts at the corner of the grid. */
+.app-header {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  height: var(--header);
+  margin: 0 calc(10 * var(--mm));
+  padding-top: 7px;
+}
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  margin-right: auto;
+  color: var(--printed);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.app-brand svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+.mat-scale {
+  position: absolute;
+  inset: auto 0 1px;
+  height: 12px;
+  overflow: hidden;
+  color: var(--printed-2);
+  font-size: 10px;
+  line-height: 12px;
+  pointer-events: none;
+}
+.mat-scale span {
+  position: absolute;
+  left: calc(var(--at) * 10 * var(--mm));
+  transform: translateX(-50%);
+}
+.mat-scale span:first-child {
+  transform: none;
+}
+.app-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.app-actions button {
+  border-color: transparent;
+  color: var(--muted);
+  font-weight: 500;
+}
+.app-actions button:hover:not(:disabled),
+.app-actions button[aria-expanded="true"] {
+  border-color: transparent;
+  background: none;
+  color: var(--text);
+}
+/* The moon in the light, the sun in the dark: what the button leads to. */
+.theme-toggle svg {
+  grid-area: 1 / 1;
+}
+.theme-toggle .moon {
+  fill: light-dark(currentColor, transparent);
+}
+.theme-toggle .sun {
+  fill: light-dark(transparent, currentColor);
+}
+/* Signing in comes last, with its outline: the others are only words. */
+.app-actions button.account-enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 6px;
+  padding: 0 14px 0 10px;
+  border-color: var(--border);
+  color: var(--text);
+  white-space: nowrap;
+}
+.app-actions button.account-enter[hidden] {
+  display: none;
+}
+.app-actions button.account-enter:is(:hover, [aria-expanded="true"]) {
+  border-color: var(--text);
+}
+.account-enter svg,
+.lang-pick svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+/* The globe and the two letters are what is seen; the select on top of them
+ * opens the list. */
+.lang-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.lang-pick:hover {
+  color: var(--text);
+}
+.lang-pick:focus-within:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.lang-pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  /* The name of the language and the arrow are wider than the two letters, and
+   * would take the clicks of the button beside. */
+  overflow: clip;
+  font-size: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.lang-pick select::picker-icon {
+  display: none;
+}
+.lang-pick select::picker(select) {
+  font-size: 15px;
+}
+/* What the account is for, said where one signs in. */
+.sign-in {
+  width: 340px;
+  padding: 18px;
+}
+.sign-in p {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.sign-in :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--text);
+  font-weight: 600;
+}
+.sign-in :is(button, a):hover {
+  border-color: var(--text);
+}
+.sign-in svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+#account-initial,
+.page .account-initial {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: var(--paper-fill);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: var(--contact);
+}
+/* Something in the account is waiting for the person. */
+#account-open:is([data-state="full"], [data-state="refused"]) #account-initial {
+  box-shadow:
+    0 0 0 2px var(--danger),
+    var(--contact);
+}
+.account-name {
+  padding: 8px 10px 0;
+  font-weight: 700;
+}
+.account-state {
+  max-width: 260px;
+  padding: 2px 10px 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+/* The field of the mat. Its grid is printed every 10 mm, stronger every 50. */
+.workspace,
+.page-main {
+  position: relative;
+  margin: 0 calc(10 * var(--mm));
+  border: 1px solid var(--grid-line);
+  background: var(--grid) 0 0 / calc(50 * var(--mm)) calc(50 * var(--mm));
+}
+.workspace {
+  display: grid;
+  grid-template-columns:
+    calc(110 * var(--mm)) minmax(0, 1fr)
+    max(316px, calc(166 * var(--mm)));
+  height: calc(100dvh - var(--header));
+  border-bottom: 0;
+}
+.no-decks .workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+.no-decks :is(.deck-sidebar, .print-panel, .print-bar) {
+  display: none;
+}

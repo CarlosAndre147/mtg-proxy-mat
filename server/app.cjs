@@ -22,7 +22,7 @@ function createApp({
 } = {}) {
   const serveFile = createStatic({ root, dev });
   const db = openDatabase(dataDir);
-  // Páginas que passaram a morar em outra (site/gerar.cjs).
+  // Páginas que passaram a morar em outra (site/generate.cjs).
   let mudaram = {};
   try {
     mudaram = JSON.parse(fs.readFileSync(path.join(root, ".mudaram.json"), "utf8"));
@@ -40,7 +40,7 @@ function createApp({
     require("./deck.cjs").createDeck({ fetch: fetcher, ...deckOptions }),
   );
   const nitidez = optional(() =>
-    require("./nitidez.cjs").createNitidez({
+    require("./sharpness-service.cjs").createNitidez({
       db,
       sharp,
       fetch: fetcher,
@@ -48,10 +48,10 @@ function createApp({
     }),
   );
   const cartas = optional(() =>
-    require("./cartas.cjs").createCartas({ dataDir, ...cartasOptions }),
+    require("./cards.cjs").createCartas({ dataDir, ...cartasOptions }),
   );
   const conta = optional(() =>
-    require("./conta.cjs").createConta({ db, fetch: fetcher, ...contaOptions }),
+    require("./accounts.cjs").createConta({ db, fetch: fetcher, ...contaOptions }),
   );
   const decks = optional(() =>
     require("./decks.cjs").createDecks({ db, ...contaOptions?.decks }),
@@ -65,7 +65,7 @@ function createApp({
   );
   // As estatísticas, num banco só delas.
   const uso = optional(() =>
-    require("./uso.cjs").createUso({ root, dataDir, fetch: fetcher, ...usoOptions }),
+    require("./usage.cjs").createUso({ root, dataDir, fetch: fetcher, ...usoOptions }),
   );
   const daily = setInterval(() => {
     optional(() => links?.purge());

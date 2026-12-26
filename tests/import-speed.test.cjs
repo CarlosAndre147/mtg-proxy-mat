@@ -2,10 +2,10 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const core = require("../core.js");
+const core = require("../src/core/core.js");
 
 test("cards with an exact edition import without catalog searches and load it later", async () => {
-  const source = fs.readFileSync(require.resolve("../app.js"), "utf8");
+  const source = require("./helpers/app-source.cjs");
   const start = source.indexOf("async function loadEntries(");
   const end = source.indexOf("// Which token/emblem printing", start);
   const searched = [],
@@ -58,7 +58,7 @@ test("cards with an exact edition import without catalog searches and load it la
 });
 
 test("preparing a deck yields for the UI without per-card delays or changed prints", async () => {
-  const source = fs.readFileSync(require.resolve("../app.js"), "utf8");
+  const source = require("./helpers/app-source.cjs");
   const start = source.indexOf("async function loadEntries(");
   const end = source.indexOf("// Which token/emblem printing", start);
   let clock = 0;

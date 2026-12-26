@@ -1,0 +1,878 @@
+"use strict";
+
+/* ------------------------------------------------------------
+ * Edition picker: the images to choose from (printings of a card, or the
+ * tokens matching a name), shown inside the open card or the add dialog
+ * ---------------------------------------------------------- */
+
+// Use the normal scan (488 × 680) for readable picker images, front face for DFCs.
+const thumbUrl = (p) =>
+  p.image_uris?.normal ||
+  p.card_faces?.[0]?.image_uris?.normal ||
+  p.image_uris?.large ||
+  p.card_faces?.[0]?.image_uris?.large ||
+  p.image_uris?.small ||
+  p.card_faces?.[0]?.image_uris?.small ||
+  "";
+
+function createPickerImageLoader(root) {
+  const states = new Map(),
+    queue = new Set();
+  let active = 0,
+    disposed = false,
+    frame = 0;
+  const clearSource = (state) => {
+    state.img.classList?.remove("is-loaded", "is-failed");
+    state.img.removeAttribute("src");
+    if (state.objectURL) URL.revokeObjectURL(state.objectURL);
+    state.objectURL = null;
+  };
+  const visible = (state, near) => {
+    if (near && !state.near) state.failed = false;
+    state.near = near;
+    if (near) queue.add(state);
+    else {
+      queue.delete(state);
+      state.controller?.abort();
+      clearSource(state);
+    }
+  };
+  function pump() {
+    if (disposed) return;
+    while (active < 4 && queue.size) {
+      const state = queue.values().next().value;
+      queue.delete(state);
+      if (
+        !state.near ||
+        state.controller ||
+        state.objectURL ||
+        state.failed ||
+        !states.has(state.img)
+      )
+        continue;
+      const controller = new AbortController();
+      state.controller = controller;
+      active++;
+      (async () => {
+        try {
+          const response = await fetch(state.url, {
+            signal: controller.signal,
+          });
+          if (!response.ok) throw new Error(`Preview HTTP ${response.status}`);
+          const blob = await response.blob();
+          if (
+            controller.signal.aborted ||
+            !state.near ||
+            disposed ||
+            !states.has(state.img)
+          )
+            return;
+          state.objectURL = URL.createObjectURL(blob);
+          state.img.classList?.remove("is-loaded", "is-failed");
+          state.img.src = state.objectURL;
+          await state.img.decode();
+        } catch (error) {
+          state.failed =
+            error.name !== "AbortError" && !controller.signal.aborted;
+        } finally {
+          state.controller = null;
+          active--;
+          if (
+            state.failed ||
+            controller.signal.aborted ||
+            !state.near ||
+            disposed ||
+            !states.has(state.img)
+          )
+            clearSource(state);
+          if (
+            !state.failed &&
+            state.near &&
+            !state.objectURL &&
+            !disposed &&
+            states.has(state.img)
+          )
+            queue.add(state);
+          pump();
+        }
+      })();
+    }
+  }
+  const observer =
+    typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              const state = states.get(entry.target);
+              if (state) visible(state, entry.isIntersecting);
+            }
+            pump();
+          },
+          { root, rootMargin: "160px 0px" },
+        )
+      : null;
+  const scan = () => {
+    frame = 0;
+    if (disposed) return;
+    const bounds = root.getBoundingClientRect();
+    const entries = [...states.values()].map((state) => ({
+      state,
+      rect: state.img.getBoundingClientRect(),
+    }));
+    for (const { state, rect } of entries)
+      visible(
+        state,
+        rect.bottom >= bounds.top - 160 && rect.top <= bounds.bottom + 160,
+      );
+    pump();
+  };
+  const schedule = () => {
+    if (!frame && !disposed) frame = requestAnimationFrame(scan);
+  };
+  const onFocus = (event) => {
+    const img = event.target
+      .closest?.(".thumb-art-group")
+      ?.querySelector("img");
+    const state = states.get(img);
+    if (state) {
+      visible(state, true);
+      pump();
+    }
+  };
+  root.addEventListener("focusin", onFocus);
+  if (!observer) {
+    root.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+  }
+  const reset = () => {
+    observer?.disconnect();
+    for (const state of states.values()) {
+      state.controller?.abort();
+      clearSource(state);
+    }
+    states.clear();
+    queue.clear();
+  };
+  return {
+    watch(img, url) {
+      if (!url || disposed) return;
+      img.loading = "eager"; // Explicit viewport gating replaces browser prefetch heuristics.
+      img.decoding = "async";
+      states.set(img, {
+        img,
+        url,
+        near: false,
+        failed: false,
+        objectURL: null,
+        controller: null,
+      });
+      if (observer) observer.observe(img);
+      else schedule();
+    },
+    reset,
+    destroy() {
+      disposed = true;
+      reset();
+      if (frame) cancelAnimationFrame(frame);
+      root.removeEventListener("focusin", onFocus);
+      if (!observer) {
+        root.removeEventListener("scroll", schedule);
+        window.removeEventListener("resize", schedule);
+      }
+    },
+  };
+}
+
+function printingStyleText(print) {
+  const frameKeys = {
+    2015: "modern",
+    2003: "classic",
+    1993: "retro",
+    1997: "retro",
+    future: "future",
+  };
+  const labels = [t("picker.style." + (frameKeys[print.frame] || "other"))];
+  const effectKeys = {
+    showcase: "showcase",
+    extendedart: "extended",
+    inverted: "inverted",
+    etched: "etched",
+    shatteredglass: "shattered",
+  };
+  for (const effect of print.frame_effects || []) {
+    if (effectKeys[effect])
+      labels.push(t("picker.style." + effectKeys[effect]));
+  }
+  if (print.full_art) labels.push(t("picker.style.fullArt"));
+  if (print.textless) labels.push(t("picker.style.textless"));
+  if (print.border_color === "borderless")
+    labels.push(t("picker.style.borderless"));
+  else if (print.border_color && print.border_color !== "black")
+    labels.push(t("picker.style.border." + print.border_color));
+  const watermark =
+    print.watermark ||
+    print.card_faces?.find((face) => face.watermark)?.watermark;
+  if (watermark)
+    labels.push(
+      t("picker.style.watermark", {
+        name: watermark.charAt(0).toUpperCase() + watermark.slice(1),
+      }),
+    );
+  if (print.security_stamp === "triangle") labels.push("Universes Beyond");
+  if (print.flavor_name) labels.push(print.flavor_name);
+  if (print.lang && print.lang !== "en") labels.push(print.lang.toUpperCase());
+  return labels.join(", ");
+}
+
+// The language of a scan and its place in the set: "LTC 15".
+const printingLabel = (print) =>
+  `${print.lang && print.lang !== "en" ? `${print.lang.toUpperCase()} ` : ""}${print.set.toUpperCase()} ${print.collector_number}`;
+
+// items: [{ thumb, lines: [caption lines], title, note, low, badge }], where
+// badge is the status picking it would give (or a promise of one). Mounts the
+// picker in `host`; `scroller` is what scrolls the images (its own list by
+// default). onPick receives the chosen index; the picker stays open.
+function mountPicker(
+  host,
+  items,
+  {
+    selected = -1,
+    heading = "",
+    artGroups = null,
+    scroller = null,
+    sharpest = () => new Set(),
+    order = (indices) => indices,
+    onPick = () => {},
+  } = {},
+) {
+  const node = (tag, className, text) => {
+    const el = document.createElement(tag);
+    el.className = className;
+    if (text != null) el.textContent = text;
+    return el;
+  };
+  const panel = node("div", "thumb-picker");
+  panel.classList.toggle("thumb-printing-picker", !!artGroups);
+  const head = node("div", "thumb-picker-head"),
+    title = node("span", "thumb-heading", heading),
+    back = node("button", "thumb-back quiet"),
+    backText = document.createElement("span"),
+    search = node("input", "thumb-search"),
+    list = node("div", "thumb-picker-list");
+  back.type = "button";
+  back.hidden = true;
+  back.innerHTML =
+    '<svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>';
+  back.append(backText);
+  search.type = "search";
+  search.placeholder = t("workbench.versionSearch");
+  search.setAttribute("aria-label", t("workbench.versionSearch"));
+  const pathSteps = [];
+  if (artGroups && items.length > 1) {
+    const path = node("div", "thumb-path");
+    path.setAttribute("aria-label", t("picker.navigation"));
+    for (const key of ["artStep", "styleStep", "editionStep"]) {
+      const step = node("span", "", t("picker." + key));
+      path.append(step);
+      pathSteps.push(step);
+    }
+    head.append(path);
+  }
+  head.append(back, title);
+  // A handful of images is faster to look at than to search.
+  if (artGroups && items.length > 6) head.append(search);
+  if (items.length < 2) head.hidden = true;
+  if (!artGroups) list.setAttribute("role", "listbox");
+  panel.append(head, list);
+  host.replaceChildren(panel);
+
+  const root = scroller || list,
+    imageLoader = createPickerImageLoader(root);
+  const searchText = items.map((item) =>
+    ProxyCore.normalize((item.title || "") + " " + (item.lines || []).join(" ")),
+  );
+  let buttons = [],
+    activeGroup = null,
+    activeFrame = null,
+    artworkScroll = 0,
+    frameScroll = 0,
+    artworkCount = 30,
+    frameCount = 30,
+    rendered = 0,
+    rows = [],
+    closed = false,
+    appendBatch = () => {};
+  const sentinel = node("div", "thumb-more");
+  sentinel.setAttribute("aria-hidden", "true");
+  const maybeAppend = () => {
+    if (closed || sentinel.hidden || !sentinel.isConnected) return;
+    if (
+      sentinel.getBoundingClientRect().top <=
+      root.getBoundingClientRect().bottom + 240
+    )
+      appendBatch();
+  };
+  const moreObserver =
+    typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) maybeAppend();
+          },
+          { root, rootMargin: "240px 0px" },
+        )
+      : null;
+  if (!moreObserver)
+    root.addEventListener("scroll", maybeAppend, { passive: true });
+  const groups = [
+    ...(artGroups || items.map((_, i) => ({ indices: [i] }))),
+  ].sort(
+    (a, b) =>
+      Number(b.indices.includes(selected)) -
+      Number(a.indices.includes(selected)),
+  );
+  // Back to the first images: the list itself, or its place in the page that
+  // scrolls when the list does not.
+  const toStart = () => {
+    if (root === list) list.scrollTop = 0;
+    else panel.scrollIntoView({ block: "start" });
+  };
+  // With a single artwork there is nothing to choose in the first step.
+  const soleArt =
+    artGroups && groups.length === 1 && groups[0].indices.length > 1
+      ? groups[0]
+      : null;
+  const enter = (group) => {
+    activeGroup = group;
+    if (group.frames.length === 1) activeFrame = group.frames[0];
+  };
+  const leavesFrame = () => activeFrame && activeGroup.frames.length > 1;
+  if (soleArt) enter(soleArt);
+  const paint = ({ minimum = 30, reveal = [] } = {}) => {
+    const q = ProxyCore.normalize(search.value);
+    title.textContent = activeFrame
+      ? t("picker.sameStyle", { n: activeFrame.indices.length })
+      : activeGroup
+        ? t(
+            activeGroup.frames.length === 1
+              ? "picker.singleFrame"
+              : "picker.frames",
+            {
+              n: activeGroup.frames.length,
+              editions: activeGroup.indices.length,
+            },
+          )
+        : heading;
+    back.hidden = !activeGroup || (!!soleArt && !leavesFrame());
+    backText.textContent = t(
+      leavesFrame()
+        ? "picker.frameBack"
+        : "picker.artBack",
+    );
+    const stepIndex = activeFrame ? 2 : activeGroup ? 1 : 0;
+    pathSteps.forEach((step, index) => {
+      if (index === stepIndex) step.setAttribute("aria-current", "step");
+      else step.removeAttribute("aria-current");
+    });
+    buttons = [];
+    imageLoader.reset();
+    moreObserver?.disconnect();
+    list.replaceChildren();
+    const visible = activeFrame
+      ? order(activeFrame.indices).map((i) => ({ indices: [i] }))
+      : activeGroup
+        ? activeGroup.frames
+        : groups;
+    rows = [];
+    for (const group of visible) {
+      const indices = group.indices.filter((i) => searchText[i].includes(q));
+      if (indices.length) rows.push({ group, indices });
+    }
+    rendered = 0;
+    list.append(sentinel);
+    appendBatch = (limit = rendered + 30) => {
+      if (closed) return;
+      const end = Math.min(limit, rows.length),
+        fragment = document.createDocumentFragment();
+      for (const { group, indices } of rows.slice(rendered, end)) {
+        // The edition in use stands for its group.
+        const i = indices.includes(selected) ? selected : indices[0],
+          item = items[i],
+          opensGroup = artGroups && !activeFrame && indices.length > 1,
+          styleView =
+            artGroups && activeGroup && !activeFrame && item.styleLabel;
+        const btn = node("button", "thumb-item");
+        btn.type = "button";
+        if (!artGroups) btn.setAttribute("role", "option");
+        btn.dataset.printIndex = String(i);
+        btn.title = item.title || "";
+        mark(btn, i);
+        const img = document.createElement("img"),
+          imgBox = node("span", "thumb-img");
+        img.alt = "";
+        imageLoader.watch(img, item.thumb);
+        imgBox.append(img);
+        if (item.low) imgBox.append(markElement("low"));
+        if (item.badge) statusMark(imgBox, item.badge);
+        const captions = styleView
+          ? [item.styleLabel()]
+          : (item.lines || []).filter(Boolean);
+        if (opensGroup) captions.splice(1);
+        btn.append(
+          imgBox,
+          ...captions.map((line) => node("span", "thumb-caption", line)),
+        );
+        if (item.note && !opensGroup)
+          btn.append(node("span", "thumb-caption thumb-note", item.note));
+        if (opensGroup) {
+          const opensStyles = !activeGroup && group.frames.length > 1;
+          btn.append(
+            node(
+              "span",
+              "thumb-art-open",
+              t(opensStyles ? "picker.viewStyles" : "picker.viewEditions", {
+                n: opensStyles ? group.frames.length : indices.length,
+              }),
+            ),
+          );
+        }
+        btn.addEventListener("click", () =>
+          opensGroup ? showGroup(group) : onPick(i),
+        );
+        fragment.append(btn);
+        buttons.push(btn);
+      }
+      list.insertBefore(fragment, sentinel);
+      rendered = end;
+      markSharpest();
+      sentinel.hidden = rendered >= rows.length;
+    };
+    const revealSet = new Set(reveal);
+    const revealAt = rows.findIndex((row) =>
+      row.indices.some((i) => revealSet.has(i)),
+    );
+    appendBatch(Math.max(minimum, revealAt + 1));
+    if (!sentinel.hidden) moreObserver?.observe(sentinel);
+    if (!buttons.length)
+      list.append(node("p", "thumb-empty", t("picker.noEditions")));
+  };
+  function mark(btn, i) {
+    btn.classList.toggle("selected", i === selected);
+    btn.setAttribute(
+      artGroups ? "aria-pressed" : "aria-selected",
+      String(i === selected),
+    );
+  }
+  // The sharpest editions open the list also when that is only found out with
+  // the list already on screen: the images walk to their new places.
+  function sortRows() {
+    if (!activeFrame) return;
+    const place = new Map(order(activeFrame.indices).map((i, k) => [i, k])),
+      at = (row) => place.get(row.indices[0]);
+    if (rows.every((row, k) => !k || at(rows[k - 1]) < at(row))) return;
+    const focused = buttons.indexOf(document.activeElement),
+      held = focused < 0 ? null : buttons[focused].dataset.printIndex,
+      top = root.scrollTop;
+    if (rendered < rows.length) {
+      paint({ minimum: rendered });
+    } else {
+      const from = new Map(buttons.map((b) => [b, b.getBoundingClientRect()]));
+      rows.sort((a, b) => at(a) - at(b));
+      const byIndex = new Map(buttons.map((b) => [b.dataset.printIndex, b]));
+      buttons = rows.map((row) =>
+        [...byIndex].find(([i]) => row.indices.includes(Number(i)))[1],
+      );
+      for (const b of buttons) list.insertBefore(b, sentinel);
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        for (const b of buttons) {
+          const was = from.get(b),
+            is = b.getBoundingClientRect(),
+            x = was.left - is.left,
+            y = was.top - is.top;
+          if (x || y)
+            b.animate(
+              [{ transform: `translate(${x}px,${y}px)` }, { transform: "none" }],
+              { duration: 260, easing: "cubic-bezier(.2,.7,.2,1)" },
+            );
+        }
+    }
+    root.scrollTop = top;
+    if (held != null)
+      buttons
+        .find((b) => b.dataset.printIndex === held)
+        ?.focus({ preventScroll: true });
+  }
+  // Which of the editions with the same look has the best image.
+  function markSharpest() {
+    const best = activeFrame ? sharpest(activeFrame.indices) : new Set();
+    for (const btn of buttons) {
+      const box = btn.querySelector(".thumb-img"),
+        label = box.querySelector(".thumb-best"),
+        is = best.has(Number(btn.dataset.printIndex));
+      if (is && !label) box.append(node("span", "thumb-best", t("picker.sharpest")));
+      else if (!is) label?.remove();
+    }
+  }
+  function statusMark(box, badge) {
+    const show = (status) => {
+      if (STATUS_MARKS[status] && !closed)
+        box.append(markElement(STATUS_MARKS[status]));
+    };
+    const status = typeof badge === "function" ? badge() : badge;
+    if (typeof status === "string") show(status);
+    else status?.then(show, () => {});
+  }
+  function showGroup(group) {
+    if (activeGroup) {
+      frameScroll = root.scrollTop;
+      frameCount = rendered;
+      activeFrame = group;
+    } else {
+      artworkScroll = root.scrollTop;
+      artworkCount = rendered;
+      enter(group);
+    }
+    paint();
+    toStart();
+    focusSelected();
+  }
+  function focusSelected() {
+    (
+      buttons.find((btn) => Number(btn.dataset.printIndex) === selected) ||
+      buttons[0]
+    )?.focus({ preventScroll: true });
+  }
+  back.addEventListener("click", () => {
+    const returnToFrames = leavesFrame();
+    const previous = returnToFrames ? activeFrame : activeGroup;
+    const scroll = returnToFrames ? frameScroll : artworkScroll;
+    activeFrame = null;
+    if (!returnToFrames) activeGroup = null;
+    paint({
+      minimum: returnToFrames ? frameCount : artworkCount,
+      reveal: previous?.indices || [],
+    });
+    root.scrollTop = scroll;
+    const target = buttons.find((btn) =>
+      previous?.indices.includes(Number(btn.dataset.printIndex)),
+    );
+    target?.focus({ preventScroll: true });
+    if (target) {
+      const tile = target.getBoundingClientRect(),
+        area = root.getBoundingClientRect();
+      if (tile.top < area.top) root.scrollTop -= area.top - tile.top;
+      else if (tile.bottom > area.bottom)
+        root.scrollTop += tile.bottom - area.bottom;
+    }
+  });
+  search.addEventListener("input", () => {
+    paint();
+    if (root === list) list.scrollTop = 0;
+  });
+  // Up and down walk the rows of images; left and right belong to the open
+  // card, which moves to the previous or the next one.
+  list.addEventListener("keydown", (e) => {
+    const k = buttons.indexOf(document.activeElement);
+    if (k === -1 || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
+    e.preventDefault();
+    const columns =
+        getComputedStyle(list).gridTemplateColumns.split(" ").length || 1,
+      next = k + (e.key === "ArrowDown" ? columns : -columns);
+    if (next >= buttons.length && rendered < rows.length) appendBatch();
+    buttons[Math.min(next, buttons.length - 1)]?.focus();
+  });
+  paint();
+  return {
+    panel,
+    focus: focusSelected,
+    markSharpest() {
+      sortRows();
+      markSharpest();
+    },
+    // Another edition is in use now.
+    select(index) {
+      selected = index;
+      for (const btn of buttons) mark(btn, Number(btn.dataset.printIndex));
+    },
+    destroy() {
+      if (closed) return;
+      closed = true;
+      moreObserver?.disconnect();
+      if (!moreObserver) root.removeEventListener("scroll", maybeAppend);
+      imageLoader.destroy();
+      panel.remove();
+    },
+  };
+}
+
+// One choice among images: resolves with the chosen index, or null when the
+// dialog around it closes or another choice replaces it.
+let closeThumbPicker = null;
+function openThumbPicker(host, items, options = {}) {
+  closeThumbPicker?.();
+  return new Promise((resolve) => {
+    const dialog = host.closest("dialog");
+    const done = (result) => {
+      picker.destroy();
+      dialog?.removeEventListener("close", dismiss);
+      closeThumbPicker = null;
+      resolve(result);
+    };
+    const dismiss = () => done(null);
+    const picker = mountPicker(host, items, { ...options, onPick: done });
+    dialog?.addEventListener("close", dismiss);
+    closeThumbPicker = dismiss;
+    picker.focus();
+  });
+}
+
+// The editions of a card as picker items, grouped by artwork and then style.
+function printingChoices(card) {
+  const year = (p) => (p.released_at || "").slice(0, 4);
+  // Editions already used by another copy of the card: picking one joins them.
+  const used = new Set();
+  for (const c of cards)
+    if (c !== card && c.english.oracle_id === card.english.oracle_id)
+      used.add(printKey(c.prints[c.printIndex]));
+  const items = card.prints.map((p) => ({
+    thumb: thumbUrl(p),
+    styleLabel: () => printingStyleText(p),
+    lines: [printingLabel(p), [p.set_name, year(p)].filter(Boolean).join(", ")],
+    title: [printingLabel(p), p.set_name, year(p)].filter(Boolean).join(", "),
+    note: used.has(printKey(p)) ? t("main.inUse") : "",
+    low: !!p.image_status && p.image_status !== "highres_scan",
+    badge: () => predictStatus(card, p),
+  }));
+  // Sharpest scan first when that is known; the edition in use stays ahead.
+  const sorted = (indices) => {
+    const ordered = window.ScanQuality?.sortEditions
+      ? ScanQuality.sortEditions(card.prints, [...indices])
+      : indices;
+    return ordered.includes(card.printIndex)
+      ? [card.printIndex, ...ordered.filter((i) => i !== card.printIndex)]
+      : ordered;
+  };
+  const artGroups = ProxyCore.groupPrintingsByArt(card.prints, card.printIndex);
+  for (const group of artGroups) {
+    group.indices = sorted(group.indices);
+    group.frames = ProxyCore.groupPrintingsByFrame(card.prints, group.indices);
+  }
+  return {
+    items,
+    artGroups,
+    selected: card.printIndex,
+    heading: t(
+      artGroups.length === 1 ? "picker.singleArtwork" : "picker.artworks",
+      { arts: artGroups.length, n: items.length },
+    ),
+  };
+}
+
+function makeTile(card, index) {
+  preferNormalCardPrints(card);
+  const tile = document.createElement("div"),
+    open = document.createElement("button"),
+    name = document.createElement("span"),
+    img = document.createElement("img"),
+    marks = document.createElement("span"),
+    qty = document.createElement("span");
+  tile.className = "card-tile";
+  tile.classList.toggle("wide", !!card.rotated);
+  tile.dataset.cardIndex = String(index);
+  open.type = "button";
+  open.className = "tile-open";
+  name.className = "tile-name";
+  marks.className = "card-marks";
+  qty.className = "tile-qty";
+  img.alt = "";
+  img.decoding = "async";
+  img.draggable = false;
+  open.append(name, img, marks, qty);
+  tile.append(open);
+  tileOf.set(card, tile);
+  tileCard.set(tile, card);
+  syncTile(tile, card);
+  setCardPreview(img, card, 0);
+  watchCardPreview(img, tile);
+  return tile;
+}
+
+// What the tile says besides the image. Runs for the whole grid after every
+// edit, so it touches the page only when something changed.
+function syncTile(tile, card) {
+  if (!tile) return;
+  const off = window.WorkbenchUI ? !WorkbenchUI.isPrinted(card) : false,
+    marks = tile.classList.contains("is-broken")
+      ? ["failed"]
+      : cardMarks(card),
+    label = card.printedName || card.name,
+    key = [label, card.qty, off, marks.join()].join("|");
+  if (tile.dataset.shown === key) return;
+  tile.dataset.shown = key;
+  const open = tile.firstElementChild,
+    [name, , markBox, qty] = open.children;
+  name.textContent = label;
+  qty.textContent = card.qty;
+  qty.hidden = card.qty < 2;
+  markBox.replaceChildren(...marks.map(markElement));
+  tile.classList.toggle("is-print-excluded", off);
+  if (off) tile.dataset.off = t("main.offPdf");
+  else delete tile.dataset.off;
+  open.setAttribute(
+    "aria-label",
+    [
+      card.qty > 1 ? t("main.copies", { name: label, n: card.qty }) : label,
+      off ? t("main.offPdf") : "",
+      ...marks.map((mark) => t("main.mark." + mark)),
+    ]
+      .filter(Boolean)
+      .join(", "),
+  );
+  const stepper = tile.querySelector(".tile-stepper");
+  if (stepper) {
+    stepper.children[0].disabled = card.qty <= 1;
+    stepper.children[1].textContent = card.qty;
+    stepper.children[2].disabled = card.qty >= 10000;
+  }
+}
+
+function setCardQuantity(card, value) {
+  if (sessionBusy()) return false;
+  if (!Number.isSafeInteger(value) || value < 1 || value > 10000) return false;
+  card.qty = value;
+  refreshGridCounts();
+  return true;
+}
+
+// − n + over the card under the pointer or the focus, made when first needed.
+function addTileStepper(tile) {
+  const card = tileCard.get(tile);
+  if (!card || tile.querySelector(".tile-stepper")) return;
+  const box = document.createElement("div"),
+    value = document.createElement("b");
+  box.className = "tile-stepper";
+  const step = (by, key, path) => {
+    const b = document.createElement("button"),
+      label = t(key, { name: card.printedName || card.name });
+    b.type = "button";
+    b.setAttribute("aria-label", label);
+    b.innerHTML = `<svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="${path}"/></svg>`;
+    b.addEventListener("click", () => setCardQuantity(card, card.qty + by));
+    return b;
+  };
+  box.append(
+    step(-1, "main.less", "M5 12h14"),
+    value,
+    step(1, "main.more", "M5 12h14M12 5v14"),
+  );
+  value.textContent = card.qty;
+  box.children[0].disabled = card.qty <= 1;
+  box.children[2].disabled = card.qty >= 10000;
+  tile.append(box);
+}
+{
+  const grid = $("card-grid");
+  for (const type of ["pointerover", "focusin"])
+    grid.addEventListener(type, (e) => {
+      if (e.pointerType === "touch") return;
+      const tile = e.target.closest(".card-tile");
+      if (tile) addTileStepper(tile);
+    });
+  const reloadTile = (tile) => {
+    const img = tile.querySelector("img"),
+      src = img?.getAttribute("src");
+    if (!src || !tile.isConnected || !tile.classList.contains("is-broken")) return;
+    img.removeAttribute("src");
+    img.src = src;
+  };
+  window.addEventListener("online", () => {
+    for (const tile of grid.querySelectorAll(".is-broken")) reloadTile(tile);
+  });
+  // An image that did not load leaves the name of the card and a mark.
+  for (const type of ["load", "error"])
+    grid.addEventListener(
+      type,
+      (e) => {
+        const tile = e.target.closest(".card-tile");
+        if (!tile || !e.target.getAttribute("src")) return;
+        tile.classList.toggle("is-broken", type === "error");
+        // Asked once more by itself; after that, when the connection is back
+        // or in the open card.
+        if (type === "load") delete e.target.dataset.again;
+        else if (!e.target.dataset.again) {
+          e.target.dataset.again = "1";
+          setTimeout(() => reloadTile(tile), 4000);
+        }
+        syncTile(tile, tileCard.get(tile));
+      },
+      true,
+    );
+  grid.addEventListener("click", (e) => {
+    const tile = e.target.closest(".tile-open")?.closest(".card-tile");
+    if (tile) window.CardDetail?.open(tileCard.get(tile));
+  });
+  // Arrows walk the grid; Tab still reaches the buttons of each card.
+  grid.addEventListener("keydown", (e) => {
+    if (!e.target.classList.contains("tile-open")) return;
+    const here = tileCard.get(e.target.closest(".card-tile")),
+      at = gridOrder.indexOf(here);
+    let next = { ArrowLeft: at - 1, ArrowRight: at + 1 }[e.key];
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      // The nearest card in the row above or below.
+      const from = e.target.getBoundingClientRect(),
+        middle = from.left + from.width / 2,
+        down = e.key === "ArrowDown";
+      let best = Infinity;
+      for (
+        let i = at + (down ? 1 : -1), seen = 0;
+        i >= 0 && i < gridOrder.length && seen < 40;
+        i += down ? 1 : -1, seen++
+      ) {
+        const r = tileOf.get(gridOrder[i]).getBoundingClientRect(),
+          rows = Math.abs(r.bottom - from.bottom);
+        if (rows < 4) continue;
+        const distance = rows * 10 + Math.abs(r.left + r.width / 2 - middle);
+        if (distance < best) {
+          best = distance;
+          next = i;
+        }
+      }
+    }
+    if (next == null) return;
+    e.preventDefault();
+    if (gridOrder[next]) focusTile(gridOrder[next]);
+  });
+}
+
+// Loading a section or changing the editions of a deck works on its list of
+// cards until the end: an edit in the middle would be lost, or lose the load.
+const sessionBusy = () => document.body.classList.contains("session-busy");
+
+function removeCard(card) {
+  if (sessionBusy()) return false;
+  const deck = window.SessionUI?.activeDeck(),
+    before = [...cards];
+  cards = cards.filter((c) => c !== card);
+  // Removing a card may orphan tokens only that card produced
+  if (card.section !== "tokens") pruneOrphanTokens();
+  const gone = before.filter((c) => !cards.includes(c));
+  renderGrid();
+  window.Undo?.push({
+    text: t("main.removed", { name: card.printedName || card.name }),
+    // Refused while the session is busy; the notice then keeps the action.
+    undo: async () => {
+      await SessionUI.run(async () => {
+        const target = SessionUI.decks().find((d) => d === deck);
+        if (!target) return;
+        const next = [...target.cards];
+        for (const c of gone)
+          if (!next.includes(c)) next.splice(before.indexOf(c), 0, c);
+        target.cards = next;
+        if (SessionUI.activeDeck() !== target) return SessionUI.changed();
+        cards = next;
+        renderGrid();
+      });
+      if (cards.includes(card)) focusTile(card);
+    },
+  });
+  return true;
+}

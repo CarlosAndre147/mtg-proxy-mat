@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const app = fs.readFileSync(require.resolve("../app.js"), "utf8");
+const app = require("./helpers/app-source.cjs");
 const cut = (from, to) => {
   const start = app.indexOf(from),
     end = app.indexOf(to, start);

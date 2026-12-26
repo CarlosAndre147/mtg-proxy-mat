@@ -3,11 +3,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const ProxyCore = require("../core.js");
-const Storage = require("../persistence.js");
-const { createUndo } = require("../undo.js");
+const ProxyCore = require("../src/core/core.js");
+const Storage = require("../src/core/persistence.js");
+const { createUndo } = require("../src/core/undo.js");
 
-const source = fs.readFileSync(require.resolve("../session-ui.js"), "utf8");
+const source = fs.readFileSync(require.resolve("../src/ui/session-ui.js"), "utf8");
 
 class El {
   constructor(tag = "div", text = "") {
@@ -154,7 +154,7 @@ async function open(db, hash = "") {
     console: { error: (...a) => process.env.TRACE && console.log(...a), log() {} },
     ProxyCore,
     ProxyStorage: db.api,
-    DeckHistory: require("../deck-history.js"),
+    DeckHistory: require("../src/core/deck-history.js"),
     CustomEvent: class {},
     $,
     t: (key) => key,
@@ -388,7 +388,7 @@ test("a deck whose record was deleted is not removed without another copy", asyn
 });
 
 // What another device did reaches the library through account-sync.js.
-const { createAccountSync } = require("../account-sync.js");
+const { createAccountSync } = require("../src/account/account-sync.js");
 function fromOutside(db, id, change) {
   const row = structuredClone(db.stores.decks.get(id));
   change(row);

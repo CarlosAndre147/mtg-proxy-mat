@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const source = fs.readFileSync(require.resolve("../app.js"), "utf8");
+const source = require("./helpers/app-source.cjs");
 const turn = () => new Promise((resolve) => setImmediate(resolve));
 function setup() {
   const start = source.indexOf("function createPickerImageLoader(");

@@ -1,11 +1,11 @@
 name: Publicar
 
 # Roda os testes, monta a imagem, confere se ela responde e a guarda no GHCR. A VPS
-# procura uma imagem nova a cada 2 minutos e troca sozinha (infra/atualizar.sh).
+# procura uma imagem nova a cada 2 minutos e troca sozinha (infra/update.sh).
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "infra/compose.yml", "infra/atualizar.sh", "infra/copia.sh", "infra/*.service", "infra/*.timer"]
+    paths-ignore: ["**.md", "infra/compose.yml", "infra/update.sh", "infra/backup.sh", "infra/*.service", "infra/*.timer"]
   workflow_dispatch:
 
 permissions:
@@ -48,7 +48,7 @@ jobs:
           curl --silent --fail --retry 20 --retry-delay 1 --retry-all-errors --output /dev/null http://127.0.0.1:8080/api/saude
           docker exec prova node -e 'require("sharp"); require("./server/db.cjs").openDatabase("/dados") || process.exit(1)'
           node scripts/build.cjs
-          node scripts/conferir-imagem.cjs http://127.0.0.1:8080
+          node scripts/check-image.cjs http://127.0.0.1:8080
           docker stop prova
           test "$(docker inspect -f '{{.State.ExitCode}}' prova)" = 0
 

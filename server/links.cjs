@@ -10,7 +10,7 @@ const {
   clientIp,
   createLimiter,
 } = require("./http.cjs");
-const ProxyCore = require("../core.js");
+const ProxyCore = require("../src/core/core.js");
 
 const DAY = 86400000;
 

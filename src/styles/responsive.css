@@ -1,0 +1,616 @@
+/* ---- Wide and narrow windows ---- */
+
+/* On wide windows the panel can be put away. What is left of it is a slip in
+ * the corner with the paper, the sheets and the download. */
+@media (min-width: 1001px) {
+  .print-panel {
+    position: relative;
+    z-index: 5;
+  }
+  .print-panel-head {
+    display: flex;
+    padding: 0 0 8px;
+  }
+  .print-panel-head h2 {
+    font-size: 17px;
+  }
+  .print-panel-head .icon-button {
+    margin: -6px -8px -6px 0;
+  }
+  .print-panel-head .for-side {
+    display: inline;
+  }
+  .print-panel-head .for-drawer {
+    display: none;
+  }
+  [data-panel="closed"] .workspace {
+    grid-template-columns: calc(110 * var(--mm)) minmax(0, 1fr);
+  }
+  [data-panel="closed"] .print-panel {
+    display: none;
+  }
+  [data-panel="closed"] .review-workspace {
+    padding-bottom: calc(60 * var(--mm));
+  }
+  [data-panel="closed"] body:not(.no-decks) .print-bar {
+    position: absolute;
+    z-index: 5;
+    right: calc(10 * var(--mm));
+    bottom: calc(10 * var(--mm));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    width: 372px;
+    padding: 12px 12px 12px 14px;
+    box-shadow: var(--lifted);
+  }
+  #open-print-panel {
+    grid-template-columns: auto auto;
+    column-gap: 10px;
+    text-decoration: none;
+  }
+  #open-print-panel svg {
+    display: block;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  #open-print-panel:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  #bar-download {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* The panel becomes a sheet that slides in; paper, sheets and the download
+ * stay in reach on the bar. */
+@media (max-width: 1000px) {
+  .workspace {
+    grid-template-columns: calc(110 * var(--mm)) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .print-panel {
+    position: fixed;
+    z-index: 30;
+    inset: 0 0 0 auto;
+    align-self: stretch;
+    width: 340px;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    visibility: hidden;
+    transform: translateX(100%);
+    transition:
+      transform 0.2s ease-out,
+      visibility 0s 0.2s;
+  }
+  .print-panel.is-open {
+    visibility: visible;
+    transform: none;
+    box-shadow: var(--lifted);
+    transition: transform 0.2s ease-out;
+  }
+  .print-panel-head {
+    display: flex;
+  }
+  .print-panel-body {
+    flex: 1;
+    padding: 16px 20px;
+  }
+  .print-actions {
+    padding: 14px 20px 20px;
+  }
+  .print-backdrop {
+    position: fixed;
+    z-index: 29;
+    inset: 0;
+    background: var(--veil);
+  }
+  .print-bar {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 8px 14px;
+    margin: 0 -1px;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: var(--mat-deep);
+  }
+}
+@media (max-width: 760px) {
+  .card-dialog {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    margin: 0;
+    padding: 16px 16px 28px;
+    overflow: auto;
+  }
+  .card-dialog[open] {
+    display: block;
+  }
+  /* Name and buttons first, so closing and walking stay in the same place. */
+  .card-panel,
+  .card-figure {
+    display: contents;
+  }
+  .card-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .card-dialog > *,
+  .card-panel > * {
+    flex: none;
+  }
+  .card-dialog .card-head {
+    position: sticky;
+    z-index: 2;
+    top: -16px;
+    order: -3;
+    margin: -16px -16px 0;
+    padding: 8px 6px 8px 16px;
+    background: var(--paper-fill);
+  }
+  .card-dialog .card-head h2 {
+    margin-top: 7px;
+    font-size: 18px;
+  }
+  .card-face {
+    order: -2;
+    flex: none;
+    align-self: center;
+    width: min(76vw, 300px, 46dvh);
+    margin-top: 4px;
+  }
+  .card-face.wide {
+    width: min(100%, 420px);
+  }
+  #card-flip {
+    order: -1;
+    align-self: center;
+    margin-top: 12px;
+  }
+  .card-actions {
+    justify-content: center;
+  }
+  .thumb-picker-list {
+    margin: 0;
+    padding: 4px 2px;
+    overflow: visible;
+  }
+  .thumb-search {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 479px), (max-width: 700px) and (min-height: 501px) {
+  :root {
+    /* Three cards across, whatever the phone. */
+    --mm: calc((100vw - 14px) / 210);
+    --header: 98px;
+  }
+  button,
+  .segmented button,
+  .menu-row {
+    min-height: 40px;
+  }
+  /* Sixteen pixels, or the phone zooms the page when a field gets focus. */
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    min-height: 40px;
+    font-size: 16px;
+  }
+  button.icon-button {
+    width: 42px;
+    min-height: 40px;
+  }
+  .only-narrow,
+  .workspace-menu .only-narrow {
+    display: block;
+  }
+  .workspace-menu button {
+    min-height: 42px;
+  }
+  .app-header {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0 6px;
+    margin: 0;
+    padding: 4px 4px 0 12px;
+  }
+  .app-actions > :not(.icon-button, .lang-pick, .account-enter) {
+    display: none;
+  }
+  .mat-scale {
+    left: 6px;
+  }
+  .workspace,
+  .no-decks .workspace {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--header));
+    margin: 0 6px;
+  }
+  .page-main {
+    margin: 0 6px;
+  }
+  /* The decks become a strip that slides sideways: the same boxes, low, with
+   * the art beside the name. */
+  .deck-sidebar {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    padding: 8px 8px 2px;
+    overflow: auto hidden;
+    scroll-padding-inline: 8px;
+  }
+  #session-decks,
+  .sidebar-adds {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    margin: 0;
+  }
+  #session-decks:empty {
+    display: none;
+  }
+  .session-deck {
+    flex: none;
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 11px;
+    width: 236px;
+    min-height: 56px;
+    margin: 0;
+    padding: 0 4px 0 0;
+  }
+  /* A single deck and the button to add another share the width. */
+  #session-decks:has(> :only-child) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .session-deck:only-child {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .session-deck .deck-stack {
+    grid-area: 1 / 1;
+    align-self: stretch;
+    height: auto;
+    margin: 2px 0 2px 2px;
+  }
+  .session-deck .deck-stack img {
+    width: 150%;
+    transform: translate(-50%, -14%);
+  }
+  .session-deck .deck-select {
+    grid-area: 1 / 2;
+    padding-right: 6px;
+  }
+  .deck-title {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .session-deck .deck-count {
+    margin-top: 1px;
+  }
+  .deck-check {
+    grid-area: 1 / 3;
+    justify-content: center;
+    width: 44px;
+    min-height: 52px;
+    margin: 0;
+  }
+  .deck-check span,
+  .session-deck .deck-menu-trigger {
+    display: none;
+  }
+  .session-deck > input[type="text"] {
+    grid-area: 1 / 2 / 2 / 4;
+  }
+  .sidebar-adds button {
+    min-height: 56px;
+    padding-inline: 14px;
+    white-space: nowrap;
+  }
+  .review-workspace {
+    flex: 1;
+    padding: 0 0 16px;
+  }
+  .review-workspace > :is(#controls, .workspace-empty, .status, .notice) {
+    margin: 10px 8px 0;
+  }
+  .deck-bar {
+    gap: 10px;
+    height: auto;
+    margin: 0;
+    padding: 7px 8px;
+    background-image: url(/img/mat-grain.webp);
+    background-position: 0 0;
+    background-size: 512px 512px;
+    background-blend-mode: overlay;
+    background-attachment: scroll;
+  }
+  /* Its name is the underlined one in the strip right above. */
+  .deck-bar h2 {
+    position: absolute;
+    width: 1px;
+    min-width: 0;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  /* Two rows: how the deck is seen and its menu, then the search. */
+  .deck-bar {
+    flex-wrap: wrap;
+  }
+  .deck-view {
+    flex: 1 1 auto;
+  }
+  .deck-bar .icon-button {
+    order: 1;
+  }
+  .deck-bar #card-search {
+    order: 2;
+    flex: 1 1 calc(100% - 150px);
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+  }
+  .deck-bar #card-filter-select {
+    order: 3;
+  }
+  .deck-bar .card-zoom {
+    order: 0;
+    gap: 4px;
+  }
+  input#card-zoom {
+    width: 74px;
+  }
+  @media (max-width: 380px) {
+    .card-zoom svg {
+      display: none;
+    }
+    input#card-zoom {
+      width: 60px;
+    }
+    .deck-bar,
+    .deck-view {
+      column-gap: 9px;
+    }
+  }
+  @media (max-width: 340px) {
+    .deck-bar .card-zoom {
+      display: none;
+    }
+  }
+  .pdf-sheet {
+    justify-self: center;
+    width: 100%;
+  }
+  .pdf-sheet figcaption {
+    height: 40px;
+    padding-left: 8px;
+  }
+  .history {
+    margin: 8px 8px 0;
+    padding: 16px 16px 8px;
+  }
+  .history-events {
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .history-event > button {
+    grid-column: 2;
+    justify-self: start;
+    min-height: 40px;
+  }
+  .deck-bar #card-filter-select {
+    flex: 0 1 auto;
+  }
+  .deck-bar .icon-button {
+    margin: 0 -8px 0 -4px;
+  }
+  .section-label {
+    padding-left: 8px;
+  }
+  .card-grid {
+    justify-content: center;
+  }
+  .tile-qty {
+    right: 5px;
+    bottom: 5px;
+  }
+  .card-marks {
+    bottom: 5px;
+    left: 5px;
+  }
+  body.is-opening #status {
+    top: 52px;
+  }
+  .session-deck.is-ghost {
+    display: flex;
+  }
+  .notice {
+    padding: 8px 8px 8px 12px;
+  }
+  .version-tools,
+  .custom-add-panel {
+    margin-inline: 8px;
+    padding: 14px;
+  }
+  .print-panel {
+    inset: auto 0 0;
+    width: auto;
+    max-height: 88dvh;
+    transform: translateY(100%);
+  }
+  .print-panel-body {
+    flex: 0 1 auto;
+    padding-top: 10px;
+  }
+  .print-actions {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .print-bar {
+    margin: 0 -7px;
+    padding-inline: 12px;
+  }
+  .deck-sheets > summary {
+    min-height: 40px;
+    align-items: center;
+  }
+  #bar-download {
+    flex: 1 0 0;
+    min-width: 0;
+  }
+  dialog:not(.card-dialog) {
+    padding: 18px;
+  }
+}
+/* The smallest phones, and a page enlarged to 400%. */
+@media (max-width: 359px) {
+  .app-brand span,
+  .sidebar-adds .add-deck span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* A phone on its side: the height is what lacks. The header takes one line, and
+ * the PDF goes under the decks, so the cards have the window from top to
+ * bottom. */
+@media (max-height: 500px) and (min-width: 480px) and (max-width: 1000px) {
+  :root {
+    --header: 46px;
+  }
+  .app-header {
+    gap: 14px;
+    margin: 0 10px;
+    padding-top: 4px;
+  }
+  .mat-scale {
+    display: none;
+  }
+  .workspace {
+    grid-template-columns: 176px minmax(0, 1fr);
+    margin: 0 10px;
+  }
+  .deck-sidebar {
+    grid-area: 1 / 1;
+    padding: 8px 0 8px 8px;
+  }
+  .session-deck {
+    padding-bottom: 6px;
+  }
+  .session-deck .deck-stack {
+    height: 44px;
+    margin-bottom: 6px;
+  }
+  .review-workspace {
+    grid-area: 1 / 2 / 3 / 3;
+    padding: 0 10px 12px;
+  }
+  .deck-bar {
+    gap: 10px;
+    height: 48px;
+    margin: 0 -10px;
+    padding: 0 10px;
+  }
+  .print-bar {
+    grid-area: 2 / 1;
+    margin: 0;
+    padding: 8px 0 8px 8px;
+    background: none;
+  }
+  #bar-download {
+    flex: 1 0 100%;
+    min-width: 0;
+  }
+  #open-print-panel {
+    min-height: 40px;
+  }
+  .print-panel-body {
+    padding-block: 4px 0;
+  }
+  .print-actions {
+    padding-block: 10px 12px;
+  }
+  dialog:not(.card-dialog) {
+    max-height: calc(100dvh - 16px);
+  }
+  /* The groups are already named down the page: the search stays. */
+  @container review (max-width: 500px) {
+    .deck-bar #card-filter-select {
+      display: none;
+    }
+  }
+}
+@media (max-height: 500px) and (min-width: 480px) and (max-width: 760px) {
+  .app-brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* A finger, whatever the size of the screen. Sixteen pixels in the fields, or
+ * the iPhone and the iPad zoom the page when one gets focus. */
+@media (pointer: coarse) {
+  button,
+  .segmented button,
+  .menu-row,
+  .workspace-menu a,
+  .print-row select,
+  .imp-from button {
+    min-height: 40px;
+  }
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea,
+  .imp input:not([type="hidden"]),
+  .imp select,
+  .imp-dialog :is(input, textarea, #shared-link, #share-link),
+  .imp-library input {
+    min-height: 40px;
+    font-size: 16px;
+  }
+  .app-brand {
+    margin-left: -8px;
+    padding-left: 8px;
+    min-width: 38px;
+  }
+  .print-actions > .quiet-link,
+  .help-dialog a,
+  #history-source {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+}
+/* Nothing slides or sinks; what changes shows up in a short fade. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  dialog[open],
+  [popover]:popover-open {
+    animation: appear 0.15s linear !important;
+  }
+  button:active:not(:disabled),
+  .card-tile:hover {
+    transform: none;
+  }
+}

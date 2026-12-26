@@ -29,12 +29,25 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="import.css" />
-    <link rel="stylesheet" href="site.css" />
-    <link rel="stylesheet" href="privacy.css" />
+    <link rel="stylesheet" href="src/styles/tokens.css" />
+    <link rel="stylesheet" href="src/styles/base.css" />
+    <link rel="stylesheet" href="src/styles/controls.css" />
+    <link rel="stylesheet" href="src/styles/dialogs.css" />
+    <link rel="stylesheet" href="src/styles/frame.css" />
+    <link rel="stylesheet" href="src/styles/decks.css" />
+    <link rel="stylesheet" href="src/styles/open-deck.css" />
+    <link rel="stylesheet" href="src/styles/sheets.css" />
+    <link rel="stylesheet" href="src/styles/history.css" />
+    <link rel="stylesheet" href="src/styles/cards.css" />
+    <link rel="stylesheet" href="src/styles/versions.css" />
+    <link rel="stylesheet" href="src/styles/card-dialog.css" />
+    <link rel="stylesheet" href="src/styles/print-panel.css" />
+    <link rel="stylesheet" href="src/styles/responsive.css" />
+    <link rel="stylesheet" href="src/styles/import.css" />
+    <link rel="stylesheet" href="src/styles/site.css" />
+    <link rel="stylesheet" href="src/styles/privacy.css" />
     <!-- The address without a language sends people to theirs. The list is
-         filled by the build (site/gerar.cjs). -->
+         filled by the build (site/generate.cjs). -->
     <script data-choose-language>
       (() => {
         const others = [];
@@ -529,7 +542,7 @@
               <h2 id="home-new" data-site="home.new">New Commander precons</h2>
               <a href="/precons" data-all data-site="home.allPrecons">See all</a>
             </div>
-            <!-- Filled by the build (site/gerar.cjs). -->
+            <!-- Filled by the build (site/generate.cjs). -->
             <ul id="home-precons" class="covers"></ul>
           </section>
         </div>
@@ -1689,7 +1702,7 @@
       </form>
     </dialog>
 
-    <!-- Also on the other pages of the site (site/gerar.cjs). -->
+    <!-- Also on the other pages of the site (site/generate.cjs). -->
     <section id="privacy-notice" tabindex="-1" data-i18n-aria="privacy.page" hidden>
       <p class="aviso-ask">
         <span data-i18n="privacy.text"></span>
@@ -1705,44 +1718,59 @@
       </div>
     </section>
 
-    <script src="theme.js"></script>
-    <script src="fold.js"></script>
-    <script src="i18n.js"></script>
-    <script src="session-i18n.js"></script>
-    <script src="sources-i18n.js"></script>
-    <script src="workspace-i18n.js"></script>
-    <script src="images-i18n.js"></script>
-    <script src="main-i18n.js"></script>
-    <script src="import-i18n.js"></script>
-    <script src="privacy-i18n.js"></script>
-    <script src="account-i18n.js"></script>
-    <script src="core.js"></script>
-    <script src="deck-history.js"></script>
-    <script src="precon-index.js"></script>
-    <script src="persistence.js"></script>
-    <script src="account-sync.js"></script>
-    <script src="undo.js"></script>
-    <script src="images.js"></script>
-    <script src="app.js"></script>
-    <script src="print-ruler.js"></script>
-    <script src="pdf.js"></script>
-    <script src="scan-quality.js"></script>
-    <script src="card-detail.js"></script>
-    <script src="deck-ghost.js"></script>
-    <script src="session-ui.js"></script>
-    <script src="workspace-ui.js"></script>
-    <script src="collection-picker.js"></script>
-    <script src="workbench-ui.js"></script>
-    <script src="sheets-ui.js"></script>
-    <script src="history-ui.js"></script>
-    <script src="ready-ui.js"></script>
-    <script src="proof-ui.js"></script>
-    <script src="custom-cards-ui.js"></script>
-    <script src="precon-search-ui.js"></script>
-    <script src="import-ui.js"></script>
-    <script src="account-ui.js"></script>
-    <script src="privacy.js"></script>
-    <script src="usage.js"></script>
-    <script src="usage-app.js"></script>
+    <script src="src/ui/theme.js"></script>
+    <script src="src/ui/fold.js"></script>
+    <script src="src/i18n/i18n.js"></script>
+    <script src="src/i18n/session-i18n.js"></script>
+    <script src="src/i18n/sources-i18n.js"></script>
+    <script src="src/i18n/workspace-i18n.js"></script>
+    <script src="src/i18n/images-i18n.js"></script>
+    <script src="src/i18n/main-i18n.js"></script>
+    <script src="src/i18n/import-i18n.js"></script>
+    <script src="src/i18n/privacy-i18n.js"></script>
+    <script src="src/i18n/account-i18n.js"></script>
+    <script src="src/core/core.js"></script>
+    <script src="src/core/deck-history.js"></script>
+    <script src="src/core/precon-index.js"></script>
+    <script src="src/core/persistence.js"></script>
+    <script src="src/account/account-sync.js"></script>
+    <script src="src/core/undo.js"></script>
+    <script src="src/print/images.js"></script>
+    <script src="src/app/state.js"></script>
+    <script src="src/app/network.js"></script>
+    <script src="src/app/deck-sources.js"></script>
+    <script src="src/app/card-lookup.js"></script>
+    <script src="src/app/translation.js"></script>
+    <script src="src/app/translation-terms.js"></script>
+    <script src="src/app/card-translation.js"></script>
+    <script src="src/app/card-images.js"></script>
+    <script src="src/app/overlay.js"></script>
+    <script src="src/app/card-entry.js"></script>
+    <script src="src/app/deck-loading.js"></script>
+    <script src="src/app/card-grid.js"></script>
+    <script src="src/app/edition-picker.js"></script>
+    <script src="src/app/add-card.js"></script>
+    <script src="src/app/print-options.js"></script>
+    <script src="src/app/controls.js"></script>
+    <script src="src/print/print-ruler.js"></script>
+    <script src="src/print/pdf.js"></script>
+    <script src="src/print/scan-quality.js"></script>
+    <script src="src/ui/card-detail.js"></script>
+    <script src="src/ui/deck-ghost.js"></script>
+    <script src="src/ui/session-ui.js"></script>
+    <script src="src/ui/workspace-ui.js"></script>
+    <script src="src/ui/collection-picker.js"></script>
+    <script src="src/ui/workbench-ui.js"></script>
+    <script src="src/ui/sheets-ui.js"></script>
+    <script src="src/ui/history-ui.js"></script>
+    <script src="src/ui/ready-ui.js"></script>
+    <script src="src/ui/proof-ui.js"></script>
+    <script src="src/ui/custom-cards-ui.js"></script>
+    <script src="src/ui/precon-search-ui.js"></script>
+    <script src="src/ui/import-ui.js"></script>
+    <script src="src/account/account-ui.js"></script>
+    <script src="src/usage/privacy.js"></script>
+    <script src="src/usage/usage.js"></script>
+    <script src="src/usage/usage-app.js"></script>
   </body>
 </html>

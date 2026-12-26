@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const C = require("../core.js");
+const C = require("../src/core/core.js");
 
 test("same artwork groups editions without losing exact indices or changing selection", () => {
   const prints = [

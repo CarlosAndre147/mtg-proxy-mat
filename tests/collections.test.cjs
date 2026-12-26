@@ -1,6 +1,6 @@
 const { test } = require("node:test"),
   assert = require("node:assert/strict"),
-  C = require("../core.js");
+  C = require("../src/core/core.js");
 test("confirmed precon sets and sets actually used rank ahead of unused available editions", () => {
   const ds = [
     {

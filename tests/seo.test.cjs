@@ -128,7 +128,7 @@ test("the start page arrives translated, in the language of the address", option
     // Só o endereço sem idioma manda a pessoa para o dela.
     assert.equal(/location\.replace/.test(html), lang === "en");
     // O idioma da página já vem com ela, antes do programa.
-    const own = html.match(/idiomas\/(\w+)\.\w+\.js/g) || [];
+    const own = html.match(/locales\/(\w+)\.\w+\.js/g) || [];
     assert.equal(own.length, ["en", "pt"].includes(lang) ? 0 : 1, lang);
   }
 });

@@ -1,0 +1,208 @@
+/* A cutting mat seen from above, at one scale: every size of an object comes
+ * from --mm. Tokens and shared pieces first, then the screen from top to
+ * bottom: header, decks, deck bar, grid, open card, PDF panel, small screens. */
+
+/* Arial with the measures of Overpass, so the text does not jump when the font
+ * arrives. */
+/* Overpass comes with its letters above the middle of the line. These
+ * measures put capitals and figures in the middle, so what is written in a
+ * box sits in its centre; the height of the line stays the same. */
+@font-face {
+  font-family: "Overpass Fallback";
+  font-weight: 100 599;
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 98.79%;
+  ascent-override: 99.66%;
+  descent-override: 28.49%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Overpass Fallback";
+  font-weight: 600 900;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 97.13%;
+  ascent-override: 101.36%;
+  descent-override: 28.98%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: Overpass;
+  font-style: normal;
+  font-weight: 100 900;
+  ascent-override: 98.45%;
+  descent-override: 28.15%;
+  line-gap-override: 0%;
+  font-display: swap;
+  src: url(/fonts/overpass-cyrillic.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: Overpass;
+  font-style: normal;
+  font-weight: 100 900;
+  ascent-override: 98.45%;
+  descent-override: 28.15%;
+  line-gap-override: 0%;
+  font-display: swap;
+  src: url(/fonts/overpass-latin-ext.woff2) format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: Overpass;
+  font-style: normal;
+  font-weight: 100 900;
+  ascent-override: 98.45%;
+  descent-override: 28.15%;
+  line-gap-override: 0%;
+  font-display: swap;
+  src: url(/fonts/overpass-latin.woff2) format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* The device chooses between light and dark; the button in the header sets
+   * data-theme (theme.js) for who wants the other one. In the dark the mat
+   * and the paper dim together. */
+  color-scheme: light dark;
+  --mat: light-dark(#1c5563, #0f2c34);
+  --mat-deep: light-dark(#133a43, #0a1d22);
+  --printed: light-dark(#e2e4d4, #d6d8c8);
+  --printed-2: light-dark(#bac7bd, #a4ada3);
+  --grid-line: light-dark(rgb(241 239 220 / 0.42), rgb(241 239 220 / 0.2));
+  /* Panels, menus and dialogs. A real sheet of paper is --sheet, white in
+   * both themes. */
+  --paper: light-dark(#fafaf8, #333638);
+  --page: light-dark(#ffffff, #222527);
+  --ink: light-dark(#1a1d21, #f0efe9);
+  --ink-2: light-dark(#4d545b, #c1c2bd);
+  --rule: light-dark(#d3d7da, #54585a);
+  --sheet: #ffffff;
+  --field: light-dark(#ffffff, #222527);
+  --field-edge: light-dark(#767e86, #969a99);
+  /* A place waiting for its image, and the light that crosses it. */
+  --slot: light-dark(#dce0e3, #26292b);
+  --slot-shine: light-dark(rgb(255 255 255 / 0.85), rgb(214 224 232 / 0.13));
+  --yellow: #f5c400;
+  --yellow-edge: #8f7200;
+  --yellow-ink: #14110a;
+  --cut: light-dark(#a52a15, #ff9d86);
+  --contact:
+    0 1px 1px light-dark(rgb(22 30 38 / 0.36), rgb(0 0 0 / 0.5)),
+    0 2px 5px light-dark(rgb(22 30 38 / 0.2), rgb(0 0 0 / 0.28));
+  --lifted:
+    0 2px 3px light-dark(rgb(22 30 38 / 0.3), rgb(0 0 0 / 0.48)),
+    0 14px 30px light-dark(rgb(22 30 38 / 0.3), rgb(0 0 0 / 0.42));
+  --veil: light-dark(rgb(12 14 18 / 0.6), rgb(0 0 0 / 0.66));
+  --paper-fill: url(/img/paper.webp) 0 0 / 256px 256px var(--paper);
+  --grid: url(/img/mat-grid.svg);
+
+  /* One millimetre of the objects on the screen. */
+  --mm: clamp(1.5px, 100vw / 716, 2px);
+  --card-w: calc(63 * var(--mm));
+  --card-h: calc(88 * var(--mm));
+  --step-x: calc(70 * var(--mm));
+  --header: 60px;
+
+  /* What a piece sits on decides these: here, the mat. */
+  --bg: var(--mat);
+  --panel: var(--mat-deep);
+  --panel-2: rgb(241 239 220 / 0.1);
+  --raised: rgb(241 239 220 / 0.2);
+  --line: rgb(241 239 220 / 0.22);
+  --border: rgb(241 239 220 / 0.55);
+  --border-strong: var(--printed);
+  --text: var(--printed);
+  --muted: var(--printed-2);
+  --faint: var(--printed-2);
+  --accent: var(--yellow);
+  --accent-ink: var(--yellow-ink);
+  --accent-soft: rgb(245 196 0 / 0.16);
+  --danger: #ffc4b5;
+  --overlay: var(--paper);
+  --radius: 2px;
+  --shadow: var(--lifted);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+/* Pictures do not follow light-dark(). In the dark the grid is printed in a
+ * light ink and a panel is dark card, with the fibre of the paper. */
+:root[data-theme="dark"] {
+  --grid: url(/img/mat-grid-dark.svg);
+  --paper-fill: url(/img/paper-dark.webp) 0 0 / 256px 256px var(--paper);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --grid: url(/img/mat-grid-dark.svg);
+    --paper-fill: url(/img/paper-dark.webp) 0 0 / 256px 256px var(--paper);
+  }
+}
+/* Browsers from before light-dark() keep the light table. */
+@supports not (color: light-dark(red, red)) {
+  :root {
+    color-scheme: light;
+    --mat: #1c5563;
+    --mat-deep: #133a43;
+    --printed: #e2e4d4;
+    --printed-2: #bac7bd;
+    --grid-line: rgb(241 239 220 / 0.42);
+    --paper: #fafaf8;
+    --page: #ffffff;
+    --ink: #1a1d21;
+    --ink-2: #4d545b;
+    --rule: #d3d7da;
+    --field: #ffffff;
+    --field-edge: #767e86;
+    --slot: #dce0e3;
+    --slot-shine: rgb(255 255 255 / 0.85);
+    --cut: #a52a15;
+    --contact: 0 1px 1px rgb(22 30 38 / 0.36), 0 2px 5px rgb(22 30 38 / 0.2);
+    --lifted: 0 2px 3px rgb(22 30 38 / 0.3), 0 14px 30px rgb(22 30 38 / 0.3);
+    --veil: rgb(12 14 18 / 0.6);
+  }
+}
+/* Paper: everything written on or read at length. Square corners, as a cut
+ * sheet has. */
+dialog,
+.paper,
+.page-sheet,
+.print-panel,
+.workspace-menu,
+.notice,
+.imp,
+.imp-library,
+.imp-menu,
+.imp-toast,
+.custom-card-options,
+#collection-options,
+.version-tools,
+.custom-add-panel {
+  --bg: var(--page);
+  --panel: var(--paper);
+  --panel-2: light-dark(#eceef0, #43474a);
+  --raised: light-dark(#dfe2e5, #515659);
+  --line: var(--rule);
+  --border: light-dark(#767e86, #9a9e9d);
+  --border-strong: var(--ink);
+  --text: var(--ink);
+  --muted: var(--ink-2);
+  --faint: light-dark(#5a6168, #b6b7b2);
+  --accent: var(--ink);
+  --accent-ink: var(--paper);
+  --accent-soft: light-dark(#e6e9eb, #4a4e51);
+  --danger: var(--cut);
+  border: 0;
+  border-radius: 0;
+  background: var(--paper-fill);
+  color: var(--text);
+  box-shadow: var(--contact);
+}

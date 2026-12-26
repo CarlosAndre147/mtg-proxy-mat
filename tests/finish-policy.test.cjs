@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const C = require("../core.js");
+const C = require("../src/core/core.js");
 
 test("foil and etched exclusive finishes are foil-only, while dual finishes remain eligible", () => {
   for (const [finishes, expected] of [
