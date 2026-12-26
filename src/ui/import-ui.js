@@ -112,7 +112,7 @@
   // The source whose example is in the empty field.
   const sources = [...$("imp-from").children];
   let source = null;
-  const PREFS_KEY = "proxy-table.import-options.v1";
+  const PREFS_KEY = "proxy-mat-import-options";
   const PREFS = {
     language: ["language", "en"],
     version: ["preferred-version", "source"],

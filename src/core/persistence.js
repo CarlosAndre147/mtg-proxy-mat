@@ -662,8 +662,8 @@
     return new Promise((resolve, reject) => {
         const req =
           version == null
-            ? indexedDB.open("proxy-table")
-            : indexedDB.open("proxy-table", version);
+            ? indexedDB.open("proxy-mat")
+            : indexedDB.open("proxy-mat", version);
         let blocked = false;
         const notifyBlocked = (value) => {
           blocked = value;

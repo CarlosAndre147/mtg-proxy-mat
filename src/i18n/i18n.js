@@ -173,7 +173,7 @@ const STRINGS = {
  * Runtime
  * ---------------------------------------------------------- */
 
-const UI_LANG_KEY = "mtg-proxy-ui-lang";
+const UI_LANG_KEY = "proxy-mat-language";
 let uiLang = "en";
 
 const uiLangEntry = (code) => UI_LANGS.find((l) => l.code === code) || UI_LANGS[0];

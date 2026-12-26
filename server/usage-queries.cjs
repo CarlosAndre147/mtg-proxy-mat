@@ -52,7 +52,7 @@ function createQueries(db, { precons = {}, now = Date.now } = {}) {
   function themes(o = {}) {
     const totals = new Map();
     for (const { key, n } of count("print.precon", { ...o, limit: -1 }))
-      for (const theme of precons[key]?.temas || []) totals.set(theme, (totals.get(theme) || 0) + n);
+      for (const theme of precons[key]?.themes || []) totals.set(theme, (totals.get(theme) || 0) + n);
     return [...totals]
       .map(([theme, n]) => ({ theme, n }))
       .sort((a, b) => b.n - a.n || a.theme.localeCompare(b.theme))

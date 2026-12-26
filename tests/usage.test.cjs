@@ -30,7 +30,7 @@ fs.writeFileSync(
   path.join(root, ".pages.json"),
   JSON.stringify({
     site: "https://x.example",
-    paginas: [["https://x.example"], ["https://x.example/guide"], ["https://x.example/pt/guide"]],
+    pages: [["https://x.example"], ["https://x.example/guide"], ["https://x.example/pt/guide"]],
   }),
 );
 const UA =
@@ -295,7 +295,7 @@ test("the questions of the future page have answers", options, async () => {
   const s = await site();
   const Q = createQueries(s.db, {
     now: () => s.clock.now,
-    precons: { Aang_TLE: { nome: "Aang", temas: ["allies"] }, Ahoy_LCC: { nome: "Ahoy", temas: ["pirates", "allies"] } },
+    precons: { Aang_TLE: { name: "Aang", themes: ["allies"] }, Ahoy_LCC: { name: "Ahoy", themes: ["pirates", "allies"] } },
   });
   const print = (deck) => ["deck", { ...DECK, ...deck }];
   await s.tell([print(), print()]);
@@ -307,8 +307,8 @@ test("the questions of the future page have answers", options, async () => {
     ["page", { p: "/" }],
   ]);
   for (const v of [900, 900, 900, 5000]) await s.tell([["vital", { m: "lcp", v, where: "app" }]], { id: ID, visit: VISIT });
-  assert.deepEqual(Q.topPrintedPrecons({ days: 30 }).map((p) => [p.nome, p.n]), [["Ahoy", 2], ["Aang", 1]]);
-  assert.deepEqual(Q.topPrintedPrecons({ days: 90 }).map((p) => [p.nome, p.n]), [["Aang", 3], ["Ahoy", 2]]);
+  assert.deepEqual(Q.topPrintedPrecons({ days: 30 }).map((p) => [p.name, p.n]), [["Ahoy", 2], ["Aang", 1]]);
+  assert.deepEqual(Q.topPrintedPrecons({ days: 90 }).map((p) => [p.name, p.n]), [["Aang", 3], ["Ahoy", 2]]);
   assert.deepEqual(Q.themes({ days: 30 }), [{ theme: "allies", n: 3 }, { theme: "pirates", n: 2 }]);
   assert.deepEqual(Q.colors({ days: 30 }), { W: 3, U: 3, B: 0, R: 3, G: 0, C: 1 });
   assert.equal(Q.types({ days: 30 }).length, TYPES.length);

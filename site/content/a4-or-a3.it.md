@@ -2,7 +2,7 @@
 
 Su un foglio A4 entrano 9 carte e su un A3 ne entrano 18. L'A3 conviene quando il foglio costa meno del doppio dell'A4.
 
-<!-- conta -->
+<!-- math -->
 
 ## Quanti fogli consuma il mazzo
 
@@ -22,7 +22,7 @@ Quasi tutte le stampanti di casa arrivano solo all'A4, quindi per l'A3 di solito
 
 ## Come tagliare un foglio A3
 
-<!-- figura: metade -->
+<!-- figure: half -->
 
 Taglia prima la linea centrale, tra la terza e la quarta colonna. Il foglio diventa due della misura di un A4, con nove carte ciascuno, e sta nella solita taglierina. Il resto del taglio è [nella guida](/it/guide#how-to-cut).
 

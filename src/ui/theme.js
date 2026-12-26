@@ -3,7 +3,7 @@
  * already says gives the decision back to it. The first paint is handled by
  * the small script in the head of each page. */
 (() => {
-  const KEY = "proxy-table-theme",
+  const KEY = "proxy-mat-theme",
     root = document.documentElement,
     device = matchMedia("(prefers-color-scheme: dark)");
   const system = () => (device.matches ? "dark" : "light");

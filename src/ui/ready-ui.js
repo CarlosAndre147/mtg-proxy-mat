@@ -38,7 +38,7 @@ window.ReadyUI = (() => {
     svg.setAttribute("viewBox", `${at.x - 6} ${at.y - 4} 118 8`);
   }
   // Whoever closes the offer does not see it again until the next PDF.
-  const ignoredKey = "proxy-table-changes-ignored";
+  const ignoredKey = "proxy-mat-changes-ignored";
   let ignored = 0;
   try {
     ignored = +localStorage.getItem(ignoredKey) || 0;

@@ -12,12 +12,12 @@
     <!-- Who chose light or dark sees it from the first paint (theme.js). -->
     <script data-theme-first>
       try {
-        const theme = localStorage.getItem("proxy-table-theme");
+        const theme = localStorage.getItem("proxy-mat-theme");
         if (theme === "light" || theme === "dark") {
           document.documentElement.dataset.theme = theme;
           document.querySelector('meta[name="color-scheme"]').content = theme;
         }
-        if (localStorage.getItem("proxy-table-panel") === "closed")
+        if (localStorage.getItem("proxy-mat-panel") === "closed")
           document.documentElement.dataset.panel = "closed";
       } catch {}
     </script>
@@ -53,7 +53,7 @@
         const others = [];
         let lang = "";
         try {
-          lang = localStorage.getItem("mtg-proxy-ui-lang") || "";
+          lang = localStorage.getItem("proxy-mat-language") || "";
         } catch {}
         if (!lang)
           lang =
@@ -73,7 +73,7 @@
         root.dataset.view =
           precon || /^#table\b/.test(location.hash) ? "table" : "home";
         try {
-          const decks = localStorage.getItem("proxy-table-has-decks");
+          const decks = localStorage.getItem("proxy-mat-has-decks");
           // The start page keeps their place before they are read.
           root.dataset.decks = Number(decks) || 0;
           if (decks || precon)
@@ -508,8 +508,8 @@
         </div>
         <figure class="home-only sheet">
           <img
-            src="/folha.webp"
-            srcset="/folha-380.webp 380w, /folha.webp 760w"
+            src="/sheet.webp"
+            srcset="/sheet-380.webp 380w, /sheet.webp 760w"
             sizes="(max-width: 900px) 118px, 294px"
             width="760"
             height="1075"

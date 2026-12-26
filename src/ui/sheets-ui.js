@@ -3,7 +3,7 @@
 window.SheetsUI = (() => {
   const C = ProxyCore,
     SVG = "http://www.w3.org/2000/svg",
-    KEY = "proxy-table.deck-view",
+    KEY = "proxy-mat-deck-view",
     section = $("deck-section"),
     view = $("sheet-view"),
     note = $("sheet-note"),

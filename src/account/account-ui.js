@@ -72,10 +72,10 @@ window.AccountUI = (() => {
     storage.textContent = account ? t("account.storage") : t("footer.storage");
     // The other pages show the account without asking the server.
     try {
-      if (!account) localStorage.removeItem("proxy-table-account");
+      if (!account) localStorage.removeItem("proxy-mat-account");
       else
         localStorage.setItem(
-          "proxy-table-account",
+          "proxy-mat-account",
           [...(account.name || t("account.menu"))][0].toUpperCase(),
         );
     } catch {}

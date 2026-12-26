@@ -15,7 +15,7 @@ const FORMAT = "1",
   NEXT = "cards-next.db",
   UNCHANGED = 3;
 const API = "https://api.scryfall.com",
-  HEADERS = { "User-Agent": "proxy-table/1.0", Accept: "*/*" },
+  HEADERS = { "User-Agent": "proxy-mat/2.0", Accept: "*/*" },
   MB = 1048576,
   BLOCK_SIZE = 40;
 

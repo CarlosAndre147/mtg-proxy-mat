@@ -8,19 +8,19 @@ Chi non l'ha mai fatto di solito comincia con un foglio sottile davanti a una ca
 
 ### Foglio davanti a una carta
 
-<!-- figura: frente -->
+<!-- figure: front -->
 
 Stampa, ritaglia e infila il foglio nella bustina davanti a una carta che ti avanza, per esempio una terra base. Le dà peso e rigidità, così il mazzo si mescola quasi come uno originale. È il metodo più veloce da fare e da disfare, comodo per un mazzo che cambierà ancora. Sulla carta comune i colori escono un po' spenti.
 
 ### Cartoncino da solo
 
-<!-- figura: grosso -->
+<!-- figure: thick -->
 
 Un cartoncino da 250 a 300 g/m² va dritto nella bustina, senza carta dietro. Si avvicina allo spessore di una carta, ma è meno rigido, perché l'originale è fatta di due fogli incollati. Molte stampanti di casa non riescono a trascinarlo, e allora conviene andare in copisteria.
 
 ### Adesivo su una carta
 
-<!-- figura: adesivo -->
+<!-- figure: adhesive -->
 
 Stampa su un foglio adesivo, taglia un po' abbondante, allinea sul bordo lungo e rifila dopo aver incollato. È quello che in mano somiglia di più a una carta. È anche il più laborioso, con cento adesivi in un mazzo Commander, e la carta sotto non si riusa più.
 
@@ -49,7 +49,7 @@ Gli spessori vengono dalle schede tecniche di [Chambril](https://www.rbpapeis.ne
 
 ## Stampa al 100%
 
-<!-- figura: escala -->
+<!-- figure: scale -->
 
 Scegli l'opzione che non cambia la scala. Ogni programma la chiama a modo suo.
 
@@ -78,7 +78,7 @@ Aspetta che l'inchiostro asciughi prima di tagliare. La carta lucida ci mette mo
 
 ## Come tagliare
 
-<!-- figura: corte -->
+<!-- figure: cut -->
 
 Le carte si toccano, quindi ogni taglio ne separa due. Fai prima i tagli lunghi e poi dividi le carte di ogni striscia.
 
@@ -88,7 +88,7 @@ L'angolo della carta ha un raggio di circa 3 mm, la misura dello smussatore R3. 
 
 ## Quale bustina usare
 
-<!-- figura: medidas -->
+<!-- figure: measures -->
 
 Va bene qualsiasi bustina di misura standard, purché sia la stessa per tutto il mazzo. Misura circa 66 × 91 mm all'esterno, con spazio per foglio e carta insieme.
 

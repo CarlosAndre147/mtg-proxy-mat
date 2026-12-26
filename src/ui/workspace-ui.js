@@ -208,7 +208,7 @@ window.WorkspaceUI = (() => {
 
   /* ---- Paper, sheets and price ---- */
 
-  const priceKey = "proxy-table.print-prices.v1";
+  const priceKey = "proxy-mat-print-prices";
   const prices = () =>
     Object.fromEntries(
       ["a4", "a3"].map((paper) => {
@@ -297,7 +297,7 @@ window.WorkspaceUI = (() => {
     zoomer.value = step;
   }
   try {
-    const kept = localStorage.getItem("proxy-table-zoom");
+    const kept = localStorage.getItem("proxy-mat-zoom");
     if (kept in ZOOM) zoom(+kept);
   } catch {}
   zoomer.addEventListener("input", () => {
@@ -317,7 +317,7 @@ window.WorkspaceUI = (() => {
       else scrollBy(0, by);
     }
     try {
-      localStorage.setItem("proxy-table-zoom", zoomer.value);
+      localStorage.setItem("proxy-mat-zoom", zoomer.value);
     } catch {}
   });
 
@@ -398,8 +398,8 @@ window.WorkspaceUI = (() => {
       try {
         // The other pages of the site show the same number beside Table.
         if (decks.length)
-          localStorage.setItem("proxy-table-has-decks", String(decks.length));
-        else localStorage.removeItem("proxy-table-has-decks");
+          localStorage.setItem("proxy-mat-has-decks", String(decks.length));
+        else localStorage.removeItem("proxy-mat-has-decks");
       } catch {}
     }
     $("share-session").hidden = empty;
@@ -621,8 +621,8 @@ window.WorkspaceUI = (() => {
     if (open) delete page.dataset.panel;
     else page.dataset.panel = "closed";
     try {
-      if (open) localStorage.removeItem("proxy-table-panel");
-      else localStorage.setItem("proxy-table-panel", "closed");
+      if (open) localStorage.removeItem("proxy-mat-panel");
+      else localStorage.setItem("proxy-mat-panel", "closed");
     } catch {}
     asSlip();
     // The card at the top of the view stays in it.

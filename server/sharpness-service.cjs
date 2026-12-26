@@ -63,7 +63,7 @@ function createSharpness({
     const response = await fetcher(imageUrl(id), {
       redirect: "error",
       signal: AbortSignal.timeout(20000),
-      headers: { "User-Agent": "proxy-table/1.0", Accept: "image/jpeg" },
+      headers: { "User-Agent": "proxy-mat/2.0", Accept: "image/jpeg" },
     });
     if (response.status === 404) {
       await response.body?.cancel();

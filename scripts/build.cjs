@@ -1,6 +1,6 @@
-// Monta public/ a partir do index.html: junta e reduz os scripts e o CSS que
-// ele cita, põe o hash do conteúdo no nome e deixa um .gz ao lado de cada texto.
-// Nenhum identificador é renomeado: o worker de imagem usa o código das funções.
+// Builds public/ from index.html: joins and minifies the scripts and CSS it
+// names, hashes the file names and writes a .gz next to each text file.
+// No identifier is renamed, because the image worker uses the functions' source.
 const fs = require("node:fs"),
   path = require("node:path");
 const { createHash } = require("node:crypto");
@@ -12,13 +12,13 @@ const SCRIPT = /[ \t]*<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/script>\r?\n?/g;
 const STYLE =
   /[ \t]*<link\b(?=[^>]*\brel="stylesheet")[^>]*\bhref="([^"]+)"[^>]*>\r?\n?/g;
 
-// "use strict" no começo do arquivo vale para o script inteiro, então arquivos
-// com e sem a diretiva não podem ir para o mesmo pacote.
+// "use strict" at the top of a file covers the whole script, so files with and
+// without it cannot share a bundle.
 const isStrict = (code) =>
   /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use strict["']/.test(code);
 
-// Juntos, um const de um arquivo posterior passa a existir (sem valor) para os
-// anteriores, e um typeof que antes dava "undefined" estouraria.
+// Once joined, a later file's const exists (uninitialized) for the earlier ones,
+// and a typeof that used to give "undefined" would throw.
 function checkTypeof(files) {
   for (const [i, later] of files.entries())
     for (const [, name] of later.code.matchAll(
@@ -31,7 +31,7 @@ function checkTypeof(files) {
           )
         )
           throw Error(
-            `${earlier.name} usa typeof ${name}, declarado em ${later.name}`,
+            `${earlier.name} uses typeof ${name}, declared in ${later.name}`,
           );
 }
 
@@ -58,8 +58,8 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
 
   let html = read("index.html").toString("utf8");
 
-  // Bibliotecas já vêm reduzidas. O nome com hash vale tanto para a tag quanto
-  // para quem carrega depois, por loadScriptOnce("vendor/…").
+  // Libraries come minified. The hashed name serves both the script tag and the
+  // later loadScriptOnce("vendor/…") calls.
   const vendor = new Map();
   if (fs.existsSync(path.join(root, "vendor")))
     for (const file of fs.readdirSync(path.join(root, "vendor")))
@@ -67,7 +67,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
         `vendor/${file}`,
         hashed(`vendor/${file}`, read(`vendor/${file}`)),
       );
-  // Os idiomas também só carregam quando alguém usa.
+  // Locales also load only when someone uses them.
   if (fs.existsSync(path.join(root, "src/i18n/locales")))
     for (const file of fs.readdirSync(path.join(root, "src/i18n/locales")))
       vendor.set(
@@ -123,8 +123,8 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     return `    <script defer src="${src}"></script>\n`;
   });
 
-  // O que o CSS cita (fontes, texturas) vai com o hash no nome, e a página que
-  // cita o mesmo arquivo passa a citar esse nome.
+  // Files the CSS names (fonts, textures) get hashed names, and the page follows
+  // when it names the same file.
   const cited = new Map();
   const withAssets = (css) =>
     css.replace(/url\((["']?)([^"')]+)\1\)/g, (all, quote, file) => {
@@ -149,7 +149,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     styleTag = `    <link rel="stylesheet" href="${hashed("style.css", withAssets(css))}">\n`;
   }
 
-  // O pacote entra no lugar da primeira tag, e os scripts no lugar da última.
+  // The style bundle replaces the first tag, and the script bundles the last one.
   let seen = 0;
   html = html.replace(STYLE, (tag, href) =>
     !LOCAL.test(href) ? tag : seen++ ? "" : styleTag,
@@ -163,7 +163,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   for (const [name, result] of cited)
     html = html.replaceAll(`"/${name}"`, `"/${result}"`);
 
-  // O que mais a página cita (imagens, ícones) vai como está.
+  // Anything else the page names (images, icons) is copied as is.
   for (const [, file] of html.matchAll(/\b(?:src|href)="([^"?#]+)"/g))
     if (
       LOCAL.test(file) &&
@@ -178,8 +178,8 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   for (const file of fs.readdirSync(path.join(root, "data", "precons")))
     emit(`data/precons/${file}`, read(`data/precons/${file}`));
 
-  // A folha de teste sai pronta: serve a quem está sem JavaScript e a qualquer
-  // idioma, porque só tem números.
+  // The test sheet ships ready: it works without JavaScript and in every
+  // language, since it only has numbers.
   if (fs.existsSync(path.join(root, "src/print/print-ruler.js"))) {
     const { jsPDF } = require(path.join(root, "vendor", "jspdf.umd.min.js"));
     const { testSheet } = require(path.join(root, "src/print/print-ruler.js"));
@@ -188,7 +188,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       ["a3", 420, 297],
     ]) {
       const doc = new jsPDF({ unit: "mm", format: name, orientation: w > h ? "landscape" : "portrait", compress: true });
-      // O mesmo arquivo em toda montagem.
+      // The same bytes in every build.
       doc.setCreationDate(new Date(Date.UTC(2026, 11, 26)));
       doc.setFileId("0".repeat(32));
       testSheet(doc, { w, h });
@@ -196,7 +196,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     }
   }
 
-  // Só o projeto de verdade tem as páginas de busca; os testes montam pedaços.
+  // Only the real project has the search pages. Tests build fragments of it.
   if (fs.existsSync(path.join(root, "site", "generate.cjs"))) {
     const css = esbuild.transformSync(read("site/pages.css").toString("utf8"), {
       loader: "css",
@@ -207,14 +207,14 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       minify: true,
       charset: "utf8",
     }).code;
-    require(path.join(root, "site", "generate.cjs")).gerar({
+    require(path.join(root, "site", "generate.cjs")).generate({
       root,
       emit,
       html,
-      // O estilo do app também veste as páginas.
-      css: [styleTag.match(/href="([^"]+)"/)[1], hashed("paginas.css", withAssets(css))],
-      js: hashed("pagina.js", js),
-      idiomas: Object.fromEntries(
+      // The pages wear the app's stylesheet too.
+      css: [styleTag.match(/href="([^"]+)"/)[1], hashed("pages.css", withAssets(css))],
+      js: hashed("page.js", js),
+      locales: Object.fromEntries(
         [...vendor]
           .filter(([name]) => name.startsWith("src/i18n/locales/"))
           .map(([name, result]) => [path.basename(name, ".js"), result]),

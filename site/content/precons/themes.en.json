@@ -1,0 +1,172 @@
+{
+ "tokens": {
+  "name": "Tokens",
+  "title": "Precons that flood the board with tokens",
+  "text": "They make many small creatures at once and win by numbers, either by attacking with all of them or by spending each one as a resource. They usually struggle after someone wipes the board."
+ },
+ "counters": {
+  "name": "+1/+1 counters",
+  "title": "Precons built on +1/+1 counters",
+  "text": "Creatures start small and grow every turn. The deck gets stronger the longer the game goes, so opponents have to act early."
+ },
+ "minus": {
+  "name": "-1/-1 counters",
+  "title": "Precons built on -1/-1 counters",
+  "text": "They spread counters that shrink creatures until they die, and make use of those deaths."
+ },
+ "artifacts": {
+  "name": "Artifacts",
+  "title": "Artifact precons",
+  "text": "Almost everything they play is an artifact, and the pieces improve each other. This is the kind of deck that builds a machine slowly and then does a lot in a single turn."
+ },
+ "enchantments": {
+  "name": "Enchantments",
+  "title": "Enchantment precons",
+  "text": "They play enchantments that stay on the table working turn after turn, and get something for each new one."
+ },
+ "auras": {
+  "name": "Auras",
+  "title": "Aura precons",
+  "text": "They dress one creature in Auras until it is too big to block. It can win quickly, but losing that creature hurts."
+ },
+ "equipment": {
+  "name": "Equipment",
+  "title": "Equipment precons",
+  "text": "They arm creatures with Equipment, which stays on the table even when whoever carried it dies."
+ },
+ "vehicles": {
+  "name": "Vehicles",
+  "title": "Vehicle precons",
+  "text": "They use Vehicles that only become creatures when crewed, which keeps them safe from a good share of removal."
+ },
+ "spells": {
+  "name": "Instants and sorceries",
+  "title": "Precons built on instants and sorceries",
+  "text": "They run few creatures and many spells, and get something each time you cast one. Good for people who like to act on other players' turns."
+ },
+ "graveyard": {
+  "name": "Graveyard",
+  "title": "Graveyard precons",
+  "text": "They treat the graveyard as a second hand. What dies or gets discarded comes back, so cards that exile graveyards are their biggest problem."
+ },
+ "sacrifice": {
+  "name": "Sacrifice",
+  "title": "Sacrifice precons",
+  "text": "They sacrifice their own creatures to draw cards, drain opponents or make mana. The pieces are simple alone and strong together."
+ },
+ "lifegain": {
+  "name": "Lifegain",
+  "title": "Lifegain precons",
+  "text": "They gain life all the time and turn it into bigger creatures, cards or damage. They hold up well in long games."
+ },
+ "lifeloss": {
+  "name": "Life drain",
+  "title": "Precons that drain the table",
+  "text": "They take life from every opponent a little at a time, without having to attack. The danger is becoming the target once everyone notices."
+ },
+ "draw": {
+  "name": "Card draw",
+  "title": "Card draw precons",
+  "text": "They draw far more than one card a turn and are rewarded for it. You always have something to do, and more to decide."
+ },
+ "lands": {
+  "name": "Lands",
+  "title": "Land precons",
+  "text": "They play extra lands and trigger effects with each one. They rarely run short of mana, and the big spells come early."
+ },
+ "blink": {
+  "name": "Blink",
+  "title": "Blink precons",
+  "text": "They remove their own creatures and bring them right back, to repeat what they do on entering and to dodge removal."
+ },
+ "theft": {
+  "name": "Playing opponents' cards",
+  "title": "Precons that use your opponents' cards",
+  "text": "They take creatures, spells and library cards from the other players. Every game is different, because it depends on what the others brought."
+ },
+ "damage": {
+  "name": "Direct damage",
+  "title": "Direct damage precons",
+  "text": "They hurt opponents without relying on combat, through effects that repeat with each spell or creature."
+ },
+ "attack": {
+  "name": "Combat",
+  "title": "Combat precons",
+  "text": "They want to attack every turn, and attacking itself gives cards, tokens or extra combats. They work best when you take the initiative."
+ },
+ "politics": {
+  "name": "Table politics",
+  "title": "Table politics precons",
+  "text": "They play with how people at the table relate, forcing attacks or handing out gifts with a catch. They shine with four players and weaken one on one."
+ },
+ "exile": {
+  "name": "Playing from exile",
+  "title": "Precons that play cards from exile",
+  "text": "They exile cards from the top of the library and use them from there, usually on a short deadline. They give many options and punish waiting."
+ },
+ "wheels": {
+  "name": "Discard and new hands",
+  "title": "Discard precons",
+  "text": "They swap whole hands often or profit when someone discards. They take some getting used to, because the cards in hand change all the time."
+ },
+ "mill": {
+  "name": "Mill",
+  "title": "Mill precons",
+  "text": "They put cards from the top of a library into the graveyard, yours or someone else's, and use what lands there."
+ },
+ "copy": {
+  "name": "Copies",
+  "title": "Copy precons",
+  "text": "They copy creatures or spells to do twice what was already good once. They get better the better the cards on the table are."
+ },
+ "planeswalkers": {
+  "name": "Planeswalkers",
+  "title": "Planeswalker precons",
+  "text": "They gather several planeswalkers and spend the game protecting all of them."
+ },
+ "big": {
+  "name": "Huge creatures",
+  "title": "Precons with huge creatures",
+  "text": "They speed up mana in the first turns to play creatures nobody wants to face. The plan is easy to follow, and the opening hand matters a lot."
+ },
+ "energy": {
+  "name": "Energy",
+  "title": "Energy precons",
+  "text": "They build up energy counters and spend them wherever it is best at the time. You choose between using them now and saving for something bigger."
+ },
+ "poison": {
+  "name": "Poison",
+  "title": "Poison precons",
+  "text": "Ten poison counters knock a player out, however much life they have."
+ },
+ "treasure": {
+  "name": "Treasures",
+  "title": "Treasure precons",
+  "text": "They make Treasure tokens that become mana at the right moment, and make use of each one spent."
+ },
+ "food": {
+  "name": "Food",
+  "title": "Food precons",
+  "text": "They make Food tokens, which recover life and feed the rest of the deck."
+ },
+ "morph": {
+  "name": "Face-down cards",
+  "title": "Face-down precons",
+  "text": "They play creatures face down, and the table only finds out what they are when you reveal them."
+ },
+ "legends": {
+  "name": "Legends",
+  "title": "Legendary precons",
+  "text": "They gather many legendary permanents, which help each other for being legendary."
+ },
+ "xspells": {
+  "name": "X spells",
+  "title": "X spell precons",
+  "text": "They use spells where you decide how much to spend. The more mana you have left, the bigger the effect."
+ },
+ "tribal": {
+  "name": "Typal",
+  "title": "Typal precons",
+  "text": "Almost all creatures share a type and improve each other. It is a good place to start, because the cards already fit together."
+ }
+}

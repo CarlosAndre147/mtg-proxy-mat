@@ -1,714 +1,714 @@
 {
  "20WaysToWin_SLD": {
-  "faz": "Junta vinte condições de vitória diferentes e tenta cumprir a que a partida deixar mais perto.",
-  "joga": "Você passa o começo acelerando e se protegendo com Ghostly Prison, de olho no que aparece na mão. Approach of the Second Sun, Felidar Sovereign e outras cartas pedem caminhos bem distintos até a vitória. Não existe roteiro fixo, e a mesa vai correr para remover a ameaça assim que entender qual é."
+  "does": "Junta vinte condições de vitória diferentes e tenta cumprir a que a partida deixar mais perto.",
+  "plays": "Você passa o começo acelerando e se protegendo com Ghostly Prison, de olho no que aparece na mão. Approach of the Second Sun, Felidar Sovereign e outras cartas pedem caminhos bem distintos até a vitória. Não existe roteiro fixo, e a mesa vai correr para remover a ameaça assim que entender qual é."
  },
  "AbzanArmor_TDC": {
-  "faz": "Ataca com muralhas e criaturas de resistência alta, que causam dano pela resistência em vez do poder.",
-  "joga": "Os primeiros turnos parecem defensivos, com Wall of Roots e Wall of Blossoms chegando cedo. Quando a Felothar entra, essa mesma parede passa a atacar e ainda pode ser sacrificada por um punhado de cartas. Sem ela ou a Assault Formation boa parte das criaturas fica sem função ofensiva."
+  "does": "Ataca com muralhas e criaturas de resistência alta, que causam dano pela resistência em vez do poder.",
+  "plays": "Os primeiros turnos parecem defensivos, com Wall of Roots e Wall of Blossoms chegando cedo. Quando a Felothar entra, essa mesma parede passa a atacar e ainda pode ser sacrificada por um punhado de cartas. Sem ela ou a Assault Formation boa parte das criaturas fica sem função ofensiva."
  },
  "AdaptiveEnchantment_C18": {
-  "faz": "Cobre criaturas e terrenos de encantamentos e compra cartas conforme vai empilhando.",
-  "joga": "Tuvasa the Sunlit e Eidolon of Blossoms mantêm a sua mão cheia enquanto as auras deixam um ou outro atacante enorme. Estrid desvira o que está encantado e protege peças com as fichas de Mask. Winds of Rath costuma poupar só o seu lado, mas o deck sofre com quem destrói encantamentos."
+  "does": "Cobre criaturas e terrenos de encantamentos e compra cartas conforme vai empilhando.",
+  "plays": "Tuvasa the Sunlit e Eidolon of Blossoms mantêm a sua mão cheia enquanto as auras deixam um ou outro atacante enorme. Estrid desvira o que está encantado e protege peças com as fichas de Mask. Winds of Rath costuma poupar só o seu lado, mas o deck sofre com quem destrói encantamentos."
  },
  "AhoyMateys_LCC": {
-  "faz": "Piratas saqueiam tesouros e, quando afundam, voltam do cemitério para atacar de novo.",
-  "joga": "O almirante mói cartas ao entrar e, a cada combate, ressuscita um Pirata como 4/4 com haste, o que aproveita bem os caros. Gemcutter Buccaneer e Pitiless Plunderer enchem o cofre, e Port Razer pode render combates extras. Quem volta vem com finality counter, então é só mais uma vida."
+  "does": "Piratas saqueiam tesouros e, quando afundam, voltam do cemitério para atacar de novo.",
+  "plays": "O almirante mói cartas ao entrar e, a cada combate, ressuscita um Pirata como 4/4 com haste, o que aproveita bem os caros. Gemcutter Buccaneer e Pitiless Plunderer enchem o cofre, e Port Razer pode render combates extras. Quem volta vem com finality counter, então é só mais uma vida."
  },
  "AngelsTheyReJustLikeUsButCoolerAndWithWings_SLD": {
-  "faz": "Anjos grandes e voadores que dominam o céu e ganham vida enquanto atacam.",
-  "joga": "Os primeiros turnos são de artefatos de mana e redutores como Urza's Incubator, para os Anjos chegarem antes. Depois é atacar, com Righteous Valkyrie e Archangel of Thune aproveitando cada ponto de vida. Juntar em campo o comandante e Bruna forma um anjo enorme, o que nem sempre acontece."
+  "does": "Anjos grandes e voadores que dominam o céu e ganham vida enquanto atacam.",
+  "plays": "Os primeiros turnos são de artefatos de mana e redutores como Urza's Incubator, para os Anjos chegarem antes. Depois é atacar, com Righteous Valkyrie e Archangel of Thune aproveitando cada ponto de vida. Juntar em campo o comandante e Bruna forma um anjo enorme, o que nem sempre acontece."
  },
  "AnimatedArmy_BLC": {
-  "faz": "Dá vida aos seus artefatos e encantamentos caros, que viram Elementais indestrutíveis durante o seu turno.",
-  "joga": "Você usa os primeiros turnos para acelerar e, com o Bello na mesa, seus artefatos e encantamentos de custo quatro ou mais passam a atacar e comprar cartas. Gilded Lotus e Warstorm Surge viram corpos 4/4 sem deixar de fazer o que já faziam. Sem o comandante o deck fica parado, então tente proteger essa peça."
+  "does": "Dá vida aos seus artefatos e encantamentos caros, que viram Elementais indestrutíveis durante o seu turno.",
+  "plays": "Você usa os primeiros turnos para acelerar e, com o Bello na mesa, seus artefatos e encantamentos de custo quatro ou mais passam a atacar e comprar cartas. Gilded Lotus e Warstorm Surge viram corpos 4/4 sem deixar de fazer o que já faziam. Sem o comandante o deck fica parado, então tente proteger essa peça."
  },
  "ArcaneMaelstrom_C20": {
-  "faz": "Responde com mágicas instantâneas e copia a primeira de cada turno se o comandante estiver virado.",
-  "joga": "O jeito comum é atacar com Kalamax e então usar a mana no turno dos outros, o que deixa a mesa sempre com o pé atrás. Comet Storm copiado encerra partidas, e Wilderness Reclamation dá mana para isso. Acertar o momento de cada instantânea é o desafio, e um comandante grande atrai remoção."
+  "does": "Responde com mágicas instantâneas e copia a primeira de cada turno se o comandante estiver virado.",
+  "plays": "O jeito comum é atacar com Kalamax e então usar a mana no turno dos outros, o que deixa a mesa sempre com o pé atrás. Comet Storm copiado encerra partidas, e Wilderness Reclamation dá mana para isso. Acertar o momento de cada instantânea é o desafio, e um comandante grande atrai remoção."
  },
  "ArcaneWizardry_C17": {
-  "faz": "Copia Wizards no momento em que entram e pode usar cinco deles para arrancar vida de um jogador.",
-  "joga": "As cópias somem no fim do turno, então o proveito vem dos efeitos de entrada e da ordem em que você empilha tudo. Azami, Lady of Scrolls compra muitas cartas, e Galecaster Colossus afasta o que incomoda. Os Wizards são frágeis, e juntar cinco em campo pede paciência."
+  "does": "Copia Wizards no momento em que entram e pode usar cinco deles para arrancar vida de um jogador.",
+  "plays": "As cópias somem no fim do turno, então o proveito vem dos efeitos de entrada e da ordem em que você empilha tudo. Azami, Lady of Scrolls compra muitas cartas, e Galecaster Colossus afasta o que incomoda. Os Wizards são frágeis, e juntar cinco em campo pede paciência."
  },
  "ArmForBattle_CMR": {
-  "faz": "Enche uma única atacante de armas e auras e compra cartas a cada investida.",
-  "joga": "Lance Wyleth cedo, prenda nele o que aparecer e ataque quem estiver mais aberto, mirando também o dano de comandante. Sigarda's Aid e Boros Charm ajudam a escapar de armadilhas na hora do combate. Há poucas criaturas, e se o comandante morrer várias vezes o deck fica sem rumo."
+  "does": "Enche uma única atacante de armas e auras e compra cartas a cada investida.",
+  "plays": "Lance Wyleth cedo, prenda nele o que aparecer e ataque quem estiver mais aberto, mirando também o dano de comandante. Sigarda's Aid e Boros Charm ajudam a escapar de armadilhas na hora do combate. Há poucas criaturas, e se o comandante morrer várias vezes o deck fica sem rumo."
  },
  "AuraOfCourage_AFC": {
-  "faz": "Espia o topo do grimório e lança dali as auras e os equipamentos para armar os seus atacantes.",
-  "joga": "Ver a próxima carta ajuda a decidir quando comprar ou embaralhar, e um equipamento lançado do topo já entra preso numa criatura. Colossus Hammer e Holy Avenger criam ameaças muito rápidas. São poucas criaturas para tanto acessório, então proteger quem carrega as peças é essencial."
+  "does": "Espia o topo do grimório e lança dali as auras e os equipamentos para armar os seus atacantes.",
+  "plays": "Ver a próxima carta ajuda a decidir quando comprar ou embaralhar, e um equipamento lançado do topo já entra preso numa criatura. Colossus Hammer e Holy Avenger criam ameaças muito rápidas. São poucas criaturas para tanto acessório, então proteger quem carrega as peças é essencial."
  },
  "AvengersAssemble_MSC": {
-  "faz": "Reúne uma equipe de Heroes que entram atacando e vão ficando maiores a cada novo membro.",
-  "joga": "Com o Captain America em campo, todo Hero novo ganha marcador, haste e vigilance, e o líder cresce junto. Jarvis, Earth's Mightiest Butler repõe a mão enquanto a equipe se forma, e Herald's Horn barateia o recrutamento. Uma remoção em massa é o que mais atrapalha, então não despeje a mão inteira."
+  "does": "Reúne uma equipe de Heroes que entram atacando e vão ficando maiores a cada novo membro.",
+  "plays": "Com o Captain America em campo, todo Hero novo ganha marcador, haste e vigilance, e o líder cresce junto. Jarvis, Earth's Mightiest Butler repõe a mão enquanto a equipe se forma, e Herald's Horn barateia o recrutamento. Uma remoção em massa é o que mais atrapalha, então não despeje a mão inteira."
  },
  "BedeckedBrokers_NCC": {
-  "faz": "Coleciona marcadores de vários tipos, de shield a +1/+1, e cobra mais forte quanto maior a variedade.",
-  "joga": "O comandante ataca e dá a alguém um bônus igual ao número de marcadores diferentes que você tem, então variar importa mais do que empilhar. Skyboon Evangelist e Shield Broker ajudam a montar a coleção, e Damning Verdict limpa a mesa poupando o que tiver marcador. Acompanhar tudo isso dá algum trabalho."
+  "does": "Coleciona marcadores de vários tipos, de shield a +1/+1, e cobra mais forte quanto maior a variedade.",
+  "plays": "O comandante ataca e dá a alguém um bônus igual ao número de marcadores diferentes que você tem, então variar importa mais do que empilhar. Skyboon Evangelist e Shield Broker ajudam a montar a coleção, e Damning Verdict limpa a mesa poupando o que tiver marcador. Acompanhar tudo isso dá algum trabalho."
  },
  "BlameGame_MKC": {
-  "faz": "Acusa as criaturas dos outros, força os ataques para longe de você e ainda compra com a confusão.",
-  "joga": "Cada ataque do comandante marca mais um suspeito e dá goad em todos, e quando eles acertam outro oponente você compra uma carta. Disrupt Decorum e Ghostly Prison reforçam a proteção, e Brash Taunter pune a briga. No um contra um final, sem terceiros para atacar, o plano perde força."
+  "does": "Acusa as criaturas dos outros, força os ataques para longe de você e ainda compra com a confusão.",
+  "plays": "Cada ataque do comandante marca mais um suspeito e dá goad em todos, e quando eles acertam outro oponente você compra uma carta. Disrupt Decorum e Ghostly Prison reforçam a proteção, e Brash Taunter pune a briga. No um contra um final, sem terceiros para atacar, o plano perde força."
  },
  "BlastFromThePast_WHO": {
-  "faz": "Junta Doutores clássicos e companheiros, tirando cartas históricas até do topo do baralho.",
-  "joga": "Lendárias, artefatos e Sagas contam como históricas, e conjurá-las rende um Clue ou, vindo do topo, uma Food, cada um limitado a uma vez por turno. Five Hundred Year Diary e Heroes' Podium ajudam a manter o ritmo, e cartas como Day of Destiny vão empurrando a mesa. Os turnos ficam compridos por causa de tantas fichas e capítulos."
+  "does": "Junta Doutores clássicos e companheiros, tirando cartas históricas até do topo do baralho.",
+  "plays": "Lendárias, artefatos e Sagas contam como históricas, e conjurá-las rende um Clue ou, vindo do topo, uma Food, cada um limitado a uma vez por turno. Five Hundred Year Diary e Heroes' Podium ajudam a manter o ritmo, e cartas como Day of Destiny vão empurrando a mesa. Os turnos ficam compridos por causa de tantas fichas e capítulos."
  },
  "BlightCurse_ECC": {
-  "faz": "Coloca marcadores -1/-1 em quem estiver por perto, enfraquecendo a mesa e lucrando com cada um.",
-  "joga": "Com Auntie Ool em campo, marcador em criatura sua compra carta e em criatura dos outros custa vida ao dono. Black Sun's Zenith e Blowfly Infestation limpam o tabuleiro adversário aos poucos. Decidir onde cada marcador vai é a graça e a dificuldade, porque um erro mata a criatura que você queria manter."
+  "does": "Coloca marcadores -1/-1 em quem estiver por perto, enfraquecendo a mesa e lucrando com cada um.",
+  "plays": "Com Auntie Ool em campo, marcador em criatura sua compra carta e em criatura dos outros custa vida ao dono. Black Sun's Zenith e Blowfly Infestation limpam o tabuleiro adversário aos poucos. Decidir onde cada marcador vai é a graça e a dificuldade, porque um erro mata a criatura que você queria manter."
  },
  "BloodRites_LCC": {
-  "faz": "Uma corte de Vampiros promove os próprios membros a Demônios e lucra quando eles morrem.",
-  "joga": "Cada ataque marca um Vampiro que, ao morrer, lhe dá uma carta e um Vampire Demon voador maior. Viscera Seer e Indulgent Aristocrat deixam você escolher a hora do sacrifício, e Blood Artist vai drenando a mesa. A força vem da soma de peças pequenas, e uma limpeza cedo atrapalha."
+  "does": "Uma corte de Vampiros promove os próprios membros a Demônios e lucra quando eles morrem.",
+  "plays": "Cada ataque marca um Vampiro que, ao morrer, lhe dá uma carta e um Vampire Demon voador maior. Viscera Seer e Indulgent Aristocrat deixam você escolher a hora do sacrifício, e Blood Artist vai drenando a mesa. A força vem da soma de peças pequenas, e uma limpeza cedo atrapalha."
  },
  "BreedLethality_C16": {
-  "faz": "Espalha marcadores pela mesa e faz todos eles aumentarem sozinhos no fim de cada turno seu.",
-  "joga": "Basta colocar o primeiro marcador para o proliferate da comandante continuar o trabalho. Hardened Scales e Cathars' Crusade aceleram o crescimento, e Deepglow Skate dobra o que já está lá. O deck pede quatro cores, então a mana às vezes atrasa, e as contas na mesa podem ficar longas."
+  "does": "Espalha marcadores pela mesa e faz todos eles aumentarem sozinhos no fim de cada turno seu.",
+  "plays": "Basta colocar o primeiro marcador para o proliferate da comandante continuar o trabalho. Hardened Scales e Cathars' Crusade aceleram o crescimento, e Deepglow Skate dobra o que já está lá. O deck pede quatro cores, então a mana às vezes atrasa, e as contas na mesa podem ficar longas."
  },
  "BuckleUp_NEC": {
-  "faz": "Tripula veículos grandes com pouquíssima gente e usa os artefatos para atacar pelo ar e comprar cartas.",
-  "joga": "Como qualquer veículo seu passa a pedir só crew 2, até pilotos minúsculos colocam Parhelion II ou Smuggler's Copter para atacar. Shorikai, Genesis Engine mantém a mão cheia e ainda fabrica tripulantes. O deck depende de ter veículo e piloto juntos, e há mãos em que só chega um dos dois."
+  "does": "Tripula veículos grandes com pouquíssima gente e usa os artefatos para atacar pelo ar e comprar cartas.",
+  "plays": "Como qualquer veículo seu passa a pedir só crew 2, até pilotos minúsculos colocam Parhelion II ou Smuggler's Copter para atacar. Shorikai, Genesis Engine mantém a mão cheia e ainda fabrica tripulantes. O deck depende de ter veículo e piloto juntos, e há mãos em que só chega um dos dois."
  },
  "BuiltFromScratch_C14": {
-  "faz": "Joga artefatos caros no cemitério e traz todos de volta pagando quase nada.",
-  "joga": "Você descarta o que ainda não consegue pagar e usa Daretti ou Goblin Welder para colocar Wurmcoil Engine e companhia em campo. Mais para o fim, Scrap Mastery devolve tudo de uma vez. O deck é de uma cor só e lida mal com encantamentos, além de sofrer quando exilam o seu cemitério."
+  "does": "Joga artefatos caros no cemitério e traz todos de volta pagando quase nada.",
+  "plays": "Você descarta o que ainda não consegue pagar e usa Daretti ou Goblin Welder para colocar Wurmcoil Engine e companhia em campo. Mais para o fim, Scrap Mastery devolve tudo de uma vez. O deck é de uma cor só e lida mal com encantamentos, além de sofrer quando exilam o seu cemitério."
  },
  "CabarettiCacophony_NCC": {
-  "faz": "Junta uma multidão de fichas e usa a sobra para fortalecer criaturas alheias e mandá-las brigar.",
-  "joga": "Com duas criaturas sobrando você pode dar goad em alguém no turno de qualquer jogador, o que faz os oponentes se baterem enquanto sua mesa cresce. Quando a hora chega, Beastmaster Ascension ou Crash the Party fecham o jogo com um ataque só. Cuidado porque o bônus do goad vale também contra os bloqueadores dos outros."
+  "does": "Junta uma multidão de fichas e usa a sobra para fortalecer criaturas alheias e mandá-las brigar.",
+  "plays": "Com duas criaturas sobrando você pode dar goad em alguém no turno de qualquer jogador, o que faz os oponentes se baterem enquanto sua mesa cresce. Quando a hora chega, Beastmaster Ascension ou Crash the Party fecham o jogo com um ataque só. Cuidado porque o bônus do goad vale também contra os bloqueadores dos outros."
  },
  "CallForBackup_MOC": {
-  "faz": "Espalha marcadores +1/+1 com backup e empresta habilidades de uma criatura para outra.",
-  "joga": "Quase toda criatura que entra reforça alguém, então a graça está em escolher quem recebe e quando atacar. Kalonian Hydra já dobra marcadores sozinha, o comandante dobra de novo, e Shalai and Hallar aproveita cada marcador para causar dano. Perder a criatura carregada dói, e convém não apostar tudo nela."
+  "does": "Espalha marcadores +1/+1 com backup e empresta habilidades de uma criatura para outra.",
+  "plays": "Quase toda criatura que entra reforça alguém, então a graça está em escolher quem recebe e quando atacar. Kalonian Hydra já dobra marcadores sozinha, o comandante dobra de novo, e Shalai and Hallar aproveita cada marcador para causar dano. Perder a criatura carregada dói, e convém não apostar tudo nela."
  },
  "CallTheSpirits_C15": {
-  "faz": "Cada encantamento lançado deixa as suas fichas de Spirit um pouco maiores.",
-  "joga": "Você vai baixando encantamentos que protegem ou compram cartas e acumula experiência no caminho. Com mana sobrando, cria Spirits que já nascem grandes, e Sigil of the Empty Throne ainda soma Angels. O começo é lento e as fichas são pequenas, por isso lançar o comandante cedo faz diferença."
+  "does": "Cada encantamento lançado deixa as suas fichas de Spirit um pouco maiores.",
+  "plays": "Você vai baixando encantamentos que protegem ou compram cartas e acumula experiência no caminho. Com mana sobrando, cria Spirits que já nascem grandes, e Sigil of the Empty Throne ainda soma Angels. O começo é lento e as fichas são pequenas, por isso lançar o comandante cedo faz diferença."
  },
  "CallingAllAngels_FDC": {
-  "faz": "Traz anjos cada vez maiores e domina o céu enquanto ganha vida e protege a mesa.",
-  "joga": "A Giada chega no segundo turno, ajuda a pagar os anjos e dá marcadores a cada um que vem depois. Lyra Dawnbringer e Righteous Valkyrie deixam o esquadrão difícil de enfrentar no ar. O plano é direto, e o risco está em gastar a mão toda antes de uma varredura."
+  "does": "Traz anjos cada vez maiores e domina o céu enquanto ganha vida e protege a mesa.",
+  "plays": "A Giada chega no segundo turno, ajuda a pagar os anjos e dá marcadores a cada um que vem depois. Lyra Dawnbringer e Righteous Valkyrie deixam o esquadrão difícil de enfrentar no ar. O plano é direto, e o risco está em gastar a mão toda antes de uma varredura."
  },
  "CavalryCharge_MOC": {
-  "faz": "Cavaleiros investem juntos, renovam a mão a cada ataque e buscam os caídos no cemitério.",
-  "joga": "Mesmo sem sair da zona de comando, seu comandante deixa você comprar e descartar quando um Cavaleiro ataca. Knight Exemplar protege a tropa e Locthwain Lancer cobra um preço de quem a derruba. São três cores e muitos corpos médios, por isso um começo tropeçando na mana atrasa a carga."
+  "does": "Cavaleiros investem juntos, renovam a mão a cada ataque e buscam os caídos no cemitério.",
+  "plays": "Mesmo sem sair da zona de comando, seu comandante deixa você comprar e descartar quando um Cavaleiro ataca. Knight Exemplar protege a tropa e Locthwain Lancer cobra um preço de quem a derruba. São três cores e muitos corpos médios, por isso um começo tropeçando na mana atrasa a carga."
  },
  "ChaosIncarnate_SCD": {
-  "faz": "Obriga os oponentes a se atacarem e tira vida de todos a cada atacante que morre.",
-  "joga": "Você rampa, segura a mesa e espera o momento de baixar o comandante, que força as criaturas dos outros a baterem em alguém que não seja você. Brash Taunter e Blasphemous Act aproveitam muito bem uma mesa cheia. O efeito dele dura só uma volta, por isso escolha um turno em que os oponentes tenham bastante criatura."
+  "does": "Obriga os oponentes a se atacarem e tira vida de todos a cada atacante que morre.",
+  "plays": "Você rampa, segura a mesa e espera o momento de baixar o comandante, que força as criaturas dos outros a baterem em alguém que não seja você. Brash Taunter e Blasphemous Act aproveitam muito bem uma mesa cheia. O efeito dele dura só uma volta, por isso escolha um turno em que os oponentes tenham bastante criatura."
  },
  "CorruptingInfluence_ONC": {
-  "faz": "Envenena os oponentes com toxic e proliferate até eles caírem com dez marcadores.",
-  "joga": "Um toque cedo de Blight Mamba ou Plague Stinger já abre a porta, e depois o proliferate continua contando mesmo sem atacar. Com três marcadores, o comandante passa a lhe dar as cartas do topo desses jogadores, e Infectious Inquiry ajuda a chegar lá. Envenenar costuma atrair a atenção da mesa inteira."
+  "does": "Envenena os oponentes com toxic e proliferate até eles caírem com dez marcadores.",
+  "plays": "Um toque cedo de Blight Mamba ou Plague Stinger já abre a porta, e depois o proliferate continua contando mesmo sem atacar. Com três marcadores, o comandante passa a lhe dar as cartas do topo desses jogadores, e Infectious Inquiry ajuda a chegar lá. Envenenar costuma atrair a atenção da mesa inteira."
  },
  "CounterBlitzFinalFantasyX_FIC": {
-  "faz": "Faz as criaturas crescerem com marcadores e aproveita cada ataque que passa para aumentar ainda mais.",
-  "joga": "Você monta a mesa com peças como Walking Ballista e Gyre Sage, que ganham tamanho ao longo dos turnos. O Tidus passa marcadores de uma criatura para outra antes de atacar e compra uma carta quando o golpe entra. Uma remoção em massa leva o investimento junto, e Inspiring Call protege boa parte dele."
+  "does": "Faz as criaturas crescerem com marcadores e aproveita cada ataque que passa para aumentar ainda mais.",
+  "plays": "Você monta a mesa com peças como Walking Ballista e Gyre Sage, que ganham tamanho ao longo dos turnos. O Tidus passa marcadores de uma criatura para outra antes de atacar e compra uma carta quando o golpe entra. Uma remoção em massa leva o investimento junto, e Inspiring Call protege boa parte dele."
  },
  "CounterIntelligence_EOC": {
-  "faz": "Acumula marcadores em artefatos e usa proliferate para que cada um deles dispare mais cedo.",
-  "joga": "Com o primeiro marcador de station o Inspirit já reforça artefatos a cada combate seu, e com oito ele ganha voo. Lux Cannon, Darksteel Reactor e Steel Overseer são peças que ficam melhores a cada turno que passa. Há muitos contadores para acompanhar e o deck demora a mostrar os dentes."
+  "does": "Acumula marcadores em artefatos e usa proliferate para que cada um deles dispare mais cedo.",
+  "plays": "Com o primeiro marcador de station o Inspirit já reforça artefatos a cada combate seu, e com oito ele ganha voo. Lux Cannon, Darksteel Reactor e Steel Overseer são peças que ficam melhores a cada turno que passa. Há muitos contadores para acompanhar e o deck demora a mostrar os dentes."
  },
  "Counterpunch_CMD": {
-  "faz": "Faz marcadores +1/+1 virarem fichas de Saproling e depois voltarem a ser marcadores, conforme você precisar.",
-  "joga": "A mesma criatura pode ser ficha, marcador ou sacrifício no mesmo turno, então quase tudo aqui depende de ordem. Skullclamp em um Saproling compra cartas, e Attrition usa as fichas sobrando para limpar criaturas dos outros. A vitória costuma vir aos poucos, com um exército que Sigil Captain deixa maior."
+  "does": "Faz marcadores +1/+1 virarem fichas de Saproling e depois voltarem a ser marcadores, conforme você precisar.",
+  "plays": "A mesma criatura pode ser ficha, marcador ou sacrifício no mesmo turno, então quase tudo aqui depende de ordem. Skullclamp em um Saproling compra cartas, e Attrition usa as fichas sobrando para limpar criaturas dos outros. A vitória costuma vir aos poucos, com um exército que Sigil Captain deixa maior."
  },
  "CovenCounters_MIC": {
-  "faz": "Humanos e outras criaturas crescem com marcadores +1/+1 e rendem cartas quando têm forças diferentes.",
-  "joga": "Você baixa criaturas cedo e, a cada combate, escolhe onde colocar o marcador para ter três forças diferentes na mesa. Kyler, Sigardian Emissary fortalece os outros Humanos, enquanto Somberwald Beastmaster já chega com três fichas de tamanhos variados. Fazer essa conta todo turno pede um pouco de atenção."
+  "does": "Humanos e outras criaturas crescem com marcadores +1/+1 e rendem cartas quando têm forças diferentes.",
+  "plays": "Você baixa criaturas cedo e, a cada combate, escolhe onde colocar o marcador para ter três forças diferentes na mesa. Kyler, Sigardian Emissary fortalece os outros Humanos, enquanto Somberwald Beastmaster já chega com três fichas de tamanhos variados. Fazer essa conta todo turno pede um pouco de atenção."
  },
  "CreativeEnergy_M3C": {
-  "faz": "Ataca criando cópias das suas melhores criaturas e usa energia para decidir quais delas ficam na mesa.",
-  "joga": "A Satya copia uma criatura sua a cada ataque e você paga energia no fim do turno se quiser ficar com a cópia. Aethersphere Harvester e Lightning Runner ajudam a mover essa engrenagem. São muitas contas pequenas, porque a mesma energia disputa vários usos ao mesmo tempo."
+  "does": "Ataca criando cópias das suas melhores criaturas e usa energia para decidir quais delas ficam na mesa.",
+  "plays": "A Satya copia uma criatura sua a cada ataque e você paga energia no fim do turno se quiser ficar com a cópia. Aethersphere Harvester e Lightning Runner ajudam a mover essa engrenagem. São muitas contas pequenas, porque a mesma energia disputa vários usos ao mesmo tempo."
  },
  "DanceOfTheElements_ECC": {
-  "faz": "Paga o evoke dos Elementais para usar o efeito de entrada e depois fica com uma cópia de cada um.",
-  "joga": "A Ashling dá evoke a todo Elemental da sua mão, e ao sacrificá-lo você ganha uma ficha idêntica que repete o efeito. Mulldrifter e Shriekmaw mostram bem a ideia. Para manter a cópia é preciso pagar as cinco cores, e a ordem dos gatilhos confunde quem está começando."
+  "does": "Paga o evoke dos Elementais para usar o efeito de entrada e depois fica com uma cópia de cada um.",
+  "plays": "A Ashling dá evoke a todo Elemental da sua mão, e ao sacrificá-lo você ganha uma ficha idêntica que repete o efeito. Mulldrifter e Shriekmaw mostram bem a ideia. Para manter a cópia é preciso pagar as cinco cores, e a ordem dos gatilhos confunde quem está começando."
  },
  "DeadlyDisguise_MKC": {
-  "faz": "Ataca com criaturas viradas para baixo e revela quem são no momento mais inconveniente para o outro.",
-  "joga": "Os oponentes não sabem o que bloquear, e o comandante pode virar o atacante de graça para você comprar quando ele acertar. Trail of Mystery e Experiment Twelve recompensam cada revelação, e Showstopping Surprise usa uma delas para limpar a mesa. Lembrar o que está escondido e quanto custa virar dá trabalho."
+  "does": "Ataca com criaturas viradas para baixo e revela quem são no momento mais inconveniente para o outro.",
+  "plays": "Os oponentes não sabem o que bloquear, e o comandante pode virar o atacante de graça para você comprar quando ele acertar. Trail of Mystery e Experiment Twelve recompensam cada revelação, e Showstopping Surprise usa uma delas para limpar a mesa. Lembrar o que está escondido e quanto custa virar dá trabalho."
  },
  "DeathToll_DSC": {
-  "faz": "Joga cartas do seu grimório no cemitério, mistura tipos diferentes ali e traz de volta o que interessa.",
-  "joga": "O Winter tritura três cartas a cada ataque e, com quatro tipos no cemitério, devolve uma permanente no fim do turno. Hornet Queen e Old Stickfingers seguram a mesa enquanto você monta essa reserva. Contar os tipos fica fácil depois de um tempo, mas um exílio de cemitério desfaz o seu preparo."
+  "does": "Joga cartas do seu grimório no cemitério, mistura tipos diferentes ali e traz de volta o que interessa.",
+  "plays": "O Winter tritura três cartas a cada ataque e, com quatro tipos no cemitério, devolve uma permanente no fim do turno. Hornet Queen e Old Stickfingers seguram a mesa enquanto você monta essa reserva. Contar os tipos fica fácil depois de um tempo, mas um exílio de cemitério desfaz o seu preparo."
  },
  "DeepClueSea_MKC": {
-  "faz": "Investiga sem parar, acumula Clues e usa as cartas compradas para crescer.",
-  "joga": "Uma Clue chega a cada manutenção, e sacrificar para a segunda compra do turno rende marcadores no comandante. Academy Manufactor multiplica as fichas, Tangletrove Kelp faz delas um exército e Psychosis Crawler drena a cada carta. É preciso mana para abrir as pistas, e ela costuma faltar."
+  "does": "Investiga sem parar, acumula Clues e usa as cartas compradas para crescer.",
+  "plays": "Uma Clue chega a cada manutenção, e sacrificar para a segunda compra do turno rende marcadores no comandante. Academy Manufactor multiplica as fichas, Tangletrove Kelp faz delas um exército e Psychosis Crawler drena a cada carta. É preciso mana para abrir as pistas, e ela costuma faltar."
  },
  "DesertBloom_OTC": {
-  "faz": "Sacrifica terrenos e ganha uma criatura Plant cada vez que um Desert vai para o cemitério.",
-  "joga": "O começo é mandar terrenos para o cemitério e acelerar, o que também deixa o Yuma bem mais barato. Depois Scute Swarm cria fichas a cada terreno que entra, e Avenger of Zendikar chega com um Plant por terreno seu, que seguem crescendo. Vale cuidar para não sacrificar demais e ficar sem mana no turno em que você mais precisa."
+  "does": "Sacrifica terrenos e ganha uma criatura Plant cada vez que um Desert vai para o cemitério.",
+  "plays": "O começo é mandar terrenos para o cemitério e acelerar, o que também deixa o Yuma bem mais barato. Depois Scute Swarm cria fichas a cada terreno que entra, e Avenger of Zendikar chega com um Plant por terreno seu, que seguem crescendo. Vale cuidar para não sacrificar demais e ficar sem mana no turno em que você mais precisa."
  },
  "DevourForPower_CMD": {
-  "faz": "Enche os cemitérios da mesa e monta uma criatura gigante juntando os pedaços de duas que morreram.",
-  "joga": "O comandante escolhe uma criatura para copiar e usa o poder de outra como marcadores, inclusive das que estão no cemitério dos oponentes. Buried Alive deixa você escolher as peças, e Living Death pode virar o jogo de uma vez. Se alguém exilar os cemitérios na hora certa, o deck perde bastante força."
+  "does": "Enche os cemitérios da mesa e monta uma criatura gigante juntando os pedaços de duas que morreram.",
+  "plays": "O comandante escolhe uma criatura para copiar e usa o poder de outra como marcadores, inclusive das que estão no cemitério dos oponentes. Buried Alive deixa você escolher as peças, e Living Death pode virar o jogo de uma vez. Se alguém exilar os cemitérios na hora certa, o deck perde bastante força."
  },
  "DivineConvocation_MOC": {
-  "faz": "Usa as próprias criaturas para pagar mágicas com convoke e coloca mais delas em campo.",
-  "joga": "Fichas viram mana, então você consegue fazer coisas caras cedo e ainda compra com o comandante. Impact Tremors causa dano a cada reforço, e Conclave Tribunal ou Wildfire Awakener saem quase de graça numa mesa cheia. Pense antes de virar tudo, porque quem convocou fica sem bloquear."
+  "does": "Usa as próprias criaturas para pagar mágicas com convoke e coloca mais delas em campo.",
+  "plays": "Fichas viram mana, então você consegue fazer coisas caras cedo e ainda compra com o comandante. Impact Tremors causa dano a cada reforço, e Conclave Tribunal ou Wildfire Awakener saem quase de graça numa mesa cheia. Pense antes de virar tudo, porque quem convocou fica sem bloquear."
  },
  "DoomPrevails_MSC": {
-  "faz": "Faz os vilões trocarem cartas com connive e cobra vida da mesa quando um terreno é descartado.",
-  "joga": "Antes de cada combate o Doctor Doom dá menace e connive a um Villain, e descartar terreno ali tira 2 de cada oponente. Syphon Mind e Night's Whisper mantêm a mão cheia para isso. Você controla a compra, mas não garante o terreno na hora certa, e precisa escolher o que jogar fora."
+  "does": "Faz os vilões trocarem cartas com connive e cobra vida da mesa quando um terreno é descartado.",
+  "plays": "Antes de cada combate o Doctor Doom dá menace e connive a um Villain, e descartar terreno ali tira 2 de cada oponente. Syphon Mind e Night's Whisper mantêm a mão cheia para isso. Você controla a compra, mas não garante o terreno na hora certa, e precisa escolher o que jogar fora."
  },
  "DraconicDestruction_SCD": {
-  "faz": "Junta mana cedo e despeja Dragões grandes que batem em dobro quando atacam.",
-  "joga": "Dragonspeaker Shaman baixa o custo dos grandalhões, e com o comandante no ar cada ataque de Dragão ganha double strike. Scourge of Valkas e Dragon Tempest ainda causam dano assim que eles chegam. O plano é simples e direto, mas mãos sem rampa passam os primeiros turnos só olhando."
+  "does": "Junta mana cedo e despeja Dragões grandes que batem em dobro quando atacam.",
+  "plays": "Dragonspeaker Shaman baixa o custo dos grandalhões, e com o comandante no ar cada ataque de Dragão ganha double strike. Scourge of Valkas e Dragon Tempest ainda causam dano assim que eles chegam. O plano é simples e direto, mas mãos sem rampa passam os primeiros turnos só olhando."
  },
  "DraconicDissent_CLB": {
-  "faz": "Dragões atacam enquanto as criaturas dos oponentes são forçadas a brigar entre si.",
-  "joga": "Sempre que seus Dragões atacam um jogador, uma criatura dele leva goad, e quando ela acerta outro oponente o comandante cresce e você compra. Shiny Impetus e Disrupt Decorum reforçam essa bagunça, e Warmonger Hellkite obriga todo mundo a atacar. Os Dragões são caros, então os primeiros turnos pedem rampa."
+  "does": "Dragões atacam enquanto as criaturas dos oponentes são forçadas a brigar entre si.",
+  "plays": "Sempre que seus Dragões atacam um jogador, uma criatura dele leva goad, e quando ela acerta outro oponente o comandante cresce e você compra. Shiny Impetus e Disrupt Decorum reforçam essa bagunça, e Warmonger Hellkite obriga todo mundo a atacar. Os Dragões são caros, então os primeiros turnos pedem rampa."
  },
  "DraconicDomination_C17": {
-  "faz": "Barateia Dragons e compra uma carta para cada um que parte para o ataque.",
-  "joga": "Os primeiros turnos são para acertar as cinco cores e sobreviver. Depois os Dragons começam a chegar, com Dragon Tempest dando ímpeto e dano na entrada e Utvara Hellkite criando ainda mais deles. Quase tudo na mão custa caro, por isso uma partida sem aceleração fica bem lenta."
+  "does": "Barateia Dragons e compra uma carta para cada um que parte para o ataque.",
+  "plays": "Os primeiros turnos são para acertar as cinco cores e sobreviver. Depois os Dragons começam a chegar, com Dragon Tempest dando ímpeto e dano na entrada e Utvara Hellkite criando ainda mais deles. Quase tudo na mão custa caro, por isso uma partida sem aceleração fica bem lenta."
  },
  "DraconicRage_AFC": {
-  "faz": "Reúne Dragons barulhentos, rola dados e machuca o próprio comandante para ganhar mais um.",
-  "joga": "O dado que você joga já pode causar 1 de dano em Vrondiss e criar um Dragon Spirit, e os Dragons grandes fazem o resto. Scourge of Valkas e Klauth, Unrivaled Ancient são os que mais assustam. Há bastante sorte envolvida, e as criaturas caras pedem uma mão com aceleração."
+  "does": "Reúne Dragons barulhentos, rola dados e machuca o próprio comandante para ganhar mais um.",
+  "plays": "O dado que você joga já pode causar 1 de dano em Vrondiss e criar um Dragon Spirit, e os Dragons grandes fazem o resto. Scourge of Valkas e Klauth, Unrivaled Ancient são os que mais assustam. Há bastante sorte envolvida, e as criaturas caras pedem uma mão com aceleração."
  },
  "DungeonsOfDeath_AFC": {
-  "faz": "Manda criaturas para o cemitério para explorar masmorras e traz a melhor de volta no final.",
-  "joga": "Cada turno em que uma criatura cai no cemitério avança uma sala, e completar a masmorra reanima o que você quiser. Merfolk Looter abastece o processo e Radiant Solar acelera a exploração. Há um marcador de masmorra para acompanhar além de tudo, e o prêmio grande demora a chegar."
+  "does": "Manda criaturas para o cemitério para explorar masmorras e traz a melhor de volta no final.",
+  "plays": "Cada turno em que uma criatura cai no cemitério avança uma sala, e completar a masmorra reanima o que você quiser. Merfolk Looter abastece o processo e Radiant Solar acelera a exploração. Há um marcador de masmorra para acompanhar além de tudo, e o prêmio grande demora a chegar."
  },
  "EldraziIncursion_M3C": {
-  "faz": "Acelera mana para pôr Eldrazi enormes em campo e duplica as mágicas e habilidades que eles trazem.",
-  "joga": "Os talismãs e as fichas Spawn levam você até os monstros, e com o Ulalek em campo cada Eldrazi conjurado permite pagar duas manas incolores para copiar suas mágicas e habilidades na pilha. Artisan of Kozilek e Eldrazi Conscription fecham o jogo no combate. As cinco cores com mana incolora podem travar a mão, e acompanhar as cópias dá trabalho."
+  "does": "Acelera mana para pôr Eldrazi enormes em campo e duplica as mágicas e habilidades que eles trazem.",
+  "plays": "Os talismãs e as fichas Spawn levam você até os monstros, e com o Ulalek em campo cada Eldrazi conjurado permite pagar duas manas incolores para copiar suas mágicas e habilidades na pilha. Artisan of Kozilek e Eldrazi Conscription fecham o jogo no combate. As cinco cores com mana incolora podem travar a mão, e acompanhar as cópias dá trabalho."
  },
  "EldraziUnbound_CMM": {
-  "faz": "Só cartas incolores, com muita mana em artefatos para soltar colossos que puxam outras mágicas de graça.",
-  "joga": "Pedras como Thran Dynamo são o começo inteiro, até o comandante dar cascade duas vezes em tudo de custo 7 ou mais que sair da mão. Aí Rise of the Eldrazi ou Kozilek, the Great Distortion arrastam mais duas cartas junto. Sem rampa a mão fica parada por muito tempo."
+  "does": "Só cartas incolores, com muita mana em artefatos para soltar colossos que puxam outras mágicas de graça.",
+  "plays": "Pedras como Thran Dynamo são o começo inteiro, até o comandante dar cascade duas vezes em tudo de custo 7 ou mais que sair da mão. Aí Rise of the Eldrazi ou Kozilek, the Great Distortion arrastam mais duas cartas junto. Sem rampa a mão fica parada por muito tempo."
  },
  "ElvenCouncil_LTC": {
-  "faz": "Elfos abrem votações na mesa e você sai ganhando com qualquer resultado.",
-  "joga": "Entrar um Elfo por turno faz o comandante abrir um voto entre tentar com o Anel e comprar uma carta, e Elrond of the White Council puxa os outros jogadores ainda mais para a conversa. Para fechar, Overwhelming Stampede ou uma mesa cheia com Elvish Archdruid resolvem. Ajuda gostar de negociar."
+  "does": "Elfos abrem votações na mesa e você sai ganhando com qualquer resultado.",
+  "plays": "Entrar um Elfo por turno faz o comandante abrir um voto entre tentar com o Anel e comprar uma carta, e Elrond of the White Council puxa os outros jogadores ainda mais para a conversa. Para fechar, Overwhelming Stampede ou uma mesa cheia com Elvish Archdruid resolvem. Ajuda gostar de negociar."
  },
  "ElvenEmpire_KHC": {
-  "faz": "Multiplica Elves até ter dez deles para drenar a mesa inteira de uma vez.",
-  "joga": "Baixe Elves, faça a comandante acertar alguém e as fichas aparecem sozinhas. Elven Ambush e Harald, King of Skemfar ajudam a chegar à conta de dez, mas dá para ganhar no ataque mesmo antes disso. O ponto fraco é a remoção em massa, que derruba quase todo o seu investimento."
+  "does": "Multiplica Elves até ter dez deles para drenar a mesa inteira de uma vez.",
+  "plays": "Baixe Elves, faça a comandante acertar alguém e as fichas aparecem sozinhas. Elven Ambush e Harald, King of Skemfar ajudam a chegar à conta de dez, mas dá para ganhar no ataque mesmo antes disso. O ponto fraco é a remoção em massa, que derruba quase todo o seu investimento."
  },
  "EndlessPunishment_DSC": {
-  "faz": "Faz os oponentes perderem vida por quase tudo o que fazem e compra cartas enquanto isso.",
-  "joga": "Você baixa criaturas e encantamentos que castigam a mesa, como Kederekt Parasite e Spiteful Visions. O Valgavoth cresce e compra uma carta quando um oponente perde vida no próprio turno, então a partida vai pesando para o lado dele. Várias dessas peças também machucam você, e a mesa costuma revidar em conjunto."
+  "does": "Faz os oponentes perderem vida por quase tudo o que fazem e compra cartas enquanto isso.",
+  "plays": "Você baixa criaturas e encantamentos que castigam a mesa, como Kederekt Parasite e Spiteful Visions. O Valgavoth cresce e compra uma carta quando um oponente perde vida no próprio turno, então a partida vai pesando para o lado dele. Várias dessas peças também machucam você, e a mesa costuma revidar em conjunto."
  },
  "EnduringEnchantments_CMM": {
-  "faz": "Encantamentos rendem cartas ao entrar e voltam do cemitério como Zumbis 3/3.",
-  "joga": "Você espalha peças como Eidolon of Blossoms e Enchantress's Presence para nunca ficar sem carta. O comandante copia um encantamento já morto a cada ataque, e Cacophony Unleashed limpa as criaturas comuns enquanto as suas ficam. Há muitos gatilhos ao mesmo tempo, então anote o que entrou."
+  "does": "Encantamentos rendem cartas ao entrar e voltam do cemitério como Zumbis 3/3.",
+  "plays": "Você espalha peças como Eidolon of Blossoms e Enchantress's Presence para nunca ficar sem carta. O comandante copia um encantamento já morto a cada ataque, e Cacophony Unleashed limpa as criaturas comuns enquanto as suas ficam. Há muitos gatilhos ao mesmo tempo, então anote o que entrou."
  },
  "EnhancedEvolution_C20": {
-  "faz": "Empilha criaturas umas sobre as outras com mutate e repete os efeitos a cada nova camada.",
-  "joga": "Cada mutação dispara tudo o que está embaixo, então Chittering Harvester ou Sawtusk Demolisher ficam mais valiosos quando a pilha cresce. Otrimi devolve cartas com mutate ao acertar um jogador. As regras da mecânica pedem atenção, e uma única remoção pode levar várias cartas juntas."
+  "does": "Empilha criaturas umas sobre as outras com mutate e repete os efeitos a cada nova camada.",
+  "plays": "Cada mutação dispara tudo o que está embaixo, então Chittering Harvester ou Sawtusk Demolisher ficam mais valiosos quando a pilha cresce. Otrimi devolve cartas com mutate ao acertar um jogador. As regras da mecânica pedem atenção, e uma única remoção pode levar várias cartas juntas."
  },
  "EntropicUprising_C16": {
-  "faz": "Acerta um golpe com o comandante e passa a lançar mágicas de brinde pelo resto do turno.",
-  "joga": "O turno bom começa com Yidris atravessando os bloqueios e termina numa corrente de cascade que ninguém sabe prever. Windfall e Whispering Madness trocam as mãos da mesa, e Waste Not lucra com isso. Se o comandante não conectar, o deck vira um conjunto de feitiços avulsos, e quatro cores pedem cuidado com os terrenos."
+  "does": "Acerta um golpe com o comandante e passa a lançar mágicas de brinde pelo resto do turno.",
+  "plays": "O turno bom começa com Yidris atravessando os bloqueios e termina numa corrente de cascade que ninguém sabe prever. Windfall e Whispering Madness trocam as mãos da mesa, e Waste Not lucra com isso. Se o comandante não conectar, o deck vira um conjunto de feitiços avulsos, e quatro cores pedem cuidado com os terrenos."
  },
  "EternalBargain_C13": {
-  "faz": "Ganha vida todo turno e usa cada ganho para comprar cartas e drenar a mesa.",
-  "joga": "O comandante já rende vida até parado na zona de comando, então o deck pode jogar com calma e responder aos outros. Sanguine Bond e Well of Lost Dreams fazem esse ganho render dano e cartas, e Toxic Deluge limpa o campo quando aperta. É um jogo paciente, que exige mana livre e demora a fechar."
+  "does": "Ganha vida todo turno e usa cada ganho para comprar cartas e drenar a mesa.",
+  "plays": "O comandante já rende vida até parado na zona de comando, então o deck pode jogar com calma e responder aos outros. Sanguine Bond e Well of Lost Dreams fazem esse ganho render dano e cartas, e Toxic Deluge limpa o campo quando aperta. É um jogo paciente, que exige mana livre e demora a fechar."
  },
  "EternalMight_DRC": {
-  "faz": "Monta um exército de zumbis, troca cartas a cada ataque e aproveita o que vai parar no cemitério.",
-  "joga": "O Temmet compra e descarta sempre que você ataca, e cada compra deixa os zumbis maiores até o fim do turno. Gravecrawler volta sem parar e Dreadhorde Invasion garante um corpo crescendo. Exílio de cemitério e varreduras atrapalham bastante, mas o deck costuma reconstruir bem."
+  "does": "Monta um exército de zumbis, troca cartas a cada ataque e aproveita o que vai parar no cemitério.",
+  "plays": "O Temmet compra e descarta sempre que você ataca, e cada compra deixa os zumbis maiores até o fim do turno. Gravecrawler volta sem parar e Dreadhorde Invasion garante um corpo crescendo. Exílio de cemitério e varreduras atrapalham bastante, mas o deck costuma reconstruir bem."
  },
  "EvasiveManeuvers_C13": {
-  "faz": "Bate com criaturas pequenas e voadoras e aproveita cada acerto para virar ou desvirar o que interessa.",
-  "joga": "Cada dano de combate abre uma escolha, seja desvirar uma fonte de mana ou travar o bloqueador de alguém. Conjurer's Closet e Roon of the Hidden Realm repetem efeitos de entrada como o de Fiend Hunter. O deck controla bem o ritmo, só que os gatilhos se acumulam e o dano é baixo sem uma mesa cheia."
+  "does": "Bate com criaturas pequenas e voadoras e aproveita cada acerto para virar ou desvirar o que interessa.",
+  "plays": "Cada dano de combate abre uma escolha, seja desvirar uma fonte de mana ou travar o bloqueador de alguém. Conjurer's Closet e Roon of the Hidden Realm repetem efeitos de entrada como o de Fiend Hunter. O deck controla bem o ritmo, só que os gatilhos se acumulam e o dano é baixo sem uma mesa cheia."
  },
  "EveryoneSInvited_SLD": {
-  "faz": "Mistura changelings e criaturas de todo tipo para que as recompensas tribais valham para a mesa inteira.",
-  "joga": "Você escolhe um tipo ao baixar o Morophon, e os changelings contam para qualquer escolha. Maskwood Nexus estende isso às outras criaturas e Coat of Arms deixa todas enormes. Coat of Arms também pode fortalecer os oponentes, e o comandante de sete manas demora a chegar."
+  "does": "Mistura changelings e criaturas de todo tipo para que as recompensas tribais valham para a mesa inteira.",
+  "plays": "Você escolhe um tipo ao baixar o Morophon, e os changelings contam para qualquer escolha. Maskwood Nexus estende isso às outras criaturas e Coat of Arms deixa todas enormes. Coat of Arms também pode fortalecer os oponentes, e o comandante de sete manas demora a chegar."
  },
  "ExitFromExile_CLB": {
-  "faz": "Conjura cartas a partir do exílio e junta uma matilha de Lobos enquanto faz isso.",
-  "joga": "O comandante troca uma carta ruim da mão pelo topo do grimório, e cada uso bem feito traz um Lobo 2/2. Outpost Siege e Stolen Strategy abastecem o exílio todo turno, e Delayed Blast Fireball bate bem mais forte quando sai de lá. Guarde mana para aproveitar o que for revelado, senão a carta vai embora."
+  "does": "Conjura cartas a partir do exílio e junta uma matilha de Lobos enquanto faz isso.",
+  "plays": "O comandante troca uma carta ruim da mão pelo topo do grimório, e cada uso bem feito traz um Lobo 2/2. Outpost Siege e Stolen Strategy abastecem o exílio todo turno, e Delayed Blast Fireball bate bem mais forte quando sai de lá. Guarde mana para aproveitar o que for revelado, senão a carta vai embora."
  },
  "ExplorersOfTheDeep_LCC": {
-  "faz": "Tritões exploram a cada combate, crescendo com marcadores e achando terrenos pelo caminho.",
-  "joga": "Com o comandante em campo, todo Merfolk explora antes de atacar, então a mão e a mesa melhoram juntas. Deeproot Waters e Master of the Pearl Trident aumentam o cardume, e Wave Goodbye devolve quem não tem marcador. Resolver um explore por criatura toma tempo quando a mesa enche."
+  "does": "Tritões exploram a cada combate, crescendo com marcadores e achando terrenos pelo caminho.",
+  "plays": "Com o comandante em campo, todo Merfolk explora antes de atacar, então a mão e a mesa melhoram juntas. Deeproot Waters e Master of the Pearl Trident aumentam o cardume, e Wave Goodbye devolve quem não tem marcador. Resolver um explore por criatura toma tempo quando a mesa enche."
  },
  "ExquisiteInvention_C18": {
-  "faz": "Monta uma oficina de artefatos, fabrica Servos e Thopters e depois copia o que construiu.",
-  "joga": "Saheeli cria corpos pequenos ou barateia a próxima mágica, e Thopter Spy Network junta voadores e cartas com o tempo. Brudiclad, Telchor Engineer pode transformar todas as fichas na melhor delas e atacar na hora. É um deck que demora a se montar e que perde muito para uma limpeza de artefatos."
+  "does": "Monta uma oficina de artefatos, fabrica Servos e Thopters e depois copia o que construiu.",
+  "plays": "Saheeli cria corpos pequenos ou barateia a próxima mágica, e Thopter Spy Network junta voadores e cartas com o tempo. Brudiclad, Telchor Engineer pode transformar todas as fichas na melhor delas e atacar na hora. É um deck que demora a se montar e que perde muito para uma limpeza de artefatos."
  },
  "FacelessMenace_C19": {
-  "faz": "Joga criaturas viradas para baixo, compra uma carta a cada uma e revela a surpresa na hora certa.",
-  "joga": "Os oponentes atacam e bloqueiam sem saber o que está ali, e você decide quando virar Willbender ou Thelonite Hermit. Secret Plans deixa o exército escondido mais resistente e rende mais cartas. Controlar a mana para virar a carta para cima no momento certo dá trabalho, e é preciso anotar bem qual carta é qual."
+  "does": "Joga criaturas viradas para baixo, compra uma carta a cada uma e revela a surpresa na hora certa.",
+  "plays": "Os oponentes atacam e bloqueiam sem saber o que está ali, e você decide quando virar Willbender ou Thelonite Hermit. Secret Plans deixa o exército escondido mais resistente e rende mais cartas. Controlar a mana para virar a carta para cima no momento certo dá trabalho, e é preciso anotar bem qual carta é qual."
  },
  "FaeDominion_WOC": {
-  "faz": "Fadas voadoras esperam o turno alheio para aparecer, atrapalhar e atacar quando convém.",
-  "joga": "Boa parte das mágicas tem flash ou é instantânea, como Spell Stutter, e você ganha mais quando conjura no turno dos outros. Obyra, Dreaming Duelist e Scion of Oona fazem o bando incomodar de verdade. É um estilo reativo que pede guardar mana e ler bem a mesa."
+  "does": "Fadas voadoras esperam o turno alheio para aparecer, atrapalhar e atacar quando convém.",
+  "plays": "Boa parte das mágicas tem flash ou é instantânea, como Spell Stutter, e você ganha mais quando conjura no turno dos outros. Obyra, Dreaming Duelist e Scion of Oona fazem o bando incomodar de verdade. É um estilo reativo que pede guardar mana e ler bem a mesa."
  },
  "FamilyMatters_BLC": {
-  "faz": "Cria uma família de criaturas pequenas, muitas delas em cópia, e ganha pela quantidade na mesa.",
-  "joga": "Com a Zinnia em campo toda criatura sua pode vir acompanhada de uma cópia 1/1, o que repete os efeitos de entrada. Agate Instigator tira vida dos oponentes a cada criatura que chega, e Jacked Rabbit multiplica os coelhos no ataque. Varreduras de mesa são o seu maior problema."
+  "does": "Cria uma família de criaturas pequenas, muitas delas em cópia, e ganha pela quantidade na mesa.",
+  "plays": "Com a Zinnia em campo toda criatura sua pode vir acompanhada de uma cópia 1/1, o que repete os efeitos de entrada. Agate Instigator tira vida dos oponentes a cada criatura que chega, e Jacked Rabbit multiplica os coelhos no ataque. Varreduras de mesa são o seu maior problema."
  },
  "FederationFleet_TRC": {
-  "faz": "Junta tripulantes e naves lendárias para comprar cartas e ativar os bônus da segunda compra do turno.",
-  "joga": "Com o Picard em campo, cada permanente histórica de custo três ou mais repõe a sua mão. A segunda carta do turno dispara marcadores e efeitos dos oficiais, e Howling Mine ajuda a chegar nela. São muitas lendárias com texto longo, então a primeira partida costuma ser lenta."
+  "does": "Junta tripulantes e naves lendárias para comprar cartas e ativar os bônus da segunda compra do turno.",
+  "plays": "Com o Picard em campo, cada permanente histórica de custo três ou mais repõe a sua mão. A segunda carta do turno dispara marcadores e efeitos dos oficiais, e Howling Mine ajuda a chegar nela. São muitas lendárias com texto longo, então a primeira partida costuma ser lenta."
  },
  "FelineFerocity_C17": {
-  "faz": "Arma um bando de Cats e deixa cada um deles muito maior na hora do ataque.",
-  "joga": "Você baixa gatos, equipa o que estiver pronto e vai para cima. Mirri, Weatherlight Duelist atrapalha os bloqueios, e Qasali Slingers quebra artefatos e encantamentos a cada gato que chega. Skullclamp e outras cartas ajudam a repor a mão, mas uma remoção em massa ainda dói bastante."
+  "does": "Arma um bando de Cats e deixa cada um deles muito maior na hora do ataque.",
+  "plays": "Você baixa gatos, equipa o que estiver pronto e vai para cima. Mirri, Weatherlight Duelist atrapalha os bloqueios, e Qasali Slingers quebra artefatos e encantamentos a cada gato que chega. Skullclamp e outras cartas ajudam a repor a mão, mas uma remoção em massa ainda dói bastante."
  },
  "FirstFlight_SCD": {
-  "faz": "Criaturas voadoras dominam o céu e quem tentar atacar você acaba lhe dando cartas.",
-  "joga": "O começo é defensivo, com remoções e voadores pequenos, até o comandante desencorajar os ataques contra o seu lado. Depois Favorable Winds, True Conviction ou um Storm Herd grande fazem o ar virar o caminho da vitória. É paciente por natureza e ótimo para aprender a escolher a hora de cada resposta."
+  "does": "Criaturas voadoras dominam o céu e quem tentar atacar você acaba lhe dando cartas.",
+  "plays": "O começo é defensivo, com remoções e voadores pequenos, até o comandante desencorajar os ataques contra o seu lado. Depois Favorable Winds, True Conviction ou um Storm Herd grande fazem o ar virar o caminho da vitória. É paciente por natureza e ótimo para aprender a escolher a hora de cada resposta."
  },
  "FoodAndFellowship_LTC": {
-  "faz": "Hobbits preparam fichas de Food, ganham vida com elas e tiram cartas e força dessa fartura.",
-  "joga": "A dupla de comandantes entrega uma comida por combate e recompensa quem ganha 3 de vida no turno. The Gaffer passa a render cartas, Farmer Cotton enche a despensa e Sanguine Bond faz a cura virar dano nos oponentes. Gerenciar a mana para comer e jogar no mesmo turno é o aperto do deck."
+  "does": "Hobbits preparam fichas de Food, ganham vida com elas e tiram cartas e força dessa fartura.",
+  "plays": "A dupla de comandantes entrega uma comida por combate e recompensa quem ganha 3 de vida no turno. The Gaffer passa a render cartas, Farmer Cotton enche a despensa e Sanguine Bond faz a cura virar dano nos oponentes. Gerenciar a mana para comer e jogar no mesmo turno é o aperto do deck."
  },
  "ForcesOfTheImperium_40K": {
-  "faz": "Forma um batalhão de soldados do Império que ataca sem deixar a defesa aberta.",
-  "joga": "Com vigilance para todos, você pode avançar e ainda bloquear na volta. Defenders of Humanity e Martial Coup enchem a mesa de uma vez, e Marneus Calgar transforma cada leva de fichas em compra de carta. As unidades com squad são melhores mais tarde, quando há mana para pagar várias cópias, então não se apresse em gastá-las."
+  "does": "Forma um batalhão de soldados do Império que ataca sem deixar a defesa aberta.",
+  "plays": "Com vigilance para todos, você pode avançar e ainda bloquear na volta. Defenders of Humanity e Martial Coup enchem a mesa de uma vez, e Marneus Calgar transforma cada leva de fichas em compra de carta. As unidades com squad são melhores mais tarde, quando há mana para pagar várias cópias, então não se apresse em gastá-las."
  },
  "ForgedInStone_C14": {
-  "faz": "Junta soldados e espíritos e entrega armas pesadas para eles atacarem.",
-  "joga": "A partida anda de um jeito fácil de acompanhar, com criaturas entrando e os equipamentos passando de uma para outra. Argentum Armor resolve permanentes dos oponentes a cada ataque, e Cathars' Crusade faz o exército crescer depressa. Skullclamp numa ficha compra duas cartas, o que ajuda muito num deck só de branco."
+  "does": "Junta soldados e espíritos e entrega armas pesadas para eles atacarem.",
+  "plays": "A partida anda de um jeito fácil de acompanhar, com criaturas entrando e os equipamentos passando de uma para outra. Argentum Armor resolve permanentes dos oponentes a cada ataque, e Cathars' Crusade faz o exército crescer depressa. Skullclamp numa ficha compra duas cartas, o que ajuda muito num deck só de branco."
  },
  "FromCuteToBrute_SLD": {
-  "faz": "Reúne lendas das cinco cores, muitas com duas faces, e faz cada uma crescer no meio do jogo.",
-  "joga": "Você pode usar o comandante pelo lado da deusa, que faz suas lendárias gerarem mana, ou como The Prismatic Bridge, que traz criatura ou planeswalker de graça a cada manutenção. Cartas como Nicol Bolas, the Ravager e Search for Azcanta viram coisa maior depois. São muitos versos de carta para ler e acompanhar."
+  "does": "Reúne lendas das cinco cores, muitas com duas faces, e faz cada uma crescer no meio do jogo.",
+  "plays": "Você pode usar o comandante pelo lado da deusa, que faz suas lendárias gerarem mana, ou como The Prismatic Bridge, que traz criatura ou planeswalker de graça a cada manutenção. Cartas como Nicol Bolas, the Ravager e Search for Azcanta viram coisa maior depois. São muitos versos de carta para ler e acompanhar."
  },
  "GoblinStorm_SLD": {
-  "faz": "Enche a mesa de Goblins e multiplica cada mágica pequena por todos eles com a Zada.",
-  "joga": "Krenko's Command e Dragon Fodder montam o bando, e um feitiço como Expedite apontado só para a Zada se copia para cada Goblin, comprando uma pilha de cartas. Impact Tremors e Goblin Bombardment dão o golpe final. Os turnos decisivos demoram, e uma varredura antes da hora derruba tudo."
+  "does": "Enche a mesa de Goblins e multiplica cada mágica pequena por todos eles com a Zada.",
+  "plays": "Krenko's Command e Dragon Fodder montam o bando, e um feitiço como Expedite apontado só para a Zada se copia para cada Goblin, comprando uma pilha de cartas. Impact Tremors e Goblin Bombardment dão o golpe final. Os turnos decisivos demoram, e uma varredura antes da hora derruba tudo."
  },
  "GrandLarceny_OTC": {
-  "faz": "Acerta os oponentes com criaturas difíceis de bloquear e passa a jogar as cartas que rouba do grimório deles.",
-  "joga": "As primeiras criaturas são pequenas e escorregadias, e cada dano que passa exila uma carta do oponente para você usar quando quiser. Hostage Taker e Thieving Skydiver pegam o que já está na mesa. O difícil é que o seu plano muda a cada partida, porque depende do que os outros trouxeram."
+  "does": "Acerta os oponentes com criaturas difíceis de bloquear e passa a jogar as cartas que rouba do grimório deles.",
+  "plays": "As primeiras criaturas são pequenas e escorregadias, e cada dano que passa exila uma carta do oponente para você usar quando quiser. Hostage Taker e Thieving Skydiver pegam o que já está na mesa. O difícil é que o seu plano muda a cada partida, porque depende do que os outros trouxeram."
  },
  "GraveDanger_SCD": {
-  "faz": "Zumbis saem do cemitério um por um e a horda cresce mesmo depois de ser derrubada.",
-  "joga": "O comandante mói quatro cartas e deixa você conjurar um Zumbi dali a cada turno, então perder criatura incomoda pouco. Diregraf Captain fortalece o grupo e Gray Merchant of Asphodel drena a mesa quando há bastante carta preta em campo. O avanço é gradual e pede alguns turnos até pesar."
+  "does": "Zumbis saem do cemitério um por um e a horda cresce mesmo depois de ser derrubada.",
+  "plays": "O comandante mói quatro cartas e deixa você conjurar um Zumbi dali a cada turno, então perder criatura incomoda pouco. Diregraf Captain fortalece o grupo e Gray Merchant of Asphodel drena a mesa quando há bastante carta preta em campo. O avanço é gradual e pede alguns turnos até pesar."
  },
  "GraveyardOverdrive_M3C": {
-  "faz": "Enche os cemitérios para criar Goyfs que crescem sozinhos e voltam de graça para o seu lado da mesa.",
-  "joga": "Cartas como Stitcher's Supplier e Faithless Looting mandam coisas para o cemitério, e quanto mais tipos diferentes houver ali, maiores ficam o Tarmogoyf e companhia. A Disa cria um novo a cada ataque que conecta. Uma carta que exile cemitérios encolhe o seu exército de uma vez."
+  "does": "Enche os cemitérios para criar Goyfs que crescem sozinhos e voltam de graça para o seu lado da mesa.",
+  "plays": "Cartas como Stitcher's Supplier e Faithless Looting mandam coisas para o cemitério, e quanto mais tipos diferentes houver ali, maiores ficam o Tarmogoyf e companhia. A Disa cria um novo a cada ataque que conecta. Uma carta que exile cemitérios encolhe o seu exército de uma vez."
  },
  "GrowingThreat_MOC": {
-  "faz": "Phyrexians chegam acompanhados de incubadoras que depois viram novos monstros.",
-  "joga": "Cada criatura Phyrexian que você conjura deixa um Incubator com marcadores, e pagar {2} o transforma num corpo do mesmo tamanho. Darksteel Splicer e Phyrexian Triniform multiplicam o exército, e o proliferate do comandante engorda o que já está ali. O custo é alto e sempre falta mana para transformar tudo."
+  "does": "Phyrexians chegam acompanhados de incubadoras que depois viram novos monstros.",
+  "plays": "Cada criatura Phyrexian que você conjura deixa um Incubator com marcadores, e pagar {2} o transforma num corpo do mesmo tamanho. Darksteel Splicer e Phyrexian Triniform multiplicam o exército, e o proliferate do comandante engorda o que já está ali. O custo é alto e sempre falta mana para transformar tudo."
  },
  "GuidedByNature_C14": {
-  "faz": "Espalha Elves pela mesa, produz muita mana com eles e atropela quando o time está grande.",
-  "joga": "Os primeiros turnos são de baixar um Elf atrás do outro, e Priest of Titania ou Elvish Archdruid disparam a sua mana. O golpe final vem com Overwhelming Stampede ou com a habilidade de Ezuri, Renegade Leader. O risco é uma remoção em massa, que leva quase tudo de uma vez."
+  "does": "Espalha Elves pela mesa, produz muita mana com eles e atropela quando o time está grande.",
+  "plays": "Os primeiros turnos são de baixar um Elf atrás do outro, e Priest of Titania ou Elvish Archdruid disparam a sua mana. O golpe final vem com Overwhelming Stampede ou com a habilidade de Ezuri, Renegade Leader. O risco é uma remoção em massa, que leva quase tudo de uma vez."
  },
  "HailCaesar_PIP": {
-  "faz": "Sacrifica um soldado a cada ataque e escolhe entre mais tropas, cartas ou dano direto.",
-  "joga": "O segredo é ter corpos descartáveis à mão, porque a cada combate você leva duas das três recompensas. Skullclamp e Bastion of Remembrance fazem as mortes renderem ainda mais, e uma mesa larga deixa o dano das fichas letal. Se as tropas pequenas sumirem, o comandante fica sem combustível."
+  "does": "Sacrifica um soldado a cada ataque e escolhe entre mais tropas, cartas ou dano direto.",
+  "plays": "O segredo é ter corpos descartáveis à mão, porque a cada combate você leva duas das três recompensas. Skullclamp e Bastion of Remembrance fazem as mortes renderem ainda mais, e uma mesa larga deixa o dano das fichas letal. Se as tropas pequenas sumirem, o comandante fica sem combustível."
  },
  "HatsuneMiku_SLD": {
-  "faz": "Ganha vida a cada criatura que chega, copia as melhores fichas e usa essa folga para vencer.",
-  "joga": "Com a Trostani na mesa, qualquer corpo que entra soma a resistência dele ao seu total, e populate duplica uma ficha. Ajani's Pridemate e Archangel of Thune crescem com cada ganho, e Aetherflux Reservoir pode eliminar um oponente. A vida alta chama atenção e não protege contra combos."
+  "does": "Ganha vida a cada criatura que chega, copia as melhores fichas e usa essa folga para vencer.",
+  "plays": "Com a Trostani na mesa, qualquer corpo que entra soma a resistência dele ao seu total, e populate duplica uma ficha. Ajani's Pridemate e Archangel of Thune crescem com cada ganho, e Aetherflux Reservoir pode eliminar um oponente. A vida alta chama atenção e não protege contra combos."
  },
  "HeadsIWinTailsYouLose_SLD": {
-  "faz": "Vive de cara ou coroa, com cada moeda ganha rendendo cartas e um ciclope cada vez maior.",
-  "joga": "Os dois comandantes começam a jogar moedas em todo combate seu e só param quando você perde uma. Krark's Thumb melhora muito as suas chances, e Chance Encounter pode até ganhar a partida se você acumular vitórias suficientes. Há turnos em que a primeira moeda já cai do lado errado, e é preciso aceitar isso."
+  "does": "Vive de cara ou coroa, com cada moeda ganha rendendo cartas e um ciclope cada vez maior.",
+  "plays": "Os dois comandantes começam a jogar moedas em todo combate seu e só param quando você perde uma. Krark's Thumb melhora muito as suas chances, e Chance Encounter pode até ganhar a partida se você acumular vitórias suficientes. Há turnos em que a primeira moeda já cai do lado errado, e é preciso aceitar isso."
  },
  "HeavenlyInferno_CMD": {
-  "faz": "Coloca Angels, Demons e Dragons na mesa sem pagar o custo, já atacando.",
-  "joga": "Você protege Kaalia, ataca com ela e solta da mão a criatura mais pesada que tiver. Lightning Greaves ajuda muito porque dá ímpeto e evita remoções direcionadas. Akroma, Angel of Fury ou Angel of Despair chegando cedo mudam o jogo, mas todo mundo sabe que precisa matar a comandante, e sem ela a mão fica cara."
+  "does": "Coloca Angels, Demons e Dragons na mesa sem pagar o custo, já atacando.",
+  "plays": "Você protege Kaalia, ataca com ela e solta da mão a criatura mais pesada que tiver. Lightning Greaves ajuda muito porque dá ímpeto e evita remoções direcionadas. Akroma, Angel of Fury ou Angel of Despair chegando cedo mudam o jogo, mas todo mundo sabe que precisa matar a comandante, e sem ela a mão fica cara."
  },
  "InventSuperiority_C16": {
-  "faz": "Acumula artefatos e sacrifica dois deles para causar dano, encolher criaturas ou ganhar vida.",
-  "joga": "Cada pecinha serve como mana, corpo ou combustível, e Thopter Foundry e Myr Retriever mantêm esse estoque girando. Master of Etherium faz o exército bater bem mais forte. São muitas opções abertas ao mesmo tempo, e uma remoção em massa de artefatos deixa você quase sem nada."
+  "does": "Acumula artefatos e sacrifica dois deles para causar dano, encolher criaturas ou ganhar vida.",
+  "plays": "Cada pecinha serve como mana, corpo ou combustível, e Thopter Foundry e Myr Retriever mantêm esse estoque girando. Master of Etherium faz o exército bater bem mais forte. São muitas opções abertas ao mesmo tempo, e uma remoção em massa de artefatos deixa você quase sem nada."
  },
  "JeskaiStriker_TDC": {
-  "faz": "Procura conjurar duas mágicas por turno para copiar a segunda ou comprar uma carta com ela.",
-  "joga": "O deck é quase todo de instantâneos e feitiços baratos, como Opt, Big Score e Swords to Plowshares. Monastery Mentor e Young Pyromancer vão deixando criaturas pelo caminho enquanto você joga. Vale segurar mana para agir também no turno dos outros, e é fácil esquecer um gatilho no meio de tudo."
+  "does": "Procura conjurar duas mágicas por turno para copiar a segunda ou comprar uma carta com ela.",
+  "plays": "O deck é quase todo de instantâneos e feitiços baratos, como Opt, Big Score e Swords to Plowshares. Monastery Mentor e Young Pyromancer vão deixando criaturas pelo caminho enquanto você joga. Vale segurar mana para agir também no turno dos outros, e é fácil esquecer um gatilho no meio de tudo."
  },
  "JumpScare_DSC": {
-  "faz": "Põe cartas viradas para baixo na mesa e depois as revela como criaturas gigantes, puxado pelos terrenos.",
-  "joga": "Com a Zimone em campo o primeiro terreno do turno faz manifest dread, e os seguintes podem virar para cima o que estava escondido. Se a carta fechada for um Worldspine Wurm, ela aparece sem você pagar o custo dela. Lembrar o que há em cada uma e escolher o momento de abrir é o que separa um turno bom de um turno perdido."
+  "does": "Põe cartas viradas para baixo na mesa e depois as revela como criaturas gigantes, puxado pelos terrenos.",
+  "plays": "Com a Zimone em campo o primeiro terreno do turno faz manifest dread, e os seguintes podem virar para cima o que estava escondido. Se a carta fechada for um Worldspine Wurm, ela aparece sem você pagar o custo dela. Lembrar o que há em cada uma e escolher o momento de abrir é o que separa um turno bom de um turno perdido."
  },
  "KeenEngineering_FDC": {
-  "faz": "Gera um Thopter voador a cada artefato conjurado e troca as sobras por cartas novas.",
-  "joga": "Os Silver Myr e companhia aceleram a mana e, com o Sai em campo, cada um já vem com um Thopter. Broodstar, Master of Etherium e Psychosis Crawler aproveitam a mesa lotada ou as compras. Uma carta que destrua todos os artefatos acaba com quase tudo, até com a sua mana."
+  "does": "Gera um Thopter voador a cada artefato conjurado e troca as sobras por cartas novas.",
+  "plays": "Os Silver Myr e companhia aceleram a mana e, com o Sai em campo, cada um já vem com um Thopter. Broodstar, Master of Etherium e Psychosis Crawler aproveitam a mesa lotada ou as compras. Uma carta que destrua todos os artefatos acaba com quase tudo, até com a sua mana."
  },
  "KlingonFury_TRC": {
-  "faz": "Ataca vários oponentes ao mesmo tempo com Klingons e Warriors e joga cartas extras do exílio.",
-  "joga": "O Worf exila uma carta para cada jogador atacado e deixa você usá-la até o fim do próximo turno, então vale dividir os golpes. Shared Animosity e Warleader's Call aumentam o estrago. Espalhar o ataque irrita a mesa inteira e deixa você aberto ao contra-ataque."
+  "does": "Ataca vários oponentes ao mesmo tempo com Klingons e Warriors e joga cartas extras do exílio.",
+  "plays": "O Worf exila uma carta para cada jogador atacado e deixa você usá-la até o fim do próximo turno, então vale dividir os golpes. Shared Animosity e Warleader's Call aumentam o estrago. Espalhar o ataque irrita a mesa inteira e deixa você aberto ao contra-ataque."
  },
  "LandSWrath_ZNC": {
-  "faz": "Ganha marcadores a cada terreno que entra e ainda manda os terrenos para o combate.",
-  "joga": "Baixar mais de um terreno no turno é o que acelera tudo, seja com Harrow ou com Khalni Heart Expedition. Emeria Angel e Omnath, Locus of Rage enchem a mesa só com isso. Vale cuidado ao atacar com um terreno animado, porque se ele morrer você perde a mana junto."
+  "does": "Ganha marcadores a cada terreno que entra e ainda manda os terrenos para o combate.",
+  "plays": "Baixar mais de um terreno no turno é o que acelera tudo, seja com Harrow ou com Khalni Heart Expedition. Emeria Angel e Omnath, Locus of Rage enchem a mesa só com isso. Vale cuidado ao atacar com um terreno animado, porque se ele morrer você perde a mana junto."
  },
  "LandingParty_TRC": {
-  "faz": "Explora terrenos de nomes diferentes para conjurar de graça o que aparece no topo do grimório.",
-  "joga": "Quanto mais variados os seus terrenos, mais caras são as cartas que o Spock pode lançar ao entrar ou atacar. M'Ress, Crew Coordinator e Scute Swarm fazem criaturas a cada terreno que entra. O topo do grimório é sorte, e Brainstorm ou Ponder ajudam a arrumar o que vem."
+  "does": "Explora terrenos de nomes diferentes para conjurar de graça o que aparece no topo do grimório.",
+  "plays": "Quanto mais variados os seus terrenos, mais caras são as cartas que o Spock pode lançar ao entrar ou atacar. M'Ress, Crew Coordinator e Scute Swarm fazem criaturas a cada terreno que entra. O topo do grimório é sorte, e Brainstorm ou Ponder ajudam a arrumar o que vem."
  },
  "LegendsLegacy_DMC": {
-  "faz": "Cerca uma planeswalker de criaturas e artefatos lendários que se fortalecem uns aos outros.",
-  "joga": "Seu comandante protege uma lendária com vigilance e indestructible ou cava o grimório atrás de mais delas, deixando Treasures pelo caminho. Heroes' Podium engorda o time e The Reaver Cleaver dispara a mana quando acerta alguém. Há muitos equipamentos e pedras, e às vezes falta criatura para usá-los."
+  "does": "Cerca uma planeswalker de criaturas e artefatos lendários que se fortalecem uns aos outros.",
+  "plays": "Seu comandante protege uma lendária com vigilance e indestructible ou cava o grimório atrás de mais delas, deixando Treasures pelo caminho. Heroes' Podium engorda o time e The Reaver Cleaver dispara a mana quando acerta alguém. Há muitos equipamentos e pedras, e às vezes falta criatura para usá-los."
  },
  "LimitBreakFinalFantasyVii_FIC": {
-  "faz": "Escolhe um lutador, enche de equipamentos e resolve a partida no combate, comprando cartas no caminho.",
-  "joga": "Os primeiros turnos servem para baixar equipamentos baratos e acelerar terreno. Depois o Cloud ou o Barret, Avalanche Leader começam a pressionar, e Puresteel Paladin ajuda a não faltar carta. Sem criatura na mesa os equipamentos não fazem nada, então não gaste todos os corpos de uma vez."
+  "does": "Escolhe um lutador, enche de equipamentos e resolve a partida no combate, comprando cartas no caminho.",
+  "plays": "Os primeiros turnos servem para baixar equipamentos baratos e acelerar terreno. Depois o Cloud ou o Barret, Avalanche Leader começam a pressionar, e Puresteel Paladin ajuda a não faltar carta. Sem criatura na mesa os equipamentos não fazem nada, então não gaste todos os corpos de uma vez."
  },
  "LivingEnergy_DRC": {
-  "faz": "Junta energia conjurando artefatos e Artificers, depois copia as melhores permanentes como criaturas 5/5.",
-  "joga": "A Saheeli transforma três pontos de energia em uma cópia com haste no seu combate, que é sacrificada no fim do turno. Vale copiar Solemn Simulacrum pelo efeito ou Triplicate Titan pelo que ele deixa ao morrer. Se faltar artefato na mão a energia seca, e a escolha do alvo faz muita diferença."
+  "does": "Junta energia conjurando artefatos e Artificers, depois copia as melhores permanentes como criaturas 5/5.",
+  "plays": "A Saheeli transforma três pontos de energia em uma cópia com haste no seu combate, que é sacrificada no fim do turno. Vale copiar Solemn Simulacrum pelo efeito ou Triplicate Titan pelo que ele deixa ao morrer. Se faltar artefato na mão a energia seca, e a escolha do alvo faz muita diferença."
  },
  "LoreholdLegacies_C21": {
-  "faz": "Exila artefatos do cemitério e devolve duas cópias de cada um em forma de ficha.",
-  "joga": "Primeiro os artefatos precisam chegar ao cemitério, com Faithless Looting ou sacrificando para Osgir. A partir daí, copiar Combustible Gearhulk ou Myr Battlesphere rende muito. As cópias pedem bastante mana e só saem na velocidade de feitiço, e um exílio de cemitério corta o plano."
+  "does": "Exila artefatos do cemitério e devolve duas cópias de cada um em forma de ficha.",
+  "plays": "Primeiro os artefatos precisam chegar ao cemitério, com Faithless Looting ou sacrificando para Osgir. A partir daí, copiar Combustible Gearhulk ou Myr Battlesphere rende muito. As cópias pedem bastante mana e só saem na velocidade de feitiço, e um exílio de cemitério corta o plano."
  },
  "LoreholdSpirit_SOC": {
-  "faz": "Tira cartas do próprio cemitério o tempo todo e ganha um Espírito 3/2 sempre que isso acontece.",
-  "joga": "O Quintorius compra descartando e enche o cemitério, e depois qualquer retorno ou exílio dali vira ficha. Sun Titan, Karmic Guide e Faithless Looting com flashback fazem essa roda girar, e o ultimate deixa os Espíritos com double strike. Proteja o planeswalker, porque ele atrai os ataques."
+  "does": "Tira cartas do próprio cemitério o tempo todo e ganha um Espírito 3/2 sempre que isso acontece.",
+  "plays": "O Quintorius compra descartando e enche o cemitério, e depois qualquer retorno ou exílio dali vira ficha. Sun Titan, Karmic Guide e Faithless Looting com flashback fazem essa roda girar, e o ultimate deixa os Espíritos com double strike. Proteja o planeswalker, porque ele atrai os ataques."
  },
  "MaestrosMassacre_NCC": {
-  "faz": "Sacrifica uma criatura para copiar feitiços e mágicas instantâneas e tirar o dobro de cada carta.",
-  "joga": "O primeiro instantâneo ou feitiço de cada turno ganha casualty 2, então você precisa de um corpo com força 2 ou mais para oferecer. Rekindling Phoenix volta sozinha e fichas de Talrand's Invocation servem bem, enquanto Clone Legion copiada costuma virar a partida. O deck tem poucas criaturas, e escolher quando gastar cada uma é o difícil."
+  "does": "Sacrifica uma criatura para copiar feitiços e mágicas instantâneas e tirar o dobro de cada carta.",
+  "plays": "O primeiro instantâneo ou feitiço de cada turno ganha casualty 2, então você precisa de um corpo com força 2 ou mais para oferecer. Rekindling Phoenix volta sozinha e fichas de Talrand's Invocation servem bem, enquanto Clone Legion copiada costuma virar a partida. O deck tem poucas criaturas, e escolher quando gastar cada uma é o difícil."
  },
  "MarduSurge_TDC": {
-  "faz": "Gera ondas de fichas que atacam juntas e, ao saírem da mesa, rendem cartas ou tiram vida dos oponentes.",
-  "joga": "Você baixa criaturas que fazem fichas e ataca todo turno sem medo de perder as temporárias, porque o Zurgo compensa cada uma. Hero of Bladehold e Adeline, Resplendent Cathar aumentam muito a pressão. Uma mesa cheia de bloqueadores do outro lado pede um pouco de paciência."
+  "does": "Gera ondas de fichas que atacam juntas e, ao saírem da mesa, rendem cartas ou tiram vida dos oponentes.",
+  "plays": "Você baixa criaturas que fazem fichas e ataca todo turno sem medo de perder as temporárias, porque o Zurgo compensa cada uma. Hero of Bladehold e Adeline, Resplendent Cathar aumentam muito a pressão. Uma mesa cheia de bloqueadores do outro lado pede um pouco de paciência."
  },
  "MastersOfEvil_WHO": {
-  "faz": "Os vilões da série tiram vida em grandes pedaços, criam Daleks e obrigam os oponentes a escolher o castigo.",
-  "joga": "O objetivo de cada turno é fazer alguém perder pelo menos 3 de vida, porque isso dá um Dalek e força um dilema. Dalek Drone faz isso sozinho ao entrar e Wound Reflection dobra o estrago no fim do turno. As escolhas ficam com os outros, então o resultado nem sempre é o que você queria."
+  "does": "Os vilões da série tiram vida em grandes pedaços, criam Daleks e obrigam os oponentes a escolher o castigo.",
+  "plays": "O objetivo de cada turno é fazer alguém perder pelo menos 3 de vida, porque isso dá um Dalek e força um dilema. Dalek Drone faz isso sozinho ao entrar e Wound Reflection dobra o estrago no fim do turno. As escolhas ficam com os outros, então o resultado nem sempre é o que você queria."
  },
  "MercilessRage_C19": {
-  "faz": "Descarta de propósito, porque muitas das cartas jogadas fora saem mais baratas ou voltam depois.",
-  "joga": "Anje filtra a mão, e quando aparece uma carta com madness ela desvira para repetir. Fiery Temper e Violent Eruption viram remoção barata nesse ciclo, e Bone Miser paga você por cada descarte. Sem a comandante o motor fica lento, e há turnos em que sobra carta cara sem ter como descartar."
+  "does": "Descarta de propósito, porque muitas das cartas jogadas fora saem mais baratas ou voltam depois.",
+  "plays": "Anje filtra a mão, e quando aparece uma carta com madness ela desvira para repetir. Fiery Temper e Violent Eruption viram remoção barata nesse ciclo, e Bone Miser paga você por cada descarte. Sem a comandante o motor fica lento, e há turnos em que sobra carta cara sem ter como descartar."
  },
  "MindFlayarrrs_CLB": {
-  "faz": "Horrores com menace moem o grimório dos oponentes e você fica com o que cair de bom no cemitério.",
-  "joga": "Cada Horror que acerta um jogador manda cartas dele para o cemitério, e no fim do turno você traz uma criatura ou artefato dali para o seu lado. Mindcrank alonga o efeito quando alguém perde vida, e Consuming Aberration cresce junto. O resultado depende do que os oponentes revelam, então varia muito de mesa para mesa."
+  "does": "Horrores com menace moem o grimório dos oponentes e você fica com o que cair de bom no cemitério.",
+  "plays": "Cada Horror que acerta um jogador manda cartas dele para o cemitério, e no fim do turno você traz uma criatura ou artefato dali para o seu lado. Mindcrank alonga o efeito quando alguém perde vida, e Consuming Aberration cresce junto. O resultado depende do que os oponentes revelam, então varia muito de mesa para mesa."
  },
  "MindSeize_C13": {
-  "faz": "Exila cartas do topo de todos os grimórios e lança de graça as mágicas que aparecerem ali.",
-  "joga": "Quanto mais mana você paga no comandante, mais opções ele revela, e cada ataque libera uma delas. Há outro caminho com Nekusar, the Mindrazer, que machuca os oponentes pelas compras que Temple Bell oferece. Como o exílio é aleatório, às vezes aparece pouca coisa útil e você depende das remoções da própria mão."
+  "does": "Exila cartas do topo de todos os grimórios e lança de graça as mágicas que aparecerem ali.",
+  "plays": "Quanto mais mana você paga no comandante, mais opções ele revela, e cada ataque libera uma delas. Há outro caminho com Nekusar, the Mindrazer, que machuca os oponentes pelas compras que Temple Bell oferece. Como o exílio é aleatório, às vezes aparece pouca coisa útil e você depende das remoções da própria mão."
  },
  "MiracleWorker_DSC": {
-  "faz": "Arruma o topo do grimório para conjurar encantamentos caros por quatro manas a menos com miracle.",
-  "joga": "A Aminatou faz surveil na manutenção, e cartas como Brainstorm e Ponder ajudam a deixar o encantamento certo para a próxima compra. Sigil of the Empty Throne e Doomwake Giant fazem a mesa pender para você. Miracle só vale na primeira carta comprada no turno, então planeje com um passo de antecedência."
+  "does": "Arruma o topo do grimório para conjurar encantamentos caros por quatro manas a menos com miracle.",
+  "plays": "A Aminatou faz surveil na manutenção, e cartas como Brainstorm e Ponder ajudam a deixar o encantamento certo para a próxima compra. Sigil of the Empty Throne e Doomwake Giant fazem a mesa pender para você. Miracle só vale na primeira carta comprada no turno, então planeje com um passo de antecedência."
  },
  "MirrorMastery_CMD": {
-  "faz": "Paga um pouco a mais para ganhar tudo em dobro, tanto nas mágicas quanto nas criaturas grandes.",
-  "joga": "O começo é de buscar terrenos, porque copiar exige mana sobrando. Depois, uma Hydra Omnivore ou uma Magmatic Force com a sua cópia já pressiona a mesa inteira, e Collective Voyage duplicada acelera muito. A parte difícil é segurar mana das três cores para lançar a carta e ainda pagar a cópia no mesmo turno."
+  "does": "Paga um pouco a mais para ganhar tudo em dobro, tanto nas mágicas quanto nas criaturas grandes.",
+  "plays": "O começo é de buscar terrenos, porque copiar exige mana sobrando. Depois, uma Hydra Omnivore ou uma Magmatic Force com a sua cópia já pressiona a mesa inteira, e Collective Voyage duplicada acelera muito. A parte difícil é segurar mana das três cores para lançar a carta e ainda pagar a cópia no mesmo turno."
  },
  "MishraSBurnishedBanner_BRC": {
-  "faz": "Copia um artefato a cada combate, dá a ele um corpo 4/4 e colhe os efeitos antes de sacrificar.",
-  "joga": "Você escolhe alvos que rendem ao entrar e ao sair, como Ichor Wellspring, que compra duas cartas em cada cópia. Copiar Spine of Ish Sah destrói algo todo turno e costuma dominar o jogo. A cópia some no fim do turno e é preciso ter um artefato bom em campo, senão o comandante fica sem o que fazer."
+  "does": "Copia um artefato a cada combate, dá a ele um corpo 4/4 e colhe os efeitos antes de sacrificar.",
+  "plays": "Você escolhe alvos que rendem ao entrar e ao sair, como Ichor Wellspring, que compra duas cartas em cada cópia. Copiar Spine of Ish Sah destrói algo todo turno e costuma dominar o jogo. A cópia some no fim do turno e é preciso ter um artefato bom em campo, senão o comandante fica sem o que fazer."
  },
  "MostWanted_OTC": {
-  "faz": "Junta um bando de fora da lei que ataca, rende fichas de Treasure e usa esse tesouro para crescer.",
-  "joga": "Mercenários, ladrões e assassinos entram cedo e a Olivia paga um Treasure sempre que eles acertam alguém. Com a mana sobrando dá para distribuir marcadores ou roubar as criaturas da mesa com Mass Mutiny. Sem ataques que passem o motor esfria, então escolha bem quem está desprotegido."
+  "does": "Junta um bando de fora da lei que ataca, rende fichas de Treasure e usa esse tesouro para crescer.",
+  "plays": "Mercenários, ladrões e assassinos entram cedo e a Olivia paga um Treasure sempre que eles acertam alguém. Com a mana sobrando dá para distribuir marcadores ou roubar as criaturas da mesa com Mass Mutiny. Sem ataques que passem o motor esfria, então escolha bem quem está desprotegido."
  },
  "MultiverseReforged_FRC": {
-  "faz": "Protege o Jace com um pedágio de ataque e usa as habilidades dele para pôr criaturas enormes em jogo.",
-  "joga": "Cada oponente precisa pagar 2 para atacar o Jace, o que dá tempo para acumular lealdade. O menos três troca uma ficha fraca por uma surpresa como Archon of Cruelty, e White Sun's Twilight ajuda a criar essas fichas. As quatro cores e a curva alta tornam o começo delicado."
+  "does": "Protege o Jace com um pedágio de ataque e usa as habilidades dele para pôr criaturas enormes em jogo.",
+  "plays": "Cada oponente precisa pagar 2 para atacar o Jace, o que dá tempo para acumular lealdade. O menos três troca uma ficha fraca por uma surpresa como Archon of Cruelty, e White Sun's Twilight ajuda a criar essas fichas. As quatro cores e a curva alta tornam o começo delicado."
  },
  "MutantMenace_PIP": {
-  "faz": "Espalha radiação pela mesa, mói os baralhos e engorda Mutantes com cada carta que cai.",
-  "joga": "Os marcadores rad fazem todo mundo moer, e cada carta que não é terreno vira marcador +1/+1 nas suas criaturas. Mirelurk Queen rende cartas, enquanto Hardened Scales e Inexorable Tide aceleram a escalada. A radiação também atinge você e tira vida, então acompanhe o próprio total."
+  "does": "Espalha radiação pela mesa, mói os baralhos e engorda Mutantes com cada carta que cai.",
+  "plays": "Os marcadores rad fazem todo mundo moer, e cada carta que não é terreno vira marcador +1/+1 nas suas criaturas. Mirelurk Queen rende cartas, enquanto Hardened Scales e Inexorable Tide aceleram a escalada. A radiação também atinge você e tira vida, então acompanhe o próprio total."
  },
  "MysticIntellect_C19": {
-  "faz": "Lança de novo instantâneos e feitiços do cemitério e ainda copia o primeiro deles em cada turno.",
-  "joga": "Cartas com flashback como Think Twice rendem várias vezes, então gastar cedo não custa caro. Burning Vengeance e Secrets of the Dead dão dano e cartas a cada uso, o que vai cansando a mesa. A vitória é demorada, e um exílio de cemitério leva embora boa parte dos seus recursos."
+  "does": "Lança de novo instantâneos e feitiços do cemitério e ainda copia o primeiro deles em cada turno.",
+  "plays": "Cartas com flashback como Think Twice rendem várias vezes, então gastar cedo não custa caro. Burning Vengeance e Secrets of the Dead dão dano e cartas a cada uso, o que vai cansando a mesa. A vitória é demorada, e um exílio de cemitério leva embora boa parte dos seus recursos."
  },
  "NatureOfTheBeast_C13": {
-  "faz": "Guarda mana em forma de marcadores e gasta depois como dano, fichas ou criaturas maiores.",
-  "joga": "Você acelera com terrenos, lança o comandante bem caro e usa os marcadores conforme a necessidade. Warstorm Surge e Where Ancients Tread fazem cada ficha grande virar dano direto, e Avenger of Zendikar enche a mesa sozinho. Como muito se concentra em Marath, uma remoção antes de você usar os marcadores atrapalha."
+  "does": "Guarda mana em forma de marcadores e gasta depois como dano, fichas ou criaturas maiores.",
+  "plays": "Você acelera com terrenos, lança o comandante bem caro e usa os marcadores conforme a necessidade. Warstorm Surge e Where Ancients Tread fazem cada ficha grande virar dano direto, e Avenger of Zendikar enche a mesa sozinho. Como muito se concentra em Marath, uma remoção antes de você usar os marcadores atrapalha."
  },
  "NatureSVengeance_C18": {
-  "faz": "Descarta e sacrifica terrenos sabendo que eles voltam, e ganha algo cada vez que caem em campo.",
-  "joga": "Lord Windgrace troca cartas e traz terrenos de volta do cemitério, o que alimenta Turntimber Sower e Avenger of Zendikar. Com mana de sobra, sobram criaturas grandes para atacar. O começo pede atenção ao que mandar para o cemitério, e exilar esse cemitério atrapalha bastante."
+  "does": "Descarta e sacrifica terrenos sabendo que eles voltam, e ganha algo cada vez que caem em campo.",
+  "plays": "Lord Windgrace troca cartas e traz terrenos de volta do cemitério, o que alimenta Turntimber Sower e Avenger of Zendikar. Com mana de sobra, sobram criaturas grandes para atacar. O começo pede atenção ao que mandar para o cemitério, e exilar esse cemitério atrapalha bastante."
  },
  "NecronDynasties_40K": {
-  "faz": "Necrons que se recusam a ficar mortos voltam do cemitério para uma segunda investida.",
-  "joga": "O comandante ataca e mói três cartas, trazendo uma criatura artefato para a mão, e muitas peças ainda têm unearth. Imotekh the Stormlord responde com novos guerreiros quando artefatos saem do seu cemitério, e Living Death pode devolver tudo de uma vez. É um deck de uma cor só, fácil na mana, mas lento para começar."
+  "does": "Necrons que se recusam a ficar mortos voltam do cemitério para uma segunda investida.",
+  "plays": "O comandante ataca e mói três cartas, trazendo uma criatura artefato para a mão, e muitas peças ainda têm unearth. Imotekh the Stormlord responde com novos guerreiros quando artefatos saem do seu cemitério, e Living Death pode devolver tudo de uma vez. É um deck de uma cor só, fácil na mana, mas lento para começar."
  },
  "ObscuraOperation_NCC": {
-  "faz": "Passa um atacante sem chance de bloqueio e aproveita para filtrar a mão e golpear em dobro.",
-  "joga": "Cada ataque deixa uma criatura imbloqueável com connive e dá double strike a outra menor, então você quer pelo menos duas delas em campo. Thief of Sanity e Tivit, Seller of Secrets rendem muito quando sempre acertam. Os corpos são modestos, e uma mesa limpa obriga você a recomeçar devagar."
+  "does": "Passa um atacante sem chance de bloqueio e aproveita para filtrar a mão e golpear em dobro.",
+  "plays": "Cada ataque deixa uma criatura imbloqueável com connive e dá double strike a outra menor, então você quer pelo menos duas delas em campo. Thief of Sanity e Tivit, Seller of Secrets rendem muito quando sempre acertam. Os corpos são modestos, e uma mesa limpa obriga você a recomeçar devagar."
  },
  "OddsAndEnds_SLD": {
-  "faz": "Mexe no topo do grimório para conjurar de graça cartas de custo ímpar sempre que ataca.",
-  "joga": "A Yennett revela o topo a cada ataque e lança a carta sem pagar se o custo for ímpar, senão você só compra. Brainstorm, Sensei's Divining Top e Ponder deixam a carta certa esperando. O resto é uma coleção de efeitos estranhos como Shared Fate, que pedem leitura e mudam bastante o jogo."
+  "does": "Mexe no topo do grimório para conjurar de graça cartas de custo ímpar sempre que ataca.",
+  "plays": "A Yennett revela o topo a cada ataque e lança a carta sem pagar se o custo for ímpar, senão você só compra. Brainstorm, Sensei's Divining Top e Ponder deixam a carta certa esperando. O resto é uma coleção de efeitos estranhos como Shared Fate, que pedem leitura e mudam bastante o jogo."
  },
  "OpenHostility_C16": {
-  "faz": "Ataca um oponente e faz outro, escolhido desde o começo, sofrer o mesmo dano.",
-  "joga": "O plano é simples, porque você só precisa de criaturas e de um caminho livre em alguém da mesa. Tana, the Bloodsower enche o campo de Saprolings e Stonehoof Chieftain torna os ataques muito mais seguros. O escolhido percebe cedo que está sendo mirado e costuma ir atrás da comandante."
+  "does": "Ataca um oponente e faz outro, escolhido desde o começo, sofrer o mesmo dano.",
+  "plays": "O plano é simples, porque você só precisa de criaturas e de um caminho livre em alguém da mesa. Tana, the Bloodsower enche o campo de Saprolings e Stonehoof Chieftain torna os ataques muito mais seguros. O escolhido percebe cedo que está sendo mirado e costuma ir atrás da comandante."
  },
  "Painbow_DMC": {
-  "faz": "Usa as cinco cores de uma vez, premiando cartas multicoloridas com fichas, marcadores e dano.",
-  "joga": "Os primeiros turnos vão para acertar a mana, e depois as cartas de várias cores começam a render em dobro. Mana Cannons atira a cada uma delas, e Iridian Maelstrom limpa quase tudo que não tenha as cinco. A base de cores é o ponto frágil e às vezes trava a mão."
+  "does": "Usa as cinco cores de uma vez, premiando cartas multicoloridas com fichas, marcadores e dano.",
+  "plays": "Os primeiros turnos vão para acertar a mana, e depois as cartas de várias cores começam a render em dobro. Mana Cannons atira a cada uma delas, e Iridian Maelstrom limpa quase tudo que não tenha as cinco. A base de cores é o ponto frágil e às vezes trava a mão."
  },
  "ParadoxPower_WHO": {
-  "faz": "Conjura de fora da mão, seja do exílio ou do cemitério, e espalha marcadores a cada vez.",
-  "joga": "A companheira exila cartas para você jogar e a Doutora recompensa isso com +1/+1, desvirando quem tem marcador no fim do turno. Impending Flux e Flaming Tyrannosaurus aproveitam muito bem essas conjurações. Há várias janelas de tempo para controlar, o que pede planejamento."
+  "does": "Conjura de fora da mão, seja do exílio ou do cemitério, e espalha marcadores a cada vez.",
+  "plays": "A companheira exila cartas para você jogar e a Doutora recompensa isso com +1/+1, desvirando quem tem marcador no fim do turno. Impending Flux e Flaming Tyrannosaurus aproveitam muito bem essas conjurações. Há várias janelas de tempo para controlar, o que pede planejamento."
  },
  "PartyTime_CLB": {
-  "faz": "Monta um grupo de aventureiros com Cleric, Rogue, Warrior e Wizard, muitos deles vindos do topo do baralho.",
-  "joga": "Você olha a carta de cima quando quiser e pode conjurar essas classes dali, o que quase aumenta a sua mão. Com as quatro em campo o time todo cresce e ganha deathtouch, e Burakos, Party Leader bate ainda mais fundo. Skullclamp transforma os corpos pequenos em cartas, mas cuidado com o Stick Together, que também poda o seu excesso."
+  "does": "Monta um grupo de aventureiros com Cleric, Rogue, Warrior e Wizard, muitos deles vindos do topo do baralho.",
+  "plays": "Você olha a carta de cima quando quiser e pode conjurar essas classes dali, o que quase aumenta a sua mão. Com as quatro em campo o time todo cresce e ganha deathtouch, e Burakos, Party Leader bate ainda mais fundo. Skullclamp transforma os corpos pequenos em cartas, mas cuidado com o Stick Together, que também poda o seu excesso."
  },
  "PeaceOffering_BLC": {
-  "faz": "Distribui cartas e presentes pela mesa enquanto as suas próprias criaturas crescem e ganham asas.",
-  "joga": "Cada mágica que você conjura dá uma carta a um oponente e um marcador +1/+1 a uma criatura, e a segunda do turno compra duas para você. Psychosis Crawler e Triskaidekaphile aproveitam a mão cheia. Negociar ajuda a ganhar tempo, mas lembre que você também está alimentando quem vai tentar te derrubar."
+  "does": "Distribui cartas e presentes pela mesa enquanto as suas próprias criaturas crescem e ganham asas.",
+  "plays": "Cada mágica que você conjura dá uma carta a um oponente e um marcador +1/+1 a uma criatura, e a segunda do turno compra duas para você. Psychosis Crawler e Triskaidekaphile aproveitam a mão cheia. Negociar ajuda a ganhar tempo, mas lembre que você também está alimentando quem vai tentar te derrubar."
  },
  "PeerThroughTime_C14": {
-  "faz": "Acumula pedras de mana, compra muitas cartas e termina com monstros marinhos e esfinges.",
-  "joga": "Você passa o começo montando Thran Dynamo e outros artefatos enquanto devolve ou transforma as ameaças alheias. Teferi desvira essas fontes e adianta lançamentos como Breaching Leviathan ou Rite of Replication. O deck demora para aparecer, então um oponente muito agressivo pode bater antes de você se armar."
+  "does": "Acumula pedras de mana, compra muitas cartas e termina com monstros marinhos e esfinges.",
+  "plays": "Você passa o começo montando Thran Dynamo e outros artefatos enquanto devolve ou transforma as ameaças alheias. Teferi desvira essas fontes e adianta lançamentos como Breaching Leviathan ou Rite of Replication. O deck demora para aparecer, então um oponente muito agressivo pode bater antes de você se armar."
  },
  "PhantomPremonition_KHC": {
-  "faz": "Guarda cartas no exílio para depois e ganha um Spirit voador sempre que faz isso.",
-  "joga": "Foretell deixa você pagar aos poucos, e efeitos como Ghostly Flicker tiram e devolvem criaturas para repetir o que fazem ao entrar. Os Spirits vão se acumulando até o ataque aéreo ficar sério, ainda mais com Empyrean Eagle. O dano demora a aparecer, e é preciso lembrar o que está guardado."
+  "does": "Guarda cartas no exílio para depois e ganha um Spirit voador sempre que faz isso.",
+  "plays": "Foretell deixa você pagar aos poucos, e efeitos como Ghostly Flicker tiram e devolvem criaturas para repetir o que fazem ao entrar. Os Spirits vão se acumulando até o ataque aéreo ficar sério, ainda mais com Empyrean Eagle. O dano demora a aparecer, e é preciso lembrar o que está guardado."
  },
  "PlanarPortal_AFC": {
-  "faz": "Joga cartas direto do exílio e ganha um Treasure a cada vez, o que paga mágicas cada vez maiores.",
-  "joga": "No fim do seu turno o comandante exila uma carta do topo que pode ser jogada até o fim do seu próximo turno, então planeje a mana para não desperdiçá-la. Theater of Horrors e Light Up the Stage abrem mais janelas assim, e Marionette Master faz cada Treasure gasto doer num oponente. O que sobra no exílio sem ser jogado se perde."
+  "does": "Joga cartas direto do exílio e ganha um Treasure a cada vez, o que paga mágicas cada vez maiores.",
+  "plays": "No fim do seu turno o comandante exila uma carta do topo que pode ser jogada até o fim do seu próximo turno, então planeje a mana para não desperdiçá-la. Theater of Horrors e Light Up the Stage abrem mais janelas assim, e Marionette Master faz cada Treasure gasto doer num oponente. O que sobra no exílio sem ser jogado se perde."
  },
  "PlaneswalkerParty_CMM": {
-  "faz": "Coloca vários planeswalkers em campo e protege todos até as habilidades dominarem a mesa.",
-  "joga": "Muros, fichas e travas como Silent Arbiter seguram os ataques enquanto o comandante adiciona lealdade a um deles no fim do turno. Deepglow Skate dobra tudo de uma vez e The Chain Veil permite ativar de novo. Escolher a ordem das habilidades dá bastante o que pensar, e a mesa vai mirar em você."
+  "does": "Coloca vários planeswalkers em campo e protege todos até as habilidades dominarem a mesa.",
+  "plays": "Muros, fichas e travas como Silent Arbiter seguram os ataques enquanto o comandante adiciona lealdade a um deles no fim do turno. Deepglow Skate dobra tudo de uma vez e The Chain Veil permite ativar de novo. Escolher a ordem das habilidades dá bastante o que pensar, e a mesa vai mirar em você."
  },
  "PlunderTheGraves_C15": {
-  "faz": "Mata as próprias criaturas de propósito, porque no fim de cada turno seu uma delas volta do cemitério.",
-  "joga": "Criaturas como Sakura-Tribe Elder já se sacrificam sozinhas e alimentam a experiência do comandante. A cada turno algo útil retorna, e Mycoloth ou Spider Spawning deixam a mesa larga o bastante para vencer no ataque. A força cresce devagar e exílio de cemitério desmonta o plano."
+  "does": "Mata as próprias criaturas de propósito, porque no fim de cada turno seu uma delas volta do cemitério.",
+  "plays": "Criaturas como Sakura-Tribe Elder já se sacrificam sozinhas e alimentam a experiência do comandante. A cada turno algo útil retorna, e Mycoloth ou Spider Spawning deixam a mesa larga o bastante para vencer no ataque. A força cresce devagar e exílio de cemitério desmonta o plano."
  },
  "PoliticalPuppets_CMD": {
-  "faz": "Dá permanentes suas de presente para os oponentes e ganha cartas e vida em troca.",
-  "joga": "Você distribui coisas inconvenientes, como Goblin Cadets, e negocia com a mesa enquanto Ghostly Prison e Propaganda desviam os ataques para os outros. Insurrection pode encerrar a partida quando há muita criatura em jogo. Não existe um plano de ataque claro, e quem gosta de conversar e barganhar aproveita bem mais."
+  "does": "Dá permanentes suas de presente para os oponentes e ganha cartas e vida em troca.",
+  "plays": "Você distribui coisas inconvenientes, como Goblin Cadets, e negocia com a mesa enquanto Ghostly Prison e Propaganda desviam os ataques para os outros. Insurrection pode encerrar a partida quando há muita criatura em jogo. Não existe um plano de ataque claro, e quem gosta de conversar e barganhar aproveita bem mais."
  },
  "PowerHungry_C13": {
-  "faz": "Cria um bando de Kobolds e outras fichas só para sacrificar em troca de vantagens.",
-  "joga": "O comandante chega acompanhado de várias fichas 0/1, que por si só não assustam ninguém. Com Goblin Bombardment elas viram dano, e com Fecundity viram cartas. Vale esperar ter uma dessas peças antes de gastar os corpos, porque sem uma saída para o sacrifício o deck fica cheio de criatura fraca."
+  "does": "Cria um bando de Kobolds e outras fichas só para sacrificar em troca de vantagens.",
+  "plays": "O comandante chega acompanhado de várias fichas 0/1, que por si só não assustam ninguém. Com Goblin Bombardment elas viram dano, e com Fecundity viram cartas. Vale esperar ter uma dessas peças antes de gastar os corpos, porque sem uma saída para o sacrifício o deck fica cheio de criatura fraca."
  },
  "PrimalGenesis_C19": {
-  "faz": "Começa com uma ficha grande de Rhino e vai tirando cópias dela enquanto ataca.",
-  "joga": "O comandante já chega com um Rhino, e cada ataque seu multiplica a melhor ficha na mesa. Second Harvest e Full Flowering podem dobrar o exército de uma hora para outra. Tudo depende de ter corpos em campo, por isso uma limpeza de criaturas obriga você a recomeçar quase do zero."
+  "does": "Começa com uma ficha grande de Rhino e vai tirando cópias dela enquanto ataca.",
+  "plays": "O comandante já chega com um Rhino, e cada ataque seu multiplica a melhor ficha na mesa. Second Harvest e Full Flowering podem dobrar o exército de uma hora para outra. Tudo depende de ter corpos em campo, por isso uma limpeza de criaturas obriga você a recomeçar quase do zero."
  },
  "PrismariArtistry_SOC": {
-  "faz": "Conjura mágicas grandes para criar Elementais voadores do tamanho delas e ainda copiar o que der.",
-  "joga": "Se você lançou um instantâneo ou feitiço no turno, a Rootha põe um Elemental X/X com voo e haste em campo antes do ataque. Quanto mais caro o feitiço, maior o bicho, e Magma Opus é o exemplo óbvio. A curva alta deixa os primeiros turnos parados, então Storm-Kiln Artist e Mana Geyser fazem falta."
+  "does": "Conjura mágicas grandes para criar Elementais voadores do tamanho delas e ainda copiar o que der.",
+  "plays": "Se você lançou um instantâneo ou feitiço no turno, a Rootha põe um Elemental X/X com voo e haste em campo antes do ataque. Quanto mais caro o feitiço, maior o bicho, e Magma Opus é o exemplo óbvio. A curva alta deixa os primeiros turnos parados, então Storm-Kiln Artist e Mana Geyser fazem falta."
  },
  "PrismariPerformance_C21": {
-  "faz": "Lança instantâneas e feitiços caros e ganha Elementals grandes por causa deles.",
-  "joga": "Você junta pedras de mana e Treasure até conseguir pagar mágicas de 5 ou mais, que passam a deixar um 4/4 na mesa. Metallurgic Summonings e Veyran, Voice of Duality aumentam o retorno de cada uma. A curva é muito alta, então os primeiros turnos costumam ser só de preparação."
+  "does": "Lança instantâneas e feitiços caros e ganha Elementals grandes por causa deles.",
+  "plays": "Você junta pedras de mana e Treasure até conseguir pagar mágicas de 5 ou mais, que passam a deixar um 4/4 na mesa. Metallurgic Summonings e Veyran, Voice of Duality aumentam o retorno de cada uma. A curva é muito alta, então os primeiros turnos costumam ser só de preparação."
  },
  "QuandrixUnlimited_SOC": {
-  "faz": "Usa mágicas com X no custo, que vão ficando mais baratas e maiores conforme o comandante cresce.",
-  "joga": "A primeira mágica com X de cada turno dá dois marcadores à Zimone, e cada marcador abate o custo da próxima. Hydroid Krasis e Primordial Hydra entram bem maiores do que a mana sugere. Se a Zimone morre o desconto some, e o tempo para reconstruir os marcadores pode pesar."
+  "does": "Usa mágicas com X no custo, que vão ficando mais baratas e maiores conforme o comandante cresce.",
+  "plays": "A primeira mágica com X de cada turno dá dois marcadores à Zimone, e cada marcador abate o custo da próxima. Hydroid Krasis e Primordial Hydra entram bem maiores do que a mana sugere. Se a Zimone morre o desconto some, e o tempo para reconstruir os marcadores pode pesar."
  },
  "QuantumQuandrix_C21": {
-  "faz": "Dobra cada ficha que você criaria e enche a mesa de Fractals e outras criaturas.",
-  "joga": "Com Adrix and Nev em campo, qualquer gerador de fichas rende o dobro, e Rite of Replication fica especialmente boa. Curiosity Crafter transforma os ataques em cartas e Esix, Fractal Bloom troca as fichas por cópias de criaturas melhores. Contar tudo dá trabalho e, sem o comandante, o ritmo cai."
+  "does": "Dobra cada ficha que você criaria e enche a mesa de Fractals e outras criaturas.",
+  "plays": "Com Adrix and Nev em campo, qualquer gerador de fichas rende o dobro, e Rite of Replication fica especialmente boa. Curiosity Crafter transforma os ataques em cartas e Esix, Fractal Bloom troca as fichas por cópias de criaturas melhores. Contar tudo dá trabalho e, sem o comandante, o ritmo cai."
  },
  "QuickDraw_OTC": {
-  "faz": "Conjura várias mágicas baratas no mesmo turno, copia as melhores e vai queimando a mesa aos poucos.",
-  "joga": "Você passa os primeiros turnos comprando cartas e baixando peças como Guttersnipe, que machuca os oponentes a cada instantâneo ou feitiço. A partir da terceira mágica do turno a Stella Lee começa a copiar. Os turnos ficam longos e pedem atenção à ordem das cartas, e as suas criaturas protegem pouco."
+  "does": "Conjura várias mágicas baratas no mesmo turno, copia as melhores e vai queimando a mesa aos poucos.",
+  "plays": "Você passa os primeiros turnos comprando cartas e baixando peças como Guttersnipe, que machuca os oponentes a cada instantâneo ou feitiço. A partir da terceira mágica do turno a Stella Lee começa a copiar. Os turnos ficam longos e pedem atenção à ordem das cartas, e as suas criaturas protegem pouco."
  },
  "RainingCatsAndDogs_SLD": {
-  "faz": "Gatos e Cachorros se chamam uns aos outros e enchem a mesa inteira de fichas.",
-  "joga": "Conjurar um Cachorro traz um Gato e vice-versa, então misturar as duas famílias faz a mesa crescer depressa. Anointed Procession dobra as fichas e Beastmaster Ascension transforma o bando em ataque final. Com mana sobrando, o comandante também dá dano e cura, o que ajuda quando o combate trava."
+  "does": "Gatos e Cachorros se chamam uns aos outros e enchem a mesa inteira de fichas.",
+  "plays": "Conjurar um Cachorro traz um Gato e vice-versa, então misturar as duas famílias faz a mesa crescer depressa. Anointed Procession dobra as fichas e Beastmaster Ascension transforma o bando em ataque final. Com mana sobrando, o comandante também dá dano e cura, o que ajuda quando o combate trava."
  },
  "ReapTheTides_CMR": {
-  "faz": "Baixa terrenos extras, compra uma carta com cada um e termina com monstros do mar.",
-  "joga": "Depois que Aesi está em campo, é difícil ficar sem o que fazer, porque cada terreno traz outra carta. Avenger of Zendikar, Tromokratis e outros gigantes usam toda essa mana. Há muitas criaturas caras e pouca defesa barata, então os primeiros turnos podem ser apertados."
+  "does": "Baixa terrenos extras, compra uma carta com cada um e termina com monstros do mar.",
+  "plays": "Depois que Aesi está em campo, é difícil ficar sem o que fazer, porque cada terreno traz outra carta. Avenger of Zendikar, Tromokratis e outros gigantes usam toda essa mana. Há muitas criaturas caras e pouca defesa barata, então os primeiros turnos podem ser apertados."
  },
  "RebellionRising_ONC": {
-  "faz": "Manda fichas para a briga com double strike e ganha cartas novas a cada ataque.",
-  "joga": "Você produz corpos com Assemble the Legion e companhia e ataca sem parar, porque é o ataque que libera a carta exilada. Goldwardens' Gambit pode colocar cinco Rebeldes com haste de uma só vez. Jogar na frente desse jeito deixa você exposto a uma limpeza de mesa, então Clever Concealment vale ouro."
+  "does": "Manda fichas para a briga com double strike e ganha cartas novas a cada ataque.",
+  "plays": "Você produz corpos com Assemble the Legion e companhia e ataca sem parar, porque é o ataque que libera a carta exilada. Goldwardens' Gambit pode colocar cinco Rebeldes com haste de uma só vez. Jogar na frente desse jeito deixa você exposto a uma limpeza de mesa, então Clever Concealment vale ouro."
  },
  "ReignOfDragons_FDC": {
-  "faz": "Põe em campo dragões que podem chegar em dupla e queimam quem estiver no caminho.",
-  "joga": "Enquanto acelera com os orbes e Dragonlord's Servant, você segura as criaturas menores com remoções como Lightning Bolt. Com a Lathliss em campo cada dragão novo que não é ficha traz um irmão 5/5, e Scourge of Valkas converte isso em dano. O custo alto é o ponto fraco."
+  "does": "Põe em campo dragões que podem chegar em dupla e queimam quem estiver no caminho.",
+  "plays": "Enquanto acelera com os orbes e Dragonlord's Servant, você segura as criaturas menores com remoções como Lightning Bolt. Com a Lathliss em campo cada dragão novo que não é ficha traz um irmão 5/5, e Scourge of Valkas converte isso em dano. O custo alto é o ponto fraco."
  },
  "RevenantRecon_MKC": {
-  "faz": "Usa surveil para encher o cemitério e depois traz de volta, uma por turno, criaturas menores que o Mirko.",
-  "joga": "Cada surveil aumenta Mirko, que no fim do turno devolve uma criatura menor do que ele, então paciência melhora as opções. Doom Whisperer e Unshakable Tail alimentam o processo, e Rise of the Dark Realms pode encerrar a partida. Cartas que atacam o seu cemitério atrapalham bastante."
+  "does": "Usa surveil para encher o cemitério e depois traz de volta, uma por turno, criaturas menores que o Mirko.",
+  "plays": "Cada surveil aumenta Mirko, que no fim do turno devolve uma criatura menor do que ele, então paciência melhora as opções. Doom Whisperer e Unshakable Tail alimentam o processo, e Rise of the Dark Realms pode encerrar a partida. Cartas que atacam o seu cemitério atrapalham bastante."
  },
  "RevivalTranceFinalFantasyVi_FIC": {
-  "faz": "Descarta e tritura o que tem de bom para depois reanimar, sempre com mais criaturas voltando.",
-  "joga": "No começo cartas como Stitcher's Supplier e Big Score vão alimentando o cemitério. O Cyan, Vengeful Samurai fica barato com ele cheio, e Sun Titan recupera peças menores a cada ataque. Vale olhar o cemitério antes de cada turno, porque metade das suas opções está lá."
+  "does": "Descarta e tritura o que tem de bom para depois reanimar, sempre com mais criaturas voltando.",
+  "plays": "No começo cartas como Stitcher's Supplier e Big Score vão alimentando o cemitério. O Cyan, Vengeful Samurai fica barato com ele cheio, e Sun Titan recupera peças menores a cada ataque. Vale olhar o cemitério antes de cada turno, porque metade das suas opções está lá."
  },
  "RidersOfRohan_LTC": {
-  "faz": "Humanos chamam reforços a cada combate e disputam o título de monarch para comprar mais.",
-  "joga": "Basta um Humano novo no turno para o comandante trazer dois cavaleiros com haste, e com seis Humanos você ainda compra. Éomer, King of Rohan e Shared Animosity fazem o ataque pesar de verdade. Manter a coroa exige bloqueadores, porque a mesa vai tentar tirá-la de você."
+  "does": "Humanos chamam reforços a cada combate e disputam o título de monarch para comprar mais.",
+  "plays": "Basta um Humano novo no turno para o comandante trazer dois cavaleiros com haste, e com seis Humanos você ainda compra. Éomer, King of Rohan e Shared Animosity fazem o ataque pesar de verdade. Manter a coroa exige bloqueadores, porque a mesa vai tentar tirá-la de você."
  },
  "RiveteersRampage_NCC": {
-  "faz": "Lança criaturas grandes com blitz para atacar na hora, comprar uma carta e sacrificá-las no fim.",
-  "joga": "A partir do quarto ou quinto turno quase todo bicho seu pode entrar com haste e sair deixando algo para trás. Woodfall Primus e Mitotic Slime aproveitam bem a morte, e Warstorm Surge faz cada chegada causar dano. O custo médio é alto, então uma mão sem rampa sofre no começo."
+  "does": "Lança criaturas grandes com blitz para atacar na hora, comprar uma carta e sacrificá-las no fim.",
+  "plays": "A partir do quarto ou quinto turno quase todo bicho seu pode entrar com haste e sair deixando algo para trás. Woodfall Primus e Mitotic Slime aproveitam bem a morte, e Warstorm Surge faz cada chegada causar dano. O custo médio é alto, então uma mão sem rampa sofre no começo."
  },
  "RuthlessRegiment_C20": {
-  "faz": "Reúne um batalhão de Humans que bate mais forte enquanto a comandante está em campo.",
-  "joga": "Você baixa gente barata, fortalece o grupo com Jirina e Thalia's Lieutenant e ataca cedo. Xathrid Necromancer e Zulaport Cutthroat fazem as perdas renderem alguma coisa. A pressão é boa no começo, mas contra criaturas grandes e remoções em massa o fôlego pode acabar."
+  "does": "Reúne um batalhão de Humans que bate mais forte enquanto a comandante está em campo.",
+  "plays": "Você baixa gente barata, fortalece o grupo com Jirina e Thalia's Lieutenant e ataca cedo. Xathrid Necromancer e Zulaport Cutthroat fazem as perdas renderem alguma coisa. A pressão é boa no começo, mas contra criaturas grandes e remoções em massa o fôlego pode acabar."
  },
  "Science_PIP": {
-  "faz": "Conjura artefatos para juntar energia e gasta essa energia para atacar mais forte, comprar cartas e recuperar peças.",
-  "joga": "Cada artefato que você conjura abastece a sua reserva, e a Dr. Madison Li deixa você escolher na hora como gastar. Panharmonicon e Mystic Forge ajudam a manter o fluxo até a mesa de máquinas ficar grande demais para os outros. A parte chata é controlar a energia e decidir se vale guardar para recuperar um artefato do cemitério."
+  "does": "Conjura artefatos para juntar energia e gasta essa energia para atacar mais forte, comprar cartas e recuperar peças.",
+  "plays": "Cada artefato que você conjura abastece a sua reserva, e a Dr. Madison Li deixa você escolher na hora como gastar. Panharmonicon e Mystic Forge ajudam a manter o fluxo até a mesa de máquinas ficar grande demais para os outros. A parte chata é controlar a energia e decidir se vale guardar para recuperar um artefato do cemitério."
  },
  "ScionsSpellcraftFinalFantasyXiv_FIC": {
-  "faz": "Joga mágicas que não são criaturas para drenar a mesa aos poucos e comprar cartas no fim do turno.",
-  "joga": "Você passa o começo com artefatos de mana e defesa até a Y'shtola aparecer. Daí em diante cartas como Into the Story e Syphon Mind rendem cartas e dano de uma vez, e Hermes, Overseer of Elpis deixa pássaros pelo caminho. Sem o comandante o plano perde força e o jogo fica bem mais lento."
+  "does": "Joga mágicas que não são criaturas para drenar a mesa aos poucos e comprar cartas no fim do turno.",
+  "plays": "Você passa o começo com artefatos de mana e defesa até a Y'shtola aparecer. Daí em diante cartas como Into the Story e Syphon Mind rendem cartas e dano de uma vez, e Hermes, Overseer of Elpis deixa pássaros pelo caminho. Sem o comandante o plano perde força e o jogo fica bem mais lento."
  },
  "ScrappySurvivors_PIP": {
-  "faz": "Veste as suas criaturas com auras e equipamentos, ataca com elas e junta fichas de Junk pelo caminho.",
-  "joga": "Você põe um corpo na mesa, pendura algo nele e começa a bater, ganhando Junk para ver cartas extras. All That Glitters e Puresteel Paladin rendem mais conforme a pilha de artefatos e encantamentos aumenta. Quando a criatura carregada morre você perde o embalo, embora o Dogmeat consiga trazer uma dessas peças de volta."
+  "does": "Veste as suas criaturas com auras e equipamentos, ataca com elas e junta fichas de Junk pelo caminho.",
+  "plays": "Você põe um corpo na mesa, pendura algo nele e começa a bater, ganhando Junk para ver cartas extras. All That Glitters e Puresteel Paladin rendem mais conforme a pilha de artefatos e encantamentos aumenta. Quando a criatura carregada morre você perde o embalo, embora o Dogmeat consiga trazer uma dessas peças de volta."
  },
  "SeizeControl_C15": {
-  "faz": "Vai barateando mágicas instantâneas e feitiços até as maiores saírem quase de graça.",
-  "joga": "Para ganhar experiência você precisa lançar mágicas cada vez mais caras, então a ordem delas importa muito. Depois de alguns degraus, Comet Storm e Blue Sun's Zenith ficam enormes e Mizzix's Mastery reaproveita o cemitério. Há poucas criaturas, e sem o comandante a mão pesa."
+  "does": "Vai barateando mágicas instantâneas e feitiços até as maiores saírem quase de graça.",
+  "plays": "Para ganhar experiência você precisa lançar mágicas cada vez mais caras, então a ordem delas importa muito. Depois de alguns degraus, Comet Storm e Blue Sun's Zenith ficam enormes e Mizzix's Mastery reaproveita o cemitério. Há poucas criaturas, e sem o comandante a mão pesa."
  },
  "SilverquillInfluence_SOC": {
-  "faz": "Encanta criaturas suas e dos outros, força os adversários a brigarem entre si e compra cartas com isso.",
-  "joga": "Cada encantamento que entra deixa você virar um possível bloqueador e aplicar goad nele, e ataques de criaturas com as suas auras rendem cartas. Coercive Impetus em uma ameaça alheia faz ela trabalhar para você. Eldrazi Conscription resolve partidas, mas perder a criatura encantada ainda dói bastante."
+  "does": "Encanta criaturas suas e dos outros, força os adversários a brigarem entre si e compra cartas com isso.",
+  "plays": "Cada encantamento que entra deixa você virar um possível bloqueador e aplicar goad nele, e ataques de criaturas com as suas auras rendem cartas. Coercive Impetus em uma ameaça alheia faz ela trabalhar para você. Eldrazi Conscription resolve partidas, mas perder a criatura encantada ainda dói bastante."
  },
  "SilverquillStatement_C21": {
-  "faz": "Premia quem ataca os seus oponentes com cartas e Inklings, enquanto as suas criaturas ganham marcadores.",
-  "joga": "Você convence a mesa a brigar entre si com Breena e Combat Calligrapher, e Ghostly Prison deixa o seu lado menos atraente. As criaturas crescem sem que você precise se expor, até a hora de atacar. Depende da reação dos oponentes, e quem se recusa a cooperar diminui o ganho."
+  "does": "Premia quem ataca os seus oponentes com cartas e Inklings, enquanto as suas criaturas ganham marcadores.",
+  "plays": "Você convence a mesa a brigar entre si com Breena e Combat Calligrapher, e Ghostly Prison deixa o seu lado menos atraente. As criaturas crescem sem que você precise se expor, até a hora de atacar. Depende da reação dos oponentes, e quem se recusa a cooperar diminui o ganho."
  },
  "SliverSwarm_CMM": {
-  "faz": "Cada Sliver empresta sua habilidade a todos os outros, e os mortos voltam para mais um ataque.",
-  "joga": "Com mana das cinco cores ajustada por Manaweft Sliver e companhia, o enxame vai ganhando asas, haste e força a cada peça nova. Depois de uma limpeza, o encore do comandante traz cópias direto do cemitério, e Sliver Hivelord deixa o grupo indestrutível. Somar todas as habilidades exige atenção."
+  "does": "Cada Sliver empresta sua habilidade a todos os outros, e os mortos voltam para mais um ataque.",
+  "plays": "Com mana das cinco cores ajustada por Manaweft Sliver e companhia, o enxame vai ganhando asas, haste e força a cada peça nova. Depois de uma limpeza, o encore do comandante traz cópias direto do cemitério, e Sliver Hivelord deixa o grupo indestrutível. Somar todas as habilidades exige atenção."
  },
  "SneakAttack_ZNC": {
-  "faz": "Passa Rogues pelos bloqueios, mói o grimório de quem apanhou e compra cartas com isso.",
-  "joga": "Criaturas difíceis de bloquear como Slither Blade mantêm os golpes chegando desde cedo. Com o cemitério dos outros cheio, Soaring Thought-Thief fortalece o grupo e Consuming Aberration fica enorme. Os corpos são pequenos, então uma mesa com muitos voadores ou uma limpeza atrapalham bastante."
+  "does": "Passa Rogues pelos bloqueios, mói o grimório de quem apanhou e compra cartas com isso.",
+  "plays": "Criaturas difíceis de bloquear como Slither Blade mantêm os golpes chegando desde cedo. Com o cemitério dos outros cheio, Soaring Thought-Thief fortalece o grupo e Consuming Aberration fica enorme. Os corpos são pequenos, então uma mesa com muitos voadores ou uma limpeza atrapalham bastante."
  },
  "SpiritSquadron_VOC": {
-  "faz": "Espíritos voadores atacam por cima das defesas, e os que não são fichas deixam mais Espíritos ao cair ou acertar.",
-  "joga": "Cada Espírito que você já controla barateia o comandante, então os primeiros turnos valem muito. Drogskol Captain e Supreme Phantom engordam o bando, e com Haunted Library até as mortes do outro lado viram reforço. As criaturas são pequenas e sofrem com remoções em massa, por isso vale não jogar a mão inteira de uma vez."
+  "does": "Espíritos voadores atacam por cima das defesas, e os que não são fichas deixam mais Espíritos ao cair ou acertar.",
+  "plays": "Cada Espírito que você já controla barateia o comandante, então os primeiros turnos valem muito. Drogskol Captain e Supreme Phantom engordam o bando, e com Haunted Library até as mortes do outro lado viram reforço. As criaturas são pequenas e sofrem com remoções em massa, por isso vale não jogar a mão inteira de uma vez."
  },
  "SquirreledAway_BLC": {
-  "faz": "Cria um monte de esquilos, usa as fichas como mana ou sacrifício e drena a mesa quando eles morrem.",
-  "joga": "Os esquilos começam a aparecer cedo e a Hazel copia uma ficha sua no fim de cada turno seu. Skullclamp troca fichas por cartas, enquanto Zulaport Cutthroat cobra vida dos oponentes por cada criatura que se vai. O tabuleiro cresce tanto que vale separar fichas e marcadores antes de começar."
+  "does": "Cria um monte de esquilos, usa as fichas como mana ou sacrifício e drena a mesa quando eles morrem.",
+  "plays": "Os esquilos começam a aparecer cedo e a Hazel copia uma ficha sua no fim de cada turno seu. Skullclamp troca fichas por cartas, enquanto Zulaport Cutthroat cobra vida dos oponentes por cada criatura que se vai. O tabuleiro cresce tanto que vale separar fichas e marcadores antes de começar."
  },
  "StalwartUnity_C16": {
-  "faz": "Distribui cartas e terrenos para a mesa toda enquanto se protege atrás de taxas de ataque.",
-  "joga": "Todo mundo gosta de você no começo, e Ghostly Prison com Propaganda ajuda a manter essa paz. Psychosis Crawler aproveita as suas compras para tirar vida dos oponentes. O problema é que a generosidade também arma os outros, e fechar a partida exige escolher bem a hora de parar de ser gentil."
+  "does": "Distribui cartas e terrenos para a mesa toda enquanto se protege atrás de taxas de ataque.",
+  "plays": "Todo mundo gosta de você no começo, e Ghostly Prison com Propaganda ajuda a manter essa paz. Psychosis Crawler aproveita as suas compras para tirar vida dos oponentes. O problema é que a generosidade também arma os outros, e fechar a partida exige escolher bem a hora de parar de ser gentil."
  },
  "SubjectiveReality_C18": {
-  "faz": "Arruma o topo do grimório para que as cartas certas apareçam na hora exata.",
-  "joga": "Aminatou compra e devolve uma carta ao topo, o que prepara o miracle de Terminus ou de Entreat the Angels. Ela também exila e devolve suas permanentes, renovando efeitos de entrada como o de Mulldrifter. Planejar um ou dois turnos à frente é quase obrigatório, e sem essa preparação as cartas caras ficam presas na mão."
+  "does": "Arruma o topo do grimório para que as cartas certas apareçam na hora exata.",
+  "plays": "Aminatou compra e devolve uma carta ao topo, o que prepara o miracle de Terminus ou de Entreat the Angels. Ela também exila e devolve suas permanentes, renovando efeitos de entrada como o de Mulldrifter. Planejar um ou dois turnos à frente é quase obrigatório, e sem essa preparação as cartas caras ficam presas na mão."
  },
  "SultaiArisen_TDC": {
-  "faz": "Tritura o próprio grimório e usa o cemitério como segunda mão, ganhando zumbis quando algo sai de lá.",
-  "joga": "O Teval tritura três ao atacar e devolve um terreno, o que já cria um Zombie Druid. Life from the Loam mantém a roda girando e Living Death pode virar a mesa inteira de uma vez. Há muitas opções escondidas no cemitério, então os turnos demoram e um exílio bem colocado dói."
+  "does": "Tritura o próprio grimório e usa o cemitério como segunda mão, ganhando zumbis quando algo sai de lá.",
+  "plays": "O Teval tritura três ao atacar e devolve um terreno, o que já cria um Zombie Druid. Life from the Loam mantém a roda girando e Living Death pode virar a mesa inteira de uma vez. Há muitas opções escondidas no cemitério, então os turnos demoram e um exílio bem colocado dói."
  },
  "SwellTheHost_C15": {
-  "faz": "Criaturas pequenas rendem experiência, e a experiência vira marcadores em quem você escolher.",
-  "joga": "Você baixa bichos baratos como Elvish Visionary e, a partir de certo ponto, cada combate transforma um deles numa ameaça séria. Orochi Hatchery fornece Snakes em quantidade, e Kaseto, Orochi Archmage faz uma delas passar sem bloqueio. Sem o comandante em campo o exército continua pequeno."
+  "does": "Criaturas pequenas rendem experiência, e a experiência vira marcadores em quem você escolher.",
+  "plays": "Você baixa bichos baratos como Elvish Visionary e, a partir de certo ponto, cada combate transforma um deles numa ameaça séria. Orochi Hatchery fornece Snakes em quantidade, e Kaseto, Orochi Archmage faz uma delas passar sem bloqueio. Sem o comandante em campo o exército continua pequeno."
  },
  "SwornToDarkness_C14": {
-  "faz": "Cria Demons e Zombies, sacrifica o que sobra e vai tirando a vida da mesa aos poucos.",
-  "joga": "É um jogo de desgaste, com muita remoção e criaturas que ainda rendem algo quando morrem. Ghoulcaller Gisa multiplica um corpo grande em vários Zombies, e Gray Merchant of Asphodel drena todos os oponentes de uma vez. Sendo só preto, o deck quase não tem resposta para artefatos e encantamentos."
+  "does": "Cria Demons e Zombies, sacrifica o que sobra e vai tirando a vida da mesa aos poucos.",
+  "plays": "É um jogo de desgaste, com muita remoção e criaturas que ainda rendem algo quando morrem. Ghoulcaller Gisa multiplica um corpo grande em vários Zombies, e Gray Merchant of Asphodel drena todos os oponentes de uma vez. Sendo só preto, o deck quase não tem resposta para artefatos e encantamentos."
  },
  "SymbioticSwarm_C20": {
-  "faz": "Junta habilidades no cemitério e as entrega às suas criaturas em forma de marcadores.",
-  "joga": "O começo é de encher o cemitério com cartas como Satyr Wayfinder, procurando voar, atropelar ou indestructible. Quando Kathril entra, as suas criaturas ganham essas habilidades e ele cresce junto, muitas vezes pronto para matar com dano de comandante. Exílio de cemitério antes disso esvazia o plano."
+  "does": "Junta habilidades no cemitério e as entrega às suas criaturas em forma de marcadores.",
+  "plays": "O começo é de encher o cemitério com cartas como Satyr Wayfinder, procurando voar, atropelar ou indestructible. Quando Kathril entra, as suas criaturas ganham essas habilidades e ele cresce junto, muitas vezes pronto para matar com dano de comandante. Exílio de cemitério antes disso esvazia o plano."
  },
  "TemurRoar_TDC": {
-  "faz": "Acelera mana e joga um dragão atrás do outro, comprando cartas e causando dano pelo caminho.",
-  "joga": "Nos primeiros turnos você busca terrenos e baixa a Eshki, que cresce a cada criatura conjurada. Depois vêm ameaças como Atarka, World Render e Scourge of the Throne, com Dragon Tempest dando haste e dano na entrada. A curva é alta, então fique com mãos iniciais que tenham aceleração."
+  "does": "Acelera mana e joga um dragão atrás do outro, comprando cartas e causando dano pelo caminho.",
+  "plays": "Nos primeiros turnos você busca terrenos e baixa a Eshki, que cresce a cada criatura conjurada. Depois vêm ameaças como Atarka, World Render e Scourge of the Throne, com Dragon Tempest dando haste e dano na entrada. A curva é alta, então fique com mãos iniciais que tenham aceleração."
  },
  "TheFantasticFour_MSC": {
-  "faz": "Conjura uma mágica que não seja criatura por turno para ativar os bônus do Quarteto no combate.",
-  "joga": "Com o gatilho ligado, a Invisible Woman cria muralhas, o Mister Fantastic compra carta e The Thing ganha marcadores. Feitiços de terreno como Cultivate e Three Visits servem para isso logo cedo. As habilidades caras pedem as quatro cores ao mesmo tempo, o que nem sempre acontece."
+  "does": "Conjura uma mágica que não seja criatura por turno para ativar os bônus do Quarteto no combate.",
+  "plays": "Com o gatilho ligado, a Invisible Woman cria muralhas, o Mister Fantastic compra carta e The Thing ganha marcadores. Feitiços de terreno como Cultivate e Three Visits servem para isso logo cedo. As habilidades caras pedem as quatro cores ao mesmo tempo, o que nem sempre acontece."
  },
  "TheHostsOfMordor_LTC": {
-  "faz": "Junta um exército de Orcs, enche o cemitério e traz de lá os monstros de Mordor.",
-  "joga": "As mágicas que não são criaturas alimentam o exército com Saruman, the White Hand, e o comandante, quando conjurado, já devolve uma criatura do cemitério. Living Death ou Reanimate podem virar uma partida que parecia perdida. O custo médio é alto e há várias decisões de timing, então os primeiros turnos pedem cuidado."
+  "does": "Junta um exército de Orcs, enche o cemitério e traz de lá os monstros de Mordor.",
+  "plays": "As mágicas que não são criaturas alimentam o exército com Saruman, the White Hand, e o comandante, quando conjurado, já devolve uma criatura do cemitério. Living Death ou Reanimate podem virar uma partida que parecia perdida. O custo médio é alto e há várias decisões de timing, então os primeiros turnos pedem cuidado."
  },
  "TheRuinousPowers_40K": {
-  "faz": "Demônios do Caos drenam os oponentes e cada ponto perdido rende mágicas de graça com cascade.",
-  "joga": "A ordem é tudo aqui, porque primeiro você tira vida e só depois conjura da mão para ganhar o cascade. Great Unclean One drena a mesa no fim do turno e Be'lakor, the Dark Master enche a mão em troca da sua própria vida. São muitas cartas caras e muito texto para ler, o que pede alguma familiaridade."
+  "does": "Demônios do Caos drenam os oponentes e cada ponto perdido rende mágicas de graça com cascade.",
+  "plays": "A ordem é tudo aqui, porque primeiro você tira vida e só depois conjura da mão para ganhar o cascade. Great Unclean One drena a mesa no fim do turno e Be'lakor, the Dark Master enche a mão em troca da sua própria vida. São muitas cartas caras e muito texto para ler, o que pede alguma familiaridade."
  },
  "TimelessWisdom_C20": {
-  "faz": "Troca cartas com cycling o tempo todo e ganha fichas, dano ou vida a cada troca.",
-  "joga": "O primeiro cycling do turno sai de graça, o que mantém a mão girando mesmo com pouca mana. Drake Haven, Astral Drift e Lightning Rift recompensam cada descarte, e é por essas peças que o deck ganha. Sem nenhuma delas você só está procurando cartas, e há muitos gatilhos para lembrar."
+  "does": "Troca cartas com cycling o tempo todo e ganha fichas, dano ou vida a cada troca.",
+  "plays": "O primeiro cycling do turno sai de graça, o que mantém a mão girando mesmo com pouca mana. Drake Haven, Astral Drift e Lightning Rift recompensam cada descarte, e é por essas peças que o deck ganha. Sem nenhuma delas você só está procurando cartas, e há muitos gatilhos para lembrar."
  },
  "TimeyWimey_WHO": {
-  "faz": "Guarda cartas no tempo com suspend e as solta mais tarde, fortalecendo quem viaja junto.",
-  "joga": "Atacar faz o comandante suspender uma carta nova, e sua companheira cresce com os marcadores de tempo espalhados. Clockspinning e The Wedding of River Song ajudam a adiantar ou alimentar a fila. Você precisa saber quando cada coisa vai sair, e uma partida curta mal dá tempo para tudo."
+  "does": "Guarda cartas no tempo com suspend e as solta mais tarde, fortalecendo quem viaja junto.",
+  "plays": "Atacar faz o comandante suspender uma carta nova, e sua companheira cresce com os marcadores de tempo espalhados. Clockspinning e The Wedding of River Song ajudam a adiantar ou alimentar a fila. Você precisa saber quando cada coisa vai sair, e uma partida curta mal dá tempo para tudo."
  },
  "TinkerTime_MOC": {
-  "faz": "Fabrica vários tipos de ficha artefato e ganha Gremlins maiores quanto mais tipos tiver.",
-  "joga": "Vale juntar Treasure, Food, Clue e Thopter, porque o Gremlin do fim do turno recebe um marcador para cada nome diferente. Academy Manufactor entrega três deles de uma vez e Tireless Provisioner acompanha os seus terrenos. O começo parece disperso até o comandante aparecer."
+  "does": "Fabrica vários tipos de ficha artefato e ganha Gremlins maiores quanto mais tipos tiver.",
+  "plays": "Vale juntar Treasure, Food, Clue e Thopter, porque o Gremlin do fim do turno recebe um marcador para cada nome diferente. Academy Manufactor entrega três deles de uma vez e Tireless Provisioner acompanha os seus terrenos. O começo parece disperso até o comandante aparecer."
  },
  "TokenTriumph_SCD": {
-  "faz": "Enche o campo de fichas e depois fortalece todas para um ataque grande.",
-  "joga": "Cada vez que o comandante é virado aparece um Soldado com lifelink, e Presence of Gond deixa isso ainda mais proveitoso ao dar a ele um jeito de virar. Com a mesa larga, Overrun ou Collective Blessing decidem a partida. Uma remoção em massa machuca bastante, então não baixe tudo de uma vez."
+  "does": "Enche o campo de fichas e depois fortalece todas para um ataque grande.",
+  "plays": "Cada vez que o comandante é virado aparece um Soldado com lifelink, e Presence of Gond deixa isso ainda mais proveitoso ao dar a ele um jeito de virar. Com a mesa larga, Overrun ou Collective Blessing decidem a partida. Uma remoção em massa machuca bastante, então não baixe tudo de uma vez."
  },
  "TramplesaurusRex_FDC": {
-  "faz": "Acelera a mana, baixa criaturas grandes e passa por cima de todo mundo com trample.",
-  "joga": "Elfos abrem o caminho e Carnage Tyrant ou Gigantosaurus chegam antes da hora. A Ghalta fica barata quanto mais poder você tem na mesa, e Garruk's Uprising dá trample e cartas. Quase tudo depende de criaturas, então uma varredura faz você recomeçar."
+  "does": "Acelera a mana, baixa criaturas grandes e passa por cima de todo mundo com trample.",
+  "plays": "Elfos abrem o caminho e Carnage Tyrant ou Gigantosaurus chegam antes da hora. A Ghalta fica barata quanto mais poder você tem na mesa, e Garruk's Uprising dá trample e cartas. Quase tudo depende de criaturas, então uma varredura faz você recomeçar."
  },
  "TrickyTerrain_M3C": {
-  "faz": "Coloca muitos terrenos em campo e faz cada um valer mais, virando criatura, cópia ou fonte extra de mana.",
-  "joga": "Com 44 terrenos no baralho você quase nunca fica para trás, e a Omo vai marcando terrenos que passam a contar como todos os tipos. Scute Swarm e Avenger of Zendikar convertem essas entradas em um exército. As interações entre os terrenos especiais são muitas e exigem ler as cartas com calma."
+  "does": "Coloca muitos terrenos em campo e faz cada um valer mais, virando criatura, cópia ou fonte extra de mana.",
+  "plays": "Com 44 terrenos no baralho você quase nunca fica para trás, e a Omo vai marcando terrenos que passam a contar como todos os tipos. Scute Swarm e Avenger of Zendikar convertem essas entradas em um exército. As interações entre os terrenos especiais são muitas e exigem ler as cartas com calma."
  },
  "TurtlePower_TMC": {
-  "faz": "Ataca com tartarugas, ninjas e mutantes que ganham marcador e compram carta quando passam.",
-  "joga": "As quatro tartarugas entram como parceiras e cada uma cuida de uma parte, de fichas a marcadores. Quando o comandante de cinco cores chega com haste, um ataque largo faz a mesa crescer e enche a sua mão. Reunir as cores pode atrasar, e Vigor ajuda muito na hora de trocar golpes."
+  "does": "Ataca com tartarugas, ninjas e mutantes que ganham marcador e compram carta quando passam.",
+  "plays": "As quatro tartarugas entram como parceiras e cada uma cuida de uma parte, de fichas a marcadores. Quando o comandante de cinco cores chega com haste, um ataque largo faz a mesa crescer e enche a sua mão. Reunir as cores pode atrasar, e Vigor ajuda muito na hora de trocar golpes."
  },
  "TyranidSwarm_40K": {
-  "faz": "Um enxame alienígena que nasce cheio de marcadores +1/+1 e compra cartas quando morre.",
-  "joga": "Muitas criaturas têm ravenous, então quanto mais mana você junta, maiores elas chegam e a rampa importa de verdade. Hardened Scales aumenta cada leva de marcadores, e Screamer-Killer solta dano sempre que um grandalhão é conjurado. Se o comandante morrer, ele volta com marcadores extras, o que compensa parte do imposto."
+  "does": "Um enxame alienígena que nasce cheio de marcadores +1/+1 e compra cartas quando morre.",
+  "plays": "Muitas criaturas têm ravenous, então quanto mais mana você junta, maiores elas chegam e a rampa importa de verdade. Hardened Scales aumenta cada leva de marcadores, e Screamer-Killer solta dano sempre que um grandalhão é conjurado. Se o comandante morrer, ele volta com marcadores extras, o que compensa parte do imposto."
  },
  "UndeadUnleashed_MIC": {
-  "faz": "Um exército de Zumbis que volta em fichas quando morre e pode ser sacrificado em troca de cartas.",
-  "joga": "A ideia é encher a mesa e não se preocupar muito com perdas, porque cada Zumbi que cai costuma deixar outro no lugar. Ravenous Rotbelly aproveita os sacrifícios para pressionar os oponentes, e Endless Ranks of the Dead faz a horda crescer sozinha. As fichas com decayed não bloqueiam, então cuidado ao atacar demais."
+  "does": "Um exército de Zumbis que volta em fichas quando morre e pode ser sacrificado em troca de cartas.",
+  "plays": "A ideia é encher a mesa e não se preocupar muito com perdas, porque cada Zumbi que cai costuma deixar outro no lugar. Ravenous Rotbelly aproveita os sacrifícios para pressionar os oponentes, e Endless Ranks of the Dead faz a horda crescer sozinha. As fichas com decayed não bloqueiam, então cuidado ao atacar demais."
  },
  "UpgradesUnleashed_NEC": {
-  "faz": "Equipa e encanta suas criaturas, que crescem a cada turno e ainda chamam Espíritos para ajudar.",
-  "joga": "Toda aura ou equipamento que entra traz uma ficha com menace, e no fim do turno quem estiver modificado ganha um marcador +1/+1. Peças como Bear Umbra e Komainu Battle Armor fazem uma criatura comum virar ameaça séria, e Silkguard protege o investimento na hora certa. Concentrar tudo num corpo só é arriscado."
+  "does": "Equipa e encanta suas criaturas, que crescem a cada turno e ainda chamam Espíritos para ajudar.",
+  "plays": "Toda aura ou equipamento que entra traz uma ficha com menace, e no fim do turno quem estiver modificado ganha um marcador +1/+1. Peças como Bear Umbra e Komainu Battle Armor fazem uma criatura comum virar ameaça séria, e Silkguard protege o investimento na hora certa. Concentrar tudo num corpo só é arriscado."
  },
  "UrzaSIronAlliance_BRC": {
-  "faz": "Fabrica Constructs que crescem com cada artefato seu e atacam com menace.",
-  "joga": "Criaturas artefato barateiam o comandante, e uma vez em campo ele entrega um Construct novo no fim de cada turno seu. Myr Battlesphere e Thopter Shop alargam o exército, e Cranial Plating transforma qualquer um deles numa ameaça. Uma carta que destrua artefatos em massa derruba quase toda a mesa, então guarde algum fôlego."
+  "does": "Fabrica Constructs que crescem com cada artefato seu e atacam com menace.",
+  "plays": "Criaturas artefato barateiam o comandante, e uma vez em campo ele entrega um Construct novo no fim de cada turno seu. Myr Battlesphere e Thopter Shop alargam o exército, e Cranial Plating transforma qualquer um deles numa ameaça. Uma carta que destrua artefatos em massa derruba quase toda a mesa, então guarde algum fôlego."
  },
  "VampiricBloodline_VOC": {
-  "faz": "Vampiros atacam, juntam fichas de Blood e usam esse sangue para trazer companheiros da mão.",
-  "joga": "Primeiro você precisa machucar alguém, porque é isso que gera Blood no fim do turno. Com duas fichas guardadas, um ataque do comandante coloca um Vampiro caro em campo de surpresa, e Stromkirk Captain ou Crossway Troublemakers deixam o combate muito ruim para quem bloqueia. Sem ele na mesa, a mão pode ficar pesada."
+  "does": "Vampiros atacam, juntam fichas de Blood e usam esse sangue para trazer companheiros da mão.",
+  "plays": "Primeiro você precisa machucar alguém, porque é isso que gera Blood no fim do turno. Com duas fichas guardadas, um ataque do comandante coloca um Vampiro caro em campo de surpresa, e Stromkirk Captain ou Crossway Troublemakers deixam o combate muito ruim para quem bloqueia. Sem ele na mesa, a mão pode ficar pesada."
  },
  "VampiricBloodlust_C17": {
-  "faz": "Cada Vampire lançado traz outro de brinde, e o bando cresce sempre que o comandante ataca.",
-  "joga": "A mesa enche depressa porque as fichas aparecem mesmo com o comandante guardado na zona de comando. Captivating Vampire e Door of Destinies deixam o exército difícil de parar, e Blood Artist pune quem tenta limpar o campo. A dificuldade está em repor a mão depois que as criaturas baratas acabam."
+  "does": "Cada Vampire lançado traz outro de brinde, e o bando cresce sempre que o comandante ataca.",
+  "plays": "A mesa enche depressa porque as fichas aparecem mesmo com o comandante guardado na zona de comando. Captivating Vampire e Door of Destinies deixam o exército difícil de parar, e Blood Artist pune quem tenta limpar o campo. A dificuldade está em repor a mão depois que as criaturas baratas acabam."
  },
  "VelociRampTor_LCC": {
-  "faz": "Dinossauros enormes que, uma vez por turno, trazem uma carta de brinde quando entram em campo.",
-  "joga": "Comece rampando com Drover of the Mighty e companhia e depois baixe os bichos, deixando o comandante fazer discover uma vez por turno pela resistência de quem entra. Wrathful Raptors faz o dano sofrido voltar para os outros, e Earthshaker Dreadmaw enche a mão. Sem rampa, o deck demora a aparecer."
+  "does": "Dinossauros enormes que, uma vez por turno, trazem uma carta de brinde quando entram em campo.",
+  "plays": "Comece rampando com Drover of the Mighty e companhia e depois baixe os bichos, deixando o comandante fazer discover uma vez por turno pela resistência de quem entra. Wrathful Raptors faz o dano sofrido voltar para os outros, e Earthshaker Dreadmaw enche a mão. Sem rampa, o deck demora a aparecer."
  },
  "VirtueAndValor_WOC": {
-  "faz": "Cobre as criaturas de auras e Roles e compra cartas quando elas conectam.",
-  "joga": "O comandante cola um Virtuous Role em outra criatura ao entrar e ao atacar, e qualquer encantada que acerte um jogador lhe dá uma carta. Ethereal Armor e Ancestral Mask crescem rápido numa mesa cheia de encantamentos. Uma remoção em resposta à aura custa caro, então escolha o alvo com calma."
+  "does": "Cobre as criaturas de auras e Roles e compra cartas quando elas conectam.",
+  "plays": "O comandante cola um Virtuous Role em outra criatura ao entrar e ao atacar, e qualquer encantada que acerte um jogador lhe dá uma carta. Ethereal Armor e Ancestral Mask crescem rápido numa mesa cheia de encantamentos. Uma remoção em resposta à aura custa caro, então escolha o alvo com calma."
  },
  "WadeIntoBattle_C15": {
-  "faz": "Baixa gigantes um atrás do outro e faz o comandante crescer a cada um deles.",
-  "joga": "Depois de alguns turnos juntando pedras de mana, você lança criaturas de custo 5 ou mais e ataca com o que tiver de maior. Gisela, Blade of Goldnight e Sunrise Sovereign deixam os combates muito difíceis para os outros. A curva é alta, e uma mão inicial sem aceleração costuma ficar parada."
+  "does": "Baixa gigantes um atrás do outro e faz o comandante crescer a cada um deles.",
+  "plays": "Depois de alguns turnos juntando pedras de mana, você lança criaturas de custo 5 ou mais e ataca com o que tiver de maior. Gisela, Blade of Goldnight e Sunrise Sovereign deixam os combates muito difíceis para os outros. A curva é alta, e uma mão inicial sem aceleração costuma ficar parada."
  },
  "WakandaForever_MSC": {
-  "faz": "Junta Vibranium para conjurar artefatos grandes e usa a coroa de monarch para comprar e negociar.",
-  "joga": "O T'Challa cria uma ficha de Vibranium ao entrar e ao atacar, e ganha marcadores com cada artefato caro. Gilded Lotus e Metalwork Colossus aparecem cedo dessa forma. Ser monarch rende cartas, mas também coloca um alvo em você, então mantenha alguma defesa em pé."
+  "does": "Junta Vibranium para conjurar artefatos grandes e usa a coroa de monarch para comprar e negociar.",
+  "plays": "O T'Challa cria uma ficha de Vibranium ao entrar e ao atacar, e ganha marcadores com cada artefato caro. Gilded Lotus e Metalwork Colossus aparecem cedo dessa forma. Ser monarch rende cartas, mas também coloca um alvo em você, então mantenha alguma defesa em pé."
  },
  "WeAreTheBorg_TRC": {
-  "faz": "Monta um coletivo de criaturas artefato reforçadas e assimila as dos oponentes para engrossar as fileiras.",
-  "joga": "Com The Borg Queen todos os seus artefatos vivos ganham +2/+2, e cada ataque dela puxa uma criatura do grimório de alguém. Supplementation Node e Co-Option Adjutant premiam quem acerta o golpe. O comandante é quem sustenta o tamanho das fichas, então proteja com Swiftfoot Boots."
+  "does": "Monta um coletivo de criaturas artefato reforçadas e assimila as dos oponentes para engrossar as fileiras.",
+  "plays": "Com The Borg Queen todos os seus artefatos vivos ganham +2/+2, e cada ataque dela puxa uma criatura do grimório de alguém. Supplementation Node e Co-Option Adjutant premiam quem acerta o golpe. O comandante é quem sustenta o tamanho das fichas, então proteja com Swiftfoot Boots."
  },
  "WitherbloomPestilence_SOC": {
-  "faz": "Cria Pests e outras criaturas descartáveis para sacrificar em troca de cartas, vida e dreno.",
-  "joga": "A mesa se enche de corpos pequenos e a Dina compra uma carta no primeiro sacrifício de cada turno. Blood Artist e Zulaport Cutthroat fazem cada morte custar vida aos oponentes. São muitos gatilhos juntos, e o deck sofre quando alguém exila as criaturas em vez de destruir."
+  "does": "Cria Pests e outras criaturas descartáveis para sacrificar em troca de cartas, vida e dreno.",
+  "plays": "A mesa se enche de corpos pequenos e a Dina compra uma carta no primeiro sacrifício de cada turno. Blood Artist e Zulaport Cutthroat fazem cada morte custar vida aos oponentes. São muitos gatilhos juntos, e o deck sofre quando alguém exila as criaturas em vez de destruir."
  },
  "WitherbloomWitchcraft_C21": {
-  "faz": "Ganha e gasta vida de propósito para drenar os oponentes e engordar criaturas.",
-  "joga": "Dina, Soul Steeper e Sanguine Bond fazem cada cura machucar os outros, e Willowdusk converte a vida do turno em marcadores. Damnable Pact e outras cartas pagam com a sua vida quando vale a pena. É preciso acompanhar quanto você ganhou em cada turno e não baixar demais o próprio total."
+  "does": "Ganha e gasta vida de propósito para drenar os oponentes e engordar criaturas.",
+  "plays": "Dina, Soul Steeper e Sanguine Bond fazem cada cura machucar os outros, e Willowdusk converte a vida do turno em marcadores. Damnable Pact e outras cartas pagam com a sua vida quando vale a pena. É preciso acompanhar quanto você ganhou em cada turno e não baixar demais o próprio total."
  },
  "WorldShaper_EOC": {
-  "faz": "Sacrifica terrenos para comprar cartas, depois os recupera do cemitério e castiga a mesa a cada perda.",
-  "joga": "Você acelera cedo e usa station no Hearthhull até ele voar, e daí cada terreno sacrificado tira 2 de cada oponente. Splendid Reclamation devolve tudo de uma vez e Titania, Protector of Argoth transforma as perdas em Elementais. Calcule a mana antes de sacrificar para não se deixar sem recurso."
+  "does": "Sacrifica terrenos para comprar cartas, depois os recupera do cemitério e castiga a mesa a cada perda.",
+  "plays": "Você acelera cedo e usa station no Hearthhull até ele voar, e daí cada terreno sacrificado tira 2 de cada oponente. Splendid Reclamation devolve tudo de uma vez e Titania, Protector of Argoth transforma as perdas em Elementais. Calcule a mana antes de sacrificar para não se deixar sem recurso."
  },
  "WretchedRanks_FDC": {
-  "faz": "Levanta hordas de zumbis, sacrifica um para criar vários e fortalece todos juntos.",
-  "joga": "A Gisa troca uma criatura por tantas fichas quanto o poder dela, o que rende muito com Grave Titan. Death Baron, Lord of the Undead e Bad Moon deixam a horda grande, e Gray Merchant of Asphodel drena a mesa. O deck precisa de um alvo bom para sacrificar, senão a Gisa fica parada."
+  "does": "Levanta hordas de zumbis, sacrifica um para criar vários e fortalece todos juntos.",
+  "plays": "A Gisa troca uma criatura por tantas fichas quanto o poder dela, o que rende muito com Grave Titan. Death Baron, Lord of the Undead e Bad Moon deixam a horda grande, e Gray Merchant of Asphodel drena a mesa. O deck precisa de um alvo bom para sacrificar, senão a Gisa fica parada."
  }
 }

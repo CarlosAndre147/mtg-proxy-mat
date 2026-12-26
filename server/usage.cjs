@@ -304,7 +304,7 @@ const isRobot = (req) => {
 function readPages(root) {
   const pages = new Map();
   try {
-    const { site, paginas: list } = JSON.parse(
+    const { site, pages: list } = JSON.parse(
       fs.readFileSync(path.join(root, ".pages.json"), "utf8"),
     );
     for (const [url] of list) {
@@ -526,7 +526,7 @@ function createUsage({
     triedAt = now();
     const get = async (endpoint) => {
       const r = await fetcher(`https://api.scryfall.com/${endpoint}`, {
-        headers: { "User-Agent": "proxy-table/1.0", Accept: "application/json" },
+        headers: { "User-Agent": "proxy-mat/2.0", Accept: "application/json" },
         signal: AbortSignal.timeout(20000),
       });
       if (!r.ok) throw Error(`HTTP ${r.status}`);

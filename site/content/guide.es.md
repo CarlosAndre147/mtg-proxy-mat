@@ -8,19 +8,19 @@ Quien no lo ha hecho nunca suele empezar con papel fino delante de una carta de 
 
 ### Papel delante de una carta
 
-<!-- figura: frente -->
+<!-- figure: front -->
 
 Imprime, recorta y mete el papel en la funda delante de una carta que te sobre, como una tierra básica. Ella le da peso y rigidez, así que el mazo se baraja casi como uno original. Es lo más rápido de hacer y de deshacer, ideal para un mazo que todavía va a cambiar. En papel normal los colores salen un poco apagados.
 
 ### Papel grueso solo
 
-<!-- figura: grosso -->
+<!-- figure: thick -->
 
 Un papel de 250 a 300 g/m² va directo a la funda, sin carta detrás. Se acerca al grosor de una carta, pero es menos firme, porque la original son dos hojas pegadas. Muchas impresoras de casa no arrastran este papel, y entonces la salida es la copistería.
 
 ### Adhesivo sobre una carta
 
-<!-- figura: adesivo -->
+<!-- figure: adhesive -->
 
 Imprime en papel adhesivo, corta un poco más grande, alinea por el borde largo y recorta el sobrante después de pegar. Es lo que más se parece a una carta en la mano. También es lo que da más trabajo, con cien pegatinas en un mazo de Commander, y la carta de debajo no se vuelve a usar.
 
@@ -49,7 +49,7 @@ Los grosores salen de las fichas técnicas de [Chambril](https://www.rbpapeis.ne
 
 ## Imprime al 100%
 
-<!-- figura: escala -->
+<!-- figure: scale -->
 
 Elige la opción que no cambia la escala. Cada programa la llama de una manera.
 
@@ -78,7 +78,7 @@ Espera a que la tinta se seque antes de cortar. El papel brillante tarda bastant
 
 ## Cómo cortar
 
-<!-- figura: corte -->
+<!-- figure: cut -->
 
 Las cartas van pegadas unas a otras, así que cada corte separa dos. Haz primero los cortes largos y después separa las cartas de cada tira.
 
@@ -88,7 +88,7 @@ La esquina de la carta tiene un radio de unos 3 mm, la medida del cortaesquinas 
 
 ## Qué funda usar
 
-<!-- figura: medidas -->
+<!-- figure: measures -->
 
 Sirve cualquier funda de tamaño estándar, siempre que sea la misma en todo el mazo. Mide unos 66 × 91 mm por fuera, con holgura para el papel y la carta juntos.
 

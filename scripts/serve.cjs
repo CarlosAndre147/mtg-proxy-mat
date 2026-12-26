@@ -1,5 +1,5 @@
-// Desenvolvimento: a árvore crua, sem cache, com a mesma API da produção. Sem o
-// sharp instalado a nitidez responde null; o banco fica em .data/ (fora do git).
+// Development server: the source tree, uncached, with the production API. Without
+// sharp installed, sharpness answers null. The database lives in .data/.
 const path = require("node:path");
 const { createApp } = require("../server/app.cjs");
 const root = path.resolve(__dirname, "..");

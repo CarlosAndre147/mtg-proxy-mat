@@ -8,7 +8,7 @@ async (page) => {
     const legacy = await context.newPage();
     await legacy.goto(origin + "/core.js");
     await legacy.evaluate(async () => {
-      const opened = indexedDB.open("proxy-table", 1);
+      const opened = indexedDB.open("proxy-mat", 1);
       opened.onupgradeneeded = () => {
         for (const name of ["state", "decks", "history"])
           opened.result.createObjectStore(name, { keyPath: "id" });
@@ -296,7 +296,7 @@ async (page) => {
       const emptyLegacy = await emptyContext.newPage();
       await emptyLegacy.goto(origin + "/core.js");
       await emptyLegacy.evaluate(async () => {
-        const req = indexedDB.open("proxy-table", 1);
+        const req = indexedDB.open("proxy-mat", 1);
         req.onupgradeneeded = () => {
           for (const name of ["state", "decks", "history"])
             req.result.createObjectStore(name, { keyPath: "id" });

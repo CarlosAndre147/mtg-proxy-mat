@@ -8,19 +8,19 @@ Quem nunca fez costuma começar com papel fino na frente de uma carta de verdade
 
 ### Papel na frente de uma carta
 
-<!-- figura: frente -->
+<!-- figure: front -->
 
 Imprima, recorte e coloque no sleeve na frente de uma carta que esteja sobrando, como um terreno básico. Ela dá o peso e a firmeza, então o deck embaralha quase como um original. É o mais rápido de fazer e de desfazer, bom para um deck que ainda vai mudar. No papel comum as cores saem um pouco apagadas.
 
 ### Papel grosso sozinho
 
-<!-- figura: grosso -->
+<!-- figure: thick -->
 
 Um papel de 250 a 300 g/m² vai direto no sleeve, sem carta atrás. Chega perto da espessura de uma carta, mas é menos firme, porque a original é feita de duas folhas coladas. Muita impressora de casa não puxa esse papel, e nesse caso a saída é a gráfica.
 
 ### Adesivo sobre uma carta
 
-<!-- figura: adesivo -->
+<!-- figure: adhesive -->
 
 Imprima em folha adesiva, corte um pouco maior, alinhe pela borda comprida e apare depois de colar. É o que mais parece uma carta na mão. Também é o que dá mais trabalho, com cem colagens num deck de Commander, e a carta de baixo não volta a ser usada.
 
@@ -49,7 +49,7 @@ As espessuras são das fichas da [Chambril](https://www.rbpapeis.net.br/wp-conte
 
 ## Imprima em 100%
 
-<!-- figura: escala -->
+<!-- figure: scale -->
 
 Escolha a opção que não muda a escala. Cada programa dá um nome para ela.
 
@@ -78,7 +78,7 @@ Espere a tinta secar antes de cortar. Papel brilhante demora bem mais que o comu
 
 ## Como cortar
 
-<!-- figura: corte -->
+<!-- figure: cut -->
 
 As cartas ficam encostadas, então cada corte já separa duas. Faça primeiro os cortes compridos e depois separe as cartas de cada tira.
 
@@ -88,7 +88,7 @@ O canto da carta tem perto de 3 mm de raio, a medida do cortador de cantos R3. D
 
 ## Qual sleeve usar
 
-<!-- figura: medidas -->
+<!-- figure: measures -->
 
 Qualquer sleeve de tamanho padrão serve, desde que seja o mesmo no deck inteiro. Ele mede uns 66 × 91 mm por fora, com folga para o papel e a carta juntos.
 

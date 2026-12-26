@@ -21,7 +21,7 @@ try {
 const needsDb = { skip: !sqlite && "node:sqlite is not available" };
 const needsAll = { skip: (!sqlite || !sharp) && "sem sqlite ou sharp" };
 
-const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "proxy-table-"));
+const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "proxy-mat-"));
 
 async function start(t, options = {}) {
   const root = options.root || temp(),
@@ -357,7 +357,7 @@ test("sharpness: measures in the background, only on Scryfall, at most six at on
   assert.equal(most, 6);
   assert.deepEqual(asked[0], [
     `https://cards.scryfall.io/large/front/0/0/${UUID(1)}.jpg`,
-    "proxy-table/1.0",
+    "proxy-mat/2.0",
   ]);
   const done = await ask(ids);
   assert.deepEqual(done.pending, []);

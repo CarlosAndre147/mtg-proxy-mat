@@ -2,7 +2,7 @@
 
 En una hoja A4 caben 9 cartas y en una A3 caben 18. La A3 conviene cuando la hoja cuesta menos del doble que la A4.
 
-<!-- conta -->
+<!-- math -->
 
 ## Cuántas hojas gasta el mazo
 
@@ -22,7 +22,7 @@ La mayoría de las impresoras de casa llega solo a A4, así que para la A3 casi 
 
 ## Cómo cortar una A3
 
-<!-- figura: metade -->
+<!-- figure: half -->
 
 Corta primero la línea del medio, entre la tercera y la cuarta columna. La hoja se convierte en dos del tamaño de una A4, con nueve cartas cada una, y cabe en la guillotina de siempre. El resto del corte está [en la guía](/es/guide#how-to-cut).
 

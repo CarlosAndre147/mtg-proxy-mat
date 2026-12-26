@@ -546,7 +546,7 @@ async function runScan(task, signal = null) {
 
 // The size travels in the address, so the total is known without opening
 // every file. Anything here can be rebuilt: failures are ignored.
-const SCAN_CACHE = "proxy-table-scans-2x",
+const SCAN_CACHE = "proxy-mat-scans-2x",
   SCAN_CACHE_LIMIT = 160e6;
 const scanCacheKey = (url, size = null) =>
   `${location.origin}/__scan/${encodeURIComponent(url)}${size == null ? "" : `?size=${size}`}`;

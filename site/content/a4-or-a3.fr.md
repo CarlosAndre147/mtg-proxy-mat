@@ -2,7 +2,7 @@
 
 Une feuille A4 contient 9 cartes et une A3 en contient 18. L'A3 est avantageux quand la feuille coûte moins du double de l'A4.
 
-<!-- conta -->
+<!-- math -->
 
 ## Combien de feuilles pour le deck
 
@@ -22,7 +22,7 @@ La plupart des imprimantes de maison ne dépassent pas l'A4, l'A3 passe donc sou
 
 ## Comment couper une feuille A3
 
-<!-- figura: metade -->
+<!-- figure: half -->
 
 Coupez d'abord la ligne du milieu, entre la troisième et la quatrième colonne. La feuille en donne deux de la taille d'une A4, avec neuf cartes chacune, qui passent dans un massicot ordinaire. La suite de la découpe est [dans le guide](/fr/guide#how-to-cut).
 

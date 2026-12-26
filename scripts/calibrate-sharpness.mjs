@@ -14,7 +14,7 @@ const PAIRS = [
   ["scd", "279", "fdc", "291"],
   ["scd", "177", "cmm", "889"],
 ];
-const headers = { "User-Agent": "proxy-table/1.0", Accept: "*/*" };
+const headers = { "User-Agent": "proxy-mat/2.0", Accept: "*/*" };
 const request = async (url) => {
   const r = await fetch(url, { headers });
   if (!r.ok) throw Error(`${r.status} ${url}`);

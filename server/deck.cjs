@@ -82,7 +82,7 @@ function createDeck({
       const response = await fetcher(target, {
         redirect: "manual",
         signal,
-        headers: { "User-Agent": "proxy-table/1.0", Accept: "*/*" },
+        headers: { "User-Agent": "proxy-mat/2.0", Accept: "*/*" },
       });
       if (response.status >= 300 && response.status < 400) {
         await response.body?.cancel();

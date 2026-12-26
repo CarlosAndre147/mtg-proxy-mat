@@ -1,0 +1,172 @@
+{
+ "tokens": {
+  "name": "Fichas",
+  "title": "Mazos preconstruidos que llenan la mesa de fichas",
+  "text": "Crean muchas criaturas pequeñas a la vez y ganan por número, ya sea atacando con todas o gastando cada una como recurso. Suelen recuperarse mal cuando alguien barre la mesa."
+ },
+ "counters": {
+  "name": "Contadores +1/+1",
+  "title": "Mazos preconstruidos de contadores +1/+1",
+  "text": "Las criaturas empiezan pequeñas y crecen cada turno. El mazo se hace más fuerte cuanto más dura la partida, así que los oponentes tienen que actuar pronto."
+ },
+ "minus": {
+  "name": "Contadores -1/-1",
+  "title": "Mazos preconstruidos de contadores -1/-1",
+  "text": "Reparten contadores que encogen a las criaturas hasta que mueren y sacan partido de esas muertes."
+ },
+ "artifacts": {
+  "name": "Artefactos",
+  "title": "Mazos preconstruidos de artefactos",
+  "text": "Casi todo lo que juegan es un artefacto, y las piezas se mejoran entre sí. Es el tipo de mazo que monta una máquina poco a poco y luego hace muchísimo en un solo turno."
+ },
+ "enchantments": {
+  "name": "Encantamientos",
+  "title": "Mazos preconstruidos de encantamientos",
+  "text": "Juegan encantamientos que se quedan en mesa trabajando turno tras turno y sacan algo de cada uno nuevo."
+ },
+ "auras": {
+  "name": "Auras",
+  "title": "Mazos preconstruidos de Auras",
+  "text": "Visten a una criatura de Auras hasta que es demasiado grande para bloquearla. Puede ganar rápido, pero perder esa criatura duele."
+ },
+ "equipment": {
+  "name": "Equipos",
+  "title": "Mazos preconstruidos de equipos",
+  "text": "Arman a las criaturas con equipos, que siguen en mesa aunque muera quien los llevaba."
+ },
+ "vehicles": {
+  "name": "Vehículos",
+  "title": "Mazos preconstruidos de vehículos",
+  "text": "Usan vehículos que solo se vuelven criaturas cuando se tripulan, lo que los libra de buena parte del removal."
+ },
+ "spells": {
+  "name": "Instantáneos y conjuros",
+  "title": "Mazos preconstruidos de instantáneos y conjuros",
+  "text": "Llevan pocas criaturas y muchos hechizos, y sacan algo cada vez que lanzas uno. Van bien a quien le gusta actuar en los turnos de los demás."
+ },
+ "graveyard": {
+  "name": "Cementerio",
+  "title": "Mazos preconstruidos de cementerio",
+  "text": "Tratan el cementerio como una segunda mano. Lo que muere o se descarta vuelve, así que las cartas que exilian cementerios son su mayor problema."
+ },
+ "sacrifice": {
+  "name": "Sacrificio",
+  "title": "Mazos preconstruidos de sacrificio",
+  "text": "Sacrifican sus propias criaturas para robar, drenar a los oponentes o generar maná. Las piezas son sencillas por separado y fuertes juntas."
+ },
+ "lifegain": {
+  "name": "Ganancia de vidas",
+  "title": "Mazos preconstruidos de ganancia de vidas",
+  "text": "Ganan vidas sin parar y las convierten en criaturas más grandes, cartas o daño. Aguantan bien las partidas largas."
+ },
+ "lifeloss": {
+  "name": "Drenar vidas",
+  "title": "Mazos preconstruidos que drenan a la mesa",
+  "text": "Quitan vidas a todos los oponentes poco a poco, sin necesidad de atacar. El peligro es convertirte en el objetivo cuando todos se dan cuenta."
+ },
+ "draw": {
+  "name": "Robar cartas",
+  "title": "Mazos preconstruidos de robar cartas",
+  "text": "Roban bastante más de una carta por turno y reciben premio por ello. Siempre tienes algo que hacer, y también más que decidir."
+ },
+ "lands": {
+  "name": "Tierras",
+  "title": "Mazos preconstruidos de tierras",
+  "text": "Juegan tierras extra y disparan efectos con cada una. Rara vez les falta maná, y los hechizos grandes llegan pronto."
+ },
+ "blink": {
+  "name": "Blink",
+  "title": "Mazos preconstruidos de blink",
+  "text": "Sacan a sus propias criaturas y las devuelven enseguida, para repetir lo que hacen al entrar y esquivar el removal."
+ },
+ "theft": {
+  "name": "Cartas de los oponentes",
+  "title": "Mazos preconstruidos que usan las cartas de tus oponentes",
+  "text": "Se quedan con criaturas, hechizos y cartas de la biblioteca de los demás jugadores. Cada partida es distinta, porque depende de lo que hayan traído los otros."
+ },
+ "damage": {
+  "name": "Daño directo",
+  "title": "Mazos preconstruidos de daño directo",
+  "text": "Dañan a los oponentes sin depender del combate, con efectos que se repiten con cada hechizo o criatura."
+ },
+ "attack": {
+  "name": "Combate",
+  "title": "Mazos preconstruidos de combate",
+  "text": "Quieren atacar cada turno, y el propio ataque da cartas, fichas o combates adicionales. Funcionan mejor cuando tomas la iniciativa."
+ },
+ "politics": {
+  "name": "Política de mesa",
+  "title": "Mazos preconstruidos de política de mesa",
+  "text": "Juegan con la relación entre los jugadores, forzando ataques o repartiendo regalos con trampa. Brillan en mesas de cuatro y pierden fuerza en el uno contra uno."
+ },
+ "exile": {
+  "name": "Jugar desde el exilio",
+  "title": "Mazos preconstruidos que juegan cartas desde el exilio",
+  "text": "Exilian cartas de arriba de la biblioteca y las usan desde ahí, normalmente con poco plazo. Dan muchas opciones y castigan a quien espera."
+ },
+ "wheels": {
+  "name": "Descarte y mano nueva",
+  "title": "Mazos preconstruidos de descarte",
+  "text": "Cambian la mano entera a menudo o sacan partido cuando alguien descarta. Cuesta acostumbrarse, porque las cartas en la mano cambian todo el rato."
+ },
+ "mill": {
+  "name": "Moler",
+  "title": "Mazos preconstruidos de mill",
+  "text": "Ponen cartas de arriba de una biblioteca en el cementerio, la tuya o la de otro, y usan lo que cae ahí."
+ },
+ "copy": {
+  "name": "Copias",
+  "title": "Mazos preconstruidos de copias",
+  "text": "Copian criaturas o hechizos para hacer dos veces lo que ya era bueno una. Mejoran cuanto mejores son las cartas que hay en mesa."
+ },
+ "planeswalkers": {
+  "name": "Planeswalkers",
+  "title": "Mazos preconstruidos de planeswalkers",
+  "text": "Juntan varios planeswalkers y pasan la partida protegiéndolos a todos."
+ },
+ "big": {
+  "name": "Criaturas enormes",
+  "title": "Mazos preconstruidos de criaturas enormes",
+  "text": "Aceleran el maná en los primeros turnos para bajar criaturas que nadie quiere tener enfrente. El plan es fácil de entender y la mano inicial importa mucho."
+ },
+ "energy": {
+  "name": "Energía",
+  "title": "Mazos preconstruidos de energía",
+  "text": "Acumulan contadores de energía y los gastan donde mejor venga en ese momento. Tú eliges entre usarlos ya o ahorrar para algo mayor."
+ },
+ "poison": {
+  "name": "Veneno",
+  "title": "Mazos preconstruidos de veneno",
+  "text": "Diez contadores de veneno eliminan a un jugador, tenga las vidas que tenga."
+ },
+ "treasure": {
+  "name": "Tesoros",
+  "title": "Mazos preconstruidos de Tesoros",
+  "text": "Crean fichas de Tesoro que se vuelven maná en el momento justo y sacan partido de cada una que gastan."
+ },
+ "food": {
+  "name": "Comida",
+  "title": "Mazos preconstruidos de Comida",
+  "text": "Crean fichas de Comida, que devuelven vidas y alimentan al resto del mazo."
+ },
+ "morph": {
+  "name": "Boca abajo",
+  "title": "Mazos preconstruidos de cartas boca abajo",
+  "text": "Juegan criaturas boca abajo, y la mesa solo descubre qué son cuando las revelas."
+ },
+ "legends": {
+  "name": "Legendarias",
+  "title": "Mazos preconstruidos de cartas legendarias",
+  "text": "Reúnen muchos permanentes legendarios, que se ayudan entre sí por ser legendarios."
+ },
+ "xspells": {
+  "name": "Hechizos con X",
+  "title": "Mazos preconstruidos de hechizos con X",
+  "text": "Usan hechizos en los que tú decides cuánto gastar. Cuanto más maná te sobra, mayor es el efecto."
+ },
+ "tribal": {
+  "name": "Tribal",
+  "title": "Mazos preconstruidos tribales",
+  "text": "Casi todas las criaturas comparten tipo y se mejoran entre sí. Es una buena forma de empezar, porque las cartas ya encajan solas."
+ }
+}

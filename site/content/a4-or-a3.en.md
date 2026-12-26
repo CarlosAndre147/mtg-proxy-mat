@@ -2,7 +2,7 @@
 
 An A4 sheet holds 9 cards and an A3 sheet holds 18. A3 pays off when the sheet costs less than twice the A4 one.
 
-<!-- conta -->
+<!-- math -->
 
 ## How many sheets the deck takes
 
@@ -22,7 +22,7 @@ Most home printers take nothing larger than A4, so A3 usually means a print shop
 
 ## How to cut an A3 sheet
 
-<!-- figura: metade -->
+<!-- figure: half -->
 
 Cut the middle line first, between the third and the fourth column. The sheet becomes two the size of A4, with nine cards each, and fits the usual trimmer. The rest of the cutting is [in the guide](/guide#how-to-cut).
 

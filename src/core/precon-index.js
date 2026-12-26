@@ -1,9 +1,9 @@
-/* Identificação de precons sem baixar o catálogo.
+/* Identifies precons without downloading the catalog.
  *
- * data/precons-signatures.json guarda, por precon, o que core.js compara em
- * matchPrecons: quais cartas e quantas, no principal e no sideboard. Cada nome
- * vira um número (hash de 32 bits), então a nota calculada aqui é a mesma, e só
- * os arquivos dos candidatos precisam ser baixados para as diferenças. */
+ * data/precons-signatures.json holds, per precon, what matchPrecons in core.js
+ * compares: which cards and how many, main deck and sideboard. Each name becomes
+ * a 32-bit hash, so the score here matches, and only the candidates' files have
+ * to be downloaded to list the differences. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports)
     module.exports = factory(require("./core.js"));
@@ -11,7 +11,7 @@
 })(globalThis, function (C) {
   "use strict";
 
-  // FNV-1a sobre o nome como o core o compara.
+  // FNV-1a over the name as core.js compares it.
   function hash(name) {
     let h = 2166136261;
     for (let i = 0; i < name.length; i++)
@@ -19,7 +19,7 @@
     return h;
   }
 
-  // { "0:nome" | "1:nome": quantidade }, 1 = sideboard.
+  // { "0:<hash>" | "1:<hash>": quantity }, 1 = sideboard.
   function composition(entries, withSide) {
     const map = new Map();
     for (const e of entries) {
@@ -41,8 +41,8 @@
   const fromBase64 = (text) =>
     Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
-  // Os nomes mais comuns ganham os menores números, e cada lista é guardada
-  // como saltos entre números em varint. O bit baixo diz se a quantidade é 1.
+  // The most common names get the smallest ids, and each list is stored as
+  // varint gaps between ids. The low bit says whether the quantity is other than 1.
   function encode(references) {
     const lists = references.map((reference) =>
       composition(reference.cards, true),
@@ -120,8 +120,8 @@
     return decks;
   }
 
-  // Posições, na ordem do índice, dos precons cujo arquivo é preciso: os que
-  // têm a lista igual e os cinco de maior nota. references[i] só precisa do nome.
+  // Index positions of the precons whose files are needed: exact matches and the
+  // five best scores. references[i] only needs a name.
   function candidates(entries, decks, references) {
     const measure = (map) => ({
       map,
