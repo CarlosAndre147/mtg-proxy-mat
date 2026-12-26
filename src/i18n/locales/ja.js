@@ -1,5 +1,5 @@
 // 日本語
-(globalThis.IDIOMAS ||= {}).ja = {
+(globalThis.LOCALES ||= {}).ja = {
   "ctrl.cardlang": "カードの言語",
   "ctrl.translator": "翻訳エンジン",
   "ctrl.ratings": "[速度 {s} / 品質 {q}]",

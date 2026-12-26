@@ -6,22 +6,26 @@ const port = Number(process.env.PORT || 8080);
 const root = process.env.PUBLIC_DIR || path.join(__dirname, "..", "public");
 const { server, close, db } = createApp({
   root,
-  dataDir: process.env.DATA_DIR || "/dados",
-  mudou: { de: process.env.SITE_ANTIGO, para: process.env.SITE_ORIGEM },
-  // As cartas vêm de um banco que se refaz todo dia (cartas.cjs). CARTAS=0 desliga a carga.
-  cartas: { atualizar: process.env.CARTAS !== "0" },
-  // Sem as chaves do Google o site funciona igual e o botão de entrar não aparece.
-  conta: {
-    origem: process.env.SITE_ORIGEM,
+  dataDir: process.env.DATA_DIR || "/data",
+  // Comma-separated hosts that redirect here.
+  moved: {
+    from: (process.env.SITE_OLD_HOSTS || "").split(",").filter(Boolean),
+    to: process.env.SITE_ORIGIN,
+  },
+  // Card data comes from a database rebuilt every day (cards.cjs). CARDS=0 skips the load.
+  cards: { update: process.env.CARDS !== "0" },
+  // Without the Google keys the site works the same and offers no sign-in.
+  account: {
+    origin: process.env.SITE_ORIGIN,
     clientId: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
   },
 });
-server.listen(port, "0.0.0.0", () => console.log(`no ar na porta ${port}`));
-// Só no ar de verdade (compose.yml). Espera a troca de versão terminar.
-if (process.env.AVISAR_BUSCADORES === "1")
+server.listen(port, "0.0.0.0", () => console.log(`listening on port ${port}`));
+// Only in production (compose.yml), once the previous version is gone.
+if (process.env.NOTIFY_SEARCH_ENGINES === "1")
   setTimeout(
-    () => require("./indexnow.cjs").avisar({ root, db }),
+    () => require("./indexnow.cjs").notifySearchEngines({ root, db }),
     5 * 60000,
   ).unref();
 

@@ -178,8 +178,8 @@ let uiLang = "en";
 
 const uiLangEntry = (code) => UI_LANGS.find((l) => l.code === code) || UI_LANGS[0];
 
-// The files of src/i18n/locales/ leave their texts in IDIOMAS, whichever loads first.
-const uiTexts = (code) => (STRINGS[code] ||= globalThis.IDIOMAS?.[code]);
+// The files of src/i18n/locales/ leave their texts in LOCALES, whichever loads first.
+const uiTexts = (code) => (STRINGS[code] ||= globalThis.LOCALES?.[code]);
 function loadUiLang({ code, file }) {
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");

@@ -1,4 +1,4 @@
-/* POST /api/nitidez: mede em segundo plano os scans que faltam e guarda no
+/* POST /api/sharpness: mede em segundo plano os scans que faltam e guarda no
  * banco. Só aceita o id do Scryfall; o endereço da imagem é montado aqui. */
 "use strict";
 const {
@@ -28,7 +28,7 @@ function loadSharp() {
   }
 }
 
-function createNitidez({
+function createSharpness({
   db,
   sharp = loadSharp(),
   fetch: fetcher = fetch,
@@ -115,7 +115,7 @@ function createNitidez({
 
   async function handle(req, res) {
     const ip = clientIp(req);
-    if (!requests.take(ip)) throw new ApiError(429, "limite");
+    if (!requests.take(ip)) throw new ApiError(429, "rate_limited");
     const body = await readJson(req, 8192);
     const ids = body?.ids;
     if (
@@ -123,7 +123,7 @@ function createNitidez({
       ids.length > 60 ||
       !ids.every((id) => typeof id === "string" && UUID.test(id))
     )
-      throw new ApiError(400, "nao_suportado");
+      throw new ApiError(400, "unsupported");
     const itens = {},
       pendentes = [];
     for (const original of ids) {
@@ -172,4 +172,4 @@ function createNitidez({
   return handle;
 }
 
-module.exports = { createNitidez, imageUrl };
+module.exports = { createSharpness, imageUrl };

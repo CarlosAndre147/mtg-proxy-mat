@@ -6,5 +6,5 @@ test-results/
 .playwright-cli/
 public/
 output/playwright/
-.dados/
+.data/
 google.env

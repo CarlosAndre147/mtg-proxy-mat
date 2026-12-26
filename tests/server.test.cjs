@@ -140,7 +140,7 @@ test("the static site survives when the database cannot open", async (t) => {
     dataDir: path.join(root, "index.html", "x"),
   });
   assert.equal((await request("/")).status, 200);
-  assert.deepEqual((await request("/api/saude")).json(), { ok: true });
+  assert.deepEqual((await request("/api/health")).json(), { ok: true });
   assert.equal((await request("/api/links/aaaaaaaaaa")).status, 503);
 });
 
@@ -228,21 +228,21 @@ test("deck: errors, redirects, size and rate limits", async (t) => {
     },
   });
   const expected = [
-    [404, "nao_encontrado"],
-    [502, "origem_indisponivel"],
-    [502, "origem_indisponivel"],
-    [502, "origem_indisponivel"],
-    [502, "origem_indisponivel"],
-    [404, "nao_encontrado"],
+    [404, "not_found"],
+    [502, "source_unavailable"],
+    [502, "source_unavailable"],
+    [502, "source_unavailable"],
+    [502, "source_unavailable"],
+    [404, "not_found"],
   ];
   for (const [i, [status, erro]] of expected.entries()) {
     const res = await deckRequest(request, `archidekt.com/decks/${i + 1}`);
     assert.equal(res.status, status, `deck ${i + 1}`);
-    assert.deepEqual(res.json(), { erro });
+    assert.deepEqual(res.json(), { error: erro });
   }
   assert.ok(asked.every((u) => u.startsWith("https://archidekt.com/")));
   const bad = await deckRequest(request, "https://example.com/decks/1");
-  assert.deepEqual(bad.json(), { erro: "nao_suportado" });
+  assert.deepEqual(bad.json(), { error: "unsupported" });
   await deckRequest(request, "archidekt.com/decks/1");
   const limited = await deckRequest(request, "archidekt.com/decks/1");
   assert.equal(limited.status, 429);
@@ -349,10 +349,10 @@ test("nitidez: measures in the background, only on Scryfall, at most six at once
   });
   const ids = Array.from({ length: 10 }, (_, i) => UUID(i + 1));
   const ask = (list) =>
-    post(request, "/api/nitidez", { ids: list }).then((r) => r.json());
+    post(request, "/api/sharpness", { ids: list }).then((r) => r.json());
   assert.deepEqual(await ask(ids), { itens: {}, pendentes: ids });
   await ask(ids);
-  await app.nitidez.idle();
+  await app.sharpness.idle();
   assert.equal(asked.length, 10);
   assert.equal(most, 6);
   assert.deepEqual(asked[0], [
@@ -373,7 +373,7 @@ test("nitidez: measures in the background, only on Scryfall, at most six at once
     {},
     null,
   ]) {
-    const res = await post(request, "/api/nitidez", body);
+    const res = await post(request, "/api/sharpness", body);
     assert.equal(res.status, 400, JSON.stringify(body));
   }
 });
@@ -387,53 +387,53 @@ test("nitidez: a measure of an older version is taken again", needsAll, async (t
     fetch: async () => (downloads++, new Response(image)),
   };
   const first = await start(t, options);
-  await post(first.request, "/api/nitidez", { ids: [UUID(1)] });
-  await first.app.nitidez.idle();
+  await post(first.request, "/api/sharpness", { ids: [UUID(1)] });
+  await first.app.sharpness.idle();
   await first.close();
 
   const { DatabaseSync } = require("node:sqlite");
-  const db = new DatabaseSync(path.join(dataDir, "proxy-table.db"));
+  const db = new DatabaseSync(path.join(dataDir, "proxy-mat.db"));
   db.exec("UPDATE medidas SET versao = 1, sinal = 'velho'");
   db.close();
 
   const second = await start(t, options);
   const ask = () =>
-    post(second.request, "/api/nitidez", { ids: [UUID(1)] }).then((r) =>
+    post(second.request, "/api/sharpness", { ids: [UUID(1)] }).then((r) =>
       r.json(),
     );
   assert.deepEqual(await ask(), { itens: {}, pendentes: [UUID(1)] });
-  await second.app.nitidez.idle();
+  await second.app.sharpness.idle();
   assert.notEqual((await ask()).itens[UUID(1)].sinal, "velho");
   assert.equal(downloads, 2);
 });
 
 test("nitidez: queue and per-IP budgets hold, and without sharp all is null", needsDb, async (t) => {
   const { request } = await start(t, {
-    nitidez: { sharp: {}, maxQueue: 0, perMinute: 2 },
+    sharpness: { sharp: {}, maxQueue: 0, perMinute: 2 },
   });
-  const ask = () => post(request, "/api/nitidez", { ids: [UUID(1)] });
+  const ask = () => post(request, "/api/sharpness", { ids: [UUID(1)] });
   assert.deepEqual((await ask()).json().pendentes, [UUID(1)]);
   await ask();
   assert.equal((await ask()).status, 429);
 
   const bare = await start(t, { sharp: null });
-  const res = await post(bare.request, "/api/nitidez", { ids: [UUID(1)] });
+  const res = await post(bare.request, "/api/sharpness", { ids: [UUID(1)] });
   assert.deepEqual(res.json(), { itens: { [UUID(1)]: null }, pendentes: [] });
 });
 
 test("the old address leads to the same page on the new one", async (t) => {
   const { request } = await start(t, {
-    mudou: { de: "antigo.example", para: "https://novo.example" },
+    moved: { from: ["old.example", "older.example"], to: "https://new.example" },
   });
-  const old = { headers: { host: "antigo.example" } };
+  const old = { headers: { host: "old.example" } };
   const page = await request("/pt/precons?c=wu", old);
   assert.equal(page.status, 301);
-  assert.equal(page.headers.location, "https://novo.example/pt/precons?c=wu");
+  assert.equal(page.headers.location, "https://new.example/pt/precons?c=wu");
   assert.equal(
     (await request("//outro.example", old)).headers.location,
-    "https://novo.example//outro.example",
+    "https://new.example//outro.example",
   );
   // The health check and the API answer wherever they are asked.
-  assert.equal((await request("/api/saude", old)).status, 200);
-  assert.equal((await request("/", { headers: { host: "novo.example" } })).status, 404);
+  assert.equal((await request("/api/health", old)).status, 200);
+  assert.equal((await request("/", { headers: { host: "new.example" } })).status, 404);
 });

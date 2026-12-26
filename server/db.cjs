@@ -8,7 +8,7 @@ function openDatabase(dir) {
   try {
     const { DatabaseSync } = require("node:sqlite");
     fs.mkdirSync(dir, { recursive: true });
-    const db = new DatabaseSync(path.join(dir, "proxy-table.db"));
+    const db = new DatabaseSync(path.join(dir, "proxy-mat.db"));
     db.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = NORMAL;

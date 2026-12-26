@@ -45,9 +45,9 @@
     }
   });
   const REASONS = {
-    nao_encontrado: "naoachei",
-    origem_indisponivel: "fora",
-    limite: "limite",
+    not_found: "naoachei",
+    source_unavailable: "fora",
+    rate_limited: "limite",
     offline: "semrede",
     empty: "vazio",
     url: "endereco",

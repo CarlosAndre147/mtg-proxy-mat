@@ -8,7 +8,7 @@ async function avisar({ root, db, fetch: fetcher = fetch }) {
   try {
     if (!db) return 0;
     const { site, chave, paginas } = JSON.parse(
-      fs.readFileSync(path.join(root, ".paginas.json"), "utf8"),
+      fs.readFileSync(path.join(root, ".pages.json"), "utf8"),
     );
     db.exec(
       "CREATE TABLE IF NOT EXISTS avisadas (url TEXT PRIMARY KEY, resumo TEXT NOT NULL) WITHOUT ROWID",

@@ -187,7 +187,7 @@ async function fetchLocalizedBatch(
   const fetchPrints = async (requested, normalOnly) => {
     const unknown = [];
     await inChunks(requested, 30, async (ids) => {
-      const own = await ownCards("edicoes", {
+      const own = await ownCards("printings", {
         ids,
         idioma: lang,
         normais: normalOnly,

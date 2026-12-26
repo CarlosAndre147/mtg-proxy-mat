@@ -1,9 +1,9 @@
 /* As cartas do Scryfall respondidas daqui, de um banco refeito uma vez por dia a partir dos
  * arquivos que eles publicam para isso (bulk data). A API deles aceita dois pedidos por segundo
  * e barra por 30 segundos quem passa; importar alguns decks já passava.
- *   POST /api/cartas/colecao   { identifiers }                       como o /cards/collection
- *   POST /api/cartas/edicoes   { ids, idioma, normais, limite }      as edições, por oracle id
- *   GET  /api/cartas/nome      ?exact= ou ?fuzzy=                    como o /cards/named
+ *   POST /api/cards/collection   { identifiers }                       como o /cards/collection
+ *   POST /api/cards/printings   { ids, idioma, normais, limite }      as edições, por oracle id
+ *   GET  /api/cards/named      ?exact= ou ?fuzzy=                    como o /cards/named
  * O que este banco não conhece volta dito como tal, e o navegador pergunta ao Scryfall.
  * cartas.db é refazível: fica num arquivo só dele e fora da cópia diária. */
 "use strict";
@@ -34,15 +34,15 @@ const maisNova = (a, b) =>
   numero(b.numero) - numero(a.numero) ||
   depois(a.numero, b.numero);
 
-function createCartas({
+function createCards({
   dataDir,
-  atualizar = false,
-  fonte,
-  minimo,
+  update: atualizar = false,
+  source: fonte,
+  minimum: minimo,
   primeira = 15000, // o site sobe e responde antes de a primeira carga começar
   perMinute = 600,
 } = {}) {
-  const arquivo = path.join(dataDir, "cartas.db"),
+  const arquivo = path.join(dataDir, "cards.db"),
     nova = path.join(dataDir, NOVA),
     pedidos = createLimiter(perMinute, MINUTO);
   let banco = null,
@@ -123,8 +123,8 @@ function createCartas({
           PATH: process.env.PATH,
           SystemRoot: process.env.SystemRoot,
           SQLITE_TMPDIR: dataDir,
-          ...(fonte && { CARTAS_FONTE: fonte }),
-          ...(minimo !== undefined && { CARTAS_MINIMO: String(minimo) }),
+          ...(fonte && { CARDS_SOURCE: fonte }),
+          ...(minimo !== undefined && { CARDS_MINIMUM: String(minimo) }),
         },
       },
     );
@@ -170,7 +170,7 @@ function createCartas({
 
   // Um banco estragado sai do caminho e é refeito; até lá quem responde é o Scryfall.
   function consultar(fazer) {
-    if (!banco) throw new ApiError(503, "origem_indisponivel");
+    if (!banco) throw new ApiError(503, "source_unavailable");
     try {
       return fazer(banco);
     } catch (erro) {
@@ -181,7 +181,7 @@ function createCartas({
       // Refeito e estragado de novo no mesmo dia: o problema não é o arquivo.
       agendar(Date.now() - estrago > 24 * HORA ? MINUTO : 24 * HORA);
       estrago = Date.now();
-      throw new ApiError(503, "origem_indisponivel");
+      throw new ApiError(503, "source_unavailable");
     }
   }
   // Os bytes de cada carta, sem JSON.parse nem texto no meio: seguem como estão guardados.
@@ -260,8 +260,8 @@ function createCartas({
   function entrada(req) {
     // Isto serve às páginas daqui, não é uma cópia aberta do Scryfall.
     const de = req.headers["sec-fetch-site"];
-    if (de && de !== "same-origin") throw new ApiError(403, "nao_suportado");
-    if (!pedidos.take(clientIp(req))) throw new ApiError(429, "limite");
+    if (de && de !== "same-origin") throw new ApiError(403, "unsupported");
+    if (!pedidos.take(clientIp(req))) throw new ApiError(429, "rate_limited");
   }
   function responder(req, res, corpo) {
     const headers = {
@@ -284,7 +284,7 @@ function createCartas({
     entrada(req);
     const pedido = (await readJson(req, 65536))?.identifiers;
     if (!Array.isArray(pedido) || !pedido.length || pedido.length > 75)
-      throw new ApiError(400, "nao_suportado");
+      throw new ApiError(400, "unsupported");
     const corpo = consultar((b) => {
       const ler = leitor(b),
         achadas = [],
@@ -310,9 +310,9 @@ function createCartas({
       !ids.every((id) => typeof id === "string" && UUID.test(id)) ||
       typeof idioma !== "string"
     )
-      throw new ApiError(400, "nao_suportado");
+      throw new ApiError(400, "unsupported");
     // Um catálogo passa de 5 MB aberto. Um por vez, muita gente junta não enche a memória.
-    if (naFila >= 60) throw new ApiError(503, "origem_indisponivel");
+    if (naFila >= 60) throw new ApiError(503, "source_unavailable");
     naFila++;
     const vez = fila.then(() => catalogo(req, res, ids, idioma, normais, limite));
     fila = vez.catch(() => {}).then(() => void naFila--);
@@ -349,7 +349,7 @@ function createCartas({
       const carta = porNome(b, nome, exato === null);
       return carta && leitor(b)(carta);
     });
-    if (!corpo) throw new ApiError(404, "nao_encontrado");
+    if (!corpo) throw new ApiError(404, "not_found");
     await responder(req, res, corpo);
   }
 
@@ -360,7 +360,13 @@ function createCartas({
     fechar();
   }
 
-  return { colecao, edicoes, nome, stop, pronto: () => !!banco };
+  return {
+    collection: colecao,
+    printings: edicoes,
+    named: nome,
+    stop,
+    ready: () => !!banco,
+  };
 }
 
-module.exports = { createCartas };
+module.exports = { createCards };

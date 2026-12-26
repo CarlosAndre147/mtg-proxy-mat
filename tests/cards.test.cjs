@@ -118,19 +118,19 @@ async function publicar(t, dados) {
   return estado;
 }
 async function subir(t, dataDir, cartas) {
-  const app = createApp({ root: temp(), dataDir, cartas });
+  const app = createApp({ root: temp(), dataDir, cards: cartas });
   await new Promise((r) => app.server.listen(0, "127.0.0.1", r));
   t.after(() => app.close());
-  const base = `http://127.0.0.1:${app.server.address().port}/api/cartas/`;
+  const base = `http://127.0.0.1:${app.server.address().port}/api/cards/`;
   const post = (rota, corpo, headers = {}) =>
     fetch(base + rota, { method: "POST", headers, body: JSON.stringify(corpo) });
   return {
     app,
     post,
     colecao: async (...identifiers) =>
-      (await post("colecao", { identifiers })).json(),
-    edicoes: async (corpo) => (await post("edicoes", corpo)).json(),
-    nome: (query) => fetch(base + "nome?" + new URLSearchParams(query)),
+      (await post("collection", { identifiers })).json(),
+    edicoes: async (corpo) => (await post("printings", corpo)).json(),
+    nome: (query) => fetch(base + "named?" + new URLSearchParams(query)),
   };
 }
 // O banco já no lugar, sem processo filho.
@@ -139,7 +139,7 @@ async function pronto(t) {
     scryfall = await publicar(t, dados),
     dir = temp();
   await carregar({ dir, fonte: scryfall.fonte, minimo: 1, livre: 0 });
-  fs.renameSync(path.join(dir, "cartas-nova.db"), path.join(dir, "cartas.db"));
+  fs.renameSync(path.join(dir, "cartas-nova.db"), path.join(dir, "cards.db"));
   return { ...dados, scryfall, dir, ...(await subir(t, dir)) };
 }
 const ids = (resposta) => resposta.data.map((c) => c.id);
@@ -221,11 +221,11 @@ test("a rota só atende as páginas daqui e recusa pedidos fora do formato", nee
   const s = await pronto(t);
   const um = { identifiers: [{ name: "Blood" }] };
   for (const de of ["cross-site", "same-site", "none"])
-    assert.equal((await s.post("colecao", um, { "sec-fetch-site": de })).status, 403);
-  assert.equal((await s.post("colecao", um, { "sec-fetch-site": "same-origin" })).status, 200);
-  assert.equal((await s.post("colecao", { identifiers: Array(76).fill({}) })).status, 400);
-  assert.equal((await s.post("colecao", {})).status, 400);
-  assert.equal((await s.post("edicoes", { ids: ["x"], idioma: "en" })).status, 400);
+    assert.equal((await s.post("collection", um, { "sec-fetch-site": de })).status, 403);
+  assert.equal((await s.post("collection", um, { "sec-fetch-site": "same-origin" })).status, 200);
+  assert.equal((await s.post("collection", { identifiers: Array(76).fill({}) })).status, 400);
+  assert.equal((await s.post("collection", {})).status, 400);
+  assert.equal((await s.post("printings", { ids: ["x"], idioma: "en" })).status, 400);
 });
 
 test("a primeira carga corre ao lado do site", needsDb, async (t) => {
@@ -233,19 +233,19 @@ test("a primeira carga corre ao lado do site", needsDb, async (t) => {
     scryfall = await publicar(t, dados),
     dir = temp();
   const s = await subir(t, dir, {
-    atualizar: true,
-    fonte: scryfall.fonte,
-    minimo: 1,
+    update: true,
+    source: scryfall.fonte,
+    minimum: 1,
     primeira: 50,
   });
   assert.equal((await s.nome({ exact: "Blood" })).status, 503);
-  for (let i = 0; i < 300 && !s.app.cartas.pronto(); i++)
+  for (let i = 0; i < 300 && !s.app.cards.ready(); i++)
     await new Promise((r) => setTimeout(r, 50));
   assert.equal((await s.nome({ exact: "Blood" })).status, 200);
   // Só o banco das cartas e o do site: nada da carga fica para trás.
   assert.deepEqual(
-    fs.readdirSync(dir).filter((f) => !/^(proxy-table|uso\.db)/.test(f)),
-    ["cartas.db"],
+    fs.readdirSync(dir).filter((f) => !/^(proxy-mat|usage\.db)/.test(f)),
+    ["cards.db"],
   );
 });
 
@@ -253,13 +253,13 @@ test("o banco de ontem responde até o de hoje ficar pronto, e troca com o site 
   const s = await pronto(t);
   await s.app.close();
   const ontem = (Date.now() - 2 * 86400000) / 1000;
-  fs.utimesSync(path.join(s.dir, "cartas.db"), ontem, ontem);
+  fs.utimesSync(path.join(s.dir, "cards.db"), ontem, ontem);
   s.scryfall.versao = "v2";
   s.scryfall.dados = acervo();
   const app = await subir(t, s.dir, {
-    atualizar: true,
-    fonte: s.scryfall.fonte,
-    minimo: 1,
+    update: true,
+    source: s.scryfall.fonte,
+    minimum: 1,
     primeira: 50,
   });
   const vistos = new Set();
@@ -282,7 +282,7 @@ test("arquivo cortado, vazio ou repetido não vira banco novo", needsDb, async (
   await assert.rejects(carregar({ ...opcoes, minimo: 1000 }), /só 14 cartas/);
   await assert.rejects(carregar({ ...opcoes, livre: Infinity }), /disco cheio/);
   assert.equal((await carregar(opcoes)).cartas, 14);
-  fs.renameSync(path.join(dir, "cartas-nova.db"), path.join(dir, "cartas.db"));
+  fs.renameSync(path.join(dir, "cartas-nova.db"), path.join(dir, "cards.db"));
   assert.deepEqual(await carregar(opcoes), { igual: true });
   // Um arquivo que encolheu de repente é suspeito.
   scryfall.versao = "v2";
@@ -292,18 +292,18 @@ test("arquivo cortado, vazio ou repetido não vira banco novo", needsDb, async (
 
 test("um banco estragado sai do caminho em vez de derrubar a rota", needsDb, async (t) => {
   const dir = temp();
-  fs.writeFileSync(path.join(dir, "cartas.db"), "isto não é um banco");
+  fs.writeFileSync(path.join(dir, "cards.db"), "isto não é um banco");
   const s = await subir(t, dir);
   assert.equal((await s.nome({ exact: "Blood" })).status, 503);
   const outro = await pronto(t);
   const { DatabaseSync } = require("node:sqlite");
   await outro.app.close();
-  const db = new DatabaseSync(path.join(outro.dir, "cartas.db"));
+  const db = new DatabaseSync(path.join(outro.dir, "cards.db"));
   db.exec("UPDATE blocos SET corpo = x'00'");
   db.close();
   const ruim = await subir(t, outro.dir);
   assert.equal((await ruim.nome({ exact: "Blood" })).status, 503);
-  assert.equal(fs.existsSync(path.join(outro.dir, "cartas.db")), false);
+  assert.equal(fs.existsSync(path.join(outro.dir, "cards.db")), false);
 });
 
 test("as cartas ficam fora do banco que vai para a cópia diária", needsDb, async (t) => {
@@ -369,7 +369,7 @@ test("cards our server knows never reach Scryfall; only the rest is asked there"
   const { context } = browser(async (url, options) => {
     asked.push(url);
     const { identifiers } = JSON.parse(options.body);
-    if (url.startsWith("/api/cartas/"))
+    if (url.startsWith("/api/cards/"))
       return reply({
         data: identifiers.filter((i) => i.name !== "New").map((i) => ({ name: i.name })),
         not_found: identifiers.filter((i) => i.name === "New"),
@@ -380,7 +380,7 @@ test("cards our server knows never reach Scryfall; only the rest is asked there"
   });
   const known = await context.fetchRetry(API + "/cards/collection", collection([{ name: "A" }]));
   assert.equal((await known.json()).data.length, 1);
-  assert.deepEqual(asked, ["/api/cartas/colecao"]);
+  assert.deepEqual(asked, ["/api/cards/collection"]);
   const mixed = await context.fetchRetry(
     API + "/cards/collection",
     collection([{ name: "A" }, { name: "New" }]),
@@ -393,7 +393,7 @@ test("cards our server knows never reach Scryfall; only the rest is asked there"
 
 test("an edition that does not exist in a language is a 404 without asking Scryfall", async () => {
   const { context } = browser(async (url, options) => {
-    assert.equal(url, "/api/cartas/colecao");
+    assert.equal(url, "/api/cards/collection");
     return reply({
       data: [],
       not_found: [],
@@ -409,7 +409,7 @@ test("with our server out, Scryfall answers and the route rests for a minute", a
   const { context, clock } = browser(async (url) => {
     if (url.startsWith("/api/")) {
       own++;
-      return reply({ erro: "origem_indisponivel" }, 503);
+      return reply({ error: "source_unavailable" }, 503);
     }
     return reply({ name: "Sol Ring" });
   });

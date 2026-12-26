@@ -10,7 +10,7 @@ class ApiError extends Error {
   constructor(status, erro) {
     super(erro);
     this.status = status;
-    this.erro = erro;
+    this.code = erro;
   }
 }
 
@@ -38,12 +38,12 @@ function sendJson(res, status, value, headers = {}) {
 
 async function readBytes(req, limit) {
   if (Number(req.headers["content-length"]) > limit)
-    throw new ApiError(413, "limite");
+    throw new ApiError(413, "rate_limited");
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > limit) throw new ApiError(413, "limite");
+    if (size > limit) throw new ApiError(413, "rate_limited");
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
@@ -57,7 +57,7 @@ async function readJson(req, limit) {
   try {
     return JSON.parse(text);
   } catch {
-    throw new ApiError(400, "nao_suportado");
+    throw new ApiError(400, "unsupported");
   }
 }
 

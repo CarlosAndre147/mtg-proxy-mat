@@ -56,7 +56,7 @@ let ownCardsOutUntil = 0;
 async function ownCards(path, body = null) {
   if (Date.now() < ownCardsOutUntil) return null;
   try {
-    const resp = await fetch(`/api/cartas/${path}`, {
+    const resp = await fetch(`/api/cards/${path}`, {
       signal: AbortSignal.timeout(15000),
       ...(body && {
         method: "POST",
@@ -80,7 +80,7 @@ const editionPath = (set, number, lang) =>
   `/cards/${encodeURIComponent(set)}/${encodeURIComponent(number)}/${lang}`;
 async function fetchExactEditions(identifiers) {
   for (let i = 0; i < identifiers.length; i += 75) {
-    const own = await ownCards("colecao", {
+    const own = await ownCards("collection", {
       identifiers: identifiers.slice(i, i + 75),
     });
     if (!own) return;
@@ -111,12 +111,12 @@ async function ownAnswer(url, opts) {
     json: async () => data,
   });
   if (pathname === "/cards/named") {
-    const card = await ownCards(`nome${search}`);
+    const card = await ownCards(`named${search}`);
     return card && answer(card);
   }
   if (pathname === "/cards/collection") {
     const { identifiers } = JSON.parse(opts.body);
-    const own = await ownCards("colecao", { identifiers });
+    const own = await ownCards("collection", { identifiers });
     if (!own?.data.length) return null;
     if (!own.not_found.length) return answer(own);
     try {
@@ -135,7 +135,7 @@ async function ownAnswer(url, opts) {
   const [, , first, number, lang] = pathname.split("/").map(decodeURIComponent);
   const byId = /^[0-9a-f-]{36}$/i.test(first) && !number;
   if (!byId && !(number && lang)) return null;
-  const own = await ownCards("colecao", {
+  const own = await ownCards("collection", {
     identifiers: [
       byId ? { id: first } : { set: first, collector_number: number, lang },
     ],
@@ -283,9 +283,9 @@ function sourceError(code, key) {
 
 const SOURCE_ERRORS = {
   400: ["url", "err.url"],
-  404: ["nao_encontrado", "src.notFound"],
-  429: ["limite", "src.rate"],
-  502: ["origem_indisponivel", "src.unavailable"],
+  404: ["not_found", "src.notFound"],
+  429: ["rate_limited", "src.rate"],
+  502: ["source_unavailable", "src.unavailable"],
 };
 
 async function fetchSource(url) {
@@ -311,7 +311,7 @@ async function sourceJson(response) {
   try {
     return await response.json();
   } catch {
-    throw sourceError("origem_indisponivel", "src.unavailable");
+    throw sourceError("source_unavailable", "src.unavailable");
   }
 }
 

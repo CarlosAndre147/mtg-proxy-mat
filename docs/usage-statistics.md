@@ -100,8 +100,8 @@ A cópia diária leva `contagens` e `cartas` para o Postgres (`uso_contagens` e 
 ## As perguntas prontas
 
 ```js
-const { createConsultas } = require("./server/consultas.cjs");
-const C = createConsultas(uso.db, { precons }); // .precons.json do build
+const { createQueries } = require("./server/consultas.cjs");
+const C = createQueries(uso.db, { precons }); // .precons.json do build
 C.preconsMaisImpressos({ dias: 30, limite: 20 });
 C.comandantesMaisImpressos({ dias: 90 });
 C.importacoes({ dias: 7 });

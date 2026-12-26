@@ -100,7 +100,7 @@ async function carregar({
     (await indice.json()).data.map((item) => [item.type, item]),
   );
   const { all_cards: todas, oracle_cards: padroes } = de;
-  const feita = lerFeita(path.join(dir, "cartas.db"));
+  const feita = lerFeita(path.join(dir, "cards.db"));
   if (feita.formato === FORMATO && feita.versao === todas.updated_at)
     return { igual: true };
   const disco = fs.statfsSync(dir);
@@ -245,8 +245,8 @@ if (require.main === module) {
   } catch {}
   carregar({
     dir: process.argv[2],
-    fonte: process.env.CARTAS_FONTE || API,
-    minimo: process.env.CARTAS_MINIMO ? Number(process.env.CARTAS_MINIMO) : undefined,
+    fonte: process.env.CARDS_SOURCE || API,
+    minimo: process.env.CARDS_MINIMUM ? Number(process.env.CARDS_MINIMUM) : undefined,
   }).then(
     (r) => {
       if (!r.igual) console.log(`cartas atualizadas: ${r.cartas}`);

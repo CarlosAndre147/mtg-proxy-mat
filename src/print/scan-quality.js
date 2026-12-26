@@ -1,7 +1,7 @@
 /* Picks the sharpest scan among printings that look the same.
  *
  * Scryfall marks many blurry scans as highres, so the server measures the
- * image itself (POST /api/nitidez). A printing takes another's place only
+ * image itself (POST /api/sharpness). A printing takes another's place only
  * when artwork, frame, language and printed text are the same and the image
  * is clearly sharper. A blurry card with nothing better is marked scanSoft
  * and gets the same treatment as a low-resolution scan.

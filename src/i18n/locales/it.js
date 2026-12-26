@@ -1,5 +1,5 @@
 // Italiano
-(globalThis.IDIOMAS ||= {}).it = {
+(globalThis.LOCALES ||= {}).it = {
   "ctrl.cardlang": "Lingua delle carte",
   "ctrl.translator": "Traduttore",
   "ctrl.ratings": "[velocità {s} / qualità {q}]",

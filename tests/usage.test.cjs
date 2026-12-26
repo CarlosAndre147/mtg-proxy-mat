@@ -5,8 +5,8 @@ const fs = require("node:fs"),
   os = require("node:os"),
   path = require("node:path");
 const { createApp } = require("../server/app.cjs");
-const { abrirUso, TIPOS } = require("../server/usage.cjs");
-const { createConsultas } = require("../server/usage-queries.cjs");
+const { openUsage, TIPOS } = require("../server/usage.cjs");
+const { createQueries } = require("../server/usage-queries.cjs");
 const { guardarUso, voltar, consulta } = require("../server/backup.cjs");
 const { openDatabase } = require("../server/db.cjs");
 
@@ -28,7 +28,7 @@ fs.writeFileSync(
   JSON.stringify({ decks: [{ fileName: "Aang_TLE" }, { fileName: "Ahoy_LCC" }] }),
 );
 fs.writeFileSync(
-  path.join(root, ".paginas.json"),
+  path.join(root, ".pages.json"),
   JSON.stringify({
     site: "https://x.example",
     paginas: [["https://x.example"], ["https://x.example/guide"], ["https://x.example/pt/guide"]],
@@ -56,7 +56,7 @@ async function site(more = {}) {
   const app = createApp({
     root,
     dataDir: temp("uso-dados"),
-    uso: {
+    usage: {
       now: () => clock.now,
       fetch: async (url) => {
         asked.push(url);
@@ -70,7 +70,7 @@ async function site(more = {}) {
   open.add(app);
   await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   const { port } = app.server.address(),
-    db = app.uso.db;
+    db = app.usage.db;
   const ask = (method, url, headers = {}, body) =>
     new Promise((ok, no) => {
       const req = http.request({ port, host: "127.0.0.1", method, path: url, headers: { "User-Agent": UA, "Content-Length": Buffer.byteLength(body || ""), ...headers } }, (res) => {
@@ -195,7 +195,7 @@ test("an arrival counts once, each thing on its own and nothing of the person", 
   );
   // A made-up address each time stops making new rows.
   for (let i = 0; i < 230; i++)
-    s.app.uso.chegada({ method: "GET", headers: { host: "x", "user-agent": UA, "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", referer: `https://a${i}.example/` } }, "/guide");
+    s.app.usage.arrival({ method: "GET", headers: { host: "x", "user-agent": UA, "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", referer: `https://a${i}.example/` } }, "/guide");
   const from = s.count("entrada.origem");
   assert.equal(Object.keys(from).length, 201);
   assert.equal(from.outros, 31);
@@ -216,7 +216,7 @@ test("cards count by name and month, only the ones that exist", options, async (
   await s.close();
 
   const off = await site({ fetch: async () => { throw Error("sem rede"); } });
-  await off.app.uso.somarCartas(rows);
+  await off.app.usage.addCards(rows);
   assert.equal(off.size("cartas"), 0);
   await off.close();
 });
@@ -255,13 +255,13 @@ test("the day closes by itself: visits become totals and the steps leave after 9
   await s.tell([["ambiente", place, 0], ["aceitou", { p: "/" }]], who);
   s.clock.now += 5 * 60000;
   await s.tell([["mesa", {}, 60], ["importou", { de: "lista", cartas: 60 }, 60], ["pdf", PDF]], who);
-  s.app.uso.cuidar();
+  s.app.usage.maintain();
   assert.deepEqual(s.count("visitante"), {}, "o dia ainda não acabou");
   s.clock.now += 3 * DAY;
   await s.tell([["ambiente", { ...place, dias: 3 }], ["pagina", { p: "/guide" }]], { id: ID, visita: "c".repeat(11) });
   s.clock.now += DAY;
-  s.app.uso.cuidar();
-  s.app.uso.cuidar();
+  s.app.usage.maintain();
+  s.app.usage.maintain();
   assert.deepEqual(s.count("visitante"), { novo: 1, voltou: 1 });
   assert.deepEqual(s.count("visitante.volta"), { 3: 1 });
   assert.deepEqual(s.count("visita.passo"), { "chegou>inicio": 1, "inicio>mesa": 1, "mesa>importou": 1, "importou>pdf": 1, "chegou>guide": 1 });
@@ -270,14 +270,14 @@ test("the day closes by itself: visits become totals and the steps leave after 9
   const before = s.size("contagens"),
     pages = s.count("pagina.vista");
   s.clock.now += 91 * DAY;
-  s.app.uso.cuidar();
+  s.app.usage.maintain();
   assert.equal(s.size("eventos"), 0);
   assert.equal(s.size("contagens"), before);
   assert.deepEqual(s.count("pagina.vista"), pages);
   // A year later the card a single deck had leaves; the others stay.
   s.db.exec("INSERT INTO cartas VALUES ('2026-12', 'Aang', 'tle', 1, 1, 0), ('2026-12', 'Sol Ring', 'c21', 2, 2, 0)");
   s.clock.now += 366 * DAY;
-  s.app.uso.cuidar();
+  s.app.usage.maintain();
   assert.deepEqual(s.db.prepare("SELECT carta FROM cartas").all().map((l) => l.carta), ["Sol Ring"]);
   await s.close();
 });
@@ -287,14 +287,14 @@ test("a file near its ceiling lets go of last month's rare cards by itself", opt
   s.db.exec(`WITH RECURSIVE i(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM i WHERE n < 6000)
     INSERT INTO cartas SELECT '2026-11', 'Uma carta qualquer ' || n, 'tle', 1, 1, 0 FROM i LIMIT 5500`);
   s.db.exec("INSERT INTO cartas VALUES ('2026-11', 'Aang', 'tle', 2, 2, 0), ('2026-12', 'Aang', 'tle', 1, 1, 0)");
-  s.app.uso.cuidar();
+  s.app.usage.maintain();
   assert.equal(s.size("cartas"), 2);
   await s.close();
 });
 
 test("the questions of the future page have answers", options, async () => {
   const s = await site();
-  const Q = createConsultas(s.db, {
+  const Q = createQueries(s.db, {
     now: () => s.clock.now,
     precons: { Aang_TLE: { nome: "Aang", temas: ["allies"] }, Ahoy_LCC: { nome: "Ahoy", temas: ["pirates", "allies"] } },
   });
@@ -329,9 +329,9 @@ test("the questions of the future page have answers", options, async () => {
 });
 
 test("the totals go in the daily copy and come back; the steps stay out", options, async () => {
-  const from = abrirUso(temp("uso-copia")),
+  const from = openUsage(temp("uso-copia")),
     dir = temp("uso-volta");
-  const to = abrirUso(dir),
+  const to = openUsage(dir),
     accounts = openDatabase(dir);
   from.exec(`INSERT INTO contagens VALUES ('2026-12-26', 'pdf.papel', 'a4', 5, 0), ('2026-12-26', 'pdf.folhas', '12', 2, 20.5);
     INSERT INTO cartas VALUES ('2026-12', 'Jötun Grunt', '', 3, 4, 0);

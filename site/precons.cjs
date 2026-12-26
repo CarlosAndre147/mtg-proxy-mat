@@ -5,14 +5,14 @@
 // do tema dele, tirado das próprias cartas (scripts/precon-profile.cjs).
 const fs = require("node:fs"),
   path = require("node:path");
-const { TEXTOS, IDIOMAS, preencher } = require("./config.cjs");
+const { TEXTOS, LOCALES, preencher } = require("./config.cjs");
 
 const dir = path.join(__dirname, "content", "precons");
 const ler = (nome) => {
   const file = path.join(dir, `${nome}.json`);
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
 };
-const LANGS = Object.keys(IDIOMAS);
+const LANGS = Object.keys(LOCALES);
 const ESCRITOS = Object.fromEntries(LANGS.map((l) => [l, ler(l)]));
 const TEMAS = Object.fromEntries(LANGS.map((l) => [l, ler(`temas.${l}`)]));
 const DECKS = ler("temas");
@@ -132,7 +132,7 @@ module.exports = ({ decks: todos, url, capa, imagem, nomes, slug, t: ui, colecio
       niveis = [1, 2, 3].filter((n) => itens.some((d) => d.nivel === n));
     const temasLinks = comPagina
       .map((o) => [tema(lang, o).nome, o])
-      .sort(([a], [b]) => a.localeCompare(b, IDIOMAS[lang].tag))
+      .sort(([a], [b]) => a.localeCompare(b, LOCALES[lang].tag))
       .map(
         ([nome, o]) =>
           `<li><a href="${url(lang, pagina(o))}" data-theme-link${o === k ? ' aria-current="page"' : ""}>${esc(nome)}<small>${quantos.get(o)}</small></a></li>`,
@@ -204,7 +204,7 @@ ${porAno(lang, itens, 6)}
       imprimir = (v) => `${url(lang, "/")}#precon=${encodeURIComponent(v.fileName)}`,
       sai = impressoes(d),
       versos = new Set(Object.values(tipos).flatMap((l) => l.filter((c) => c[3]).map((c) => c[2])));
-    const numero = new Intl.NumberFormat(IDIOMAS[lang].tag, { maximumFractionDigits: 1 }).format(media);
+    const numero = new Intl.NumberFormat(LOCALES[lang].tag, { maximumFractionDigits: 1 }).format(media);
     return `<article class="deck">
 <div class="deck-top">
 <div class="deck-art">${d.commanders

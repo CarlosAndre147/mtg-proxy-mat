@@ -23,7 +23,7 @@ function createLinks({
   postsPerHour = 30,
   getsPerMinute = 120,
   now = Date.now,
-  vivo = () => null,
+  live: vivo = () => null,
 } = {}) {
   const posts = createLimiter(postsPerHour, 3600000),
     gets = createLimiter(getsPerMinute, 60000);
@@ -41,7 +41,7 @@ function createLinks({
   purge();
 
   async function create(req, res) {
-    if (!posts.take(clientIp(req))) throw new ApiError(429, "limite");
+    if (!posts.take(clientIp(req))) throw new ApiError(429, "rate_limited");
     const data = await readJson(req, maxBody);
     let json;
     try {
@@ -49,9 +49,9 @@ function createLinks({
       if (!clean.decks.length) throw new Error("vazio");
       json = JSON.stringify(clean);
     } catch {
-      throw new ApiError(400, "nao_suportado");
+      throw new ApiError(400, "unsupported");
     }
-    if (!db) throw new ApiError(503, "origem_indisponivel");
+    if (!db) throw new ApiError(503, "source_unavailable");
     const hash = createHash("sha256").update(json).digest("base64url");
     for (let start = 0; start + 10 <= hash.length; start += 10) {
       const id = hash.slice(start, start + 10);
@@ -65,22 +65,22 @@ function createLinks({
           return n >= maxLinks || bytes + packed.length > maxStored;
         };
         if (full()) purge();
-        if (full()) throw new ApiError(429, "limite");
+        if (full()) throw new ApiError(429, "rate_limited");
         insert.run(id, hash, packed, now());
       }
       return sendJson(res, 201, { id });
     }
-    throw new ApiError(429, "limite");
+    throw new ApiError(429, "rate_limited");
   }
 
   function open(req, res, id) {
-    if (!gets.take(clientIp(req))) throw new ApiError(429, "limite");
-    if (!db) throw new ApiError(503, "origem_indisponivel");
+    if (!gets.take(clientIp(req))) throw new ApiError(429, "rate_limited");
+    if (!db) throw new ApiError(503, "source_unavailable");
     const row =
       /^[A-Za-z0-9_-]{10}$/.test(id) && (purge(), find.get(id));
     // Link de quem tem conta: o corpo sai do deck como ele está agora.
     const atual = row ? null : /^[\w-]{10}$/.test(id) && vivo(id);
-    if (!row && !atual) throw new ApiError(404, "nao_encontrado");
+    if (!row && !atual) throw new ApiError(404, "not_found");
     if (row) touch.run(now(), id);
     const packed = row ? Buffer.from(row.corpo) : gzipSync(atual);
     const gzip = /\bgzip\b/.test(req.headers["accept-encoding"] || "");

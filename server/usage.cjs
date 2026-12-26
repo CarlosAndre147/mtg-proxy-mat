@@ -14,10 +14,10 @@ const dia = (ms) => new Date(ms).toISOString().slice(0, 10);
 const inicio = (texto) => Date.parse(`${texto}T00:00:00Z`);
 
 // Arquivo próprio: se ele encher ou estragar, as contas e os decks nem percebem.
-function abrirUso(dir, { paginasMax = 65536, readOnly = false } = {}) {
+function openUsage(dir, { paginasMax = 65536, readOnly = false } = {}) {
   try {
     const { DatabaseSync } = require("node:sqlite");
-    const db = new DatabaseSync(path.join(dir, "uso.db"), { readOnly, timeout: 5000 });
+    const db = new DatabaseSync(path.join(dir, "usage.db"), { readOnly, timeout: 5000 });
     if (readOnly) return db;
     db.exec(`
       PRAGMA auto_vacuum = INCREMENTAL;
@@ -312,7 +312,7 @@ function lerPaginas(root) {
   const paginas = new Map();
   try {
     const { site, paginas: lista } = JSON.parse(
-      fs.readFileSync(path.join(root, ".paginas.json"), "utf8"),
+      fs.readFileSync(path.join(root, ".pages.json"), "utf8"),
     );
     for (const [url] of lista) {
       const p = url.slice(site.length) || "/",
@@ -336,7 +336,7 @@ function lerPrecons(root) {
   }
 }
 
-function createUso({
+function createUsage({
   dataDir,
   root,
   fetch: fetcher = fetch,
@@ -349,7 +349,7 @@ function createUso({
   cartasPorJanela = 12000,
   paginasMax,
 } = {}) {
-  const db = abrirUso(dataDir, { paginasMax });
+  const db = openUsage(dataDir, { paginasMax });
   if (!db) return null;
   const paginas = lerPaginas(root),
     precons = lerPrecons(root);
@@ -455,27 +455,27 @@ function createUso({
 
   async function receber(req, res) {
     const ip = clientIp(req);
-    if (!pedidos.take(ip)) throw new ApiError(429, "limite");
+    if (!pedidos.take(ip)) throw new ApiError(429, "rate_limited");
     const corpo = await readJson(req, 65536);
     const responder = () => {
       res.writeHead(204, { "Cache-Control": "no-store" });
       res.end();
     };
     if (!corpo || typeof corpo !== "object" || corpo.v !== 1)
-      throw new ApiError(400, "nao_suportado");
+      throw new ApiError(400, "unsupported");
     if (pediuParaNao(req) || robo(req)) return responder();
     if (Array.isArray(corpo.cartas)) {
       // Sem identificador, por construção: um corpo com os dois é recusado.
-      if (corpo.id || corpo.eventos) throw new ApiError(400, "nao_suportado");
+      if (corpo.id || corpo.eventos) throw new ApiError(400, "unsupported");
       const linhas = corpo.cartas.slice(0, cotasCartas.take(ip, Math.min(corpo.cartas.length, 3000)));
       responder();
       return somarCartas(linhas.slice(0, total.take("site", linhas.length)));
     }
-    if (!Array.isArray(corpo.eventos)) throw new ApiError(400, "nao_suportado");
+    if (!Array.isArray(corpo.eventos)) throw new ApiError(400, "unsupported");
     const comAceite =
       /^[\w-]{22}$/.test(corpo.id) && /^[\w-]{11}$/.test(corpo.visita);
     // Identificador malfeito não vira contagem anônima por engano.
-    if (!comAceite && (corpo.id || corpo.visita)) throw new ApiError(400, "nao_suportado");
+    if (!comAceite && (corpo.id || corpo.visita)) throw new ApiError(400, "unsupported");
     const lista = corpo.eventos.slice(0, cotas.take(ip, Math.min(corpo.eventos.length, 100)));
     semDerrubar(() => juntarEventos(req, corpo, lista.slice(0, total.take("site", lista.length)), comAceite));
     responder();
@@ -508,9 +508,9 @@ function createUso({
 
   // Mudar de ideia apaga o que ficou guardado com aquele identificador.
   async function esquecer(req, res) {
-    if (!pedidos.take(clientIp(req))) throw new ApiError(429, "limite");
+    if (!pedidos.take(clientIp(req))) throw new ApiError(429, "rate_limited");
     const { id } = (await readJson(req, 1024)) || {};
-    if (!/^[\w-]{22}$/.test(id)) throw new ApiError(400, "nao_suportado");
+    if (!/^[\w-]{22}$/.test(id)) throw new ApiError(400, "unsupported");
     crus -= Number(q.esquecer.run(id).changes);
     res.writeHead(204, { "Cache-Control": "no-store" });
     res.end();
@@ -669,7 +669,7 @@ function createUso({
         { max_page_count: teto } = db.prepare("PRAGMA max_page_count").get();
       return (usadas - livres) / teto;
     };
-    const ate = ocupado() > 0.7 ? hoje.slice(0, 7) : mesDaCauda(now());
+    const ate = ocupado() > 0.7 ? hoje.slice(0, 7) : tailMonth(now());
     saiu += Number(db.prepare("DELETE FROM cartas WHERE mes < ? AND decks = 1").run(ate).changes);
     if (saiu) db.exec("PRAGMA incremental_vacuum");
   }
@@ -680,11 +680,11 @@ function createUso({
 
   return {
     db,
-    chegada,
-    receber,
-    esquecer,
-    cuidar,
-    somarCartas,
+    arrival: chegada,
+    receive: receber,
+    forget: esquecer,
+    maintain: cuidar,
+    addCards: somarCartas,
     close() {
       clearInterval(relogio);
       db.close();
@@ -693,6 +693,6 @@ function createUso({
 }
 // Depois de um ano, carta que só um deck imprimiu naquele mês sai. A cópia de
 // segurança usa a mesma regra.
-const mesDaCauda = (agora) => dia(agora - 365 * DIA).slice(0, 7);
+const tailMonth = (agora) => dia(agora - 365 * DIA).slice(0, 7);
 
-module.exports = { createUso, abrirUso, familia, EVENTOS, FERRAMENTAS, TIPOS, VITAIS, mesDaCauda };
+module.exports = { createUsage, openUsage, familia, EVENTOS, FERRAMENTAS, TIPOS, VITAIS, tailMonth };

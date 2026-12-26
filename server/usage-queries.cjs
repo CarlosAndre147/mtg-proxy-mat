@@ -1,6 +1,6 @@
 /* As perguntas da futura página de números, prontas e ainda sem rota pública.
    Tudo sai das contagens; nada aqui lê `eventos`.
-     const C = createConsultas(uso.db, { precons });
+     const C = createQueries(uso.db, { precons });
      C.preconsMaisImpressos({ dias: 30, limite: 20 })
    `precons` é o .precons.json do build: nome, endereço, cores e temas de cada um. */
 "use strict";
@@ -9,7 +9,7 @@ const { TIPOS, VITAIS } = require("./usage.cjs");
 const DIA = 86400000;
 const texto = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-function createConsultas(db, { precons = {}, now = Date.now } = {}) {
+function createQueries(db, { precons = {}, now = Date.now } = {}) {
   const desde = (dias) => texto(now() - (dias - 1) * DIA);
   const mesDesde = (dias) => desde(dias).slice(0, 7);
   const q = {
@@ -115,4 +115,4 @@ function createConsultas(db, { precons = {}, now = Date.now } = {}) {
   };
 }
 
-module.exports = { createConsultas };
+module.exports = { createQueries };

@@ -24,7 +24,7 @@ function strings() {
     if (file) vm.runInContext(read(file), context);
   return {
     langs: context.UI_LANGS,
-    tables: { ...context.STRINGS, ...context.IDIOMAS },
+    tables: { ...context.STRINGS, ...context.LOCALES },
   };
 }
 const { langs, tables } = strings();

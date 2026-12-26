@@ -6,7 +6,7 @@
 "use strict";
 const fs = require("node:fs"),
   path = require("node:path");
-const { abrirUso, mesDaCauda } = require("./usage.cjs");
+const { openUsage, tailMonth } = require("./usage.cjs");
 
 const TABELAS = {
   links: ["id", "hash", "corpo", "aberto"],
@@ -114,7 +114,7 @@ copy novos_${tabela} (${colunas.join(", ")}) from stdin;\n`;
   on conflict (${colunas.slice(0, CHAVES_USO).join(", ")}) do update set ${soma.map((c) => `${c} = greatest(antes.${c}, excluded.${c})`).join(", ")}
   where ${soma.map((c) => `antes.${c} < excluded.${c}`).join(" or ")};\n`;
   }
-  yield `delete from uso_cartas where decks = 1 and mes < '${mesDaCauda(Date.now())}';
+  yield `delete from uso_cartas where decks = 1 and mes < '${tailMonth(Date.now())}';
 select (select count(*) from uso_contagens) || ' contagens e ' || (select count(*) from uso_cartas) || ' cartas nas estatísticas';
 commit;
 `;
@@ -202,12 +202,12 @@ if (require.main === module)
     if (acao === "consulta") return console.log(consulta);
     const { DatabaseSync } = require("node:sqlite");
     const dir = process.env.DATA_DIR || "/dados";
-    const db = new DatabaseSync(path.join(dir, "proxy-table.db"), {
+    const db = new DatabaseSync(path.join(dir, "proxy-mat.db"), {
       readOnly: acao === "guardar",
       timeout: 10000,
     });
-    const uso = fs.existsSync(path.join(dir, "uso.db"))
-      ? abrirUso(dir, { readOnly: acao === "guardar" })
+    const uso = fs.existsSync(path.join(dir, "usage.db"))
+      ? openUsage(dir, { readOnly: acao === "guardar" })
       : null;
     if (acao === "guardar") {
       for (const trecho of guardar(db)) fs.writeFileSync(1, trecho);

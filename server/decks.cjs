@@ -66,9 +66,9 @@ function createDecks({
     seguir: db.prepare("SELECT conta, chave, ajustes FROM links_conta WHERE id = ?"),
   };
   const checkId = (id) => {
-    if (!ID.test(id)) throw new ApiError(400, "nao_suportado");
+    if (!ID.test(id)) throw new ApiError(400, "unsupported");
   };
-  const conflito = (res, rev) => sendJson(res, 409, { erro: "conflito", rev });
+  const conflito = (res, rev) => sendJson(res, 409, { error: "conflict", rev });
   const cheio = () =>
     (q.paginas.get().page_count - q.livres.get().freelist_count) *
       q.tamanho.get().page_size >
@@ -79,7 +79,7 @@ function createDecks({
   async function receber(req, conta) {
     const meus = chegando.get(conta) || 0;
     if (meus >= porConta || total >= aoMesmoTempo)
-      throw new ApiError(429, "limite");
+      throw new ApiError(429, "rate_limited");
     chegando.set(conta, meus + 1);
     total++;
     try {
@@ -125,7 +125,7 @@ function createDecks({
   function ler(req, res, conta, id) {
     checkId(id);
     const row = q.um.get(conta, id);
-    if (!row?.corpo) throw new ApiError(404, "nao_encontrado");
+    if (!row?.corpo) throw new ApiError(404, "not_found");
     const packed = Buffer.from(row.corpo);
     const gzip = /\bgzip\b/.test(req.headers["accept-encoding"] || "");
     send(
@@ -157,7 +157,7 @@ function createDecks({
       );
       portatil = gzipSync(JSON.stringify(decks[0]));
     } catch {
-      throw new ApiError(400, "nao_suportado");
+      throw new ApiError(400, "unsupported");
     }
     // Lido depois do corpo: enquanto ele chegava, outro aparelho pode ter gravado.
     const atual = q.estado.get(conta, id);
@@ -174,8 +174,8 @@ function createDecks({
       uso.bytes - (atual?.bytes || 0) + bytes.length > maxConta ||
       cheio()
     )
-      throw new ApiError(507, "cheio");
-    if (!q.rev.get(conta)) throw new ApiError(401, "entre");
+      throw new ApiError(507, "full");
+    if (!q.rev.get(conta)) throw new ApiError(401, "sign_in");
     sendJson(res, 200, {
       rev: gravar(conta, id, record.sig, bytes, portatil, record.hist || ""),
     });
@@ -214,7 +214,7 @@ function createDecks({
       if (ids.some((id) => !q.portatil.get(conta, id))) throw Error();
       dados = montar(conta, ids, ajustes);
     } catch {
-      throw new ApiError(400, "nao_suportado");
+      throw new ApiError(400, "unsupported");
     }
     // O mesmo conjunto de decks tem sempre o mesmo link.
     const chave = JSON.stringify([...new Set(ids)]);
@@ -223,7 +223,7 @@ function createDecks({
     if (id) q.ajustar.run(texto, id);
     else {
       if (q.quantos.get(conta).n >= maxLinks || cheio())
-        throw new ApiError(507, "cheio");
+        throw new ApiError(507, "full");
       id = randomBytes(8).toString("base64url").slice(0, 10);
       q.ligar.run(id, conta, chave, texto);
     }
@@ -246,7 +246,14 @@ function createDecks({
     }
   }
 
-  return { listar, ler, guardar, apagar, criarLink, vivo };
+  return {
+    list: listar,
+    read: ler,
+    write: guardar,
+    remove: apagar,
+    createLink: criarLink,
+    live: vivo,
+  };
 }
 
 module.exports = { createDecks };

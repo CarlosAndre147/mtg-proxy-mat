@@ -1,4 +1,4 @@
-/* /api/conta: entrar com o Google e manter a sessão. O site guarda do Google só o
+/* /api/account: entrar com o Google e manter a sessão. O site guarda do Google só o
    identificador da conta e o primeiro nome; não pede e-mail nem foto. */
 "use strict";
 const { createHash, randomBytes, timingSafeEqual } = require("node:crypto");
@@ -22,9 +22,9 @@ function cookie(req, name) {
 const setCookie = (name, value, seconds) =>
   `${name}=${value}; Path=/; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`;
 
-function createConta({
+function createAccounts({
   db,
-  origem,
+  origin: origem,
   clientId,
   clientSecret,
   fetch: fetcher = fetch,
@@ -37,21 +37,21 @@ function createConta({
   const ligado = !!(db && origem && clientId && clientSecret);
   if (!ligado)
     return {
-      ver: (req, res) => sendJson(res, 200, { login: false }),
-      exigir() {
-        throw new ApiError(401, "entre");
+      read: (req, res) => sendJson(res, 200, { login: false }),
+      authenticate() {
+        throw new ApiError(401, "sign_in");
       },
       ...Object.fromEntries(
-        ["entrar", "volta", "sair", "apagar"].map((name) => [
+        ["signIn", "callback", "signOut", "remove"].map((name) => [
           name,
           () => {
-            throw new ApiError(404, "nao_encontrado");
+            throw new ApiError(404, "not_found");
           },
         ]),
       ),
       purge() {},
     };
-  const volta_ = new URL("/api/conta/volta", origem).href;
+  const volta_ = new URL("/api/account/callback", origem).href;
   const logins = createLimiter(loginsPorHora, 3600000),
     pedidos = createLimiter(600, 60000);
   const q = {
@@ -99,7 +99,7 @@ function createConta({
   // De volta à página de onde a pessoa saiu: a inicial ou a de um idioma.
   const pagina = (de) => /^\/([a-z]{2})?$/.exec(de || "")?.[1] || "";
   function entrar(req, res, params) {
-    if (!logins.take(clientIp(req))) throw new ApiError(429, "limite");
+    if (!logins.take(clientIp(req))) throw new ApiError(429, "rate_limited");
     // Só este navegador conhece os três: prendem a volta do Google a ele.
     const state = token(),
       nonce = token(),
@@ -119,7 +119,7 @@ function createConta({
     redirect(res, to.href, [
       setCookie(
         LOGIN,
-        [state, nonce, verifier, pagina(params.get("volta"))].join("."),
+        [state, nonce, verifier, pagina(params.get("return"))].join("."),
         600,
       ),
     ]);
@@ -164,7 +164,7 @@ function createConta({
   }
 
   async function volta(req, res, params) {
-    if (!logins.take(clientIp(req))) throw new ApiError(429, "limite");
+    if (!logins.take(clientIp(req))) throw new ApiError(429, "rate_limited");
     const limpar = setCookie(LOGIN, "", 0);
     const [state, nonce, verifier, de] = cookie(req, LOGIN).split(".");
     const inicio = "/" + pagina("/" + (de || ""));
@@ -218,8 +218,8 @@ function createConta({
 
   function exigir(req) {
     const conta = buscar(req);
-    if (!conta) throw new ApiError(401, "entre");
-    if (!pedidos.take(conta.id)) throw new ApiError(429, "limite");
+    if (!conta) throw new ApiError(401, "sign_in");
+    if (!pedidos.take(conta.id)) throw new ApiError(429, "rate_limited");
     return conta.id;
   }
 
@@ -245,7 +245,15 @@ function createConta({
     sendJson(res, 200, { ok: true }, { "Set-Cookie": setCookie(SESSION, "", 0) });
   }
 
-  return { entrar, volta, ver, exigir, sair, apagar, purge };
+  return {
+    signIn: entrar,
+    callback: volta,
+    read: ver,
+    authenticate: exigir,
+    signOut: sair,
+    remove: apagar,
+    purge,
+  };
 }
 
-module.exports = { createConta };
+module.exports = { createAccounts };

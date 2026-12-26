@@ -6,12 +6,12 @@ const fs = require("node:fs"),
   vm = require("node:vm");
 const { createHash } = require("node:crypto");
 const { marked } = require("marked");
-const { porData, SITE, NOME, IDIOMAS, INDEXNOW, TEXTOS, preencher } = require("./config.cjs");
+const { porData, SITE, NOME, LOCALES, INDEXNOW, TEXTOS, preencher } = require("./config.cjs");
 const FIGURAS = require("./figures.cjs");
 const A4A3 = require("./content/a4-or-a3.json");
 const paginasDePrecons = require("./precons.cjs");
 
-const LANGS = Object.keys(IDIOMAS);
+const LANGS = Object.keys(LOCALES);
 const BASICOS = /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
 const esc = (s) =>
   String(s)
@@ -28,7 +28,7 @@ const slug = (s) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 const url = (lang, p) => {
-  const full = IDIOMAS[lang].prefixo + (p === "/" ? "" : p);
+  const full = LOCALES[lang].prefixo + (p === "/" ? "" : p);
   return full || "/";
 };
 const abs = (lang, p) => SITE + url(lang, p).replace(/^\/$/, "/");
@@ -58,7 +58,7 @@ function strings(root) {
   const idiomas = fs.readdirSync(path.join(root, "src/i18n/locales")).map((f) => read(`src/i18n/locales/${f}`));
   vm.runInNewContext(
     [...idiomas, ...files.map(read)].join("\n;\n") +
-      "\n;globalThis.lidas = { ...STRINGS, ...IDIOMAS };",
+      "\n;globalThis.lidas = { ...STRINGS, ...LOCALES };",
     context,
   );
   return context.lidas;
@@ -125,9 +125,9 @@ function cabeca({ lang, p, titulo, descricao, md, extra = "" }) {
     `<meta property="og:title" content="${esc(titulo.replace(` | ${NOME}`, ""))}">`,
     `<meta property="og:description" content="${esc(descricao)}">`,
     `<meta property="og:url" content="${abs(lang, p)}">`,
-    `<meta property="og:locale" content="${IDIOMAS[lang].og}">`,
+    `<meta property="og:locale" content="${LOCALES[lang].og}">`,
     ...LANGS.filter((l) => l !== lang).map(
-      (l) => `<meta property="og:locale:alternate" content="${IDIOMAS[l].og}">`,
+      (l) => `<meta property="og:locale:alternate" content="${LOCALES[l].og}">`,
     ),
     `<meta property="og:image" content="${SITE}/preview.png">`,
     `<meta property="og:image:width" content="1200">`,
@@ -156,7 +156,7 @@ const rodape = (lang, p) => `<footer class="site-footer">
       <p>${esc(TEXTOS[lang].legal)}</p>
       <div class="aviso-footer"><nav aria-label="${esc(TEXTOS[lang]["home.languages"])}">${LANGS.map(
         (l) =>
-          `<a href="${url(l, p)}" hreflang="${l}" lang="${IDIOMAS[l].tag}"${l === lang ? ' aria-current="true"' : ""}>${IDIOMAS[l].nome}</a>`,
+          `<a href="${url(l, p)}" hreflang="${l}" lang="${LOCALES[l].tag}"${l === lang ? ' aria-current="true"' : ""}>${LOCALES[l].nome}</a>`,
       ).join("")}</nav>
       <nav aria-label="${esc(TEXTOS[lang]["home.privacy"])}"><a href="${url(lang, "/privacy")}"${p === "/privacy" ? ' aria-current="page"' : ""}>${esc(TEXTOS[lang]["home.privacy"])}</a><button type="button" data-privacy-choice>${esc(TEXTOS[lang]["home.cookies"])}</button></nav></div>
     </footer>`;
@@ -180,7 +180,7 @@ function moldura(html, STRINGS) {
       <div class="app-actions">
         <a rel="nofollow" href="${inicio}#library">${t("workspace.library")}</a>
         <label class="lang-pick" title="${t("main.language")}">${globo}<span>${lang.toUpperCase()}</span><select data-languages aria-label="${t("main.language")}">${LANGS.map(
-          (l) => `<option value="${l}" data-href="${url(l, p)}"${l === lang ? " selected" : ""}>${IDIOMAS[l].nome}</option>`,
+          (l) => `<option value="${l}" data-href="${url(l, p)}"${l === lang ? " selected" : ""}>${LOCALES[l].nome}</option>`,
         ).join("")}</select></label>
         ${tema.replace(/data-i18n-aria="[^"]*" data-i18n-title="[^"]*"/, `aria-label="${t("main.theme")}" title="${t("main.theme")}"`)}
         <button class="account-enter" type="button" popovertarget="sign-in" data-account="enter">${pessoa}<span>${t("account.signin")}</span></button>
@@ -189,7 +189,7 @@ function moldura(html, STRINGS) {
     </header>
     <div id="sign-in" class="workspace-menu sign-in" popover="auto">
       <p>${t("account.why")}</p>
-      <a rel="nofollow" href="/api/conta/entrar?volta=${encodeURIComponent(inicio)}">${google}<span>${t("account.enter")}</span></a>
+      <a rel="nofollow" href="/api/account/sign-in?return=${encodeURIComponent(inicio)}">${google}<span>${t("account.enter")}</span></a>
     </div>`;
   };
 }
@@ -217,7 +217,7 @@ function pagina({ lang, p, titulo, descricao, corpo, md, css, js, topo, aviso, f
     ? cabeca({ lang, p, titulo: comNome(lang, titulo), descricao, md, extra })
     : `    <title>${esc(titulo)} | ${NOME}</title>\n    <meta name="robots" content="noindex">\n    <link rel="icon" href="/icon.svg" type="image/svg+xml">\n`;
   return `<!doctype html>
-<html lang="${IDIOMAS[lang].tag}">
+<html lang="${LOCALES[lang].tag}">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -286,12 +286,12 @@ function conta(lang, STRINGS) {
         .map(([k, v]) => [k.slice(12), v]),
     ),
     folhas = (n) =>
-      (formas[new Intl.PluralRules(IDIOMAS[lang].tag).select(n)] || formas.other).replace("{n}", n),
+      (formas[new Intl.PluralRules(LOCALES[lang].tag).select(n)] || formas.other).replace("{n}", n),
     campo = (nome, texto, extra) =>
       `<label><span>${esc(texto)}</span><input name="${nome}" type="text" autocomplete="off" ${extra}></label>`,
     papel = (nome, figura, n) =>
       `<div class="math-paper" data-paper="${nome}"><div class="figure">${figura}</div><b>${nome.toUpperCase()}</b><span data-sheets>${esc(folhas(n))}</span><span data-total></span><span data-each></span></div>`;
-  return `<div class="paper-math" data-math="${esc(JSON.stringify({ tag: IDIOMAS[lang].tag, real: lang === "pt", folhas: formas, ...t, titulo: undefined, descricao: undefined }))}">
+  return `<div class="paper-math" data-math="${esc(JSON.stringify({ tag: LOCALES[lang].tag, real: lang === "pt", folhas: formas, ...t, titulo: undefined, descricao: undefined }))}">
 <form class="math-in">${campo("cards", t.cards, 'inputmode="numeric" maxlength="5" value="100"')}${campo("a4", t.a4, 'inputmode="decimal" maxlength="10"')}${campo("a3", t.a3, 'inputmode="decimal" maxlength="10"')}</form>
 <div class="math-say"><p role="status">${esc(preencher(t.times, { x: 2 }))}</p><a class="action" href="${url(lang, "/")}#table&amp;paper=a3" rel="nofollow">${esc(preencher(t.make, { paper: "A3" }))}</a></div>
 <div class="math-out">${papel("a4", FIGURAS.folhaA4, 12)}${papel("a3", FIGURAS.folhaA3, 6)}</div>
@@ -445,14 +445,14 @@ function gerar({ root, emit, html, css, js, idiomas }) {
           "@id": `${SITE}/#site`,
           name: NOME,
           url: `${SITE}/`,
-          inLanguage: LANGS.map((l) => IDIOMAS[l].tag),
+          inLanguage: LANGS.map((l) => LOCALES[l].tag),
         },
         {
           "@type": "WebApplication",
           name: NOME,
           url: abs(lang, "/"),
           description: T.homeDescricao,
-          inLanguage: IDIOMAS[lang].tag,
+          inLanguage: LOCALES[lang].tag,
           applicationCategory: "UtilitiesApplication",
           operatingSystem: "Any",
           browserRequirements: "Requires JavaScript",
@@ -465,7 +465,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
     };
     const titulo = `${T.homeTitulo} | ${NOME}`;
     const pagina = traduzir(html, lang, STRINGS)
-      .replace(/<html\b[^>]*>/, `<html lang="${IDIOMAS[lang].tag}" data-page-lang="${lang}">`)
+      .replace(/<html\b[^>]*>/, `<html lang="${LOCALES[lang].tag}" data-page-lang="${lang}">`)
       .replace(/[ \t]*<title>[^<]*<\/title>\r?\n/, () =>
         cabeca({ lang, p: "/", titulo, descricao: T.homeDescricao, md: "/index.md", extra: json(dados) }),
       )
@@ -534,7 +534,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
 
   for (const lang of LANGS) {
     const T = TEXTOS[lang],
-      tag = IDIOMAS[lang].tag;
+      tag = LOCALES[lang].tag;
     const data = (iso) =>
       new Date(`${iso}T12:00:00Z`).toLocaleDateString(tag === "en" ? "en-US" : tag, {
         dateStyle: "long",
@@ -634,12 +634,12 @@ function gerar({ root, emit, html, css, js, idiomas }) {
         mudaram[url(lang, `/precons/${v.antes}`)] = url(lang, `/precons/${d.slug}`) + fim;
       mudaram[`/precons/${v.antes}.md`] = `/precons/${d.slug}.md`;
     }
-  emit(".mudaram.json", JSON.stringify(mudaram));
+  emit(".moved.json", JSON.stringify(mudaram));
 
   for (const lang of LANGS) {
     const T = TEXTOS[lang];
     emit(
-      `${IDIOMAS[lang].prefixo.slice(1)}${lang === "en" ? "" : "/"}404.html`,
+      `${LOCALES[lang].prefixo.slice(1)}${lang === "en" ? "" : "/"}404.html`,
       montar({
         lang,
         p: "",
@@ -713,7 +713,7 @@ ${urls
   emit(`${INDEXNOW}.txt`, INDEXNOW);
   // Para o servidor saber o que mudou e avisar os buscadores (server/indexnow.cjs).
   emit(
-    ".paginas.json",
+    ".pages.json",
     JSON.stringify({
       site: SITE,
       chave: INDEXNOW,

@@ -14,7 +14,7 @@ window.AccountUI = (() => {
     last = 0;
 
   async function request(path, options = {}) {
-    const response = await fetch("/api/conta" + path, {
+    const response = await fetch("/api/account" + path, {
       signal: AbortSignal.timeout(30000),
       ...options,
     });
@@ -219,13 +219,13 @@ window.AccountUI = (() => {
       await SessionUI.flushLibrary();
       await SessionUI.flush().catch(() => {});
       location.href =
-        "/api/conta/entrar?volta=" + encodeURIComponent(location.pathname);
+        "/api/account/sign-in?return=" + encodeURIComponent(location.pathname);
     });
   $("account-again").addEventListener("click", sync);
   $("account-leave").addEventListener("click", async () => {
     try {
       await sync();
-      await request("/sair", { method: "POST" });
+      await request("/sign-out", { method: "POST" });
       signedOut(t("account.left"));
     } catch {
       if (!account) return;

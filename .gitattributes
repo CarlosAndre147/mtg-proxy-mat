@@ -1,2 +1,5 @@
-infra/** text eol=lf
-Dockerfile text eol=lf
+* text=auto eol=lf
+*.webp binary
+*.png binary
+*.ico binary
+*.woff2 binary

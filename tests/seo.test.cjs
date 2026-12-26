@@ -10,7 +10,7 @@ try {
 } catch {
   builder = null;
 }
-const { SITE, INDEXNOW, IDIOMAS, TEXTOS } = require("../site/config.cjs");
+const { SITE, INDEXNOW, LOCALES, TEXTOS } = require("../site/config.cjs");
 const { createApp } = require("../server/app.cjs");
 const { avisar } = require("../server/indexnow.cjs");
 const options = { skip: !builder && "dependências de build não instaladas" };
@@ -63,7 +63,7 @@ test("each page names its versions in the other languages, and they name it back
     [...page(file(url)).matchAll(/hreflang="([^"]+)" href="(https[^"]+)"/g)].map((m) => m.slice(1).join(" "));
   for (const url of urls()) {
     const own = alternates(url);
-    assert.equal(own.length, Object.keys(IDIOMAS).length + 1, url);
+    assert.equal(own.length, Object.keys(LOCALES).length + 1, url);
     for (const other of own) assert.deepEqual(alternates(other.split(" ")[1]), own);
   }
 });
@@ -74,7 +74,7 @@ test("links inside the pages lead somewhere", options, () => {
     for (const [, href] of page(`${name}.html`).matchAll(/<a\b[^>]*\shref="(\/[^"#]*)/g))
       assert.ok(
         known.has(href) ||
-          href.startsWith("/api/conta/entrar") ||
+          href.startsWith("/api/account/sign-in") ||
           // Um arquivo pronto, como a folha de teste, tem que estar lá.
           (href.startsWith("/files/") && fs.existsSync(path.join(out, href))),
         `${name}: ${href}`,
@@ -119,7 +119,7 @@ test("the button of a precon names a file the app can open", options, () => {
 });
 
 test("the start page arrives translated, in the language of the address", options, () => {
-  for (const [lang, { tag }] of Object.entries(IDIOMAS)) {
+  for (const [lang, { tag }] of Object.entries(LOCALES)) {
     const html = page(lang === "en" ? "index.html" : `${lang}.html`);
     assert.ok(html.includes(`<html lang="${tag}" data-page-lang="${lang}">`), lang);
     assert.ok(html.includes(`>${TEXTOS[lang]["home.title"]}</h1>`), lang);
@@ -138,7 +138,7 @@ test("every page has the same header and footer, and the texts are complete", op
     html.match(/<nav class="site-nav"[^>]*>(.*?)<\/nav>/s)[1].replace(/ aria-current="page"/g, ""),
     html.match(/<footer[^>]*>\s*(<p>.*?<\/p>)/s)[1],
   ];
-  for (const lang of Object.keys(IDIOMAS)) {
+  for (const lang of Object.keys(LOCALES)) {
     assert.deepEqual(Object.keys(TEXTOS[lang]).sort(), Object.keys(TEXTOS.en).sort(), lang);
     const p = lang === "en" ? "" : `${lang}/`;
     const home = frame(page(p ? `${lang}.html` : "index.html"));
@@ -168,7 +168,7 @@ test("one address per page, Markdown on request, and a real 404", options, async
   const missing = await get("/nada-aqui");
   assert.equal(missing.status, 404);
   assert.match(await missing.text(), /noindex/);
-  assert.equal((await get("/.paginas.json")).status, 404);
+  assert.equal((await get("/.pages.json")).status, 404);
   assert.equal((await get("//example.com/")).status, 404);
 });
 
@@ -188,7 +188,7 @@ test("search engines hear only about pages that changed", options, async () => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), "seo-aviso-")),
     calls = [];
   const write = (paginas) =>
-    fs.writeFileSync(path.join(root, ".paginas.json"), JSON.stringify({ site: "https://x.dev", chave: "k", paginas }));
+    fs.writeFileSync(path.join(root, ".pages.json"), JSON.stringify({ site: "https://x.dev", chave: "k", paginas }));
   let ok = false;
   const run = () =>
     avisar({ root, db, fetch: async (_, o) => (calls.push(JSON.parse(o.body).urlList), { ok, status: 500 }) });
@@ -205,7 +205,7 @@ test("search engines hear only about pages that changed", options, async () => {
 
 test("every page carries the privacy notice, and each language has its privacy page", options, () => {
   let sections = 0;
-  for (const lang of Object.keys(IDIOMAS)) {
+  for (const lang of Object.keys(LOCALES)) {
     const at = lang === "en" ? "" : `${lang}/`;
     for (const name of ["precons", "guide", "about", "privacy"]) {
       const html = page(`${at}${name}.html`);

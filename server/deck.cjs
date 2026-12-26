@@ -56,7 +56,7 @@ async function readCapped(response, limit) {
   let size = 0;
   for await (const chunk of response.body || []) {
     size += chunk.length;
-    if (size > limit) throw new ApiError(502, "origem_indisponivel");
+    if (size > limit) throw new ApiError(502, "source_unavailable");
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
@@ -91,13 +91,13 @@ function createDeck({
           break;
         // O CubeCobra responde 302 para /404 quando o deck não existe.
         if (next.pathname === "/404")
-          throw new ApiError(404, "nao_encontrado");
+          throw new ApiError(404, "not_found");
         target = next.href;
         continue;
       }
       if ([400, 401, 404, 410].includes(response.status)) {
         await response.body?.cancel();
-        throw new ApiError(404, "nao_encontrado");
+        throw new ApiError(404, "not_found");
       }
       if (!response.ok) {
         await response.body?.cancel();
@@ -105,14 +105,14 @@ function createDeck({
       }
       const body = await readCapped(response, maxBytes);
       // O MTGTop8 responde 200 vazio para um deck que não existe.
-      if (!body.length) throw new ApiError(404, "nao_encontrado");
+      if (!body.length) throw new ApiError(404, "not_found");
       return {
         body,
         type:
           response.headers.get("content-type") || "application/octet-stream",
       };
     }
-    throw new ApiError(502, "origem_indisponivel");
+    throw new ApiError(502, "source_unavailable");
   }
 
   function remember(key, value) {
@@ -134,7 +134,7 @@ function createDeck({
     const hit = cache.get(target.url);
     if (hit?.until > Date.now()) return hit;
     if (!pending.has(target.url)) {
-      if (pending.size >= maxInFlight) throw new ApiError(429, "limite");
+      if (pending.size >= maxInFlight) throw new ApiError(429, "rate_limited");
       pending.set(
         target.url,
         download(target)
@@ -145,7 +145,7 @@ function createDeck({
           .catch((error) => {
             throw error instanceof ApiError
               ? error
-              : new ApiError(502, "origem_indisponivel");
+              : new ApiError(502, "source_unavailable");
           })
           .finally(() => pending.delete(target.url)),
       );
@@ -155,8 +155,8 @@ function createDeck({
 
   return async function handle(req, res, query) {
     const target = recognize(query.get("url"));
-    if (!target) throw new ApiError(400, "nao_suportado");
-    if (!limiter.take(clientIp(req))) throw new ApiError(429, "limite");
+    if (!target) throw new ApiError(400, "unsupported");
+    if (!limiter.take(clientIp(req))) throw new ApiError(429, "rate_limited");
     const { body, type } = await get(target);
     // É conteúdo de terceiros no nosso endereço: aberto direto no navegador, não
     // pode virar página nem rodar script.

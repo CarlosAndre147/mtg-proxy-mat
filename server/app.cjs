@@ -13,131 +13,133 @@ function createApp({
   fetch: fetcher,
   sharp,
   deck: deckOptions,
-  nitidez: nitidezOptions,
+  sharpness: sharpnessOptions,
   links: linksOptions,
-  conta: contaOptions,
-  cartas: cartasOptions,
-  uso: usoOptions,
-  mudou, // { de: "endereco.antigo", para: "https://endereco.novo" }
+  account: accountOptions,
+  cards: cardsOptions,
+  usage: usageOptions,
+  moved, // { from: ["old.example"], to: "https://new.example" }
 } = {}) {
   const serveFile = createStatic({ root, dev });
   const db = openDatabase(dataDir);
-  // Páginas que passaram a morar em outra (site/generate.cjs).
-  let mudaram = {};
+  // Pages that now live at another address (site/generate.cjs).
+  let redirects = {};
   try {
-    mudaram = JSON.parse(fs.readFileSync(path.join(root, ".mudaram.json"), "utf8"));
+    redirects = JSON.parse(fs.readFileSync(path.join(root, ".moved.json"), "utf8"));
   } catch {}
-  // Um módulo da API que não carrega não derruba os arquivos do site.
+  // An API module that fails to load must not take the site down with it.
   const optional = (load) => {
     try {
       return load();
     } catch (error) {
-      console.error(`API parcial (${error.code || error.name})`);
+      console.error(`API module unavailable (${error.code || error.name})`);
       return null;
     }
   };
   const deck = optional(() =>
     require("./deck.cjs").createDeck({ fetch: fetcher, ...deckOptions }),
   );
-  const nitidez = optional(() =>
-    require("./sharpness-service.cjs").createNitidez({
+  const sharpness = optional(() =>
+    require("./sharpness-service.cjs").createSharpness({
       db,
       sharp,
       fetch: fetcher,
-      ...nitidezOptions,
+      ...sharpnessOptions,
     }),
   );
-  const cartas = optional(() =>
-    require("./cards.cjs").createCartas({ dataDir, ...cartasOptions }),
+  const cards = optional(() =>
+    require("./cards.cjs").createCards({ dataDir, ...cardsOptions }),
   );
-  const conta = optional(() =>
-    require("./accounts.cjs").createConta({ db, fetch: fetcher, ...contaOptions }),
+  const account = optional(() =>
+    require("./accounts.cjs").createAccounts({ db, fetch: fetcher, ...accountOptions }),
   );
   const decks = optional(() =>
-    require("./decks.cjs").createDecks({ db, ...contaOptions?.decks }),
+    require("./decks.cjs").createDecks({ db, ...accountOptions?.decks }),
   );
   const links = optional(() =>
     require("./links.cjs").createLinks({
       db,
-      vivo: decks?.vivo,
+      live: decks?.live,
       ...linksOptions,
     }),
   );
-  // As estatísticas, num banco só delas.
-  const uso = optional(() =>
-    require("./usage.cjs").createUso({ root, dataDir, fetch: fetcher, ...usoOptions }),
+  // Statistics, in a database of their own.
+  const usage = optional(() =>
+    require("./usage.cjs").createUsage({ root, dataDir, fetch: fetcher, ...usageOptions }),
   );
   const daily = setInterval(() => {
     optional(() => links?.purge());
-    optional(() => conta?.purge());
+    optional(() => account?.purge());
   }, 86400000);
   daily.unref();
 
-  async function daConta(req, res, rest, url, only, ready) {
-    const eu = ready(conta);
-    if (rest === "/entrar") {
+  async function accountRoutes(req, res, rest, url, only, ready) {
+    const accounts = ready(account);
+    if (rest === "/sign-in") {
       only("GET");
-      return eu.entrar(req, res, url.searchParams);
+      return accounts.signIn(req, res, url.searchParams);
     }
-    if (rest === "/volta") {
+    if (rest === "/callback") {
       only("GET");
-      return eu.volta(req, res, url.searchParams);
+      return accounts.callback(req, res, url.searchParams);
     }
-    // Nem os endereços irmãos (outro subdomínio) mexem na conta.
+    // Not even sibling subdomains may touch an account.
     const from = req.headers["sec-fetch-site"];
     if (from && from !== "same-origin" && from !== "none")
-      throw new ApiError(403, "nao_suportado");
+      throw new ApiError(403, "unsupported");
     if (rest === "") {
       only("GET", "DELETE");
-      return req.method === "GET" ? eu.ver(req, res) : eu.apagar(req, res);
+      return req.method === "GET" 
+        ? accounts.read(req, res)
+        : accounts.remove(req, res);
     }
-    if (rest === "/sair") {
+    if (rest === "/sign-out") {
       only("POST");
-      return eu.sair(req, res);
+      return accounts.signOut(req, res);
     }
-    const quem = eu.exigir(req);
+    const user = accounts.authenticate(req);
     if (rest === "/decks") {
       only("GET");
-      return ready(decks).listar(req, res, quem, url.searchParams);
+      return ready(decks).list(req, res, user, url.searchParams);
     }
     if (rest === "/links") {
       only("POST");
-      return ready(decks).criarLink(req, res, quem);
+      return ready(decks).createLink(req, res, user);
     }
     if (rest.startsWith("/decks/")) {
       only("GET", "PUT", "DELETE");
-      const { ler, guardar, apagar } = ready(decks);
-      const acao = { GET: ler, PUT: guardar, DELETE: apagar }[req.method];
-      return acao(
+      const { read, write, remove } = ready(decks);
+      const action = { GET: read, PUT: write, DELETE: remove }[req.method];
+      return action(
         req,
         res,
-        quem,
+        user,
         rest.slice("/decks/".length),
         url.searchParams,
       );
     }
-    throw new ApiError(404, "nao_encontrado");
+    throw new ApiError(404, "not_found");
   }
 
   async function api(req, res, url) {
     const path = url.pathname;
     const only = (...methods) => {
       if (!methods.includes(req.method))
-        throw new ApiError(405, "nao_suportado");
+        throw new ApiError(405, "unsupported");
     };
     const ready = (handler) => {
-      if (!handler) throw new ApiError(503, "origem_indisponivel");
+      if (!handler) throw new ApiError(503, "source_unavailable");
       return handler;
     };
-    // Outro site não usa o navegador do visitante para gravar aqui.
+    // Another site must not use the visitor's browser to write here.
     if (
       !["GET", "HEAD"].includes(req.method) &&
       req.headers["sec-fetch-site"] === "cross-site"
     )
-      throw new ApiError(403, "nao_suportado");
-    if (path === "/api/conta" || path.startsWith("/api/conta/"))
-      return daConta(req, res, path.slice("/api/conta".length), url, only, ready);
-    if (path === "/api/saude") {
+      throw new ApiError(403, "unsupported");
+    if (path === "/api/account" || path.startsWith("/api/account/"))
+      return accountRoutes(req, res, path.slice("/api/account".length), url, only, ready);
+    if (path === "/api/health") {
       only("GET", "HEAD");
       return sendJson(res, 200, { ok: true });
     }
@@ -145,25 +147,25 @@ function createApp({
       only("GET");
       return ready(deck)(req, res, url.searchParams);
     }
-    if (path === "/api/nitidez") {
+    if (path === "/api/sharpness") {
       only("POST");
-      return ready(nitidez)(req, res);
+      return ready(sharpness)(req, res);
     }
-    if (path === "/api/cartas/colecao") {
+    if (path === "/api/cards/collection") {
       only("POST");
-      return ready(cartas).colecao(req, res);
+      return ready(cards).collection(req, res);
     }
-    if (path === "/api/cartas/edicoes") {
+    if (path === "/api/cards/printings") {
       only("POST");
-      return ready(cartas).edicoes(req, res);
+      return ready(cards).printings(req, res);
     }
-    if (path === "/api/cartas/nome") {
+    if (path === "/api/cards/named") {
       only("GET");
-      return ready(cartas).nome(req, res, url.searchParams);
+      return ready(cards).named(req, res, url.searchParams);
     }
     if (path === "/api/usage") {
       only("POST", "DELETE");
-      return ready(uso)[req.method === "POST" ? "receber" : "esquecer"](req, res);
+      return ready(usage)[req.method === "POST" ? "receive" : "forget"](req, res);
     }
     if (path === "/api/links") {
       only("POST");
@@ -173,12 +175,12 @@ function createApp({
       only("GET", "HEAD");
       return ready(links).open(req, res, path.slice("/api/links/".length));
     }
-    throw new ApiError(404, "nao_encontrado");
+    throw new ApiError(404, "not_found");
   }
 
   const server = http.createServer(async (req, res) => {
     try {
-      // Sem new URL() sobre o alvo cru: ele resolveria "..", e "//x" viraria host.
+      // No new URL() on the raw target: it would resolve ".." and read "//x" as a host.
       const cut = req.url.indexOf("?");
       const pathname = cut === -1 ? req.url : req.url.slice(0, cut);
       if (pathname.startsWith("/api/"))
@@ -192,34 +194,34 @@ function createApp({
         res.writeHead(405, { Allow: "GET, HEAD" });
         return res.end();
       }
-      // O site mudou de endereço: o antigo leva à mesma página no novo.
-      if (mudou?.de && mudou.para && req.headers.host === mudou.de) {
+      // The site moved: an old address leads to the same page at the new one.
+      if (moved?.to && moved.from?.includes(req.headers.host)) {
         res.writeHead(301, {
-          Location: mudou.para + req.url,
+          Location: moved.to + req.url,
           "Cache-Control": "public, max-age=3600",
         });
         return res.end();
       }
-      if (Object.hasOwn(mudaram, pathname)) {
+      if (Object.hasOwn(redirects, pathname)) {
         res.writeHead(301, {
-          Location: mudaram[pathname],
+          Location: redirects[pathname],
           "Cache-Control": "public, max-age=3600",
         });
         return res.end();
       }
       await serveFile(req, res, pathname);
-      uso?.chegada(req, pathname);
+      usage?.arrival(req, pathname);
     } catch (error) {
       if (res.headersSent) return res.destroy();
-      // Nada do pedido vai para o log: nem endereço, nem corpo, nem IP.
+      // Nothing from the request goes to the log: no address, body or IP.
       if (!(error instanceof ApiError))
-        console.error(`erro interno (${error.code || error.name})`);
+        console.error(`internal error (${error.code || error.name})`);
       const known = error instanceof ApiError;
       sendJson(
         res,
         known ? error.status : 500,
-        { erro: known ? error.erro : "origem_indisponivel" },
-        // Corpo recusado pela metade: fecha a conexão depois de responder.
+        { error: known ? error.code : "source_unavailable" },
+        // A body refused halfway: close the connection after answering.
         req.complete ? {} : { Connection: "close" },
       );
       req.resume();
@@ -231,13 +233,13 @@ function createApp({
   const close = () =>
     new Promise((resolve) => {
       clearInterval(daily);
-      nitidez?.stop();
-      cartas?.stop();
+      sharpness?.stop();
+      cards?.stop();
       const force = setTimeout(() => server.closeAllConnections(), 5000);
       server.close(() => {
         clearTimeout(force);
         try {
-          uso?.close();
+          usage?.close();
         } catch {}
         try {
           db?.close();
@@ -247,7 +249,7 @@ function createApp({
       server.closeIdleConnections();
     });
 
-  return { server, close, nitidez, cartas, db, uso };
+  return { server, close, sharpness, cards, db, usage };
 }
 
 module.exports = { createApp };

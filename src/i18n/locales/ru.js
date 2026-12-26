@@ -1,5 +1,5 @@
 // Русский
-(globalThis.IDIOMAS ||= {}).ru = {
+(globalThis.LOCALES ||= {}).ru = {
   "ctrl.cardlang": "Язык карт",
   "ctrl.translator": "Переводчик",
   "ctrl.ratings": "[скорость {s} / качество {q}]",
