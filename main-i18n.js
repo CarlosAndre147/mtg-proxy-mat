@@ -229,4 +229,4 @@ Object.assign(STRINGS.pt, {
   "picker.style.border.yellow": "Borda amarela",
   "picker.style.watermark": "Marca-d’água {name}",
 });
-setUiLang(uiLang, { persist: false });
+setUiLang(wantedLang, { persist: false });

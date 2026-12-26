@@ -47,4 +47,4 @@ Object.assign(STRINGS.pt, {
   "account.help":
     "Entrar é opcional. Do Google ficam só o primeiro nome e um número da conta, junto com os seus decks, e excluir a conta apaga tudo.",
 });
-setUiLang(uiLang, { persist: false });
+setUiLang(wantedLang, { persist: false });
