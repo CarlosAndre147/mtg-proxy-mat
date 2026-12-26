@@ -60,7 +60,7 @@ function createApp({
     const eu = ready(conta);
     if (rest === "/entrar") {
       only("GET");
-      return eu.entrar(req, res);
+      return eu.entrar(req, res, url.searchParams);
     }
     if (rest === "/volta") {
       only("GET");

@@ -242,6 +242,22 @@ test("signing in: what goes to Google, what comes back, and the cookie", options
   assert.ok(!raw.includes(cookies.get("__Host-sessao")));
   assert.equal((await call("/api/conta/sair", { method: "POST" })).status, 200);
   assert.equal((await (await call("/api/conta")).json()).conta, null);
+  // Back to the page the person left, and never to another site.
+  for (const [from, page] of [
+    ["/pt", "/pt"],
+    ["//mal.test", "/"],
+    ["/pt/../x", "/"],
+  ]) {
+    const start = await call(
+      "/api/conta/entrar?volta=" + encodeURIComponent(from),
+    );
+    const { searchParams } = new URL(start.headers.get("location"));
+    server.fake.nonces.set("Ana", searchParams.get("nonce"));
+    const end = await call(
+      "/api/conta/volta?code=Ana&state=" + searchParams.get("state"),
+    );
+    assert.equal(end.headers.get("location"), page + "#entrou");
+  }
 });
 
 test("a sign-in that does not match is refused", options, async (t) => {
