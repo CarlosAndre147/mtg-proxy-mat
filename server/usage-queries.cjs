@@ -1,117 +1,117 @@
-/* As perguntas da futura página de números, prontas e ainda sem rota pública.
-   Tudo sai das contagens; nada aqui lê `eventos`.
-     const C = createQueries(uso.db, { precons });
-     C.preconsMaisImpressos({ dias: 30, limite: 20 })
-   `precons` é o .precons.json do build: nome, endereço, cores e temas de cada um. */
+/* The questions of a future page of numbers, ready and still without a public route.
+   Everything comes from the counts; nothing here reads `events`.
+     const Q = createQueries(usage.db, { precons })
+     Q.topPrintedPrecons({ days: 30, limit: 20 })
+   `precons` is the build's .precons.json: name, address, colors and themes of each. */
 "use strict";
-const { TIPOS, VITAIS } = require("./usage.cjs");
+const { TYPES, VITALS } = require("./usage.cjs");
 
-const DIA = 86400000;
-const texto = (ms) => new Date(ms).toISOString().slice(0, 10);
+const DAY = 86400000;
+const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 function createQueries(db, { precons = {}, now = Date.now } = {}) {
-  const desde = (dias) => texto(now() - (dias - 1) * DIA);
-  const mesDesde = (dias) => desde(dias).slice(0, 7);
+  const since = (days) => dayOf(now() - (days - 1) * DAY);
+  const monthSince = (days) => since(days).slice(0, 7);
   const q = {
-    top: db.prepare(`SELECT chave, SUM(n) AS n, SUM(soma) AS soma FROM contagens
-      WHERE nome = ? AND dia >= ? GROUP BY chave HAVING SUM(n) >= ? ORDER BY 2 DESC, 1 LIMIT ?`),
-    serie: db.prepare(`SELECT dia, SUM(n) AS n FROM contagens
-      WHERE nome = ? AND dia >= ? AND (? IS NULL OR chave = ?) GROUP BY dia ORDER BY dia`),
-    cartas: db.prepare(`SELECT carta, SUM(decks) AS decks, SUM(copias) AS copias FROM cartas
-      WHERE mes >= ? GROUP BY carta HAVING SUM(decks) >= ? ORDER BY 2 DESC, 3 DESC, 1 LIMIT ?`),
-    comandantes: db.prepare(`SELECT carta, SUM(comandante) AS decks FROM cartas
-      WHERE mes >= ? GROUP BY carta HAVING SUM(comandante) >= ? ORDER BY 2 DESC, 1 LIMIT ?`),
-    colecoes: db.prepare(`SELECT colecao, SUM(copias) AS copias, COUNT(DISTINCT carta) AS cartas FROM cartas
-      WHERE mes >= ? AND colecao <> '' GROUP BY colecao HAVING SUM(decks) >= ? ORDER BY 2 DESC, 1 LIMIT ?`),
-    edicoesDaCarta: db.prepare(`SELECT colecao, SUM(copias) AS copias, SUM(decks) AS decks FROM cartas
-      WHERE carta = ? AND mes >= ? GROUP BY colecao HAVING SUM(decks) >= ? ORDER BY 2 DESC, 1`),
+    top: db.prepare(`SELECT key, SUM(n) AS n, SUM(total) AS total FROM counts
+      WHERE name = ? AND day >= ? GROUP BY key HAVING SUM(n) >= ? ORDER BY 2 DESC, 1 LIMIT ?`),
+    series: db.prepare(`SELECT day, SUM(n) AS n FROM counts
+      WHERE name = ? AND day >= ? AND (? IS NULL OR key = ?) GROUP BY day ORDER BY day`),
+    cards: db.prepare(`SELECT card, SUM(decks) AS decks, SUM(copies) AS copies FROM cards
+      WHERE month >= ? GROUP BY card HAVING SUM(decks) >= ? ORDER BY 2 DESC, 3 DESC, 1 LIMIT ?`),
+    commanders: db.prepare(`SELECT card, SUM(commander) AS decks FROM cards
+      WHERE month >= ? GROUP BY card HAVING SUM(commander) >= ? ORDER BY 2 DESC, 1 LIMIT ?`),
+    sets: db.prepare(`SELECT set_code, SUM(copies) AS copies, COUNT(DISTINCT card) AS cards FROM cards
+      WHERE month >= ? AND set_code <> '' GROUP BY set_code HAVING SUM(decks) >= ? ORDER BY 2 DESC, 1 LIMIT ?`),
+    cardPrints: db.prepare(`SELECT set_code, SUM(copies) AS copies, SUM(decks) AS decks FROM cards
+      WHERE card = ? AND month >= ? GROUP BY set_code HAVING SUM(decks) >= ? ORDER BY 2 DESC, 1`),
   };
 
-  // O que mais aconteceu de uma coisa: contar("pdf.papel") dá quantos A4 e quantos A3.
-  const contar = (nome, { dias = 30, limite = 100, minimo = 1 } = {}) =>
-    q.top.all(nome, desde(dias), minimo, limite).map((l) => ({ chave: l.chave, n: l.n, soma: l.soma }));
-  // Dia a dia, para um gráfico. Sem a chave, soma todas.
-  const serie = (nome, { chave = null, dias = 30 } = {}) =>
-    q.serie.all(nome, desde(dias), chave, chave).map((l) => ({ dia: l.dia, n: l.n }));
-  const total = (nome, opcoes) => contar(nome, { ...opcoes, limite: -1 }).reduce((n, l) => n + l.n, 0);
-  const media = (nome, opcoes) => {
-    const linhas = contar(nome, { ...opcoes, limite: -1 }),
-      n = linhas.reduce((a, l) => a + l.n, 0);
-    return n ? linhas.reduce((a, l) => a + l.soma, 0) / n : null;
+  // What happened most for one thing: count("pdf.paper") gives how many A4 and A3.
+  const count = (name, { days = 30, limit = 100, min = 1 } = {}) =>
+    q.top.all(name, since(days), min, limit).map((r) => ({ key: r.key, n: r.n, total: r.total }));
+  // Day by day, for a chart. Without a key it adds up all of them.
+  const series = (name, { key = null, days = 30 } = {}) =>
+    q.series.all(name, since(days), key, key).map((r) => ({ day: r.day, n: r.n }));
+  const sum = (name, options) => count(name, { ...options, limit: -1 }).reduce((n, r) => n + r.n, 0);
+  const average = (name, options) => {
+    const rows = count(name, { ...options, limit: -1 }),
+      n = rows.reduce((a, r) => a + r.n, 0);
+    return n ? rows.reduce((a, r) => a + r.total, 0) / n : null;
   };
 
-  const comPrecon = (linhas) =>
-    linhas.map(({ chave, n }) => ({ precon: chave, n, ...precons[chave] }));
-  const preconsMaisImpressos = (o) => comPrecon(contar("imprimir.precon", { limite: 20, ...o }));
-  const preconsMaisImportados = (o) => comPrecon(contar("importar.precon", { limite: 20, ...o }));
-  const preconsMaisVistos = (o = {}) =>
-    contar("pagina.vista", { ...o, limite: -1 })
-      .filter((l) => /^\/precons\/(?!theme\/)/.test(l.chave))
-      .slice(0, o.limite || 20);
-  // Os temas só existem para precons de Commander, que o site descreve.
-  function temas(o = {}) {
-    const soma = new Map();
-    for (const { chave, n } of contar("imprimir.precon", { ...o, limite: -1 }))
-      for (const tema of precons[chave]?.temas || []) soma.set(tema, (soma.get(tema) || 0) + n);
-    return [...soma]
-      .map(([tema, n]) => ({ tema, n }))
-      .sort((a, b) => b.n - a.n || a.tema.localeCompare(b.tema))
-      .slice(0, o.limite || 20);
+  const withPrecon = (rows) =>
+    rows.map(({ key, n }) => ({ precon: key, n, ...precons[key] }));
+  const topPrintedPrecons = (o) => withPrecon(count("print.precon", { limit: 20, ...o }));
+  const topImportedPrecons = (o) => withPrecon(count("import.precon", { limit: 20, ...o }));
+  const topViewedPrecons = (o = {}) =>
+    count("page.view", { ...o, limit: -1 })
+      .filter((r) => /^\/precons\/(?!theme\/)/.test(r.key))
+      .slice(0, o.limit || 20);
+  // Themes only exist for Commander precons, which the site describes.
+  function themes(o = {}) {
+    const totals = new Map();
+    for (const { key, n } of count("print.precon", { ...o, limit: -1 }))
+      for (const theme of precons[key]?.temas || []) totals.set(theme, (totals.get(theme) || 0) + n);
+    return [...totals]
+      .map(([theme, n]) => ({ theme, n }))
+      .sort((a, b) => b.n - a.n || a.theme.localeCompare(b.theme))
+      .slice(0, o.limit || 20);
   }
 
-  /* Cartas são guardadas por mês: `dias` vai até o começo do mês em que cai. Uma carta
-     que só um ou dois decks têm não aparece, para nenhuma lista ficar reconhecível. */
-  const deCartas = (consulta) => ({ dias = 30, limite = 50, minimo = 3 } = {}) =>
-    consulta.all(mesDesde(dias), minimo, limite).map((l) => ({ ...l }));
-  const cartasMaisImpressas = deCartas(q.cartas);
-  const comandantesMaisImpressos = deCartas(q.comandantes);
-  const colecoesMaisImpressas = deCartas(q.colecoes);
-  const edicoesDaCarta = (carta, { dias = 365, minimo = 3 } = {}) =>
-    q.edicoesDaCarta.all(carta, mesDesde(dias), minimo).map((l) => ({ ...l }));
+  /* Cards are kept by month: `days` reaches back to the start of the month it falls
+     in. A card only one or two decks have is not shown, so no list can be recognized. */
+  const fromCards = (query) => ({ days = 30, limit = 50, min = 3 } = {}) =>
+    query.all(monthSince(days), min, limit).map((r) => ({ ...r }));
+  const topCards = fromCards(q.cards);
+  const topCommanders = fromCards(q.commanders);
+  const topSets = fromCards(q.sets);
+  const cardPrints = (card, { days = 365, min = 3 } = {}) =>
+    q.cardPrints.all(card, monthSince(days), min).map((r) => ({ ...r }));
 
-  // Quanto de cada cor: um deck branco e azul conta nas duas.
-  function cores(o) {
-    const soma = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
-    for (const { chave, n } of contar("imprimir.cores", { ...o, limite: -1 }))
-      for (const cor of chave) soma[cor] += n;
-    return soma;
+  // How much of each color: a white and blue deck counts in both.
+  function colors(o) {
+    const totals = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+    for (const { key, n } of count("print.colors", { ...o, limit: -1 }))
+      for (const color of key) totals[color] += n;
+    return totals;
   }
-  const tipos = (o) => {
-    const por = Object.fromEntries(contar("imprimir.tipo", o).map((l) => [l.chave, l.soma]));
-    return TIPOS.map((tipo) => ({ tipo, cartas: por[tipo] || 0 }));
+  const types = (o) => {
+    const byType = Object.fromEntries(count("print.type", o).map((r) => [r.key, r.total]));
+    return TYPES.map((type) => ({ type, cards: byType[type] || 0 }));
   };
 
-  // De cada cem importações de um lugar, quantas não deram certo e por quê.
-  function importacoes(o) {
-    const origens = {};
-    const de = (nome) => (origens[nome] ||= { certo: 0, falhou: 0, motivos: {} });
-    for (const { chave, n } of contar("importar.origem", { ...o, limite: -1 })) de(chave).certo = n;
-    for (const { chave, n } of contar("importar.falha", { ...o, limite: -1 })) {
-      const [origem, motivo] = chave.split(":");
-      de(origem).falhou += n;
-      de(origem).motivos[motivo] = n;
+  // Out of the imports from each place, how many failed and why.
+  function imports(o) {
+    const sources = {};
+    const of = (name) => (sources[name] ||= { ok: 0, failed: 0, reasons: {} });
+    for (const { key, n } of count("import.source", { ...o, limit: -1 })) of(key).ok = n;
+    for (const { key, n } of count("import.failure", { ...o, limit: -1 })) {
+      const [source, reason] = key.split(":");
+      of(source).failed += n;
+      of(source).reasons[reason] = n;
     }
-    return origens;
+    return sources;
   }
-  // 75 de cada 100 aberturas ficaram abaixo do valor dado (o corte que o Google usa).
-  function velocidade(medida, { dias = 30, onde = "", aparelho = "" } = {}) {
-    const limites = [...VITAIS[medida].map(String), "+"],
-      por = Object.fromEntries(limites.map((l) => [l, 0]));
-    for (const { chave, n } of contar(`vital.${medida}`, { dias, limite: -1 })) {
-      const [o, a, f] = chave.split(":");
-      if ((!onde || o === onde) && (!aparelho || a === aparelho)) por[f] += n;
+  // 75 in every 100 openings stayed under the value given (the cut Google uses).
+  function speed(metric, { days = 30, where = "", device = "" } = {}) {
+    const limits = [...VITALS[metric].map(String), "+"],
+      byRange = Object.fromEntries(limits.map((l) => [l, 0]));
+    for (const { key, n } of count(`vital.${metric}`, { days, limit: -1 })) {
+      const [w, d, range] = key.split(":");
+      if ((!where || w === where) && (!device || d === device)) byRange[range] += n;
     }
-    const n = Object.values(por).reduce((a, b) => a + b, 0);
-    let visto = 0;
-    const p75 = n && limites.find((l) => (visto += por[l]) >= n * 0.75);
+    const n = Object.values(byRange).reduce((a, b) => a + b, 0);
+    let seen = 0;
+    const p75 = n && limits.find((l) => (seen += byRange[l]) >= n * 0.75);
     return { n, p75: !n ? null : p75 === "+" ? Infinity : Number(p75) };
   }
 
   return {
-    contar, serie, total, media,
-    preconsMaisImpressos, preconsMaisImportados, preconsMaisVistos, temas,
-    cartasMaisImpressas, comandantesMaisImpressos, colecoesMaisImpressas, edicoesDaCarta,
-    cores, tipos, importacoes, velocidade,
+    count, series, sum, average,
+    topPrintedPrecons, topImportedPrecons, topViewedPrecons, themes,
+    topCards, topCommanders, topSets, cardPrints,
+    colors, types, imports, speed,
   };
 }
 

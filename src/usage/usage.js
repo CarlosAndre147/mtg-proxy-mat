@@ -45,17 +45,17 @@ window.Usage = (() => {
     once.add(key);
     add(name, data);
   }
-  const tool = (f) => addOnce("ferramenta", { f });
+  const tool = (name) => addOnce("tool", { name });
   function flush() {
     clearTimeout(timer);
     timer = 0;
     if (!queue.length || Privacy.choice() === "no") return void (queue = []);
     const who = Privacy.identity(),
       now = performance.now();
-    if (who?.fresh) queue.unshift(["ambiente", surroundings(who.days), now]);
+    if (who?.fresh) queue.unshift(["environment", surroundings(who.days), now]);
     send({
-      ...(who ? { id: who.id, visita: who.visit } : {}),
-      eventos: queue.map(([name, data, at]) => [
+      ...(who ? { id: who.id, visit: who.visit } : {}),
+      events: queue.map(([name, data, at]) => [
         name,
         data,
         Math.round((now - at) / 1000),
@@ -67,7 +67,7 @@ window.Usage = (() => {
   function cards(rows) {
     if (Privacy.choice() === "no") return;
     for (let i = 0; i < rows.length; i += 600)
-      send({ cartas: rows.slice(i, i + 600) });
+      send({ cards: rows.slice(i, i + 600) });
   }
 
   /* ---- Only after a yes ---- */
@@ -86,22 +86,22 @@ window.Usage = (() => {
       /* typed, or hidden by the other site */
     }
     return {
-      largura:
+      width:
         [360, 480, 768, 1024, 1440, 1920, 2560].find((w) => innerWidth <= w) ||
         9999,
-      tema:
+      theme:
         (document.documentElement.dataset.theme ||
           (matchMedia("(prefers-color-scheme: dark)").matches
             ? "dark"
             : "light")) === "dark"
-          ? "escuro"
-          : "claro",
-      tocavel: matchMedia("(pointer: coarse)").matches,
-      dias: days,
-      de: from,
-      origem: tag("source"),
-      meio: tag("medium"),
-      campanha: tag("campaign"),
+          ? "dark"
+          : "light",
+      touch: matchMedia("(pointer: coarse)").matches,
+      days,
+      from,
+      source: tag("source"),
+      medium: tag("medium"),
+      campaign: tag("campaign"),
     };
   }
   // The three Core Web Vitals, as web.dev defines them.
@@ -151,10 +151,10 @@ window.Usage = (() => {
   function tellSpeed() {
     if (!vitals || vitals.told) return;
     vitals.told = true;
-    const onde = document.getElementById("import-field") ? "app" : "pagina",
+    const where = document.getElementById("import-field") ? "app" : "page",
       { lcp, cls, slow } = vitals;
-    if (lcp) add("vital", { m: "lcp", v: Math.round(lcp), onde });
-    add("vital", { m: "cls", v: Math.round(cls * 1000) / 1000, onde });
+    if (lcp) add("vital", { m: "lcp", v: Math.round(lcp), where });
+    add("vital", { m: "cls", v: Math.round(cls * 1000) / 1000, where });
     if (slow.size) {
       // One of the worst in fifty is left out.
       const worst = [...slow.values()].sort((a, b) => b - a),
@@ -162,7 +162,7 @@ window.Usage = (() => {
       add("vital", {
         m: "inp",
         v: Math.round(worst[Math.min(worst.length - 1, Math.floor(count / 50))]),
-        onde,
+        where,
       });
     }
   }
@@ -176,16 +176,16 @@ window.Usage = (() => {
     }
     // What was already waiting is told without the number.
     if (queue.length)
-      send({ eventos: queue.map(([name, data]) => [name, data, 0]) });
+      send({ events: queue.map(([name, data]) => [name, data, 0]) });
     queue = [];
     // The visit starts at the page it was accepted on.
-    add("aceitou", { p: location.pathname });
+    add("accepted", { p: location.pathname });
     watchSpeed();
   });
 
   /* ---- What every page tells ---- */
 
-  const page = () => add("pagina", { p: location.pathname });
+  const page = () => add("page", { p: location.pathname });
   // A page that only sends people to their language does not count.
   setTimeout(page, 1000);
   addEventListener("pageshow", (e) => {
@@ -206,31 +206,31 @@ window.Usage = (() => {
   const ERRORS =
     /^(Error|TypeError|ReferenceError|RangeError|SyntaxError|URIError|AbortError|TimeoutError|NetworkError|QuotaExceededError|NotAllowedError|InvalidStateError|SecurityError|DataCloneError|EncodingError)$/;
   const failed = (error) =>
-    addOnce("erro", { t: ERRORS.test(error?.name) ? error.name : "outro" });
+    addOnce("error", { type: ERRORS.test(error?.name) ? error.name : "other" });
   addEventListener("error", (e) => {
     if (e.message) failed(e.error);
   });
   addEventListener("unhandledrejection", (e) => failed(e.reason));
 
   document.addEventListener("click", (e) => {
-    if (e.target.closest?.("[data-theme-toggle]")) tool("tema");
+    if (e.target.closest?.("[data-theme-toggle]")) tool("theme");
   });
   document.addEventListener("change", (e) => {
-    if (e.target.matches?.("#ui-language, [data-languages]")) tool("idioma");
+    if (e.target.matches?.("#ui-language, [data-languages]")) tool("language");
   });
   document.addEventListener("input", (e) => {
-    if (e.target.closest?.("[data-math]")) tool("a4_ou_a3");
+    if (e.target.closest?.("[data-math]")) tool("a4_or_a3");
   });
   // The list of precons. What was typed stays on the page.
   const finder = document.getElementById("precon-form");
   if (finder) {
     let wait = 0;
     finder.addEventListener("input", () => {
-      tool("filtro_precons");
+      tool("precon_filter");
       clearTimeout(wait);
       wait = setTimeout(() => {
         if (!document.getElementById("precon-none")?.hidden)
-          addOnce("busca", { onde: "precons" });
+          addOnce("search", { where: "precons" });
       }, 1500);
     });
   }

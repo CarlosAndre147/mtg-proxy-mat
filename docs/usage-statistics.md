@@ -1,124 +1,124 @@
-# Estatísticas de uso
+# Usage statistics
 
-O site conta como é usado para o dono saber o que melhorar e para uma futura página de números, com precons, comandantes e cartas mais impressos. A coleta é nossa, sem Google Analytics nem outro terceiro. Esta página diz o que entra, o que ficou de fora e em que fontes a divisão se apoia.
+The site counts how it is used, so that its owner knows what to improve and so that a future page of numbers can show the most printed precons, commanders and cards. The collection is our own, with no Google Analytics or any other third party. This page says what goes in, what was left out and which sources the split rests on.
 
-O código está em `src/usage/privacy.js` (a escolha e o aviso), `src/usage/usage.js` (o envio), `src/usage/usage-app.js` (o que o app conta), `server/usage.cjs` (a lista fechada, o banco e a limpeza) e `server/usage-queries.cjs` (as perguntas prontas).
+The code is in `src/usage/privacy.js` (the choice and the notice), `src/usage/usage.js` (the sending), `src/usage/usage-app.js` (what the app counts), `server/usage.cjs` (the closed list, the database and the cleanup) and `server/usage-queries.cjs` (the ready-made questions).
 
-## Quem entra em quê
+## Who goes where
 
-| Situação | O navegador guarda | O navegador manda | O servidor guarda |
+| Situation | What the browser keeps | What the browser sends | What the server keeps |
 |---|---|---|---|
-| Não respondeu ao aviso | nada | o que a pessoa fez, sem identificador | só somas |
-| Recusou | a palavra "no" | nada | a chegada à página, somada. O que estava ligado ao número é apagado |
-| Aceitou | um número aleatório de 128 bits, trocado a cada 180 dias, e o da visita, que acaba depois de 30 minutos parada | o que fez, o ambiente e a velocidade, com o número | somas, e os passos da visita por 90 dias |
-| Sec-GPC ou Do Not Track | nada | nada | nada |
+| Has not answered the notice | nothing | what the person did, with no identifier | totals only |
+| Declined | the word "no" | nothing | the arrival at the page, as a total. What was tied to the number is erased |
+| Accepted | a random 128-bit number, replaced every 180 days, and the visit's, which ends after 30 idle minutes | what they did, the environment and the speed, with the number | totals, and the steps of the visit for 90 days |
+| Sec-GPC or Do Not Track | nothing | nothing | nothing |
 
-O aviso não aparece sozinho na mesa nem para quem usa GPC ou Do Not Track. A escolha muda em Cookies, no rodapé das páginas ou no menu de três pontos.
+The notice does not show up by itself on the table, or for anyone using GPC or Do Not Track. The choice can be changed under Cookies, in the footer of the pages or in the three-dot menu.
 
-As cartas de um PDF vão num envio só delas, que o servidor recusa se vier com identificador. O feitio do deck (cores, tipos, custo médio) também nunca fica ao lado do número, mesmo com aceite.
+The cards of a PDF go in a request of their own, which the server refuses if it carries an identifier. The outline of a deck (colors, types, average cost) never sits beside the number either, even after a yes.
 
-## O que é coletado
+## What is collected
 
-As somas ficam para sempre na tabela `contagens`, uma linha por dia, nome e chave. O nome entre crases é o que se passa para `contar()` e `serie()`.
+The totals are kept forever in the `counts` table, one row per day, name and key. The name in code style is what you pass to `count()` and `series()`.
 
-### Na chegada, contado pelo servidor
+### On arrival, counted by the server
 
-Usa só o que já vem no pedido da página. Cada dado soma sozinho, então não dá para cruzar o país com o navegador. Robôs, recarga, prefetch e navegação interna não contam.
+It only uses what already comes with the page request. Each item adds up on its own, so the country cannot be crossed with the browser. Robots, reloads, prefetch and navigation inside the site do not count.
 
-| Dado | Para que pergunta |
+| Data | What question it answers |
 |---|---|
-| `entrada.pagina` | Por onde as pessoas chegam? |
-| `entrada.origem`, só o domínio | Que sites trazem gente? |
-| `entrada.pais`, do cabeçalho do Cloudflare | De que países elas são? |
-| `entrada.lingua`, sem a região | Que tradução falta? |
-| `entrada.navegador`, `entrada.sistema`, `entrada.aparelho`, só a família | Onde o site precisa ser testado? |
+| `arrival.page` | Where do people come in? |
+| `arrival.source`, the domain only | Which sites bring people? |
+| `arrival.country`, from the Cloudflare header | Which countries are they from? |
+| `arrival.language`, without the region | Which translation is missing? |
+| `arrival.browser`, `arrival.os`, `arrival.device`, the family only | Where does the site need testing? |
 
-### Do que a pessoa faz
+### From what the person does
 
-| Dado | Para que pergunta |
+| Data | What question it answers |
 |---|---|
-| `pagina.vista`, `pagina.idioma` | Quais precons e páginas são mais vistos, e em que idioma? |
-| `importar.origem` e `importar.falha`, com o motivo | De onde vêm os decks e que origem anda quebrada? |
-| `importar.precon`, `importar.tamanho` | Que precons interessam e de que tamanho são os decks? |
-| `busca.vazia` | Quantas buscas de precon não acham nada? O texto não é guardado |
-| `pdf.total` (baixou, prévia, só o que mudou) | Quantos PDFs o site faz? |
-| `pdf.papel`, `pdf.tamanho`, `pdf.linhas`, `pdf.fichas`, `pdf.terrenos`, `pdf.dupla` | Que opções valem ser o padrão? |
-| `pdf.folhas`, `pdf.decks`, `pdf.cartas`, `pdf.nitidas` | Quanto se imprime de cada vez, e quantas cartas ganham imagem melhor? |
-| `pdf.demorou`, `pdf.desde`, `pdf.parou` | Quanto a pessoa espera, quanto tempo leva até o primeiro PDF e em que passo ela desiste? |
-| `pdf.pais`, `pdf.aparelho`, `pdf.hora` (UTC) | Quem imprime é diferente de quem só visita? |
-| `imprimir.precon` | Quais são os precons mais impressos? O tema sai daqui, junto com o catálogo |
-| `imprimir.origem`, `imprimir.tamanho`, `imprimir.cores`, `imprimir.custo`, `imprimir.tipo`, `imprimir.comandante` | Como são os decks impressos? |
-| `ferramenta` | Quem usa troca de edição, histórico, compartilhar, conta e o resto? Cada uma conta uma vez por página aberta |
-| `erro`, só o tipo do JavaScript | Alguma versão quebrou? |
-| `aviso` | Quantas pessoas aceitaram? |
+| `page.view`, `page.language` | Which precons and pages are viewed most, and in which language? |
+| `import.source` and `import.failure`, with the reason | Where do decks come from, and which source is broken? |
+| `import.precon`, `import.size` | Which precons are of interest, and how big are the decks? |
+| `search.empty` | How many precon searches find nothing? The text is not kept |
+| `pdf.total` (downloaded, preview, changed cards only) | How many PDFs does the site make? |
+| `pdf.paper`, `pdf.size`, `pdf.lines`, `pdf.tokens`, `pdf.lands`, `pdf.dfc` | Which options deserve to be the default? |
+| `pdf.sheets`, `pdf.decks`, `pdf.cards`, `pdf.sharper` | How much is printed at a time, and how many cards get a better image? |
+| `pdf.took`, `pdf.since`, `pdf.stopped` | How long does the person wait, how long until the first PDF, and at which step do they give up? |
+| `pdf.country`, `pdf.device`, `pdf.hour` (UTC) | Are the people who print different from the ones who only visit? |
+| `print.precon` | Which precons are printed most? The theme comes from here, together with the catalog |
+| `print.source`, `print.size`, `print.colors`, `print.cost`, `print.type`, `print.commander` | What are the printed decks like? |
+| `tool` | Who uses edition swap, history, sharing, the account and the rest? Each counts once per open page |
+| `error`, only the JavaScript type | Did some version break? |
+| `notice` | How many people accepted? |
 
-### Cartas
+### Cards
 
-A tabela `cartas` soma por mês, e não por dia, em quantos decks e com quantas cópias cada carta saiu, em que edição e se era comandante. Cada deck conta uma vez enquanto a página está aberta. O nome só entra se estiver no catálogo do Scryfall, que o servidor baixa toda semana. Cartas avulsas, fichas e o PDF só com o que mudou não entram.
+The `cards` table adds up, by month and not by day, in how many decks and with how many copies each card came out, in which set and whether it was the commander. Each deck counts once while the page is open. A name only gets in if it is in Scryfall's catalog, which the server downloads every week. Single cards, tokens and a PDF with only what changed do not count.
 
-Depois de 12 meses, a carta que só um deck imprimiu naquele mês sai. Isso acontece antes se o arquivo passar de 70% do tamanho máximo. As consultas só mostram carta com três decks ou mais, porque num mês parado a tabela crua ainda pode lembrar uma lista. Por isso a página futura deve passar sempre por `server/usage-queries.cjs`.
+After 12 months, a card that only one deck printed in that month is removed. This happens earlier if the file goes past 70% of its maximum size. The queries only show a card with three decks or more, because in a quiet month the raw table can still bring a list to mind. That is why the future page should always go through `server/usage-queries.cjs`.
 
-### Só de quem aceitou
+### Only from those who accepted
 
-| Dado | Prazo | Para que pergunta |
+| Data | Retention | What question it answers |
 |---|---|---|
-| Os passos da visita, com hora e número aleatório (`eventos`) | 90 dias | Em que ordem as pessoas usam o site? |
-| `visita.largura` em faixas, `visita.tema`, `visita.tocavel` | soma para sempre | Que telas importam? |
-| `campanha.origem`, `campanha.meio`, `campanha.nome` (utm) | soma para sempre | Uma divulgação funcionou? |
-| `vital.lcp`, `vital.inp`, `vital.cls` | soma para sempre | O site é rápido no aparelho das pessoas? |
-| `visitante`, `visitante.volta`, `visitante.ativos` | soma para sempre | Quanta gente volta, e depois de quantos dias? |
-| `visita.passo`, `visita.chegou`, `visita.paginas`, `visita.minutos` | soma para sempre | Quantas visitas chegam ao PDF? |
+| The steps of the visit, with the time and a random number (`events`) | 90 days | In what order do people use the site? |
+| `visit.width` in ranges, `visit.theme`, `visit.touch` | total kept forever | Which screens matter? |
+| `campaign.source`, `campaign.medium`, `campaign.name` (utm) | total kept forever | Did a promotion work? |
+| `vital.lcp`, `vital.inp`, `vital.cls` | total kept forever | Is the site fast on people's devices? |
+| `visitor`, `visitor.return`, `visitor.active` | total kept forever | How many people come back, and after how many days? |
+| `visit.step`, `visit.reached`, `visit.pages`, `visit.minutes` | total kept forever | How many visits reach the PDF? |
 
-As somas das duas últimas linhas são feitas quando o dia fecha, antes de os passos serem apagados. Elas valem só para quem aceitou e não devem ser apresentadas como o total de visitantes.
+The totals of the last two rows are made when the day closes, before the steps are erased. They only cover those who accepted and must not be presented as the total number of visitors.
 
-## O que decidimos não coletar
+## What we decided not to collect
 
-| Dado | Motivo |
+| Data | Reason |
 |---|---|
-| IP e User-Agent inteiro | Identificam. O IP fica só na memória, para o limite de pedidos |
-| E-mail, nome e id da conta | A estatística não precisa saber quem é |
-| Texto digitado, lista colada, título e endereço de deck | Podem dizer quem é a pessoa ou qual é o deck |
-| Ligação entre cartas e o número de quem aceitou | O gosto de alguém não é estatística |
-| Visitantes únicos de quem não aceitou | Plausible e Umami fazem isso com um código tirado do IP e do User-Agent. Pelas diretrizes do EDPB, isso ainda pode depender de consentimento, e aqui a conta não vale o risco |
-| Quantas pessoas recusaram | Depois do não, nada é enviado |
-| Cidade, região e versão do navegador | Deixam grupos pequenos demais e não mudam nenhuma decisão |
-| Tema de deck particular | Teria de ser adivinhado pelas cartas |
-| Gravação de tela, cliques e rolagem | Muito dado sobre a pessoa para pouca resposta |
+| IP and full User-Agent | They identify. The IP only stays in memory, for the request limit |
+| Email, name and account id | The statistics do not need to know who someone is |
+| Typed text, pasted list, deck title and deck address | They can tell who the person is or which deck it is |
+| A link between cards and the number of those who accepted | Somebody's taste is not a statistic |
+| Unique visitors among those who did not accept | Plausible and Umami do this with a code derived from the IP and the User-Agent. Under the EDPB guidelines this can still depend on consent, and here the number is not worth the risk |
+| How many people declined | After a no, nothing is sent |
+| City, region and browser version | They leave groups too small and change no decision |
+| Theme of a private deck | It would have to be guessed from the cards |
+| Screen recording, clicks and scrolling | A lot of data about the person for little answer |
 
-## O banco
+## The database
 
-As estatísticas ficam em `/dados/uso.db`, separado das contas. Se ele encher ou estragar, o site segue sem contar e os decks nem percebem. O teto é de 256 MB.
+The statistics live in `usage.db`, in the data directory, apart from the accounts. If it fills up or breaks, the site carries on without counting and the decks do not notice. The ceiling is 256 MB.
 
-A manutenção roda sozinha de hora em hora. Ela fecha os dias que passaram, apaga passos com mais de 90 dias e tira a cauda das cartas.
+Maintenance runs by itself every hour. It closes the days that have passed, erases steps older than 90 days and trims the long tail of cards.
 
-Numa simulação de um ano com 200 visitas e 40 PDFs de 75 cartas por dia, o arquivo ficou com 33 MB, dos quais 22 são de cartas. Com 2.000 visitas por dia durante 60 dias, ficou com 59 MB. A simulação sorteia cartas e edições mais espalhadas do que as reais, então o esperado é menos.
+In a simulation of one year with 200 visits and 40 PDFs of 75 cards a day, the file reached 33 MB, 22 of which were cards. With 2,000 visits a day for 60 days, it reached 59 MB. The simulation draws cards and editions more spread out than real ones, so less is expected.
 
-Contra lixo, cada evento tem nome e valores numa lista fechada, e um campo a mais derruba o evento. Um pedido leva no máximo 64 KB. Há limite por endereço a cada 10 minutos e outro para o site inteiro por dia. Domínios e campanhas, que não têm lista, param em 200 valores diferentes por dia.
+Against junk, every event has its name and values on a closed list, and one extra field drops the event. A request takes 64 KB at most. There is a limit per address every 10 minutes and another for the whole site per day. Domains and campaigns, which have no list, stop at 200 different values per day.
 
-A cópia diária leva `contagens` e `cartas` para o Postgres (`uso_contagens` e `uso_cartas`) e só escreve as linhas que mudaram. Os passos de quem aceitou não vão, para o prazo de 90 dias e o pedido de apagar valerem de verdade.
+The daily backup takes `counts` and `cards` to Postgres (`usage_counts` and `usage_cards`) and only writes the rows that changed. The steps of those who accepted do not go, so that the 90-day limit and the request to erase actually hold.
 
-## As perguntas prontas
+## The ready-made questions
 
 ```js
-const { createQueries } = require("./server/consultas.cjs");
-const C = createQueries(uso.db, { precons }); // .precons.json do build
-C.preconsMaisImpressos({ dias: 30, limite: 20 });
-C.comandantesMaisImpressos({ dias: 90 });
-C.importacoes({ dias: 7 });
+const { createQueries } = require("./server/usage-queries.cjs");
+const Q = createQueries(usage.db, { precons }); // .precons.json from the build
+Q.topPrintedPrecons({ days: 30, limit: 20 });
+Q.topCommanders({ days: 90 });
+Q.imports({ days: 7 });
 ```
 
-Também há `preconsMaisImportados`, `preconsMaisVistos`, `temas`, `cartasMaisImpressas`, `colecoesMaisImpressas`, `edicoesDaCarta`, `cores`, `tipos`, `velocidade` e as gerais `contar`, `serie`, `total` e `media`. Nenhuma tem rota pública ainda.
+There are also `topImportedPrecons`, `topViewedPrecons`, `themes`, `topCards`, `topSets`, `cardPrints`, `colors`, `types`, `speed` and the general `count`, `series`, `sum` and `average`. None has a public route yet.
 
-## Fontes
+## Sources
 
-Lidas em 26 de dezembro de 2026. Isto é a leitura de quem fez o código, não um parecer jurídico.
+Read on December 26, 2026. This is the reading of whoever wrote the code, not legal advice.
 
-- [LGPD, Lei 13.709](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm). O artigo 12 deixa de fora o dado anonimizado, o 7º e o 10 tratam do legítimo interesse, e o 8º manda que voltar atrás seja fácil.
-- [Guia de cookies da ANPD](https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/guia-orientativo-cookies-e-protecao-de-dados-pessoais.pdf). A medição de audiência pode se apoiar no legítimo interesse quando é agregada e não forma perfil. O aviso precisa de recusar à vista, sem destacar só o aceitar.
-- CNIL, [medição de audiência](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies-solutions-pour-les-outils-de-mesure-daudience), [linhas diretrizes](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/lignes-directrices-modificatives-et-recommandation) e [ficha 16](https://www.cnil.fr/en/sheet-ndeg16-use-analytics-your-websites-and-applications). A isenção pede estatística anônima, só do próprio site, sem campanha, só com o domínio de origem e com a oposição respeitada. É daí que vem o silêncio completo do navegador depois do não, e a utm só com aceite.
-- [Diretrizes 2/2023 do EDPB](https://www.edpb.europa.eu/system/files/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf). Um script que manda dados lidos do aparelho já é acesso, mesmo sem cookie. Por isso, antes do aceite, o navegador não lê largura, tema nem velocidade, e o país e a família do navegador saem do cabeçalho. Por essa leitura rígida, até o envio das ações sem identificador pode ser discutido na Europa.
-- [Plausible](https://plausible.io/data-policy), [Umami](https://umami.is/docs/faq) com o [código da sessão](https://raw.githubusercontent.com/umami-software/umami/master/src/lib/crypto.ts), e GoatCounter sobre [sessões](https://www.goatcounter.com/help/sessions) e [GDPR](https://www.goatcounter.com/help/gdpr). Os três contam visitas sem cookie. O GoatCounter guarda só somas que não se cruzam, e a chegada daqui segue essa ideia.
-- [Global Privacy Control](https://w3c.github.io/gpc/), cabeçalhos do [Cloudflare](https://developers.cloudflare.com/fundamentals/reference/http-headers/) e os [cookies dele](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/), [sendBeacon](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon) e [Web Vitals](https://web.dev/articles/vitals).
-- [EDHREC](https://edhrec.com/), [MTGTop8](https://www.mtgtop8.com/topcards) e [Archidekt](https://archidekt.com/) publicam comandantes e cartas mais usados por período, temas, cores e arquétipos. As consultas prontas seguem essa linha.
+- [LGPD, Law 13.709](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm), Brazil's data protection law. Article 12 leaves anonymized data out, articles 7 and 10 deal with legitimate interest, and article 8 requires that withdrawing be easy.
+- [ANPD cookie guide](https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/guia-orientativo-cookies-e-protecao-de-dados-pessoais.pdf). Audience measurement can rest on legitimate interest when it is aggregated and builds no profile. The notice needs a visible way to decline, without highlighting only the accept.
+- CNIL, [audience measurement](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies-solutions-pour-les-outils-de-mesure-daudience), [guidelines](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/lignes-directrices-modificatives-et-recommandation) and [sheet 16](https://www.cnil.fr/en/sheet-ndeg16-use-analytics-your-websites-and-applications). The exemption asks for anonymous statistics, for the site's own use only, with no campaigns, with only the referring domain and with objection respected. That is where the browser's complete silence after a no comes from, and utm only after a yes.
+- [EDPB Guidelines 2/2023](https://www.edpb.europa.eu/system/files/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf). A script that sends data read from the device is already access, even without a cookie. So before a yes the browser does not read width, theme or speed, and the country and browser family come from the headers. Under that strict reading, even sending actions with no identifier can be disputed in Europe.
+- [Plausible](https://plausible.io/data-policy), [Umami](https://umami.is/docs/faq) with its [session code](https://raw.githubusercontent.com/umami-software/umami/master/src/lib/crypto.ts), and GoatCounter on [sessions](https://www.goatcounter.com/help/sessions) and [GDPR](https://www.goatcounter.com/help/gdpr). All three count visits without cookies. GoatCounter keeps only totals that cannot be crossed, and the arrival count here follows that idea.
+- [Global Privacy Control](https://w3c.github.io/gpc/), [Cloudflare](https://developers.cloudflare.com/fundamentals/reference/http-headers/) headers and [its cookies](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/), [sendBeacon](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon) and [Web Vitals](https://web.dev/articles/vitals).
+- [EDHREC](https://edhrec.com/), [MTGTop8](https://www.mtgtop8.com/topcards) and [Archidekt](https://archidekt.com/) publish the most used commanders and cards by period, themes, colors and archetypes. The ready-made queries follow that line.
 
-O ICO e a lei britânica recusaram a leitura automática e não foram lidos.
+The ICO and the British law refused automated reading and were not read.

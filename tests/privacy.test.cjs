@@ -68,8 +68,8 @@ test("without an answer nothing is kept in the browser and no number is sent", (
   b.context.Usage.cards([["Sol Ring", "c21", 1, 1, 0]]);
   assert.equal(b.kept.size, 0);
   assert.deepEqual(b.bodies(), [
-    { v: 1, eventos: [["pagina", { p: "/pt/guide" }, 0]] },
-    { v: 1, cartas: [["Sol Ring", "c21", 1, 1, 0]] },
+    { v: 1, events: [["page", { p: "/pt/guide" }, 0]] },
+    { v: 1, cards: [["Sol Ring", "c21", 1, 1, 0]] },
   ]);
 });
 
@@ -88,16 +88,16 @@ test("a no, or a browser that asks not to be tracked, sends nothing", () => {
 
 test("a yes starts a number that lasts 180 days, and a no erases it", async () => {
   const b = browser();
-  b.context.Usage.add("mesa");
+  b.context.Usage.add("table");
   b.context.Privacy.choose("yes");
   b.wait();
   const [before, after] = b.bodies();
-  assert.equal(before.id, undefined, "o que foi antes do sim vai sem número");
+  assert.equal(before.id, undefined, "what happened before the yes goes without a number");
   assert.match(after.id, /^[\w-]{22}$/);
-  assert.match(after.visita, /^[\w-]{11}$/);
-  const [name, place] = after.eventos[0];
-  assert.equal(name, "ambiente");
-  assert.deepEqual(place, { largura: 1440, tema: "claro", tocavel: false, dias: 0, de: "edhrec.com", origem: "news" });
+  assert.match(after.visit, /^[\w-]{11}$/);
+  const [name, place] = after.events[0];
+  assert.equal(name, "environment");
+  assert.deepEqual(place, { width: 1440, theme: "light", touch: false, days: 0, from: "edhrec.com", source: "news" });
   const { Privacy } = b.context,
     first = Privacy.identity();
   assert.equal(first.id, after.id);
@@ -109,7 +109,7 @@ test("a yes starts a number that lasts 180 days, and a no erases it", async () =
   const renewed = Privacy.identity();
   assert.notEqual(renewed.id, first.id);
   b.context.Usage.cards([["Sol Ring", "c21", 1, 1, 0]]);
-  assert.equal(b.bodies().at(-1).id, undefined, "carta nunca vai com número");
+  assert.equal(b.bodies().at(-1).id, undefined, "cards never go with a number");
   Privacy.choose("no");
   assert.deepEqual(b.sent.at(-1), ["DELETE", JSON.stringify({ id: renewed.id })]);
   await new Promise((ok) => setImmediate(ok));
