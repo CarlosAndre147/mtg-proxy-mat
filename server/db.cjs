@@ -12,9 +12,9 @@ function openDatabase(dir) {
     db.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = NORMAL;
-      CREATE TABLE IF NOT EXISTS medidas (
-        id TEXT PRIMARY KEY, versao INTEGER NOT NULL, arte REAL NOT NULL,
-        texto REAL NOT NULL, borrada INTEGER NOT NULL, sinal TEXT NOT NULL
+      CREATE TABLE IF NOT EXISTS measures (
+        id TEXT PRIMARY KEY, version INTEGER NOT NULL, art REAL NOT NULL,
+        text REAL NOT NULL, soft INTEGER NOT NULL, signal TEXT NOT NULL
       ) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS links (
         id TEXT PRIMARY KEY, hash TEXT NOT NULL, corpo BLOB NOT NULL,

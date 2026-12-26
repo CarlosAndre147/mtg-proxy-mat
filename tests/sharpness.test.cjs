@@ -5,9 +5,9 @@ let sharp = null;
 try {
   sharp = require("sharp");
 } catch {}
-const options = { skip: !sharp && "sharp não instalado" };
+const options = { skip: !sharp && "sharp not installed" };
 
-// Cartas desenhadas com blocos no lugar das palavras, para não depender de fonte.
+// Cards drawn with blocks for words, so no font is needed.
 const words = (y, widths) => {
   let x = 70;
   return widths
@@ -34,7 +34,7 @@ const card = (last, blur) => {
   return image.jpeg({ quality: 95 }).toBuffer();
 };
 const signal = async (buffer) => {
-  const bytes = Buffer.from((await S.measure(sharp, buffer)).sinal, "base64");
+  const bytes = Buffer.from((await S.measure(sharp, buffer)).signal, "base64");
   return { card: bytes.subarray(0, 816), box: bytes.subarray(816) };
 };
 const difference = (a, b) =>
@@ -60,7 +60,7 @@ test("text that changes only at the end of the box changes the signal", options,
   const changed = difference(a.box, b.box),
     blurred = difference(a.box, same.box);
   assert.ok(changed > 8 && changed > 3 * blurred, `${changed} x ${blurred}`);
-  // A mudança está no terço de baixo do sinal.
+  // The change is in the bottom third of the signal.
   assert.ok(difference(a.box.subarray(512), b.box.subarray(512)) > 20);
   assert.ok(difference(a.box.subarray(0, 256), b.box.subarray(0, 256)) < 2);
 });
@@ -68,8 +68,8 @@ test("text that changes only at the end of the box changes the signal", options,
 test("a blurred scan is soft and measures lower than the sharp one", options, async () => {
   const sharpOne = await S.measure(sharp, await card([200, 60]));
   const blurred = await S.measure(sharp, await card([200, 60], 2));
-  assert.equal(sharpOne.borrada, false);
-  assert.equal(blurred.borrada, true);
-  assert.ok(sharpOne.texto > 1.3 * blurred.texto);
-  assert.ok(sharpOne.arte > 1.3 * blurred.arte);
+  assert.equal(sharpOne.soft, false);
+  assert.equal(blurred.soft, true);
+  assert.ok(sharpOne.text > 1.3 * blurred.text);
+  assert.ok(sharpOne.art > 1.3 * blurred.art);
 });

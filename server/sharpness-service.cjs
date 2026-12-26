@@ -1,5 +1,5 @@
-/* POST /api/sharpness: mede em segundo plano os scans que faltam e guarda no
- * banco. Só aceita o id do Scryfall; o endereço da imagem é montado aqui. */
+/* POST /api/sharpness: measures missing scans in the background and stores them.
+ * Only takes Scryfall ids; the image address is built here. */
 "use strict";
 const {
   ApiError,
@@ -19,7 +19,7 @@ const DAY = 86400000;
 function loadSharp() {
   try {
     const sharp = require("sharp");
-    // Pouca memória no contêiner: uma thread por imagem e sem cache do libvips.
+    // The container has little memory: one thread per image and no libvips cache.
     sharp.concurrency(1);
     sharp.cache(false);
     return sharp;
@@ -41,17 +41,17 @@ function createSharpness({
     measures = createLimiter(newPerWindow, 600000);
   const queue = [],
     waiting = new Set(),
-    // Ausentes e falhas ficam só na memória, para um id inventado não ocupar disco.
+    // Missing images and failures stay in memory, so a made-up id takes no disk.
     absent = new Map(),
     failures = new Map(),
     idle = [];
   let running = 0,
     stopped = false;
   const select = db?.prepare(
-      "SELECT arte, texto, borrada, sinal FROM medidas WHERE id = ? AND versao = ?",
+      "SELECT art, text, soft, signal FROM measures WHERE id = ? AND version = ?",
     ),
     insert = db?.prepare(
-      "INSERT OR REPLACE INTO medidas (id, versao, arte, texto, borrada, sinal) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT OR REPLACE INTO measures (id, version, art, text, soft, signal) VALUES (?, ?, ?, ?, ?, ?)",
     );
 
   const keep = (map, key, value) => {
@@ -78,7 +78,7 @@ function createSharpness({
     let size = 0;
     for await (const chunk of response.body) {
       size += chunk.length;
-      if (size > 3 * 1024 * 1024) throw new Error("imagem grande demais");
+      if (size > 3 * 1024 * 1024) throw new Error("image too large");
       chunks.push(chunk);
     }
     const m = await sharpness.measure(sharp, Buffer.concat(chunks));
@@ -86,10 +86,10 @@ function createSharpness({
       insert.run(
         id,
         sharpness.VERSION,
-        m.arte,
-        m.texto,
-        Number(m.borrada),
-        m.sinal,
+        m.art,
+        m.text,
+        Number(m.soft),
+        m.signal,
       );
     failures.delete(id);
   }
@@ -124,29 +124,29 @@ function createSharpness({
       !ids.every((id) => typeof id === "string" && UUID.test(id))
     )
       throw new ApiError(400, "unsupported");
-    const itens = {},
-      pendentes = [];
+    const items = {},
+      pending = [];
     for (const original of ids) {
       const id = original.toLowerCase();
       if (!sharp || !db) {
-        itens[original] = null;
+        items[original] = null;
         continue;
       }
       const row = select.get(id, sharpness.VERSION);
       if (row) {
-        itens[original] = { ...row, borrada: !!row.borrada };
+        items[original] = { ...row, soft: !!row.soft };
         continue;
       }
       const failed = failures.get(id);
-      // Depois de três falhas, responde null por um tempo para o navegador desistir.
+      // After three failures, answer null for a while so the browser gives up.
       if (
         absent.get(id) > Date.now() ||
         (failed?.count >= 3 && failed.until > Date.now())
       ) {
-        itens[original] = null;
+        items[original] = null;
         continue;
       }
-      pendentes.push(original);
+      pending.push(original);
       if (
         !waiting.has(id) &&
         !(failed?.until > Date.now()) &&
@@ -158,7 +158,7 @@ function createSharpness({
       }
     }
     pump();
-    sendJson(res, 200, { itens, pendentes });
+    sendJson(res, 200, { items, pending });
   }
 
   handle.idle = () =>

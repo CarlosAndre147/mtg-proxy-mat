@@ -1,5 +1,5 @@
-/* GET /api/deck: reconhece o endereço, tira só o identificador e monta a URL.
- * O endereço recebido nunca é buscado. */
+/* GET /api/deck: recognizes the address, keeps only the identifier and builds
+ * the URL. The address received is never fetched. */
 "use strict";
 const { ApiError, send, clientIp, createLimiter } = require("./http.cjs");
 
@@ -31,7 +31,7 @@ function recognize(input) {
   if (site === "mtgtop8") {
     if (url.pathname === "/mtgo" && digits("d"))
       return to(`/mtgo?d=${param("d")}`);
-    // A página do evento, de onde sai o título.
+    // The event page, where the title comes from.
     if (url.pathname === "/event" && digits("e") && digits("d")) {
       const format = /^[A-Za-z0-9]{1,10}$/.test(param("f") || "")
         ? `&f=${param("f")}`
@@ -89,7 +89,7 @@ function createDeck({
         const next = new URL(response.headers.get("location") || "", target);
         if (next.protocol !== "https:" || !SITES[site].includes(next.hostname))
           break;
-        // O CubeCobra responde 302 para /404 quando o deck não existe.
+        // CubeCobra redirects to /404 when the deck does not exist.
         if (next.pathname === "/404")
           throw new ApiError(404, "not_found");
         target = next.href;
@@ -104,7 +104,7 @@ function createDeck({
         break;
       }
       const body = await readCapped(response, maxBytes);
-      // O MTGTop8 responde 200 vazio para um deck que não existe.
+      // MTGTop8 answers an empty 200 for a deck that does not exist.
       if (!body.length) throw new ApiError(404, "not_found");
       return {
         body,
@@ -158,8 +158,8 @@ function createDeck({
     if (!target) throw new ApiError(400, "unsupported");
     if (!limiter.take(clientIp(req))) throw new ApiError(429, "rate_limited");
     const { body, type } = await get(target);
-    // É conteúdo de terceiros no nosso endereço: aberto direto no navegador, não
-    // pode virar página nem rodar script.
+    // Third-party content on our address: opened straight in the browser, it must
+    // not become a page or run scripts.
     send(
       res,
       200,

@@ -43,11 +43,11 @@ function signal({ text = "short", art = 1, ink = 160, tint = 0 } = {}) {
     ...box.map((v) => Math.max(0, Math.round(v))),
   ]).toString("base64");
 }
-const measure = (texto, extra = {}) => ({
-  arte: 1000,
-  texto,
-  borrada: texto < 2900,
-  sinal: signal(extra),
+const measure = (text, extra = {}) => ({
+  art: 1000,
+  text,
+  soft: text < 2900,
+  signal: signal(extra),
 });
 
 let serial = 0;
@@ -112,15 +112,15 @@ function setup(measures, { pendingRounds = 0, ...globals } = {}) {
     printKey: (chosen) => chosen.id,
     updateCardTile() {},
     fetch: async (url, { body }) => {
-      assert.equal(url, "api/nitidez");
+      assert.equal(url, "/api/sharpness");
       const { ids } = JSON.parse(body);
       requests.push(ids);
       assert.ok(ids.length <= 60);
       if (requests.length <= pendingRounds)
-        return Response.json({ itens: {}, pendentes: ids });
+        return Response.json({ items: {}, pending: ids });
       return Response.json({
-        itens: Object.fromEntries(ids.map((id) => [id, measures[id] ?? null])),
-        pendentes: [],
+        items: Object.fromEntries(ids.map((id) => [id, measures[id] ?? null])),
+        pending: [],
       });
     },
     ...globals,
@@ -145,7 +145,7 @@ test("a blurry scan gives way to the sharp one of the same card", async () => {
   });
   const seen = [];
   const result = await Q.improve(deckOf(c), { onChange: (x) => seen.push(x) });
-  assert.equal(result.trocadas, 1);
+  assert.equal(result.replaced, 1);
   assert.equal(c.printIndex, 1);
   assert.deepEqual([...c.faces], ["lcc.jpg"]);
   assert.deepEqual({ ...c.scanSwap }, { from: "scd", to: "lcc" });
@@ -167,13 +167,13 @@ test("different text, art, frame, language, flavor, foil or image keep the editi
     ["foil only", { finishes: ["foil"] }, SHARP()],
     ["low resolution", { image_status: "lowres" }, SHARP()],
     ["not much sharper", {}, measure(3500)],
-    ["worse artwork", {}, { ...SHARP(), arte: 500 }],
-    ["no signal", {}, { ...SHARP(), sinal: "" }],
+    ["worse artwork", {}, { ...SHARP(), art: 500 }],
+    ["no signal", {}, { ...SHARP(), signal: "" }],
     ["no image", {}, null],
   ]) {
     const c = card([print("scd"), print("x", other)]);
     const { Q } = setup({ scd: BLURRY(), x: sharp });
-    assert.equal((await Q.improve(deckOf(c))).trocadas, 0, why);
+    assert.equal((await Q.improve(deckOf(c))).replaced, 0, why);
     assert.equal(c.printIndex, 0, why);
     assert.equal(c.scanSwap, undefined, why);
     assert.equal(c.scanSoft, true, why + ": blurry with nothing better");
@@ -248,7 +248,7 @@ test("a deck that joins the library while it waits is still compared", async () 
   const deck = deckOf(c),
     job = Q.improve(deck);
   deck.libraryId = "just-saved";
-  assert.equal((await job).trocadas, 1);
+  assert.equal((await job).replaced, 1);
 });
 
 test("an edition picked or a removed card during the comparison wins", async () => {
@@ -438,7 +438,7 @@ test("batches of sixty, asking again for what is still pending", async () => {
     Object.assign(measures, { ["a" + i]: BLURRY(), ["b" + i]: SHARP() });
   const { Q, requests } = setup(measures, { pendingRounds: 2 });
   const result = await Q.improve(deckOf(...cards));
-  assert.equal(result.trocadas, 70);
+  assert.equal(result.replaced, 70);
   assert.ok(requests.length >= 5);
 });
 
@@ -451,7 +451,7 @@ test("without the service nothing changes and no catalog is loaded", async () =>
   ]) {
     const c = card([print("scd"), print("lcc", { set: "lcc" })]);
     const { Q, calls } = setup({}, { fetch });
-    assert.equal((await Q.improve(deckOf(c))).trocadas, 0);
+    assert.equal((await Q.improve(deckOf(c))).replaced, 0);
     assert.equal(calls.catalogs, 0);
     assert.equal(c.scanSoft, undefined);
   }
