@@ -146,7 +146,7 @@ function database() {
   };
 }
 
-async function open(db) {
+async function open(db, hash = "") {
   const nodes = {},
     timers = new Set();
   const $ = (id) => (nodes[id] ||= new El());
@@ -199,12 +199,13 @@ async function open(db) {
     },
     clearTimeout: (timer) => timers.delete(timer),
     location: {
-      hash: "",
+      hash,
       href: "http://site/",
       pathname: "/",
       search: "",
     },
-    history: { replaceState() {} },
+    history: { replaceState: (...a) => context.addresses.push(a[2]) },
+    addresses: [],
     navigator: {},
     listeners: {},
     addEventListener(type, handler) {
@@ -625,4 +626,14 @@ test("what is left to print since the last PDF, across the chosen decks", async 
   assert.deepEqual([left.cards, left.sheets, left.all.cards], [2, 1, 4]);
   // It survives closing the page.
   assert.equal(page.ui.history("d1").events[1].type, "pdf");
+});
+
+test("clearing the session clears the address, and Undo brings the decks back", async () => {
+  const { page } = await sessionWith(deck("d1", "Alfa"));
+  page.$("reset-session").click();
+  await page.settle();
+  assert.equal(page.ui.decks().length, 0);
+  assert.ok(page.context.addresses.length);
+  await page.undo();
+  assert.equal(page.ui.decks().length, 1);
 });
