@@ -42,6 +42,11 @@ Object.assign(STRINGS.en, {
   "session.chooseReference": "Choose a precon reference",
   "session.haveWant": "{name}: imported {have}, reference {want}",
   "session.collection": "Preferred set",
+  "session.collection.precon": "Precon set",
+  "session.collection.inDeck": "{n} in deck",
+  "session.collection.available": "{n} available",
+  "session.collection.none": "No matching set.",
+  "session.collection.search": "Search set name or code",
   "session.chooseSet": "Choose a set from the cards",
   "session.setHelp":
     "Changes only cards printed in this set. Other cards keep their versions.",
@@ -112,6 +117,11 @@ Object.assign(STRINGS.pt, {
   "session.chooseReference": "Escolha uma referência de precon",
   "session.haveWant": "{name}: importado {have}, referência {want}",
   "session.collection": "Coleção preferida",
+  "session.collection.precon": "Coleção do precon",
+  "session.collection.inDeck": "{n} na lista",
+  "session.collection.available": "{n} compatíveis",
+  "session.collection.none": "Nenhuma coleção encontrada.",
+  "session.collection.search": "Buscar coleção por nome ou código",
   "session.chooseSet": "Escolha uma coleção das cartas",
   "session.setHelp":
     "Altera apenas cartas impressas nessa coleção. As outras mantêm suas versões.",

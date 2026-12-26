@@ -6,7 +6,6 @@ window.CollectionPicker = (() => {
   let choices = [],
     shown = [],
     active = -1;
-  const pt = () => document.documentElement.lang.startsWith("pt");
   const normalized = (s) =>
     s
       .normalize("NFD")
@@ -48,9 +47,9 @@ window.CollectionPicker = (() => {
       title.textContent = `${c.code.toUpperCase()}, ${c.name}`;
       const info = document.createElement("small");
       info.textContent = [
-        c.precon ? (pt() ? "Referência do precon" : "Precon reference") : "",
-        c.used ? (pt() ? `${c.used} na lista` : `${c.used} in deck`) : "",
-        pt() ? `${c.available} compatíveis` : `${c.available} available`,
+        c.precon ? t("session.collection.precon") : "",
+        c.used ? t("session.collection.inDeck", { n: c.used }) : "",
+        t("session.collection.available", { n: c.available }),
       ]
         .filter(Boolean)
         .join(", ");
@@ -63,9 +62,7 @@ window.CollectionPicker = (() => {
     }
     if (!shown.length) {
       const empty = document.createElement("p");
-      empty.textContent = pt()
-        ? "Nenhuma coleção encontrada."
-        : "No matching set.";
+      empty.textContent = t("session.collection.none");
       list.append(empty);
     }
     const r = input.getBoundingClientRect();
@@ -128,9 +125,6 @@ window.CollectionPicker = (() => {
         input.value = selected
           ? `${selected.code.toUpperCase()}, ${selected.name}`
           : "";
-      input.placeholder = pt()
-        ? "Buscar coleção por nome ou código"
-        : "Search set name or code";
       apply.disabled = !selected;
       if (list.matches(":popover-open")) draw();
     },

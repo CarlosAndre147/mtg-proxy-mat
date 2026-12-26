@@ -518,9 +518,9 @@ function scanWorkers() {
   const url = URL.createObjectURL(
     new Blob([scanWorkerSource()], { type: "text/javascript" }),
   );
-  const cores = globalThis.navigator?.hardwareConcurrency || 2;
+  const cpus = globalThis.navigator?.hardwareConcurrency || 2;
   return (scanPool = createWorkerPool({
-    size: Math.max(1, Math.min(4, cores - 1)),
+    size: Math.max(1, Math.min(4, cpus - 1)),
     spawn: () => new Worker(url),
   }));
 }

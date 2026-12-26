@@ -8,7 +8,7 @@ $("load-btn").addEventListener("click", onLoadCards);
 $("retry-btn").addEventListener("click", onRetryFailed);
 
 // Print options, remembered in the browser (a per-viewer convenience)
-for (const [id, key] of [["print-cutlines", "mtg-proxy-print-cutlines"]]) {
+for (const [id, key] of [["print-cutlines", "proxy-mat-print-cutlines"]]) {
   const box = $(id);
   try {
     const stored = localStorage.getItem(key);
@@ -28,14 +28,14 @@ for (const [id, key] of [["print-cutlines", "mtg-proxy-print-cutlines"]]) {
 {
   const paper = $("print-paper");
   try {
-    const stored = localStorage.getItem("mtg-proxy-print-paper");
+    const stored = localStorage.getItem("proxy-mat-print-paper");
     if (stored in PAPER_FORMATS) paper.value = stored;
   } catch {
     /* private mode */
   }
   paper.addEventListener("change", () => {
     try {
-      localStorage.setItem("mtg-proxy-print-paper", paper.value);
+      localStorage.setItem("proxy-mat-print-paper", paper.value);
     } catch {
       /* private mode */
     }
@@ -43,14 +43,14 @@ for (const [id, key] of [["print-cutlines", "mtg-proxy-print-cutlines"]]) {
   });
   const size = $("print-size");
   try {
-    const stored = localStorage.getItem("mtg-proxy-print-size");
+    const stored = localStorage.getItem("proxy-mat-print-size");
     if (stored in CARD_SIZES) size.value = stored;
   } catch {
     /* private mode */
   }
   size.addEventListener("change", () => {
     try {
-      localStorage.setItem("mtg-proxy-print-size", size.value);
+      localStorage.setItem("proxy-mat-print-size", size.value);
     } catch {
       /* private mode */
     }

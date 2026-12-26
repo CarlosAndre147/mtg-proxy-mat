@@ -1281,8 +1281,8 @@ window.SessionUI = (() => {
     window.CollectionPicker?.update(choices);
     if (!checked.length) $("apply-set").disabled = true;
   }
-  // catalog é o índice leve. Cada entrada ganha cards, tokens e source quando
-  // o arquivo do precon é baixado (loadReference).
+  // The catalog is the light index. An entry gets its cards, tokens and source when
+  // the file of that precon is downloaded (loadReference).
   const fetchCatalog = async (url) => {
     const r = await fetch(url);
     if (!r.ok) throw Error(t("session.catalogFail"));
@@ -1315,7 +1315,7 @@ window.SessionUI = (() => {
       );
     return referenceLoads.get(entry);
   }
-  // Os arquivos que o painel do precon usa para um deck já identificado.
+  // The files the precon panel uses for a deck that was already identified.
   const shownReferences = (deck) =>
     [
       deck.reference,
@@ -1417,8 +1417,8 @@ window.SessionUI = (() => {
         getCatalog(),
         getSignatures(),
       ]);
-      // Só os candidatos são baixados; matchPrecons dá neles o mesmo resultado
-      // que daria no catálogo inteiro.
+      // Only the candidates are downloaded: matchPrecons gives them the same result it
+      // would give over the whole catalog.
       const references = await Promise.all(
         PreconIndex.candidates(entries, signatures, data.decks).map((i) =>
           loadReference(data.decks[i]),
