@@ -1182,11 +1182,11 @@ button.dialog-close {
 .deck-view {
   gap: 14px;
 }
-#deck-section.as-sheets
+#deck-section.off-cards
   :is(#card-search, #card-filters, #card-filter-select, #card-grid, #review-empty) {
   display: none;
 }
-#deck-section.as-sheets .deck-bar .icon-button {
+#deck-section.off-cards .deck-bar .icon-button {
   margin-left: auto;
 }
 .workspace-empty {
@@ -1325,6 +1325,138 @@ button.dialog-close {
   .pdf-slot:hover::after {
     opacity: 1;
   }
+}
+
+/* ---- The history of the deck ---- */
+
+/* A ledger on a sheet: the day, the hour in the margin and, beside it, what
+ * came in and what went out. */
+.history {
+  max-width: calc(420 * var(--mm));
+  margin-top: calc(4 * var(--mm));
+  padding: 20px 26px 12px;
+}
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+}
+.history-head a {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history-head button.quiet {
+  padding-inline: 0;
+}
+.history-paste {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.history-paste textarea {
+  width: 100%;
+  max-height: 40vh;
+}
+#history-result {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  text-wrap: pretty;
+}
+/* One set of columns for the whole ledger: the hour, what happened and the
+ * way back, so the lists of every entry start at the same place. */
+.history-events {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  column-gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history-day {
+  grid-column: 1 / -1;
+  padding: 20px 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.history-day::first-letter {
+  text-transform: uppercase;
+}
+.history-event {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.history-event time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.history-what {
+  display: grid;
+  gap: 10px;
+}
+.history-changes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 28px;
+}
+.history-side[data-kind="printing"] {
+  grid-column: 1 / -1;
+}
+.history-side h4 {
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.history-side ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history-side li {
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+/* In or out is told by the sign too, not only by the column. */
+.history-side b {
+  display: inline-block;
+  min-width: 2.4em;
+  font-variant-numeric: tabular-nums;
+}
+.history-side[data-kind="in"] b::before {
+  content: "+";
+}
+.history-side[data-kind="out"] b::before {
+  content: "\2212";
+}
+.history-side small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.history-side summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.history-event > button {
+  min-height: 30px;
+  padding: 0;
 }
 
 /* ---- Cards ---- */
@@ -2801,6 +2933,19 @@ button.tile-add:hover:not(:disabled) {
   .pdf-sheet figcaption {
     height: 40px;
     padding-left: 8px;
+  }
+  .history {
+    margin: 8px 8px 0;
+    padding: 16px 16px 8px;
+  }
+  .history-events {
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .history-event > button {
+    grid-column: 2;
+    justify-self: start;
+    min-height: 40px;
   }
   .deck-bar #card-filter-select {
     flex: 0 1 auto;

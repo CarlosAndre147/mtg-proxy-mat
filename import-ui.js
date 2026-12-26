@@ -300,7 +300,9 @@
         : jobs.length > 1
           ? t("workspace.importMany", { n: jobs.length })
           : t("workspace.importAction");
-    $("load-btn").disabled = busy || (!jobs.length && found.kind !== "share");
+    // With nothing written yet it is lit, and takes the person to the field.
+    $("load-btn").disabled =
+      busy || (!jobs.length && !["share", "empty"].includes(found.kind));
     renderTags();
     return found;
   }
@@ -359,7 +361,7 @@
       if (found.kind === "share") {
         SessionUI.openImportLink(found.share);
         setField(withoutLine(field.value, found.share));
-      }
+      } else if (found.kind === "empty") field.focus();
       return;
     }
     if (found.moxfield.length) holdMoxfield(found.moxfield);

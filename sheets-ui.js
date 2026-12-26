@@ -14,7 +14,8 @@ window.SheetsUI = (() => {
     shownDeck = null,
     opened = null; // the card whose dialog was opened from a sheet
   try {
-    if (sessionStorage.getItem(KEY) === "sheets") mode = "sheets";
+    const kept = sessionStorage.getItem(KEY);
+    if (kept === "sheets" || kept === "history") mode = kept;
   } catch {
     /* private mode */
   }
@@ -222,7 +223,9 @@ window.SheetsUI = (() => {
     const active = decks.find((d) => d.id === activeId) || SessionUI.activeDeck();
     // A deck on its way is looked at card by card.
     if (window.DeckGhost?.isOpen() && mode !== "cards") setMode("cards", false);
-    section.classList.toggle("as-sheets", mode === "sheets");
+    if (mode === "history" && !window.HistoryUI?.available) mode = "cards";
+    section.classList.toggle("off-cards", mode !== "cards");
+    window.HistoryUI?.render(mode === "history" ? active : null);
     for (const button of buttons)
       button.setAttribute(
         "aria-pressed",

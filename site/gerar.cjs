@@ -310,7 +310,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
   // Tela inicial: o próprio site, já no idioma, com os precons novos embaixo.
   for (const lang of LANGS) {
     const T = TEXTOS[lang];
-    const novos = capas(decks.slice(0, 6), { capa, lang, nomes: nomes(lang) });
+    const novos = capas(decks.slice(0, 8), { capa, lang, nomes: nomes(lang) });
     const dados = {
       "@context": "https://schema.org",
       "@graph": [
@@ -504,7 +504,7 @@ ${blocos
   )
   .join("\n")}</div>
 </div>
-${vizinhos.length ? `<section class="set"><h2>${esc(preencher(T.mesma, info))}</h2><ul class="covers">${capas(vizinhos.slice(0, 6), { capa, lang, nomes: nomes(lang) })}</ul></section>` : ""}`,
+${vizinhos.length ? `<section class="set"><h2>${esc(preencher(T.mesma, info))}</h2><ul class="covers">${capas(vizinhos.slice(0, 8), { capa, lang, nomes: nomes(lang) })}</ul></section>` : ""}`,
           dados: [trilha(lang, [[T.preconsH1, "/precons"], [d.name, p]])],
         }),
       );

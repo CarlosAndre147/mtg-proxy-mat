@@ -91,14 +91,25 @@ html[data-view="home"] .is-booting #controls {
 html[data-view="home"] .workspace {
   display: block;
   height: auto;
+  /* The printed grid steps back behind the block. */
+  background:
+    linear-gradient(rgba(27, 85, 68, 0.6) 0 0),
+    url(img/mat-grid.svg) 0 0 / calc(50 * var(--mm)) calc(50 * var(--mm));
   border-bottom: 1px solid var(--grid-line);
 }
-/* Three columns of 210 mm, the width of an A4: the list that goes in, the
- * sheet that comes out and the decks. */
+/* One block in the middle of the mat: the field to bring a deck leads, the
+ * sheet beside it shows what comes out, and the decks go below. A wider window
+ * gives more mat around it, never more room between the parts. */
+html[data-view="home"] {
+  --home: calc(8 * var(--step-x));
+  --grid-line: rgba(223, 233, 180, 0.26);
+}
 html[data-view="home"] .review-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding: calc(10 * var(--mm)) 14px calc(20 * var(--mm));
+  width: min(100% - 28px, var(--home));
+  margin-inline: auto;
+  padding: 24px 0 calc(20 * var(--mm));
   overflow: visible;
   container-type: normal;
 }
@@ -126,21 +137,41 @@ html[data-view="home"] .review-workspace > .home-lead {
   text-wrap: pretty;
 }
 html[data-view="home"] .imp {
-  min-height: calc(110 * var(--mm));
+  max-width: none;
   margin: 0;
+  padding: 20px 22px 8px;
 }
 html[data-view="home"] .imp textarea.imp-field {
-  min-height: 96px;
+  min-height: 72px;
+  font-size: 19px;
+}
+html[data-view="home"] .imp-actions {
+  justify-content: flex-start;
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+html[data-view="home"] #load-btn {
+  min-height: 48px;
+  min-width: 190px;
+  font-size: 17px;
+}
+/* Lit from the first paint, before the page can answer to it. */
+html[data-view="home"] .is-booting #load-btn:disabled {
+  opacity: 1;
+  filter: none;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+}
+html[data-view="home"] .imp-options {
+  margin-top: 12px;
 }
 .sheet {
+  --mm: 1.1px;
   position: relative;
   width: calc(210 * var(--mm));
   max-width: 100%;
   margin: 0;
-}
-/* Stacked, each part keeps its distance from the text above it. */
-html[data-view="home"] .review-workspace > :is(.sheet, .home-side) {
-  margin-top: max(16 * var(--mm), 28px);
 }
 .sheet > img:first-child {
   display: block;
@@ -149,18 +180,18 @@ html[data-view="home"] .review-workspace > :is(.sheet, .home-side) {
   background: #fff;
   box-shadow: var(--contact);
 }
-/* The steel ruler lies on the sheet with its zero on the edge of the first
- * card, at the scale of everything else. */
+/* The steel ruler measures the sheet by its lower border, where the PDF prints
+ * its own, and leaves the cards in sight. */
 .ruler {
   position: absolute;
-  top: calc(-1.5 * var(--mm));
-  left: calc(7.5 * var(--mm));
+  top: calc(283 * var(--mm));
+  left: calc(8 * var(--mm));
   width: calc(178 * var(--mm));
   height: calc(21 * var(--mm));
   pointer-events: none;
 }
 .sheet figcaption {
-  margin-top: 12px;
+  margin-top: 18px;
   color: var(--muted);
   font-size: 13.5px;
   text-wrap: pretty;
@@ -288,45 +319,52 @@ html[data-view="home"] .review-workspace > :is(.sheet, .home-side) {
     text-underline-offset: 3px;
   }
 }
-/* With decks of your own in sight, one row of new precons is enough. */
-.home-side:has(.home-decks:not([hidden])) #home-precons li:nth-child(n + 4) {
-  display: none;
+/* A single row, however many fit. */
+#home-precons {
+  grid-template-rows: auto;
+  grid-auto-rows: 0;
+  row-gap: 0;
+  overflow: hidden;
+  /* Room for the shadow and for the cover that rises. */
+  margin: -3px -6px 0;
+  padding: 3px 6px 0;
 }
-@media (min-width: 1001px) {
-  html[data-view="home"] {
-    /* The whole start fits the window: 730 mm across, 330 mm down plus the
-     * header and the line under the sheet. */
-    --mm: clamp(1.5px, min(100vw / 736, (100vh - 204px) / 344), 2px);
+html[data-view="home"] .home-side {
+  margin-top: 40px;
+}
+/* Without room beside the field, the sheet goes below it as a small sample
+ * with its caption at the side: the field stays the largest thing. */
+@media (max-width: 900px) {
+  .sheet {
+    --mm: 0.56px;
+    display: grid;
+    grid-template-columns: calc(210 * var(--mm)) minmax(0, 32ch);
+    align-items: center;
+    gap: 18px;
+    width: auto;
+    margin-top: 26px;
   }
-  html[data-view="home"] .review-workspace {
-    grid-template-columns: repeat(3, calc(210 * var(--mm)));
-    grid-template-rows: calc(34 * var(--mm)) calc(297 * var(--mm)) auto;
-    justify-content: space-between;
-    padding: calc(10 * var(--mm));
-  }
-  html[data-view="home"] .review-workspace > * {
-    grid-column: 1 / -1;
-  }
-  html[data-view="home"] .review-workspace > .imp {
-    grid-area: 2 / 1;
-    height: 100%;
-    overflow: auto;
-    scrollbar-width: thin;
-  }
-  html[data-view="home"] .review-workspace > .home-lead {
-    grid-area: 3 / 1;
-  }
-  html[data-view="home"] .review-workspace > .sheet {
-    grid-area: 2 / 2 / 4 / 3;
+  .sheet figcaption {
     margin: 0;
   }
-  html[data-view="home"] .review-workspace > .home-side {
-    grid-area: 2 / 3 / 4 / 4;
-    margin: calc(-1 * max(22 * var(--mm), 40px)) 0 0;
+}
+@media (min-width: 901px) {
+  html[data-view="home"] .review-workspace {
+    grid-template-columns: minmax(0, 1fr) calc(210 * 1.1px);
+    grid-template-rows: auto auto 1fr;
+    column-gap: calc(28 * var(--mm));
   }
-  html[data-view="home"] .review-workspace > .home-head {
-    grid-column: 1 / 3;
-    padding: 0;
+  html[data-view="home"] .review-workspace > :is(.home-head, .imp, .home-lead) {
+    grid-column: 1;
+  }
+  html[data-view="home"] .review-workspace > .sheet {
+    grid-area: 1 / 2 / 4 / 3;
+  }
+  html[data-view="home"] .review-workspace > .home-side {
+    grid-column: 1 / -1;
+  }
+  .home-head h1 {
+    font-size: 38px;
   }
 }
 
@@ -386,9 +424,8 @@ html[data-view="table"] .site-footer[data-home] {
   html[data-view="home"] .review-workspace {
     padding: calc(8 * var(--mm)) 0 calc(16 * var(--mm));
   }
-  html[data-view="home"] .review-workspace > :not(.sheet, .home-side),
-  .sheet figcaption,
-  .section-head {
+  html[data-view="home"] .review-workspace > :not(.home-side),
+  .home-side > section > :is(.section-head, ul) {
     margin-inline: 10px;
   }
   html[data-view="home"] .review-workspace > .imp {
@@ -397,12 +434,31 @@ html[data-view="table"] .site-footer[data-home] {
   html[data-view="home"] .review-workspace > .home-lead {
     margin: 14px 10px 0;
   }
-  .sheet {
-    width: 100%;
-  }
-  .covers,
-  .home-decks ul {
+  .covers {
     justify-content: center;
+  }
+  /* The row follows the finger, up to the edge of the mat. */
+  .home-side > section > #home-precons {
+    grid-template-columns: none;
+    grid-auto-columns: var(--step-x);
+    grid-auto-flow: column;
+    justify-content: start;
+    margin-inline: 0;
+    padding-inline: 10px;
+    overflow: auto hidden;
+    scroll-padding-inline: 10px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  #home-precons > li {
+    scroll-snap-align: start;
+  }
+  .home-side .section-head {
+    height: auto;
+    padding-bottom: 14px;
+  }
+  .home-side h2 {
+    white-space: normal;
   }
   .site-footer {
     margin-inline: 14px;

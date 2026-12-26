@@ -300,6 +300,25 @@
             <summary id="source-board-title"></summary>
             <ul id="source-board-list"></ul>
           </details>
+          <div class="imp-actions">
+            <button
+              id="load-btn"
+              class="primary"
+              type="button"
+              data-i18n="workspace.importAction"
+              disabled
+            >
+              Import deck
+            </button>
+            <button
+              id="imp-custom"
+              class="imp-quiet"
+              type="button"
+              data-i18n="imp.custom"
+            >
+              Add individual cards
+            </button>
+          </div>
           <details class="imp-options">
             <summary>
               <span data-i18n="imp.options">Options</span
@@ -420,25 +439,6 @@
               </div>
             </div>
           </details>
-          <div class="imp-actions">
-            <button
-              id="load-btn"
-              class="primary"
-              type="button"
-              data-i18n="workspace.importAction"
-              disabled
-            >
-              Import deck
-            </button>
-            <button
-              id="imp-custom"
-              class="imp-quiet"
-              type="button"
-              data-i18n="imp.custom"
-            >
-              Add individual cards
-            </button>
-          </div>
         </section>
         <p class="home-only home-lead" data-site="home.lead"></p>
         <p id="save-state" class="notice" role="status" hidden></p>
@@ -463,7 +463,7 @@
           <img
             src="/folha.webp"
             srcset="/folha-380.webp 380w, /folha.webp 760w"
-            sizes="(max-width: 900px) 300px, 348px"
+            sizes="232px"
             width="760"
             height="1075"
             alt=""
@@ -507,7 +507,9 @@
               <button type="button" aria-pressed="true" disabled data-i18n="sheets.cards">
                 Cards</button
               ><button type="button" disabled data-i18n="sheets.sheets">
-                Sheets
+                Sheets</button
+              ><button type="button" disabled data-i18n="hist.tab">
+                History
               </button>
             </div>
             <input class="ghost-field" disabled />
@@ -535,7 +537,14 @@
                 aria-pressed="false"
                 data-i18n="sheets.sheets"
               >
-                Sheets
+                Sheets</button
+              ><button
+                type="button"
+                data-deck-view="history"
+                aria-pressed="false"
+                data-i18n="hist.tab"
+              >
+                History
               </button>
             </div>
             <input
@@ -812,6 +821,47 @@
           <div id="card-grid"></div>
           <p id="sheet-note" class="review-empty" role="status" hidden></p>
           <div id="sheet-view" class="sheet-view" hidden></div>
+          <section
+            id="deck-history"
+            class="paper history"
+            data-i18n-aria="hist.tab"
+            hidden
+          >
+            <div class="history-head">
+              <a id="history-source" target="_blank" rel="noopener" hidden></a>
+              <button
+                id="history-update"
+                type="button"
+                data-i18n="hist.updateLink"
+                hidden
+              >
+                Update from the link
+              </button>
+              <button
+                id="history-paste-open"
+                type="button"
+                aria-expanded="false"
+                aria-controls="history-paste"
+                data-i18n="hist.updatePaste"
+              >
+                Update with a list
+              </button>
+            </div>
+            <form id="history-paste" class="history-paste" hidden>
+              <textarea
+                id="history-text"
+                rows="6"
+                spellcheck="false"
+                data-i18n-placeholder="hist.pastePlaceholder"
+                data-i18n-aria="hist.updatePaste"
+              ></textarea>
+              <button class="primary" type="submit" data-i18n="hist.pasteApply">
+                Update
+              </button>
+            </form>
+            <p id="history-result" role="status" hidden></p>
+            <ol id="history-events" class="history-events"></ol>
+          </section>
         </section>
       </section>
       <aside
@@ -1523,6 +1573,7 @@
     <script src="collection-picker.js"></script>
     <script src="workbench-ui.js"></script>
     <script src="sheets-ui.js"></script>
+    <script src="history-ui.js"></script>
     <script src="ready-ui.js"></script>
     <script src="custom-cards-ui.js"></script>
     <script src="precon-search-ui.js"></script>
