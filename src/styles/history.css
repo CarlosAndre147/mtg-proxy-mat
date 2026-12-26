@@ -76,12 +76,13 @@
 }
 .history-what {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 .history-changes {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 28px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px 32px;
 }
 .history-side[data-kind="printing"] {
   grid-column: 1 / -1;
@@ -96,14 +97,82 @@
   padding: 0;
   list-style: none;
 }
-.history-side li {
-  padding: 2px 0;
+/* A change: its cards, what they are and the way back from it alone. */
+.history-change {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.history-change + .history-change,
+.history-side details .history-change {
+  border-top: 1px solid var(--line);
+}
+.history-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+  text-align: start;
+}
+.history-card:hover:not(:disabled) {
+  background: none;
+}
+.history-card:hover .history-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.history-faces {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+}
+.history-face {
+  display: block;
+  width: 42px;
+  aspect-ratio: 63 / 88;
+  overflow: hidden;
+  border-radius: 4.6% / 3.3%;
+  background: var(--slot);
+  box-shadow: var(--contact);
+}
+.history-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.history-arrow {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.history-arrow svg {
+  display: block;
+}
+.history-words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.history-name {
   overflow-wrap: anywhere;
+}
+.history-change > button.quiet {
+  flex: none;
+  min-height: 32px;
+  padding: 0;
 }
 /* In or out is told by the sign too, not only by the column. */
 .history-side b {
-  display: inline-block;
-  min-width: 2.4em;
   font-variant-numeric: tabular-nums;
 }
 .history-side[data-kind="in"] b::before {
@@ -128,4 +197,76 @@
 .history-event > button {
   min-height: 30px;
   padding: 0;
+}
+/* The same cards, large enough to tell one edition from the other. */
+.history-peek,
+.history-pair {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.history-peek:not(:popover-open) {
+  display: none;
+}
+.history-peek {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 12px 12px 10px;
+  border: 0;
+  background: var(--paper-fill);
+  color: var(--ink);
+  box-shadow: var(--lifted);
+  pointer-events: none;
+}
+.history-peek figure,
+.history-pair figure {
+  margin: 0;
+}
+.history-peek figure {
+  width: 208px;
+}
+.history-peek .history-face,
+.history-pair .history-face {
+  width: 100%;
+}
+.history-peek .history-arrow,
+.history-pair .history-arrow {
+  width: 22px;
+  height: 22px;
+  color: var(--ink-2);
+}
+:is(.history-peek, .history-pair) figcaption {
+  display: grid;
+  min-height: 2.9em;
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+:is(.history-peek, .history-pair) figcaption b {
+  color: var(--ink);
+}
+.history-dialog {
+  max-width: calc(100vw - 24px);
+}
+.history-dialog[open] {
+  --face: min(330px, (100vw - 110px) / 2, (100dvh - 250px) * 0.7159);
+  display: grid;
+  justify-items: start;
+}
+.history-dialog .card-head {
+  justify-self: stretch;
+}
+.history-pair {
+  margin: 14px 0 12px;
+}
+.history-pair figure {
+  width: var(--face);
+}
+.history-pair figure:only-child {
+  width: min(330px, 100vw - 84px, (100dvh - 250px) * 0.7159);
+}
+#history-dialog-what {
+  color: var(--muted);
 }

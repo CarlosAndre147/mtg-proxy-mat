@@ -95,15 +95,11 @@ test("a sharper scan chosen by the site is not a change, another edition is", ()
   d.cards[0].prints = [{ id: "p-3", set: "neo", collector_number: "3", lang: "en" }];
   H.record(d, { at: 2 });
   const [{ changes }] = H.view(d.history);
-  assert.deepEqual(changes, [
-    {
-      kind: "printing",
-      name: "Sol Ring",
-      section: "mainboard",
-      before: { set: "abc", cn: "1" },
-      after: { set: "neo", cn: "3" },
-    },
-  ]);
+  assert.equal(changes.length, 1);
+  const [{ kind, name, was, now }] = changes;
+  assert.deepEqual([kind, name], ["printing", "Sol Ring"]);
+  assert.deepEqual(was, { id: "p-1", set: "abc", cn: "1" });
+  assert.deepEqual(now, { id: "p-3", set: "neo", cn: "3" });
 });
 
 test("a land that waited without an image is the same card once it loads", () => {
@@ -274,4 +270,50 @@ test("events of the same instant, or of a late clock, keep their order", () => {
     H.record(d, { at: 100 });
     assert.deepEqual(H.view(d.history).map((e) => e.type), ["edit", "pdf", "import"]);
   }
+});
+
+test("one change is taken back alone, whatever came after it", () => {
+  const d = deck([card("Sol Ring"), card("Island", 10), card("Opt")]);
+  H.record(d, { at: 0 });
+  // Another edition of Sol Ring and one Island less; an hour later Opt leaves.
+  d.cards[0].prints.push({ id: "p-new", set: "xyz", collector_number: "7", lang: "en" });
+  d.cards[0].printIndex = 1;
+  d.cards[1].qty = 9;
+  H.record(d, { at: 1 * MIN });
+  d.cards.pop();
+  H.record(d, { at: 90 * MIN });
+
+  const [, edit] = H.view(d.history),
+    ring = edit.changes.find((c) => c.name === "Sol Ring"),
+    island = edit.changes.find((c) => c.name === "Island");
+  assert.deepEqual(ring.was, { id: "p-Sol Ring", set: "abc", cn: "Sol Ring" });
+  assert.deepEqual(ring.now, { id: "p-new", set: "xyz", cn: "7" });
+  assert.deepEqual([ring.canUndo, island.canUndo], [true, true]);
+
+  const plan = H.planUndo(d, edit.id, ring.key);
+  assert.deepEqual([...plan.qty], [[d.cards[0], 0]]);
+  assert.deepEqual(
+    plan.load.map((e) => [e.name, e.qty, e.print.id]),
+    [["Sol Ring", 1, "p-Sol Ring"]],
+  );
+  assert.deepEqual([...H.planUndo(d, edit.id, island.key).qty], [[d.cards[1], 10]]);
+  assert.equal(H.planUndo(d, edit.id, "mainboard|Nothing"), null);
+  assert.equal(H.planUndo(d, "no such event", ring.key), null);
+
+  d.cards[0].printIndex = 0;
+  H.record(d, { at: 91 * MIN, type: "undo" });
+  const [undone, , first] = H.view(d.history);
+  assert.equal(undone.type, "undo");
+  assert.equal(first.changes.find((c) => c.name === "Sol Ring").canUndo, false);
+  assert.equal(first.changes.find((c) => c.name === "Island").canUndo, true);
+
+  // The next one taken back joins it; an edit after them does not.
+  d.cards[1].qty = 10;
+  H.record(d, { at: 92 * MIN, type: "undo" });
+  d.cards[1].qty = 5;
+  H.record(d, { at: 93 * MIN });
+  assert.deepEqual(
+    H.view(d.history).map((e) => [e.type, e.changes.length]),
+    [["edit", 1], ["undo", 2], ["edit", 1], ["edit", 2], ["import", 0]],
+  );
 });
