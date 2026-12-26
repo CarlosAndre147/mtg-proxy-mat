@@ -65,7 +65,7 @@ async function cardImage(id, size) {
   const res = await fetch(
     `https://cards.scryfall.io/${size}/front/${id[0]}/${id[1]}/${id}.jpg`,
     {
-      headers: { "User-Agent": "ProxyTable/1.0", Accept: "image/*" },
+      headers: { "User-Agent": "ProxyMat/1.0", Accept: "image/*" },
       signal: AbortSignal.timeout(20000),
     },
   );

@@ -2498,7 +2498,7 @@ window.SessionUI = (() => {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6);
     doc.setTextColor(65);
-    doc.text(`Proxy Table | ${number}/${total}`, g.marginX, 3.5);
+    doc.text(`Proxy Mat | ${number}/${total}`, g.marginX, 3.5);
     // Right-hand mini grid maps each physical position to its numbered deck.
     const cell = Math.min(2.1, (g.marginY - 3) / g.rows),
       mapW = g.cols * cell,
@@ -2682,7 +2682,7 @@ window.SessionUI = (() => {
   });
   $("native-share").addEventListener("click", () =>
     navigator
-      .share({ title: "Proxy Table", url: $("share-link").value })
+      .share({ title: "Proxy Mat", url: $("share-link").value })
       .catch(() => {}),
   );
   $("library-search").addEventListener("input", filterLibrary);

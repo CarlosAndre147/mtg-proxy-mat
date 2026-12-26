@@ -41,7 +41,7 @@ Una carta de doble cara ocupa dos huecos cuando se imprimen las dos caras. Vario
 
 ## Cuando una carta se ve borrosa
 
-Algunas ediciones están peor escaneadas que otras. Al importar una lista o un enlace, Proxy Table ya usa el escaneo más nítido de la misma carta, y puedes volver a la edición original cuando quieras. Los precons conservan siempre su edición exacta.
+Algunas ediciones están peor escaneadas que otras. Al importar una lista o un enlace, Proxy Mat ya usa el escaneo más nítido de la misma carta, y puedes volver a la edición original cuando quieras. Los precons conservan siempre su edición exacta.
 
 ## Dónde puedes jugar con proxies
 

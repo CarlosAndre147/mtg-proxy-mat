@@ -149,7 +149,7 @@ test("robots, llms.txt and the crawler key are served", options, async () => {
   const text = async (p) => (await fetch(base + p)).text();
   assert.match(await text("/robots.txt"), /Sitemap: https:.*\/sitemap\.xml/);
   const llms = await text("/llms.txt");
-  assert.match(llms, /^# Proxy Table\n\n> /);
+  assert.match(llms, /^# Proxy Mat\n\n> /);
   for (const [, url] of llms.matchAll(/\]\((https[^)]+)\)/g))
     assert.equal((await fetch(base + url.slice(SITE.length))).status, 200, url);
   assert.equal(await text(`/${INDEXNOW}.txt`), INDEXNOW);

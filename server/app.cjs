@@ -14,6 +14,7 @@ function createApp({
   nitidez: nitidezOptions,
   links: linksOptions,
   conta: contaOptions,
+  mudou, // { de: "endereco.antigo", para: "https://endereco.novo" }
 } = {}) {
   const serveFile = createStatic({ root, dev });
   const db = openDatabase(dataDir);
@@ -157,6 +158,14 @@ function createApp({
         });
       if (req.method !== "GET" && req.method !== "HEAD") {
         res.writeHead(405, { Allow: "GET, HEAD" });
+        return res.end();
+      }
+      // O site mudou de endereço: o antigo leva à mesma página no novo.
+      if (mudou?.de && mudou.para && req.headers.host === mudou.de) {
+        res.writeHead(301, {
+          Location: mudou.para + req.url,
+          "Cache-Control": "public, max-age=3600",
+        });
         return res.end();
       }
       await serveFile(req, res, pathname);

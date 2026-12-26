@@ -351,7 +351,7 @@
   "imp.linksAndCards": "{links} und {cards}",
   "imp.ignored.one": "1 Zeile ohne Anzahl wird weggelassen",
   "imp.ignored.other": "{n} Zeilen ohne Anzahl werden weggelassen",
-  "imp.unsupported": "Proxy Table kann die Decks hinter einem dieser Links nicht lesen.",
+  "imp.unsupported": "Proxy Mat kann die Decks hinter einem dieser Links nicht lesen.",
   "imp.shareLink": "Das ist ein Link zu geteilten Decks.",
   "imp.openShare": "Decks ansehen",
   "imp.asCard": "„{name}“ als Karte in einer Liste verwenden",

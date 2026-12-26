@@ -420,3 +420,20 @@ test("nitidez: queue and per-IP budgets hold, and without sharp all is null", ne
   const res = await post(bare.request, "/api/nitidez", { ids: [UUID(1)] });
   assert.deepEqual(res.json(), { itens: { [UUID(1)]: null }, pendentes: [] });
 });
+
+test("the old address leads to the same page on the new one", async (t) => {
+  const { request } = await start(t, {
+    mudou: { de: "antigo.example", para: "https://novo.example" },
+  });
+  const old = { headers: { host: "antigo.example" } };
+  const page = await request("/pt/precons?c=wu", old);
+  assert.equal(page.status, 301);
+  assert.equal(page.headers.location, "https://novo.example/pt/precons?c=wu");
+  assert.equal(
+    (await request("//outro.example", old)).headers.location,
+    "https://novo.example//outro.example",
+  );
+  // The health check and the API answer wherever they are asked.
+  assert.equal((await request("/api/saude", old)).status, 200);
+  assert.equal((await request("/", { headers: { host: "novo.example" } })).status, 404);
+});

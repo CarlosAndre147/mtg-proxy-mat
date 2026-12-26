@@ -1,5 +1,5 @@
 [Unit]
-Description=Põe no ar a versão nova do site público do Proxy Table, se houver
+Description=Põe no ar a versão nova do site público do Proxy Mat, se houver
 After=network-online.target docker.service
 Wants=network-online.target
 

@@ -97,9 +97,9 @@ async (page) => {
     });
     if (
       blockedMessages.en !==
-        "Close other Proxy Table tabs to finish restoring this session." ||
+        "Close other Proxy Mat tabs to finish restoring this session." ||
       blockedMessages.pt !==
-        "Feche as outras abas do Proxy Table para concluir a restauração desta sessão."
+        "Feche as outras abas do Proxy Mat para concluir a restauração desta sessão."
     )
       throw Error(
         "Blocked upgrade did not show localized recovery instructions",

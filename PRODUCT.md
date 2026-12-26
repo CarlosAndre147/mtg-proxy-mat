@@ -1,4 +1,4 @@
-# Proxy Table product
+# Proxy Mat product
 <!-- impeccable:product-schema 1 -->
 ## Platform
 web
@@ -35,4 +35,4 @@ Import decks, preserve exact printings and customizations, review and combine de
 ## Operating principles
 Preserve work. Clearly separate deck content from PDF layout. Show the consequence of controls. Keep essential actions discoverable and reachable. Distinguish source composition, loaded data and printed copies.
 ## Existing brand
-Proxy Table; dark neutral workspace, restrained warm gold interaction accent. The requested redesign concerns hierarchy, legibility and usability; a new brand is not requested.
+Proxy Mat; dark neutral workspace, restrained warm gold interaction accent. The requested redesign concerns hierarchy, legibility and usability; a new brand is not requested.

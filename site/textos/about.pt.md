@@ -1,6 +1,6 @@
-# Sobre o Proxy Table
+# Sobre o Proxy Mat
 
-O Proxy Table transforma decks de Magic num PDF com as cartas no tamanho real. Nasceu para um grupo de amigos que imprime decks junto, é de graça e não tem anúncio.
+O Proxy Mat transforma decks de Magic num PDF com as cartas no tamanho real. Nasceu para um grupo de amigos que imprime decks junto, é de graça e não tem anúncio.
 
 ## De onde vem cada coisa
 

@@ -41,7 +41,7 @@ Une carte recto-verso occupe deux emplacements quand ses deux faces sont imprim�
 
 ## Quand une carte paraît floue
 
-Certaines éditions ont été moins bien numérisées que d'autres. Quand vous importez une liste ou un lien, Proxy Table prend déjà l'image la plus nette de la même carte, et vous pouvez revenir à l'édition d'origine quand vous voulez. Les précons gardent toujours leur édition exacte.
+Certaines éditions ont été moins bien numérisées que d'autres. Quand vous importez une liste ou un lien, Proxy Mat prend déjà l'image la plus nette de la même carte, et vous pouvez revenir à l'édition d'origine quand vous voulez. Les précons gardent toujours leur édition exacte.
 
 ## Où jouer avec des proxies
 

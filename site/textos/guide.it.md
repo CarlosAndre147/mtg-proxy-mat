@@ -41,7 +41,7 @@ Una carta bifronte occupa due posti quando si stampano tutte e due le facce. Pi�
 
 ## Quando una carta esce sfocata
 
-Alcune edizioni sono state scansionate peggio di altre. Quando importi una lista o un link, Proxy Table usa già la scansione più nitida della stessa carta, e puoi tornare all'edizione originale quando vuoi. I precon mantengono sempre la loro edizione esatta.
+Alcune edizioni sono state scansionate peggio di altre. Quando importi una lista o un link, Proxy Mat usa già la scansione più nitida della stessa carta, e puoi tornare all'edizione originale quando vuoi. I precon mantengono sempre la loro edizione esatta.
 
 ## Dove puoi giocare con i proxy
 

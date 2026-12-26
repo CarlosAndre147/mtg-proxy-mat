@@ -1,6 +1,6 @@
-# Acerca de Proxy Table
+# Acerca de Proxy Mat
 
-Proxy Table convierte mazos de Magic en un PDF con las cartas a tamaño real. Empezó con un grupo de amigos que imprimen mazos juntos, es gratis y no tiene anuncios.
+Proxy Mat convierte mazos de Magic en un PDF con las cartas a tamaño real. Empezó con un grupo de amigos que imprimen mazos juntos, es gratis y no tiene anuncios.
 
 ## De dónde sale cada cosa
 

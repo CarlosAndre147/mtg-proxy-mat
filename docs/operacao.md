@@ -47,4 +47,6 @@ Do Google o servidor guarda o identificador da conta e o primeiro nome. Ele prec
 
 O site roda num contêiner Node na VPS, atrás do túnel do Cloudflare. Cada push no `main` passa pelos testes, monta a imagem e a guarda no GHCR (`.github/workflows/publicar.yml`). A VPS procura uma imagem nova a cada 2 minutos e troca sozinha. Se a nova não subir, ela volta para a anterior.
 
+O contêiner, o volume, a imagem e a pasta na VPS chamam-se `playtest`, que foi o primeiro endereço do site. Quem abre playtest.carlosandrealmeida.dev é levado ao mesmo lugar em proxy-mat.carlosandrealmeida.dev (`SITE_ANTIGO` no `compose.yml`).
+
 Os arquivos de `infra/` ficam em `/opt/playtest` na VPS e são copiados à mão quando mudam. Os links curtos e as medidas ficam no volume `playtest_dados`. Todo dia às 6h35 UTC o `playtest-copia.timer` leva os links para o banco `playtest`, no Postgres do Skulled, que tem backup fora da máquina. Se o volume se perder, `sudo bash /opt/playtest/copia.sh voltar` devolve os links.

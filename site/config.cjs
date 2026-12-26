@@ -1,8 +1,8 @@
 "use strict";
 // Endereço público. Mudou o domínio, muda só aqui (e o compose, que liga o aviso
 // aos buscadores).
-const SITE = "https://playtest.carlosandrealmeida.dev";
-const NOME = "Proxy Table";
+const SITE = "https://proxy-mat.carlosandrealmeida.dev";
+const NOME = "Proxy Mat";
 // Os oito idiomas mais usados nos sites, todos com a interface e as páginas
 // inteiras traduzidas. O inglês fica sem prefixo.
 const IDIOMAS = {

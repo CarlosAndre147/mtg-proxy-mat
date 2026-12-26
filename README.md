@@ -1,8 +1,8 @@
-# Proxy Table: print MTG proxies at real card size
+# Proxy Mat: print MTG proxies at real card size
 
 **Paste a Magic: The Gathering deck and get a PDF of playtest cards at 63 × 88 mm, ready to print and cut.** It is free, has no ads and works without an account.
 
-**[Open the site](https://playtest.carlosandrealmeida.dev/)** or read the guide on [how to print proxies at home](https://playtest.carlosandrealmeida.dev/guide).
+**[Open the site](https://proxy-mat.carlosandrealmeida.dev/)** or read the guide on [how to print proxies at home](https://proxy-mat.carlosandrealmeida.dev/guide).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/table-dark.webp">
@@ -31,7 +31,7 @@
 - Handles double-faced cards, split cards, tokens and emblems.
 - Offers cards in 11 languages. If a card was never printed in the one you chose, its text is translated over the English image.
 - Keeps the history of a deck, so you can see what went in and out and return to an earlier version.
-- Has [190 Commander precons](https://playtest.carlosandrealmeida.dev/precons), each with what it does, how it plays and the full list.
+- Has [190 Commander precons](https://proxy-mat.carlosandrealmeida.dev/precons), each with what it does, how it plays and the full list.
 
 Decks are saved in your browser. Signing in with Google is optional and only keeps them in sync between devices.
 
@@ -50,6 +50,8 @@ The site is plain HTML, CSS and JavaScript, with a small Node server and SQLite.
 
 ## Credits
 
-This project started from [MtG Proxy Printer](https://github.com/BastienPasdeloup/MtG-Proxy-Printer) by Bastien Pasdeloup. Card data and images come from [Scryfall](https://scryfall.com), and precon lists from [MTGJSON](https://mtgjson.com).
+This project started from [MtG Proxy Printer](https://github.com/BastienPasdeloup/MtG-Proxy-Printer) by Bastien Pasdeloup. You are free to copy, change and host your own version, and a credit is welcome. The parts that come from the original project are his, and he has not published a license for them.
+
+Card data and images come from [Scryfall](https://scryfall.com), and precon lists from [MTGJSON](https://mtgjson.com).
 
 The cards are for personal playtesting. They are not valid in sanctioned tournaments and must not be sold or traded as real cards. This project is not affiliated with, endorsed or sponsored by Wizards of the Coast. Magic: The Gathering and its cards belong to Wizards of the Coast LLC and to the artists.

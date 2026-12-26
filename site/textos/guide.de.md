@@ -41,7 +41,7 @@ Eine doppelseitige Karte belegt zwei Plätze, wenn beide Seiten gedruckt werden.
 
 ## Wenn eine Karte unscharf aussieht
 
-Manche Editionen wurden schlechter eingescannt als andere. Wenn du eine Liste oder einen Link importierst, nimmt Proxy Table schon den schärfsten Scan derselben Karte, und du kannst jederzeit zur Originaledition zurück. Precons behalten immer genau ihre Edition.
+Manche Editionen wurden schlechter eingescannt als andere. Wenn du eine Liste oder einen Link importierst, nimmt Proxy Mat schon den schärfsten Scan derselben Karte, und du kannst jederzeit zur Originaledition zurück. Precons behalten immer genau ihre Edition.
 
 ## Wo du mit Proxys spielen kannst
 

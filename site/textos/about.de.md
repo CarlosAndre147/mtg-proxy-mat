@@ -1,6 +1,6 @@
-# Über Proxy Table
+# Über Proxy Mat
 
-Proxy Table macht aus Magic-Decks ein PDF mit den Karten in Originalgröße. Angefangen hat es mit einer Gruppe von Freunden, die ihre Decks zusammen drucken. Es ist kostenlos und hat keine Werbung.
+Proxy Mat macht aus Magic-Decks ein PDF mit den Karten in Originalgröße. Angefangen hat es mit einer Gruppe von Freunden, die ihre Decks zusammen drucken. Es ist kostenlos und hat keine Werbung.
 
 ## Woher alles kommt
 

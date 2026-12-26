@@ -3,7 +3,7 @@ Object.assign(STRINGS.en, {
   "session.saved": "Saved in this browser",
   "session.saving": "Saving…",
   "session.storageBlocked":
-    "Close other Proxy Table tabs to finish restoring this session.",
+    "Close other Proxy Mat tabs to finish restoring this session.",
   "session.storageFail":
     "Could not save in this browser. Export a backup before closing.",
   "session.export": "Export backup",
@@ -73,7 +73,7 @@ Object.assign(STRINGS.pt, {
   "session.saved": "Salvo neste navegador",
   "session.saving": "Salvando…",
   "session.storageBlocked":
-    "Feche as outras abas do Proxy Table para concluir a restauração desta sessão.",
+    "Feche as outras abas do Proxy Mat para concluir a restauração desta sessão.",
   "session.storageFail":
     "Não foi possível salvar neste navegador. Exporte um backup antes de fechar.",
   "session.export": "Exportar backup",

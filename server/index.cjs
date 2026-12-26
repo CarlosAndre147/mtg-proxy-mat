@@ -7,6 +7,7 @@ const root = process.env.PUBLIC_DIR || path.join(__dirname, "..", "public");
 const { server, close, db } = createApp({
   root,
   dataDir: process.env.DATA_DIR || "/dados",
+  mudou: { de: process.env.SITE_ANTIGO, para: process.env.SITE_ORIGEM },
   // Sem as chaves do Google o site funciona igual e o botão de entrar não aparece.
   conta: {
     origem: process.env.SITE_ORIGEM,
