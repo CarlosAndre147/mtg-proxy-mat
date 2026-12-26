@@ -30,6 +30,7 @@ Proxy Mat is a static site with a small API behind it. The browser does the heav
 | `POST /api/links`, `GET /api/links/<id>` | Short links to shared decks |
 | `POST /api/usage`, `DELETE /api/usage` | Usage statistics, and the request to erase them |
 | `/api/account/…` | Sign-in, decks of the account and links that follow a deck |
+| `/api/account/stats` | The numbers of the site, for its owner only ([Usage statistics](usage-statistics.md#the-page)) |
 
 Every route has a per-IP limit, and the log records neither decks nor addresses. Moxfield refuses requests from servers and that is respected: the site asks for the exported list instead.
 

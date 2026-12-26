@@ -410,6 +410,7 @@
   "account.why": "Si entras con Google, tus mazos se guardan en la cuenta y puedes abrirlos en el móvil o en otro ordenador.",
   "account.menu": "Cuenta",
   "account.leave": "Salir",
+  "account.stats": "Números del sitio",
   "account.delete": "Eliminar cuenta",
   "account.again": "Reintentar",
   "account.saved": "Tus mazos están en tu cuenta",

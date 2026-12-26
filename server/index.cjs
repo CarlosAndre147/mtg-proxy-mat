@@ -19,6 +19,8 @@ const { server, close, db } = createApp({
     origin: process.env.SITE_ORIGIN,
     clientId: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    // The id of the account that opens /stats. Without it nobody does.
+    owner: process.env.OWNER_ACCOUNT,
   },
 });
 server.listen(port, "0.0.0.0", () => console.log(`listening on port ${port}`));

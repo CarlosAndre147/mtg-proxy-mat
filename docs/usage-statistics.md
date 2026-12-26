@@ -1,8 +1,8 @@
 # Usage statistics
 
-The site counts how it is used, so that its owner knows what to improve and so that a future page of numbers can show the most printed precons, commanders and cards. The collection is our own, with no Google Analytics or any other third party. This page says what goes in, what was left out and which sources the split rests on.
+The site counts how it is used, so that its owner knows what to improve and so that the page of numbers can show the most printed precons, commanders and cards. The collection is our own, with no Google Analytics or any other third party. This page says what goes in, what was left out and which sources the split rests on.
 
-The code is in `src/usage/privacy.js` (the choice and the notice), `src/usage/usage.js` (the sending), `src/usage/usage-app.js` (what the app counts), `server/usage.cjs` (the closed list, the database and the cleanup) and `server/usage-queries.cjs` (the ready-made questions).
+The code is in `src/usage/privacy.js` (the choice and the notice), `src/usage/usage.js` (the sending), `src/usage/usage-app.js` (what the app counts), `server/usage.cjs` (the closed list, the database and the cleanup), `server/usage-queries.cjs` (the ready-made questions) and `server/stats.cjs` with `site/stats.js` (the page).
 
 ## Who goes where
 
@@ -56,7 +56,7 @@ It only uses what already comes with the page request. Each item adds up on its 
 
 The `cards` table adds up, by month and not by day, in how many decks and with how many copies each card came out, in which set and whether it was the commander. Each deck counts once while the page is open. A name only gets in if it is in Scryfall's catalog, which the server downloads every week. Single cards, tokens and a PDF with only what changed do not count.
 
-After 12 months, a card that only one deck printed in that month is removed. This happens earlier if the file goes past 70% of its maximum size. The queries only show a card with three decks or more, because in a quiet month the raw table can still bring a list to mind. That is why the future page should always go through `server/usage-queries.cjs`.
+After 12 months, a card that only one deck printed in that month is removed. This happens earlier if the file goes past 70% of its maximum size. The queries only show a card with three decks or more, because in a quiet month the raw table can still bring a list to mind. That is why the page, and any other to come, goes through `server/usage-queries.cjs`.
 
 ### Only from those who accepted
 
@@ -107,7 +107,21 @@ Q.topCommanders({ days: 90 });
 Q.imports({ days: 7 });
 ```
 
-There are also `topImportedPrecons`, `topViewedPrecons`, `themes`, `topCards`, `topSets`, `cardPrints`, `colors`, `types`, `speed` and the general `count`, `series`, `sum` and `average`. None has a public route yet.
+There are also `topImportedPrecons`, `topViewedPrecons`, `themes`, `topCards`, `topSets`, `cardPrints`, `colors`, `types`, `speed` and the general `count`, `series`, `sum`, `average`, `daily`, `latest` and `everything`. All of them take either `days` or `from` and `to`.
+
+## The page
+
+`/stats` draws all of this for the owner of the site. The page is a shell with no number in it, out of the sitemap and closed to search engines. The numbers come from three routes that only answer to one account:
+
+| Route | What it answers |
+|---|---|
+| `/api/account/stats?from=&to=` | Every number of the period, and the days of the period before it |
+| `/api/account/stats/card?name=&from=&to=` | In which editions a card was printed |
+| `/api/account/stats.csv?from=&to=` | The counts, one line per day, name and key, separated by semicolons |
+
+The account is the one whose id is in `OWNER_ACCOUNT`, on the server. The id is the `id` that `/api/account` answers to whoever is signed in. Without the variable the page opens for nobody. Any other account gets a 404, and nobody signed in gets a 401.
+
+A period is only compared with the one before it when the counting had already begun by then. Days are UTC days, and the hours of the PDFs show on the clock of whoever reads. Cards are kept by month, so a period shows the whole months it touches.
 
 ## Sources
 

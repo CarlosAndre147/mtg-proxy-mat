@@ -410,6 +410,7 @@
   "account.why": "En vous connectant avec Google, vos decks sont enregistrés sur votre compte et vous les ouvrez aussi sur votre téléphone ou un autre ordinateur.",
   "account.menu": "Compte",
   "account.leave": "Se déconnecter",
+  "account.stats": "Chiffres du site",
   "account.delete": "Supprimer le compte",
   "account.again": "Réessayer",
   "account.saved": "Vos decks sont sur votre compte",

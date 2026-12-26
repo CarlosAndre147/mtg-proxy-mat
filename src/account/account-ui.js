@@ -86,6 +86,9 @@ window.AccountUI = (() => {
     $("account-open").title = label;
     $("account-open").dataset.state = state;
     $("account-name").textContent = label;
+    // The page of numbers, which only the owner's account opens.
+    $("account-stats").hidden = !account.owner;
+    if (account.owner) $("account-stats").href = "/stats";
     const texts = {
       saving: t("account.saving"),
       saved: t("account.saved"),

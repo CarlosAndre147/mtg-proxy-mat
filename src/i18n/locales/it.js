@@ -410,6 +410,7 @@
   "account.why": "Accedendo con Google, i tuoi mazzi restano nel tuo account e puoi aprirli sul telefono o su un altro computer.",
   "account.menu": "Account",
   "account.leave": "Esci",
+  "account.stats": "Numeri del sito",
   "account.delete": "Elimina account",
   "account.again": "Riprova",
   "account.saved": "I tuoi mazzi sono nel tuo account",
