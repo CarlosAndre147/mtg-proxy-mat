@@ -89,7 +89,9 @@ function createConta({
     return value ? q.achar.get(sha(value), now()) : undefined;
   };
 
-  function entrar(req, res) {
+  // De volta à página de onde a pessoa saiu: a inicial ou a de um idioma.
+  const pagina = (de) => /^\/([a-z]{2})?$/.exec(de || "")?.[1] || "";
+  function entrar(req, res, params) {
     if (!logins.take(clientIp(req))) throw new ApiError(429, "limite");
     // Só este navegador conhece os três: prendem a volta do Google a ele.
     const state = token(),
@@ -108,7 +110,11 @@ function createConta({
       prompt: "select_account",
     });
     redirect(res, to.href, [
-      setCookie(LOGIN, `${state}.${nonce}.${verifier}`, 600),
+      setCookie(
+        LOGIN,
+        [state, nonce, verifier, pagina(params.get("volta"))].join("."),
+        600,
+      ),
     ]);
   }
 
@@ -153,9 +159,10 @@ function createConta({
   async function volta(req, res, params) {
     if (!logins.take(clientIp(req))) throw new ApiError(429, "limite");
     const limpar = setCookie(LOGIN, "", 0);
-    const [state, nonce, verifier] = cookie(req, LOGIN).split(".");
+    const [state, nonce, verifier, de] = cookie(req, LOGIN).split(".");
+    const inicio = "/" + pagina("/" + (de || ""));
     if (params.get("error") === "access_denied")
-      return redirect(res, "/", [limpar]);
+      return redirect(res, inicio, [limpar]);
     try {
       if (!state || !verifier || !same(params.get("state") || "", state))
         throw Error("pedido desconhecido");
@@ -171,13 +178,13 @@ function createConta({
       if (antiga) q.fechar.run(sha(antiga));
       const value = token();
       q.abrir.run(sha(value), conta, now() + sessionDays * DAY);
-      redirect(res, "/#entrou", [
+      redirect(res, inicio + "#entrou", [
         limpar,
         setCookie(SESSION, value, (sessionDays * DAY) / 1000),
       ]);
     } catch (error) {
       console.error(`login recusado (${error.code || error.message})`);
-      redirect(res, "/#login-falhou", [limpar]);
+      redirect(res, inicio + "#login-falhou", [limpar]);
     }
   }
 

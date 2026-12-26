@@ -198,7 +198,8 @@ window.AccountUI = (() => {
     node.addEventListener("click", async () => {
       await SessionUI.flushLibrary();
       await SessionUI.flush().catch(() => {});
-      location.href = "/api/conta/entrar";
+      location.href =
+        "/api/conta/entrar?volta=" + encodeURIComponent(location.pathname);
     });
   $("account-again").addEventListener("click", sync);
   $("account-leave").addEventListener("click", async () => {
