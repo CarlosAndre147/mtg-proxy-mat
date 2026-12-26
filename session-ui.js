@@ -1783,7 +1783,11 @@ window.SessionUI = (() => {
       deckTitle = "";
       $("new-deck-name").value = "";
       window.ImportUI?.setField("");
-      history.replaceState(null, "", location.pathname + location.search);
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname + location.search,
+      );
       render();
       changed();
       Undo.push({
@@ -2436,7 +2440,11 @@ window.SessionUI = (() => {
       activate(imported[0] || active());
       changed();
       hideStatus();
-      history.replaceState(null, "", location.pathname + location.search);
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname + location.search,
+      );
       if (failed.length) {
         showImport({ ...data, decks: failed.map((f) => f.deck) });
         $("import-message").textContent = t("workbench.importPartial", {
@@ -2570,13 +2578,21 @@ window.SessionUI = (() => {
     // The button on the page of a precon. The address is cleaned first, so a
     // reload does not add the deck again.
     if (params.has("library")) {
-      history.replaceState(null, "", location.pathname + location.search);
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname + location.search,
+      );
       if (!$("library-panel").matches(":popover-open"))
         $("library-panel").showPopover();
     }
     const precon = params.get("precon");
     if (!precon) return;
-    history.replaceState(null, "", location.pathname + location.search);
+    window.history.replaceState(
+        null,
+        "",
+        location.pathname + location.search,
+      );
     importPrecon(precon).catch((error) => {
       window.DeckGhost?.end();
       render();
