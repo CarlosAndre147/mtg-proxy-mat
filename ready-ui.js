@@ -55,8 +55,13 @@ window.ReadyUI = (() => {
             }),
           })
         : t("ready.unchanged");
-    $("test-sheet-link").href =
-      `/files/test-sheet-${SessionUI.options().paper || "a4"}.pdf`;
+    const paper = SessionUI.options().paper || "a4",
+      link = $("test-sheet-link");
+    link.href = `/files/test-sheet-${paper}.pdf`;
+    link.download = ProxyCore.fileName(
+      t("file.test", { paper: paperName(paper) }),
+      "pdf",
+    );
   }
   only.addEventListener("click", () => {
     if (!PdfJob.running) PdfJob.start({ only: "changed" });
@@ -71,7 +76,7 @@ window.ReadyUI = (() => {
   });
   document.addEventListener("pdfdone", (e) => {
     render();
-    // A preview opens in its own tab, and that is where the person is.
+    // The preview is a window of its own (proof-ui.js).
     if (e.detail?.preview) return;
     made = {
       sheets: e.detail.sheets,

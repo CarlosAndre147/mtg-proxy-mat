@@ -237,27 +237,22 @@ button.imp-x {
 .imp-read:empty {
   display: none;
 }
+/* A Moxfield link was given: this stands in the line of the sources. */
 .imp-moxfield {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 16px;
+  min-height: 32px;
   margin-top: 12px;
-  padding: 12px 0 0;
-  border-top: 1.5px solid var(--ink);
 }
 .imp-moxfield p {
-  margin: 0 0 12px;
-}
-.imp-mox-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.imp-mox-row > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.imp-mox-row label {
-  flex: 1 1 200px;
   margin: 0;
+}
+#imp-mox-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
 }
 /* The precons picked so far, each on its own tag. */
 .imp-chips {
@@ -404,8 +399,9 @@ button.imp-link:hover:not(:disabled) {
   border-right: 2px solid var(--muted);
   border-bottom: 2px solid var(--muted);
   rotate: -45deg;
+  transition: rotate 0.2s;
 }
-.imp-options[open] summary::before {
+.imp-options[open]:not(.is-closing) summary::before {
   rotate: 45deg;
 }
 #imp-tags {
@@ -424,11 +420,45 @@ button.imp-link:hover:not(:disabled) {
   color: var(--text);
   font-size: 12.5px;
 }
+/* One, two, three or five in a row; the name, which is written, takes the
+ * place that would be left over. */
+.imp-options {
+  container: options / inline-size;
+}
 .imp-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
-  gap: 12px;
-  padding: 6px 0 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: 14px 16px;
+  padding: 6px 0 18px;
+}
+.imp-grid :is(select, input) {
+  width: 100%;
+  height: 40px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container options (min-width: 440px) {
+  .imp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .imp-name {
+    grid-column: span 2;
+  }
+}
+@container options (min-width: 700px) {
+  .imp-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container options (min-width: 1240px) {
+  .imp-grid {
+    grid-template-columns: 1.1fr 0.8fr 1.3fr 1fr 0.8fr;
+  }
+  .imp-name {
+    grid-column: auto;
+  }
 }
 .imp-actions {
   display: flex;

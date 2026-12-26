@@ -558,7 +558,7 @@ test("editions sort by known sharpness, unknown before blurry, low resolution la
   assert.deepEqual(order([0, 1, 2, 3, 4]), [4, 3, 2, 1, 0]);
 });
 
-test("the sharpest editions stand out only when there is a difference", async () => {
+test("the sharpest editions stand out, all of them when they tie", async () => {
   const prints = [
     print("blurry"),
     print("good", { set: "lcc" }),
@@ -578,7 +578,12 @@ test("the sharpest editions stand out only when there is a difference", async ()
   await Q.learnArtwork(card(prints, { printIndex: 0 }));
   const best = (indices) => [...Q.sharpest(prints, indices)];
   assert.deepEqual(best([0, 1, 2]), [1, 2], "as good as the best one counts");
-  assert.deepEqual(best([1, 2]), [], "all as good");
+  assert.deepEqual(best([1, 2]), [1, 2], "all as good");
+  assert.deepEqual(best([2]), [], "nothing to compare with");
+  const order = (indices, inUse) => Q.orderEditions(prints, indices, inUse);
+  assert.deepEqual(order([0, 1, 3, 2], 0), [2, 1, 0, 3], "never in the middle");
+  assert.deepEqual(order([0, 1, 2], 1), [1, 2, 0], "in use and as sharp");
+  assert.equal(order([4, 0, 2, 1], 0).indexOf(4) > 1, true, "own language first");
   assert.deepEqual(best([1, 3]), [1], "a low resolution scan never wins");
   assert.deepEqual(best([0, 2, 4]), [2], "another language is no rival");
   assert.deepEqual(best([0, 2, 5]), [], "one still missing");

@@ -16,14 +16,13 @@ function page({
   const events = [],
     placed = [],
     scripts = [],
-    tabs = [],
     rulers = [],
     made = [];
   const deck = { id: "d", title: "Deck", selected: true, cards };
   const doc = {
     addImage: (...args) => placed.push(args),
-    save() {
-      this.saved = true;
+    save(name) {
+      this.saved = name;
     },
     output: () => new Blob(["pdf"]),
   };
@@ -44,16 +43,6 @@ function page({
           return doc;
         },
       },
-      open: () => {
-        const tab = {
-          closed: false,
-          document: { body: {} },
-          location: { replace: (url) => (tab.url = url) },
-          close: () => (tab.closed = true),
-        };
-        tabs.push(tab);
-        return tab;
-      },
       ...(settled ? { ScanQuality: { settled } } : {}),
     },
     SessionUI: {
@@ -61,6 +50,8 @@ function page({
       options: () => ({ paper: "a4", size: "card", dfc: "both", ...options }),
       decks: () => [deck],
       drawPageLegend() {},
+      pdfName: (decks, only) =>
+        `${decks.map((d) => d.title).join()}${only ? " changed" : ""}.pdf`,
       pdfMade: (left, summary, only) => made.push({ left, summary, only }),
     },
     ProxyCore: require("../core.js"),
@@ -102,7 +93,6 @@ function page({
     events,
     placed,
     scripts,
-    tabs,
     rulers,
     made,
     types: () => events.map((e) => e.type).filter((x) => x !== "pdfprogress"),
@@ -148,7 +138,7 @@ test("cancelling stops downloads at once and frees the job for another PDF", asy
   assert.equal(p.job.running, false);
   hold = false;
   assert.equal(await p.job.start(), "done");
-  assert.equal(p.doc.saved, true);
+  assert.equal(p.doc.saved, "Deck.pdf");
 });
 
 test("edits made while the PDF is generated do not reach it", async () => {
@@ -190,7 +180,7 @@ test("a scan comparison that ends in time reaches the PDF; a new edition does no
   assert.deepEqual(seen, ["sharp", "soft+", "mine"]);
 });
 
-test("a failed scan reports the error and closes the preview tab", async () => {
+test("a failed scan reports the error and frees the job", async () => {
   const p = page({
     cards: [card("a")],
     prepare: async () => {
@@ -198,7 +188,6 @@ test("a failed scan reports the error and closes the preview tab", async () => {
     },
   });
   assert.equal(await p.job.start({ preview: true }), "error");
-  assert.equal(p.tabs[0].closed, true);
   assert.deepEqual(p.events.at(-1), {
     type: "pdferror",
     message: "HTTP 404",
@@ -206,20 +195,19 @@ test("a failed scan reports the error and closes the preview tab", async () => {
   assert.equal(p.job.running, false);
 });
 
-test("preview opens the file in its tab, and closing the tab gives up", async () => {
+test("a preview hands over the file and counts only when it is saved", async () => {
   const p = page({ cards: [card("a")], prepare: ready });
   assert.equal(await p.job.start({ preview: true }), "done");
-  assert.equal(p.tabs[0].url, "blob:pdf");
-  p.tabs[0].closed = true; // ends the watch over open previews
+  const done = p.events.at(-1);
+  assert.equal(done.type, "pdfdone");
+  assert.equal(done.name, "Deck.pdf");
+  assert.ok(done.blob instanceof Blob);
   assert.equal(p.doc.saved, undefined);
-  const q = page({
-    cards: Array.from({ length: 12 }, (_, i) => card("u" + i)),
-    prepare: async () => {
-      q.tabs[0].closed = true;
-      return ready();
-    },
-  });
-  assert.equal(await q.job.start({ preview: true }), "cancel");
+  assert.equal(p.made.length, 0);
+  assert.ok(p.events.every((e) => e.type !== "pdfprogress" || e.preview));
+  done.taken();
+  assert.equal(p.made.length, 1);
+  assert.equal(p.made[0].only, false);
 });
 
 test("cards still missing or an empty selection never start a job", async () => {
@@ -264,11 +252,4 @@ test("only what changed: the file holds the rest of the last one, and says so", 
   assert.equal(p.made[1].only, true);
   assert.equal(p.made[1].summary.sheets, 1);
   assert.equal(p.deck.cards[4].qty, 3);
-});
-
-test("a preview does not count as printed", async () => {
-  const p = page({ cards: [card("a")], prepare: ready });
-  await p.job.start({ preview: true });
-  p.tabs[0].closed = true;
-  assert.equal(p.made.length, 0);
 });

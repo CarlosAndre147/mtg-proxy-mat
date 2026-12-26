@@ -203,7 +203,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       minify: true,
       charset: "utf8",
     }).code;
-    const js = esbuild.transformSync(`${read("theme.js")}\n${read("site/pagina.js")}`, {
+    const js = esbuild.transformSync(`${read("theme.js")}\n${read("fold.js")}\n${read("site/pagina.js")}`, {
       minify: true,
       charset: "utf8",
     }).code;

@@ -274,7 +274,8 @@
 
   // Among editions that look the same, the ones with the sharpest image, for
   // the label in the list. Text of another language has other letters, so each
-  // language is compared by itself. When all are as good, none stands out.
+  // language is compared by itself. When several are as good, all of them get
+  // the label; one alone, or a group where every image is blurry, gets none.
   function sharpest(prints, indices) {
     const best = new Set();
     for (const group of Map.groupBy(indices, (i) => prints[i].lang).values()) {
@@ -288,9 +289,27 @@
         good = known.filter((i) => sharp(i) >= CLOSE * top);
       // One not measured yet could be as good as these.
       const settled = group.every((i) => measures.has(prints[i].id));
-      if (settled && good.length < group.length) good.forEach((i) => best.add(i));
+      const stands =
+        good.length < group.length ||
+        (group.length > 1 &&
+          good.some((i) => !measures.get(prints[i].id).borrada));
+      if (settled && stands) good.forEach((i) => best.add(i));
     }
     return best;
+  }
+  // The order of a list of editions that look the same: the sharpest ones
+  // open it, those in the language in use before the others, then the edition
+  // in use and the rest.
+  function orderEditions(prints, indices, inUse) {
+    const best = sharpest(prints, indices),
+      lang = prints[inUse]?.lang,
+      place = (i) =>
+        best.has(i)
+          ? (prints[i].lang === lang ? 0 : 2) + (i === inUse ? 0 : 1)
+          : i === inUse
+            ? 4
+            : 5;
+    return sortEditions(prints, indices).sort((a, b) => place(a) - place(b));
   }
 
   /* ---------- measuring ---------- */
@@ -573,6 +592,7 @@
     keep,
     sortEditions,
     sharpest,
+    orderEditions,
     learnArtwork,
     choose,
     candidatesFor,

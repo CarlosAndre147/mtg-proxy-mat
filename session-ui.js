@@ -797,14 +797,66 @@ window.SessionUI = (() => {
       return deck;
     });
   }
-  function hasMissingSelected() {
-    return decks.some(
-      (d) =>
-        d.selected !== false &&
-        [...(d.deferredEntries || []), ...(d.failedEntries || [])].some((e) =>
-          entryIncluded(e, effective(d)),
-        ),
+  // Cards the PDF is waiting for: they belong in it and did not load.
+  const missingIn = (deck) =>
+    [...(deck.deferredEntries || []), ...(deck.failedEntries || [])].filter(
+      (e) => entryIncluded(e, effective(deck)),
     );
+  const missing = () =>
+    decks
+      .filter((d) => d.selected !== false)
+      .flatMap((deck) => missingIn(deck).map((entry) => ({ deck, entry })));
+  const hasMissingSelected = () => missing().length > 0;
+  // Asks again for everything that did not load in the selected decks.
+  async function retryMissing() {
+    return run(async () => {
+      sync();
+      try {
+        for (const deck of decks.filter((d) => d.selected !== false)) {
+          const groups = new Map();
+          for (const entry of deck.failedEntries || []) {
+            const lang = entry.lang || deck.lang || "en";
+            if (!groups.has(lang)) groups.set(lang, []);
+            groups.get(lang).push(entry);
+          }
+          for (const [lang, entries] of groups) {
+            const loaded = [],
+              left = await loadEntries(loadable(entries), lang, false, loaded),
+              firstToken = deck.cards.findIndex((c) => c.section === "tokens");
+            deck.cards.splice(
+              firstToken < 0 ? deck.cards.length : firstToken,
+              0,
+              ...loaded,
+            );
+            deck.failedEntries = [
+              ...deck.failedEntries.filter((e) => !entries.includes(e)),
+              ...left,
+            ];
+          }
+          await loadDeferredDeck(deck);
+        }
+      } finally {
+        if (active()) {
+          cards = active().cards;
+          failedEntries = active().failedEntries;
+        }
+        renderGrid();
+        changed();
+      }
+      if (!hasMissingSelected()) hideStatus();
+    });
+  }
+  // The person decided the PDF goes without these.
+  function leaveOut(list) {
+    for (const { entry } of list) entry.printExcluded = true;
+    changed();
+  }
+  // Another card was chosen for a name nobody knows.
+  function dropMissing(entry) {
+    for (const deck of decks)
+      deck.failedEntries = (deck.failedEntries || []).filter((e) => e !== entry);
+    failedEntries = active()?.failedEntries || [];
+    changed();
   }
   async function loadDeferredDeck(deck, destination = effective(deck)) {
     if (!deck.deferredEntries?.length) return;
@@ -2098,25 +2150,40 @@ window.SessionUI = (() => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  // Files carry the name of the deck, or of the first one and how many more.
+  function decksName(list) {
+    const title = [...(list[0]?.title || "")].slice(0, 70).join("").trim();
+    return (title || "deck") + (list.length > 1 ? ` +${list.length - 1}` : "");
+  }
+  function pdfName(list, only) {
+    return C.fileName(
+      t(only ? "file.changed" : "file.pdf", {
+        name: decksName(list),
+        paper: (options().paper || "a4").toUpperCase(),
+      }),
+      "pdf",
+    );
+  }
   function exportDeckFile(deck, settings = options()) {
-    const name =
-      deck.title
-        .normalize("NFKD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-zA-Z0-9_-]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .slice(0, 120) || "deck";
-    downloadDeckFile([{ ...deck, selected: true }], name + ".json", settings);
+    downloadDeckFile(
+      [{ ...deck, selected: true }],
+      C.fileName(decksName([deck]), "json"),
+      settings,
+    );
   }
   function exportBackup() {
-    downloadDeckFile(decks, "proxy-table-backup.json");
+    const now = new Date(),
+      day = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        .map((n) => String(n).padStart(2, "0"))
+        .join("-");
+    downloadDeckFile(decks, C.fileName(t("file.backup", { day }), "json"));
   }
   function exportSelected() {
     sync();
     const selected = decks.filter((d) => d.selected);
     if (!selected.length) throw Error(t("session.noSelection"));
     if (selected.length === 1) return exportDeckFile(selected[0]);
-    downloadDeckFile(selected, "proxy-table-decks.json");
+    downloadDeckFile(selected, C.fileName(decksName(selected), "json"));
   }
   // Decks opened from someone's link become items of their own.
   let pendingShared = false;
@@ -2764,12 +2831,20 @@ window.SessionUI = (() => {
       sync();
       return hasMissingSelected();
     },
+    missing: () => {
+      sync();
+      return missing();
+    },
+    retryMissing,
+    leaveOut,
+    dropMissing,
     configurePrint,
     history: deckHistory,
     updateDeck,
     restoreVersion,
     changedSincePdf,
     pdfMade,
+    pdfName,
     switchDeck: (deckId) => {
       const deck = decks.find((d) => d.id === deckId);
       if (!busy && deck) {

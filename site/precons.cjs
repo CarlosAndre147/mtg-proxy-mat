@@ -140,7 +140,7 @@ module.exports = ({ decks: todos, url, capa, imagem, nomes, slug, t: ui, colecio
       .join("");
     return `<div class="finder">
 <header class="finder-head"><h1${k ? emIngles(lang, TEMAS[lang][k]) : ""}>${esc(k ? tema(lang, k).titulo : T.preconsH1)}</h1>
-<p class="lead"${k ? emIngles(lang, TEMAS[lang][k]) : ""}>${esc(k ? tema(lang, k).texto : preencher(T.preconsIntro, { n: decks.length }))}</p></header>
+${k ? `<p class="lead"${emIngles(lang, TEMAS[lang][k])}>${esc(tema(lang, k).texto)}</p>` : ""}</header>
 <form class="finder-filters" id="precon-form" role="search" onsubmit="return false">
 <input id="precon-filter" type="search" name="q" placeholder="${esc(T["precons.campo"])}" aria-label="${esc(T.buscar)}" autocomplete="off">
 <details class="finder-more" open><summary>${esc(T["precons.filtros"])}</summary>

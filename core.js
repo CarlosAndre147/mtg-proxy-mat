@@ -1070,6 +1070,23 @@
       slimScryfallDeep(item, seen);
     return value;
   }
+  // A name any system takes: letters of every alphabet stay, and what Windows
+  // refuses (signs, reserved words, a dot or a space at the end) does not.
+  function fileName(name, extension) {
+    const clean = [
+      ...String(name)
+        .normalize("NFC")
+        .replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]+/gu, " ")
+        .replace(/\s+/g, " "),
+    ]
+      .slice(0, 110)
+      .join("")
+      .replace(/^[\s.]+|[\s.]+$/g, "");
+    const safe = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(clean)
+      ? clean + "_"
+      : clean;
+    return (safe || "deck") + "." + extension;
+  }
   return {
     slimScryfall,
     slimScryfallDeep,
@@ -1102,5 +1119,6 @@
     preferredPrint,
     portableSession,
     validatePortable,
+    fileName,
   };
 });

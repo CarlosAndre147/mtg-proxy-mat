@@ -97,6 +97,9 @@ async function fetchRetry(url, opts = undefined, tries = 6) {
     } catch (e) {
       lastError = e;
     }
+    // Without a connection there is nothing to wait for; the page asks again
+    // by itself when it comes back.
+    if (i >= 1 && navigator.onLine === false) break;
     const wait = Math.min(30000, 1000 * 2 ** i);
     // A refused burst can last a while; say so instead of looking stuck. Only
     // where progress is already showing: a lookup behind the open card has its
@@ -434,6 +437,8 @@ async function fetchDecklist(
 // (precons of one set share many cards) then asks Scryfall only for what is
 // new. Entries are capped; the oldest leave first.
 const resolvedNames = new Map(),
+  // Names Scryfall answered it does not have, as opposed to no answer at all.
+  unknownNames = new Set(),
   catalogCache = new Map();
 function rememberLookup(cache, key, value, limit) {
   cache.delete(key);
@@ -496,6 +501,7 @@ async function resolveCards(allNames) {
       if (resp.ok) {
         found.set(name.toLowerCase(), await resp.json());
       } else {
+        if (resp.status === 404) unknownNames.add(name.toLowerCase());
         notFound.push(name);
       }
     } catch {
@@ -3917,7 +3923,6 @@ const STATUS_MARKS = {
 };
 const MARK_ICONS = {
   enhanced: '<path d="M12 4l1.9 5.1L19 11l-5.1 1.9L12 18l-1.9-5.1L5 11l5.1-1.9z"/>',
-  low: '<path d="M5 5h6v6H5zM13 13h6v6h-6z"/>',
   swapped: '<path d="M6 8h12l-3.5-3.5M18 16H6l3.5 3.5"/>',
   translated:
     '<path d="M4 6.5h9M8.5 4.5v2c0 3.5-2 6-4.5 7.5M6 9.5c1 2 3 3.5 5.5 4.5M12 20l4-9.5 4 9.5M13.5 17h5"/>',
@@ -3937,7 +3942,11 @@ function markElement(mark) {
   const el = document.createElement("span");
   el.className = "card-mark" + (mark === "failed" ? " is-warning" : "");
   el.title = t("main.mark." + mark);
-  if (MARK_ICONS[mark])
+  // No drawing says this one: it is written.
+  if (mark === "low") {
+    el.classList.add("is-text");
+    el.textContent = t("main.mark.lowShort");
+  } else if (MARK_ICONS[mark])
     el.innerHTML = `<svg viewBox="0 0 24 24" class="line" aria-hidden="true">${MARK_ICONS[mark]}</svg>`;
   else el.textContent = "EN";
   return el;
@@ -4457,6 +4466,7 @@ function mountPicker(
     artGroups = null,
     scroller = null,
     sharpest = () => new Set(),
+    order = (indices) => indices,
     onPick = () => {},
   } = {},
 ) {
@@ -4593,7 +4603,7 @@ function mountPicker(
     moreObserver?.disconnect();
     list.replaceChildren();
     const visible = activeFrame
-      ? activeFrame.indices.map((i) => ({ indices: [i] }))
+      ? order(activeFrame.indices).map((i) => ({ indices: [i] }))
       : activeGroup
         ? activeGroup.frames
         : groups;
@@ -4676,6 +4686,45 @@ function mountPicker(
       artGroups ? "aria-pressed" : "aria-selected",
       String(i === selected),
     );
+  }
+  // The sharpest editions open the list also when that is only found out with
+  // the list already on screen: the images walk to their new places.
+  function sortRows() {
+    if (!activeFrame) return;
+    const place = new Map(order(activeFrame.indices).map((i, k) => [i, k])),
+      at = (row) => place.get(row.indices[0]);
+    if (rows.every((row, k) => !k || at(rows[k - 1]) < at(row))) return;
+    const focused = buttons.indexOf(document.activeElement),
+      held = focused < 0 ? null : buttons[focused].dataset.printIndex,
+      top = root.scrollTop;
+    if (rendered < rows.length) {
+      paint({ minimum: rendered });
+    } else {
+      const from = new Map(buttons.map((b) => [b, b.getBoundingClientRect()]));
+      rows.sort((a, b) => at(a) - at(b));
+      const byIndex = new Map(buttons.map((b) => [b.dataset.printIndex, b]));
+      buttons = rows.map((row) =>
+        [...byIndex].find(([i]) => row.indices.includes(Number(i)))[1],
+      );
+      for (const b of buttons) list.insertBefore(b, sentinel);
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        for (const b of buttons) {
+          const was = from.get(b),
+            is = b.getBoundingClientRect(),
+            x = was.left - is.left,
+            y = was.top - is.top;
+          if (x || y)
+            b.animate(
+              [{ transform: `translate(${x}px,${y}px)` }, { transform: "none" }],
+              { duration: 260, easing: "cubic-bezier(.2,.7,.2,1)" },
+            );
+        }
+    }
+    root.scrollTop = top;
+    if (held != null)
+      buttons
+        .find((b) => b.dataset.printIndex === held)
+        ?.focus({ preventScroll: true });
   }
   // Which of the editions with the same look has the best image.
   function markSharpest() {
@@ -4760,7 +4809,10 @@ function mountPicker(
   return {
     panel,
     focus: focusSelected,
-    markSharpest,
+    markSharpest() {
+      sortRows();
+      markSharpest();
+    },
     // Another edition is in use now.
     select(index) {
       selected = index;

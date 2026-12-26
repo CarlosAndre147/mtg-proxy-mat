@@ -2,8 +2,7 @@
 Object.assign(STRINGS.en, {
   "account.enter": "Sign in with Google",
   "account.signin": "Sign in",
-  "account.why":
-    "Sign in with Google to keep your decks in an account and open them on your phone or another computer. Without it they stay saved in this browser only.",
+  "account.why": "Sign in with Google to keep your decks in an account and open them on your phone or another computer.",
   "account.menu": "Account",
   "account.leave": "Sign out",
   "account.delete": "Delete account",
@@ -21,16 +20,14 @@ Object.assign(STRINGS.en, {
   "account.deleteTitle": "Delete your account?",
   "account.deleteText":
     "The decks and links kept in it are erased and won't open anywhere else. The ones in this browser stay.",
-  "account.storage":
-    "Your decks are saved in this browser and in your account, so they show up wherever you sign in.",
+  "account.storage": "Your decks are saved in your account.",
   "account.help":
     "Signing in is optional. From Google, only your first name and an account number are kept, along with your decks, and deleting the account erases all of it.",
 });
 Object.assign(STRINGS.pt, {
   "account.enter": "Entrar com o Google",
   "account.signin": "Entrar",
-  "account.why":
-    "Entrando com o Google, seus decks ficam guardados na conta e você abre os mesmos no celular ou em outro computador. Sem entrar, eles continuam salvos só neste navegador.",
+  "account.why": "Entrando com o Google, seus decks ficam guardados na conta e você abre os mesmos no celular ou em outro computador.",
   "account.menu": "Conta",
   "account.leave": "Sair",
   "account.delete": "Excluir conta",
@@ -48,8 +45,7 @@ Object.assign(STRINGS.pt, {
   "account.deleteTitle": "Excluir sua conta?",
   "account.deleteText":
     "Os decks e links guardados nela são apagados e deixam de abrir em outros lugares. Os que estão neste navegador ficam.",
-  "account.storage":
-    "Seus decks ficam salvos neste navegador e na sua conta, e aparecem onde você entrar.",
+  "account.storage": "Seus decks ficam salvos na sua conta.",
   "account.help":
     "Entrar é opcional. Do Google ficam só o primeiro nome e um número da conta, junto com os seus decks, e excluir a conta apaga tudo.",
 });

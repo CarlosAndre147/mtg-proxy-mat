@@ -333,5 +333,28 @@ window.SheetsUI = (() => {
       setTimeout(() => slotOf(card)?.focus({ preventScroll: true }));
   });
   document.addEventListener("uilangchange", () => render());
-  return { render, mode: () => mode, show: setMode, sketch };
+  // One sheet to look at, with the very images that went into the PDF
+  // (proof-ui.js). Resolves once they can be seen, or after a short wait.
+  async function picture(page, options, number, total, wait = 1500) {
+    const g = C.layout(options.paper, options.size),
+      figure = sheet(page, g, options, number, total, false),
+      paper = figure.querySelector(".pdf-page"),
+      images = pending
+        .get(figure)
+        .map(([img], index) => [img, page[index].url]);
+    near.unobserve(figure);
+    paper.inert = true;
+    pending.set(paper, images);
+    for (const [img, url] of images) showImageSource(img, url);
+    await Promise.race([
+      Promise.all(images.map(([img]) => img.decode().catch(() => {}))),
+      new Promise((done) => setTimeout(done, wait)),
+    ]);
+    return paper;
+  }
+  function discard(paper) {
+    for (const [img] of pending.get(paper) || []) dropImageSource(img);
+    paper.remove();
+  }
+  return { render, mode: () => mode, show: setMode, sketch, picture, discard };
 })();

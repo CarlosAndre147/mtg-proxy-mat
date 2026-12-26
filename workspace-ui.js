@@ -281,6 +281,49 @@ window.WorkspaceUI = (() => {
     }
     return table;
   }
+  /* ---- How close the cards are looked at ---- */
+
+  // Each step puts the cards on lines of the mat: millimetres from one card to
+  // the next, and from one row to the next.
+  const ZOOM = [
+      [50, 70],
+      [70, 100],
+      [90, 120],
+      [120, 160],
+      [160, 210],
+    ],
+    zoomer = $("card-zoom"),
+    pane = document.querySelector(".review-workspace");
+  function zoom(step) {
+    const [across, down] = ZOOM[step] || ZOOM[1],
+      root = document.documentElement.style;
+    root.setProperty("--across", across);
+    root.setProperty("--down", down);
+    zoomer.value = step;
+  }
+  try {
+    const kept = localStorage.getItem("proxy-table-zoom");
+    if (kept in ZOOM) zoom(+kept);
+  } catch {}
+  zoomer.addEventListener("input", () => {
+    // What was at the top of the view stays there.
+    const bar = document.querySelector("#deck-section .deck-bar"),
+      edge = bar.getBoundingClientRect().bottom,
+      seen = [
+        ...document.querySelectorAll("#deck-section :is(.card-tile, .pdf-sheet)"),
+      ].find((el) => el.getBoundingClientRect().bottom > edge + 8),
+      before = seen?.getBoundingClientRect().top;
+    zoom(+zoomer.value);
+    if (seen && before < edge + 40) {
+      const by = seen.getBoundingClientRect().top - before;
+      if (pane.scrollHeight > pane.clientHeight + 1) pane.scrollTop += by;
+      else scrollBy(0, by);
+    }
+    try {
+      localStorage.setItem("proxy-table-zoom", zoomer.value);
+    } catch {}
+  });
+
   // Which decks are unfolded in "Sheets by deck".
   const unfolded = new Set();
   function renderSheets(decks, settings) {
@@ -409,7 +452,9 @@ window.WorkspaceUI = (() => {
     const note = $("bar-note"),
       blocked = $("print-blocked-note"),
       result = $("pdf-result");
-    note.textContent = blocked.hidden ? result.textContent : blocked.textContent;
+    note.textContent = blocked.hidden
+      ? result.textContent
+      : $("print-blocked-text").textContent;
     note.classList.toggle(
       "error-text",
       !blocked.hidden || result.classList.contains("error-text"),

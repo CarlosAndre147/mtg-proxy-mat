@@ -359,6 +359,7 @@ async function pdfFixture(options, entries, { during = null } = {}) {
       hasMissingSelected: () => false,
       options: () => options,
       decks: () => [deck],
+      pdfName: (decks) => decks.map((d) => d.title || "Deck").join() + " - A4.pdf",
       drawPageLegend() {},
     },
     ProxyCore: core,
@@ -438,7 +439,7 @@ test("PDF embeds a native scan once for repeated copies and preserves A4 card ge
   assert.equal(placements[0][5], 87);
   assert.equal(placements[1][0].length, 0, "repeated copies reuse jsPDF alias");
   assert.equal(result, "done");
-  assert.deepEqual(saved, ["proxy_table_session_proxies.pdf"]);
+  assert.deepEqual(saved, ["A - A4.pdf"]);
   assert.deepEqual(
     events.filter((e) => e.phase === "sheets").map((e) => [e.sheet, e.total]),
     [

@@ -146,7 +146,7 @@ window.HistoryUI = (() => {
     result.classList.toggle("error-text", isError);
   }
   function pasteOpen(open) {
-    form.hidden = !open;
+    Fold.show(form, open);
     byList.setAttribute("aria-expanded", String(open));
     if (open) field.focus();
   }
@@ -159,6 +159,7 @@ window.HistoryUI = (() => {
     if (deck.id !== deckId) {
       deckId = deck.id;
       say("");
+      form.hidden = true;
       pasteOpen(false);
       field.value = "";
     }

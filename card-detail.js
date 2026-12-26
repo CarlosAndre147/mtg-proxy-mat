@@ -163,6 +163,12 @@ window.CardDetail = (() => {
       scroller: whole.matches ? dialog : null,
       sharpest: (indices) =>
         window.ScanQuality?.sharpest?.(shown, indices) || new Set(),
+      order: (indices) =>
+        window.ScanQuality?.orderEditions?.(
+          shown,
+          indices,
+          samePlace(card.prints, card.printIndex, shown),
+        ) || indices,
       onPick: (index) => pick(here, index),
     });
     // A card imported with its exact edition only learns the others now.
@@ -191,7 +197,7 @@ window.CardDetail = (() => {
     }, 350);
   }
 
-  // Sharpest first, once known. Someone already choosing keeps the order.
+  // Sharpest first, once known. Someone already choosing keeps their place.
   async function sortBySharpness(here) {
     if (!(await window.ScanQuality?.learnArtwork?.(here))) return;
     if (card !== here || !dialog.open) return;
@@ -366,6 +372,7 @@ window.CardDetail = (() => {
     state = $("add-state"),
     inputs = { card: $("add-card-name"), token: $("add-token-name") };
   let kind = "card",
+    replaces = null, // the entry with an unknown name this card stands for
     searches = null;
   function setKind(next) {
     kind = next;
@@ -377,7 +384,7 @@ window.CardDetail = (() => {
     state.textContent = "";
     closeThumbPicker?.();
   }
-  function add() {
+  function add(missing = null) {
     if (!SessionUI.activeDeck()) return;
     searches ||= Object.fromEntries(
       Object.entries(inputs).map(([key, input]) => {
@@ -394,9 +401,13 @@ window.CardDetail = (() => {
     );
     setKind("card");
     for (const input of Object.values(inputs)) input.value = "";
-    $("add-qty").value = "1";
+    replaces = missing;
+    inputs.card.value = missing?.name || "";
+    $("add-qty").value = String(missing?.qty || 1);
     adding.showModal();
     inputs.card.focus();
+    // The wrong name is there to be corrected, with its suggestions open.
+    if (missing) inputs.card.dispatchEvent(new Event("input", { bubbles: true }));
   }
   closeOnBackdrop(adding);
   // Escape first puts the list of names away, then closes the dialog.
@@ -434,11 +445,22 @@ window.CardDetail = (() => {
     try {
       const done =
         kind === "card"
-          ? await SessionUI.run(() => addCustomCard(name, qty)).then(() => true)
+          ? await SessionUI.run(() =>
+              addCustomCard(
+                name,
+                qty,
+                replaces ? { section: replaces.section || "mainboard" } : {},
+              ),
+            ).then(() => true)
           : await SessionUI.run(() =>
               addTokenByName(name, qty, $("add-choices")),
             );
       state.textContent = done ? t("workbench.cardAdded", { name }) : "";
+      if (done && replaces) {
+        SessionUI.dropMissing(replaces);
+        replaces = null;
+        return adding.close();
+      }
       if (done) {
         input.value = "";
         $("add-qty").value = "1";

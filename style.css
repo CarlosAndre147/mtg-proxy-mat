@@ -64,16 +64,16 @@
   --grid-line: light-dark(rgb(241 239 220 / 0.42), rgb(241 239 220 / 0.2));
   /* Panels, menus and dialogs. A real sheet of paper is --sheet, white in
    * both themes. */
-  --paper: light-dark(#fafaf8, #1f3840);
-  --page: light-dark(#ffffff, #10242a);
-  --ink: light-dark(#1a1d21, #e8ecea);
-  --ink-2: light-dark(#4d545b, #b0bfc1);
-  --rule: light-dark(#d3d7da, #3a545c);
+  --paper: light-dark(#fafaf8, #333638);
+  --page: light-dark(#ffffff, #222527);
+  --ink: light-dark(#1a1d21, #f0efe9);
+  --ink-2: light-dark(#4d545b, #c1c2bd);
+  --rule: light-dark(#d3d7da, #54585a);
   --sheet: #ffffff;
-  --field: light-dark(#ffffff, #10242a);
-  --field-edge: light-dark(#767e86, #7c959c);
+  --field: light-dark(#ffffff, #222527);
+  --field-edge: light-dark(#767e86, #969a99);
   /* A place waiting for its image, and the light that crosses it. */
-  --slot: light-dark(#dce0e3, #1c343c);
+  --slot: light-dark(#dce0e3, #26292b);
   --slot-shine: light-dark(rgb(255 255 255 / 0.85), rgb(214 224 232 / 0.13));
   --yellow: #f5c400;
   --yellow-edge: #8f7200;
@@ -122,15 +122,15 @@
   color-scheme: dark;
 }
 /* Pictures do not follow light-dark(). In the dark the grid is printed in a
- * light ink, and a panel is a plain surface: paper is only what is white. */
+ * light ink and a panel is dark card, with the fibre of the paper. */
 :root[data-theme="dark"] {
   --grid: url(img/mat-grid-dark.svg);
-  --paper-fill: var(--paper);
+  --paper-fill: url(img/paper-dark.webp) 0 0 / 256px 256px var(--paper);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --grid: url(img/mat-grid-dark.svg);
-    --paper-fill: var(--paper);
+    --paper-fill: url(img/paper-dark.webp) 0 0 / 256px 256px var(--paper);
   }
 }
 /* Browsers from before light-dark() keep the light table. */
@@ -175,17 +175,17 @@ dialog,
 .custom-add-panel {
   --bg: var(--page);
   --panel: var(--paper);
-  --panel-2: light-dark(#eceef0, #2b464f);
-  --raised: light-dark(#dfe2e5, #38555e);
+  --panel-2: light-dark(#eceef0, #43474a);
+  --raised: light-dark(#dfe2e5, #515659);
   --line: var(--rule);
-  --border: light-dark(#767e86, #8aa3a9);
+  --border: light-dark(#767e86, #9a9e9d);
   --border-strong: var(--ink);
   --text: var(--ink);
   --muted: var(--ink-2);
-  --faint: light-dark(#5a6168, #a6b7ba);
+  --faint: light-dark(#5a6168, #b6b7b2);
   --accent: var(--ink);
   --accent-ink: var(--paper);
-  --accent-soft: light-dark(#e6e9eb, #304c55);
+  --accent-soft: light-dark(#e6e9eb, #4a4e51);
   --danger: var(--cut);
   border: 0;
   border-radius: 0;
@@ -546,7 +546,7 @@ optgroup {
     cursor: pointer;
   }
   option:is(:hover, :focus-visible) {
-    background: light-dark(#eceef0, #2b464f);
+    background: light-dark(#eceef0, #43474a);
     outline: none;
   }
   option:checked {
@@ -787,6 +787,143 @@ button.dialog-close {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 20px;
+}
+/* The PDF before it is saved: the whole window is the mat, the sheets pile up
+ * on it, and the file opens where the pile was. */
+.proof-dialog {
+  width: calc(100vw - 48px);
+  max-width: 1500px;
+  height: calc(100dvh - 48px);
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+}
+.proof-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.proof-head {
+  display: flex;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 12px 14px 12px 22px;
+}
+.proof-head h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.proof-head .primary {
+  width: auto;
+  min-height: 42px;
+  margin: 0;
+  padding-inline: 26px;
+}
+.proof-stage {
+  position: relative;
+  container: proof / size;
+  overflow: hidden;
+  background-color: var(--mat);
+  background-image:
+    var(--grid), url(img/mat-cuts.svg), url(img/mat-grain.webp);
+  background-size:
+    calc(50 * var(--mm)) calc(50 * var(--mm)),
+    1180px 860px,
+    512px 512px;
+  background-blend-mode: normal, normal, overlay;
+}
+.proof-pile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.proof-pile > .pdf-page {
+  grid-area: 1 / 1;
+  width: min(84cqi, calc(88cqb * var(--w) / var(--h)));
+  rotate: var(--lean);
+  animation: fall 0.34s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+@keyframes fall {
+  from {
+    opacity: 0;
+    transform: translateY(-7%) scale(1.045);
+    box-shadow: 0 30px 50px rgb(0 0 0 / 0.4);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+#proof-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  animation: appear 0.3s linear;
+}
+.proof-status {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  min-height: 44px;
+  padding: 8px 22px;
+}
+.proof-track {
+  height: 3px;
+  background: var(--panel-2);
+}
+#proof-bar {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+[data-state="ready"] .proof-track {
+  visibility: hidden;
+}
+@media (max-width: 700px), (max-height: 500px) {
+  .proof-dialog {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+  }
+  .proof-head {
+    padding: 8px 8px 8px 14px;
+    gap: 8px 12px;
+  }
+  .proof-head h2 {
+    font-size: 16px;
+  }
+  .proof-head .primary {
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 479px) {
+  .proof-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .proof-head h2 {
+    grid-area: 1 / 1;
+  }
+  .proof-head .icon-button {
+    grid-area: 1 / 2;
+  }
+  .proof-head .primary {
+    grid-column: 1 / 3;
+    width: 100%;
+  }
+  .proof-head a:not([hidden]) {
+    grid-column: 1 / 3;
+    justify-self: center;
+    order: 1;
+  }
 }
 /* The PDF is made: on one side what to set in the program that prints it,
  * on the other the ruler that proves it. */
@@ -1165,16 +1302,21 @@ button.dialog-close {
 .session-deck:hover {
   background: var(--panel-2);
 }
+/* The open one is the light slip among the others, in both themes. */
 .session-deck.active {
+  --ink: #1a1d21;
   --text: var(--ink);
-  --muted: var(--ink-2);
-  --border: var(--field-edge);
+  --muted: #484f55;
+  --border: #6b7378;
+  --panel-2: rgb(26 29 33 / 0.1);
   --accent: var(--ink);
-  --accent-ink: var(--page);
-  background: var(--paper);
+  --accent-ink: #fff;
+  --danger: #a52a15;
+  --field: #fff;
+  background: light-dark(#fafaf8, #dadbd2);
   color: var(--ink);
   box-shadow:
-    inset 0 0 0 2px var(--ink),
+    inset 0 0 0 2px light-dark(var(--ink), #dadbd2),
     var(--contact);
 }
 .session-deck .deck-stack {
@@ -1434,6 +1576,82 @@ button.dialog-close {
   display: none;
   flex: none;
 }
+/* From many small cards to a few large ones, on a scale with its marks. */
+.card-zoom {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--muted);
+}
+.card-zoom:hover {
+  color: var(--text);
+}
+.card-zoom svg {
+  width: 17px;
+  height: 17px;
+}
+input#card-zoom {
+  width: 92px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  appearance: none;
+  cursor: pointer;
+}
+#card-zoom::-webkit-slider-runnable-track {
+  height: 9px;
+  background:
+    linear-gradient(currentColor, currentColor) 5px 4px / calc(100% - 10px) 1px
+      no-repeat,
+    repeating-linear-gradient(
+        90deg,
+        currentColor 0 1px,
+        transparent 1px calc((100% - 1px) / 4)
+      )
+      5px 0 / calc(100% - 10px) 9px no-repeat;
+}
+#card-zoom::-moz-range-track {
+  height: 9px;
+  background:
+    linear-gradient(currentColor, currentColor) 5px 4px / calc(100% - 10px) 1px
+      no-repeat,
+    repeating-linear-gradient(
+        90deg,
+        currentColor 0 1px,
+        transparent 1px calc((100% - 1px) / 4)
+      )
+      5px 0 / calc(100% - 10px) 9px no-repeat;
+}
+#card-zoom::-webkit-slider-thumb {
+  width: 11px;
+  height: 19px;
+  margin-top: -5px;
+  border-radius: 1px;
+  background: var(--printed);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+  appearance: none;
+}
+#card-zoom::-moz-range-thumb {
+  width: 11px;
+  height: 19px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--printed);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+#deck-section.off-cards .deck-bar .card-zoom {
+  margin-left: auto;
+}
+#deck-section.off-cards .card-zoom + .icon-button {
+  margin-left: 0;
+}
+#deck-section:has(#history-view:not([hidden])) .card-zoom {
+  display: none;
+}
 /* Without room for it, the name stays in the list of decks, where the open
  * one is marked, and the bar keeps what is used. */
 @container review (max-width: 760px) {
@@ -1499,6 +1717,7 @@ button.dialog-close {
 /* Each sheet is as wide as its paper at the scale of the mat. Where two
  * would miss the row by little, they give up a tenth of that at most. */
 .sheet-view {
+  --near: calc(var(--mm) * var(--across, 70) / 70);
   --w: 210;
   --h: 297;
   --cw: 63;
@@ -1506,13 +1725,13 @@ button.dialog-close {
   display: grid;
   grid-template-columns: repeat(
     auto-fill,
-    minmax(min(100%, calc(var(--w) * var(--mm) * 0.9)), 1fr)
+    minmax(min(100%, calc(var(--w) * var(--near) * 0.9)), 1fr)
   );
   gap: 0 calc(10 * var(--mm));
 }
 .pdf-sheet {
   min-width: 0;
-  max-width: calc(var(--w) * var(--mm));
+  max-width: calc(var(--w) * var(--near));
   margin: 0;
 }
 .pdf-sheet figcaption {
@@ -1753,12 +1972,21 @@ button.dialog-close {
 /* ---- Cards ---- */
 
 /* Real size on the grid of the mat: 63 × 88 mm every 70 × 100. */
+/* How close the cards are seen (workspace-ui.js) sets --across and --down, the
+ * millimetres of the mat from one card to the next; a tenth of the first is
+ * the gap. Two cards always fit side by side. */
 .card-grid {
-  --gap: calc(7 * var(--mm));
+  --card-w: min(calc(var(--across, 70) * 0.9 * var(--mm)), 47cqi);
+  --card-h: calc(var(--card-w) * 88 / 63);
+  --gap: calc(var(--card-w) / 9);
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--card-w));
   grid-auto-flow: dense;
-  gap: calc(12 * var(--mm)) var(--gap);
+  gap: max(
+      calc((var(--down, 100) - var(--across, 70) * 0.9 * 88 / 63) * var(--mm)),
+      var(--gap)
+    )
+    var(--gap);
 }
 .card-section + .card-section {
   margin-top: calc(2 * var(--mm));
@@ -2017,6 +2245,17 @@ body.is-opening #status {
   width: 15px;
   height: 15px;
 }
+/* Said in words, on a slip as wide as they are. */
+.card-mark.is-text {
+  width: auto;
+  height: auto;
+  min-height: 20px;
+  padding: 1px 6px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+}
 .card-mark.is-warning {
   color: var(--cut);
 }
@@ -2041,7 +2280,8 @@ body.is-opening #status {
 .tile-stepper button {
   display: grid;
   place-items: center;
-  width: 38px;
+  flex: 0 1 38px;
+  min-width: 0;
   min-height: 32px;
   padding: 0;
   border: 0;
@@ -2049,7 +2289,7 @@ body.is-opening #status {
   color: var(--ink);
 }
 .tile-stepper button:hover:not(:disabled) {
-  background: light-dark(#e2e5e7, #38555e);
+  background: light-dark(#e2e5e7, #515659);
 }
 .tile-stepper svg {
   width: 17px;
@@ -2730,9 +2970,9 @@ button.tile-add:hover:not(:disabled) {
   border: solid var(--muted);
   border-width: 1.5px 1.5px 0 0;
   transform: rotate(45deg);
-  transition: transform 0.14s;
+  transition: transform 0.2s;
 }
-.print-row-details[open] > summary::after {
+.print-row-details[open]:not(.is-closing) > summary::after {
   transform: rotate(135deg);
 }
 .print-row-details > :not(summary) {
@@ -2751,21 +2991,47 @@ button.tile-add:hover:not(:disabled) {
   width: 100%;
 }
 .deck-sheets > summary {
-  display: flex;
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) max-content;
   align-items: baseline;
-  gap: 12px;
-  padding: 6px 0;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 0;
   color: var(--muted);
   list-style: none;
 }
 .deck-sheets > summary::-webkit-details-marker {
   display: none;
 }
+/* With the price of a sheet known, each deck has its own. */
+.deck-sheets > summary:has(> :nth-child(3)) {
+  grid-template-columns: 12px minmax(0, 1fr) max-content minmax(72px, max-content);
+}
+.deck-sheets > summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  translate: 0 -2px;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.deck-sheets[open]:not(.is-closing) > summary::before {
+  transform: rotate(135deg);
+}
+.deck-sheets > summary:hover {
+  color: var(--text);
+}
+.deck-sheets > summary:hover > .deck-sheets-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .deck-sheets > summary > span {
-  flex: none;
+  text-align: right;
 }
 .deck-sheets > summary > .deck-sheets-name {
-  flex: 1;
+  text-align: left;
   overflow: hidden;
   color: var(--text);
   text-overflow: ellipsis;
@@ -2816,6 +3082,21 @@ button.tile-add:hover:not(:disabled) {
 .changed-offer {
   color: var(--muted);
   font-size: 13.5px;
+  text-wrap: pretty;
+}
+.print-blocked.notice {
+  flex-wrap: wrap;
+  justify-content: start;
+  gap: 10px 14px;
+  margin: 0 0 4px;
+  padding: 12px 14px;
+}
+.print-blocked > .quiet {
+  padding-inline: 0;
+}
+.print-blocked > p {
+  flex: 1 0 100%;
+  margin: 0;
   text-wrap: pretty;
 }
 .changed-offer.notice {
@@ -3210,6 +3491,13 @@ button.tile-add:hover:not(:disabled) {
   }
   .deck-bar #card-filter-select {
     order: 3;
+  }
+  .deck-bar .card-zoom {
+    order: 0;
+    gap: 4px;
+  }
+  input#card-zoom {
+    width: 74px;
   }
   .pdf-sheet {
     justify-self: center;

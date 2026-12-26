@@ -235,7 +235,6 @@
       <section class="review-workspace" aria-label="Cards">
         <header class="home-only home-head">
           <h1 data-site="home.title">Print Magic proxies at real card size</h1>
-          <p class="home-lead" data-site="home.lead"></p>
         </header>
         <section id="controls" class="imp" aria-labelledby="imp-heading">
           <div class="imp-head">
@@ -307,17 +306,7 @@
           <p id="imp-read" class="imp-read" role="status"></p>
           <div id="imp-moxfield" class="imp-moxfield" hidden>
             <p data-i18n="imp.moxText"></p>
-            <div class="imp-mox-row">
-              <div id="imp-mox-links"></div>
-              <label
-                ><span class="imp-sr" data-i18n="imp.moxName">Deck name</span
-                ><input
-                  id="imp-mox-name"
-                  type="text"
-                  maxlength="200"
-                  data-i18n-placeholder="imp.moxName"
-              /></label>
-            </div>
+            <div id="imp-mox-links"></div>
           </div>
           <ul id="precon-selected" class="imp-chips" hidden></ul>
           <p id="precon-search-state" class="imp-note" role="status"></p>
@@ -358,6 +347,11 @@
               ><span id="imp-tags"></span>
             </summary>
             <div class="imp-grid">
+              <div class="imp-name">
+                <label for="new-deck-name" data-i18n="session.name"
+                  >Deck name (optional)</label
+                ><input id="new-deck-name" type="text" maxlength="200" />
+              </div>
               <div>
                 <label for="language" data-i18n="ctrl.cardlang"
                   >Card language</label
@@ -430,11 +424,6 @@
                   <option value="yes" data-i18n="opt.include">Include</option>
                 </select>
               </div>
-              <div>
-                <label for="new-deck-name" data-i18n="session.name"
-                  >Deck name (optional)</label
-                ><input id="new-deck-name" type="text" maxlength="200" />
-              </div>
               <div id="translator-wrap">
                 <label for="translator" data-i18n="ctrl.translator"
                   >Translator</label
@@ -487,9 +476,6 @@
           <h2 data-i18n="workspace.emptyHeading">
             A place for your next game.
           </h2>
-          <p data-i18n="workspace.emptyBody">
-            Import a deck, review the cards and combine everything into one PDF.
-          </p>
         </div>
         <figure class="home-only sheet">
           <img
@@ -509,7 +495,6 @@
             height="42"
             alt=""
           />
-          <figcaption data-site="home.sheetNote"></figcaption>
         </figure>
         <div class="home-only home-side">
           <section
@@ -597,6 +582,26 @@
               id="card-filter-select"
               data-i18n-aria="main.filters"
             ></select>
+            <label class="card-zoom" data-i18n-title="main.zoom">
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                <rect x="4" y="4" width="6" height="7" />
+                <rect x="14" y="4" width="6" height="7" />
+                <rect x="4" y="14" width="6" height="7" />
+                <rect x="14" y="14" width="6" height="7" />
+              </svg>
+              <input
+                id="card-zoom"
+                type="range"
+                min="0"
+                max="4"
+                step="1"
+                value="1"
+                data-i18n-aria="main.zoom"
+              />
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                <rect x="6" y="4" width="12" height="17" />
+              </svg>
+            </label>
             <button
               id="open-deck-menu"
               class="icon-button"
@@ -690,8 +695,16 @@
           </div>
           <div id="missing-notice" class="notice" hidden>
             <span id="missing-text" role="status"></span
-            ><button id="retry-missing" type="button" data-i18n="main.tryAgain">
+            ><button id="missing-retry" type="button" data-i18n="main.tryAgain">
               Try again
+            </button>
+            <button
+              id="missing-find"
+              type="button"
+              data-i18n="main.findCard"
+              hidden
+            >
+              Find the card
             </button>
           </div>
           <div id="deferred-notice" class="notice" hidden>
@@ -995,7 +1008,25 @@
           </details>
         </div>
         <div class="print-actions">
-          <p id="print-blocked-note" class="error-text" hidden role="status"></p>
+          <div id="print-blocked-note" class="notice print-blocked" hidden>
+            <p id="print-blocked-text" role="status"></p>
+            <button
+              id="print-blocked-retry"
+              type="button"
+              data-i18n="main.tryAgain"
+            >
+              Try again
+            </button>
+            <button
+              id="print-blocked-find"
+              type="button"
+              data-i18n="main.findCard"
+              hidden
+            >
+              Find the card
+            </button>
+            <button id="print-blocked-skip" class="quiet" type="button"></button>
+          </div>
           <p id="pdf-result" class="field-hint" role="status"></p>
           <div id="pdf-progress" class="pdf-progress" hidden>
             <span id="pdf-progress-text"></span>
@@ -1273,8 +1304,6 @@
           </button>
         </form>
       </div>
-      <p data-i18n="main.help.cards"></p>
-      <p data-i18n="main.help.print"></p>
       <p id="help-storage" data-i18n="footer.storage"></p>
       <p id="help-account" data-i18n="account.help" hidden></p>
       <nav data-i18n-aria="main.credits">
@@ -1442,6 +1471,52 @@
     </dialog>
 
     <dialog
+      id="proof-dialog"
+      class="proof-dialog"
+      aria-labelledby="proof-name"
+    >
+      <div class="proof-head">
+        <h2 id="proof-name"></h2>
+        <a
+          id="proof-open"
+          class="quiet-link"
+          target="_blank"
+          data-i18n="proof.open"
+          hidden
+          >Open the PDF</a
+        >
+        <button
+          id="proof-save"
+          class="primary"
+          type="button"
+          data-i18n="workbench.downloadPdf"
+          disabled
+        >
+          Download PDF
+        </button>
+        <button
+          id="proof-close"
+          class="icon-button"
+          type="button"
+          data-i18n-aria="workspace.close"
+          data-i18n-title="workspace.close"
+        >
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      <div id="proof-stage" class="proof-stage">
+        <div id="proof-pile" class="proof-pile" aria-hidden="true"></div>
+        <iframe id="proof-frame" hidden></iframe>
+      </div>
+      <div id="proof-status" class="proof-status">
+        <span id="proof-text" role="status"></span>
+        <i class="proof-track" aria-hidden="true"><i id="proof-bar"></i></i>
+      </div>
+    </dialog>
+
+    <dialog
       id="pdf-ready-dialog"
       class="ready-dialog"
       aria-labelledby="ready-title"
@@ -1571,6 +1646,7 @@
     </dialog>
 
     <script src="theme.js"></script>
+    <script src="fold.js"></script>
     <script src="i18n.js"></script>
     <script src="session-i18n.js"></script>
     <script src="sources-i18n.js"></script>
@@ -1599,6 +1675,7 @@
     <script src="sheets-ui.js"></script>
     <script src="history-ui.js"></script>
     <script src="ready-ui.js"></script>
+    <script src="proof-ui.js"></script>
     <script src="custom-cards-ui.js"></script>
     <script src="precon-search-ui.js"></script>
     <script src="import-ui.js"></script>

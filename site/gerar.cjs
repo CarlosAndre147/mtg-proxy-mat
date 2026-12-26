@@ -607,7 +607,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
         p: "",
         titulo: T.naoAchei,
         busca: false,
-        corpo: `<h1>${esc(T.naoAchei)}</h1><p class="lead">${esc(T.naoAcheiTexto)}</p><a class="action" href="${url(lang, "/")}">${esc(T["home.print"])}</a>`,
+        corpo: `<h1>${esc(T.naoAchei)}</h1><a class="action" href="${url(lang, "/")}">${esc(T["home.print"])}</a>`,
       }),
     );
   }

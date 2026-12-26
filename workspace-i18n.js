@@ -23,14 +23,14 @@ Object.assign(STRINGS.en, {
   "ready.title.other": "The PDF has {n} {paper} sheets.",
   "ready.titleChanged.one": "The PDF has only what changed, on {n} {paper} sheet.",
   "ready.titleChanged.other": "The PDF has only what changed, on {n} {paper} sheets.",
-  "ready.chrome": "In Chrome, open More settings and leave Scale on Default. With Fit to printable area the cards come out smaller.",
-  "ready.firefox": "In Firefox, open More settings and set Scale to 100. With Fit to page width the cards can come out at another size.",
-  "ready.edge": "In Edge, open the extra print settings and pick the scale that keeps the actual size. The one that fits the printable area makes the cards smaller.",
-  "ready.other": "In the program that opens the PDF, choose a scale of 100% or actual size. The options that fit to the page make the cards smaller.",
+  "ready.chrome": "In Chrome, open More settings and leave Scale on Default.",
+  "ready.firefox": "In Firefox, open More settings and set Scale to 100.",
+  "ready.edge": "In Edge, open the extra print settings and pick the scale that keeps the actual size.",
+  "ready.other": "In the program that opens the PDF, choose a scale of 100% or actual size.",
   "ready.guide": "How to print at 100% in other programs",
   "ready.again": "Download again",
   "ready.checkTitle": "Measure the ruler on the first sheet",
-  "ready.check": "Print the first sheet alone and lay a ruler against the one printed in its margin. It has to measure 100 mm. If it does, the cards are the right size and you can print the rest.",
+  "ready.check": "Print the first sheet and measure the ruler in its margin. At 100 mm, the cards are the right size.",
   "ready.testSheet": "Test sheet",
   "ready.changed.one": "{n} card changed since the last PDF and fits on {sheets}.",
   "ready.changed.other": "{n} cards changed since the last PDF and fit on {sheets}.",
@@ -52,8 +52,7 @@ Object.assign(STRINGS.en, {
   "picker.frameBack": "Back to styles",
   "picker.artBack": "Back to artworks",
   "picker.noEditions": "No editions found.",
-  "footer.storage":
-    "Decks are saved in this browser. Export a backup to keep them elsewhere.",
+  "footer.storage": "Decks are saved in this browser.",
   "footer.legal":
     "Unofficial Fan Content, not approved by or affiliated with Wizards of the Coast. Magic: The Gathering and its materials belong to Wizards of the Coast LLC.",
   "workspace.showSideboard": "See the {n} reserve cards",
@@ -70,8 +69,6 @@ Object.assign(STRINGS.en, {
   "workspace.keepSource": "Keep deck printings",
   "workspace.preferLanguage": "Prefer card language",
   "workspace.emptyHeading": "Your next game starts here.",
-  "workspace.emptyBody":
-    "Import a deck, review the cards and combine everything into one PDF.",
   "workspace.versions": "Versions & precon",
   "workspace.print": "Prepare PDF",
   "workspace.deferredFailed":
@@ -130,14 +127,14 @@ Object.assign(STRINGS.pt, {
   "ready.title.other": "O PDF tem {n} folhas {paper}.",
   "ready.titleChanged.one": "O PDF tem só o que mudou, em {n} folha {paper}.",
   "ready.titleChanged.other": "O PDF tem só o que mudou, em {n} folhas {paper}.",
-  "ready.chrome": "No Chrome, abra Mais definições e deixe a Escala em Padrão. Em Ajustar à área de impressão as cartas saem menores.",
-  "ready.firefox": "No Firefox, abra Mais configurações e ponha a Escala em 100. Em Ajustar à largura da página as cartas podem sair de outro tamanho.",
-  "ready.edge": "No Edge, abra as outras configurações de impressão e escolha a escala que mantém o tamanho real. A que ajusta à área imprimível deixa as cartas menores.",
-  "ready.other": "No programa em que você abrir o PDF, escolha a escala de 100% ou o tamanho real. As opções que ajustam à página deixam as cartas menores.",
+  "ready.chrome": "No Chrome, abra Mais definições e deixe a Escala em Padrão.",
+  "ready.firefox": "No Firefox, abra Mais configurações e ponha a Escala em 100.",
+  "ready.edge": "No Edge, abra as outras configurações de impressão e escolha a escala que mantém o tamanho real.",
+  "ready.other": "No programa em que você abrir o PDF, escolha a escala de 100% ou o tamanho real.",
   "ready.guide": "Como imprimir em 100% em outros programas",
   "ready.again": "Baixar de novo",
   "ready.checkTitle": "Meça a régua da primeira folha",
-  "ready.check": "Imprima só a primeira folha e encoste uma régua na que saiu impressa na margem. Ela tem que medir 100 mm. Se medir, as cartas estão no tamanho certo e você pode imprimir o resto.",
+  "ready.check": "Imprima a primeira folha e meça a régua da margem. Com 100 mm, as cartas estão no tamanho certo.",
   "ready.testSheet": "Folha de teste",
   "ready.changed.one": "{n} carta mudou desde o último PDF e cabe em {sheets}.",
   "ready.changed.other": "{n} cartas mudaram desde o último PDF e cabem em {sheets}.",
@@ -159,8 +156,7 @@ Object.assign(STRINGS.pt, {
   "picker.frameBack": "Voltar aos estilos",
   "picker.artBack": "Voltar às artes",
   "picker.noEditions": "Nenhuma edição encontrada.",
-  "footer.storage":
-    "Seus decks ficam neste navegador. Exporte um backup para guardá-los em outro lugar.",
+  "footer.storage": "Seus decks ficam neste navegador.",
   "footer.legal":
     "Conteúdo de fãs não oficial, sem aprovação ou vínculo com a Wizards of the Coast. Magic: The Gathering e seus materiais pertencem à Wizards of the Coast LLC.",
   "session.lands": "Terrenos",
@@ -180,8 +176,6 @@ Object.assign(STRINGS.pt, {
   "workspace.keepSource": "Preservar versões do deck",
   "workspace.preferLanguage": "Priorizar idioma das cartas",
   "workspace.emptyHeading": "Sua próxima partida começa aqui.",
-  "workspace.emptyBody":
-    "Importe um deck, revise as cartas e junte tudo em um PDF.",
   "workspace.versions": "Versões e precon",
   "workspace.print": "Preparar PDF",
   "workspace.deferredFailed":
@@ -252,9 +246,6 @@ Object.assign(STRINGS.en, {
   "workbench.filter.tokens": "Tokens",
   "workbench.filter.sideboard": "Sideboard",
   "workbench.filter.maybeboard": "Maybeboard",
-  "workbench.popupBlocked":
-    "Allow pop-ups to open the PDF preview in a new tab.",
-  "workbench.preparingPdf": "Preparing your PDF preview…",
 });
 Object.assign(STRINGS.pt, {
   "workbench.importLands": "Terrenos ao importar",
@@ -269,9 +260,6 @@ Object.assign(STRINGS.pt, {
   "workbench.filter.tokens": "Fichas",
   "workbench.filter.sideboard": "Sideboard",
   "workbench.filter.maybeboard": "Maybeboard",
-  "workbench.popupBlocked":
-    "Permita pop-ups para abrir a prévia do PDF em uma nova aba.",
-  "workbench.preparingPdf": "Preparando a prévia do PDF…",
 });
 Object.assign(STRINGS.en, {
   "workbench.customCards": "Custom cards",
@@ -401,7 +389,7 @@ Object.assign(STRINGS.en, {
   "session.catalog": "Compared against {n} precons in the {date} catalog.",
   "session.applySetOne": "Apply to {name}",
   "session.applySetMany": "Apply to the {n} checked decks",
-  "session.reportSummary": "What changed: {changed} switched, {pending} kept",
+  "session.reportSummary": "{changed} switched, {pending} kept",
   "session.undo": "Undo last switch",
 });
 Object.assign(STRINGS.pt, {
@@ -417,8 +405,7 @@ Object.assign(STRINGS.pt, {
   "session.catalog": "Comparado com {n} precons do catálogo de {date}.",
   "session.applySetOne": "Aplicar em {name}",
   "session.applySetMany": "Aplicar nos {n} decks marcados",
-  "session.reportSummary":
-    "O que mudou: {changed} trocadas, {pending} mantidas",
+  "session.reportSummary": "{changed} trocadas, {pending} mantidas",
   "session.undo": "Desfazer última troca",
 });
 Object.assign(STRINGS.en, {

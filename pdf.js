@@ -74,30 +74,6 @@ function cardBackDataUrl() {
   return cardBackPromise;
 }
 
-// A preview may stay open while another is generated. Keep its URL valid
-// until that window closes, then release the Blob rather than retaining
-// every previous PDF for the lifetime of the application.
-const pdfPreviewWindows = new Map();
-let pdfPreviewSweepTimer = null;
-function retainPdfPreview(previewWindow, url) {
-  const previous = pdfPreviewWindows.get(previewWindow);
-  if (previous) URL.revokeObjectURL(previous);
-  pdfPreviewWindows.set(previewWindow, url);
-  if (pdfPreviewSweepTimer) return;
-  const sweep = () => {
-    for (const [tab, blobUrl] of pdfPreviewWindows) {
-      if (tab.closed) {
-        URL.revokeObjectURL(blobUrl);
-        pdfPreviewWindows.delete(tab);
-      }
-    }
-    pdfPreviewSweepTimer = pdfPreviewWindows.size
-      ? setTimeout(sweep, 30000)
-      : null;
-  };
-  pdfPreviewSweepTimer = setTimeout(sweep, 30000);
-}
-
 // The JPEG for one face and its corner colors. Native scans go through the
 // workers; faces painted on the page (translations, split cards) are already
 // JPEGs and only need their corners read.
@@ -369,21 +345,8 @@ window.PdfJob = (() => {
     );
     let sheetCount = ProxyCore.buildPages(decks, options).length;
     if (!sheetCount) throw Error(t("session.printNoCards"));
-    const report = (phase, sheet) => {
-      emit("pdfprogress", { sheet, total: sheetCount, phase });
-      const tab = job.previewWindow;
-      if (!tab) return;
-      // Closing the preview tab is giving up on this PDF.
-      if (tab.closed) return cancel();
-      try {
-        tab.document.body.textContent = t("main.pdf." + phase, {
-          n: sheet,
-          total: sheetCount,
-        });
-      } catch {
-        // The tab was taken to another page.
-      }
-    };
+    const report = (phase, sheet) =>
+      emit("pdfprogress", { sheet, total: sheetCount, phase, preview });
     report("prepare", 0);
     const library = loadPdfLibrary();
     library.catch(() => {});
@@ -408,15 +371,21 @@ window.PdfJob = (() => {
     // Assembling the file holds the page for a moment; show it first.
     await new Promise((resolve) => setTimeout(resolve, 30));
     signal.throwIfAborted();
-    if (preview) {
-      const url = URL.createObjectURL(doc.output("blob"));
-      retainPdfPreview(job.previewWindow, url);
-      job.previewWindow.location.replace(url);
-    } else doc.save("proxy_table_session_proxies.pdf");
+    const name = SessionUI.pdfName(
+      decks.filter((deck) =>
+        pages.some((page) => page.some((slot) => slot.deckId === deck.id)),
+      ),
+      only === "changed",
+    );
+    // The program that opens it shows this instead of an address.
+    doc.setProperties?.({ title: name.replace(/\.pdf$/, "") });
     const summary = ProxyCore.printingSummary(decks, options);
-    // Looking at a preview is not having it on paper.
-    if (!preview) SessionUI.pdfMade?.(left, summary, only === "changed");
-    return summary;
+    const taken = () => SessionUI.pdfMade?.(left, summary, only === "changed");
+    // Looking at a PDF is not having it on paper: it counts when it is saved.
+    if (preview) return { summary, name, blob: doc.output("blob"), taken };
+    doc.save(name);
+    taken();
+    return { summary };
   }
 
   function start({ preview = false, only = "" } = {}) {
@@ -425,24 +394,18 @@ window.PdfJob = (() => {
       emit("pdferror", { message: t("workbench.resolvePending") });
       return Promise.resolve("error");
     }
-    const job = { controller: new AbortController(), previewWindow: null };
-    if (preview) {
-      // Opened within the click itself, or the browser blocks it.
-      const tab = window.open("about:blank", "_blank");
-      if (!tab) {
-        emit("pdferror", { message: t("workbench.popupBlocked") });
-        return Promise.resolve("error");
-      }
-      tab.opener = null;
-      tab.document.title = t("workbench.previewPdf");
-      tab.document.body.textContent = t("workbench.preparingPdf");
-      job.previewWindow = tab;
-    }
+    const job = { controller: new AbortController() };
     current = job;
     job.promise = run(job, preview, only).then(
-      (summary) => {
+      ({ summary, ...file }) => {
         current = null;
-        emit("pdfdone", { sheets: summary.sheets, preview, only, summary });
+        emit("pdfdone", {
+          sheets: summary.sheets,
+          preview,
+          only,
+          summary,
+          ...file,
+        });
         return "done";
       },
       (error) => {
@@ -450,7 +413,6 @@ window.PdfJob = (() => {
         const cancelled = job.controller.signal.aborted;
         // Whatever was still being prepared stops with the job.
         job.controller.abort();
-        job.previewWindow?.close();
         if (cancelled) {
           emit("pdfcancel");
           return "cancel";

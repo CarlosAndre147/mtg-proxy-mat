@@ -140,20 +140,62 @@ window.WorkbenchUI = (() => {
       $("deck-print-" + section).disabled = busy;
     }
   }
+  // A card fails for one of two reasons: no answer, and asking again solves
+  // it, or a name that does not exist, and then another card has to be chosen.
+  const unknown = (e) => !e.card && unknownNames.has(e.name.toLowerCase()),
+    allUnknown = (list) => list.every(unknown);
+  let tried = false,
+    autoTried = false;
+  function missingText(list) {
+    const names = [...new Set(list.map((e) => e.name))];
+    // A name is one whatever the number of copies.
+    const none = allUnknown(list),
+      n = none ? names.length : count(list);
+    return plural(none ? "main.unknown" : "main.missing", n, {
+      n,
+      list: new Intl.ListFormat(uiLangEntry(uiLang).tag).format(
+        names.slice(0, 2),
+      ),
+    });
+  }
+  function solve(prefix, list, busy) {
+    const find = list.length > 0 && allUnknown(list);
+    $(prefix + "-retry").hidden = find;
+    $(prefix + "-find").hidden = !find;
+    for (const part of ["-retry", "-find"]) $(prefix + part).disabled = busy;
+  }
+  async function retry() {
+    $("print-blocked-text").textContent = t("main.retrying");
+    for (const id of ["print-blocked-retry", "missing-retry"])
+      $(id).disabled = true;
+    try {
+      await SessionUI.retryMissing();
+    } catch (error) {
+      console.error(error);
+      hideStatus();
+    } finally {
+      tried = true;
+      SessionUI.updateStats();
+    }
+  }
+  function find() {
+    const held = SessionUI.missing().find(({ entry }) => unknown(entry)) || {
+      deck: SessionUI.activeDeck(),
+      entry: SessionUI.activeDeck()?.failedEntries?.find(unknown),
+    };
+    if (!held.entry) return;
+    if (held.deck.id !== activeId) SessionUI.switchDeck(held.deck.id);
+    window.CardDetail?.add(held.entry);
+  }
+  window.addEventListener("online", () => {
+    autoTried = false;
+    SessionUI.updateStats();
+  });
   function renderNotices(decks, active, busy) {
-    const failed = active.failedEntries || [],
-      missing = count(failed),
-      names = [...new Set(failed.map((e) => e.name))];
-    $("missing-notice").hidden = !missing;
-    $("missing-text").textContent = missing
-      ? plural("main.missing", missing, {
-          n: missing,
-          list: new Intl.ListFormat(uiLangEntry(uiLang).tag).format(
-            names.slice(0, 2),
-          ),
-        })
-      : "";
-    $("retry-missing").disabled = busy;
+    const failed = active.failedEntries || [];
+    $("missing-notice").hidden = !failed.length;
+    $("missing-text").textContent = failed.length ? missingText(failed) : "";
+    solve("missing", failed, busy);
     // Lands left out of the PDF wait without an image; that needs no notice.
     const lands = C.effectivePrintOptions(active, SessionUI.options()).lands,
       pending = count(
@@ -169,13 +211,25 @@ window.WorkbenchUI = (() => {
       n: pending,
     });
     $("load-remaining").disabled = busy;
-    const blocked = decks
-      .filter((d) => d.selected !== false)
-      .reduce((n, d) => n + count(d.failedEntries || []), 0);
-    $("print-blocked-note").hidden = !blocked;
-    $("print-blocked-note").textContent = plural("main.blocked", blocked, {
-      n: blocked,
-    });
+    const held = SessionUI.missing().map((m) => m.entry);
+    $("print-blocked-note").hidden = !held.length;
+    $("print-blocked-text").textContent = !held.length
+      ? ""
+      : allUnknown(held)
+        ? missingText(held)
+        : tried
+          ? t("main.stillOut")
+          : plural("main.blocked", count(held), { n: count(held) });
+    solve("print-blocked", held, busy);
+    if (!held.length) tried = false;
+    $("print-blocked-skip").textContent = plural("main.without", count(held));
+    // A bad moment of the network should not need a click.
+    if (!autoTried && !busy && navigator.onLine && held.some((e) => !unknown(e))) {
+      autoTried = true;
+      setTimeout(() => {
+        if (!sessionBusy() && SessionUI.missing().length) retry();
+      }, 1500);
+    }
   }
   function render(decks, id, busy) {
     follow(id);
@@ -195,7 +249,14 @@ window.WorkbenchUI = (() => {
     show(e.target.value),
   );
   $("add-card").addEventListener("click", () => window.CardDetail?.add());
-  $("retry-missing").addEventListener("click", () => onRetryFailed());
+  for (const prefix of ["missing", "print-blocked"]) {
+    $(prefix + "-retry").addEventListener("click", retry);
+    $(prefix + "-find").addEventListener("click", find);
+  }
+  $("print-blocked-skip").addEventListener("click", () => {
+    SessionUI.leaveOut(SessionUI.missing());
+    if (!$("generate-btn").disabled) $("generate-btn").click();
+  });
   for (const key of ["lands", "tokens", "sideboard", "maybeboard"])
     $("deck-print-" + key).addEventListener("change", async (e) => {
       const active = SessionUI.activeDeck();
@@ -211,7 +272,7 @@ window.WorkbenchUI = (() => {
     });
 
   function versions(open) {
-    $("version-tools").hidden = !open;
+    Fold.show($("version-tools"), open);
     $("toggle-versions").setAttribute("aria-expanded", String(open));
     if (open) {
       SessionUI.refresh();

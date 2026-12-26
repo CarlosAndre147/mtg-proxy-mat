@@ -249,8 +249,7 @@
   function renderMoxfield(found) {
     const links = [...new Set([...pendingMox, ...found.moxfield])];
     const asked = !field.value && source?.hasAttribute("data-moxfield");
-    $("imp-moxfield").hidden = !links.length && !asked;
-    $("imp-mox-links").hidden = !links.length;
+    $("imp-moxfield").hidden = !links.length;
     $("imp-mox-links").replaceChildren(
       ...links.map((link) => {
         const a = el(
@@ -278,7 +277,10 @@
       ...readout(found).map((line) => el("span", line)),
     );
     renderMoxfield(found);
-    $("imp-from").hidden = found.kind !== "empty" || precons().length > 0;
+    $("imp-from").hidden =
+      found.kind !== "empty" ||
+      precons().length > 0 ||
+      !$("imp-moxfield").hidden;
     for (const button of sources)
       button.setAttribute("aria-pressed", button === source);
     const unreadable = found.kind === "list" && found.ignored > 0;
@@ -464,14 +466,7 @@
     setField(asCardLines(field.value));
     field.focus();
   });
-  $("imp-mox-name").addEventListener("input", () => {
-    $("new-deck-name").value = $("imp-mox-name").value;
-    renderTags();
-  });
-  $("new-deck-name").addEventListener("input", () => {
-    $("imp-mox-name").value = $("new-deck-name").value;
-    renderTags();
-  });
+  $("new-deck-name").addEventListener("input", renderTags);
   for (const [key, [id]] of Object.entries(PREFS))
     $(id).addEventListener("change", () => {
       rememberPreference(key, $(id).value);
@@ -495,10 +490,7 @@
     moxfield,
     setField,
     applyPreferences,
-    refresh: () => {
-      $("imp-mox-name").value = $("new-deck-name").value;
-      changed();
-    },
+    refresh: changed,
     value: () => field.value,
   };
   applyPreferences();
