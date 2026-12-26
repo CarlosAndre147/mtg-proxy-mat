@@ -1,4 +1,4 @@
-/* Arquivos do site. Sem listagem de pasta e sem sair da raiz. */
+/* The files of the site. No directory listing, and nothing outside the root. */
 "use strict";
 const fs = require("node:fs/promises"),
   path = require("node:path");
@@ -23,7 +23,7 @@ const TYPES = {
   ".md": "text/markdown; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
 };
-// Nome com o hash do conteúdo, posto pelo build: nunca muda.
+// The build puts the hash of the content in the name, so these never change.
 const HASHED = /\.[0-9a-f]{10}\.[a-z0-9]+$|[\\/]covers[\\/][0-9a-f-]{36}\.webp$/;
 
 function createStatic({ root, dev = false }) {
@@ -40,7 +40,7 @@ function createStatic({ root, dev = false }) {
     if (name === "/") name = "/index.html";
     if (/[\0\\:]/.test(name)) return null;
     const parts = name.split("/");
-    // Nada de "..", arquivo oculto ou pacote instalado.
+    // No "..", hidden file or installed package.
     if (parts.some((p) => p.startsWith(".") || p === "node_modules"))
       return null;
     const file = path.join(base, ...parts);
@@ -71,8 +71,8 @@ function createStatic({ root, dev = false }) {
     return `"${entry.tag}"`;
   }
 
-  // Cada página tem um endereço só: /guide. Quem pede Markdown recebe a mesma
-  // página em Markdown, quando ela existe.
+  // Each page has a single address, such as /guide. Asked for Markdown, the same
+  // address answers in Markdown when there is a version in it.
   async function page(pathname, accept) {
     const name = pathname === "/" ? "/index" : pathname;
     const names = /\btext\/markdown\b/.test(accept || "") ? [".md", ".html"] : [".html"];

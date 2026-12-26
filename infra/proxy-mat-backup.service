@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up the links, accounts and decks of Proxy Mat
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/proxy-mat/backup.sh save
+TimeoutStartSec=10min

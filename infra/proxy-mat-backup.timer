@@ -1,5 +1,5 @@
 [Unit]
-Description=Guarda os links do site público do Proxy Mat todo dia, antes da cópia do banco
+Description=Back up Proxy Mat every day, before the Postgres backup leaves the machine
 
 [Timer]
 OnCalendar=*-*-* 06:35:00 UTC

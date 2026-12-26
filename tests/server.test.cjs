@@ -18,7 +18,7 @@ try {
 try {
   sharp = require("sharp");
 } catch {}
-const needsDb = { skip: !sqlite && "node:sqlite indisponível" };
+const needsDb = { skip: !sqlite && "node:sqlite is not available" };
 const needsAll = { skip: (!sqlite || !sharp) && "sem sqlite ou sharp" };
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "proxy-table-"));
@@ -76,7 +76,7 @@ function site() {
   write("index.html.gz", gzipSync("<p>oi</p>"));
   write("app1.0123456789.js", "let a=1");
   write("data/x.json", "{}");
-  write(".segredo", "x");
+  write(".secret", "x");
   return root;
 }
 
@@ -119,7 +119,7 @@ test("static files: no listing, no traversal, no hidden files", async (t) => {
     "/data",
     "/data/",
     "/nada",
-    "/.segredo",
+    "/.secret",
     "/../package.json",
     "/..%2f..%2fpackage.json",
     "/%2e%2e/%2e%2e/windows/win.ini",

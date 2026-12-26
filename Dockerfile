@@ -1,4 +1,4 @@
-FROM node:26-alpine AS montagem
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -7,14 +7,14 @@ RUN node scripts/build.cjs && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:26-alpine
 WORKDIR /app
-ENV NODE_ENV=production DATA_DIR=/dados
-COPY --from=montagem /app/node_modules ./node_modules
-COPY --from=montagem /app/package.json ./
-COPY --from=montagem /app/src/core/core.js ./src/core/core.js
-COPY --from=montagem /app/server ./server
-COPY --from=montagem /app/public ./public
-# O volume nomeado nasce com o dono desta pasta.
-RUN mkdir /dados && chown node:node /dados
+ENV NODE_ENV=production DATA_DIR=/data
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/package.json ./
+COPY --from=build /app/src/core/core.js ./src/core/core.js
+COPY --from=build /app/server ./server
+COPY --from=build /app/public ./public
+# A named volume takes the owner of this folder when it is created.
+RUN mkdir /data && chown node:node /data
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --start-interval=1s \

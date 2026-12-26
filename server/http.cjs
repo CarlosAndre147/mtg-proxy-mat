@@ -1,5 +1,6 @@
-/* Respostas, corpo com limite e limite por IP, comuns às rotas da API. */
+/* Answers, bodies with a size limit and per-IP limits, shared by the API routes. */
 "use strict";
+const { gunzipSync } = require("node:zlib");
 
 const SECURITY = {
   "X-Content-Type-Options": "nosniff",
@@ -7,10 +8,10 @@ const SECURITY = {
 };
 
 class ApiError extends Error {
-  constructor(status, erro) {
-    super(erro);
+  constructor(status, code) {
+    super(code);
     this.status = status;
-    this.code = erro;
+    this.code = code;
   }
 }
 
@@ -36,14 +37,31 @@ function sendJson(res, status, value, headers = {}) {
   );
 }
 
+// A JSON body kept gzipped: sent as it is, or unpacked for who does not take gzip.
+function sendPacked(req, res, packed, headers = {}) {
+  const gzip = /\bgzip\b/.test(req.headers["accept-encoding"] || "");
+  send(
+    res,
+    200,
+    {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      Vary: "Accept-Encoding",
+      ...headers,
+      ...(gzip ? { "Content-Encoding": "gzip" } : {}),
+    },
+    gzip ? packed : gunzipSync(packed),
+  );
+}
+
 async function readBytes(req, limit) {
   if (Number(req.headers["content-length"]) > limit)
-    throw new ApiError(413, "rate_limited");
+    throw new ApiError(413, "too_large");
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > limit) throw new ApiError(413, "rate_limited");
+    if (size > limit) throw new ApiError(413, "too_large");
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
@@ -61,13 +79,13 @@ async function readJson(req, limit) {
   }
 }
 
-// O contêiner não publica porta: quem chega é o túnel, que preenche o cabeçalho.
+// The container publishes no port: requests come through the tunnel, which sets the header.
 const clientIp = (req) =>
   String(
     req.headers["cf-connecting-ip"] || req.socket.remoteAddress || "?",
   ).slice(0, 64);
 
-// Janela fixa em memória. take() devolve quanto do pedido ainda cabe.
+// A fixed window in memory. take() returns how much of the request still fits.
 function createLimiter(max, windowMs, now = Date.now) {
   const seen = new Map();
   return {
@@ -93,6 +111,7 @@ module.exports = {
   ApiError,
   send,
   sendJson,
+  sendPacked,
   readBytes,
   readBody,
   readJson,

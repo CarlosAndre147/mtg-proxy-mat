@@ -14,7 +14,7 @@ try {
 } catch {
   sqlite = false;
 }
-const options = { skip: !sqlite && "node:sqlite indisponível" };
+const options = { skip: !sqlite && "node:sqlite is not available" };
 const ORIGIN = "https://site.test";
 
 // A Google that answers any code "name" with that person's identity.
@@ -29,7 +29,7 @@ function google(change = (claims) => claims) {
       calls.push({ url, sent });
       const claims = change({
         iss: "https://accounts.google.com",
-        aud: "cliente",
+        aud: "client",
         exp: Date.now() / 1000 + 3600,
         sub: "g-" + sent.code,
         given_name: sent.code,
@@ -43,15 +43,15 @@ function google(change = (claims) => claims) {
 
 async function start(t, extra = {}, fake = google()) {
   const dataDir =
-    extra.dataDir || fs.mkdtempSync(path.join(os.tmpdir(), "proxy-conta-"));
+    extra.dataDir || fs.mkdtempSync(path.join(os.tmpdir(), "proxy-account-"));
   const app = createApp({
     root: dataDir,
     dataDir,
     fetch: fake.fetch,
     account: {
       origin: ORIGIN,
-      clientId: "cliente",
-      clientSecret: "segredo",
+      clientId: "client",
+      clientSecret: "secret",
       ...extra.account,
     },
   });
@@ -165,11 +165,11 @@ async function device(server, who) {
     }
     return response;
   };
-  const account = (await (await ask("")).json()).conta.id;
+  const account = (await (await ask("")).json()).account.id;
   const storage = memory(),
     moves = [];
   const api = {
-    changes: async (since) => (await ask("/decks?desde=" + since)).json(),
+    changes: async (since) => (await ask("/decks?since=" + since)).json(),
     read: async (id) => {
       const r = await ask("/decks/" + id);
       return { rev: Number(r.headers.get("x-rev")), record: await r.json() };
@@ -221,7 +221,7 @@ test("signing in: what goes to Google, what comes back, and the cookie", options
   const { call, cookies, login } = server.jar();
   assert.deepEqual(await (await call("/api/account")).json(), {
     login: true,
-    conta: null,
+    account: null,
   });
   const to = new URL((await call("/api/account/sign-in")).headers.get("location"));
   assert.equal(to.origin, "https://accounts.google.com");
@@ -229,20 +229,20 @@ test("signing in: what goes to Google, what comes back, and the cookie", options
   assert.equal(to.searchParams.get("redirect_uri"), ORIGIN + "/api/account/callback");
   assert.equal(to.searchParams.get("code_challenge_method"), "S256");
   const back = await login("Ana");
-  assert.equal(back.headers.get("location"), "/#entrou");
-  const line = back.headers.getSetCookie().find((c) => c.startsWith("__Host-sessao"));
+  assert.equal(back.headers.get("location"), "/#signed-in");
+  const line = back.headers.getSetCookie().find((c) => c.startsWith("__Host-session"));
   for (const flag of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"])
     assert.ok(line.includes(flag), flag);
   assert.ok(server.fake.calls[0].sent.code_verifier.length > 40);
-  assert.equal((await (await call("/api/account")).json()).conta.nome, "Ana");
+  assert.equal((await (await call("/api/account")).json()).account.name, "Ana");
   // Only a hash of the cookie is stored.
   const raw = fs
     .readdirSync(server.dataDir)
     .map((f) => fs.readFileSync(path.join(server.dataDir, f), "latin1"))
     .join("");
-  assert.ok(!raw.includes(cookies.get("__Host-sessao")));
+  assert.ok(!raw.includes(cookies.get("__Host-session")));
   assert.equal((await call("/api/account/sign-out", { method: "POST" })).status, 200);
-  assert.equal((await (await call("/api/account")).json()).conta, null);
+  assert.equal((await (await call("/api/account")).json()).account, null);
   // Back to the page the person left, and never to another site.
   for (const [from, page] of [
     ["/pt", "/pt"],
@@ -257,7 +257,7 @@ test("signing in: what goes to Google, what comes back, and the cookie", options
     const end = await call(
       "/api/account/callback?code=Ana&state=" + searchParams.get("state"),
     );
-    assert.equal(end.headers.get("location"), page + "#entrou");
+    assert.equal(end.headers.get("location"), page + "#signed-in");
   }
 });
 
@@ -266,11 +266,11 @@ test("a sign-in that does not match is refused", options, async (t) => {
   const other = plain.jar();
   assert.equal(
     (await other.login("Ana", { state: "outro" })).headers.get("location"),
-    "/#login-falhou",
+    "/#sign-in-failed",
   );
   assert.equal(
     (await plain.jar().call("/api/account/callback?code=Ana&state=")).headers.get("location"),
-    "/#login-falhou",
+    "/#sign-in-failed",
   );
   for (const change of [
     (c) => ({ ...c, aud: "outro site" }),
@@ -282,9 +282,9 @@ test("a sign-in that does not match is refused", options, async (t) => {
     const browser = (await start(t, {}, google(change))).jar();
     assert.equal(
       (await browser.login("Ana")).headers.get("location"),
-      "/#login-falhou",
+      "/#sign-in-failed",
     );
-    assert.equal(browser.cookies.has("__Host-sessao"), false);
+    assert.equal(browser.cookies.has("__Host-session"), false);
   }
 });
 
@@ -317,11 +317,11 @@ test("a session ends when it expires", options, async (t) => {
   await login("Ana");
   now += 100 * 86400000;
   // The visit renews it, so it outlives the first 180 days.
-  assert.ok((await (await call("/api/account")).json()).conta);
+  assert.ok((await (await call("/api/account")).json()).account);
   now += 100 * 86400000;
-  assert.ok((await (await call("/api/account")).json()).conta);
+  assert.ok((await (await call("/api/account")).json()).account);
   now += 181 * 86400000;
-  assert.equal((await (await call("/api/account")).json()).conta, null);
+  assert.equal((await (await call("/api/account")).json()).account, null);
 });
 
 test("decks go from one device to the other and follow edits and deletions", options, async (t) => {
@@ -505,7 +505,7 @@ test("a deck that changes while the account answers is not overwritten", options
 });
 
 test("limits: size, number of decks and content", options, async (t) => {
-  const server = await start(t, { account: { decks: { maxDecks: 1, maxGz: 5000 } } });
+  const server = await start(t, { account: { decks: { maxDecks: 1, maxPacked: 5000 } } });
   const pc = await device(server, "Ana");
   await pc.save(record("d1", "Alfa"));
   await pc.save(record("d2", "Beta"));
@@ -533,7 +533,7 @@ test("a link from an account shows the deck as it is now, and goes with it", opt
   const make = async (decks) =>
     pc.call("/api/account/links", {
       method: "POST",
-      body: JSON.stringify({ decks, ajustes: { paper: "a4" } }),
+      body: JSON.stringify({ decks, settings: { paper: "a4" } }),
     });
   assert.equal((await make(["nenhum"])).status, 400);
   const { id } = await (await make(["d1"])).json();
@@ -564,7 +564,7 @@ test("deleting the account erases everything it kept", options, async (t) => {
   await server.close();
   const { DatabaseSync } = require("node:sqlite");
   const db = new DatabaseSync(path.join(server.dataDir, "proxy-mat.db"));
-  for (const table of ["contas", "sessoes", "decks", "links_conta"])
+  for (const table of ["accounts", "sessions", "decks", "account_links"])
     assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0);
   db.close();
 });
@@ -732,19 +732,4 @@ test("an older page that knows no history does not erase it", options, async (t)
   const { rev } = await ana.api.write("d1", 1, { ...row, hist: undefined, deck: { ...row.deck, history: undefined } });
   assert.equal(rev, 1);
   assert.ok((await ana.api.read("d1")).record.deck.history);
-});
-
-test("a database from before the history opens with everything in place", options, async (t) => {
-  const { DatabaseSync } = require("node:sqlite");
-  const { openDatabase } = require("../server/db.cjs");
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "proxy-antes-"));
-  const old = new DatabaseSync(path.join(dir, "proxy-mat.db"));
-  old.exec(`CREATE TABLE decks (conta TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL,
-    sig TEXT NOT NULL, corpo BLOB, portatil BLOB, PRIMARY KEY (conta, id));
-    INSERT INTO decks VALUES ('c', 'd', 1, 's', x'00', x'00')`);
-  old.close();
-  const db = openDatabase(dir);
-  assert.equal(db.prepare("SELECT hist FROM decks").get().hist, "");
-  db.close();
-  openDatabase(dir).close();
 });

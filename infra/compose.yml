@@ -1,10 +1,10 @@
-# O site público do Proxy Mat na VPS. Nenhuma porta é publicada: quem chega é o túnel do Cloudflare, que
-# já existe para o Skulled e enxerga este contêiner pela rede skulled_borda.
-name: playtest
+# Proxy Mat on the server. No port is published: requests come through a Cloudflare tunnel
+# that reaches this container over the shared network.
+name: proxy-mat
 
 services:
   site:
-    image: ghcr.io/carlosandre147/playtest:latest
+    image: ghcr.io/carlosandre147/proxy-mat:latest
     restart: unless-stopped
     mem_limit: 256m
     cap_drop: [ALL]
@@ -12,31 +12,31 @@ services:
     read_only: true
     environment:
       SITE_ORIGIN: https://proxy-mat.carlosandrealmeida.dev
-      # O primeiro endereço, que leva ao de agora.
-      SITE_OLD_HOSTS: playtest.carlosandrealmeida.dev
+      # Earlier addresses, which redirect to the one above.
+      SITE_OLD_HOSTS: proxy-table.carlosandrealmeida.dev,playtest.carlosandrealmeida.dev
       NOTIFY_SEARCH_ENGINES: "1"
-    # GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET. Sem o arquivo, o site fica sem login.
+    # GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Without the file the site has no sign-in.
     env_file:
       - path: ./google.env
         required: false
     tmpfs: [/tmp]
     volumes:
-      # Medidas de nitidez, links curtos, contas e decks. E as cartas do Scryfall, num banco à
-      # parte que se refaz sozinho todo dia (até uns 550 MB durante a troca).
-      - dados:/dados
+      # Accounts, links, statistics and the card database, which is rebuilt every day and
+      # takes up to 550 MB while the new one replaces the old.
+      - data:/data
     logging:
       driver: json-file
       options:
         max-size: 10m
         max-file: "3"
     networks:
-      borda:
-        aliases: [playtest]
+      edge:
+        aliases: [proxy-mat]
 
 volumes:
-  dados:
+  data:
 
 networks:
-  borda:
+  edge:
     external: true
     name: skulled_borda

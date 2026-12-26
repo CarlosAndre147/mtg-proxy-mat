@@ -1,44 +1,44 @@
-/* Avisa Bing, Yandex e os outros do IndexNow quais páginas mudaram desde a última
- * vez. O Google não participa: ele segue o sitemap. */
+/* Tells Bing, Yandex and the others in IndexNow which pages changed since the last time.
+ * Google does not take part: it follows the sitemap. */
 "use strict";
 const fs = require("node:fs"),
   path = require("node:path");
 
-async function avisar({ root, db, fetch: fetcher = fetch }) {
+async function notifySearchEngines({ root, db, fetch: fetcher = fetch }) {
   try {
     if (!db) return 0;
-    const { site, chave, paginas } = JSON.parse(
+    const { site, key, pages } = JSON.parse(
       fs.readFileSync(path.join(root, ".pages.json"), "utf8"),
     );
     db.exec(
-      "CREATE TABLE IF NOT EXISTS avisadas (url TEXT PRIMARY KEY, resumo TEXT NOT NULL) WITHOUT ROWID",
+      "CREATE TABLE IF NOT EXISTS announced (url TEXT PRIMARY KEY, digest TEXT NOT NULL) WITHOUT ROWID",
     );
-    const antes = new Map(
-      db.prepare("SELECT url, resumo FROM avisadas").all().map((r) => [r.url, r.resumo]),
+    const before = new Map(
+      db.prepare("SELECT url, digest FROM announced").all().map((r) => [r.url, r.digest]),
     );
-    const mudou = paginas.filter(([url, resumo]) => antes.get(url) !== resumo);
-    if (!mudou.length) return 0;
+    const changed = pages.filter(([url, digest]) => before.get(url) !== digest);
+    if (!changed.length) return 0;
     const res = await fetcher("https://api.indexnow.org/indexnow", {
       method: "POST",
       headers: { "Content-Type": "application/json; charset=utf-8" },
       body: JSON.stringify({
         host: new URL(site).host,
-        key: chave,
-        keyLocation: `${site}/${chave}.txt`,
-        urlList: mudou.map(([url]) => url),
+        key,
+        keyLocation: `${site}/${key}.txt`,
+        urlList: changed.map(([url]) => url),
       }),
       signal: AbortSignal.timeout(20000),
     });
-    // Recusado, tenta de novo quando o site subir outra vez.
+    // Refused, it is tried again the next time the site starts.
     if (!res.ok) throw Error(`HTTP ${res.status}`);
-    const guardar = db.prepare("INSERT OR REPLACE INTO avisadas (url, resumo) VALUES (?, ?)");
-    for (const linha of mudou) guardar.run(...linha);
-    console.log(`buscadores avisados de ${mudou.length} páginas`);
-    return mudou.length;
+    const save = db.prepare("INSERT OR REPLACE INTO announced (url, digest) VALUES (?, ?)");
+    for (const row of changed) save.run(...row);
+    console.log(`search engines told about ${changed.length} pages`);
+    return changed.length;
   } catch (error) {
-    console.error(`aviso aos buscadores falhou (${error.message})`);
+    console.error(`could not tell the search engines (${error.message})`);
     return 0;
   }
 }
 
-module.exports = { avisar };
+module.exports = { notifySearchEngines };

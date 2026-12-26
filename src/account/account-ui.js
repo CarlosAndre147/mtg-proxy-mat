@@ -31,7 +31,7 @@ window.AccountUI = (() => {
     onRemoved: (id) => SessionUI.deckRemoved(id),
     api: {
       changes: async (since) =>
-        (await request("/decks?desde=" + since)).json(),
+        (await request("/decks?since=" + since)).json(),
       async read(id) {
         const response = await request(deckPath(id));
         return {
@@ -76,11 +76,11 @@ window.AccountUI = (() => {
       else
         localStorage.setItem(
           "proxy-table-account",
-          [...(account.nome || t("account.menu"))][0].toUpperCase(),
+          [...(account.name || t("account.menu"))][0].toUpperCase(),
         );
     } catch {}
     if (!account) return;
-    const label = account.nome || t("account.menu");
+    const label = account.name || t("account.menu");
     $("account-initial").textContent = [...label][0].toUpperCase();
     $("account-open").setAttribute("aria-label", label);
     $("account-open").title = label;
@@ -173,7 +173,7 @@ window.AccountUI = (() => {
       const response = await request("/links", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ decks: ids, ajustes: settings }),
+        body: JSON.stringify({ decks: ids, settings }),
         signal: AbortSignal.timeout(6000),
       });
       return (await response.json()).id;
@@ -197,18 +197,18 @@ window.AccountUI = (() => {
       asked = false;
       return;
     }
-    if (["#entrou", "#login-falhou"].includes(arrival))
+    if (["#signed-in", "#sign-in-failed"].includes(arrival))
       history.replaceState(null, "", location.pathname + location.search);
     offered = !!answer.login;
-    account = answer.conta || null;
+    account = answer.account || null;
     show(account ? "saving" : "");
-    if (arrival === "#login-falhou") setStatus(t("account.failed"), null, true);
+    if (arrival === "#sign-in-failed") setStatus(t("account.failed"), null, true);
     if (!account) return;
-    if (arrival === "#entrou")
+    if (arrival === "#signed-in")
       await alone(() => library.arrive(account.id));
     await sync();
     // First time on this device: the decks are one click away.
-    if (arrival === "#entrou" && !SessionUI.decks().length) {
+    if (arrival === "#signed-in" && !SessionUI.decks().length) {
       const rows = await S.list("decks");
       if (rows.length) $("library-panel").showPopover();
     }

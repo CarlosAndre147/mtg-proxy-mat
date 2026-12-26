@@ -1,11 +1,12 @@
-/* /api/account: entrar com o Google e manter a sessão. O site guarda do Google só o
-   identificador da conta e o primeiro nome; não pede e-mail nem foto. */
+/* /api/account: signing in with Google and keeping the session. All the site keeps from
+   Google is the account identifier and the first name; it asks for no e-mail or photo. */
 "use strict";
 const { createHash, randomBytes, timingSafeEqual } = require("node:crypto");
 const { ApiError, sendJson, clientIp, createLimiter } = require("./http.cjs");
 
-const DAY = 86400000;
-const SESSION = "__Host-sessao",
+const HOUR = 3600000,
+  DAY = 24 * HOUR;
+const SESSION = "__Host-session",
   LOGIN = "__Host-login";
 const sha = (text) => createHash("sha256").update(text).digest("base64url");
 const token = () => randomBytes(32).toString("base64url");
@@ -22,62 +23,69 @@ function cookie(req, name) {
 const setCookie = (name, value, seconds) =>
   `${name}=${value}; Path=/; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`;
 
+// Where the person signed in from: the start page or that of a language.
+const startPage = (pathname) => /^\/([a-z]{2})?$/.exec(pathname || "")?.[1] || "";
+
+// What answers when the server has no Google keys: the site works without accounts.
+function accountsOff() {
+  const notFound = () => {
+    throw new ApiError(404, "not_found");
+  };
+  return {
+    read: (req, res) => sendJson(res, 200, { login: false }),
+    authenticate() {
+      throw new ApiError(401, "sign_in");
+    },
+    signIn: notFound,
+    callback: notFound,
+    signOut: notFound,
+    remove: notFound,
+    purge() {},
+  };
+}
+
 function createAccounts({
   db,
-  origin: origem,
+  origin,
   clientId,
   clientSecret,
   fetch: fetcher = fetch,
-  autorizar = "https://accounts.google.com/o/oauth2/v2/auth",
-  trocar = "https://oauth2.googleapis.com/token",
+  authorizeUrl = "https://accounts.google.com/o/oauth2/v2/auth",
+  tokenUrl = "https://oauth2.googleapis.com/token",
   sessionDays = 180,
-  loginsPorHora = 40,
+  loginsPerHour = 40,
   now = Date.now,
 } = {}) {
-  const ligado = !!(db && origem && clientId && clientSecret);
-  if (!ligado)
-    return {
-      read: (req, res) => sendJson(res, 200, { login: false }),
-      authenticate() {
-        throw new ApiError(401, "sign_in");
-      },
-      ...Object.fromEntries(
-        ["signIn", "callback", "signOut", "remove"].map((name) => [
-          name,
-          () => {
-            throw new ApiError(404, "not_found");
-          },
-        ]),
-      ),
-      purge() {},
-    };
-  const volta_ = new URL("/api/account/callback", origem).href;
-  const logins = createLimiter(loginsPorHora, 3600000),
-    pedidos = createLimiter(600, 60000);
+  if (!db || !origin || !clientId || !clientSecret) return accountsOff();
+  const redirectUri = new URL("/api/account/callback", origin).href;
+  const sessionSeconds = (sessionDays * DAY) / 1000;
+  const logins = createLimiter(loginsPerHour, HOUR),
+    requests = createLimiter(600, 60000);
   const q = {
-    porGoogle: db.prepare("SELECT id FROM contas WHERE google = ?"),
-    criar: db.prepare(
-      "INSERT INTO contas (id, google, nome, criada) VALUES (?, ?, ?, ?)",
+    byGoogle: db.prepare("SELECT id FROM accounts WHERE google = ?"),
+    create: db.prepare(
+      "INSERT INTO accounts (id, google, name, created_at) VALUES (?, ?, ?, ?)",
     ),
-    nomear: db.prepare("UPDATE contas SET nome = ? WHERE id = ?"),
-    abrir: db.prepare(
-      "INSERT INTO sessoes (hash, conta, expira) VALUES (?, ?, ?)",
+    rename: db.prepare("UPDATE accounts SET name = ? WHERE id = ?"),
+    remove: db.prepare("DELETE FROM accounts WHERE id = ?"),
+    openSession: db.prepare(
+      "INSERT INTO sessions (hash, account, expires_at) VALUES (?, ?, ?)",
     ),
-    achar: db.prepare(
-      `SELECT c.id, c.nome, s.hash, s.expira FROM sessoes s
-       JOIN contas c ON c.id = s.conta WHERE s.hash = ? AND s.expira > ?`,
+    findSession: db.prepare(
+      `SELECT a.id, a.name, s.hash, s.expires_at FROM sessions s
+       JOIN accounts a ON a.id = s.account WHERE s.hash = ? AND s.expires_at > ?`,
     ),
-    esticar: db.prepare("UPDATE sessoes SET expira = ? WHERE hash = ?"),
-    fechar: db.prepare("DELETE FROM sessoes WHERE hash = ?"),
-    vencer: db.prepare("DELETE FROM sessoes WHERE expira <= ?"),
-    excluir: db.prepare(
-      "INSERT OR REPLACE INTO excluidas (id, quando) VALUES (?, ?)",
+    extendSession: db.prepare("UPDATE sessions SET expires_at = ? WHERE hash = ?"),
+    closeSession: db.prepare("DELETE FROM sessions WHERE hash = ?"),
+    dropExpired: db.prepare("DELETE FROM sessions WHERE expires_at <= ?"),
+    markDeleted: db.prepare(
+      "INSERT OR REPLACE INTO deleted_accounts (id, deleted_at) VALUES (?, ?)",
     ),
-    esquecer: db.prepare("DELETE FROM excluidas WHERE quando < ?"),
+    dropDeleted: db.prepare("DELETE FROM deleted_accounts WHERE deleted_at < ?"),
   };
   const purge = () => {
-    q.vencer.run(now());
-    q.esquecer.run(now() - 60 * DAY);
+    q.dropExpired.run(now());
+    q.dropDeleted.run(now() - 60 * DAY);
   };
   purge();
 
@@ -91,23 +99,21 @@ function createAccounts({
     });
     res.end();
   };
-  const buscar = (req) => {
+  const accountOf = (req) => {
     const value = cookie(req, SESSION);
-    return value ? q.achar.get(sha(value), now()) : undefined;
+    return value ? q.findSession.get(sha(value), now()) : undefined;
   };
 
-  // De volta à página de onde a pessoa saiu: a inicial ou a de um idioma.
-  const pagina = (de) => /^\/([a-z]{2})?$/.exec(de || "")?.[1] || "";
-  function entrar(req, res, params) {
+  function signIn(req, res, params) {
     if (!logins.take(clientIp(req))) throw new ApiError(429, "rate_limited");
-    // Só este navegador conhece os três: prendem a volta do Google a ele.
+    // Only this browser knows the three: they tie Google's answer to it.
     const state = token(),
       nonce = token(),
       verifier = token();
-    const to = new URL(autorizar);
+    const to = new URL(authorizeUrl);
     to.search = new URLSearchParams({
       client_id: clientId,
-      redirect_uri: volta_,
+      redirect_uri: redirectUri,
       response_type: "code",
       scope: "openid profile",
       state,
@@ -116,144 +122,129 @@ function createAccounts({
       code_challenge_method: "S256",
       prompt: "select_account",
     });
+    const from = startPage(params.get("return"));
     redirect(res, to.href, [
-      setCookie(
-        LOGIN,
-        [state, nonce, verifier, pagina(params.get("return"))].join("."),
-        600,
-      ),
+      setCookie(LOGIN, [state, nonce, verifier, from].join("."), 600),
     ]);
   }
 
-  // O id_token chega direto do Google por TLS, então a origem dele já está
-  // provada (OpenID Connect Core, 3.1.3.7); faltam o destino, o prazo e o nonce.
-  async function identidade(code, nonce, verifier) {
-    const response = await fetcher(trocar, {
+  // The id_token comes straight from Google over TLS, which already proves where it
+  // came from (OpenID Connect Core, 3.1.3.7). Audience, expiry and nonce are left.
+  async function identify(code, nonce, verifier) {
+    const response = await fetcher(tokenUrl, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         code,
         client_id: clientId,
         client_secret: clientSecret,
-        redirect_uri: volta_,
+        redirect_uri: redirectUri,
         grant_type: "authorization_code",
         code_verifier: verifier,
       }).toString(),
       signal: AbortSignal.timeout(10000),
     });
-    if (!response.ok) throw Error(`troca ${response.status}`);
+    if (!response.ok) throw Error(`token exchange ${response.status}`);
     const { id_token: idToken } = await response.json();
-    const dados = JSON.parse(
+    const claims = JSON.parse(
       Buffer.from(String(idToken).split(".")[1], "base64url").toString("utf8"),
     );
-    if (
-      !["https://accounts.google.com", "accounts.google.com"].includes(
-        dados.iss,
-      ) ||
-      dados.aud !== clientId ||
-      !(dados.exp * 1000 > now() - 60000) ||
-      typeof dados.nonce !== "string" ||
-      !same(dados.nonce, nonce) ||
-      !/^[\w.-]{1,255}$/.test(dados.sub)
-    )
-      throw Error("identidade recusada");
+    const trusted =
+      ["https://accounts.google.com", "accounts.google.com"].includes(claims.iss) &&
+      claims.aud === clientId &&
+      claims.exp * 1000 > now() - 60000 &&
+      typeof claims.nonce === "string" &&
+      same(claims.nonce, nonce) &&
+      /^[\w.-]{1,255}$/.test(claims.sub);
+    if (!trusted) throw Error("identity refused");
     return {
-      google: dados.sub,
-      nome: String(dados.given_name || dados.name || "").slice(0, 60),
+      google: claims.sub,
+      name: String(claims.given_name || claims.name || "").slice(0, 60),
     };
   }
 
-  async function volta(req, res, params) {
+  async function callback(req, res, params) {
     if (!logins.take(clientIp(req))) throw new ApiError(429, "rate_limited");
-    const limpar = setCookie(LOGIN, "", 0);
-    const [state, nonce, verifier, de] = cookie(req, LOGIN).split(".");
-    const inicio = "/" + pagina("/" + (de || ""));
+    const clearLogin = setCookie(LOGIN, "", 0);
+    const [state, nonce, verifier, from] = cookie(req, LOGIN).split(".");
+    const start = "/" + startPage("/" + (from || ""));
     if (params.get("error") === "access_denied")
-      return redirect(res, inicio, [limpar]);
+      return redirect(res, start, [clearLogin]);
     try {
       if (!state || !verifier || !same(params.get("state") || "", state))
-        throw Error("pedido desconhecido");
-      const quem = await identidade(params.get("code") || "", nonce, verifier);
-      let conta = q.porGoogle.get(quem.google)?.id;
-      if (conta) q.nomear.run(quem.nome, conta);
+        throw Error("unknown request");
+      const person = await identify(params.get("code") || "", nonce, verifier);
+      let account = q.byGoogle.get(person.google)?.id;
+      if (account) q.rename.run(person.name, account);
       else {
-        // O mesmo de antes para quem excluiu a conta e voltou.
-        conta = sha("conta:" + quem.google).slice(0, 22);
-        q.criar.run(conta, quem.google, quem.nome, now());
+        // The same id as before for somebody who deleted the account and came back.
+        account = sha("account:" + person.google).slice(0, 22);
+        q.create.run(account, person.google, person.name, now());
       }
-      const antiga = cookie(req, SESSION);
-      if (antiga) q.fechar.run(sha(antiga));
+      const previous = cookie(req, SESSION);
+      if (previous) q.closeSession.run(sha(previous));
       const value = token();
-      q.abrir.run(sha(value), conta, now() + sessionDays * DAY);
-      redirect(res, inicio + "#entrou", [
-        limpar,
-        setCookie(SESSION, value, (sessionDays * DAY) / 1000),
+      q.openSession.run(sha(value), account, now() + sessionDays * DAY);
+      redirect(res, start + "#signed-in", [
+        clearLogin,
+        setCookie(SESSION, value, sessionSeconds),
       ]);
     } catch (error) {
-      console.error(`login recusado (${error.code || error.message})`);
-      redirect(res, inicio + "#login-falhou", [limpar]);
+      console.error(`sign-in refused (${error.code || error.message})`);
+      redirect(res, start + "#sign-in-failed", [clearLogin]);
     }
   }
 
-  function ver(req, res) {
-    const conta = buscar(req);
-    if (!conta) return sendJson(res, 200, { login: true, conta: null });
+  function read(req, res) {
+    const account = accountOf(req);
+    if (!account) return sendJson(res, 200, { login: true, account: null });
     const headers = {};
-    // Quem usa o site não precisa entrar de novo.
-    if (conta.expira - now() < (sessionDays - 7) * DAY) {
-      q.esticar.run(now() + sessionDays * DAY, conta.hash);
+    // Whoever keeps using the site never has to sign in again.
+    if (account.expires_at - now() < (sessionDays - 7) * DAY) {
+      q.extendSession.run(now() + sessionDays * DAY, account.hash);
       headers["Set-Cookie"] = setCookie(
         SESSION,
         cookie(req, SESSION),
-        (sessionDays * DAY) / 1000,
+        sessionSeconds,
       );
     }
-    sendJson(
-      res,
-      200,
-      { login: true, conta: { id: conta.id, nome: conta.nome } },
-      headers,
-    );
+    const { id, name } = account;
+    sendJson(res, 200, { login: true, account: { id, name } }, headers);
   }
 
-  function exigir(req) {
-    const conta = buscar(req);
-    if (!conta) throw new ApiError(401, "sign_in");
-    if (!pedidos.take(conta.id)) throw new ApiError(429, "rate_limited");
-    return conta.id;
+  function authenticate(req) {
+    const account = accountOf(req);
+    if (!account) throw new ApiError(401, "sign_in");
+    if (!requests.take(account.id)) throw new ApiError(429, "rate_limited");
+    return account.id;
   }
 
-  function sair(req, res) {
-    const value = cookie(req, SESSION);
-    if (value) q.fechar.run(sha(value));
+  const leave = (res) =>
     sendJson(res, 200, { ok: true }, { "Set-Cookie": setCookie(SESSION, "", 0) });
+
+  function signOut(req, res) {
+    const value = cookie(req, SESSION);
+    if (value) q.closeSession.run(sha(value));
+    leave(res);
   }
 
-  function apagar(req, res) {
-    const conta = exigir(req);
+  function remove(req, res) {
+    const account = authenticate(req);
     db.exec("BEGIN IMMEDIATE");
     try {
-      for (const table of ["decks", "links_conta", "sessoes"])
-        db.prepare(`DELETE FROM ${table} WHERE conta = ?`).run(conta);
-      db.prepare("DELETE FROM contas WHERE id = ?").run(conta);
-      q.excluir.run(conta, now());
+      for (const table of ["decks", "account_links", "sessions"])
+        db.prepare(`DELETE FROM ${table} WHERE account = ?`).run(account);
+      q.remove.run(account);
+      q.markDeleted.run(account, now());
       db.exec("COMMIT");
     } catch (error) {
       db.exec("ROLLBACK");
       throw error;
     }
-    sendJson(res, 200, { ok: true }, { "Set-Cookie": setCookie(SESSION, "", 0) });
+    leave(res);
   }
 
-  return {
-    signIn: entrar,
-    callback: volta,
-    read: ver,
-    authenticate: exigir,
-    signOut: sair,
-    remove: apagar,
-    purge,
-  };
+  return { signIn, callback, read, authenticate, signOut, remove, purge };
 }
 
 module.exports = { createAccounts };

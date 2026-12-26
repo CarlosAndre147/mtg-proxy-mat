@@ -123,7 +123,7 @@
         row = rows.get(id);
       if (base?.rev === rev || state.foreign(id)) return;
       const edited = !!row && row.sig !== base?.sig;
-      if (change.apagado) {
+      if (change.deleted) {
         // Edited here after being deleted there: it goes back up.
         if (edited) return base && state.agree(id, rev, "");
         if (row && !(await storage.removeIf("decks", id, (r) => storage.rowSignature(r) === row.sig)))

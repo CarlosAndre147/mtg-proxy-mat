@@ -1,11 +1,11 @@
-/* /api/links: guarda o JSON portátil de um deck sob um id curto. */
+/* /api/links: keeps the portable JSON of a few decks under a short id. */
 "use strict";
 const { createHash } = require("node:crypto");
-const { gzipSync, gunzipSync } = require("node:zlib");
+const { gzipSync } = require("node:zlib");
 const {
   ApiError,
-  send,
   sendJson,
+  sendPacked,
   readJson,
   clientIp,
   createLimiter,
@@ -23,19 +23,19 @@ function createLinks({
   postsPerHour = 30,
   getsPerMinute = 120,
   now = Date.now,
-  live: vivo = () => null,
+  live = () => null,
 } = {}) {
   const posts = createLimiter(postsPerHour, 3600000),
     gets = createLimiter(getsPerMinute, 60000);
-  const find = db?.prepare("SELECT hash, corpo FROM links WHERE id = ?"),
-    touch = db?.prepare("UPDATE links SET aberto = ? WHERE id = ?"),
+  const find = db?.prepare("SELECT hash, body FROM links WHERE id = ?"),
+    touch = db?.prepare("UPDATE links SET opened_at = ? WHERE id = ?"),
     insert = db?.prepare(
-      "INSERT INTO links (id, hash, corpo, aberto) VALUES (?, ?, ?, ?)",
+      "INSERT INTO links (id, hash, body, opened_at) VALUES (?, ?, ?, ?)",
     ),
     usage = db?.prepare(
-      "SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(corpo)), 0) AS bytes FROM links",
+      "SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(body)), 0) AS bytes FROM links",
     ),
-    expire = db?.prepare("DELETE FROM links WHERE aberto < ?");
+    expire = db?.prepare("DELETE FROM links WHERE opened_at < ?");
 
   const purge = () => expire?.run(now() - keepDays * DAY);
   purge();
@@ -46,7 +46,7 @@ function createLinks({
     let json;
     try {
       const clean = ProxyCore.validatePortable(data);
-      if (!clean.decks.length) throw new Error("vazio");
+      if (!clean.decks.length) throw new Error("empty");
       json = JSON.stringify(clean);
     } catch {
       throw new ApiError(400, "unsupported");
@@ -78,23 +78,12 @@ function createLinks({
     if (!db) throw new ApiError(503, "source_unavailable");
     const row =
       /^[A-Za-z0-9_-]{10}$/.test(id) && (purge(), find.get(id));
-    // Link de quem tem conta: o corpo sai do deck como ele está agora.
-    const atual = row ? null : /^[\w-]{10}$/.test(id) && vivo(id);
-    if (!row && !atual) throw new ApiError(404, "not_found");
+    // The link of somebody with an account: the decks go out as they are now.
+    const current = row ? null : /^[\w-]{10}$/.test(id) && live(id);
+    if (!row && !current) throw new ApiError(404, "not_found");
     if (row) touch.run(now(), id);
-    const packed = row ? Buffer.from(row.corpo) : gzipSync(atual);
-    const gzip = /\bgzip\b/.test(req.headers["accept-encoding"] || "");
-    send(
-      res,
-      200,
-      {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "no-store",
-        Vary: "Accept-Encoding",
-        ...(gzip ? { "Content-Encoding": "gzip" } : {}),
-      },
-      gzip ? packed : gunzipSync(packed),
-    );
+    const packed = row ? Buffer.from(row.body) : gzipSync(current);
+    sendPacked(req, res, packed);
   }
 
   return { create, open, purge };

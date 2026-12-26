@@ -1,6 +1,8 @@
 {
-  "name": "proxy-table",
-  "version": "1.0.0",
+  "name": "proxy-mat",
+  "version": "2.0.0",
+  "description": "Print Magic: The Gathering proxies at real card size, from a deck link to a PDF",
+  "homepage": "https://proxy-mat.carlosandrealmeida.dev",
   "private": true,
   "scripts": {
     "test": "node --test",

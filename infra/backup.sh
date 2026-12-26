@@ -1,24 +1,25 @@
 #!/usr/bin/env bash
-# Os links, as contas e os decks delas vivem num SQLite dentro da VPS. Todo dia eles são
-# copiados para um banco no Postgres do Skulled, que já vai para fora da máquina no backup
-# dele. O que entra na cópia está em server/backup.cjs.
-#   copia.sh guardar   leva do site para o Postgres
-#   copia.sh voltar    devolve ao site o que faltar nele (não mexe no que já existe)
+# Links, accounts and their decks live in SQLite inside the server. Every day they are
+# copied to a Postgres on the same machine whose backups already go elsewhere.
+# server/backup.cjs decides what is copied.
+#   backup.sh save      from the site to Postgres
+#   backup.sh restore   gives the site back what it is missing; nothing is overwritten
 set -euo pipefail
-site=${SITE_CONTEINER:-playtest-site-1}
-postgres=${BANCO_CONTEINER:-skulled-banco-db-1}
-banco=${BANCO_NOME:-playtest}
-psql() { docker exec -i "$postgres" psql -U supabase_admin -v ON_ERROR_STOP=1 -qAt "$@"; }
-copia() { docker exec -i "$site" node server/backup.cjs "$1"; }
+site=${SITE_CONTAINER:-proxy-mat-site-1}
+postgres=${POSTGRES_CONTAINER:-skulled-banco-db-1}
+user=${POSTGRES_ADMIN:-supabase_admin}
+database=${BACKUP_DATABASE:-proxy_mat}
+psql() { docker exec -i "$postgres" psql -U "$user" -v ON_ERROR_STOP=1 -qAt "$@"; }
+backup() { docker exec -i "$site" node server/backup.cjs "$1"; }
 
-case ${1:?guardar ou voltar} in
-    guardar)
-        [ "$(psql -d postgres -c "select 1 from pg_database where datname = '$banco'")" = 1 ] ||
-            psql -d postgres -c "create database $banco" -c "revoke all on database $banco from public"
-        copia guardar < /dev/null | psql -d "$banco" -f -
+case ${1:?save or restore} in
+    save)
+        [ "$(psql -d postgres -c "select 1 from pg_database where datname = '$database'")" = 1 ] ||
+            psql -d postgres -c "create database $database" -c "revoke all on database $database from public"
+        backup save < /dev/null | psql -d "$database" -f -
         ;;
-    voltar)
-        copia consulta < /dev/null | psql -v FETCH_COUNT=100 -d "$banco" -f - | copia voltar
+    restore)
+        backup query < /dev/null | psql -v FETCH_COUNT=100 -d "$database" -f - | backup restore
         ;;
-    *) echo "uso: copia.sh guardar|voltar"; exit 1 ;;
+    *) echo "usage: backup.sh save|restore"; exit 1 ;;
 esac

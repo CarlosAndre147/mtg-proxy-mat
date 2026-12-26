@@ -1,33 +1,36 @@
-/* A cópia diária, chamada por infra/backup.sh dentro do contêiner.
-     node server/backup.cjs guardar   escreve o SQL que leva tudo para o Postgres
-     node server/backup.cjs voltar    lê as linhas da cópia e põe no site o que falta
-   Sessões e medidas ficam de fora: quem usa entra de novo, e o site mede de novo.
-   Das estatísticas vão as contagens; o caminho de quem aceitou fica só no site. */
+/* The daily backup, run by infra/backup.sh inside the container.
+     node server/backup.cjs save      writes the SQL that takes everything to Postgres
+     node server/backup.cjs query     writes the SQL that reads it back
+     node server/backup.cjs restore   reads those rows and adds what the site is missing
+   Sessions and sharpness measures stay out: people sign in again and the site measures
+   again. Of the statistics only the totals go, never the steps of a visit. */
 "use strict";
 const fs = require("node:fs"),
   path = require("node:path");
 const { openUsage, tailMonth } = require("./usage.cjs");
 
-const TABELAS = {
-  links: ["id", "hash", "corpo", "aberto"],
-  contas: ["id", "google", "nome", "rev", "criada"],
-  decks: ["conta", "id", "rev", "sig", "corpo", "portatil", "hist"],
-  links_conta: ["id", "conta", "chave", "ajustes"],
+const TABLES = {
+  links: ["id", "hash", "body", "opened_at"],
+  accounts: ["id", "google", "name", "rev", "created_at"],
+  decks: ["account", "id", "rev", "sig", "body", "portable", "hist"],
+  account_links: ["id", "account", "key", "settings"],
 };
-// Num arquivo à parte (server/usage.cjs). Só crescem: vale sempre o número maior.
-const USO = {
-  contagens: ["dia", "nome", "chave", "n", "soma"],
-  cartas: ["mes", "carta", "colecao", "decks", "copias", "comandante"],
+const DELETED = ["id", "deleted_at"];
+const BLOBS = ["body", "portable"];
+// The statistics live in their own file (server/usage.cjs). Totals only grow, so the
+// larger number is always the right one. The first three columns are the key.
+const USAGE = {
+  counts: ["day", "name", "key", "n", "total"],
+  cards: ["month", "card", "set_code", "decks", "copies", "commander"],
 };
-const CHAVES_USO = 3;
-const CRIAR_USO = `set client_min_messages = warning;
-create table if not exists uso_contagens (dia text not null, nome text not null, chave text not null, n bigint not null, soma double precision not null, primary key (nome, dia, chave));
-create table if not exists uso_cartas (mes text not null, carta text not null, colecao text not null, decks bigint not null, copias bigint not null, comandante bigint not null, primary key (mes, carta, colecao));
+const USAGE_KEYS = 3;
+const CREATE_USAGE = `set client_min_messages = warning;
+create table if not exists usage_counts (day text not null, name text not null, key text not null, n bigint not null, total double precision not null, primary key (name, day, key));
+create table if not exists usage_cards (month text not null, card text not null, set_code text not null, decks bigint not null, copies bigint not null, commander bigint not null, primary key (month, card, set_code));
 `;
-const EXCLUIDAS = ["id", "quando"];
-const BLOBS = ["corpo", "portatil"];
 
-const campo = (value) =>
+// One value as COPY reads it.
+const copyField = (value) =>
   value === null
     ? "\\N"
     : value instanceof Uint8Array
@@ -37,191 +40,183 @@ const campo = (value) =>
           (c) => ({ "\\": "\\\\", "\t": "\\t", "\n": "\\n", "\r": "\\r" })[c],
         );
 
-// Se a leitura parar no meio, o commit não chega e nada muda na cópia.
-function* guardar(db) {
+function* copyRows(db, table, columns) {
+  yield `copy new_${table} (${columns.join(", ")}) from stdin;\n`;
+  const rows = db.prepare(`SELECT ${columns.join(", ")} FROM ${table}`).iterate();
+  for (const row of rows)
+    yield columns.map((c) => copyField(row[c])).join("\t") + "\n";
+  yield "\\.\n";
+}
+
+// If reading stops halfway the commit never arrives, and the backup stays as it was.
+function* save(db) {
   yield `set client_min_messages = warning;
 begin;
-create table if not exists links (id text primary key, hash text not null, corpo bytea not null, aberto bigint not null);
-create table if not exists contas (id text primary key, google text not null unique, nome text not null, rev bigint not null, criada bigint not null);
-create table if not exists decks (conta text not null, id text not null, rev bigint not null, sig text not null, corpo bytea, portatil bytea, hist text not null default '', primary key (conta, id));
-alter table decks add column if not exists hist text not null default '';
-create table if not exists links_conta (id text primary key, conta text not null, chave text not null, ajustes text not null);
-create temp table novos_excluidas (id text, quando bigint) on commit drop;
+create table if not exists links (id text primary key, hash text not null, body bytea not null, opened_at bigint not null);
+create table if not exists accounts (id text primary key, google text not null unique, name text not null, rev bigint not null, created_at bigint not null);
+create table if not exists decks (account text not null, id text not null, rev bigint not null, sig text not null, body bytea, portable bytea, hist text not null default '', primary key (account, id));
+create table if not exists account_links (id text primary key, account text not null, key text not null, settings text not null);
+create temp table new_deleted_accounts (id text, deleted_at bigint) on commit drop;
 `;
-  // Tudo de um instante só, mesmo com gente gravando.
+  // Everything from a single instant, even with people writing.
   db.exec("BEGIN");
   try {
-    for (const [tabela, colunas] of Object.entries({
-      ...TABELAS,
-      excluidas: EXCLUIDAS,
-    })) {
-      if (TABELAS[tabela])
-        yield `create temp table novos_${tabela} (like ${tabela}) on commit drop;\n`;
-      yield `copy novos_${tabela} (${colunas.join(", ")}) from stdin;\n`;
-      const linhas = db
-        .prepare(`SELECT ${colunas.join(", ")} FROM ${tabela}`)
-        .iterate();
-      for (const linha of linhas)
-        yield colunas.map((c) => campo(linha[c])).join("\t") + "\n";
-      yield "\\.\n";
+    for (const [table, columns] of Object.entries(TABLES)) {
+      yield `create temp table new_${table} (like ${table}) on commit drop;\n`;
+      yield* copyRows(db, table, columns);
     }
+    yield* copyRows(db, "deleted_accounts", DELETED);
   } finally {
     db.exec("COMMIT");
   }
-  // O que falta no site só sai da cópia quando a pessoa excluiu a conta. Volume
-  // perdido, mesmo com gente entrando de novo antes do "voltar", não apaga nada.
-  yield `insert into links select * from novos_links
-  on conflict (id) do update set aberto = excluded.aberto where links.aberto < excluded.aberto;
-delete from links where aberto < (extract(epoch from now()) - 200 * 86400) * 1000;
-create temp table sair on commit drop as
-  select c.id from contas c join novos_excluidas e on e.id = c.id where c.criada <= e.quando;
-delete from links_conta where conta in (select id from sair);
-delete from decks where conta in (select id from sair);
-delete from contas where id in (select id from sair);
-insert into contas select * from novos_contas
-  on conflict (id) do update set nome = excluded.nome, rev = excluded.rev, criada = excluded.criada
-  where (contas.nome, contas.rev, contas.criada) is distinct from (excluded.nome, excluded.rev, excluded.criada);
-insert into decks select * from novos_decks
-  on conflict (conta, id) do update set rev = excluded.rev, sig = excluded.sig, corpo = excluded.corpo, portatil = excluded.portatil, hist = excluded.hist
+  // What the site no longer has leaves the backup only when the person deleted the
+  // account. A lost volume deletes nothing, even if people sign in before the restore.
+  yield `insert into links select * from new_links
+  on conflict (id) do update set opened_at = excluded.opened_at where links.opened_at < excluded.opened_at;
+delete from links where opened_at < (extract(epoch from now()) - 200 * 86400) * 1000;
+create temp table leaving on commit drop as
+  select a.id from accounts a join new_deleted_accounts d on d.id = a.id where a.created_at <= d.deleted_at;
+delete from account_links where account in (select id from leaving);
+delete from decks where account in (select id from leaving);
+delete from accounts where id in (select id from leaving);
+insert into accounts select * from new_accounts
+  on conflict (id) do update set name = excluded.name, rev = excluded.rev, created_at = excluded.created_at
+  where (accounts.name, accounts.rev, accounts.created_at) is distinct from (excluded.name, excluded.rev, excluded.created_at);
+insert into decks select * from new_decks
+  on conflict (account, id) do update set rev = excluded.rev, sig = excluded.sig, body = excluded.body, portable = excluded.portable, hist = excluded.hist
   where (decks.rev, decks.sig) is distinct from (excluded.rev, excluded.sig);
-insert into links_conta select * from novos_links_conta
-  on conflict (id) do update set ajustes = excluded.ajustes where links_conta.ajustes <> excluded.ajustes;
-select (select count(*) from links) || ' links, ' || (select count(*) from contas) || ' contas e '
-  || (select count(corpo) from decks) || ' decks guardados';
+insert into account_links select * from new_account_links
+  on conflict (id) do update set settings = excluded.settings where account_links.settings <> excluded.settings;
+select (select count(*) from links) || ' links, ' || (select count(*) from accounts) || ' accounts and '
+  || (select count(body) from decks) || ' decks saved';
 commit;
 `;
 }
 
-// Num commit próprio, depois das contas: estatística com defeito não segura a cópia delas.
-function* guardarUso(db) {
-  yield CRIAR_USO + "begin;\n";
+// In a commit of its own, after the accounts: broken statistics do not hold them back.
+function* saveUsage(db) {
+  yield CREATE_USAGE + "begin;\n";
   db.exec("BEGIN");
   try {
-    for (const [tabela, colunas] of Object.entries(USO)) {
-      yield `create temp table novos_${tabela} (like uso_${tabela}) on commit drop;
-copy novos_${tabela} (${colunas.join(", ")}) from stdin;\n`;
-      for (const linha of db.prepare(`SELECT ${colunas.join(", ")} FROM ${tabela}`).iterate())
-        yield colunas.map((c) => campo(linha[c])).join("\t") + "\n";
-      yield "\\.\n";
+    for (const [table, columns] of Object.entries(USAGE)) {
+      yield `create temp table new_${table} (like usage_${table}) on commit drop;\n`;
+      yield* copyRows(db, table, columns);
     }
   } finally {
     db.exec("COMMIT");
   }
-  // Só escreve a linha que mudou, para a cópia da cópia não inchar.
-  for (const [tabela, colunas] of Object.entries(USO)) {
-    const soma = colunas.slice(CHAVES_USO);
-    yield `insert into uso_${tabela} as antes select * from novos_${tabela}
-  on conflict (${colunas.slice(0, CHAVES_USO).join(", ")}) do update set ${soma.map((c) => `${c} = greatest(antes.${c}, excluded.${c})`).join(", ")}
-  where ${soma.map((c) => `antes.${c} < excluded.${c}`).join(" or ")};\n`;
+  // Only rows that changed are written, so the backup of the backup stays small.
+  for (const [table, columns] of Object.entries(USAGE)) {
+    const totals = columns.slice(USAGE_KEYS);
+    yield `insert into usage_${table} as old select * from new_${table}
+  on conflict (${columns.slice(0, USAGE_KEYS).join(", ")}) do update set ${totals.map((c) => `${c} = greatest(old.${c}, excluded.${c})`).join(", ")}
+  where ${totals.map((c) => `old.${c} < excluded.${c}`).join(" or ")};\n`;
   }
-  yield `delete from uso_cartas where decks = 1 and mes < '${tailMonth(Date.now())}';
-select (select count(*) from uso_contagens) || ' contagens e ' || (select count(*) from uso_cartas) || ' cartas nas estatísticas';
+  yield `delete from usage_cards where decks = 1 and month < '${tailMonth(Date.now())}';
+select (select count(*) from usage_counts) || ' counts and ' || (select count(*) from usage_cards) || ' cards in the statistics';
 commit;
 `;
 }
 
-// Cada linha é [tabela, colunas…], com o corpo em hexadecimal. O que já existe no
-// site não é tocado: ele pode ter mudado depois da cópia.
-async function voltar(db, linhas, now = Date.now(), uso = null) {
-  const saiu = db.prepare("SELECT 1 FROM excluidas WHERE id = ?");
-  const total = {};
-  const por = Object.fromEntries(
-    Object.entries(TABELAS).map(([tabela, colunas]) => [
-      tabela,
-      db.prepare(
-        `INSERT OR IGNORE INTO ${tabela} (${colunas.join(", ")}) VALUES (${colunas.map(() => "?").join(", ")})`,
-      ),
-    ]),
+const insertInto = (db, table, columns, rest = "") =>
+  db.prepare(
+    `INSERT ${rest ? "" : "OR IGNORE "}INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")}) ${rest}`,
   );
-  const porUso = Object.fromEntries(
-    Object.entries(uso ? USO : {}).map(([tabela, colunas]) => [
-      "uso_" + tabela,
-      uso.prepare(
-        `INSERT INTO ${tabela} (${colunas.join(", ")}) VALUES (${colunas.map(() => "?").join(", ")})
-         ON CONFLICT DO UPDATE SET ${colunas
-           .slice(CHAVES_USO)
-           .map((c) => `${c} = MAX(${c}, excluded.${c})`)
-           .join(", ")}`,
-      ),
-    ]),
+const mapTables = (tables, prepare) =>
+  Object.fromEntries(
+    Object.entries(tables).map(([table, columns]) => [table, prepare(table, columns)]),
   );
-  // São muitas linhas pequenas: um commit só no fim.
-  uso?.exec("BEGIN");
-  for await (const linha of linhas) {
-    if (!linha) continue;
-    const [tabela, ...valores] = JSON.parse(linha);
-    if (tabela.startsWith("uso_")) {
-      if (porUso[tabela])
-        total[tabela] = (total[tabela] || 0) + Number(porUso[tabela].run(...valores).changes);
+
+// Each line is [table, ...columns], with bodies in hexadecimal. What the site already has
+// is not touched: it may have changed after the backup.
+async function restore(db, lines, now = Date.now(), usage = null) {
+  const deleted = db.prepare("SELECT 1 FROM deleted_accounts WHERE id = ?");
+  const insert = mapTables(TABLES, (table, columns) => insertInto(db, table, columns));
+  const insertUsage = mapTables(usage ? USAGE : {}, (table, columns) => {
+    const larger = columns
+      .slice(USAGE_KEYS)
+      .map((c) => `${c} = MAX(${c}, excluded.${c})`);
+    return insertInto(
+      usage,
+      table,
+      columns,
+      `ON CONFLICT DO UPDATE SET ${larger.join(", ")}`,
+    );
+  });
+  const added = {};
+  const count = (table, { changes }) =>
+    (added[table] = (added[table] || 0) + Number(changes));
+  // Many small rows: a single commit at the end.
+  usage?.exec("BEGIN");
+  for await (const line of lines) {
+    if (!line) continue;
+    const [table, ...values] = JSON.parse(line);
+    if (table.startsWith("usage_")) {
+      const statement = insertUsage[table.slice("usage_".length)];
+      if (statement) count(table, statement.run(...values));
       continue;
     }
-    const colunas = TABELAS[tabela];
-    const conta = valores[colunas.indexOf(tabela === "contas" ? "id" : "conta")];
-    if (conta && saiu.get(conta)) continue;
-    colunas.forEach((nome, i) => {
-      if (BLOBS.includes(nome) && valores[i] !== null)
-        valores[i] = Buffer.from(valores[i], "hex");
+    const columns = TABLES[table];
+    const account = values[columns.indexOf(table === "accounts" ? "id" : "account")];
+    if (account && deleted.get(account)) continue;
+    columns.forEach((name, i) => {
+      if (BLOBS.includes(name) && values[i] !== null)
+        values[i] = Buffer.from(values[i], "hex");
     });
-    total[tabela] =
-      (total[tabela] || 0) + Number(por[tabela].run(...valores).changes);
+    count(table, insert[table].run(...values));
   }
-  uso?.exec("COMMIT");
-  // Os números continuam depois do maior deck que voltou, e a era nova faz cada
-  // aparelho comparar tudo de novo.
-  if (total.contas || total.decks)
+  usage?.exec("COMMIT");
+  // Numbers go on after the newest deck that came back, and the new creation time makes
+  // every device compare everything again.
+  if (added.accounts || added.decks)
     db.prepare(
-      `UPDATE contas SET criada = ?, rev = MAX(rev,
-         (SELECT COALESCE(MAX(rev), 0) FROM decks WHERE conta = contas.id))`,
+      `UPDATE accounts SET created_at = ?, rev = MAX(rev,
+         (SELECT COALESCE(MAX(rev), 0) FROM decks WHERE account = accounts.id))`,
     ).run(now);
-  return total;
+  return added;
 }
-const consulta = CRIAR_USO + Object.entries(TABELAS)
-  .map(
-    ([tabela, colunas]) =>
-      `select json_build_array('${tabela}', ${colunas.map((c) =>
-      BLOBS.includes(c)
-        ? `encode(${c}, 'hex')`
-        : // Uma cópia de antes do histórico ainda não tem a coluna.
-          c === "hist"
-          ? "coalesce(to_jsonb(decks) ->> 'hist', '')"
-          : c).join(", ")}) from ${tabela};`,
-  )
-  .concat(
-    Object.entries(USO).map(
-      ([tabela, colunas]) =>
-        `select json_build_array('uso_${tabela}', ${colunas.join(", ")}) from uso_${tabela};`,
-    ),
-  )
-  .join("\n");
 
-module.exports = { guardar, guardarUso, voltar, consulta };
+const selectRows = (table, columns) =>
+  `select json_build_array('${table}', ${columns
+    .map((c) => (BLOBS.includes(c) ? `encode(${c}, 'hex')` : c))
+    .join(", ")}) from ${table};`;
+const query =
+  CREATE_USAGE +
+  [
+    ...Object.entries(TABLES),
+    ...Object.entries(USAGE).map(([table, columns]) => ["usage_" + table, columns]),
+  ]
+    .map(([table, columns]) => selectRows(table, columns))
+    .join("\n");
+
+async function main(action) {
+  if (action === "query") return console.log(query);
+  if (!["save", "restore"].includes(action))
+    throw Error("usage: backup.cjs save|query|restore");
+  const { DatabaseSync } = require("node:sqlite");
+  const dir = process.env.DATA_DIR || "/data";
+  const readOnly = action === "save";
+  const db = new DatabaseSync(path.join(dir, "proxy-mat.db"), {
+    readOnly,
+    timeout: 10000,
+  });
+  const usage = fs.existsSync(path.join(dir, "usage.db"))
+    ? openUsage(dir, { readOnly })
+    : null;
+  if (action === "save") {
+    for (const chunk of save(db)) fs.writeFileSync(1, chunk);
+    if (usage) for (const chunk of saveUsage(usage)) fs.writeFileSync(1, chunk);
+    return;
+  }
+  const lines = require("node:readline").createInterface({ input: process.stdin });
+  const added = await restore(db, lines, Date.now(), usage);
+  console.log("restored:", JSON.stringify(added));
+}
+
+module.exports = { save, saveUsage, restore, query };
 
 if (require.main === module)
-  (async () => {
-    const acao = process.argv[2];
-    if (acao === "consulta") return console.log(consulta);
-    const { DatabaseSync } = require("node:sqlite");
-    const dir = process.env.DATA_DIR || "/dados";
-    const db = new DatabaseSync(path.join(dir, "proxy-mat.db"), {
-      readOnly: acao === "guardar",
-      timeout: 10000,
-    });
-    const uso = fs.existsSync(path.join(dir, "usage.db"))
-      ? openUsage(dir, { readOnly: acao === "guardar" })
-      : null;
-    if (acao === "guardar") {
-      for (const trecho of guardar(db)) fs.writeFileSync(1, trecho);
-      if (uso) for (const trecho of guardarUso(uso)) fs.writeFileSync(1, trecho);
-    } else if (acao === "voltar") {
-      const total = await voltar(
-        db,
-        require("node:readline").createInterface({ input: process.stdin }),
-        Date.now(),
-        uso,
-      );
-      console.log("devolvidos:", JSON.stringify(total));
-    } else throw Error("guardar, voltar ou consulta");
-  })().catch((error) => {
+  main(process.argv[2]).catch((error) => {
     console.error(error.message);
     process.exit(1);
   });

@@ -1,15 +1,9 @@
-/* Os decks de cada conta. O aparelho manda a revisão em que se baseou; se o deck
-   mudou depois dela, a resposta é 409 e quem decide o que fazer é o aparelho. */
+/* The decks of each account. A device sends the revision it started from; if the deck
+   changed after that, the answer is 409 and the device decides what to do. */
 "use strict";
 const { randomBytes } = require("node:crypto");
 const { gzipSync, gunzipSync } = require("node:zlib");
-const {
-  ApiError,
-  send,
-  sendJson,
-  readBytes,
-  readJson,
-} = require("./http.cjs");
+const { ApiError, sendJson, sendPacked, readBytes, readJson } = require("./http.cjs");
 const ProxyCore = require("../src/core/core.js");
 
 const ID = /^[\w-]{1,64}$/;
@@ -17,86 +11,88 @@ const MB = 1024 * 1024;
 
 function createDecks({
   db,
-  // Um deck de 100 cartas diferentes tem uns 540 KB, ou 50 KB comprimido.
-  maxGz = 1.5 * MB,
+  // A deck of 100 different cards takes about 540 KB, or 50 KB compressed.
+  maxPacked = 1.5 * MB,
   maxRaw = 4 * MB,
   maxLinks = 200,
-  maxLink = 4 * MB,
-  porConta = 2,
-  aoMesmoTempo = 12,
+  maxLinkSize = 4 * MB,
+  uploadsPerAccount = 2,
+  uploadsAtOnce = 12,
   maxDecks = 500,
-  maxConta = 100 * MB,
-  maxTudo = 10 * 1024 * MB,
+  maxAccountSize = 100 * MB,
+  maxDatabaseSize = 10 * 1024 * MB,
 } = {}) {
-  if (!db) throw new Error("sem banco");
+  if (!db) throw new Error("no database");
   const q = {
-    lista: db.prepare(
-      "SELECT id, rev, sig, hist, corpo IS NULL AS apagado FROM decks WHERE conta = ? AND rev > ? ORDER BY rev",
+    changes: db.prepare(
+      "SELECT id, rev, sig, hist, body IS NULL AS deleted FROM decks WHERE account = ? AND rev > ? ORDER BY rev",
     ),
-    rev: db.prepare("SELECT rev, criada FROM contas WHERE id = ?"),
-    subir: db.prepare(
-      "UPDATE contas SET rev = rev + 1 WHERE id = ? RETURNING rev",
+    account: db.prepare("SELECT rev, created_at FROM accounts WHERE id = ?"),
+    nextRev: db.prepare(
+      "UPDATE accounts SET rev = rev + 1 WHERE id = ? RETURNING rev",
     ),
-    um: db.prepare(
-      "SELECT rev, corpo FROM decks WHERE conta = ? AND id = ?",
+    body: db.prepare("SELECT rev, body FROM decks WHERE account = ? AND id = ?"),
+    portable: db.prepare(
+      "SELECT portable FROM decks WHERE account = ? AND id = ? AND body IS NOT NULL",
     ),
-    portatil: db.prepare(
-      "SELECT portatil FROM decks WHERE conta = ? AND id = ? AND corpo IS NOT NULL",
+    state: db.prepare(
+      "SELECT rev, sig, hist, body IS NULL AS deleted, COALESCE(LENGTH(body), 0) AS bytes FROM decks WHERE account = ? AND id = ?",
     ),
-    estado: db.prepare(
-      "SELECT rev, sig, hist, corpo IS NULL AS apagado, COALESCE(LENGTH(corpo), 0) AS bytes FROM decks WHERE conta = ? AND id = ?",
+    save: db.prepare(
+      `INSERT INTO decks (account, id, rev, sig, body, portable, hist) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (account, id) DO UPDATE SET rev = excluded.rev, sig = excluded.sig,
+         body = excluded.body, portable = excluded.portable, hist = excluded.hist`,
     ),
-    por: db.prepare(
-      `INSERT INTO decks (conta, id, rev, sig, corpo, portatil, hist) VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (conta, id) DO UPDATE SET rev = excluded.rev, sig = excluded.sig,
-         corpo = excluded.corpo, portatil = excluded.portatil, hist = excluded.hist`,
+    used: db.prepare(
+      "SELECT COUNT(body) AS n, COALESCE(SUM(LENGTH(body)), 0) AS bytes FROM decks WHERE account = ?",
     ),
-    uso: db.prepare(
-      "SELECT COUNT(corpo) AS n, COALESCE(SUM(LENGTH(corpo)), 0) AS bytes FROM decks WHERE conta = ?",
+    pages: db.prepare("PRAGMA page_count"),
+    freePages: db.prepare("PRAGMA freelist_count"),
+    pageSize: db.prepare("PRAGMA page_size"),
+    countLinks: db.prepare("SELECT COUNT(*) AS n FROM account_links WHERE account = ?"),
+    findLink: db.prepare("SELECT id FROM account_links WHERE account = ? AND key = ?"),
+    openLink: db.prepare(
+      "SELECT account, key, settings FROM account_links WHERE id = ?",
     ),
-    paginas: db.prepare("PRAGMA page_count"),
-    livres: db.prepare("PRAGMA freelist_count"),
-    quantos: db.prepare("SELECT COUNT(*) AS n FROM links_conta WHERE conta = ?"),
-    tamanho: db.prepare("PRAGMA page_size"),
-    link: db.prepare("SELECT id FROM links_conta WHERE conta = ? AND chave = ?"),
-    ajustar: db.prepare("UPDATE links_conta SET ajustes = ? WHERE id = ?"),
-    ligar: db.prepare(
-      "INSERT INTO links_conta (id, conta, chave, ajustes) VALUES (?, ?, ?, ?)",
+    updateLink: db.prepare("UPDATE account_links SET settings = ? WHERE id = ?"),
+    addLink: db.prepare(
+      "INSERT INTO account_links (id, account, key, settings) VALUES (?, ?, ?, ?)",
     ),
-    seguir: db.prepare("SELECT conta, chave, ajustes FROM links_conta WHERE id = ?"),
   };
   const checkId = (id) => {
     if (!ID.test(id)) throw new ApiError(400, "unsupported");
   };
-  const conflito = (res, rev) => sendJson(res, 409, { error: "conflict", rev });
-  const cheio = () =>
-    (q.paginas.get().page_count - q.livres.get().freelist_count) *
-      q.tamanho.get().page_size >
-    maxTudo;
-  // Corpos chegando agora: cada um ocupa memória até terminar.
-  const chegando = new Map();
-  let total = 0;
-  async function receber(req, conta) {
-    const meus = chegando.get(conta) || 0;
-    if (meus >= porConta || total >= aoMesmoTempo)
+  const conflict = (res, rev) => sendJson(res, 409, { error: "conflict", rev });
+  const databaseFull = () =>
+    (q.pages.get().page_count - q.freePages.get().freelist_count) *
+      q.pageSize.get().page_size >
+    maxDatabaseSize;
+
+  // Bodies on their way in: each one takes memory until it is done.
+  const uploads = new Map();
+  let uploading = 0;
+  async function receive(req, account) {
+    const own = uploads.get(account) || 0;
+    if (own >= uploadsPerAccount || uploading >= uploadsAtOnce)
       throw new ApiError(429, "rate_limited");
-    chegando.set(conta, meus + 1);
-    total++;
+    uploads.set(account, own + 1);
+    uploading++;
     try {
-      return await readBytes(req, maxGz);
+      return await readBytes(req, maxPacked);
     } finally {
-      total--;
-      const agora = chegando.get(conta) - 1;
-      if (agora) chegando.set(conta, agora);
-      else chegando.delete(conta);
+      uploading--;
+      const left = uploads.get(account) - 1;
+      if (left) uploads.set(account, left);
+      else uploads.delete(account);
     }
   }
-  // A gravação e o número novo saem juntos.
-  function gravar(conta, id, sig, corpo, portatil, hist = "") {
+
+  // The deck and its new number are written together.
+  function save(account, id, { sig = "", body = null, portable = null, hist = "" }) {
     db.exec("BEGIN IMMEDIATE");
     try {
-      const { rev } = q.subir.get(conta);
-      q.por.run(conta, id, rev, sig, corpo, portatil, hist);
+      const { rev } = q.nextRev.get(account);
+      q.save.run(account, id, rev, sig, body, portable, hist);
       db.exec("COMMIT");
       return rev;
     } catch (error) {
@@ -105,155 +101,145 @@ function createDecks({
     }
   }
 
-  function listar(req, res, conta, params) {
-    const desde = Number(params.get("desde")) || 0;
-    const { rev, criada } = q.rev.get(conta);
+  function list(req, res, account, params) {
+    const since = Number(params.get("since")) || 0;
+    const { rev, created_at: era } = q.account.get(account);
     sendJson(res, 200, {
       rev,
-      // Muda quando a conta é refeita ou volta de uma cópia.
-      era: criada,
-      decks: q.lista
-        .all(conta, desde)
-        .map(({ id, rev, sig, hist, apagado }) =>
-          apagado
-            ? { id, rev, apagado: true }
+      // Changes when the account is made again or comes back from a backup.
+      era,
+      decks: q.changes
+        .all(account, since)
+        .map(({ id, rev, sig, hist, deleted }) =>
+          deleted
+            ? { id, rev, deleted: true }
             : { id, rev, sig, ...(hist ? { hist } : {}) },
         ),
     });
   }
 
-  function ler(req, res, conta, id) {
+  function read(req, res, account, id) {
     checkId(id);
-    const row = q.um.get(conta, id);
-    if (!row?.corpo) throw new ApiError(404, "not_found");
-    const packed = Buffer.from(row.corpo);
-    const gzip = /\bgzip\b/.test(req.headers["accept-encoding"] || "");
-    send(
-      res,
-      200,
-      {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "no-store",
-        "X-Rev": String(row.rev),
-        Vary: "Accept-Encoding",
-        ...(gzip ? { "Content-Encoding": "gzip" } : {}),
-      },
-      gzip ? packed : gunzipSync(packed),
-    );
+    const row = q.body.get(account, id);
+    if (!row?.body) throw new ApiError(404, "not_found");
+    sendPacked(req, res, Buffer.from(row.body), { "X-Rev": String(row.rev) });
   }
 
-  async function guardar(req, res, conta, id, params) {
-    checkId(id);
-    const base = Number(params.get("base")) || 0;
-    const bytes = await receber(req, conta);
-    let record, portatil;
+  function parseRecord(bytes, id) {
     try {
-      const raw = gunzipSync(bytes, { maxOutputLength: maxRaw }).toString();
-      record = JSON.parse(raw);
+      const record = JSON.parse(
+        gunzipSync(bytes, { maxOutputLength: maxRaw }).toString(),
+      );
       if (record.id !== id || !/^[\w-]{1,80}$/.test(record.sig)) throw Error();
       if (record.hist != null && !/^\w{1,40}$/.test(record.hist)) throw Error();
       const { decks } = ProxyCore.validatePortable(
         ProxyCore.portableSession([record.deck], record.settings),
       );
-      portatil = gzipSync(JSON.stringify(decks[0]));
+      return {
+        sig: record.sig,
+        hist: record.hist || "",
+        portable: gzipSync(JSON.stringify(decks[0])),
+      };
     } catch {
       throw new ApiError(400, "unsupported");
     }
-    // Lido depois do corpo: enquanto ele chegava, outro aparelho pode ter gravado.
-    const atual = q.estado.get(conta, id);
-    if (atual && !atual.apagado) {
-      // Quem não manda histórico não apaga o que já está guardado.
-      if (atual.sig === record.sig && (!record.hist || record.hist === atual.hist))
-        return sendJson(res, 200, { rev: atual.rev });
-      if (atual.rev !== base) return conflito(res, atual.rev);
+  }
+
+  async function write(req, res, account, id, params) {
+    checkId(id);
+    const base = Number(params.get("base")) || 0;
+    const body = await receive(req, account);
+    const record = parseRecord(body, id);
+    // Read after the body: another device may have written while it was arriving.
+    const current = q.state.get(account, id);
+    if (current && !current.deleted) {
+      // Whoever sends no history does not erase the one already kept.
+      const unchanged =
+        current.sig === record.sig && (!record.hist || record.hist === current.hist);
+      if (unchanged) return sendJson(res, 200, { rev: current.rev });
+      if (current.rev !== base) return conflict(res, current.rev);
     }
-    const uso = q.uso.get(conta);
-    const novo = !atual || atual.apagado;
+    const used = q.used.get(account);
+    const isNew = !current || current.deleted;
     if (
-      (novo && uso.n >= maxDecks) ||
-      uso.bytes - (atual?.bytes || 0) + bytes.length > maxConta ||
-      cheio()
+      (isNew && used.n >= maxDecks) ||
+      used.bytes - (current?.bytes || 0) + body.length > maxAccountSize ||
+      databaseFull()
     )
       throw new ApiError(507, "full");
-    if (!q.rev.get(conta)) throw new ApiError(401, "sign_in");
-    sendJson(res, 200, {
-      rev: gravar(conta, id, record.sig, bytes, portatil, record.hist || ""),
-    });
+    if (!q.account.get(account)) throw new ApiError(401, "sign_in");
+    sendJson(res, 200, { rev: save(account, id, { ...record, body }) });
   }
 
-  function apagar(req, res, conta, id, params) {
+  function remove(req, res, account, id, params) {
     checkId(id);
-    const atual = q.estado.get(conta, id);
-    if (!atual || atual.apagado)
-      return sendJson(res, 200, { rev: atual?.rev || 0 });
-    if (atual.rev !== Number(params.get("base"))) return conflito(res, atual.rev);
-    sendJson(res, 200, { rev: gravar(conta, id, "", null, null) });
+    const current = q.state.get(account, id);
+    if (!current || current.deleted)
+      return sendJson(res, 200, { rev: current?.rev || 0 });
+    if (current.rev !== Number(params.get("base")))
+      return conflict(res, current.rev);
+    sendJson(res, 200, { rev: save(account, id, {}) });
   }
 
-  const montar = (conta, ids, ajustes) => {
+  /* ---- Links that follow the account ---- */
+
+  function assemble(account, ids, settings) {
     const decks = [];
-    let resta = maxLink;
+    let room = maxLinkSize;
     for (const id of ids) {
-      const corpo = q.portatil.get(conta, id)?.portatil;
-      if (!corpo) continue;
-      // Além do limite, gunzipSync recusa em vez de ocupar a memória.
-      const texto = gunzipSync(corpo, { maxOutputLength: Math.max(1, resta) });
-      resta -= texto.length;
-      decks.push({ ...JSON.parse(texto.toString("utf8")), selected: true });
+      const packed = q.portable.get(account, id)?.portable;
+      if (!packed) continue;
+      // Past the limit gunzipSync refuses instead of filling the memory.
+      const text = gunzipSync(packed, { maxOutputLength: Math.max(1, room) });
+      room -= text.length;
+      decks.push({ ...JSON.parse(text.toString("utf8")), selected: true });
     }
     if (!decks.length) return null;
-    return ProxyCore.validatePortable({ version: 1, settings: ajustes, decks });
-  };
+    return ProxyCore.validatePortable({ version: 1, settings, decks });
+  }
 
-  async function criarLink(req, res, conta) {
-    const { decks: ids, ajustes } = await readJson(req, 64 * 1024);
-    let dados;
+  async function createLink(req, res, account) {
+    const { decks: ids, settings } = await readJson(req, 64 * 1024);
+    let session;
     try {
       if (!Array.isArray(ids) || !ids.length || ids.length > 30) throw Error();
       ids.forEach(checkId);
-      if (ids.some((id) => !q.portatil.get(conta, id))) throw Error();
-      dados = montar(conta, ids, ajustes);
+      if (ids.some((id) => !q.portable.get(account, id))) throw Error();
+      session = assemble(account, ids, settings);
     } catch {
       throw new ApiError(400, "unsupported");
     }
-    // O mesmo conjunto de decks tem sempre o mesmo link.
-    const chave = JSON.stringify([...new Set(ids)]);
-    const texto = JSON.stringify(dados.settings || {});
-    let id = q.link.get(conta, chave)?.id;
-    if (id) q.ajustar.run(texto, id);
+    // The same set of decks always has the same link.
+    const key = JSON.stringify([...new Set(ids)]);
+    const kept = JSON.stringify(session.settings || {});
+    let id = q.findLink.get(account, key)?.id;
+    if (id) q.updateLink.run(kept, id);
     else {
-      if (q.quantos.get(conta).n >= maxLinks || cheio())
+      if (q.countLinks.get(account).n >= maxLinks || databaseFull())
         throw new ApiError(507, "full");
       id = randomBytes(8).toString("base64url").slice(0, 10);
-      q.ligar.run(id, conta, chave, texto);
+      q.addLink.run(id, account, key, kept);
     }
     sendJson(res, 201, { id });
   }
 
-  // O corpo de um link que acompanha a conta, ou null se não há mais nada nele.
-  function vivo(id) {
-    const link = q.seguir.get(id);
+  // What a link that follows the account shows today, or null when nothing is left.
+  function live(id) {
+    const link = q.openLink.get(id);
     if (!link) return null;
     try {
-      const dados = montar(
-        link.conta,
-        JSON.parse(link.chave),
-        JSON.parse(link.ajustes),
+      const session = assemble(
+        link.account,
+        JSON.parse(link.key),
+        JSON.parse(link.settings),
       );
-      return dados && JSON.stringify(dados);
+      return session && JSON.stringify(session);
     } catch {
       return null;
     }
   }
 
-  return {
-    list: listar,
-    read: ler,
-    write: guardar,
-    remove: apagar,
-    createLink: criarLink,
-    live: vivo,
-  };
+  return { list, read, write, remove, createLink, live };
 }
 
 module.exports = { createDecks };

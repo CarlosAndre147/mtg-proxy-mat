@@ -1,5 +1,5 @@
 [Unit]
-Description=Procura uma versão nova do site público do Proxy Mat a cada 2 minutos
+Description=Look for a new version of Proxy Mat every 2 minutes
 
 [Timer]
 OnBootSec=2min

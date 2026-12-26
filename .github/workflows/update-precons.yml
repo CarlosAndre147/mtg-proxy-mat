@@ -1,8 +1,7 @@
-name: Atualizar precons
+name: Update precons
 
-# Toda segunda baixa do MTGJSON o que há de novo. Se mudou, comita no main e
-# chama o Publicar, porque um push feito com o token do Actions não dispara
-# outro workflow sozinho.
+# Every Monday, fetches what is new in MTGJSON. If something changed it commits to main and
+# calls Publish, because a push made with the Actions token triggers no other workflow.
 on:
   schedule:
     - cron: "17 9 * * 1"
@@ -17,8 +16,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  atualizar:
-    name: Atualizar o catálogo
+  update:
+    name: Update the catalog
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -30,13 +29,13 @@ jobs:
           node-version: 26
           cache: npm
 
-      - name: Baixar e testar
+      - name: Fetch and test
         run: |
           npm ci --no-audit --no-fund
           npm run update-precons
           npm test
 
-      - name: Guardar e publicar
+      - name: Commit and publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -44,6 +43,6 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(precons): catálogo atualizado do MTGJSON"
+          git commit -m "chore(precons): update the catalog from MTGJSON"
           git push
-          gh workflow run publicar.yml --ref main
+          gh workflow run publish.yml --ref main
