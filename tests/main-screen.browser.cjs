@@ -111,7 +111,7 @@ async (page) => {
       // The grid: columns, first card near the top, no sideways scroll.
       const grid = await p.evaluate(() => ({
         columns: getComputedStyle(
-          document.querySelector("#card-grid"),
+          document.querySelector("#card-grid .card-grid"),
         ).gridTemplateColumns.split(" ").length,
         top: document.querySelector(".card-tile").getBoundingClientRect().top,
         wide: document.documentElement.scrollWidth,
