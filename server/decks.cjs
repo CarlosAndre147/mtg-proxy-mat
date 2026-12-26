@@ -31,7 +31,7 @@ function createDecks({
   if (!db) throw new Error("sem banco");
   const q = {
     lista: db.prepare(
-      "SELECT id, rev, sig, corpo IS NULL AS apagado FROM decks WHERE conta = ? AND rev > ? ORDER BY rev",
+      "SELECT id, rev, sig, hist, corpo IS NULL AS apagado FROM decks WHERE conta = ? AND rev > ? ORDER BY rev",
     ),
     rev: db.prepare("SELECT rev, criada FROM contas WHERE id = ?"),
     subir: db.prepare(
@@ -44,12 +44,12 @@ function createDecks({
       "SELECT portatil FROM decks WHERE conta = ? AND id = ? AND corpo IS NOT NULL",
     ),
     estado: db.prepare(
-      "SELECT rev, sig, corpo IS NULL AS apagado, COALESCE(LENGTH(corpo), 0) AS bytes FROM decks WHERE conta = ? AND id = ?",
+      "SELECT rev, sig, hist, corpo IS NULL AS apagado, COALESCE(LENGTH(corpo), 0) AS bytes FROM decks WHERE conta = ? AND id = ?",
     ),
     por: db.prepare(
-      `INSERT INTO decks (conta, id, rev, sig, corpo, portatil) VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO decks (conta, id, rev, sig, corpo, portatil, hist) VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (conta, id) DO UPDATE SET rev = excluded.rev, sig = excluded.sig,
-         corpo = excluded.corpo, portatil = excluded.portatil`,
+         corpo = excluded.corpo, portatil = excluded.portatil, hist = excluded.hist`,
     ),
     uso: db.prepare(
       "SELECT COUNT(corpo) AS n, COALESCE(SUM(LENGTH(corpo)), 0) AS bytes FROM decks WHERE conta = ?",
@@ -92,11 +92,11 @@ function createDecks({
     }
   }
   // A gravação e o número novo saem juntos.
-  function gravar(conta, id, sig, corpo, portatil) {
+  function gravar(conta, id, sig, corpo, portatil, hist = "") {
     db.exec("BEGIN IMMEDIATE");
     try {
       const { rev } = q.subir.get(conta);
-      q.por.run(conta, id, rev, sig, corpo, portatil);
+      q.por.run(conta, id, rev, sig, corpo, portatil, hist);
       db.exec("COMMIT");
       return rev;
     } catch (error) {
@@ -114,8 +114,10 @@ function createDecks({
       era: criada,
       decks: q.lista
         .all(conta, desde)
-        .map(({ id, rev, sig, apagado }) =>
-          apagado ? { id, rev, apagado: true } : { id, rev, sig },
+        .map(({ id, rev, sig, hist, apagado }) =>
+          apagado
+            ? { id, rev, apagado: true }
+            : { id, rev, sig, ...(hist ? { hist } : {}) },
         ),
     });
   }
@@ -149,6 +151,7 @@ function createDecks({
       const raw = gunzipSync(bytes, { maxOutputLength: maxRaw }).toString();
       record = JSON.parse(raw);
       if (record.id !== id || !/^[\w-]{1,80}$/.test(record.sig)) throw Error();
+      if (record.hist != null && !/^\w{1,40}$/.test(record.hist)) throw Error();
       const { decks } = ProxyCore.validatePortable(
         ProxyCore.portableSession([record.deck], record.settings),
       );
@@ -159,7 +162,9 @@ function createDecks({
     // Lido depois do corpo: enquanto ele chegava, outro aparelho pode ter gravado.
     const atual = q.estado.get(conta, id);
     if (atual && !atual.apagado) {
-      if (atual.sig === record.sig) return sendJson(res, 200, { rev: atual.rev });
+      // Quem não manda histórico não apaga o que já está guardado.
+      if (atual.sig === record.sig && (!record.hist || record.hist === atual.hist))
+        return sendJson(res, 200, { rev: atual.rev });
       if (atual.rev !== base) return conflito(res, atual.rev);
     }
     const uso = q.uso.get(conta);
@@ -172,7 +177,7 @@ function createDecks({
       throw new ApiError(507, "cheio");
     if (!q.rev.get(conta)) throw new ApiError(401, "entre");
     sendJson(res, 200, {
-      rev: gravar(conta, id, record.sig, bytes, portatil),
+      rev: gravar(conta, id, record.sig, bytes, portatil, record.hist || ""),
     });
   }
 

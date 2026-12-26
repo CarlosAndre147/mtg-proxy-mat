@@ -9,7 +9,7 @@ const fs = require("node:fs"),
 const TABELAS = {
   links: ["id", "hash", "corpo", "aberto"],
   contas: ["id", "google", "nome", "rev", "criada"],
-  decks: ["conta", "id", "rev", "sig", "corpo", "portatil"],
+  decks: ["conta", "id", "rev", "sig", "corpo", "portatil", "hist"],
   links_conta: ["id", "conta", "chave", "ajustes"],
 };
 const EXCLUIDAS = ["id", "quando"];
@@ -31,7 +31,8 @@ function* guardar(db) {
 begin;
 create table if not exists links (id text primary key, hash text not null, corpo bytea not null, aberto bigint not null);
 create table if not exists contas (id text primary key, google text not null unique, nome text not null, rev bigint not null, criada bigint not null);
-create table if not exists decks (conta text not null, id text not null, rev bigint not null, sig text not null, corpo bytea, portatil bytea, primary key (conta, id));
+create table if not exists decks (conta text not null, id text not null, rev bigint not null, sig text not null, corpo bytea, portatil bytea, hist text not null default '', primary key (conta, id));
+alter table decks add column if not exists hist text not null default '';
 create table if not exists links_conta (id text primary key, conta text not null, chave text not null, ajustes text not null);
 create temp table novos_excluidas (id text, quando bigint) on commit drop;
 `;
@@ -69,7 +70,7 @@ insert into contas select * from novos_contas
   on conflict (id) do update set nome = excluded.nome, rev = excluded.rev, criada = excluded.criada
   where (contas.nome, contas.rev, contas.criada) is distinct from (excluded.nome, excluded.rev, excluded.criada);
 insert into decks select * from novos_decks
-  on conflict (conta, id) do update set rev = excluded.rev, sig = excluded.sig, corpo = excluded.corpo, portatil = excluded.portatil
+  on conflict (conta, id) do update set rev = excluded.rev, sig = excluded.sig, corpo = excluded.corpo, portatil = excluded.portatil, hist = excluded.hist
   where (decks.rev, decks.sig) is distinct from (excluded.rev, excluded.sig);
 insert into links_conta select * from novos_links_conta
   on conflict (id) do update set ajustes = excluded.ajustes where links_conta.ajustes <> excluded.ajustes;
@@ -117,7 +118,13 @@ async function voltar(db, linhas, now = Date.now()) {
 const consulta = Object.entries(TABELAS)
   .map(
     ([tabela, colunas]) =>
-      `select json_build_array('${tabela}', ${colunas.map((c) => (BLOBS.includes(c) ? `encode(${c}, 'hex')` : c)).join(", ")}) from ${tabela};`,
+      `select json_build_array('${tabela}', ${colunas.map((c) =>
+      BLOBS.includes(c)
+        ? `encode(${c}, 'hex')`
+        : // Uma cópia de antes do histórico ainda não tem a coluna.
+          c === "hist"
+          ? "coalesce(to_jsonb(decks) ->> 'hist', '')"
+          : c).join(", ")}) from ${tabela};`,
   )
   .join("\n");
 

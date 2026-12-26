@@ -131,6 +131,7 @@ function database() {
           updated: r.updated,
           sig: r.sig,
           base: r.base,
+          hist: r.hist,
         })),
       remove: async (store, id) => stores[store].delete(id),
       removeIf: async (store, id, test) =>

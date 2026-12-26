@@ -1,0 +1,353 @@
+/* What happened to a deck: what came in, what left, which PDFs were made.
+   It is found by comparing the list each time the deck is saved, so every way
+   of editing is covered. Histories of two devices join without conflicts. */
+(function (root, factory) {
+  const node = typeof module === "object" && module.exports;
+  const api = factory(node ? require("./core.js") : root.ProxyCore);
+  if (node) module.exports = api;
+  else root.DeckHistory = api;
+})(globalThis, function (core) {
+  "use strict";
+  const MAX = 60;
+  const TOGETHER = 30 * 60000;
+  // What one kind of thing holds: a map from "name|section" to its printings,
+  // each [id, qty, set, number]. The id is "" while it is not known.
+  const groupKey = (name, section) => `${section || "mainboard"}|${name}`;
+  const total = (prints) => prints.reduce((n, p) => n + p[1], 0);
+
+  // The printing the person chose: a sharper scan put in its place by the site
+  // does not count as another one.
+  function chosen(card) {
+    const p = card.prints?.[card.printIndex];
+    if (!p) {
+      const e = card.print || {};
+      return [e.id || "", e.set || "", String(e.cn ?? "")];
+    }
+    if (card.scanSwap?.to === p.id) {
+      const from = card.prints.find((x) => x.id === card.scanSwap.from);
+      return [
+        card.scanSwap.from,
+        from?.set || "",
+        String(from?.collector_number ?? ""),
+      ];
+    }
+    return [p.id, p.set || "", String(p.collector_number ?? "")];
+  }
+  function stateOf(deck) {
+    const state = {};
+    const add = (entry) => {
+      if (entry.section === "tokens" || !(entry.qty > 0)) return;
+      const [id, set, cn] = chosen(entry);
+      const prints = (state[groupKey(entry.name, entry.section)] ||= []);
+      const same = prints.find((p) => p[0] === id && p[2] === set && p[3] === cn);
+      if (same) same[1] += entry.qty;
+      else prints.push([id, entry.qty, set, cn]);
+    };
+    for (const list of [deck.cards, deck.deferredEntries, deck.failedEntries])
+      (list || []).forEach(add);
+    // A sideboard left out of the import still belongs to the deck.
+    for (const section of ["sideboard", "maybeboard"])
+      if (deck.loadedSections?.[section] === false)
+        (deck.originalEntries || [])
+          .filter((e) => e.section === section)
+          .forEach(add);
+    return state;
+  }
+  const samePrints = (a = [], b = []) => {
+    if (total(a) !== total(b)) return false;
+    // An edition not known yet is not another edition.
+    if ([...a, ...b].some((p) => !p[0])) return true;
+    const text = (list) =>
+      list
+        .map((p) => p[0] + " " + p[1])
+        .sort()
+        .join();
+    return text(a) === text(b);
+  };
+  const usable = (h) =>
+    !!h &&
+    Array.isArray(h.events) &&
+    !!h.now &&
+    typeof h.now === "object" &&
+    !!h.have &&
+    typeof h.have === "object";
+  const newId = () =>
+    typeof crypto === "object" && crypto.randomUUID
+      ? crypto.randomUUID().slice(0, 13)
+      : Math.random().toString(36).slice(2, 15);
+  const byTime = (a, b) =>
+    a.to - b.to || a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const cardsIn = (state) =>
+    Object.values(state).reduce((n, prints) => n + total(prints), 0);
+  function push(history, event) {
+    history.events = [...history.events, { id: newId(), ...event }]
+      .sort(byTime)
+      .slice(-MAX);
+  }
+
+  // Compares the deck with what was last seen and writes down the difference.
+  // Returns whether the history changed.
+  function record(deck, { at = Date.now(), type = "edit" } = {}) {
+    const state = stateOf(deck);
+    if (!usable(deck.history)) {
+      if (!Object.keys(state).length) return false;
+      deck.history = { now: state, have: {}, events: [] };
+      push(deck.history, {
+        // A deck older than its history did not arrive now.
+        type: type === "start" ? "start" : "import",
+        from: at,
+        to: at,
+        cards: cardsIn(state),
+        changes: {},
+      });
+      return true;
+    }
+    const old = deck.history,
+      changes = {};
+    let loaded = false;
+    for (const key of new Set([...Object.keys(old.now), ...Object.keys(state)])) {
+      const before = old.now[key] || [],
+        after = state[key] || [];
+      // The set of a replaced scan may no longer be at hand; it was known once.
+      for (const p of after)
+        if (p[0] && !p[2]) {
+          const was = before.find((q) => q[0] === p[0]);
+          if (was) [, , p[2], p[3]] = was;
+        }
+      if (!samePrints(before, after)) changes[key] = [before, after];
+      else if (JSON.stringify(before) !== JSON.stringify(after)) loaded = true;
+    }
+    if (!Object.keys(changes).length) {
+      // Only details that were still unknown; nothing the person did.
+      if (loaded) deck.history = { ...old, now: state };
+      return false;
+    }
+    const history = { ...old, now: state, events: [...old.events] };
+    deck.history = history;
+    const last = history.events.at(-1);
+    if (type === "edit" && last?.type === "edit" && at - last.to < TOGETHER) {
+      const merged = { ...last.changes };
+      for (const [key, [before, after]] of Object.entries(changes)) {
+        const first = merged[key]?.[0] || before;
+        if (samePrints(first, after)) delete merged[key];
+        else merged[key] = [first, after];
+      }
+      // Taken back, the event stays without changes: removed, it would return
+      // from the library or from another device.
+      history.events[history.events.length - 1] = {
+        ...last,
+        to: Math.max(at, last.to),
+        cards: cardsIn(state),
+        changes: merged,
+      };
+      return true;
+    }
+    push(history, { type, from: at, to: at, cards: cardsIn(state), changes });
+    return true;
+  }
+
+  // One printed face as it looked: another edition, language or text is
+  // another card on paper.
+  function paperKey(card) {
+    const [id] = chosen(card);
+    const look = [
+      card.lang || "en",
+      card.overlayTexts || 0,
+      card.forceEnglish ? 1 : 0,
+      card.useOriginalImage ? 1 : 0,
+    ];
+    const plain = look[0] === "en" && !look[1] && !look[2] && !look[3];
+    return (id || card.name) + (plain ? "" : "|" + hash(JSON.stringify(look)));
+  }
+  function hash(text) {
+    let a = 0x811c9dc5,
+      b = 0x01000193;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      a = Math.imul(a ^ c, 0x01000193);
+      b = Math.imul(b ^ c, 0x85ebca6b);
+    }
+    return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+  }
+  // Copies of the chosen decks holding only what no PDF has had yet, and
+  // whether any of them has been in a PDF at all.
+  function missing(decks, options = {}) {
+    let cards = 0,
+      known = false;
+    const result = decks.map((deck) => {
+      const have = usable(deck.history) ? { ...deck.history.have } : {};
+      if (deck.selected !== false && Object.keys(have).length) known = true;
+      const left = [];
+      for (const { card } of core.printableCards([deck], options)) {
+        const key = paperKey(card),
+          had = Math.min(have[key] || 0, card.qty);
+        if (had) have[key] -= had;
+        if (card.qty === had) continue;
+        left.push({ ...card, qty: card.qty - had });
+        cards += card.qty - had;
+      }
+      return { ...deck, cards: left };
+    });
+    return { cards, known, decks: result };
+  }
+  // `left` is what missing() returned when the PDF was asked for. After it,
+  // the deck has on paper everything it held then.
+  function printed(deck, left, { at = Date.now(), sheets, only = false } = {}) {
+    const mine = left.decks.find((d) => d.id === deck.id);
+    if (!mine || !usable(deck.history)) return false;
+    const have = { ...deck.history.have };
+    let cards = 0;
+    for (const card of mine.cards) {
+      const key = paperKey(card);
+      have[key] = (have[key] || 0) + card.qty;
+      cards += card.qty;
+    }
+    deck.history = { ...deck.history, have };
+    push(deck.history, {
+      type: "pdf",
+      from: at,
+      to: at,
+      cards,
+      sheets,
+      ...(only ? { only: true } : {}),
+      changes: {},
+    });
+    return true;
+  }
+
+  // Union of the events and the most ever printed of each card. `theirs` says
+  // what the list is now, because it is the deck that stays.
+  function merge(mine, theirs) {
+    if (!usable(theirs)) return usable(mine) ? mine : undefined;
+    if (!usable(mine)) return theirs;
+    const events = new Map(mine.events.map((e) => [e.id, e]));
+    for (const event of theirs.events) {
+      const here = events.get(event.id);
+      if (!here || byTime(here, event) < 0) events.set(event.id, event);
+    }
+    const have = { ...mine.have };
+    for (const [key, qty] of Object.entries(theirs.have))
+      have[key] = Math.max(have[key] || 0, qty);
+    return {
+      now: theirs.now,
+      have,
+      events: [...events.values()].sort(byTime).slice(-MAX),
+    };
+  }
+  // The same history gives the same mark on every device.
+  function mark(history) {
+    if (!usable(history)) return "";
+    return hash(
+      JSON.stringify([
+        history.events.map((e) => [e.id, e.to]),
+        Object.entries(history.have).sort(([a], [b]) => (a < b ? -1 : 1)),
+      ]),
+    );
+  }
+
+  const ORDER = { added: 0, removed: 1, qty: 2, printing: 3 };
+  function change(key, [before, after]) {
+    const cut = key.indexOf("|"),
+      section = key.slice(0, cut),
+      name = key.slice(cut + 1),
+      a = total(before),
+      b = total(after);
+    if (a !== b)
+      return {
+        kind: !a ? "added" : !b ? "removed" : "qty",
+        name,
+        section,
+        before: a,
+        after: b,
+      };
+    const other = (list, against) =>
+      list.find((p) => !against.some((q) => q[0] === p[0] && q[1] === p[1])) ||
+      list[0];
+    const edition = ([, , set, cn]) => ({ set, cn });
+    return {
+      kind: "printing",
+      name,
+      section,
+      before: edition(other(before, after)),
+      after: edition(other(after, before)),
+    };
+  }
+  // What the page shows, newest first.
+  function view(history) {
+    if (!usable(history)) return [];
+    const told = history.events.filter(
+      (e) => e.type !== "edit" || Object.keys(e.changes || {}).length,
+    );
+    return told.reverse().map((e) => ({
+      id: e.id,
+      type: e.type,
+      from: e.from,
+      to: e.to,
+      cards: e.cards,
+      sheets: e.sheets || 0,
+      only: !!e.only,
+      changes: Object.entries(e.changes || {})
+        .map(([key, pair]) => change(key, pair))
+        .sort(
+          (a, b) => ORDER[a.kind] - ORDER[b.kind] || a.name.localeCompare(b.name),
+        ),
+    }));
+  }
+  const entriesOf = (state) =>
+    Object.entries(state).flatMap(([key, prints]) => {
+      const cut = key.indexOf("|");
+      return prints.map(([id, qty, set, cn]) => ({
+        name: key.slice(cut + 1),
+        section: key.slice(0, cut),
+        qty,
+        ...(id || set ? { print: { ...(id ? { id } : {}), set, cn } } : {}),
+      }));
+    });
+  // The list as it was right after an event, or null when it is gone.
+  function listAt(history, eventId) {
+    if (!usable(history)) return null;
+    const at = history.events.findIndex((e) => e.id === eventId);
+    if (at < 0) return null;
+    const state = { ...history.now };
+    for (const event of history.events.slice(at + 1).reverse())
+      for (const [key, [before]] of Object.entries(event.changes || {}))
+        if (before.length) state[key] = before;
+        else delete state[key];
+    return entriesOf(state);
+  }
+  const listNow = (deck) => entriesOf(stateOf(deck));
+
+  // What to add (positive) or take away (negative) to go from one list to the
+  // other, card by card. `entries` is how the second list names the card.
+  function delta(before, after) {
+    const groups = new Map();
+    const add = (list, sign) => {
+      for (const e of list || []) {
+        if (e.section === "tokens") continue;
+        const section = e.section || "mainboard",
+          key = groupKey(core.normalize(e.name), section);
+        if (!groups.has(key))
+          groups.set(key, { name: e.name, section, qty: 0, entries: [] });
+        const group = groups.get(key);
+        group.qty += sign * e.qty;
+        if (sign > 0) group.entries.push(e);
+      }
+    };
+    add(before, -1);
+    add(after, 1);
+    return [...groups.values()].filter((g) => g.qty);
+  }
+
+  return {
+    MAX,
+    record,
+    missing,
+    printed,
+    merge,
+    mark,
+    view,
+    listAt,
+    listNow,
+    delta,
+  };
+});
