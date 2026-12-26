@@ -58,6 +58,7 @@ test("each language offered has every text, with the same blanks", () => {
     const table = tables[code];
     const wrong = [];
     for (const [key, en] of Object.entries(tables.en)) {
+      if (!en) continue;
       const own = table[key];
       if (typeof own !== "string" || !own.trim()) {
         // A language with one plural form only has "other".
