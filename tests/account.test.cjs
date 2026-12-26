@@ -567,3 +567,90 @@ test("deleting the account erases everything it kept", options, async (t) => {
     assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0);
   db.close();
 });
+
+test("decks cleared from the browser while signed out come back on signing in", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana"),
+    phone = await device(server, "Ana");
+  await pc.save(record("d1", "Alfa"));
+  await pc.sync();
+  await phone.sync();
+  await pc.drop("d1");
+  await pc.engine.arrive(pc.account);
+  await pc.sync();
+  await phone.sync();
+  assert.deepEqual(pc.decks(), [["Alfa", 1]]);
+  assert.deepEqual(phone.decks(), [["Alfa", 1]]);
+});
+
+test("an account made again is noticed by a device that stayed behind", options, async (t) => {
+  let now = 1000;
+  const server = await start(t, { conta: { now: () => now } });
+  const pc = await device(server, "Ana"),
+    phone = await device(server, "Ana");
+  await phone.save(record("d1", "Alfa"));
+  await phone.sync();
+  await pc.call("/api/conta", { method: "DELETE" });
+  now += 1000;
+  await pc.login("Ana");
+  await phone.login("Ana");
+  for (const n of [1, 2, 3, 4]) {
+    await pc.save(record("d9", "Nova", n));
+    await pc.sync();
+  }
+  await phone.sync();
+  await pc.sync();
+  assert.deepEqual(pc.decks(), [
+    ["Alfa", 1],
+    ["Nova", 4],
+  ]);
+  assert.deepEqual(phone.decks(), pc.decks());
+});
+
+test("a deck made to expand is refused, and so are uploads left open", options, async (t) => {
+  const server = await start(t);
+  const pc = await device(server, "Ana");
+  const junk = { ...record("d1", "Alfa"), lixo: "x".repeat(5e6) };
+  const body = gzipSync(JSON.stringify(junk));
+  assert.ok(body.length < 20000);
+  assert.equal(
+    (await pc.call("/api/conta/decks/d1", { method: "PUT", body })).status,
+    400,
+  );
+  const cookie = [...pc.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+  const open = [1, 2].map(() => {
+    const req = require("node:http").request(server.base + "/api/conta/decks/d1", {
+      method: "PUT",
+      headers: { cookie, "content-length": 1000 },
+    });
+    req.on("error", () => {});
+    req.write("a");
+    return req;
+  });
+  await new Promise((r) => setTimeout(r, 100));
+  const good = gzipSync(JSON.stringify(record("d1", "Alfa")));
+  const put = async () =>
+    (await pc.call("/api/conta/decks/d1", { method: "PUT", body: good })).status;
+  assert.equal(await put(), 429);
+  for (const req of open) req.destroy();
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(await put(), 200);
+});
+
+test("links of an account have a limit", options, async (t) => {
+  const server = await start(t, { conta: { decks: { maxLinks: 1 } } });
+  const pc = await device(server, "Ana");
+  await pc.save(record("d1", "Alfa"));
+  await pc.save(record("d2", "Beta"));
+  await pc.sync();
+  const make = async (...decks) =>
+    (
+      await pc.call("/api/conta/links", {
+        method: "POST",
+        body: JSON.stringify({ decks }),
+      })
+    ).status;
+  assert.equal(await make("d1"), 201);
+  assert.equal(await make("d1"), 201);
+  assert.equal(await make("d2"), 507);
+});

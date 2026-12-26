@@ -9,9 +9,11 @@ const fs = require("node:fs"),
 const TABELAS = {
   links: ["id", "hash", "corpo", "aberto"],
   contas: ["id", "google", "nome", "rev", "criada"],
-  decks: ["conta", "id", "rev", "sig", "corpo"],
+  decks: ["conta", "id", "rev", "sig", "corpo", "portatil"],
   links_conta: ["id", "conta", "chave", "ajustes"],
 };
+const EXCLUIDAS = ["id", "quando"];
+const BLOBS = ["corpo", "portatil"];
 
 const campo = (value) =>
   value === null
@@ -29,14 +31,20 @@ function* guardar(db) {
 begin;
 create table if not exists links (id text primary key, hash text not null, corpo bytea not null, aberto bigint not null);
 create table if not exists contas (id text primary key, google text not null unique, nome text not null, rev bigint not null, criada bigint not null);
-create table if not exists decks (conta text not null, id text not null, rev bigint not null, sig text not null, corpo bytea, primary key (conta, id));
+create table if not exists decks (conta text not null, id text not null, rev bigint not null, sig text not null, corpo bytea, portatil bytea, primary key (conta, id));
 create table if not exists links_conta (id text primary key, conta text not null, chave text not null, ajustes text not null);
+create temp table novos_excluidas (id text, quando bigint) on commit drop;
 `;
   // Tudo de um instante só, mesmo com gente gravando.
   db.exec("BEGIN");
   try {
-    for (const [tabela, colunas] of Object.entries(TABELAS)) {
-      yield `create temp table novos_${tabela} (like ${tabela}) on commit drop;\ncopy novos_${tabela} (${colunas.join(", ")}) from stdin;\n`;
+    for (const [tabela, colunas] of Object.entries({
+      ...TABELAS,
+      excluidas: EXCLUIDAS,
+    })) {
+      if (TABELAS[tabela])
+        yield `create temp table novos_${tabela} (like ${tabela}) on commit drop;\n`;
+      yield `copy novos_${tabela} (${colunas.join(", ")}) from stdin;\n`;
       const linhas = db
         .prepare(`SELECT ${colunas.join(", ")} FROM ${tabela}`)
         .iterate();
@@ -47,20 +55,22 @@ create table if not exists links_conta (id text primary key, conta text not null
   } finally {
     db.exec("COMMIT");
   }
-  // Um site vazio não apaga a cópia. Conta excluída no site sai dela também.
+  // O que falta no site só sai da cópia quando a pessoa excluiu a conta. Volume
+  // perdido, mesmo com gente entrando de novo antes do "voltar", não apaga nada.
   yield `insert into links select * from novos_links
   on conflict (id) do update set aberto = excluded.aberto where links.aberto < excluded.aberto;
 delete from links where aberto < (extract(epoch from now()) - 200 * 86400) * 1000;
-delete from contas where exists (select 1 from novos_contas) and id not in (select id from novos_contas);
+create temp table sair on commit drop as
+  select c.id from contas c join novos_excluidas e on e.id = c.id where c.criada <= e.quando;
+delete from links_conta where conta in (select id from sair);
+delete from decks where conta in (select id from sair);
+delete from contas where id in (select id from sair);
 insert into contas select * from novos_contas
   on conflict (id) do update set nome = excluded.nome, rev = excluded.rev, criada = excluded.criada
   where (contas.nome, contas.rev, contas.criada) is distinct from (excluded.nome, excluded.rev, excluded.criada);
-delete from decks where conta not in (select id from contas)
-  or (conta in (select id from novos_contas) and (conta, id) not in (select conta, id from novos_decks));
 insert into decks select * from novos_decks
-  on conflict (conta, id) do update set rev = excluded.rev, sig = excluded.sig, corpo = excluded.corpo
+  on conflict (conta, id) do update set rev = excluded.rev, sig = excluded.sig, corpo = excluded.corpo, portatil = excluded.portatil
   where (decks.rev, decks.sig) is distinct from (excluded.rev, excluded.sig);
-delete from links_conta where conta not in (select id from contas);
 insert into links_conta select * from novos_links_conta
   on conflict (id) do update set ajustes = excluded.ajustes where links_conta.ajustes <> excluded.ajustes;
 select (select count(*) from links) || ' links, ' || (select count(*) from contas) || ' contas e '
@@ -71,7 +81,8 @@ commit;
 
 // Cada linha é [tabela, colunas…], com o corpo em hexadecimal. O que já existe no
 // site não é tocado: ele pode ter mudado depois da cópia.
-async function voltar(db, linhas) {
+async function voltar(db, linhas, now = Date.now()) {
+  const saiu = db.prepare("SELECT 1 FROM excluidas WHERE id = ?");
   const total = {};
   const por = Object.fromEntries(
     Object.entries(TABELAS).map(([tabela, colunas]) => [
@@ -84,18 +95,29 @@ async function voltar(db, linhas) {
   for await (const linha of linhas) {
     if (!linha) continue;
     const [tabela, ...valores] = JSON.parse(linha);
-    const corpo = TABELAS[tabela].indexOf("corpo");
-    if (corpo >= 0 && valores[corpo] !== null)
-      valores[corpo] = Buffer.from(valores[corpo], "hex");
+    const colunas = TABELAS[tabela];
+    const conta = valores[colunas.indexOf(tabela === "contas" ? "id" : "conta")];
+    if (conta && saiu.get(conta)) continue;
+    colunas.forEach((nome, i) => {
+      if (BLOBS.includes(nome) && valores[i] !== null)
+        valores[i] = Buffer.from(valores[i], "hex");
+    });
     total[tabela] =
       (total[tabela] || 0) + Number(por[tabela].run(...valores).changes);
   }
+  // Os números continuam depois do maior deck que voltou, e a era nova faz cada
+  // aparelho comparar tudo de novo.
+  if (total.contas || total.decks)
+    db.prepare(
+      `UPDATE contas SET criada = ?, rev = MAX(rev,
+         (SELECT COALESCE(MAX(rev), 0) FROM decks WHERE conta = contas.id))`,
+    ).run(now);
   return total;
 }
 const consulta = Object.entries(TABELAS)
   .map(
     ([tabela, colunas]) =>
-      `select json_build_array('${tabela}', ${colunas.map((c) => (c === "corpo" ? "encode(corpo, 'hex')" : c)).join(", ")}) from ${tabela};`,
+      `select json_build_array('${tabela}', ${colunas.map((c) => (BLOBS.includes(c) ? `encode(${c}, 'hex')` : c)).join(", ")}) from ${tabela};`,
   )
   .join("\n");
 

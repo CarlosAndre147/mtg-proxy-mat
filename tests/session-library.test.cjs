@@ -462,3 +462,49 @@ test("changed on both sides: the open deck goes on as the copy", async () => {
     ]);
   }
 });
+
+test("an older version brought back from a recent session stays as it was", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"));
+  const old = structuredClone(db.stores.state.get("current").value);
+  await page.edit(0, 7);
+  db.stores.history.clear();
+  db.stores.history.set("h", { id: "h", title: "Alfa", updated: 1, value: old });
+  await page.ui.followLibrary();
+  await page.settle();
+  const again = await open(db);
+  await again.openFirst("recent-sessions");
+  assert.equal(again.ui.decks()[0].cards[0].qty, 1);
+  await again.ui.followLibrary();
+  await again.settle();
+  assert.equal(again.ui.decks()[0].cards[0].qty, 1);
+  await again.edit(0, 2);
+  assert.deepEqual(saved(db), [
+    ["Alfa", 7],
+    ["Alfa (1)", 2],
+  ]);
+});
+
+test("editing a deck another device deleted brings it back", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"));
+  db.stores.decks.clear();
+  page.ui.deckRemoved("d1");
+  await page.settle();
+  assert.deepEqual(saved(db), []);
+  await page.edit(0, 4);
+  assert.deepEqual(saved(db), [["Alfa", 4]]);
+});
+
+test("undoing a deletion does not cover what another device did since", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"));
+  const newer = fromOutside(db, "d1", (r) => (r.deck.cards[0].qty = 7));
+  page
+    .$("saved-decks")
+    .children[0].children.at(-1)
+    .children.at(-1)
+    .click();
+  await page.settle();
+  assert.equal(db.stores.decks.size, 0);
+  db.stores.decks.set("d1", newer);
+  await page.undo();
+  assert.deepEqual(saved(db), [["Alfa", 7]]);
+});

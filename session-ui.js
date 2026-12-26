@@ -1644,6 +1644,11 @@ window.SessionUI = (() => {
     });
     return true;
   }
+  function deckRemoved(rowId) {
+    for (const deck of decks)
+      if (deck.libraryId === rowId) library.removed(deck);
+    persistSession();
+  }
   function deckMoved(move) {
     sync();
     for (const deck of decks)
@@ -1702,7 +1707,8 @@ window.SessionUI = (() => {
     Undo.push({
       text: t("undo.libraryDeleted", { name: title }),
       undo: async () => {
-        await S.put("decks", record);
+        // Another device may have brought it back, with newer changes.
+        await S.update("decks", rowId, (row) => (row ? null : record));
         await renderLibrary();
         window.AccountUI?.changed();
       },
@@ -1829,6 +1835,7 @@ window.SessionUI = (() => {
               $("library-panel").hidePopover();
               restore(stored.value);
               await library.baseline(decks);
+              await library.keepOld(decks);
               changed();
             }),
           ),
@@ -2532,6 +2539,7 @@ window.SessionUI = (() => {
     flushLibrary,
     followLibrary,
     deckMoved,
+    deckRemoved,
     updateStats,
     options,
     decks: () => {

@@ -6,6 +6,7 @@ window.AccountUI = (() => {
   const QUIET = 120000;
   let account = null,
     offered = false,
+    asked = false,
     state = "",
     timer = null,
     running = null,
@@ -27,6 +28,7 @@ window.AccountUI = (() => {
     storage: S,
     newId: () => crypto.randomUUID(),
     onMoved: (move) => SessionUI.deckMoved(move),
+    onRemoved: (id) => SessionUI.deckRemoved(id),
     api: {
       changes: async (since) =>
         (await request("/decks?desde=" + since)).json(),
@@ -168,9 +170,8 @@ window.AccountUI = (() => {
   }
 
   async function start() {
+    asked = true;
     const arrival = location.hash;
-    if (["#entrou", "#login-falhou"].includes(arrival))
-      history.replaceState(null, "", location.pathname + location.search);
     // In the published bundle the session starts right after this script.
     await null;
     await SessionUI.ready;
@@ -178,14 +179,19 @@ window.AccountUI = (() => {
     try {
       answer = await (await request("")).json();
     } catch {
-      // Without an answer nothing is offered; the next visit asks again.
+      // Without an answer nothing is offered; asked again in a while.
+      asked = false;
       return;
     }
+    if (["#entrou", "#login-falhou"].includes(arrival))
+      history.replaceState(null, "", location.pathname + location.search);
     offered = !!answer.login;
     account = answer.conta || null;
     show(account ? "saving" : "");
     if (arrival === "#login-falhou") setStatus(t("account.failed"), null, true);
     if (!account) return;
+    if (arrival === "#entrou")
+      await alone(() => library.arrive(account.id));
     await sync();
     // First time on this device: the decks are one click away.
     if (arrival === "#entrou" && !SessionUI.decks().length) {
@@ -231,11 +237,12 @@ window.AccountUI = (() => {
     if (document.hidden) {
       // A pending save goes now: the tab may not come back.
       if (timer != null) sync();
-    } else if (Date.now() - last > 10000) sync();
+    } else if (Date.now() - last > 10000) resume();
   });
-  window.addEventListener("online", sync);
+  const resume = () => (asked ? sync() : start());
+  window.addEventListener("online", resume);
   setInterval(() => {
-    if (!document.hidden && Date.now() - last >= QUIET) sync();
+    if (!document.hidden && Date.now() - last >= QUIET) resume();
   }, QUIET / 4);
   document.addEventListener("uilangchange", () => show());
   start();
