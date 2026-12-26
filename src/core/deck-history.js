@@ -130,7 +130,8 @@
     const history = { ...old, now: state, events: [...old.events] };
     deck.history = history;
     const last = history.events.at(-1);
-    if (type === "edit" && last?.type === "edit" && at - last.to < TOGETHER) {
+    const joins = type === "edit" || type === "undo";
+    if (joins && last?.type === type && at - last.to < TOGETHER) {
       const merged = { ...last.changes };
       for (const [key, [before, after]] of Object.entries(changes)) {
         const first = merged[key]?.[0] || before;
@@ -257,24 +258,22 @@
       name = key.slice(cut + 1),
       a = total(before),
       b = total(after);
-    if (a !== b)
-      return {
-        kind: !a ? "added" : !b ? "removed" : "qty",
-        name,
-        section,
-        before: a,
-        after: b,
-      };
-    const other = (list, against) =>
-      list.find((p) => !against.some((q) => q[0] === p[0] && q[1] === p[1])) ||
-      list[0];
-    const edition = ([, , set, cn]) => ({ set, cn });
+    // The printing that tells one side from the other.
+    const other = (list, against) => {
+      const p =
+        list.find((p) => !against.some((q) => q[0] === p[0] && q[1] === p[1])) ||
+        list[0];
+      return p ? { id: p[0], set: p[2], cn: p[3] } : null;
+    };
     return {
-      kind: "printing",
+      key,
+      kind: a === b ? "printing" : !a ? "added" : !b ? "removed" : "qty",
       name,
       section,
-      before: edition(other(before, after)),
-      after: edition(other(after, before)),
+      before: a,
+      after: b,
+      was: other(before, after),
+      now: other(after, before),
     };
   }
   // What the page shows, newest first.
@@ -292,7 +291,11 @@
       sheets: e.sheets || 0,
       only: !!e.only,
       changes: Object.entries(e.changes || {})
-        .map(([key, pair]) => change(key, pair))
+        .map(([key, pair]) => ({
+          ...change(key, pair),
+          // Already as it was before: there is nothing to take back.
+          canUndo: !samePrints(pair[0], history.now[key]),
+        }))
         .sort(
           (a, b) => ORDER[a.kind] - ORDER[b.kind] || a.name.localeCompare(b.name),
         ),
@@ -412,12 +415,28 @@
   }
   function planRestore(deck, eventId) {
     const target = listAt(deck.history, eventId);
-    if (!target) return null;
+    return target && planList(deck, target, listNow(deck));
+  }
+  // Takes back what one event did to one card, whatever came after it. The
+  // rest of the deck stays.
+  function planUndo(deck, eventId, key) {
+    const event =
+      usable(deck.history) && deck.history.events.find((e) => e.id === eventId);
+    const pair = event && Object.hasOwn(event.changes || {}, key) && event.changes[key];
+    if (!pair) return null;
+    return planList(
+      deck,
+      entriesOf({ [key]: pair[0] }),
+      entriesOf({ [key]: stateOf(deck)[key] || [] }),
+    );
+  }
+  // From the list some cards have to the one they should have.
+  function planList(deck, target, current) {
     const find = matcher(deck),
       qty = new Map(),
       load = [],
       groups = new Map();
-    for (const e of [...target, ...listNow(deck).map((e) => ({ ...e, qty: 0 }))]) {
+    for (const e of [...target, ...current.map((e) => ({ ...e, qty: 0 }))]) {
       if (isLeftOut(deck, e.section)) continue;
       const key = groupKey(core.normalize(e.name), e.section);
       if (!groups.has(key)) groups.set(key, []);
@@ -442,6 +461,7 @@
     MAX,
     planUpdate,
     planRestore,
+    planUndo,
     record,
     missing,
     printed,

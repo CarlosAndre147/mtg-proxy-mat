@@ -609,6 +609,46 @@ test("going back to a point gives the list it had, and that is one more event", 
   assert.equal(page.ui.history("d1").events[0].type, "restore");
 });
 
+test("what is edited right after a deck arrives is already in its history", async () => {
+  const { page } = await sessionWith(deck("d1", "Alfa", ["A", "B"]));
+  await page.settle();
+  const [arrived] = page.ui.decks();
+  delete arrived.history;
+  page.ui.changed();
+  // Before anything had the time to be saved.
+  arrived.cards[0].qty = 3;
+  page.ui.changed();
+  await page.settle();
+  const [edit, start] = page.ui.history("d1").events;
+  assert.equal(start.cards, 2);
+  assert.deepEqual([edit.type, edit.changes.length], ["edit", 1]);
+});
+
+test("undoing one change leaves the others, keeps the order and is one more event", async () => {
+  const { page } = await sessionWith(linked());
+  await page.settle();
+  const names = () => Array.from(page.ui.decks()[0].cards, (c) => c.qty + " " + c.name),
+    before = names();
+  const cards = page.ui.decks()[0].cards;
+  cards.splice(1, 1);
+  cards[0].qty = 4;
+  page.ui.changed();
+  await page.settle();
+  const [edit] = page.ui.history("d1").events,
+    gone = edit.changes.find((c) => c.kind === "removed");
+  sourceOf(page, {});
+  await page.ui.undoChange("d1", edit.id, gone.key);
+  await page.settle();
+  assert.equal(names()[0], "4 " + before[0].slice(2));
+  assert.ok(names().includes(before[1]));
+  const [undone, first] = page.ui.history("d1").events;
+  assert.deepEqual([undone.type, first.type], ["undo", "edit"]);
+  assert.equal(first.changes.find((c) => c.key === gone.key).canUndo, false);
+  await page.undo();
+  assert.equal(names().includes(before[1]), false);
+  await assert.rejects(page.ui.undoChange("d1", edit.id, "mainboard|Nothing"));
+});
+
 test("what is left to print since the last PDF, across the chosen decks", async () => {
   const { page } = await sessionWith(deck("d1", "Alfa", ["A", "B"]));
   await page.settle();
