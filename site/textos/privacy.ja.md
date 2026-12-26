@@ -42,4 +42,4 @@ Cloudflareは、お客様とこのサイトの間に入っています。IPア�
 
 ## お客様の権利
 
-保存しているデータの開示、訂正、削除を求めることができます。サイト運営者の連絡先は[このサイトについて](/ja/about)のページにあります。
+保存しているデータの開示、訂正、削除をご希望の場合は、[carlosandrealmeida139@gmail.com](mailto:carlosandrealmeida139@gmail.com) までご連絡ください。

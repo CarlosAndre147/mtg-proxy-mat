@@ -42,4 +42,4 @@ Your data is not sold or used for advertising.
 
 ## Your rights
 
-You can ask to see, correct or erase what we have about you. The contact of the person who runs the site is on the [About](/about) page.
+To see, correct or erase what we have about you, write to [carlosandrealmeida139@gmail.com](mailto:carlosandrealmeida139@gmail.com).

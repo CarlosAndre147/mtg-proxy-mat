@@ -42,4 +42,4 @@ I tuoi dati non vengono venduti né usati per la pubblicità.
 
 ## I tuoi diritti
 
-Puoi chiedere di vedere, correggere o cancellare quello che abbiamo su di te. Il contatto di chi gestisce il sito è nella pagina [Informazioni](/it/about).
+Per vedere, correggere o cancellare quello che abbiamo su di te, scrivi a [carlosandrealmeida139@gmail.com](mailto:carlosandrealmeida139@gmail.com).

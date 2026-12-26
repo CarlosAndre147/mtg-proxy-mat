@@ -42,4 +42,4 @@ Seus dados não são vendidos nem usados para publicidade.
 
 ## Seus direitos
 
-Você pode pedir para ver, corrigir ou apagar o que temos sobre você. O contato de quem cuida do site está na página [Sobre](/pt/about).
+Para ver, corrigir ou apagar o que temos sobre você, escreva para [carlosandrealmeida139@gmail.com](mailto:carlosandrealmeida139@gmail.com).

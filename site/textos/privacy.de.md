@@ -42,4 +42,4 @@ Deine Daten werden weder verkauft noch für Werbung verwendet.
 
 ## Deine Rechte
 
-Du kannst verlangen, dass wir dir zeigen, was wir über dich haben, es berichtigen oder löschen. Den Kontakt zu der Person, die die Website betreibt, findest du auf der Seite [Info](/de/about).
+Wenn du sehen, berichtigen oder löschen lassen möchtest, was wir über dich haben, schreib an [carlosandrealmeida139@gmail.com](mailto:carlosandrealmeida139@gmail.com).
