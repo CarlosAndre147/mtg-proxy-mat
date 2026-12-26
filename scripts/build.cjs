@@ -199,15 +199,10 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
 
   // Only the real project has the search pages. Tests build fragments of it.
   if (fs.existsSync(path.join(root, "site", "generate.cjs"))) {
-    const css = esbuild.transformSync(read("site/pages.css").toString("utf8"), {
-      loader: "css",
-      minify: true,
-      charset: "utf8",
-    }).code;
-    const js = esbuild.transformSync(["src/ui/theme.js", "src/ui/fold.js", "src/usage/privacy.js", "src/usage/usage.js", "site/page.js"].map(read).join("\n"), {
-      minify: true,
-      charset: "utf8",
-    }).code;
+    const small = (loader, files) =>
+      esbuild.transformSync(files.map(read).join("\n"), { loader, minify: true, charset: "utf8" }).code;
+    const css = small("css", ["site/pages.css"]);
+    const js = small("js", ["src/ui/theme.js", "src/ui/fold.js", "src/usage/privacy.js", "src/usage/usage.js", "site/page.js"]);
     require(path.join(root, "site", "generate.cjs")).generate({
       root,
       emit,
@@ -215,6 +210,10 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       // The pages wear the app's stylesheet too.
       css: [styleTag.match(/href="([^"]+)"/)[1], hashed("pages.css", withAssets(css))],
       js: hashed("page.js", js),
+      stats: {
+        css: hashed("stats.css", small("css", ["site/stats.css"])),
+        js: hashed("stats.js", small("js", ["site/stats.js"])),
+      },
       locales: Object.fromEntries(
         [...vendor]
           .filter(([name]) => name.startsWith("src/i18n/locales/"))

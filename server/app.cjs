@@ -67,6 +67,9 @@ function createApp({
   const usage = optional(() =>
     require("./usage.cjs").createUsage({ root, dataDir, fetch: fetcher, ...usageOptions }),
   );
+  const stats = optional(() =>
+    usage && require("./stats.cjs").createStats({ db, usage: usage.db, root, dataDir, now: usageOptions?.now }),
+  );
   const daily = setInterval(() => {
     optional(() => links?.purge());
     optional(() => account?.purge());
@@ -98,6 +101,14 @@ function createApp({
       return accounts.signOut(req, res);
     }
     const user = accounts.authenticate(req);
+    if (/^\/stats(\.csv|\/card)?$/.test(rest)) {
+      only("GET");
+      // To anyone else the numbers do not exist.
+      if (!accounts.isOwner(user)) throw new ApiError(404, "not_found");
+      const { report, card, table } = ready(stats);
+      const action = { "/stats": report, "/stats/card": card, "/stats.csv": table }[rest];
+      return action(req, res, url.searchParams);
+    }
     if (rest === "/decks") {
       only("GET");
       return ready(decks).list(req, res, user, url.searchParams);

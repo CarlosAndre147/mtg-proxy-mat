@@ -15,7 +15,8 @@ services:
       # Earlier addresses, which redirect to the one above.
       SITE_OLD_HOSTS: proxy-table.carlosandrealmeida.dev,playtest.carlosandrealmeida.dev
       NOTIFY_SEARCH_ENGINES: "1"
-    # GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Without the file the site has no sign-in.
+    # GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, without which the site has no sign-in, and
+    # OWNER_ACCOUNT, the id of the account that opens /stats.
     env_file:
       - path: ./google.env
         required: false

@@ -410,6 +410,7 @@
   "account.why": "Googleでログインすると、デッキがアカウントに保存され、スマートフォンや別のパソコンでも開けます。",
   "account.menu": "アカウント",
   "account.leave": "ログアウト",
+  "account.stats": "サイトの数字",
   "account.delete": "アカウントを削除",
   "account.again": "再試行",
   "account.saved": "デッキはアカウントに保存されています",

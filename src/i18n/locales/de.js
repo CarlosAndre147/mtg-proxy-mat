@@ -410,6 +410,7 @@
   "account.why": "Wenn du dich mit Google anmeldest, liegen deine Decks im Konto und du öffnest sie auch auf dem Handy oder an einem anderen Computer.",
   "account.menu": "Konto",
   "account.leave": "Abmelden",
+  "account.stats": "Zahlen der Website",
   "account.delete": "Konto löschen",
   "account.again": "Noch mal versuchen",
   "account.saved": "Deine Decks sind in deinem Konto",

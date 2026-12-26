@@ -1,0 +1,149 @@
+const { test, after } = require("node:test"),
+  assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
+const fs = require("node:fs"),
+  os = require("node:os"),
+  path = require("node:path"),
+  vm = require("node:vm");
+const { createApp } = require("../server/app.cjs");
+const { EVENTS, TOOLS, TYPES } = require("../server/usage.cjs");
+
+let sqlite = true;
+try {
+  require("node:sqlite");
+} catch {
+  sqlite = false;
+}
+const options = { skip: !sqlite && "node:sqlite unavailable" };
+const DAY = 86400000,
+  NOW = Date.parse("2026-12-26T12:00:00Z");
+const open = new Set();
+after(() => Promise.all([...open].map((app) => app.close())));
+
+async function site({ owner = "the-owner" } = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "proxy-stats-"));
+  fs.writeFileSync(
+    path.join(root, ".precons.json"),
+    JSON.stringify({ Aang_TLE: { name: "Aang", slug: "aang", themes: ["allies"], colors: "WU" } }),
+  );
+  const app = createApp({
+    root,
+    dataDir: root,
+    cards: { update: false },
+    account: { origin: "https://site.test", clientId: "c", clientSecret: "s", owner },
+    usage: { now: () => NOW },
+  });
+  open.add(app);
+  for (const id of ["the-owner", "a-visitor"]) {
+    app.db.prepare("INSERT INTO accounts (id, google, name, created_at) VALUES (?, ?, ?, ?)").run(id, id, "Name", NOW);
+    app.db
+      .prepare("INSERT INTO sessions VALUES (?, ?, ?)")
+      .run(createHash("sha256").update("token-" + id).digest("base64url"), id, Date.now() + 100 * DAY);
+  }
+  await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
+  const base = `http://127.0.0.1:${app.server.address().port}/api/account`;
+  const as = (who) => (target, init = {}) =>
+    fetch(base + target, { ...init, headers: { ...(who && { cookie: `__Host-session=token-${who}` }), ...init.headers } });
+  const add = app.usage.db.prepare("INSERT INTO counts VALUES (?, ?, ?, ?, ?)");
+  return { app, as, owner: as("the-owner"), add: (...row) => add.run(...row) };
+}
+
+test("the numbers open for the owner and for nobody else", options, async () => {
+  const s = await site();
+  const routes = ["/stats", "/stats.csv", "/stats/card?name=Aang"];
+  for (const route of routes) {
+    assert.equal((await s.owner(route)).status, 200, route);
+    for (const [who, status] of [["a-visitor", 404], ["", 401], ["made-up", 401]]) {
+      const refused = await s.as(who)(route);
+      assert.equal(refused.status, status, `${who} ${route}`);
+      assert.deepEqual(Object.keys(await refused.json()), ["error"]);
+    }
+    assert.equal((await s.owner(route, { method: "POST" })).status, 405);
+    assert.equal((await s.owner(route, { headers: { "Sec-Fetch-Site": "same-site" } })).status, 403);
+    assert.match((await s.owner(route)).headers.get("cache-control"), /no-store/);
+  }
+  assert.equal((await (await s.owner("")).json()).account.owner, true);
+  assert.ok(!("owner" in (await (await s.as("a-visitor")("")).json()).account));
+});
+
+test("without an owner in the settings nobody opens them", options, async () => {
+  for (const owner of [undefined, ""]) {
+    const s = await site({ owner: owner ?? "" });
+    assert.equal((await s.owner("/stats")).status, 404);
+  }
+});
+
+test("a period adds up its own days and compares only with a full one", options, async () => {
+  const s = await site();
+  s.add("2026-12-26", "arrival.page", "/", 5, 0);
+  s.add("2026-12-20", "arrival.page", "/guide", 3, 0);
+  s.add("2026-12-19", "arrival.page", "/", 7, 0);
+  s.add("2026-12-26", "pdf.sheets", "12", 2, 21);
+  s.add("2026-12-26", "print.precon", "Aang_TLE", 2, 0);
+  s.add("2026-12-25", "visitor.active", "7", 4, 0);
+  s.add("2026-12-24", "visitor.active", "7", 9, 0);
+  s.add("2026-12-26", "vital.lcp", "app:phone:+", 4, 40000);
+  const read = async (query) => (await s.owner("/stats" + query)).json();
+
+  const week = await read("?from=2026-12-20&to=2026-12-26");
+  assert.deepEqual(week.range, { from: "2026-12-20", to: "2026-12-26", days: 7 });
+  assert.equal(week.counts["arrival.page"].n, 8);
+  assert.deepEqual(week.days["2026-12-26"], { arrivals: 5, pdfs: 2, sheets: 21 });
+  // The counting began in the middle of the week before.
+  assert.equal(week.previous, null);
+  assert.equal(week.daysBefore, null);
+  assert.deepEqual(week.precons.printed, [{ precon: "Aang_TLE", n: 2, name: "Aang", slug: "aang", themes: ["allies"], colors: "WU" }]);
+  // Measured each day: the last one counts, not the sum.
+  assert.deepEqual(week.active, { 7: 4 });
+  assert.deepEqual(week.speed["lcp:app:phone"], { n: 4, p75: "+" });
+
+  s.add("2026-12-13", "arrival.page", "/", 1, 0);
+  const compared = await read("?from=2026-12-20&to=2026-12-26");
+  assert.deepEqual(compared.previous, { from: "2026-12-13", to: "2026-12-19" });
+  assert.deepEqual(compared.daysBefore, { "2026-12-13": { arrivals: 1 }, "2026-12-19": { arrivals: 7 } });
+  assert.equal((await read("?from=2026-12-19&to=2026-12-19")).counts["arrival.page"].n, 7);
+  assert.equal((await read("")).range.days, 30);
+  for (const wrong of ["?from=2026-12-27&to=2026-12-26", "?from=2026-02-30&to=2026-12-26", "?from=x", "?to=9999"])
+    assert.equal((await s.owner("/stats" + wrong)).status, 400, wrong);
+});
+
+test("a card that few decks have does not show, not even by name", options, async () => {
+  const s = await site();
+  s.app.usage.db.exec(`INSERT INTO cards VALUES ('2026-12', 'Aang', 'tle', 4, 5, 3), ('2026-12', 'Aang', 'c21', 1, 1, 0),
+    ('2026-12', 'Rare', 'tle', 2, 2, 0), ('2026-10', 'Old', 'tle', 9, 9, 0)`);
+  const { cards, commanders } = await (await s.owner("/stats?from=2026-12-01&to=2026-12-26")).json();
+  assert.deepEqual(cards, [{ card: "Aang", decks: 5, copies: 6 }]);
+  assert.deepEqual(commanders, [{ card: "Aang", decks: 3 }]);
+  const prints = async (name) =>
+    (await (await s.owner(`/stats/card?name=${name}&from=2026-12-01&to=2026-12-26`)).json()).prints;
+  assert.deepEqual(await prints("Aang"), [{ set_code: "tle", copies: 5, decks: 4 }]);
+  assert.deepEqual(await prints("Rare"), []);
+  assert.equal((await s.owner("/stats/card")).status, 400);
+});
+
+test("the spreadsheet has the counts of the period and nothing of the visits", options, async () => {
+  const s = await site();
+  s.add("2026-12-26", "print.cost", "2.5", 2, 5.5);
+  s.add("2026-11-01", "tool", "undo", 1, 0);
+  const res = await s.owner("/stats.csv?from=2026-12-01&to=2026-12-26");
+  assert.match(res.headers.get("content-disposition"), /proxy-mat-2026-12-01-2026-12-26\.csv/);
+  assert.equal(Buffer.from(await res.arrayBuffer()).toString(), "\ufeffday;name;key;n;total\r\n2026-12-26;print.cost;2.5;2;5,5\r\n");
+});
+
+test("the page has a name for everything the site counts", () => {
+  const code = fs.readFileSync(path.join(__dirname, "..", "site", "stats.js"), "utf8");
+  const labels = vm.runInNewContext(`(${code.match(/const LABELS = (\{[\s\S]*?\n {2}\});/)[1]})`);
+  const missing = (kind, keys) => keys.filter((k) => !(k in labels[kind]));
+  assert.deepEqual(missing("tool", TOOLS), []);
+  assert.deepEqual(missing("type", TYPES), []);
+  // Every value the closed lists accept, found by asking them.
+  const context = { pages: new Map(), precons: new Set() };
+  const accepted = (event, field, kind) => {
+    const accepts = EVENTS[event].fields(context)[field];
+    for (const key of Object.keys(labels[kind])) if (key !== "single") assert.ok(accepts(key), `${kind} ${key}`);
+  };
+  accepted("import_failed", "from", "source");
+  accepted("import_failed", "reason", "reason");
+  accepted("pdf_end", "how", "how");
+  accepted("pdf_end", "at", "at");
+});

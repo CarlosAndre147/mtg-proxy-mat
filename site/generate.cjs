@@ -222,9 +222,11 @@ const withName = (lang, title) =>
 const toFit = (lang, text) =>
   text.length > limits(lang).description ? text.replace(/(?<=[.。])\s*[^.。]+[.。]$/, "") : text;
 
-// Every page outside the app, around its own body.
-function pageRenderer({ html, css, js, STRINGS }) {
+// Every page outside the app, around its own body. One that is not indexed has no
+// address in the menus: they lead to the start pages and mark none as the current one.
+function pageRenderer({ html, css, js: shared, STRINGS }) {
   const header = headerFrom(html, STRINGS);
+  const unmarked = (part) => part.replaceAll(' aria-current="page"', "");
   // The app's privacy notice is on these pages too, already translated.
   const noticeHtml = html.match(/<section id="privacy-notice"[\s\S]*?<\/section>/)[0];
   const notice = (lang) =>
@@ -238,7 +240,7 @@ function pageRenderer({ html, css, js, STRINGS }) {
     .map((tag) => tag.replace(/\s+/g, " "))
     .join("\n    ");
 
-  return ({ lang, p, title, description, body, md, data = [], extra, indexed = true }) => {
+  return ({ lang, p, title, description, body, md, data = [], extra, indexed = true, styles = [], scripts = [] }) => {
     const head = indexed
       ? headTags({ lang, p, title: withName(lang, title), description, md, extra })
       : `    <title>${esc(title)} | ${NAME}</title>\n    <meta name="robots" content="noindex">\n    <link rel="icon" href="/icon.svg" type="image/svg+xml">\n`;
@@ -247,15 +249,14 @@ function pageRenderer({ html, css, js, STRINGS }) {
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-${head}    ${early}\n${css.map((f) => `    <link rel="stylesheet" href="/${f}">\n`).join("")}    <script defer src="/${js}"></script>
-${data.map((d) => `    ${jsonLd(d)}\n`).join("")}    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}}]},"eagerness":"moderate"}]}</script>
+${head}    ${early}\n${[...css, ...styles].map((f) => `    <link rel="stylesheet" href="/${f}">\n`).join("")}${[shared, ...scripts].map((f) => `    <script defer src="/${f}"></script>\n`).join("")}${data.map((d) => `    ${jsonLd(d)}\n`).join("")}    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}}]},"eagerness":"moderate"}]}</script>
   </head>
   <body class="page">
-    ${header(lang, indexed ? p : "/")}
+    ${indexed ? header(lang, p) : unmarked(header(lang, "/"))}
     <main class="page-main"><div class="page-sheet">
 ${body}
     </div></main>
-    ${footer(lang, indexed ? p : "/")}
+    ${indexed ? footer(lang, p) : unmarked(footer(lang, "/"))}
     ${notice(lang)}
   </body>
 </html>
@@ -649,6 +650,24 @@ function emitNotFound({ emit, render }) {
   }
 }
 
+// The numbers of the site, only for its owner (server/stats.cjs). The page itself holds
+// none: they arrive once the account is checked. In Portuguese, the owner's language.
+function emitStats({ emit, render, stats }) {
+  emit(
+    "stats.html",
+    render({
+      lang: "pt",
+      p: "",
+      title: "Números do site",
+      indexed: false,
+      styles: [stats.css],
+      scripts: [stats.js],
+      body: `<div id="stats"><h1>Números do site</h1><p class="st-state" role="status">Carregando…</p></div>
+      <noscript><p>Esta página precisa de JavaScript.</p></noscript>`,
+    }),
+  );
+}
+
 function emitLlms({ emit, decks, pages }) {
   const llms = `# ${NAME}
 
@@ -763,7 +782,7 @@ function emitManifest({ emit }) {
     if (/\.(png|ico|svg)$/.test(file)) emit(file, fs.readFileSync(path.join(__dirname, "img", file)));
 }
 
-function generate({ root, emit, html, css, js, locales }) {
+function generate({ root, emit, html, css, js, stats, locales }) {
   const STRINGS = loadStrings(root);
   const decks = loadPrecons(root);
   const render = pageRenderer({ html, css, js, STRINGS });
@@ -789,7 +808,7 @@ function generate({ root, emit, html, css, js, locales }) {
     t: (lang, k) => STRINGS[lang][k],
     collectors: COLLECTORS,
   });
-  const site = { emit, html, STRINGS, decks, pages, render, cover, locales, record };
+  const site = { emit, html, STRINGS, decks, pages, render, cover, stats, locales, record };
 
   emitStartPages(site);
   emitArticles(site);
@@ -800,6 +819,7 @@ function generate({ root, emit, html, css, js, locales }) {
   }
   emitMoved(site);
   emitNotFound(site);
+  emitStats(site);
   emitLlms(site);
   emitCrawlerFiles(site, urls);
   emitPreconNames(site);

@@ -23,8 +23,8 @@ function cookie(req, name) {
 const setCookie = (name, value, seconds) =>
   `${name}=${value}; Path=/; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`;
 
-// Where the person signed in from: the start page or that of a language.
-const startPage = (pathname) => /^\/([a-z]{2})?$/.exec(pathname || "")?.[1] || "";
+// Where the person signed in from: the start page, that of a language or the numbers.
+const startPage = (pathname) => /^\/([a-z]{2}|stats)?$/.exec(pathname || "")?.[1] || "";
 
 // What answers when the server has no Google keys: the site works without accounts.
 function accountsOff() {
@@ -36,6 +36,7 @@ function accountsOff() {
     authenticate() {
       throw new ApiError(401, "sign_in");
     },
+    isOwner: () => false,
     signIn: notFound,
     callback: notFound,
     signOut: notFound,
@@ -49,6 +50,7 @@ function createAccounts({
   origin,
   clientId,
   clientSecret,
+  owner = "", // the account that sees the numbers of the site (stats.cjs)
   fetch: fetcher = fetch,
   authorizeUrl = "https://accounts.google.com/o/oauth2/v2/auth",
   tokenUrl = "https://oauth2.googleapis.com/token",
@@ -195,6 +197,8 @@ function createAccounts({
     }
   }
 
+  const isOwner = (id) => !!owner && id === owner;
+
   function read(req, res) {
     const account = accountOf(req);
     if (!account) return sendJson(res, 200, { login: true, account: null });
@@ -209,7 +213,8 @@ function createAccounts({
       );
     }
     const { id, name } = account;
-    sendJson(res, 200, { login: true, account: { id, name } }, headers);
+    const own = isOwner(id) ? { owner: true } : {};
+    sendJson(res, 200, { login: true, account: { id, name, ...own } }, headers);
   }
 
   function authenticate(req) {
@@ -244,7 +249,7 @@ function createAccounts({
     leave(res);
   }
 
-  return { signIn, callback, read, authenticate, signOut, remove, purge };
+  return { signIn, callback, read, authenticate, isOwner, signOut, remove, purge };
 }
 
 module.exports = { createAccounts };
