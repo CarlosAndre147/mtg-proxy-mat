@@ -432,6 +432,7 @@ test("PDF embeds a native scan once for repeated copies and preserves A4 card ge
     [card],
   );
   assert.equal(doc.getNumberOfPages(), 2);
+  assert.match(doc.output(), /\/PrintScaling \/None/, "the print dialog opens at actual size");
   assert.equal(Object.keys(doc.internal.collections.addImage_images).length, 1);
   assert.deepEqual(fetched, ["large-scan"]);
   assert.equal(placements.length, 10);

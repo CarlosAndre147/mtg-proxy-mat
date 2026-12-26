@@ -191,6 +191,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       // The same bytes in every build.
       doc.setCreationDate(new Date(Date.UTC(2026, 11, 26)));
       doc.setFileId("0".repeat(32));
+      doc.viewerPreferences({ PrintScaling: "None" });
       testSheet(doc, { w, h });
       emit(`files/test-sheet-${name}.pdf`, Buffer.from(doc.output("arraybuffer")));
     }

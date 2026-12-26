@@ -131,6 +131,8 @@ async function drawPdf(pages, options, { signal, progress, onSheet }) {
     format: options.paper || "a4",
     orientation: geometry.w > geometry.h ? "landscape" : "portrait",
   });
+  // Asks the print dialog to open at actual size instead of fit to page.
+  doc.viewerPreferences({ PrintScaling: "None" });
   // With card backs, each slot also carries what goes behind it: the card's
   // other face, or the regular Magic card back.
   const cardBack = withBacks ? await cardBackDataUrl() : null;
