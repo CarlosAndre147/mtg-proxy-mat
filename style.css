@@ -1050,8 +1050,18 @@ button.dialog-close {
   min-height: 0;
   margin: 0;
   padding: 0;
+  /* The name of the language and the arrow are wider than the two letters, and
+   * would take the clicks of the button beside. */
+  overflow: clip;
+  font-size: 0;
   opacity: 0;
   cursor: pointer;
+}
+.lang-pick select::picker-icon {
+  display: none;
+}
+.lang-pick select::picker(select) {
+  font-size: 15px;
 }
 /* What the account is for, said where one signs in. */
 .sign-in {
