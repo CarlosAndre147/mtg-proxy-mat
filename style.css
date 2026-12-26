@@ -64,16 +64,16 @@
   --grid-line: light-dark(rgb(241 239 220 / 0.42), rgb(241 239 220 / 0.2));
   /* Panels, menus and dialogs. A real sheet of paper is --sheet, white in
    * both themes. */
-  --paper: light-dark(#fafaf8, #30353a);
-  --page: light-dark(#ffffff, #1b1e21);
-  --ink: light-dark(#1a1d21, #eceeef);
-  --ink-2: light-dark(#4d545b, #b8bec3);
-  --rule: light-dark(#d3d7da, #495057);
+  --paper: light-dark(#fafaf8, #1f3840);
+  --page: light-dark(#ffffff, #10242a);
+  --ink: light-dark(#1a1d21, #e8ecea);
+  --ink-2: light-dark(#4d545b, #b0bfc1);
+  --rule: light-dark(#d3d7da, #3a545c);
   --sheet: #ffffff;
-  --field: light-dark(#ffffff, #1b1e21);
-  --field-edge: light-dark(#767e86, #7d868d);
+  --field: light-dark(#ffffff, #10242a);
+  --field-edge: light-dark(#767e86, #7c959c);
   /* A place waiting for its image, and the light that crosses it. */
-  --slot: light-dark(#dce0e3, #2e3338);
+  --slot: light-dark(#dce0e3, #1c343c);
   --slot-shine: light-dark(rgb(255 255 255 / 0.85), rgb(214 224 232 / 0.13));
   --yellow: #f5c400;
   --yellow-edge: #8f7200;
@@ -161,6 +161,7 @@
  * sheet has. */
 dialog,
 .paper,
+.page-sheet,
 .workspace-menu,
 .notice,
 .imp,
@@ -173,17 +174,17 @@ dialog,
 .custom-add-panel {
   --bg: var(--page);
   --panel: var(--paper);
-  --panel-2: light-dark(#eceef0, #3b4147);
-  --raised: light-dark(#dfe2e5, #474e55);
+  --panel-2: light-dark(#eceef0, #2b464f);
+  --raised: light-dark(#dfe2e5, #38555e);
   --line: var(--rule);
-  --border: light-dark(#767e86, #8d969d);
+  --border: light-dark(#767e86, #8aa3a9);
   --border-strong: var(--ink);
   --text: var(--ink);
   --muted: var(--ink-2);
-  --faint: light-dark(#5a6168, #a9b0b5);
+  --faint: light-dark(#5a6168, #a6b7ba);
   --accent: var(--ink);
   --accent-ink: var(--paper);
-  --accent-soft: light-dark(#e6e9eb, #3f454b);
+  --accent-soft: light-dark(#e6e9eb, #304c55);
   --danger: var(--cut);
   border: 0;
   border-radius: 0;
@@ -544,7 +545,7 @@ optgroup {
     cursor: pointer;
   }
   option:is(:hover, :focus-visible) {
-    background: light-dark(#eceef0, #3b4147);
+    background: light-dark(#eceef0, #2b464f);
     outline: none;
   }
   option:checked {
@@ -2033,7 +2034,7 @@ body.is-opening #status {
   color: var(--ink);
 }
 .tile-stepper button:hover:not(:disabled) {
-  background: light-dark(#e2e5e7, #474e55);
+  background: light-dark(#e2e5e7, #38555e);
 }
 .tile-stepper svg {
   width: 17px;
@@ -2864,14 +2865,14 @@ button.tile-add:hover:not(:disabled) {
   .print-panel {
     --bg: var(--page);
     --panel: var(--paper);
-    --panel-2: light-dark(#eceef0, #3b4147);
-    --raised: light-dark(#dfe2e5, #474e55);
+    --panel-2: light-dark(#eceef0, #2b464f);
+    --raised: light-dark(#dfe2e5, #38555e);
     --line: var(--rule);
-    --border: light-dark(#767e86, #8d969d);
+    --border: light-dark(#767e86, #8aa3a9);
     --border-strong: var(--ink);
     --text: var(--ink);
     --muted: var(--ink-2);
-    --faint: light-dark(#5a6168, #a9b0b5);
+    --faint: light-dark(#5a6168, #a6b7ba);
     --accent: var(--ink);
     --accent-ink: var(--paper);
     --danger: var(--cut);

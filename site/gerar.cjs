@@ -215,9 +215,9 @@ ${dados.map((d) => `    ${json(d)}\n`).join("")}    <script type="speculationrul
   </head>
   <body class="page">
     ${topo(lang, busca ? p : "/")}
-    <main class="page-main">
+    <main class="page-main"><div class="page-sheet">
 ${corpo}
-    </main>
+    </div></main>
     ${rodape(lang, busca ? p : "/")}
   </body>
 </html>

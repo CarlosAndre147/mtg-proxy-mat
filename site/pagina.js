@@ -194,6 +194,8 @@
         termos.every((t) => texto.includes(t));
       li.hidden = !serve || ++achados > limite;
     }
+    for (const ano of all(".precon-year")) ano.hidden = !ano.querySelector("li:not([hidden])");
+    form.parentElement.classList.toggle("one-year", !!f.a);
     conta.textContent =
       achados === 1 ? conta.dataset.one : conta.dataset.text.replace("{n}", achados);
     $("precon-none").hidden = achados > 0;

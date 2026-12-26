@@ -100,14 +100,29 @@ module.exports = ({ decks: todos, url, capa, imagem, nomes, slug, t: ui, colecio
     };
   }
 
-  const ficha = (lang, urgentes) => (d, i) => {
+  const ficha = (lang, urgentes, noAno) => (d, i) => {
     const t = textos(lang, d);
     const varias = d.versoes.length > 1,
-      anos = [...new Set(d.versoes.map(ano))].join(" ");
-    return `<li data-c="${d.cores || "c"}" data-n="${d.nivel || ""}" data-a="${anos}"${varias ? ` data-v="${esc(d.versoes.map((v) => `${v.name} ${v.set}`).join(" "))}"` : ""}><a href="${url(lang, `/precons/${d.slug}`)}"><img src="${capa(d.commanders[0].id)}" width="146" height="204"${i < urgentes ? "" : ' loading="lazy"'} decoding="async" alt=""><span class="precon-say"><b>${esc(d.name)}</b><span class="precon-cmd">${esc(nomes(lang)(d))}</span>${pontos(lang, d.cores)}<span class="precon-does"${t.attr}>${esc(t.faz)}</span><span class="tags">${d.temas.map((k) => `<span>${esc(nomeTema(lang, k, d))}</span>`).join("")}</span><small>${esc(colecao(d))}${varias ? ` (${esc(preencher(TEXTOS[lang]["precons.versoes"], { n: d.versoes.length }))})` : ""}</small></span></a></li>`;
+      anos = [...new Set(d.versoes.map(ano))].join(" "),
+      // O que também se acha pela busca, sem estar escrito.
+      busca = [
+        ...d.temas.map((k) => nomeTema(lang, k, d)),
+        ...(varias ? d.versoes.map((v) => `${v.name} ${v.set}`) : []),
+        anos,
+      ].join(" ");
+    return `<li data-c="${d.cores || "c"}" data-n="${d.nivel || ""}" data-a="${anos}"${noAno ? ` data-v="${esc(busca)}"` : ""}><a href="${url(lang, `/precons/${d.slug}`)}"><img src="${capa(d.commanders[0].id)}" width="146" height="204"${i < urgentes ? "" : ' loading="lazy"'} decoding="async" alt=""><span class="precon-say"><b>${esc(d.name)}</b><span class="precon-cmd">${esc(nomes(lang)(d))}</span>${pontos(lang, d.cores)}<span class="precon-does"${t.attr}>${esc(t.faz)}</span><small>${esc(noAno ? d.set : colecao(d))}${varias ? ` (${esc(preencher(TEXTOS[lang]["precons.versoes"], { n: d.versoes.length }))})` : ""}</small></span></a></li>`;
   };
-  const lista = (lang, itens, urgentes = 0) =>
-    `<ul class="precon-list">${itens.map(ficha(lang, urgentes)).join("\n")}</ul>`;
+  const lista = (lang, itens) =>
+    `<ul class="precon-list">${itens.map(ficha(lang, 0)).join("\n")}</ul>`;
+  const porAno = (lang, itens, urgentes) => {
+    const cada = ficha(lang, urgentes, true);
+    return [...Map.groupBy(itens.map((d, i) => [d.ano, cada(d, i)]), ([a]) => a)]
+      .map(
+        ([a, fichas]) =>
+          `<section class="precon-year"><h2>${a}</h2><ul class="precon-list">${fichas.map(([, html]) => html).join("\n")}</ul></section>`,
+      )
+      .join("\n");
+  };
 
   // A lista inteira, ou só a de um tema: os mesmos filtros nas duas.
   function indice(lang, k = null) {
@@ -146,7 +161,7 @@ module.exports = ({ decks: todos, url, capa, imagem, nomes, slug, t: ui, colecio
 </details></form>
 <div class="finder-results"><p class="finder-count"><b id="precon-count" role="status" data-text="${esc(T["precons.conta"])}" data-one="${esc(T["precons.conta1"])}">${esc(preencher(T["precons.conta"], { n: itens.length }))}</b><button id="precon-clear" class="quiet" type="button" hidden>${esc(T["precons.limpar"])}</button></p>
 <p id="precon-none" hidden>${esc(T.nada)}</p>
-${lista(lang, itens, 6)}
+${porAno(lang, itens, 6)}
 <button id="precon-more" type="button" data-text="${esc(T["precons.mais"])}" hidden></button></div>
 </div>
 <noscript><style>#precon-filter,.finder-colors,.finder-level,.finder-year{display:none}</style></noscript>`;

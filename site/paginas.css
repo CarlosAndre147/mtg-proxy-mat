@@ -1,6 +1,6 @@
 /* As páginas fora do app. Cabeçalho, capas, rodapé e botões vêm do style.css e
-   do site.css, os mesmos da tela inicial. Texto longo fica em papel; título e
-   capas ficam direto na base. */
+   do site.css, os mesmos da tela inicial. O que é para ler fica numa folha sobre
+   a mesa; a mesa aparece em volta, no cabeçalho e no rodapé. */
 .page {
   display: flex;
   flex-direction: column;
@@ -18,10 +18,16 @@
   text-decoration: none;
 }
 .page-main {
+  display: flex;
   flex: 1;
   padding: calc(10 * var(--mm));
   font-size: 16px;
   line-height: 1.55;
+}
+.page-sheet {
+  flex: 1;
+  min-width: 0;
+  padding: calc(17 * var(--mm)) calc(20 * var(--mm)) calc(24 * var(--mm));
 }
 .page h1 {
   max-width: 28ch;
@@ -43,7 +49,7 @@
   text-wrap: pretty;
 }
 
-/* Guia e sobre: os assuntos ficam direto na base, dois por fileira quando a
+/* Guia e sobre: os assuntos ficam dois por fileira quando a
    janela dá. O índice ocupa o mesmo lugar dos filtros dos precons. */
 .guide {
   display: grid;
@@ -152,10 +158,9 @@
 blockquote {
   margin: 0;
   padding: 20px 24px;
-  background: var(--paper-fill);
+  background: var(--panel-2);
   color: var(--ink);
   font-size: 17px;
-  box-shadow: var(--contact);
   user-select: all;
 }
 .about .topics {
@@ -415,7 +420,7 @@ i[data-c="c"] {
 .pip:has(:checked) i {
   opacity: 1;
   box-shadow:
-    0 0 0 2px var(--mat),
+    0 0 0 2px var(--panel),
     0 0 0 4.5px var(--accent);
 }
 .pip:has(:focus-visible) i {
@@ -448,8 +453,7 @@ i[data-c="c"] {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
   color: var(--text);
   font-size: 14.5px;
   line-height: 1.35;
@@ -489,11 +493,24 @@ i[data-c="c"] {
 #precon-more[hidden] {
   display: none;
 }
+/* The years part the list; with one year chosen they have nothing to part. */
+.precon-year + .precon-year {
+  margin-top: calc(26 * var(--mm));
+}
+.precon-year > h2 {
+  margin-bottom: 16px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+  font-size: 21px;
+}
+.one-year .precon-year > h2 {
+  display: none;
+}
 /* Each deck is its commander with what matters to choose it at the side. */
 .precon-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 356px), 1fr));
-  gap: calc(14 * var(--mm)) calc(14 * var(--mm));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: calc(17 * var(--mm)) calc(20 * var(--mm));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -674,7 +691,7 @@ i[data-c="c"] {
 .versions label:has(:checked) {
   background: var(--text);
   box-shadow: none;
-  color: var(--mat);
+  color: var(--panel);
   font-weight: 700;
 }
 .versions label:has(:focus-visible) {
@@ -900,7 +917,10 @@ i[data-c="c"] {
 }
 @media (max-width: 760px) {
   .page-main {
-    padding: calc(8 * var(--mm)) 10px calc(16 * var(--mm));
+    padding: calc(6 * var(--mm)) 0;
+  }
+  .page-sheet {
+    padding: calc(12 * var(--mm)) 14px calc(20 * var(--mm));
   }
   .guide,
   .finder {
@@ -960,7 +980,7 @@ i[data-c="c"] {
   }
   .finder-more .finder-themes [aria-current] {
     background: var(--text);
-    color: var(--mat);
+    color: var(--panel);
   }
   .finder-themes [aria-current] small {
     color: inherit;
