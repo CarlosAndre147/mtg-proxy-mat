@@ -3976,37 +3976,44 @@ function renderGrid({ notify = true } = {}) {
   gridOrder = [];
   gridSections = [];
   for (const group of grouped) {
-    // Sections follow one another in the same rows; the name sits above the
-    // first card of each. Split cards take two columns and come right after
-    // it: the next cards then fill the place they may leave at a row's end.
+    // Each section has rows of its own under its name. Split cards take two
+    // columns and come right after the first card: the next ones then fill the
+    // place they may leave at a row's end.
     const list = group.cards.filter((c) => !c.rotated);
     list.splice(
       list.length > 2 ? 1 : 0,
       0,
       ...group.cards.filter((c) => c.rotated),
     );
-    const label = document.createElement("h3"),
+    const section = document.createElement("section"),
+      row = document.createElement("div"),
+      label = document.createElement("h3"),
       name = document.createElement("span"),
       count = document.createElement("small");
+    section.className = "card-section";
+    row.className = "card-grid";
     label.className = "section-label";
     name.textContent = t("main.section." + group.key);
     count.textContent = list.reduce((sum, c) => sum + c.qty, 0);
     label.append(name, count);
     gridSections.push({ cards: list, count });
-    list.forEach((card, i) => {
-      const tile = makeTile(card, index.get(card));
+    for (const card of list) {
+      row.append(makeTile(card, index.get(card)));
       gridOrder.push(card);
-      if (i) return content.append(tile);
-      const start = document.createElement("div");
-      start.className = "section-start";
-      start.classList.toggle("wide", !!card.rotated);
-      start.append(label, tile);
-      content.append(start);
-    });
+    }
+    section.append(label, row);
+    content.append(section);
   }
   // A deck made card by card has its form right above the grid.
-  if (!$("card-search")?.value && !window.SessionUI?.activeDeck()?.isCustom)
-    content.append(makeAddTile());
+  if (!$("card-search")?.value && !window.SessionUI?.activeDeck()?.isCustom) {
+    let last = content.lastElementChild?.lastElementChild;
+    if (!last) {
+      last = document.createElement("div");
+      last.className = "card-grid";
+      content.append(last);
+    }
+    last.append(makeAddTile());
+  }
   grid.replaceChildren(content);
   $("deck-name").textContent = deckTitle;
   $("deck-name").title = deckTitle;

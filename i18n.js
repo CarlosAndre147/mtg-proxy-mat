@@ -11,6 +11,7 @@
  *   data-i18n-html      → innerHTML (strings may carry <strong>/<br>)
  *   data-i18n-title     → title attribute
  *   data-i18n-placeholder → placeholder attribute
+ *   data-i18n-label     → label attribute (optgroup)
  *   data-stars="a|b"    → appends the translator rating suffix
  * ---------------------------------------------------------- */
 
@@ -1563,6 +1564,9 @@ function applyI18n() {
   }
   for (const el of document.querySelectorAll("[data-i18n-title]")) {
     el.title = t(el.dataset.i18nTitle, globals);
+  }
+  for (const el of document.querySelectorAll("[data-i18n-label]")) {
+    el.label = t(el.dataset.i18nLabel);
   }
   for (const el of document.querySelectorAll("[data-i18n-placeholder]")) {
     el.placeholder = t(el.dataset.i18nPlaceholder, globals);

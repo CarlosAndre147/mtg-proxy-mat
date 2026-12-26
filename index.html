@@ -584,7 +584,7 @@
             role="status"
             aria-live="polite"
           ></p>
-          <div id="card-grid" class="card-grid"></div>
+          <div id="card-grid"></div>
         </section>
       </section>
       <aside
@@ -633,10 +633,17 @@
             ></label>
           </div>
           <label class="print-row" for="print-size"
-            ><span data-i18n="main.size">Size</span
+            ><span data-i18n="print.size">Card size</span
             ><select id="print-size">
-              <option value="card" selected>63 × 88 mm</option>
-              <option value="sleeve">62 × 87 mm</option>
+              <optgroup label="Same as a real card" data-i18n-label="main.sizeCard">
+                <option value="card" selected>63 × 88 mm</option>
+              </optgroup>
+              <optgroup
+                label="Fits perfect fit sleeves"
+                data-i18n-label="main.sizeSleeve"
+              >
+                <option value="sleeve">62 × 87 mm</option>
+              </optgroup>
             </select></label
           >
           <label class="print-row" for="print-cutlines"
