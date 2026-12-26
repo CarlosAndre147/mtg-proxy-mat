@@ -25,6 +25,7 @@ npm run build
 | `GET /api/deck?url=` | lê um deck do Archidekt, do MTGTop8 ou do CubeCobra. O endereço recebido não é buscado: sai dele só o identificador |
 | `POST /api/nitidez` | mede a nitidez dos scans do Scryfall pelos ids e guarda o resultado |
 | `POST /api/links`, `GET /api/links/<id>` | links curtos |
+| `POST /api/usage`, `DELETE /api/usage` | estatísticas de uso, em lote, e o pedido de apagar |
 | `/api/conta…` | login com o Google, decks da conta e links que acompanham o deck |
 
 Há limite por IP (cabeçalho `CF-Connecting-IP`), e o log não registra deck nem IP. O Moxfield recusa pedidos de servidor e não é contornado: a tela pede a lista exportada.
@@ -38,6 +39,10 @@ O login é opcional: sem ele os decks ficam no navegador, como sempre. Quem entr
 Do Google o servidor guarda o identificador da conta e o primeiro nome. Ele precisa de `SITE_ORIGEM`, `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`; os dois últimos ficam em `google.env`, ao lado do `compose.yml` na VPS e fora do git. Sem eles o botão de entrar não aparece. No Google Cloud, o endereço de volta autorizado é `<SITE_ORIGEM>/api/conta/volta`.
 
 `infra/copia.sh` leva links, contas e decks todo dia para o Postgres que tem backup fora da máquina, e `copia.sh voltar` os devolve.
+
+### Estatísticas
+
+O que é contado, por quanto tempo fica e o porquê estão em [estatisticas.md](estatisticas.md). Elas ficam num arquivo próprio, `uso.db`, no mesmo volume, que nasce e se limpa sozinho. As somas vão na cópia diária e voltam com `copia.sh voltar`.
 
 ## Precons
 
