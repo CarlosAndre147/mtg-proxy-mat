@@ -1046,7 +1046,17 @@
     "edhrec_rank",
     "penny_rank",
   ];
-  const unusedImageSizes = ["png", "art_crop", "border_crop"];
+  const unusedImageSizes = [
+    "png",
+    "art_crop",
+    "border_crop",
+    "thumb",
+    "grid",
+    "display",
+    "art",
+    "crop",
+    "jpeg",
+  ];
   function slimScryfall(value) {
     if (!value || typeof value !== "object") return value;
     if (Array.isArray(value)) {

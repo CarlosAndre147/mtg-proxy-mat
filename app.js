@@ -53,40 +53,151 @@ const yieldToUI = () =>
         })
       : sleep(0);
 
-// Scryfall asks for 50–100 ms between requests, and searches are limited
-// further: about 25 searches in 15 s got the browser blocked for a while.
-// Starts are spaced here: 100 ms between any two requests, one second
-// between two searches. Imports avoid most searches altogether. Callers need
-// no fixed pause after each response (pauses that a hidden tab would stretch
-// to a full second).
+// Scryfall's published limits (scryfall.com/docs/api/rate-limits): two requests
+// per second to the routes below, ten to the others, and whoever goes over is
+// refused for 30 seconds. Starts are spaced here with some slack; searches stay
+// one second apart. Callers need no pause of their own (a hidden tab would
+// stretch it to a full second).
+const SCRYFALL_SLOW = /\/cards\/(search|named|collection|random)\b/;
+const SCRYFALL_PAUSE = 31000;
 let scryfallNextStart = 0,
-  scryfallNextSearch = 0;
+  scryfallNextSlow = 0,
+  scryfallPausedUntil = 0;
 async function scryfallTurn(url) {
-  const now = performance.now();
-  const search = /\/cards\/search/.test(String(url));
-  const start = Math.max(
-    now,
-    scryfallNextStart,
-    search ? scryfallNextSearch : 0,
+  const slow = SCRYFALL_SLOW.exec(String(url))?.[1];
+  do {
+    const now = performance.now();
+    const start = Math.max(
+      now,
+      scryfallNextStart,
+      scryfallPausedUntil,
+      slow ? scryfallNextSlow : 0,
+    );
+    scryfallNextStart = start + 100;
+    if (slow) scryfallNextSlow = start + (slow === "search" ? 1000 : 600);
+    if (start > now) await sleep(start - now);
+    // Refused while this one waited: it lines up again after the pause.
+  } while (performance.now() < scryfallPausedUntil);
+}
+
+// Card data comes from our own server first: every day it takes the files
+// Scryfall publishes for bulk use (server/cartas.cjs). api.scryfall.com is
+// asked only for what they lack, or for everything while the route is out.
+let ownCardsOutUntil = 0;
+async function ownCards(path, body = null) {
+  if (Date.now() < ownCardsOutUntil) return null;
+  try {
+    const resp = await fetch(`/api/cartas/${path}`, {
+      signal: AbortSignal.timeout(15000),
+      ...(body && {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    });
+    if (!body && resp.status === 404) return null; // a name it does not know
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return ProxyCore.slimScryfall(await resp.json());
+  } catch {
+    // Without a connection it is not the route that is out.
+    if (navigator.onLine !== false) ownCardsOutUntil = Date.now() + 60000;
+    return null;
+  }
+}
+
+// Exact editions fetched ahead of a deck: path -> card, or null if there is none.
+const exactEditions = new Map();
+const editionPath = (set, number, lang) =>
+  `/cards/${encodeURIComponent(set)}/${encodeURIComponent(number)}/${lang}`;
+async function fetchExactEditions(identifiers) {
+  for (let i = 0; i < identifiers.length; i += 75) {
+    const own = await ownCards("colecao", {
+      identifiers: identifiers.slice(i, i + 75),
+    });
+    if (!own) return;
+    for (const c of own.data)
+      rememberLookup(
+        exactEditions,
+        editionPath(c.set, c.collector_number, c.lang),
+        c,
+        2000,
+      );
+    for (const p of own.inexistentes)
+      rememberLookup(
+        exactEditions,
+        editionPath(p.set, p.collector_number, p.lang),
+        null,
+        2000,
+      );
+  }
+}
+
+// The answer to a Scryfall request, in Scryfall's own format, without asking
+// Scryfall. Null when only Scryfall can tell.
+async function ownAnswer(url, opts) {
+  const { pathname, search } = new URL(url);
+  const answer = (data) => ({
+    ok: !!data,
+    status: data ? 200 : 404,
+    json: async () => data,
+  });
+  if (pathname === "/cards/named") {
+    const card = await ownCards(`nome${search}`);
+    return card && answer(card);
+  }
+  if (pathname === "/cards/collection") {
+    const { identifiers } = JSON.parse(opts.body);
+    const own = await ownCards("colecao", { identifiers });
+    if (!own?.data.length) return null;
+    if (!own.not_found.length) return answer(own);
+    try {
+      const resp = await fetchDirect(url, {
+        ...opts,
+        body: JSON.stringify({ identifiers: own.not_found }),
+      });
+      if (!resp.ok) return answer(own);
+      const rest = await resp.json();
+      return answer({ ...rest, data: [...own.data, ...(rest.data || [])] });
+    } catch {
+      return answer(own); // the cards it does know still load
+    }
+  }
+  if (exactEditions.has(pathname)) return answer(exactEditions.get(pathname));
+  const [, , first, number, lang] = pathname.split("/").map(decodeURIComponent);
+  const byId = /^[0-9a-f-]{36}$/i.test(first) && !number;
+  if (!byId && !(number && lang)) return null;
+  const own = await ownCards("colecao", {
+    identifiers: [
+      byId ? { id: first } : { set: first, collector_number: number, lang },
+    ],
+  });
+  if (own?.data.length) return answer(own.data[0]);
+  return own?.inexistentes.length ? answer(null) : null;
+}
+
+async function fetchRetry(url, opts = undefined, tries = 6) {
+  if (!String(url).startsWith("https://api.scryfall.com/"))
+    return fetchDirect(url, opts, tries);
+  return (
+    (await ownAnswer(url, opts)) || fetchDirect(url, opts, Math.min(tries, 4))
   );
-  scryfallNextStart = start + 100;
-  if (search) scryfallNextSearch = start + 1000;
-  if (start > now) await sleep(start - now);
 }
 
 // Fetch with retry + exponential backoff. Scryfall throttling can surface
 // either as HTTP 429 or as a CORS/network failure (Cloudflare error responses
-// carry no CORS headers, so fetch throws), and the block can last several
-// seconds — back off up to ~16 s before giving up.
-async function fetchRetry(url, opts = undefined, tries = 6) {
+// carry no CORS headers, so fetch throws). It lasts 30 s, and asking again
+// meanwhile makes it worse: every request to Scryfall waits it out together.
+async function fetchDirect(url, opts = undefined, tries = 4) {
+  const scryfall = String(url).startsWith("https://api.scryfall.com/");
   let lastError = null;
   for (let i = 0; i < tries; i++) {
+    let refused = false;
     try {
-      const scryfall = String(url).startsWith("https://api.scryfall.com/");
       if (scryfall) await scryfallTurn(url);
       const resp = await fetch(url, opts);
       if (resp.status === 429 || resp.status >= 500) {
         lastError = new Error(`HTTP ${resp.status}`);
+        refused = resp.status === 429;
       } else {
         if (scryfall) {
           const json = resp.json.bind(resp);
@@ -96,18 +207,22 @@ async function fetchRetry(url, opts = undefined, tries = 6) {
       }
     } catch (e) {
       lastError = e;
+      refused = i >= 1; // failing twice in a row is no longer a blip
     }
     // Without a connection there is nothing to wait for; the page asks again
     // by itself when it comes back.
     if (i >= 1 && navigator.onLine === false) break;
-    const wait = Math.min(30000, 1000 * 2 ** i);
+    if (i === tries - 1) break;
+    const pause = scryfall && refused;
+    const wait = pause ? SCRYFALL_PAUSE : Math.min(30000, 1000 * 2 ** i);
+    if (pause) scryfallPausedUntil = performance.now() + wait;
     // A refused burst can last a while; say so instead of looking stuck. Only
     // where progress is already showing: a lookup behind the open card has its
     // own note, and a line here would push the grid down and stay.
     const status = $("status");
     if (
-      i >= 1 &&
-      String(url).startsWith("https://api.scryfall.com/") &&
+      scryfall &&
+      (pause || i >= 1) &&
       !status.classList.contains("hidden") &&
       !status.querySelector(".error")
     )
@@ -634,17 +749,41 @@ async function fetchLocalizedBatch(
   // Search pages are large (about 1 MB) and slow to arrive one by one. Up to
   // three chunks run at once, each paging in order, staggered and paced to
   // stay well inside Scryfall's request rate.
-  const fetchPrints = async (requested, normalOnly) => {
+  const inChunks = async (requested, size, run) => {
     const chunks = [];
-    for (let i = 0; i < requested.length; i += CHUNK)
-      chunks.push(requested.slice(i, i + CHUNK));
+    for (let i = 0; i < requested.length; i += size)
+      chunks.push(requested.slice(i, i + size));
     let next = 0;
     const worker = async () => {
-      while (next < chunks.length) await fetchChunk(chunks[next++], normalOnly);
+      while (next < chunks.length) await run(chunks[next++]);
     };
     await Promise.all(
       Array.from({ length: Math.min(3, chunks.length) }, worker),
     );
+  };
+  const collect = (found) => {
+    for (const c of found) {
+      if (c.lang !== lang) continue;
+      if (!printsById.has(c.oracle_id)) printsById.set(c.oracle_id, []);
+      printsById.get(c.oracle_id).push(c);
+    }
+  };
+  // Our server first, in the same order and with the same filters; what it
+  // does not know is searched on Scryfall.
+  const fetchPrints = async (requested, normalOnly) => {
+    const unknown = [];
+    await inChunks(requested, 30, async (ids) => {
+      const own = await ownCards("edicoes", {
+        ids,
+        idioma: lang,
+        normais: normalOnly,
+        // A page of a search has 175 cards.
+        limite: Number.isFinite(maxPages) ? 175 * maxPages : 0,
+      });
+      if (own) collect(own.data);
+      unknown.push(...(own ? own.faltam : ids));
+    });
+    await inChunks(unknown, CHUNK, (ids) => fetchChunk(ids, normalOnly));
   };
   const fetchChunk = async (ids, normalOnly) => {
     {
@@ -658,11 +797,7 @@ async function fetchLocalizedBatch(
         if (resp.status === 404) break; // none of this chunk exists in that language
         if (!resp.ok) throw new Error(`Scryfall error (HTTP ${resp.status})`);
         const data = await resp.json();
-        for (const c of data.data || []) {
-          if (c.lang !== lang) continue;
-          if (!printsById.has(c.oracle_id)) printsById.set(c.oracle_id, []);
-          printsById.get(c.oracle_id).push(c);
-        }
+        collect(data.data || []);
         url = data.has_more ? data.next_page : null;
       }
     }
@@ -3628,6 +3763,22 @@ async function loadEntries(
         // Building falls back to fetching each missing edition by itself.
       }
     }
+  } else {
+    // Building asks for the named edition in this language and then in
+    // English, card by card. Having the answers at hand saves the round trips.
+    const ahead = new Map();
+    for (const { print, exactPrint } of entries)
+      if (print?.set && print.cn && !print.id && !exactPrint)
+        for (const l of [lang, "en"]) {
+          const path = editionPath(print.set, print.cn, l);
+          if (!exactEditions.has(path))
+            ahead.set(path, {
+              set: print.set,
+              collector_number: String(print.cn),
+              lang: l,
+            });
+        }
+    await fetchExactEditions([...ahead.values()]);
   }
 
   // English print lists are always fetched: they fill the version picker

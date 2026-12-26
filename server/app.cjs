@@ -16,6 +16,7 @@ function createApp({
   nitidez: nitidezOptions,
   links: linksOptions,
   conta: contaOptions,
+  cartas: cartasOptions,
   mudou, // { de: "endereco.antigo", para: "https://endereco.novo" }
 } = {}) {
   const serveFile = createStatic({ root, dev });
@@ -44,6 +45,9 @@ function createApp({
       fetch: fetcher,
       ...nitidezOptions,
     }),
+  );
+  const cartas = optional(() =>
+    require("./cartas.cjs").createCartas({ dataDir, ...cartasOptions }),
   );
   const conta = optional(() =>
     require("./conta.cjs").createConta({ db, fetch: fetcher, ...contaOptions }),
@@ -140,6 +144,18 @@ function createApp({
       only("POST");
       return ready(nitidez)(req, res);
     }
+    if (path === "/api/cartas/colecao") {
+      only("POST");
+      return ready(cartas).colecao(req, res);
+    }
+    if (path === "/api/cartas/edicoes") {
+      only("POST");
+      return ready(cartas).edicoes(req, res);
+    }
+    if (path === "/api/cartas/nome") {
+      only("GET");
+      return ready(cartas).nome(req, res, url.searchParams);
+    }
     if (path === "/api/links") {
       only("POST");
       return ready(links).create(req, res);
@@ -206,6 +222,7 @@ function createApp({
     new Promise((resolve) => {
       clearInterval(daily);
       nitidez?.stop();
+      cartas?.stop();
       const force = setTimeout(() => server.closeAllConnections(), 5000);
       server.close(() => {
         clearTimeout(force);
@@ -217,7 +234,7 @@ function createApp({
       server.closeIdleConnections();
     });
 
-  return { server, close, nitidez, db };
+  return { server, close, nitidez, cartas, db };
 }
 
 module.exports = { createApp };

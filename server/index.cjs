@@ -8,6 +8,8 @@ const { server, close, db } = createApp({
   root,
   dataDir: process.env.DATA_DIR || "/dados",
   mudou: { de: process.env.SITE_ANTIGO, para: process.env.SITE_ORIGEM },
+  // As cartas vêm de um banco que se refaz todo dia (cartas.cjs). CARTAS=0 desliga a carga.
+  cartas: { atualizar: process.env.CARTAS !== "0" },
   // Sem as chaves do Google o site funciona igual e o botão de entrar não aparece.
   conta: {
     origem: process.env.SITE_ORIGEM,
