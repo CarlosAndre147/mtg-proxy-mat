@@ -112,7 +112,7 @@ function cabeca({ lang, p, titulo, descricao, md, extra = "" }) {
     `<link rel="alternate" hreflang="x-default" href="${abs("en", p)}">`,
     md ? `<link rel="alternate" type="text/markdown" href="${md}">` : "",
     `<meta name="robots" content="max-image-preview:large">`,
-    `<meta name="theme-color" content="#11141a">`,
+    `<meta name="theme-color" content="#1b5544">`,
     `<link rel="icon" href="/favicon.ico" sizes="32x32">`,
     `<link rel="icon" href="/icon.svg" type="image/svg+xml">`,
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`,
@@ -138,12 +138,15 @@ function cabeca({ lang, p, titulo, descricao, md, extra = "" }) {
     .join("");
 }
 
-const NAV = { "/": "home.print", "/precons": "home.preconLists", "/guide": "home.guide", "/about": "home.about" };
+// A mesa é a mesma página do início, num outro lugar dela; o número de decks
+// que estão nela é posto pelo navegador.
+const NAV = { "/": "inicio", "/#table": "home.table", "/precons": "home.preconLists", "/guide": "home.guide", "/about": "home.about" };
 const links = (lang, p) =>
   Object.entries(NAV)
-    .map(
-      ([to, key]) =>
-        `<a href="${url(lang, to)}"${p === to ? ' aria-current="page"' : ""}>${esc(TEXTOS[lang][key])}</a>`,
+    .map(([to, key]) =>
+      to === "/#table"
+        ? `<a href="${url(lang, "/")}#table" data-table>${esc(TEXTOS[lang][key])}<b data-table-count></b></a>`
+        : `<a href="${url(lang, to)}"${p === to ? ' aria-current="page"' : ""}>${esc(TEXTOS[lang][key])}</a>`,
     )
     .join("");
 const rodape = (lang, p) => `<footer class="site-footer">
@@ -158,6 +161,7 @@ const rodape = (lang, p) => `<footer class="site-footer">
 // que lá depende dos decks abertos.
 function moldura(html, STRINGS) {
   const marca = html.match(/<a class="app-brand"[\s\S]*?<\/a\s*>/)[0];
+  const escala = html.match(/<div class="mat-scale"[\s\S]*?<\/div>/)[0];
   const google = html.match(/<svg viewBox="0 0 18 18"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, " ");
   const pontos = html.match(/id="open-session-menu"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1].replace(/\s+/g, " ");
   return (lang, p) => {
@@ -170,6 +174,7 @@ function moldura(html, STRINGS) {
     return `<header class="app-header">
       ${marca.replace('href="#"', `href="${inicio}"`)}
       <nav class="site-nav" aria-label="${NOME}">${links(lang, p)}</nav>
+      ${escala}
       <div class="app-actions">
         ${biblioteca("")}
         ${entrar("")}
@@ -197,7 +202,7 @@ const capas = (itens, { capa, lang, nomes, urgentes = 0 }) =>
     )
     .join("");
 
-function pagina({ lang, p, titulo, descricao, corpo, md, css, js, topo, dados = [], extra, busca = true }) {
+function pagina({ lang, p, titulo, descricao, corpo, md, css, js, topo, fonte = "", dados = [], extra, busca = true }) {
   const cabecalho = busca
     ? cabeca({ lang, p, titulo: `${titulo} | ${NOME}`, descricao, md, extra })
     : `    <title>${esc(titulo)} | ${NOME}</title>\n    <meta name="robots" content="noindex">\n    <link rel="icon" href="/icon.svg" type="image/svg+xml">\n`;
@@ -206,7 +211,7 @@ function pagina({ lang, p, titulo, descricao, corpo, md, css, js, topo, dados = 
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-${cabecalho}${css.map((f) => `    <link rel="stylesheet" href="/${f}">\n`).join("")}    <script defer src="/${js}"></script>
+${cabecalho}${fonte}${css.map((f) => `    <link rel="stylesheet" href="/${f}">\n`).join("")}    <script defer src="/${js}"></script>
 ${dados.map((d) => `    ${json(d)}\n`).join("")}    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}}]},"eagerness":"moderate"}]}</script>
   </head>
   <body class="page">
@@ -267,9 +272,14 @@ function gerar({ root, emit, html, css, js, idiomas }) {
   const decks = precons(root);
   const topo = moldura(html, STRINGS);
   const nomes = (lang) => (d) => d.commanders.map((c) => c.name).join(TEXTOS[lang].e);
-  const montar = (o) => pagina({ css, js, topo, ...o });
+  // A fonte chega junto com o estilo, como na tela inicial.
+  const fonte = (html.match(/<link\s+rel="preload"[^>]*>/) || [""])[0].replace(/\s+/g, " ");
+  const montar = (o) => pagina({ css, js, topo, fonte: fonte && `    ${fonte}\n`, ...o });
   for (const f of ["folha.webp", "folha-380.webp"])
     emit(f, fs.readFileSync(path.join(root, "data", f)));
+  // As outras densidades da régua, que a página cita só no srcset.
+  for (const f of ["img/ruler-2x.webp", "img/ruler-3x.webp"])
+    emit(f, fs.readFileSync(path.join(root, f)));
   const urls = [];
   const textos = (nome, lang) =>
     fs.readFileSync(path.join(__dirname, "textos", `${nome}.${lang}.md`), "utf8").replace(/\r\n/g, "\n");
@@ -592,8 +602,8 @@ ${urls
       description: TEXTOS.en.homeDescricao,
       start_url: "/",
       display: "minimal-ui",
-      background_color: "#11141a",
-      theme_color: "#11141a",
+      background_color: "#1b5544",
+      theme_color: "#1b5544",
       icons: [
         { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
         { src: "/icon-512.png", sizes: "512x512", type: "image/png" },

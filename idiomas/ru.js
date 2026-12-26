@@ -177,7 +177,6 @@
   "picker.style.borderless": "Безрамочный",
   "picker.style.border": "Рамка: {color}",
   "picker.style.watermark": "Водяной знак {name}",
-  "workspace.inPdf": "В PDF",
   "workspace.outsidePdf": "Не в PDF",
   "workspace.category.commander": "Командир",
   "workspace.category.main": "Остальная колода",
@@ -429,4 +428,7 @@
   "account.deleteText": "Колоды и ссылки, которые хранятся в нём, будут стёрты и больше не откроются в других местах. Те, что в этом браузере, останутся.",
   "account.storage": "Колоды сохраняются в этом браузере и в вашем аккаунте, поэтому они видны везде, где вы входите.",
   "account.help": "Входить необязательно. Из данных Google сохраняются только ваше имя и номер аккаунта вместе с вашими колодами, а удаление аккаунта стирает всё это.",
+  "workspace.yourDecks": "Ваши колоды",
+  "workspace.inPdf": "В PDF",
+  "workspace.deckLine": "{cards}, {sheets}",
 };

@@ -34,5 +34,7 @@
   "naoAchei": "このページは存在しません",
   "naoAcheiTexto": "アドレスが変わった可能性があります。",
   "legal": "当サイトはWizards of the Coastと提携しておらず、承認も受けていません。Magic: The Gatheringとそのカードは、Wizards of the Coast LLCの所有物です。",
-  "inicio": "ホーム"
+  "inicio": "ホーム",
+  "home.table": "テーブル",
+  "home.sheetNote": "PDFはこのように出力されます。A4用紙1枚にカードが9枚、1枚は63 × 88 mmで、周りに裁断用のトンボが付きます。"
 }

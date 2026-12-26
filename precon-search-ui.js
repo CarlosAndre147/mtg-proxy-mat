@@ -86,10 +86,14 @@ window.PreconSearchUI = (() => {
   }
   return {
     search,
-    // Enter on a name that matches a single precon picks it.
+    // Enter on a name that matches a single precon picks it. Enter again on
+    // the one already picked is told apart, so it can import instead.
     pickOnly() {
       const buttons = results.querySelectorAll("button");
-      if (buttons.length === 1) buttons[0].click();
+      if (buttons.length !== 1) return "";
+      if (buttons[0].getAttribute("aria-pressed") === "true") return "picked";
+      buttons[0].click();
+      return "new";
     },
     selected: () => [...selected.values()][0] || null,
     selectedList: () => [...selected.values()],

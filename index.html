@@ -6,9 +6,16 @@
     <title>Proxy Table</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='3' width='18' height='24' rx='3' fill='%2314161d' stroke='%23d8b65a' stroke-width='2'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 20 20'%3E%3Cpath fill='%231b5544' d='M-2-2h20v20H-2z'/%3E%3Cpath fill='%23e8f0dc' fill-rule='evenodd' d='M4 0h1v1h6V0h1v3h-1V2H5v1H4ZM5 4h6a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z'/%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://cards.scryfall.io" />
+    <link
+      rel="preload"
+      href="/fonts/overpass-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="import.css" />
     <link rel="stylesheet" href="site.css" />
@@ -30,15 +37,19 @@
           location.replace("/" + lang + location.search + location.hash);
       })();
     </script>
-    <!-- Who already has decks does not see the welcome before they load. -->
+    <!-- The start and the table are two places of the same page. Who comes
+         for the table, or with decks, does not see the other one first. -->
     <script>
-      try {
-        if (
-          localStorage.getItem("proxy-table-has-decks") ||
-          /[#&]precon=/.test(location.hash)
-        )
-          document.documentElement.classList.add("has-decks");
-      } catch {}
+      {
+        const root = document.documentElement,
+          precon = /[#&]precon=/.test(location.hash);
+        root.dataset.view =
+          precon || /^#table\b/.test(location.hash) ? "table" : "home";
+        try {
+          if (localStorage.getItem("proxy-table-has-decks") || precon)
+            root.classList.add("has-decks");
+        } catch {}
+      }
     </script>
   </head>
   <body class="no-decks">
@@ -48,12 +59,15 @@
     </script>
     <header class="app-header">
       <a class="app-brand" href="#" aria-label="Proxy Table"
-        ><svg viewBox="0 0 32 32" aria-hidden="true">
-          <rect x="5" y="3" width="18" height="24" rx="3" />
-          <path d="M12 29h12a3 3 0 0 0 3-3V9" /></svg
+        ><svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            fill-rule="evenodd"
+            d="M4 0h1v1h6V0h1v3h-1V2H5v1H4ZM5 4h6a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"
+          /></svg
         ><span>Proxy Table</span></a
       >
       <nav class="site-nav" aria-label="Proxy Table" data-site-links></nav>
+      <div class="mat-scale" aria-hidden="true"><span style="--at:0">0</span><span style="--at:5">5</span><span style="--at:10">10</span><span style="--at:15">15</span><span style="--at:20">20</span><span style="--at:25">25</span><span style="--at:30">30</span><span style="--at:35">35</span><span style="--at:40">40</span><span style="--at:45">45</span><span style="--at:50">50</span><span style="--at:55">55</span><span style="--at:60">60</span><span style="--at:65">65</span><span style="--at:70">70</span><span style="--at:75">75</span><span style="--at:80">80</span><span style="--at:85">85</span><span style="--at:90">90</span><span style="--at:95">95</span><span style="--at:100">100</span><span style="--at:105">105</span><span style="--at:110">110</span><span style="--at:115">115</span><span style="--at:120">120</span><span style="--at:125">125</span><span style="--at:130">130</span><span style="--at:135">135</span><span style="--at:140">140</span><span style="--at:145">145</span></div>
       <nav class="app-actions" aria-label="Proxy Table">
         <button
           id="open-library"
@@ -193,7 +207,6 @@
       <section class="review-workspace" aria-label="Cards">
         <header class="home-only home-head">
           <h1 data-site="home.title">Print Magic proxies at real card size</h1>
-          <p data-site="home.lead"></p>
         </header>
         <section id="controls" class="imp" aria-labelledby="imp-heading">
           <div class="imp-head">
@@ -427,6 +440,7 @@
             </button>
           </div>
         </section>
+        <p class="home-only home-lead" data-site="home.lead"></p>
         <p id="save-state" class="notice" role="status" hidden></p>
         <div id="status" class="status hidden" role="status" aria-live="polite">
           <div class="status-text" id="status-text"></div>
@@ -455,17 +469,37 @@
             alt=""
             data-site-alt="home.sheet"
           />
-          <span class="across" aria-hidden="true">63 mm</span>
-          <span class="down" aria-hidden="true">88 mm</span>
+          <img
+            class="ruler"
+            src="/img/ruler.webp"
+            srcset="/img/ruler.webp 1x, /img/ruler-2x.webp 2x, /img/ruler-3x.webp 3x"
+            width="356"
+            height="42"
+            alt=""
+          />
+          <figcaption data-site="home.sheetNote"></figcaption>
         </figure>
-        <section class="home-only home-more" aria-labelledby="home-new">
-          <div class="section-head">
-            <h2 id="home-new" data-site="home.new">New Commander precons</h2>
-            <a href="/precons" data-all data-site="home.allPrecons">See all</a>
-          </div>
-          <!-- Filled by the build (site/gerar.cjs). -->
-          <ul id="home-precons" class="covers"></ul>
-        </section>
+        <div class="home-only home-side">
+          <section
+            id="home-decks"
+            class="home-decks"
+            aria-labelledby="home-yours"
+            hidden
+          >
+            <div class="section-head">
+              <h2 id="home-yours" data-i18n="workspace.yourDecks">Your decks</h2>
+            </div>
+            <ul id="home-deck-list"></ul>
+          </section>
+          <section class="home-more" aria-labelledby="home-new">
+            <div class="section-head">
+              <h2 id="home-new" data-site="home.new">New Commander precons</h2>
+              <a href="/precons" data-all data-site="home.allPrecons">See all</a>
+            </div>
+            <!-- Filled by the build (site/gerar.cjs). -->
+            <ul id="home-precons" class="covers"></ul>
+          </section>
+        </div>
         <section id="deck-ghost" aria-hidden="true">
           <div class="deck-bar">
             <h2 id="ghost-name"></h2>

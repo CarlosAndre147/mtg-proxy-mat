@@ -19,6 +19,12 @@
       node.firstElementChild.textContent = inicial;
     }
   }
+  // Quantos decks estão na mesa, ao lado do nome dela.
+  let decks = 0;
+  try {
+    decks = Number(localStorage.getItem("proxy-table-has-decks")) || 0;
+  } catch {}
+  if (decks) for (const node of all("[data-table-count]")) node.textContent = decks;
   for (const link of all(".site-footer a[hreflang]"))
     link.addEventListener("click", () => guardar(link.hreflang));
   for (const select of all("select[data-languages]"))

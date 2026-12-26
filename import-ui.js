@@ -422,7 +422,7 @@
       submit();
     } else if (found.kind === "name") {
       event.preventDefault();
-      root.PreconSearchUI?.pickOnly();
+      if (root.PreconSearchUI?.pickOnly() === "picked") submit();
     }
   });
   for (const button of sources)

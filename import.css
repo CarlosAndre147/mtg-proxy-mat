@@ -1,11 +1,5 @@
-/* Adding decks, the library, the sharing dialogs and the undo notice. */
-.imp,
-.imp-library,
-.imp-dialog,
-.imp-toast {
-  font-size: 14px;
-  line-height: 1.45;
-}
+/* Adding decks, the library, the sharing dialogs and the undo notice. All of
+ * them are paper; the tokens of paper come from style.css. */
 .imp [hidden],
 .imp-library [hidden],
 .imp-dialog [hidden],
@@ -30,35 +24,12 @@
 .imp-dialog textarea {
   width: 100%;
   min-width: 0;
-  margin: 0;
-  padding: 9px 11px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-}
-.imp input::placeholder,
-.imp textarea::placeholder,
-.imp-library input::placeholder {
-  color: #8f9bb0;
-}
-.imp input:focus-visible,
-.imp select:focus-visible,
-.imp textarea:focus-visible,
-.imp-library input:focus-visible,
-.imp-dialog input:focus-visible,
-.imp-dialog textarea:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-  border-color: transparent;
 }
 .imp label,
 .imp-dialog > label {
   display: block;
   margin: 0 0 5px;
-  font-size: 13px;
-  font-weight: 400;
+  font-size: 13.5px;
   color: var(--muted);
 }
 .imp-head {
@@ -66,11 +37,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 0 0 14px;
+  margin: 0 0 12px;
 }
 .imp-head h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1.3;
 }
 .imp-head form {
@@ -80,6 +51,17 @@ button.imp-quiet,
 button.imp-x {
   border-color: transparent;
   color: var(--muted);
+  font-weight: 500;
+}
+button.imp-quiet {
+  padding-inline: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+button.imp-quiet:hover:not(:disabled) {
+  background: none;
+  color: var(--text);
 }
 button.imp-x {
   width: 36px;
@@ -92,10 +74,11 @@ button.imp-x {
   align-items: center;
   justify-content: center;
   min-height: 36px;
-  padding: 7px 12px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
   color: var(--text);
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
@@ -106,15 +89,15 @@ button.imp-x {
 .imp-dialog label.imp-button {
   margin: 0;
   color: var(--text);
-  font-size: 14px;
+  font-size: 15px;
 }
 .imp-button:hover {
   background: var(--panel-2);
-  border-color: #65738a;
+  border-color: var(--border-strong);
 }
 .imp-note {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--muted);
 }
 .imp-note:empty {
@@ -122,79 +105,82 @@ button.imp-x {
 }
 .imp-alert {
   margin: 0 0 12px;
-  padding: 9px 11px;
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  font-size: 13px;
+  padding: 0 0 0 12px;
+  border-left: 3px solid var(--cut);
+  font-size: 14px;
 }
 
-/* The single field. */
+/* The single field: a sheet to write the list on. */
 .imp {
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  max-width: 720px;
-  margin: 0 auto 24px;
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--panel);
+  max-width: calc(210 * var(--mm));
+  margin: 0 0 calc(10 * var(--mm));
+  padding: 18px 20px 20px;
+}
+.imp:focus-within {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
 }
 .imp textarea.imp-field {
   display: block;
+  flex: 1 0 auto;
   min-height: 64px;
   max-height: 40vh;
-  resize: vertical;
-  padding: 12px 14px;
-  font-size: 15px;
-  line-height: 1.5;
+  padding: 0;
+  resize: none;
+  background: none;
+  box-shadow: none;
+  font-size: 17px;
+  line-height: 1.4;
 }
+.imp textarea.imp-field:is(:hover, :focus-visible) {
+  outline: 0;
+  box-shadow: none;
+}
+/* What it takes, said as a line of names; each shows its example. */
 .imp-from {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 0 16px;
+  margin-top: 6px;
 }
 .imp-from button {
   min-height: 32px;
-  padding: 4px 11px;
-  border-color: var(--border);
-  border-radius: 999px;
+  padding: 4px 0;
+  border: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 13.5px;
+  font-weight: 500;
 }
-.imp-from button:hover {
+.imp-from button:hover:not(:disabled) {
+  background: none;
   color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .imp-from button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
   color: var(--text);
-}
-@media (max-width: 700px) {
-  .imp-from {
-    gap: 8px;
-  }
-  .imp-from button {
-    min-height: 40px;
-    padding-inline: 14px;
-  }
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 .imp-read {
   display: flex;
   flex-direction: column;
   gap: 2px;
   margin: 10px 0 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 .imp-read:empty {
   display: none;
 }
 .imp-moxfield {
   margin-top: 12px;
-  padding: 14px;
-  border: 1px solid var(--accent);
-  border-radius: 10px;
-  background: #23231f;
+  padding: 12px 0 0;
+  border-top: 1.5px solid var(--ink);
 }
 .imp-moxfield p {
   margin: 0 0 12px;
@@ -213,6 +199,7 @@ button.imp-x {
   flex: 1 1 200px;
   margin: 0;
 }
+/* The precons picked so far, each on its own tag. */
 .imp-chips {
   display: flex;
   flex-wrap: wrap;
@@ -224,11 +211,12 @@ button.imp-x {
 .imp-chips li {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   max-width: 100%;
-  padding: 0 2px 0 12px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
+  padding: 0 0 0 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
 }
 .imp-chips li span {
   overflow: hidden;
@@ -240,16 +228,20 @@ button.imp-x {
   width: 32px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  color: inherit;
   font-size: 18px;
 }
+.imp-chips button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+/* Precons found for the name typed: lines of a list, the picked ones marked. */
 .imp-results {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
-  gap: 8px;
-  max-height: 340px;
+  max-height: 232px;
   margin-top: 10px;
   overflow: auto;
+  overscroll-behavior: contain;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: thin;
 }
 .imp-results:empty {
   display: none;
@@ -259,13 +251,21 @@ button.imp-x {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  min-height: 56px;
-  padding: 9px 34px 9px 12px;
+  gap: 1px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 30px 6px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-weight: 400;
   text-align: left;
 }
+.imp-results button:active:not(:disabled) {
+  transform: none;
+}
 .imp-results strong {
-  font-weight: 600;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 #precon-search-results .imp-precon-meta span {
@@ -277,27 +277,27 @@ button.imp-x {
   display: flex;
   flex-wrap: wrap;
   column-gap: 12px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--muted);
 }
-.imp-results button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: #2a2820;
-}
 .imp-results button[aria-pressed="true"]::after {
-  content: "✓";
+  content: "";
   position: absolute;
   top: 50%;
-  right: 12px;
-  translate: 0 -50%;
-  color: var(--accent);
-  font-weight: 700;
+  right: 10px;
+  width: 12px;
+  height: 7px;
+  border: solid var(--ink);
+  border-width: 0 0 2.5px 2.5px;
+  translate: 0 -70%;
+  rotate: -45deg;
 }
 button.imp-link {
   margin-top: 8px;
   padding-inline: 0;
   border: 0;
-  color: var(--accent);
+  color: var(--text);
+  font-weight: 500;
   text-align: left;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -305,10 +305,11 @@ button.imp-link {
 }
 button.imp-link:hover:not(:disabled) {
   background: transparent;
+  text-decoration-thickness: 2px;
 }
 .imp-board {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .imp-board summary {
   cursor: pointer;
@@ -318,16 +319,17 @@ button.imp-link:hover:not(:disabled) {
   overflow: auto;
 }
 .imp-options {
-  margin-top: 16px;
-  border-block: 1px solid var(--border);
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .imp-options summary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  min-height: 42px;
+  min-height: 40px;
   padding: 6px 0;
+  color: var(--muted);
   cursor: pointer;
   list-style: none;
 }
@@ -357,14 +359,14 @@ button.imp-link:hover:not(:disabled) {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  padding: 2px 9px;
-  border-radius: 6px;
+  padding: 1px 8px;
   background: var(--panel-2);
-  font-size: 12px;
+  color: var(--text);
+  font-size: 12.5px;
 }
 .imp-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
   gap: 12px;
   padding: 6px 0 16px;
 }
@@ -373,17 +375,15 @@ button.imp-link:hover:not(:disabled) {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 16px;
+  gap: 10px 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .imp #load-btn {
   width: auto;
-  min-width: 190px;
-  min-height: 44px;
+  min-width: 170px;
   margin: 0;
-  padding: 10px 20px;
 }
-
 /* The header drops its Share button on a phone; the session menu keeps one. */
 #session-tools-menu .imp-narrow {
   display: none;
@@ -391,6 +391,12 @@ button.imp-link:hover:not(:disabled) {
 @media (max-width: 700px) {
   #session-tools-menu .imp-narrow {
     display: block;
+    min-height: 40px;
+  }
+  .imp-from {
+    gap: 0 18px;
+  }
+  .imp-from button {
     min-height: 40px;
   }
 }
@@ -406,11 +412,7 @@ button.imp-link:hover:not(:disabled) {
   padding: 20px;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 18px 48px #000a;
+  box-shadow: var(--lifted);
   z-index: 90;
 }
 .imp-library > input {
@@ -419,7 +421,7 @@ button.imp-link:hover:not(:disabled) {
 .imp-library h3 {
   margin: 24px 0 4px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--muted);
 }
 .imp-row {
@@ -427,7 +429,7 @@ button.imp-link:hover:not(:disabled) {
   align-items: center;
   gap: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid #2a3240;
+  border-bottom: 1px solid var(--line);
 }
 .imp-row:last-of-type {
   border-bottom: 0;
@@ -441,15 +443,14 @@ button.imp-link:hover:not(:disabled) {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-weight: 600;
+  font-weight: 700;
 }
 .imp-row-meta {
   display: flex;
   flex-wrap: wrap;
   column-gap: 14px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 .imp-row > button {
   flex: none;
@@ -471,11 +472,7 @@ button.imp-more {
   width: 190px;
   margin: 0;
   padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--panel-2);
-  color: var(--text);
-  box-shadow: 0 12px 32px #0008;
+  box-shadow: var(--lifted);
 }
 .imp-menu:popover-open {
   display: flex;
@@ -485,13 +482,12 @@ button.imp-more {
 .imp-menu button {
   width: 100%;
   border: 0;
+  border-radius: 0;
+  font-weight: 500;
   text-align: left;
 }
-.imp-menu button:hover:not(:disabled) {
-  background: #323b4c;
-}
 button.imp-danger {
-  color: var(--danger, #f19898);
+  color: var(--danger);
 }
 
 /* Import and share dialogs. */
@@ -499,16 +495,8 @@ button.imp-danger {
   width: min(560px, calc(100vw - 24px));
   max-width: none;
   max-height: 90dvh;
-  padding: 20px;
+  padding: 22px 24px 24px;
   overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 24px 64px #000b;
-}
-.imp-dialog::backdrop {
-  background: #0b0d11c9;
 }
 .imp-dialog textarea {
   resize: vertical;
@@ -516,7 +504,7 @@ button.imp-danger {
 #shared-link,
 #share-link {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .imp-file-row,
 .imp-end,
@@ -532,7 +520,7 @@ button.imp-danger {
 }
 .imp-end {
   justify-content: flex-end;
-  margin-top: 16px;
+  margin-top: 18px;
 }
 .imp-copy-row {
   flex-wrap: nowrap;
@@ -548,8 +536,8 @@ button.imp-danger {
   position: absolute;
   width: 1px;
   height: 1px;
+  min-height: 0;
   padding: 0;
-  border: 0;
   opacity: 0;
 }
 .imp-file:focus-visible + label {
@@ -558,7 +546,7 @@ button.imp-danger {
 }
 .imp-dialog p {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--muted);
 }
 .imp-dialog p:empty,
@@ -568,10 +556,9 @@ button.imp-danger {
 .imp-dialog #import-preview {
   max-height: 220px;
   margin: 12px 0 0;
-  padding: 0 12px;
+  padding: 0;
   overflow: auto;
-  border-radius: 8px;
-  background: var(--panel-2);
+  border-block: 1px solid var(--line);
   list-style: none;
 }
 #import-preview li {
@@ -579,7 +566,7 @@ button.imp-danger {
   justify-content: space-between;
   gap: 12px;
   padding: 9px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 #import-preview li:last-child {
   border-bottom: 0;
@@ -593,8 +580,8 @@ button.imp-danger {
   color: var(--muted);
 }
 
-/* Undo notice: bottom left on a desktop, under the header on a phone, away
-   from the PDF button either way. */
+/* Undo notice: a slip at the bottom left on a desktop, under the header on a
+   phone, away from the PDF button either way. */
 .imp-toast {
   position: fixed;
   inset: auto auto 56px 16px;
@@ -605,11 +592,7 @@ button.imp-danger {
   margin: 0;
   padding: 8px 8px 8px 16px;
   overflow: visible;
-  border: 1px solid #4a566a;
-  border-radius: 10px;
-  background: var(--panel-2);
-  color: var(--text);
-  box-shadow: 0 12px 32px #000a;
+  box-shadow: var(--lifted);
 }
 .imp-toast:popover-open {
   display: flex;
@@ -622,8 +605,9 @@ button.imp-danger {
 button.imp-toast-action {
   flex: none;
   border-color: transparent;
-  color: var(--accent);
-  font-weight: 650;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 @keyframes imp-in {
   from {
@@ -631,7 +615,6 @@ button.imp-toast-action {
     translate: 0 8px;
   }
 }
-
 @media (max-width: 640px) {
   .imp {
     padding: 14px;
@@ -669,8 +652,6 @@ button.imp-toast-action {
     height: 100dvh;
     max-height: 100dvh;
     padding: 16px;
-    border: 0;
-    border-radius: 0;
   }
   .imp-toast {
     inset: 62px 12px auto 12px;

@@ -177,7 +177,6 @@
   "picker.style.borderless": "Senza bordo",
   "picker.style.border": "Bordo: {color}",
   "picker.style.watermark": "Filigrana {name}",
-  "workspace.inPdf": "Nel PDF",
   "workspace.outsidePdf": "Fuori dal PDF",
   "workspace.category.commander": "Comandante",
   "workspace.category.main": "Resto del mazzo",
@@ -407,4 +406,7 @@
   "account.deleteText": "I mazzi e i link salvati lì vengono cancellati e non si apriranno più altrove. Quelli in questo browser restano.",
   "account.storage": "I tuoi mazzi sono salvati in questo browser e nel tuo account, così li trovi ovunque accedi.",
   "account.help": "Accedere è facoltativo. Da Google conserviamo solo il nome di battesimo e un numero dell'account, insieme ai tuoi mazzi, ed eliminando l'account si cancella tutto.",
+  "workspace.yourDecks": "I tuoi mazzi",
+  "workspace.inPdf": "Nel PDF",
+  "workspace.deckLine": "{cards}, {sheets}",
 };

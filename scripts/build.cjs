@@ -123,6 +123,17 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     return `    <script defer src="${src}"></script>\n`;
   });
 
+  // O que o CSS cita (fontes, texturas) vai com o hash no nome, e a página que
+  // cita o mesmo arquivo passa a citar esse nome.
+  const cited = new Map();
+  const withAssets = (css) =>
+    css.replace(/url\((["']?)([^"')]+)\1\)/g, (all, quote, file) => {
+      const name = file.replace(/^\//, "");
+      if (!LOCAL.test(file) || !fs.existsSync(path.join(root, name))) return all;
+      if (!cited.has(name)) cited.set(name, hashed(name, read(name)));
+      return `url(/${cited.get(name)})`;
+    });
+
   const styles = [...html.matchAll(STYLE)].filter((m) => LOCAL.test(m[1]));
   let styleTag = "";
   if (styles.length) {
@@ -135,7 +146,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
         charset: "utf8",
       },
     ).code;
-    styleTag = `    <link rel="stylesheet" href="${hashed("style.css", css)}">\n`;
+    styleTag = `    <link rel="stylesheet" href="${hashed("style.css", withAssets(css))}">\n`;
   }
 
   // O pacote entra no lugar da primeira tag, e os scripts no lugar da última.
@@ -148,6 +159,9 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     if (!LOCAL.test(src)) return tag;
     return ++seen === scripts.length ? tags.join("") : "";
   });
+
+  for (const [name, result] of cited)
+    html = html.replaceAll(`"/${name}"`, `"/${result}"`);
 
   // O que mais a página cita (imagens, ícones) vai como está.
   for (const [, file] of html.matchAll(/\b(?:src|href)="([^"?#]+)"/g))
@@ -180,7 +194,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       emit,
       html,
       // O estilo do app também veste as páginas.
-      css: [styleTag.match(/href="([^"]+)"/)[1], hashed("paginas.css", css)],
+      css: [styleTag.match(/href="([^"]+)"/)[1], hashed("paginas.css", withAssets(css))],
       js: hashed("pagina.js", js),
       idiomas: Object.fromEntries(
         [...vendor]

@@ -177,7 +177,6 @@
   "picker.style.borderless": "Sin bordes",
   "picker.style.border": "Borde: {color}",
   "picker.style.watermark": "Marca de agua de {name}",
-  "workspace.inPdf": "En el PDF",
   "workspace.outsidePdf": "Fuera del PDF",
   "workspace.category.commander": "Comandante",
   "workspace.category.main": "Resto del mazo",
@@ -407,4 +406,7 @@
   "account.deleteText": "Los mazos y enlaces guardados en ella se borran y dejan de abrirse en otros sitios. Los que están en este navegador se quedan.",
   "account.storage": "Tus mazos se guardan en este navegador y en tu cuenta, así que aparecen donde entres.",
   "account.help": "Entrar es opcional. De Google solo se guardan tu nombre de pila y un número de cuenta, junto con tus mazos, y al eliminar la cuenta se borra todo.",
+  "workspace.yourDecks": "Tus mazos",
+  "workspace.inPdf": "En el PDF",
+  "workspace.deckLine": "{cards}, {sheets}",
 };

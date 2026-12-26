@@ -1,23 +1,134 @@
-/* Tokens and shared pieces first, then the main screen from top to bottom:
- * header, decks, deck bar, grid, open card, PDF panel, small screens. */
+/* A cutting mat seen from above, at one scale: every size of an object comes
+ * from --mm. Tokens and shared pieces first, then the screen from top to
+ * bottom: header, decks, deck bar, grid, open card, PDF panel, small screens. */
+
+/* Arial with the measures of Overpass, so the text does not jump when the font
+ * arrives. */
+@font-face {
+  font-family: "Overpass Fallback";
+  font-weight: 100 599;
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 98.79%;
+  ascent-override: 89.38%;
+  descent-override: 38.77%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Overpass Fallback";
+  font-weight: 600 900;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 97.13%;
+  ascent-override: 90.9%;
+  descent-override: 39.43%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: Overpass;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(fonts/overpass-cyrillic.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: Overpass;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(fonts/overpass-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+    U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: Overpass;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(fonts/overpass-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
-  --bg: #11141a;
-  --panel: #191e27;
-  --panel-2: #262e3b;
-  --raised: #2b3444;
-  --line: #2a3240;
-  --border: #343e4e;
-  --border-strong: #5b687c;
-  --text: #f0f2f7;
-  --muted: #b2bdcf;
-  --faint: #8f9bb0;
-  --accent: #dfbe68;
-  --accent-ink: #191e27;
-  --accent-soft: #2a2820;
-  --danger: #f0a0a0;
-  --overlay: #11141af0;
-  --radius: 8px;
-  --shadow: 0 18px 48px #000a;
+  /* One millimetre of the objects on the screen. */
+  --mm: clamp(1.5px, 100vw / 716, 2px);
+  --mat: #1b5544;
+  --mat-deep: #123c30;
+  --printed: #e8f0dc;
+  --printed-2: #b9d4c3;
+  --grid-line: rgba(223, 233, 180, 0.5);
+  --paper: #f6f5f0;
+  --ink: #17201c;
+  --ink-2: #4d5a54;
+  --rule: #cfd2c9;
+  --yellow: #f5c400;
+  --yellow-edge: #8f7200;
+  --yellow-ink: #14110a;
+  --cut: #b5301b;
+  --contact: 0 1px 1px rgba(0, 12, 8, 0.52), 0 2px 5px rgba(0, 12, 8, 0.28);
+  --lifted: 0 2px 3px rgba(0, 12, 8, 0.5), 0 14px 30px rgba(0, 12, 8, 0.42);
+  --paper-fill: url(img/paper.webp) 0 0 / 256px 256px var(--paper);
+  --card-w: calc(63 * var(--mm));
+  --card-h: calc(88 * var(--mm));
+  --step-x: calc(70 * var(--mm));
+  --header: 60px;
+
+  /* What a piece sits on decides these: here, the mat. */
+  --bg: var(--mat);
+  --panel: var(--mat-deep);
+  --panel-2: rgba(232, 240, 220, 0.1);
+  --raised: rgba(232, 240, 220, 0.2);
+  --line: rgba(223, 233, 180, 0.24);
+  --border: rgba(223, 233, 180, 0.55);
+  --border-strong: var(--printed);
+  --text: var(--printed);
+  --muted: var(--printed-2);
+  --faint: var(--printed-2);
+  --accent: var(--yellow);
+  --accent-ink: var(--yellow-ink);
+  --accent-soft: rgba(245, 196, 0, 0.16);
+  --danger: #ffc4b5;
+  --overlay: var(--paper);
+  --radius: 2px;
+  --shadow: var(--lifted);
+}
+/* Paper: everything written on or read at length. Square corners, as a cut
+ * sheet has. */
+dialog,
+.paper,
+.workspace-menu,
+.notice,
+.imp,
+.imp-library,
+.imp-menu,
+.imp-toast,
+.custom-card-options,
+#collection-options,
+.version-tools,
+.custom-add-panel {
+  --bg: #fffefa;
+  --panel: var(--paper);
+  --panel-2: #e9e7dd;
+  --raised: #dedbcf;
+  --line: var(--rule);
+  --border: #7d867f;
+  --border-strong: var(--ink);
+  --text: var(--ink);
+  --muted: var(--ink-2);
+  --faint: #5d6963;
+  --accent: var(--ink);
+  --accent-ink: var(--paper);
+  --accent-soft: #ebe7d2;
+  --danger: var(--cut);
+  border: 0;
+  border-radius: 0;
+  background: var(--paper-fill);
+  color: var(--text);
+  color-scheme: light;
+  box-shadow: var(--contact);
 }
 
 /* ---- Base ---- */
@@ -29,18 +140,24 @@
 }
 html {
   color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
 }
 body {
   margin: 0;
-  background: var(--bg);
+  /* The color comes first; grain and blade cuts lie over it when they arrive. */
+  background-color: var(--mat);
+  background-image: url(img/mat-cuts.svg), url(img/mat-grain.webp);
+  background-size:
+    1180px 860px,
+    512px 512px;
   color: var(--text);
   font:
-    14px/1.45 Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
+    15px/1.45 Overpass,
+    "Overpass Fallback",
     "Segoe UI",
+    system-ui,
     sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 h1,
 h2,
@@ -51,18 +168,22 @@ p {
 }
 h2 {
   font-size: 18px;
-  font-weight: 650;
-  line-height: 1.25;
+  font-weight: 800;
+  line-height: 1.2;
   text-wrap: balance;
 }
 h3,
 h4 {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
 }
 a {
-  color: var(--accent);
-  text-underline-offset: 0.2em;
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
 }
 hr {
   height: 1px;
@@ -74,8 +195,8 @@ summary {
   cursor: pointer;
 }
 ::selection {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--yellow);
+  color: var(--yellow-ink);
 }
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -112,40 +233,71 @@ svg.line {
 
 button {
   min-height: 36px;
-  padding: 7px 13px;
-  border: 1px solid var(--border);
+  padding: 6px 14px;
+  border: 1.5px solid var(--border);
   border-radius: var(--radius);
   background: none;
   color: inherit;
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
   transition:
     background-color 0.14s,
-    border-color 0.14s;
+    border-color 0.14s,
+    transform 0.12s ease-out;
 }
 button:hover:not(:disabled) {
   background: var(--panel-2);
   border-color: var(--border-strong);
 }
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
 button:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
 }
-button.primary {
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 650;
+/* The one key of each screen: cutter yellow, and it goes down when pressed. */
+button.primary,
+.action {
+  --accent: var(--printed);
+  min-height: 44px;
+  padding: 6px 20px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  font-weight: 700;
+  box-shadow:
+    0 2px 0 var(--yellow-edge),
+    0 3px 4px rgba(0, 12, 8, 0.35);
 }
-button.primary:hover:not(:disabled) {
-  border-color: transparent;
-  background: #ebcf83;
+:is(dialog, .paper, .imp, .notice, .workspace-menu) :is(button.primary, .action) {
+  --accent: var(--ink);
+}
+button.primary:hover:not(:disabled),
+.action:hover {
+  background: #ffd21f;
+}
+button.primary:active:not(:disabled),
+.action:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 0 0 var(--yellow-edge),
+    0 1px 2px rgba(0, 12, 8, 0.35);
+}
+button.primary:disabled {
+  opacity: 1;
+  background: #c9c39f;
+  color: #57533d;
+  box-shadow: none;
 }
 button.primary.secondary {
-  border-color: var(--border);
+  border: 1.5px solid var(--border);
   background: none;
   color: var(--text);
-  font-weight: 400;
+  font-weight: 600;
+  box-shadow: none;
 }
 button.primary.secondary:hover:not(:disabled) {
   border-color: var(--border-strong);
@@ -155,11 +307,17 @@ button.quiet,
 button.icon-button {
   border-color: transparent;
   color: var(--muted);
+  font-weight: 500;
 }
 button.quiet:hover:not(:disabled),
 button.icon-button:hover:not(:disabled) {
   border-color: transparent;
   color: var(--text);
+}
+button.quiet {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 button.icon-button {
   display: grid;
@@ -178,39 +336,89 @@ textarea {
   margin: 0;
   color: inherit;
   font: inherit;
-  caret-color: var(--accent);
-  accent-color: var(--accent);
+  caret-color: currentColor;
+  accent-color: var(--ink);
 }
+/* A field is a strip of paper: laid on the mat, or ruled on a sheet. */
 input:not([type="checkbox"], [type="radio"], [type="file"]),
 select,
 textarea {
-  min-height: 38px;
-  padding: 8px 11px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background-color: var(--panel);
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper-fill);
+  color: var(--ink);
+  color-scheme: light;
+  box-shadow: var(--contact);
 }
-input:not([type="checkbox"], [type="radio"], [type="file"]):hover,
-select:hover:not(:disabled),
-textarea:hover {
-  border-color: var(--border-strong);
+:is(
+    dialog,
+    .paper,
+    .workspace-menu,
+    .notice,
+    .imp,
+    .imp-library,
+    .version-tools,
+    .custom-add-panel
+  )
+  :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1.5px var(--border);
+}
+:is(
+    dialog,
+    .paper,
+    .workspace-menu,
+    .notice,
+    .imp,
+    .imp-library,
+    .version-tools,
+    .custom-add-panel
+  )
+  :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea):hover {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 input::placeholder,
 textarea::placeholder {
-  color: var(--faint);
+  color: var(--ink-2);
   opacity: 1;
 }
 input[aria-invalid="true"] {
-  border-color: var(--danger);
+  box-shadow: inset 0 0 0 2px var(--cut);
 }
+/* The box of a real form: empty, or marked. */
 input[type="checkbox"] {
+  display: grid;
+  place-items: center;
   width: 18px;
   height: 18px;
   flex: none;
+  appearance: none;
+  border: 1.5px solid var(--text);
+  border-radius: 2px;
   cursor: pointer;
 }
-input[type="search"]::-webkit-search-cancel-button {
-  filter: grayscale(1) brightness(1.6);
+input[type="checkbox"]::after {
+  content: "";
+  width: 10px;
+  height: 6px;
+  border: solid var(--yellow-ink);
+  border-width: 0 0 2.5px 2.5px;
+  transform: translateY(-1.5px) rotate(-45deg) scale(0);
+  transition: transform 0.12s ease-out;
+}
+input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+input[type="checkbox"]:checked::after {
+  border-color: var(--accent-ink);
+  transform: translateY(-1.5px) rotate(-45deg) scale(1);
+}
+input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 textarea {
   resize: vertical;
@@ -219,9 +427,10 @@ select {
   max-width: 100%;
   cursor: pointer;
 }
-option {
-  background: var(--panel);
-  color: var(--text);
+option,
+optgroup {
+  background: var(--paper);
+  color: var(--ink);
 }
 label {
   color: var(--muted);
@@ -234,7 +443,7 @@ label {
 }
 .field-hint {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .field-hint:empty,
 .error-text:empty {
@@ -242,61 +451,55 @@ label {
 }
 .error-text {
   color: var(--danger);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
-/* Choices side by side, one of them on. */
+/* Choices side by side: the one in use is underlined, as in the header. */
 .segmented {
   display: flex;
   flex: none;
-  padding: 3px;
-  border-radius: var(--radius);
-  background: var(--panel);
+  gap: 16px;
 }
 .segmented button {
-  min-height: 32px;
-  padding: 5px 11px;
+  min-height: 36px;
+  padding: 6px 0;
   border: 0;
-  border-radius: 6px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   color: var(--muted);
+  font-weight: 500;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 .segmented button:hover:not(:disabled) {
   background: none;
   color: var(--text);
 }
 .segmented button[aria-pressed="true"] {
-  background: var(--raised);
-  color: #fff;
+  border-bottom-color: currentColor;
+  color: var(--text);
+  font-weight: 700;
 }
 
-/* Something to act on, with its button at the end of the line. */
+/* Something to act on: a slip of paper with its button at the end. */
 .notice {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   margin-bottom: 14px;
-  padding: 8px 8px 8px 14px;
-  border: 1px solid #6b5d35;
-  border-radius: var(--radius);
-  background: var(--accent-soft);
+  padding: 9px 9px 9px 14px;
 }
 .notice button {
   flex: none;
-  border-color: #6b5d35;
 }
 .progress-track {
-  height: 6px;
+  height: 4px;
   overflow: hidden;
-  border-radius: 3px;
   background: var(--panel-2);
 }
 .progress-bar {
   width: 0;
   height: 100%;
-  border-radius: inherit;
   background: var(--accent);
   transition: width 0.2s;
 }
@@ -341,11 +544,7 @@ label {
   padding: 6px;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: var(--shadow);
+  box-shadow: var(--lifted);
 }
 .workspace-menu button {
   display: block;
@@ -353,15 +552,18 @@ label {
   min-height: 38px;
   padding: 8px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 0;
+  font-weight: 500;
   text-align: left;
+}
+.workspace-menu button:active:not(:disabled) {
+  transform: none;
 }
 .workspace-menu a {
   display: flex;
   align-items: center;
   min-height: 38px;
   padding: 8px 10px;
-  border-radius: 6px;
   color: var(--text);
   text-decoration: none;
 }
@@ -370,9 +572,9 @@ label {
 }
 .workspace-menu h3 {
   padding: 6px 10px 4px;
-  color: var(--faint);
-  font-size: 13px;
-  font-weight: 500;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
 }
 .menu-row {
   display: flex;
@@ -381,7 +583,6 @@ label {
   gap: 24px;
   min-height: 38px;
   padding: 3px 10px;
-  border-radius: 6px;
   color: var(--text);
   cursor: pointer;
 }
@@ -391,7 +592,6 @@ label {
 .menu-row select {
   min-height: 32px;
   padding: 4px 8px;
-  background-color: var(--bg);
 }
 .only-narrow {
   display: none;
@@ -406,18 +606,27 @@ dialog {
   padding: 24px;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: var(--shadow);
+  box-shadow: var(--lifted);
 }
 dialog::backdrop {
-  background: #0b0d11c9;
+  background: rgba(6, 24, 18, 0.62);
+}
+dialog[open] {
+  animation: land 0.2s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+dialog[open]::backdrop {
+  animation: appear 0.2s linear;
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 dialog > h3 {
   margin: 0 32px 12px 0;
-  font-size: 18px;
+  font-size: 20px;
+  font-weight: 800;
 }
 .dialog-close-form {
   position: absolute;
@@ -450,7 +659,7 @@ button.dialog-close {
 #edit-fields legend {
   margin-bottom: 10px;
   padding: 0;
-  font-weight: 600;
+  font-weight: 700;
 }
 #edit-fields label {
   display: grid;
@@ -465,64 +674,81 @@ button.dialog-close {
   padding: 5px;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--panel-2);
-  color: var(--text);
-  box-shadow: var(--shadow);
+  box-shadow: var(--lifted);
 }
 .custom-option {
   min-height: 40px;
   padding: 9px 10px;
-  border-radius: 6px;
   cursor: pointer;
 }
 .custom-option:hover,
 .custom-option.is-active {
-  background: #36425a;
+  background: var(--panel-2);
 }
 
 /* ---- Frame ---- */
 
+/* The margin of the mat: the name, the places to go and, on its lower edge,
+ * the scale in centimetres that starts at the corner of the grid. */
 .app-header {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 56px;
-  padding: 0 14px 0 24px;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
+  align-items: flex-start;
+  gap: 22px;
+  height: var(--header);
+  margin: 0 calc(10 * var(--mm));
+  padding-top: 7px;
 }
 .app-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
+  height: 36px;
   margin-right: auto;
-  color: inherit;
-  font-size: 17px;
-  font-weight: 650;
+  color: var(--printed);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
   text-decoration: none;
 }
 .app-brand svg {
-  width: 23px;
-  height: 23px;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.4;
-  stroke-linecap: round;
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+.mat-scale {
+  position: absolute;
+  inset: auto 0 1px;
+  height: 12px;
+  overflow: hidden;
+  color: var(--printed-2);
+  font-size: 10px;
+  line-height: 12px;
+  pointer-events: none;
+}
+.mat-scale span {
+  position: absolute;
+  left: calc(var(--at) * 10 * var(--mm));
+  transform: translateX(-50%);
+}
+.mat-scale span:first-child {
+  transform: none;
 }
 .app-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 .app-actions button {
   border-color: transparent;
   color: var(--muted);
+  font-weight: 500;
 }
 .app-actions button:hover:not(:disabled),
 .app-actions button[aria-expanded="true"] {
   border-color: transparent;
+  background: none;
   color: var(--text);
 }
 .account-enter {
@@ -535,25 +761,27 @@ button.dialog-close {
   width: 16px;
   height: 16px;
 }
-#account-initial {
+#account-initial,
+.page .account-initial {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--panel-2);
-  color: var(--text);
+  width: 26px;
+  height: 26px;
+  background: var(--paper-fill);
+  color: var(--ink);
   font-size: 14px;
-  font-weight: 600;
-  box-shadow: 0 0 0 1px var(--border-strong);
+  font-weight: 700;
+  box-shadow: var(--contact);
 }
 /* Something in the account is waiting for the person. */
 #account-open:is([data-state="full"], [data-state="refused"]) #account-initial {
-  box-shadow: 0 0 0 2px var(--danger);
+  box-shadow:
+    0 0 0 2px var(--danger),
+    var(--contact);
 }
 .account-name {
   padding: 8px 10px 0;
-  font-weight: 600;
+  font-weight: 700;
 }
 .account-state {
   max-width: 260px;
@@ -561,10 +789,22 @@ button.dialog-close {
   color: var(--muted);
   font-size: 14px;
 }
+/* The field of the mat. Its grid is printed every 10 mm, stronger every 50. */
+.workspace,
+.page-main {
+  position: relative;
+  margin: 0 calc(10 * var(--mm));
+  border: 1px solid var(--grid-line);
+  background: url(img/mat-grid.svg) 0 0 / calc(50 * var(--mm))
+    calc(50 * var(--mm));
+}
 .workspace {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr) 284px;
-  height: calc(100dvh - 56px);
+  grid-template-columns:
+    calc(120 * var(--mm)) minmax(0, 1fr)
+    calc(140 * var(--mm));
+  height: calc(100dvh - var(--header));
+  border-bottom: 0;
 }
 .no-decks .workspace {
   grid-template-columns: minmax(0, 1fr);
@@ -575,72 +815,116 @@ button.dialog-close {
 
 /* ---- Decks ---- */
 
+/* Each deck is its pile seen from above, with the name beside it. */
 .deck-sidebar {
-  padding: 14px;
+  padding: calc(10 * var(--mm)) 0 24px calc(10 * var(--mm));
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  border-right: 1px solid var(--line);
-  background: var(--panel);
+  scrollbar-width: none;
 }
 .session-deck {
   position: relative;
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 2px;
-  padding: 0 10px;
-  border-radius: var(--radius);
+  grid-template-columns: var(--card-w) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: 14px;
+  align-items: start;
+  min-height: calc(var(--card-h) + 12px);
+  margin-bottom: calc(10 * var(--mm));
 }
-.session-deck:hover {
-  background: #1f2530;
+.deck-stack {
+  position: relative;
+  grid-area: 1 / 1 / 4 / 2;
+  width: var(--card-w);
+  height: var(--card-h);
+  pointer-events: none;
+  transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
-.session-deck.active {
-  background: var(--panel-2);
+.deck-stack i {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(232, 240, 220, 0.34);
+  border-radius: 4.6% / 3.3%;
+  background: #14110e;
+  box-shadow: 0 1px 1.5px rgba(0, 12, 8, 0.6);
 }
-/* The name fills the row; the box, the menu and the name being edited sit on
- * top of it. */
+.deck-stack i:nth-of-type(1) {
+  transform: translate(6px, 7px) rotate(0.4deg);
+  box-shadow:
+    0 2px 3px rgba(0, 12, 8, 0.55),
+    0 6px 10px rgba(0, 12, 8, 0.32);
+}
+.deck-stack i:nth-of-type(2) {
+  transform: translate(4px, 5px) rotate(-0.6deg);
+}
+.deck-stack i:nth-of-type(3) {
+  transform: translate(2px, 2.5px) rotate(0.5deg);
+}
+.deck-stack img,
+.deck-stack b {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 4.6% / 3.3%;
+  background: var(--tint, #14110e);
+  object-fit: cover;
+}
+/* A deck left out of the PDF lies sideways, as a tapped card does. */
+.session-deck.is-excluded .deck-stack {
+  transform: rotate(90deg) scale(0.68);
+}
+/* The name is the button; the pile answers to it too. */
 .session-deck .deck-select {
   grid-area: 1 / 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 9px 0;
+  display: block;
+  min-height: 0;
+  padding: 0;
   border: 0;
   background: none;
   text-align: left;
-  line-height: 1.35;
+  line-height: 1.2;
 }
 .session-deck .deck-select:hover:not(:disabled) {
   background: none;
 }
+.session-deck .deck-select:active:not(:disabled) {
+  transform: none;
+}
 .session-deck .deck-select::before {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  inset: 0 auto auto 0;
+  width: var(--card-w);
+  height: var(--card-h);
 }
 .session-deck .deck-select:focus-visible {
   outline: none;
 }
-.session-deck .deck-select:focus-visible::before {
+.session-deck .deck-select:focus-visible .deck-title {
   outline: 2px solid var(--accent);
-  outline-offset: -2px;
-  border-radius: var(--radius);
+  outline-offset: 3px;
 }
 .deck-title {
   display: -webkit-box;
-  flex: 1;
   overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 700;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow-wrap: anywhere;
 }
+.session-deck.active .deck-title {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
 .deck-count {
+  display: block;
+  margin-top: 5px;
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 400;
 }
 .session-deck.is-excluded .deck-title {
   color: var(--muted);
@@ -652,17 +936,17 @@ button.dialog-close {
   content: "! ";
   font-weight: 700;
 }
-/* A larger area to press than the box itself. */
 .deck-check {
-  position: relative;
-  grid-area: 1 / 1;
+  grid-area: 2 / 2;
   z-index: 1;
-  display: grid;
-  align-self: stretch;
-  place-items: center;
-  width: 40px;
-  padding-right: 2px;
-  margin: 0 0 0 -10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  min-height: 34px;
+  margin-top: 4px;
+  color: var(--text);
+  font-size: 13px;
   cursor: pointer;
 }
 .session-deck > input[type="text"] {
@@ -670,14 +954,14 @@ button.dialog-close {
   z-index: 2;
   grid-area: 1 / 2;
   width: 100%;
-  background-color: var(--bg);
 }
 .session-deck .deck-menu-trigger {
-  position: absolute;
+  grid-area: 3 / 2;
   z-index: 1;
-  right: 4px;
-  width: 36px;
-  min-height: 36px;
+  justify-self: start;
+  width: 34px;
+  min-height: 30px;
+  margin-left: -8px;
   opacity: 0;
 }
 .session-deck:hover .deck-menu-trigger,
@@ -685,88 +969,106 @@ button.dialog-close {
 .session-deck .deck-menu-trigger[aria-expanded="true"] {
   opacity: 1;
 }
-.session-deck:hover .deck-count,
-.session-deck:has(.deck-menu-trigger:focus-visible) .deck-count,
-.session-deck:has(.deck-menu-trigger[aria-expanded="true"]) .deck-count {
-  visibility: hidden;
+@media (hover: none) {
+  .session-deck .deck-menu-trigger {
+    opacity: 1;
+  }
 }
 .session-deck.is-dragging {
   opacity: 0.45;
 }
 .session-deck.drop-before {
-  box-shadow: 0 -2px var(--accent);
+  box-shadow: 0 -8px 0 -6px var(--accent);
 }
 .session-deck.drop-after {
-  box-shadow: 0 2px var(--accent);
+  box-shadow: 0 8px 0 -6px var(--accent);
 }
-.sidebar-adds {
-  margin-top: 6px;
+/* With many decks the piles are shown at half size, so the list stays short. */
+#session-decks:has(.session-deck:nth-child(4)) .session-deck {
+  --card-w: calc(31.5 * var(--mm));
+  --card-h: calc(44 * var(--mm));
+  margin-bottom: calc(6 * var(--mm));
+}
+#session-decks:has(.session-deck:nth-child(4)) .deck-title {
+  -webkit-line-clamp: 2;
 }
 .sidebar-adds button {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 10px;
-  border-color: transparent;
-  color: var(--muted);
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 0;
+  border: 0;
+  color: var(--text);
+  font-weight: 700;
   text-align: left;
 }
 .sidebar-adds button:hover:not(:disabled) {
-  border-color: transparent;
-  color: var(--text);
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .sidebar-adds svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-.sidebar-adds button.add-deck,
-.sidebar-adds button.add-deck:hover:not(:disabled) {
-  color: var(--accent);
+  stroke-width: 2.4;
+  stroke-linecap: square;
 }
 
 /* ---- The open deck ---- */
 
 .review-workspace {
   container: review / inline-size;
-  padding: 0 28px 28px;
+  padding: 0 calc(10 * var(--mm)) calc(20 * var(--mm));
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #465268 transparent;
+  scrollbar-color: rgba(232, 240, 220, 0.35) transparent;
 }
 .review-workspace > :is(#controls, .workspace-empty, .status, .notice) {
-  margin-top: 20px;
+  margin-top: calc(10 * var(--mm));
 }
+/* The bar stays while the cards go under it. It is the mat itself: the same
+ * grain, cuts and grid, held to the window, so no edge shows. */
 .deck-bar {
   position: sticky;
   z-index: 3;
   top: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 56px;
-  margin: 0 -28px;
-  padding: 4px 28px 0;
-  background: var(--bg);
+  gap: 18px;
+  height: calc(30 * var(--mm));
+  margin: 0 calc(-10 * var(--mm));
+  padding: 0 calc(10 * var(--mm));
+  background-color: var(--mat);
+  background-image:
+    url(img/mat-grid.svg), url(img/mat-cuts.svg), url(img/mat-grain.webp);
+  background-position:
+    calc(10 * var(--mm) + 1px) calc(var(--header) + 1px),
+    0 0,
+    0 0;
+  background-size:
+    calc(50 * var(--mm)) calc(50 * var(--mm)),
+    1180px 860px,
+    512px 512px;
+  background-attachment: fixed;
 }
 .deck-bar h2 {
   flex: 0 1 auto;
   min-width: 80px;
   max-width: 42%;
   overflow: hidden;
-  font-size: 20px;
+  font-size: 22px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .deck-bar #card-search {
   flex: 1 1 150px;
   min-width: 120px;
+  max-width: calc(100 * var(--mm));
+  margin-left: auto;
 }
 .deck-bar .icon-button {
   margin-right: -10px;
@@ -807,72 +1109,86 @@ button.dialog-close {
 
 /* ---- Cards ---- */
 
+/* Real size on the grid of the mat: 63 × 88 mm every 70 × 100. */
 .card-grid {
-  --gap: 14px;
+  --gap: calc(7 * var(--mm));
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  grid-template-columns: repeat(auto-fill, var(--card-w));
   grid-auto-flow: dense;
-  gap: var(--gap);
+  gap: calc(12 * var(--mm)) var(--gap);
 }
 .card-section + .card-section {
-  margin-top: 28px;
+  margin-top: calc(2 * var(--mm));
 }
+/* The name of a group sits in the middle of its own band of 20 mm, clear of
+ * the cards under it and further still from the row above. */
 .section-label {
   display: flex;
+  align-items: center;
   gap: 8px;
-  margin: 0 0 9px;
+  height: calc(20 * var(--mm));
+  margin: 0;
   font-size: 15px;
   line-height: 20px;
 }
 .section-label small {
-  color: var(--faint);
+  color: var(--muted);
   font-size: inherit;
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
 }
+/* Before its image a card is the blank it will be cut from: paper with the
+ * name on it. Then the color of the card, then the card. */
 .card-tile {
-  --tint: #2c323c;
-  --tint-art: #ffffff12;
+  --tint: var(--paper);
+  --tint-art: rgba(23, 32, 28, 0.08);
+  --tint-ink: var(--ink);
   position: relative;
   aspect-ratio: 63 / 88;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
   background: var(--tint);
+  box-shadow: var(--contact);
   content-visibility: auto;
-  contain-intrinsic-size: auto 130px auto 182px;
+  contain-intrinsic-size: auto 126px auto 176px;
 }
-/* As tall as the others: two columns less what a card lying down leaves. */
+/* A card that reads sideways lies down, at the same size: 88 × 63 mm. */
 .wide {
   grid-column: span 2;
 }
 .card-tile.wide {
   justify-self: start;
-  width: calc((100% - var(--gap)) * 0.9756);
+  align-self: start;
+  width: var(--card-h);
   aspect-ratio: 88 / 63;
   border-radius: 3.3% / 4.6%;
 }
-/* Waiting for the image, the card shows its color, its name and the frame of
- * the artwork. */
+[data-tint] {
+  --tint-art: rgba(255, 255, 255, 0.09);
+  --tint-ink: rgba(255, 255, 255, 0.88);
+}
 [data-tint="w"] {
-  --tint: #454236;
+  --tint: #6b6652;
 }
 [data-tint="u"] {
-  --tint: #1b344b;
+  --tint: #1d4467;
 }
 [data-tint="b"] {
-  --tint: #29252e;
+  --tint: #2a2630;
 }
 [data-tint="r"] {
-  --tint: #47251e;
+  --tint: #6b2c20;
 }
 [data-tint="g"] {
-  --tint: #1d3728;
+  --tint: #1f4a2c;
 }
 [data-tint="gold"] {
-  --tint: #463a1e;
+  --tint: #6a5522;
 }
 [data-tint="land"] {
-  --tint: #382f25;
+  --tint: #4f4030;
+}
+[data-tint="none"] {
+  --tint: #4d5451;
 }
 .card-tile .tile-open {
   position: absolute;
@@ -884,20 +1200,24 @@ button.dialog-close {
   border-radius: inherit;
   background: none;
 }
+.card-tile .tile-open:active:not(:disabled) {
+  transform: none;
+}
 .tile-open::before,
 .card-face::before {
   content: "";
   position: absolute;
   inset: 12% 6% 44%;
   border-radius: 2px;
-  background: var(--tint-art, #ffffff12);
+  background: var(--tint-art, rgba(255, 255, 255, 0.09));
 }
 .tile-name {
   position: absolute;
   inset: 3.5% 7% auto;
   overflow: hidden;
-  color: #ffffffd9;
-  font-size: 11px;
+  color: var(--tint-ink, #fff);
+  font-size: 11.5px;
+  font-weight: 600;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -968,14 +1288,14 @@ button.dialog-close {
 .deck-bar .ghost-field {
   flex: 1 1 150px;
   min-width: 0;
-  border-color: transparent;
-  background: var(--panel);
-  opacity: 1;
+  max-width: calc(100 * var(--mm));
+  margin-left: auto;
+  opacity: 0.5;
 }
 body.is-opening #status {
   position: sticky;
   z-index: 4;
-  top: 54px;
+  top: calc(30 * var(--mm) - 2px);
   height: 0;
   margin: 0;
 }
@@ -993,18 +1313,18 @@ body.is-opening #status {
 }
 /* Only a wait that is long is explained. */
 .is-opening #status .status-text {
-  top: -37px;
+  top: 6px;
   max-width: 60%;
   overflow: hidden;
-  padding: 0 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
   animation: appear 0.3s 2.5s backwards;
 }
 .session-deck.is-ghost {
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 42px;
-  padding-left: 38px;
+  display: block;
+  min-height: 0;
+  color: var(--muted);
+  font-weight: 700;
 }
 :is(.print-panel, .print-bar) > * {
   transition: opacity 0.3s;
@@ -1025,34 +1345,43 @@ body.is-opening #status {
   outline-offset: 2px;
 }
 @media (hover: hover) {
+  .card-tile {
+    transition: transform 0.14s ease-out;
+  }
   .card-tile:hover {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    transform: translateY(-2px);
   }
 }
 .card-tile :focus-visible {
   outline: none;
 }
 .card-tile .tile-stepper :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: -2px;
 }
+/* What is said about a card is a paper label stuck on it. */
 .tile-qty,
 .card-marks {
   position: absolute;
   bottom: 6px;
   display: flex;
 }
+.tile-qty,
+.card-mark,
+.tile-stepper,
+.card-tile.is-print-excluded::after {
+  background: var(--paper-fill);
+  color: var(--ink);
+  box-shadow: 0 1px 1px rgba(0, 12, 8, 0.55);
+}
 .tile-qty {
   right: 6px;
-  min-width: 26px;
+  min-width: 24px;
   justify-content: center;
-  padding: 3px 7px;
-  border-radius: 6px;
-  background: var(--overlay);
-  font-weight: 650;
+  padding: 1px 6px;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 20px;
-  font-variant-numeric: tabular-nums;
 }
 .card-marks {
   left: 6px;
@@ -1063,9 +1392,7 @@ body.is-opening #status {
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 6px;
-  background: var(--overlay);
-  color: var(--muted);
+  color: var(--ink-2);
   font-size: 10px;
   font-weight: 700;
 }
@@ -1074,7 +1401,7 @@ body.is-opening #status {
   height: 15px;
 }
 .card-mark.is-warning {
-  color: var(--danger);
+  color: var(--cut);
 }
 .tile-stepper {
   position: absolute;
@@ -1082,12 +1409,9 @@ body.is-opening #status {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-radius: var(--radius);
-  background: var(--overlay);
   opacity: 0;
   font-size: 16px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 .card-tile:hover .tile-stepper,
 .card-tile:has(:focus-visible) .tile-stepper {
@@ -1101,12 +1425,14 @@ body.is-opening #status {
   display: grid;
   place-items: center;
   width: 38px;
-  min-height: 34px;
+  min-height: 32px;
   padding: 0;
   border: 0;
+  border-radius: 0;
+  color: var(--ink);
 }
 .tile-stepper button:hover:not(:disabled) {
-  background: var(--raised);
+  background: #e3e0d4;
 }
 .tile-stepper svg {
   width: 17px;
@@ -1119,20 +1445,24 @@ body.is-opening #status {
   }
 }
 .is-print-excluded .tile-open > :not(.tile-name) {
-  opacity: 0.28;
+  opacity: 0.3;
 }
 .card-tile.is-print-excluded {
-  background: #171b22;
+  background: #1a2a24;
+  box-shadow: 0 0 0 1px rgba(232, 240, 220, 0.3);
 }
 .card-tile.is-print-excluded::after {
   content: attr(data-off);
   position: absolute;
-  inset: 45% 0 auto;
+  inset: 44% auto auto 50%;
+  padding: 2px 8px;
+  font-size: 12.5px;
   font-weight: 600;
-  text-align: center;
-  text-shadow: 0 1px 4px #000;
+  white-space: nowrap;
+  translate: -50% 0;
   pointer-events: none;
 }
+/* An empty place on the mat, marked as the cut guides are. */
 button.tile-add {
   display: flex;
   flex-direction: column;
@@ -1141,9 +1471,10 @@ button.tile-add {
   gap: 6px;
   aspect-ratio: 63 / 88;
   padding: 8px;
-  border-style: dashed;
+  border: 1.5px dashed var(--border);
   border-radius: 4.6% / 3.3%;
   color: var(--muted);
+  font-weight: 500;
 }
 button.tile-add:hover:not(:disabled) {
   color: var(--text);
@@ -1153,11 +1484,8 @@ button.tile-add:hover:not(:disabled) {
 
 .version-tools,
 .custom-add-panel {
-  margin: 6px 0 18px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--panel);
+  margin: calc(4 * var(--mm)) 0 calc(6 * var(--mm));
+  padding: 18px 20px 20px;
 }
 .version-tools-head {
   display: flex;
@@ -1167,13 +1495,16 @@ button.tile-add:hover:not(:disabled) {
 }
 .version-tools-head h3 {
   margin-right: auto;
-  font-size: 16px;
+  font-size: 18px;
+  font-weight: 800;
 }
 .version-block {
   display: grid;
   justify-items: start;
   gap: 8px;
   margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .version-block p {
   max-width: 68ch;
@@ -1200,7 +1531,7 @@ button.tile-add:hover:not(:disabled) {
   flex-basis: 100%;
   max-height: 220px;
   overflow: auto;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 #version-report {
   margin-top: 16px;
@@ -1225,15 +1556,10 @@ button.tile-add:hover:not(:disabled) {
   padding: 5px;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--panel-2);
-  color: var(--text);
-  box-shadow: var(--shadow);
+  box-shadow: var(--lifted);
 }
 .collection-option {
   padding: 8px 10px;
-  border-radius: 6px;
   cursor: pointer;
 }
 .collection-option :is(span, small) {
@@ -1243,10 +1569,10 @@ button.tile-add:hover:not(:disabled) {
   color: var(--muted);
 }
 .collection-option:is(.is-used, .is-precon) span {
-  color: var(--accent);
+  font-weight: 700;
 }
 .collection-option:is(:hover, .is-active) {
-  background: #36425a;
+  background: var(--panel-2);
 }
 .custom-add-panel h3 {
   display: none;
@@ -1273,7 +1599,7 @@ button.tile-add:hover:not(:disabled) {
 }
 .custom-card-form button,
 .add-form > button {
-  min-height: 38px;
+  min-height: 36px;
 }
 .custom-add-panel .field-hint {
   margin-top: 8px;
@@ -1304,18 +1630,21 @@ button.tile-add:hover:not(:disabled) {
   gap: 12px;
 }
 .card-face {
+  --tint-art: rgba(255, 255, 255, 0.09);
   position: relative;
   width: 100%;
   aspect-ratio: 63 / 88;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
-  background: var(--tint, #2c323c);
+  background: var(--tint, #4d5451);
+  box-shadow: var(--contact);
 }
 .card-face.wide {
   aspect-ratio: 88 / 63;
   border-radius: 3.3% / 4.6%;
 }
 .card-face .tile-name {
+  color: rgba(255, 255, 255, 0.88);
   font-size: 15px;
 }
 .card-face.is-print-excluded img.is-loaded {
@@ -1351,8 +1680,7 @@ button.tile-add:hover:not(:disabled) {
 }
 .stepper {
   display: flex;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1.5px var(--border);
 }
 .stepper button {
   display: grid;
@@ -1369,12 +1697,14 @@ button.tile-add:hover:not(:disabled) {
   width: 46px;
   min-height: 36px;
   padding: 0;
-  border: 0;
-  border-radius: 0;
   background: none;
-  font-weight: 650;
+  box-shadow: none;
+  font-weight: 700;
   text-align: center;
   appearance: textfield;
+}
+.stepper input[type="number"]:hover {
+  box-shadow: none;
 }
 .stepper input::-webkit-inner-spin-button {
   appearance: none;
@@ -1390,11 +1720,8 @@ button.tile-add:hover:not(:disabled) {
 .card-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 10px 24px;
   margin-top: 12px;
-}
-.card-options .segmented {
-  background: var(--bg);
 }
 .card-panel > .error-text {
   margin-top: 12px;
@@ -1403,7 +1730,7 @@ button.tile-add:hover:not(:disabled) {
 #card-editions .thumb-path {
   margin-top: 20px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
 }
 .card-editions-title {
   margin-bottom: 8px;
@@ -1442,8 +1769,8 @@ button.tile-add:hover:not(:disabled) {
   display: flex;
   flex: 1 0 100%;
   gap: 8px;
-  color: var(--faint);
-  font-size: 13px;
+  color: var(--muted);
+  font-size: 13.5px;
 }
 .thumb-path span + span::before {
   content: "›";
@@ -1462,7 +1789,7 @@ button.tile-add:hover:not(:disabled) {
 .thumb-heading {
   flex: 1 1 auto;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .thumb-search {
   flex: 0 1 240px;
@@ -1489,13 +1816,17 @@ button.tile-add:hover:not(:disabled) {
   padding: 0;
   border: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
+  font-weight: 400;
   line-height: 1.35;
   text-align: left;
 }
 .thumb-item:hover:not(:disabled) {
   background: none;
   color: var(--text);
+}
+.thumb-item:active:not(:disabled) {
+  transform: none;
 }
 .thumb-item:focus-visible {
   outline: none;
@@ -1506,7 +1837,7 @@ button.tile-add:hover:not(:disabled) {
   margin-bottom: 6px;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
-  background: var(--panel-2);
+  background: #4d5451;
 }
 .thumb-img img {
   position: relative;
@@ -1522,7 +1853,7 @@ button.tile-add:hover:not(:disabled) {
   position: absolute;
   inset: 12% 6% 44%;
   border-radius: 2px;
-  background: #ffffff12;
+  background: rgba(255, 255, 255, 0.09);
 }
 .thumb-img img.is-loaded {
   opacity: 1;
@@ -1536,20 +1867,23 @@ button.tile-add:hover:not(:disabled) {
   left: 30px;
 }
 .thumb-item:hover .thumb-img {
-  outline: 2px solid var(--border-strong);
+  outline: 2px solid var(--border);
   outline-offset: 2px;
 }
 .thumb-item.selected .thumb-img {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 .thumb-item:focus-visible .thumb-img {
-  outline: 3px solid var(--text);
-  outline-offset: 2px;
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
 }
 .thumb-caption:first-of-type,
 .thumb-item > .thumb-img + .thumb-caption {
   color: var(--text);
+}
+.thumb-item.selected .thumb-caption:first-of-type {
+  font-weight: 700;
 }
 .thumb-caption {
   display: -webkit-box;
@@ -1559,7 +1893,8 @@ button.tile-add:hover:not(:disabled) {
   overflow-wrap: anywhere;
 }
 .thumb-art-open {
-  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .thumb-more {
   grid-column: 1 / -1;
@@ -1581,11 +1916,6 @@ button.tile-add:hover:not(:disabled) {
 }
 .add-form .segmented {
   flex: 1 0 100%;
-  background: none;
-  padding: 0;
-}
-.add-form .segmented button[aria-pressed="true"] {
-  background: var(--panel-2);
 }
 #add-state {
   margin-top: 10px;
@@ -1611,7 +1941,7 @@ button.tile-add:hover:not(:disabled) {
 .help-dialog .help-legal {
   margin-top: 16px;
   color: var(--faint);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 /* ---- The PDF panel ---- */
@@ -1620,8 +1950,7 @@ button.tile-add:hover:not(:disabled) {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-left: 1px solid var(--line);
-  background: var(--panel);
+  padding: calc(10 * var(--mm)) calc(10 * var(--mm)) 0 0;
 }
 .print-panel-head {
   display: none;
@@ -1632,52 +1961,83 @@ button.tile-add:hover:not(:disabled) {
 .print-panel-body {
   flex: 1;
   min-height: 0;
-  padding: 20px;
+  padding: 2px 2px 12px;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
+/* Each paper is drawn at the same small scale, so A3 looks twice an A4. */
 .paper-choices {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 10px;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(10 * var(--mm));
+  margin-bottom: 14px;
 }
 .paper-choice {
+  --sheet: 0.16px;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
   min-width: 0;
-  padding: 11px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
   color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.3;
   cursor: pointer;
-  font-variant-numeric: tabular-nums;
 }
-.paper-choice:hover {
-  border-color: var(--border-strong);
+.paper-choice::before {
+  content: "";
+  width: calc(var(--w) * var(--sheet));
+  height: calc(var(--h) * var(--sheet));
+  margin-bottom: 8px;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+  transition: transform 0.14s ease-out;
+}
+.paper-choice[data-paper="a4"] {
+  --w: 210;
+  --h: 297;
+}
+.paper-choice[data-paper="a3"] {
+  --w: 297;
+  --h: 420;
+}
+.paper-choice[data-paper="letter"] {
+  --w: 215.9;
+  --h: 279.4;
+}
+.paper-choice:hover::before {
+  box-shadow: inset 0 0 0 1.5px var(--text);
 }
 .paper-choice:has(:checked) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--text);
 }
-.paper-choice:has(:focus-visible) {
+.paper-choice:has(:checked)::before {
+  background: var(--paper-fill);
+  box-shadow: var(--contact);
+}
+.paper-choice:active::before {
+  transform: translateY(1px);
+}
+.paper-choice:has(:focus-visible)::before {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 .paper-choice input {
   position: absolute;
   inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
   opacity: 0;
   cursor: pointer;
 }
 .paper-choice b {
-  margin-bottom: 3px;
   color: var(--text);
-  font-size: 17px;
-  line-height: 1.3;
+  font-size: 15px;
+  font-weight: 500;
+}
+.paper-choice:has(:checked) b {
+  font-weight: 800;
 }
 .paper-choice span:empty {
   display: none;
@@ -1686,13 +2046,7 @@ button.tile-add:hover:not(:disabled) {
   color: var(--accent);
 }
 .paper-choice-wide {
-  flex-flow: row wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-}
-.paper-choice-wide b {
-  margin: 0 auto 0 0;
-  font-size: 14px;
+  margin-bottom: 14px;
 }
 .print-row,
 .print-row-details > summary {
@@ -1700,13 +2054,13 @@ button.tile-add:hover:not(:disabled) {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 46px;
+  min-height: 44px;
   color: var(--text);
   cursor: pointer;
 }
 .print-row,
 .print-row-details {
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
 }
 .print-row select {
   flex: none;
@@ -1714,9 +2068,10 @@ button.tile-add:hover:not(:disabled) {
   min-height: 32px;
   margin-right: -6px;
   padding: 4px 6px;
-  border-color: transparent;
   background: none;
   color: var(--muted);
+  color-scheme: inherit;
+  box-shadow: none;
   text-align: right;
 }
 .print-row-details > summary {
@@ -1744,7 +2099,7 @@ button.tile-add:hover:not(:disabled) {
 .price-inputs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 .price-inputs label {
   display: grid;
@@ -1760,7 +2115,6 @@ button.tile-add:hover:not(:disabled) {
   padding: 6px 0;
   color: var(--muted);
   list-style: none;
-  font-variant-numeric: tabular-nums;
 }
 .deck-sheets > summary::-webkit-details-marker {
   display: none;
@@ -1780,8 +2134,7 @@ button.tile-add:hover:not(:disabled) {
   margin: 2px 0 10px;
   border-collapse: collapse;
   color: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
 }
 .composition-table :is(th, td) {
   padding: 4px 0 4px 8px;
@@ -1794,22 +2147,25 @@ button.tile-add:hover:not(:disabled) {
   text-align: left;
 }
 .composition-table .zero-count {
-  color: var(--faint);
+  opacity: 0.7;
 }
 .print-actions {
   display: grid;
   gap: 8px;
-  padding: 12px 20px 20px;
+  padding: 14px 2px calc(10 * var(--mm));
+  border-top: 1px solid var(--line);
 }
 .print-actions > p {
   text-wrap: pretty;
 }
 .print-actions > button.primary {
   min-height: 48px;
-  font-size: 15px;
+  font-size: 16px;
 }
 .print-actions > button.quiet {
-  min-height: 40px;
+  justify-self: start;
+  min-height: 36px;
+  padding-inline: 0;
 }
 .pdf-running
   :is(#generate-btn, #preview-pdf, #bar-download, #print-blocked-note) {
@@ -1820,7 +2176,6 @@ button.tile-add:hover:not(:disabled) {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px 12px;
-  font-variant-numeric: tabular-nums;
 }
 .pdf-progress .progress-track {
   grid-area: 2 / 1;
@@ -1834,48 +2189,35 @@ button.tile-add:hover:not(:disabled) {
 
 /* ---- Wide and narrow windows ---- */
 
-@media (min-width: 1700px) {
-  .workspace {
-    grid-template-columns: 260px minmax(0, 1fr) 320px;
-  }
-  .card-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  }
-}
-@media (max-width: 1200px) {
-  .workspace {
-    grid-template-columns: 200px minmax(0, 1fr) 248px;
-  }
-  .deck-sidebar {
-    padding: 14px 10px;
-  }
-  .review-workspace {
-    padding-inline: 20px;
-  }
-  .deck-bar {
-    margin-inline: -20px;
-    padding-inline: 20px;
-  }
-  .print-panel-body {
-    padding: 16px;
-  }
-  .print-actions {
-    padding: 12px 16px 16px;
-  }
-}
-
-/* The panel becomes a drawer; paper, sheets and the download stay in reach. */
+/* The panel becomes a sheet that slides in; paper, sheets and the download
+ * stay in reach on the bar. */
 @media (max-width: 1000px) {
   .workspace {
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: calc(120 * var(--mm)) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
   }
   .print-panel {
+    --bg: #fffefa;
+    --panel: var(--paper);
+    --panel-2: #e9e7dd;
+    --raised: #dedbcf;
+    --line: var(--rule);
+    --border: #7d867f;
+    --border-strong: var(--ink);
+    --text: var(--ink);
+    --muted: var(--ink-2);
+    --faint: #5d6963;
+    --accent: var(--ink);
+    --accent-ink: var(--paper);
+    --danger: var(--cut);
     position: fixed;
     z-index: 30;
     inset: 0 0 0 auto;
-    width: 330px;
-    border-left: 1px solid var(--border);
+    width: 340px;
+    padding: 0;
+    background: var(--paper-fill);
+    color: var(--text);
+    color-scheme: light;
     visibility: hidden;
     transform: translateX(100%);
     transition:
@@ -1885,17 +2227,27 @@ button.tile-add:hover:not(:disabled) {
   .print-panel.is-open {
     visibility: visible;
     transform: none;
-    box-shadow: var(--shadow);
+    box-shadow: var(--lifted);
     transition: transform 0.2s ease-out;
   }
   .print-panel-head {
     display: flex;
   }
+  .print-panel-body {
+    padding: 16px 20px;
+  }
+  .print-panel .paper-choice:has(:checked)::before {
+    background: #fff;
+    box-shadow: inset 0 0 0 2.5px var(--ink);
+  }
+  .print-actions {
+    padding: 14px 20px 20px;
+  }
   .print-backdrop {
     position: fixed;
     z-index: 29;
     inset: 0;
-    background: #0b0d11c9;
+    background: rgba(6, 24, 18, 0.62);
   }
   .print-bar {
     display: flex;
@@ -1903,9 +2255,9 @@ button.tile-add:hover:not(:disabled) {
     grid-column: 1 / -1;
     align-items: center;
     gap: 8px 14px;
+    margin: 0 -1px;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--line);
-    background: var(--panel);
+    background: var(--mat-deep);
   }
   .print-bar button {
     min-height: 46px;
@@ -1913,7 +2265,7 @@ button.tile-add:hover:not(:disabled) {
   #bar-note {
     flex: 1 0 100%;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 13.5px;
   }
   #bar-note.error-text {
     color: var(--danger);
@@ -1925,25 +2277,32 @@ button.tile-add:hover:not(:disabled) {
   #open-print-panel {
     display: grid;
     align-content: center;
-    padding: 0 14px;
-    line-height: 1.35;
+    padding: 0;
+    border: 0;
+    line-height: 1.3;
     text-align: left;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
     white-space: nowrap;
+  }
+  #open-print-panel:hover:not(:disabled) {
+    background: none;
   }
   #open-print-panel span {
     color: var(--muted);
-    font-size: 13px;
+    font-size: 13.5px;
+    font-weight: 400;
   }
   #bar-download {
     margin-left: auto;
     min-width: 220px;
-    font-size: 15px;
+    font-size: 16px;
   }
   #bar-progress {
     flex: 1;
   }
 }
-
 @media (max-width: 760px) {
   .card-dialog {
     width: 100vw;
@@ -1952,8 +2311,6 @@ button.tile-add:hover:not(:disabled) {
     margin: 0;
     padding: 16px 16px 28px;
     overflow: auto;
-    border: 0;
-    border-radius: 0;
   }
   .card-dialog[open] {
     display: block;
@@ -1979,7 +2336,7 @@ button.tile-add:hover:not(:disabled) {
     order: -3;
     margin: -16px -16px 0;
     padding: 8px 6px 8px 16px;
-    background: var(--panel);
+    background: var(--paper-fill);
   }
   .card-dialog .card-head h2 {
     margin-top: 7px;
@@ -2012,8 +2369,12 @@ button.tile-add:hover:not(:disabled) {
     flex-basis: 100%;
   }
 }
-
 @media (max-width: 700px) {
+  :root {
+    /* Three cards across, whatever the phone. */
+    --mm: calc((100vw - 14px) / 210);
+    --header: 98px;
+  }
   button,
   .segmented button,
   .menu-row {
@@ -2041,86 +2402,109 @@ button.tile-add:hover:not(:disabled) {
     min-height: 42px;
   }
   .app-header {
-    height: 52px;
-    padding: 0 6px 0 14px;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    margin: 0;
+    padding: 4px 4px 0 12px;
   }
   .app-actions > :not(.icon-button) {
     display: none;
+  }
+  .mat-scale {
+    left: 6px;
   }
   .workspace,
   .no-decks .workspace {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - 52px);
+    height: calc(100dvh - var(--header));
+    margin: 0 6px;
+  }
+  .page-main {
+    margin: 0 6px;
   }
   /* The decks become a strip that slides sideways. */
   .deck-sidebar {
     display: flex;
     flex: none;
-    gap: 8px;
-    padding: 7px 12px 0;
+    gap: 18px;
+    padding: 6px 8px 0;
     overflow: auto hidden;
-    border: 0;
-    background: none;
-    scrollbar-width: none;
   }
   #session-decks,
   .sidebar-adds {
     display: flex;
     flex: none;
-    gap: 8px;
+    gap: 18px;
     margin: 0;
   }
   #session-decks:empty {
     display: none;
   }
-  .session-deck .deck-select {
-    min-height: 40px;
-    padding-block: 5px;
-  }
-  .session-deck {
+  .session-deck,
+  #session-decks:has(.session-deck:nth-child(4)) .session-deck {
+    display: flex;
     flex: none;
+    align-items: center;
+    gap: 8px;
     max-width: 260px;
+    min-height: 40px;
     margin: 0;
-    background: var(--panel);
   }
-  .session-deck:hover:not(.active) {
-    background: var(--panel);
+  .deck-stack,
+  .deck-check span {
+    display: none;
   }
-  .session-deck .deck-count,
+  .session-deck .deck-select {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-height: 40px;
+  }
+  .session-deck .deck-select::before {
+    display: none;
+  }
+  .deck-check {
+    min-height: 40px;
+    margin: 0;
+  }
+  .session-deck .deck-count {
+    margin: 0;
+  }
   .session-deck .deck-menu-trigger {
     display: none;
   }
   .session-deck > input[type="text"] {
     min-width: 180px;
-    outline-offset: -2px;
   }
-  .deck-title {
+  .deck-title,
+  #session-decks:has(.session-deck:nth-child(4)) .deck-title {
     display: block;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .sidebar-adds button {
-    width: auto;
     min-height: 40px;
-    padding: 8px 12px;
-    background: var(--panel);
     white-space: nowrap;
   }
   .review-workspace {
     flex: 1;
-    padding: 0 12px 16px;
+    padding: 0 0 16px;
   }
   .review-workspace > :is(#controls, .workspace-empty, .status, .notice) {
-    margin-top: 10px;
+    margin: 10px 8px 0;
   }
   .deck-bar {
-    gap: 8px;
+    gap: 10px;
     height: auto;
-    margin: 0 -12px;
-    padding: 7px 12px;
+    margin: 0;
+    padding: 7px 8px;
+    background-image: url(img/mat-grain.webp);
+    background-position: 0 0;
+    background-size: 512px 512px;
+    background-attachment: scroll;
   }
-  /* Its name is the lit one in the strip right above. */
+  /* Its name is the underlined one in the strip right above. */
   .deck-bar h2 {
     position: absolute;
     width: 1px;
@@ -2131,6 +2515,8 @@ button.tile-add:hover:not(:disabled) {
   .deck-bar #card-search {
     flex: 1 1 0;
     min-width: 0;
+    max-width: none;
+    margin: 0;
   }
   .deck-bar #card-filter-select {
     flex: 0 1 auto;
@@ -2138,15 +2524,11 @@ button.tile-add:hover:not(:disabled) {
   .deck-bar .icon-button {
     margin: 0 -8px 0 -4px;
   }
-  .card-grid {
-    --gap: 9px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .card-section + .card-section {
-    margin-top: 22px;
-  }
   .section-label {
-    margin-bottom: 5px;
+    padding-left: 8px;
+  }
+  .card-grid {
+    justify-content: center;
   }
   .tile-qty {
     right: 5px;
@@ -2160,19 +2542,20 @@ button.tile-add:hover:not(:disabled) {
     top: 52px;
   }
   .session-deck.is-ghost {
-    min-height: 40px;
-    padding-left: 12px;
+    display: flex;
   }
   .notice {
     padding: 8px 8px 8px 12px;
+  }
+  .version-tools,
+  .custom-add-panel {
+    margin-inline: 8px;
+    padding: 14px;
   }
   .print-panel {
     inset: auto 0 0;
     width: auto;
     max-height: 88dvh;
-    border: 0;
-    border-top: 1px solid var(--border);
-    border-radius: 14px 14px 0 0;
     transform: translateY(100%);
   }
   .print-panel-body {
@@ -2183,6 +2566,7 @@ button.tile-add:hover:not(:disabled) {
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
   }
   .print-bar {
+    margin: 0 -7px;
     padding-inline: 12px;
   }
   .deck-sheets > summary {
@@ -2197,7 +2581,7 @@ button.tile-add:hover:not(:disabled) {
     padding: 18px;
   }
 }
-
+/* Nothing slides or sinks; what changes shows up in a short fade. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -2205,5 +2589,13 @@ button.tile-add:hover:not(:disabled) {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+  dialog[open],
+  [popover]:popover-open {
+    animation: appear 0.15s linear !important;
+  }
+  button:active:not(:disabled),
+  .card-tile:hover {
+    transform: none;
   }
 }

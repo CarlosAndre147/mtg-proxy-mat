@@ -177,7 +177,6 @@
   "picker.style.borderless": "ボーダーレス",
   "picker.style.border": "枠の色: {color}",
   "picker.style.watermark": "{name}の透かし",
-  "workspace.inPdf": "PDFに含む",
   "workspace.outsidePdf": "PDFに含まない",
   "workspace.category.commander": "統率者",
   "workspace.category.main": "デッキの残り",
@@ -407,4 +406,7 @@
   "account.deleteText": "アカウントに保存したデッキとリンクは消去され、他の場所では開けなくなります。このブラウザにあるものは残ります。",
   "account.storage": "デッキはこのブラウザとアカウントに保存されるので、どこでログインしても表示されます。",
   "account.help": "ログインは任意です。Googleの情報で保管するのは名（ファーストネーム）とアカウント番号だけで、デッキと一緒に保管します。アカウントを削除すると、すべて消去されます。",
+  "workspace.yourDecks": "あなたのデッキ",
+  "workspace.inPdf": "PDFに入れる",
+  "workspace.deckLine": "{cards}、{sheets}",
 };

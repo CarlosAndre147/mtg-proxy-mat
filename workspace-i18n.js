@@ -1,4 +1,7 @@
 Object.assign(STRINGS.en, {
+  "workspace.yourDecks": "Your decks",
+  "workspace.inPdf": "In the PDF",
+  "workspace.deckLine": "{cards}, {sheets}",
   "picker.artworks": "{arts} artworks · {n} editions",
   "picker.singleArtwork": "1 artwork · {n} editions",
   "picker.frames": "Same artwork · {n} styles · {editions} editions",
@@ -60,6 +63,9 @@ Object.assign(STRINGS.en, {
   "picker.style.watermark": "Watermark: {name}",
 });
 Object.assign(STRINGS.pt, {
+  "workspace.yourDecks": "Seus decks",
+  "workspace.inPdf": "No PDF",
+  "workspace.deckLine": "{cards}, {sheets}",
   "picker.artworks": "{arts} artes · {n} edições",
   "picker.singleArtwork": "1 arte · {n} edições",
   "picker.frames": "Mesma arte · {n} estilos · {editions} edições",
@@ -124,7 +130,6 @@ Object.assign(STRINGS.pt, {
   "picker.style.watermark": "Marca-d’água: {name}",
 });
 Object.assign(STRINGS.en, {
-  "workspace.inPdf": "In PDF",
   "workspace.outsidePdf": "Outside PDF",
   "workspace.category.commander": "Commander",
   "workspace.category.main": "Other deck cards",
@@ -137,7 +142,6 @@ Object.assign(STRINGS.en, {
   "workspace.costInvalid": "Enter a valid price (e.g. 2.50).",
 });
 Object.assign(STRINGS.pt, {
-  "workspace.inPdf": "No PDF",
   "workspace.outsidePdf": "Fora do PDF",
   "workspace.category.commander": "Comandante",
   "workspace.category.main": "Demais cartas do deck",

@@ -1,9 +1,7 @@
-/* What only the public site has: links in the header, the start page and the
- * footer. The other pages load this file too, so all of them look the same. */
-:root {
-  --column: 1032px;
-}
-html:not(.has-decks) {
+/* What only the public site has: the places in the header, the start page and
+ * the footer. The other pages load this file too, so all of them look the
+ * same. */
+html[data-view="home"] {
   scrollbar-gutter: stable;
 }
 .app-brand {
@@ -14,32 +12,38 @@ html:not(.has-decks) {
 }
 .site-nav {
   display: flex;
-  gap: 4px;
-  margin-left: 18px;
+  gap: 22px;
+  margin-left: 6px;
 }
 .site-nav a,
 .app-actions > a:not(.icon-button) {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 0 14px;
+  height: 36px;
+  border-bottom: 2px solid transparent;
   color: var(--muted);
+  font-weight: 500;
   white-space: nowrap;
   text-decoration: none;
+}
+.app-actions > a:not(.icon-button) {
+  padding: 0 14px;
 }
 .site-nav a:hover,
 .site-nav [aria-current],
 .app-actions > a:hover {
   color: var(--text);
 }
-.site-nav {
-  align-self: stretch;
-}
-.site-nav a {
-  padding: 0 11px;
-}
 .site-nav [aria-current] {
-  box-shadow: inset 0 -2px var(--accent);
+  border-bottom-color: currentColor;
+}
+/* How many decks are on the table. */
+.site-nav b {
+  margin-left: 6px;
+  font-weight: 700;
+}
+.site-nav b:empty {
+  display: none;
 }
 .menu-nav {
   display: none;
@@ -49,206 +53,282 @@ html:not(.has-decks) {
   word-break: auto-phrase;
 }
 @media (max-width: 1080px) {
+  .app-header {
+    gap: 14px;
+  }
   .site-nav {
+    gap: 16px;
+  }
+  .app-actions > :is(#open-library, #share-session, a:not(.icon-button, .account-enter)) {
     display: none;
   }
-  .menu-nav {
+  .workspace-menu :is(.only-narrow, .imp-narrow) {
     display: block;
-    margin-top: 6px;
-    padding-top: 6px;
-    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 860px) {
+  .app-actions > .account-enter {
+    display: none;
+  }
+  .workspace-menu .account-enter {
+    display: flex;
   }
 }
 
 /* ---- Start page ---- */
 
-.has-decks .home-only,
+html[data-view="table"] .home-only,
+html[data-view="home"] :is(.deck-sidebar, .print-panel, .print-bar, #deck-section, #deck-ghost, .workspace-empty, .imp-head),
 .is-booting #controls {
   display: none;
 }
 .is-booting :is(.print-panel, .print-bar) > * {
   opacity: 0.45;
 }
-.no-decks .workspace {
+html[data-view="home"] .is-booting #controls {
+  display: flex;
+}
+html[data-view="home"] .workspace {
   display: block;
   height: auto;
+  border-bottom: 1px solid var(--grid-line);
 }
-.no-decks .review-workspace {
+/* Three columns of 210 mm, the width of an A4: the list that goes in, the
+ * sheet that comes out and the decks. */
+html[data-view="home"] .review-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 348px;
-  grid-template-rows: auto auto 1fr auto;
-  column-gap: 72px;
-  max-width: calc(var(--column) + 48px);
-  margin: 0 auto;
-  padding: 0 24px 72px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: calc(10 * var(--mm)) 14px calc(20 * var(--mm));
   overflow: visible;
   container-type: normal;
 }
-.no-decks .review-workspace > * {
-  grid-column: 1;
+html[data-view="home"] .review-workspace > *,
+html[data-view="home"] .review-workspace > #controls {
   min-width: 0;
-}
-.home-head {
-  padding: 56px 0 0;
+  margin-top: 0;
 }
 .home-head h1,
 .page h1 {
-  font-size: clamp(30px, 4.4vw, 46px);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.022em;
+  font-size: clamp(24px, 3.4vw, 30px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
   text-wrap: balance;
 }
-.home-head p,
-.page .lead {
-  max-width: 56ch;
-  margin-top: 14px;
+.home-head {
+  display: flex;
+  align-items: center;
+  min-height: calc(20 * var(--mm));
+  padding-bottom: 12px;
+}
+html[data-view="home"] .review-workspace > .home-lead {
+  max-width: 62ch;
+  margin: 12px 0 0;
   color: var(--muted);
-  font-size: 17px;
-  line-height: 1.5;
+  font-size: 13.5px;
   text-wrap: pretty;
 }
-.no-decks .imp {
-  max-width: none;
-  margin: 26px 0 0;
+html[data-view="home"] .imp {
+  min-height: calc(110 * var(--mm));
+  margin: 0;
 }
-/* The title right above already says it. */
-.no-decks .imp-head {
-  display: none;
-}
-.no-decks .imp textarea.imp-field {
-  min-height: 84px;
-  font-size: 16px;
-}
-.no-decks .review-workspace > .sheet {
-  grid-row: 1 / span 3;
-  grid-column: 2;
+html[data-view="home"] .imp textarea.imp-field {
+  min-height: 96px;
 }
 .sheet {
   position: relative;
-  align-self: start;
-  margin: 62px 0 0;
+  width: calc(210 * var(--mm));
+  max-width: 100%;
+  margin: calc(20 * var(--mm)) 0 0;
 }
-.sheet img {
+.sheet > img:first-child {
   display: block;
   width: 100%;
   height: auto;
   background: #fff;
-  box-shadow:
-    0 1px 2px #0008,
-    0 22px 44px -14px #000c;
+  box-shadow: var(--contact);
 }
-/* The two sizes of a card, measured on the first one: 10.5 and 16.5 mm of
-   margin on a sheet of 210 × 297. */
-.sheet span {
+/* The steel ruler lies on the sheet with its zero on the edge of the first
+ * card, at the scale of everything else. */
+.ruler {
   position: absolute;
-  display: grid;
-  place-items: center;
-  color: var(--accent);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  top: calc(-1.5 * var(--mm));
+  left: calc(7.5 * var(--mm));
+  width: calc(178 * var(--mm));
+  height: calc(21 * var(--mm));
+  pointer-events: none;
 }
-.sheet span::before {
-  content: "";
-  position: absolute;
-  border: 0 solid var(--accent);
+.sheet figcaption {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-wrap: pretty;
 }
-.sheet .across {
-  bottom: calc(100% + 8px);
-  left: 5%;
-  width: 30%;
-  padding-bottom: 11px;
+.home-side > section + section {
+  margin-top: calc(10 * var(--mm));
 }
-.sheet .across::before {
-  inset: auto 0 0;
-  height: 9px;
-  border-width: 0 1px;
-  background: linear-gradient(var(--accent) 0 0) center / 100% 1px no-repeat;
+.home-side > section[hidden] + section {
+  margin-top: 0;
 }
-.sheet .down {
-  top: 5.556%;
-  right: calc(100% + 8px);
-  height: 29.63%;
-  padding-right: 11px;
-  writing-mode: sideways-lr;
-}
-.sheet .down::before {
-  inset: 0 0 0 auto;
-  width: 9px;
-  border-width: 1px 0;
-  background: linear-gradient(var(--accent) 0 0) center / 1px 100% no-repeat;
-}
-.no-decks .review-workspace > .home-more {
-  grid-column: 1 / -1;
-}
-.home-more {
-  padding-top: 64px;
+.home-side {
+  margin-top: calc(20 * var(--mm));
 }
 .section-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+  height: calc(10 * var(--mm));
+  min-height: 26px;
+  line-height: 1.2;
 }
-.home-more h2,
+.home-side h2,
 .page h2 {
-  font-size: 21px;
-  font-weight: 650;
-  line-height: 1.3;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.section-head h2 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .section-head a {
   flex: none;
-  padding: 10px 0;
+  font-weight: 500;
 }
+/* Your decks, each as its pile. */
+.home-decks ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, calc(105 * var(--mm)));
+  row-gap: calc(8 * var(--mm));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-decks a {
+  display: block;
+  width: calc(98 * var(--mm));
+  text-decoration: none;
+}
+.home-decks .deck-stack {
+  display: block;
+  margin-bottom: 14px;
+}
+.home-decks b {
+  display: block;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.home-decks a:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.home-decks small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (hover: hover) {
+  .home-decks a:hover .deck-stack {
+    transform: translateY(-2px);
+  }
+}
+/* Covers at the size of the card, on the grid of the mat. */
 .covers {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 22px 18px;
-  margin: 14px 0 0;
+  grid-template-columns: repeat(auto-fill, var(--step-x));
+  row-gap: calc(8 * var(--mm));
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .covers a {
   display: block;
+  width: var(--step-x);
   color: var(--text);
-  font-size: 14px;
-  line-height: 1.35;
+  font-size: 13.5px;
+  line-height: 1.2;
   text-decoration: none;
 }
 .covers img {
   display: block;
-  width: 100%;
-  height: auto;
-  margin-bottom: 9px;
+  width: var(--card-w);
+  height: var(--card-h);
+  margin-bottom: 8px;
   border-radius: 4.6% / 3.3%;
-  background: var(--panel-2);
+  background: #14110e;
+  box-shadow: var(--contact);
 }
 .covers :is(b, span) {
   display: block;
+  padding-right: 8px;
   overflow-wrap: anywhere;
 }
 .covers b {
-  font-weight: 600;
+  font-weight: 700;
 }
 .covers span {
-  color: var(--faint);
-  font-size: 13px;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12.5px;
 }
 @media (hover: hover) {
   .covers img {
-    transition: translate 0.16s ease-out;
+    transition: transform 0.14s ease-out;
   }
   .covers a:hover img {
-    translate: 0 -4px;
+    transform: translateY(-2px);
   }
   .covers a:hover b {
-    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .covers img {
-    transition: none;
+/* With decks of your own in sight, one row of new precons is enough. */
+.home-side:has(.home-decks:not([hidden])) #home-precons li:nth-child(n + 4) {
+  display: none;
+}
+@media (min-width: 1001px) {
+  html[data-view="home"] {
+    /* The whole start fits the window: 730 mm across, 330 mm down plus the
+     * header and the line under the sheet. */
+    --mm: clamp(1.5px, min(100vw / 736, (100vh - 204px) / 330), 2px);
+  }
+  html[data-view="home"] .review-workspace {
+    grid-template-columns: repeat(3, calc(210 * var(--mm)));
+    grid-template-rows: auto calc(297 * var(--mm)) auto;
+    justify-content: space-between;
+    padding: calc(10 * var(--mm));
+  }
+  html[data-view="home"] .review-workspace > * {
+    grid-column: 1 / -1;
+  }
+  html[data-view="home"] .review-workspace > .imp {
+    grid-area: 2 / 1;
+    height: 100%;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  html[data-view="home"] .review-workspace > .home-lead {
+    grid-area: 3 / 1;
+  }
+  html[data-view="home"] .review-workspace > .sheet {
+    grid-area: 2 / 2 / 4 / 3;
+    margin: 0;
+  }
+  html[data-view="home"] .review-workspace > .home-side {
+    grid-area: 2 / 3 / 4 / 4;
+    margin: calc(-1 * max(10 * var(--mm), 26px)) 0 0;
+  }
+  .home-head {
+    height: calc(20 * var(--mm));
+    min-height: 0;
+    padding: 0 0 calc(4 * var(--mm));
   }
 }
 
@@ -258,24 +338,24 @@ html:not(.has-decks) {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 14px 48px;
-  padding: 26px 24px 34px;
-  border-top: 1px solid var(--line);
-  color: var(--faint);
+  gap: 14px 40px;
+  margin: 0 calc(10 * var(--mm));
+  padding: 14px 0 18px;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.5;
 }
-.has-decks .site-footer[data-home] {
+html[data-view="table"] .site-footer[data-home] {
   display: none;
 }
 .site-footer p {
-  max-width: 66ch;
+  max-width: 72ch;
   margin: 0;
 }
 .site-footer nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 18px;
+  gap: 0 16px;
   margin: -8px 0;
 }
 .site-footer a {
@@ -287,50 +367,46 @@ html:not(.has-decks) {
 .site-footer [aria-current] {
   color: var(--text);
 }
+.site-footer [aria-current] {
+  font-weight: 700;
+}
 .site-footer a:hover {
   text-decoration: underline;
 }
-
-@media (max-width: 900px) {
-  .no-decks .review-workspace {
-    grid-template-columns: minmax(0, 1fr);
-    padding-bottom: 48px;
-  }
-  .no-decks .review-workspace > .sheet {
-    grid-row: auto;
-    grid-column: 1;
-    width: min(100% - 60px, 300px);
-    margin: 68px auto 0;
-    translate: 14px 0;
-  }
-  .covers {
-    grid-template-columns: repeat(auto-fill, minmax(min(30%, 150px), 1fr));
-    gap: 18px 12px;
-  }
-}
 @media (max-width: 700px) {
-  .app-actions > a:not(.icon-button) {
-    display: none;
+  .site-nav {
+    order: 3;
+    flex: 1 0 100%;
+    gap: 18px;
+    margin: 0;
+    overflow: auto hidden;
+    scrollbar-width: none;
   }
-  .no-decks .review-workspace {
-    padding: 0 16px 40px;
+  .home-head h1 {
+    font-size: 24px;
   }
-  .home-head {
-    padding-top: 28px;
+  html[data-view="home"] .review-workspace {
+    padding: calc(8 * var(--mm)) 0 calc(16 * var(--mm));
   }
-  .home-head p,
-  .page .lead {
-    margin-top: 10px;
-    font-size: 16px;
+  html[data-view="home"] .review-workspace > :not(.sheet, .home-side),
+  .sheet figcaption,
+  .section-head {
+    margin-inline: 10px;
   }
-  .no-decks .imp {
-    margin-top: 18px;
-    padding: 14px;
+  html[data-view="home"] .review-workspace > .imp {
+    width: auto;
   }
-  .home-more {
-    padding-top: 48px;
+  html[data-view="home"] .review-workspace > .home-lead {
+    margin: 14px 10px 0;
+  }
+  .sheet {
+    width: 100%;
+  }
+  .covers,
+  .home-decks ul {
+    justify-content: center;
   }
   .site-footer {
-    padding-inline: 16px;
+    margin-inline: 14px;
   }
 }

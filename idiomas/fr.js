@@ -177,7 +177,6 @@
   "picker.style.borderless": "Sans bordure",
   "picker.style.border": "Bordure : {color}",
   "picker.style.watermark": "Filigrane {name}",
-  "workspace.inPdf": "Dans le PDF",
   "workspace.outsidePdf": "Hors du PDF",
   "workspace.category.commander": "Commandant",
   "workspace.category.main": "Reste du deck",
@@ -407,4 +406,7 @@
   "account.deleteText": "Les decks et les liens qu'il contient sont effacés et ne s'ouvriront plus ailleurs. Ceux de ce navigateur restent.",
   "account.storage": "Vos decks sont enregistrés dans ce navigateur et sur votre compte. Vous les retrouvez partout où vous vous connectez.",
   "account.help": "La connexion est facultative. De Google, seuls votre prénom et un numéro de compte sont conservés, avec vos decks, et supprimer le compte efface tout.",
+  "workspace.yourDecks": "Vos decks",
+  "workspace.inPdf": "Dans le PDF",
+  "workspace.deckLine": "{cards}, {sheets}",
 };

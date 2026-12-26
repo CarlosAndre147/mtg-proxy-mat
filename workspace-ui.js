@@ -21,9 +21,146 @@ window.WorkspaceUI = (() => {
         : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
     ).format(cents / 100);
 
+  /* ---- The start and the table: two places of the same page ---- */
+
+  const root = document.documentElement,
+    review = document.querySelector(".review-workspace"),
+    address = (view) =>
+      location.pathname + location.search + (view === "table" ? "#table" : "");
+  let view = root.dataset.view === "table" ? "table" : "home";
+  function markView() {
+    root.dataset.view = view;
+    for (const link of document.querySelectorAll(
+      ".site-nav a, .menu-nav a",
+    )) {
+      const table = link.hasAttribute("data-table"),
+        home = !table && link.pathname === location.pathname;
+      if (table ? view === "table" : home && view === "home")
+        link.setAttribute("aria-current", "page");
+      else if (table || home) link.removeAttribute("aria-current");
+    }
+  }
+  // Going from one to the other by hand leaves a step behind, so the back
+  // button of the browser returns to where the person was.
+  function go(next, { push = true } = {}) {
+    if (next === view) return false;
+    view = next;
+    if (push) history.pushState(null, "", address(view));
+    else history.replaceState(null, "", address(view));
+    markView();
+    $("controls").hidden = view === "table" && SessionUI.decks().length > 0;
+    review.scrollTop = 0;
+    scrollTo(0, 0);
+    return true;
+  }
+  function followAddress(hash) {
+    const next = /^#table\b/.test(hash)
+      ? "table"
+      : hash.length < 2 && !window.DeckGhost?.isOpen()
+        ? "home"
+        : null;
+    if (!next || next === view) return;
+    view = next;
+    markView();
+    $("controls").hidden = view === "table" && SessionUI.decks().length > 0;
+    SessionUI.refresh();
+  }
+  addEventListener("popstate", () => followAddress(location.hash));
+  addEventListener("hashchange", (e) => {
+    const hash = new URL(e.newURL).hash;
+    if (/^#table\b/.test(hash)) followAddress(hash);
+    else if (/[#&]precon=/.test(hash)) {
+      view = "table";
+      markView();
+    }
+  });
+  // The name of the site, Start and Table are links of this same page here.
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest?.("a[href]");
+    if (!link || e.defaultPrevented || e.button) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (link.origin !== location.origin || link.pathname !== location.pathname)
+      return;
+    const next = link.hash === "#table" ? "table" : !link.hash ? "home" : null;
+    if (!next || link.search !== location.search) return;
+    e.preventDefault();
+    link.closest("[popover]")?.hidePopover();
+    if (link.dataset.deck) SessionUI.switchDeck(link.dataset.deck);
+    if (next === "table" && !SessionUI.decks().length && !DeckGhost.isOpen()) {
+      if (go("home")) SessionUI.refresh();
+      $("import-field").focus();
+    } else if (go(next)) SessionUI.refresh();
+  });
+
+  // The pile of a deck: its commander, or its first card, on top.
+  const stacks = new Map();
+  function stackOf(deck) {
+    const card =
+        deck.cards.find((c) => C.cardCategory(c) === "commander") ||
+        deck.cards[0],
+      url = card ? cardPreviewUrl(card, 0) : "";
+    let known = stacks.get(deck.id);
+    if (known?.url !== url) {
+      const el = node("span", null, "deck-stack");
+      el.append(node("i"), node("i"), node("i"));
+      if (card) {
+        const img = new Image();
+        img.alt = "";
+        img.draggable = false;
+        img.decoding = "async";
+        img.src = url;
+        el.dataset.tint = cardTint(card);
+        el.append(img);
+      } else el.append(node("b"));
+      stacks.set(deck.id, (known = { url, el, home: el.cloneNode(true) }));
+    }
+    return known;
+  }
+  function renderStacks(decks, settings) {
+    for (const row of $("session-decks").querySelectorAll("[data-deck]")) {
+      const deck = decks.find((d) => d.id === row.dataset.deck);
+      if (!deck || row.querySelector(".deck-stack")) continue;
+      row.prepend(stackOf(deck).el);
+      const check = row.querySelector(".deck-check");
+      if (check && !check.querySelector("span"))
+        check.append(node("span", t("workspace.inPdf")));
+    }
+    for (const id of stacks.keys())
+      if (!decks.some((d) => d.id === id)) stacks.delete(id);
+    // The same decks on the start page, each one a way back to the table.
+    $("home-decks").hidden = !decks.length;
+    if (view !== "home") return;
+    const paper = { a4: "A4", a3: "A3" }[settings.paper] || "Letter";
+    $("home-deck-list").replaceChildren(
+      ...decks.map((deck) => {
+        const item = node("li"),
+          link = node("a"),
+          cards = C.copyCounts([deck], settings).total,
+          sheets = C.buildPages([{ ...deck, selected: true }], settings).length;
+        link.href = address("table");
+        link.dataset.deck = deck.id;
+        link.append(
+          stackOf(deck).home,
+          node("b", deck.title),
+          node(
+            "small",
+            t("workspace.deckLine", {
+              cards: plural("main.cards", cards, { n: cards }),
+              sheets: `${sheetsText(sheets)} ${paper}`,
+            }),
+          ),
+        );
+        item.append(link);
+        return item;
+      }),
+    );
+  }
+
   /* ---- Importing ---- */
 
-  let previousCount = null;
+  let previousCount = null,
+    wasOpening = false,
+    wasReady = false;
   const openImport = () => {
     $("controls").hidden = false;
     $("workspace-empty").hidden = true;
@@ -168,15 +305,34 @@ window.WorkspaceUI = (() => {
   function render(decks, activeId, busy) {
     const settings = SessionUI.options(),
       selected = decks.filter((d) => d.selected !== false);
+    // A deck on its way already has its place on the screen.
+    const opening = !!window.DeckGhost?.isOpen(),
+      empty = !decks.length && !opening,
+      ready = SessionUI.isReady();
+    // A deck that arrives is looked at on the table; a table left without
+    // decks has nothing to show, so the start comes back.
+    if (
+      wasReady &&
+      ((opening && !wasOpening) || decks.length > (previousCount ?? 0))
+    )
+      go("table");
+    else if (view === "table" && ready && empty) go("home", { push: false });
+    else if (
+      view === "table" &&
+      location.hash !== "#table" &&
+      !/[#&](precon|share|d|library)\b/.test(location.hash)
+    )
+      history.replaceState(null, "", address("table"));
+    wasOpening = opening;
+    wasReady = ready;
     if (previousCount != null && decks.length > previousCount)
       $("controls").hidden = true;
-    if (!decks.length) $("controls").hidden = false;
+    if (!decks.length || view === "home") $("controls").hidden = false;
     previousCount = decks.length;
     $("close-import").hidden = !decks.length;
     $("workspace-empty").hidden = !!decks.length || !$("controls").hidden;
-    // A deck on its way already has its place on the screen.
-    const opening = !!window.DeckGhost?.isOpen(),
-      empty = !decks.length && !opening;
+    for (const count of document.querySelectorAll("[data-table-count]"))
+      count.textContent = decks.length || "";
     document.body.classList.toggle("no-decks", empty);
     document.body.classList.toggle("first-deck", !decks.length && opening);
     if (opening || SessionUI.isReady())
@@ -185,7 +341,9 @@ window.WorkspaceUI = (() => {
     if (!empty || SessionUI.isReady()) {
       document.documentElement.classList.toggle("has-decks", !empty);
       try {
-        if (decks.length) localStorage.setItem("proxy-table-has-decks", "1");
+        // The other pages of the site show the same number beside Table.
+        if (decks.length)
+          localStorage.setItem("proxy-table-has-decks", String(decks.length));
         else localStorage.removeItem("proxy-table-has-decks");
       } catch {}
     }
@@ -202,6 +360,7 @@ window.WorkspaceUI = (() => {
     $("sheet-breakdown").hidden = !selected.length;
     renderPapers(decks, settings);
     renderSheets(decks, settings);
+    renderStacks(decks, settings);
     if (finished && finished !== printSignature(decks, settings)) {
       finished = null;
       showResult("");
@@ -472,6 +631,7 @@ window.WorkspaceUI = (() => {
     openImport,
     anchorMenu,
   };
+  markView();
   queueMicrotask(() => SessionUI.refresh());
   return api;
 })();

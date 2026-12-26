@@ -34,5 +34,7 @@
  "naoAchei": "Diese Seite gibt es nicht",
  "naoAcheiTexto": "Vielleicht hat sich die Adresse geändert.",
  "legal": "Weder mit Wizards of the Coast verbunden noch von ihnen genehmigt. Magic: The Gathering und die Karten sind Eigentum von Wizards of the Coast LLC.",
- "inicio": "Startseite"
+ "inicio": "Startseite",
+ "home.table": "Tisch",
+ "home.sheetNote": "So kommt das PDF heraus: neun Karten auf jedem A4-Blatt, jede 63 × 88 mm groß, mit Schnittmarken ringsum."
 }

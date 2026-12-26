@@ -177,7 +177,6 @@
   "picker.style.borderless": "Randlos",
   "picker.style.border": "Rand: {color}",
   "picker.style.watermark": "Wasserzeichen {name}",
-  "workspace.inPdf": "Im PDF",
   "workspace.outsidePdf": "Nicht im PDF",
   "workspace.category.commander": "Kommandeur",
   "workspace.category.main": "Restliches Deck",
@@ -407,4 +406,7 @@
   "account.deleteText": "Die darin gespeicherten Decks und Links werden gelöscht und lassen sich nirgendwo sonst mehr öffnen. Die in diesem Browser bleiben.",
   "account.storage": "Deine Decks werden in diesem Browser und in deinem Konto gespeichert, so hast du sie überall, wo du dich anmeldest.",
   "account.help": "Die Anmeldung ist freiwillig. Von Google werden nur dein Vorname und eine Kontonummer gespeichert, zusammen mit deinen Decks, und wenn du das Konto löschst, wird alles gelöscht.",
+  "workspace.yourDecks": "Deine Decks",
+  "workspace.inPdf": "Im PDF",
+  "workspace.deckLine": "{cards}, {sheets}",
 };

@@ -1,31 +1,14 @@
 /* As páginas fora do app. Cabeçalho, capas, rodapé e botões vêm do style.css e
-   do site.css, os mesmos da tela inicial. */
+   do site.css, os mesmos da tela inicial. Texto longo fica em papel; título e
+   capas ficam direto na base. */
 .page {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  font-size: 16px;
-  line-height: 1.6;
-}
-.page :is(.app-header, .workspace-menu) {
-  font-size: 14px;
-  line-height: 1.45;
 }
 .page .workspace-menu {
   top: 52px;
   right: 12px;
-}
-.page .account-initial {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--panel-2);
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
-  box-shadow: 0 0 0 1px var(--border-strong);
 }
 .page a.icon-button {
   display: grid;
@@ -36,60 +19,76 @@
 }
 .page-main {
   flex: 1;
-  width: 100%;
-  max-width: calc(var(--column) + 48px);
-  margin: 0 auto;
-  padding: 56px 24px 88px;
+  padding: calc(10 * var(--mm));
+  font-size: 16px;
+  line-height: 1.55;
+}
+.page h1 {
+  max-width: 28ch;
+}
+.page .lead {
+  max-width: 62ch;
+  margin-top: 10px;
+  color: var(--muted);
+  text-wrap: pretty;
 }
 .action {
   display: inline-flex;
   align-items: center;
-  min-height: 48px;
-  margin-top: 24px;
-  padding: 0 24px;
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 650;
+  margin-top: 20px;
+  font-size: 16px;
   text-decoration: none;
-}
-.action:hover {
-  background: #ebcf83;
 }
 .page p {
   text-wrap: pretty;
 }
 
-/* Guia e sobre */
+/* Guia e sobre: cada assunto numa folha. */
 .page article section {
+  --bg: #fffefa;
+  --panel-2: #e9e7dd;
+  --line: var(--rule);
+  --border: #7d867f;
+  --border-strong: var(--ink);
+  --text: var(--ink);
+  --muted: var(--ink-2);
+  --faint: #5d6963;
+  --accent: var(--ink);
+  --danger: var(--cut);
   display: grid;
-  column-gap: 72px;
-  margin-top: 56px;
+  column-gap: calc(20 * var(--mm));
+  max-width: calc(420 * var(--mm));
+  margin-top: calc(10 * var(--mm));
+  padding: 26px 30px 30px;
+  background: var(--paper-fill);
+  color: var(--ink);
+  color-scheme: light;
+  box-shadow: var(--contact);
+  scroll-margin-top: 16px;
 }
 .body {
-  max-width: 62ch;
-  color: #d5dce8;
+  max-width: 64ch;
 }
 .body p + p,
 .table + p {
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .guide section {
-  grid-template-columns: minmax(0, 1fr) 420px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
 }
 .guide section > :is(h2, .body) {
   grid-column: 1;
 }
+.guide section:not(:has(.figure)) > :is(h2, .body) {
+  grid-column: 1 / -1;
+}
 .guide .body {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .guide .figure {
   grid-row: 1 / span 2;
   grid-column: 2;
-  padding: 26px 24px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
+  align-self: start;
 }
 .guide section:has(.figure) {
   grid-template-rows: auto 1fr;
@@ -97,18 +96,20 @@
 .pairs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 72px;
-  margin-top: 16px;
+  gap: 0 calc(10 * var(--mm));
+  max-width: calc(420 * var(--mm));
 }
 .guide .pairs section {
   display: block;
 }
 .about section {
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 220px minmax(0, 1fr);
 }
 .about .body {
   max-width: 68ch;
 }
+/* As figuras são desenho técnico em papel: tinta, um fio de corte e o amarelo
+   do estilete para o que a pessoa faz. */
 .figure svg {
   display: block;
   width: 100%;
@@ -116,41 +117,43 @@
   fill: none;
 }
 .figure .card {
-  fill: #0c0e12;
-  stroke: var(--border-strong);
+  fill: #14110e;
+  stroke: #14110e;
   stroke-width: 0.7;
 }
 .figure .card.flat {
-  fill: #232a36;
+  fill: #2b332f;
   stroke-width: 1.2;
 }
 .figure .art {
-  fill: #2d3747;
+  fill: #59635e;
 }
 .figure .art.print {
-  fill: #aab4c4;
+  fill: #aeb5ad;
 }
 .figure .ink {
-  stroke: #55627a;
+  stroke: #7d867f;
   stroke-width: 2.4;
 }
 .figure .ink.dark {
-  stroke: #8793a6;
+  stroke: #99a199;
 }
 .figure .land {
-  fill: #55627a;
+  fill: #7d867f;
 }
 .figure .paper {
-  fill: #eef0f3;
+  fill: #fff;
+  stroke: #9aa29a;
+  stroke-width: 0.5;
 }
 .figure .sleeve {
-  fill: #dfbe6812;
-  stroke: var(--accent);
+  fill: rgba(27, 85, 68, 0.1);
+  stroke: var(--mat);
   stroke-width: 0.9;
 }
 .figure .lip,
 .figure .move {
-  stroke: var(--accent);
+  stroke: var(--mat);
   stroke-width: 0.9;
 }
 .figure .move {
@@ -158,46 +161,48 @@
   stroke-linejoin: round;
 }
 .figure .ghost {
-  stroke: var(--faint);
+  stroke: var(--ink-2);
   stroke-width: 0.6;
   stroke-dasharray: 2 2;
 }
 .figure .ruler {
-  fill: #d9c48f;
+  fill: #c9ccc6;
+  stroke: #8a908a;
+  stroke-width: 0.3;
 }
 .figure .tick {
-  stroke: #3a3016;
+  stroke: var(--ink);
   stroke-width: 0.35;
 }
 .figure text {
-  fill: #3a3016;
+  fill: var(--ink);
   font-size: 4.4px;
   text-anchor: middle;
 }
 .figure .big {
-  fill: var(--faint);
+  fill: var(--ink-2);
   font-size: 9px;
-  font-weight: 650;
+  font-weight: 700;
 }
 .figure .big.ok {
-  fill: var(--accent);
+  fill: var(--ink);
 }
 .figure .ok-line {
-  stroke: var(--accent);
+  stroke: var(--ink);
   stroke-width: 0.8;
 }
 .figure .bad-line {
-  stroke: var(--danger);
+  stroke: var(--cut);
   stroke-width: 0.6;
 }
 .figure .cut {
-  stroke: var(--accent);
+  stroke: var(--cut);
   stroke-width: 2.6;
 }
 .figure .step {
-  fill: var(--accent);
+  fill: var(--ink);
   font-size: 22px;
-  font-weight: 650;
+  font-weight: 700;
 }
 .table {
   overflow-x: auto;
@@ -205,21 +210,19 @@
 table {
   width: 100%;
   border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
 }
 :is(th, td) {
-  padding: 10px 18px 10px 0;
+  padding: 9px 18px 9px 0;
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
 }
 th {
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 600;
 }
 code {
   padding: 1px 6px;
-  border-radius: 5px;
   background: var(--panel-2);
   font: 0.92em ui-monospace, "Cascadia Mono", Menlo, monospace;
   white-space: nowrap;
@@ -228,9 +231,9 @@ code {
 /* Precons */
 #precon-filter {
   display: block;
-  width: min(100%, 420px);
-  min-height: 46px;
-  margin-top: 24px;
+  width: min(100%, calc(210 * var(--mm)));
+  min-height: 44px;
+  margin-top: calc(10 * var(--mm));
   font-size: 16px;
 }
 #precon-none {
@@ -238,18 +241,24 @@ code {
   color: var(--muted);
 }
 .set {
-  margin-top: 48px;
+  margin-top: calc(10 * var(--mm));
   content-visibility: auto;
   contain-intrinsic-size: auto 340px;
 }
+.set > h2 {
+  display: flex;
+  align-items: center;
+  height: calc(20 * var(--mm));
+}
 .deck {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 348px;
+  grid-template-columns: minmax(0, calc(280 * var(--mm))) calc(133 * var(--mm));
   grid-template-rows: auto 1fr;
-  column-gap: 72px;
+  column-gap: calc(20 * var(--mm));
 }
 .crumbs {
-  margin: -10px 0 6px;
+  margin: -6px 0 6px;
+  font-size: 14px;
 }
 .crumbs a {
   display: inline-block;
@@ -261,28 +270,39 @@ code {
   grid-column: 2;
   align-self: start;
   display: grid;
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, var(--card-w));
+  gap: calc(7 * var(--mm));
 }
 .deck-art img {
   display: block;
-  width: 100%;
-  height: auto;
+  width: var(--card-w);
+  height: var(--card-h);
   border-radius: 4.6% / 3.3%;
-  background: var(--panel-2);
+  background: #14110e;
+  box-shadow: var(--contact);
+}
+/* A lista é uma folha impressa. */
+.deck-list {
+  --muted: var(--ink-2);
+  --faint: #5d6963;
+  margin-top: calc(10 * var(--mm));
+  padding: 6px 30px 30px;
+  background: var(--paper-fill);
+  color: var(--ink);
+  box-shadow: var(--contact);
 }
 .deck-list h2 {
-  margin-top: 40px;
+  margin-top: 24px;
 }
 .deck-list small {
   color: var(--faint);
   font-size: inherit;
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
 }
 .cards {
   columns: 2 230px;
   column-gap: 32px;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   font-size: 15px;
   list-style: none;
@@ -299,22 +319,16 @@ code {
   color: var(--faint);
   font-weight: 400;
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
-
 @media (max-width: 1000px) {
   .guide section {
-    grid-template-columns: minmax(0, 1fr) 340px;
-  }
-  .page article section,
-  .deck {
-    column-gap: 40px;
+    grid-template-columns: minmax(0, 1fr) 300px;
   }
   .deck {
-    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-columns: minmax(0, 1fr) var(--card-w);
   }
   .about section {
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: 180px minmax(0, 1fr);
   }
 }
 @media (max-width: 760px) {
@@ -323,28 +337,33 @@ code {
     margin: 0;
   }
   .page-main {
-    padding: 28px 16px 56px;
+    padding: calc(8 * var(--mm)) 10px calc(16 * var(--mm));
   }
   .page article section {
     display: block;
-    margin-top: 40px;
+    padding: 18px 16px 20px;
   }
   .body {
     margin-top: 8px;
   }
   .guide .figure {
     margin-bottom: 18px;
-    padding: 18px 16px;
   }
   .deck {
     display: block;
   }
   .deck-art {
-    grid-template-columns: repeat(2, minmax(0, 230px));
-    margin-top: 28px;
+    margin-top: 24px;
+  }
+  .deck-list {
+    padding: 2px 16px 20px;
   }
   .page .workspace-menu {
     top: 50px;
     right: 8px;
+  }
+  .page .covers {
+    justify-content: center;
+    margin-inline: -10px;
   }
 }
