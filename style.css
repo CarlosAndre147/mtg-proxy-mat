@@ -1668,6 +1668,12 @@ input#card-zoom {
   background: var(--printed);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
 }
+@media (pointer: coarse) {
+  .card-zoom,
+  input#card-zoom {
+    height: 44px;
+  }
+}
 #deck-section.off-cards .deck-bar .card-zoom {
   margin-left: auto;
 }
@@ -1679,7 +1685,7 @@ input#card-zoom {
 }
 /* Without room for it, the name stays in the list of decks, where the open
  * one is marked, and the bar keeps what is used. */
-@container review (max-width: 760px) {
+@container review (max-width: 940px) {
   .deck-bar h2 {
     position: absolute;
     width: 1px;
@@ -1687,11 +1693,46 @@ input#card-zoom {
     height: 1px;
     clip-path: inset(50%);
   }
+}
+@container review (max-width: 760px) {
   .deck-bar {
     gap: 12px;
   }
   .deck-bar #card-search {
     min-width: 80px;
+  }
+}
+/* Between the deck column and the PDF panel of a tablet there is room for
+ * two rows, not for everything in one. */
+@media (min-height: 501px) {
+  @container review (max-width: 620px) {
+    .deck-bar {
+      flex-wrap: wrap;
+      align-content: center;
+      height: auto;
+      padding-block: 8px;
+    }
+    .deck-view {
+      flex: 1 1 auto;
+    }
+    .deck-bar .icon-button {
+      order: 1;
+    }
+    .deck-bar #card-search {
+      order: 2;
+      flex: 1 1 calc(100% - 150px);
+      max-width: none;
+    }
+    .deck-bar #card-filter-select {
+      order: 3;
+    }
+  }
+}
+@media (max-height: 500px) {
+  @container review (max-width: 480px) {
+    .deck-bar .card-zoom {
+      display: none;
+    }
   }
 }
 @container review (max-width: 900px) {
@@ -3523,6 +3564,23 @@ button.tile-add:hover:not(:disabled) {
   }
   input#card-zoom {
     width: 74px;
+  }
+  @media (max-width: 380px) {
+    .card-zoom svg {
+      display: none;
+    }
+    input#card-zoom {
+      width: 60px;
+    }
+    .deck-bar,
+    .deck-view {
+      column-gap: 9px;
+    }
+  }
+  @media (max-width: 340px) {
+    .deck-bar .card-zoom {
+      display: none;
+    }
   }
   .pdf-sheet {
     justify-self: center;
