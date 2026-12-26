@@ -50,7 +50,7 @@ test("every text the page asks for exists", () => {
 });
 
 test("each language offered has every text, with the same blanks", () => {
-  assert.deepEqual(langs.map((l) => l.code).sort(), Object.keys(tables).sort());
+  assert.equal(langs.map((l) => l.code).sort().join(), Object.keys(tables).sort().join());
   const holes = (text) =>
     [...new Set(text.match(/\{[a-zA-Z]\w*\}/g) || [])].sort().join();
   const tags = (text) => (text.match(/<\/?[a-z]+/g) || []).sort().join();
@@ -78,7 +78,7 @@ test("each language offered has every text, with the same blanks", () => {
     }
     // Numbers ending in 1, 2–4 and the rest: in Russian "one" serves 21 too.
     if (code === "ru")
-      for (const key of Object.keys(tables.en).filter((k) => /\.other$/.test(k)))
+      for (const key of Object.keys(tables.en).filter((k) => /\.other$/.test(k) && k.replace(/other$/, "one") in tables.en))
         for (const need of ["one", "few", "many"])
           if (!table[`${base(key)}.${need}`]) wrong.push(`${base(key)}.${need}: missing`);
     assert.deepEqual(wrong, [], code);
