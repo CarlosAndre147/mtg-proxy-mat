@@ -316,7 +316,6 @@
   "main.sheetsByDeck": "Fogli per mazzo",
   "main.together": "Tutti insieme",
   "main.sheetPrice": "Prezzo per foglio",
-  "main.otherPaper": "Altra carta",
   "main.saving": "{amount} in meno",
   "main.preview": "Guarda prima di scaricare",
   "main.cancel": "Annulla",

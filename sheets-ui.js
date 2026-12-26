@@ -190,7 +190,7 @@ window.SheetsUI = (() => {
         img = el("img");
       place.type = "button";
       place.classList.toggle("turned", !!slot.rotated);
-      place.dataset.tint = cardTint(slot.card);
+      place.style.setProperty("--beat", DeckGhost.beat(at, g.cols));
       place.style.left = ((g.marginX + (at % g.cols) * g.cw) / g.w) * 100 + "%";
       place.style.top =
         ((g.marginY + Math.floor(at / g.cols) * g.ch) / g.h) * 100 + "%";

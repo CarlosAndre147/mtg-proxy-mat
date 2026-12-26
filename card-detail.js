@@ -44,7 +44,6 @@ window.CardDetail = (() => {
     loading = null;
   function showImage() {
     side = Math.min(side, card.faces.length - 1);
-    face.dataset.tint = cardTint(card);
     face.classList.toggle("wide", !!card.rotated);
     $("card-face-name").textContent = nameOf(card);
     image.alt = nameOf(card);

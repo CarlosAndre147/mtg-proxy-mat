@@ -43,71 +43,132 @@
   text-wrap: pretty;
 }
 
-/* Guia e sobre: cada assunto numa folha. */
-.page article section {
-  --bg: var(--page);
-  --panel-2: light-dark(#e8e7df, #333638);
-  --line: var(--rule);
-  --border: light-dark(#7e8184, #85898b);
-  --border-strong: var(--ink);
-  --text: var(--ink);
-  --muted: var(--ink-2);
-  --faint: light-dark(#5f646a, #a2a5a5);
-  --accent: var(--ink);
-  --danger: var(--cut);
+/* Guia e sobre: os assuntos ficam direto na base, dois por fileira quando a
+   janela dá. O índice ocupa o mesmo lugar dos filtros dos precons. */
+.guide {
   display: grid;
-  column-gap: calc(20 * var(--mm));
-  max-width: calc(420 * var(--mm));
-  margin-top: calc(10 * var(--mm));
-  padding: 26px 30px 30px;
-  background: var(--paper-fill);
-  color: var(--ink);
-  box-shadow: var(--contact);
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 0 calc(22 * var(--mm));
+}
+.toc {
+  position: sticky;
+  top: 14px;
+  align-self: start;
+  font-size: 14.5px;
+}
+.toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  scroll-target-group: auto;
+}
+.toc a {
+  display: block;
+  padding: 7px 0 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  line-height: 1.35;
+  text-decoration: none;
+}
+.toc a:hover {
+  text-decoration: underline;
+}
+.toc a:target-current {
+  font-weight: 800;
+}
+.topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 860px), 1fr));
+  gap: calc(26 * var(--mm)) calc(30 * var(--mm));
+}
+.topics section {
+  container-type: inline-size;
+  scroll-margin-top: 16px;
+}
+.ways-section {
+  grid-column: 1 / -1;
+}
+.topics h2 {
+  margin-bottom: 10px;
+  padding-top: 12px;
+  border-top: 2px solid var(--text);
+  font-size: 21px;
   scroll-margin-top: 16px;
 }
 .body {
-  max-width: 64ch;
+  max-width: 62ch;
 }
-.body p + p,
-.table + p {
+.body p + p {
   margin-top: 12px;
 }
-.guide section {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+.show > * + *,
+.body > .table {
+  margin-top: 20px;
 }
-.guide section > :is(h2, .body) {
-  grid-column: 1;
+.show > .table:first-child {
+  margin-top: -9px;
 }
-.guide section:not(:has(.figure)) > :is(h2, .body) {
-  grid-column: 1 / -1;
+.show > .figure:has(> svg[viewBox="0 0 108 126"]) {
+  max-width: 270px;
 }
-.guide .body {
-  margin-top: 8px;
+@container (min-width: 760px) {
+  .body:has(+ .show) {
+    float: left;
+    width: calc(47% - 22px);
+  }
+  .body + .show {
+    margin-left: calc(47% + 22px);
+  }
+  .body:has(.table) + .show {
+    margin-top: 8px;
+  }
 }
-.guide .figure {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  align-self: start;
+@container (max-width: 759px) {
+  .show {
+    margin-top: 18px;
+  }
 }
-.guide section:has(.figure) {
-  grid-template-rows: auto 1fr;
+.ways-section > p {
+  max-width: 78ch;
 }
-.pairs {
+.ways {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 calc(10 * var(--mm));
-  max-width: calc(420 * var(--mm));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 28px calc(22 * var(--mm));
+  margin-top: 22px;
 }
-.guide .pairs section {
+.ways .figure {
+  max-width: 420px;
+}
+.ways h3 {
+  margin: 16px 0 6px;
+  font-size: 17.5px;
+  font-weight: 800;
+}
+.ways p {
+  max-width: 58ch;
+}
+/* O pedido se copia inteiro com um toque. */
+blockquote {
+  margin: 0;
+  padding: 20px 24px;
+  background: var(--paper-fill);
+  color: var(--ink);
+  font-size: 17px;
+  box-shadow: var(--contact);
+  user-select: all;
+}
+.about .topics {
   display: block;
+  columns: 380px;
+  column-gap: calc(30 * var(--mm));
 }
 .about section {
-  grid-template-columns: 220px minmax(0, 1fr);
+  container-type: normal;
+  padding-bottom: calc(18 * var(--mm));
+  break-inside: avoid;
 }
-.about .body {
-  max-width: 68ch;
-}
-/* As figuras são desenho técnico em papel: tinta, um fio de corte e o amarelo
+/* As figuras são desenho técnico: tinta, um fio de corte e o amarelo
    do estilete para o que a pessoa faz. */
 .figure svg {
   display: block;
@@ -117,11 +178,11 @@
 }
 .figure .card {
   fill: #14110e;
-  stroke: #14110e;
+  stroke: light-dark(#14110e, #757d84);
   stroke-width: 0.7;
 }
 .figure .card.flat {
-  fill: #2c3035;
+  fill: light-dark(#2c3035, #4b5259);
   stroke-width: 1.2;
 }
 .figure .art {
@@ -145,14 +206,19 @@
   stroke: #9aa29a;
   stroke-width: 0.5;
 }
+.figure .edge {
+  fill: #d3d5d3;
+  stroke: #9aa29a;
+  stroke-width: 0.5;
+}
 .figure .sleeve {
-  fill: light-dark(rgb(from var(--mat) r g b / 0.1), rgb(241 239 220 / 0.08));
-  stroke: light-dark(var(--mat), var(--ink-2));
+  fill: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.07));
+  stroke: var(--ink-2);
   stroke-width: 0.9;
 }
 .figure .lip,
 .figure .move {
-  stroke: light-dark(var(--mat), var(--ink-2));
+  stroke: var(--ink-2);
   stroke-width: 0.9;
 }
 .figure .move {
@@ -164,7 +230,7 @@
   stroke-width: 0.6;
   stroke-dasharray: 2 2;
 }
-.figure .ruler {
+.figure .steel {
   fill: light-dark(#c9cbcc, #85898b);
   stroke: #8a908a;
   stroke-width: 0.3;
@@ -198,6 +264,9 @@
   stroke: var(--cut);
   stroke-width: 2.6;
 }
+.figure .cut.fine {
+  stroke-width: 1.3;
+}
 .figure .step {
   fill: var(--ink);
   font-size: 22px;
@@ -220,6 +289,27 @@ th {
   color: var(--muted);
   font-weight: 600;
 }
+th:not(:last-child),
+td:not(:last-child) {
+  min-width: 8ch;
+}
+tr:last-child > td {
+  border-bottom: 0;
+}
+/* A barra tem a espessura do papel na mesma escala para todos, e a carta fecha
+   a lista como medida. */
+.thick {
+  min-width: 128px;
+  white-space: nowrap;
+}
+.thick::after {
+  content: "";
+  display: block;
+  width: calc(var(--t) * var(--scale, 340px));
+  height: 6px;
+  margin-top: 3px;
+  background: var(--text);
+}
 code {
   padding: 1px 6px;
   background: var(--panel-2);
@@ -227,36 +317,280 @@ code {
   white-space: nowrap;
 }
 
-/* Precons */
+/* Precons: what narrows the list stays at the left, the decks take the rest
+ * of the mat, however wide it is. */
+.finder {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 0 calc(22 * var(--mm));
+}
+.finder-head {
+  grid-column: 1 / -1;
+  padding-bottom: 22px;
+}
+.finder-head h1 {
+  max-width: none;
+}
+.finder-filters {
+  align-self: start;
+}
 #precon-filter {
-  display: block;
-  width: min(100%, calc(210 * var(--mm)));
+  width: 100%;
   min-height: 44px;
-  margin-top: calc(10 * var(--mm));
   font-size: 16px;
 }
-#precon-none {
-  margin-top: 24px;
+.finder-filters fieldset {
+  min-width: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+}
+.finder-filters :is(legend, h2, .finder-year span) {
+  padding: 0 0 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.finder-more > summary {
+  display: none;
+}
+/* The five colors and colorless, as the letters players use. */
+.pips {
+  display: inline-flex;
+  gap: 4px;
+  vertical-align: -3px;
+}
+.pips i,
+.pip i {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #cfcbc7;
+  color: #14110e;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 1px rgb(20 17 14 / 0.35);
+}
+i[data-c="w"] {
+  background: #f8f1c9;
+}
+i[data-c="u"] {
+  background: #a8d8f2;
+}
+i[data-c="b"] {
+  background: #a69b95;
+}
+i[data-c="r"] {
+  background: #f4a386;
+}
+i[data-c="g"] {
+  background: #97cfa6;
+}
+.finder-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pip {
+  position: relative;
+  cursor: pointer;
+}
+.pip i {
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+  opacity: 0.62;
+  transition: opacity 0.14s;
+}
+.pip input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+.pip:hover i {
+  opacity: 1;
+}
+.pip:has(:checked) i {
+  opacity: 1;
+  box-shadow:
+    0 0 0 2px var(--mat),
+    0 0 0 4.5px var(--accent);
+}
+.pip:has(:focus-visible) i {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+.finder-level .check {
+  display: flex;
+  min-height: 32px;
+}
+.finder-year {
+  display: block;
+  margin-top: 18px;
+}
+.finder-year span {
+  display: block;
+}
+.finder-year select {
+  width: 100%;
+}
+.finder-themes {
+  margin-top: 22px;
+}
+.finder-themes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.finder-themes a {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.finder-themes a:hover {
+  text-decoration: underline;
+}
+.finder-themes [aria-current] {
+  font-weight: 800;
+}
+.finder-themes small {
   color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
 }
-.set {
-  margin-top: calc(10 * var(--mm));
-  content-visibility: auto;
-  contain-intrinsic-size: auto 340px;
-}
-.set > h2 {
+.finder-count {
   display: flex;
   align-items: center;
-  height: calc(20 * var(--mm));
+  gap: 20px;
+  min-height: 44px;
+  margin-bottom: 10px;
 }
-.deck {
+.finder-count button {
+  min-height: 32px;
+  padding: 0;
+}
+#precon-none {
+  color: var(--muted);
+}
+#precon-more {
+  display: block;
+  min-width: 220px;
+  min-height: 44px;
+  margin-top: 34px;
+}
+#precon-more[hidden] {
+  display: none;
+}
+/* Each deck is its commander with what matters to choose it at the side. */
+.precon-list {
   display: grid;
-  grid-template-columns: minmax(0, calc(280 * var(--mm))) calc(133 * var(--mm));
-  grid-template-rows: auto 1fr;
-  column-gap: calc(20 * var(--mm));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 356px), 1fr));
+  gap: calc(14 * var(--mm)) calc(14 * var(--mm));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.precon-list li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
+}
+.precon-list a {
+  display: grid;
+  grid-template-columns: var(--card-w) minmax(0, 1fr);
+  gap: 18px;
+  color: var(--text);
+  line-height: 1.35;
+  text-decoration: none;
+}
+.precon-list img {
+  display: block;
+  width: var(--card-w);
+  height: var(--card-h);
+  margin: 2px 0 6px 2px;
+  border-radius: 4.6% / 3.3%;
+  background: var(--slot);
+  box-shadow: var(--contact);
+}
+.precon-say {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.precon-say b {
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.precon-list a:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.precon-cmd {
+  margin: 3px 0 7px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.precon-does {
+  margin-top: 8px;
+  font-size: 14.5px;
+  text-wrap: pretty;
+}
+.precon-say small {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+}
+.tags > * {
+  padding: 2px 7px 1px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.tags a:hover {
+  background: var(--raised);
+  text-decoration: underline;
+}
+
+/* A deck: the commander, what it does, its numbers; then its cards. */
+.set {
+  margin-top: calc(22 * var(--mm));
+}
+.set > h2,
+.deck-list > h2 {
+  margin-bottom: 14px;
+  font-size: 20px;
+}
+.deck-top {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 62ch) minmax(230px, 320px);
+  column-gap: calc(22 * var(--mm));
+  align-items: start;
 }
 .crumbs {
-  margin: -6px 0 6px;
+  margin: -6px 0 4px;
   font-size: 14px;
 }
 .crumbs a {
@@ -265,104 +599,292 @@ code {
   color: var(--muted);
 }
 .deck-art {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  align-self: start;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, var(--card-w));
+  display: flex;
   gap: calc(7 * var(--mm));
 }
 .deck-art img {
   display: block;
-  width: var(--card-w);
-  height: var(--card-h);
+  width: calc(63 * 2.15 * var(--mm));
+  height: calc(88 * 2.15 * var(--mm));
   border-radius: 4.6% / 3.3%;
-  background: #14110e;
+  background: var(--slot);
   box-shadow: var(--contact);
 }
-/* A lista é uma folha impressa. */
+.deck-art img + img {
+  margin-left: calc(-90 * var(--mm));
+  translate: 0 calc(12 * var(--mm));
+}
+.deck-cmd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 6px 0 14px;
+  color: var(--muted);
+}
+.deck-does {
+  margin-bottom: 10px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.deck-say .tags {
+  margin-top: 16px;
+}
+.deck-say .tags > * {
+  padding: 4px 10px 3px;
+  font-size: 14px;
+}
+.deck-from {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.deck-facts h2 {
+  font-size: 15px;
+}
+.level {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 24px;
+}
+.level span {
+  display: flex;
+  gap: 3px;
+}
+.level i {
+  width: 18px;
+  height: 7px;
+  background: var(--raised);
+}
+.level[data-n="1"] i:nth-child(1),
+.level[data-n="2"] i:nth-child(-n + 2),
+.level[data-n="3"] i {
+  background: var(--text);
+}
+.curve {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.curve li {
+  display: grid;
+  grid-template-rows: 104px auto;
+  align-items: end;
+  text-align: center;
+}
+.curve i {
+  grid-area: 1 / 1;
+  height: calc(var(--n) * 82px);
+  background: var(--text);
+}
+.curve b {
+  grid-area: 1 / 1;
+  margin-bottom: calc(var(--n) * 82px);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.curve span {
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12.5px;
+}
 .deck-list {
-  --muted: var(--ink-2);
-  --faint: light-dark(#5f646a, #a2a5a5);
-  margin-top: calc(10 * var(--mm));
-  padding: 6px 30px 30px;
-  background: var(--paper-fill);
-  color: var(--ink);
-  box-shadow: var(--contact);
+  margin-top: calc(22 * var(--mm));
 }
-.deck-list h2 {
-  margin-top: 24px;
+/* Com a janela larga, as cartas que movem o deck sobem para o lado dele. */
+@media (min-width: 2100px) {
+  .deck {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 62ch) 300px minmax(0, 1fr);
+    column-gap: calc(22 * var(--mm));
+  }
+  .deck-top {
+    display: contents;
+  }
+  .deck > * {
+    grid-column: 1 / -1;
+  }
+  .deck > .deck-moves {
+    grid-area: 1 / 4;
+    margin-top: 0;
+  }
+  .deck-moves > h2 {
+    font-size: 15px;
+  }
+  .deck-moves .covers {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    column-gap: calc(7 * var(--mm));
+  }
+  .deck-moves .covers :is(.cover, img) {
+    width: 100%;
+    height: auto;
+  }
+}
+.deck-types {
+  columns: 250px;
+  column-gap: calc(18 * var(--mm));
+}
+.deck-types h3 {
+  margin-bottom: 4px;
+  break-after: avoid;
+}
+.deck-types div + div {
+  margin-top: 22px;
 }
 .deck-list small {
-  color: var(--faint);
+  margin-left: 4px;
+  color: var(--muted);
   font-size: inherit;
   font-weight: 400;
 }
 .cards {
-  columns: 2 230px;
-  column-gap: 32px;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
-  font-size: 15px;
+  font-size: 14.5px;
   list-style: none;
 }
 .cards li {
-  display: flex;
-  gap: 10px;
-  padding: 3px 0;
+  padding: 3px 0 2px;
+  border-top: 1px solid var(--line);
   break-inside: avoid;
 }
 .cards b {
-  flex: none;
-  min-width: 1.4em;
-  color: var(--faint);
-  font-weight: 400;
-  text-align: right;
+  font-weight: 700;
 }
 @media (max-width: 1000px) {
-  .guide section {
-    grid-template-columns: minmax(0, 1fr) 300px;
+  .deck-top {
+    grid-template-columns: max-content minmax(0, 1fr);
   }
-  .deck {
-    grid-template-columns: minmax(0, 1fr) var(--card-w);
+  .deck-art img {
+    width: calc(63 * 1.5 * var(--mm));
+    height: calc(88 * 1.5 * var(--mm));
   }
-  .about section {
-    grid-template-columns: 180px minmax(0, 1fr);
+  .deck-art img + img {
+    margin-left: calc(-70 * var(--mm));
+  }
+  .deck-facts {
+    grid-column: 2;
+    max-width: 340px;
+    margin-top: 28px;
   }
 }
 @media (max-width: 760px) {
-  .pairs {
-    display: block;
-    margin: 0;
-  }
   .page-main {
     padding: calc(8 * var(--mm)) 10px calc(16 * var(--mm));
   }
-  .page article section {
+  .guide,
+  .finder {
     display: block;
-    padding: 18px 16px 20px;
   }
-  .body {
-    margin-top: 8px;
+  .toc {
+    position: static;
+    margin-bottom: 30px;
   }
-  .guide .figure {
-    margin-bottom: 18px;
+  .toc ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 18px;
   }
-  .deck {
-    display: block;
+  .toc li {
+    display: grid;
+  }
+  .toc a {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+  }
+  :is(th, td) {
+    padding-right: 10px;
+  }
+  table {
+    font-size: 14.5px;
+  }
+  th:not(:last-child),
+  td:not(:last-child) {
+    min-width: 0;
+  }
+  .thick {
+    --scale: 230px;
+    min-width: 82px;
+  }
+  .finder-head {
+    padding-bottom: 16px;
+  }
+  .finder-more > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 700;
+  }
+  .finder-more .finder-themes ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .finder-more .finder-themes a {
+    min-height: 36px;
+    align-items: center;
+    padding: 4px 10px;
+    border: 0;
+    background: var(--panel-2);
+  }
+  .finder-more .finder-themes [aria-current] {
+    background: var(--text);
+    color: var(--mat);
+  }
+  .finder-themes [aria-current] small {
+    color: inherit;
+  }
+  .pip i {
+    width: 40px;
+    height: 40px;
+  }
+  .precon-list {
+    gap: 26px;
+  }
+  .precon-list a {
+    --card-w: 104px;
+    --card-h: 145px;
+    gap: 14px;
+  }
+  #precon-more {
+    width: 100%;
+  }
+  .deck-top {
+    display: flex;
+    flex-direction: column;
   }
   .deck-art {
-    margin-top: 24px;
+    margin-bottom: 22px;
   }
-  .deck-list {
-    padding: 2px 16px 20px;
+  .deck-art img {
+    width: 189px;
+    height: 264px;
+  }
+  .deck-art img + img {
+    margin-left: -120px;
+  }
+  .deck-facts {
+    width: 100%;
+    max-width: none;
   }
   .page .workspace-menu {
     top: 50px;
     right: 8px;
   }
   .page .covers {
-    justify-content: center;
-    margin-inline: -10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+  .page .covers :is(a, .cover, img) {
+    width: 100%;
+    height: auto;
   }
 }

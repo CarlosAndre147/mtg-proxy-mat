@@ -330,7 +330,6 @@
   "main.sheetsByDeck": "Листы по колодам",
   "main.together": "Все вместе",
   "main.sheetPrice": "Цена за лист",
-  "main.otherPaper": "Другая бумага",
   "main.saving": "На {amount} дешевле",
   "main.preview": "Сначала посмотреть",
   "main.cancel": "Отмена",

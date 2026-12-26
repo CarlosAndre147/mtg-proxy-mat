@@ -16,7 +16,7 @@ html[data-view="home"] {
   margin-left: 6px;
 }
 .site-nav a,
-.app-actions > a:not(.icon-button) {
+.app-actions > a:where(:not(.icon-button)) {
   display: inline-flex;
   align-items: center;
   height: 36px;
@@ -26,7 +26,7 @@ html[data-view="home"] {
   white-space: nowrap;
   text-decoration: none;
 }
-.app-actions > a:not(.icon-button) {
+.app-actions > a:where(:not(.icon-button)) {
   padding: 0 14px;
 }
 .site-nav a:hover,
@@ -54,7 +54,7 @@ html[data-view="home"] {
 }
 @media (max-width: 1080px) {
   .app-header {
-    gap: 14px;
+    column-gap: 14px;
   }
   .site-nav {
     gap: 16px;
@@ -94,7 +94,7 @@ html[data-view="home"] .workspace {
   /* The printed grid steps back behind the block. */
   background:
     linear-gradient(rgb(from var(--mat) r g b / 0.6) 0 0),
-    url(img/mat-grid.svg) 0 0 / calc(50 * var(--mm)) calc(50 * var(--mm));
+    var(--grid) 0 0 / calc(50 * var(--mm)) calc(50 * var(--mm));
   border-bottom: 1px solid var(--grid-line);
 }
 /* One block in the middle of the mat: the field to bring a deck leads, the
@@ -102,7 +102,7 @@ html[data-view="home"] .workspace {
  * gives more mat around it, never more room between the parts. */
 html[data-view="home"] {
   --home: calc(8 * var(--step-x));
-  --grid-line: light-dark(rgb(241 239 220 / 0.26), rgb(241 239 220 / 0.14));
+  --grid-line: light-dark(rgb(38 48 58 / 0.24), rgb(214 224 232 / 0.14));
 }
 html[data-view="home"] .review-workspace {
   display: grid;
@@ -277,7 +277,7 @@ html[data-view="home"] .imp-options {
   padding: 0;
   list-style: none;
 }
-.covers a {
+.covers :is(a, .cover) {
   display: block;
   width: var(--step-x);
   color: var(--text);
@@ -291,10 +291,10 @@ html[data-view="home"] .imp-options {
   height: var(--card-h);
   margin-bottom: 8px;
   border-radius: 4.6% / 3.3%;
-  background: #14110e;
+  background: var(--slot);
   box-shadow: var(--contact);
 }
-.covers :is(b, span) {
+.covers :is(b, a > span) {
   display: block;
   padding-right: 8px;
   overflow-wrap: anywhere;
@@ -335,6 +335,9 @@ html[data-view="home"] .home-side {
 /* Without room beside the field, the sheet goes below it as a small sample
  * with its caption at the side: the field stays the largest thing. */
 @media (max-width: 900px) {
+  html[data-view="home"] .review-workspace > .sheet {
+    margin-top: 26px;
+  }
   .sheet {
     --mm: 0.56px;
     display: grid;

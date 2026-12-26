@@ -2,7 +2,7 @@
  * and what follows from them. The deck itself is in workbench-ui.js. */
 window.WorkspaceUI = (() => {
   const C = ProxyCore,
-    papers = ["a4", "a3", "letter"];
+    papers = ["a4", "a3"];
   const node = (tag, text, className = "") => {
     const el = document.createElement(tag);
     if (className) el.className = className;
@@ -109,7 +109,6 @@ window.WorkspaceUI = (() => {
         img.draggable = false;
         img.decoding = "async";
         img.src = url;
-        el.dataset.tint = cardTint(card);
         el.append(img);
       } else el.append(node("b"));
       stacks.set(deck.id, (known = { url, el, home: el.cloneNode(true) }));
@@ -130,7 +129,7 @@ window.WorkspaceUI = (() => {
     // The same decks on the start page, each one a way back to the table.
     $("home-decks").hidden = !decks.length;
     if (view !== "home") return;
-    const paper = { a4: "A4", a3: "A3" }[settings.paper] || "Letter";
+    const paper = settings.paper.toUpperCase();
     $("home-deck-list").replaceChildren(
       ...decks.map((deck) => {
         const item = node("li"),
@@ -219,32 +218,22 @@ window.WorkspaceUI = (() => {
   );
   function renderPapers(decks, settings) {
     const comparison = C.printCostComparison(decks, settings, prices());
-    // Letter holds the same grid as A4, so it is only laid out when looked at.
-    const wantsLetter =
-      settings.paper === "letter" || $("other-paper").open;
-    const sheets = {
-      a4: comparison.a4.sheets,
-      a3: comparison.a3.sheets,
-      letter: wantsLetter
-        ? C.buildPages(decks, { ...settings, paper: "letter" }).length
-        : 0,
-    };
     for (const paper of papers) {
       const choice = choices[paper],
         cents = comparison[paper]?.totalCents;
       choice.radio.checked = settings.paper === paper;
-      choice.sheets.textContent = sheetsText(sheets[paper]);
+      choice.sheets.textContent = sheetsText(comparison[paper].sheets);
       choice.cost.textContent =
-        sheets[paper] && cents != null ? money(cents) : "";
+        comparison[paper].sheets && cents != null ? money(cents) : "";
       choice.saving.textContent =
         comparison.best === paper && comparison.savingsCents
           ? t("main.saving", { amount: money(comparison.savingsCents) })
           : "";
     }
-    if (settings.paper === "letter") $("other-paper").open = true;
-    $("bar-paper").textContent =
-      { a4: "A4", a3: "A3" }[settings.paper] || "Letter";
-    $("bar-sheets").textContent = sheetsText(sheets[settings.paper]);
+    $("bar-paper").textContent = settings.paper.toUpperCase();
+    $("bar-sheets").textContent = sheetsText(
+      comparison[settings.paper].sheets,
+    );
   }
   function categoryTable(categories) {
     const table = node("table", null, "composition-table"),
@@ -534,8 +523,7 @@ window.WorkspaceUI = (() => {
       }
       refresh();
     });
-  for (const id of ["sheet-breakdown", "other-paper"])
-    $(id).addEventListener("toggle", refresh);
+  $("sheet-breakdown").addEventListener("toggle", refresh);
 
   /* ---- Header menus ---- */
 

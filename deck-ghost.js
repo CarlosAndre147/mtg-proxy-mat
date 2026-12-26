@@ -1,37 +1,35 @@
 /* The place of a deck while it opens: the same bar, sections and tiles the
-   grid will have, already with the names and later the colors of the cards. */
+   grid will have, all alike, with one light that crosses them. */
 window.DeckGhost = (() => {
   "use strict";
-  const PULSE = 1800, // same as in style.css
-    STEP = 45,
+  const PULSE = 2200, // same as in style.css
     BASIC = /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
   const $ = (id) => document.getElementById(id);
   let open = false,
     title = "",
     tiles = new Map();
 
-  // Every waiting tile follows one clock, so the wave goes on unbroken when
-  // the real tiles take the place of these.
-  const beat = (index, now = performance.now()) =>
-    `${Math.round((index % 24) * STEP - (now % PULSE) - PULSE)}ms`;
+  // How many cards fit in a row of the grid now.
+  function columns() {
+    const grid = document.querySelector(".is-opening #ghost-grid, #card-grid"),
+      row = grid?.querySelector(".card-grid"),
+      tracks = row && getComputedStyle(row).gridTemplateColumns;
+    return tracks ? Math.max(1, tracks.split(" ").length) : 8;
+  }
+  // One light crosses the whole table from the left: each place answers a bit
+  // after the one before it. All follow the same clock, so it goes on
+  // unbroken when the real tiles take the place of these.
+  let cols = 8;
+  const beat = (place, across = cols, now = performance.now()) =>
+    `${Math.round((place % across) * 110 + (Math.floor(place / across) % 8) * 70 - (now % PULSE) - PULSE)}ms`;
 
   function tileFor(entry) {
     const known = tiles.get(entry);
     if (known) return known;
     const tile = document.createElement("div"),
-      box = document.createElement("div"),
-      name = document.createElement("span");
+      box = document.createElement("div");
     tile.className = "card-tile";
     box.className = "tile-open";
-    name.className = "tile-name";
-    name.textContent = entry.name || "";
-    box.append(name);
-    if (entry.qty > 1) {
-      const qty = document.createElement("span");
-      qty.className = "tile-qty";
-      qty.textContent = entry.qty;
-      box.append(qty);
-    }
     tile.append(box);
     tiles.set(entry, tile);
     return tile;
@@ -47,7 +45,7 @@ window.DeckGhost = (() => {
         },
       })),
       now = performance.now();
-    let index = 0;
+    cols = columns();
     $("ghost-grid").replaceChildren(
       ...WorkbenchUI.groups(items).map((group) => {
         const section = document.createElement("section"),
@@ -62,9 +60,9 @@ window.DeckGhost = (() => {
         name.textContent = t("main.section." + group.key);
         label.append(name, count);
         row.append(
-          ...group.cards.map(({ entry }) => {
+          ...group.cards.map(({ entry }, place) => {
             const tile = tileFor(entry);
-            tile.style.setProperty("--beat", beat(index++, now));
+            tile.style.setProperty("--beat", beat(place, cols, now));
             return tile;
           }),
         );
@@ -87,14 +85,6 @@ window.DeckGhost = (() => {
   function known(entries, cardOf) {
     if (!open) return;
     draw(entries, cardOf);
-    // After the tiles are in place, so the color comes in softly.
-    requestAnimationFrame(() => {
-      for (const entry of entries) {
-        const card = cardOf(entry),
-          tile = tiles.get(entry);
-        if (card && tile) tile.dataset.tint = cardTint({ english: card });
-      }
-    });
   }
   function end() {
     if (!open) return;

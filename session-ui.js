@@ -207,7 +207,8 @@ window.SessionUI = (() => {
       ["size", "print-size"],
       ["lands", "print-lands"],
     ])
-      if (value[key] != null) $(node).value = value[key];
+      if (value[key] != null)
+        $(node).value = value[key] === "letter" ? "a4" : value[key];
     for (const [key, node] of [
       ["tokens", "print-tokens"],
       ["cutLines", "print-cutlines"],

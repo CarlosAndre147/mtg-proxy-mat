@@ -186,7 +186,6 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     for (const [name, w, h] of [
       ["a4", 210, 297],
       ["a3", 297, 420],
-      ["letter", 215.9, 279.4],
     ]) {
       const doc = new jsPDF({ unit: "mm", format: name, compress: true });
       // O mesmo arquivo em toda montagem.

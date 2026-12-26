@@ -1,11 +1,14 @@
 // data/precons-pages.json: o que as páginas dos precons de Commander mostram e
-// a busca do site não precisa (data, nome da coleção, imagem do comandante).
+// a busca do site não precisa (data, coleção, imagem do comandante e o perfil
+// de precons-perfil.cjs: cores, curva, temas e a lista por tipo).
 // data/capas/: a carta do comandante de cada precon, no tamanho em que aparece.
 // data/folha.webp: a folha A4 da tela inicial, com nove precons, os
 // que vêm logo depois dos seis que a tela já mostra.
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-const { porData } = createRequire(import.meta.url)("../site/config.cjs");
+const require = createRequire(import.meta.url);
+const { porData } = require("../site/config.cjs");
+const { perfil } = require("./precons-perfil.cjs");
 
 // A edição de colecionador repete a lista da comum; uma página basta.
 export const withPage = (decks) =>
@@ -24,15 +27,20 @@ export async function savePages({ get, base, decks, file }) {
     Array.from({ length: 8 }, async () => {
       for (let deck; (deck = pending.shift()); ) {
         const before = known[deck.fileName];
-        const commanders =
-          before?.commanders ||
-          (await get(`${base}decks/${deck.fileName}.json`)).data.commander
-            .filter((c) => c.identifiers?.scryfallId && !c.isOversized)
-            .map((c) => ({ name: c.name, id: c.identifiers.scryfallId }));
+        const data =
+          !before?.perfil || process.argv.includes("--refresh")
+            ? (await get(`${base}decks/${deck.fileName}.json`)).data
+            : null;
+        const commanders = data
+          ? data.commander
+              .filter((c) => c.identifiers?.scryfallId && !c.isOversized)
+              .map((c) => ({ name: c.name, id: c.identifiers.scryfallId }))
+          : before.commanders;
         pages[deck.fileName] = {
           date: deck.releaseDate,
           set: sets.get(deck.code) || deck.code,
           commanders,
+          perfil: data ? perfil(data) : before.perfil,
         };
       }
     }),

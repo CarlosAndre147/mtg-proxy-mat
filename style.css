@@ -57,26 +57,37 @@
    * data-theme (theme.js) for who wants the other one. In the dark the mat
    * and the paper dim together. */
   color-scheme: light dark;
-  --mat: light-dark(#1b5544, #0f2b23);
-  --mat-deep: light-dark(#123a2e, #0a1c17);
-  --printed: light-dark(#e2e4d1, #d6d7c6);
-  --printed-2: light-dark(#b5c4b1, #a4ac9d);
-  --grid-line: light-dark(rgb(241 239 220 / 0.5), rgb(241 239 220 / 0.22));
-  /* What is laid over the printed grid to push it back. */
-  --grid-wash: light-dark(transparent, rgb(from #0f2b23 r g b / 0.6));
-  --paper: light-dark(#f6f5f0, #26282a);
-  --page: light-dark(#fffefa, #1b1d1f);
-  --ink: light-dark(#1a1c1f, #ecebe4);
-  --ink-2: light-dark(#50555b, #b0b2b1);
-  --rule: light-dark(#d0d0c9, #414446);
+  --mat: light-dark(#cdd1d4, #24282c);
+  --mat-deep: light-dark(#dfe2e4, #1a1d20);
+  --printed: light-dark(#1a1d21, #e2e5e6);
+  --printed-2: light-dark(#454c53, #b0b7bc);
+  --grid-line: light-dark(rgb(38 48 58 / 0.4), rgb(214 224 232 / 0.2));
+  /* Panels, menus and dialogs. A real sheet of paper is --sheet, white in
+   * both themes. */
+  --paper: light-dark(#fafaf8, #30353a);
+  --page: light-dark(#ffffff, #1b1e21);
+  --ink: light-dark(#1a1d21, #eceeef);
+  --ink-2: light-dark(#4d545b, #b8bec3);
+  --rule: light-dark(#d3d7da, #495057);
+  --sheet: #ffffff;
+  --field: light-dark(#ffffff, #1b1e21);
+  --field-edge: light-dark(#767e86, #7d868d);
+  /* A place waiting for its image, and the light that crosses it. */
+  --slot: light-dark(#dce0e3, #2e3338);
+  --slot-shine: light-dark(rgb(255 255 255 / 0.85), rgb(214 224 232 / 0.13));
   --yellow: #f5c400;
   --yellow-edge: #8f7200;
   --yellow-ink: #14110a;
-  --cut: light-dark(#b5301b, #ff9d86);
-  --contact: 0 1px 1px rgb(0 0 0 / 0.5), 0 2px 5px rgb(0 0 0 / 0.28);
-  --lifted: 0 2px 3px rgb(0 0 0 / 0.48), 0 14px 30px rgb(0 0 0 / 0.42);
+  --cut: light-dark(#a52a15, #ff9d86);
+  --contact:
+    0 1px 1px light-dark(rgb(22 30 38 / 0.36), rgb(0 0 0 / 0.5)),
+    0 2px 5px light-dark(rgb(22 30 38 / 0.2), rgb(0 0 0 / 0.28));
+  --lifted:
+    0 2px 3px light-dark(rgb(22 30 38 / 0.3), rgb(0 0 0 / 0.48)),
+    0 14px 30px light-dark(rgb(22 30 38 / 0.3), rgb(0 0 0 / 0.42));
   --veil: light-dark(rgb(12 14 18 / 0.6), rgb(0 0 0 / 0.66));
   --paper-fill: url(img/paper.webp) 0 0 / 256px 256px var(--paper);
+  --grid: url(img/mat-grid.svg);
 
   /* One millimetre of the objects on the screen. */
   --mm: clamp(1.5px, 100vw / 716, 2px);
@@ -88,18 +99,18 @@
   /* What a piece sits on decides these: here, the mat. */
   --bg: var(--mat);
   --panel: var(--mat-deep);
-  --panel-2: rgb(241 239 220 / 0.1);
-  --raised: rgb(241 239 220 / 0.2);
-  --line: rgb(241 239 220 / 0.22);
-  --border: rgb(241 239 220 / 0.55);
+  --panel-2: light-dark(rgb(38 48 58 / 0.09), rgb(214 224 232 / 0.09));
+  --raised: light-dark(rgb(38 48 58 / 0.16), rgb(214 224 232 / 0.17));
+  --line: light-dark(rgb(38 48 58 / 0.24), rgb(214 224 232 / 0.2));
+  --border: light-dark(rgb(38 48 58 / 0.62), rgb(214 224 232 / 0.5));
   --border-strong: var(--printed);
   --text: var(--printed);
   --muted: var(--printed-2);
   --faint: var(--printed-2);
-  --accent: var(--yellow);
-  --accent-ink: var(--yellow-ink);
-  --accent-soft: rgb(245 196 0 / 0.16);
-  --danger: #ffc4b5;
+  --accent: light-dark(#1a1d21, #f5c400);
+  --accent-ink: light-dark(#fafaf8, #14110a);
+  --accent-soft: light-dark(rgb(38 48 58 / 0.12), rgb(245 196 0 / 0.16));
+  --danger: var(--cut);
   --overlay: var(--paper);
   --radius: 2px;
   --shadow: var(--lifted);
@@ -110,22 +121,47 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
+/* Pictures do not follow light-dark(). In the dark the grid is printed in a
+ * light ink, and a panel is a plain surface: paper is only what is white. */
+:root[data-theme="dark"] {
+  --grid: url(img/mat-grid-dark.svg);
+  --paper-fill: var(--paper);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --grid: url(img/mat-grid-dark.svg);
+    --paper-fill: var(--paper);
+  }
+}
 /* Browsers from before light-dark() keep the light table. */
 @supports not (color: light-dark(red, red)) {
   :root {
-    --mat: #1b5544;
-    --mat-deep: #123a2e;
-    --printed: #e2e4d1;
-    --printed-2: #b5c4b1;
-    --grid-line: rgb(241 239 220 / 0.5);
-    --grid-wash: transparent;
-    --paper: #f6f5f0;
-    --page: #fffefa;
-    --ink: #1a1c1f;
-    --ink-2: #50555b;
-    --rule: #d0d0c9;
-    --cut: #b5301b;
+    color-scheme: light;
+    --mat: #cdd1d4;
+    --mat-deep: #dfe2e4;
+    --printed: #1a1d21;
+    --printed-2: #454c53;
+    --grid-line: rgb(38 48 58 / 0.4);
+    --paper: #fafaf8;
+    --page: #ffffff;
+    --ink: #1a1d21;
+    --ink-2: #4d545b;
+    --rule: #d3d7da;
+    --field: #ffffff;
+    --field-edge: #767e86;
+    --slot: #dce0e3;
+    --slot-shine: rgb(255 255 255 / 0.85);
+    --cut: #a52a15;
+    --contact: 0 1px 1px rgb(22 30 38 / 0.36), 0 2px 5px rgb(22 30 38 / 0.2);
+    --lifted: 0 2px 3px rgb(22 30 38 / 0.3), 0 14px 30px rgb(22 30 38 / 0.3);
     --veil: rgb(12 14 18 / 0.6);
+    --panel-2: rgb(38 48 58 / 0.09);
+    --raised: rgb(38 48 58 / 0.16);
+    --line: rgb(38 48 58 / 0.24);
+    --border: rgb(38 48 58 / 0.62);
+    --accent: #1a1d21;
+    --accent-ink: #fafaf8;
+    --accent-soft: rgb(38 48 58 / 0.12);
   }
 }
 /* Paper: everything written on or read at length. Square corners, as a cut
@@ -144,17 +180,17 @@ dialog,
 .custom-add-panel {
   --bg: var(--page);
   --panel: var(--paper);
-  --panel-2: light-dark(#e8e7df, #333638);
-  --raised: light-dark(#dddcd2, #3d4143);
+  --panel-2: light-dark(#eceef0, #3b4147);
+  --raised: light-dark(#dfe2e5, #474e55);
   --line: var(--rule);
-  --border: light-dark(#7e8184, #85898b);
+  --border: light-dark(#767e86, #8d969d);
   --border-strong: var(--ink);
   --text: var(--ink);
   --muted: var(--ink-2);
-  --faint: light-dark(#5f646a, #a2a5a5);
+  --faint: light-dark(#5a6168, #a9b0b5);
   --accent: var(--ink);
   --accent-ink: var(--paper);
-  --accent-soft: light-dark(#ebe7d2, #3b3a30);
+  --accent-soft: light-dark(#e6e9eb, #3f454b);
   --danger: var(--cut);
   border: 0;
   border-radius: 0;
@@ -321,8 +357,8 @@ button.primary:active:not(:disabled),
 }
 button.primary:disabled {
   opacity: 1;
-  background: light-dark(#c9c39f, #55503a);
-  color: light-dark(#57533d, #b9b394);
+  background: light-dark(#d9d2a8, #5a5438);
+  color: light-dark(#57533d, #c9c3a2);
   box-shadow: none;
 }
 button.primary.secondary {
@@ -372,7 +408,7 @@ textarea {
   caret-color: currentColor;
   accent-color: var(--ink);
 }
-/* A field is a strip of paper: laid on the mat, or ruled on a sheet. */
+/* A field: the same on the mat and on a panel, in both themes. */
 input:not([type="checkbox"], [type="radio"], [type="file"]),
 select,
 textarea {
@@ -380,35 +416,13 @@ textarea {
   padding: 7px 12px;
   border: 0;
   border-radius: 0;
-  background: var(--paper-fill);
+  background: var(--field);
   color: var(--ink);
-  box-shadow: var(--contact);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
 }
-:is(
-    dialog,
-    .paper,
-    .workspace-menu,
-    .notice,
-    .imp,
-    .imp-library,
-    .version-tools,
-    .custom-add-panel
-  )
-  :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1.5px var(--border);
-}
-:is(
-    dialog,
-    .paper,
-    .workspace-menu,
-    .notice,
-    .imp,
-    .imp-library,
-    .version-tools,
-    .custom-add-panel
-  )
-  :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea):hover {
+input:not([type="checkbox"], [type="radio"], [type="file"]):hover,
+select:hover,
+textarea:hover {
   box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 input::placeholder,
@@ -463,6 +477,108 @@ option,
 optgroup {
   background: var(--paper);
   color: var(--ink);
+}
+/* Where the browser lets the list be drawn, it is one of our menus; the
+ * others keep the list of the system. */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    line-height: 1.3;
+  }
+  select::picker-icon {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    translate: 0 -2px;
+    rotate: 45deg;
+    transition:
+      rotate 0.16s,
+      translate 0.16s;
+  }
+  select:open::picker-icon {
+    translate: 0 2px;
+    rotate: 225deg;
+  }
+  select::picker(select) {
+    min-width: max(anchor-size(self-inline), 150px);
+    max-height: min(60dvh, 420px);
+    margin-block: 5px;
+    padding: 5px;
+    border: 0;
+    background: var(--paper-fill);
+    color: var(--ink);
+    box-shadow:
+      0 0 0 1px var(--rule),
+      var(--lifted);
+    opacity: 0;
+    translate: 0 -5px;
+    transition:
+      opacity 0.14s ease-out,
+      translate 0.14s ease-out,
+      display 0.14s allow-discrete,
+      overlay 0.14s allow-discrete;
+  }
+  select::picker(select):popover-open {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    select::picker(select):popover-open {
+      opacity: 0;
+      translate: 0 -5px;
+    }
+  }
+  option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 14px;
+    align-items: center;
+    column-gap: 18px;
+    min-height: 36px;
+    padding: 7px 10px;
+    background: none;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+  }
+  option:is(:hover, :focus-visible) {
+    background: light-dark(#eceef0, #3b4147);
+    outline: none;
+  }
+  option:checked {
+    font-weight: 700;
+  }
+  option::checkmark {
+    content: "";
+    grid-area: 1 / 2;
+    width: 12px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    translate: 0 -2px;
+    rotate: -45deg;
+  }
+  /* At the right edge of the window the list grows to the left. */
+  :is(.print-row, .menu-row) select::picker(select) {
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block;
+  }
+  option[data-note]::after {
+    content: attr(data-note);
+    grid-area: 2 / 1;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 400;
+  }
 }
 label {
   color: var(--muted);
@@ -723,9 +839,9 @@ button.dialog-close {
   margin-top: 16px;
 }
 :root .ready-ruler {
-  background: light-dark(transparent, #f6f5f0);
+  background: light-dark(transparent, var(--sheet));
   color: #1a1c1f;
-  outline: 10px solid light-dark(transparent, #f6f5f0);
+  outline: 10px solid light-dark(transparent, var(--sheet));
 }
 /* The numbers the PDF prints at 2 mm would not be read here. */
 .ready-ruler span {
@@ -923,8 +1039,7 @@ button.dialog-close {
   margin: 0 calc(10 * var(--mm));
   border: 1px solid var(--grid-line);
   background:
-    linear-gradient(var(--grid-wash) 0 0),
-    url(img/mat-grid.svg) 0 0 / calc(50 * var(--mm)) calc(50 * var(--mm));
+    var(--grid) 0 0 / calc(50 * var(--mm)) calc(50 * var(--mm));
 }
 .workspace {
   display: grid;
@@ -1007,7 +1122,7 @@ button.dialog-close {
   width: 100%;
   height: 100%;
   border-radius: 4.6% / 3.3%;
-  background: var(--tint, #14110e);
+  background: var(--slot);
   object-fit: cover;
 }
 /* A deck left out of the PDF lies sideways, as a tapped card does. */
@@ -1158,7 +1273,7 @@ button.dialog-close {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgb(241 239 220 / 0.35) transparent;
+  scrollbar-color: var(--border) transparent;
 }
 .review-workspace > :is(#controls, .workspace-empty, .status, .notice) {
   margin-top: calc(10 * var(--mm));
@@ -1177,19 +1292,16 @@ button.dialog-close {
   padding: 0 calc(10 * var(--mm));
   background-color: var(--mat);
   background-image:
-    linear-gradient(var(--grid-wash) 0 0), url(img/mat-grid.svg),
-    url(img/mat-cuts.svg), url(img/mat-grain.webp);
+    var(--grid), url(img/mat-cuts.svg), url(img/mat-grain.webp);
   background-position:
-    0 0,
     calc(10 * var(--mm) + 1px) calc(var(--header) + 1px),
     0 0,
     0 0;
   background-size:
-    auto,
     calc(50 * var(--mm)) calc(50 * var(--mm)),
     1180px 860px,
     512px 512px;
-  background-blend-mode: normal, normal, normal, overlay;
+  background-blend-mode: normal, normal, overlay;
   background-attachment: fixed;
 }
 .deck-bar h2 {
@@ -1219,7 +1331,8 @@ button.dialog-close {
     display: none;
   }
   #card-filter-select {
-    display: block;
+    display: inline-flex;
+    flex: none;
   }
 }
 @container review (max-width: 1040px) {
@@ -1227,7 +1340,8 @@ button.dialog-close {
     display: none;
   }
   #card-filters:is([data-kinds="5"], [data-kinds="6"]) + select {
-    display: block;
+    display: inline-flex;
+    flex: none;
   }
 }
 /* Cards or sheets: the same deck, to edit or as it will be printed. */
@@ -1309,8 +1423,8 @@ button.dialog-close {
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
-/* A place holds the color of its card until the image comes; then the
- * corners are squared in black, as the PDF does for a straight cut. */
+/* Once the image comes the corners are squared in black, as the PDF does for
+ * a straight cut. */
 .pdf-slot {
   position: absolute;
   width: calc(var(--cw) / var(--w) * 100%);
@@ -1320,13 +1434,13 @@ button.dialog-close {
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  background: var(--tint, #4b4f55);
+  background: var(--slot);
 }
 .pdf-slot:has(img.is-loaded) {
   background: #14110d;
 }
 .pdf-slot:hover:not(:disabled) {
-  background: var(--tint, #4b4f55);
+  background: var(--slot);
 }
 .pdf-slot:has(img.is-loaded):hover {
   background: #14110d;
@@ -1540,59 +1654,29 @@ button.dialog-close {
   font-size: inherit;
   font-weight: 400;
 }
-/* Before its image a card is the blank it will be cut from: paper with the
- * name on it. Then the color of the card, then the card. */
+/* Before its image every card is the same plain place on the table. */
 .card-tile {
-  --tint: var(--paper);
-  --tint-art: light-dark(rgb(20 22 26 / 0.08), rgb(255 255 255 / 0.07));
-  --tint-ink: var(--ink);
   position: relative;
   aspect-ratio: 63 / 88;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
-  background: var(--tint);
+  background: var(--slot);
   box-shadow: var(--contact);
   content-visibility: auto;
   contain-intrinsic-size: auto 126px auto 176px;
 }
-/* A card that reads sideways lies down, at the same size: 88 × 63 mm. */
+/* A card that reads sideways takes two places. It is drawn as tall as the
+ * others, so the row keeps one top and one bottom, and its width (88/63 of
+ * that) stands in the middle of the two places. */
 .wide {
   grid-column: span 2;
 }
 .card-tile.wide {
-  justify-self: start;
-  align-self: start;
-  width: var(--card-h);
+  justify-self: center;
+  width: calc(var(--card-h) * 88 / 63);
+  max-width: 100%;
   aspect-ratio: 88 / 63;
   border-radius: 3.3% / 4.6%;
-}
-[data-tint] {
-  --tint-art: rgba(255, 255, 255, 0.09);
-  --tint-ink: rgba(255, 255, 255, 0.88);
-}
-[data-tint="w"] {
-  --tint: #6b6652;
-}
-[data-tint="u"] {
-  --tint: #1d4467;
-}
-[data-tint="b"] {
-  --tint: #2a2630;
-}
-[data-tint="r"] {
-  --tint: #6b2c20;
-}
-[data-tint="g"] {
-  --tint: #1f4a2c;
-}
-[data-tint="gold"] {
-  --tint: #6a5522;
-}
-[data-tint="land"] {
-  --tint: #4f4030;
-}
-[data-tint="none"] {
-  --tint: #4b4f55;
 }
 .card-tile .tile-open {
   position: absolute;
@@ -1607,24 +1691,21 @@ button.dialog-close {
 .card-tile .tile-open:active:not(:disabled) {
   transform: none;
 }
-.tile-open::before,
-.card-face::before {
-  content: "";
-  position: absolute;
-  inset: 12% 6% 44%;
-  border-radius: 2px;
-  background: var(--tint-art, rgba(255, 255, 255, 0.09));
-}
 .tile-name {
   position: absolute;
   inset: 3.5% 7% auto;
   overflow: hidden;
-  color: var(--tint-ink, #fff);
+  color: var(--ink);
   font-size: 11.5px;
   font-weight: 600;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
+  visibility: hidden;
+}
+/* Only a card without an image says its name. */
+:is(.tile-open, .card-face):has(> img.is-failed) > .tile-name {
+  visibility: visible;
 }
 .card-tile img,
 .card-face img {
@@ -1641,35 +1722,45 @@ button.dialog-close {
 .card-face img.is-loaded {
   opacity: 1;
 }
-/* Once the image is there the name would show through it. */
 .card-tile img.is-failed,
 .card-face img.is-failed {
   opacity: 0;
 }
-:is(.tile-open, .card-face):has(> img.is-loaded:not(.is-failed)) > .tile-name {
-  visibility: hidden;
-  transition: visibility 0s 0.32s;
-}
-:is(.card-tile, .card-face, .thumb-img) img.is-instant,
-:is(.tile-open, .card-face):has(> img.is-instant) > .tile-name {
+:is(.card-tile, .card-face, .thumb-img) img.is-instant {
   transition: none;
 }
-/* While the image is on its way the frame of the artwork breathes, one card
- * after the other (the delay of each comes from deck-ghost.js). */
-:is(.tile-open, .card-face, .thumb-img):not(
+/* While images are on the way, one light crosses all the places in turn (the
+ * delay of each comes from deck-ghost.js). */
+:is(.tile-open, .card-face, .thumb-img, .pdf-slot):not(
     :has(> img:is(.is-loaded, .is-failed))
   )::before {
-  animation: card-wait 1.8s ease-in-out var(--beat, 0ms) infinite;
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    var(--slot-shine) 50%,
+    transparent 85%
+  );
+  transform: translateX(-100%);
+  animation: sheen 2.2s cubic-bezier(0.4, 0.1, 0.6, 0.9) var(--beat, 0ms)
+    infinite;
+  pointer-events: none;
 }
-.thumb-item:nth-child(3n + 2) {
-  --beat: -1.65s;
+.thumb-item:nth-child(4n + 2) {
+  --beat: 110ms;
 }
-.thumb-item:nth-child(3n) {
-  --beat: -1.5s;
+.thumb-item:nth-child(4n + 3) {
+  --beat: 220ms;
 }
-@keyframes card-wait {
-  50% {
-    opacity: 0.3;
+.thumb-item:nth-child(4n) {
+  --beat: 330ms;
+}
+@keyframes sheen {
+  55%,
+  100% {
+    transform: translateX(100%);
   }
 }
 
@@ -1685,9 +1776,6 @@ button.dialog-close {
 }
 #deck-ghost {
   pointer-events: none;
-}
-#deck-ghost .card-tile {
-  transition: background-color 0.4s;
 }
 .deck-bar .ghost-field {
   flex: 1 1 150px;
@@ -1836,7 +1924,7 @@ body.is-opening #status {
   color: var(--ink);
 }
 .tile-stepper button:hover:not(:disabled) {
-  background: light-dark(#e2e1d9, #3d4143);
+  background: light-dark(#e2e5e7, #474e55);
 }
 .tile-stepper svg {
   width: 17px;
@@ -1853,7 +1941,7 @@ body.is-opening #status {
 }
 .card-tile.is-print-excluded {
   background: var(--mat-deep);
-  box-shadow: 0 0 0 1px rgb(241 239 220 / 0.3);
+  box-shadow: 0 0 0 1px var(--line);
 }
 .card-tile.is-print-excluded::after {
   content: attr(data-off);
@@ -2034,13 +2122,12 @@ button.tile-add:hover:not(:disabled) {
   gap: 12px;
 }
 .card-face {
-  --tint-art: rgba(255, 255, 255, 0.09);
   position: relative;
   width: 100%;
   aspect-ratio: 63 / 88;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
-  background: var(--tint, #4b4f55);
+  background: var(--slot);
   box-shadow: var(--contact);
 }
 .card-face.wide {
@@ -2048,7 +2135,6 @@ button.tile-add:hover:not(:disabled) {
   border-radius: 3.3% / 4.6%;
 }
 .card-face .tile-name {
-  color: rgba(255, 255, 255, 0.88);
   font-size: 15px;
 }
 .card-face.is-print-excluded img.is-loaded {
@@ -2241,7 +2327,7 @@ button.tile-add:hover:not(:disabled) {
   margin-bottom: 6px;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
-  background: #4b4f55;
+  background: var(--slot);
 }
 .thumb-img img {
   position: relative;
@@ -2251,13 +2337,6 @@ button.tile-add:hover:not(:disabled) {
   object-fit: cover;
   opacity: 0;
   transition: opacity 0.32s ease-out;
-}
-.thumb-img::before {
-  content: "";
-  position: absolute;
-  inset: 12% 6% 44%;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.09);
 }
 .thumb-img img.is-loaded {
   opacity: 1;
@@ -2387,60 +2466,75 @@ button.tile-add:hover:not(:disabled) {
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
-/* Each paper is drawn at the same small scale, so A3 looks twice an A4. */
+/* The two papers, one under the other, so sheets and price are compared down
+ * the same columns. Each is a white sheet with its cards, at one small scale. */
 .paper-choices {
-  display: flex;
-  align-items: flex-end;
-  gap: calc(10 * var(--mm));
+  display: grid;
+  gap: 6px;
   margin-bottom: 14px;
 }
 .paper-choice {
-  --sheet: 0.16px;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: baseline;
+  column-gap: 14px;
+  min-height: 62px;
+  padding: 8px 12px 8px 10px;
   color: var(--muted);
   font-size: 13.5px;
-  line-height: 1.3;
+  line-height: 1.35;
+  box-shadow: inset 0 0 0 1px var(--line);
   cursor: pointer;
+  transition: background-color 0.14s;
 }
-.paper-choice::before {
-  content: "";
-  width: calc(var(--w) * var(--sheet));
-  height: calc(var(--h) * var(--sheet));
-  margin-bottom: 8px;
-  box-shadow: inset 0 0 0 1.5px var(--muted);
-  transition: transform 0.14s ease-out;
-}
-.paper-choice[data-paper="a4"] {
-  --w: 210;
-  --h: 297;
-}
-.paper-choice[data-paper="a3"] {
-  --w: 297;
-  --h: 420;
-}
-.paper-choice[data-paper="letter"] {
-  --w: 215.9;
-  --h: 279.4;
-}
-.paper-choice:hover::before {
-  box-shadow: inset 0 0 0 1.5px var(--text);
+.paper-choice:hover {
+  background: var(--panel-2);
 }
 .paper-choice:has(:checked) {
+  background: var(--paper);
   color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
-.paper-choice:has(:checked)::before {
-  background: light-dark(#f6f5f0, #dddbd2);
-  box-shadow: var(--contact);
-}
-.paper-choice:active::before {
-  transform: translateY(1px);
-}
-.paper-choice:has(:focus-visible)::before {
+.paper-choice:has(:focus-visible) {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
+}
+.paper-choice i {
+  --u: 0.108px;
+  position: relative;
+  grid-row: 1 / 3;
+  place-self: center;
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  background: var(--sheet);
+  box-shadow: 0 0 0 0.5px rgb(22 30 38 / 0.5), 0 1px 2px rgb(0 0 0 / 0.3);
+}
+.paper-choice i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: calc(63 * var(--n) * var(--u));
+  height: calc(88 * var(--n) * var(--u));
+  margin: auto;
+  background:
+    linear-gradient(90deg, transparent 88%, var(--sheet) 88%) 0 0 /
+      calc(63 * var(--u)) calc(88 * var(--u)),
+    linear-gradient(transparent 91%, var(--sheet) 91%) 0 0 /
+      calc(63 * var(--u)) calc(88 * var(--u)),
+    #4a525a;
+}
+.paper-choice[data-paper="a4"] i {
+  --w: 210;
+  --h: 297;
+  --n: 3;
+}
+.paper-choice[data-paper="a3"] i {
+  --w: 297;
+  --h: 420;
+  --n: 4;
 }
 .paper-choice input {
   position: absolute;
@@ -2453,21 +2547,24 @@ button.tile-add:hover:not(:disabled) {
   cursor: pointer;
 }
 .paper-choice b {
+  grid-area: 1 / 2;
   color: var(--text);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 700;
 }
-.paper-choice:has(:checked) b {
-  font-weight: 800;
+.paper-sheets {
+  grid-area: 2 / 2;
 }
-.paper-choice span:empty {
-  display: none;
+.paper-cost {
+  grid-area: 1 / 3;
+  color: var(--text);
+  font-size: 15px;
+  text-align: right;
 }
 .paper-saving {
-  color: var(--accent);
-}
-.paper-choice-wide {
-  margin-bottom: 14px;
+  grid-area: 2 / 3;
+  color: var(--text);
+  text-align: right;
 }
 .print-row,
 .print-row-details > summary {
@@ -2489,15 +2586,8 @@ button.tile-add:hover:not(:disabled) {
 .print-row select {
   flex: 0 1 auto;
   min-width: 0;
-  field-sizing: content;
-  min-height: 32px;
-  margin-right: -6px;
-  padding: 4px 6px;
-  background: none;
-  color: var(--muted);
-  color-scheme: inherit;
-  box-shadow: none;
-  text-align: right;
+  min-height: 34px;
+  padding: 4px 10px;
 }
 .print-row-details > summary {
   list-style: none;
@@ -2663,14 +2753,14 @@ button.tile-add:hover:not(:disabled) {
   .print-panel {
     --bg: var(--page);
     --panel: var(--paper);
-    --panel-2: light-dark(#e8e7df, #333638);
-    --raised: light-dark(#dddcd2, #3d4143);
+    --panel-2: light-dark(#eceef0, #3b4147);
+    --raised: light-dark(#dfe2e5, #474e55);
     --line: var(--rule);
-    --border: light-dark(#7e8184, #85898b);
+    --border: light-dark(#767e86, #8d969d);
     --border-strong: var(--ink);
     --text: var(--ink);
     --muted: var(--ink-2);
-    --faint: light-dark(#5f646a, #a2a5a5);
+    --faint: light-dark(#5a6168, #a9b0b5);
     --accent: var(--ink);
     --accent-ink: var(--paper);
     --danger: var(--cut);
@@ -2698,10 +2788,6 @@ button.tile-add:hover:not(:disabled) {
   }
   .print-panel-body {
     padding: 16px 20px;
-  }
-  .print-panel .paper-choice:has(:checked)::before {
-    background: var(--page);
-    box-shadow: inset 0 0 0 2.5px var(--ink);
   }
   .print-actions {
     padding: 14px 20px 20px;
@@ -2866,6 +2952,7 @@ button.tile-add:hover:not(:disabled) {
   }
   .app-header {
     flex-wrap: wrap;
+    align-content: flex-start;
     gap: 0 6px;
     margin: 0;
     padding: 4px 4px 0 12px;
@@ -2919,7 +3006,7 @@ button.tile-add:hover:not(:disabled) {
   }
   .session-deck .deck-select {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 8px;
     min-height: 40px;
   }

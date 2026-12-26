@@ -32,31 +32,90 @@
       location.href = select.selectedOptions[0].dataset.href;
     });
 
-  const filtro = document.getElementById("precon-filter");
-  if (!filtro) return;
+  // A lista de precons. O que foi escolhido fica no endereço, para voltar de um
+  // deck, trocar de tema ou mandar para alguém com os mesmos filtros.
+  const form = document.getElementById("precon-form");
+  if (!form) return;
+  const LEVA = 24;
+  const $ = (id) => document.getElementById(id);
   const simples = (s) =>
     s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’]/g, "").toLowerCase();
-  const sets = [...all(".set")].map((set) => ({
-    set,
-    nome: simples(set.querySelector("h2").textContent),
-    itens: [...set.querySelectorAll("li")].map((li) => [li, simples(li.innerText || li.textContent)]),
+  const itens = [...all(".finder-results .precon-list > li")].map((li) => ({
+    li,
+    texto: simples(li.textContent),
+    ...li.dataset,
   }));
-  const filtrar = () => {
-    const termos = simples(filtro.value).split(/\s+/).filter(Boolean);
-    let achou = false;
-    for (const { set, nome, itens } of sets) {
-      let algum = false;
-      for (const [li, texto] of itens) {
-        li.hidden = !termos.every((t) => texto.includes(t) || nome.includes(t));
-        algum ||= !li.hidden;
-      }
-      set.hidden = !algum;
-      achou ||= algum;
-    }
-    document.getElementById("precon-none").hidden = achou;
+  const mais = $("precon-more"),
+    conta = $("precon-count");
+  let limite = LEVA;
+  const lido = () => {
+    const dados = new FormData(form);
+    return {
+      q: (dados.get("q") || "").trim(),
+      c: dados.getAll("c").join(""),
+      n: dados.getAll("n").join(""),
+      a: dados.get("a") || "",
+    };
   };
-  filtro.addEventListener("input", filtrar);
-  // Voltar de um deck traz o campo preenchido.
-  if (filtro.value) filtrar();
-  addEventListener("pageshow", () => filtro.value && filtrar());
+  function filtrar() {
+    const f = lido(),
+      termos = simples(f.q).split(/\s+/).filter(Boolean);
+    let achados = 0;
+    for (const { li, texto, c, n, a } of itens) {
+      const serve =
+        [...f.c].every((cor) => c.includes(cor)) &&
+        (!f.n || (n && f.n.includes(n))) &&
+        (!f.a || f.a === a) &&
+        termos.every((t) => texto.includes(t));
+      li.hidden = !serve || ++achados > limite;
+    }
+    conta.textContent =
+      achados === 1 ? conta.dataset.one : conta.dataset.text.replace("{n}", achados);
+    $("precon-none").hidden = achados > 0;
+    mais.hidden = achados <= limite;
+    mais.textContent = mais.dataset.text.replace("{n}", Math.min(LEVA, achados - limite));
+    const busca = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString(),
+      fim = busca ? "?" + busca : "";
+    $("precon-clear").hidden = !busca;
+    history.replaceState(history.state, "", location.pathname + fim);
+    for (const link of all("[data-theme-link]")) link.search = fim;
+  }
+  function doEndereco() {
+    const vem = new URLSearchParams(location.search);
+    form.q.value = vem.get("q") || "";
+    for (const nome of ["c", "n"])
+      for (const caixa of form.querySelectorAll(`[name="${nome}"]`))
+        caixa.checked = (vem.get(nome) || "").includes(caixa.value);
+    form.a.value = vem.get("a") || "";
+    if (form.a.selectedIndex < 0) form.a.value = "";
+  }
+  const mudou = () => {
+    limite = LEVA;
+    filtrar();
+  };
+  form.addEventListener("input", mudou);
+  $("precon-clear").addEventListener("click", () => {
+    history.replaceState(history.state, "", location.pathname);
+    doEndereco();
+    mudou();
+    form.q.focus();
+  });
+  mais.addEventListener("click", () => {
+    const primeiro = itens.filter(({ li }) => !li.hidden).length;
+    limite += LEVA;
+    filtrar();
+    itens.filter(({ li }) => !li.hidden)[primeiro]?.li.firstElementChild.focus({ preventScroll: true });
+  });
+  // No celular os filtros começam fechados, com a lista à vista.
+  if (matchMedia("(max-width: 760px)").matches && !location.search)
+    form.querySelector("details").open = false;
+  // Voltar de um deck mantém quantos já estavam à mostra.
+  try {
+    limite = Number(sessionStorage.getItem("precons:" + location.pathname)) || LEVA;
+    addEventListener("pagehide", () =>
+      sessionStorage.setItem("precons:" + location.pathname, limite),
+    );
+  } catch {}
+  doEndereco();
+  filtrar();
 })();

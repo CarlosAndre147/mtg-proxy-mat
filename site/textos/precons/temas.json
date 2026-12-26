@@ -1,0 +1,1497 @@
+{
+ "20WaysToWin_SLD": {
+  "temas": [
+   "enchantments",
+   "lifegain",
+   "draw"
+  ],
+  "nivel": 3
+ },
+ "AbzanArmor_TDC": {
+  "temas": [
+   "attack",
+   "counters",
+   "sacrifice"
+  ],
+  "nivel": 2
+ },
+ "AdaptiveEnchantment_C18": {
+  "temas": [
+   "enchantments",
+   "auras"
+  ],
+  "nivel": 2
+ },
+ "AhoyMateys_LCC": {
+  "temas": [
+   "tribal",
+   "graveyard",
+   "treasure"
+  ],
+  "nivel": 2
+ },
+ "AngelsTheyReJustLikeUsButCoolerAndWithWings_SLD": {
+  "temas": [
+   "tribal",
+   "lifegain",
+   "big"
+  ],
+  "nivel": 1
+ },
+ "AnimatedArmy_BLC": {
+  "temas": [
+   "artifacts",
+   "enchantments",
+   "attack"
+  ],
+  "nivel": 2
+ },
+ "ArcaneMaelstrom_C20": {
+  "temas": [
+   "spells",
+   "copy",
+   "counters"
+  ],
+  "nivel": 3
+ },
+ "ArcaneWizardry_C17": {
+  "temas": [
+   "tribal",
+   "copy",
+   "spells"
+  ],
+  "nivel": 3
+ },
+ "ArmForBattle_CMR": {
+  "temas": [
+   "equipment",
+   "auras",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "AuraOfCourage_AFC": {
+  "temas": [
+   "equipment",
+   "auras",
+   "attack"
+  ],
+  "nivel": 2
+ },
+ "AvengersAssemble_MSC": {
+  "temas": [
+   "tribal",
+   "counters",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "BedeckedBrokers_NCC": {
+  "temas": [
+   "counters",
+   "draw"
+  ],
+  "nivel": 3
+ },
+ "BlameGame_MKC": {
+  "temas": [
+   "politics",
+   "attack",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "BlastFromThePast_WHO": {
+  "temas": [
+   "legends",
+   "tokens",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "BlightCurse_ECC": {
+  "temas": [
+   "minus",
+   "draw",
+   "lifeloss"
+  ],
+  "nivel": 3
+ },
+ "BloodRites_LCC": {
+  "temas": [
+   "tribal",
+   "sacrifice",
+   "lifegain"
+  ],
+  "nivel": 2
+ },
+ "BreedLethality_C16": {
+  "temas": [
+   "counters",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "BreedLethality_CM2": {
+  "temas": [
+   "counters",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "BuckleUp_NEC": {
+  "temas": [
+   "vehicles",
+   "artifacts"
+  ],
+  "nivel": 2
+ },
+ "BuiltFromScratch_C14": {
+  "temas": [
+   "artifacts",
+   "graveyard",
+   "sacrifice"
+  ],
+  "nivel": 2
+ },
+ "BuiltFromScratch_CM2": {
+  "temas": [
+   "artifacts",
+   "graveyard",
+   "sacrifice"
+  ],
+  "nivel": 2
+ },
+ "CabarettiCacophony_NCC": {
+  "temas": [
+   "tokens",
+   "politics",
+   "attack"
+  ],
+  "nivel": 2
+ },
+ "CallForBackup_MOC": {
+  "temas": [
+   "counters",
+   "attack"
+  ],
+  "nivel": 2
+ },
+ "CallTheSpirits_C15": {
+  "temas": [
+   "enchantments",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "CallingAllAngels_FDC": {
+  "temas": [
+   "tribal",
+   "counters",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "CavalryCharge_MOC": {
+  "temas": [
+   "tribal",
+   "attack",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "ChaosIncarnate_SCD": {
+  "temas": [
+   "politics",
+   "lifeloss"
+  ],
+  "nivel": 1
+ },
+ "CorruptingInfluence_ONC": {
+  "temas": [
+   "poison",
+   "theft",
+   "counters"
+  ],
+  "nivel": 2
+ },
+ "CounterBlitzCollectorSEditionFinalFantasyX_FIC": {
+  "temas": [
+   "counters",
+   "attack",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "CounterBlitzFinalFantasyX_FIC": {
+  "temas": [
+   "counters",
+   "attack",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "CounterIntelligence_EOC": {
+  "temas": [
+   "artifacts",
+   "counters"
+  ],
+  "nivel": 3
+ },
+ "Counterpunch_CMD": {
+  "temas": [
+   "counters",
+   "tokens",
+   "sacrifice"
+  ],
+  "nivel": 3
+ },
+ "CovenCounters_MIC": {
+  "temas": [
+   "counters",
+   "tribal",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "CreativeEnergy_M3C": {
+  "temas": [
+   "energy",
+   "artifacts",
+   "copy"
+  ],
+  "nivel": 3
+ },
+ "DanceOfTheElements_ECC": {
+  "temas": [
+   "tribal",
+   "big",
+   "sacrifice"
+  ],
+  "nivel": 3
+ },
+ "DeadlyDisguise_MKC": {
+  "temas": [
+   "morph",
+   "attack",
+   "draw"
+  ],
+  "nivel": 3
+ },
+ "DeathToll_DSC": {
+  "temas": [
+   "graveyard",
+   "mill",
+   "sacrifice"
+  ],
+  "nivel": 2
+ },
+ "DeepClueSea_MKC": {
+  "temas": [
+   "draw",
+   "artifacts",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "DesertBloom_OTC": {
+  "temas": [
+   "lands",
+   "graveyard",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "DevourForPower_CM2": {
+  "temas": [
+   "graveyard",
+   "mill"
+  ],
+  "nivel": 2
+ },
+ "DevourForPower_CMD": {
+  "temas": [
+   "graveyard",
+   "mill"
+  ],
+  "nivel": 2
+ },
+ "DivineConvocation_MOC": {
+  "temas": [
+   "tokens",
+   "spells",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "DoomPrevails_MSC": {
+  "temas": [
+   "wheels",
+   "lifeloss",
+   "tribal"
+  ],
+  "nivel": 2
+ },
+ "DraconicDestruction_SCD": {
+  "temas": [
+   "tribal",
+   "big",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "DraconicDissent_CLB": {
+  "temas": [
+   "politics",
+   "tribal",
+   "big"
+  ],
+  "nivel": 2
+ },
+ "DraconicDomination_C17": {
+  "temas": [
+   "tribal",
+   "big",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "DraconicRage_AFC": {
+  "temas": [
+   "tribal",
+   "big",
+   "damage"
+  ],
+  "nivel": 2
+ },
+ "DungeonsOfDeath_AFC": {
+  "temas": [
+   "graveyard",
+   "blink"
+  ],
+  "nivel": 3
+ },
+ "EldraziIncursion_M3C": {
+  "temas": [
+   "tribal",
+   "big",
+   "copy"
+  ],
+  "nivel": 3
+ },
+ "EldraziUnbound_CMM": {
+  "temas": [
+   "big",
+   "artifacts",
+   "xspells"
+  ],
+  "nivel": 2
+ },
+ "ElvenCouncil_LTC": {
+  "temas": [
+   "politics",
+   "tribal",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "ElvenEmpire_KHC": {
+  "temas": [
+   "tribal",
+   "tokens",
+   "lifeloss"
+  ],
+  "nivel": 1
+ },
+ "EndlessPunishment_DSC": {
+  "temas": [
+   "lifeloss",
+   "damage",
+   "draw"
+  ],
+  "nivel": 1
+ },
+ "EnduringEnchantments_CMM": {
+  "temas": [
+   "enchantments",
+   "graveyard",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "EnhancedEvolution_C20": {
+  "temas": [
+   "graveyard",
+   "attack",
+   "counters"
+  ],
+  "nivel": 3
+ },
+ "EntropicUprising_C16": {
+  "temas": [
+   "spells",
+   "wheels",
+   "damage"
+  ],
+  "nivel": 2
+ },
+ "EternalBargain_C13": {
+  "temas": [
+   "lifegain",
+   "lifeloss",
+   "artifacts"
+  ],
+  "nivel": 2
+ },
+ "EternalMight_DRC": {
+  "temas": [
+   "tribal",
+   "tokens",
+   "graveyard"
+  ],
+  "nivel": 2
+ },
+ "EvasiveManeuvers_C13": {
+  "temas": [
+   "attack",
+   "blink",
+   "politics"
+  ],
+  "nivel": 3
+ },
+ "EvasiveManeuvers_CMA": {
+  "temas": [
+   "attack",
+   "blink",
+   "politics"
+  ],
+  "nivel": 3
+ },
+ "EveryoneSInvited_SLD": {
+  "temas": [
+   "tribal",
+   "tokens",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "ExitFromExile_CLB": {
+  "temas": [
+   "exile",
+   "tokens",
+   "damage"
+  ],
+  "nivel": 2
+ },
+ "ExplorersOfTheDeep_LCC": {
+  "temas": [
+   "tribal",
+   "counters",
+   "lands"
+  ],
+  "nivel": 2
+ },
+ "ExquisiteInvention_C18": {
+  "temas": [
+   "artifacts",
+   "tokens",
+   "copy"
+  ],
+  "nivel": 2
+ },
+ "FacelessMenace_C19": {
+  "temas": [
+   "morph",
+   "draw"
+  ],
+  "nivel": 3
+ },
+ "FaeDominion_WOC": {
+  "temas": [
+   "tribal",
+   "draw",
+   "theft"
+  ],
+  "nivel": 3
+ },
+ "FamilyMatters_BLC": {
+  "temas": [
+   "tokens",
+   "attack",
+   "damage"
+  ],
+  "nivel": 2
+ },
+ "FederationFleet_TRC": {
+  "temas": [
+   "legends",
+   "draw",
+   "counters"
+  ],
+  "nivel": 3
+ },
+ "FelineFerocity_C17": {
+  "temas": [
+   "tribal",
+   "equipment",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "FirstFlight_SCD": {
+  "temas": [
+   "attack",
+   "draw",
+   "tokens"
+  ],
+  "nivel": 1
+ },
+ "FoodAndFellowship_LTC": {
+  "temas": [
+   "food",
+   "lifegain",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "ForcesOfTheImperium_40K": {
+  "temas": [
+   "tokens",
+   "artifacts",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "ForgedInStone_C14": {
+  "temas": [
+   "equipment",
+   "tokens",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "FromCuteToBrute_SLD": {
+  "temas": [
+   "legends",
+   "planeswalkers",
+   "tokens"
+  ],
+  "nivel": 3
+ },
+ "GoblinStorm_SLD": {
+  "temas": [
+   "tribal",
+   "spells",
+   "tokens"
+  ],
+  "nivel": 3
+ },
+ "GrandLarceny_OTC": {
+  "temas": [
+   "theft",
+   "exile",
+   "attack"
+  ],
+  "nivel": 3
+ },
+ "GraveDanger_SCD": {
+  "temas": [
+   "tribal",
+   "graveyard",
+   "lifeloss"
+  ],
+  "nivel": 1
+ },
+ "GraveyardOverdrive_M3C": {
+  "temas": [
+   "graveyard",
+   "attack",
+   "big"
+  ],
+  "nivel": 2
+ },
+ "GrowingThreat_MOC": {
+  "temas": [
+   "artifacts",
+   "tribal",
+   "counters"
+  ],
+  "nivel": 2
+ },
+ "GuidedByNature_C14": {
+  "temas": [
+   "tribal",
+   "tokens",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "GuidedByNature_CMA": {
+  "temas": [
+   "tribal",
+   "tokens",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "HailCaesar_PIP": {
+  "temas": [
+   "tokens",
+   "sacrifice",
+   "attack"
+  ],
+  "nivel": 2
+ },
+ "HatsuneMiku_SLD": {
+  "temas": [
+   "lifegain",
+   "tokens",
+   "copy"
+  ],
+  "nivel": 1
+ },
+ "HeadsIWinTailsYouLose_SLD": {
+  "temas": [
+   "artifacts",
+   "spells",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "HeavenlyInferno_CMA": {
+  "temas": [
+   "big",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "HeavenlyInferno_CMD": {
+  "temas": [
+   "big",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "InventSuperiority_C16": {
+  "temas": [
+   "artifacts",
+   "sacrifice",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "JeskaiStriker_TDC": {
+  "temas": [
+   "spells",
+   "copy",
+   "tokens"
+  ],
+  "nivel": 3
+ },
+ "JumpScare_DSC": {
+  "temas": [
+   "morph",
+   "lands",
+   "big"
+  ],
+  "nivel": 3
+ },
+ "KeenEngineering_FDC": {
+  "temas": [
+   "artifacts",
+   "tokens",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "KlingonFury_TRC": {
+  "temas": [
+   "tribal",
+   "attack",
+   "exile"
+  ],
+  "nivel": 2
+ },
+ "LandSWrath_ZNC": {
+  "temas": [
+   "lands",
+   "counters",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "LandingParty_TRC": {
+  "temas": [
+   "lands",
+   "tokens",
+   "exile"
+  ],
+  "nivel": 2
+ },
+ "LegendsLegacy_DMC": {
+  "temas": [
+   "legends",
+   "treasure",
+   "attack"
+  ],
+  "nivel": 2
+ },
+ "LimitBreakCollectorSEditionFinalFantasyVii_FIC": {
+  "temas": [
+   "equipment",
+   "attack",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "LimitBreakFinalFantasyVii_FIC": {
+  "temas": [
+   "equipment",
+   "attack",
+   "artifacts"
+  ],
+  "nivel": 2
+ },
+ "LivingEnergy_DRC": {
+  "temas": [
+   "energy",
+   "artifacts",
+   "copy"
+  ],
+  "nivel": 2
+ },
+ "LoreholdLegacies_C21": {
+  "temas": [
+   "artifacts",
+   "graveyard",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "LoreholdSpirit_SOC": {
+  "temas": [
+   "graveyard",
+   "tokens",
+   "tribal"
+  ],
+  "nivel": 2
+ },
+ "MaestrosMassacre_NCC": {
+  "temas": [
+   "spells",
+   "copy",
+   "sacrifice"
+  ],
+  "nivel": 3
+ },
+ "MarduSurge_TDC": {
+  "temas": [
+   "tokens",
+   "attack",
+   "lifeloss"
+  ],
+  "nivel": 2
+ },
+ "MastersOfEvil_WHO": {
+  "temas": [
+   "lifeloss",
+   "tokens",
+   "politics"
+  ],
+  "nivel": 2
+ },
+ "MercilessRage_C19": {
+  "temas": [
+   "wheels",
+   "graveyard"
+  ],
+  "nivel": 2
+ },
+ "MindFlayarrrs_CLB": {
+  "temas": [
+   "mill",
+   "tribal",
+   "theft"
+  ],
+  "nivel": 2
+ },
+ "MindSeize_C13": {
+  "temas": [
+   "spells",
+   "exile",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "MiracleWorker_DSC": {
+  "temas": [
+   "enchantments",
+   "graveyard",
+   "big"
+  ],
+  "nivel": 3
+ },
+ "MirrorMastery_CMD": {
+  "temas": [
+   "copy",
+   "spells",
+   "big"
+  ],
+  "nivel": 2
+ },
+ "MishraSBurnishedBanner_BRC": {
+  "temas": [
+   "artifacts",
+   "copy",
+   "sacrifice"
+  ],
+  "nivel": 3
+ },
+ "MostWanted_OTC": {
+  "temas": [
+   "treasure",
+   "attack",
+   "tribal"
+  ],
+  "nivel": 2
+ },
+ "MultiverseReforged_FRC": {
+  "temas": [
+   "planeswalkers",
+   "big",
+   "politics"
+  ],
+  "nivel": 3
+ },
+ "MutantMenace_PIP": {
+  "temas": [
+   "mill",
+   "counters",
+   "tribal"
+  ],
+  "nivel": 2
+ },
+ "MysticIntellect_C19": {
+  "temas": [
+   "graveyard",
+   "spells"
+  ],
+  "nivel": 2
+ },
+ "NatureOfTheBeast_C13": {
+  "temas": [
+   "counters",
+   "damage",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "NatureSVengeance_C18": {
+  "temas": [
+   "lands",
+   "graveyard",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "NecronDynasties_40K": {
+  "temas": [
+   "artifacts",
+   "graveyard",
+   "tribal"
+  ],
+  "nivel": 2
+ },
+ "ObscuraOperation_NCC": {
+  "temas": [
+   "attack",
+   "draw",
+   "graveyard"
+  ],
+  "nivel": 2
+ },
+ "OddsAndEnds_SLD": {
+  "temas": [
+   "draw",
+   "exile",
+   "politics"
+  ],
+  "nivel": 3
+ },
+ "OpenHostility_C16": {
+  "temas": [
+   "attack",
+   "damage"
+  ],
+  "nivel": 1
+ },
+ "Painbow_DMC": {
+  "temas": [
+   "spells",
+   "tokens",
+   "counters"
+  ],
+  "nivel": 3
+ },
+ "ParadoxPower_WHO": {
+  "temas": [
+   "exile",
+   "counters",
+   "spells"
+  ],
+  "nivel": 3
+ },
+ "PartyTime_CLB": {
+  "temas": [
+   "tribal",
+   "draw",
+   "counters"
+  ],
+  "nivel": 2
+ },
+ "PeaceOffering_BLC": {
+  "temas": [
+   "politics",
+   "counters",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "PeerThroughTime_C14": {
+  "temas": [
+   "big",
+   "draw",
+   "artifacts"
+  ],
+  "nivel": 2
+ },
+ "PhantomPremonition_KHC": {
+  "temas": [
+   "exile",
+   "blink",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "PlanarPortal_AFC": {
+  "temas": [
+   "exile",
+   "treasure"
+  ],
+  "nivel": 2
+ },
+ "PlaneswalkerParty_CMM": {
+  "temas": [
+   "planeswalkers",
+   "tokens",
+   "counters"
+  ],
+  "nivel": 3
+ },
+ "PlunderTheGraves_C15": {
+  "temas": [
+   "graveyard",
+   "sacrifice",
+   "counters"
+  ],
+  "nivel": 2
+ },
+ "PlunderTheGraves_CMA": {
+  "temas": [
+   "graveyard",
+   "sacrifice",
+   "counters"
+  ],
+  "nivel": 2
+ },
+ "PoliticalPuppets_CMD": {
+  "temas": [
+   "politics",
+   "theft",
+   "draw"
+  ],
+  "nivel": 3
+ },
+ "PowerHungry_C13": {
+  "temas": [
+   "sacrifice",
+   "tokens",
+   "damage"
+  ],
+  "nivel": 2
+ },
+ "PrimalGenesis_C19": {
+  "temas": [
+   "tokens",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "PrismariArtistry_SOC": {
+  "temas": [
+   "spells",
+   "tokens",
+   "copy"
+  ],
+  "nivel": 2
+ },
+ "PrismariPerformance_C21": {
+  "temas": [
+   "spells",
+   "copy",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "QuandrixUnlimited_SOC": {
+  "temas": [
+   "xspells",
+   "counters",
+   "big"
+  ],
+  "nivel": 2
+ },
+ "QuantumQuandrix_C21": {
+  "temas": [
+   "tokens",
+   "copy",
+   "counters"
+  ],
+  "nivel": 2
+ },
+ "QuickDraw_OTC": {
+  "temas": [
+   "spells",
+   "copy",
+   "damage"
+  ],
+  "nivel": 3
+ },
+ "RainingCatsAndDogs_SLD": {
+  "temas": [
+   "tribal",
+   "tokens",
+   "lifegain"
+  ],
+  "nivel": 1
+ },
+ "ReapTheTides_CMR": {
+  "temas": [
+   "lands",
+   "draw",
+   "big"
+  ],
+  "nivel": 1
+ },
+ "RebellionRising_ONC": {
+  "temas": [
+   "tokens",
+   "attack",
+   "exile"
+  ],
+  "nivel": 1
+ },
+ "ReignOfDragons_FDC": {
+  "temas": [
+   "tribal",
+   "big",
+   "damage"
+  ],
+  "nivel": 1
+ },
+ "RevenantRecon_MKC": {
+  "temas": [
+   "graveyard",
+   "counters",
+   "mill"
+  ],
+  "nivel": 2
+ },
+ "RevivalTranceCollectorSEditionFinalFantasyVi_FIC": {
+  "temas": [
+   "graveyard",
+   "mill",
+   "big"
+  ],
+  "nivel": 2
+ },
+ "RevivalTranceFinalFantasyVi_FIC": {
+  "temas": [
+   "graveyard",
+   "mill",
+   "attack"
+  ],
+  "nivel": 2
+ },
+ "RidersOfRohan_LTC": {
+  "temas": [
+   "tribal",
+   "attack",
+   "politics"
+  ],
+  "nivel": 2
+ },
+ "RiveteersRampage_NCC": {
+  "temas": [
+   "big",
+   "sacrifice",
+   "graveyard"
+  ],
+  "nivel": 2
+ },
+ "RuthlessRegiment_C20": {
+  "temas": [
+   "tribal",
+   "tokens",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "Science_PIP": {
+  "temas": [
+   "artifacts",
+   "energy"
+  ],
+  "nivel": 2
+ },
+ "ScionsSpellcraftCollectorSEditionFinalFantasyXiv_FIC": {
+  "temas": [
+   "spells",
+   "lifeloss",
+   "lifegain"
+  ],
+  "nivel": 2
+ },
+ "ScionsSpellcraftFinalFantasyXiv_FIC": {
+  "temas": [
+   "spells",
+   "lifeloss",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "ScrappySurvivors_PIP": {
+  "temas": [
+   "auras",
+   "equipment",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "SeizeControl_C15": {
+  "temas": [
+   "spells",
+   "xspells",
+   "draw"
+  ],
+  "nivel": 3
+ },
+ "SilverquillInfluence_SOC": {
+  "temas": [
+   "auras",
+   "politics",
+   "enchantments"
+  ],
+  "nivel": 2
+ },
+ "SilverquillStatement_C21": {
+  "temas": [
+   "politics",
+   "counters",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "SliverSwarm_CMM": {
+  "temas": [
+   "tribal",
+   "graveyard",
+   "attack"
+  ],
+  "nivel": 3
+ },
+ "SneakAttack_ZNC": {
+  "temas": [
+   "tribal",
+   "mill",
+   "attack"
+  ],
+  "nivel": 2
+ },
+ "SpiritSquadron_VOC": {
+  "temas": [
+   "tribal",
+   "tokens",
+   "attack"
+  ],
+  "nivel": 2
+ },
+ "SquirreledAway_BLC": {
+  "temas": [
+   "tokens",
+   "sacrifice",
+   "tribal"
+  ],
+  "nivel": 2
+ },
+ "StalwartUnity_C16": {
+  "temas": [
+   "politics",
+   "draw",
+   "lands"
+  ],
+  "nivel": 2
+ },
+ "SubjectiveReality_C18": {
+  "temas": [
+   "spells",
+   "blink"
+  ],
+  "nivel": 3
+ },
+ "SultaiArisen_TDC": {
+  "temas": [
+   "graveyard",
+   "lands",
+   "mill"
+  ],
+  "nivel": 3
+ },
+ "SwellTheHost_C15": {
+  "temas": [
+   "counters",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "SwornToDarkness_C14": {
+  "temas": [
+   "sacrifice",
+   "tokens",
+   "lifeloss"
+  ],
+  "nivel": 2
+ },
+ "SymbioticSwarm_C20": {
+  "temas": [
+   "graveyard",
+   "counters",
+   "attack"
+  ],
+  "nivel": 2
+ },
+ "TemurRoar_TDC": {
+  "temas": [
+   "tribal",
+   "big",
+   "damage"
+  ],
+  "nivel": 1
+ },
+ "TheFantasticFour_MSC": {
+  "temas": [
+   "spells",
+   "counters",
+   "attack"
+  ],
+  "nivel": 2
+ },
+ "TheHostsOfMordor_LTC": {
+  "temas": [
+   "big",
+   "spells",
+   "graveyard"
+  ],
+  "nivel": 3
+ },
+ "TheRuinousPowers_40K": {
+  "temas": [
+   "spells",
+   "lifeloss",
+   "tribal"
+  ],
+  "nivel": 3
+ },
+ "TimelessWisdom_C20": {
+  "temas": [
+   "wheels",
+   "draw",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "TimeyWimey_WHO": {
+  "temas": [
+   "exile",
+   "counters",
+   "attack"
+  ],
+  "nivel": 3
+ },
+ "TinkerTime_MOC": {
+  "temas": [
+   "artifacts",
+   "tokens",
+   "treasure"
+  ],
+  "nivel": 2
+ },
+ "TokenTriumph_SCD": {
+  "temas": [
+   "tokens",
+   "lifegain",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "TramplesaurusRex_FDC": {
+  "temas": [
+   "big",
+   "attack",
+   "draw"
+  ],
+  "nivel": 1
+ },
+ "TrickyTerrain_M3C": {
+  "temas": [
+   "lands",
+   "copy",
+   "big"
+  ],
+  "nivel": 3
+ },
+ "TurtlePower_TMC": {
+  "temas": [
+   "counters",
+   "attack",
+   "tribal"
+  ],
+  "nivel": 2
+ },
+ "TyranidSwarm_40K": {
+  "temas": [
+   "counters",
+   "xspells",
+   "tribal"
+  ],
+  "nivel": 2
+ },
+ "UndeadUnleashed_MIC": {
+  "temas": [
+   "tribal",
+   "sacrifice",
+   "tokens"
+  ],
+  "nivel": 2
+ },
+ "UpgradesUnleashed_NEC": {
+  "temas": [
+   "auras",
+   "equipment",
+   "counters"
+  ],
+  "nivel": 2
+ },
+ "UrzaSIronAlliance_BRC": {
+  "temas": [
+   "artifacts",
+   "tokens",
+   "attack"
+  ],
+  "nivel": 2
+ },
+ "VampiricBloodline_VOC": {
+  "temas": [
+   "tribal",
+   "sacrifice",
+   "lifeloss"
+  ],
+  "nivel": 2
+ },
+ "VampiricBloodlust_C17": {
+  "temas": [
+   "tribal",
+   "tokens",
+   "counters"
+  ],
+  "nivel": 1
+ },
+ "VelociRampTor_LCC": {
+  "temas": [
+   "tribal",
+   "big",
+   "lands"
+  ],
+  "nivel": 1
+ },
+ "VirtueAndValor_WOC": {
+  "temas": [
+   "auras",
+   "enchantments",
+   "draw"
+  ],
+  "nivel": 2
+ },
+ "WadeIntoBattle_C15": {
+  "temas": [
+   "big",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "WadeIntoBattle_CM2": {
+  "temas": [
+   "big",
+   "attack"
+  ],
+  "nivel": 1
+ },
+ "WakandaForever_MSC": {
+  "temas": [
+   "artifacts",
+   "politics",
+   "counters"
+  ],
+  "nivel": 2
+ },
+ "WeAreTheBorg_TRC": {
+  "temas": [
+   "artifacts",
+   "tokens",
+   "theft"
+  ],
+  "nivel": 2
+ },
+ "WitherbloomPestilence_SOC": {
+  "temas": [
+   "sacrifice",
+   "tokens",
+   "lifeloss"
+  ],
+  "nivel": 2
+ },
+ "WitherbloomWitchcraft_C21": {
+  "temas": [
+   "lifegain",
+   "lifeloss",
+   "counters"
+  ],
+  "nivel": 2
+ },
+ "WorldShaper_EOC": {
+  "temas": [
+   "lands",
+   "sacrifice",
+   "graveyard"
+  ],
+  "nivel": 2
+ },
+ "WretchedRanks_FDC": {
+  "temas": [
+   "tribal",
+   "tokens",
+   "sacrifice"
+  ],
+  "nivel": 2
+ }
+}

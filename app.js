@@ -5,7 +5,7 @@
  * - Load a decklist from Archidekt, MTGTop8 or CubeCobra (or pasted text)
  * - Fetch card images from Scryfall in a chosen language
  * - Fallback: English image + official translated text overlay
- * - Generate an A4 or US Letter PDF, 9 cards per page, 62 x 87 or 63 x 88 mm each
+ * - Generate an A4 or A3 PDF, 9 or 16 cards per page, 62 x 87 or 63 x 88 mm each
  * ============================================================ */
 
 const SCRYFALL = "https://api.scryfall.com";
@@ -4001,8 +4001,10 @@ function renderGrid({ notify = true } = {}) {
     count.textContent = list.reduce((sum, c) => sum + c.qty, 0);
     label.append(name, count);
     gridSections.push({ cards: list, count });
-    for (const card of list) {
-      row.append(makeTile(card, index.get(card)));
+    for (const [place, card] of list.entries()) {
+      const tile = makeTile(card, index.get(card));
+      tile.style?.setProperty("--beat", window.DeckGhost?.beat(place) || "0ms");
+      row.append(tile);
       gridOrder.push(card);
     }
     section.append(label, row);
@@ -4838,14 +4840,6 @@ function printingChoices(card) {
   };
 }
 
-// Colors of the card, for the shape that waits for the image.
-function cardTint(card) {
-  const data = card.english || {};
-  if (ProxyCore.isLand(data)) return "land";
-  const colors = data.colors || data.card_faces?.[0]?.colors || [];
-  return colors.length > 1 ? "gold" : colors[0]?.toLowerCase() || "none";
-}
-
 function makeTile(card, index) {
   preferNormalCardPrints(card);
   const tile = document.createElement("div"),
@@ -4857,8 +4851,6 @@ function makeTile(card, index) {
   tile.className = "card-tile";
   tile.classList.toggle("wide", !!card.rotated);
   tile.dataset.cardIndex = String(index);
-  tile.dataset.tint = cardTint(card);
-  tile.style?.setProperty("--beat", window.DeckGhost?.beat(index) || "0ms");
   open.type = "button";
   open.className = "tile-open";
   name.className = "tile-name";
@@ -5356,7 +5348,6 @@ async function addCustomCard(
 const PAPER_FORMATS = {
   a4: { jspdf: "a4", label: "A4", w: 210, h: 297 },
   a3: { jspdf: "a3", label: "A3", w: 297, h: 420 },
-  letter: { jspdf: "letter", label: "Letter", w: 215.9, h: 279.4 },
 };
 
 // Printed card sizes, in mm: slightly under a real card so the proxy slides

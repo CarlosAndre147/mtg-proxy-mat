@@ -316,7 +316,6 @@
   "main.sheetsByDeck": "Feuilles par deck",
   "main.together": "Tous ensemble",
   "main.sheetPrice": "Prix par feuille",
-  "main.otherPaper": "Autre papier",
   "main.saving": "{amount} de moins",
   "main.preview": "Voir avant",
   "main.cancel": "Annuler",

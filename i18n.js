@@ -10,6 +10,7 @@
  *   data-i18n-title       → title attribute
  *   data-i18n-placeholder → placeholder attribute
  *   data-i18n-label       → label attribute (optgroup)
+ *   data-i18n-note        → second line of an option
  *   data-i18n-aria        → aria-label attribute
  *   data-stars="a|b"      → appends the translator rating suffix
  */
@@ -239,6 +240,15 @@ function applyI18n() {
   }
   for (const el of document.querySelectorAll("[data-i18n-title]")) {
     el.title = t(el.dataset.i18nTitle, globals);
+  }
+  // Where the list of a select can be drawn, the note goes under the option
+  // (style.css); elsewhere it follows the text.
+  const drawn = window.CSS?.supports?.("appearance", "base-select");
+  for (const el of document.querySelectorAll("[data-i18n-note]")) {
+    const note = t(el.dataset.i18nNote);
+    el.dataset.text ||= el.textContent.trim();
+    if (drawn) el.dataset.note = note;
+    else el.textContent = `${el.dataset.text} (${note})`;
   }
   for (const el of document.querySelectorAll("[data-i18n-label]")) {
     el.label = t(el.dataset.i18nLabel);

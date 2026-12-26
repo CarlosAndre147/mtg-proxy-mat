@@ -5,7 +5,7 @@ window.ReadyUI = (() => {
   const dialog = $("pdf-ready-dialog"),
     offer = $("changed-offer"),
     only = $("changed-download"),
-    paperName = (paper) => ({ a4: "A4", a3: "A3" })[paper] || "Letter";
+    paperName = (paper) => paper.toUpperCase();
   // The names of the options are those of each program, read in its own
   // translation files; where they could not be read, the option is described.
   function program() {

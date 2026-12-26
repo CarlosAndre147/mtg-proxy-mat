@@ -316,7 +316,6 @@
   "main.sheetsByDeck": "Bögen pro Deck",
   "main.together": "Alle zusammen",
   "main.sheetPrice": "Preis pro Bogen",
-  "main.otherPaper": "Anderes Papier",
   "main.saving": "{amount} weniger",
   "main.preview": "Erst ansehen",
   "main.cancel": "Abbrechen",

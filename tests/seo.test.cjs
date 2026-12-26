@@ -70,7 +70,7 @@ test("each page names its versions in the other languages, and they name it back
 
 test("links inside the pages lead somewhere", options, () => {
   const known = new Set(urls().map((u) => u.slice(SITE.length) || "/"));
-  for (const name of ["index", "pt", "guide", "pt/guide", "about", "ja/about", "pt/precons", "precons", "ru/precons/endless-punishment", "404", "es/404"])
+  for (const name of ["index", "pt", "guide", "pt/guide", "about", "ja/about", "pt/precons", "precons", "pt/precons/theme/graveyard", "ru/precons/endless-punishment", "404", "es/404"])
     for (const [, href] of page(`${name}.html`).matchAll(/<a\b[^>]*\shref="(\/[^"#]*)/g))
       assert.ok(
         known.has(href) ||
@@ -85,7 +85,7 @@ test("the button of a precon names a file the app can open", options, () => {
   const files = new Set(
     JSON.parse(page("data/precons-index.json")).decks.map((d) => d.fileName),
   );
-  for (const url of urls().filter((u) => /\/precons\//.test(u))) {
+  for (const url of urls().filter((u) => /\/precons\/(?!theme\/)/.test(u))) {
     const html = page(`${url.slice(SITE.length + 1)}.html`);
     assert.ok(files.has(decodeURIComponent(html.match(/#precon=([^"]+)"/)[1])), url);
   }
@@ -118,7 +118,9 @@ test("every page has the same header and footer, and the texts are complete", op
     for (const name of ["guide", "about", "precons", "precons/endless-punishment", "404"]) {
       const html = page(`${p}${name}.html`);
       assert.deepEqual(frame(html), home, `${lang} ${name}`);
-      assert.doesNotMatch(html.replace(/<script[\s\S]*?<\/script>/g, ""), /\{\w+\}|undefined/, `${lang} ${name}`);
+      // A contagem da lista leva a lacuna para o navegador preencher.
+      const lido = html.replace(/<script[\s\S]*?<\/script>|\sdata-text="[^"]*"/g, "");
+      assert.doesNotMatch(lido, /\{\w+\}|undefined/, `${lang} ${name}`);
     }
   }
 });

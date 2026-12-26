@@ -74,7 +74,6 @@
   const papers = {
     a4: { w: 210, h: 297, cols: 3, rows: 3 },
     a3: { w: 297, h: 420, cols: 4, rows: 4 },
-    letter: { w: 215.9, h: 279.4, cols: 3, rows: 3 },
   };
   function layout(paper = "a4", size = "card") {
     const p = papers[paper] || papers.a4;
@@ -593,6 +592,7 @@
     }
     if (data.settings) {
       const enums = {
+        // Files from when there was Letter still open, as A4.
         paper: ["a4", "a3", "letter"],
         size: ["card", "sleeve"],
         lands: ["all", "no-basic", "none"],

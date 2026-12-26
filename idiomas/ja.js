@@ -316,7 +316,6 @@
   "main.sheetsByDeck": "デッキごとの用紙枚数",
   "main.together": "まとめて印刷",
   "main.sheetPrice": "1枚の料金",
-  "main.otherPaper": "別の用紙",
   "main.saving": "{amount}お得",
   "main.preview": "先に確認する",
   "main.cancel": "キャンセル",

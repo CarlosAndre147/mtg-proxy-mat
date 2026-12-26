@@ -6,7 +6,7 @@
     <title>Proxy Table</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 20 20'%3E%3Cpath fill='%231b5544' d='M-2-2h20v20H-2z'/%3E%3Cpath fill='%23e8f0dc' fill-rule='evenodd' d='M4 0h1v1h6V0h1v3h-1V2H5v1H4ZM5 4h6a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 20 20'%3E%3Cpath fill='%2324282c' d='M-2-2h20v20H-2z'/%3E%3Cpath fill='%23eceeef' fill-rule='evenodd' d='M4 0h1v1h6V0h1v3h-1V2H5v1H4ZM5 4h6a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z'/%3E%3C/svg%3E"
     />
     <meta name="color-scheme" content="light dark" />
     <!-- Who chose light or dark sees it from the first paint (theme.js). -->
@@ -914,7 +914,6 @@
           <select id="print-paper" hidden aria-hidden="true" tabindex="-1">
             <option value="a4" selected>A4</option>
             <option value="a3">A3</option>
-            <option value="letter">Letter</option>
           </select>
           <div
             class="paper-choices"
@@ -922,14 +921,18 @@
             data-i18n-aria="print.paper"
           >
             <label class="paper-choice" data-paper="a4"
-              ><input type="radio" name="paper-choice" value="a4" /><b>A4</b
-              ><span class="paper-sheets"></span
+              ><input type="radio" name="paper-choice" value="a4" /><i
+                aria-hidden="true"
+              ></i
+              ><b>A4</b><span class="paper-sheets"></span
               ><span class="paper-cost"></span
               ><span class="paper-saving"></span
             ></label>
             <label class="paper-choice" data-paper="a3"
-              ><input type="radio" name="paper-choice" value="a3" /><b>A3</b
-              ><span class="paper-sheets"></span
+              ><input type="radio" name="paper-choice" value="a3" /><i
+                aria-hidden="true"
+              ></i
+              ><b>A3</b><span class="paper-sheets"></span
               ><span class="paper-cost"></span
               ><span class="paper-saving"></span
             ></label>
@@ -937,15 +940,12 @@
           <label class="print-row" for="print-size"
             ><span data-i18n="print.size">Card size</span
             ><select id="print-size">
-              <optgroup label="Same as a real card" data-i18n-label="main.sizeCard">
-                <option value="card" selected>63 × 88 mm</option>
-              </optgroup>
-              <optgroup
-                label="Fits perfect fit sleeves"
-                data-i18n-label="main.sizeSleeve"
-              >
-                <option value="sleeve">62 × 87 mm</option>
-              </optgroup>
+              <option value="card" data-i18n-note="main.sizeCard" selected>
+                63 × 88 mm
+              </option>
+              <option value="sleeve" data-i18n-note="main.sizeSleeve">
+                62 × 87 mm
+              </option>
             </select></label
           >
           <label class="print-row" for="print-cutlines"
@@ -985,15 +985,6 @@
                   autocomplete="off"
               /></label>
             </div>
-          </details>
-          <details id="other-paper" class="print-row-details">
-            <summary data-i18n="main.otherPaper">Another paper</summary>
-            <label class="paper-choice paper-choice-wide" data-paper="letter"
-              ><input type="radio" name="paper-choice" value="letter" /><b>Letter</b
-              ><span class="paper-sheets"></span
-              ><span class="paper-cost"></span
-              ><span class="paper-saving"></span
-            ></label>
           </details>
         </div>
         <div class="print-actions">
