@@ -582,7 +582,7 @@ window.SessionUI = (() => {
   }
   /* The history of a deck and what can be done from it. */
   const isLink = (text) => /^https?:\/\//i.test(text || "");
-  function history(deckId = activeId) {
+  function deckHistory(deckId = activeId) {
     sync();
     const deck = decks.find((d) => d.id === deckId);
     if (!deck) return null;
@@ -1783,7 +1783,7 @@ window.SessionUI = (() => {
       deckTitle = "";
       $("new-deck-name").value = "";
       window.ImportUI?.setField("");
-      window.history.replaceState(
+      history.replaceState(
         null,
         "",
         location.pathname + location.search,
@@ -2440,7 +2440,7 @@ window.SessionUI = (() => {
       activate(imported[0] || active());
       changed();
       hideStatus();
-      window.history.replaceState(
+      history.replaceState(
         null,
         "",
         location.pathname + location.search,
@@ -2578,7 +2578,7 @@ window.SessionUI = (() => {
     // The button on the page of a precon. The address is cleaned first, so a
     // reload does not add the deck again.
     if (params.has("library")) {
-      window.history.replaceState(
+      history.replaceState(
         null,
         "",
         location.pathname + location.search,
@@ -2588,7 +2588,7 @@ window.SessionUI = (() => {
     }
     const precon = params.get("precon");
     if (!precon) return;
-    window.history.replaceState(
+    history.replaceState(
         null,
         "",
         location.pathname + location.search,
@@ -2762,7 +2762,7 @@ window.SessionUI = (() => {
       return hasMissingSelected();
     },
     configurePrint,
-    history,
+    history: deckHistory,
     updateDeck,
     restoreVersion,
     changedSincePdf,
