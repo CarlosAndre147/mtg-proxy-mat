@@ -7,6 +7,12 @@ const root = process.env.PUBLIC_DIR || path.join(__dirname, "..", "public");
 const { server, close, db } = createApp({
   root,
   dataDir: process.env.DATA_DIR || "/dados",
+  // Sem as chaves do Google o site funciona igual e o botão de entrar não aparece.
+  conta: {
+    origem: process.env.SITE_ORIGEM,
+    clientId: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+  },
 });
 server.listen(port, "0.0.0.0", () => console.log(`no ar na porta ${port}`));
 // Só no ar de verdade (compose.yml). Espera a troca de versão terminar.

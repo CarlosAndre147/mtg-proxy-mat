@@ -36,7 +36,7 @@ function sendJson(res, status, value, headers = {}) {
   );
 }
 
-async function readBody(req, limit) {
+async function readBytes(req, limit) {
   if (Number(req.headers["content-length"]) > limit)
     throw new ApiError(413, "limite");
   const chunks = [];
@@ -46,8 +46,11 @@ async function readBody(req, limit) {
     if (size > limit) throw new ApiError(413, "limite");
     chunks.push(chunk);
   }
-  return Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks);
 }
+
+const readBody = async (req, limit) =>
+  (await readBytes(req, limit)).toString("utf8");
 
 async function readJson(req, limit) {
   const text = await readBody(req, limit);
@@ -90,6 +93,7 @@ module.exports = {
   ApiError,
   send,
   sendJson,
+  readBytes,
   readBody,
   readJson,
   clientIp,

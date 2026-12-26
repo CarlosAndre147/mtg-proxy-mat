@@ -46,6 +46,7 @@ window.SessionUI = (() => {
       // nothing moved writes nothing: another one may have a newer session.
       if (basesOf(list) !== before) persistSession();
       if (result.written || result.linked) await renderLibrary();
+      if (result.written) window.AccountUI?.changed();
     },
   });
   const basesOf = (list) =>
@@ -1597,6 +1598,61 @@ window.SessionUI = (() => {
       });
     });
   }
+  // A stored record in the place of the deck that held an older state of it,
+  // or at the end of the session.
+  function placeRecord(rowId, stored, open) {
+    const at = open ? decks.indexOf(open) : -1;
+    if (at >= 0) decks.splice(at, 1);
+    C.slimScryfallDeep(stored.deck);
+    const deck = initializePrint(stored.deck, stored.settings || options());
+    window.CardImageRuntime?.normalizeDeck(deck);
+    deck.id = at >= 0 ? open.id : id();
+    deck.libraryId = rowId;
+    delete deck.libraryTitle;
+    delete deck.sessionTitle;
+    deck.selected = at >= 0 ? open.selected : true;
+    deck.undo = null;
+    appendDeck(deck);
+    if (at >= 0) decks.splice(at, 0, decks.pop());
+    return deck;
+  }
+  // Records another device changed: decks open here with nothing of their own
+  // to keep follow them. Waits while the person is in the middle of something.
+  async function followLibrary() {
+    await renderLibrary();
+    if (booting || busy || document.querySelector("dialog[open]")) return false;
+    sync();
+    const rows = new Map((await S.list("decks")).map((r) => [r.id, r]));
+    if (!decks.some((d) => library.isStale(d, rows.get(d.libraryId))))
+      return true;
+    await run(async () => {
+      const view = document.querySelector(".review-workspace"),
+        top = view?.scrollTop;
+      for (const open of [...decks]) {
+        if (!library.isStale(open, rows.get(open.libraryId))) continue;
+        const stored = await S.get("decks", open.libraryId);
+        if (!stored?.deck || S.openChoice(open, stored) !== "refresh") continue;
+        const signature = S.rowSignature(stored);
+        const wasActive = activeId === open.id;
+        if (wasActive) activeId = null;
+        const deck = placeRecord(open.libraryId, stored, open);
+        library.opened(deck, signature);
+        if (wasActive) activate(deck);
+      }
+      if (top) view.scrollTop = top;
+      changed();
+    });
+    return true;
+  }
+  function deckMoved(move) {
+    sync();
+    for (const deck of decks)
+      if (deck.libraryId === move.from) library.moved(deck, move);
+    deckTitle = active()?.title || "";
+    $("deck-name").textContent = deckTitle;
+    persistSession();
+    render();
+  }
   async function openSavedDeck(rowId) {
     const panel = $("library-panel");
     await flushLibrary();
@@ -1623,21 +1679,10 @@ window.SessionUI = (() => {
         delete open.libraryLocal;
         open.ownCopy = true;
       }
-      const at = choice === "refresh" ? decks.indexOf(open) : -1;
-      if (at >= 0) decks.splice(at, 1);
-      C.slimScryfallDeep(stored.deck);
-      const deck = initializePrint(stored.deck, stored.settings || options());
-      window.CardImageRuntime?.normalizeDeck(deck);
-      deck.id = at >= 0 ? open.id : id();
-      deck.libraryId = rowId;
-      delete deck.libraryTitle;
-      delete deck.sessionTitle;
-      deck.selected = at >= 0 ? open.selected : true;
-      deck.undo = null;
+      const refreshed = choice === "refresh" ? open : null;
       panel.hidePopover();
-      if (at >= 0 && activeId === open.id) activeId = null;
-      appendDeck(deck);
-      if (at >= 0) decks.splice(at, 0, decks.pop());
+      if (refreshed && activeId === open.id) activeId = null;
+      const deck = placeRecord(rowId, stored, refreshed);
       activate(deck);
       await ensureDeferred();
       library.opened(deck, storedSignature);
@@ -1652,12 +1697,14 @@ window.SessionUI = (() => {
     await S.remove("decks", rowId);
     libraryNotice("");
     await renderLibrary();
+    window.AccountUI?.changed();
     if (!record) return;
     Undo.push({
       text: t("undo.libraryDeleted", { name: title }),
       undo: async () => {
         await S.put("decks", record);
         await renderLibrary();
+        window.AccountUI?.changed();
       },
     });
   }
@@ -1946,7 +1993,9 @@ window.SessionUI = (() => {
     $("copy-share").disabled = true;
     $("native-share").hidden = true;
     const data = C.portableSession(selected, options());
-    const short = await shortLink(data);
+    // Signed in, the link shows the decks as they are when someone opens it.
+    const live = await window.AccountUI?.link(selected, options());
+    const short = live || (await shortLink(data));
     const url = new URL(location.href);
     url.search = "";
     if (short) url.hash = "d=" + short;
@@ -1960,7 +2009,11 @@ window.SessionUI = (() => {
       url.hash = "share=" + encoded;
     }
     if (sequence !== shareSequence) return;
-    $("share-message").textContent = short ? t("imp.shortNote") : "";
+    $("share-message").textContent = live
+      ? t("imp.liveNote")
+      : short
+        ? t("imp.shortNote")
+        : "";
     $("share-link").value = url.href;
     $("copy-share").disabled = false;
     $("native-share").hidden = !(
@@ -2476,6 +2529,9 @@ window.SessionUI = (() => {
     openImportLink,
     changed,
     flush,
+    flushLibrary,
+    followLibrary,
+    deckMoved,
     updateStats,
     options,
     decks: () => {

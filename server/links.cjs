@@ -23,6 +23,7 @@ function createLinks({
   postsPerHour = 30,
   getsPerMinute = 120,
   now = Date.now,
+  vivo = () => null,
 } = {}) {
   const posts = createLimiter(postsPerHour, 3600000),
     gets = createLimiter(getsPerMinute, 60000);
@@ -77,9 +78,11 @@ function createLinks({
     if (!db) throw new ApiError(503, "origem_indisponivel");
     const row =
       /^[A-Za-z0-9_-]{10}$/.test(id) && (purge(), find.get(id));
-    if (!row) throw new ApiError(404, "nao_encontrado");
-    touch.run(now(), id);
-    const packed = Buffer.from(row.corpo);
+    // Link de quem tem conta: o corpo sai do deck como ele está agora.
+    const atual = row ? null : /^[\w-]{10}$/.test(id) && vivo(id);
+    if (!row && !atual) throw new ApiError(404, "nao_encontrado");
+    if (row) touch.run(now(), id);
+    const packed = row ? Buffer.from(row.corpo) : gzipSync(atual);
     const gzip = /\bgzip\b/.test(req.headers["accept-encoding"] || "");
     send(
       res,

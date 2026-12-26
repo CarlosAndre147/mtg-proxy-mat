@@ -1,5 +1,5 @@
 [Unit]
-Description=Guarda os links curtos do Proxy Table no banco que tem backup
+Description=Guarda os links, as contas e os decks do Proxy Table no banco que tem backup
 After=docker.service
 
 [Service]

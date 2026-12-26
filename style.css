@@ -525,6 +525,42 @@ button.dialog-close {
   border-color: transparent;
   color: var(--text);
 }
+.account-enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.account-enter svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+#account-initial {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+/* Something in the account is waiting for the person. */
+#account-open:is([data-state="full"], [data-state="refused"]) #account-initial {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+.account-name {
+  padding: 8px 10px 0;
+  font-weight: 600;
+}
+.account-state {
+  max-width: 260px;
+  padding: 2px 10px 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
 .workspace {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr) 284px;
@@ -1969,6 +2005,9 @@ button.tile-add:hover:not(:disabled) {
   .only-narrow,
   .workspace-menu .only-narrow {
     display: block;
+  }
+  .workspace-menu .account-enter {
+    display: flex;
   }
   .workspace-menu button {
     min-height: 42px;
