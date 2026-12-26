@@ -23,6 +23,7 @@
   "nada": "Nessun precon trovato.",
   "deckTitulo": "Lista di {nome} pronta da stampare",
   "deckDescricao": "Le {total} carte di {nome}, il precon Commander di {comandantes} del set {colecao} ({ano}). Guarda la lista e stampala a grandezza reale.",
+  "deckDescricaoCurta": "Guarda e stampa le {total} carte di {nome}.",
   "deckLinha": "Precon Commander del set {colecao}, uscito il {data}.",
   "imprimir": "Stampa questo mazzo",
   "mesma": "Altri mazzi di {colecao}",

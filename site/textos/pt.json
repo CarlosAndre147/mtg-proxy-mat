@@ -23,6 +23,7 @@
   "nada": "Nenhum precon encontrado.",
   "deckTitulo": "Lista do {nome} pronta para imprimir",
   "deckDescricao": "As {total} cartas do {nome}, o precon de Commander de {comandantes}, da coleção {colecao} ({ano}). Veja a lista e imprima no tamanho real.",
+  "deckDescricaoCurta": "Veja e imprima as {total} cartas do {nome}.",
   "deckLinha": "Precon de Commander da coleção {colecao}, lançado em {data}.",
   "imprimir": "Imprimir este deck",
   "mesma": "Outros decks de {colecao}",

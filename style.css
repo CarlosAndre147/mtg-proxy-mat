@@ -1434,6 +1434,23 @@ button.dialog-close {
   display: none;
   flex: none;
 }
+/* Without room for it, the name stays in the list of decks, where the open
+ * one is marked, and the bar keeps what is used. */
+@container review (max-width: 760px) {
+  .deck-bar h2 {
+    position: absolute;
+    width: 1px;
+    min-width: 0;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .deck-bar {
+    gap: 12px;
+  }
+  .deck-bar #card-search {
+    min-width: 80px;
+  }
+}
 @container review (max-width: 900px) {
   #card-filters {
     display: none;
@@ -2862,6 +2879,7 @@ button.tile-add:hover:not(:disabled) {
     position: fixed;
     z-index: 30;
     inset: 0 0 0 auto;
+    align-self: stretch;
     width: 340px;
     max-height: none;
     margin: 0;
@@ -3014,7 +3032,7 @@ button.tile-add:hover:not(:disabled) {
     flex-basis: 100%;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 479px), (max-width: 700px) and (min-height: 501px) {
   :root {
     /* Three cards across, whatever the phone. */
     --mm: calc((100vw - 14px) / 210);
@@ -3275,6 +3293,129 @@ button.tile-add:hover:not(:disabled) {
   }
   dialog:not(.card-dialog) {
     padding: 18px;
+  }
+}
+/* The smallest phones, and a page enlarged to 400%. */
+@media (max-width: 359px) {
+  .app-brand span,
+  .sidebar-adds .add-deck span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* A phone on its side: the height is what lacks. The header takes one line, and
+ * the PDF goes under the decks, so the cards have the window from top to
+ * bottom. */
+@media (max-height: 500px) and (min-width: 480px) and (max-width: 1000px) {
+  :root {
+    --header: 46px;
+  }
+  .app-header {
+    gap: 14px;
+    margin: 0 10px;
+    padding-top: 4px;
+  }
+  .mat-scale {
+    display: none;
+  }
+  .workspace {
+    grid-template-columns: 176px minmax(0, 1fr);
+    margin: 0 10px;
+  }
+  .deck-sidebar {
+    grid-area: 1 / 1;
+    padding: 8px 0 8px 8px;
+  }
+  .session-deck {
+    padding-bottom: 6px;
+  }
+  .session-deck .deck-stack {
+    height: 44px;
+    margin-bottom: 6px;
+  }
+  .review-workspace {
+    grid-area: 1 / 2 / 3 / 3;
+    padding: 0 10px 12px;
+  }
+  .deck-bar {
+    gap: 10px;
+    height: 48px;
+    margin: 0 -10px;
+    padding: 0 10px;
+  }
+  .print-bar {
+    grid-area: 2 / 1;
+    margin: 0;
+    padding: 8px 0 8px 8px;
+    background: none;
+  }
+  #bar-download {
+    flex: 1 0 100%;
+    min-width: 0;
+  }
+  #open-print-panel {
+    min-height: 40px;
+  }
+  .print-panel-body {
+    padding-block: 4px 0;
+  }
+  .print-actions {
+    padding-block: 10px 12px;
+  }
+  dialog:not(.card-dialog) {
+    max-height: calc(100dvh - 16px);
+  }
+  /* The groups are already named down the page: the search stays. */
+  @container review (max-width: 500px) {
+    .deck-bar #card-filter-select {
+      display: none;
+    }
+  }
+}
+@media (max-height: 500px) and (min-width: 480px) and (max-width: 760px) {
+  .app-brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* A finger, whatever the size of the screen. Sixteen pixels in the fields, or
+ * the iPhone and the iPad zoom the page when one gets focus. */
+@media (pointer: coarse) {
+  button,
+  .segmented button,
+  .menu-row,
+  .workspace-menu a,
+  .print-row select,
+  .imp-from button {
+    min-height: 40px;
+  }
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea,
+  .imp input:not([type="hidden"]),
+  .imp select,
+  .imp-dialog :is(input, textarea, #shared-link, #share-link),
+  .imp-library input {
+    min-height: 40px;
+    font-size: 16px;
+  }
+  .app-brand {
+    margin-left: -8px;
+    padding-left: 8px;
+    min-width: 38px;
+  }
+  .print-actions > .quiet-link,
+  .help-dialog a,
+  #history-source {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
   }
 }
 /* Nothing slides or sinks; what changes shows up in a short fade. */

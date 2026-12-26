@@ -23,6 +23,7 @@
   "nada": "No precon found.",
   "deckTitulo": "{nome} decklist, ready to print",
   "deckDescricao": "The {total} cards of {nome}, the {comandantes} Commander precon from {colecao} ({ano}). See the list and print it at real card size.",
+  "deckDescricaoCurta": "See and print the {total} cards of {nome}.",
   "deckLinha": "Commander precon from {colecao}, released on {data}.",
   "imprimir": "Print this deck",
   "mesma": "Other decks from {colecao}",

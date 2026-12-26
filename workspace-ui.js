@@ -555,10 +555,7 @@ window.WorkspaceUI = (() => {
 
   // Menus open below their button and stay inside the window.
   function anchorMenu(menu, button, side = "right") {
-    menu.addEventListener("beforetoggle", (e) => {
-      if (e.target !== menu) return;
-      button.setAttribute("aria-expanded", String(e.newState === "open"));
-      if (e.newState !== "open") return;
+    const place = () => {
       const r = button.getBoundingClientRect(),
         below = innerHeight - r.bottom > 300 || r.top < innerHeight / 2;
       Object.assign(menu.style, {
@@ -572,6 +569,15 @@ window.WorkspaceUI = (() => {
         bottom: below ? "auto" : innerHeight - r.top + 6 + "px",
         maxHeight: (below ? innerHeight - r.bottom : r.top) - 18 + "px",
       });
+    };
+    menu.addEventListener("beforetoggle", (e) => {
+      if (e.target !== menu) return;
+      button.setAttribute("aria-expanded", String(e.newState === "open"));
+      if (e.newState === "open") place();
+    });
+    // A phone that turns takes the button to another place.
+    addEventListener("resize", () => {
+      if (menu.matches(":popover-open")) place();
     });
     menu.addEventListener("click", (e) => {
       if (e.target.closest("button") && menu.matches(":popover-open"))

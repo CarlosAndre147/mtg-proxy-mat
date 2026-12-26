@@ -23,6 +23,7 @@
   "nada": "構築済みデッキが見つかりません。",
   "deckTitulo": "{nome}のデッキリストと印刷",
   "deckDescricao": "{colecao}（{ano}年）の統率者構築済みデッキ{nome}、全{total}枚。統率者は{comandantes}。リストを確認して原寸で印刷できます。",
+  "deckDescricaoCurta": "{nome}の全{total}枚を確認して印刷できます。",
   "deckLinha": "{colecao}の統率者構築済みデッキ。発売日は{data}。",
   "imprimir": "このデッキを印刷",
   "mesma": "{colecao}の他のデッキ",

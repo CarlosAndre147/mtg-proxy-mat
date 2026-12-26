@@ -80,6 +80,23 @@ html[data-view="home"] {
   }
 }
 
+/* On its side the phone keeps one line, and the places slide in it. */
+@media (max-height: 500px) and (min-width: 480px) and (max-width: 1000px) {
+  .site-nav {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+}
+@media (pointer: coarse) {
+  .section-head a {
+    padding: 9px 0;
+    margin: -9px 0;
+  }
+}
+
 /* ---- Start page ---- */
 
 html[data-view="table"] .home-only,
@@ -599,7 +616,7 @@ html[data-view="table"] .site-footer[data-home] {
 .site-footer a:hover {
   text-decoration: underline;
 }
-@media (max-width: 700px) {
+@media (max-width: 479px), (max-width: 700px) and (min-height: 501px) {
   .site-nav {
     order: 3;
     flex: 1 0 100%;

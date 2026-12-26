@@ -26,6 +26,8 @@
 }
 .page-sheet {
   flex: 1;
+  /* As long as what is written on it. */
+  align-self: flex-start;
   min-width: 0;
   padding: calc(17 * var(--mm)) calc(20 * var(--mm)) calc(24 * var(--mm));
 }
@@ -135,7 +137,7 @@
   }
 }
 .ways-section > p {
-  max-width: 78ch;
+  max-width: 64ch;
 }
 .ways {
   display: grid;
@@ -898,6 +900,18 @@ i[data-c="c"] {
 .cards b {
   font-weight: 700;
 }
+@media (pointer: coarse) {
+  .finder-themes a {
+    align-items: center;
+    min-height: 36px;
+  }
+  .cards button {
+    padding-block: 8px 7px;
+  }
+  .toc a {
+    padding-block: 10px 9px;
+  }
+}
 @media (max-width: 1000px) {
   .deck-top {
     grid-template-columns: max-content minmax(0, 1fr);
@@ -1026,7 +1040,7 @@ i[data-c="c"] {
     right: 8px;
   }
   .page .covers {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
     column-gap: 12px;
   }
   .page .covers :is(a, .cover, img) {

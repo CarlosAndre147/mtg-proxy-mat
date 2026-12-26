@@ -142,8 +142,9 @@ button.imp-x {
 .import-dialog {
   width: 640px;
   max-width: calc(100vw - 24px);
-  max-height: calc(100dvh - 24px);
-  margin-top: max(12px, 11dvh);
+  --top: max(12px, 11dvh);
+  max-height: calc(100dvh - 12px - var(--top));
+  margin-top: var(--top);
   padding: 0;
 }
 .import-dialog .imp {
@@ -187,9 +188,9 @@ button.imp-x {
 .import-dialog .imp-options {
   margin-top: 20px;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .import-dialog {
-    margin-top: 12px;
+    --top: 8px;
   }
   .import-dialog .imp {
     padding: 16px 16px 8px;
@@ -447,7 +448,7 @@ button.imp-link:hover:not(:disabled) {
 #session-tools-menu .imp-narrow {
   display: none;
 }
-@media (max-width: 700px) {
+@media (max-width: 479px), (max-width: 700px) and (min-height: 501px) {
   #session-tools-menu .imp-narrow {
     display: block;
     min-height: 40px;

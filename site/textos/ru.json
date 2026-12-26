@@ -23,6 +23,7 @@
   "nada": "Преконы не найдены.",
   "deckTitulo": "Деклист {nome} для печати",
   "deckDescricao": "{nome}: прекон Commander из выпуска {colecao} ({ano}), карт: {total}. Командная зона: {comandantes}. Посмотрите список и напечатайте в настоящем размере.",
+  "deckDescricaoCurta": "Посмотрите и распечатайте все карты {nome} ({total}).",
   "deckLinha": "Прекон Commander из выпуска {colecao}. Дата выхода: {data}.",
   "imprimir": "Напечатать эту колоду",
   "mesma": "Другие колоды из выпуска {colecao}",

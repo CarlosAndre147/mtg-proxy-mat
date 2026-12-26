@@ -23,6 +23,7 @@
   "nada": "No se encontró ningún precon.",
   "deckTitulo": "Lista de cartas de {nome} para imprimir",
   "deckDescricao": "Las {total} cartas de {nome}, el precon de Commander de {comandantes}, de {colecao} ({ano}). Mira la lista e imprímela a tamaño real.",
+  "deckDescricaoCurta": "Mira e imprime las {total} cartas de {nome}.",
   "deckLinha": "Precon de Commander de {colecao}, a la venta desde el {data}.",
   "imprimir": "Imprimir este mazo",
   "mesma": "Otros mazos de {colecao}",

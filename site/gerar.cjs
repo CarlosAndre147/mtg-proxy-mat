@@ -201,9 +201,18 @@ const capas = (itens, { capa, lang, nomes, urgentes = 0 }) =>
     )
     .join("");
 
+// A busca corta o que passa da largura dela. O japonês ocupa o dobro por letra.
+const CABE = (lang) => (lang === "ja" ? { titulo: 33, descricao: 82 } : { titulo: 62, descricao: 160 });
+// O nome do site sai do título comprido: a busca já o mostra em cima.
+const comNome = (lang, titulo) =>
+  `${titulo} | ${NOME}`.length > CABE(lang).titulo ? titulo : `${titulo} | ${NOME}`;
+// Descrição comprida perde a última frase, que é só o convite para abrir.
+const noTamanho = (lang, texto) =>
+  texto.length > CABE(lang).descricao ? texto.replace(/(?<=[.。])\s*[^.。]+[.。]$/, "") : texto;
+
 function pagina({ lang, p, titulo, descricao, corpo, md, css, js, topo, fonte = "", dados = [], extra, busca = true }) {
   const cabecalho = busca
-    ? cabeca({ lang, p, titulo: `${titulo} | ${NOME}`, descricao, md, extra })
+    ? cabeca({ lang, p, titulo: comNome(lang, titulo), descricao, md, extra })
     : `    <title>${esc(titulo)} | ${NOME}</title>\n    <meta name="robots" content="noindex">\n    <link rel="icon" href="/icon.svg" type="image/svg+xml">\n`;
   return `<!doctype html>
 <html lang="${IDIOMAS[lang].tag}">
@@ -559,8 +568,8 @@ function gerar({ root, emit, html, css, js, idiomas }) {
           p,
           titulo: preencher(T.deckTitulo, { nome: d.titulo }),
           descricao: t.attr
-            ? preencher(T.deckDescricao, info)
-            : `${t.faz} ${preencher(T.deckDescricao, info)}`,
+            ? noTamanho(lang, preencher(T.deckDescricao, info))
+            : noTamanho(lang, `${t.faz} ${preencher(T.deckDescricaoCurta, info)}`),
           md: `/precons/${d.slug}.md`,
           extra: '<link rel="preconnect" href="https://cards.scryfall.io">',
           corpo: P.deck(lang, d, {

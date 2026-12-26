@@ -23,6 +23,7 @@
   "nada": "Aucun précon trouvé.",
   "deckTitulo": "Decklist {nome} prête à imprimer",
   "deckDescricao": "Les {total} cartes de {nome}, le précon Commander mené par {comandantes}, issu de {colecao} ({ano}). Consultez la liste et imprimez-la à taille réelle.",
+  "deckDescricaoCurta": "Voyez et imprimez les {total} cartes de {nome}.",
   "deckLinha": "Précon Commander de l'extension {colecao}, sorti le {data}.",
   "imprimir": "Imprimer ce deck",
   "mesma": "Autres decks de {colecao}",
