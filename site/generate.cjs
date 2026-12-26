@@ -154,7 +154,7 @@ const links = (lang, p) =>
     .join("");
 const rodape = (lang, p) => `<footer class="site-footer">
       <p>${esc(TEXTOS[lang].legal)}</p>
-      <div class="aviso-footer"><nav aria-label="${esc(TEXTOS[lang]["home.languages"])}">${LANGS.map(
+      <div class="notice-footer"><nav aria-label="${esc(TEXTOS[lang]["home.languages"])}">${LANGS.map(
         (l) =>
           `<a href="${url(l, p)}" hreflang="${l}" lang="${LOCALES[l].tag}"${l === lang ? ' aria-current="true"' : ""}>${LOCALES[l].nome}</a>`,
       ).join("")}</nav>

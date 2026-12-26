@@ -1,4 +1,4 @@
-/* Whether this browser may be recognised when it comes back, and the small
+/* Whether this browser may be recognized when it comes back, and the small
  * notice that asks. Without an answer, or with a no, nothing is kept here for
  * measuring; only the answer itself is. A browser that asks not to be tracked
  * (Global Privacy Control, Do Not Track) has already answered.

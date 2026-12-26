@@ -13,7 +13,7 @@
   function site(address) {
     try {
       const { hostname } = new URL(address);
-      return SITES[hostname.split(".").slice(-2).join(".")] || "outro";
+      return SITES[hostname.split(".").slice(-2).join(".")] || "other";
     } catch {
       return "";
     }
@@ -30,55 +30,55 @@
     const { decks, source, shared } = detail;
     for (const deck of decks) {
       if (source?.precon) opened.set(deck.id, source.precon);
-      U.add("importou", {
-        de:
+      U.add("import", {
+        from:
           shared !== undefined
             ? shared
               ? "link"
-              : "arquivo"
+              : "file"
             : source?.precon
               ? "precon"
-              : site(deck.source) || "lista",
+              : site(deck.source) || "list",
         precon: preconOf(deck),
-        cartas: copies(deck.cards) + copies(deck.deferredEntries),
+        cards: copies(deck.cards) + copies(deck.deferredEntries),
       });
     }
   });
   const REASONS = {
-    not_found: "naoachei",
-    source_unavailable: "fora",
-    rate_limited: "limite",
-    offline: "semrede",
-    empty: "vazio",
-    url: "endereco",
-    id: "endereco",
+    not_found: "not_found",
+    source_unavailable: "unavailable",
+    rate_limited: "rate_limited",
+    offline: "offline",
+    empty: "empty",
+    url: "url",
+    id: "url",
     moxfield: "moxfield",
   };
   function reason({ code, message = "" }) {
     if (REASONS[code]) return REASONS[code];
-    if (message === t("err.parse")) return "ilegivel";
-    if (message === t("status.nocard")) return "vazio";
-    if (message === t("imp.linkGone")) return "naoachei";
-    if (message === t("imp.linkDown")) return "fora";
+    if (message === t("err.parse")) return "unreadable";
+    if (message === t("status.nocard")) return "empty";
+    if (message === t("imp.linkGone")) return "not_found";
+    if (message === t("imp.linkDown")) return "unavailable";
     return /failed to fetch|networkerror|load failed/i.test(message)
-      ? "semrede"
-      : "outro";
+      ? "offline"
+      : "other";
   }
   document.addEventListener("deckimportfail", ({ detail }) => {
     const { error, source, shared } = detail;
-    U.add("falhou", {
-      de: shared
+    U.add("import_failed", {
+      from: shared
         ? "link"
         : source?.precon
           ? "precon"
-          : site(source?.source || $("deck-url").value.trim()) || "lista",
-      por: reason(error || {}),
+          : site(source?.source || $("deck-url").value.trim()) || "list",
+      reason: reason(error || {}),
     });
   });
   // A Moxfield link never opens: the page asks for the exported list instead.
   $("import-field").addEventListener("input", (e) => {
     if (/moxfield\.com\/decks\//i.test(e.target.value))
-      U.addOnce("falhou", { de: "moxfield", por: "moxfield" });
+      U.addOnce("import_failed", { from: "moxfield", reason: "moxfield" });
   });
   // A name that no precon has, once the person stops typing it.
   let searching = 0;
@@ -89,7 +89,7 @@
         !PreconSearchUI.pending() &&
         $("precon-search-state").textContent === t("workbench.preconSearchEmpty")
       )
-        U.addOnce("busca", { onde: "inicio" });
+        U.addOnce("search", { where: "home" });
     }, 1500);
   });
 
@@ -131,18 +131,18 @@
     const from = site(deck.source);
     return {
       precon: preconOf(deck),
-      de: deck.isCustom
-        ? "avulsa"
+      from: deck.isCustom
+        ? "single"
         : preconOf(deck)
           ? "precon"
           : deck.ownCopy
             ? "link"
-            : from || "lista",
-      cartas: copies(own),
-      cores: [..."WUBRG"].filter((c) => identity.has(c)).join(""),
-      custo: spells ? Math.min(20, Math.round((mana / spells) * 100) / 100) : 0,
-      comandante: bosses.length > 0,
-      tipos: types,
+            : from || "list",
+      cards: copies(own),
+      colors: [..."WUBRG"].filter((c) => identity.has(c)).join(""),
+      cost: spells ? Math.min(20, Math.round((mana / spells) * 100) / 100) : 0,
+      commander: bosses.length > 0,
+      types,
     };
   }
   let job = null;
@@ -198,44 +198,44 @@
     const { settings } = job,
       whole = !detail.preview && detail.only !== "changed";
     U.add("pdf", {
-      previa: !!detail.preview,
-      so: detail.only === "changed" ? "mudou" : "tudo",
-      papel: settings.paper,
-      tamanho: settings.size,
-      linhas: settings.cutLines,
-      fichas: settings.tokens,
-      terrenos: settings.lands,
-      dupla: job.doubleFaced ? settings.dfc : "nenhuma",
-      folhas: detail.sheets,
+      preview: !!detail.preview,
+      scope: detail.only === "changed" ? "changed" : "all",
+      paper: settings.paper,
+      size: settings.size,
+      lines: settings.cutLines,
+      tokens: settings.tokens,
+      lands: settings.lands,
+      dfc: job.doubleFaced ? settings.dfc : "none",
+      sheets: detail.sheets,
       decks: decks.length,
-      cartas: decks.reduce((n, d) => n + d.cards, 0),
-      nitidas: job.sharper,
-      demorou: Math.round(performance.now() - job.at),
-      desde: Math.min(86400, Math.round(performance.now() / 1000)),
+      cards: decks.reduce((n, d) => n + d.cards, 0),
+      sharper: job.sharper,
+      took: Math.round(performance.now() - job.at),
+      since: Math.min(86400, Math.round(performance.now() / 1000)),
     });
     if (whole) {
-      for (const deck of job.outlines) if (deck.cartas) U.add("deck", deck);
+      for (const deck of job.outlines) if (deck.cards) U.add("deck", deck);
       for (const id of job.ids) counted.add(id);
       if (job.rows.length) U.cards(job.rows);
     }
     job = null;
   });
   const WHY = {
-    "pdf.network": "rede",
-    "workbench.resolvePending": "pendente",
-    "workbench.popupBlocked": "janela",
+    "pdf.network": "network",
+    "workbench.resolvePending": "pending",
+    "workbench.popupBlocked": "window",
   };
   document.addEventListener("pdferror", ({ detail }) => {
     const key = Object.keys(WHY).find((k) => t(k) === detail?.message);
-    U.add("pdffim", { como: "falhou", em: WHY[key] || "outro" });
+    U.add("pdf_end", { how: "failed", at: WHY[key] || "other" });
     job = null;
   });
   document.addEventListener("pdfcancel", () => {
-    if (job) U.add("pdffim", { como: "cancelou", em: job.phase });
+    if (job) U.add("pdf_end", { how: "cancel", at: job.phase });
     job = null;
   });
   document.addEventListener("usageleave", () => {
-    if (job) U.add("pdffim", { como: "saiu", em: job.phase });
+    if (job) U.add("pdf_end", { how: "left", at: job.phase });
     job = null;
   });
 
@@ -243,33 +243,33 @@
 
   // Each one counts once while the page is open.
   const TOOLS = [
-    ["#open-library", "biblioteca"],
-    ["#share-session, #menu-share", "compartilhar"],
-    ["#copy-share", "link_copiado"],
-    ["#native-share", "link_enviado"],
-    ["#export-session", "copia_baixada"],
-    ["#export-selected-decks", "arquivo_baixado"],
-    ["#changed-download", "so_mudou"],
-    ["#changed-ignore", "mudou_ignorado"],
-    ["#print-panel:not(.is-open) #close-print-panel", "painel_fechado"],
-    ["#test-sheet-link", "folha_teste"],
-    ["#ready-again", "baixar_de_novo"],
-    ['[data-deck-view="sheets"]', "folhas"],
-    ['[data-deck-view="history"]', "historico"],
-    ["#history-update, #history-paste button", "historico_atualizar"],
-    ["#history-events [data-restore]", "historico_voltar"],
-    ["#card-swap-undo, #card-scan button", "nitidez_desfeita"],
-    ["#card-language button", "traducao"],
-    ["#card-edit-text", "texto_editado"],
-    ["#imp-custom", "carta_avulsa"],
-    ["#add-submit", "carta_adicionada"],
-    ["#card-remove", "carta_removida"],
-    ["#apply-set", "troca_colecao"],
-    [".imp-toast-action", "desfazer"],
-    ["#open-help", "ajuda"],
-    ["[data-sign-in]", "conta_entrar"],
-    ["#account-leave", "conta_sair"],
-    ["#account-delete-confirm", "conta_excluir"],
+    ["#open-library", "library"],
+    ["#share-session, #menu-share", "share"],
+    ["#copy-share", "link_copied"],
+    ["#native-share", "link_sent"],
+    ["#export-session", "copy_downloaded"],
+    ["#export-selected-decks", "file_downloaded"],
+    ["#changed-download", "changed_only"],
+    ["#changed-ignore", "changed_ignored"],
+    ["#print-panel:not(.is-open) #close-print-panel", "panel_closed"],
+    ["#test-sheet-link", "test_sheet"],
+    ["#ready-again", "download_again"],
+    ['[data-deck-view="sheets"]', "sheets"],
+    ['[data-deck-view="history"]', "history"],
+    ["#history-update, #history-paste button", "history_update"],
+    ["#history-events [data-restore]", "history_restore"],
+    ["#card-swap-undo, #card-scan button", "sharpness_undone"],
+    ["#card-language button", "translation"],
+    ["#card-edit-text", "text_edited"],
+    ["#imp-custom", "single_card"],
+    ["#add-submit", "card_added"],
+    ["#card-remove", "card_removed"],
+    ["#apply-set", "set_change"],
+    [".imp-toast-action", "undo"],
+    ["#open-help", "help"],
+    ["[data-sign-in]", "sign_in"],
+    ["#account-leave", "sign_out"],
+    ["#account-delete-confirm", "account_delete"],
   ];
   document.addEventListener(
     "click",
@@ -279,17 +279,17 @@
       const edition = target.closest("#card-editions .thumb-item:not(.selected)");
       // A group only opens; an edition is a choice.
       if (edition && !edition.querySelector(".thumb-art-open"))
-        U.tool("troca_edicao");
+        U.tool("edition_swap");
     },
     true,
   );
-  $("price-a4").addEventListener("change", () => U.tool("preco"));
-  $("price-a3").addEventListener("change", () => U.tool("preco"));
+  $("price-a4").addEventListener("change", () => U.tool("price"));
+  $("price-a3").addEventListener("change", () => U.tool("price"));
   new MutationObserver(() => {
-    if ($("card-dialog").open) U.tool("carta_aberta");
+    if ($("card-dialog").open) U.tool("card_opened");
   }).observe($("card-dialog"), { attributeFilter: ["open"] });
   const table = () => {
-    if (document.documentElement.dataset.view === "table") U.addOnce("mesa");
+    if (document.documentElement.dataset.view === "table") U.addOnce("table");
   };
   new MutationObserver(table).observe(document.documentElement, {
     attributeFilter: ["data-view"],

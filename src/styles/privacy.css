@@ -26,10 +26,10 @@
 /* Fading in also keeps it from being taken for the main content (LCP). */
 @media (prefers-reduced-motion: no-preference) {
   #privacy-notice:not(.is-waiting) {
-    animation: aviso-in 0.2s ease-out;
+    animation: notice-in 0.2s ease-out;
   }
 }
-@keyframes aviso-in {
+@keyframes notice-in {
   from {
     opacity: 0;
   }
@@ -51,7 +51,7 @@
 #privacy-notice a {
   color: inherit;
 }
-.aviso-buttons {
+.notice-buttons {
   display: grid;
   flex: none;
   grid-auto-flow: column;
@@ -59,18 +59,18 @@
   gap: 8px;
 }
 /* The same button twice: neither answer is the one we want. */
-.aviso-buttons button {
+.notice-buttons button {
   min-height: 40px;
   min-width: 0;
   padding-inline: 14px;
 }
-.aviso-buttons button[aria-pressed="true"] {
+.notice-buttons button[aria-pressed="true"] {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--paper);
 }
-#privacy-notice:not(.is-answered) .aviso-signal,
-#privacy-notice.is-answered .aviso-ask {
+#privacy-notice:not(.is-answered) .notice-signal,
+#privacy-notice.is-answered .notice-ask {
   display: none;
 }
 /* The table is for the cards. There it only comes when called. */
@@ -95,7 +95,7 @@ html[data-view="table"] #privacy-notice:not(.is-asked) {
     width: calc(100% - 16px);
     font-size: 13.5px;
   }
-  .aviso-buttons {
+  .notice-buttons {
     flex: 1 1 100%;
   }
 }
@@ -108,20 +108,20 @@ html[data-view="table"] #privacy-notice:not(.is-asked) {
 }
 
 /* In the footer, after the languages. */
-.aviso-footer {
+.notice-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: start;
   gap: 14px 40px;
 }
-.aviso-footer button {
+.notice-footer button {
   min-height: 0;
   padding: 8px 0;
   border: 0;
   color: var(--muted);
   font-weight: inherit;
 }
-.aviso-footer button:hover:not(:disabled) {
+.notice-footer button:hover:not(:disabled) {
   background: none;
   color: var(--text);
   text-decoration: underline;
