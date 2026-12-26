@@ -1,0 +1,172 @@
+{
+ "tokens": {
+  "nome": "Spielsteine",
+  "titulo": "Precons, die das Feld mit Spielsteinen füllen",
+  "texto": "Sie erzeugen viele kleine Kreaturen auf einmal und gewinnen durch die Masse, entweder indem sie mit allen angreifen oder indem sie jede einzelne als Ressource verbrauchen. Nach einem Massenentfernungszauber kommen sie meist nur schwer zurück."
+ },
+ "counters": {
+  "nome": "+1/+1-Marken",
+  "titulo": "Precons rund um +1/+1-Marken",
+  "texto": "Die Kreaturen fangen klein an und wachsen jede Runde. Je länger die Partie dauert, desto stärker wird das Deck, deshalb müssen die Gegner früh handeln."
+ },
+ "minus": {
+  "nome": "-1/-1-Marken",
+  "titulo": "Precons rund um -1/-1-Marken",
+  "texto": "Sie verteilen Marken, die Kreaturen schrumpfen lassen, bis sie sterben, und nutzen diese Tode aus."
+ },
+ "artifacts": {
+  "nome": "Artefakte",
+  "titulo": "Artefakt-Precons",
+  "texto": "Fast alles, was sie ausspielen, ist ein Artefakt, und die Teile machen sich gegenseitig besser. Solche Decks bauen langsam eine Maschine auf und machen dann sehr viel in einem einzigen Zug."
+ },
+ "enchantments": {
+  "nome": "Verzauberungen",
+  "titulo": "Verzauberungs-Precons",
+  "texto": "Sie spielen Verzauberungen, die auf dem Tisch liegen bleiben und Runde für Runde arbeiten, und bekommen für jede neue etwas dazu."
+ },
+ "auras": {
+  "nome": "Auren",
+  "titulo": "Auren-Precons",
+  "texto": "Sie behängen eine Kreatur mit Auren, bis sie zu groß zum Blocken ist. Das kann schnell zum Sieg führen, aber wenn diese Kreatur verloren geht, tut es weh."
+ },
+ "equipment": {
+  "nome": "Ausrüstungen",
+  "titulo": "Ausrüstungs-Precons",
+  "texto": "Sie bewaffnen ihre Kreaturen mit Ausrüstung, die auf dem Tisch bleibt, auch wenn ihr Träger stirbt."
+ },
+ "vehicles": {
+  "nome": "Fahrzeuge",
+  "titulo": "Fahrzeug-Precons",
+  "texto": "Sie setzen auf Fahrzeuge, die erst zu Kreaturen werden, wenn man sie bemannt. Dadurch sind sie vor vielen Entfernungszaubern sicher."
+ },
+ "spells": {
+  "nome": "Spontanzauber und Hexereien",
+  "titulo": "Precons mit Spontanzaubern und Hexereien",
+  "texto": "Sie haben wenige Kreaturen und viele Zaubersprüche und bekommen bei jedem gewirkten etwas dazu. Gut für alle, die gern im Zug der anderen handeln."
+ },
+ "graveyard": {
+  "nome": "Friedhof",
+  "titulo": "Friedhofs-Precons",
+  "texto": "Für sie ist der Friedhof eine zweite Hand. Was stirbt oder abgeworfen wird, kommt zurück, deshalb sind Karten, die Friedhöfe ins Exil schicken, ihr größtes Problem."
+ },
+ "sacrifice": {
+  "nome": "Opfern",
+  "titulo": "Opfer-Precons",
+  "texto": "Sie opfern eigene Kreaturen, um Karten zu ziehen, den Gegnern Leben zu entziehen oder Mana zu erzeugen. Die Teile sind einzeln unscheinbar und zusammen stark."
+ },
+ "lifegain": {
+  "nome": "Lebensgewinn",
+  "titulo": "Precons rund um Lebensgewinn",
+  "texto": "Sie gewinnen ständig Lebenspunkte und machen daraus größere Kreaturen, Karten oder Schaden. In langen Partien halten sie sich gut."
+ },
+ "lifeloss": {
+  "nome": "Leben entziehen",
+  "titulo": "Precons, die den Tisch ausbluten lassen",
+  "texto": "Sie nehmen allen Gegnern nach und nach Lebenspunkte weg, ohne angreifen zu müssen. Gefährlich wird es, wenn alle das merken und sich auf dich stürzen."
+ },
+ "draw": {
+  "nome": "Karten ziehen",
+  "titulo": "Precons zum Kartenziehen",
+  "texto": "Sie ziehen weit mehr als eine Karte pro Runde und werden dafür belohnt. Du hast immer etwas zu tun und auch mehr zu entscheiden."
+ },
+ "lands": {
+  "nome": "Länder",
+  "titulo": "Länder-Precons",
+  "texto": "Sie spielen zusätzliche Länder und lösen mit jedem Effekte aus. Mana fehlt ihnen selten, und die großen Zauber kommen früh."
+ },
+ "blink": {
+  "nome": "Blink",
+  "titulo": "Blink-Precons",
+  "texto": "Sie nehmen eigene Kreaturen vom Feld und bringen sie gleich zurück, um deren Effekte beim Ins-Spiel-Kommen zu wiederholen und Entfernungszaubern auszuweichen."
+ },
+ "theft": {
+  "nome": "Mit fremden Karten spielen",
+  "titulo": "Precons, die fremde Karten benutzen",
+  "texto": "Sie nehmen sich Kreaturen, Zaubersprüche und Karten aus den Bibliotheken der anderen. Jede Partie läuft anders, weil es davon abhängt, was die anderen mitgebracht haben."
+ },
+ "damage": {
+  "nome": "Direktschaden",
+  "titulo": "Precons mit direktem Schaden",
+  "texto": "Sie schaden den Gegnern, ohne auf den Kampf angewiesen zu sein, durch Effekte, die sich mit jedem Zauberspruch oder jeder Kreatur wiederholen."
+ },
+ "attack": {
+  "nome": "Kampf",
+  "titulo": "Kampf-Precons",
+  "texto": "Sie wollen jede Runde angreifen, und der Angriff selbst bringt Karten, Spielsteine oder zusätzliche Kampfphasen. Am besten laufen sie, wenn du die Initiative ergreifst."
+ },
+ "politics": {
+  "nome": "Tischpolitik",
+  "titulo": "Precons für Tischpolitik",
+  "texto": "Sie spielen mit den Verhältnissen am Tisch, erzwingen Angriffe oder verteilen Geschenke mit Haken. Zu viert glänzen sie, im Duell verlieren sie an Kraft."
+ },
+ "exile": {
+  "nome": "Aus dem Exil spielen",
+  "titulo": "Precons, die Karten aus dem Exil spielen",
+  "texto": "Sie schicken Karten oben von der Bibliothek ins Exil und benutzen sie von dort, meist mit kurzer Frist. Das bringt viele Möglichkeiten und bestraft Zögern."
+ },
+ "wheels": {
+  "nome": "Abwerfen und neue Hand",
+  "titulo": "Abwurf-Precons",
+  "texto": "Sie tauschen oft ganze Hände aus oder profitieren, wenn jemand abwirft. Daran muss man sich gewöhnen, weil sich die Handkarten ständig ändern."
+ },
+ "mill": {
+  "nome": "Mill",
+  "titulo": "Mill-Precons",
+  "texto": "Sie legen Karten oben von einer Bibliothek auf den Friedhof, von deiner oder einer fremden, und nutzen, was dort landet."
+ },
+ "copy": {
+  "nome": "Kopien",
+  "titulo": "Kopier-Precons",
+  "texto": "Sie kopieren Kreaturen oder Zaubersprüche, um zweimal zu machen, was einmal schon gut war. Je besser die Karten auf dem Tisch sind, desto besser werden sie."
+ },
+ "planeswalkers": {
+  "nome": "Planeswalker",
+  "titulo": "Planeswalker-Precons",
+  "texto": "Sie sammeln mehrere Planeswalker und verbringen die Partie damit, alle zu beschützen."
+ },
+ "big": {
+  "nome": "Riesige Kreaturen",
+  "titulo": "Precons mit riesigen Kreaturen",
+  "texto": "Sie beschleunigen in den ersten Runden ihr Mana, um Kreaturen auszuspielen, denen niemand begegnen will. Der Plan ist leicht zu verstehen, und die Starthand ist sehr wichtig."
+ },
+ "energy": {
+  "nome": "Energie",
+  "titulo": "Energie-Precons",
+  "texto": "Sie sammeln Energiemarken und geben sie dort aus, wo es gerade am meisten bringt. Du wählst, ob du sie sofort nutzt oder für etwas Größeres aufhebst."
+ },
+ "poison": {
+  "nome": "Gift",
+  "titulo": "Gift-Precons",
+  "texto": "Zehn Giftmarken werfen einen Spieler aus der Partie, egal wie viele Lebenspunkte er noch hat."
+ },
+ "treasure": {
+  "nome": "Schätze",
+  "titulo": "Schatz-Precons",
+  "texto": "Sie erzeugen Schatz-Spielsteine, die im richtigen Moment zu Mana werden, und holen aus jedem verbrauchten noch etwas heraus."
+ },
+ "food": {
+  "nome": "Speisen",
+  "titulo": "Speise-Precons",
+  "texto": "Sie erzeugen Speise-Spielsteine, die Lebenspunkte bringen und den Rest des Decks füttern."
+ },
+ "morph": {
+  "nome": "Verdeckte Karten",
+  "titulo": "Precons mit verdeckten Karten",
+  "texto": "Sie spielen Kreaturen verdeckt aus, und der Tisch erfährt erst beim Aufdecken, was sie sind."
+ },
+ "legends": {
+  "nome": "Legenden",
+  "titulo": "Legenden-Precons",
+  "texto": "Sie versammeln viele legendäre bleibende Karten, die sich gegenseitig helfen, weil sie legendär sind."
+ },
+ "xspells": {
+  "nome": "X-Zauber",
+  "titulo": "Precons mit X-Zaubern",
+  "texto": "Sie nutzen Zaubersprüche, bei denen du selbst entscheidest, wie viel du ausgibst. Je mehr Mana übrig ist, desto größer ist die Wirkung."
+ },
+ "tribal": {
+  "nome": "Kreaturentyp",
+  "titulo": "Precons mit einem Kreaturentyp",
+  "texto": "Fast alle Kreaturen haben denselben Typ und machen sich gegenseitig besser. Ein guter Einstieg, weil die Karten schon zusammenpassen."
+ }
+}

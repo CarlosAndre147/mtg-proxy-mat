@@ -1,0 +1,714 @@
+{
+ "20WaysToWin_SLD": {
+  "faz": "Bündelt zwanzig verschiedene Siegbedingungen und verfolgt die, der du in der Partie am nächsten kommst.",
+  "joga": "In den ersten Runden rampst du und versteckst dich hinter Ghostly Prison, während du schaust, was auftaucht. Approach of the Second Sun und Felidar Sovereign führen auf sehr unterschiedlichen Wegen zum Sieg. Ein festes Drehbuch gibt es nicht, und der Tisch wird deine Bedrohung schnell loswerden wollen, sobald er sie erkennt."
+ },
+ "AbzanArmor_TDC": {
+  "faz": "Greift mit Mauern und zähen Kreaturen an, die Schaden in Höhe ihrer Widerstandskraft statt ihrer Stärke zufügen.",
+  "joga": "Die ersten Züge wirken defensiv, während Wall of Roots und Wall of Blossoms ins Spiel kommen. Sobald Felothar da ist, geht dieselbe Mauer zum Angriff über und lässt sich gegen eine Handvoll neuer Karten eintauschen. Ohne deinen Kommandeur oder Assault Formation taugen viele deiner Kreaturen kaum zum Angreifen."
+ },
+ "AdaptiveEnchantment_C18": {
+  "faz": "Überzieht Kreaturen und Länder mit Verzauberungen und zieht Karten, während der Stapel wächst.",
+  "joga": "Tuvasa the Sunlit und Eidolon of Blossoms halten deine Hand voll, während Auren ein oder zwei Angreifer riesig machen. Estrid enttappt alles Verzauberte und schützt wichtige Teile mit Maske-Spielsteinen. Winds of Rath verschont meist nur deine Seite, aber Verzauberungsentfernung trifft dich hart."
+ },
+ "AhoyMateys_LCC": {
+  "faz": "Piraten plündern Schätze, und wenn sie untergehen, kommen sie aus dem Friedhof zurück und greifen wieder an.",
+  "joga": "Dein Admiral mahlt beim Ankommen Karten und holt in jedem Kampf einen Piraten als 4/4 mit haste zurück, was sich bei den teuren besonders lohnt. Gemcutter Buccaneer und Pitiless Plunderer füllen den Laderaum, und Port Razer kann zusätzliche Kampfphasen bringen. Wiederbelebte Kreaturen tragen eine Finalitätsmarke und bekommen also nur ein weiteres Leben."
+ },
+ "AngelsTheyReJustLikeUsButCoolerAndWithWings_SLD": {
+  "faz": "Große fliegende Engel, die den Himmel beherrschen und beim Angreifen Lebenspunkte sammeln.",
+  "joga": "Die ersten Züge gehören Mana-Artefakten und Kostensenkern wie Urza's Incubator, damit deine Engel früher kommen. Dann wird angegriffen, und Righteous Valkyrie und Archangel of Thune holen aus jedem gewonnenen Lebenspunkt viel heraus. Liegen der Kommandeur und Bruna zusammen, verschmelzen sie zu einem riesigen Engel, das klappt aber nicht in jeder Partie."
+ },
+ "AnimatedArmy_BLC": {
+  "faz": "Erweckt deine teuren Artefakte und Verzauberungen in deinem Zug als unzerstörbare Elementare zum Leben.",
+  "joga": "Du rampst ein paar Runden, und sobald Bello liegt, greifen deine Artefakte und Verzauberungen mit Kosten von vier oder mehr an und ziehen Karten. Gilded Lotus und Warstorm Surge werden zu 4/4-Körpern und tun weiter, was sie sonst tun. Ohne deinen Kommandeur kommt das Deck kaum voran, also beschütze ihn gut."
+ },
+ "ArcaneMaelstrom_C20": {
+  "faz": "Reagiert mit Spontanzaubern und kopiert den ersten jeder Runde, wenn dein Kommandeur getappt ist.",
+  "joga": "Meist greifst du mit Kalamax an und gibst dein Mana dann in den Zügen der anderen aus, sodass alle raten müssen. Ein kopierter Comet Storm beendet Partien, und Wilderness Reclamation liefert das Mana dazu. Den richtigen Moment für jeden Spontanzauber zu finden ist das Schwierige, und ein wachsender Kommandeur zieht Entfernung an."
+ },
+ "ArcaneWizardry_C17": {
+  "faz": "Kopiert Zauberer beim Ankommen und kann fünf davon tappen, um einem Spieler Lebenspunkte zu entziehen.",
+  "joga": "Die Kopien verschwinden am Ende des Zuges, der Wert kommt also aus den Effekten beim Ins-Spiel-Kommen und aus deren Reihenfolge auf dem Stapel. Azami, Lady of Scrolls zieht viele Karten, und Galecaster Colossus schickt Störendes zurück auf die Hand. Deine Zauberer sind zerbrechlich, und fünf zusammenzubekommen braucht Geduld."
+ },
+ "ArmForBattle_CMR": {
+  "faz": "Rüstet einen Angreifer mit Ausrüstung und Auren hoch und zieht bei jedem Schlag Karten.",
+  "joga": "Bring Wyleth früh ins Spiel, häng ihm an, was du findest, und greif den offensten Gegner an, wobei du den Kommandeurschaden im Blick behältst. Sigarda's Aid und Boros Charm helfen dir, mitten im Kampf Ärger abzuwenden. Kreaturen gibt es wenige, und wenn dein Kommandeur ständig stirbt, verliert das Deck die Richtung."
+ },
+ "AuraOfCourage_AFC": {
+  "faz": "Schaut auf die oberste Karte der Bibliothek und wirkt von dort Auren und Ausrüstungen für die Angreifer.",
+  "joga": "Weil du die nächste Karte kennst, entscheidest du besser, wann du ziehst oder mischst, und eine von oben gewirkte Ausrüstung kommt schon angelegt. Colossus Hammer und Holy Avenger schaffen im Nu Bedrohungen. Auf so viel Zubehör kommen wenige Kreaturen, deshalb ist es wichtig, den Träger zu beschützen."
+ },
+ "AvengersAssemble_MSC": {
+  "faz": "Stellt ein Team von Helden auf, die sofort losstürmen und mit jedem neuen Mitglied wachsen.",
+  "joga": "Liegt Captain America, bekommt jeder neue Held eine Marke, haste und vigilance, und der Anführer wächst mit. Jarvis, Earth's Mightiest Butler füllt deine Hand nach, während sich das Team sammelt, und Herald's Horn macht das Anwerben billiger. Ein Massenentfernungszauber ist das Schlimmste, also halte etwas zurück."
+ },
+ "BedeckedBrokers_NCC": {
+  "faz": "Sammelt Marken aller Art, vom Schild bis zu +1/+1, und schlägt umso härter zu, je bunter die Sammlung ist.",
+  "joga": "Wenn dein Kommandeur angreift, bekommt eine Kreatur einen Bonus in Höhe der Anzahl verschiedener Marken, die du hast. Vielfalt zählt also mehr als Anhäufen. Skyboon Evangelist und Shield Broker helfen beim Sammeln, und Damning Verdict fegt das Feld leer und verschont alles mit Marke. Den Überblick zu behalten ist etwas Arbeit."
+ },
+ "BlameGame_MKC": {
+  "faz": "Verdächtigt fremde Kreaturen, lenkt ihre Angriffe von dir weg und zieht aus dem Chaos Karten.",
+  "joga": "Jeder Angriff deines Kommandeurs macht eine weitere Kreatur zum Verdächtigen und belegt alle mit goad, und treffen sie einen anderen Gegner, ziehst du eine Karte. Disrupt Decorum und Ghostly Prison schützen dich zusätzlich, und Brash Taunter bestraft die Keilerei. Bleibt nur noch ein Gegner übrig, verliert der Plan an Schwung."
+ },
+ "BlastFromThePast_WHO": {
+  "faz": "Vereint klassische Doctors und ihre Begleiter und holt historische Karten sogar oben von der Bibliothek.",
+  "joga": "Legenden, Artefakte und Sagen gelten als historisch. Wirkst du sie, gibt es einen Hinweis oder, von oben aus der Bibliothek, eine Speise, beides nur einmal pro Zug. Five Hundred Year Diary und Heroes' Podium halten alles in Gang, und Karten wie Day of Destiny bauen das Feld aus. Durch all die Spielsteine und Kapitel können Züge lang werden."
+ },
+ "BlightCurse_ECC": {
+  "faz": "Verteilt -1/-1-Marken, wo es dir passt, schwächt den Tisch und profitiert von jeder einzelnen.",
+  "joga": "Mit Auntie Ool im Spiel zieht dir eine Marke auf deiner Kreatur eine Karte, und eine Marke auf einer gegnerischen kostet deren Kontrolleur Lebenspunkte. Black Sun's Zenith und Blowfly Infestation zermürben die Felder der Gegner. Jede Marke richtig zu setzen ist Spaß und Herausforderung zugleich, denn ein Fehler tötet etwas, das du behalten wolltest."
+ },
+ "BloodRites_LCC": {
+  "faz": "Ein Vampirhof befördert die eigenen Mitglieder zu Dämonen und profitiert von ihrem Tod.",
+  "joga": "Jeder Angriff markiert einen Vampir, der dir beim Sterben eine Karte zieht und einen größeren fliegenden Vampir-Dämon zurücklässt. Mit Viscera Seer und Indulgent Aristocrat wählst du den Zeitpunkt zum Opfern, und Blood Artist saugt nebenbei den Tisch aus. Die Stärke liegt in vielen kleinen Teilen, ein früher Massenentfernungszauber schmerzt deshalb."
+ },
+ "BreedLethality_C16": {
+  "faz": "Verteilt Marken auf dem Feld und lässt sie am Ende jedes deiner Züge weiterwachsen.",
+  "joga": "Sobald die erste Marke liegt, hält das proliferate deines Kommandeurs alles am Laufen. Hardened Scales und Cathars' Crusade beschleunigen das Ganze, und Deepglow Skate verdoppelt, was schon da ist. Bei vier Farben kann das Mana stocken, und alle Zahlen auf dem Tisch im Blick zu behalten braucht Geduld."
+ },
+ "BuckleUp_NEC": {
+  "faz": "Bemannt riesige Fahrzeuge mit kaum jemandem und greift mit ihnen aus der Luft an, während Karten nachkommen.",
+  "joga": "Weil jedes deiner Fahrzeuge nur crew 2 verlangt, schicken auch winzige Piloten Parhelion II oder Smuggler's Copter in den Kampf. Shorikai, Genesis Engine hält deine Hand voll und baut nebenbei weitere Besatzung. Du brauchst allerdings Fahrzeuge und Piloten zusammen, und manche Hand bringt nur eins davon."
+ },
+ "BuiltFromScratch_C14": {
+  "faz": "Wirft teure Artefakte in den Friedhof und holt sie für fast nichts zurück.",
+  "joga": "Wirf ab, was du noch nicht bezahlen kannst, und bring dann mit Daretti oder Goblin Welder Wurmcoil Engine und Konsorten ins Spiel. Später holt Scrap Mastery alles auf einmal zurück. Als monorotes Deck tut es sich mit Verzauberungen schwer, und das Exilieren deines Friedhofs trifft es hart."
+ },
+ "CabarettiCacophony_NCC": {
+  "faz": "Versammelt eine Schar Spielsteine und setzt die überzähligen ein, um fremde Kreaturen in Kämpfe zu treiben.",
+  "joga": "Mit zwei unbeschäftigten Kreaturen kannst du in jedem Zug goad auf etwas anwenden, sodass sich die Gegner gegenseitig angreifen, während dein Feld wächst. Wenn es so weit ist, beenden Beastmaster Ascension oder Crash the Party das Spiel mit einem Schlag. Bedenke, dass die angestachelte Kreatur beim Kämpfen wirklich größer ist."
+ },
+ "CallForBackup_MOC": {
+  "faz": "Verteilt +1/+1-Marken mit backup und leiht die Fähigkeiten einer Kreatur an eine andere.",
+  "joga": "Die meisten Kreaturen stärken beim Ankommen eine andere, der Spaß liegt also in der Wahl, wer etwas bekommt und wann du zuschlägst. Kalonian Hydra verdoppelt ihre Marken selbst, dein Kommandeur verdoppelt sie noch einmal, und Shalai and Hallar macht aus jeder neuen Marke Schaden. Der Verlust der aufgeladenen Kreatur tut weh, also setz nicht alles auf sie."
+ },
+ "CallTheSpirits_C15": {
+  "faz": "Jede Verzauberung, die du wirkst, macht deine Geist-Spielsteine ein Stückchen größer.",
+  "joga": "Du legst Verzauberungen, die dich schützen oder Karten ziehen, und sammelst dabei Erfahrung. Mit überschüssigem Mana erzeugst du Geister, die von Anfang an groß sind, und Sigil of the Empty Throne liefert Engel obendrauf. Der Start ist langsam und die Spielsteine sind klein, deshalb ist es wichtig, den Kommandeur früh zu spielen."
+ },
+ "CallingAllAngels_FDC": {
+  "faz": "Ruft immer größere Engel herbei und beherrscht den Himmel, während es Leben sammelt und dein Feld bewacht.",
+  "joga": "Giada kommt in der zweiten Runde, hilft beim Bezahlen der Engel und gibt jedem späteren zusätzliche Marken. Lyra Dawnbringer und Righteous Valkyrie machen die Truppe in der Luft schwer zu stellen. Der Plan ist geradlinig, und das größte Risiko ist, die Hand kurz vor einem Massenentfernungszauber leerzuspielen."
+ },
+ "CavalryCharge_MOC": {
+  "faz": "Ritter stürmen gemeinsam los, erneuern bei jedem Angriff deine Hand und holen die Gefallenen zurück.",
+  "joga": "Schon aus der Kommandozone lässt dich dein Kommandeur eine Karte ziehen und abwerfen, sooft ein Ritter angreift. Knight Exemplar schützt die Truppe, und Locthwain Lancer lässt Gegner dafür zahlen, sie zu töten. Bei drei Farben und vielen mittelgroßen Körpern bremst ein Stocken beim Mana den Ansturm spürbar."
+ },
+ "ChaosIncarnate_SCD": {
+  "faz": "Zwingt deine Gegner, sich gegenseitig anzugreifen, und entzieht ihnen für jeden gefallenen Angreifer Leben.",
+  "joga": "Du rampst, hältst hin und wartest auf den richtigen Moment für deinen Kommandeur, der die Kreaturen aller anderen auf jemand anderen als dich hetzt. Brash Taunter und Blasphemous Act nutzen ein volles Feld hervorragend. Der Effekt hält nur eine Runde, also such dir einen Zug aus, in dem die Gegner viele Kreaturen haben."
+ },
+ "CorruptingInfluence_ONC": {
+  "faz": "Vergiftet die Gegner mit toxic und proliferate, bis sie bei zehn Marken ausscheiden.",
+  "joga": "Ein früher Stich von Blight Mamba oder Plague Stinger öffnet die Tür, und proliferate zählt auch ohne Angriff weiter. Ab drei Marken gibt dir dein Kommandeur die obersten Karten dieser Spieler, und Infectious Inquiry hilft dir dorthin. Wer Gift verteilt, hat meist schnell die Aufmerksamkeit des ganzen Tisches."
+ },
+ "CounterBlitzFinalFantasyX_FIC": {
+  "faz": "Stärkt deine Kreaturen mit Marken und lässt sie mit jedem durchgekommenen Angriff noch größer werden.",
+  "joga": "Du baust mit Karten wie Walking Ballista und Gyre Sage auf, die mit den Runden wachsen. Tidus verschiebt vor dem Angriff Marken zwischen Kreaturen und zieht dir eine Karte, wenn der Schlag sitzt. Ein Massenentfernungszauber nimmt die ganze Investition mit, auch wenn Inspiring Call viel davon retten kann."
+ },
+ "CounterIntelligence_EOC": {
+  "faz": "Häuft Marken auf Artefakten an und nutzt proliferate, damit sie sich früher auszahlen.",
+  "joga": "Schon ein bisschen station lässt Inspirit in jedem deiner Kämpfe ein Artefakt stärken, und bei acht Marken hebt es ab. Lux Cannon, Darksteel Reactor und Steel Overseer werden mit jeder Runde besser. Es gibt viel nachzuhalten, und das Deck braucht eine Weile, bis es zubeißt."
+ },
+ "Counterpunch_CMD": {
+  "faz": "Tauscht +1/+1-Marken gegen Saproling-Spielsteine und wieder zurück, je nachdem, was das Feld verlangt.",
+  "joga": "Eine einzige Kreatur kann im selben Zug Markenquelle, Spielsteinmacher oder Opfer sein, die Reihenfolge ist also sehr wichtig. Skullclamp an einem Saproling zieht dir Karten, und Attrition räumt mit überzähligen Spielsteinen Blocker weg. Meist gewinnst du, indem du den Tisch langsam überwächst, mit vielen kleinen Entscheidungen unterwegs."
+ },
+ "CovenCounters_MIC": {
+  "faz": "Menschen und Verbündete wachsen mit +1/+1-Marken und ziehen Karten, wenn ihre Stärken verschieden sind.",
+  "joga": "Du bringst früh Kreaturen ins Spiel und wählst in jedem Kampf, wohin die Marke geht, damit drei verschiedene Stärken auf dem Tisch bleiben. Kyler, Sigardian Emissary stärkt deine anderen Menschen, und Somberwald Beastmaster kommt mit drei Spielsteinen unterschiedlicher Größe. Diese Rechnung jeden Zug braucht etwas Aufmerksamkeit."
+ },
+ "CreativeEnergy_M3C": {
+  "faz": "Greift an und kopiert dabei deine besten Kreaturen, und Energie entscheidet, welche Kopien bleiben.",
+  "joga": "Satya kopiert bei jedem Angriff eine deiner Kreaturen, und am Zugende kannst du Energie bezahlen, um sie zu behalten. Aethersphere Harvester und Lightning Runner halten das Getriebe in Bewegung. Rechne mit vielen kleinen Abwägungen, denn mehrere Karten wollen aus demselben Energievorrat schöpfen."
+ },
+ "DanceOfTheElements_ECC": {
+  "faz": "Beschwört Elementare mit evoke wegen ihrer Ankunftseffekte und erhält dann eine Spielsteinkopie von jedem.",
+  "joga": "Ashling gibt jedem Elementar auf deiner Hand evoke, und wenn du ihn opferst, bleibt dir ein identischer Spielstein, der erneut auslöst. Mulldrifter und Shriekmaw zeigen die Idee gut. Die Kopie zu behalten kostet ein Mana jeder Farbe, und die Reihenfolge der Auslöser kann Neulinge verwirren."
+ },
+ "DeadlyDisguise_MKC": {
+  "faz": "Greift mit verdeckten Kreaturen an und deckt sie im für die Gegner ungünstigsten Moment auf.",
+  "joga": "Die Gegner wissen nicht, was sie blocken sollen, und dein Kommandeur kann einen Angreifer kostenlos aufdecken, damit du beim Treffer ziehst. Trail of Mystery und Experiment Twelve belohnen jedes Aufdecken, und Showstopping Surprise nutzt eine Kreatur, um das Feld zu leeren. Sich zu merken, was wo verdeckt liegt und was das Aufdecken kostet, ist etwas Arbeit."
+ },
+ "DeathToll_DSC": {
+  "faz": "Mahlt die eigene Bibliothek, sammelt verschiedene Kartentypen im Friedhof und holt die guten zurück.",
+  "joga": "Winter mahlt bei jedem Angriff drei Karten, und mit vier Kartentypen dort unten bekommst du am Ende des Zuges eine bleibende Karte zurück. Hornet Queen und Old Stickfingers halten die Stellung, während du dir den Vorrat anlegst. Das Zählen der Typen geht bald von selbst, aber ein exilierter Friedhof macht die Vorbereitung zunichte."
+ },
+ "DeepClueSea_MKC": {
+  "faz": "Ermittelt ununterbrochen, häuft Hinweise an und wächst mit allen gezogenen Karten.",
+  "joga": "In jedem Versorgungssegment kommt ein Hinweis dazu, und wenn du damit deine zweite Karte im Zug ziehst, bekommt dein Kommandeur Marken. Academy Manufactor vervielfacht die Spielsteine, Tangletrove Kelp macht daraus eine Armee, und Psychosis Crawler saugt mit jeder Karte Leben ab. Hinweise zu nutzen kostet Mana, und das fehlt oft."
+ },
+ "DesertBloom_OTC": {
+  "faz": "Opfert Länder und bekommt jedes Mal eine Pflanze, wenn eine Wüste auf den Friedhof geht.",
+  "joga": "Am Anfang wirfst du Länder in den Friedhof und rampst, was auch deinen Kommandeur viel billiger macht. Später erzeugt Scute Swarm mit jedem neuen Land Spielsteine, und Avenger of Zendikar kommt mit einer Pflanze für jedes deiner Länder, die weiterwachsen. Opfere nicht so eifrig, dass dir im entscheidenden Zug das Mana fehlt."
+ },
+ "DevourForPower_CMD": {
+  "faz": "Füllt die Friedhöfe am Tisch und näht aus zwei toten Kreaturen eine übergroße Bedrohung zusammen.",
+  "joga": "Dein Kommandeur kopiert eine Kreaturenkarte und nimmt die Stärke einer anderen als Marken, und er darf sich auch in gegnerischen Friedhöfen bedienen. Mit Buried Alive suchst du dir die Teile selbst aus, und Living Death kann das ganze Spiel auf einmal drehen. Pass auf Friedhofsexil auf, das dir die meisten Möglichkeiten nimmt."
+ },
+ "DivineConvocation_MOC": {
+  "faz": "Tappt eigene Kreaturen, um Zauber mit convoke zu bezahlen, und bringt noch mehr Kreaturen aufs Feld.",
+  "joga": "Spielsteine zählen als Mana, so gelingen dir teure Dinge früh, und dein Kommandeur lässt dich dabei ziehen. Impact Tremors schadet bei jedem neuen Körper, und Conclave Tribunal oder Wildfire Awakener sind bei vollem Feld fast gratis. Überleg, bevor du alle tappst, denn danach können sie nicht blocken."
+ },
+ "DoomPrevails_MSC": {
+  "faz": "Lässt deine Schurken mit connive bessere Karten suchen und schadet dem Tisch, wenn du ein Land abwirfst.",
+  "joga": "Vor jedem Kampf gibt Doctor Doom einem Schurken menace und lässt ihn connive nutzen, und wirfst du dabei ein Land ab, verliert jeder Gegner 2 Lebenspunkte. Syphon Mind und Night's Whisper halten deine Hand gefüllt. Du kannst nicht darauf zählen, ein Land parat zu haben, und die Wahl beim Abwerfen will überlegt sein."
+ },
+ "DraconicDestruction_SCD": {
+  "faz": "Sammelt früh Mana und lädt Drachen ab, die beim Angriff zweimal zuschlagen.",
+  "joga": "Dragonspeaker Shaman senkt die Kosten deiner großen Brocken, und mit dem Kommandeur in der Luft bekommt jeder angreifende Drache double strike. Scourge of Valkas und Dragon Tempest machen schon bei der Ankunft Schaden. Das Deck ist sehr geradlinig, aber eine Hand ohne Rampe schaut in den ersten Runden nur zu."
+ },
+ "DraconicDissent_CLB": {
+  "faz": "Drachen schwingen sich in die Lüfte, während die Kreaturen der Gegner gegeneinander kämpfen müssen.",
+  "joga": "Sooft deine Drachen einen Spieler angreifen, wird eine seiner Kreaturen mit goad belegt, und trifft sie einen anderen Gegner, wächst dein Kommandeur und du ziehst. Shiny Impetus und Disrupt Decorum heizen die Stimmung an, und Warmonger Hellkite zwingt alle zum Angriff. Drachen sind teuer, deshalb brauchst du früh Rampe."
+ },
+ "DraconicDomination_C17": {
+  "faz": "Verbilligt deine Drachen und zieht dir für jeden angreifenden eine Karte.",
+  "joga": "In den ersten Zügen geht es darum, die fünf Farben zusammenzubekommen und zu überleben. Dann kommen die Drachen, Dragon Tempest gibt ihnen haste und Schaden bei der Ankunft, und Utvara Hellkite erzeugt noch mehr davon. Fast alles ist teuer, ohne Rampe zieht sich eine Partie also sehr."
+ },
+ "DraconicRage_AFC": {
+  "faz": "Versammelt laute Drachen, würfelt und piekst den eigenen Kommandeur, um noch einen zu bekommen.",
+  "joga": "Ein Würfelwurf kann Vrondiss 1 Schaden zufügen und dir einen Drachengeist bescheren, während die großen Drachen den Rest erledigen. Scourge of Valkas und Klauth, Unrivaled Ancient sind die gefährlichsten. Es ist viel Glück im Spiel, und die teuren Kreaturen wünschen sich eine Hand mit Rampe."
+ },
+ "DungeonsOfDeath_AFC": {
+  "faz": "Schickt Kreaturen in den Friedhof, um Dungeons zu erkunden, und holt am Ende die beste zurück.",
+  "joga": "In jedem Zug, in dem eine Kreaturenkarte in deinem Friedhof landet, rückst du einen Raum weiter, und wer den Dungeon abschließt, reanimiert eine Kreatur nach Wahl. Merfolk Looter füttert den Ablauf, und Radiant Solar beschleunigt die Erkundung. Den Dungeon musst du zusätzlich im Blick behalten, und die große Belohnung lässt auf sich warten."
+ },
+ "EldraziIncursion_M3C": {
+  "faz": "Rampt in riesige Eldrazi und verdoppelt die Zauber und Fähigkeiten, die sie mitbringen.",
+  "joga": "Talismane und Brut-Spielsteine bringen dich zu den Monstern, und mit Ulalek kannst du bei jedem Eldrazi-Zauber zwei farblose Mana bezahlen, um deine Zauber und Fähigkeiten auf dem Stapel zu kopieren. Artisan of Kozilek und Eldrazi Conscription beenden die Sache im Kampf. Fünf Farben plus farbloses Mana können die Hand verstopfen, und die Kopien wollen mitgezählt werden."
+ },
+ "EldraziUnbound_CMM": {
+  "faz": "Spielt nur farblose Karten und rampt mit Artefakten in Titanen, die Gratiszauber hinter sich herziehen.",
+  "joga": "Manasteine wie Thran Dynamo sind dein ganzes frühes Spiel, bis dein Kommandeur allem, was ab 7 kostet und aus der Hand kommt, zweimal cascade gibt. Dann bringen Rise of the Eldrazi oder Kozilek, the Great Distortion zwei weitere Karten mit. Ohne Rampe liegt deine Hand lange nutzlos herum."
+ },
+ "ElvenCouncil_LTC": {
+  "faz": "Elfen rufen am Tisch immer wieder Abstimmungen aus, und du profitierst, egal wie sie ausgehen.",
+  "joga": "Kommt in jedem Zug ein Elf ins Spiel, lässt dein Kommandeur darüber abstimmen, ob der Ring dich in Versuchung führt oder du eine Karte ziehst, und Elrond of the White Council zieht die anderen noch weiter hinein. Zum Abschluss reichen Overwhelming Stampede oder ein volles Feld mit Elvish Archdruid. Spaß am Verhandeln hilft."
+ },
+ "ElvenEmpire_KHC": {
+  "faz": "Vervielfacht Elfen, bis zehn von ihnen den ganzen Tisch auf einen Schlag aussaugen können.",
+  "joga": "Spiel Elfen, lass deinen Kommandeur durchkommen, und die Spielsteine entstehen von selbst. Elven Ambush und Harald, King of Skemfar helfen dir, auf zehn zu kommen, du kannst aber auch schon vorher durch Angriffe gewinnen. Die Schwachstelle sind Massenentfernungszauber, die fast alles Aufgebaute zunichtemachen."
+ },
+ "EndlessPunishment_DSC": {
+  "faz": "Lässt Gegner für fast alles, was sie tun, Lebenspunkte verlieren, während du an ihrem Elend Karten ziehst.",
+  "joga": "Du bringst Kreaturen und Verzauberungen ins Spiel, die den Tisch bestrafen, etwa Kederekt Parasite und Spiteful Visions. Dein Kommandeur wächst und zieht dir eine Karte, wenn ein Gegner in seinem eigenen Zug Leben verliert, so kippt das Spiel zu deinen Gunsten. Manche Teile schaden auch dir, und die anderen verbünden sich gern gegen dich."
+ },
+ "EnduringEnchantments_CMM": {
+  "faz": "Verzauberungen ziehen beim Ankommen Karten und kehren als 3/3-Zombies aus dem Friedhof zurück.",
+  "joga": "Du verteilst Karten wie Eidolon of Blossoms und Enchantress's Presence, damit dir nie der Nachschub ausgeht. Dein Kommandeur kopiert bei jedem Angriff eine tote Verzauberung, und Cacophony Unleashed fegt gewöhnliche Kreaturen weg, während deine überleben. Viele Auslöser passieren gleichzeitig, also behalte im Blick, was ins Spiel kam."
+ },
+ "EnhancedEvolution_C20": {
+  "faz": "Stapelt Kreaturen mit mutate übereinander und wiederholt ihre Effekte mit jeder neuen Schicht.",
+  "joga": "Jede Mutation löst alles darunter aus, deshalb werden Chittering Harvester oder Sawtusk Demolisher mit wachsendem Stapel immer besser. Otrimi holt Karten mit mutate zurück, wenn er einen Spieler trifft. Die Mechanik verlangt etwas Regelkunde, und ein einziger Entfernungszauber kann mehrere deiner Karten auf einmal erwischen."
+ },
+ "EntropicUprising_C16": {
+  "faz": "Lande einen Treffer mit deinem Kommandeur, und deine Zauber bringen plötzlich Gratiszauber mit.",
+  "joga": "Ein guter Zug beginnt damit, dass Yidris an den Blockern vorbeikommt, und endet in einer cascade-Kette, die niemand vorhersehen kann. Windfall und Whispering Madness füllen allen die Hände neu, und Waste Not profitiert davon. Kommt dein Kommandeur nicht durch, bleiben lose Hexereien, und vier Farben verlangen sorgfältige Landdrops."
+ },
+ "EternalBargain_C13": {
+  "faz": "Sammelt jede Runde Lebenspunkte und macht daraus zusätzliche Karten, während der Tisch ausblutet.",
+  "joga": "Dein Kommandeur gibt dir schon aus der Kommandozone Leben, du kannst dich also zurücklehnen und auf die anderen reagieren. Sanguine Bond und Well of Lost Dreams lassen diese Punkte zählen, und Toxic Deluge räumt das Feld, wenn es eng wird. Ein geduldiges Spiel, das freies Mana will und lange bis zum Ende braucht."
+ },
+ "EternalMight_DRC": {
+  "faz": "Baut eine Zombiearmee auf, filtert bei jedem Angriff Karten und nutzt wieder, was im Friedhof landet.",
+  "joga": "Temmet lässt dich bei jedem Angriff eine Karte ziehen und abwerfen, und jedes Ziehen macht deine Zombies bis zum Zugende größer. Gravecrawler kommt immer wieder, und Dreadhorde Invasion lässt einen Körper stetig wachsen. Friedhofsexil und Massenentfernung bremsen dich, doch das Deck baut meist gut wieder auf."
+ },
+ "EvasiveManeuvers_C13": {
+  "faz": "Piekst mit kleinen Fliegern und nutzt jeden Treffer, um das Wichtigste zu tappen oder zu enttappen.",
+  "joga": "Jedes bisschen Kampfschaden gibt dir eine Wahl, etwa eine Manaquelle zu enttappen oder einen Blocker lahmzulegen. Conjurer's Closet und Roon of the Hidden Realm wiederholen Ankunftseffekte wie den von Fiend Hunter. Du kontrollierst das Tempo gut, aber die Auslöser häufen sich, und ohne volles Feld bleibt dein Schaden niedrig."
+ },
+ "EveryoneSInvited_SLD": {
+  "faz": "Mischt Wandler mit allerlei Kreaturen, damit Typ-Belohnungen für dein ganzes Feld gelten.",
+  "joga": "Du nennst beim Ankommen von Morophon einen Typ, und deine Wandler passen zu jeder Wahl. Maskwood Nexus überträgt das auf deine übrigen Kreaturen, und Coat of Arms macht alle riesig. Coat of Arms kann auch den Gegnern helfen, und ein Kommandeur für sieben Mana lässt auf sich warten."
+ },
+ "ExitFromExile_CLB": {
+  "faz": "Wirkt Karten aus dem Exil und sammelt dabei ein Rudel Wölfe.",
+  "joga": "Dein Kommandeur tauscht eine tote Karte auf der Hand gegen die oberste der Bibliothek, und jede gute Nutzung bringt einen 2/2-Wolf. Outpost Siege und Stolen Strategy füllen jede Runde das Exil, und Delayed Blast Fireball trifft von dort viel härter. Halte Mana offen für das, was auftaucht, sonst ist die Karte weg."
+ },
+ "ExplorersOfTheDeep_LCC": {
+  "faz": "Meervolk nutzt in jedem Kampf explore, wächst mit Marken und findet nebenbei Länder.",
+  "joga": "Liegt dein Kommandeur, erkundet jedes Meervolk vor dem Angriff, so wachsen Hand und Feld gemeinsam. Deeproot Waters und Master of the Pearl Trident vergrößern den Schwarm, und Wave Goodbye schickt alles ohne Marke zurück. Bei vollem Feld dauert es, für jede Kreatur einzeln zu erkunden."
+ },
+ "ExquisiteInvention_C18": {
+  "faz": "Baut eine Artefaktwerkstatt auf, fertigt Servos und Thopter und kopiert dann das beste Stück.",
+  "joga": "Saheeli erzeugt kleine Körper oder verbilligt deinen nächsten Zauber, und Thopter Spy Network sammelt mit der Zeit Flieger und Karten. Brudiclad, Telchor Engineer kann alle Spielsteine in deinen besten verwandeln und sofort angreifen. Die Maschine braucht eine Weile, und ein Massenzauber gegen Artefakte wirft dich weit zurück."
+ },
+ "FacelessMenace_C19": {
+  "faz": "Spielt Kreaturen verdeckt, zieht für jede eine Karte und lässt die Überraschung los, wenn es passt.",
+  "joga": "Die Gegner greifen an und blocken, ohne zu wissen, was da liegt, während du wählst, wann du Willbender oder Thelonite Hermit aufdeckst. Secret Plans macht die versteckte Armee zäher und zieht dir mehr Karten. Das richtige Mana zum unmorph offen zu halten braucht Übung, und du musst wissen, welche verdeckte Karte welche ist."
+ },
+ "FaeDominion_WOC": {
+  "faz": "Fliegende Feen warten auf die Züge der anderen, um aufzutauchen, zu stören und zuzuschlagen.",
+  "joga": "Ein großer Teil des Decks ist spontan spielbar, etwa Spell Stutter, und du bekommst extra etwas fürs Wirken im Zug anderer. Obyra, Dreaming Duelist und Scion of Oona machen den Schwarm richtig lästig. Ein reaktiver Stil, bei dem du Mana zurückhalten und den Tisch gut lesen musst."
+ },
+ "FamilyMatters_BLC": {
+  "faz": "Zieht eine Familie kleiner Kreaturen groß, viele davon Kopien, und gewinnt durch die schiere Menge.",
+  "joga": "Mit Zinnia im Spiel kann jede gewirkte Kreatur eine 1/1-Kopie mitbringen, ihren Ankunftseffekt gibt es also zweimal. Agate Instigator knabbert bei jeder Ankunft an den Gegnern, und Jacked Rabbit brütet beim Angreifen mehr Hasen aus. Massenentfernungszauber sind dein größtes Problem."
+ },
+ "FederationFleet_TRC": {
+  "faz": "Versammelt legendäre Crew und Schiffe, um Karten zu ziehen und Boni für die zweite Karte auszulösen.",
+  "joga": "Mit Picard im Spiel füllt jede historische bleibende Karte ab Kosten von drei deine Hand nach. Deine zweite gezogene Karte im Zug löst Marken und Offiziersfähigkeiten aus, und Howling Mine hilft dir dahin. Es sind viele textreiche Legenden, die erste Partie läuft also eher langsam."
+ },
+ "FelineFerocity_C17": {
+  "faz": "Rüstet ein Katzenrudel auf und macht jede beim Angriff viel größer.",
+  "joga": "Du spielst Katzen aus, legst der, die bereit ist, Ausrüstung an und schickst sie los. Mirri, Weatherlight Duelist macht das Blocken unangenehm, und Qasali Slingers zerstört bei jeder ankommenden Katze Artefakte und Verzauberungen. Skullclamp hilft, die Hand aufzufüllen, ein Massenentfernungszauber tut trotzdem sehr weh."
+ },
+ "FirstFlight_SCD": {
+  "faz": "Flieger beherrschen den Himmel, und wer dich angreift, verschafft dir am Ende Karten.",
+  "joga": "Du beginnst defensiv mit Entfernungszaubern und kleinen Fliegern, bis dein Kommandeur die anderen vom Angreifen abschreckt. Später bringen Favorable Winds, True Conviction oder ein großer Storm Herd die Luftwaffe zum Abschluss. Das Deck spielt sich geduldig und eignet sich gut, um zu lernen, wann man welche Antwort einsetzt."
+ },
+ "FoodAndFellowship_LTC": {
+  "faz": "Hobbits backen Speisen, gewinnen daraus Leben und ziehen Karten und Kraft aus dem Festmahl.",
+  "joga": "Das Kommandeurpaar serviert in jedem Kampf einen Happen und belohnt dich, wenn du in einem Zug 3 Leben gewinnst. The Gaffer beginnt Karten zu ziehen, Farmer Cotton füllt die Vorratskammer, und Sanguine Bond macht aus Heilung Schaden bei den Gegnern. Eng wird es, im selben Zug Mana fürs Essen und fürs Zaubern zu finden."
+ },
+ "ForcesOfTheImperium_40K": {
+  "faz": "Stellt ein Bataillon imperialer Soldaten auf, das angreift, ohne die Heimat ungeschützt zu lassen.",
+  "joga": "Alle bekommen vigilance, du kannst also vorstoßen und trotzdem noch blocken. Defenders of Humanity und Martial Coup fluten das Feld auf einmal, und Marneus Calgar zieht für jeden Schwung Spielsteine eine Karte. Einheiten mit squad sind später stärker, wenn du Zusatzkopien bezahlen kannst, also spiel sie nicht zu früh."
+ },
+ "ForgedInStone_C14": {
+  "faz": "Sammelt Soldaten und Geister und drückt ihnen schwere Ausrüstung für den Angriff in die Hand.",
+  "joga": "Die Partien sind leicht zu verfolgen, Kreaturen kommen ins Spiel und die Ausrüstung wandert von einer zur nächsten. Argentum Armor entfernt bei jedem Angriff eine gegnerische bleibende Karte, und Cathars' Crusade lässt die Armee schnell wachsen. Skullclamp an einem Spielstein zieht zwei Karten, was in einem monoweißen Deck viel ausmacht."
+ },
+ "FromCuteToBrute_SLD": {
+  "faz": "Versammelt Legenden aller fünf Farben, viele doppelseitig, und lässt jede mitten im Spiel aufsteigen.",
+  "joga": "Du kannst deinen Kommandeur als Gott spielen, wodurch deine Legenden Mana erzeugen, oder als The Prismatic Bridge, die in jedem Versorgungssegment eine Kreatur oder einen Planeswalker gratis bringt. Karten wie Nicol Bolas, the Ravager und Search for Azcanta werden später zu etwas Größerem. Es gibt viele Rückseiten im Blick zu behalten."
+ },
+ "GoblinStorm_SLD": {
+  "faz": "Flutet das Feld mit Goblins und lässt Zada jeden winzigen Zauber auf alle vervielfachen.",
+  "joga": "Krenko's Command und Dragon Fodder stellen die Bande auf, und ein Zauber wie Expedite, der nur Zada als Ziel hat, wird für jeden Goblin kopiert und zieht einen Stapel Karten. Impact Tremors und Goblin Bombardment sorgen für das Ende. Große Züge dauern, und ein früher Massenentfernungszauber macht dich platt."
+ },
+ "GrandLarceny_OTC": {
+  "faz": "Trifft mit schwer zu blockenden Kreaturen und spielt dann die Karten, die du aus den Bibliotheken der Gegner stiehlst.",
+  "joga": "Deine frühen Kreaturen sind klein und glitschig, und jeder Treffer schickt eine Karte eines Gegners ins Exil, die du später nutzen darfst. Hostage Taker und Thieving Skydiver nehmen sich, was schon auf dem Tisch liegt. Der Haken ist, dass deine Möglichkeiten in jeder Partie anders sind, weil sie vom Deck der anderen abhängen."
+ },
+ "GraveDanger_SCD": {
+  "faz": "Zombies klettern einer nach dem anderen aus dem Friedhof, sodass die Horde auch nach dem Fall wächst.",
+  "joga": "Dein Kommandeur mahlt vier Karten und lässt dich jede Runde einen Zombie aus dem Friedhof wirken, verlorene Kreaturen schmerzen also kaum. Diregraf Captain stärkt die Gruppe, und Gray Merchant of Asphodel saugt den Tisch aus, wenn du viele schwarze bleibende Karten hast. Der Druck baut sich langsam auf und braucht ein paar Runden."
+ },
+ "GraveyardOverdrive_M3C": {
+  "faz": "Füllt die Friedhöfe, um Goyfs aufzustellen, die von selbst wachsen und kostenlos auf deiner Seite landen.",
+  "joga": "Karten wie Stitcher's Supplier und Faithless Looting füllen den Friedhof, und je mehr Kartentypen dort liegen, desto größer werden dein Tarmogoyf und seine Freunde. Disa erzeugt einen neuen, wenn deine Angriffe durchkommen. Ein einziger Effekt, der Friedhöfe exiliert, kann deine ganze Armee schrumpfen lassen."
+ },
+ "GrowingThreat_MOC": {
+  "faz": "Phyrexianer kommen mit Inkubatoren im Schlepptau, aus denen später weitere Monster schlüpfen.",
+  "joga": "Jede gewirkte Phyrexianer-Kreatur hinterlässt einen Inkubator mit Marken, und für {2} dreht er sich zu einem Körper dieser Größe um. Darksteel Splicer und Phyrexian Triniform vervielfachen die Armee, und das proliferate deines Kommandeurs mästet, was schon da ist. Die Kurve ist hoch, und selten reicht das Mana, um alles umzudrehen."
+ },
+ "GuidedByNature_C14": {
+  "faz": "Verteilt Elfen auf dem Tisch, erzeugt mit ihnen riesige Mengen Mana und stürmt dann los.",
+  "joga": "In den ersten Runden spielst du einen Elfen nach dem anderen, und Priest of Titania oder Elvish Archdruid lassen dein Mana explodieren. Den letzten Schlag bringen Overwhelming Stampede oder die Fähigkeit von Ezuri, Renegade Leader. Zu fürchten ist ein Massenentfernungszauber, der fast alles mitnimmt."
+ },
+ "HailCaesar_PIP": {
+  "faz": "Opfert bei jedem Angriff einen Soldaten und wählt zwischen mehr Truppen, Karten oder Direktschaden.",
+  "joga": "Der Trick ist, entbehrliche Körper parat zu haben, denn jeder Kampf gibt dir zwei der drei Belohnungen. Skullclamp und Bastion of Remembrance holen aus jedem Tod noch mehr heraus, und ein breites Feld macht den Spielsteinschaden tödlich. Verschwinden deine kleinen Truppen, geht deinem Kommandeur der Treibstoff aus."
+ },
+ "HatsuneMiku_SLD": {
+  "faz": "Gewinnt bei jeder ankommenden Kreatur Leben, kopiert die besten Spielsteine und nutzt den Überschuss zum Sieg.",
+  "joga": "Mit Trostani im Spiel addiert alles, was ankommt, seine Widerstandskraft zu deinem Leben, und populate verdoppelt einen Spielstein. Ajani's Pridemate und Archangel of Thune wachsen bei jedem Gewinn, und Aetherflux Reservoir kann einen Spieler ausschalten. Viele Lebenspunkte erregen Aufmerksamkeit und halten nicht jede Bedrohung auf."
+ },
+ "HeadsIWinTailsYouLose_SLD": {
+  "faz": "Lebt von Münzwürfen, bei denen jeder Sieg Karten zieht und einen immer größeren Zyklopen aufbaut.",
+  "joga": "Beide Kommandeure beginnen in jedem deiner Kämpfe zu werfen und hören erst auf, wenn du einmal verlierst. Krark's Thumb verbessert deine Chancen enorm, und Chance Encounter kann sogar das Spiel gewinnen, wenn du genug Siege sammelst. Manchmal fällt schon die erste Münze falsch, damit musst du leben können."
+ },
+ "HeavenlyInferno_CMD": {
+  "faz": "Schmuggelt Engel, Dämonen und Drachen direkt von deiner Hand in den Angriff.",
+  "joga": "Halte Kaalia am Leben, greif mit ihr an und leg das Größte ab, was du hältst. Lightning Greaves leistet viel, indem es haste gibt und gezielte Entfernung fernhält. Ein früher Angel of Despair oder Akroma, Angel of Fury verändert das Spiel, doch alle wissen, dass sie deinen Kommandeur töten müssen, und ohne Kaalia wird die Hand teuer."
+ },
+ "InventSuperiority_C16": {
+  "faz": "Hortet Artefakte und opfert je zwei davon für Schaden, Entfernung oder Lebenspunkte.",
+  "joga": "Jedes kleine Teil kann Mana, Körper oder Brennstoff sein, und Thopter Foundry und Myr Retriever halten den Nachschub am Laufen. Master of Etherium lässt die Armee viel härter zuschlagen. Oft stehen dir mehrere Wege zugleich offen, und ein Massenzauber gegen Artefakte lässt dich fast mit leeren Händen zurück."
+ },
+ "JeskaiStriker_TDC": {
+  "faz": "Will in jeder Runde zwei Zauber wirken, damit der zweite kopiert wird oder dir eine Karte zieht.",
+  "joga": "Die Liste stützt sich stark auf billige Spontanzauber und Hexereien wie Opt, Big Score und Swords to Plowshares. Monastery Mentor und Young Pyromancer hinterlassen unterwegs Körper. Mana für die Züge der anderen zurückzuhalten lohnt sich, und im Trubel vergisst man leicht einen Auslöser."
+ },
+ "JumpScare_DSC": {
+  "faz": "Legt Karten verdeckt ins Spiel und dreht sie später als riesige Kreaturen um, angetrieben von Landdrops.",
+  "joga": "Mit Zimone im Spiel löst dein erstes Land pro Zug manifest dread aus, und jedes weitere kann eine verdeckte Karte aufdecken. Ist es ein Worldspine Wurm, erscheint er, ohne dass du seine Kosten bezahlst. Sich zu merken, was unter jeder Karte liegt und wann man sie umdreht, ist hier die eigentliche Arbeit."
+ },
+ "KeenEngineering_FDC": {
+  "faz": "Erzeugt für jedes gewirkte Artefakt einen fliegenden Thopter und tauscht Überschüsse gegen neue Karten.",
+  "joga": "Silver Myr und seine Verwandten beschleunigen dein Mana, und mit Sai bringt jeder einen Thopter mit. Broodstar, Master of Etherium und Psychosis Crawler belohnen das volle Feld und das Kartenziehen. Ein Massenzauber gegen Artefakte löscht fast alles aus, dein Mana eingeschlossen."
+ },
+ "KlingonFury_TRC": {
+  "faz": "Greift mit Klingonen und Kriegern mehrere Gegner zugleich an und spielt zusätzliche Karten aus dem Exil.",
+  "joga": "Worf schickt für jeden angegriffenen Spieler eine Karte ins Exil und lässt dich sie bis zum Ende deines nächsten Zuges nutzen, das Aufteilen lohnt sich also. Shared Animosity und Warleader's Call erhöhen den Schaden. Überall anzugreifen ärgert den ganzen Tisch und macht dich für Gegenangriffe verwundbar."
+ },
+ "LandSWrath_ZNC": {
+  "faz": "Bekommt für jedes ankommende Land Marken und schickt die Länder gleich mit in den Kampf.",
+  "joga": "Zusätzliche Länder pro Zug beschleunigen alles, ob mit Harrow oder mit Khalni Heart Expedition. Emeria Angel und Omnath, Locus of Rage füllen allein dadurch das Feld. Sei vorsichtig beim Angriff mit einem belebten Land, denn stirbt es, verlierst du die Manaquelle."
+ },
+ "LandingParty_TRC": {
+  "faz": "Sammelt Länder mit verschiedenen Namen, um umsonst zu wirken, was oben auf der Bibliothek liegt.",
+  "joga": "Je bunter deine Länder, desto teurer die Karten, die Spock beim Ankommen oder Angreifen wirken kann. M'Ress, Crew Coordinator und Scute Swarm erzeugen bei jedem Land Kreaturen. Was oben liegt, ist Glück, doch Brainstorm oder Ponder helfen beim Ordnen."
+ },
+ "LegendsLegacy_DMC": {
+  "faz": "Umgibt einen Planeswalker mit legendären Kreaturen und Artefakten, die sich gegenseitig stärken.",
+  "joga": "Dein Kommandeur kann eine Legende mit vigilance und indestructible schützen oder nach weiteren graben und dabei Schätze hinterlassen. Heroes' Podium macht das Team dicker, und The Reaver Cleaver überschüttet dich mit Mana, wenn er trifft. Es gibt viele Manasteine und Ausrüstungen, und manchmal fehlen Kreaturen, die sie nutzen."
+ },
+ "LimitBreakFinalFantasyVii_FIC": {
+  "faz": "Wählt einen Kämpfer, stapelt Ausrüstung auf ihn und entscheidet das Spiel im Kampf, während Karten nachkommen.",
+  "joga": "Die ersten Züge gehören billiger Ausrüstung und Landrampe. Dann machen Cloud oder Barret, Avalanche Leader Druck, und Puresteel Paladin sorgt für Nachschub an Karten. Ausrüstung nützt auf leerem Feld nichts, also wirf nicht alle Kreaturen in denselben riskanten Angriff."
+ },
+ "LivingEnergy_DRC": {
+  "faz": "Sammelt Energie durch Artefakte und Artificer und kopiert dann deine besten bleibenden Karten als 5/5-Kreaturen.",
+  "joga": "Saheeli macht im Kampf aus drei Energie eine Kopie mit haste, die du am Ende des Zuges opferst. Kopiere Solemn Simulacrum wegen seiner Effekte oder Triplicate Titan wegen dessen, was er zurücklässt. Ohne Artefakte versiegt die Energie, und das richtige Ziel macht viel aus."
+ },
+ "LoreholdLegacies_C21": {
+  "faz": "Schickt Artefakte aus dem Friedhof ins Exil und bringt von jedem zwei Spielsteinkopien zurück.",
+  "joga": "Zuerst müssen Artefakte in den Friedhof, durch Faithless Looting oder durch Opfern an Osgir. Danach lohnt es sich sehr, Combustible Gearhulk oder Myr Battlesphere zu verdoppeln. Die Kopien fressen Mana und gehen nur zum Hexerei-Zeitpunkt, und Friedhofsexil bricht den Plan ab."
+ },
+ "LoreholdSpirit_SOC": {
+  "faz": "Holt ständig Karten aus deinem Friedhof und bekommt jedes Mal einen 3/2-Geist.",
+  "joga": "Quintorius filtert deine Hand und füllt den Friedhof, danach erzeugt alles, was von dort zurückkehrt oder ins Exil geht, einen Spielstein. Sun Titan, Karmic Guide und flashback auf Faithless Looting halten das am Laufen, und das Ultimate gibt double strike. Beschütze deinen Planeswalker, er zieht Angriffe an."
+ },
+ "MaestrosMassacre_NCC": {
+  "faz": "Tauscht eine Kreatur ein, um Spontanzauber und Hexereien zu kopieren und jede Karte doppelt zu nutzen.",
+  "joga": "Dein erster Spontanzauber oder deine erste Hexerei pro Zug bekommt casualty 2, du brauchst also einen Körper mit Stärke 2 oder mehr zum Opfern. Rekindling Phoenix kommt immer wieder, die Sceada aus Talrand's Invocation passen gut, und ein kopiertes Clone Legion kann das Spiel drehen. Kreaturen sind knapp, und jedes Opfer richtig zu timen ist das Schwierige."
+ },
+ "MarduSurge_TDC": {
+  "faz": "Erzeugt Wellen von Spielsteinen, die gemeinsam angreifen und beim Verlassen Karten oder Gegnerleben bringen.",
+  "joga": "Du stellst Spielsteinmacher auf und greifst jede Runde an, ohne um die vergänglichen zu trauern, denn Zurgo zahlt dir jeden zurück. Hero of Bladehold und Adeline, Resplendent Cathar erhöhen den Druck. Eine breite Wand aus Blockern auf der anderen Seite kann dich zwingen, auf eine Lücke zu warten."
+ },
+ "MastersOfEvil_WHO": {
+  "faz": "Die Schurken der Serie nehmen Leben in großen Brocken, erschaffen Daleks und lassen Gegner ihre Strafe wählen.",
+  "joga": "Jede Runde soll jemand mindestens 3 Lebenspunkte verlieren, denn das bringt einen Dalek und erzwingt eine schurkische Wahl. Dalek Drone schafft das allein beim Ankommen, und Wound Reflection verdoppelt den Schaden am Zugende. Die Wahl liegt bei den Gegnern, du bekommst also nicht immer das gewünschte Ergebnis."
+ },
+ "MercilessRage_C19": {
+  "faz": "Wirft absichtlich ab, weil viele dieser Karten billiger werden oder zurückkehren.",
+  "joga": "Anje filtert deine Hand, und taucht eine Karte mit madness auf, enttappt sie und macht weiter. Fiery Temper und Violent Eruption werden in diesem Kreislauf zu billiger Entfernung, und Bone Miser belohnt jedes Abwerfen. Ohne deinen Kommandeur läuft die Maschine langsamer, und teure Karten können hängen bleiben."
+ },
+ "MindFlayarrrs_CLB": {
+  "faz": "Schreckliche Horrors mit menace mahlen die Gegner, und du behältst das Gute aus ihren Friedhöfen.",
+  "joga": "Jeder Horror, der trifft, wirft Karten aus der Bibliothek dieses Spielers ab, und in deinem Endsegment holst du eine Kreatur oder ein Artefakt von dort unter deine Kontrolle. Mindcrank verlängert den Effekt, wenn Leben verloren geht, und Consuming Aberration wächst mit. Was du bekommst, hängt davon ab, was aufgedeckt wird, die Partien sind also sehr verschieden."
+ },
+ "MindSeize_C13": {
+  "faz": "Schickt die obersten Karten aller Bibliotheken ins Exil und wirkt die Zauber darunter gratis.",
+  "joga": "Je mehr du für deinen Kommandeur bezahlst, desto mehr Optionen deckt er auf, und jeder Angriff lässt dich eine nutzen. Ein zweiter Weg führt über Nekusar, the Mindrazer, der Gegner fürs Ziehen bestraft, das Temple Bell ihnen beschert. Die exilierten Karten sind zufällig, manchmal stützt du dich also auf die Entfernung aus der eigenen Hand."
+ },
+ "MiracleWorker_DSC": {
+  "faz": "Ordnet die Spitze der Bibliothek, damit teure Verzauberungen durch miracle vier Mana billiger werden.",
+  "joga": "Aminatou nutzt in deinem Versorgungssegment surveil, und Karten wie Brainstorm und Ponder legen die richtige Verzauberung für das nächste Ziehen bereit. Sigil of the Empty Throne und Doomwake Giant kippen den Tisch zu dir. Miracle gilt nur für die erste gezogene Karte eines Zuges, also plane einen Schritt voraus."
+ },
+ "MirrorMastery_CMD": {
+  "faz": "Zahl etwas mehr und bekomm alles doppelt, vom Spontanzauber bis zur riesigen Kreatur.",
+  "joga": "Die ersten Züge gehören dem Suchen nach Ländern, denn Kopieren braucht freies Mana. Danach drückt eine verdoppelte Magmatic Force oder Hydra Omnivore den ganzen Tisch, und eine kopierte Collective Voyage bringt dich weit nach vorn. Knifflig ist, alle drei Farben offen zu haben, um die Karte zu wirken und die Kopie noch zu bezahlen."
+ },
+ "MishraSBurnishedBanner_BRC": {
+  "faz": "Kopiert in jedem Kampf ein Artefakt, gibt ihm einen 4/4-Körper und erntet die Effekte vor dem Opfern.",
+  "joga": "Du willst Ziele, die beim Kommen und Gehen etwas bringen, etwa Ichor Wellspring, das pro Kopie zwei Karten zieht. Eine Kopie von Spine of Ish Sah zerstört jede Runde etwas und übernimmt oft das Spiel. Die Kopie verschwindet am Zugende, und ohne gutes Artefakt hat dein Kommandeur wenig zu tun."
+ },
+ "MostWanted_OTC": {
+  "faz": "Versammelt eine Bande Gesetzloser, die angreift, Schätze einheimst und mit der Beute stärker wird.",
+  "joga": "Söldner, Schurken und Assassinen kommen früh, und Olivia zahlt einen Schatz aus, sooft sie jemanden treffen. Mit übrigem Mana kannst du Marken verteilen oder mit Mass Mutiny die Kreaturen des Tisches ausleihen. Kommen die Angriffe nicht mehr durch, kühlt die Maschine ab, also such dir die schwach Verteidigten."
+ },
+ "MultiverseReforged_FRC": {
+  "faz": "Schützt Jace hinter einer Angriffssteuer und nutzt seine Fähigkeiten, um riesige Kreaturen ins Spiel zu mogeln.",
+  "joga": "Gegner müssen 2 bezahlen, um deinen Jace anzugreifen, was Zeit zum Aufbauen von Loyalität verschafft. Die Minus-drei-Fähigkeit tauscht einen schwachen Spielstein gegen eine Überraschung wie Archon of Cruelty, und White Sun's Twilight hilft, diese Spielsteine zu erzeugen. Vier Farben und eine steile Kurve machen die ersten Züge wackelig."
+ },
+ "MutantMenace_PIP": {
+  "faz": "Verbreitet Strahlung am Tisch, mahlt Bibliotheken und mästet Mutanten mit jeder abgeworfenen Karte.",
+  "joga": "Rad-Marken lassen alle mahlen, und jede Karte, die kein Land ist, wird zu +1/+1-Marken auf deinen Kreaturen. Mirelurk Queen zieht dir Karten, während Hardened Scales und Inexorable Tide den Aufstieg beschleunigen. Die Strahlung trifft auch dich und kostet Leben, also behalte deinen Stand im Auge."
+ },
+ "MysticIntellect_C19": {
+  "faz": "Wirkt Spontanzauber und Hexereien erneut aus dem Friedhof und kopiert den ersten davon in jedem Zug.",
+  "joga": "Karten mit flashback wie Think Twice zahlen sich mehrmals aus, sie früh auszugeben kostet also wenig. Burning Vengeance und Secrets of the Dead bringen bei jedem erneuten Wirken Schaden und Karten und zermürben den Tisch. Der Sieg dauert, und Friedhofsexil nimmt dir viele Ressourcen."
+ },
+ "NatureOfTheBeast_C13": {
+  "faz": "Legt Mana als Marken zurück und gibt es später als Schaden, Spielsteine oder größere Kreaturen aus.",
+  "joga": "Ramp, wirke einen teuren Marath und löse die Marken ein, wie es die Lage verlangt. Warstorm Surge und Where Ancients Tread machen aus jedem großen Spielstein Direktschaden, und Avenger of Zendikar füllt das Feld allein. Viel hängt an deinem Kommandeur, deshalb schmerzt Entfernung vor dem Einlösen."
+ },
+ "NatureSVengeance_C18": {
+  "faz": "Wirft Länder weg, weil sie zurückkommen, und profitiert jedes Mal, wenn sie wieder ins Spiel kommen.",
+  "joga": "Lord Windgrace filtert Karten und holt Länder aus deinem Friedhof zurück, was Turntimber Sower und Avenger of Zendikar füttert. Mit all dem Mana hast du am Ende große Körper zum Angreifen. Du musst früh überlegen, was in den Friedhof wandert, und ihn zu exilieren tut sehr weh."
+ },
+ "NecronDynasties_40K": {
+  "faz": "Necrons, die nicht tot bleiben wollen, kriechen für eine weitere Runde aus dem Friedhof.",
+  "joga": "Dein Kommandeur mahlt bei jedem Angriff drei Karten und kann eine Artefaktkreatur behalten, und viele Teile haben zusätzlich unearth. Imotekh the Stormlord antwortet auf Artefaktkarten, die deinen Friedhof verlassen, mit frischen Kriegern, und Living Death kann die ganze Schar zurückholen. Eine Farbe macht das Mana einfach, der Start ist aber langsam."
+ },
+ "ObscuraOperation_NCC": {
+  "faz": "Schmuggelt einen Angreifer an allen Blockern vorbei, filtert dabei die Hand und verteilt double strike.",
+  "joga": "Jeder Angriff macht eine Kreatur unblockbar und lässt sie connive nutzen, dann bekommt eine kleinere double strike, du willst also mindestens zwei auf dem Feld. Thief of Sanity und Tivit, Seller of Secrets zahlen sich reich aus, wenn sie immer durchkommen. Die Körper sind bescheiden, und nach einem leergefegten Feld geht es nur langsam weiter."
+ },
+ "OddsAndEnds_SLD": {
+  "faz": "Ordnet die Spitze der Bibliothek, um beim Angreifen Karten mit ungeraden Kosten gratis zu wirken.",
+  "joga": "Yennett deckt bei jedem Angriff die oberste Karte auf und wirkt sie kostenlos, wenn ihr Manawert ungerade ist, sonst ziehst du einfach. Brainstorm, Sensei's Divining Top und Ponder legen die richtige Karte bereit. Der Rest ist ein Sammelsurium seltsamer Effekte wie Shared Fate, die das Spiel umkrempeln."
+ },
+ "OpenHostility_C16": {
+  "faz": "Greift einen Gegner an, während ein vorher gewählter zweiter denselben Schaden nimmt.",
+  "joga": "Der Plan ist leicht zu verstehen, denn du brauchst nur Kreaturen und eine freie Bahn zu irgendeinem Gesicht. Tana, the Bloodsower füllt das Feld mit Saprolings, und Stonehoof Chieftain macht deine Angriffe viel sicherer. Der gewählte Spieler merkt das früh und geht meist auf deinen Kommandeur los."
+ },
+ "Painbow_DMC": {
+  "faz": "Spielt alle fünf Farben zugleich und belohnt mehrfarbige Karten mit Spielsteinen, Marken und Schaden.",
+  "joga": "Die ersten Züge gehören dem Mana, danach zahlen sich deine mehrfarbigen Karten doppelt aus. Mana Cannons feuert bei jeder davon, und Iridian Maelstrom fegt fast alles weg, was nicht alle fünf Farben hat. Das Mana ist die Schwachstelle und kann deine Hand lahmlegen."
+ },
+ "ParadoxPower_WHO": {
+  "faz": "Wirkt von überall außer der Hand, aus Exil oder Friedhof, und verteilt jedes Mal Marken.",
+  "joga": "Deine Begleiterin schickt Karten zum Spielen ins Exil, und der Doctor belohnt das mit +1/+1-Marken und enttappt in deinem Endsegment Kreaturen mit Marken. Impending Flux und Flaming Tyrannosaurus holen viel aus diesen Zaubern. Es gibt mehrere Zeitfenster zu verwalten, das will geplant sein."
+ },
+ "PartyTime_CLB": {
+  "faz": "Stellt eine Abenteurergruppe aus Klerikern, Schurken, Kriegern und Zauberern auf, viele direkt von oben.",
+  "joga": "Du darfst jederzeit die oberste Karte ansehen und diese Klassen von dort wirken, was wie eine größere Hand ist. Eine volle Gruppe lässt das Team wachsen und gibt deathtouch, und Burakos, Party Leader schlägt noch tiefer zu. Skullclamp tauscht kleine Körper gegen Karten, Stick Together stutzt allerdings auch deine Überzähligen."
+ },
+ "PeaceOffering_BLC": {
+  "faz": "Verteilt Karten und Geschenke am Tisch, während die eigenen Kreaturen wachsen und abheben.",
+  "joga": "Jeder gewirkte Zauber gibt einem Gegner eine Karte und einer Kreatur eine +1/+1-Marke, und der zweite im Zug zieht dir zwei. Psychosis Crawler und Triskaidekaphile freuen sich über die volle Hand. Deals verschaffen dir Zeit, doch denk daran, dass du auch die fütterst, die dich später ausschalten wollen."
+ },
+ "PeerThroughTime_C14": {
+  "faz": "Häuft Manasteine an, zieht viele Karten und macht mit Seeungeheuern und Sphinxen Schluss.",
+  "joga": "Am Anfang legst du Thran Dynamo und andere Artefakte und schickst gegnerische Bedrohungen zurück oder schrumpfst sie. Teferi enttappt diese Quellen und beschleunigt Züge wie Breaching Leviathan oder Rite of Replication. Der Start ist zäh, ein sehr aggressiver Gegner kann dich also treffen, bevor du aufgebaut bist."
+ },
+ "PhantomPremonition_KHC": {
+  "faz": "Legt Karten für später ins Exil und bekommt dabei jedes Mal einen fliegenden Geist.",
+  "joga": "Mit foretell zahlst du in Raten, während Effekte wie Ghostly Flicker Kreaturen entfernen und zurückbringen, um deren Ankunftseffekte zu wiederholen. Die Geister sammeln sich, bis die Luftwaffe ernst wird, vor allem mit Empyrean Eagle. Der Schaden kommt spät, und du musst dir merken, was du beiseitegelegt hast."
+ },
+ "PlanarPortal_AFC": {
+  "faz": "Spielt Karten direkt aus dem Exil und bekommt jedes Mal einen Schatz für immer größere Zauber.",
+  "joga": "Dein Endsegment reicht dir ständig eine Karte, die eine Weile spielbar bleibt, also halte Mana frei, um sie nicht zu verschwenden. Theater of Horrors und Light Up the Stage öffnen weitere solche Fenster, und Marionette Master lässt jeden verbrauchten Schatz einen Gegner treffen. Was ungespielt im Exil bleibt, ist weg."
+ },
+ "PlaneswalkerParty_CMM": {
+  "faz": "Stellt mehrere Planeswalker auf und bewacht sie, bis ihre Fähigkeiten den Tisch übernehmen.",
+  "joga": "Mauern, Spielsteine und Sperren wie Silent Arbiter halten Angriffe ab, während dein Kommandeur einem in deinem Endsegment Loyalität gibt. Deepglow Skate verdoppelt alles auf einmal, und The Chain Veil lässt dich erneut aktivieren. All die Fähigkeiten zu ordnen will überlegt sein, und der Tisch nimmt dich ins Visier."
+ },
+ "PlunderTheGraves_C15": {
+  "faz": "Lässt eigene Kreaturen absichtlich sterben, weil in jedem deiner Endsegmente eine zurückklettert.",
+  "joga": "Kreaturen wie Sakura-Tribe Elder opfern sich selbst und füttern die Erfahrung deines Kommandeurs. Jede Runde kommt etwas Nützliches zurück, und Mycoloth oder Spider Spawning bauen ein Feld, das breit genug für den Kampfsieg ist. Der Aufbau ist langsam, und Friedhofsexil zerlegt den Plan."
+ },
+ "PoliticalPuppets_CMD": {
+  "faz": "Verschenkt eigene bleibende Karten an die Gegner und kassiert dafür Karten und Leben.",
+  "joga": "Du verteilst unbequeme Geschenke wie Goblin Cadets und schließt Deals, während Ghostly Prison und Propaganda Angriffe woandershin lenken. Insurrection kann Schluss machen, wenn das Feld voller Kreaturen ist. Einen offensichtlichen Weg zum Sieg gibt es nicht, das Deck passt also zu Leuten, die gern am Tisch reden und feilschen."
+ },
+ "PowerHungry_C13": {
+  "faz": "Erzeugt haufenweise Kobolde und andere Spielsteine, nur um sie gewinnbringend einzutauschen.",
+  "joga": "Dein Kommandeur kommt mit einer Schar 0/1-Spielsteine, die allein niemanden schrecken. Goblin Bombardment macht daraus Schaden und Fecundity Karten. Es lohnt sich, auf eins dieser Teile zu warten, bevor du deine Körper ausgibst, denn ohne Opfermöglichkeit sitzt du auf vielen schwachen Kreaturen."
+ },
+ "PrimalGenesis_C19": {
+  "faz": "Beginnt mit einem großen Nashorn-Spielstein und macht beim Angreifen immer mehr Kopien davon.",
+  "joga": "Dein Kommandeur kommt mit einem Nashorn, und jeder Angriff von Ghired vervielfacht deinen besten Spielstein. Second Harvest und Full Flowering können die Armee in einem Moment verdoppeln. Alles hängt an vorhandenen Körpern, ein Massenentfernungszauber gegen Kreaturen wirft dich fast auf null zurück."
+ },
+ "PrismariArtistry_SOC": {
+  "faz": "Wirkt große Zauber, um fliegende Elementare passender Größe zu erzeugen, und kopiert, was geht.",
+  "joga": "Hast du in diesem Zug einen Spontanzauber oder eine Hexerei gewirkt, bringt Rootha vor deinem Angriff einen fliegenden X/X-Elementar mit haste ins Spiel. Je teurer der Zauber, desto größer die Kreatur, Magma Opus ist das offensichtliche Beispiel. Die hohe Kurve macht die ersten Züge ruhig, deshalb zählt Rampe wie Mana Geyser."
+ },
+ "PrismariPerformance_C21": {
+  "faz": "Wirkt teure Spontanzauber und Hexereien und holt große Elementare daraus.",
+  "joga": "Du sammelst Manasteine und Schätze, bis du Zauber ab Kosten von 5 bezahlen kannst, die dann eine 4/4-Kreatur hinterlassen. Metallurgic Summonings und Veyran, Voice of Duality holen aus jedem noch mehr heraus. Die Kurve ist sehr hoch, die ersten Züge sind also meist Vorbereitung."
+ },
+ "QuandrixUnlimited_SOC": {
+  "faz": "Setzt auf Zauber mit X in den Kosten, die mit wachsendem Kommandeur billiger und größer werden.",
+  "joga": "Dein erster X-Zauber pro Zug gibt Zimone zwei Marken, und jede Marke verbilligt den nächsten. Hydroid Krasis und Primordial Hydra kommen viel größer an, als deine Länder vermuten lassen. Stirbt Zimone, ist der Rabatt weg, und die Marken neu aufzubauen kann dich die Initiative kosten."
+ },
+ "QuantumQuandrix_C21": {
+  "faz": "Verdoppelt jeden Spielstein, den du erzeugen würdest, und flutet den Tisch mit Fraktalen und Co.",
+  "joga": "Mit Adrix and Nev im Spiel gibt jeder Spielsteinmacher doppelt so viel, und Rite of Replication wird besonders gut. Curiosity Crafter macht aus Angriffen Karten, und Esix, Fractal Bloom tauscht deine Spielsteine gegen Kopien besserer Kreaturen. Das Mitzählen wächst schnell an, und ohne Kommandeur lässt das Tempo nach."
+ },
+ "QuickDraw_OTC": {
+  "faz": "Reiht billige Zauber in einem Zug, kopiert die besten und brennt langsam den ganzen Tisch nieder.",
+  "joga": "Die ersten Züge verbringst du damit, Karten zu ziehen und Teile wie Guttersnipe aufzubauen, das Gegner bei jedem Spontanzauber oder jeder Hexerei trifft. Ab dem dritten Zauber eines Zuges kann Stella Lee kopieren. Die Züge werden lang und die Reihenfolge ist wichtig, und deine Kreaturen blocken schwach."
+ },
+ "RainingCatsAndDogs_SLD": {
+  "faz": "Katzen und Hunde holen sich gegenseitig herbei, bis das Haus voller Spielsteine ist.",
+  "joga": "Ein Hund bringt eine Katze und umgekehrt, wer beide Familien mischt, lässt das Feld also schnell wachsen. Anointed Procession verdoppelt die Spielsteine, und Beastmaster Ascension macht aus dem Rudel den letzten Angriff. Mit freiem Mana verursacht dein Kommandeur außerdem Schaden und gibt Leben, was bei festgefahrenem Feld hilft."
+ },
+ "ReapTheTides_CMR": {
+  "faz": "Spielt zusätzliche Länder, zieht bei jedem eine Karte und macht mit Kreaturen aus der Tiefe Schluss.",
+  "joga": "Liegt Aesi, gehen dir selten die Möglichkeiten aus, denn jedes Land bringt eine weitere Karte. Avenger of Zendikar, Tromokratis und andere Riesen schlucken all das Mana. Es gibt viele teure Kreaturen und wenig billige Verteidigung, die ersten Züge können also eng werden."
+ },
+ "RebellionRising_ONC": {
+  "faz": "Schickt Spielsteine mit double strike in die Schlacht und findet bei jedem Angriff neue Karten.",
+  "joga": "Du erzeugst mit Assemble the Legion und Freunden Körper und greifst immer weiter an, denn erst der Angriff gibt die exilierte Karte frei. Goldwardens' Gambit kann fünf Rebellen mit haste auf einmal ablegen. So weit vorn zu spielen macht dich anfällig für Massenentfernung, Clever Concealment solltest du also behalten."
+ },
+ "ReignOfDragons_FDC": {
+  "faz": "Spielt Drachen, die paarweise auftauchen und alles im Weg verbrennen.",
+  "joga": "Während du mit den Orbs und Dragonlord's Servant rampst, hältst du kleinere Kreaturen mit Entfernung wie Lightning Bolt in Schach. Mit Lathliss im Spiel bringt jeder Drache, der kein Spielstein ist, ein 5/5-Geschwister mit, und Scourge of Valkas macht daraus Schaden. Die hohen Kosten sind die Schwachstelle."
+ },
+ "RevenantRecon_MKC": {
+  "faz": "Nutzt surveil, um den Friedhof zu füllen, und holt pro Zug eine Kreatur zurück, die kleiner als Mirko ist.",
+  "joga": "Jedes surveil macht Mirko größer, und in deinem Endsegment holt er eine Kreatur mit weniger Stärke zurück, Geduld erweitert also deine Auswahl. Doom Whisperer und Unshakable Tail treiben das an, und Rise of the Dark Realms kann die Partie beenden. Friedhofshass vom Tisch bremst dich stark."
+ },
+ "RevivalTranceFinalFantasyVi_FIC": {
+  "faz": "Wirft und mahlt die besten Karten weg, um sie später wiederzubeleben, jedes Mal mit mehr Kreaturen.",
+  "joga": "Am Anfang füllen Karten wie Stitcher's Supplier und Big Score deinen Friedhof. Cyan, Vengeful Samurai wird billig, sobald er voll ist, und Sun Titan holt bei jedem Angriff kleinere Teile zurück. Schau vor jedem Zug in den Friedhof, denn die Hälfte deiner Optionen liegt dort."
+ },
+ "RidersOfRohan_LTC": {
+  "faz": "Menschen rufen in jedem Kampf Verstärkung und kämpfen um die Monarchenkrone für Extrakarten.",
+  "joga": "Schon ein neuer Mensch pro Zug lässt deinen Kommandeur zwei Ritter mit haste erzeugen, und bei sechs Menschen ziehst du auch noch. Éomer, King of Rohan und Shared Animosity lassen den Ansturm richtig zählen. Die Krone zu halten braucht Blocker, denn der Tisch will sie dir abnehmen."
+ },
+ "RiveteersRampage_NCC": {
+  "faz": "Schickt große Kreaturen per blitz sofort in den Angriff, zieht eine Karte und opfert sie am Zugende.",
+  "joga": "Ab etwa Zug vier oder fünf kann fast jede große Kreatur mit haste ankommen und etwas zurücklassen. Woodfall Primus und Mitotic Slime sterben gern, und Warstorm Surge lässt jede Ankunft Schaden machen. Die Kurve ist hoch, eine Hand ohne Rampe hat es anfangs also schwer."
+ },
+ "RuthlessRegiment_C20": {
+  "faz": "Sammelt eine Schar Menschen, die härter zuschlägt, solange ihr Kommandeur da ist.",
+  "joga": "Du bringst billige Rekruten, stärkst sie mit Jirina und Thalia's Lieutenant und greifst früh an. Xathrid Necromancer und Zulaport Cutthroat sorgen dafür, dass deine Verluste etwas bringen. Der frühe Druck ist stark, doch große Blocker und Massenentfernung können dir die Luft nehmen."
+ },
+ "Science_PIP": {
+  "faz": "Wirkt Artefakte, sammelt Energie und gibt sie für stärkere Angriffe, Karten und verlorene Teile aus.",
+  "joga": "Jeder Artefaktzauber füllt deinen Vorrat auf, und dein Kommandeur lässt dich spontan entscheiden, wofür du ihn ausgibst. Panharmonicon und Mystic Forge halten den Fluss in Gang, bis deine Maschinen den anderen über den Kopf wachsen. Du musst die Energie genau mitzählen und abwägen, wann du für einen großen Rückholzug sparst."
+ },
+ "ScionsSpellcraftFinalFantasyXiv_FIC": {
+  "faz": "Wirkt Nichtkreaturenzauber, um den Tisch nach und nach auszusaugen und am Zugende Karten zu ziehen.",
+  "joga": "Die Anfangsphase verbringst du mit Manasteinen und Verteidigung, bis Y'shtola auftaucht. Von da an ziehen Karten wie Into the Story und Syphon Mind zugleich Karten und machen Schaden, und Hermes, Overseer of Elpis lässt Vögel zurück. Ohne deinen Kommandeur verliert der Plan viel Biss und wird deutlich langsamer."
+ },
+ "ScrappySurvivors_PIP": {
+  "faz": "Behängt Kreaturen mit Auren und Ausrüstung, schickt sie los und sammelt unterwegs Schrott-Spielsteine.",
+  "joga": "Du bringst eine Kreatur ins Spiel, hängst ihr etwas an und greifst an, während dir Schrott zusätzliche Karten zum Spielen gibt. All That Glitters und Puresteel Paladin werden mit mehr Artefakten und Verzauberungen besser. Eine voll ausgerüstete Kreatur zu verlieren kostet Tempo, auch wenn Dogmeat eines der Teile zurückholen kann."
+ },
+ "SeizeControl_C15": {
+  "faz": "Verbilligt Spontanzauber und Hexereien immer weiter, bis selbst die großen sehr wenig kosten.",
+  "joga": "Erfahrung bekommst du, wenn du immer teurere Zauber wirkst, die Reihenfolge ist also sehr wichtig. Ein paar Stufen höher werden Comet Storm und Blue Sun's Zenith riesig, und Mizzix's Mastery nutzt deinen Friedhof noch einmal. Kreaturen sind rar, und ohne deinen Kommandeur liegt die Hand schwer."
+ },
+ "SilverquillInfluence_SOC": {
+  "faz": "Verzaubert eigene und fremde Kreaturen, hetzt Gegner aufeinander und zieht daraus Karten.",
+  "joga": "Jede ankommende Verzauberung lässt dich einen möglichen Blocker tappen und mit goad belegen, und Angriffe von Kreaturen mit deinen Auren bringen Karten. Coercive Impetus auf einer fremden Bedrohung lässt sie für dich arbeiten. Eldrazi Conscription kann Partien beenden, der Verlust einer verzauberten Kreatur tut trotzdem weh."
+ },
+ "SilverquillStatement_C21": {
+  "faz": "Belohnt Angriffe auf deine Gegner mit Karten und Inklings, während deine Kreaturen Marken sammeln.",
+  "joga": "Du redest den Tisch mit Breena und Combat Calligrapher dazu, sich selbst zu bekämpfen, und Ghostly Prison macht deine Seite weniger verlockend. Deine Kreaturen wachsen, ohne dich zu entblößen, bis es Zeit zum Zuschlagen ist. Viel hängt von den Gegnern ab, und ein Tisch, der den Köder nicht schluckt, bremst dich."
+ },
+ "SliverSwarm_CMM": {
+  "faz": "Jedes Remasuri teilt seine Fähigkeit mit allen, und die Toten kehren für einen weiteren Angriff zurück.",
+  "joga": "Mit Mana aller fünf Farben, unterstützt von Manaweft Sliver und Co., bekommt der Schwarm mit jedem Teil Flügel, haste und Größe dazu. Nach einer Massenentfernung holt der encore deines Kommandeurs Kopien direkt aus dem Friedhof, und Sliver Hivelord macht die Gruppe unzerstörbar. All die Fähigkeiten zu addieren braucht Konzentration."
+ },
+ "SneakAttack_ZNC": {
+  "faz": "Schleust Schurken an Blockern vorbei, mahlt, wen es trifft, und zieht daraus Karten.",
+  "joga": "Schwer zu blockende Kreaturen wie Slither Blade sorgen von Anfang an für Schaden. Sind die gegnerischen Friedhöfe gefüllt, stärkt Soaring Thought-Thief die Truppe, und Consuming Aberration wird riesig. Deine Körper sind klein, deshalb machen ein Feld voller Flieger oder ein Massenentfernungszauber richtig Ärger."
+ },
+ "SpiritSquadron_VOC": {
+  "faz": "Fliegende Geister ziehen über die Verteidigung hinweg, und die echten lassen bei Treffern oder Tod weitere zurück.",
+  "joga": "Jeder Geist unter deiner Kontrolle verbilligt deinen Kommandeur, die frühen Züge zählen also viel. Drogskol Captain und Supreme Phantom stärken den Schwarm, und Haunted Library macht sogar aus den Verlusten der Gegner Verstärkung. Die Körper sind klein und leiden unter Massenentfernung, leere die Hand also nicht auf einmal."
+ },
+ "SquirreledAway_BLC": {
+  "faz": "Züchtet einen Schwarm Eichhörnchen als Mana oder Futter und saugt den Tisch aus, wenn sie sterben.",
+  "joga": "Die Eichhörnchen tauchen früh auf, und Hazel kopiert am Ende jedes deiner Züge einen Spielstein. Skullclamp tauscht Spielsteine gegen Karten, während Zulaport Cutthroat den Gegnern für jede verlorene Kreatur Leben abnimmt. Das Feld wird schnell voll, leg dir also genug Spielsteine und Marken bereit."
+ },
+ "StalwartUnity_C16": {
+  "faz": "Verteilt Karten und Länder an den ganzen Tisch und versteckt sich hinter Angriffssteuern.",
+  "joga": "Anfangs mögen dich alle, und Ghostly Prison samt Propaganda helfen, den Frieden zu wahren. Psychosis Crawler macht aus deinen eigenen Zügen Lebensverlust für die Gegner. Der Haken ist, dass deine Großzügigkeit auch sie bewaffnet, und zum Gewinnen musst du den richtigen Moment wählen, mit dem Nettsein aufzuhören."
+ },
+ "SubjectiveReality_C18": {
+  "faz": "Ordnet die Spitze der Bibliothek, damit die richtigen Karten genau zur richtigen Zeit kommen.",
+  "joga": "Aminatou zieht und legt eine Karte zurück obenauf, was das miracle von Terminus oder Entreat the Angels vorbereitet. Sie blinkt auch deine bleibenden Karten, um Ankunftseffekte wie den von Mulldrifter zu wiederholen. Du musst ein, zwei Züge vorausplanen, und ohne diese Vorbereitung bleiben die teuren Karten auf der Hand."
+ },
+ "SultaiArisen_TDC": {
+  "faz": "Mahlt die eigene Bibliothek, nutzt den Friedhof als zweite Hand und macht Zombies, wenn Karten ihn verlassen.",
+  "joga": "Teval mahlt beim Angreifen drei Karten und holt ein Land zurück, was schon einen Zombie-Druiden erzeugt. Life from the Loam hält das Rad am Drehen, und Living Death kann das ganze Feld auf einmal drehen. Im Friedhof verstecken sich viele Optionen, die Züge dauern also, und ein gut getimtes Exil tut weh."
+ },
+ "SwellTheHost_C15": {
+  "faz": "Kleine Kreaturen bringen Erfahrung, und die wird zu Marken auf wem du willst.",
+  "joga": "Du spielst billige Körper wie Elvish Visionary, und bald macht jeder Kampf aus einem davon eine echte Bedrohung. Orochi Hatchery liefert Schlangen in Massen, und Kaseto, Orochi Archmage lässt eine an den Blockern vorbei. Ohne deinen Kommandeur auf dem Feld bleibt die Armee klein."
+ },
+ "SwornToDarkness_C14": {
+  "faz": "Ruft Dämonen und Zombies, opfert die Überzähligen und lässt den Tisch langsam ausbluten.",
+  "joga": "Ein zähes Spiel mit viel Entfernung und Kreaturen, die auch beim Sterben noch etwas bringen. Ghoulcaller Gisa macht aus einem großen Körper eine Menge Zombies, und Gray Merchant of Asphodel saugt alle Gegner auf einmal aus. Als monoschwarzes Deck hat es Artefakten und Verzauberungen kaum etwas entgegenzusetzen."
+ },
+ "SymbioticSwarm_C20": {
+  "faz": "Sammelt Schlüsselwörter im Friedhof und gibt sie deinen Kreaturen als Marken.",
+  "joga": "Zuerst füllst du den Friedhof, etwa mit Satyr Wayfinder, und suchst nach flying, trample oder indestructible. Kommt Kathril ins Spiel, erhalten deine Kreaturen diese Fähigkeiten, und er wächst mit, oft schon bedrohlich für Kommandeurschaden. Wird dein Friedhof vorher exiliert, bleibt dir wenig."
+ },
+ "TemurRoar_TDC": {
+  "faz": "Rampt und legt einen Drachen nach dem anderen hin, mit Karten und Schaden bei der Ankunft.",
+  "joga": "In den ersten Zügen holst du Länder und bringst Eshki, die mit jeder gewirkten Kreatur wächst. Dann kommen Bedrohungen wie Atarka, World Render und Scourge of the Throne, und Dragon Tempest gibt haste und Schaden bei der Ankunft. Die Kurve ist steil, behalte also Starthände mit Rampe."
+ },
+ "TheFantasticFour_MSC": {
+  "faz": "Wirkt jede Runde einen Nichtkreaturenzauber, um vor dem Kampf die Boni des Teams anzuschalten.",
+  "joga": "Ist der Auslöser aktiv, baut Invisible Woman Mauern, Mister Fantastic zieht Karten, und The Thing sammelt Marken. Landrampe wie Cultivate und Three Visits schaltet ihn früh an. Die größeren aktivierten Fähigkeiten wollen alle vier Farben zugleich, was deine Länder nicht immer liefern."
+ },
+ "TheHostsOfMordor_LTC": {
+  "faz": "Sammelt eine Ork-Armee, füllt den Friedhof und holt die Monster Mordors wieder heraus.",
+  "joga": "Deine Nichtkreaturenzauber füttern über Saruman, the White Hand die Armee mit amass, und schon das Wirken deines Kommandeurs holt eine Kreatur aus dem Friedhof. Living Death oder Reanimate können eine verloren geglaubte Partie drehen. Die Kurve ist hoch und das Timing zählt, die frühen Züge brauchen also Sorgfalt."
+ },
+ "TheRuinousPowers_40K": {
+  "faz": "Chaosdämonen lassen den Tisch bluten, und jeder verlorene Punkt bringt durch cascade Gratiszauber.",
+  "joga": "Alles steht und fällt mit der Reihenfolge, denn erst sollen Gegner Leben verlieren und dann wirkst du aus der Hand, um cascade zu bekommen. Great Unclean One saugt in deinem Endsegment, und Be'lakor, the Dark Master füllt die Hand auf Kosten deines eigenen Lebens. Viele teure und textreiche Karten, etwas Vertrautheit hilft."
+ },
+ "TimelessWisdom_C20": {
+  "faz": "Nutzt ständig cycling und sammelt dabei jedes Mal Spielsteine, Schaden oder Leben.",
+  "joga": "Dein erstes cycling pro Zug ist gratis, die Hand bleibt also auch mit wenig Mana in Bewegung. Drake Haven, Astral Drift und Lightning Rift belohnen jedes Abwerfen, und mit diesen Teilen gewinnst du. Ohne eines davon gräbst du nur, und es gibt viele Auslöser zu bedenken."
+ },
+ "TimeyWimey_WHO": {
+  "faz": "Verstaut Karten mit suspend in der Zeit und entlässt sie später, was Mitreisende stärkt.",
+  "joga": "Beim Angreifen lässt dein Kommandeur eine neue Karte suspendieren, und die Begleiterin wächst mit all den Zeitmarken. Clockspinning und The Wedding of River Song beschleunigen oder füttern die Warteschlange. Du musst wissen, wann was kommt, und in einer kurzen Partie reicht die Zeit kaum."
+ },
+ "TinkerTime_MOC": {
+  "faz": "Stellt verschiedene Artefakt-Spielsteine her und bekommt umso größere Gremlins, je mehr Arten du hast.",
+  "joga": "Misch Schätze, Speisen, Hinweise und Thopter, denn der Gremlin im Endsegment bekommt für jeden Spielstein mit anderem Namen eine Marke. Academy Manufactor liefert dir gleich drei Arten, und Tireless Provisioner begleitet deine Landdrops. Bis dein Kommandeur auftaucht, wirkt der Anfang zerfasert."
+ },
+ "TokenTriumph_SCD": {
+  "faz": "Füllt das Schlachtfeld mit Spielsteinen und stärkt dann alle für einen großen Angriff.",
+  "joga": "Jedes Mal, wenn dein Kommandeur getappt wird, bekommst du einen Soldaten mit lifelink, und Presence of Gond macht das leicht, weil er so eine Tappmöglichkeit bekommt. Steht das Feld breit, können Overrun oder Collective Blessing die Partie entscheiden. Massenentfernung schmerzt sehr, also leg nicht alles auf einmal ab."
+ },
+ "TramplesaurusRex_FDC": {
+  "faz": "Beschleunigt früh das Mana, bringt riesige Kreaturen und trampelt über alles hinweg.",
+  "joga": "Elfen gehen voran, damit Carnage Tyrant oder Gigantosaurus früher als geplant kommen. Ghalta wird umso billiger, je mehr Stärke du auf dem Feld hast, und Garruk's Uprising gibt trample und Karten. Fast alles hängt an Kreaturen, nach einer Massenentfernung beginnst du also von vorn."
+ },
+ "TrickyTerrain_M3C": {
+  "faz": "Bringt viele Länder ins Spiel und macht jedes wertvoller, als Kreatur, Kopie oder Extramana.",
+  "joga": "Mit 44 Ländern im Deck gerätst du selten ins Hintertreffen, und Omo markiert weiter Länder, die dann jeder Landtyp sind. Scute Swarm und Avenger of Zendikar machen aus den Landdrops eine Armee. Zwischen deinen Sonderländern gibt es viele eigenartige Zusammenspiele, lies also in Ruhe."
+ },
+ "TurtlePower_TMC": {
+  "faz": "Greift mit Schildkröten, Ninjas und Mutanten an, die Marken sammeln und Karten ziehen, wenn sie durchkommen.",
+  "joga": "Die vier Schildkröten arbeiten als Partner, jede übernimmt einen Teil des Plans, von Spielsteinen bis Marken. Kommt dein fünffarbiger Kommandeur mit haste, lässt ein breiter Angriff das Feld wachsen und füllt die Hand. Alle Farben zu sammeln kann dauern, und Vigor macht Blocken zu einer schlechten Idee."
+ },
+ "TyranidSwarm_40K": {
+  "faz": "Ein Alienschwarm schlüpft voller +1/+1-Marken und zieht dir Karten, wenn er stirbt.",
+  "joga": "Viele Kreaturen haben ravenous, je mehr Mana du sammelst, desto größer kommen sie an, Rampe zählt also wirklich. Hardened Scales verstärkt jeden Schwung Marken, und Screamer-Killer schlägt zu, sooft du etwas Riesiges wirkst. Ein gestorbener Kommandeur kommt mit zusätzlichen Marken zurück, das lindert die Steuer."
+ },
+ "UndeadUnleashed_MIC": {
+  "faz": "Eine Zombiearmee, die beim Tod als Spielsteine zurückkehrt und gegen Karten eingetauscht werden kann.",
+  "joga": "Du füllst das Feld und machst dir um Verluste wenig Sorgen, denn ein gefallener Zombie lässt meist einen neuen zurück. Ravenous Rotbelly macht aus deinen Opfern Druck auf die Gegner, und Endless Ranks of the Dead lässt die Horde weiterwachsen. Die Spielsteine mit decayed können nicht blocken, lass dich also nicht offen."
+ },
+ "UpgradesUnleashed_NEC": {
+  "faz": "Rüstet Kreaturen auf, die Runde um Runde wachsen und Geist-Spielsteine zur Unterstützung rufen.",
+  "joga": "Jede ankommende Aura oder Ausrüstung bringt einen Spielstein mit menace mit, und in deinem Endsegment bekommt alles Modifizierte eine +1/+1-Marke. Bear Umbra oder Komainu Battle Armor machen aus einer gewöhnlichen Kreatur eine echte Gefahr, und Silkguard schützt die Investition im richtigen Moment. Alles auf einen Körper zu stapeln ist riskant."
+ },
+ "UrzaSIronAlliance_BRC": {
+  "faz": "Baut Konstrukte, die mit jedem deiner Artefakte wachsen und mit menace angreifen.",
+  "joga": "Artefaktkreaturen verbilligen deinen Kommandeur, und liegt er einmal, gibt er dir in jedem deiner Endsegmente ein neues Konstrukt. Myr Battlesphere und Thopter Shop verbreitern die Armee, und Cranial Plating macht jedes davon zur Gefahr. Ein Massenzauber gegen Artefakte nimmt dir fast alles, halte also etwas zurück."
+ },
+ "VampiricBloodline_VOC": {
+  "faz": "Vampire greifen an, horten Blut-Spielsteine und schmuggeln damit mehr Verwandte aus deiner Hand.",
+  "joga": "Zuerst musst du Schaden machen, denn verletzte Spieler bringen dir am Zugende die Spielsteine. Mit zwei auf Vorrat lässt ein Angriff deines Kommandeurs einen teuren Vampir in den Kampf fallen, und Stromkirk Captain oder Crossway Troublemakers machen das Blocken unangenehm. Ohne Kommandeur kann die Hand sperrig wirken."
+ },
+ "VampiricBloodlust_C17": {
+  "faz": "Jeder gewirkte Vampir bringt einen zweiten mit, und das Rudel wächst, wenn Edgar angreift.",
+  "joga": "Das Feld füllt sich schnell, weil die Spielsteine auch entstehen, während dein Kommandeur in der Kommandozone wartet. Captivating Vampire und Door of Destinies machen die Armee schwer zu stoppen, und Blood Artist bestraft jeden, der sie wegfegen will. Schwierig wird das Nachziehen, sobald die billigen Kreaturen aufgebraucht sind."
+ },
+ "VelociRampTor_LCC": {
+  "faz": "Riesige Dinosaurier, die einmal pro Zug beim Ankommen eine Bonuskarte mitbringen.",
+  "joga": "Beginne mit Rampe durch Drover of the Mighty und Freunde, leg dann die Ungetüme ab und lass deinen Kommandeur einmal pro Zug discover nach der Widerstandskraft des Neuankömmlings nutzen. Wrathful Raptors gibt erlittenen Schaden zurück, und Earthshaker Dreadmaw füllt die Hand. Ohne Rampe braucht das Deck lange."
+ },
+ "VirtueAndValor_WOC": {
+  "faz": "Behängt Kreaturen mit Auren und Rollen und zieht Karten, wenn sie treffen.",
+  "joga": "Dein Kommandeur heftet beim Ankommen und Angreifen einer anderen Kreatur eine Virtuous Role an, und jede verzauberte Kreatur, die einen Spieler trifft, zieht dir eine Karte. Ethereal Armor und Ancestral Mask wachsen auf einem Feld voller Verzauberungen rasch. Entfernung als Antwort auf eine Aura tut weh, wähl das Ziel also sorgfältig."
+ },
+ "WadeIntoBattle_C15": {
+  "faz": "Bringt einen Riesen nach dem anderen und lässt deinen Kommandeur mit jedem wachsen.",
+  "joga": "Nach ein paar Runden mit Manasteinen wirkst du Kreaturen ab Kosten von 5 und greifst mit der größten an. Gisela, Blade of Goldnight und Sunrise Sovereign machen Kämpfe für alle anderen zur Qual. Die Kurve ist steil, eine Starthand ohne Beschleunigung steht also meist still."
+ },
+ "WakandaForever_MSC": {
+  "faz": "Sammelt Vibranium für große Artefakte und nutzt die Monarchenkrone zum Ziehen und Verhandeln.",
+  "joga": "T'Challa erzeugt beim Ankommen und Angreifen einen Vibranium-Spielstein und bekommt Marken von jedem teuren Artefakt. So kommen Gilded Lotus und Metalwork Colossus früh heraus. Als Monarch ziehst du Karten, wirst aber auch zur Zielscheibe, also halte etwas Verteidigung bereit."
+ },
+ "WeAreTheBorg_TRC": {
+  "faz": "Baut ein Kollektiv verstärkter Artefaktkreaturen auf und assimiliert die Kreaturen der Gegner.",
+  "joga": "Mit The Borg Queen bekommen deine Artefaktkreaturen +2/+2, und jeder ihrer Angriffe holt eine Kreatur aus der Bibliothek von jemandem. Supplementation Node und Co-Option Adjutant belohnen durchgekommene Treffer. Ohne Kommandeur schrumpfen deine Spielsteine, also schütz ihn mit Swiftfoot Boots."
+ },
+ "WitherbloomPestilence_SOC": {
+  "faz": "Erzeugt Plagegeister und andere Wegwerfkreaturen und opfert sie für Karten, Leben und Aussaugen.",
+  "joga": "Kleine Körper füllen deine Seite, und Dina zieht dir beim ersten Opfer jedes Zuges eine Karte. Blood Artist und Zulaport Cutthroat lassen jeden Tod die Gegner Leben kosten. Die Auslöser stapeln sich schnell, und das Deck tut sich schwer, wenn Kreaturen exiliert statt zerstört werden."
+ },
+ "WitherbloomWitchcraft_C21": {
+  "faz": "Gewinnt und zahlt Leben mit Absicht, um Gegner auszusaugen und Kreaturen aufzupumpen.",
+  "joga": "Dina, Soul Steeper und Sanguine Bond lassen jede Heilung den anderen wehtun, und Willowdusk macht aus der Lebensveränderung eines Zuges Marken. Damnable Pact und Verwandte geben dein eigenes Leben aus, wenn es sich lohnt. Du musst mitzählen, was du in jedem Zug gewonnen hast, und deinen Stand nicht zu tief sinken lassen."
+ },
+ "WorldShaper_EOC": {
+  "faz": "Opfert Länder für Karten, holt sie aus dem Friedhof zurück und bestraft den Tisch für jedes.",
+  "joga": "Du rampst früh und nutzt station auf Hearthhull, bis es abhebt, dann kostet jedes geopferte Land jeden Gegner 2 Lebenspunkte. Splendid Reclamation bringt alle auf einmal zurück, und Titania, Protector of Argoth hinterlässt Elementare. Zähl dein Mana, bevor du opferst."
+ },
+ "WretchedRanks_FDC": {
+  "faz": "Erhebt Zombiehorden, opfert einen, um mehrere zu erschaffen, und stärkt sie alle zusammen.",
+  "joga": "Gisa tauscht eine Kreatur gegen so viele Spielsteine, wie sie Stärke hat, was sich mit Grave Titan gut auszahlt. Death Baron, Lord of the Undead und Bad Moon mästen die Horde, und Gray Merchant of Asphodel saugt den Tisch aus. Ohne gute Kreatur als Futter sitzt Gisa untätig herum."
+ }
+}

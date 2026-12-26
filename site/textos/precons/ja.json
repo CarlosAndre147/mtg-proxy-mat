@@ -1,0 +1,714 @@
+{
+ "20WaysToWin_SLD": {
+  "faz": "20種類の勝利条件を詰め込み、そのゲームで一番近いものを狙います。",
+  "joga": "序盤はマナを伸ばし、Ghostly Prisonに隠れながら引きを見極めます。Approach of the Second SunとFelidar Sovereignでは勝ち筋がまったく違います。決まった手順はなく、脅威に気づいた卓はすぐに除去しに来ます。"
+ },
+ "AbzanArmor_TDC": {
+  "faz": "壁やタフネスの高いクリーチャーで攻撃し、パワーではなくタフネスでダメージを与えます。",
+  "joga": "最初はWall of RootsやWall of Blossomsが並ぶ守りの展開です。Felotharが出ると同じ壁が攻撃に回り、まとまった手札にも換えられます。統率者かAssault Formationがないと、多くのクリーチャーは攻撃面であまり役に立ちません。"
+ },
+ "AdaptiveEnchantment_C18": {
+  "faz": "クリーチャーや土地にエンチャントを重ね、増えるほどカードを引きます。",
+  "joga": "Tuvasa the SunlitとEidolon of Blossomsが手札を保ち、オーラが攻撃役を巨大にします。Estridはエンチャントされたものをアンタップし、仮面トークンで守ります。Winds of Rathはたいてい自分の側だけを残しますが、エンチャント除去は大きな痛手です。"
+ },
+ "AhoyMateys_LCC": {
+  "faz": "海賊が宝を奪い、沈んでも墓地から戻ってまた攻撃します。",
+  "joga": "提督は出たときに切削し、戦闘ごとに海賊1体を速攻持ちの4/4として蘇らせるので、重い海賊ほどお得です。Gemcutter BuccaneerとPitiless Plundererが船倉を満たし、Port Razerは追加の戦闘を生みます。蘇った海賊には終局カウンターが乗るため、復活は一度きりです。"
+ },
+ "AngelsTheyReJustLikeUsButCoolerAndWithWings_SLD": {
+  "faz": "大型の飛行天使が空を支配し、攻撃しながらライフを得ます。",
+  "joga": "序盤はマナアーティファクトやUrza's Incubatorのようなコスト軽減で天使を早く出します。あとは攻撃し、Righteous ValkyrieとArchangel of Thuneが回復を余さず活かします。統率者とBrunaがそろうと巨大な天使に合体しますが、毎回は起こりません。"
+ },
+ "AnimatedArmy_BLC": {
+  "faz": "重いアーティファクトやエンチャントを、自分のターンに破壊不能のエレメンタルにします。",
+  "joga": "数ターンマナを伸ばしてBelloを出すと、コスト4以上のアーティファクトとエンチャントが攻撃してカードを引きます。Gilded LotusやWarstorm Surgeは本来の働きをしつつ4/4になります。統率者がいないと動きが止まるので、しっかり守りましょう。"
+ },
+ "ArcaneMaelstrom_C20": {
+  "faz": "インスタントで応じ、統率者がタップしていれば毎ターン最初の1枚をコピーします。",
+  "joga": "Kalamaxで攻撃してから相手のターンにマナを使うのが定番で、相手は読みにくくなります。コピーしたComet Stormは勝負を決め、Wilderness Reclamationがマナを支えます。インスタントを撃つタイミングが難しく、育つ統率者は除去を集めます。"
+ },
+ "ArcaneWizardry_C17": {
+  "faz": "出てきたウィザードをコピーし、5体タップして1人のライフを削ります。",
+  "joga": "コピーはターン終了時に消えるので、価値は戦場に出たときの能力とその積み順にあります。Azami, Lady of Scrollsは大量に引き、Galecaster Colossusは邪魔なものを手札に戻します。ウィザードは打たれ弱く、5体並べるには根気が要ります。"
+ },
+ "ArmForBattle_CMR": {
+  "faz": "1体の攻撃役に装備品とオーラを集め、殴るたびにカードを引きます。",
+  "joga": "Wylethを早く出し、引いた装備を付けて、統率者ダメージも意識しながら守りの薄い相手を攻めます。Sigarda's AidとBoros Charmは戦闘中の危機回避に役立ちます。クリーチャーは少なく、統率者が何度も倒されると方向を見失います。"
+ },
+ "AuraOfCourage_AFC": {
+  "faz": "ライブラリーの一番上を見て、そこからオーラや装備品を唱えて攻撃役を武装します。",
+  "joga": "次のカードが分かるので、引くか切り直すかを判断しやすく、上から唱えた装備品は付いた状態で出ます。Colossus HammerとHoly Avengerはあっという間に脅威を作ります。装備の多さに比べてクリーチャーが少ないので、持ち手を守ることが大事です。"
+ },
+ "AvengersAssemble_MSC": {
+  "faz": "一斉に攻め込むヒーローのチームを組み、仲間が増えるたびに強くなります。",
+  "joga": "Captain Americaがいれば、新しいヒーローはカウンターと速攻と警戒を得て、リーダーも育ちます。Jarvis, Earth's Mightiest Butlerが手札を補充し、Herald's Hornで仲間集めが軽くなります。全体除去が最悪の展開なので、何枚かは温存しましょう。"
+ },
+ "BedeckedBrokers_NCC": {
+  "faz": "盾から+1/+1まで様々なカウンターを集め、種類が多いほど強く殴ります。",
+  "joga": "統率者が攻撃すると、持っているカウンターの種類数だけ1体が強化されるので、数より種類が大事です。Skyboon EvangelistとShield Brokerが収集を助け、Damning Verdictはカウンターのあるものを残して一掃します。管理は少し手間です。"
+ },
+ "BlameGame_MKC": {
+  "faz": "相手のクリーチャーに容疑をかけ、攻撃を自分からそらし、混乱に乗じて引きます。",
+  "joga": "統率者が攻撃するたびに容疑者が増えて全員が使嗾され、ほかの相手を殴ればカードを引けます。Disrupt DecorumとGhostly Prisonが守りを固め、Brash Taunterが乱闘を罰します。一騎打ちになると勢いが落ちます。"
+ },
+ "BlastFromThePast_WHO": {
+  "faz": "歴代のドクターと仲間が集まり、歴史的なカードをトップからも使います。",
+  "joga": "伝説、アーティファクト、英雄譚はどれも歴史的で、唱えると手掛かりを、トップから唱えると食物を各ターン1回得ます。Five Hundred Year DiaryとHeroes' Podiumが流れを保ち、Day of Destinyなどが盤面を押し上げます。処理が多くターンが長引きがちです。"
+ },
+ "BlightCurse_ECC": {
+  "faz": "-1/-1カウンターを好きな所に置き、卓を弱らせながら得をします。",
+  "joga": "Auntie Oolがいると、自分のクリーチャーに置けばドロー、相手のに置けばその持ち主のライフを削ります。Black Sun's ZenithとBlowfly Infestationが敵の盤面を削ります。置き先を間違えると残したいものまで死ぬので、そこが面白さと難しさです。"
+ },
+ "BloodRites_LCC": {
+  "faz": "吸血鬼の宮廷が仲間をデーモンに昇格させ、その死で得をします。",
+  "joga": "攻撃のたびに印を付けた吸血鬼は、死ぬと1ドローして大きな飛行の吸血鬼・デーモンを残します。Viscera SeerとIndulgent Aristocratで生け贄の時機を選び、Blood Artistが卓を削ります。小さな部品の積み重ねなので、早い全体除去は痛手です。"
+ },
+ "BreedLethality_C16": {
+  "faz": "盤面にカウンターをまき、自分の終了ステップごとに増やし続けます。",
+  "joga": "最初のカウンターが乗れば、統率者の増殖が勝手に育ててくれます。Hardened ScalesとCathars' Crusadeが加速させ、Deepglow Skateは今あるものを倍にします。4色なのでマナがつまずくこともあり、数字の管理には根気が要ります。"
+ },
+ "BuckleUp_NEC": {
+  "faz": "巨大な機体をわずかな乗員で動かし、空から攻撃してカードを引きます。",
+  "joga": "機体の搭乗条件がすべて搭乗 2になるので、小さな操縦士でもParhelion IIやSmuggler's Copterを戦場に送れます。Shorikai, Genesis Engineは手札を保ち、乗員も増やします。ただし機体と乗員の両方が必要で、片方しか来ない手札もあります。"
+ },
+ "BuiltFromScratch_C14": {
+  "faz": "重いアーティファクトを墓地に送り、ほぼただで戦場に戻します。",
+  "joga": "まだ払えないものは捨て、DarettiかGoblin WelderでWurmcoil Engineなどを出します。終盤はScrap Masteryで一気に戻します。赤単色なのでエンチャントが苦手で、墓地の追放もかなり痛いです。"
+ },
+ "CabarettiCacophony_NCC": {
+  "faz": "大量のトークンを集め、余りを使って相手のクリーチャーを戦わせます。",
+  "joga": "手の空いたクリーチャー2体で誰のターンでも使嗾できるので、相手同士が殴り合う間に盤面が育ちます。機が熟せばBeastmaster AscensionかCrash the Partyで一撃で決まります。使嗾された側は戦闘中本当に大きくなる点に注意です。"
+ },
+ "CallForBackup_MOC": {
+  "faz": "backupで+1/+1カウンターを配り、能力を別のクリーチャーに貸します。",
+  "joga": "多くのクリーチャーは出るときに誰かを強化するので、誰に渡していつ攻めるかが楽しみです。Kalonian Hydraは自分で倍にし、統率者がさらに倍にし、Shalai and Hallarが増えた分をダメージに変えます。一点集中は失うと痛いので禁物です。"
+ },
+ "CallTheSpirits_C15": {
+  "faz": "エンチャントを唱えるたびに、スピリット・トークンが少し大きくなります。",
+  "joga": "身を守るエンチャントやドローできるエンチャントを置きながら経験を積みます。余ったマナで最初から大きいスピリットを作り、Sigil of the Empty Throneが天使も加えます。序盤は遅くトークンも小さいので、早く統率者を出すのが大事です。"
+ },
+ "CallingAllAngels_FDC": {
+  "faz": "どんどん大きな天使を呼び、空を制しつつライフを得て盤面を守ります。",
+  "joga": "Giadaは2ターン目に出て天使のマナを助け、後続に追加のカウンターを与えます。Lyra DawnbringerとRighteous Valkyrieで空の守りも崩れにくくなります。方針は明快で、全体除去の直前に手札を使い切るのが一番の危険です。"
+ },
+ "CavalryCharge_MOC": {
+  "faz": "騎士が一斉に攻め、攻撃のたびに手札を入れ替え、倒れた仲間を呼び戻します。",
+  "joga": "統率者は統率領域にいても、騎士が攻撃するたびに引いて捨てさせてくれます。Knight Exemplarが部隊を守り、Locthwain Lancerが倒した相手に代償を払わせます。3色で中型が多いため、マナでつまずくと突撃がかなり遅れます。"
+ },
+ "ChaosIncarnate_SCD": {
+  "faz": "相手同士に攻撃を強制し、攻撃したクリーチャーが死ぬたびにライフを削ります。",
+  "joga": "マナを伸ばして耐え、好機に統率者を出すと、相手のクリーチャーは自分以外を攻撃せざるを得ません。Brash TaunterとBlasphemous Actは混んだ盤面で活躍します。効果は1巡だけなので、相手の数が多いターンを選びましょう。"
+ },
+ "CorruptingInfluence_ONC": {
+  "faz": "toxicと増殖で毒を与え、カウンター10個で相手を脱落させます。",
+  "joga": "序盤にBlight MambaやPlague Stingerで一突きすれば、攻撃しなくても増殖で数が増えます。3個になると統率者が相手のトップのカードを使わせてくれ、Infectious Inquiryがそこまでを後押しします。毒は卓全体の注目を集めがちです。"
+ },
+ "CounterBlitzFinalFantasyX_FIC": {
+  "faz": "カウンターでクリーチャーを強化し、攻撃が通るたびさらに大きくします。",
+  "joga": "Walking BallistaやGyre Sageのようにターンごとに育つカードで盤面を作ります。Tidusは攻撃前にカウンターを移し、攻撃が通るとカードを引かせます。全体除去で投資ごと流されますが、Inspiring Callで多くを守れます。"
+ },
+ "CounterIntelligence_EOC": {
+  "faz": "アーティファクトにカウンターをため、増殖で早く元を取ります。",
+  "joga": "少しstationすればInspiritは戦闘のたびにアーティファクトを強化し、8個で空を飛びます。Lux Cannon、Darksteel Reactor、Steel Overseerはターンを重ねるほど強くなります。管理するものが多く、本領発揮まで時間がかかります。"
+ },
+ "Counterpunch_CMD": {
+  "faz": "盤面に合わせて、+1/+1カウンターと苗木トークンを行き来させます。",
+  "joga": "同じクリーチャーが1ターンにカウンター源、トークン生成、生け贄のどれにもなるので順番が重要です。苗木にSkullclampを付ければ引け、Attritionは余ったトークンでブロッカーを除きます。じわじわ卓を追い越して勝つ形で、細かい判断が続きます。"
+ },
+ "CovenCounters_MIC": {
+  "faz": "人間たちが+1/+1カウンターで育ち、パワーが違うとカードを引けます。",
+  "joga": "早めにクリーチャーを出し、戦闘ごとにカウンターの置き先を選んで3種類のパワーを保ちます。Kyler, Sigardian Emissaryはほかの人間を強化し、Somberwald Beastmasterは大きさの違うトークン3体を連れて来ます。毎ターンの計算には少し集中が要ります。"
+ },
+ "CreativeEnergy_M3C": {
+  "faz": "攻撃しながら強いクリーチャーをコピーし、エネルギーで残すコピーを決めます。",
+  "joga": "Satyaは攻撃のたびに自分のクリーチャーを1体コピーし、ターン終了時にエネルギーを払えば残せます。Aethersphere HarvesterとLightning Runnerが歯車を回します。複数のカードが同じエネルギーを取り合うので、細かい計算が多いです。"
+ },
+ "DanceOfTheElements_ECC": {
+  "faz": "想起でエレメンタルを唱えて出たときの効果を使い、コピー・トークンも得ます。",
+  "joga": "Ashlingは手札のすべてのエレメンタルに想起を与え、生け贄にすると同じトークンが残って再び誘発します。MulldrifterやShriekmawが分かりやすい例です。コピーを残すには各色1マナが必要で、誘発順は初心者には迷いどころです。"
+ },
+ "DeadlyDisguise_MKC": {
+  "faz": "裏向きのクリーチャーで攻撃し、相手にとって最悪の瞬間に正体を明かします。",
+  "joga": "相手は何をブロックすべきか分からず、統率者は攻撃役を無料で表にでき、当たれば引けます。Trail of MysteryとExperiment Twelveは表にするたびに得をし、Showstopping Surpriseは盤面を一掃します。裏の中身と表にするコストを覚えるのは少し大変です。"
+ },
+ "DeathToll_DSC": {
+  "faz": "自分のライブラリーを切削し、墓地にカード・タイプをそろえて良いものを戻します。",
+  "joga": "Winterは攻撃のたびに3枚切削し、墓地に4種類あればターン終了時にパーマネントを1枚戻します。Hornet QueenとOld Stickfingersが準備中の守りを担います。タイプの数え方はすぐ慣れますが、墓地追放で仕込みが崩れます。"
+ },
+ "DeepClueSea_MKC": {
+  "faz": "調査を繰り返して手掛かりをためこみ、引いた分だけ成長します。",
+  "joga": "アップキープごとに手掛かりが出て、それで2枚目を引くと統率者にカウンターが乗ります。Academy Manufactorがトークンを増やし、Tangletrove Kelpが軍勢に変え、Psychosis Crawlerが1枚ごとにライフを削ります。手掛かりを使うマナは不足しがちです。"
+ },
+ "DesertBloom_OTC": {
+  "faz": "土地を生け贄にし、砂漠が墓地に落ちるたびに植物クリーチャーを得ます。",
+  "joga": "序盤は土地を墓地に送りながらマナを伸ばし、統率者も大幅に安くなります。後半はScute Swarmが土地のたびにトークンを作り、Avenger of Zendikarが土地の数だけ植物を連れて育てます。生け贄にしすぎて肝心のターンにマナ不足にならないように注意です。"
+ },
+ "DevourForPower_CMD": {
+  "faz": "卓の墓地を肥やし、死んだ2体を縫い合わせて巨大な脅威を作ります。",
+  "joga": "統率者はクリーチャー・カード1枚をコピーし、別の1枚のパワーをカウンターとして得ます。相手の墓地からも選べます。Buried Aliveで部品を自分で選び、Living Deathは一気に形勢を変えます。墓地の追放で選択肢の大半を失う点に注意です。"
+ },
+ "DivineConvocation_MOC": {
+  "faz": "自分のクリーチャーをタップして召集呪文を支払い、さらに数を増やします。",
+  "joga": "トークンがマナになるので重い動きが早く打て、統率者でカードも引けます。Impact Tremorsは出るたびにダメージを与え、Conclave TribunalやWildfire Awakenerは盤面が埋まればほぼ無料です。全員タップするとブロックできないので考えて使いましょう。"
+ },
+ "DoomPrevails_MSC": {
+  "faz": "悪党の謀議で手札を整え、土地を捨てると卓のライフを削ります。",
+  "joga": "戦闘の前にDoctor Doomは悪党1体に威迫を与えて謀議させ、そこで土地を捨てれば各対戦相手は2点を失います。Syphon MindとNight's Whisperが手札を補います。土地を都合よく持っているとは限らず、何を捨てるかも悩みどころです。"
+ },
+ "DraconicDestruction_SCD": {
+  "faz": "早くマナをそろえ、攻撃で2回殴るドラゴンを次々に出します。",
+  "joga": "Dragonspeaker Shamanが大型を軽くし、統率者が飛んでいれば攻撃するドラゴンは二段攻撃を得ます。Scourge of ValkasやDragon Tempestは出た瞬間からダメージを与えます。とても素直ですが、マナ加速のない手札は序盤に見ているだけになります。"
+ },
+ "DraconicDissent_CLB": {
+  "faz": "ドラゴンが空から攻め、相手のクリーチャーは互いに戦わされます。",
+  "joga": "ドラゴンがプレイヤーを攻撃するたびにそのクリーチャー1体が使嗾され、ほかの相手を殴れば統率者が育って引けます。Shiny ImpetusとDisrupt Decorumが場をかき回し、Warmonger Hellkiteは全員に攻撃させます。ドラゴンは重いので序盤の加速が欲しいです。"
+ },
+ "DraconicDomination_C17": {
+  "faz": "ドラゴンを軽くし、攻撃するドラゴン1体につきカードを1枚引きます。",
+  "joga": "序盤は5色をそろえて生き残ることが仕事です。その後ドラゴンが並び、Dragon Tempestが速攻と出たときのダメージを与え、Utvara Hellkiteはさらに増やします。ほぼすべてが重いので、マナ加速がないととても遅いゲームになります。"
+ },
+ "DraconicRage_AFC": {
+  "faz": "にぎやかなドラゴンを集め、ダイスを振り、統率者を小突いて1体増やします。",
+  "joga": "ダイスを振るとVrondissに1点与えてドラゴン・スピリットが出ることがあり、残りは大型ドラゴンが片づけます。特に怖いのはScourge of ValkasとKlauth, Unrivaled Ancientです。運の要素が大きく、重いドラゴンには加速が欲しいです。"
+ },
+ "DungeonsOfDeath_AFC": {
+  "faz": "クリーチャーを墓地に送ってダンジョンを探索し、最後に最高の1体を戻します。",
+  "joga": "自分の墓地にクリーチャー・カードが落ちたターンごとに部屋を1つ進み、踏破すれば好きな1体を蘇らせます。Merfolk Looterが材料を送り、Radiant Solarが探索を早めます。ダンジョンの管理が増え、大きな見返りには時間がかかります。"
+ },
+ "EldraziIncursion_M3C": {
+  "faz": "巨大なエルドラージまでマナを伸ばし、その呪文や能力を倍にします。",
+  "joga": "タリスマンや落とし子トークンで怪物につなぎ、Ulalekがいればエルドラージ呪文ごとに無色2マナで、スタック上の呪文と能力をコピーできます。Artisan of KozilekとEldrazi Conscriptionが戦闘で決めます。5色と無色の要求で手札が詰まることもあります。"
+ },
+ "EldraziUnbound_CMM": {
+  "faz": "無色のカードだけで、アーティファクトから加速し、呪文を連れてくる巨神を出します。",
+  "joga": "序盤はThran Dynamoなどのマナ源がすべてで、統率者は手札から唱える7以上の呪文に続唱を2回与えます。Rise of the EldraziやKozilek, the Great Distortionがさらに2枚を連れてきます。加速がないと手札は長く眠ります。"
+ },
+ "ElvenCouncil_LTC": {
+  "faz": "エルフが卓で投票を繰り返し、どちらに転んでも得をします。",
+  "joga": "毎ターンエルフを出すと、統率者が指輪の誘惑かドローかの投票を開き、Elrond of the White Councilがほかのプレイヤーをさらに巻き込みます。締めはOverwhelming StampedeかElvish Archdruidで膨らんだ盤面です。卓の駆け引きが好きだと楽しめます。"
+ },
+ "ElvenEmpire_KHC": {
+  "faz": "エルフを増やし、10体そろえば卓全体を一気に削ります。",
+  "joga": "エルフを並べて統率者を通せば、トークンは自然に増えます。Elven AmbushやHarald, King of Skemfarが10体への道を助けますが、その前に攻撃で勝つこともできます。弱点は全体除去で、築いたものがほぼ崩れます。"
+ },
+ "EndlessPunishment_DSC": {
+  "faz": "相手の行動のほとんどでライフを失わせ、その不幸でカードを引きます。",
+  "joga": "Kederekt ParasiteやSpiteful Visionsなど卓を罰するクリーチャーやエンチャントを並べます。相手が自分のターンにライフを失うと統率者が育ってドローでき、形勢が傾きます。自分も傷つくカードがあり、相手が結託しがちです。"
+ },
+ "EnduringEnchantments_CMM": {
+  "faz": "エンチャントは出るとカードを引かせ、墓地から3/3のゾンビとして蘇ります。",
+  "joga": "Eidolon of BlossomsやEnchantress's Presenceを並べて手札を切らしません。統率者は攻撃のたびに墓地のエンチャントをコピーし、Cacophony Unleashedは自分の分を残して普通のクリーチャーを一掃します。同時誘発が多いので出たものを覚えておきましょう。"
+ },
+ "EnhancedEvolution_C20": {
+  "faz": "変容でクリーチャーを重ね、層が増えるたびに効果を繰り返します。",
+  "joga": "変容するたびに下のすべてが誘発するので、Chittering HarvesterやSawtusk Demolisherは重ねるほど強くなります。Otrimiはプレイヤーに当たると変容カードを回収します。ルールの理解が必要で、除去1枚で複数失うことがあります。"
+ },
+ "EntropicUprising_C16": {
+  "faz": "統率者の一撃が通ると、呪文が無料の仲間を連れてくるようになります。",
+  "joga": "Yidrisがブロックを抜ければ、誰にも読めない続唱の連鎖で終わる好ターンになります。WindfallやWhispering Madnessが全員の手札を入れ替え、Waste Notが得をします。通らないと単発の呪文だけになり、4色なので土地の置き方にも気を使います。"
+ },
+ "EternalBargain_C13": {
+  "faz": "毎ターンライフを得て、それをドローに換えながら卓を削ります。",
+  "joga": "統率者は統率領域にいてもライフをくれるので、構えて相手に対応できます。Sanguine BondとWell of Lost Dreamsがその回復を活かし、Toxic Delugeは苦しいときに一掃します。余りマナが欲しい、決着まで長い我慢のデッキです。"
+ },
+ "EternalMight_DRC": {
+  "faz": "ゾンビの軍勢を築き、攻撃のたびに手札を整え、墓地の札も再利用します。",
+  "joga": "Temmetは攻撃するたびに引いて捨て、引くたびにゾンビがそのターン大きくなります。Gravecrawlerは何度も戻り、Dreadhorde Invasionは1体を育て続けます。墓地追放や全体除去は痛いですが、たいてい立て直せます。"
+ },
+ "EvasiveManeuvers_C13": {
+  "faz": "小型の飛行で突き、当たるたびに大事なものをタップやアンタップします。",
+  "joga": "戦闘ダメージのたびに、マナ源を起こすかブロッカーを封じるかを選べます。Conjurer's ClosetとRoon of the Hidden RealmはFiend Hunterのような効果を使い回します。テンポは握れますが誘発が重なり、並べないと打点は低めです。"
+ },
+ "EveryoneSInvited_SLD": {
+  "faz": "多相クリーチャーと雑多な仲間を混ぜ、部族の恩恵を全体に広げます。",
+  "joga": "Morophonが出るときにタイプを選べば、多相は何でも当てはまります。Maskwood Nexusがほかのクリーチャーにも広げ、Coat of Armsが全員を巨大にします。Coat of Armsは相手も強くすることがあり、7マナの統率者は遅めです。"
+ },
+ "ExitFromExile_CLB": {
+  "faz": "追放したカードを唱えながら、狼の群れを集めます。",
+  "joga": "統率者は手札の不要牌をライブラリーの一番上と入れ替え、うまく使えば2/2の狼が出ます。Outpost SiegeやStolen Strategyが毎ターン追放し、Delayed Blast Fireballはそこから唱えると強力です。使うマナを残さないとカードは失われます。"
+ },
+ "ExplorersOfTheDeep_LCC": {
+  "faz": "マーフォークが戦闘ごとに探検し、カウンターで育ちながら土地を見つけます。",
+  "joga": "統率者がいれば、すべてのマーフォークが攻撃前に探検し、手札と盤面が同時に良くなります。Deeproot WatersとMaster of the Pearl Tridentが群れを増やし、Wave Goodbyeはカウンターのないものを戻します。数が多いと処理に時間がかかります。"
+ },
+ "ExquisiteInvention_C18": {
+  "faz": "アーティファクト工房で霊気装置や飛行機械を作り、傑作をコピーします。",
+  "joga": "Saheeliは小型トークンか呪文の軽減をくれ、Thopter Spy Networkは飛行と手札を少しずつ増やします。Brudiclad, Telchor Engineerは全トークンを一番強いものに変えてすぐ攻撃できます。準備に時間がかかり、全体除去に弱いです。"
+ },
+ "FacelessMenace_C19": {
+  "faz": "クリーチャーを裏向きで出してそのたびに引き、好機に正体を明かします。",
+  "joga": "相手は中身を知らずに攻撃やブロックをし、こちらはWillbenderやThelonite Hermitをいつ表にするか選びます。Secret Plansは伏せた軍勢を固くしてさらに引かせます。変異解除のマナ管理と、どれがどれかの把握が要ります。"
+ },
+ "FaeDominion_WOC": {
+  "faz": "飛行フェアリーが相手のターンに現れ、邪魔をして好きなときに殴ります。",
+  "joga": "Spell Stutterのようにインスタントのタイミングで動くカードが多く、相手のターンに唱えると追加の得があります。Obyra, Dreaming DuelistとScion of Oonaで群れが厄介になります。マナを構えて卓を読む受けの戦い方です。"
+ },
+ "FamilyMatters_BLC": {
+  "faz": "コピーを含む小さなクリーチャーの一家を増やし、数で勝ちます。",
+  "joga": "Zinniaがいると、唱えたクリーチャーが1/1のコピーを連れてこられ、出たときの効果が2回になります。Agate Instigatorは何か出るたびに相手を削り、Jacked Rabbitは攻撃でウサギを増やします。全体除去が最大の悩みです。"
+ },
+ "FederationFleet_TRC": {
+  "faz": "伝説の乗員と艦を集め、ドローと2枚目ドローの報酬を引き出します。",
+  "joga": "Picardがいれば、コスト3以上の歴史的なパーマネントが手札を補います。ターンの2枚目のドローでカウンターや士官の能力が働き、Howling Mineが後押しします。文章の長い伝説が多く、初回はゆっくり進みます。"
+ },
+ "FelineFerocity_C17": {
+  "faz": "猫の群れに装備を持たせ、攻撃のたびにぐっと大きくします。",
+  "joga": "猫を出し、準備のできた猫に装備して攻め込みます。Mirri, Weatherlight Duelistはブロックを難しくし、Qasali Slingersは猫が出るたびにアーティファクトやエンチャントを壊します。Skullclampで手札は補えますが、全体除去はかなり痛いです。"
+ },
+ "FirstFlight_SCD": {
+  "faz": "飛行クリーチャーが空を制し、攻撃してくる相手はこちらの手札を増やします。",
+  "joga": "序盤は除去と小型飛行で守り、統率者が自分への攻撃をためらわせます。後半はFavorable WindsやTrue Conviction、大きなStorm Herdで空から決めます。我慢強く戦うデッキで、対応の使いどころを学ぶのに向いています。"
+ },
+ "FoodAndFellowship_LTC": {
+  "faz": "ホビットが食物を作り、食べて回復し、その恵みで手札と力を得ます。",
+  "joga": "二人の統率者は戦闘ごとにおやつを配り、ターンに3点回復すると報酬をくれます。The Gafferがドローを始め、Farmer Cottonが食料を蓄え、Sanguine Bondが回復をダメージにします。同じターンに食べて唱えるマナのやりくりが難所です。"
+ },
+ "ForcesOfTheImperium_40K": {
+  "faz": "帝国兵の大隊が、守りを空けずに攻め込みます。",
+  "joga": "全員が警戒を持つので、攻めた後もブロックできます。Defenders of HumanityやMartial Coupが一気に盤面を埋め、Marneus Calgarはトークンが出るたびに引かせます。squad持ちは後で複数分払うと強いので、急いで出さないようにしましょう。"
+ },
+ "ForgedInStone_C14": {
+  "faz": "兵士とスピリットを集め、重い装備を持たせて攻撃します。",
+  "joga": "クリーチャーが出て装備が移っていく、追いやすい展開です。Argentum Armorは攻撃のたびに相手のパーマネントを1つ除き、Cathars' Crusadeは軍勢を一気に育てます。トークンにSkullclampを付ければ2ドローで、白単色には大きいです。"
+ },
+ "FromCuteToBrute_SLD": {
+  "faz": "両面も多い5色の伝説を集め、ゲーム中に進化させます。",
+  "joga": "統率者は神として出せば伝説がマナを出し、The Prismatic Bridgeとして出せば毎アップキープにクリーチャーかプレインズウォーカーが無料で来ます。Nicol Bolas, the RavagerやSearch for Azcantaは後で化けます。裏面の把握が大変です。"
+ },
+ "GoblinStorm_SLD": {
+  "faz": "盤面をゴブリンで埋め、Zadaが小さな呪文を全員分に増やします。",
+  "joga": "Krenko's CommandやDragon Fodderで仲間を作り、Zadaだけを対象にしたExpediteなどはゴブリンの数だけコピーされて大量に引けます。Impact TremorsとGoblin Bombardmentが止めです。長いターンになりがちで、早い全体除去に弱いです。"
+ },
+ "GrandLarceny_OTC": {
+  "faz": "ブロックされにくいクリーチャーで殴り、相手から盗んだカードを使います。",
+  "joga": "序盤の小さくすり抜ける攻撃が当たるたび、相手のカードを追放して後で使えます。Hostage TakerやThieving Skydiverは場のものを奪います。相手の構成次第なので、毎回選択肢が変わるのが難しい点です。"
+ },
+ "GraveDanger_SCD": {
+  "faz": "墓地からゾンビが1体ずつ這い出て、倒されても群れは増え続けます。",
+  "joga": "統率者は4枚切削し、毎ターン墓地のゾンビを1体唱えさせるので、失ってもあまり痛くありません。Diregraf Captainが強化し、黒のパーマネントが多ければGray Merchant of Asphodelが卓を吸います。圧力は数ターンかけて高まります。"
+ },
+ "GraveyardOverdrive_M3C": {
+  "faz": "墓地を肥やし、勝手に育って無料で出てくるゴイフを並べます。",
+  "joga": "Stitcher's SupplierやFaithless Lootingで墓地を肥やすと、カード・タイプが増えるほどTarmogoyfたちが大きくなります。Disaは攻撃が通ると新しい1体を作ります。墓地追放1枚で軍勢全体が縮むこともあります。"
+ },
+ "GrowingThreat_MOC": {
+  "faz": "ファイレクシアンが培養器を連れて現れ、後で新たな怪物になります。",
+  "joga": "ファイレクシアン呪文のたびにカウンター付きの培養器が残り、{2}で裏返すとその大きさの体になります。Darksteel SplicerとPhyrexian Triniformが軍勢を増やし、増殖が育てます。重めで全部を裏返すマナは足りないことが多いです。"
+ },
+ "GuidedByNature_C14": {
+  "faz": "エルフを広げて大量のマナを生み、一気に突撃します。",
+  "joga": "序盤はエルフを次々に出し、Priest of TitaniaやElvish Archdruidでマナが跳ね上がります。決め手はOverwhelming StampedeかEzuri, Renegade Leaderの能力です。怖いのはほぼすべてを流す全体除去です。"
+ },
+ "HailCaesar_PIP": {
+  "faz": "攻撃のたびに兵士を生け贄にし、兵力、ドロー、直接ダメージから選びます。",
+  "joga": "戦闘ごとに3つのうち2つの報酬が得られるので、使い捨てできる頭数を保つのがコツです。SkullclampとBastion of Remembranceが死をさらに活かし、横に広げればトークンのダメージが致命的になります。小兵がいなくなると統率者は止まります。"
+ },
+ "HatsuneMiku_SLD": {
+  "faz": "クリーチャーが出るたび回復し、トークンをコピーして余力で勝ちます。",
+  "joga": "Trostaniがいると出たもののタフネス分ライフが増え、居住でトークンを倍にします。Ajani's PridemateとArchangel of Thuneは回復で育ち、Aetherflux Reservoirは1人を倒せます。高いライフは注目を集め、すべての脅威を防げるわけではありません。"
+ },
+ "HeadsIWinTailsYouLose_SLD": {
+  "faz": "コイン投げが命で、勝つたびに引き、サイクロプスが大きくなります。",
+  "joga": "両方の統率者が戦闘ごとに投げ始め、負けるまで止まりません。Krark's Thumbで勝率が大きく上がり、Chance Encounterは勝ちを重ねればそのまま勝利できます。最初の1回で外すターンもあるので、割り切りが必要です。"
+ },
+ "HeavenlyInferno_CMD": {
+  "faz": "天使、デーモン、ドラゴンを手札から直接攻撃に送り込みます。",
+  "joga": "Kaaliaを守って攻撃し、手札で一番大きいものを出します。Lightning Greavesは速攻を与え除去も防ぐ名脇役です。早いAngel of DespairやAkroma, Angel of Furyは形勢を変えますが、統率者は狙われ、いないと手札が重くなります。"
+ },
+ "InventSuperiority_C16": {
+  "faz": "アーティファクトをため、2つずつ生け贄にしてダメージや除去、回復にします。",
+  "joga": "小さな部品はマナにも体にも燃料にもなり、Thopter FoundryとMyr Retrieverが供給を続けます。Master of Etheriumで軍勢の打点が大きく伸びます。選択肢が多い一方、アーティファクト一掃でほぼ空になります。"
+ },
+ "JeskaiStriker_TDC": {
+  "faz": "毎ターン2つ呪文を唱え、2つ目のコピーやドローを狙います。",
+  "joga": "Opt、Big Score、Swords to Plowsharesなど軽いインスタントとソーサリーが中心です。Monastery MentorとYoung Pyromancerが道中でクリーチャーを残します。相手のターン用にマナを構えると得ですが、誘発を忘れがちです。"
+ },
+ "JumpScare_DSC": {
+  "faz": "カードを裏向きに置き、土地の力で後から巨大クリーチャーとして表にします。",
+  "joga": "Zimoneがいると毎ターン最初の土地で戦慄予示し、以降の土地は伏せた1枚を表にできます。それがWorldspine Wurmならコストを払わず現れます。どれが何かと、いつ返すかの管理が本当の仕事です。"
+ },
+ "KeenEngineering_FDC": {
+  "faz": "アーティファクトを唱えるたび飛行機械を作り、余りを手札に換えます。",
+  "joga": "Silver Myrの仲間がマナを伸ばし、Saiがいれば1体ごとに飛行機械が付いてきます。Broodstar、Master of Etherium、Psychosis Crawlerは盤面とドローを活かします。アーティファクト一掃はマナごとほぼすべてを失います。"
+ },
+ "KlingonFury_TRC": {
+  "faz": "クリンゴンと戦士で複数の相手を同時に攻め、追放したカードも使います。",
+  "joga": "Worfは攻撃したプレイヤー1人につき1枚追放し、次の自分のターンの終わりまで使わせるので、分散が得です。Shared AnimosityとWarleader's Callが打点を上げます。広く攻めると卓中の反感を買い、反撃に弱くなります。"
+ },
+ "LandSWrath_ZNC": {
+  "faz": "土地が出るたびカウンターを得て、土地も戦闘に送り出します。",
+  "joga": "HarrowやKhalni Heart Expeditionなどで土地を追加で出すほど加速します。Emeria AngelとOmnath, Locus of Rageはそれだけで盤面を埋めます。クリーチャー化した土地は死ぬとマナ源を失うので、攻撃は慎重に。"
+ },
+ "LandingParty_TRC": {
+  "faz": "名前の違う土地を集め、ライブラリーの一番上を無料で唱えます。",
+  "joga": "土地の種類が増えるほど、Spockは出たときや攻撃時に重いカードを唱えられます。M'Ress, Crew CoordinatorとScute Swarmは土地のたびにクリーチャーを作ります。一番上は運ですが、BrainstormやPonderで整えられます。"
+ },
+ "LegendsLegacy_DMC": {
+  "faz": "プレインズウォーカーを、互いを強める伝説のクリーチャーとアーティファクトで囲みます。",
+  "joga": "統率者は伝説1体に警戒と破壊不能を与えるか、次の伝説を掘り、宝物を残します。Heroes' Podiumがチームを太らせ、The Reaver Cleaverは当たるとマナがあふれます。装備が多く、持ち手が足りないこともあります。"
+ },
+ "LimitBreakFinalFantasyVii_FIC": {
+  "faz": "戦士を1人選んで装備を重ね、引きながら戦闘で決着をつけます。",
+  "joga": "最初は軽い装備品と土地加速です。そこからCloudやBarret, Avalanche Leaderが攻め、Puresteel Paladinが手札を保ちます。クリーチャーがいないと装備は無力なので、全員を危険な攻撃につぎ込まないようにしましょう。"
+ },
+ "LivingEnergy_DRC": {
+  "faz": "アーティファクトと工匠でエネルギーをため、強いパーマネントを5/5でコピーします。",
+  "joga": "Saheeliは戦闘でエネルギー3を速攻持ちのコピーに変え、終了時に生け贄にします。Solemn Simulacrumは効果目当て、Triplicate Titanは死後に残るもの目当てです。アーティファクトが尽きるとエネルギーも枯れ、対象選びが重要です。"
+ },
+ "LoreholdLegacies_C21": {
+  "faz": "墓地のアーティファクトを追放し、コピー・トークンを2つずつ戻します。",
+  "joga": "まずFaithless LootingやOsgirへの生け贄で墓地に送ります。その後Combustible GearhulkやMyr Battlesphereを倍にすると大きな得です。コピーはマナを多く使いソーサリーの速さのみで、墓地追放で計画が止まります。"
+ },
+ "LoreholdSpirit_SOC": {
+  "faz": "墓地のカードを引き抜き続け、そのたびに3/2のスピリットを得ます。",
+  "joga": "Quintoriusが手札を整えつつ墓地を肥やし、そこから戻るか追放されるたびにトークンが出ます。Sun Titan、Karmic Guide、Faithless Lootingのフラッシュバックが回し続け、奥義は二段攻撃を与えます。攻撃を集めるプレインズウォーカーを守りましょう。"
+ },
+ "MaestrosMassacre_NCC": {
+  "faz": "クリーチャーを犠牲にしてインスタントやソーサリーをコピーし、倍の働きをさせます。",
+  "joga": "毎ターン最初のインスタントかソーサリーがcasualty 2を持つので、パワー2以上の生け贄が要ります。何度も戻るRekindling PhoenixやTalrand's Invocationのドレイクが最適で、Clone Legionのコピーは逆転も生みます。クリーチャーが少なく、時機選びが難しいです。"
+ },
+ "MarduSurge_TDC": {
+  "faz": "トークンの波が一斉に攻撃し、去るときに手札か相手のライフをもたらします。",
+  "joga": "トークン生成役を並べ、一時的なトークンも惜しまず毎ターン攻撃します。Zurgoがその分を返してくれます。Hero of BladeholdとAdeline, Resplendent Catharが圧力を増します。相手のブロッカーが多いと隙を待つことになります。"
+ },
+ "MastersOfEvil_WHO": {
+  "faz": "番組の悪役が大きくライフを奪い、ダーレクを生み、相手に罰を選ばせます。",
+  "joga": "毎ターン誰かに3点以上失わせると、ダーレクが出て悪の選択を迫れます。Dalek Droneは出るだけで達成し、Wound Reflectionは終了時にダメージを倍にします。選ぶのは相手なので、望み通りの結果になるとは限りません。"
+ },
+ "MercilessRage_C19": {
+  "faz": "わざとカードを捨てます。捨てると軽くなったり戻ったりするからです。",
+  "joga": "Anjeが手札を整え、マッドネス持ちが出ればアンタップして繰り返せます。Fiery TemperやViolent Eruptionは軽い除去になり、Bone Miserは捨てるたびに得をくれます。統率者がいないと動きが鈍り、重いカードが手に残ることがあります。"
+ },
+ "MindFlayarrrs_CLB": {
+  "faz": "威迫持ちのホラーが相手を切削し、墓地の良いカードをこちらがいただきます。",
+  "joga": "ホラーが当たるたびその相手のカードが墓地に落ち、終了ステップにクリーチャーかアーティファクト1枚を自分の場に戻せます。Mindcrankが効果を伸ばし、Consuming Aberrationも育ちます。中身は相手次第で毎回変わります。"
+ },
+ "MindSeize_C13": {
+  "faz": "全員のライブラリーの上を追放し、そこにある呪文をただで唱えます。",
+  "joga": "統率者に多く払うほど選択肢が増え、攻撃するたびに1枚使えます。Temple Bellで引かせてNekusar, the Mindrazerで罰する道もあります。追放されるカードは運なので、手札の除去に頼る試合もあります。"
+ },
+ "MiracleWorker_DSC": {
+  "faz": "ライブラリーの上を仕込み、奇跡で重いエンチャントを4マナ軽く唱えます。",
+  "joga": "Aminatouはアップキープに諜報し、BrainstormやPonderで次のドローに狙いのエンチャントを置けます。Sigil of the Empty ThroneとDoomwake Giantが盤面を傾けます。奇跡はターン最初のドローだけなので、一手先を読みましょう。"
+ },
+ "MirrorMastery_CMD": {
+  "faz": "少し余分に払うと、呪文も巨大クリーチャーも2倍になります。",
+  "joga": "序盤はコピー代の余りマナのために土地を探します。その後、倍になったMagmatic ForceやHydra Omnivoreが卓全体を圧迫し、Collective Voyageのコピーで大きく先行します。唱えてコピー代も払うには3色を残すのが難しいです。"
+ },
+ "MishraSBurnishedBanner_BRC": {
+  "faz": "戦闘ごとにアーティファクトを4/4にしてコピーし、生け贄前に効果を使います。",
+  "joga": "出ても去っても得する対象が理想で、Ichor Wellspringならコピー1つで2ドローです。Spine of Ish Sahのコピーは毎ターン何かを壊して支配的になります。コピーは終了時に消え、良いアーティファクトがないと統率者は手持ち無沙汰です。"
+ },
+ "MostWanted_OTC": {
+  "faz": "無法者の一味が攻撃して宝物を稼ぎ、戦利品でさらに強くなります。",
+  "joga": "傭兵、ならず者、暗殺者が早く並び、当たるたびOliviaが宝物を払います。余ったマナでカウンターを配ったりMass Mutinyで卓のクリーチャーを借りたりできます。攻撃が通らないと失速するので、守りの薄い相手を狙いましょう。"
+ },
+ "MultiverseReforged_FRC": {
+  "faz": "Jaceを攻撃税で守り、その能力で巨大クリーチャーを場に送り込みます。",
+  "joga": "Jaceを攻撃するには2マナが必要で、忠誠度をためる時間が稼げます。-3能力は弱いトークンをArchon of Crueltyのような驚きに変え、White Sun's Twilightがそのトークン作りを助けます。4色で重いため序盤が不安定です。"
+ },
+ "MutantMenace_PIP": {
+  "faz": "卓に放射線をまき、切削しながら落ちた分だけミュータントを育てます。",
+  "joga": "放射線カウンターで全員が切削し、土地でないカードは+1/+1カウンターになります。Mirelurk Queenが引かせ、Hardened ScalesとInexorable Tideが加速します。自分も放射線でライフを失うので注意しましょう。"
+ },
+ "MysticIntellect_C19": {
+  "faz": "墓地からインスタントやソーサリーを唱え直し、毎ターン最初の1枚をコピーします。",
+  "joga": "Think Twiceのようなフラッシュバックは何度も使えるので、早く撃っても損は小さいです。Burning VengeanceとSecrets of the Deadが唱え直すたびダメージと手札を足して卓を削ります。勝つまで長く、墓地追放で資源の多くを失います。"
+ },
+ "NatureOfTheBeast_C13": {
+  "faz": "マナをカウンターとして蓄え、後でダメージやトークン、強化に使います。",
+  "joga": "加速してMarathを大きく唱え、状況に応じてカウンターを使います。Warstorm SurgeとWhere Ancients Treadは大型トークンを直接ダメージに変え、Avenger of Zendikarは1枚で盤面を埋めます。統率者頼みなので、使う前の除去は痛いです。"
+ },
+ "NatureSVengeance_C18": {
+  "faz": "戻ってくると知って土地を捨て、再び出るたびに得をします。",
+  "joga": "Lord Windgraceが手札を整えて墓地の土地を戻し、Turntimber SowerやAvenger of Zendikarを支えます。豊富なマナで最後は大型が並びます。序盤に何を墓地へ送るか考える必要があり、墓地追放は大きな痛手です。"
+ },
+ "NecronDynasties_40K": {
+  "faz": "死んだままでいないネクロンが、墓地から這い出て再び戦います。",
+  "joga": "統率者は攻撃のたびに3枚切削し、アーティファクト・クリーチャーを1枚回収でき、多くは蘇生も持ちます。Imotekh the Stormlordは墓地からアーティファクトが離れると戦士を増やし、Living Deathは全員を戻します。単色でマナは楽ですが出足は遅いです。"
+ },
+ "ObscuraOperation_NCC": {
+  "faz": "ブロックを抜けて攻撃し、手札を整えながら二段攻撃を配ります。",
+  "joga": "攻撃のたびに1体がブロックされなくなって謀議し、より小さい1体が二段攻撃を得るので、2体以上いるのが理想です。Thief of SanityやTivit, Seller of Secretsは毎回当たれば大きな得です。体は小さく、一掃後の立て直しは遅めです。"
+ },
+ "OddsAndEnds_SLD": {
+  "faz": "ライブラリーの上を整え、攻撃で奇数コストのカードをただで唱えます。",
+  "joga": "Yennettは攻撃のたびに上を公開し、マナ総量が奇数ならただで唱え、違えば引きます。Brainstorm、Sensei's Divining Top、Ponderで狙いを仕込みます。残りはShared Fateなどゲームを作り変える変わった効果の詰め合わせです。"
+ },
+ "OpenHostility_C16": {
+  "faz": "1人を攻撃しつつ、最初に選んだ別の相手にも同じダメージを与えます。",
+  "joga": "必要なのはクリーチャーと、誰かの顔への道だけで分かりやすいです。Tana, the Bloodsowerが苗木で盤面を埋め、Stonehoof Chieftainが攻撃をずっと安全にします。選ばれた相手はすぐ気づいて統率者を狙いがちです。"
+ },
+ "Painbow_DMC": {
+  "faz": "5色すべてを使い、多色カードにトークンやカウンター、ダメージの報酬があります。",
+  "joga": "序盤はマナを整え、そこからは多色カードが二重に働きます。Mana Cannonsは唱えるたびに撃ち、Iridian Maelstromは5色そろわないものをほぼ一掃します。マナが弱点で手札が詰まることがあります。"
+ },
+ "ParadoxPower_WHO": {
+  "faz": "手札以外、追放や墓地から唱えるたびにカウンターを配ります。",
+  "joga": "相棒がカードを追放して使わせ、ドクターが+1/+1カウンターで報い、終了ステップにカウンター持ちをアンタップします。Impending FluxやFlaming Tyrannosaurusがよく活きます。複数のタイミングを管理するので計画が必要です。"
+ },
+ "PartyTime_CLB": {
+  "faz": "クレリック、ならず者、戦士、ウィザードの一行を、トップからも集めます。",
+  "joga": "いつでも一番上を見て該当クラスをそこから唱えられ、手札が増えたようなものです。パーティーが揃えばチームは大きくなって接死を得て、Burakos, Party Leaderがさらに深く刺します。Skullclampは小型を手札に換えますが、Stick Togetherは自分の余りも削ります。"
+ },
+ "PeaceOffering_BLC": {
+  "faz": "卓に手札と贈り物を配りつつ、自分のクリーチャーを育てて飛ばします。",
+  "joga": "呪文を唱えるたび相手に1枚引かせてクリーチャーに+1/+1カウンターを置き、2つ目で自分は2枚引きます。Psychosis CrawlerとTriskaidekaphileは手札の多さを喜びます。取引で時間を稼げますが、敵を育ててもいる点に注意です。"
+ },
+ "PeerThroughTime_C14": {
+  "faz": "マナアーティファクトを積み、大量に引いて海の怪物とスフィンクスで決めます。",
+  "joga": "序盤はThran Dynamoなどを並べ、相手の脅威を戻したり小さくしたりします。Teferiがマナ源をアンタップしてBreaching LeviathanやRite of Replicationを早めます。動き出しが遅く、攻撃的な相手には準備前に殴られます。"
+ },
+ "PhantomPremonition_KHC": {
+  "faz": "カードを追放して後に残し、そのたびに飛行スピリットを得ます。",
+  "joga": "予顕は分割払いができ、Ghostly Flickerなどはクリーチャーを出し直して効果を繰り返します。スピリットはたまって、特にEmpyrean Eagleがいれば空の脅威になります。打点は遅く、何を隠したか覚える必要があります。"
+ },
+ "PlanarPortal_AFC": {
+  "faz": "追放領域から直接使うたびに宝物を得て、より大きな呪文につなげます。",
+  "joga": "終了ステップにしばらく使えるカードが1枚手に入り続けるので、無駄にしないようマナを残します。Theater of HorrorsやLight Up the Stageが窓を増やし、Marionette Masterは宝物を使うたび相手を傷つけます。使わず残った分は失われます。"
+ },
+ "PlaneswalkerParty_CMM": {
+  "faz": "複数のプレインズウォーカーを並べ、能力で卓を支配するまで守ります。",
+  "joga": "壁、トークン、Silent Arbiterなどの足止めで守り、統率者が終了ステップに1体の忠誠度を足します。Deepglow Skateは一気に倍にし、The Chain Veilは再起動を許します。能力の順番は考えどころで、卓から狙われます。"
+ },
+ "PlunderTheGraves_C15": {
+  "faz": "自分の終了ステップごとに1体戻るので、クリーチャーをわざと死なせます。",
+  "joga": "Sakura-Tribe Elderのように自ら生け贄になるクリーチャーが統率者の経験を育てます。毎ターン有用な1体が戻り、MycolothやSpider Spawningが戦闘で勝てる横並びを作ります。立ち上がりは緩やかで、墓地追放に崩されます。"
+ },
+ "PoliticalPuppets_CMD": {
+  "faz": "自分のパーマネントを相手に渡し、手札とライフを受け取ります。",
+  "joga": "Goblin Cadetsのような困った贈り物を配って取引し、Ghostly PrisonやPropagandaで攻撃をよそへ向けます。盤面が混めばInsurrectionで決着します。分かりやすい勝ち筋はなく、卓で交渉するのが好きな人向けです。"
+ },
+ "PowerHungry_C13": {
+  "faz": "コボルドなどのトークンを大量に作り、利益と引き換えます。",
+  "joga": "統率者は0/1トークンの群れを連れてきますが、それだけでは怖くありません。Goblin Bombardmentでダメージに、Fecundityで手札に換えます。生け贄先がないと弱いクリーチャーが残るだけなので、揃うまで待つ価値があります。"
+ },
+ "PrimalGenesis_C19": {
+  "faz": "大きなサイ・トークンから始め、攻撃しながらコピーを増やします。",
+  "joga": "統率者はサイを連れて出て、Ghiredの攻撃のたびに最良のトークンが増えます。Second HarvestやFull Floweringで軍勢が一瞬で倍になります。場の頭数がすべてなので、クリーチャー一掃でほぼ振り出しです。"
+ },
+ "PrismariArtistry_SOC": {
+  "faz": "大型呪文を唱えて同じ大きさの飛行エレメンタルを作り、コピーもします。",
+  "joga": "そのターンにインスタントかソーサリーを唱えていれば、Roothaは攻撃前に飛行と速攻を持つX/Xを出します。重い呪文ほど大きく、Magma Opusが好例です。重いので序盤は静かで、Mana Geyserなどの加速が大切です。"
+ },
+ "PrismariPerformance_C21": {
+  "faz": "重いインスタントやソーサリーを唱え、大型エレメンタルを得ます。",
+  "joga": "マナアーティファクトと宝物を集め、5以上の呪文を払えるようになると、唱えるたびに4/4が残ります。Metallurgic SummoningsとVeyran, Voice of Dualityが1枚ごとの見返りを増やします。とても重く、序盤は準備が中心です。"
+ },
+ "QuandrixUnlimited_SOC": {
+  "faz": "X呪文が主軸で、統率者が育つほど軽く大きくなります。",
+  "joga": "毎ターン最初のX呪文でZimoneにカウンターが2つ乗り、カウンター分だけ次が軽くなります。Hydroid KrasisやPrimordial Hydraは土地の枚数以上に大きく出ます。Zimoneが死ぬと割引が消え、立て直しで主導権を失うこともあります。"
+ },
+ "QuantumQuandrix_C21": {
+  "faz": "作るトークンがすべて倍になり、フラクタルなどで卓を埋めます。",
+  "joga": "Adrix and Nevがいればどのトークン生成も2倍で、Rite of Replicationが特に強力です。Curiosity Crafterは攻撃を手札に、Esix, Fractal Bloomはトークンを良いクリーチャーのコピーに変えます。管理が増え、統率者なしでは失速します。"
+ },
+ "QuickDraw_OTC": {
+  "faz": "1ターンに軽い呪文を連打し、良いものをコピーして卓を焼きます。",
+  "joga": "序盤は引きながら、インスタントやソーサリーのたびに相手を焼くGuttersnipeなどを置きます。ターン3つ目の呪文からStella Leeがコピーできます。ターンが長く順番が重要で、クリーチャーは守りに弱いです。"
+ },
+ "RainingCatsAndDogs_SLD": {
+  "faz": "猫と犬が互いを呼び合い、家じゅうがトークンだらけになります。",
+  "joga": "犬を唱えると猫が、猫を唱えると犬が出るので、混ぜると盤面が早く広がります。Anointed Processionが倍にし、Beastmaster Ascensionで群れが決め手になります。余ったマナで統率者がダメージと回復もでき、膠着に役立ちます。"
+ },
+ "ReapTheTides_CMR": {
+  "faz": "追加の土地を出して引き、深海のクリーチャーで締めます。",
+  "joga": "Aesiがいれば土地のたびにカードが増え、やることに困りません。Avenger of Zendikar、Tromokratisなどの巨体がマナを使い切ります。重いクリーチャーが多く軽い守りが少ないため、序盤は苦しいことがあります。"
+ },
+ "RebellionRising_ONC": {
+  "faz": "トークンを二段攻撃で突撃させ、攻撃のたびに新しいカードを得ます。",
+  "joga": "Assemble the Legionなどで頭数を作り、攻撃が追放したカードを使う鍵なので攻め続けます。Goldwardens' Gambitは速攻持ちの反逆者を一度に5体出せます。前のめりなので全体除去に弱く、Clever Concealmentは温存したいです。"
+ },
+ "ReignOfDragons_FDC": {
+  "faz": "2体で現れることもあるドラゴンが、立ちはだかるものを焼きます。",
+  "joga": "オーブやDragonlord's Servantで加速しつつ、Lightning Boltなどで小型を抑えます。Lathlissがいると非トークンのドラゴンが5/5を連れて来て、Scourge of Valkasがダメージに変えます。重さが弱点です。"
+ },
+ "RevenantRecon_MKC": {
+  "faz": "諜報で墓地を肥やし、Mirkoより小さいクリーチャーを毎ターン戻します。",
+  "joga": "諜報のたびMirkoが育ち、終了ステップにパワーの低い1体を戻すので、待つほど選択肢が広がります。Doom WhispererとUnshakable Tailが回し、Rise of the Dark Realmsで決着も狙えます。墓地対策を受けるとかなり遅くなります。"
+ },
+ "RevivalTranceFinalFantasyVi_FIC": {
+  "faz": "良いカードを墓地に落として後で蘇らせ、戻るたびに数を増やします。",
+  "joga": "序盤はStitcher's SupplierやBig Scoreで墓地を肥やします。Cyan, Vengeful Samuraiは墓地が増えると軽くなり、Sun Titanは攻撃のたびに小物を回収します。選択肢の半分は墓地にあるので毎ターン確認しましょう。"
+ },
+ "RidersOfRohan_LTC": {
+  "faz": "人間が戦闘ごとに援軍を呼び、統治者の座を争って追加ドローします。",
+  "joga": "ターンに新しい人間が1体いれば統率者が速攻持ちの騎士2体を作り、人間が6体ならドローもできます。Éomer, King of RohanやShared Animosityで突撃が重くなります。王冠は卓が狙うので、守るブロッカーが必要です。"
+ },
+ "RiveteersRampage_NCC": {
+  "faz": "blitzで大型を出してすぐ攻撃し、引いてから終了時に生け贄になります。",
+  "joga": "4〜5ターン目あたりから、ほぼすべての大型が速攻で現れて何かを残します。Woodfall PrimusとMitotic Slimeは死ぬのが得で、Warstorm Surgeは登場ごとにダメージを与えます。重いので加速のない手札は序盤が苦しいです。"
+ },
+ "RuthlessRegiment_C20": {
+  "faz": "人間の一団を集め、統率者がいる間は一段と強く攻めます。",
+  "joga": "安い新兵を並べ、JirinaとThalia's Lieutenantで強化して早く攻めます。Xathrid NecromancerとZulaport Cutthroatが損失を無駄にしません。序盤の圧は強いですが、大型ブロッカーや全体除去で息切れすることがあります。"
+ },
+ "Science_PIP": {
+  "faz": "アーティファクトでエネルギーをため、攻撃強化やドロー、回収に使います。",
+  "joga": "アーティファクト呪文のたびにたまり、統率者がその場で使い道を選ばせます。PanharmoniconとMystic Forgeが流れを保ち、やがて機械が卓の手に負えなくなります。エネルギーの管理と、大きな回収ターンのためにためる判断が必要です。"
+ },
+ "ScionsSpellcraftFinalFantasyXiv_FIC": {
+  "faz": "非クリーチャー呪文で卓を少しずつ削り、ターン終了時に引きます。",
+  "joga": "Y'shtolaが出るまではマナアーティファクトと守りに使います。以降Into the StoryやSyphon Mindは引きとダメージを一度にこなし、Hermes, Overseer of Elpisは鳥を残します。統率者がいないと切れ味が落ち、かなり遅くなります。"
+ },
+ "ScrappySurvivors_PIP": {
+  "faz": "オーラと装備品を盛って突っ込み、道中でジャンク・トークンを集めます。",
+  "joga": "クリーチャーを出して何か付けて殴り、ジャンクで使えるカードを増やします。All That GlittersとPuresteel Paladinはアーティファクトとエンチャントが増えるほど強くなります。装備した1体を失うとテンポに響きますが、Dogmeatが1枚回収できます。"
+ },
+ "SeizeControl_C15": {
+  "faz": "インスタントとソーサリーをどんどん軽くし、大型もほぼただになります。",
+  "joga": "経験を得るには段々重い呪文を唱える必要があり、順番がとても大事です。数段上がるとComet StormやBlue Sun's Zenithが巨大になり、Mizzix's Masteryが墓地を再利用します。クリーチャーは少なく、統率者がいないと手札が重いです。"
+ },
+ "SilverquillInfluence_SOC": {
+  "faz": "敵味方のクリーチャーにエンチャントし、相手同士を戦わせて引きます。",
+  "joga": "エンチャントが出るたびブロッカー候補をタップして使嗾でき、自分のオーラが付いた攻撃で引けます。Coercive Impetusを相手の脅威に付ければ働いてくれます。Eldrazi Conscriptionは決着もつけますが、失うと痛いです。"
+ },
+ "SilverquillStatement_C21": {
+  "faz": "相手を攻撃する人に手札とインクリングを与え、自分は育ちます。",
+  "joga": "BreenaとCombat Calligrapherで卓を内輪もめさせ、Ghostly Prisonで自分を狙いにくくします。身をさらさず育ち、時が来たら攻めます。相手の反応次第で、乗ってくれない卓では伸びが鈍ります。"
+ },
+ "SliverSwarm_CMM": {
+  "faz": "すべてのスリヴァーが能力を分け合い、死んでももう一度攻撃に戻ります。",
+  "joga": "Manaweft Sliverなどで5色マナを整えると、群れは部品ごとに翼や速攻や大きさを得ます。一掃後は統率者のencoreが墓地からコピーを呼び、Sliver Hivelordが破壊不能にします。能力の合算には集中が要ります。"
+ },
+ "SneakAttack_ZNC": {
+  "faz": "ならず者がブロックを抜け、当てた相手を切削して引きます。",
+  "joga": "Slither Bladeのようにブロックされにくい攻撃役が序盤から削ります。相手の墓地が肥えるとSoaring Thought-Thiefが仲間を強化し、Consuming Aberrationが巨大になります。体が小さいので飛行の多い盤面や全体除去が苦手です。"
+ },
+ "SpiritSquadron_VOC": {
+  "faz": "飛行スピリットが守りを飛び越え、本物は当たるか死ぬと仲間を残します。",
+  "joga": "自分のスピリットの数だけ統率者が軽くなるので序盤が大切です。Drogskol CaptainとSupreme Phantomが群れを強くし、Haunted Libraryは相手の損失も援軍にします。体が小さく全体除去に弱いので、手札を一度に出し切らないようにしましょう。"
+ },
+ "SquirreledAway_BLC": {
+  "faz": "リスの群れをマナや餌にし、死ぬたびに卓を削ります。",
+  "joga": "リスは早くから現れ、Hazelは自分の終了ステップにトークンを1つコピーします。Skullclampでトークンを手札に換え、Zulaport Cutthroatは死ぬたび相手を削ります。盤面がすぐ混むので、トークンとカウンターを多めに用意しましょう。"
+ },
+ "StalwartUnity_C16": {
+  "faz": "卓全員にカードと土地を配り、攻撃への税の後ろに隠れます。",
+  "joga": "序盤は皆に好かれ、Ghostly PrisonとPropagandaで平和を保てます。Psychosis Crawlerは自分のドローを相手のライフ損失にします。親切は相手の武器にもなるので、勝つには切り上げ時を見極めましょう。"
+ },
+ "SubjectiveReality_C18": {
+  "faz": "ライブラリーの上を整え、必要なカードを最適な時に引きます。",
+  "joga": "Aminatouは引いて1枚を上に戻し、TerminusやEntreat the Angelsの奇跡を仕込みます。パーマネントを出し直してMulldrifterなどの効果も繰り返します。1〜2ターン先の計画が必要で、仕込みがないと重いカードが手に残ります。"
+ },
+ "SultaiArisen_TDC": {
+  "faz": "自分を切削して墓地を第二の手札にし、札が出るたびゾンビを得ます。",
+  "joga": "Tevalは攻撃で3枚切削して土地を戻し、それだけでゾンビ・ドルイドが出ます。Life from the Loamが回し続け、Living Deathは盤面を一気にひっくり返します。選択肢が多くターンが長く、効果的な墓地追放は痛いです。"
+ },
+ "SwellTheHost_C15": {
+  "faz": "小型が経験を生み、経験が好きな相手へのカウンターになります。",
+  "joga": "Elvish Visionaryのような軽い体を並べると、やがて戦闘ごとに1体が本物の脅威になります。Orochi Hatcheryが蛇を量産し、Kaseto, Orochi Archmageが1体をブロックされなくします。統率者がいないと軍勢は小さいままです。"
+ },
+ "SwornToDarkness_C14": {
+  "faz": "デーモンとゾンビを呼び、余りを生け贄にして卓をじわじわ削ります。",
+  "joga": "除去が多く、死んでも仕事をするクリーチャーで消耗戦をします。Ghoulcaller Gisaは大型1体をゾンビの群れに変え、Gray Merchant of Asphodelは全員を一気に吸います。黒単色なのでアーティファクトやエンチャントにほぼ対処できません。"
+ },
+ "SymbioticSwarm_C20": {
+  "faz": "墓地でキーワード能力を集め、カウンターとしてクリーチャーに配ります。",
+  "joga": "まずSatyr Wayfinderなどで墓地を肥やし、飛行、トランプル、破壊不能を探します。Kathrilが出るとクリーチャーがその能力を得て彼も育ち、統率者ダメージも狙えます。その前に墓地を追放されると何も残りません。"
+ },
+ "TemurRoar_TDC": {
+  "faz": "マナを伸ばしてドラゴンを連打し、出るたびに引いて焼きます。",
+  "joga": "序盤は土地を持ってきて、唱えるたび育つEshkiを出します。続いてAtarka, World RenderやScourge of the Throneが現れ、Dragon Tempestが速攻とダメージを足します。重いので加速のある初手を残しましょう。"
+ },
+ "TheFantasticFour_MSC": {
+  "faz": "毎ターン非クリーチャー呪文を唱え、戦闘前にチームの能力を起動します。",
+  "joga": "条件を満たすとInvisible Womanが壁を作り、Mister Fantasticが引き、The Thingがカウンターをためます。CultivateやThree Visitsなら早く起動できます。大きな起動型能力は4色を同時に求め、土地が足りないこともあります。"
+ },
+ "TheHostsOfMordor_LTC": {
+  "faz": "オークの軍勢を動員し、墓地を肥やしてモルドールの怪物を呼び戻します。",
+  "joga": "非クリーチャー呪文がSaruman, the White Handで軍団を動員し、統率者を唱えるだけで墓地から1体戻ります。Living DeathやReanimateは負けそうな試合を覆します。重くタイミングが大事なので序盤は慎重に。"
+ },
+ "TheRuinousPowers_40K": {
+  "faz": "混沌のデーモンが卓を出血させ、失わせた分だけ続唱でただの呪文が来ます。",
+  "joga": "順番がすべてで、先に相手のライフを失わせてから手札で唱えて続唱を得ます。Great Unclean Oneが終了ステップに吸い、Be'lakor, the Dark Masterは自分のライフで手札を満たします。重く長文のカードが多いので慣れが要ります。"
+ },
+ "TimelessWisdom_C20": {
+  "faz": "サイクリングを繰り返し、そのたびトークンやダメージ、回復を得ます。",
+  "joga": "毎ターン最初のサイクリングは無料なので、少ないマナでも手札が回ります。Drake Haven、Astral Drift、Lightning Riftが捨てるたびに報い、これらで勝ちます。なければ掘っているだけで、誘発も多いです。"
+ },
+ "TimeyWimey_WHO": {
+  "faz": "待機で時の中にカードを隠し、後で解き放って旅の仲間を強くします。",
+  "joga": "統率者は攻撃のたび新しいカードを待機し、相棒は時間カウンターで育ちます。ClockspinningとThe Wedding of River Songが順番を早めたり増やしたりします。いつ何が出るかの把握が要り、短い試合では間に合いません。"
+ },
+ "TinkerTime_MOC": {
+  "faz": "様々なアーティファクト・トークンを作り、種類の数だけグレムリンが大きくなります。",
+  "joga": "宝物、食物、手掛かり、飛行機械を混ぜましょう。終了ステップのグレムリンは名前の違うトークンごとにカウンターを得ます。Academy Manufactorは一度に3種を作り、Tireless Provisionerは土地に合わせます。統率者が出るまでは散漫です。"
+ },
+ "TokenTriumph_SCD": {
+  "faz": "盤面をトークンで埋め、まとめて強化して一気に攻めます。",
+  "joga": "統率者がタップするたび絆魂持ちの兵士が出ます。Presence of Gondでタップする手段を与えると簡単です。横に広がればOverrunやCollective Blessingで決着できます。全体除去は痛いので、一度に出し切らないようにしましょう。"
+ },
+ "TramplesaurusRex_FDC": {
+  "faz": "早くマナを伸ばし、巨大クリーチャーでトランプルして踏み潰します。",
+  "joga": "エルフが道を開き、Carnage TyrantやGigantosaurusが早く登場します。Ghaltaは場のパワーが多いほど軽く、Garruk's Uprisingはトランプルと手札をくれます。ほぼクリーチャー頼みで、全体除去で最初に戻ります。"
+ },
+ "TrickyTerrain_M3C": {
+  "faz": "大量の土地を並べ、クリーチャーやコピー、追加マナとして活かします。",
+  "joga": "土地44枚で遅れることはまずなく、Omoが土地に印を付けてすべての土地タイプにします。Scute SwarmとAvenger of Zendikarが土地を軍勢に変えます。特殊地形の変わった相互作用が多いので、ゆっくり読みましょう。"
+ },
+ "TurtlePower_TMC": {
+  "faz": "亀、忍者、ミュータントが攻め、抜ければカウンターと手札を得ます。",
+  "joga": "4匹の亀は共闘する相棒で、トークンからカウンターまで役割分担します。5色の統率者が速攻で出れば、広い攻撃で盤面が育ち手札が戻ります。色がそろうのに時間がかかり、Vigorがいるとブロックする側は損をします。"
+ },
+ "TyranidSwarm_40K": {
+  "faz": "+1/+1カウンターまみれで孵る異星の群れが、死ぬと手札をくれます。",
+  "joga": "多くがravenousを持ち、マナが多いほど大きく出るので加速が本当に大事です。Hardened Scalesがカウンターを増やし、Screamer-Killerは大物を唱えるたびに撃ちます。死んだ統率者は追加カウンター付きで戻るので、税が軽く感じます。"
+ },
+ "UndeadUnleashed_MIC": {
+  "faz": "死んでもトークンで戻り、手札にも換えられるゾンビの軍勢です。",
+  "joga": "盤面を埋め、倒れたゾンビがたいてい次を残すので損失は気にしません。Ravenous Rotbellyは生け贄を相手への圧力に変え、Endless Ranks of the Deadは群れを増やし続けます。decayedトークンはブロックできないので隙に注意です。"
+ },
+ "UpgradesUnleashed_NEC": {
+  "faz": "武装したクリーチャーが毎ターン育ち、スピリットの援軍を呼びます。",
+  "joga": "オーラや装備品が出るたび威迫持ちのトークンが来て、終了ステップに改善されたもの全部に+1/+1カウンターが乗ります。Bear UmbraやKomainu Battle Armorで脅威を作り、Silkguardで守ります。1体への集中は危険です。"
+ },
+ "UrzaSIronAlliance_BRC": {
+  "faz": "アーティファクトの数だけ育つ構築物を作り、威迫を持って攻撃します。",
+  "joga": "アーティファクト・クリーチャーが統率者を軽くし、出れば終了ステップごとに構築物をくれます。Myr BattlesphereとThopter Shopが数を広げ、Cranial Platingはどれも脅威にします。一掃で盤面のほぼすべてを失うので温存も大切です。"
+ },
+ "VampiricBloodline_VOC": {
+  "faz": "吸血鬼が攻めて血トークンをため、手札の仲間をこっそり呼びます。",
+  "joga": "まず血を流させることが必要で、傷ついたプレイヤーの分だけ終了時にトークンが得られます。2つあれば統率者の攻撃で重い吸血鬼が戦場に飛び込み、Stromkirk CaptainやCrossway Troublemakersがブロックを嫌にします。"
+ },
+ "VampiricBloodlust_C17": {
+  "faz": "吸血鬼を唱えるたびもう1体現れ、Edgarの攻撃で群れが育ちます。",
+  "joga": "統率者が統率領域にいてもトークンが出るので、盤面はすぐ埋まります。Captivating VampireとDoor of Destiniesで止めにくくなり、Blood Artistは一掃を罰します。軽いクリーチャーが尽きると手札の補充が悩みです。"
+ },
+ "VelociRampTor_LCC": {
+  "faz": "巨大な恐竜が、各ターン1回おまけのカードを連れて登場します。",
+  "joga": "Drover of the Mightyなどでマナを伸ばしてから大型を出し、統率者が各ターン1回、出たもののタフネスでdiscoverします。Wrathful Raptorsは受けたダメージを返し、Earthshaker Dreadmawは手札を戻します。加速がないと遅いです。"
+ },
+ "VirtueAndValor_WOC": {
+  "faz": "オーラと役割を付けて、攻撃が通ればカードを引きます。",
+  "joga": "統率者は出たときと攻撃時に別の1体へVirtuous Roleを付け、エンチャントされたクリーチャーがプレイヤーに当たれば引けます。Ethereal ArmorとAncestral Maskはエンチャントが多いほど巨大化します。オーラに合わせた除去は痛いので対象は慎重に。"
+ },
+ "WadeIntoBattle_C15": {
+  "faz": "巨人を次々に出し、そのたびに統率者を育てます。",
+  "joga": "数ターンマナ源を整えてから5以上のクリーチャーを唱え、一番大きいもので攻めます。Gisela, Blade of GoldnightやSunrise Sovereignは戦闘を相手にとって苦痛にします。重いので加速のない初手は止まりがちです。"
+ },
+ "WakandaForever_MSC": {
+  "faz": "ヴィブラニウムを集めて大型アーティファクトを出し、統治者の座で引いて交渉します。",
+  "joga": "T'Challaは出たときと攻撃時にヴィブラニウム・トークンを作り、重いアーティファクトでカウンターを得ます。Gilded LotusやMetalwork Colossusが早く出ます。統治者は引けますが狙われるので守りを残しましょう。"
+ },
+ "WeAreTheBorg_TRC": {
+  "faz": "強化されたアーティファクト・クリーチャーの集合体を作り、相手を同化します。",
+  "joga": "The Borg Queenがいればアーティファクト・クリーチャーは+2/+2され、攻撃のたび誰かのライブラリーから1体奪います。Supplementation NodeとCo-Option Adjutantは当たると得です。統率者なしではトークンが縮むのでSwiftfoot Bootsで守りましょう。"
+ },
+ "WitherbloomPestilence_SOC": {
+  "faz": "邪魔者などの使い捨てを作り、生け贄で手札とライフとドレインを得ます。",
+  "joga": "小さな体が並び、Dinaは各ターン最初の生け贄で1枚引かせます。Blood ArtistとZulaport Cutthroatは死亡ごとに相手を削ります。誘発がすぐ重なり、破壊でなく追放されると苦しいです。"
+ },
+ "WitherbloomWitchcraft_C21": {
+  "faz": "わざとライフを得て支払い、相手を吸ってクリーチャーを太らせます。",
+  "joga": "Dina, Soul SteeperとSanguine Bondは回復を相手の痛みにし、Willowduskはターンのライフの増減をカウンターにします。Damnable Pactなどは価値があれば自分のライフを払います。ターンごとの回復量を数え、下がりすぎに注意しましょう。"
+ },
+ "WorldShaper_EOC": {
+  "faz": "土地を生け贄にして引き、墓地から戻し、そのたび卓を罰します。",
+  "joga": "早く加速してHearthhullをstationし、飛び始めれば土地を生け贄にするたび各対戦相手が2点失います。Splendid Reclamationは一気に戻し、Titania, Protector of Argothはエレメンタルを残します。生け贄の前にマナを数えましょう。"
+ },
+ "WretchedRanks_FDC": {
+  "faz": "ゾンビの大群を起こし、1体を生け贄に数体を作ってまとめて強化します。",
+  "joga": "Gisaはクリーチャー1体をそのパワー分のトークンに換え、Grave Titanと好相性です。Death Baron、Lord of the Undead、Bad Moonが群れを太らせ、Gray Merchant of Asphodelが卓を吸います。良い餌がないとGisaは暇です。"
+ }
+}
