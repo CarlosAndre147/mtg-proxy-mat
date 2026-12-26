@@ -650,11 +650,11 @@ function emitNotFound({ emit, render }) {
   }
 }
 
-// The numbers of the site, only for its owner (server/stats.cjs). The page itself holds
-// none: they arrive once the account is checked. In Portuguese, the owner's language.
+// The numbers of the site, only for its owner. A hidden file, which the server gives to
+// nobody else (server/stats.cjs). In Portuguese, the owner's language.
 function emitStats({ emit, render, stats }) {
   emit(
-    "stats.html",
+    ".stats.html",
     render({
       lang: "pt",
       p: "",

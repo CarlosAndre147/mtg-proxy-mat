@@ -23,8 +23,8 @@ function cookie(req, name) {
 const setCookie = (name, value, seconds) =>
   `${name}=${value}; Path=/; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`;
 
-// Where the person signed in from: the start page, that of a language or the numbers.
-const startPage = (pathname) => /^\/([a-z]{2}|stats)?$/.exec(pathname || "")?.[1] || "";
+// Where the person signed in from: the start page or that of a language.
+const startPage = (pathname) => /^\/([a-z]{2})?$/.exec(pathname || "")?.[1] || "";
 
 // What answers when the server has no Google keys: the site works without accounts.
 function accountsOff() {
@@ -37,6 +37,7 @@ function accountsOff() {
       throw new ApiError(401, "sign_in");
     },
     isOwner: () => false,
+    ownerAsks: () => false,
     signIn: notFound,
     callback: notFound,
     signOut: notFound,
@@ -198,6 +199,7 @@ function createAccounts({
   }
 
   const isOwner = (id) => !!owner && id === owner;
+  const ownerAsks = (req) => isOwner(accountOf(req)?.id);
 
   function read(req, res) {
     const account = accountOf(req);
@@ -249,7 +251,7 @@ function createAccounts({
     leave(res);
   }
 
-  return { signIn, callback, read, authenticate, isOwner, signOut, remove, purge };
+  return { signIn, callback, read, authenticate, isOwner, ownerAsks, signOut, remove, purge };
 }
 
 module.exports = { createAccounts };

@@ -66,6 +66,34 @@ test("the numbers open for the owner and for nobody else", options, async () => 
   assert.ok(!("owner" in (await (await s.as("a-visitor")("")).json()).account));
 });
 
+test("to anyone but the owner the page is an address that does not exist", options, async () => {
+  const s = await site();
+  const root = path.dirname(s.app.usage.db.location());
+  fs.writeFileSync(path.join(root, ".stats.html"), "<h1>Numbers</h1>");
+  fs.writeFileSync(path.join(root, "404.html"), "<h1>Nothing here</h1>");
+  const ask = async (who, address) => {
+    const { port } = s.app.server.address();
+    const res = await fetch(`http://127.0.0.1:${port}${address}`, {
+      redirect: "manual",
+      headers: who ? { cookie: `__Host-session=token-${who}` } : {},
+    });
+    const headers = Object.fromEntries(res.headers);
+    delete headers.date;
+    return { status: res.status, headers, text: await res.text() };
+  };
+  const page = await ask("the-owner", "/stats");
+  assert.equal(page.status, 200);
+  assert.equal(page.text, "<h1>Numbers</h1>");
+  assert.equal(page.headers["cache-control"], "no-store");
+  const nothing = await ask("", "/no-such-page");
+  assert.equal(nothing.status, 404);
+  for (const who of ["", "a-visitor", "made-up"])
+    for (const address of ["/stats", "/stats/", "/%73tats", "/stats?period=7"])
+      assert.deepEqual(await ask(who, address), nothing, `${who} ${address}`);
+  for (const address of ["/.stats", "/.stats.html", "/stats.html"])
+    assert.equal((await ask("", address)).status, 404, address);
+});
+
 test("without an owner in the settings nobody opens them", options, async () => {
   for (const owner of [undefined, ""]) {
     const s = await site({ owner: owner ?? "" });

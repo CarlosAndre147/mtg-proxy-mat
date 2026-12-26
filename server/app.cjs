@@ -220,6 +220,10 @@ function createApp({
         });
         return res.end();
       }
+      // The page of numbers is a hidden file. Without the owner's session this address
+      // goes on like any other that does not exist.
+      if (pathname === "/stats" && account?.ownerAsks(req) && stats)
+        return stats.page(req, res);
       await serveFile(req, res, pathname);
       usage?.arrival(req, pathname);
     } catch (error) {

@@ -111,7 +111,7 @@ There are also `topImportedPrecons`, `topViewedPrecons`, `themes`, `topCards`, `
 
 ## The page
 
-`/stats` draws all of this for the owner of the site. The page is a shell with no number in it, out of the sitemap and closed to search engines. The numbers come from three routes that only answer to one account:
+`/stats` draws all of this for the owner of the site. To anyone else the address does not exist: the server answers the site's 404 page, signed in or not. The way in is to sign in on the site and open the link in the account menu. The numbers come from three routes that only answer to the same account:
 
 | Route | What it answers |
 |---|---|
