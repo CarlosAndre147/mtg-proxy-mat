@@ -21,7 +21,8 @@ services:
         required: false
     tmpfs: [/tmp]
     volumes:
-      # Medidas de nitidez, links curtos, contas e decks.
+      # Medidas de nitidez, links curtos, contas e decks. E as cartas do Scryfall, num banco à
+      # parte que se refaz sozinho todo dia (até uns 550 MB durante a troca).
       - dados:/dados
     logging:
       driver: json-file

@@ -23,6 +23,7 @@ npm run build
 |---|---|
 | `GET /api/saude` | responde `{"ok":true}` |
 | `GET /api/deck?url=` | lê um deck do Archidekt, do MTGTop8 ou do CubeCobra. O endereço recebido não é buscado: sai dele só o identificador |
+| `POST /api/cartas/colecao`, `POST /api/cartas/edicoes`, `GET /api/cartas/nome` | as cartas do Scryfall, respondidas do banco daqui |
 | `POST /api/nitidez` | mede a nitidez dos scans do Scryfall pelos ids e guarda o resultado |
 | `POST /api/links`, `GET /api/links/<id>` | links curtos |
 | `/api/conta…` | login com o Google, decks da conta e links que acompanham o deck |
@@ -30,6 +31,14 @@ npm run build
 Há limite por IP (cabeçalho `CF-Connecting-IP`), e o log não registra deck nem IP. O Moxfield recusa pedidos de servidor e não é contornado: a tela pede a lista exportada.
 
 A medida de nitidez e o limiar estão explicados em `server/sharpness.cjs`. `node scripts/calibrar-nitidez.mjs` repete a conferência em cartas reais.
+
+### Cartas
+
+A API do Scryfall aceita dois pedidos por segundo nas rotas de coleção, nome e busca, e barra por 30 segundos quem passa disso. Para volume eles pedem que se usem os arquivos diários (bulk data), e é o que o servidor faz: uma vez por dia `server/cartas-carga.cjs` baixa o `all_cards` e o `oracle_cards` (uns 230 MB), monta um SQLite novo ao lado e `server/cartas.cjs` troca o antigo por ele. O navegador pergunta primeiro a essas rotas. Só o que elas não conhecem, como uma carta anunciada hoje ou um nome com erro de digitação, vai ao Scryfall, no ritmo que eles permitem. As imagens continuam vindo de lá.
+
+A carga roda num processo separado, com pouca memória e prioridade baixa, e o site responde normalmente enquanto isso. Se ela falha, o banco da véspera continua no ar e há nova tentativa em 10 minutos, depois 20, 40, até de 6 em 6 horas. Sem banco nenhum, como na primeira subida, o navegador fala direto com o Scryfall até ele ficar pronto. Um banco estragado é apagado e refeito.
+
+O `cartas.db` ocupa uns 265 MB no volume, e o dobro durante a troca. A carga não começa com menos de 1 GB livre no disco. Ele fica fora da cópia diária, porque se refaz sozinho. `CARTAS=0` no `compose.yml` desliga a carga. No `npm start` ela já vem desligada.
 
 ### Contas
 
