@@ -67,19 +67,11 @@
   "faz": "Espalha marcadores pela mesa e faz todos eles aumentarem sozinhos no fim de cada turno seu.",
   "joga": "Basta colocar o primeiro marcador para o proliferate da comandante continuar o trabalho. Hardened Scales e Cathars' Crusade aceleram o crescimento, e Deepglow Skate dobra o que já está lá. O deck pede quatro cores, então a mana às vezes atrasa, e as contas na mesa podem ficar longas."
  },
- "BreedLethality_CM2": {
-  "faz": "Espalha marcadores pela mesa e faz todos eles aumentarem sozinhos no fim de cada turno seu.",
-  "joga": "Basta colocar o primeiro marcador para o proliferate da comandante continuar o trabalho. Hardened Scales e Cathars' Crusade aceleram o crescimento, e Deepglow Skate dobra o que já está lá. O deck pede quatro cores, então a mana às vezes atrasa, e as contas na mesa podem ficar longas."
- },
  "BuckleUp_NEC": {
   "faz": "Tripula veículos grandes com pouquíssima gente e usa os artefatos para atacar pelo ar e comprar cartas.",
   "joga": "Como qualquer veículo seu passa a pedir só crew 2, até pilotos minúsculos colocam Parhelion II ou Smuggler's Copter para atacar. Shorikai, Genesis Engine mantém a mão cheia e ainda fabrica tripulantes. O deck depende de ter veículo e piloto juntos, e há mãos em que só chega um dos dois."
  },
  "BuiltFromScratch_C14": {
-  "faz": "Joga artefatos caros no cemitério e traz todos de volta pagando quase nada.",
-  "joga": "Você descarta o que ainda não consegue pagar e usa Daretti ou Goblin Welder para colocar Wurmcoil Engine e companhia em campo. Mais para o fim, Scrap Mastery devolve tudo de uma vez. O deck é de uma cor só e lida mal com encantamentos, além de sofrer quando exilam o seu cemitério."
- },
- "BuiltFromScratch_CM2": {
   "faz": "Joga artefatos caros no cemitério e traz todos de volta pagando quase nada.",
   "joga": "Você descarta o que ainda não consegue pagar e usa Daretti ou Goblin Welder para colocar Wurmcoil Engine e companhia em campo. Mais para o fim, Scrap Mastery devolve tudo de uma vez. O deck é de uma cor só e lida mal com encantamentos, além de sofrer quando exilam o seu cemitério."
  },
@@ -110,10 +102,6 @@
  "CorruptingInfluence_ONC": {
   "faz": "Envenena os oponentes com toxic e proliferate até eles caírem com dez marcadores.",
   "joga": "Um toque cedo de Blight Mamba ou Plague Stinger já abre a porta, e depois o proliferate continua contando mesmo sem atacar. Com três marcadores, o comandante passa a lhe dar as cartas do topo desses jogadores, e Infectious Inquiry ajuda a chegar lá. Envenenar costuma atrair a atenção da mesa inteira."
- },
- "CounterBlitzCollectorSEditionFinalFantasyX_FIC": {
-  "faz": "Espalha marcadores pelas criaturas, muda cada um de lugar quando convém e compra cartas batendo com elas.",
-  "joga": "Criaturas baratas chegam cedo e começam a crescer, com Hardened Scales somando um marcador extra. No combate o Tidus move um deles para onde faz mais diferença, e um ataque que acerta ainda rende uma carta e proliferate. É preciso lembrar que tipo de marcador está em cada uma, e varreduras pesam."
  },
  "CounterBlitzFinalFantasyX_FIC": {
   "faz": "Faz as criaturas crescerem com marcadores e aproveita cada ataque que passa para aumentar ainda mais.",
@@ -154,10 +142,6 @@
  "DesertBloom_OTC": {
   "faz": "Sacrifica terrenos e ganha uma criatura Plant cada vez que um Desert vai para o cemitério.",
   "joga": "O começo é mandar terrenos para o cemitério e acelerar, o que também deixa o Yuma bem mais barato. Depois Scute Swarm cria fichas a cada terreno que entra, e Avenger of Zendikar chega com um Plant por terreno seu, que seguem crescendo. Vale cuidar para não sacrificar demais e ficar sem mana no turno em que você mais precisa."
- },
- "DevourForPower_CM2": {
-  "faz": "Enche os cemitérios da mesa e monta uma criatura gigante juntando os pedaços de duas que morreram.",
-  "joga": "O comandante escolhe uma criatura para copiar e usa o poder de outra como marcadores, inclusive das que estão no cemitério dos oponentes. Buried Alive deixa você escolher as peças, e Living Death pode virar o jogo de uma vez. Se alguém exilar os cemitérios na hora certa, o deck perde bastante força."
  },
  "DevourForPower_CMD": {
   "faz": "Enche os cemitérios da mesa e monta uma criatura gigante juntando os pedaços de duas que morreram.",
@@ -232,10 +216,6 @@
   "joga": "O Temmet compra e descarta sempre que você ataca, e cada compra deixa os zumbis maiores até o fim do turno. Gravecrawler volta sem parar e Dreadhorde Invasion garante um corpo crescendo. Exílio de cemitério e varreduras atrapalham bastante, mas o deck costuma reconstruir bem."
  },
  "EvasiveManeuvers_C13": {
-  "faz": "Bate com criaturas pequenas e voadoras e aproveita cada acerto para virar ou desvirar o que interessa.",
-  "joga": "Cada dano de combate abre uma escolha, seja desvirar uma fonte de mana ou travar o bloqueador de alguém. Conjurer's Closet e Roon of the Hidden Realm repetem efeitos de entrada como o de Fiend Hunter. O deck controla bem o ritmo, só que os gatilhos se acumulam e o dano é baixo sem uma mesa cheia."
- },
- "EvasiveManeuvers_CMA": {
   "faz": "Bate com criaturas pequenas e voadoras e aproveita cada acerto para virar ou desvirar o que interessa.",
   "joga": "Cada dano de combate abre uma escolha, seja desvirar uma fonte de mana ou travar o bloqueador de alguém. Conjurer's Closet e Roon of the Hidden Realm repetem efeitos de entrada como o de Fiend Hunter. O deck controla bem o ritmo, só que os gatilhos se acumulam e o dano é baixo sem uma mesa cheia."
  },
@@ -319,10 +299,6 @@
   "faz": "Espalha Elves pela mesa, produz muita mana com eles e atropela quando o time está grande.",
   "joga": "Os primeiros turnos são de baixar um Elf atrás do outro, e Priest of Titania ou Elvish Archdruid disparam a sua mana. O golpe final vem com Overwhelming Stampede ou com a habilidade de Ezuri, Renegade Leader. O risco é uma remoção em massa, que leva quase tudo de uma vez."
  },
- "GuidedByNature_CMA": {
-  "faz": "Espalha Elves pela mesa, produz muita mana com eles e atropela quando o time está grande.",
-  "joga": "Os primeiros turnos são de baixar um Elf atrás do outro, e Priest of Titania ou Elvish Archdruid disparam a sua mana. O golpe final vem com Overwhelming Stampede ou com a habilidade de Ezuri, Renegade Leader. O risco é uma remoção em massa, que leva quase tudo de uma vez."
- },
  "HailCaesar_PIP": {
   "faz": "Sacrifica um soldado a cada ataque e escolhe entre mais tropas, cartas ou dano direto.",
   "joga": "O segredo é ter corpos descartáveis à mão, porque a cada combate você leva duas das três recompensas. Skullclamp e Bastion of Remembrance fazem as mortes renderem ainda mais, e uma mesa larga deixa o dano das fichas letal. Se as tropas pequenas sumirem, o comandante fica sem combustível."
@@ -334,10 +310,6 @@
  "HeadsIWinTailsYouLose_SLD": {
   "faz": "Vive de cara ou coroa, com cada moeda ganha rendendo cartas e um ciclope cada vez maior.",
   "joga": "Os dois comandantes começam a jogar moedas em todo combate seu e só param quando você perde uma. Krark's Thumb melhora muito as suas chances, e Chance Encounter pode até ganhar a partida se você acumular vitórias suficientes. Há turnos em que a primeira moeda já cai do lado errado, e é preciso aceitar isso."
- },
- "HeavenlyInferno_CMA": {
-  "faz": "Coloca Angels, Demons e Dragons na mesa sem pagar o custo, já atacando.",
-  "joga": "Você protege Kaalia, ataca com ela e solta da mão a criatura mais pesada que tiver. Lightning Greaves ajuda muito porque dá ímpeto e evita remoções direcionadas. Akroma, Angel of Fury ou Angel of Despair chegando cedo mudam o jogo, mas todo mundo sabe que precisa matar a comandante, e sem ela a mão fica cara."
  },
  "HeavenlyInferno_CMD": {
   "faz": "Coloca Angels, Demons e Dragons na mesa sem pagar o custo, já atacando.",
@@ -374,10 +346,6 @@
  "LegendsLegacy_DMC": {
   "faz": "Cerca uma planeswalker de criaturas e artefatos lendários que se fortalecem uns aos outros.",
   "joga": "Seu comandante protege uma lendária com vigilance e indestructible ou cava o grimório atrás de mais delas, deixando Treasures pelo caminho. Heroes' Podium engorda o time e The Reaver Cleaver dispara a mana quando acerta alguém. Há muitos equipamentos e pedras, e às vezes falta criatura para usá-los."
- },
- "LimitBreakCollectorSEditionFinalFantasyVii_FIC": {
-  "faz": "Equipa os heróis com armas enormes e, quando o Cloud ataca, compra uma carta por atacante equipado.",
-  "joga": "O Cloud entra com haste e já puxa um equipamento para si, então o combate começa cedo. Colossus Hammer e Sword of the Animist rendem muito nele, e com sete de poder o ataque ainda paga dois Treasures. Remover o portador no momento do equip custa tempo, por isso guarde Lightning Greaves para quando puder."
  },
  "LimitBreakFinalFantasyVii_FIC": {
   "faz": "Escolhe um lutador, enche de equipamentos e resolve a partida no combate, comprando cartas no caminho.",
@@ -507,10 +475,6 @@
   "faz": "Mata as próprias criaturas de propósito, porque no fim de cada turno seu uma delas volta do cemitério.",
   "joga": "Criaturas como Sakura-Tribe Elder já se sacrificam sozinhas e alimentam a experiência do comandante. A cada turno algo útil retorna, e Mycoloth ou Spider Spawning deixam a mesa larga o bastante para vencer no ataque. A força cresce devagar e exílio de cemitério desmonta o plano."
  },
- "PlunderTheGraves_CMA": {
-  "faz": "Mata as próprias criaturas de propósito, porque no fim de cada turno seu uma delas volta do cemitério.",
-  "joga": "Criaturas como Sakura-Tribe Elder já se sacrificam sozinhas e alimentam a experiência do comandante. A cada turno algo útil retorna, e Mycoloth ou Spider Spawning deixam a mesa larga o bastante para vencer no ataque. A força cresce devagar e exílio de cemitério desmonta o plano."
- },
  "PoliticalPuppets_CMD": {
   "faz": "Dá permanentes suas de presente para os oponentes e ganha cartas e vida em troca.",
   "joga": "Você distribui coisas inconvenientes, como Goblin Cadets, e negocia com a mesa enquanto Ghostly Prison e Propaganda desviam os ataques para os outros. Insurrection pode encerrar a partida quando há muita criatura em jogo. Não existe um plano de ataque claro, e quem gosta de conversar e barganhar aproveita bem mais."
@@ -563,10 +527,6 @@
   "faz": "Usa surveil para encher o cemitério e depois traz de volta, uma por turno, criaturas menores que o Mirko.",
   "joga": "Cada surveil aumenta Mirko, que no fim do turno devolve uma criatura menor do que ele, então paciência melhora as opções. Doom Whisperer e Unshakable Tail alimentam o processo, e Rise of the Dark Realms pode encerrar a partida. Cartas que atacam o seu cemitério atrapalham bastante."
  },
- "RevivalTranceCollectorSEditionFinalFantasyVi_FIC": {
-  "faz": "Manda criaturas para o cemitério de propósito e traz todas de volta, das pequenas às gigantes.",
-  "joga": "A Terra tritura duas cartas em cada combate e, quando acerta alguém, devolve um corpo de poder baixo por duas manas. Para as criaturas grandes você usa Reanimate ou Rise of the Dark Realms, que costuma encerrar a partida. O deck depende muito do cemitério, e um exílio na hora certa deixa você sem plano."
- },
  "RevivalTranceFinalFantasyVi_FIC": {
   "faz": "Descarta e tritura o que tem de bom para depois reanimar, sempre com mais criaturas voltando.",
   "joga": "No começo cartas como Stitcher's Supplier e Big Score vão alimentando o cemitério. O Cyan, Vengeful Samurai fica barato com ele cheio, e Sun Titan recupera peças menores a cada ataque. Vale olhar o cemitério antes de cada turno, porque metade das suas opções está lá."
@@ -586,10 +546,6 @@
  "Science_PIP": {
   "faz": "Conjura artefatos para juntar energia e gasta essa energia para atacar mais forte, comprar cartas e recuperar peças.",
   "joga": "Cada artefato que você conjura abastece a sua reserva, e a Dr. Madison Li deixa você escolher na hora como gastar. Panharmonicon e Mystic Forge ajudam a manter o fluxo até a mesa de máquinas ficar grande demais para os outros. A parte chata é controlar a energia e decidir se vale guardar para recuperar um artefato do cemitério."
- },
- "ScionsSpellcraftCollectorSEditionFinalFantasyXiv_FIC": {
-  "faz": "Conjura mágicas que não são criaturas, de custo três ou mais, para queimar todos os oponentes e recuperar vida.",
-  "joga": "Cada mágica que não é criatura e custa bastante faz a Y'shtola tirar 2 de cada adversário. Quando alguém perde 4 num turno você ainda compra uma carta. Exsanguinate costuma fechar o jogo, mas até lá o deck tem poucas criaturas para bloquear e precisa de remoção como Swords to Plowshares."
  },
  "ScionsSpellcraftFinalFantasyXiv_FIC": {
   "faz": "Joga mágicas que não são criaturas para drenar a mesa aos poucos e comprar cartas no fim do turno.",
@@ -728,10 +684,6 @@
   "joga": "O comandante cola um Virtuous Role em outra criatura ao entrar e ao atacar, e qualquer encantada que acerte um jogador lhe dá uma carta. Ethereal Armor e Ancestral Mask crescem rápido numa mesa cheia de encantamentos. Uma remoção em resposta à aura custa caro, então escolha o alvo com calma."
  },
  "WadeIntoBattle_C15": {
-  "faz": "Baixa gigantes um atrás do outro e faz o comandante crescer a cada um deles.",
-  "joga": "Depois de alguns turnos juntando pedras de mana, você lança criaturas de custo 5 ou mais e ataca com o que tiver de maior. Gisela, Blade of Goldnight e Sunrise Sovereign deixam os combates muito difíceis para os outros. A curva é alta, e uma mão inicial sem aceleração costuma ficar parada."
- },
- "WadeIntoBattle_CM2": {
   "faz": "Baixa gigantes um atrás do outro e faz o comandante crescer a cada um deles.",
   "joga": "Depois de alguns turnos juntando pedras de mana, você lança criaturas de custo 5 ou mais e ataca com o que tiver de maior. Gisela, Blade of Goldnight e Sunrise Sovereign deixam os combates muito difíceis para os outros. A curva é alta, e uma mão inicial sem aceleração costuma ficar parada."
  },

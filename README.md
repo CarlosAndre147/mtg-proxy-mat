@@ -31,7 +31,7 @@
 - Handles double-faced cards, split cards, tokens and emblems.
 - Offers cards in 11 languages. If a card was never printed in the one you chose, its text is translated over the English image.
 - Keeps the history of a deck, so you can see what went in and out and return to an earlier version.
-- Has [190 Commander precons](https://proxy-mat.carlosandrealmeida.dev/precons), each with what it does, how it plays and the full list.
+- Has [178 Commander precons](https://proxy-mat.carlosandrealmeida.dev/precons), each with what it does, how it plays and the full list.
 
 Decks are saved in your browser. Signing in with Google is optional and only keeps them in sync between devices.
 

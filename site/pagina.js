@@ -32,6 +32,32 @@
       location.href = select.selectedOptions[0].dataset.href;
     });
 
+  // O deck que saiu em mais de uma versão troca as cartas, o que vai para a mesa
+  // e a data. A escolhida fica no endereço.
+  const versoes = [...all('.versions input')];
+  if (versoes.length) {
+    const vestir = (n) => {
+      const { href, line } = versoes[n].dataset;
+      versoes[n].checked = true;
+      for (const el of all("[data-cards]")) {
+        const id = el.dataset.cards.split(" ")[n];
+        el.dataset.card = id;
+        for (const img of el.querySelectorAll("img"))
+          img.src = img.src.replace(/\/.\/.\/[0-9a-f-]{36}/, `/${id[0]}/${id[1]}/${id}`);
+      }
+      document.querySelector(".deck-say .action").href = href;
+      document.querySelector(".deck-say .deck-from").textContent = line;
+    };
+    const doLink = () => Math.max(0, versoes.findIndex((v) => "#" + v.value === location.hash));
+    for (const [n, v] of versoes.entries())
+      v.addEventListener("change", () => {
+        history.replaceState(history.state, "", n ? "#" + v.value : location.pathname + location.search);
+        vestir(n);
+      });
+    addEventListener("hashchange", () => vestir(doLink()));
+    if (doLink() || !versoes[0].checked) vestir(doLink());
+  }
+
   // O nome de cada carta da página mostra a carta: ao lado, com o mouse em
   // cima, e grande, com um clique ou um toque.
   const visor = document.getElementById("card-view");
@@ -141,7 +167,7 @@
     s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’]/g, "").toLowerCase();
   const itens = [...all(".finder-results .precon-list > li")].map((li) => ({
     li,
-    texto: simples(li.textContent),
+    texto: simples(`${li.textContent} ${li.dataset.v || ""}`),
     ...li.dataset,
   }));
   const mais = $("precon-more"),
@@ -164,7 +190,7 @@
       const serve =
         [...f.c].every((cor) => c.includes(cor)) &&
         (!f.n || (n && f.n.includes(n))) &&
-        (!f.a || f.a === a) &&
+        (!f.a || a.split(" ").includes(f.a)) &&
         termos.every((t) => texto.includes(t));
       li.hidden = !serve || ++achados > limite;
     }

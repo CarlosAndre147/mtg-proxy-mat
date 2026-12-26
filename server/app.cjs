@@ -1,5 +1,7 @@
 "use strict";
+const fs = require("node:fs");
 const http = require("node:http");
+const path = require("node:path");
 const { ApiError, sendJson } = require("./http.cjs");
 const { createStatic } = require("./static.cjs");
 const { openDatabase } = require("./db.cjs");
@@ -18,6 +20,11 @@ function createApp({
 } = {}) {
   const serveFile = createStatic({ root, dev });
   const db = openDatabase(dataDir);
+  // Páginas que passaram a morar em outra (site/gerar.cjs).
+  let mudaram = {};
+  try {
+    mudaram = JSON.parse(fs.readFileSync(path.join(root, ".mudaram.json"), "utf8"));
+  } catch {}
   // Um módulo da API que não carrega não derruba os arquivos do site.
   const optional = (load) => {
     try {
@@ -164,6 +171,13 @@ function createApp({
       if (mudou?.de && mudou.para && req.headers.host === mudou.de) {
         res.writeHead(301, {
           Location: mudou.para + req.url,
+          "Cache-Control": "public, max-age=3600",
+        });
+        return res.end();
+      }
+      if (Object.hasOwn(mudaram, pathname)) {
+        res.writeHead(301, {
+          Location: mudaram[pathname],
           "Cache-Control": "public, max-age=3600",
         });
         return res.end();

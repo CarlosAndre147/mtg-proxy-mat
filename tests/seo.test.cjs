@@ -81,6 +81,33 @@ test("links inside the pages lead somewhere", options, () => {
       );
 });
 
+test("a list that came out twice is one deck, and its old addresses lead to it", options, async () => {
+  const list = page("precons.html");
+  assert.doesNotMatch(list.replace(/data-v="[^"]*"/g, ""), /Collector.{1,6}s Edition/);
+  const slugs = [...list.matchAll(/href="\/precons\/([^"/]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(slugs).size, slugs.length);
+  for (const [old, now] of [
+    ["/pt/precons/limit-break-collectors-edition-final-fantasy-vii", "/pt/precons/limit-break-final-fantasy-vii#collectors-edition"],
+    ["/precons/breed-lethality-cm2", "/precons/breed-lethality#cm2"],
+    ["/precons/breed-lethality-c16", "/precons/breed-lethality"],
+    ["/precons/breed-lethality-cm2.md", "/precons/breed-lethality.md"],
+  ]) {
+    const res = await fetch(base + old, { redirect: "manual" });
+    assert.equal(res.status, 301, old);
+    assert.equal(res.headers.get("location"), now);
+    assert.equal((await fetch(base + now.split("#")[0])).status, 200, now);
+  }
+  // Each printing brings its own file and its own cards.
+  const html = page("precons/breed-lethality.html");
+  assert.deepEqual(
+    [...html.matchAll(/data-href="[^"]*#precon=([^"]+)"/g)].map((m) => m[1]),
+    ["BreedLethality_C16", "BreedLethality_CM2"],
+  );
+  for (const [, ids] of html.matchAll(/data-cards="([^"]+)"/g))
+    assert.match(ids, /^[0-9a-f-]{36} [0-9a-f-]{36}$/);
+  assert.doesNotMatch(page("precons/endless-punishment.html"), /class="versions"/);
+});
+
 test("the button of a precon names a file the app can open", options, () => {
   const files = new Set(
     JSON.parse(page("data/precons-index.json")).decks.map((d) => d.fileName),

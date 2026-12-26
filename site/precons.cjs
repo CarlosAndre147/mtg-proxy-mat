@@ -50,7 +50,7 @@ function textos(lang, deck) {
   return { faz: tema(lang, k).texto, joga: "", attr: emIngles(lang, TEMAS[lang][k]) };
 }
 
-module.exports = ({ decks: todos, url, capa, imagem, nomes, slug, t: ui }) => {
+module.exports = ({ decks: todos, url, capa, imagem, nomes, slug, t: ui, colecionador }) => {
   const decks = todos.map(completar);
   const quantos = new Map();
   for (const d of decks) for (const k of d.temas) quantos.set(k, (quantos.get(k) || 0) + 1);
@@ -72,9 +72,39 @@ module.exports = ({ decks: todos, url, capa, imagem, nomes, slug, t: ui }) => {
       : tema(lang, k).nome;
   const colecao = (d) => (d.set.includes(d.ano) ? d.set : `${d.set}, ${d.ano}`);
 
+  // O que separa uma versão da outra: a coleção ou, na mesma coleção, a edição.
+  const ano = (d) => d.date.slice(0, 4);
+  const versao = (lang, d, v) =>
+    colecionador.test(v.name)
+      ? "Collector's Edition"
+      : v !== d.versoes[0] || d.versoes.some((o) => o.code !== v.code)
+        ? colecao({ ...v, ano: ano(v) })
+        : TEXTOS[lang]["precons.comum"];
+  // A mesma carta em cada versão, na ordem delas.
+  function impressoes(d) {
+    const filas = d.versoes.map((v) => {
+      const fila = new Map();
+      for (const [nome, , id] of Object.values(v.perfil.lista).flat())
+        fila.set(nome, [...(fila.get(nome) || []), id]);
+      return fila;
+    });
+    // O nome repetido (terrenos com duas artes) segue a ordem da lista.
+    const vez = new Map();
+    return {
+      daLista(nome) {
+        const n = vez.get(nome) || 0;
+        vez.set(nome, n + 1);
+        return filas.map((f) => f.get(nome)[n]);
+      },
+      doNome: (nome, id) => filas.map((f) => f.get(nome)?.[0] || id),
+    };
+  }
+
   const ficha = (lang, urgentes) => (d, i) => {
     const t = textos(lang, d);
-    return `<li data-c="${d.cores || "c"}" data-n="${d.nivel || ""}" data-a="${d.ano}"><a href="${url(lang, `/precons/${d.slug}`)}"><img src="${capa(d.commanders[0].id)}" width="146" height="204"${i < urgentes ? "" : ' loading="lazy"'} decoding="async" alt=""><span class="precon-say"><b>${esc(d.name)}</b><span class="precon-cmd">${esc(nomes(lang)(d))}</span>${pontos(lang, d.cores)}<span class="precon-does"${t.attr}>${esc(t.faz)}</span><span class="tags">${d.temas.map((k) => `<span>${esc(nomeTema(lang, k, d))}</span>`).join("")}</span><small>${esc(colecao(d))}</small></span></a></li>`;
+    const varias = d.versoes.length > 1,
+      anos = [...new Set(d.versoes.map(ano))].join(" ");
+    return `<li data-c="${d.cores || "c"}" data-n="${d.nivel || ""}" data-a="${anos}"${varias ? ` data-v="${esc(d.versoes.map((v) => `${v.name} ${v.set}`).join(" "))}"` : ""}><a href="${url(lang, `/precons/${d.slug}`)}"><img src="${capa(d.commanders[0].id)}" width="146" height="204"${i < urgentes ? "" : ' loading="lazy"'} decoding="async" alt=""><span class="precon-say"><b>${esc(d.name)}</b><span class="precon-cmd">${esc(nomes(lang)(d))}</span>${pontos(lang, d.cores)}<span class="precon-does"${t.attr}>${esc(t.faz)}</span><span class="tags">${d.temas.map((k) => `<span>${esc(nomeTema(lang, k, d))}</span>`).join("")}</span><small>${esc(colecao(d))}${varias ? ` (${esc(preencher(TEXTOS[lang]["precons.versoes"], { n: d.versoes.length }))})` : ""}</small></span></a></li>`;
   };
   const lista = (lang, itens, urgentes = 0) =>
     `<ul class="precon-list">${itens.map(ficha(lang, urgentes)).join("\n")}</ul>`;
@@ -83,7 +113,7 @@ module.exports = ({ decks: todos, url, capa, imagem, nomes, slug, t: ui }) => {
   function indice(lang, k = null) {
     const T = TEXTOS[lang],
       itens = k ? decks.filter((d) => d.temas.includes(k)) : decks;
-    const anos = [...new Set(itens.map((d) => d.ano))],
+    const anos = [...new Set(itens.flatMap((d) => d.versoes.map(ano)))].sort().reverse(),
       niveis = [1, 2, 3].filter((n) => itens.some((d) => d.nivel === n));
     const temasLinks = comPagina
       .map((o) => [tema(lang, o).nome, o])
@@ -140,8 +170,8 @@ ${lista(lang, itens, 6)}
   }
 
   // O nome é um botão que mostra a carta (pagina.js).
-  const abre = (id, verso, dentro, classe = "") =>
-    `<button type="button"${classe} data-card="${id}"${verso ? " data-back" : ""}>${dentro}</button>`;
+  const abre = (id, verso, dentro, classe = "", ids = [id]) =>
+    `<button type="button"${classe} data-card="${id}"${verso ? " data-back" : ""}${ids.some((o) => o !== id) ? ` data-cards="${ids.join(" ")}"` : ""}>${dentro}</button>`;
   const visor = (lang) => {
     const rotulo = (k) => `aria-label="${esc(ui(lang, k))}" title="${esc(ui(lang, k))}"`;
     return `<dialog id="card-view" class="card-view" aria-labelledby="card-view-name" closedby="any">
@@ -151,11 +181,13 @@ ${lista(lang, itens, 6)}
 </dialog>`;
   };
 
-  function deck(lang, d, { linha, capas, vizinhos }) {
+  function deck(lang, d, { linha, linhaDe, capas, vizinhos }) {
     const T = TEXTOS[lang],
       t = textos(lang, d),
       { curva, media, lista: tipos, destaques } = d.perfil,
       alto = Math.max(...curva),
+      imprimir = (v) => `${url(lang, "/")}#precon=${encodeURIComponent(v.fileName)}`,
+      sai = impressoes(d),
       versos = new Set(Object.values(tipos).flatMap((l) => l.filter((c) => c[3]).map((c) => c[2])));
     const numero = new Intl.NumberFormat(IDIOMAS[lang].tag, { maximumFractionDigits: 1 }).format(media);
     return `<article class="deck">
@@ -168,6 +200,8 @@ ${lista(lang, itens, 6)}
             c.id,
             c.verso,
             `<img src="${imagem(c.id)}" width="488" height="680" alt="${esc(c.name)}"${i ? "" : ' fetchpriority="high"'}>`,
+            "",
+            d.versoes.map((v) => v.commanders[i]?.id || c.id),
           ),
       )
       .join("")}</div>
@@ -183,7 +217,17 @@ ${t.joga ? `<p${t.attr}>${esc(t.joga)}</p>` : ""}
           : `<span>${esc(nomeTema(lang, k, d))}</span>`,
       )
       .join("")}</p>
-<a class="action" href="${url(lang, "/")}#precon=${encodeURIComponent(d.fileName)}">${T.imprimir}</a>
+${
+  d.versoes.length > 1
+    ? `<fieldset class="versions"><legend>${esc(T["precons.versao"])}</legend>${d.versoes
+        .map(
+          (v, i) =>
+            `<label><input type="radio" name="versao" value="${v.ancora}" data-href="${esc(imprimir(v))}" data-line="${esc(linhaDe(v))}"${i ? "" : " checked"}>${esc(versao(lang, d, v))}</label>`,
+        )
+        .join("")}</fieldset><noscript><style>.versions{display:none}</style></noscript>`
+    : ""
+}
+<a class="action" href="${imprimir(d)}">${T.imprimir}</a>
 <p class="deck-from">${esc(linha)}</p></div>
 <div class="deck-facts">${d.nivel ? `<h2>${esc(T["precons.nivel"])}</h2><p class="level" data-n="${d.nivel}">${esc(T[`precons.nivel${d.nivel}`])}<span aria-hidden="true"><i></i><i></i><i></i></span></p>` : ""}
 <h2>${esc(T["precons.curva"])}</h2>
@@ -200,7 +244,7 @@ ${
     ? `<section class="set deck-moves"><h2>${esc(T["precons.destaques"])}</h2><ul class="covers">${destaques
         .map(
           ([nome, id]) =>
-            `<li>${abre(id, versos.has(id), `<img src="${imagem(id)}" width="146" height="204" loading="lazy" decoding="async" alt=""><b>${esc(nome)}</b>`, ' class="cover"')}</li>`,
+            `<li>${abre(id, versos.has(id), `<img src="${imagem(id)}" width="146" height="204" loading="lazy" decoding="async" alt=""><b>${esc(nome)}</b>`, ' class="cover"', sai.doNome(nome, id))}</li>`,
         )
         .join("")}</ul></section>`
     : ""
@@ -211,7 +255,7 @@ ${
           `<div><h3>${esc(T[`tipo.${k}`])} <small>${cartas.reduce((n, [, q]) => n + q, 0)}</small></h3><ul class="cards">${cartas
             .map(([nome, q, id, verso]) => {
               const linha = `${q > 1 ? `<b>${q}</b> ` : ""}${esc(nome)}`;
-              return `<li>${id ? abre(id, verso, linha) : linha}</li>`;
+              return `<li>${id ? abre(id, verso, linha, "", sai.daLista(nome)) : linha}</li>`;
             })
             .join("")}</ul></div>`,
       )
@@ -222,5 +266,5 @@ ${vizinhos.length ? `<section class="set"><h2>${esc(preencher(T.mesma, { colecao
 ${visor(lang)}`;
   }
 
-  return { decks, comPagina, pagina, indice, deck, textos, tema, nomeTema };
+  return { decks, comPagina, pagina, indice, deck, textos, tema, nomeTema, versao };
 };

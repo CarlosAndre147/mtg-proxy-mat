@@ -264,27 +264,69 @@ function secao(parte, id) {
   return `<section>${titulo}${resto ? `<div class="body">${resto}</div>` : ""}${ver ? `<div class="show">${ver}</div>` : ""}</section>`;
 }
 
+// O mesmo deck pode ter saído mais de uma vez: na edição de colecionador ou, anos
+// depois, no Commander Anthology. Com a lista igual ele é um deck só, com as
+// versões para escolher. Vale por principal a primeira, e a comum antes da de
+// colecionador.
+const COLECIONADOR = / Collector['’]s Edition/i;
+function juntar(decks) {
+  const grupos = new Map();
+  for (const d of decks) {
+    const lista = Object.values(d.perfil.lista)
+      .flat()
+      .map(([nome, n]) => `${n} ${nome}`)
+      .sort()
+      .join("\n");
+    if (!grupos.has(lista)) grupos.set(lista, []);
+    grupos.get(lista).push(d);
+  }
+  return [...grupos.values()].map((versoes) => {
+    versoes.sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) ||
+        COLECIONADOR.test(a.name) - COLECIONADOR.test(b.name) ||
+        a.name.localeCompare(b.name),
+    );
+    return { ...versoes[0], versoes };
+  });
+}
+
 function precons(root) {
   const read = (f) => JSON.parse(fs.readFileSync(path.join(root, "data", f), "utf8"));
   const paginas = read("precons-pages.json");
   const lista = read("precons-index.json").decks.filter((d) => paginas[d.fileName]);
-  const repetidos = new Map();
-  for (const d of lista) repetidos.set(slug(d.name), (repetidos.get(slug(d.name)) || 0) + 1);
-  return lista
+  // Alguns nomes voltaram anos depois com outra lista: esses levam a coleção.
+  const enderecos = (decks) => {
+    const vezes = new Map();
+    for (const d of decks) vezes.set(slug(d.name), (vezes.get(slug(d.name)) || 0) + 1);
+    return (d) => {
+      const base = slug(d.name),
+        repete = vezes.get(base) > 1;
+      return { repete, slug: repete ? `${base}-${d.code.toLowerCase()}` : base };
+    };
+  };
+  const juntos = juntar(lista.map((d) => ({ ...d, ...paginas[d.fileName] }))),
+    antes = enderecos(lista),
+    agora = enderecos(juntos);
+  return juntos
     .map((d) => {
       const { cards } = read(`precons/${d.fileName}.json`);
-      const base = slug(d.name);
+      const { repete, slug: endereco } = agora(d);
       const grupo = (fn) => cards.filter(fn);
       const total = cards
         .filter((c) => c.section !== "sideboard")
         .reduce((n, c) => n + c.qty, 0);
       return {
         ...d,
-        ...paginas[d.fileName],
         total,
-        // Alguns nomes voltaram anos depois com outra lista.
-        titulo: repetidos.get(base) > 1 ? `${d.name} (${paginas[d.fileName].set})` : d.name,
-        slug: repetidos.get(base) > 1 ? `${base}-${d.code.toLowerCase()}` : base,
+        titulo: repete ? `${d.name} (${d.set})` : d.name,
+        slug: endereco,
+        versoes: d.versoes.map((v) => ({
+          ...v,
+          ancora: COLECIONADOR.test(v.name) ? "collectors-edition" : v.code.toLowerCase(),
+          // O endereço que ela teve quando era uma página à parte.
+          antes: antes(v).slug,
+        })),
         grupos: {
           comandante: grupo((c) => c.section === "commander"),
           deck: grupo((c) => c.section === "mainboard" && !BASICOS.test(c.name)),
@@ -341,7 +383,16 @@ function gerar({ root, emit, html, css, js, idiomas }) {
     return name;
   };
   const guardadas = new Set();
-  const P = paginasDePrecons({ decks, url, capa, imagem, nomes, slug, t: (lang, k) => STRINGS[lang][k] });
+  const P = paginasDePrecons({
+    decks,
+    url,
+    capa,
+    imagem,
+    nomes,
+    slug,
+    t: (lang, k) => STRINGS[lang][k],
+    colecionador: COLECIONADOR,
+  });
   const absoluto = (md) => semFiguras(md).replace(/\]\(\//g, `](${SITE}/`);
 
   // Tela inicial: o próprio site, já no idioma, com os precons novos embaixo.
@@ -491,11 +542,13 @@ function gerar({ root, emit, html, css, js, idiomas }) {
       const vizinhos = P.decks.filter((o) => o.code === d.code && o !== d);
       const t = P.textos(lang, d);
       // Em russo a data já acaba em ponto.
-      const linha = preencher(T.deckLinha, info).replace(/\.\.$/, ".");
+      const linhaDe = (v) =>
+        preencher(T.deckLinha, { ...info, colecao: v.set, data: data(v.date) }).replace(/\.\.$/, ".");
+      const linha = linhaDe(d);
       if (lang === "en")
         emit(
           `precons/${d.slug}.md`,
-          `# ${d.name}\n\n${linha} ${d.total} cards. Print it at ${abs("en", p)}\n\n${[t.faz, t.joga].filter(Boolean).join(" ")}\n\nThemes: ${d.temas.map((k) => P.nomeTema("en", k, d)).join(", ")}\n\n${grupos
+          `# ${d.name}\n\n${linha} ${d.total} cards. Print it at ${abs("en", p)}\n\n${d.versoes.length > 1 ? `The same list came out as: ${d.versoes.map((v) => P.versao("en", d, v)).join("; ")}\n\n` : ""}${[t.faz, t.joga].filter(Boolean).join(" ")}\n\nThemes: ${d.temas.map((k) => P.nomeTema("en", k, d)).join(", ")}\n\n${grupos
             .map(([t, cartas]) => `## ${t}\n\n${cartas.map((c) => `- ${c.qty} ${c.name} (${c.set.toUpperCase()}) ${c.cn}`).join("\n")}\n`)
             .join("\n")}`,
         );
@@ -512,6 +565,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
           extra: '<link rel="preconnect" href="https://cards.scryfall.io">',
           corpo: P.deck(lang, d, {
             linha,
+            linhaDe,
             vizinhos,
             capas: capas(vizinhos.slice(0, 8), { capa, lang, nomes: nomes(lang) }),
           }),
@@ -521,6 +575,19 @@ function gerar({ root, emit, html, css, js, idiomas }) {
       anotar(lang, p, linha + t.faz + t.joga + JSON.stringify(d.grupos), d.date);
     }
   }
+
+  // O endereço que uma versão já teve leva ao deck, com ela escolhida
+  // (server/app.cjs).
+  const mudaram = {};
+  for (const d of decks)
+    for (const [i, v] of d.versoes.entries()) {
+      if (v.antes === d.slug) continue;
+      const fim = i ? `#${v.ancora}` : "";
+      for (const lang of LANGS)
+        mudaram[url(lang, `/precons/${v.antes}`)] = url(lang, `/precons/${d.slug}`) + fim;
+      mudaram[`/precons/${v.antes}.md`] = `/precons/${d.slug}.md`;
+    }
+  emit(".mudaram.json", JSON.stringify(mudaram));
 
   for (const lang of LANGS) {
     const T = TEXTOS[lang];

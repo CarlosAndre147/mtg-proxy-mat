@@ -67,19 +67,11 @@
   "faz": "Spreads counters around the board and lets them keep growing at the end of each of your turns.",
   "joga": "Once the first counter lands, your commander's proliferate keeps the work going. Hardened Scales and Cathars' Crusade speed things up, and Deepglow Skate doubles whatever is already there. Four colors can make the mana stumble, and tracking every number on the table takes some patience."
  },
- "BreedLethality_CM2": {
-  "faz": "Spreads counters around the board and lets them keep growing at the end of each of your turns.",
-  "joga": "Once the first counter lands, your commander's proliferate keeps the work going. Hardened Scales and Cathars' Crusade speed things up, and Deepglow Skate doubles whatever is already there. Four colors can make the mana stumble, and tracking every number on the table takes some patience."
- },
  "BuckleUp_NEC": {
   "faz": "Crews huge Vehicles with barely anyone and uses its artifacts to hit from the air and draw cards.",
   "joga": "Since every Vehicle you own only asks for crew 2, even tiny pilots can send Parhelion II or Smuggler's Copter into combat. Shorikai, Genesis Engine keeps your hand full and builds more crew along the way. You do need vehicles and pilots together, and some hands bring only one of them."
  },
  "BuiltFromScratch_C14": {
-  "faz": "Dumps expensive artifacts into the graveyard and brings them back for next to nothing.",
-  "joga": "Discard what you cannot afford yet, then use Daretti or Goblin Welder to put Wurmcoil Engine and friends onto the battlefield. Later on, Scrap Mastery returns everything at once. Being mono red it struggles against enchantments, and graveyard exile hurts it badly."
- },
- "BuiltFromScratch_CM2": {
   "faz": "Dumps expensive artifacts into the graveyard and brings them back for next to nothing.",
   "joga": "Discard what you cannot afford yet, then use Daretti or Goblin Welder to put Wurmcoil Engine and friends onto the battlefield. Later on, Scrap Mastery returns everything at once. Being mono red it struggles against enchantments, and graveyard exile hurts it badly."
  },
@@ -110,10 +102,6 @@
  "CorruptingInfluence_ONC": {
   "faz": "Poisons opponents with toxic and proliferate until they drop at ten counters.",
   "joga": "An early poke from Blight Mamba or Plague Stinger opens the door, and proliferate keeps counting even when you don't attack. At three counters your commander starts giving you their top cards, and Infectious Inquiry helps you get there. Handing out poison tends to draw the whole table's attention."
- },
- "CounterBlitzCollectorSEditionFinalFantasyX_FIC": {
-  "faz": "Spreads counters across your creatures, moves them where they matter and draws cards by connecting.",
-  "joga": "Cheap creatures arrive early and start growing, with Hardened Scales adding an extra counter. At combat Tidus shifts one to wherever it helps most, and a successful hit also gives you a card and a proliferate. You need to track which counters sit on what, and board wipes hit hard."
  },
  "CounterBlitzFinalFantasyX_FIC": {
   "faz": "Pumps your creatures with counters and uses every attack that lands to make them bigger still.",
@@ -154,10 +142,6 @@
  "DesertBloom_OTC": {
   "faz": "Sacrifices lands and gets a Plant creature every time a Desert hits the graveyard.",
   "joga": "Early on you dump lands into the graveyard and ramp, which also makes your commander much cheaper. Later Scute Swarm makes tokens with each land that enters, and Avenger of Zendikar arrives with a Plant for every land you control, which keep growing. Be careful not to sacrifice so eagerly that you run short of mana on the turn that matters."
- },
- "DevourForPower_CM2": {
-  "faz": "Fills graveyards around the table and stitches two dead creatures together into one oversized threat.",
-  "joga": "Your commander copies one creature card and takes the power of another as counters, and it can shop in your opponents' graveyards too. Buried Alive lets you pick the parts yourself, while Living Death can swing the whole game at once. Watch out for graveyard exile, which takes away most of your options."
  },
  "DevourForPower_CMD": {
   "faz": "Fills graveyards around the table and stitches two dead creatures together into one oversized threat.",
@@ -232,10 +216,6 @@
   "joga": "Temmet draws and discards whenever you attack, and each draw makes your zombies bigger for the turn. Gravecrawler keeps coming back and Dreadhorde Invasion keeps a body growing. Graveyard exile and board wipes slow you down, though the deck usually rebuilds well."
  },
  "EvasiveManeuvers_C13": {
-  "faz": "Pokes with small flyers and uses every hit to tap or untap whatever matters most.",
-  "joga": "Each bit of combat damage gives you a choice, such as untapping a mana source or locking down a blocker. Conjurer's Closet and Roon of the Hidden Realm replay enter effects like the one on Fiend Hunter. You control the pace well, but triggers pile up and your damage stays low without a wide board."
- },
- "EvasiveManeuvers_CMA": {
   "faz": "Pokes with small flyers and uses every hit to tap or untap whatever matters most.",
   "joga": "Each bit of combat damage gives you a choice, such as untapping a mana source or locking down a blocker. Conjurer's Closet and Roon of the Hidden Realm replay enter effects like the one on Fiend Hunter. You control the pace well, but triggers pile up and your damage stays low without a wide board."
  },
@@ -319,10 +299,6 @@
   "faz": "Spreads Elves across the table, makes piles of mana with them and then charges.",
   "joga": "You spend the early turns playing one Elf after another, and Priest of Titania or Elvish Archdruid send your mana soaring. The finishing blow comes from Overwhelming Stampede or the ability on Ezuri, Renegade Leader. A board wipe is the thing to fear, since it takes nearly everything with it."
  },
- "GuidedByNature_CMA": {
-  "faz": "Spreads Elves across the table, makes piles of mana with them and then charges.",
-  "joga": "You spend the early turns playing one Elf after another, and Priest of Titania or Elvish Archdruid send your mana soaring. The finishing blow comes from Overwhelming Stampede or the ability on Ezuri, Renegade Leader. A board wipe is the thing to fear, since it takes nearly everything with it."
- },
  "HailCaesar_PIP": {
   "faz": "Sacrifices a soldier with every attack and picks between more troops, cards or direct damage.",
   "joga": "The trick is keeping expendable bodies around, since each combat gives you two of the three rewards. Skullclamp and Bastion of Remembrance squeeze even more from the deaths, and a wide board makes the token damage lethal. If your small troops disappear, your commander runs out of fuel."
@@ -334,10 +310,6 @@
  "HeadsIWinTailsYouLose_SLD": {
   "faz": "Lives on coin flips, where each win draws cards and builds up an ever bigger cyclops.",
   "joga": "Both commanders start flipping at each of your combats and only stop when you lose one. Krark's Thumb improves your odds a lot, and Chance Encounter can even win the game if you rack up enough victories. Some turns the very first coin lands wrong, and you have to be fine with that."
- },
- "HeavenlyInferno_CMA": {
-  "faz": "Cheats Angels, Demons and Dragons straight from your hand into the attack.",
-  "joga": "Keep Kaalia alive, turn her sideways and drop the biggest thing you are holding. Lightning Greaves does a lot of work by giving haste and keeping targeted removal away. An early Angel of Despair or Akroma, Angel of Fury changes the game, but everyone knows to kill your commander, and without her the hand gets expensive."
  },
  "HeavenlyInferno_CMD": {
   "faz": "Cheats Angels, Demons and Dragons straight from your hand into the attack.",
@@ -374,10 +346,6 @@
  "LegendsLegacy_DMC": {
   "faz": "Surrounds a planeswalker with legendary creatures and artifacts that make each other better.",
   "joga": "Your commander can shield a legend with vigilance and indestructible or dig for more of them, leaving Treasures behind. Heroes' Podium fattens the team and The Reaver Cleaver floods you with mana when it connects. There are lots of rocks and Equipment, and sometimes you lack creatures to use them."
- },
- "LimitBreakCollectorSEditionFinalFantasyVii_FIC": {
-  "faz": "Arms your heroes with huge weapons and, when Cloud attacks, draws a card per equipped attacker.",
-  "joga": "Cloud has haste and grabs an equipment as it enters, so combat starts early. Colossus Hammer and Sword of the Animist do a lot of work on it, and at seven power the attack also pays two Treasures. Getting your carrier removed costs you tempo, so protect it with Lightning Greaves."
  },
  "LimitBreakFinalFantasyVii_FIC": {
   "faz": "Picks a fighter, piles equipment on it and settles the game in combat while drawing cards.",
@@ -507,10 +475,6 @@
   "faz": "Lets its own creatures die on purpose, since one climbs back out at each of your end steps.",
   "joga": "Creatures like Sakura-Tribe Elder sacrifice themselves and feed your commander's experience. Something useful returns every turn, and Mycoloth or Spider Spawning build a board wide enough to win in combat. It ramps up gradually, and graveyard exile takes the plan apart."
  },
- "PlunderTheGraves_CMA": {
-  "faz": "Lets its own creatures die on purpose, since one climbs back out at each of your end steps.",
-  "joga": "Creatures like Sakura-Tribe Elder sacrifice themselves and feed your commander's experience. Something useful returns every turn, and Mycoloth or Spider Spawning build a board wide enough to win in combat. It ramps up gradually, and graveyard exile takes the plan apart."
- },
  "PoliticalPuppets_CMD": {
   "faz": "Hands your own permanents to opponents and gets paid in cards and life for it.",
   "joga": "You pass around awkward gifts like Goblin Cadets and strike deals while Ghostly Prison and Propaganda push attacks elsewhere. Insurrection can end things when the board is full of creatures. There is no obvious way to close a game, so it suits someone who enjoys talking and bargaining at the table."
@@ -563,10 +527,6 @@
   "faz": "Uses surveil to stock the graveyard, then brings back creatures smaller than Mirko, one per turn.",
   "joga": "Every surveil makes Mirko bigger, and at your end step it returns a creature with less power, so patience widens your options. Doom Whisperer and Unshakable Tail feed the engine, and Rise of the Dark Realms can end the game. Graveyard hate from across the table slows you a lot."
  },
- "RevivalTranceCollectorSEditionFinalFantasyVi_FIC": {
-  "faz": "Sends creatures to the graveyard on purpose and brings them all back, from the small to the huge.",
-  "joga": "Terra mills two at each combat and, when it connects, returns a low power creature for two mana. Bigger bodies come back with Reanimate or Rise of the Dark Realms, which often ends the game. You rely heavily on the graveyard, so a well timed exile effect can leave you stranded."
- },
  "RevivalTranceFinalFantasyVi_FIC": {
   "faz": "Discards and mills its best cards so they can be revived later, with more creatures returning each time.",
   "joga": "Early on, cards like Stitcher's Supplier and Big Score stock your graveyard. Cyan, Vengeful Samurai gets cheap once it fills up, and Sun Titan recovers smaller pieces every time it attacks. Check the graveyard before each turn, because half of your options are sitting in it."
@@ -586,10 +546,6 @@
  "Science_PIP": {
   "faz": "Casts artifacts to build up energy, then spends it on bigger attacks, extra cards and bringing lost pieces back.",
   "joga": "Every artifact spell tops up your reserve, and your commander lets you decide on the spot how to spend it. Panharmonicon and Mystic Forge keep things flowing until your machines are more than the table can handle. You will have to track energy carefully and judge when to save up for a big recursion turn."
- },
- "ScionsSpellcraftCollectorSEditionFinalFantasyXiv_FIC": {
-  "faz": "Casts noncreature spells costing three or more to burn every opponent while topping up your own life.",
-  "joga": "Each pricey noncreature spell makes Y'shtola hit every opponent for 2 and gain you 2 life. When someone loses 4 in a turn, you also draw. Exsanguinate often closes things out, but until then you have few blockers and lean on removal such as Swords to Plowshares."
  },
  "ScionsSpellcraftFinalFantasyXiv_FIC": {
   "faz": "Plays noncreature spells to drain the table little by little and draw cards at the end of turns.",
@@ -728,10 +684,6 @@
   "joga": "Your commander attaches a Virtuous Role to another creature when it enters or attacks, and any enchanted creature that hits a player draws you a card. Ethereal Armor and Ancestral Mask grow fast on a board full of enchantments. Removal in response to an Aura stings, so pick your target carefully."
  },
  "WadeIntoBattle_C15": {
-  "faz": "Drops one giant after another and grows your commander with each of them.",
-  "joga": "After a few turns of setting up mana rocks, you cast creatures that cost 5 or more and swing with the largest. Gisela, Blade of Goldnight and Sunrise Sovereign make combat miserable for everyone else. The curve is steep, so an opening hand without acceleration tends to sit still."
- },
- "WadeIntoBattle_CM2": {
   "faz": "Drops one giant after another and grows your commander with each of them.",
   "joga": "After a few turns of setting up mana rocks, you cast creatures that cost 5 or more and swing with the largest. Gisela, Blade of Goldnight and Sunrise Sovereign make combat miserable for everyone else. The curve is steep, so an opening hand without acceleration tends to sit still."
  },

@@ -132,13 +132,6 @@
   ],
   "nivel": 2
  },
- "BreedLethality_CM2": {
-  "temas": [
-   "counters",
-   "tokens"
-  ],
-  "nivel": 2
- },
  "BuckleUp_NEC": {
   "temas": [
    "vehicles",
@@ -147,14 +140,6 @@
   "nivel": 2
  },
  "BuiltFromScratch_C14": {
-  "temas": [
-   "artifacts",
-   "graveyard",
-   "sacrifice"
-  ],
-  "nivel": 2
- },
- "BuiltFromScratch_CM2": {
   "temas": [
    "artifacts",
    "graveyard",
@@ -212,14 +197,6 @@
    "poison",
    "theft",
    "counters"
-  ],
-  "nivel": 2
- },
- "CounterBlitzCollectorSEditionFinalFantasyX_FIC": {
-  "temas": [
-   "counters",
-   "attack",
-   "draw"
   ],
   "nivel": 2
  },
@@ -299,13 +276,6 @@
    "lands",
    "graveyard",
    "tokens"
-  ],
-  "nivel": 2
- },
- "DevourForPower_CM2": {
-  "temas": [
-   "graveyard",
-   "mill"
   ],
   "nivel": 2
  },
@@ -452,14 +422,6 @@
   "nivel": 2
  },
  "EvasiveManeuvers_C13": {
-  "temas": [
-   "attack",
-   "blink",
-   "politics"
-  ],
-  "nivel": 3
- },
- "EvasiveManeuvers_CMA": {
   "temas": [
    "attack",
    "blink",
@@ -626,14 +588,6 @@
   ],
   "nivel": 1
  },
- "GuidedByNature_CMA": {
-  "temas": [
-   "tribal",
-   "tokens",
-   "attack"
-  ],
-  "nivel": 1
- },
  "HailCaesar_PIP": {
   "temas": [
    "tokens",
@@ -657,13 +611,6 @@
    "draw"
   ],
   "nivel": 2
- },
- "HeavenlyInferno_CMA": {
-  "temas": [
-   "big",
-   "attack"
-  ],
-  "nivel": 1
  },
  "HeavenlyInferno_CMD": {
   "temas": [
@@ -733,14 +680,6 @@
    "legends",
    "treasure",
    "attack"
-  ],
-  "nivel": 2
- },
- "LimitBreakCollectorSEditionFinalFantasyVii_FIC": {
-  "temas": [
-   "equipment",
-   "attack",
-   "draw"
   ],
   "nivel": 2
  },
@@ -996,14 +935,6 @@
   ],
   "nivel": 2
  },
- "PlunderTheGraves_CMA": {
-  "temas": [
-   "graveyard",
-   "sacrifice",
-   "counters"
-  ],
-  "nivel": 2
- },
  "PoliticalPuppets_CMD": {
   "temas": [
    "politics",
@@ -1107,14 +1038,6 @@
   ],
   "nivel": 2
  },
- "RevivalTranceCollectorSEditionFinalFantasyVi_FIC": {
-  "temas": [
-   "graveyard",
-   "mill",
-   "big"
-  ],
-  "nivel": 2
- },
  "RevivalTranceFinalFantasyVi_FIC": {
   "temas": [
    "graveyard",
@@ -1151,14 +1074,6 @@
   "temas": [
    "artifacts",
    "energy"
-  ],
-  "nivel": 2
- },
- "ScionsSpellcraftCollectorSEditionFinalFantasyXiv_FIC": {
-  "temas": [
-   "spells",
-   "lifeloss",
-   "lifegain"
   ],
   "nivel": 2
  },
@@ -1433,13 +1348,6 @@
   "nivel": 2
  },
  "WadeIntoBattle_C15": {
-  "temas": [
-   "big",
-   "attack"
-  ],
-  "nivel": 1
- },
- "WadeIntoBattle_CM2": {
   "temas": [
    "big",
    "attack"
