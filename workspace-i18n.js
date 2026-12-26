@@ -526,7 +526,6 @@ Object.assign(STRINGS.en, {
     "{ok} of {n} decks imported. The ones below could not load: {reason}",
   "workbench.scryfallBusy":
     "Scryfall turned requests away for coming too fast. Wait a minute and try again.",
-  "status.pdfSheet": "Generating PDF: sheet {n} of {total}",
   "workspace.importMany": "Import {n} decks",
   "status.batch": "Deck {i} of {n}: {name}",
   "workbench.batchDone": "{n} decks imported.",
@@ -545,7 +544,6 @@ Object.assign(STRINGS.pt, {
     "{ok} de {n} decks importados. Os decks abaixo não carregaram: {reason}",
   "workbench.scryfallBusy":
     "O Scryfall recusou pedidos por excesso. Espere um minuto e tente de novo.",
-  "status.pdfSheet": "Gerando PDF: folha {n} de {total}",
   "workspace.importMany": "Importar {n} decks",
   "status.batch": "Deck {i} de {n}: {name}",
   "workbench.batchDone": "{n} decks importados.",

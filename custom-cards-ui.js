@@ -275,9 +275,11 @@ window.CustomCardsUI = (() => {
     state = $("custom-search-state"),
     search = bindSearch(input, { state, list: $("custom-card-options") });
   input.addEventListener("cardchosen", () => $("custom-card-qty").focus());
-  $("new-custom-deck").addEventListener("click", async () => {
+  $("imp-custom").addEventListener("click", async () => {
     try {
       await SessionUI.createCustomDeck();
+      // From the import panel, the next step is the card name.
+      if (!$("controls").hidden) $("close-import").click();
       input.focus();
     } catch (error) {
       state.textContent = error.message;

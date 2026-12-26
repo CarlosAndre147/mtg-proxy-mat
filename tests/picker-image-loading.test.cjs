@@ -40,7 +40,7 @@ function setup() {
       }),
   });
   vm.runInContext(
-    source.slice(start, source.indexOf("let closeThumbPicker", start)),
+    source.slice(start, source.indexOf("function printingStyleText", start)),
     context,
   );
   const loader = context.createPickerImageLoader(root);

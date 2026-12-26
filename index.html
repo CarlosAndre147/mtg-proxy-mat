@@ -3,14 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Proxy Table — decks e impressão</title>
+    <title>Proxy Table</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='3' width='18' height='24' rx='3' fill='%2314161d' stroke='%23d8b65a' stroke-width='2'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="workspace.css" />
-    <script src="vendor/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="import.css" />
   </head>
   <body>
     <header class="app-header">
@@ -20,7 +19,7 @@
           <path d="M12 29h12a3 3 0 0 0 3-3V9" /></svg
         ><span>Proxy Table</span></a
       >
-      <nav class="app-actions" aria-label="Workspace">
+      <nav class="app-actions" aria-label="Proxy Table">
         <button
           id="open-library"
           type="button"
@@ -33,44 +32,43 @@
           Share
         </button>
         <button
+          id="open-session-menu"
+          class="icon-button"
           type="button"
           popovertarget="session-tools-menu"
-          data-i18n="workbench.sessionMenu"
+          data-i18n-aria="main.menu"
+          data-i18n-title="main.menu"
         >
-          More
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.7" />
+            <circle cx="12" cy="12" r="1.7" />
+            <circle cx="19" cy="12" r="1.7" />
+          </svg>
         </button>
-        <button
-          id="open-print-panel"
-          class="mobile-print-trigger"
-          type="button"
-          aria-controls="print-heading"
-          data-i18n="workbench.print"
-        >
-          Print
-        </button>
-        <div id="ui-lang">
-          <button
-            type="button"
-            id="ui-lang-btn"
-            aria-haspopup="listbox"
-            aria-controls="ui-lang-menu"
-            data-i18n-title="nav.uilang.title"
-          >
-            <span id="ui-lang-flag" class="flag"></span
-            ><span id="ui-lang-short">PT</span>
-          </button>
-          <ul id="ui-lang-menu" class="hidden" role="listbox"></ul>
-        </div>
       </nav>
     </header>
     <div id="session-tools-menu" class="workspace-menu" popover="auto">
-      <button id="import-session" type="button" data-i18n="session.import">
+      <button
+        class="only-narrow"
+        type="button"
+        data-forward="open-library"
+        data-i18n="workspace.library"
+      >
+        Library</button
+      ><button
+        id="menu-share"
+        class="only-narrow"
+        type="button"
+        popovertarget="session-tools-menu"
+        popovertargetaction="hide"
+        data-i18n="workspace.share"
+      >
+        Share</button
+      ><button id="import-session" type="button" data-i18n="session.import">
         Import link or file</button
       ><button id="export-session" type="button" data-i18n="session.export">
         Export backup</button
-      ><button id="save-session" type="button" data-i18n="session.saveSession">
-        Save session
-      </button>
+      >
       <hr />
       <button
         id="reset-session"
@@ -80,15 +78,19 @@
       >
         Reset session
       </button>
+      <div class="menu-extra">
+        <hr />
+        <button id="open-help" type="button" data-i18n="workbench.helpCredits">
+          Help & credits
+        </button>
+        <label class="menu-row" for="ui-language"
+          ><span data-i18n="main.language">Language</span
+          ><select id="ui-language"></select
+        ></label>
+      </div>
     </div>
     <main class="workspace">
-      <aside class="deck-sidebar" aria-labelledby="session-heading">
-        <div class="sidebar-heading">
-          <h2 id="session-heading">
-            <span data-i18n="workspace.decks">Decks</span
-            ><span id="deck-total" class="deck-total"></span>
-          </h2>
-        </div>
+      <aside class="deck-sidebar" aria-label="Decks">
         <div id="session-decks"></div>
         <div class="sidebar-adds">
           <button id="open-import" class="add-deck" type="button">
@@ -96,265 +98,201 @@
               <path d="M12 5v14M5 12h14" /></svg
             ><span data-i18n="workspace.add">Add deck</span>
           </button>
-          <button id="new-custom-deck" class="custom-deck-action" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="6" y="3.5" width="12" height="17" rx="2" />
-              <path d="M12 9v6M9 12h6" /></svg
-            ><span data-i18n="workbench.newCustom">Add individual cards</span>
-          </button>
         </div>
-        <span id="save-state" role="status" aria-live="polite"></span>
       </aside>
       <section class="review-workspace" aria-label="Cards">
-        <section id="controls" class="import-surface">
-          <div class="surface-heading">
-            <h2 data-i18n="workspace.importHeading">Add a deck</h2>
-            <button id="close-import" type="button" data-i18n="workspace.close">
+        <section id="controls" class="imp" aria-labelledby="imp-heading">
+          <div class="imp-head">
+            <h2 id="imp-heading" data-i18n="workspace.importHeading">
+              Add a deck
+            </h2>
+            <button
+              id="close-import"
+              class="imp-quiet"
+              type="button"
+              data-i18n="workspace.close"
+            >
               Close
             </button>
           </div>
-          <div
-            class="import-source-tabs"
-            role="tablist"
-            aria-label="Deck source"
+          <label class="imp-sr" for="import-field" data-i18n="imp.fieldLabel"
+            >Deck link, card list or precon name</label
           >
-            <button
-              id="source-url-tab"
-              role="tab"
-              type="button"
-              aria-selected="true"
-              aria-controls="import-url-pane"
-              data-source="url"
-              data-i18n="workbench.sourceUrl"
-            >
-              Deck link
-            </button>
-            <button
-              id="source-list-tab"
-              role="tab"
-              type="button"
-              aria-selected="false"
-              aria-controls="paste-fallback"
-              data-source="list"
-              data-i18n="workbench.sourceList"
-            >
-              Card list
-            </button>
-            <button
-              id="source-precon-tab"
-              role="tab"
-              type="button"
-              aria-selected="false"
-              aria-controls="import-precon-pane"
-              data-source="precon"
-              data-i18n="workbench.sourcePrecon"
-            >
-              Find a precon
-            </button>
-          </div>
-          <div
-            class="control-row"
-            id="import-url-pane"
-            role="tabpanel"
-            aria-labelledby="source-url-tab"
-          >
-            <label for="deck-url" data-i18n="ctrl.deckurl">Decklist URL</label
-            ><textarea
-              id="deck-url"
-              rows="2"
-              spellcheck="false"
-              autocomplete="off"
-              placeholder="https://moxfield.com/decks/…&#10;https://archidekt.com/decks/…"
-            ></textarea>
-            <p class="field-hint">Moxfield · Archidekt · MTGTop8 · CubeCobra</p>
-          </div>
-          <section
-            id="paste-fallback"
-            role="tabpanel"
-            aria-labelledby="source-list-tab"
-            hidden
-          >
-            <label for="deck-text" data-i18n="workbench.sourceList"
-              >Card list</label
-            >
-            <label for="deck-text" class="sr-only" data-i18n="workspace.paste"
-              >Card list</label
-            ><textarea
-              id="deck-text"
-              rows="6"
-              placeholder="Commander&#10;1 Valgavoth, Harrower of Souls (DSC) 6&#10;&#10;Deck&#10;1 Sol Ring (DSC) 94"
-            ></textarea>
-          </section>
-          <section
-            id="import-precon-pane"
-            role="tabpanel"
-            aria-labelledby="source-precon-tab"
-            hidden
-          >
-            <label for="precon-search" data-i18n="workbench.preconName"
-              >Precon name</label
-            >
-            <input
-              id="precon-search"
-              type="search"
-              autocomplete="off"
-              placeholder="Endless Punishment, Riders of Rohan…"
-            />
-            <p class="field-hint">
-              <a
-                href="https://mtgjson.com/downloads/all-decks/"
-                target="_blank"
-                rel="noopener"
-                >MTGJSON</a
-              >
-              ·
-              <span data-i18n="workbench.preconSource"
-                >Original lists with set and collector number.</span
-              >
-            </p>
-            <p id="precon-search-state" class="field-hint" role="status"></p>
-            <ul id="precon-selected" class="precon-selected" hidden></ul>
-            <div id="precon-search-results"></div>
-          </section>
-          <div class="import-preferences">
-            <div>
-              <label for="language" data-i18n="ctrl.cardlang"
-                >Card language</label
-              ><select id="language">
-                <option value="en" selected>English</option>
-                <option value="fr">Français</option>
-                <option value="de">Deutsch</option>
-                <option value="it">Italiano</option>
-                <option value="es">Español</option>
-                <option value="pt">Português</option>
-                <option value="ja">日本語</option>
-                <option value="ko">한국어</option>
-                <option value="ru">Русский</option>
-                <option value="zhs">简体中文</option>
-                <option value="zht">繁體中文</option>
-              </select>
-            </div>
-            <div id="version-wrap">
-              <label for="preferred-version" data-i18n="ctrl.version"
-                >Preferred version</label
-              ><select id="preferred-version">
-                <option
-                  value="source"
-                  selected
-                  data-i18n="workspace.keepSource"
-                >
-                  Keep deck printings
-                </option>
-                <option value="language" data-i18n="workspace.preferLanguage">
-                  Prefer card language
-                </option>
-              </select>
+          <textarea
+            id="import-field"
+            class="imp-field"
+            rows="2"
+            spellcheck="false"
+            autocomplete="off"
+            data-i18n-placeholder="imp.placeholder"
+          ></textarea>
+          <!-- What the field holds, in the shape the loader reads. -->
+          <input type="hidden" id="deck-url" />
+          <textarea id="deck-text" hidden></textarea>
+          <p id="imp-read" class="imp-read" role="status"></p>
+          <div id="imp-moxfield" class="imp-moxfield" hidden>
+            <p data-i18n="imp.moxText"></p>
+            <div class="imp-mox-row">
+              <div id="imp-mox-links"></div>
+              <label
+                ><span class="imp-sr" data-i18n="imp.moxName">Deck name</span
+                ><input
+                  id="imp-mox-name"
+                  type="text"
+                  maxlength="200"
+                  data-i18n-placeholder="imp.moxName"
+              /></label>
             </div>
           </div>
+          <ul id="precon-selected" class="imp-chips" hidden></ul>
+          <p id="precon-search-state" class="imp-note" role="status"></p>
+          <div id="precon-search-results" class="imp-results"></div>
+          <button id="imp-as-card" class="imp-link" type="button" hidden></button>
           <div
             id="source-board-summary"
-            class="board-notice"
+            class="imp-note"
             role="status"
             hidden
           ></div>
-          <details id="source-board-details" hidden>
+          <details id="source-board-details" class="imp-board" hidden>
             <summary id="source-board-title"></summary>
             <ul id="source-board-list"></ul>
-            <p class="field-hint" data-i18n="workspace.sideboardHelp">
-              Optional reserve cards from the source list, separate from the
-              precon.
-            </p>
           </details>
-          <div class="import-extras">
-            <div>
-              <label for="print-lands" data-i18n="workbench.importLands"
-                >Lands</label
-              ><select id="print-lands">
-                <option value="all" data-i18n="session.allLands">
-                  All cards
-                </option>
-                <option value="no-basic" data-i18n="session.noBasic">
-                  Exclude basic lands
-                </option>
-                <option value="none" data-i18n="session.noLands">
-                  Exclude all lands
-                </option>
-              </select>
-            </div>
-            <div id="tokens-wrap">
-              <label for="include-tokens" data-i18n="ctrl.tokens">Tokens</label
-              ><select id="include-tokens">
-                <option value="no" data-i18n="opt.exclude">Exclude</option>
-                <option value="yes" data-i18n="opt.include">Include</option>
-              </select>
-            </div>
-            <div id="sideboard-wrap" class="hidden">
-              <label for="include-sideboard">Sideboard</label
-              ><select id="include-sideboard">
-                <option value="yes" data-i18n="opt.include">Include</option>
-                <option value="no" selected data-i18n="opt.exclude">
-                  Exclude
-                </option>
-              </select>
-            </div>
-            <div id="maybeboard-wrap" class="hidden">
-              <label for="include-maybeboard" data-i18n="ctrl.maybeboard"
-                >Considering</label
-              ><select id="include-maybeboard">
-                <option value="no" data-i18n="opt.exclude">Exclude</option>
-                <option value="yes" data-i18n="opt.include">Include</option>
-              </select>
-            </div>
-          </div>
-          <details class="advanced-import">
-            <summary data-i18n="workspace.importAdvanced">
-              More import options
+          <details class="imp-options">
+            <summary>
+              <span data-i18n="imp.options">Options</span
+              ><span id="imp-tags"></span>
             </summary>
-            <div class="control-row">
-              <label for="new-deck-name" data-i18n="session.name"
-                >Deck name (optional)</label
-              ><input id="new-deck-name" type="text" maxlength="200" />
-            </div>
-            <div id="translator-wrap">
-              <label for="translator" data-i18n="ctrl.translator"
-                >Translator</label
-              ><select id="translator">
-                <option
-                  value="ai"
-                  selected
-                  data-i18n="opt.ai"
-                  data-stars="★☆☆|★★★"
-                >
-                  MtG-aware AI
-                </option>
-                <option
-                  value="google"
-                  data-i18n="opt.google"
-                  data-stars="★★★|★★☆"
-                >
-                  Google Translate
-                </option>
-                <option value="bing" data-i18n="opt.bing" data-stars="★★★|★☆☆">
-                  Microsoft Translator
-                </option>
-                <option
-                  value="mymemory"
-                  data-i18n="opt.mymemory"
-                  data-stars="★★☆|★☆☆"
-                >
-                  MyMemory
-                </option>
-              </select>
+            <div class="imp-grid">
+              <div>
+                <label for="language" data-i18n="ctrl.cardlang"
+                  >Card language</label
+                ><select id="language">
+                  <option value="en" selected>English</option>
+                  <option value="fr">Français</option>
+                  <option value="de">Deutsch</option>
+                  <option value="it">Italiano</option>
+                  <option value="es">Español</option>
+                  <option value="pt">Português</option>
+                  <option value="ja">日本語</option>
+                  <option value="ko">한국어</option>
+                  <option value="ru">Русский</option>
+                  <option value="zhs">简体中文</option>
+                  <option value="zht">繁體中文</option>
+                </select>
+              </div>
+              <div id="version-wrap">
+                <label for="preferred-version" data-i18n="ctrl.version"
+                  >Preferred version</label
+                ><select id="preferred-version">
+                  <option
+                    value="source"
+                    selected
+                    data-i18n="workspace.keepSource"
+                  >
+                    Keep deck printings
+                  </option>
+                  <option value="language" data-i18n="workspace.preferLanguage">
+                    Prefer card language
+                  </option>
+                </select>
+              </div>
+              <div>
+                <label for="print-lands" data-i18n="workbench.importLands"
+                  >Lands</label
+                ><select id="print-lands">
+                  <option value="all" data-i18n="session.allLands">
+                    All cards
+                  </option>
+                  <option value="no-basic" data-i18n="session.noBasic">
+                    Exclude basic lands
+                  </option>
+                  <option value="none" data-i18n="session.noLands">
+                    Exclude all lands
+                  </option>
+                </select>
+              </div>
+              <div id="tokens-wrap">
+                <label for="include-tokens" data-i18n="ctrl.tokens">Tokens</label
+                ><select id="include-tokens">
+                  <option value="no" data-i18n="opt.exclude">Exclude</option>
+                  <option value="yes" data-i18n="opt.include">Include</option>
+                </select>
+              </div>
+              <div id="sideboard-wrap" class="hidden">
+                <label for="include-sideboard">Sideboard</label
+                ><select id="include-sideboard">
+                  <option value="yes" data-i18n="opt.include">Include</option>
+                  <option value="no" selected data-i18n="opt.exclude">
+                    Exclude
+                  </option>
+                </select>
+              </div>
+              <div id="maybeboard-wrap" class="hidden">
+                <label for="include-maybeboard" data-i18n="ctrl.maybeboard"
+                  >Considering</label
+                ><select id="include-maybeboard">
+                  <option value="no" data-i18n="opt.exclude">Exclude</option>
+                  <option value="yes" data-i18n="opt.include">Include</option>
+                </select>
+              </div>
+              <div>
+                <label for="new-deck-name" data-i18n="session.name"
+                  >Deck name (optional)</label
+                ><input id="new-deck-name" type="text" maxlength="200" />
+              </div>
+              <div id="translator-wrap">
+                <label for="translator" data-i18n="ctrl.translator"
+                  >Translator</label
+                ><select id="translator">
+                  <option
+                    value="ai"
+                    selected
+                    data-i18n="opt.ai"
+                    data-stars="★☆☆|★★★"
+                  >
+                    MtG-aware AI
+                  </option>
+                  <option
+                    value="google"
+                    data-i18n="opt.google"
+                    data-stars="★★★|★★☆"
+                  >
+                    Google Translate
+                  </option>
+                  <option
+                    value="bing"
+                    data-i18n="opt.bing"
+                    data-stars="★★★|★☆☆"
+                  >
+                    Microsoft Translator
+                  </option>
+                  <option
+                    value="mymemory"
+                    data-i18n="opt.mymemory"
+                    data-stars="★★☆|★☆☆"
+                  >
+                    MyMemory
+                  </option>
+                </select>
+              </div>
             </div>
           </details>
-          <button
-            id="load-btn"
-            class="primary"
-            data-i18n="workspace.importAction"
-          >
-            Import deck
-          </button>
+          <div class="imp-actions">
+            <button id="load-btn" class="primary" type="button">
+              Import deck
+            </button>
+            <button
+              id="imp-custom"
+              class="imp-quiet"
+              type="button"
+              data-i18n="imp.custom"
+            >
+              Add individual cards
+            </button>
+          </div>
         </section>
+        <p id="save-state" class="notice" role="status" hidden></p>
         <div id="status" class="status hidden" role="status" aria-live="polite">
           <div class="status-text" id="status-text"></div>
           <div class="progress-track">
@@ -373,77 +311,204 @@
           </p>
         </div>
         <section id="deck-section" class="hidden">
-          <div class="editor-heading">
-            <div>
-              <h2 id="deck-name"></h2>
-              <p id="deck-stats"></p>
-            </div>
-            <div class="editor-actions">
-              <button
-                id="back-to-deck"
-                type="button"
-                hidden
-                data-i18n="workbench.backToDeck"
-              >
-                Back to deck cards
-              </button>
-              <button
-                id="save-active-deck"
-                type="button"
-                data-i18n="workbench.saveDeck"
-              >
-                Save deck</button
-              ><button
-                id="toggle-versions"
-                type="button"
-                aria-controls="version-tools"
-                data-i18n="workspace.versions"
-              >
-                Versions & precon
-              </button>
-            </div>
+          <div class="deck-bar">
+            <h2 id="deck-name"></h2>
+            <input
+              id="card-search"
+              type="search"
+              placeholder="Search cards"
+              data-i18n-placeholder="main.search"
+              data-i18n-aria="workbench.searchCards"
+              autocomplete="off"
+            />
+            <div
+              id="card-filters"
+              class="segmented card-filters"
+              role="group"
+              data-i18n-aria="main.filters"
+            ></div>
+            <select
+              id="card-filter-select"
+              data-i18n-aria="main.filters"
+            ></select>
+            <button
+              id="open-deck-menu"
+              class="icon-button"
+              type="button"
+              popovertarget="deck-menu"
+              data-i18n-aria="main.deckMenu"
+              data-i18n-title="main.deckMenu"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="5" cy="12" r="1.7" />
+                <circle cx="12" cy="12" r="1.7" />
+                <circle cx="19" cy="12" r="1.7" />
+              </svg>
+            </button>
           </div>
-          <section
-            class="deck-inclusion"
-            aria-labelledby="deck-inclusion-title"
-          >
-            <div class="inclusion-heading">
-              <h3 id="deck-inclusion-title" data-i18n="workbench.deckInclusion">
-                Print from this deck
-              </h3>
-              <span id="active-deck-print-count"></span>
-            </div>
-            <div class="inclusion-fields">
-              <label class="land-field" for="deck-print-lands"
-                ><span data-i18n="session.lands">Lands</span
-                ><select id="deck-print-lands">
-                  <option value="all" data-i18n="session.allLands">
-                    All cards
-                  </option>
-                  <option value="no-basic" data-i18n="session.noBasic">
-                    Exclude basics
-                  </option>
-                  <option value="none" data-i18n="session.noLands">
-                    Exclude lands
-                  </option>
-                </select></label
+          <div id="deck-menu" class="workspace-menu deck-menu" popover="auto">
+            <h3 data-i18n="workbench.deckInclusion">Print from this deck</h3>
+            <label class="menu-row" for="deck-print-lands"
+              ><span data-i18n="session.lands">Lands</span
+              ><select id="deck-print-lands">
+                <option value="all" data-i18n="main.lands.all">All</option>
+                <option value="no-basic" data-i18n="main.lands.noBasic">
+                  No basics
+                </option>
+                <option value="none" data-i18n="main.lands.none">None</option>
+              </select></label
+            >
+            <label class="menu-row" id="deck-tokens-field"
+              ><span id="deck-tokens-label"></span
+              ><input type="checkbox" id="deck-print-tokens"
+            /></label>
+            <label class="menu-row" id="deck-sideboard-field"
+              ><span id="deck-sideboard-label"></span
+              ><input type="checkbox" id="deck-print-sideboard"
+            /></label>
+            <label class="menu-row" id="deck-maybeboard-field"
+              ><span id="deck-maybeboard-label"></span
+              ><input type="checkbox" id="deck-print-maybeboard"
+            /></label>
+            <hr />
+            <button id="add-card" type="button" data-i18n="main.addCard">
+              Add a card
+            </button>
+            <button
+              id="toggle-versions"
+              type="button"
+              aria-controls="version-tools"
+              aria-expanded="false"
+              data-i18n="workspace.versions"
+            >
+              Versions & precon
+            </button>
+            <button
+              type="button"
+              data-deck-action="export"
+              data-i18n="main.exportDeck"
+            >
+              Export
+            </button>
+            <button
+              class="only-narrow"
+              type="button"
+              data-deck-action="rename"
+              data-i18n="session.renameAction"
+            >
+              Rename</button
+            ><button
+              class="only-narrow"
+              type="button"
+              data-deck-action="up"
+              data-i18n="session.up"
+            >
+              Move up</button
+            ><button
+              class="only-narrow"
+              type="button"
+              data-deck-action="down"
+              data-i18n="session.down"
+            >
+              Move down
+            </button>
+            <hr class="only-narrow" />
+            <button
+              class="only-narrow danger-text"
+              type="button"
+              data-deck-action="remove"
+              data-i18n="session.remove"
+            >
+              Remove deck
+            </button>
+          </div>
+          <div id="missing-notice" class="notice" hidden>
+            <span id="missing-text" role="status"></span
+            ><button id="retry-missing" type="button" data-i18n="main.tryAgain">
+              Try again
+            </button>
+          </div>
+          <div id="deferred-notice" class="notice" hidden>
+            <span id="deferred-text"></span
+            ><button
+              id="load-remaining"
+              type="button"
+              data-i18n="main.tryAgain"
+            >
+              Try again
+            </button>
+          </div>
+          <section id="version-tools" class="version-tools" hidden>
+            <div class="version-tools-head">
+              <h3 data-i18n="workspace.versions">Versions & precon</h3>
+              <button
+                id="undo-versions"
+                type="button"
+                data-i18n="session.undo"
+                disabled
               >
-              <label class="check" id="deck-tokens-field"
-                ><input type="checkbox" id="deck-print-tokens" /><span
-                  id="deck-tokens-label"
-                ></span
-              ></label>
-              <label class="check" id="deck-sideboard-field"
-                ><input type="checkbox" id="deck-print-sideboard" /><span
-                  id="deck-sideboard-label"
-                ></span
-              ></label>
-              <label class="check" id="deck-maybeboard-field"
-                ><input type="checkbox" id="deck-print-maybeboard" /><span
-                  id="deck-maybeboard-label"
-                ></span
-              ></label>
+                Undo last version change
+              </button>
+              <button
+                id="close-versions"
+                type="button"
+                data-i18n="workspace.close"
+              >
+                Close
+              </button>
             </div>
+            <section id="precon-panel" class="version-block">
+              <h4 data-i18n="session.preconBlock">Original precon</h4>
+              <p id="precon-result"></p>
+              <div id="precon-candidates"></div>
+              <button id="check-precon" type="button" data-i18n="session.check">
+                Check precon
+              </button>
+              <p id="catalog-info" class="field-hint"></p>
+            </section>
+            <section class="version-block">
+              <h4 data-i18n="session.setBlock">Switch editions by set</h4>
+              <p class="field-hint" data-i18n="session.setHelp"></p>
+              <div class="bulk-set">
+                <label
+                  for="collection-search"
+                  class="sr-only"
+                  data-i18n="session.collection"
+                  >Preferred set</label
+                >
+                <div class="collection-picker">
+                  <input
+                    id="collection-search"
+                    type="text"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    aria-controls="collection-options"
+                    autocomplete="off"
+                    placeholder="Search set name or code"
+                  />
+                  <div
+                    id="collection-options"
+                    popover="manual"
+                    role="listbox"
+                    aria-label="Sets"
+                  ></div>
+                </div>
+                <select id="preferred-set" hidden aria-hidden="true">
+                  <option value="" data-i18n="session.chooseSet">
+                    Choose a set
+                  </option></select
+                ><button type="button" id="apply-set">
+                  Apply to selected decks
+                </button>
+              </div>
+            </section>
+            <details id="version-report" hidden>
+              <summary id="version-report-title" data-i18n="session.report">
+                Version report
+              </summary>
+              <div id="version-report-content"></div>
+            </details>
           </section>
           <section
             id="custom-add-panel"
@@ -505,259 +570,413 @@
               aria-label="Card suggestions"
             ></div>
           </section>
-          <p id="active-precon-notice" class="precon-notice" hidden></p>
-          <p id="board-summary" class="board-notice" role="status"></p>
-          <div id="deferred-notice" class="deferred-notice" hidden>
-            <span id="deferred-text"></span
-            ><button
-              id="load-remaining"
-              type="button"
-              data-i18n="workspace.loadRemaining"
-            >
-              Load remaining cards
-            </button>
-          </div>
-          <section id="version-tools" class="version-tools" hidden>
-            <div class="version-tools-head">
-              <h3 data-i18n="workspace.versions">Versions & precon</h3>
-              <button
-                id="undo-versions"
-                type="button"
-                data-i18n="session.undo"
-                disabled
-              >
-                Undo last version change
-              </button>
-            </div>
-            <section id="precon-panel" class="version-block">
-              <h4 data-i18n="session.preconBlock">Original precon</h4>
-              <p id="precon-result"></p>
-              <div id="precon-candidates"></div>
-              <button id="check-precon" type="button" data-i18n="session.check">
-                Check precon
-              </button>
-              <p id="catalog-info" class="field-hint"></p>
-            </section>
-            <section class="version-block">
-              <h4 data-i18n="session.setBlock">Switch editions by set</h4>
-              <p class="field-hint" data-i18n="session.setHelp"></p>
-              <div class="bulk-set">
-                <label
-                  for="collection-search"
-                  class="sr-only"
-                  data-i18n="session.collection"
-                  >Preferred set</label
-                >
-                <div class="collection-picker">
-                  <input
-                    id="collection-search"
-                    type="text"
-                    role="combobox"
-                    aria-autocomplete="list"
-                    aria-expanded="false"
-                    aria-controls="collection-options"
-                    autocomplete="off"
-                    placeholder="Search set name or code"
-                  />
-                  <div
-                    id="collection-options"
-                    popover="manual"
-                    role="listbox"
-                    aria-label="Sets"
-                  ></div>
-                </div>
-                <select id="preferred-set" hidden aria-hidden="true">
-                  <option value="" data-i18n="session.chooseSet">
-                    Choose a set
-                  </option></select
-                ><button type="button" id="apply-set">
-                  Apply to selected decks
-                </button>
-              </div>
-            </section>
-            <details id="version-report" hidden>
-              <summary id="version-report-title" data-i18n="session.report">
-                Version report
-              </summary>
-              <div id="version-report-content"></div>
-            </details>
-          </section>
-          <div class="review-toolbar">
-            <label class="search-field" for="card-search"
-              ><span class="sr-only" data-i18n="workbench.searchCards"
-                >Search this deck</span
-              ><input
-                id="card-search"
-                type="search"
-                placeholder="Search card, set or number"
-                data-i18n-placeholder="workbench.searchCards"
-                autocomplete="off"
-            /></label>
-            <div
-              id="card-filters"
-              class="card-filters"
-              role="group"
-              aria-label="Filter card view"
-            ></div>
-            <span
-              id="review-result-count"
-              class="field-hint"
-              aria-live="polite"
-            ></span>
-          </div>
           <p
             id="review-empty"
             class="review-empty"
             hidden
-            data-i18n="workbench.noMatch"
+            data-i18n="main.noMatch"
           >
-            No matching cards. Try another search or category.
+            No cards found.
           </p>
+          <p
+            id="review-result-count"
+            class="sr-only"
+            role="status"
+            aria-live="polite"
+          ></p>
           <div id="card-grid" class="card-grid"></div>
         </section>
       </section>
-      <aside class="print-panel" aria-labelledby="print-heading">
-        <div class="print-heading-row">
-          <h2 id="print-heading" data-i18n="workspace.print">Prepare PDF</h2>
+      <aside
+        id="print-panel"
+        class="print-panel"
+        data-i18n-aria="workspace.print"
+        aria-label="Prepare PDF"
+      >
+        <div class="print-panel-head">
+          <h2 data-i18n="workspace.print">Prepare PDF</h2>
           <button
             id="close-print-panel"
-            class="mobile-print-trigger"
+            class="icon-button"
             type="button"
-            data-i18n="workspace.close"
+            data-i18n-aria="workspace.close"
+            data-i18n-title="workspace.close"
           >
-            Close
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </div>
-        <div class="print-panel-body" tabindex="0">
-          <div class="print-options">
-            <label for="print-paper" data-i18n="print.paper">Paper</label
-            ><select id="print-paper">
-              <option value="a4" selected data-i18n="workspace.a4">
-                A4 · 9 cards
-              </option>
-              <option value="a3" data-i18n="workspace.a3">A3 · 16 cards</option>
-              <option value="letter" data-i18n="print.paper.letter">
-                US Letter
-              </option>
-            </select>
-
-            <p class="field-hint" data-i18n="workspace.landLoading">
-              Applied before downloading card images.
-            </p>
+        <div class="print-panel-body">
+          <!-- The choice itself; the cards below are its visible control. -->
+          <select id="print-paper" hidden aria-hidden="true" tabindex="-1">
+            <option value="a4" selected>A4</option>
+            <option value="a3">A3</option>
+            <option value="letter">Letter</option>
+          </select>
+          <div
+            class="paper-choices"
+            role="radiogroup"
+            data-i18n-aria="print.paper"
+          >
+            <label class="paper-choice" data-paper="a4"
+              ><input type="radio" name="paper-choice" value="a4" /><b>A4</b
+              ><span class="paper-sheets"></span
+              ><span class="paper-cost"></span
+              ><span class="paper-saving"></span
+            ></label>
+            <label class="paper-choice" data-paper="a3"
+              ><input type="radio" name="paper-choice" value="a3" /><b>A3</b
+              ><span class="paper-sheets"></span
+              ><span class="paper-cost"></span
+              ><span class="paper-saving"></span
+            ></label>
           </div>
-          <label class="check dfc-print-option" for="print-dfc">
-            <input type="checkbox" id="print-dfc" checked />
-            <span data-i18n="workspace.includeDfcBacks"
-              >Print both faces side by side</span
-            >
-          </label>
-          <details class="print-advanced">
-            <summary data-i18n="workspace.printAdvanced">
-              Size, faces & cut lines
-            </summary>
-            <div class="print-options">
-              <label for="print-size" data-i18n="print.size">Card size</label
-              ><select id="print-size">
-                <option value="card" selected>63 × 88 mm</option>
-                <option value="sleeve">62 × 87 mm</option></select
-              ><label class="check"
-                ><input type="checkbox" id="print-cutlines" checked /><span
-                  data-i18n="print.cutlines"
-                  >Cut lines</span
-                ></label
-              >
+          <label class="print-row" for="print-size"
+            ><span data-i18n="main.size">Size</span
+            ><select id="print-size">
+              <option value="card" selected>63 × 88 mm</option>
+              <option value="sleeve">62 × 87 mm</option>
+            </select></label
+          >
+          <label class="print-row" for="print-cutlines"
+            ><span data-i18n="print.cutlines">Cut lines</span
+            ><input type="checkbox" id="print-cutlines" checked
+          /></label>
+          <label class="print-row dfc-print-option" for="print-dfc"
+            ><span data-i18n="main.bothFaces">Print both faces</span
+            ><input type="checkbox" id="print-dfc" checked
+          /></label>
+          <input type="checkbox" id="print-tokens" hidden />
+          <details id="sheet-breakdown" class="print-row-details">
+            <summary data-i18n="main.sheetsByDeck">Sheets by deck</summary>
+            <div id="sheet-summary"></div>
+          </details>
+          <details id="print-prices" class="print-row-details">
+            <summary data-i18n="main.sheetPrice">Price per sheet</summary>
+            <div class="price-inputs">
+              <label for="price-a4"
+                ><span>A4</span
+                ><input
+                  id="price-a4"
+                  type="text"
+                  inputmode="decimal"
+                  maxlength="10"
+                  placeholder="0,00"
+                  autocomplete="off"
+              /></label>
+              <label for="price-a3"
+                ><span>A3</span
+                ><input
+                  id="price-a3"
+                  type="text"
+                  inputmode="decimal"
+                  maxlength="10"
+                  placeholder="0,00"
+                  autocomplete="off"
+              /></label>
             </div>
           </details>
-          <input type="checkbox" id="print-tokens" hidden />
-          <div class="print-summary">
-            <p
-              id="session-summary"
-              class="session-summary"
-              aria-live="polite"
-            ></p>
-            <div id="print-composition"></div>
-            <details id="sheet-breakdown" open>
-              <summary data-i18n="workspace.byDeck">Sheets by deck</summary>
-              <div id="sheet-summary"></div>
-            </details>
-          </div>
-          <section class="print-costs" aria-label="Print costs">
-            <details open>
-              <summary data-i18n="workspace.costHeading">
-                Compare A4 and A3 costs
-              </summary>
-              <div class="price-inputs">
-                <label for="price-a4"
-                  ><span data-i18n="workspace.priceA4">A4 · R$ / sheet</span
-                  ><input
-                    id="price-a4"
-                    type="text"
-                    inputmode="decimal"
-                    maxlength="10"
-                    placeholder="0,00"
-                    autocomplete="off"
-                /></label>
-                <label for="price-a3"
-                  ><span data-i18n="workspace.priceA3">A3 · R$ / sheet</span
-                  ><input
-                    id="price-a3"
-                    type="text"
-                    inputmode="decimal"
-                    maxlength="10"
-                    placeholder="0,00"
-                    autocomplete="off"
-                /></label>
-              </div>
-            </details>
-            <div id="cost-per-deck"></div>
-            <div id="cost-comparison" aria-live="polite"></div>
-            <p
-              id="cost-recommendation"
-              class="cost-recommendation"
-              aria-live="polite"
-            ></p>
-            <button id="use-cheaper-paper" type="button" hidden></button>
-          </section>
+          <details id="other-paper" class="print-row-details">
+            <summary data-i18n="main.otherPaper">Another paper</summary>
+            <label class="paper-choice paper-choice-wide" data-paper="letter"
+              ><input type="radio" name="paper-choice" value="letter" /><b>Letter</b
+              ><span class="paper-sheets"></span
+              ><span class="paper-cost"></span
+              ><span class="paper-saving"></span
+            ></label>
+          </details>
         </div>
         <div class="print-actions">
-          <p id="print-blocked-note" hidden role="status"></p>
+          <p id="print-blocked-note" class="error-text" hidden role="status"></p>
+          <p id="pdf-result" class="field-hint" role="status"></p>
           <div id="pdf-progress" class="pdf-progress" hidden>
-            <span
-              id="pdf-progress-text"
-              role="status"
-              aria-live="polite"
-            ></span>
+            <span id="pdf-progress-text"></span>
             <div class="progress-track">
               <div id="pdf-progress-bar" class="progress-bar"></div>
             </div>
+            <button id="cancel-pdf" type="button" data-i18n="main.cancel">
+              Cancel
+            </button>
           </div>
           <button
-            id="preview-pdf"
+            id="generate-btn"
             class="primary"
             type="button"
-            data-i18n="workbench.previewPdf"
-            disabled
-          >
-            Preview PDF
-          </button>
-          <button
-            id="generate-btn"
-            class="primary big"
             data-i18n="workbench.downloadPdf"
           >
-            Generate PDF
+            Download PDF
           </button>
-          <p id="pdf-result" class="field-hint" role="status"></p>
-          <p class="print-note" data-i18n="workspace.printNote">
-            Print at 100% scale. Keep “fit to page” off.
-          </p>
+          <button
+            id="preview-pdf"
+            class="quiet"
+            type="button"
+            data-i18n="main.preview"
+            disabled
+          >
+            See it first
+          </button>
         </div>
       </aside>
+      <div class="print-bar">
+        <p id="bar-note" role="status"></p>
+        <button
+          id="open-print-panel"
+          type="button"
+          aria-controls="print-panel"
+          aria-expanded="false"
+        >
+          <span id="bar-paper"></span><b id="bar-sheets"></b>
+        </button>
+        <button
+          id="bar-download"
+          class="primary"
+          type="button"
+          data-i18n="workbench.downloadPdf"
+        >
+          Download PDF
+        </button>
+        <div id="bar-progress" class="pdf-progress" hidden>
+          <span id="bar-progress-text"></span>
+          <div class="progress-track">
+            <div id="bar-progress-bar" class="progress-bar"></div>
+          </div>
+          <button id="bar-cancel" type="button" data-i18n="main.cancel">
+            Cancel
+          </button>
+        </div>
+      </div>
     </main>
-    <div id="library-panel" class="library-popover" popover="auto">
-      <div class="surface-heading">
+    <dialog
+      id="card-dialog"
+      class="card-dialog"
+      aria-labelledby="card-title"
+      closedby="any"
+    >
+      <div class="card-figure">
+        <div class="card-face" id="card-face">
+          <span class="tile-name" id="card-face-name"></span>
+          <img id="card-image" alt="" />
+        </div>
+        <button id="card-flip" type="button" data-i18n="main.flip">Flip</button>
+      </div>
+      <div class="card-panel">
+        <div class="card-head">
+          <h2 id="card-title"></h2>
+          <button
+            id="card-prev"
+            class="icon-button"
+            type="button"
+            data-i18n-aria="main.previousCard"
+            data-i18n-title="main.previousCard"
+          >
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+              <path d="m14 6-6 6 6 6" />
+            </svg></button
+          ><button
+            id="card-next"
+            class="icon-button"
+            type="button"
+            data-i18n-aria="main.nextCard"
+            data-i18n-title="main.nextCard"
+          >
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+              <path d="m10 6 6 6-6 6" />
+            </svg></button
+          ><button
+            id="card-close"
+            class="icon-button"
+            type="button"
+            data-i18n-aria="workspace.close"
+            data-i18n-title="workspace.close"
+          >
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <div class="card-actions">
+          <div class="stepper">
+            <button id="card-less" type="button">
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                <path d="M5 12h14" />
+              </svg></button
+            ><input
+              id="card-qty"
+              type="number"
+              min="1"
+              max="10000"
+              step="1"
+              inputmode="numeric"
+            /><button id="card-more" type="button">
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                <path d="M5 12h14M12 5v14" />
+              </svg>
+            </button>
+          </div>
+          <button id="card-print" type="button"></button>
+          <button id="card-remove" type="button" data-i18n="tile.remove">
+            Remove
+          </button>
+        </div>
+        <p id="card-off-note" class="card-note" hidden></p>
+        <div id="card-swap" class="card-note" hidden>
+          <span data-i18n="main.swapped"></span
+          ><button id="card-swap-undo" type="button"></button>
+        </div>
+        <div id="card-options" class="card-options" hidden>
+          <div
+            id="card-scan"
+            class="segmented"
+            role="group"
+            data-i18n-aria="main.scan"
+          >
+            <button type="button" data-scan="better" data-i18n="main.enhanced">
+              Enhanced image</button
+            ><button type="button" data-scan="original" data-i18n="main.original">
+              Original image
+            </button>
+          </div>
+          <div
+            id="card-language"
+            class="segmented"
+            role="group"
+            data-i18n-aria="ctrl.cardlang"
+          >
+            <button type="button" data-text="translated" data-i18n="main.translated">
+              Translated</button
+            ><button type="button" data-text="english" data-i18n="main.inEnglish">
+              In English
+            </button>
+          </div>
+          <button id="card-edit-text" type="button" data-i18n="main.editText">
+            Edit text
+          </button>
+        </div>
+        <p id="card-error" class="error-text" role="status" hidden></p>
+        <h3 class="card-editions-title" data-i18n="main.editions">Editions</h3>
+        <div id="card-editions"></div>
+      </div>
+    </dialog>
+    <dialog
+      id="add-dialog"
+      class="add-dialog"
+      aria-labelledby="add-title"
+      closedby="any"
+    >
+      <div class="card-head">
+        <h2 id="add-title" data-i18n="main.addCard">Add a card</h2>
+        <button
+          id="add-close"
+          class="icon-button"
+          type="button"
+          data-i18n-aria="workspace.close"
+          data-i18n-title="workspace.close"
+        >
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      <form id="add-form" class="add-form">
+        <div class="segmented" role="group" data-i18n-aria="main.addKind">
+          <button
+            type="button"
+            data-kind="card"
+            aria-pressed="true"
+            data-i18n="main.kindCard"
+          >
+            Card</button
+          ><button
+            type="button"
+            data-kind="token"
+            aria-pressed="false"
+            data-i18n="main.kindToken"
+          >
+            Token
+          </button>
+        </div>
+        <label class="add-name" for="add-card-name"
+          ><span data-i18n="workbench.cardName">Card name</span
+          ><input id="add-card-name" type="text" autocomplete="off" /></label
+        ><label class="add-name" for="add-token-name" hidden
+          ><span data-i18n="main.tokenName">Token name</span
+          ><input id="add-token-name" type="text" autocomplete="off" /></label
+        ><label class="add-qty" for="add-qty"
+          ><span data-i18n="workbench.quantity">Quantity</span
+          ><input id="add-qty" type="number" min="1" max="10000" value="1" /></label
+        ><button id="add-submit" class="primary" type="submit" data-i18n="add.btn">
+          Add
+        </button>
+      </form>
+      <p id="add-state" class="field-hint" role="status"></p>
+      <div id="add-choices"></div>
+      <div
+        id="add-card-options"
+        class="custom-card-options"
+        popover="manual"
+        role="listbox"
+      ></div>
+      <div
+        id="add-token-options"
+        class="custom-card-options"
+        popover="manual"
+        role="listbox"
+      ></div>
+    </dialog>
+    <dialog
+      id="help-dialog"
+      class="help-dialog"
+      aria-labelledby="help-title"
+      closedby="any"
+    >
+      <div class="card-head">
+        <h2 id="help-title" data-i18n="workbench.helpCredits">
+          Help & credits
+        </h2>
+        <form method="dialog">
+          <button
+            class="icon-button"
+            data-i18n-aria="workspace.close"
+            data-i18n-title="workspace.close"
+          >
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </form>
+      </div>
+      <p data-i18n="main.help.cards"></p>
+      <p data-i18n="main.help.print"></p>
+      <p data-i18n="footer.storage"></p>
+      <nav data-i18n-aria="main.credits">
+        <a
+          href="https://github.com/BastienPasdeloup/MtG-Proxy-Printer"
+          target="_blank"
+          rel="noopener"
+          data-i18n="main.credits.original"
+          >Original project by Bastien Pasdeloup</a
+        ><a
+          href="https://scryfall.com"
+          target="_blank"
+          rel="noopener"
+          data-i18n="main.credits.scryfall"
+          >Card data and images from Scryfall</a
+        ><a
+          href="https://mtgjson.com"
+          target="_blank"
+          rel="noopener"
+          data-i18n="main.credits.mtgjson"
+          >Precon lists from MTGJSON</a
+        >
+      </nav>
+      <p class="help-legal" data-i18n="footer.legal"></p>
+    </dialog>
+    <div id="library-panel" class="imp-library" popover="auto">
+      <div class="imp-head">
         <h2 data-i18n="workspace.library">Library</h2>
         <button
+          class="imp-quiet"
           type="button"
           popovertarget="library-panel"
           popovertargetaction="hide"
@@ -766,69 +985,42 @@
           Close
         </button>
       </div>
-      <p class="field-hint" data-i18n="session.localNote"></p>
+      <input
+        id="library-search"
+        type="search"
+        autocomplete="off"
+        data-i18n-placeholder="imp.search"
+        data-i18n-aria="imp.search"
+        hidden
+      />
+      <p id="library-notice" class="imp-alert" role="status" hidden></p>
       <div id="saved-decks"></div>
       <h3 data-i18n="session.history">Recent sessions</h3>
       <div id="recent-sessions"></div>
     </div>
-    <footer class="workspace-footer">
-      <details class="footer-disclosure">
-        <summary data-i18n="workbench.helpCredits">Help & credits</summary>
-        <div class="footer-content">
-          <div class="footer-main">
-            <div>
-              <strong>Proxy Table</strong>
-              <p data-i18n="footer.purpose">
-                Prepare seus decks para a próxima partida.
-              </p>
-              <p data-i18n="footer.storage">
-                Seus decks ficam neste navegador. Exporte um backup para
-                guardá-los em outro lugar.
-              </p>
-            </div>
-            <nav aria-label="Créditos">
-              <a
-                href="https://github.com/BastienPasdeloup/MtG-Proxy-Printer"
-                target="_blank"
-                rel="noopener"
-                data-i18n="footer.original"
-                >Projeto original · Bastien Pasdeloup</a
-              ><a href="https://scryfall.com" target="_blank" rel="noopener"
-                >Scryfall · dados e imagens</a
-              ><a href="https://mtgjson.com" target="_blank" rel="noopener"
-                >MTGJSON · referências de precons</a
-              >
-            </nav>
-          </div>
-          <details>
-            <summary data-i18n="workspace.howTo">Como usar</summary>
-            <p data-i18n="workspace.helpBody"></p>
-          </details>
-          <p class="footer-legal" data-i18n="footer.legal">
-            Conteúdo de fãs não oficial, sem aprovação ou vínculo com a Wizards
-            of the Coast. Magic: The Gathering e seus materiais pertencem à
-            Wizards of the Coast LLC.
-          </p>
-        </div>
-      </details>
-    </footer>
-    <dialog id="session-import-dialog" class="session-dialog">
-      <form method="dialog">
-        <button class="dialog-close" aria-label="Close">×</button>
-      </form>
-      <h2 data-i18n="session.importHeading">Import shared decks</h2>
-      <p data-i18n="session.importHelp"></p>
+    <dialog id="session-import-dialog" class="imp-dialog">
+      <div class="imp-head">
+        <h2 data-i18n="session.importHeading">Import shared decks</h2>
+        <form method="dialog">
+          <button class="imp-x" data-i18n-aria="dlg.close" aria-label="Close">
+            ×
+          </button>
+        </form>
+      </div>
       <label for="shared-link" data-i18n="session.link">Shared link</label
-      ><textarea id="shared-link" rows="3"></textarea>
-      <div class="session-tools">
+      ><textarea id="shared-link" autofocus rows="2" spellcheck="false"></textarea>
+      <div class="imp-file-row">
         <button type="button" id="preview-import" data-i18n="session.preview">
           Preview import</button
         ><input
           type="file"
           id="import-file"
-          class="file-input"
+          class="imp-file"
           accept=".json,application/json"
-        /><label class="file-label" for="import-file" data-i18n="session.file"
+        /><label
+          class="imp-button"
+          for="import-file"
+          data-i18n="session.file"
           >Choose JSON file</label
         >
       </div>
@@ -840,7 +1032,7 @@
       </div>
       <p id="import-message" role="status"></p>
       <ul id="import-preview"></ul>
-      <div class="dialog-actions">
+      <div class="imp-end">
         <button
           type="button"
           id="replace-import"
@@ -859,16 +1051,29 @@
         </button>
       </div>
     </dialog>
-    <dialog id="session-share-dialog" class="session-dialog">
-      <form method="dialog">
-        <button class="dialog-close" aria-label="Close">×</button>
-      </form>
-      <h2 data-i18n="session.shareHeading">Share decks</h2>
-      <p data-i18n="session.shareHelp"></p>
-      <label for="share-link" data-i18n="session.link">Shared link</label
-      ><textarea id="share-link" rows="4" readonly></textarea>
+    <dialog id="session-share-dialog" class="imp-dialog">
+      <div class="imp-head">
+        <h2 data-i18n="session.shareHeading">Share decks</h2>
+        <form method="dialog">
+          <button class="imp-x" data-i18n-aria="dlg.close" aria-label="Close">
+            ×
+          </button>
+        </form>
+      </div>
+      <label for="share-link" data-i18n="session.link">Shared link</label>
+      <div class="imp-copy-row">
+        <input id="share-link" type="text" readonly />
+        <button
+          id="copy-share"
+          type="button"
+          class="primary"
+          data-i18n="imp.copy"
+        >
+          Copy link
+        </button>
+      </div>
       <p id="share-message" role="status"></p>
-      <div class="dialog-actions">
+      <div class="imp-end">
         <button
           id="export-selected-decks"
           type="button"
@@ -877,12 +1082,12 @@
           Download file (.json)
         </button>
         <button
-          id="copy-share"
+          id="native-share"
           type="button"
-          class="primary"
-          data-i18n="session.copy"
+          data-i18n="imp.send"
+          hidden
         >
-          Copy link
+          Send
         </button>
       </div>
     </dialog>
@@ -970,15 +1175,26 @@
 
     <script src="i18n.js"></script>
     <script src="session-i18n.js"></script>
+    <script src="sources-i18n.js"></script>
     <script src="workspace-i18n.js"></script>
+    <script src="images-i18n.js"></script>
+    <script src="main-i18n.js"></script>
+    <script src="import-i18n.js"></script>
     <script src="core.js"></script>
+    <script src="precon-index.js"></script>
     <script src="persistence.js"></script>
+    <script src="undo.js"></script>
+    <script src="images.js"></script>
     <script src="app.js"></script>
+    <script src="pdf.js"></script>
+    <script src="scan-quality.js"></script>
+    <script src="card-detail.js"></script>
     <script src="session-ui.js"></script>
     <script src="workspace-ui.js"></script>
     <script src="collection-picker.js"></script>
     <script src="workbench-ui.js"></script>
     <script src="custom-cards-ui.js"></script>
     <script src="precon-search-ui.js"></script>
+    <script src="import-ui.js"></script>
   </body>
 </html>

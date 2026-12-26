@@ -317,7 +317,19 @@
           type: f.type || null,
           text: f.text || null,
         })) || null;
-    return out;
+    return { ...out, ...scanMarks(c) };
+  }
+  // What the scan comparison (scan-quality.js) did to a card: the printing it
+  // replaced, only while the replacement `printId` is in use, and whether the
+  // image is blurry and gets enhanced.
+  function scanMarks(c, printId = c.scanSwap?.to) {
+    const swap = c.scanSwap;
+    return {
+      ...(swap && swap.to === printId
+        ? { scanSwap: { from: swap.from, to: swap.to } }
+        : {}),
+      ...(c.scanSoft ? { scanSoft: true } : {}),
+    };
   }
   function portableSession(decks, settings = {}) {
     return {
@@ -376,6 +388,7 @@
             useOriginalImage: !!c.useOriginalImage,
             manual: !!c.manual,
             usedMT: !!c.usedMT,
+            ...scanMarks(c, p.id),
             ...(Object.hasOwn(c, "printExcluded")
               ? { printExcluded: c.printExcluded }
               : {}),
@@ -435,6 +448,13 @@
       if (optional && v == null) return;
       if (typeof v !== "string" || v.length > max) fail();
     };
+    const scans = (c) => {
+      if (c.scanSoft != null && typeof c.scanSoft !== "boolean") fail();
+      if (c.scanSwap == null) return;
+      if (typeof c.scanSwap !== "object" || Array.isArray(c.scanSwap)) fail();
+      text(c.scanSwap.from, 100);
+      text(c.scanSwap.to, 100);
+    };
     let total = 0;
     const entry = (c, full) => {
       if (!c || typeof c !== "object") fail();
@@ -476,6 +496,7 @@
         if (typeof c.custom !== "object" || Array.isArray(c.custom)) fail();
         for (const k of ["forceEnglish", "useOriginalImage", "usedMT"])
           if (c.custom[k] != null && typeof c.custom[k] !== "boolean") fail();
+        scans(c.custom);
         if (c.custom.overlayTexts != null) {
           if (
             !Array.isArray(c.custom.overlayTexts) ||
@@ -504,6 +525,7 @@
           "usedMT",
         ])
           if (c[key] != null && typeof c[key] !== "boolean") fail();
+        scans(c);
         text(c.helper, 300, true);
         text(c.lang, 8, true);
         if (c.overlayTexts != null) {
@@ -612,6 +634,7 @@
             ],
       );
       if (c.print) result.print = pick(c.print, ["id", "set", "cn", "lang"]);
+      if (full) Object.assign(result, scanMarks(c, c.print?.id));
       if (deferred) {
         if (c.preferredSet) result.preferredSet = c.preferredSet;
         if (c.custom) result.custom = cleanCustomization(c.custom);

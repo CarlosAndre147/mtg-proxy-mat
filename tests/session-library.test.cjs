@@ -1,0 +1,378 @@
+// session-ui.js running for real over a fake page and a storage in memory.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const ProxyCore = require("../core.js");
+const Storage = require("../persistence.js");
+const { createUndo } = require("../undo.js");
+
+const source = fs.readFileSync(require.resolve("../session-ui.js"), "utf8");
+
+class El {
+  constructor(tag = "div", text = "") {
+    Object.assign(this, {
+      tag,
+      textContent: text ?? "",
+      children: [],
+      listeners: {},
+      dataset: {},
+      style: {},
+      options: [],
+      value: "",
+      hidden: false,
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+        contains: () => false,
+      },
+    });
+  }
+  get parentElement() {
+    return (this.parent ||= new El());
+  }
+  addEventListener(type, handler) {
+    (this.listeners[type] ||= []).push(handler);
+  }
+  append(...nodes) {
+    this.children.push(...nodes.filter((n) => n instanceof El));
+  }
+  prepend(...nodes) {
+    this.children.unshift(...nodes.filter((n) => n instanceof El));
+  }
+  replaceChildren(...nodes) {
+    this.children = nodes.filter((n) => n instanceof El);
+  }
+  querySelectorAll() {
+    return [];
+  }
+  querySelector() {
+    return null;
+  }
+  matches() {
+    return false;
+  }
+  click() {
+    for (const handler of this.listeners.click || []) handler({ target: this });
+  }
+  add() {}
+  remove() {}
+  setAttribute() {}
+  hidePopover() {}
+  showModal() {}
+  close() {}
+  focus() {}
+  scrollIntoView() {}
+}
+
+const print = (id) => ({
+  id,
+  set: "tst",
+  collector_number: "1",
+  lang: "en",
+});
+const card = (name) => ({
+  name,
+  qty: 1,
+  section: "mainboard",
+  lang: "en",
+  english: { name, type_line: "Creature" },
+  prints: [print(name)],
+  printIndex: 0,
+  faces: ["face"],
+});
+const deck = (id, title, names = ["A"]) => ({
+  id,
+  title,
+  selected: true,
+  lang: "en",
+  cards: names.map(card),
+  deferredEntries: [],
+  failedEntries: [],
+  originalEntries: [],
+  printOptions: {
+    lands: "all",
+    tokens: false,
+    sideboard: false,
+    maybeboard: false,
+  },
+  loadedSections: { sideboard: true, maybeboard: true, tokens: true },
+});
+
+function database() {
+  const stores = {
+    decks: new Map(),
+    history: new Map(),
+    state: new Map(),
+  };
+  const fail = new Set();
+  const clone = (v) => (v === undefined ? v : structuredClone(v));
+  const put = async (store, row) => {
+    if (fail.has(store)) throw new DOMException("full", "QuotaExceededError");
+    stores[store].set(row.id, clone(row));
+  };
+  return {
+    stores,
+    fail,
+    api: {
+      ...Storage,
+      put,
+      get: async (store, id) => clone(stores[store].get(id)),
+      update: async (store, id, decide) => {
+        const next = decide(clone(stores[store].get(id)));
+        if (next) await put(store, next);
+        return next || null;
+      },
+      list: async (store) =>
+        [...stores[store].values()].map((r) => ({
+          id: r.id,
+          title: r.title,
+          updated: r.updated,
+          sig: r.sig,
+          base: r.base,
+        })),
+      remove: async (store, id) => stores[store].delete(id),
+      restoreCatalogs: async (value) => value,
+      loadSession: async () => clone(stores.state.get("current")),
+      saveSession: async ({ value }) =>
+        put("state", { id: "current", value }),
+    },
+  };
+}
+
+async function open(db) {
+  const nodes = {},
+    timers = new Set();
+  const $ = (id) => (nodes[id] ||= new El());
+  const context = {
+    console: { error: (...a) => process.env.TRACE && console.log(...a), log() {} },
+    ProxyCore,
+    ProxyStorage: db.api,
+    $,
+    t: (key) => key,
+    plural: (key) => key,
+    uiLang: "en",
+    uiLangEntry: () => ({ tag: "en" }),
+    cards: [],
+    failedEntries: [],
+    deckTitle: "",
+    currentLang: "en",
+    emptyDeck: false,
+    cardLangPinned: false,
+    deckCache: null,
+    statuses: [],
+    setStatus: (text) => context.statuses.push(text),
+    hideStatus() {},
+    renderGrid() {},
+    clearCardGrid() {},
+    updateImportButton() {},
+    uprightAftermath() {},
+    ImportUI: {
+      value: () => "",
+      detectImport: () => ({ kind: "empty" }),
+      setField() {},
+      applyPreferences() {},
+      refresh() {},
+    },
+    Undo: createUndo({ show() {}, hide() {} }, { setTimeout() {}, clearTimeout() {} }),
+    Option: class {},
+    crypto,
+    structuredClone,
+    queueMicrotask,
+    URL,
+    URLSearchParams,
+    AbortSignal,
+    TextEncoder,
+    DOMException,
+    setTimeout: (fn) => {
+      const timer = { fn };
+      timers.add(timer);
+      return timer;
+    },
+    clearTimeout: (timer) => timers.delete(timer),
+    location: {
+      hash: "",
+      href: "http://site/",
+      pathname: "/",
+      search: "",
+    },
+    history: { replaceState() {} },
+    navigator: {},
+    listeners: {},
+    addEventListener(type, handler) {
+      (context.listeners[type] ||= []).push(handler);
+    },
+    document: {
+      createElement: (tag) => new El(tag),
+      addEventListener() {},
+      querySelectorAll: () => [],
+      body: new El(),
+    },
+  };
+  context.window = context;
+  vm.createContext(context);
+  vm.runInContext(source, context);
+  const settle = async () => {
+    for (let i = 0; i < 20; i++) {
+      await new Promise(setImmediate);
+      const due = [...timers];
+      timers.clear();
+      for (const timer of due) timer.fn();
+    }
+  };
+  await settle();
+  const ui = context.SessionUI;
+  return {
+    ui,
+    $,
+    context,
+    settle,
+    // The first button of the first row of a library list.
+    openFirst: async (list) => {
+      $(list)
+        .children[0].children.find((n) => n.tag === "button")
+        .click();
+      await settle();
+    },
+    leave: async () => {
+      for (const handler of context.listeners.pagehide) handler({});
+      await settle();
+    },
+    undo: async () => {
+      await context.Undo.run();
+      await settle();
+    },
+    edit: async (index, qty) => {
+      ui.decks()[index].cards[0].qty = qty;
+      ui.changed();
+      await settle();
+    },
+  };
+}
+
+async function sessionWith(...decks) {
+  const db = database();
+  db.stores.state.set("current", {
+    id: "current",
+    value: { version: 1, decks, activeId: decks[0].id },
+  });
+  return { db, page: await open(db) };
+}
+const saved = (db) =>
+  [...db.stores.decks.values()].map((r) => [r.title, r.deck.cards[0].qty]);
+
+test("opening the page on an old copy of the session leaves the library alone", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"));
+  const old = structuredClone(db.stores.state.get("current"));
+  await page.edit(0, 4);
+  assert.deepEqual(saved(db), [["Alfa", 4]]);
+  db.stores.state.set("current", old);
+  const again = await open(db);
+  await again.settle();
+  assert.deepEqual(saved(db), [["Alfa", 4]]);
+});
+
+test("Open replaces an untouched old copy with what the library holds", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"));
+  const old = structuredClone(db.stores.state.get("current"));
+  await page.edit(0, 4);
+  db.stores.state.set("current", old);
+  const again = await open(db);
+  await again.openFirst("saved-decks");
+  assert.equal(again.ui.decks().length, 1);
+  assert.equal(again.ui.decks()[0].cards[0].qty, 4);
+});
+
+test("undoing a removal does not double a deck reopened from the library", async () => {
+  const { page } = await sessionWith(deck("d1", "Alfa"));
+  await page.ui.removeDeck(page.ui.decks()[0]);
+  await page.settle();
+  await page.openFirst("saved-decks");
+  await page.undo();
+  assert.equal(page.ui.decks().length, 1);
+});
+
+test("undoing a removal does not double a deck brought back by a recent session", async () => {
+  const { page } = await sessionWith(
+    deck("d1", "Alfa"),
+    deck("d2", "Beta"),
+  );
+  await page.ui.removeDeck(page.ui.decks()[0]);
+  await page.settle();
+  await page.openFirst("recent-sessions");
+  await page.undo();
+  assert.deepEqual(
+    Array.from(page.ui.decks(), (d) => d.id),
+    ["d1", "d2"],
+  );
+});
+
+test("clear, open a recent session and undo leaves one of each deck", async () => {
+  const { page } = await sessionWith(deck("d1", "Alfa"));
+  page.$("reset-session").click();
+  await page.settle();
+  await page.openFirst("recent-sessions");
+  await page.undo();
+  assert.equal(page.ui.decks().length, 1);
+});
+
+test("a deck nothing else would keep is not removed, and nothing says saved", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"));
+  db.fail.add("decks");
+  db.fail.add("history");
+  await page.edit(0, 4);
+  assert.notEqual(page.$("save-state").textContent, "session.saved");
+  await page.ui.removeDeck(page.ui.decks()[0]);
+  await page.settle();
+  assert.equal(page.ui.decks().length, 1);
+  assert.equal(page.context.statuses.at(-1), "imp.keptDeckNoCopy");
+  page.$("reset-session").click();
+  await page.settle();
+  assert.equal(page.ui.decks().length, 1);
+  assert.equal(page.context.statuses.at(-1), "imp.keptSessionNoCopy");
+});
+
+test("a full library keeps the deck it could not take in the session", async () => {
+  const db = database();
+  for (let i = 0; i < Storage.LIBRARY_MAX; i++)
+    db.stores.decks.set("r" + i, { id: "r" + i, title: "R" + i, sig: "s" });
+  db.stores.state.set("current", {
+    id: "current",
+    value: { version: 1, decks: [deck("d1", "Alfa")], activeId: "d1" },
+  });
+  const page = await open(db);
+  await page.ui.removeDeck(page.ui.decks()[0]);
+  await page.settle();
+  assert.equal(page.ui.decks().length, 1);
+  assert.equal(page.context.statuses.at(-1), "imp.keptDeckFull");
+});
+
+test("leaving an idle tab does not undo what another tab did", async () => {
+  const { db, page: idle } = await sessionWith(deck("d1", "Alfa"));
+  await idle.leave();
+  const working = await open(db);
+  await working.edit(0, 5);
+  await working.leave();
+  await idle.leave();
+  const { decks } = db.stores.state.get("current").value;
+  assert.equal(decks[0].cards[0].qty, 5);
+  for (let qty = 6; qty < 9; qty++) {
+    const again = await open(db);
+    await again.edit(0, qty);
+    await again.leave();
+    await idle.leave();
+  }
+  assert.deepEqual(saved(db), [["Alfa", 8]]);
+});
+
+test("a deck whose record was deleted is not removed without another copy", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"));
+  assert.equal(db.stores.decks.size, 1);
+  db.stores.decks.clear();
+  await page.edit(0, 4);
+  db.fail.add("history");
+  await page.ui.removeDeck(page.ui.decks()[0]);
+  await page.settle();
+  assert.equal(page.ui.decks().length, 1);
+});
