@@ -145,8 +145,9 @@ test("every page has the same header and footer, and the texts are complete", op
     for (const name of ["guide", "a4-or-a3", "about", "precons", "precons/endless-punishment", "404"]) {
       const html = page(`${p}${name}.html`);
       assert.deepEqual(frame(html), home, `${lang} ${name}`);
-      // The list count and the price calculator carry gaps for the browser to fill.
-      const visible = html.replace(/<script[\s\S]*?<\/script>|\sdata-(?:text|math)="[^"]*"/g, "");
+      // The list count and the price calculator carry gaps for the browser to fill,
+      // and mana costs are written with braces.
+      const visible = html.replace(/<script[\s\S]*?<\/script>|\sdata-(?:text|math|cost)="[^"]*"/g, "");
       assert.doesNotMatch(visible, /\{\w+\}|undefined/, `${lang} ${name}`);
     }
   }
@@ -219,5 +220,19 @@ test("every page carries the privacy notice, and each language has its privacy p
     assert.equal(count, (sections ||= count), lang);
     assert.ok(html.includes(`href="/${at}about"`), lang);
     assert.match(page(lang === "en" ? "index.html" : `${lang}.html`), /data-privacy-choice/);
+  }
+});
+
+test("every card of a list says its cost, value and colors, and the views have texts", options, () => {
+  const html = page("pt/precons/endless-punishment.html");
+  assert.match(html, /<li data-v="2" data-cost="\{1\}\{b\}" data-colors="b"><button[^>]*><span class="card-name">Blood Artist</);
+  assert.match(html, /<li data-v="0"><button[^>]*><b>8<\/b> <span class="card-name">Mountain</);
+  assert.match(html, /<form class="list-controls"[^>]* hidden>/);
+  for (const lang of Object.keys(LANGUAGES)) {
+    const controls = page(`${lang === "en" ? "" : lang + "/"}precons/endless-punishment.html`).match(
+      /<form class="list-controls"[\s\S]*?<\/form>/,
+    )[0];
+    assert.equal(controls.match(/data-view=/g).length, 3);
+    assert.doesNotMatch(controls, /undefined|list\./, lang);
   }
 });

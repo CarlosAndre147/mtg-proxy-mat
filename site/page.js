@@ -126,6 +126,131 @@
     update();
   }
 
+  // The full list as text, images or piles, in groups by type, mana value or color.
+  // The choice holds for every deck.
+  const controls = document.querySelector(".list-controls");
+  if (controls) {
+    const VIEW_KEY = "proxy-mat-list-view",
+      PILE = 12,
+      section = controls.closest(".deck-list"),
+      box = section.querySelector(".deck-types"),
+      names = JSON.parse(controls.dataset.names),
+      tag = document.documentElement.lang;
+    const icon = (symbol) => {
+      const i = document.createElement("i");
+      if (/^(\d+|x)$/.test(symbol)) i.textContent = symbol.toUpperCase();
+      else i.dataset.c = symbol.replace("/", "");
+      return i;
+    };
+    const types = [...box.children].map((group) => ({
+      key: group.dataset.type,
+      title: group.querySelector("h3").firstChild.data.trim(),
+    }));
+    const cards = [...box.querySelectorAll("li")].map((li) => {
+      const button = li.querySelector("[data-card]"),
+        cost = document.createElement("span"),
+        colors = li.dataset.colors || "";
+      cost.className = "cost";
+      cost.ariaHidden = "true";
+      for (const [, symbol] of (li.dataset.cost || "").matchAll(/\{([^}]+)\}/g)) cost.append(icon(symbol));
+      (button || li).append(cost);
+      return {
+        li,
+        button,
+        copies: Number(li.querySelector("b")?.textContent) || 1,
+        name: li.querySelector(".card-name").textContent,
+        type: li.closest("[data-type]").dataset.type,
+        value: Number(li.dataset.v),
+        color: colors.length > 1 ? "multi" : colors || "c",
+      };
+    });
+    const land = types.find((t) => t.key === "Land");
+    const GROUPS = {
+      type: { list: types, of: (c) => c.type },
+      cost: {
+        list: Array.from({ length: 8 }, (_, n) => ({ key: n, title: n === 7 ? "7+" : String(n) })),
+        of: (c) => Math.min(7, Math.floor(c.value)),
+      },
+      color: {
+        list: ["w", "u", "b", "r", "g", "multi", "c"].map((key) => ({ key, title: names[key] })),
+        of: (c) => c.color,
+      },
+    };
+    const state = { view: "text", group: "type", sort: "cost" };
+    try {
+      const saved = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
+      if (controls.querySelector(`[data-view="${saved.view}"]`)) state.view = saved.view;
+      if (GROUPS[saved.group]) state.group = saved.group;
+      if (saved.sort === "name") state.sort = "name";
+    } catch {}
+    const byName = (a, b) => a.name.localeCompare(b.name, tag);
+    const draw = () => {
+      const { list, of } = GROUPS[state.group],
+        order = state.sort === "name" ? byName : (a, b) => a.value - b.value || byName(a, b),
+        // Lands have no cost, so they stay together whatever the group is.
+        groups = state.group === "type" || !land ? list : [...list, land],
+        keyOf = (c) => (c.type === "Land" ? "Land" : of(c));
+      for (const button of controls.querySelectorAll("[data-view]"))
+        button.setAttribute("aria-pressed", String(button.dataset.view === state.view));
+      controls.group.value = state.group;
+      controls.sort.value = state.sort;
+      section.dataset.view = state.view;
+      if (state.view !== "text")
+        for (const { button } of cards)
+          if (button && !button.querySelector("img")) {
+            const img = new Image(488, 680),
+              id = button.dataset.card;
+            img.loading = "lazy";
+            img.decoding = "async";
+            img.alt = "";
+            img.src = `https://cards.scryfall.io/normal/front/${id[0]}/${id[1]}/${id}.jpg`;
+            // Without its image the card keeps the name written on it.
+            img.addEventListener("error", () => img.remove());
+            button.append(img);
+          }
+      box.replaceChildren(
+        ...groups.flatMap(({ key, title }) => {
+          const inside = cards.filter((c) => keyOf(c) === key).sort(order);
+          if (!inside.length) return [];
+          const group = document.createElement("div"),
+            head = document.createElement("h3"),
+            total = document.createElement("small"),
+            piles = state.view === "piles" ? Math.ceil(inside.length / PILE) : 1,
+            size = Math.ceil(inside.length / piles);
+          total.textContent = inside.reduce((n, c) => n + c.copies, 0);
+          // A mana value alone is a number: it is drawn as the symbol of the game.
+          head.append(state.group === "cost" && key !== "Land" ? icon(title.replace("+", "")) : title, " ", total);
+          if (key === 7) head.firstChild.textContent = title;
+          group.append(head);
+          for (let i = 0; i < piles; i++) {
+            const ul = document.createElement("ul");
+            ul.className = "cards";
+            ul.append(...inside.slice(i * size, (i + 1) * size).map((c) => c.li));
+            group.append(ul);
+          }
+          return group;
+        }),
+      );
+      box.style.setProperty("--groups", box.children.length);
+      box.style.setProperty("--piles", box.querySelectorAll("ul").length);
+    };
+    const choose = (change) => {
+      Object.assign(state, change);
+      draw();
+      try {
+        localStorage.setItem(VIEW_KEY, JSON.stringify(state));
+      } catch {}
+    };
+    controls.addEventListener("click", (e) => {
+      const view = e.target.closest("button")?.dataset.view;
+      if (view) choose({ view });
+    });
+    controls.addEventListener("change", (e) => choose({ [e.target.name]: e.target.value }));
+    controls.addEventListener("submit", (e) => e.preventDefault());
+    controls.hidden = false;
+    draw();
+  }
+
   // A deck released more than once swaps its cards, what goes to the table and
   // the date. The chosen printing stays in the address.
   const versions = [...all('.versions input')];
@@ -156,7 +281,10 @@
   // on a click or tap.
   const viewer = document.getElementById("card-view");
   if (viewer) {
-    const cardName = (el) => el.lastChild.alt || el.lastChild.textContent.trim();
+    const cardName = (el) => {
+      const named = el.querySelector(".card-name") || el.querySelector("img");
+      return named.alt || named.textContent;
+    };
     const imageUrl = (id, size, side = "front") =>
       `https://cards.scryfall.io/${size}/${side}/${id[0]}/${id[1]}/${id}.jpg`;
     const showImage = (target, src, alt) => {
@@ -177,7 +305,7 @@
       if (peek.matches(":popover-open")) peek.hidePopover();
     };
     document.addEventListener("pointerover", (e) => {
-      const el = e.pointerType === "mouse" && e.target.closest?.(".cards [data-card]");
+      const el = e.pointerType === "mouse" && e.target.closest?.(".deck-list:not([data-view=images]) .cards [data-card]");
       if (el === hovered) return;
       if (!el) return hidePeek();
       hovered = el;

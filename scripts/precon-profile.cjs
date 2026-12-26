@@ -71,7 +71,8 @@ function findTribe(commanders, all, spells) {
     .sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
-// The list by type, cheapest first.
+// The list by type, cheapest first: [name, copies, image, has a back, mana cost, mana
+// value, colors]. The value is not always the sum of the cost, as in split cards.
 function listByType(deck) {
   const byType = {};
   for (const c of deck) {
@@ -82,7 +83,13 @@ function listByType(deck) {
     entries.set(c.name, {
       n: (previous?.n || 0) + c.count,
       cost: c.manaValue,
-      image: previous?.image || [c.identifiers?.scryfallId || "", ...(hasBack(c) ? [1] : [])],
+      rest: previous?.rest || [
+        c.identifiers?.scryfallId || "",
+        hasBack(c) ? 1 : 0,
+        c.manaCost || "",
+        c.manaValue,
+        (c.colors || []).join(""),
+      ],
     });
   }
   return Object.fromEntries(
@@ -90,7 +97,7 @@ function listByType(deck) {
       t,
       [...byType[t]]
         .sort(([a, x], [b, y]) => x.cost - y.cost || (a < b ? -1 : 1))
-        .map(([name, { n, image }]) => [name, n, ...image]),
+        .map(([name, { n, rest }]) => [name, n, ...rest]),
     ]),
   );
 }

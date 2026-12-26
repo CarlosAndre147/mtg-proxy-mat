@@ -195,6 +195,21 @@ ${byYear(lang, items, 6)}
 </dialog>`;
   };
 
+  // How to see the full list. The page comes with the list by type, and page.js shows
+  // these controls and does the rest.
+  const listControls = (T) => {
+    const choice = (name, keys) =>
+      `<label><span>${esc(T[`list.${name}`])}</span><select name="${name}">${keys
+        .map((k) => `<option value="${k}">${esc(T[`list.${k}`])}</option>`)
+        .join("")}</select></label>`;
+    const names = [...COLORS, "c"].map((c) => [c, T[`precons.${c}`]]);
+    return `<form class="list-controls" data-names="${esc(JSON.stringify({ ...Object.fromEntries(names), multi: T["list.multi"] }))}" hidden>
+<div class="segmented" role="group" aria-label="${esc(T["list.view"])}">${["text", "images", "piles"]
+      .map((k, i) => `<button type="button" data-view="${k}" aria-pressed="${!i}">${esc(T[`list.${k}`])}</button>`)
+      .join("")}</div>
+${choice("group", ["type", "cost", "color"])}${choice("sort", ["cost", "name"])}</form>`;
+  };
+
   function deck(lang, d, { line, lineFor, covers, neighbors }) {
     const T = TEXTS[lang],
       t = describe(lang, d),
@@ -258,18 +273,18 @@ ${
     ? `<section class="set deck-moves"><h2>${esc(T["precons.highlights"])}</h2><ul class="covers">${highlights
         .map(
           ([name, id]) =>
-            `<li>${cardButton(id, backs.has(id), `<img src="${image(id)}" width="146" height="204" loading="lazy" decoding="async" alt=""><b>${esc(name)}</b>`, ' class="cover"', ids.first(name, id))}</li>`,
+            `<li>${cardButton(id, backs.has(id), `<img src="${image(id)}" width="146" height="204" loading="lazy" decoding="async" alt=""><b class="card-name">${esc(name)}</b>`, ' class="cover"', ids.first(name, id))}</li>`,
         )
         .join("")}</ul></section>`
     : ""
 }
-<section class="deck-list"><h2>${esc(T["precons.list"])}</h2><div class="deck-types">${Object.entries(list)
+<section class="deck-list"><header><h2>${esc(T["precons.list"])}</h2>${listControls(T)}</header><div class="deck-types">${Object.entries(list)
       .map(
         ([k, cards]) =>
-          `<div><h3>${esc(T[`type.${k}`])} <small>${cards.reduce((n, [, q]) => n + q, 0)}</small></h3><ul class="cards">${cards
-            .map(([name, q, id, back]) => {
-              const label = `${q > 1 ? `<b>${q}</b> ` : ""}${esc(name)}`;
-              return `<li>${id ? cardButton(id, back, label, "", ids.next(name)) : label}</li>`;
+          `<div data-type="${k}"><h3>${esc(T[`type.${k}`])} <small>${cards.reduce((n, [, q]) => n + q, 0)}</small></h3><ul class="cards">${cards
+            .map(([name, q, id, back, cost, value, colors]) => {
+              const label = `${q > 1 ? `<b>${q}</b> ` : ""}<span class="card-name">${esc(name)}</span>`;
+              return `<li data-v="${value}"${cost ? ` data-cost="${cost.toLowerCase()}"` : ""}${colors ? ` data-colors="${colors.toLowerCase()}"` : ""}>${id ? cardButton(id, back, label, "", ids.next(name)) : label}</li>`;
             })
             .join("")}</ul></div>`,
       )
