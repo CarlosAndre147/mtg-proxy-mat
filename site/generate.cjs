@@ -167,6 +167,7 @@ const footer = (lang, p) => `<footer class="site-footer">
         (l) =>
           `<a href="${url(l, p)}" hreflang="${l}" lang="${LANGUAGES[l].tag}"${l === lang ? ' aria-current="true"' : ""}>${LANGUAGES[l].name}</a>`,
       ).join("")}</nav>
+      <nav aria-label="${esc(TEXTS[lang]["home.guide"])}"><a href="${url(lang, "/a4-or-a3")}"${p === "/a4-or-a3" ? ' aria-current="page"' : ""}>${esc(PAPER_MATH[lang].more)}</a></nav>
       <nav aria-label="${esc(TEXTS[lang]["home.privacy"])}"><a href="${url(lang, "/privacy")}"${p === "/privacy" ? ' aria-current="page"' : ""}>${esc(TEXTS[lang]["home.privacy"])}</a><button type="button" data-privacy-choice>${esc(TEXTS[lang]["home.cookies"])}</button></nav></div>
     </footer>`;
 
@@ -457,6 +458,7 @@ function emitStartPages({ emit, html, STRINGS, decks, cover, locales, record }) 
       )
       .replace(/<footer id="site-footer"[^>]*><\/footer>/, footer(lang, "/").replace("<footer ", '<footer data-home '))
       .replace('href="/privacy" data-i18n', `href="${url(lang, "/privacy")}" data-i18n`)
+      .replace('href="/a4-or-a3"', `href="${url(lang, "/a4-or-a3")}"`)
       .replace(/href="\/precons" data-all/, `href="${url(lang, "/precons")}"`)
       .replace(/[ \t]*<script defer src/, (tag) =>
         locales[lang] ? `    <script defer src="${locales[lang]}"></script>\n${tag}` : tag,

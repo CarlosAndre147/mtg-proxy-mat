@@ -332,6 +332,7 @@
   "main.sheetsByDeck": "Листы по колодам",
   "main.together": "Все вместе",
   "main.sheetPrice": "Цена за лист",
+  "main.whichPaper": "A4 или A3?",
   "main.saving": "На {amount} дешевле",
   "main.preview": "Сначала посмотреть",
   "file.pdf": "{name} - прокси {paper}",

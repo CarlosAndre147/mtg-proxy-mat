@@ -318,6 +318,7 @@
   "main.sheetsByDeck": "Feuilles par deck",
   "main.together": "Tous ensemble",
   "main.sheetPrice": "Prix par feuille",
+  "main.whichPaper": "A4 ou A3 ?",
   "main.saving": "{amount} de moins",
   "main.preview": "Voir avant",
   "file.pdf": "{name} - proxys {paper}",

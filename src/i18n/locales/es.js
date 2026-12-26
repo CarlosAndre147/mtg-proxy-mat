@@ -318,6 +318,7 @@
   "main.sheetsByDeck": "Hojas por mazo",
   "main.together": "Todos juntos",
   "main.sheetPrice": "Precio por hoja",
+  "main.whichPaper": "¿A4 o A3?",
   "main.saving": "{amount} menos",
   "main.preview": "Ver antes de descargar",
   "file.pdf": "{name} - proxies {paper}",

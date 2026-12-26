@@ -318,6 +318,7 @@
   "main.sheetsByDeck": "Bögen pro Deck",
   "main.together": "Alle zusammen",
   "main.sheetPrice": "Preis pro Bogen",
+  "main.whichPaper": "A4 oder A3?",
   "main.saving": "{amount} weniger",
   "main.preview": "Erst ansehen",
   "file.pdf": "{name} - Proxys {paper}",

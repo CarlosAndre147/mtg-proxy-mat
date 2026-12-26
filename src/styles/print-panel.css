@@ -32,6 +32,16 @@
   gap: 6px;
   margin-bottom: 14px;
 }
+#which-paper {
+  display: block;
+  width: fit-content;
+  margin: -6px 0 6px;
+  padding: 6px 0;
+  color: var(--muted);
+}
+#which-paper:hover {
+  color: var(--text);
+}
 .paper-choice {
   position: relative;
   display: grid;
