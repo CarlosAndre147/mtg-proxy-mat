@@ -33,7 +33,10 @@
     <!-- Who already has decks does not see the welcome before they load. -->
     <script>
       try {
-        if (localStorage.getItem("proxy-table-has-decks"))
+        if (
+          localStorage.getItem("proxy-table-has-decks") ||
+          /[#&]precon=/.test(location.hash)
+        )
           document.documentElement.classList.add("has-decks");
       } catch {}
     </script>
@@ -456,6 +459,13 @@
           </div>
           <!-- Filled by the build (site/gerar.cjs). -->
           <ul id="home-precons" class="covers"></ul>
+        </section>
+        <section id="deck-ghost" aria-hidden="true">
+          <div class="deck-bar">
+            <h2 id="ghost-name"></h2>
+            <input class="ghost-field" disabled />
+          </div>
+          <div id="ghost-grid"></div>
         </section>
         <section id="deck-section" class="hidden">
           <div class="deck-bar">
@@ -1368,6 +1378,7 @@
     <script src="pdf.js"></script>
     <script src="scan-quality.js"></script>
     <script src="card-detail.js"></script>
+    <script src="deck-ghost.js"></script>
     <script src="session-ui.js"></script>
     <script src="workspace-ui.js"></script>
     <script src="collection-picker.js"></script>

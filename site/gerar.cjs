@@ -418,7 +418,8 @@ function gerar({ root, emit, html, css, js, idiomas }) {
         descricao: preencher(T.preconsDescricao, { n: decks.length }),
         corpo: `<h1>${T.preconsH1}</h1>
 <p class="lead">${esc(preencher(T.preconsIntro, { n: decks.length }))}</p>
-<input id="precon-filter" type="search" hidden placeholder="${esc(T.buscar)}" aria-label="${esc(T.buscar)}" autocomplete="off">
+<input id="precon-filter" type="search" placeholder="${esc(T.buscar)}" aria-label="${esc(T.buscar)}" autocomplete="off">
+<noscript><style>#precon-filter{display:none}</style></noscript>
 <p id="precon-none" role="status" hidden>${esc(T.nada)}</p>
 ${blocos
   .map(

@@ -174,16 +174,20 @@ window.WorkspaceUI = (() => {
     previousCount = decks.length;
     $("close-import").hidden = !decks.length;
     $("workspace-empty").hidden = !!decks.length || !$("controls").hidden;
-    document.body.classList.toggle("no-decks", !decks.length);
+    // A deck on its way already has its place on the screen.
+    const opening = !!window.DeckGhost?.isOpen(),
+      empty = !decks.length && !opening;
+    document.body.classList.toggle("no-decks", empty);
+    document.body.classList.toggle("first-deck", !decks.length && opening);
     // Before the session is restored the list is always empty.
-    if (decks.length || SessionUI.isReady()) {
-      document.documentElement.classList.toggle("has-decks", !!decks.length);
+    if (!empty || SessionUI.isReady()) {
+      document.documentElement.classList.toggle("has-decks", !empty);
       try {
         if (decks.length) localStorage.setItem("proxy-table-has-decks", "1");
         else localStorage.removeItem("proxy-table-has-decks");
       } catch {}
     }
-    $("share-session").hidden = !decks.length;
+    $("share-session").hidden = empty;
     $("share-session").disabled =
       busy ||
       !decks.some(

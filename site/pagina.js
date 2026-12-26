@@ -50,7 +50,6 @@
     }
     document.getElementById("precon-none").hidden = achou;
   };
-  filtro.hidden = false;
   filtro.addEventListener("input", filtrar);
   // Voltar de um deck traz o campo preenchido.
   if (filtro.value) filtrar();
