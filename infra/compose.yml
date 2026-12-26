@@ -12,13 +12,12 @@ services:
     read_only: true
     environment:
       SITE_ORIGEM: https://playtest.carlosandrealmeida.dev
+      AVISAR_BUSCADORES: "1"
     # GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET. Sem o arquivo, o site fica sem login.
     env_file:
       - path: ./google.env
         required: false
     tmpfs: [/tmp]
-    environment:
-      AVISAR_BUSCADORES: "1"
     volumes:
       # Medidas de nitidez, links curtos, contas e decks.
       - dados:/dados

@@ -218,3 +218,4 @@ image (black/white borders and full-art edges are left alone).
 Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.
 Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
 Card data and images courtesy of Scryfall.
+
