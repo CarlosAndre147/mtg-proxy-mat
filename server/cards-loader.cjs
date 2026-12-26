@@ -1,8 +1,8 @@
-/* Monta o banco de cartas a partir dos arquivos diários do Scryfall (bulk data). Roda num
- * processo próprio, chamado por cartas.cjs, para o site seguir respondendo enquanto isso.
- *   node server/cards-loader.cjs <pasta>
- * Escreve <pasta>/cartas-nova.db e sai com 0; com 3 quando o arquivo de hoje já é o que está
- * no ar. Quem põe o banco novo no lugar é o cartas.cjs. */
+/* Builds the card database from Scryfall's daily bulk data files. Runs in its
+ * own process, started by cards.cjs, so the site keeps answering meanwhile.
+ *   node server/cards-loader.cjs <dir>
+ * Writes <dir>/cards-next.db and exits with 0, or with 3 when today's file is
+ * the one already in use. cards.cjs puts the new database in place. */
 "use strict";
 const fs = require("node:fs"),
   path = require("node:path"),
@@ -10,20 +10,20 @@ const fs = require("node:fs"),
   { Readable, pipeline } = require("node:stream");
 const { slimScryfall } = require("../src/core/core.js");
 
-// Muda quando o que está guardado muda de forma: o banco antigo é refeito.
-const FORMATO = "1",
-  NOVA = "cartas-nova.db",
-  IGUAL = 3;
+// Changes when the shape of what is stored changes: the old database is rebuilt.
+const FORMAT = "1",
+  NEXT = "cards-next.db",
+  UNCHANGED = 3;
 const API = "https://api.scryfall.com",
   HEADERS = { "User-Agent": "proxy-table/1.0", Accept: "*/*" },
   MB = 1048576,
-  POR_BLOCO = 40;
+  BLOCK_SIZE = 40;
 
-const bytesDe = (id) => Buffer.from(String(id).replaceAll("-", ""), "hex");
+const bytesOf = (id) => Buffer.from(String(id).replaceAll("-", ""), "hex");
 
-// Maiúscula, acento e pontuação não separam nomes, como na busca do Scryfall.
-const chaveDoNome = (nome) =>
-  String(nome)
+// Case, accents and punctuation do not tell names apart, as in Scryfall's search.
+const nameKey = (name) =>
+  String(name)
     .normalize("NFKD")
     .toLowerCase()
     .replace(/æ/g, "ae")
@@ -31,8 +31,8 @@ const chaveDoNome = (nome) =>
     .replace(/ß/g, "ss")
     .replace(/[^\p{L}\p{N}]+/gu, "");
 
-// O que não vai no baralho. Só responde por um nome quando nenhuma carta o tem, e as cartas
-// de brincadeira, que às vezes repetem o nome de uma de verdade, ficam no meio.
+// Layouts that do not go in a deck. They answer to a name only when no card has
+// it; joke cards, which sometimes repeat a real name, rank in between.
 const EXTRAS = new Set([
   "token",
   "double_faced_token",
@@ -44,37 +44,65 @@ const EXTRAS = new Set([
   "vanguard",
 ]);
 
-async function* linhas(fetcher, url, fonte) {
+const SCHEMA = `
+  PRAGMA journal_mode = OFF;
+  PRAGMA synchronous = OFF;
+  PRAGMA cache_size = -8000;
+  CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
+  CREATE TABLE blocks (n INTEGER PRIMARY KEY, body BLOB NOT NULL);
+  -- paper: exists in print. nonfoil: exists without foil.
+  CREATE TABLE cards (
+    id BLOB NOT NULL, oracle BLOB, lang TEXT NOT NULL, set_code TEXT NOT NULL,
+    number TEXT NOT NULL, released TEXT NOT NULL, paper INTEGER NOT NULL,
+    nonfoil INTEGER NOT NULL, standard INTEGER NOT NULL, block INTEGER NOT NULL,
+    line INTEGER NOT NULL
+  );
+  -- kind: 0 full name, 1 name of one face, 2 name printed in another language.
+  -- extra: 1 joke card, 2 token, emblem and the like.
+  CREATE TABLE names (
+    name TEXT NOT NULL, kind INTEGER NOT NULL, extra INTEGER NOT NULL,
+    lang TEXT NOT NULL, oracle BLOB NOT NULL,
+    PRIMARY KEY (name, kind, extra, lang, oracle)
+  ) WITHOUT ROWID;
+`;
+const INDEXES = `
+  CREATE UNIQUE INDEX cards_id ON cards (id);
+  CREATE INDEX cards_number ON cards (set_code, number, lang);
+  CREATE INDEX cards_oracle ON cards (oracle, lang);
+  CREATE INDEX cards_standard ON cards (oracle) WHERE standard = 1;
+`;
+
+async function* readLines(fetcher, url, source) {
   const { hostname, origin } = new URL(url);
-  if (!hostname.endsWith(".scryfall.io") && origin !== new URL(fonte).origin)
-    throw new Error("endereço inesperado");
-  const resposta = await fetcher(url, { headers: HEADERS });
-  if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-  // O pipeline repassa o erro da origem: arquivo cortado não passa por inteiro.
-  const texto = pipeline(
-    Readable.fromWeb(resposta.body),
+  if (!hostname.endsWith(".scryfall.io") && origin !== new URL(source).origin)
+    throw new Error("unexpected address");
+  const response = await fetcher(url, { headers: HEADERS });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  // pipeline forwards the source's error, so a truncated file does not pass as whole.
+  const text = pipeline(
+    Readable.fromWeb(response.body),
     zlib.createGunzip(),
     () => {},
   ).setEncoding("utf8");
-  let resto = "";
-  for await (const parte of texto) {
-    const prontas = (resto + parte).split("\n");
-    resto = prontas.pop();
-    for (const linha of prontas) if (linha) yield JSON.parse(linha);
+  let rest = "";
+  for await (const chunk of text) {
+    const lines = (rest + chunk).split("\n");
+    rest = lines.pop();
+    for (const line of lines) if (line) yield JSON.parse(line);
   }
-  if (resto) yield JSON.parse(resto);
+  if (rest) yield JSON.parse(rest);
 }
 
-function lerFeita(arquivo) {
+function readMeta(file) {
   let db;
   try {
     const { DatabaseSync } = require("node:sqlite");
-    db = new DatabaseSync(arquivo, { readOnly: true });
+    db = new DatabaseSync(file, { readOnly: true });
     return Object.fromEntries(
       db
-        .prepare("SELECT chave, valor FROM meta")
+        .prepare("SELECT key, value FROM meta")
         .all()
-        .map((m) => [m.chave, m.valor]),
+        .map((m) => [m.key, m.value]),
     );
   } catch {
     return {};
@@ -83,178 +111,169 @@ function lerFeita(arquivo) {
   }
 }
 
-async function carregar({
+// The printings of a card come together in the file and look much alike:
+// stored in one block they take a fraction of the space.
+function createBlockWriter(db) {
+  const insertBlock = db.prepare("INSERT INTO blocks (n, body) VALUES (?, ?)"),
+    insertCard = db.prepare(
+      "INSERT INTO cards VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    );
+  let blocks = 0,
+    current = null;
+
+  const write = (group) => {
+    const n = ++blocks;
+    insertBlock.run(
+      n,
+      zlib.zstdCompressSync(group.map((c) => c.json).join("\n")),
+    );
+    group.forEach((c, line) => insertCard.run(...c.values, n, line));
+  };
+  // English goes first, being the most requested.
+  const flush = () => {
+    if (!current) return;
+    const rest = [...current.langs.entries()]
+      .sort(([a], [b]) => (b === "en") - (a === "en"))
+      .flatMap(([, group]) => group);
+    for (let i = 0; i < rest.length; i += BLOCK_SIZE)
+      write(rest.slice(i, i + BLOCK_SIZE));
+    current = null;
+  };
+  const add = (key, lang, row) => {
+    if (current?.key !== key) {
+      flush();
+      current = { key, langs: new Map() };
+    }
+    if (!current.langs.has(lang)) current.langs.set(lang, []);
+    const group = current.langs.get(lang);
+    group.push(row);
+    if (group.length === BLOCK_SIZE) write(group.splice(0));
+  };
+  return { add, flush, count: () => blocks };
+}
+
+// Every name a card answers to.
+function insertNames(insertName, card, oracle, isStandard) {
+  const extra = EXTRAS.has(card.layout)
+      ? 2
+      : Number(card.set_type === "funny"),
+    faces = card.card_faces || [];
+  if (isStandard) {
+    insertName.run(nameKey(card.name), 0, extra, "en", oracle);
+    for (const face of faces)
+      insertName.run(nameKey(face.name), 1, extra, "en", oracle);
+  }
+  if (card.lang !== "en" && extra < 2)
+    for (const printed of new Set([
+      card.printed_name,
+      ...faces.map((face) => face.printed_name),
+      faces.map((face) => face.printed_name || "").join(""),
+    ]))
+      if (printed)
+        insertName.run(nameKey(printed), 2, 0, card.lang, oracle);
+}
+
+async function loadCards({
   dir,
   fetch: fetcher = fetch,
-  fonte = API,
-  minimo = 300000, // cartas; menos que isso é arquivo quebrado
-  livre = 1024 * MB, // espaço que tem de sobrar no disco antes de começar
+  source = API,
+  minimum = 300000, // cards; fewer than that is a broken file
+  free = 1024 * MB, // disk space that has to be left before starting
 } = {}) {
   const { DatabaseSync } = require("node:sqlite");
-  const arquivo = path.join(dir, NOVA);
-  for (const resto of [arquivo, arquivo + "-journal"])
-    fs.rmSync(resto, { force: true });
-  const indice = await fetcher(`${fonte}/bulk-data`, { headers: HEADERS });
-  if (!indice.ok) throw new Error(`HTTP ${indice.status}`);
-  const de = Object.fromEntries(
-    (await indice.json()).data.map((item) => [item.type, item]),
+  const file = path.join(dir, NEXT);
+  for (const leftover of [file, file + "-journal"])
+    fs.rmSync(leftover, { force: true });
+  const index = await fetcher(`${source}/bulk-data`, { headers: HEADERS });
+  if (!index.ok) throw new Error(`HTTP ${index.status}`);
+  const byType = Object.fromEntries(
+    (await index.json()).data.map((item) => [item.type, item]),
   );
-  const { all_cards: todas, oracle_cards: padroes } = de;
-  const feita = lerFeita(path.join(dir, "cards.db"));
-  if (feita.formato === FORMATO && feita.versao === todas.updated_at)
-    return { igual: true };
-  const disco = fs.statfsSync(dir);
-  if (disco.bavail * disco.bsize < livre) throw new Error("disco cheio");
+  const { all_cards: all, oracle_cards: standards } = byType;
+  const built = readMeta(path.join(dir, "cards.db"));
+  if (built.format === FORMAT && built.version === all.updated_at)
+    return { unchanged: true };
+  const disk = fs.statfsSync(dir);
+  if (disk.bavail * disk.bsize < free) throw new Error("disk full");
 
-  // A edição que o Scryfall devolve para um nome é a do arquivo oracle_cards.
-  const padrao = new Set();
-  for await (const carta of linhas(fetcher, padroes.jsonl_download_uri, fonte))
-    padrao.add(carta.id);
+  // The printing Scryfall returns for a name is the one in oracle_cards.
+  const standard = new Set();
+  for await (const card of readLines(fetcher, standards.jsonl_download_uri, source))
+    standard.add(card.id);
 
-  const db = new DatabaseSync(arquivo);
+  const db = new DatabaseSync(file);
   try {
-    db.exec(`
-      PRAGMA journal_mode = OFF;
-      PRAGMA synchronous = OFF;
-      PRAGMA cache_size = -8000;
-      CREATE TABLE meta (chave TEXT PRIMARY KEY, valor TEXT) WITHOUT ROWID;
-      CREATE TABLE blocos (n INTEGER PRIMARY KEY, corpo BLOB NOT NULL);
-      -- papel: existe impressa. normal: existe sem ser foil.
-      CREATE TABLE cartas (
-        id BLOB NOT NULL, oracle BLOB, idioma TEXT NOT NULL, colecao TEXT NOT NULL,
-        numero TEXT NOT NULL, data TEXT NOT NULL, papel INTEGER NOT NULL,
-        normal INTEGER NOT NULL, padrao INTEGER NOT NULL, bloco INTEGER NOT NULL,
-        linha INTEGER NOT NULL
+    db.exec(`${SCHEMA} BEGIN;`);
+    const writer = createBlockWriter(db),
+      insertName = db.prepare(
+        "INSERT OR IGNORE INTO names VALUES (?, ?, ?, ?, ?)",
       );
-      -- tipo: 0 nome inteiro, 1 nome de uma face, 2 nome impresso em outro idioma.
-      -- extra: 1 carta de brincadeira, 2 ficha, emblema e afins.
-      CREATE TABLE nomes (
-        nome TEXT NOT NULL, tipo INTEGER NOT NULL, extra INTEGER NOT NULL,
-        idioma TEXT NOT NULL, oracle BLOB NOT NULL,
-        PRIMARY KEY (nome, tipo, extra, idioma, oracle)
-      ) WITHOUT ROWID;
-      BEGIN;
-    `);
-    const poeBloco = db.prepare("INSERT INTO blocos (n, corpo) VALUES (?, ?)"),
-      poeCarta = db.prepare(
-        "INSERT INTO cartas VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      ),
-      poeNome = db.prepare(
-        "INSERT OR IGNORE INTO nomes VALUES (?, ?, ?, ?, ?)",
-      );
-    let blocos = 0,
-      cartas = 0,
-      atual = null;
-    const idiomas = new Map();
+    let cards = 0;
+    const languages = new Map();
 
-    const grava = (grupo) => {
-      const n = ++blocos;
-      poeBloco.run(
-        n,
-        zlib.zstdCompressSync(grupo.map((c) => c.texto).join("\n")),
-      );
-      grupo.forEach((c, linha) => poeCarta.run(...c.campos, n, linha));
-    };
-    // As edições de uma carta vêm seguidas no arquivo e se parecem muito: juntas num bloco
-    // ocupam uma fração do espaço. O inglês vai na frente, que é o mais pedido.
-    const fecha = () => {
-      if (!atual) return;
-      const resto = [...atual.idiomas.entries()]
-        .sort(([a], [b]) => (b === "en") - (a === "en"))
-        .flatMap(([, grupo]) => grupo);
-      for (let i = 0; i < resto.length; i += POR_BLOCO)
-        grava(resto.slice(i, i + POR_BLOCO));
-      atual = null;
-    };
-
-    for await (const carta of linhas(fetcher, todas.jsonl_download_uri, fonte)) {
-      if (carta.object !== "card") continue;
-      slimScryfall(carta);
-      const chave = carta.oracle_id || carta.id;
-      if (atual?.chave !== chave) {
-        fecha();
-        atual = { chave, idiomas: new Map() };
-      }
-      const oracle = carta.oracle_id ? bytesDe(carta.oracle_id) : null;
-      if (!atual.idiomas.has(carta.lang)) atual.idiomas.set(carta.lang, []);
-      const grupo = atual.idiomas.get(carta.lang);
-      grupo.push({
-        texto: JSON.stringify(carta),
-        campos: [
-          bytesDe(carta.id),
+    for await (const card of readLines(fetcher, all.jsonl_download_uri, source)) {
+      if (card.object !== "card") continue;
+      slimScryfall(card);
+      const oracle = card.oracle_id ? bytesOf(card.oracle_id) : null;
+      writer.add(card.oracle_id || card.id, card.lang, {
+        json: JSON.stringify(card),
+        values: [
+          bytesOf(card.id),
           oracle,
-          carta.lang,
-          carta.set,
-          carta.collector_number,
-          carta.released_at || "",
-          Number(!!carta.games?.includes("paper")),
-          Number(!!carta.nonfoil),
-          Number(padrao.has(carta.id)),
+          card.lang,
+          card.set,
+          card.collector_number,
+          card.released_at || "",
+          Number(!!card.games?.includes("paper")),
+          Number(!!card.nonfoil),
+          Number(standard.has(card.id)),
         ],
       });
-      if (grupo.length === POR_BLOCO) grava(grupo.splice(0));
-      const extra = EXTRAS.has(carta.layout)
-          ? 2
-          : Number(carta.set_type === "funny"),
-        faces = carta.card_faces || [];
-      if (oracle && padrao.has(carta.id)) {
-        poeNome.run(chaveDoNome(carta.name), 0, extra, "en", oracle);
-        for (const face of faces)
-          poeNome.run(chaveDoNome(face.name), 1, extra, "en", oracle);
-      }
-      if (oracle && carta.lang !== "en" && extra < 2)
-        for (const impresso of new Set([
-          carta.printed_name,
-          ...faces.map((face) => face.printed_name),
-          faces.map((face) => face.printed_name || "").join(""),
-        ]))
-          if (impresso)
-            poeNome.run(chaveDoNome(impresso), 2, 0, carta.lang, oracle);
-      cartas++;
-      idiomas.set(carta.lang, (idiomas.get(carta.lang) || 0) + 1);
+      if (oracle) insertNames(insertName, card, oracle, standard.has(card.id));
+      cards++;
+      languages.set(card.lang, (languages.get(card.lang) || 0) + 1);
     }
-    fecha();
-    if (cartas < Math.max(minimo, Number(feita.cartas || 0) * 0.9))
-      throw new Error(`só ${cartas} cartas`);
-    db.exec(`
-      CREATE UNIQUE INDEX cartas_id ON cartas (id);
-      CREATE INDEX cartas_numero ON cartas (colecao, numero, idioma);
-      CREATE INDEX cartas_oracle ON cartas (oracle, idioma);
-      CREATE INDEX cartas_padrao ON cartas (oracle) WHERE padrao = 1;
-    `);
+    writer.flush();
+    if (cards < Math.max(minimum, Number(built.cards || 0) * 0.9))
+      throw new Error(`only ${cards} cards`);
+    db.exec(INDEXES);
     const meta = db.prepare("INSERT INTO meta VALUES (?, ?)");
-    meta.run("formato", FORMATO);
-    meta.run("versao", todas.updated_at);
-    meta.run("cartas", String(cartas));
+    meta.run("format", FORMAT);
+    meta.run("version", all.updated_at);
+    meta.run("cards", String(cards));
     db.exec("COMMIT");
-    return { cartas, blocos, idiomas: Object.fromEntries(idiomas) };
+    return {
+      cards,
+      blocks: writer.count(),
+      languages: Object.fromEntries(languages),
+    };
   } finally {
     db.close();
   }
 }
 
-module.exports = { carregar, chaveDoNome, bytesDe, FORMATO, NOVA, IGUAL };
+module.exports = { loadCards, nameKey, bytesOf, FORMAT, NEXT, UNCHANGED };
 
 if (require.main === module) {
-  // Sem memória no contêiner, o sistema encerra esta carga e não o site.
+  // When the container runs out of memory, the system kills this load, not the site.
   try {
     fs.writeFileSync("/proc/self/oom_score_adj", "1000");
   } catch {}
   try {
     require("node:os").setPriority(19);
   } catch {}
-  carregar({
+  loadCards({
     dir: process.argv[2],
-    fonte: process.env.CARDS_SOURCE || API,
-    minimo: process.env.CARDS_MINIMUM ? Number(process.env.CARDS_MINIMUM) : undefined,
+    source: process.env.CARDS_SOURCE || API,
+    minimum: process.env.CARDS_MINIMUM ? Number(process.env.CARDS_MINIMUM) : undefined,
   }).then(
-    (r) => {
-      if (!r.igual) console.log(`cartas atualizadas: ${r.cartas}`);
-      process.exit(r.igual ? IGUAL : 0);
+    (result) => {
+      if (!result.unchanged) console.log(`cards updated: ${result.cards}`);
+      process.exit(result.unchanged ? UNCHANGED : 0);
     },
-    (erro) => {
-      fs.rmSync(path.join(process.argv[2], NOVA), { force: true });
-      console.error(`carga das cartas falhou (${erro.message})`);
+    (error) => {
+      fs.rmSync(path.join(process.argv[2], NEXT), { force: true });
+      console.error(`card load failed (${error.message})`);
       process.exit(1);
     },
   );

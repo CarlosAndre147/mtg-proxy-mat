@@ -36,7 +36,7 @@
     BOX = { w: 48, h: 16 };
   const signals = new Map();
   function signalOf(measure) {
-    const encoded = measure?.sinal;
+    const encoded = measure?.signal;
     if (!encoded) return null;
     if (!signals.has(encoded)) {
       const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
@@ -236,14 +236,14 @@
         ({ print, measure }) =>
           measure &&
           print.id !== current.id &&
-          measure.texto >= SHARPER * own.texto &&
-          measure.arte >= 0.75 * own.arte &&
+          measure.text >= SHARPER * own.text &&
+          measure.art >= 0.75 * own.art &&
           sameImage(own, measure),
       );
     if (!better.length) return null;
-    const best = Math.max(...better.map(({ measure }) => measure.texto));
+    const best = Math.max(...better.map(({ measure }) => measure.text));
     return better
-      .filter(({ measure }) => measure.texto >= CLOSE * best)
+      .filter(({ measure }) => measure.text >= CLOSE * best)
       .sort(
         (a, b) =>
           Number(isListReprint(a.print)) - Number(isListReprint(b.print)) ||
@@ -257,7 +257,7 @@
       const known = measures.get(print.id);
       if (print.image_status && print.image_status !== "highres_scan") return 0;
       if (!known) return 2;
-      return known.borrada ? 1 : 3;
+      return known.soft ? 1 : 3;
     };
     return indices
       .map((index, order) => ({ index, order, print: prints[index] }))
@@ -265,8 +265,8 @@
         const ra = rank(a.print),
           rb = rank(b.print);
         if (ra !== rb) return rb - ra;
-        const x = measures.get(a.print.id)?.texto || 0,
-          y = measures.get(b.print.id)?.texto || 0;
+        const x = measures.get(a.print.id)?.text || 0,
+          y = measures.get(b.print.id)?.text || 0;
         return y - x || a.order - b.order;
       })
       .map((row) => row.index);
@@ -284,7 +284,7 @@
             measures.get(prints[i].id) &&
             (prints[i].image_status || "highres_scan") === "highres_scan",
         ),
-        sharp = (i) => measures.get(prints[i].id).texto,
+        sharp = (i) => measures.get(prints[i].id).text,
         top = Math.max(...known.map(sharp)),
         good = known.filter((i) => sharp(i) >= CLOSE * top);
       // One not measured yet could be as good as these.
@@ -292,7 +292,7 @@
       const stands =
         good.length < group.length ||
         (group.length > 1 &&
-          good.some((i) => !measures.get(prints[i].id).borrada));
+          good.some((i) => !measures.get(prints[i].id).soft));
       if (settled && stands) good.forEach((i) => best.add(i));
     }
     return best;
@@ -320,17 +320,17 @@
   // asks for a pause.
   async function requestBatch(ids) {
     try {
-      const response = await fetch("api/nitidez", {
+      const response = await fetch("/api/sharpness", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids }),
       });
       if (response.status === 429) return "slow";
       if (!response.ok) return null;
-      const { itens = {}, pendentes = [] } = await response.json();
-      for (const [id, measure] of Object.entries(itens))
+      const { items = {}, pending = [] } = await response.json();
+      for (const [id, measure] of Object.entries(items))
         measures.set(id, measure);
-      return pendentes.filter((id) => !measures.has(id));
+      return pending.filter((id) => !measures.has(id));
     } catch {
       return null;
     }
@@ -432,7 +432,7 @@
   // `editions` holds the printing each card had when the comparison was
   // asked for: whatever changed since then was somebody's choice.
   async function improveDeck(deck, editions, onChange) {
-    const result = { trocadas: 0 };
+    const result = { replaced: 0 };
     if (!eligibleDeck(deck)) return result;
     const open = new Map(
       deck.cards
@@ -479,7 +479,7 @@
         better = choose(current, candidates);
       const measure = measures.get(better ? better.id : from);
       // Still blurry after the change, or nothing better to change to.
-      const soft = measure?.borrada && !card.lowResScan;
+      const soft = measure?.soft && !card.lowResScan;
       if (!better && !soft) return;
       const id = better ? better.id : from;
       try {
@@ -488,13 +488,13 @@
           id,
           {
             scanSwap: better ? { from, to: id } : undefined,
-            scanSoft: measure?.borrada ? true : undefined,
-            scanSoftId: measure?.borrada ? id : undefined,
+            scanSoft: measure?.soft ? true : undefined,
+            scanSoftId: measure?.soft ? id : undefined,
           },
           () => untouched(card, from),
         );
         if (!changed) return;
-        if (better) result.trocadas++;
+        if (better) result.replaced++;
         onChange?.(card);
       } catch (error) {
         console.warn(`Keeping the original scan of ${card.name}:`, error);
@@ -520,7 +520,7 @@
   function improve(deck, { onChange } = {}) {
     // A new deck joins the library by itself moments later, so whether it
     // was opened from there can only be told now.
-    if (deck?.libraryId) return Promise.resolve({ trocadas: 0 });
+    if (deck?.libraryId) return Promise.resolve({ replaced: 0 });
     const editions = new Map(
       (deck?.cards || []).map((card) => [card, printOf(card)?.id]),
     );
@@ -531,7 +531,7 @@
       })
       .catch((error) => {
         console.warn("Scan comparison stopped:", error);
-        return { trocadas: 0 };
+        return { replaced: 0 };
       });
     last = job;
     running.add(job);
@@ -575,7 +575,7 @@
       }
     }
     await measureAll([from], Date.now() + 1500);
-    const soft = !!measures.get(from)?.borrada;
+    const soft = !!measures.get(from)?.soft;
     await usePrinting(card, from, {
       scanSwap: undefined,
       scanSoft: soft || undefined,

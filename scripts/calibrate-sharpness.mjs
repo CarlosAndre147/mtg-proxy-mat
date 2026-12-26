@@ -1,5 +1,5 @@
-// Confere o limiar de "borrada" (server/sharpness.cjs) em cartas reais: amostra
-// coleções boas e suspeitas, e compara os pares conhecidos. Usa a internet.
+// Checks the "soft" threshold (server/sharpness.cjs) on real cards: samples good
+// and suspect sets and compares known pairs. Needs the internet.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const sharp = require("sharp");
@@ -20,7 +20,7 @@ const request = async (url) => {
   if (!r.ok) throw Error(`${r.status} ${url}`);
   return r;
 };
-// O Scryfall pede no máximo uma busca por segundo.
+// Scryfall asks for at most one search per second.
 const api = async (path) => {
   await new Promise((r) => setTimeout(r, 1100));
   return (await request(`https://api.scryfall.com/${path}`)).json();
@@ -38,8 +38,8 @@ for (const set of [...SUSPECT, ...GOOD]) {
   let soft = 0;
   for (let i = 0; i < SAMPLE; i++)
     soft += (await measure(data[Math.floor((i * data.length) / SAMPLE)]))
-      .borrada;
-  console.log(set, `${soft}/${SAMPLE} borradas`);
+      .soft;
+  console.log(set, `${soft}/${SAMPLE} soft`);
 }
 
 const correlation = (a, b) => {
@@ -59,12 +59,12 @@ const correlation = (a, b) => {
 for (const [set, cn, otherSet, otherCn] of PAIRS) {
   const a = await measure(await api(`cards/${set}/${cn}`)),
     b = await measure(await api(`cards/${otherSet}/${otherCn}`));
-  const box = (m) => Buffer.from(m.sinal, "base64").subarray(24 * 34);
+  const box = (m) => Buffer.from(m.signal, "base64").subarray(24 * 34);
   console.log(
     `${set} ${cn} x ${otherSet} ${otherCn}`,
-    `borrada ${a.borrada} x ${b.borrada}`,
-    `texto ${(b.texto / a.texto).toFixed(2)}`,
-    `arte ${(b.arte / a.arte).toFixed(2)}`,
-    `correlação da caixa ${correlation(box(a), box(b)).toFixed(2)}`,
+    `soft ${a.soft} x ${b.soft}`,
+    `text ${(b.text / a.text).toFixed(2)}`,
+    `art ${(b.art / a.art).toFixed(2)}`,
+    `box correlation ${correlation(box(a), box(b)).toFixed(2)}`,
   );
 }

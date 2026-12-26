@@ -331,7 +331,7 @@ const picture = () =>
     .jpeg()
     .toBuffer();
 
-test("nitidez: measures in the background, only on Scryfall, at most six at once", needsAll, async (t) => {
+test("sharpness: measures in the background, only on Scryfall, at most six at once", needsAll, async (t) => {
   const image = await picture();
   const asked = [];
   let running = 0,
@@ -350,7 +350,7 @@ test("nitidez: measures in the background, only on Scryfall, at most six at once
   const ids = Array.from({ length: 10 }, (_, i) => UUID(i + 1));
   const ask = (list) =>
     post(request, "/api/sharpness", { ids: list }).then((r) => r.json());
-  assert.deepEqual(await ask(ids), { itens: {}, pendentes: ids });
+  assert.deepEqual(await ask(ids), { items: {}, pending: ids });
   await ask(ids);
   await app.sharpness.idle();
   assert.equal(asked.length, 10);
@@ -360,11 +360,11 @@ test("nitidez: measures in the background, only on Scryfall, at most six at once
     "proxy-table/1.0",
   ]);
   const done = await ask(ids);
-  assert.deepEqual(done.pendentes, []);
-  assert.equal(done.itens[UUID(1)], null);
-  const item = done.itens[UUID(2)];
-  assert.deepEqual(Object.keys(item), ["arte", "texto", "borrada", "sinal"]);
-  assert.equal(Buffer.from(item.sinal, "base64").length, 24 * 34 + 48 * 16);
+  assert.deepEqual(done.pending, []);
+  assert.equal(done.items[UUID(1)], null);
+  const item = done.items[UUID(2)];
+  assert.deepEqual(Object.keys(item), ["art", "text", "soft", "signal"]);
+  assert.equal(Buffer.from(item.signal, "base64").length, 24 * 34 + 48 * 16);
 
   for (const body of [
     { ids: ["../x"] },
@@ -378,7 +378,7 @@ test("nitidez: measures in the background, only on Scryfall, at most six at once
   }
 });
 
-test("nitidez: a measure of an older version is taken again", needsAll, async (t) => {
+test("sharpness: a measure of an older version is taken again", needsAll, async (t) => {
   const image = await picture();
   const dataDir = temp();
   let downloads = 0;
@@ -393,7 +393,7 @@ test("nitidez: a measure of an older version is taken again", needsAll, async (t
 
   const { DatabaseSync } = require("node:sqlite");
   const db = new DatabaseSync(path.join(dataDir, "proxy-mat.db"));
-  db.exec("UPDATE medidas SET versao = 1, sinal = 'velho'");
+  db.exec("UPDATE measures SET version = 1, signal = 'stale'");
   db.close();
 
   const second = await start(t, options);
@@ -401,24 +401,24 @@ test("nitidez: a measure of an older version is taken again", needsAll, async (t
     post(second.request, "/api/sharpness", { ids: [UUID(1)] }).then((r) =>
       r.json(),
     );
-  assert.deepEqual(await ask(), { itens: {}, pendentes: [UUID(1)] });
+  assert.deepEqual(await ask(), { items: {}, pending: [UUID(1)] });
   await second.app.sharpness.idle();
-  assert.notEqual((await ask()).itens[UUID(1)].sinal, "velho");
+  assert.notEqual((await ask()).items[UUID(1)].signal, "stale");
   assert.equal(downloads, 2);
 });
 
-test("nitidez: queue and per-IP budgets hold, and without sharp all is null", needsDb, async (t) => {
+test("sharpness: queue and per-IP budgets hold, and without sharp all is null", needsDb, async (t) => {
   const { request } = await start(t, {
     sharpness: { sharp: {}, maxQueue: 0, perMinute: 2 },
   });
   const ask = () => post(request, "/api/sharpness", { ids: [UUID(1)] });
-  assert.deepEqual((await ask()).json().pendentes, [UUID(1)]);
+  assert.deepEqual((await ask()).json().pending, [UUID(1)]);
   await ask();
   assert.equal((await ask()).status, 429);
 
   const bare = await start(t, { sharp: null });
   const res = await post(bare.request, "/api/sharpness", { ids: [UUID(1)] });
-  assert.deepEqual(res.json(), { itens: { [UUID(1)]: null }, pendentes: [] });
+  assert.deepEqual(res.json(), { items: { [UUID(1)]: null }, pending: [] });
 });
 
 test("the old address leads to the same page on the new one", async (t) => {

@@ -1,11 +1,11 @@
-/* As cartas do Scryfall respondidas daqui, de um banco refeito uma vez por dia a partir dos
- * arquivos que eles publicam para isso (bulk data). A API deles aceita dois pedidos por segundo
- * e barra por 30 segundos quem passa; importar alguns decks já passava.
- *   POST /api/cards/collection   { identifiers }                       como o /cards/collection
- *   POST /api/cards/printings   { ids, idioma, normais, limite }      as edições, por oracle id
- *   GET  /api/cards/named      ?exact= ou ?fuzzy=                    como o /cards/named
- * O que este banco não conhece volta dito como tal, e o navegador pergunta ao Scryfall.
- * cartas.db é refazível: fica num arquivo só dele e fora da cópia diária. */
+/* Scryfall cards answered from here, out of a database rebuilt once a day from
+ * the bulk data files they publish. Their API takes two requests per second and
+ * blocks whoever goes over for 30 seconds, which importing a few decks already did.
+ *   POST /api/cards/collection   { identifiers }                like /cards/collection
+ *   POST /api/cards/printings    { ids, lang, nonfoil, limit }  printings by oracle id
+ *   GET  /api/cards/named        ?exact= or ?fuzzy=             like /cards/named
+ * What this database does not know is reported as such, and the browser asks Scryfall.
+ * cards.db can be rebuilt, so it is a file of its own, outside the daily backup. */
 "use strict";
 const fs = require("node:fs"),
   path = require("node:path"),
@@ -18,95 +18,95 @@ const {
   clientIp,
   createLimiter,
 } = require("./http.cjs");
-const { chaveDoNome, bytesDe, FORMATO, NOVA, IGUAL } = require("./cards-loader.cjs");
+const { nameKey, bytesOf, FORMAT, NEXT, UNCHANGED } = require("./cards-loader.cjs");
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MINUTO = 60000,
-  HORA = 60 * MINUTO;
+const MINUTE = 60000,
+  HOUR = 60 * MINUTE;
 
-// A ordem da busca do Scryfall: a mais nova primeiro e, no mesmo dia, coleção e número.
-const numero = (n) => Number(/\d+/.exec(n)?.[0] || 0);
-const depois = (a, b) => (a < b ? 1 : a > b ? -1 : 0);
-const maisNova = (a, b) =>
-  depois(a.data, b.data) ||
-  depois(a.colecao, b.colecao) ||
-  numero(b.numero) - numero(a.numero) ||
-  depois(a.numero, b.numero);
+// Scryfall's search order: newest first and, on the same day, set and number.
+const digits = (n) => Number(/\d+/.exec(n)?.[0] || 0);
+const descending = (a, b) => (a < b ? 1 : a > b ? -1 : 0);
+const newestFirst = (a, b) =>
+  descending(a.released, b.released) ||
+  descending(a.set_code, b.set_code) ||
+  digits(b.number) - digits(a.number) ||
+  descending(a.number, b.number);
 
 function createCards({
   dataDir,
-  update: atualizar = false,
-  source: fonte,
-  minimum: minimo,
-  primeira = 15000, // o site sobe e responde antes de a primeira carga começar
+  update = false,
+  source,
+  minimum,
+  firstLoadDelay = 15000, // the site starts and answers before the first load begins
   perMinute = 600,
 } = {}) {
-  const arquivo = path.join(dataDir, "cards.db"),
-    nova = path.join(dataDir, NOVA),
-    pedidos = createLimiter(perMinute, MINUTO);
-  let banco = null,
-    carga = null,
-    relogio = null,
-    falhas = 0,
-    estrago = 0,
-    fila = Promise.resolve(),
-    naFila = 0,
-    parado = false;
+  const file = path.join(dataDir, "cards.db"),
+    nextFile = path.join(dataDir, NEXT),
+    limiter = createLimiter(perMinute, MINUTE);
+  let store = null,
+    loader = null,
+    timer = null,
+    failures = 0,
+    damagedAt = 0,
+    queue = Promise.resolve(),
+    queued = 0,
+    stopped = false;
 
-  function abrir(qual) {
+  function open(target) {
     let db;
     try {
       const { DatabaseSync } = require("node:sqlite");
-      db = new DatabaseSync(qual, { readOnly: true });
-      const formato = db
-        .prepare("SELECT valor FROM meta WHERE chave = 'formato'")
-        .get()?.valor;
-      if (formato !== FORMATO) throw new Error("formato antigo");
-      const campos = "bloco, linha, colecao, numero, data";
+      db = new DatabaseSync(target, { readOnly: true });
+      const format = db
+        .prepare("SELECT value FROM meta WHERE key = 'format'")
+        .get()?.value;
+      if (format !== FORMAT) throw new Error("old format");
+      const fields = "block, line, set_code, number, released";
       return {
         db,
-        id: db.prepare(`SELECT ${campos} FROM cartas WHERE id = ?`),
-        numero: db.prepare(
-          `SELECT ${campos}, idioma FROM cartas WHERE colecao = ? AND numero = ?`,
+        id: db.prepare(`SELECT ${fields} FROM cards WHERE id = ?`),
+        number: db.prepare(
+          `SELECT ${fields}, lang FROM cards WHERE set_code = ? AND number = ?`,
         ),
-        padrao: db.prepare(
-          `SELECT ${campos} FROM cartas WHERE oracle = ? AND padrao = 1`,
+        standard: db.prepare(
+          `SELECT ${fields} FROM cards WHERE oracle = ? AND standard = 1`,
         ),
-        oracle: db.prepare("SELECT 1 FROM cartas WHERE oracle = ? LIMIT 1"),
-        edicoes: db.prepare(
-          `SELECT ${campos}, normal FROM cartas WHERE oracle = ? AND idioma = ? AND papel = 1`,
+        oracle: db.prepare("SELECT 1 FROM cards WHERE oracle = ? LIMIT 1"),
+        printings: db.prepare(
+          `SELECT ${fields}, nonfoil FROM cards WHERE oracle = ? AND lang = ? AND paper = 1`,
         ),
-        nome: db.prepare(
-          "SELECT tipo, extra, idioma, oracle FROM nomes WHERE nome = ?",
+        name: db.prepare(
+          "SELECT kind, extra, lang, oracle FROM names WHERE name = ?",
         ),
-        bloco: db.prepare("SELECT corpo FROM blocos WHERE n = ?"),
+        block: db.prepare("SELECT body FROM blocks WHERE n = ?"),
       };
     } catch {
       db?.close();
       return null;
     }
   }
-  function fechar() {
+  function close() {
     try {
-      banco?.db.close();
+      store?.db.close();
     } catch {}
-    banco = null;
+    store = null;
   }
 
-  /* ---------- a carga diária ---------- */
+  /* ---------- the daily load ---------- */
 
-  function agendar(ms) {
-    clearTimeout(relogio);
-    if (!atualizar || parado) return;
-    relogio = setTimeout(carregar, ms);
-    relogio.unref();
+  function schedule(ms) {
+    clearTimeout(timer);
+    if (!update || stopped) return;
+    timer = setTimeout(load, ms);
+    timer.unref();
   }
-  function carregar() {
-    if (carga || parado) return;
-    // Teto pequeno de memória: o contêiner tem 256 MB para a carga e o site juntos. Os
-    // temporários do SQLite vão para o volume, porque o /tmp do contêiner é memória.
-    carga = spawn(
+  function load() {
+    if (loader || stopped) return;
+    // A small memory cap: the container has 256 MB for the load and the site together.
+    // SQLite temporaries go to the volume, because the container's /tmp is memory.
+    loader = spawn(
       process.execPath,
       [
         "--max-old-space-size=64",
@@ -116,107 +116,108 @@ function createCards({
       ],
       {
         stdio: ["ignore", "inherit", "inherit"],
-        timeout: HORA,
+        timeout: HOUR,
         killSignal: "SIGKILL",
         windowsHide: true,
         env: {
           PATH: process.env.PATH,
           SystemRoot: process.env.SystemRoot,
           SQLITE_TMPDIR: dataDir,
-          ...(fonte && { CARDS_SOURCE: fonte }),
-          ...(minimo !== undefined && { CARDS_MINIMUM: String(minimo) }),
+          ...(source && { CARDS_SOURCE: source }),
+          ...(minimum !== undefined && { CARDS_MINIMUM: String(minimum) }),
         },
       },
     );
-    const fim = (codigo) => {
-      if (!carga) return;
-      carga = null;
-      if (parado) return;
-      const pronta = codigo === IGUAL || (codigo === 0 && trocar());
-      falhas = pronta ? 0 : falhas + 1;
-      agendar(
-        !pronta
-          ? Math.min(6 * HORA, 10 * MINUTO * 2 ** (falhas - 1))
-          : codigo === IGUAL
-            ? 6 * HORA
-            : 24 * HORA,
+    const finish = (code) => {
+      if (!loader) return;
+      loader = null;
+      if (stopped) return;
+      const done = code === UNCHANGED || (code === 0 && swap());
+      failures = done ? 0 : failures + 1;
+      schedule(
+        !done
+          ? Math.min(6 * HOUR, 10 * MINUTE * 2 ** (failures - 1))
+          : code === UNCHANGED
+            ? 6 * HOUR
+            : 24 * HOUR,
       );
     };
-    carga.once("exit", fim);
-    carga.once("error", () => fim(1));
+    loader.once("exit", finish);
+    loader.once("error", () => finish(1));
   }
-  // Sem espera entre fechar o banco velho e abrir o novo: nenhum pedido passa no meio.
-  function trocar() {
-    const teste = abrir(nova);
-    if (!teste) return false;
-    teste.db.close();
-    fechar();
+  // Nothing awaits between closing the old database and opening the new one, so
+  // no request gets in between.
+  function swap() {
+    const check = open(nextFile);
+    if (!check) return false;
+    check.db.close();
+    close();
     try {
-      fs.renameSync(nova, arquivo);
-    } catch (erro) {
-      console.error(`troca das cartas falhou (${erro.code || erro.name})`);
+      fs.renameSync(nextFile, file);
+    } catch (error) {
+      console.error(`card database swap failed (${error.code || error.name})`);
     }
-    banco = abrir(arquivo);
-    return !!banco;
+    store = open(file);
+    return !!store;
   }
 
-  banco = abrir(arquivo);
-  if (banco) {
-    const idade = Date.now() - fs.statSync(arquivo).mtimeMs;
-    agendar(Math.max(primeira, 24 * HORA - idade));
-  } else agendar(primeira);
+  store = open(file);
+  if (store) {
+    const age = Date.now() - fs.statSync(file).mtimeMs;
+    schedule(Math.max(firstLoadDelay, 24 * HOUR - age));
+  } else schedule(firstLoadDelay);
 
-  /* ---------- as respostas ---------- */
+  /* ---------- the answers ---------- */
 
-  // Um banco estragado sai do caminho e é refeito; até lá quem responde é o Scryfall.
-  function consultar(fazer) {
-    if (!banco) throw new ApiError(503, "source_unavailable");
+  // A damaged database is removed and rebuilt; until then Scryfall answers.
+  function query(run) {
+    if (!store) throw new ApiError(503, "source_unavailable");
     try {
-      return fazer(banco);
-    } catch (erro) {
-      if (erro instanceof ApiError) throw erro;
-      console.error(`cartas ilegíveis (${erro.code || erro.name})`);
-      fechar();
-      fs.rmSync(arquivo, { force: true });
-      // Refeito e estragado de novo no mesmo dia: o problema não é o arquivo.
-      agendar(Date.now() - estrago > 24 * HORA ? MINUTO : 24 * HORA);
-      estrago = Date.now();
+      return run(store);
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      console.error(`card database unreadable (${error.code || error.name})`);
+      close();
+      fs.rmSync(file, { force: true });
+      // Rebuilt and damaged again within a day: the file is not the problem.
+      schedule(Date.now() - damagedAt > 24 * HOUR ? MINUTE : 24 * HOUR);
+      damagedAt = Date.now();
       throw new ApiError(503, "source_unavailable");
     }
   }
-  // Os bytes de cada carta, sem JSON.parse nem texto no meio: seguem como estão guardados.
-  function leitor(b) {
-    const abertos = new Map();
-    return ({ bloco, linha }) => {
-      if (!abertos.has(bloco)) {
-        const corpo = zlib.zstdDecompressSync(b.bloco.get(bloco).corpo),
-          linhas = [];
-        for (let de = 0, ate; de <= corpo.length; de = ate + 1) {
-          ate = corpo.indexOf(10, de);
-          if (ate === -1) ate = corpo.length;
-          linhas.push(corpo.subarray(de, ate));
+  // Each card's bytes go out as stored, with no JSON.parse or string in between.
+  function reader(s) {
+    const opened = new Map();
+    return ({ block, line }) => {
+      if (!opened.has(block)) {
+        const body = zlib.zstdDecompressSync(s.block.get(block).body),
+          lines = [];
+        for (let start = 0, end; start <= body.length; start = end + 1) {
+          end = body.indexOf(10, start);
+          if (end === -1) end = body.length;
+          lines.push(body.subarray(start, end));
         }
-        abertos.set(bloco, linhas);
+        opened.set(block, lines);
       }
-      return abertos.get(bloco)[linha];
+      return opened.get(block)[line];
     };
   }
-  const VIRGULA = Buffer.from(",");
-  const lista = (extra, cartas) =>
+  const COMMA = Buffer.from(",");
+  const list = (extra, cards) =>
     Buffer.concat([
       Buffer.from(
         `{"object":"list",${JSON.stringify(extra).slice(1, -1)},"data":[`,
       ),
-      ...cartas.flatMap((c, i) => (i ? [VIRGULA, c] : [c])),
+      ...cards.flatMap((c, i) => (i ? [COMMA, c] : [c])),
       Buffer.from("]}"),
     ]);
 
-  // Devolve a edição padrão do nome, ou null quando ele não aponta para uma carta só.
-  function porNome(b, nome, traduzido) {
-    const chave = chaveDoNome(nome);
-    if (!chave) return null;
-    const linhas = b.nome.all(chave);
-    for (const [tipo, extra] of [
+  // The default printing for a name, or null when it does not point to one card.
+  function findByName(s, name, translated) {
+    const key = nameKey(name);
+    if (!key) return null;
+    const rows = s.name.all(key);
+    for (const [kind, extra] of [
       [0, 0],
       [0, 1],
       [0, 2],
@@ -224,148 +225,154 @@ function createCards({
       [1, 1],
       [1, 2],
     ]) {
-      const achados = linhas.filter((l) => l.tipo === tipo && l.extra === extra);
-      if (achados.length)
-        return achados.length === 1 ? b.padrao.get(achados[0].oracle) : null;
+      const found = rows.filter((r) => r.kind === kind && r.extra === extra);
+      if (found.length)
+        return found.length === 1 ? s.standard.get(found[0].oracle) : null;
     }
-    // Nome impresso em outro idioma: a edição mais nova naquele idioma.
-    if (!traduzido || !linhas.length) return null;
-    const oracle = linhas[0].oracle;
-    if (linhas.some((l) => l.tipo !== 2 || Buffer.compare(l.oracle, oracle)))
+    // A name printed in another language: the newest printing in that language.
+    if (!translated || !rows.length) return null;
+    const oracle = rows[0].oracle;
+    if (rows.some((r) => r.kind !== 2 || Buffer.compare(r.oracle, oracle)))
       return null;
     return (
-      linhas
-        .flatMap((l) => b.edicoes.all(oracle, l.idioma))
-        .sort(maisNova)[0] || null
+      rows
+        .flatMap((r) => s.printings.all(oracle, r.lang))
+        .sort(newestFirst)[0] || null
     );
   }
-  // undefined: não conheço. null: conheço a carta e ela não existe nesse idioma.
-  function porIdentificador(b, pedido) {
-    if (!pedido || typeof pedido !== "object") return undefined;
-    const { id, name, set, collector_number: n, lang } = pedido;
+  // undefined: unknown. null: the card is known but not printed in that language.
+  function findByIdentifier(s, identifier) {
+    if (!identifier || typeof identifier !== "object") return undefined;
+    const { id, name, set, collector_number: n, lang } = identifier;
     if (typeof id === "string")
-      return UUID.test(id) ? b.id.get(bytesDe(id)) : undefined;
+      return UUID.test(id) ? s.id.get(bytesOf(id)) : undefined;
     if (typeof set === "string" && n !== undefined) {
-      const irmas = b.numero.all(set.toLowerCase(), String(n));
-      const quer = irmas.find((c) => c.idioma === (lang || "en"));
-      if (quer || !irmas.length) return quer;
+      const siblings = s.number.all(set.toLowerCase(), String(n));
+      const wanted = siblings.find((c) => c.lang === (lang || "en"));
+      if (wanted || !siblings.length) return wanted;
       if (lang) return null;
-      return irmas.length === 1 ? irmas[0] : undefined;
+      return siblings.length === 1 ? siblings[0] : undefined;
     }
     if (typeof name === "string" && set === undefined)
-      return porNome(b, name.slice(0, 300), false) || undefined;
+      return findByName(s, name.slice(0, 300), false) || undefined;
     return undefined;
   }
 
-  function entrada(req) {
-    // Isto serve às páginas daqui, não é uma cópia aberta do Scryfall.
-    const de = req.headers["sec-fetch-site"];
-    if (de && de !== "same-origin") throw new ApiError(403, "unsupported");
-    if (!pedidos.take(clientIp(req))) throw new ApiError(429, "rate_limited");
+  function guard(req) {
+    // This serves the pages of this site, it is not an open copy of Scryfall.
+    const origin = req.headers["sec-fetch-site"];
+    if (origin && origin !== "same-origin") throw new ApiError(403, "unsupported");
+    if (!limiter.take(clientIp(req))) throw new ApiError(429, "rate_limited");
   }
-  function responder(req, res, corpo) {
+  function respond(req, res, body) {
     const headers = {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
       Vary: "Accept-Encoding",
     };
-    if (corpo.length < 2048 || !/\bgzip\b/.test(req.headers["accept-encoding"]))
-      return send(res, 200, headers, corpo);
+    if (body.length < 2048 || !/\bgzip\b/.test(req.headers["accept-encoding"]))
+      return send(res, 200, headers, body);
     return new Promise((resolve, reject) =>
-      zlib.gzip(corpo, { level: 4 }, (erro, menor) => {
-        if (erro) return reject(erro);
-        send(res, 200, { ...headers, "Content-Encoding": "gzip" }, menor);
+      zlib.gzip(body, { level: 4 }, (error, compressed) => {
+        if (error) return reject(error);
+        send(res, 200, { ...headers, "Content-Encoding": "gzip" }, compressed);
         resolve();
       }),
     );
   }
 
-  async function colecao(req, res) {
-    entrada(req);
-    const pedido = (await readJson(req, 65536))?.identifiers;
-    if (!Array.isArray(pedido) || !pedido.length || pedido.length > 75)
+  async function collection(req, res) {
+    guard(req);
+    const identifiers = (await readJson(req, 65536))?.identifiers;
+    if (
+      !Array.isArray(identifiers) ||
+      !identifiers.length ||
+      identifiers.length > 75
+    )
       throw new ApiError(400, "unsupported");
-    const corpo = consultar((b) => {
-      const ler = leitor(b),
-        achadas = [],
-        faltam = [],
-        inexistentes = [];
-      for (const item of pedido) {
-        const carta = porIdentificador(b, item);
-        if (carta) achadas.push(ler(carta));
-        else (carta === null ? inexistentes : faltam).push(item);
+    const body = query((s) => {
+      const read = reader(s),
+        found = [],
+        missing = [],
+        nonexistent = [];
+      for (const identifier of identifiers) {
+        const card = findByIdentifier(s, identifier);
+        if (card) found.push(read(card));
+        else (card === null ? nonexistent : missing).push(identifier);
       }
-      return lista({ not_found: faltam, inexistentes }, achadas);
+      return list({ not_found: missing, nonexistent }, found);
     });
-    await responder(req, res, corpo);
+    await respond(req, res, body);
   }
 
-  async function edicoes(req, res) {
-    entrada(req);
-    const { ids, idioma, normais, limite } = (await readJson(req, 8192)) || {};
+  async function printings(req, res) {
+    guard(req);
+    const request = (await readJson(req, 8192)) || {};
+    const { ids, lang } = request;
     if (
       !Array.isArray(ids) ||
       !ids.length ||
       ids.length > 30 ||
       !ids.every((id) => typeof id === "string" && UUID.test(id)) ||
-      typeof idioma !== "string"
+      typeof lang !== "string"
     )
       throw new ApiError(400, "unsupported");
-    // Um catálogo passa de 5 MB aberto. Um por vez, muita gente junta não enche a memória.
-    if (naFila >= 60) throw new ApiError(503, "source_unavailable");
-    naFila++;
-    const vez = fila.then(() => catalogo(req, res, ids, idioma, normais, limite));
-    fila = vez.catch(() => {}).then(() => void naFila--);
-    await vez;
+    // A catalog can pass 5 MB uncompressed. Building one at a time keeps many
+    // visitors from filling the memory.
+    if (queued >= 60) throw new ApiError(503, "source_unavailable");
+    queued++;
+    const turn = queue.then(() => sendCatalog(req, res, request));
+    queue = turn.catch(() => {}).then(() => void queued--);
+    await turn;
   }
-  async function catalogo(req, res, ids, idioma, normais, limite) {
-    const corpo = consultar((b) => {
-      const ler = leitor(b),
-        achadas = [],
-        faltam = [];
+  async function sendCatalog(req, res, { ids, lang, nonfoil, limit }) {
+    const body = query((s) => {
+      const read = reader(s),
+        found = [],
+        missing = [];
       for (const id of new Set(ids)) {
-        const oracle = bytesDe(id);
-        if (!b.oracle.get(oracle)) {
-          faltam.push(id);
+        const oracle = bytesOf(id);
+        if (!s.oracle.get(oracle)) {
+          missing.push(id);
           continue;
         }
-        const linhas = b.edicoes
-          .all(oracle, idioma)
-          .filter((c) => !normais || c.normal)
-          .sort(maisNova);
-        for (const linha of linhas.slice(0, Number(limite) || undefined))
-          achadas.push(ler(linha));
+        const rows = s.printings
+          .all(oracle, lang)
+          .filter((c) => !nonfoil || c.nonfoil)
+          .sort(newestFirst);
+        for (const row of rows.slice(0, Number(limit) || undefined))
+          found.push(read(row));
       }
-      return lista({ faltam }, achadas);
+      return list({ missing }, found);
     });
-    await responder(req, res, corpo);
+    await respond(req, res, body);
   }
 
-  async function nome(req, res, query) {
-    entrada(req);
-    const exato = query.get("exact"),
-      nome = (exato ?? query.get("fuzzy") ?? "").slice(0, 300);
-    const corpo = consultar((b) => {
-      const carta = porNome(b, nome, exato === null);
-      return carta && leitor(b)(carta);
+  async function named(req, res, params) {
+    guard(req);
+    const exact = params.get("exact"),
+      name = (exact ?? params.get("fuzzy") ?? "").slice(0, 300);
+    const body = query((s) => {
+      const card = findByName(s, name, exact === null);
+      return card && reader(s)(card);
     });
-    if (!corpo) throw new ApiError(404, "not_found");
-    await responder(req, res, corpo);
+    if (!body) throw new ApiError(404, "not_found");
+    await respond(req, res, body);
   }
 
   function stop() {
-    parado = true;
-    clearTimeout(relogio);
-    carga?.kill("SIGKILL");
-    fechar();
+    stopped = true;
+    clearTimeout(timer);
+    loader?.kill("SIGKILL");
+    close();
   }
 
   return {
-    collection: colecao,
-    printings: edicoes,
-    named: nome,
+    collection,
+    printings,
+    named,
     stop,
-    ready: () => !!banco,
+    ready: () => !!store,
   };
 }
 

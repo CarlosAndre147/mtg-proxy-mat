@@ -1,24 +1,23 @@
-/* Nitidez de um scan do Scryfall (imagem "large", 672×936).
+/* Sharpness of a Scryfall scan (the "large" image, 672×936).
  *
- * arte e texto são a variância do laplaciano na arte e nas áreas impressas
- * (nome, linha de tipo e caixa de texto). Dependem do que está desenhado, então
- * só servem para comparar edições da mesma carta, que é o uso do contrato
- * (trocar quando a outra tem pelo menos 1,3 vez).
+ * art and text are the variance of the Laplacian over the artwork and the
+ * printed areas (name, type line and text box). They depend on what is drawn, so
+ * they only compare printings of the same card: a replacement needs at least 1.3×.
  *
- * "borrada" não pode depender do desenho e usa duas medidas das áreas impressas:
- *   borda: percentil 75 de (gradiente / degrau) nas bordas fortes. O degrau é a
- *          diferença entre o claro e o escuro ao longo do gradiente, então o
- *          quociente é o inverso da largura da borda (0,5 é uma borda perfeita).
- *   preto: percentil 1 da luminância. Scan lavado não chega perto do preto.
- *   borrada = borda − 0,001 × min(preto, 40) < 0,470
+ * "soft" cannot depend on the drawing and uses two measures of the printed areas:
+ *   edge: 75th percentile of (gradient / step) on strong edges. The step is the
+ *         difference between light and dark along the gradient, so the ratio is
+ *         the inverse of the edge width (0.5 is a perfect edge).
+ *   black: 1st percentile of luminance. A washed-out scan never gets near black.
+ *   soft = edge − 0.001 × min(black, 40) < 0.470
  *
- * Calibração em 25/12/2026 (scripts/calibrate-sharpness.mjs): 74 de 79 cartas de
- * SCD, NCC, DMC e ONC acusam, contra 3 de 80 de coleções boas. Erra em cartas
- * sem texto impresso escuro (full art com nome em branco sobre a arte), e uma
- * parte das ONC, que só é lavada, escapa. */
+ * Calibrated with scripts/calibrate-sharpness.mjs: 74 of 79 cards from SCD, NCC,
+ * DMC and ONC are flagged, against 3 of 80 from good sets. It errs on cards with
+ * no dark printed text (full art with a white name over the artwork), and some
+ * ONC scans, which are only washed out, get through. */
 "use strict";
 
-// Muda quando a medida muda: o que está no banco com outra versão é refeito.
+// Changes when the measure changes: stored rows of another version are redone.
 const VERSION = 2;
 const LIMIT = 0.47;
 const W = 672,
@@ -38,7 +37,7 @@ function measureRegions(pixels, regions) {
   let count = 0,
     sum = 0,
     squares = 0;
-  // Percorre o lado claro ou escuro da borda enquanto a luminância continuar indo.
+  // Follows the light or dark side of an edge while luminance keeps going.
   const walk = (x, y, dx, dy, direction) => {
     let last = at(x, y);
     for (let s = 1; s <= 6; s++) {
@@ -83,7 +82,7 @@ const isSoft = ({ edge, black }) => edge - 0.001 * Math.min(black, 40) < LIMIT;
 const gray = (sharp, pixels, width, height) =>
   sharp(pixels, { raw: { width, height, channels: 1 } });
 
-// Sem o toColourspace o sharp devolve três canais depois do extract.
+// Without toColourspace, sharp returns three channels after extract.
 const textBox = (sharp, pixels) =>
   gray(sharp, pixels, W, H)
     .extract(TEXT_BOX)
@@ -91,7 +90,7 @@ const textBox = (sharp, pixels) =>
     .raw()
     .toBuffer();
 
-// image é o arquivo baixado; sharp chega de fora para o módulo existir sem ele.
+// image is the downloaded file. sharp is passed in so the module loads without it.
 async function measure(sharp, image) {
   const input = sharp(image, { limitInputPixels: 4_000_000 });
   const pixels = await input
@@ -110,7 +109,7 @@ async function measure(sharp, image) {
       .toColourspace("b-w")
       .raw()
       .toBuffer();
-  // Duas passagens: o sharp aplica um só resize por pipeline.
+  // Two passes: sharp applies only one resize per pipeline.
   const card = await thumb(gray(sharp, pixels, W, H), 24, 34);
   const { width, height } = TEXT_BOX;
   const box = await thumb(
@@ -119,10 +118,10 @@ async function measure(sharp, image) {
     16,
   );
   return {
-    arte: Math.round(art.variance),
-    texto: Math.round(printed.variance),
-    borrada: isSoft(printed),
-    sinal: Buffer.concat([card, box]).toString("base64"),
+    art: Math.round(art.variance),
+    text: Math.round(printed.variance),
+    soft: isSoft(printed),
+    signal: Buffer.concat([card, box]).toString("base64"),
     edge: printed.edge,
     black: printed.black,
   };

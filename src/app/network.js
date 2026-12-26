@@ -91,7 +91,7 @@ async function fetchExactEditions(identifiers) {
         c,
         2000,
       );
-    for (const p of own.inexistentes)
+    for (const p of own.nonexistent)
       rememberLookup(
         exactEditions,
         editionPath(p.set, p.collector_number, p.lang),
@@ -141,7 +141,7 @@ async function ownAnswer(url, opts) {
     ],
   });
   if (own?.data.length) return answer(own.data[0]);
-  return own?.inexistentes.length ? answer(null) : null;
+  return own?.nonexistent.length ? answer(null) : null;
 }
 
 async function fetchRetry(url, opts = undefined, tries = 6) {
@@ -276,7 +276,7 @@ function hideStatus() {
   if ($("import-progress")) $("import-progress").hidden = true;
 }
 
-// Erro que a tela sabe tratar: code para decidir, message para mostrar.
+// An error the screen can handle: code to decide on, message to show.
 function sourceError(code, key) {
   return Object.assign(new Error(t(key)), { code });
 }
@@ -305,8 +305,8 @@ async function fetchSource(url) {
 const viaServer = (url) =>
   fetchSource(`/api/deck?url=${encodeURIComponent(url)}`);
 
-// Uma página de erro com status 200 (ou um servidor sem a API, que devolve o
-// próprio site) não é um deck.
+// An error page with status 200 (or a server without the API, which returns the
+// site itself) is not a deck.
 async function sourceJson(response) {
   try {
     return await response.json();
