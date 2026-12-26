@@ -314,8 +314,8 @@ test("cards stay out of the database that is backed up daily", needsDb, async (t
     .map((l) => l.name);
   for (const table of ["cards", "blocks", "names"])
     assert.ok(!tables.includes(table));
-  const { guardar } = require("../server/backup.cjs");
-  assert.doesNotMatch([...guardar(s.app.db)].join(""), /Lightning Bolt|blocks/);
+  const { save } = require("../server/backup.cjs");
+  assert.doesNotMatch([...save(s.app.db)].join(""), /Lightning Bolt|blocks/);
 });
 
 /* ---------- the browser side ---------- */

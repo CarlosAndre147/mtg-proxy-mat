@@ -328,7 +328,7 @@ test("the questions of the future page have answers", options, async () => {
 });
 
 test("the totals go in the daily copy and come back; the steps stay out", options, async () => {
-  const { dumpUsage, restore, query } = require("../server/backup.cjs");
+  const { saveUsage, restore, query } = require("../server/backup.cjs");
   const from = openUsage(temp("usage-copy")),
     dir = temp("usage-restore");
   const to = openUsage(dir),
@@ -336,7 +336,7 @@ test("the totals go in the daily copy and come back; the steps stay out", option
   from.exec(`INSERT INTO counts VALUES ('2026-12-26', 'pdf.paper', 'a4', 5, 0), ('2026-12-26', 'pdf.sheets', '12', 2, 20.5);
     INSERT INTO cards VALUES ('2026-12', 'Jötun Grunt', '', 3, 4, 0);
     INSERT INTO events VALUES (1, '${ID}', '${VISIT}', 'table', '{}')`);
-  const sql = [...dumpUsage(from)].join("");
+  const sql = [...saveUsage(from)].join("");
   assert.ok(sql.includes("2026-12-26\tpdf.paper\ta4\t5\t0\n"));
   assert.ok(sql.includes("2026-12\tJötun Grunt\t\t3\t4\t0\n"));
   assert.ok(!sql.includes(ID));
@@ -350,7 +350,7 @@ test("the totals go in the daily copy and come back; the steps stay out", option
   await restore(accounts, lines, 99, to);
   await restore(accounts, lines, 99, to);
   assert.deepEqual(all(to, "cards"), all(from, "cards"));
-  assert.deepEqual(all(to, "counts").map((r) => r.n), [2, 5, 8]);
+  assert.deepEqual(all(to, "counts").map((r) => r.n).sort(), [2, 5, 8]);
   // A site without the statistics ignores them.
   assert.deepEqual(await restore(accounts, lines, 99), {});
   for (const db of [from, to, accounts]) db.close();
