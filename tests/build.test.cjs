@@ -85,6 +85,7 @@ test("the test sheet comes ready in each paper, the same in every build", option
     const data = fs.readFileSync(path.join(a, file));
     assert.deepEqual(data, fs.readFileSync(path.join(b, file)));
     const text = data.toString("latin1");
+    assert.match(text, /\/PrintScaling \/None/, "it prints at the same scale as the decks");
     const [, w, h] = /MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(text);
     assert.deepEqual([w, h].map((v) => Math.round(v)), box.split(" ").map((v) => Math.round(v)));
   }

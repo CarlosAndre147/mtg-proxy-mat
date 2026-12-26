@@ -27,6 +27,7 @@ function page({
     output: () => new Blob(["pdf"]),
   };
   for (const name of [
+    "viewerPreferences",
     "addPage",
     "setFillColor",
     "triangle",
