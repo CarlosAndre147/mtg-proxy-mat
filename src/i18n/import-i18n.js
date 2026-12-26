@@ -61,6 +61,7 @@ Object.assign(STRINGS.en, {
   "undo.deckRemoved": "{name} left the session.",
   "undo.listUpdated": "{name} was updated.",
   "undo.listRestored": "{name} went back to that point.",
+  "undo.changeUndone": "{name} is back to how it was.",
   "undo.libraryDeleted": "{name} was deleted from the library.",
   "undo.sessionCleared": "The session was cleared.",
 });
@@ -126,6 +127,7 @@ Object.assign(STRINGS.pt, {
   "undo.deckRemoved": "{name} saiu da sessão.",
   "undo.listUpdated": "{name} foi atualizado.",
   "undo.listRestored": "{name} voltou àquele ponto.",
+  "undo.changeUndone": "{name} voltou a ser como era.",
   "undo.libraryDeleted": "{name} foi apagado da biblioteca.",
   "undo.sessionCleared": "A sessão foi limpa.",
 });

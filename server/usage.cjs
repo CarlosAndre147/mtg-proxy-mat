@@ -73,7 +73,7 @@ const REASONS = ["not_found", "unavailable", "rate_limited", "offline", "empty",
 const TYPES = ["creature", "planeswalker", "battle", "artifact", "enchantment", "instant", "sorcery", "land"];
 const TOOLS = [
   "library", "share", "link_copied", "link_sent", "copy_downloaded", "file_downloaded",
-  "changed_only", "test_sheet", "download_again", "history", "history_update", "history_restore",
+  "changed_only", "test_sheet", "download_again", "history", "history_update", "history_restore", "history_undo",
   "sheets", "card_opened", "edition_swap", "sharpness_undone", "translation", "text_edited", "single_card",
   "card_added", "card_removed", "set_change", "undo", "theme", "language", "help", "price",
   "sign_in", "sign_out", "account_delete", "precon_filter", "a4_or_a3", "panel_closed", "changed_ignored",

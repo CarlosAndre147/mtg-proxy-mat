@@ -405,6 +405,14 @@
     grid-template-columns: 44px minmax(0, 1fr);
     column-gap: 12px;
   }
+  /* Two cards leave little room: the way back goes under the name. */
+  [data-kind="printing"] .history-change {
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+  [data-kind="printing"] .history-change > button.quiet {
+    margin: -8px 0 4px 124px;
+  }
   .history-event > button {
     grid-column: 2;
     justify-self: start;

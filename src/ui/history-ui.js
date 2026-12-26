@@ -1,6 +1,8 @@
 /* The history of the open deck: what came in, what left and when, the PDFs
- * made of it, and the way back to any of those points. The record itself is
- * kept by deck-history.js; this only shows it and asks for the changes. */
+ * made of it, and the way back to any of those points or from a single change.
+ * Every change shows its cards: small on the line, larger beside it on mouse
+ * over, and large in a dialog on a click or tap. The record itself is kept by
+ * deck-history.js; this only shows it and asks for the changes. */
 window.HistoryUI = (() => {
   const box = $("deck-history"),
     list = $("history-events"),
@@ -10,6 +12,7 @@ window.HistoryUI = (() => {
     byLink = $("history-update"),
     byList = $("history-paste-open"),
     source = $("history-source"),
+    dialog = $("history-dialog"),
     tab = document.querySelector('[data-deck-view="history"]');
   // Without the record there is nothing to show, and no way to it either.
   if (!window.SessionUI?.history) {
@@ -21,7 +24,9 @@ window.HistoryUI = (() => {
   const LISTS = /\/\/(www\.)?(moxfield|archidekt|mtgtop8|cubecobra)\.com\//i;
   let deckId = null,
     drawn = "",
-    working = false;
+    working = false,
+    changes = new Map(), // the change each line of the page shows
+    opened = null;
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -61,7 +66,7 @@ window.HistoryUI = (() => {
       return t(event.only ? "hist.pdfOnly" : "hist.pdf", {
         sheets: plural("main.sheets", event.sheets, { n: event.sheets }),
       });
-    return event.type === "update" || event.type === "restore"
+    return ["update", "restore", "undo"].includes(event.type)
       ? t("hist." + event.type)
       : "";
   }
@@ -85,32 +90,105 @@ window.HistoryUI = (() => {
     [String(print?.set || "").toUpperCase(), print?.cn]
       .filter(Boolean)
       .join(" ");
-  function line(change) {
-    const item = el("li");
-    if (change.kind === "printing") {
-      const before = edition(change.before),
-        after = edition(change.after);
-      item.textContent =
-        before && after
-          ? t("hist.printingLine", { name: change.name, before, after })
-          : change.name;
-    } else item.append(el("b", "", change.n), " ", change.name);
+  // The printings to look at: the old and the new one, or the only one.
+  const printsOf = ({ was, now }) =>
+    was && now && was.id !== now.id ? [was, now] : [now || was];
+  // Without its image a card keeps the place it would take.
+  function picture(print, size, alt = "") {
+    const slot = el("span", "history-face");
+    if (!/^[0-9a-f-]{36}$/.test(print?.id || "")) return slot;
+    const img = new Image(),
+      { id } = print;
+    img.alt = alt;
+    img.decoding = "async";
+    img.loading = size === "small" ? "lazy" : "eager";
+    img.addEventListener("error", () => img.remove());
+    img.src = `https://cards.scryfall.io/${size}/front/${id[0]}/${id[1]}/${id}.jpg`;
+    slot.append(img);
+    return slot;
+  }
+  function arrow() {
+    const box = el("span", "history-arrow");
+    box.setAttribute("aria-hidden", "true");
+    box.innerHTML =
+      '<svg viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+    return box;
+  }
+  const between = (nodes) =>
+    nodes.length > 1 ? [nodes[0], arrow(), nodes[1]] : nodes;
+  // The name of a set comes with the cards already in the deck.
+  function setName(print) {
+    for (const card of SessionUI.activeDeck()?.cards || [])
+      for (const p of card.prints || [])
+        if (p.set === print?.set && p.set_name) return p.set_name;
+    return "";
+  }
+  const large = (change, size) =>
+    between(
+      printsOf(change).map((print) => {
+        const figure = el("figure"),
+          caption = el("figcaption");
+        caption.append(
+          el("b", "", edition(print)),
+          el("span", "", setName(print)),
+        );
+        figure.append(
+          picture(print, size, [change.name, edition(print)].join(" ").trim()),
+          caption,
+        );
+        return figure;
+      }),
+    );
+  const fromTo = (before, after) =>
+    before && after ? t("hist.fromTo", { before, after }) : "";
+  // What the pictures do not say: which editions, or how many there were.
+  const detail = (change) =>
+    change.kind === "printing"
+      ? fromTo(edition(change.was), edition(change.now))
+      : change.kind === "qty"
+        ? fromTo(change.before, change.after)
+        : edition(change.now || change.was);
+  function line(event, change) {
+    const item = el("li", "history-change"),
+      card = el("button", "history-card"),
+      faces = el("span", "history-faces"),
+      words = el("span", "history-words"),
+      name = el("span", "history-name");
+    const id = event.id + " " + change.key;
+    changes.set(id, { event: event.id, change });
+    card.type = "button";
+    card.dataset.change = id;
+    card.setAttribute("aria-haspopup", "dialog");
+    faces.append(...between(printsOf(change).map((p) => picture(p, "small"))));
+    if (change.n) name.append(el("b", "", change.n), " ");
+    name.append(change.name);
     if (["commander", "sideboard", "maybeboard"].includes(change.section))
-      item.append(" ", el("small", "", t("main.section." + change.section)));
+      name.append(" ", el("small", "", t("main.section." + change.section)));
+    words.append(name, el("small", "", detail(change)));
+    card.append(faces, words);
+    item.append(card);
+    if (change.canUndo) {
+      const undo = el("button", "quiet", t("undo.action"));
+      undo.type = "button";
+      undo.dataset.undoChange = id;
+      undo.setAttribute("aria-label", t("undo.action") + ", " + change.name);
+      item.append(undo);
+    }
     return item;
   }
   function changesOf(event) {
     const all = el("div", "history-changes");
+    const show = (change) => line(event, change);
     for (const [kind, items] of sides(event.changes)) {
       const group = el("div", "history-side"),
         lines = el("ul");
       group.dataset.kind = kind;
-      lines.append(...items.slice(0, FIRST).map(line));
+      lines.append(...items.slice(0, FIRST).map(show));
       group.append(el("h4", "", t("hist." + kind)), lines);
       if (items.length > FIRST) {
         const rest = el("details"),
           more = el("ul");
-        more.append(...items.slice(FIRST).map(line));
+        more.append(...items.slice(FIRST).map(show));
         rest.append(
           el("summary", "", t("hist.more", { n: items.length - FIRST })),
           more,
@@ -140,6 +218,66 @@ window.HistoryUI = (() => {
     }
     return item;
   }
+
+  /* ---- The cards of a change, larger ---- */
+
+  const peek = el("div", "history-peek");
+  peek.popover = "manual";
+  peek.setAttribute("aria-hidden", "true");
+  document.body.append(peek);
+  let hovered = null;
+  function hidePeek() {
+    hovered = null;
+    if (peek.matches(":popover-open")) peek.hidePopover();
+  }
+  list.addEventListener("pointerover", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const card = e.target.closest(".history-card");
+    if (card === hovered) return;
+    if (!card) return hidePeek();
+    hovered = card;
+    peek.replaceChildren(...large(changes.get(card.dataset.change).change, "normal"));
+    if (!peek.matches(":popover-open")) peek.showPopover();
+    // Beside the line; over or under it when the window is too narrow.
+    const r = card.getBoundingClientRect(),
+      { offsetWidth: w, offsetHeight: h } = peek,
+      width = document.documentElement.clientWidth,
+      fits = r.right + 14 + w + 8 <= width,
+      below = r.bottom + 8 + h + 8 <= innerHeight;
+    peek.style.left =
+      (fits ? r.right + 14 : Math.max(8, Math.min(r.left, width - w - 8))) + "px";
+    peek.style.top =
+      Math.max(
+        8,
+        fits
+          ? Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)
+          : below
+            ? r.bottom + 8
+            : r.top - h - 8,
+      ) + "px";
+  });
+  list.addEventListener("pointerleave", hidePeek);
+  document.addEventListener("scroll", hidePeek, { passive: true, capture: true });
+  function openChange(id) {
+    const { change } = changes.get(id);
+    hidePeek();
+    opened = id;
+    $("history-dialog-name").textContent = change.name;
+    $("history-dialog-what").textContent = detail(change);
+    $("history-dialog-cards").replaceChildren(...large(change, "large"));
+    $("history-dialog-undo").hidden = !change.canUndo;
+    dialog.showModal();
+  }
+  function undoChange(id) {
+    const { event, change: { key } } = changes.get(id);
+    hidePeek();
+    change(() => SessionUI.undoChange(deckId, event, key));
+  }
+  $("history-dialog-undo").addEventListener("click", () => {
+    dialog.close();
+    undoChange(opened);
+  });
+
   function say(text, isError = false) {
     result.textContent = text;
     result.hidden = !text;
@@ -166,11 +304,13 @@ window.HistoryUI = (() => {
     const history = SessionUI.history(deck.id),
       busy = working || document.body.classList.contains("session-busy");
     if (!history) return;
-    for (const button of box.querySelectorAll("button"))
+    for (const button of box.querySelectorAll("button:not(.history-card)"))
       button.disabled = busy;
     const key = JSON.stringify([deck.id, uiLang, history, new Date().toDateString()]);
     if (key === drawn) return;
     drawn = key;
+    hidePeek();
+    changes.clear();
     const link = /^https?:\/\//i.test(history.source) ? history.source : "";
     source.hidden = !link;
     source.href = link || "#";
@@ -188,7 +328,7 @@ window.HistoryUI = (() => {
       rows.push(row(event, index, events));
     });
     list.replaceChildren(...rows);
-    for (const button of list.querySelectorAll("button"))
+    for (const button of list.querySelectorAll("button:not(.history-card)"))
       button.disabled = busy;
   }
   const redraw = () => {
@@ -240,8 +380,11 @@ window.HistoryUI = (() => {
     );
   });
   list.addEventListener("click", (e) => {
-    const id = e.target.closest("[data-restore]")?.dataset.restore;
-    if (id) change(() => SessionUI.restoreVersion(deckId, id));
+    const { restore, undoChange: undo, change: card } =
+      e.target.closest("button")?.dataset || {};
+    if (restore) change(() => SessionUI.restoreVersion(deckId, restore));
+    else if (undo) undoChange(undo);
+    else if (card) openChange(card);
   });
   document.addEventListener("deckhistorychange", redraw);
   document.addEventListener("uilangchange", redraw);

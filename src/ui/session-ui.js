@@ -270,6 +270,10 @@ window.SessionUI = (() => {
   function saveSoon() {
     if (booting) return;
     sync();
+    // The history of a deck starts as it arrives: waiting for the library to
+    // save it would lose what is edited in the meantime.
+    const fresh = decks.filter((deck) => !deck.history);
+    if (fresh.length) note(fresh);
     revision++;
     autosave.request();
     clearTimeout(saveTimer);
@@ -600,7 +604,7 @@ window.SessionUI = (() => {
   }
   // Loads first and only then touches the deck: a network failure leaves it as
   // it was.
-  async function applyPlan(deck, plan, { type, text, originalEntries }) {
+  async function applyPlan(deck, plan, { type, text, name, originalEntries }) {
     const previous = {
       cards: deck.cards.map((c) => [c, c.qty]),
       deferredEntries: deck.deferredEntries.map((e) => [e, e.qty]),
@@ -625,9 +629,18 @@ window.SessionUI = (() => {
       failed.push(...(await loadEntries(tokens, deck.lang || "en", false, extra)));
     for (const [entry, qty] of plan.qty) entry.qty = qty;
     const kept = (list) => (list || []).filter((e) => e.qty > 0);
-    const next = kept(deck.cards),
-      firstToken = next.findIndex((c) => c.section === "tokens");
-    next.splice(firstToken < 0 ? next.length : firstToken, 0, ...loaded);
+    // Another edition of a card takes the place of the one that leaves.
+    const arriving = [...loaded];
+    const next = deck.cards.flatMap((c) => {
+      if (c.qty > 0) return c;
+      const heir = arriving.findIndex(
+        (e) =>
+          e.section === c.section && C.normalize(e.name) === C.normalize(c.name),
+      );
+      return heir < 0 ? [] : arriving.splice(heir, 1);
+    });
+    const firstToken = next.findIndex((c) => c.section === "tokens");
+    next.splice(firstToken < 0 ? next.length : firstToken, 0, ...arriving);
     cards = deck.cards = [...next, ...extra];
     if (typeof pruneOrphanTokens === "function") pruneOrphanTokens();
     deck.cards = cards;
@@ -640,7 +653,7 @@ window.SessionUI = (() => {
     hideStatus();
     if (loaded.length && !deck.precon?.exact?.length) improveScans(deck);
     window.Undo?.push({
-      text: t(text, { name: deck.title }),
+      text: t(text, { name: name || deck.title }),
       undo: () =>
         run(async () => {
           sync();
@@ -724,6 +737,58 @@ window.SessionUI = (() => {
         throw error;
       }
     });
+  }
+  // Takes one change back and leaves the rest of the deck alone. Going back is
+  // written down too, so the history never loses what happened.
+  async function undoChange(deckId, eventId, key) {
+    return run(async () => {
+      const deck = openForChange(deckId);
+      const plan = H.planUndo(deck, eventId, key);
+      if (!plan) throw Error("Unknown change");
+      if (isEmptyPlan(plan)) return NOTHING;
+      const name = key.slice(key.indexOf("|") + 1),
+        told = { type: "undo", text: "undo.changeUndone", name };
+      try {
+        return (
+          (await swapBack(deck, plan, told)) || (await applyPlan(deck, plan, told))
+        );
+      } catch (error) {
+        hideStatus();
+        throw error;
+      }
+    });
+  }
+  // The only copy of a card going back to an edition it already knows stays the
+  // same card, with the language and the text chosen for it.
+  async function swapBack(deck, plan, { type, text, name }) {
+    const [[card, left] = []] = plan.qty,
+      [wanted] = plan.load;
+    if (plan.qty.size !== 1 || plan.load.length !== 1) return null;
+    if (left || wanted.qty !== card.qty || !card.prints) return null;
+    const alike = deck.cards.filter(
+      (c) => c.english?.oracle_id === card.english?.oracle_id,
+    );
+    const index = card.prints.findIndex((p) => p.id === wanted.print?.id);
+    if (index < 0 || alike.length !== 1) return null;
+    const previous = { ...card };
+    await choosePrinting(card, index);
+    note([deck], { type });
+    changed();
+    window.Undo?.push({
+      text: t(text, { name }),
+      undo: () =>
+        run(async () => {
+          sync();
+          if (!deck.cards.includes(card)) return;
+          const { qty } = card;
+          for (const key of Object.keys(card))
+            if (!(key in previous)) delete card[key];
+          Object.assign(card, previous, { qty });
+          if (activeId === deck.id) renderGrid();
+          changed();
+        }),
+    });
+    return { changes: H.view(deck.history)[0]?.changes || [], failed: [] };
   }
   // What the last PDF of the chosen decks did not have. Null when none of them
   // was in a PDF yet, or when everything is new.
@@ -2881,6 +2946,7 @@ window.SessionUI = (() => {
     history: deckHistory,
     updateDeck,
     restoreVersion,
+    undoChange,
     changedSincePdf,
     pdfMade,
     pdfName,
