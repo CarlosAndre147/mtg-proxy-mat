@@ -398,7 +398,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
   // Tela inicial: o próprio site, já no idioma, com os precons novos embaixo.
   for (const lang of LANGS) {
     const T = TEXTOS[lang];
-    const novos = capas(decks.slice(0, 8), { capa, lang, nomes: nomes(lang) });
+    const novos = capas(decks.slice(0, 14), { capa, lang, nomes: nomes(lang) });
     const dados = {
       "@context": "https://schema.org",
       "@graph": [

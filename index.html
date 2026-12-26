@@ -57,7 +57,10 @@
         root.dataset.view =
           precon || /^#table\b/.test(location.hash) ? "table" : "home";
         try {
-          if (localStorage.getItem("proxy-table-has-decks") || precon)
+          const decks = localStorage.getItem("proxy-table-has-decks");
+          // The start page keeps their place before they are read.
+          root.dataset.decks = Number(decks) || 0;
+          if (decks || precon)
             root.classList.add("has-decks");
         } catch {}
       }
@@ -232,6 +235,7 @@
       <section class="review-workspace" aria-label="Cards">
         <header class="home-only home-head">
           <h1 data-site="home.title">Print Magic proxies at real card size</h1>
+          <p class="home-lead" data-site="home.lead"></p>
         </header>
         <section id="controls" class="imp" aria-labelledby="imp-heading">
           <div class="imp-head">
@@ -469,7 +473,6 @@
             </div>
           </details>
         </section>
-        <p class="home-only home-lead" data-site="home.lead"></p>
         <p id="save-state" class="notice" role="status" hidden></p>
         <div id="status" class="status hidden" role="status" aria-live="polite">
           <div class="status-text" id="status-text"></div>
@@ -492,7 +495,7 @@
           <img
             src="/folha.webp"
             srcset="/folha-380.webp 380w, /folha.webp 760w"
-            sizes="232px"
+            sizes="(max-width: 900px) 118px, 294px"
             width="760"
             height="1075"
             alt=""

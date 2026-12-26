@@ -119,28 +119,26 @@ button.imp-x {
   margin: 0 0 calc(10 * var(--mm));
   padding: 18px 20px 20px;
 }
-.imp:focus-within {
-  outline: 2px solid var(--yellow);
-  outline-offset: 2px;
-}
 .imp textarea.imp-field {
   display: block;
   flex: 1 0 auto;
-  min-height: 64px;
+  min-height: 108px;
   max-height: 40vh;
-  padding: 0;
+  padding: 13px 15px;
   resize: none;
-  background: none;
-  box-shadow: none;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
   font-size: 17px;
   line-height: 1.4;
 }
-.imp textarea.imp-field:is(:hover, :focus-visible) {
-  outline: 0;
-  box-shadow: none;
+.imp textarea.imp-field:hover {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
-/* The same block in the dialog of the table. The field is drawn, and it is
- * what lights up, not the whole dialog. */
+.imp textarea.imp-field:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+/* The same block in the dialog of the table. */
 .import-dialog {
   width: 640px;
   max-width: calc(100vw - 24px);
@@ -154,9 +152,6 @@ button.imp-x {
   padding: 24px 28px 12px;
   background: none;
   box-shadow: none;
-}
-.import-dialog .imp:focus-within {
-  outline: 0;
 }
 .import-dialog .imp-head {
   margin-bottom: 16px;
@@ -177,35 +172,6 @@ button.imp-x {
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
-}
-.import-dialog .imp textarea.imp-field {
-  min-height: 108px;
-  padding: 13px 15px;
-  background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--field-edge);
-}
-.import-dialog .imp textarea.imp-field:hover {
-  box-shadow: inset 0 0 0 1.5px var(--ink);
-}
-.import-dialog .imp textarea.imp-field:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
-.import-dialog .imp-from {
-  gap: 7px;
-  margin-top: 12px;
-}
-.import-dialog .imp-from button {
-  padding: 4px 9px;
-  background: var(--panel-2);
-}
-.import-dialog .imp-from button:hover:not(:disabled) {
-  background: var(--raised);
-  text-decoration: none;
-}
-.import-dialog .imp-from button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper);
-  text-decoration: none;
 }
 .import-dialog .imp-actions {
   justify-content: flex-start;
@@ -228,38 +194,37 @@ button.imp-x {
   .import-dialog .imp {
     padding: 16px 16px 8px;
   }
-  .import-dialog .imp-from button {
-    min-height: 40px;
-    padding-inline: 11px;
-  }
 }
 /* What it takes, said as a line of names; each shows its example. */
 .imp-from {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 16px;
-  margin-top: 6px;
+  gap: 7px;
+  margin-top: 12px;
 }
 .imp-from button {
   min-height: 32px;
-  padding: 4px 0;
+  padding: 4px 9px;
   border: 0;
+  background: var(--panel-2);
   color: var(--muted);
   font-size: 13.5px;
   font-weight: 500;
 }
 .imp-from button:hover:not(:disabled) {
-  background: none;
+  background: var(--raised);
   color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .imp-from button[aria-pressed="true"] {
-  color: var(--text);
+  background: var(--ink);
+  color: var(--paper);
   font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .imp-from button {
+    min-height: 40px;
+    padding-inline: 11px;
+  }
 }
 .imp-read {
   display: flex;
@@ -485,12 +450,6 @@ button.imp-link:hover:not(:disabled) {
 @media (max-width: 700px) {
   #session-tools-menu .imp-narrow {
     display: block;
-    min-height: 40px;
-  }
-  .imp-from {
-    gap: 0 18px;
-  }
-  .imp-from button {
     min-height: 40px;
   }
 }

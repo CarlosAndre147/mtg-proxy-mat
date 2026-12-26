@@ -354,6 +354,7 @@ window.WorkspaceUI = (() => {
     // Before the session is restored the list is always empty.
     if (!empty || SessionUI.isReady()) {
       document.documentElement.classList.toggle("has-decks", !empty);
+      document.documentElement.dataset.decks = decks.length;
       try {
         // The other pages of the site show the same number beside Table.
         if (decks.length)

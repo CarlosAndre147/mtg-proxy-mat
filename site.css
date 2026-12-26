@@ -102,11 +102,16 @@ html[data-view="home"] .workspace {
     var(--grid) 0 0 / calc(50 * var(--mm)) calc(50 * var(--mm));
   border-bottom: 1px solid var(--grid-line);
 }
-/* One block in the middle of the mat: the field to bring a deck leads, the
- * sheet beside it shows what comes out, and the decks go below. A wider window
- * gives more mat around it, never more room between the parts. */
+/* The page is as wide as a whole number of cards, and more of them in a wider
+ * window. The field to bring a deck leads. Beside it are the decks of who has
+ * some, or the sheet that shows what comes out, and the precons go below. */
 html[data-view="home"] {
-  --home: calc(8 * var(--step-x));
+  --cols: 8;
+  --home: calc(var(--cols) * var(--step-x) - 7 * var(--mm));
+  --n: 0;
+  --deck: 132px;
+  --deck-gap: 20px;
+  --beside: 40px;
   --grid-line: light-dark(rgb(241 239 220 / 0.24), rgb(241 239 220 / 0.14));
 }
 html[data-view="home"] .review-workspace {
@@ -134,25 +139,24 @@ html[data-view="home"] .review-workspace > #controls {
 .home-head {
   padding-bottom: 18px;
 }
-html[data-view="home"] .review-workspace > .home-lead {
+.home-lead {
   max-width: 62ch;
-  margin: 12px 0 0;
+  margin: 6px 0 0;
   color: var(--muted);
-  font-size: 13.5px;
   text-wrap: pretty;
 }
 html[data-view="home"] .imp {
   max-width: none;
   margin: 0;
-  padding: 20px 22px 8px;
+  padding: 22px 24px 8px;
 }
 html[data-view="home"] .imp textarea.imp-field {
-  min-height: 72px;
-  font-size: 19px;
+  font-size: 18px;
 }
 html[data-view="home"] .imp-actions {
   justify-content: flex-start;
-  margin-top: 8px;
+  gap: 24px;
+  margin-top: 20px;
   padding-top: 0;
   border-top: 0;
 }
@@ -169,7 +173,7 @@ html[data-view="home"] .is-booting #load-btn:disabled {
   color: var(--yellow-ink);
 }
 html[data-view="home"] .imp-options {
-  margin-top: 12px;
+  margin-top: 18px;
 }
 .sheet {
   --mm: 1.1px;
@@ -201,11 +205,8 @@ html[data-view="home"] .imp-options {
   font-size: 13.5px;
   text-wrap: pretty;
 }
-.home-side > section + section {
-  margin-top: calc(10 * var(--mm));
-}
-.home-side > section[hidden] + section {
-  margin-top: 0;
+.home-side > section:not([hidden]) {
+  margin-top: 36px;
 }
 /* The name of a group stands clear of what it names: its band is 20 mm and
  * the text sits at the top of it. */
@@ -236,20 +237,22 @@ html[data-view="home"] .imp-options {
 /* Your decks, each as its pile. */
 .home-decks ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, calc(105 * var(--mm)));
-  row-gap: calc(8 * var(--mm));
+  grid-template-columns: repeat(auto-fill, var(--card-w));
+  gap: calc(9 * var(--mm)) calc(7 * var(--mm));
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .home-decks a {
   display: block;
-  width: calc(98 * var(--mm));
   text-decoration: none;
 }
 .home-decks .deck-stack {
   display: block;
-  margin-bottom: 14px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 63 / 88;
+  margin-bottom: 15px;
 }
 .home-decks b {
   display: block;
@@ -267,6 +270,7 @@ html[data-view="home"] .imp-options {
   margin-top: 3px;
   color: var(--muted);
   font-size: 13px;
+  text-wrap: balance;
 }
 @media (hover: hover) {
   .home-decks a:hover .deck-stack {
@@ -326,6 +330,8 @@ html[data-view="home"] .imp-options {
 }
 /* A single row, however many fit. */
 #home-precons {
+  grid-template-columns: repeat(auto-fill, var(--card-w));
+  column-gap: calc(7 * var(--mm));
   grid-template-rows: auto;
   grid-auto-rows: 0;
   row-gap: 0;
@@ -334,14 +340,17 @@ html[data-view="home"] .imp-options {
   margin: -3px -6px 0;
   padding: 3px 6px 0;
 }
-html[data-view="home"] .home-side {
-  margin-top: 40px;
+#home-precons :is(a, .cover) {
+  width: auto;
 }
 /* Without room beside the field, the sheet goes below it as a small sample
  * with its caption at the side: the field stays the largest thing. */
 @media (max-width: 900px) {
   html[data-view="home"] .review-workspace > .sheet {
     margin-top: 26px;
+  }
+  html[data-view="home"][data-decks]:not([data-decks="0"]) .review-workspace > .sheet {
+    display: none;
   }
   .sheet {
     --mm: 0.56px;
@@ -356,23 +365,196 @@ html[data-view="home"] .home-side {
     margin: 0;
   }
 }
+/* With room beside the field, the decks go there while they fit in one row,
+ * their tops at the top of the paper. More than that and they get a shelf of
+ * their own. The widths come from how many they are, so nothing moves when the
+ * decks are read. */
 @media (min-width: 901px) {
-  html[data-view="home"] .review-workspace {
-    grid-template-columns: minmax(0, 1fr) calc(210 * 1.1px);
-    grid-template-rows: auto auto 1fr;
-    column-gap: calc(28 * var(--mm));
+  html[data-view="home"] {
+    --head-at: 1 / 1;
+    --decks-at: 4 / 1 / 5 / -1;
+    --decks-rows: none;
+    --decks-cols: repeat(auto-fill, var(--card-w));
+    --decks-gap: calc(7 * var(--mm));
+    --sheet-at: 1 / 3 / 3 / 4;
+    --sheet: block;
+    --sheet-cols: none;
+    --sheet-mm: 1.1px;
+    --note: block;
   }
-  html[data-view="home"] .review-workspace > :is(.home-head, .imp, .home-lead) {
-    grid-column: 1;
+  html[data-view="home"] body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+  html[data-view="home"] .workspace {
+    flex: 1 0 auto;
+  }
+  html[data-view="home"] .review-workspace {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto 1fr;
+  }
+  html[data-view="home"] .review-workspace > * {
+    grid-column: 1 / -1;
+  }
+  html[data-view="home"] .review-workspace > .home-head {
+    grid-area: var(--head-at);
+  }
+  html[data-view="home"] .review-workspace > #controls {
+    grid-area: 2 / 1;
   }
   html[data-view="home"] .review-workspace > .sheet {
-    grid-area: 1 / 2 / 4 / 3;
+    --mm: var(--sheet-mm);
+    grid-area: var(--sheet-at);
+    display: var(--sheet);
+    grid-template-columns: var(--sheet-cols);
+    align-items: end;
+    gap: 24px;
+    width: auto;
+    margin-left: var(--beside);
   }
-  html[data-view="home"] .review-workspace > .home-side {
-    grid-column: 1 / -1;
+  .sheet > img:first-child {
+    width: calc(210 * var(--mm));
+  }
+  .sheet figcaption {
+    display: var(--note);
+    max-width: calc(210 * var(--mm));
+  }
+  .home-side {
+    display: contents;
+  }
+  .home-side > .home-more {
+    grid-area: 5 / 1 / 6 / -1;
+  }
+  .home-side > .home-decks:not([hidden]) {
+    display: grid;
+    grid-area: var(--decks-at);
+    grid-template-rows: var(--decks-rows);
+    margin: var(--decks-margin, 36px 0 0);
+  }
+  .home-decks .section-head {
+    align-self: end;
+  }
+  .home-decks ul {
+    grid-template-columns: var(--decks-cols);
+    column-gap: var(--decks-gap);
+    align-content: start;
+  }
+  .home-head h1 {
+    font-size: 34px;
+  }
+}
+@media (min-width: 1360px) {
+  html[data-view="home"] {
+    --cols: 9;
+    --deck: 154px;
+  }
+}
+@media (min-width: 1500px) {
+  html[data-view="home"] {
+    --cols: 10;
+  }
+}
+@media (min-width: 1780px) {
+  html[data-view="home"] {
+    --cols: 12;
+    --deck: 176px;
+    --deck-gap: 26px;
+    --beside: 52px;
+    /* The caption goes to the side of the larger sheet. */
+    --sheet: grid;
+    --sheet-cols: 294px 190px;
+    --sheet-mm: 1.4px;
   }
   .home-head h1 {
     font-size: 38px;
+  }
+}
+@media (min-width: 2160px) {
+  html[data-view="home"] {
+    --cols: 14;
+  }
+}
+/* One or two always fit, three from a common laptop on, four in a wide
+ * window. */
+@media (min-width: 901px) {
+  html[data-decks="1"] {
+    --n: 1;
+  }
+  html[data-decks="2"] {
+    --n: 2;
+  }
+  html[data-decks="3"] {
+    --n: 3;
+  }
+  html[data-decks="4"] {
+    --n: 4;
+  }
+}
+@media (min-width: 901px) {
+  html[data-view="home"]:is([data-decks="1"], [data-decks="2"]) {
+    --head-at: 1 / 1 / 2 / -1;
+    --decks-at: 1 / 2 / 3 / 3;
+    --decks-rows: subgrid;
+    --decks-cols: repeat(var(--n), var(--deck));
+    --decks-gap: var(--deck-gap);
+    --decks-margin: 0 0 0 var(--beside);
+    --sheet-at: 2 / 3 / 3 / 4;
+    --sheet: none;
+    --sheet-cols: none;
+    --sheet-mm: 1.1px;
+    --note: none;
+  }
+}
+@media (min-width: 1360px) {
+  html[data-view="home"][data-decks="3"] {
+    --head-at: 1 / 1 / 2 / -1;
+    --decks-at: 1 / 2 / 3 / 3;
+    --decks-rows: subgrid;
+    --decks-cols: repeat(var(--n), var(--deck));
+    --decks-gap: var(--deck-gap);
+    --decks-margin: 0 0 0 var(--beside);
+    --sheet-at: 2 / 3 / 3 / 4;
+    --sheet: none;
+    --sheet-cols: none;
+    --sheet-mm: 1.1px;
+    --note: none;
+  }
+}
+@media (min-width: 1780px) {
+  html[data-view="home"][data-decks="4"] {
+    --head-at: 1 / 1 / 2 / -1;
+    --decks-at: 1 / 2 / 3 / 3;
+    --decks-rows: subgrid;
+    --decks-cols: repeat(var(--n), var(--deck));
+    --decks-gap: var(--deck-gap);
+    --decks-margin: 0 0 0 var(--beside);
+    --sheet-at: 2 / 3 / 3 / 4;
+    --sheet: none;
+    --sheet-cols: none;
+    --sheet-mm: 1.1px;
+    --note: none;
+  }
+}
+/* The sheet stays when there is still room after the decks. */
+@media (min-width: 1200px) {
+  html[data-view="home"][data-decks="1"] {
+    --sheet: block;
+  }
+}
+@media (min-width: 1500px) {
+  html[data-view="home"][data-decks="2"] {
+    --sheet: block;
+  }
+}
+@media (min-width: 1780px) {
+  html[data-view="home"][data-decks="3"] {
+    --sheet: block;
+  }
+}
+@media (min-width: 2160px) {
+  html[data-view="home"][data-decks="4"] {
+    --sheet: block;
   }
 }
 
@@ -439,16 +621,13 @@ html[data-view="table"] .site-footer[data-home] {
   html[data-view="home"] .review-workspace > .imp {
     width: auto;
   }
-  html[data-view="home"] .review-workspace > .home-lead {
-    margin: 14px 10px 0;
-  }
   .covers {
     justify-content: center;
   }
   /* The row follows the finger, up to the edge of the mat. */
-  .home-side > section > #home-precons {
+  .home-side > section > :is(#home-precons, #home-deck-list) {
     grid-template-columns: none;
-    grid-auto-columns: var(--step-x);
+    grid-auto-columns: var(--card-w);
     grid-auto-flow: column;
     justify-content: start;
     margin-inline: 0;
@@ -458,7 +637,10 @@ html[data-view="table"] .site-footer[data-home] {
     scroll-snap-type: x proximity;
     scrollbar-width: none;
   }
-  #home-precons > li {
+  #home-deck-list {
+    padding-bottom: 4px;
+  }
+  :is(#home-precons, #home-deck-list) > li {
     scroll-snap-align: start;
   }
   .home-side .section-head {
