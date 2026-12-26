@@ -12,13 +12,13 @@ Seus decks ficam só no seu navegador. Quando você cria um link para compartilh
 
 ## Com conta
 
-Se você entrar com o Google, guardamos o seu primeiro nome, o número que identifica a sua conta no Google e os decks da sua biblioteca, para eles aparecerem nos seus outros aparelhos. Não recebemos seu e-mail, sua foto nem sua senha. Os links criados com a conta mostram o deck como ele está na hora e valem enquanto ele existir nela.
+Se você entrar com o Google, guardamos o seu primeiro nome, o número que identifica a sua conta no Google e os decks da sua biblioteca, para eles aparecerem nos seus outros aparelhos. Não guardamos seu e-mail, sua foto nem sua senha. Os links criados com a conta mostram o deck como ele está na hora e valem enquanto ele existir nela.
 
 Você pode excluir a conta pelo menu que tem o seu nome. Tudo sai do servidor na hora, e as cópias de segurança são apagadas em algumas semanas.
 
 ## Cookies e terceiros
 
-São dois cookies, um durante o login e outro para você continuar conectado, e nenhum serve para publicidade. As visitas são contadas pelo Cloudflare, sem cookies. As imagens vêm direto do Scryfall, e se você pedir a tradução de uma carta, o texto dela vai para o tradutor que você escolheu. O servidor lembra a nitidez da imagem de cada carta, sem relação com quem pediu. Seus dados não são vendidos nem usados para outra coisa.
+São dois cookies, um durante o login e outro para você continuar conectado, e nenhum serve para publicidade. O site conta como é usado sem saber quem é você, e só liga as suas visitas se você aceitar. Os detalhes estão na página de [privacidade](/pt/privacy). As imagens vêm direto do Scryfall, e se você pedir a tradução de uma carta, o texto dela vai para o tradutor que você escolheu. O servidor lembra a nitidez da imagem de cada carta, sem relação com quem pediu. Seus dados não são vendidos nem usados para publicidade.
 
 ## Wizards of the Coast
 

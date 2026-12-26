@@ -12,13 +12,13 @@ I tuoi mazzi restano solo nel tuo browser. Quando crei un link da condividere, u
 
 ## Con un account
 
-Se accedi con Google, conserviamo il tuo nome di battesimo, il numero che identifica il tuo account Google e i mazzi della tua libreria, così li ritrovi sugli altri dispositivi. Non riceviamo la tua email, la tua foto o la tua password. I link creati da un account mostrano il mazzo com'è quando vengono aperti e durano finché il mazzo è lì.
+Se accedi con Google, conserviamo il tuo nome di battesimo, il numero che identifica il tuo account Google e i mazzi della tua libreria, così li ritrovi sugli altri dispositivi. Non conserviamo la tua email, la tua foto o la tua password. I link creati da un account mostrano il mazzo com'è quando vengono aperti e durano finché il mazzo è lì.
 
 Puoi eliminare l'account dal menu con il tuo nome. Tutto sparisce subito dal server, e le copie di backup vengono cancellate entro poche settimane.
 
 ## Cookie e terze parti
 
-Ci sono due cookie, uno durante l'accesso e uno per tenerti connesso, e nessuno dei due serve per la pubblicità. Le visite sono contate da Cloudflare, senza cookie. Le immagini arrivano direttamente da Scryfall, e se chiedi di tradurre una carta, il suo testo viene inviato al traduttore che hai scelto. Il server ricorda quanto è nitida l'immagine di ogni carta, un dato che non ha niente a che fare con chi l'ha richiesta. I tuoi dati non vengono venduti né usati per altro.
+Ci sono due cookie, uno durante l'accesso e uno per tenerti connesso, e nessuno dei due serve per la pubblicità. Il sito conta come viene usato senza sapere chi sei, e collega le tue visite solo se accetti. I dettagli sono nella pagina [Privacy](/it/privacy). Le immagini arrivano direttamente da Scryfall, e se chiedi di tradurre una carta, il suo testo viene inviato al traduttore che hai scelto. Il server ricorda quanto è nitida l'immagine di ogni carta, un dato che non ha niente a che fare con chi l'ha richiesta. I tuoi dati non vengono venduti né usati per la pubblicità.
 
 ## Wizards of the Coast
 

@@ -17,6 +17,7 @@ function createApp({
   links: linksOptions,
   conta: contaOptions,
   cartas: cartasOptions,
+  uso: usoOptions,
   mudou, // { de: "endereco.antigo", para: "https://endereco.novo" }
 } = {}) {
   const serveFile = createStatic({ root, dev });
@@ -61,6 +62,10 @@ function createApp({
       vivo: decks?.vivo,
       ...linksOptions,
     }),
+  );
+  // As estatísticas, num banco só delas.
+  const uso = optional(() =>
+    require("./uso.cjs").createUso({ root, dataDir, fetch: fetcher, ...usoOptions }),
   );
   const daily = setInterval(() => {
     optional(() => links?.purge());
@@ -156,6 +161,10 @@ function createApp({
       only("GET");
       return ready(cartas).nome(req, res, url.searchParams);
     }
+    if (path === "/api/usage") {
+      only("POST", "DELETE");
+      return ready(uso)[req.method === "POST" ? "receber" : "esquecer"](req, res);
+    }
     if (path === "/api/links") {
       only("POST");
       return ready(links).create(req, res);
@@ -199,6 +208,7 @@ function createApp({
         return res.end();
       }
       await serveFile(req, res, pathname);
+      uso?.chegada(req, pathname);
     } catch (error) {
       if (res.headersSent) return res.destroy();
       // Nada do pedido vai para o log: nem endereço, nem corpo, nem IP.
@@ -227,6 +237,9 @@ function createApp({
       server.close(() => {
         clearTimeout(force);
         try {
+          uso?.close();
+        } catch {}
+        try {
           db?.close();
         } catch {}
         resolve();
@@ -234,7 +247,7 @@ function createApp({
       server.closeIdleConnections();
     });
 
-  return { server, close, nitidez, cartas, db };
+  return { server, close, nitidez, cartas, db, uso };
 }
 
 module.exports = { createApp };

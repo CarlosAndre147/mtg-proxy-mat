@@ -12,13 +12,13 @@ Vos decks restent uniquement dans votre navigateur. Quand vous créez un lien de
 
 ## Avec un compte
 
-Si vous vous connectez avec Google, nous conservons votre prénom, le numéro qui identifie votre compte Google et les decks de votre bibliothèque, pour qu'ils apparaissent sur vos autres appareils. Nous ne recevons ni votre adresse e-mail, ni votre photo, ni votre mot de passe. Les liens créés depuis un compte montrent le deck tel qu'il est au moment de l'ouverture et durent tant que le deck y est.
+Si vous vous connectez avec Google, nous conservons votre prénom, le numéro qui identifie votre compte Google et les decks de votre bibliothèque, pour qu'ils apparaissent sur vos autres appareils. Nous ne gardons ni votre adresse e-mail, ni votre photo, ni votre mot de passe. Les liens créés depuis un compte montrent le deck tel qu'il est au moment de l'ouverture et durent tant que le deck y est.
 
 Vous pouvez supprimer le compte depuis le menu qui porte votre nom. Tout quitte le serveur immédiatement, et les copies de sauvegarde sont effacées en quelques semaines.
 
 ## Cookies et services tiers
 
-Il y a deux cookies, l'un pendant la connexion et l'autre pour vous garder connecté, et aucun ne sert à la publicité. Les visites sont comptées par Cloudflare, sans cookies. Les images viennent directement de Scryfall, et si vous demandez la traduction d'une carte, son texte est envoyé au traducteur que vous avez choisi. Le serveur retient la netteté de l'image de chaque carte, sans aucun lien avec la personne qui l'a demandée. Vos données ne sont ni vendues ni utilisées pour autre chose.
+Il y a deux cookies, l'un pendant la connexion et l'autre pour vous garder connecté, et aucun ne sert à la publicité. Le site compte la façon dont il est utilisé sans savoir qui vous êtes, et ne relie vos visites que si vous acceptez. Les détails sont sur la page [Confidentialité](/fr/privacy). Les images viennent directement de Scryfall, et si vous demandez la traduction d'une carte, son texte est envoyé au traducteur que vous avez choisi. Le serveur retient la netteté de l'image de chaque carte, sans aucun lien avec la personne qui l'a demandée. Vos données ne sont ni vendues ni utilisées pour la publicité.
 
 ## Wizards of the Coast
 

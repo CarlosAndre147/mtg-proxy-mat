@@ -564,7 +564,9 @@ window.SessionUI = (() => {
         // A precon keeps the printings of the box; links and lists may get a
         // sharper image of the same card, in the background.
         if (source && !source.precon) improveScans(deck);
+        document.dispatchEvent(new CustomEvent("deckimport", { detail: { decks: [deck], source } }));
       } catch (error) {
+        document.dispatchEvent(new CustomEvent("deckimportfail", { detail: { error, source: preparedSource } }));
         window.DeckGhost?.end();
         if (!added) activate(before);
         if (error.code === "moxfield") {
@@ -1403,7 +1405,7 @@ window.SessionUI = (() => {
       title: reference.name,
       source: reference.source || "",
       entries,
-      precon: true,
+      precon: fileName,
     });
   }
   async function identify(deck, automatic = false) {
@@ -2252,6 +2254,7 @@ window.SessionUI = (() => {
       else throw Error("Missing share data");
       if (sequence === previewSequence) showImport(data, true);
     } catch (error) {
+      document.dispatchEvent(new CustomEvent("deckimportfail", { detail: { error, shared: true } }));
       if (sequence === previewSequence)
         tellWith(
           $("import-message"),
@@ -2526,6 +2529,7 @@ window.SessionUI = (() => {
         appendDeck(deck);
       }
       requestPersistence();
+      document.dispatchEvent(new CustomEvent("deckimport", { detail: { decks: imported, shared: pendingShared } }));
       activate(imported[0] || active());
       changed();
       hideStatus();

@@ -244,7 +244,7 @@ test("a primeira carga corre ao lado do site", needsDb, async (t) => {
   assert.equal((await s.nome({ exact: "Blood" })).status, 200);
   // Só o banco das cartas e o do site: nada da carga fica para trás.
   assert.deepEqual(
-    fs.readdirSync(dir).filter((f) => !f.startsWith("proxy-table")),
+    fs.readdirSync(dir).filter((f) => !/^(proxy-table|uso\.db)/.test(f)),
     ["cartas.db"],
   );
 });
@@ -327,6 +327,7 @@ function browser(fetcher, { now = 0 } = {}) {
   const context = vm.createContext({
     ProxyCore: core,
     URL,
+    navigator: { onLine: true },
     AbortSignal: { timeout: () => undefined },
     Date: { now: () => clock.now },
     performance: { now: () => clock.now },

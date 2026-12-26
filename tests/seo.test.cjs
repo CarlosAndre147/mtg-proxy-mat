@@ -202,3 +202,22 @@ test("search engines hear only about pages that changed", options, async () => {
   assert.deepEqual(calls.at(-1), ["https://x.dev/b"]);
   assert.equal(calls.length, 3);
 });
+
+test("every page carries the privacy notice, and each language has its privacy page", options, () => {
+  let sections = 0;
+  for (const lang of Object.keys(IDIOMAS)) {
+    const at = lang === "en" ? "" : `${lang}/`;
+    for (const name of ["precons", "guide", "about", "privacy"]) {
+      const html = page(`${at}${name}.html`);
+      assert.equal(html.match(/data-choose="(yes|no)"/g).length, 2, `${lang} ${name}`);
+      assert.match(html, /<section [^>]*id="privacy-notice"[^>]* hidden>/);
+      assert.match(html, /data-privacy-choice/);
+      assert.ok(html.includes(`href="/${at}privacy"`), `${lang} ${name}`);
+    }
+    const html = page(`${at}privacy.html`),
+      count = html.match(/<h2/g).length;
+    assert.equal(count, (sections ||= count), lang);
+    assert.ok(html.includes(`href="/${at}about"`), lang);
+    assert.match(page(lang === "en" ? "index.html" : `${lang}.html`), /data-privacy-choice/);
+  }
+});
