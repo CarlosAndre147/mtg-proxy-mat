@@ -8,7 +8,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { porData } = require("../site/config.cjs");
-const { perfil } = require("./precons-perfil.cjs");
+const { perfil, temVerso } = require("./precons-perfil.cjs");
 
 // A edição de colecionador repete a lista da comum; uma página basta.
 export const withPage = (decks) =>
@@ -34,7 +34,11 @@ export async function savePages({ get, base, decks, file }) {
         const commanders = data
           ? data.commander
               .filter((c) => c.identifiers?.scryfallId && !c.isOversized)
-              .map((c) => ({ name: c.name, id: c.identifiers.scryfallId }))
+              .map((c) => ({
+                name: c.name,
+                id: c.identifiers.scryfallId,
+                ...(temVerso(c) ? { verso: 1 } : {}),
+              }))
           : before.commanders;
         pages[deck.fileName] = {
           date: deck.releaseDate,

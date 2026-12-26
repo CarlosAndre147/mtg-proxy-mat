@@ -994,15 +994,96 @@ button.dialog-close {
 .theme-toggle .sun {
   fill: light-dark(transparent, currentColor);
 }
-.account-enter {
+/* Signing in comes last, with its outline: the others are only words. */
+.app-actions button.account-enter {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
+  margin-left: 6px;
+  padding: 0 14px 0 10px;
+  border-color: var(--border);
+  color: var(--text);
+  white-space: nowrap;
 }
-.account-enter svg {
+.app-actions button.account-enter[hidden] {
+  display: none;
+}
+.app-actions button.account-enter:is(:hover, [aria-expanded="true"]) {
+  border-color: var(--text);
+}
+.account-enter svg,
+.lang-pick svg {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+/* The globe and the two letters are what is seen; the select on top of them
+ * opens the list. */
+.lang-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.lang-pick:hover {
+  color: var(--text);
+}
+.lang-pick:focus-within:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.lang-pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* What the account is for, said where one signs in. */
+.sign-in {
+  width: 340px;
+  padding: 18px;
+}
+.sign-in p {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.sign-in :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--text);
+  font-weight: 600;
+}
+.sign-in :is(button, a):hover {
+  border-color: var(--text);
+}
+.sign-in svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 #account-initial,
 .page .account-initial {
@@ -1058,25 +1139,60 @@ button.dialog-close {
 
 /* ---- Decks ---- */
 
-/* Each deck is its pile seen from above, at half the scale of the cards on
- * the table, with the name beside it. */
+/* Each deck is the front of its box: the art of the commander across the top
+ * and the name under it. The open one is white, as the chosen paper on the
+ * other side of the table is. */
 .deck-sidebar {
-  padding: calc(10 * var(--mm)) 0 24px calc(10 * var(--mm));
+  padding: calc(11 * var(--mm)) 0 24px calc(10 * var(--mm));
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
 .session-deck {
-  --card-w: calc(31.5 * var(--mm));
-  --card-h: calc(44 * var(--mm));
   position: relative;
   display: grid;
-  grid-template-columns: var(--card-w) minmax(0, 1fr);
-  grid-template-rows: auto auto 1fr;
-  column-gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 34px;
   align-items: start;
-  min-height: calc(var(--card-h) + 8px);
-  margin-bottom: calc(8 * var(--mm));
+  margin-bottom: 8px;
+  padding: 0 4px 10px 12px;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.session-deck:hover {
+  background: var(--panel-2);
+}
+.session-deck.active {
+  --text: var(--ink);
+  --muted: var(--ink-2);
+  --border: var(--field-edge);
+  --accent: var(--ink);
+  --accent-ink: var(--page);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 2px var(--ink),
+    var(--contact);
+}
+.session-deck .deck-stack {
+  grid-area: 1 / 1 / 2 / 3;
+  width: auto;
+  height: calc(46 * var(--mm));
+  margin: 2px -2px 10px -10px;
+  overflow: hidden;
+  background: var(--slot);
+}
+.session-deck .deck-stack i {
+  display: none;
+}
+/* Only the art of the card shows, whatever the frame around it. */
+.session-deck .deck-stack img {
+  inset: 0 auto auto 50%;
+  width: 118%;
+  height: auto;
+  aspect-ratio: 63 / 88;
+  max-width: none;
+  border-radius: 0;
+  transform: translate(-50%, -13%);
+  transition: opacity 0.2s;
 }
 .deck-stack {
   position: relative;
@@ -1125,13 +1241,13 @@ button.dialog-close {
   background: var(--slot);
   object-fit: cover;
 }
-/* A deck left out of the PDF lies sideways, as a tapped card does. */
-.session-deck.is-excluded .deck-stack {
-  transform: rotate(90deg) scale(0.7);
+/* A deck left out of the PDF fades. */
+.session-deck.is-excluded .deck-stack img {
+  opacity: 0.35;
 }
-/* The name is the button; the pile answers to it too. */
+/* The name is the button, and the whole box answers to it. */
 .session-deck .deck-select {
-  grid-area: 1 / 2;
+  grid-area: 2 / 1;
   display: block;
   min-height: 0;
   padding: 0;
@@ -1149,9 +1265,7 @@ button.dialog-close {
 .session-deck .deck-select::before {
   content: "";
   position: absolute;
-  inset: 0 auto auto 0;
-  width: var(--card-w);
-  height: var(--card-h);
+  inset: 0;
 }
 .session-deck .deck-select:focus-visible {
   outline: none;
@@ -1164,21 +1278,16 @@ button.dialog-close {
 .deck-title {
   display: -webkit-box;
   overflow: hidden;
-  padding-bottom: 5px;
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 700;
+  line-height: 1.25;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow-wrap: break-word;
 }
-.session-deck.active .deck-title {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
 .deck-count {
   display: block;
-  margin-top: 0;
+  margin-top: 3px;
   color: var(--muted);
   font-size: 13px;
   font-weight: 400;
@@ -1194,42 +1303,34 @@ button.dialog-close {
   font-weight: 700;
 }
 .deck-check {
-  grid-area: 2 / 2;
+  grid-area: 3 / 1;
   z-index: 1;
   display: flex;
   align-items: center;
   gap: 7px;
   width: max-content;
-  min-height: 34px;
-  margin-top: 4px;
+  min-height: 30px;
+  margin: 6px 0 -4px;
   color: var(--text);
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
+}
+/* With one deck there is nothing to choose. */
+.session-deck:only-child:not(.is-excluded) .deck-check {
+  display: none;
 }
 .session-deck > input[type="text"] {
   position: relative;
   z-index: 2;
-  grid-area: 1 / 2;
+  grid-area: 2 / 1;
   width: 100%;
 }
 .session-deck .deck-menu-trigger {
-  grid-area: 3 / 2;
+  grid-area: 2 / 2;
   z-index: 1;
-  justify-self: start;
   width: 34px;
-  min-height: 30px;
-  margin-left: -8px;
-  opacity: 0;
-}
-.session-deck:hover .deck-menu-trigger,
-.session-deck .deck-menu-trigger:focus-visible,
-.session-deck .deck-menu-trigger[aria-expanded="true"] {
-  opacity: 1;
-}
-@media (hover: none) {
-  .session-deck .deck-menu-trigger {
-    opacity: 1;
-  }
+  min-height: 34px;
+  margin-top: -7px;
 }
 .session-deck.is-dragging {
   opacity: 0.45;
@@ -1243,18 +1344,20 @@ button.dialog-close {
 .sidebar-adds button {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 6px 0;
-  border: 0;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 0;
   color: var(--text);
   font-weight: 700;
   text-align: left;
 }
 .sidebar-adds button:hover:not(:disabled) {
-  background: none;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  border-color: var(--text);
+  background: var(--panel-2);
 }
 .sidebar-adds svg {
   width: 16px;
@@ -1815,6 +1918,9 @@ body.is-opening #status {
 .session-deck.is-ghost {
   display: block;
   min-height: 0;
+  padding: 12px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border);
   color: var(--muted);
   font-weight: 700;
 }
@@ -2494,9 +2600,11 @@ button.tile-add:hover:not(:disabled) {
   background: var(--panel-2);
 }
 .paper-choice:has(:checked) {
+  --text: var(--ink);
+  --muted: var(--ink-2);
   background: var(--paper);
-  color: var(--text);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 .paper-choice:has(:focus-visible) {
   outline: 2px solid var(--accent);
@@ -2944,9 +3052,6 @@ button.tile-add:hover:not(:disabled) {
   .workspace-menu .only-narrow {
     display: block;
   }
-  .workspace-menu .account-enter {
-    display: flex;
-  }
   .workspace-menu button {
     min-height: 42px;
   }
@@ -2957,7 +3062,7 @@ button.tile-add:hover:not(:disabled) {
     margin: 0;
     padding: 4px 4px 0 12px;
   }
-  .app-actions > :not(.icon-button) {
+  .app-actions > :not(.icon-button, .lang-pick, .account-enter) {
     display: none;
   }
   .mat-scale {
@@ -2973,67 +3078,85 @@ button.tile-add:hover:not(:disabled) {
   .page-main {
     margin: 0 6px;
   }
-  /* The decks become a strip that slides sideways. */
+  /* The decks become a strip that slides sideways: the same boxes, low, with
+   * the art beside the name. */
   .deck-sidebar {
     display: flex;
     flex: none;
-    gap: 18px;
-    padding: 6px 8px 0;
+    gap: 8px;
+    padding: 8px 8px 2px;
     overflow: auto hidden;
+    scroll-padding-inline: 8px;
   }
   #session-decks,
   .sidebar-adds {
     display: flex;
     flex: none;
-    gap: 18px;
+    gap: 8px;
     margin: 0;
   }
   #session-decks:empty {
     display: none;
   }
   .session-deck {
-    display: flex;
     flex: none;
+    grid-template-columns: 58px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
-    max-width: 260px;
-    min-height: 40px;
+    column-gap: 11px;
+    width: 236px;
+    min-height: 56px;
     margin: 0;
+    padding: 0 4px 0 0;
   }
-  .deck-stack,
-  .deck-check span {
-    display: none;
+  /* A single deck and the button to add another share the width. */
+  #session-decks:has(> :only-child) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .session-deck:only-child {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .session-deck .deck-stack {
+    grid-area: 1 / 1;
+    align-self: stretch;
+    height: auto;
+    margin: 2px 0 2px 2px;
+  }
+  .session-deck .deck-stack img {
+    width: 150%;
+    transform: translate(-50%, -14%);
   }
   .session-deck .deck-select {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
+    grid-area: 1 / 2;
+    padding-right: 6px;
   }
-  .session-deck .deck-select::before {
-    display: none;
-  }
-  .deck-check {
-    min-height: 40px;
-    margin: 0;
+  .deck-title {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .session-deck .deck-count {
+    margin-top: 1px;
+  }
+  .deck-check {
+    grid-area: 1 / 3;
+    justify-content: center;
+    width: 44px;
+    min-height: 52px;
     margin: 0;
   }
+  .deck-check span,
   .session-deck .deck-menu-trigger {
     display: none;
   }
   .session-deck > input[type="text"] {
-    min-width: 180px;
-  }
-  .deck-title {
-    display: block;
-    padding: 0;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    grid-area: 1 / 2 / 2 / 4;
   }
   .sidebar-adds button {
-    min-height: 40px;
+    min-height: 56px;
+    padding-inline: 14px;
     white-space: nowrap;
   }
   .review-workspace {

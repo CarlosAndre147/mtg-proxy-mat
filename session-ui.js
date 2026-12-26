@@ -1047,7 +1047,9 @@ window.SessionUI = (() => {
         printed = C.copyCounts([deck], options()).total;
       const meta = el(
         "span",
-        printed === total ? total : `${printed}/${total}`,
+        printed === total
+          ? plural("main.cards", total, { n: total })
+          : `${printed}/${total}`,
         "deck-count",
       );
       if (printed !== total)

@@ -392,6 +392,9 @@
   "undo.libraryDeleted": "Se borró {name} de la biblioteca.",
   "undo.sessionCleared": "Se vació la sesión.",
   "account.enter": "Entrar con Google",
+  "account.signin": "Entrar",
+  "account.why":
+    "Si entras con Google, tus mazos se guardan en la cuenta y puedes abrirlos en el móvil o en otro ordenador. Si no, siguen guardados solo en este navegador.",
   "account.menu": "Cuenta",
   "account.leave": "Salir",
   "account.delete": "Eliminar cuenta",

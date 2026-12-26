@@ -555,6 +555,7 @@ window.WorkspaceUI = (() => {
   const sessionMenu = $("session-tools-menu");
   anchorMenu(sessionMenu, $("open-session-menu"));
   anchorMenu($("account-menu"), $("account-open"));
+  anchorMenu($("sign-in"), document.querySelector('[data-account="enter"]'));
   const forwards = [...sessionMenu.querySelectorAll("[data-forward]")];
   sessionMenu.addEventListener("beforetoggle", () => {
     for (const button of forwards) {
@@ -571,7 +572,11 @@ window.WorkspaceUI = (() => {
   $("open-help").addEventListener("click", () => $("help-dialog").showModal());
   const language = $("ui-language");
   language.append(...UI_LANGS.map((l) => new Option(l.name, l.code)));
-  language.value = uiLang;
+  const showLanguage = () => {
+    language.value = uiLang;
+    $("ui-language-code").textContent = uiLang.toUpperCase();
+  };
+  showLanguage();
   language.addEventListener("change", async () => {
     if (!pageLang) return setUiLang(language.value);
     await openLanguage(language.value, language.value === "en" ? "/" : "/" + language.value);
@@ -592,7 +597,7 @@ window.WorkspaceUI = (() => {
       openLanguage(link.hreflang, link.getAttribute("href"));
     });
   document.addEventListener("uilangchange", () => {
-    language.value = uiLang;
+    showLanguage();
     if (!document.body.classList.contains("pdf-running")) showResult("");
   });
   function openLibrary() {

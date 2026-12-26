@@ -209,7 +209,7 @@ window.AccountUI = (() => {
     }
   }
 
-  for (const node of document.querySelectorAll('[data-account="enter"]'))
+  for (const node of document.querySelectorAll("[data-sign-in]"))
     node.addEventListener("click", async () => {
       await SessionUI.flushLibrary();
       await SessionUI.flush().catch(() => {});

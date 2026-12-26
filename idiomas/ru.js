@@ -414,6 +414,9 @@
   "undo.libraryDeleted": "Удалено из библиотеки: {name}.",
   "undo.sessionCleared": "Сессия очищена.",
   "account.enter": "Войти через Google",
+  "account.signin": "Войти",
+  "account.why":
+    "Если войти через Google, колоды сохранятся в аккаунте и откроются на телефоне или другом компьютере. Без входа они остаются только в этом браузере.",
   "account.menu": "Аккаунт",
   "account.leave": "Выйти",
   "account.delete": "Удалить аккаунт",

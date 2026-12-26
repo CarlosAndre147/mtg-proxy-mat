@@ -392,6 +392,9 @@
   "undo.libraryDeleted": "Hai eliminato {name} dalla libreria.",
   "undo.sessionCleared": "La sessione è stata svuotata.",
   "account.enter": "Accedi con Google",
+  "account.signin": "Accedi",
+  "account.why":
+    "Accedendo con Google, i tuoi mazzi restano nel tuo account e puoi aprirli sul telefono o su un altro computer. Altrimenti restano salvati solo in questo browser.",
   "account.menu": "Account",
   "account.leave": "Esci",
   "account.delete": "Elimina account",

@@ -1,6 +1,9 @@
 // Signing in and keeping the decks in the account.
 Object.assign(STRINGS.en, {
   "account.enter": "Sign in with Google",
+  "account.signin": "Sign in",
+  "account.why":
+    "Sign in with Google to keep your decks in an account and open them on your phone or another computer. Without it they stay saved in this browser only.",
   "account.menu": "Account",
   "account.leave": "Sign out",
   "account.delete": "Delete account",
@@ -25,6 +28,9 @@ Object.assign(STRINGS.en, {
 });
 Object.assign(STRINGS.pt, {
   "account.enter": "Entrar com o Google",
+  "account.signin": "Entrar",
+  "account.why":
+    "Entrando com o Google, seus decks ficam guardados na conta e você abre os mesmos no celular ou em outro computador. Sem entrar, eles continuam salvos só neste navegador.",
   "account.menu": "Conta",
   "account.leave": "Sair",
   "account.delete": "Excluir conta",

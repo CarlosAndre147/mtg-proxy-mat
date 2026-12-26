@@ -392,6 +392,9 @@
   "undo.libraryDeleted": "{name}を保存デッキから削除しました。",
   "undo.sessionCleared": "セッションを消去しました。",
   "account.enter": "Googleでログイン",
+  "account.signin": "ログイン",
+  "account.why":
+    "Googleでログインすると、デッキがアカウントに保存され、スマートフォンや別のパソコンでも開けます。ログインしない場合は、このブラウザにだけ保存されます。",
   "account.menu": "アカウント",
   "account.leave": "ログアウト",
   "account.delete": "アカウントを削除",

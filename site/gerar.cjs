@@ -166,33 +166,28 @@ function moldura(html, STRINGS) {
   const escala = html.match(/<div class="mat-scale"[\s\S]*?<\/div>/)[0];
   const tema = html.match(/<button\s+class="icon-button theme-toggle"[\s\S]*?<\/button>/)[0].replace(/\s+/g, " ");
   const google = html.match(/<svg viewBox="0 0 18 18"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, " ");
-  const pontos = html.match(/id="open-session-menu"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1].replace(/\s+/g, " ");
+  const globo = html.match(/class="lang-pick"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1];
+  const pessoa = html.match(/class="account-enter"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1];
   return (lang, p) => {
     const t = (key) => esc(STRINGS[lang][key]),
       inicio = url(lang, "/");
-    const entrar = (classe) =>
-      `<a class="${classe}account-enter" data-account="enter" rel="nofollow" href="/api/conta/entrar?volta=${encodeURIComponent(inicio)}">${google}<span>${t("account.enter")}</span></a>`;
-    const biblioteca = (classe) =>
-      `<a${classe} rel="nofollow" href="${inicio}#library">${t("workspace.library")}</a>`;
     return `<header class="app-header">
       ${marca.replace('href="#"', `href="${inicio}"`)}
       <nav class="site-nav" aria-label="${NOME}">${links(lang, p)}</nav>
       ${escala}
       <div class="app-actions">
-        ${biblioteca("")}
-        ${entrar("")}
-        <a class="icon-button" data-account="home" href="${inicio}" aria-label="${t("account.menu")}" hidden><span class="account-initial"></span></a>
+        <a rel="nofollow" href="${inicio}#library">${t("workspace.library")}</a>
+        <label class="lang-pick" title="${t("main.language")}">${globo}<span>${lang.toUpperCase()}</span><select data-languages aria-label="${t("main.language")}">${LANGS.map(
+          (l) => `<option value="${l}" data-href="${url(l, p)}"${l === lang ? " selected" : ""}>${IDIOMAS[l].nome}</option>`,
+        ).join("")}</select></label>
         ${tema.replace(/data-i18n-aria="[^"]*" data-i18n-title="[^"]*"/, `aria-label="${t("main.theme")}" title="${t("main.theme")}"`)}
-        <button class="icon-button" type="button" popovertarget="site-menu" aria-label="${t("main.menu")}" title="${t("main.menu")}">${pontos}</button>
+        <button class="account-enter" type="button" popovertarget="sign-in" data-account="enter">${pessoa}<span>${t("account.signin")}</span></button>
+        <a class="icon-button" data-account="home" href="${inicio}" aria-label="${t("account.menu")}" hidden><span class="account-initial"></span></a>
       </div>
     </header>
-    <div id="site-menu" class="workspace-menu" popover="auto">
-      ${entrar("only-narrow ")}
-      ${biblioteca(' class="only-narrow"')}
-      <div class="menu-nav">${links(lang, p)}</div>
-      <label class="menu-row"><span>${t("main.language")}</span><select data-languages>${LANGS.map(
-        (l) => `<option value="${l}" data-href="${url(l, p)}"${l === lang ? " selected" : ""}>${IDIOMAS[l].nome}</option>`,
-      ).join("")}</select></label>
+    <div id="sign-in" class="workspace-menu sign-in" popover="auto">
+      <p>${t("account.why")}</p>
+      <a rel="nofollow" href="/api/conta/entrar?volta=${encodeURIComponent(inicio)}">${google}<span>${t("account.enter")}</span></a>
     </div>`;
   };
 }
@@ -346,7 +341,7 @@ function gerar({ root, emit, html, css, js, idiomas }) {
     return name;
   };
   const guardadas = new Set();
-  const P = paginasDePrecons({ decks, url, capa, imagem, nomes, slug });
+  const P = paginasDePrecons({ decks, url, capa, imagem, nomes, slug, t: (lang, k) => STRINGS[lang][k] });
   const absoluto = (md) => semFiguras(md).replace(/\]\(\//g, `](${SITE}/`);
 
   // Tela inicial: o próprio site, já no idioma, com os precons novos embaixo.

@@ -392,6 +392,9 @@
   "undo.libraryDeleted": "{name} a été supprimé de la bibliothèque.",
   "undo.sessionCleared": "La session a été vidée.",
   "account.enter": "Se connecter avec Google",
+  "account.signin": "Se connecter",
+  "account.why":
+    "En vous connectant avec Google, vos decks sont enregistrés sur votre compte et vous les ouvrez aussi sur votre téléphone ou un autre ordinateur. Sinon, ils restent uniquement dans ce navigateur.",
   "account.menu": "Compte",
   "account.leave": "Se déconnecter",
   "account.delete": "Supprimer le compte",

@@ -392,6 +392,9 @@
   "undo.libraryDeleted": "{name} wurde aus der Bibliothek gelöscht.",
   "undo.sessionCleared": "Die Sitzung wurde geleert.",
   "account.enter": "Mit Google anmelden",
+  "account.signin": "Anmelden",
+  "account.why":
+    "Wenn du dich mit Google anmeldest, liegen deine Decks im Konto und du öffnest sie auch auf dem Handy oder an einem anderen Computer. Ohne Anmeldung bleiben sie nur in diesem Browser gespeichert.",
   "account.menu": "Konto",
   "account.leave": "Abmelden",
   "account.delete": "Konto löschen",

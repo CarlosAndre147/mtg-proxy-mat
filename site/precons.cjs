@@ -50,7 +50,7 @@ function textos(lang, deck) {
   return { faz: tema(lang, k).texto, joga: "", attr: emIngles(lang, TEMAS[lang][k]) };
 }
 
-module.exports = ({ decks: todos, url, capa, imagem, nomes, slug }) => {
+module.exports = ({ decks: todos, url, capa, imagem, nomes, slug, t: ui }) => {
   const decks = todos.map(completar);
   const quantos = new Map();
   for (const d of decks) for (const k of d.temas) quantos.set(k, (quantos.get(k) || 0) + 1);
@@ -64,7 +64,7 @@ module.exports = ({ decks: todos, url, capa, imagem, nomes, slug }) => {
       .map((c) => TEXTOS[lang][`precons.${c}`])
       .join(", ")}">${(cores || "c")
       .split("")
-      .map((c) => `<i data-c="${c}">${c.toUpperCase()}</i>`)
+      .map((c) => `<i data-c="${c}"></i>`)
       .join("")}</span>`;
   const nomeTema = (lang, k, d) =>
     k === "tribal" && d?.perfil.tribo
@@ -102,7 +102,7 @@ module.exports = ({ decks: todos, url, capa, imagem, nomes, slug }) => {
 <fieldset class="finder-colors"><legend>${esc(T["precons.cores"])}</legend>${[...CORES, "c"]
       .map(
         (c) =>
-          `<label class="pip" title="${esc(T[`precons.${c}`])}"><input type="checkbox" name="c" value="${c}" aria-label="${esc(T[`precons.${c}`])}"><i data-c="${c}" aria-hidden="true">${c.toUpperCase()}</i></label>`,
+          `<label class="pip" title="${esc(T[`precons.${c}`])}"><input type="checkbox" name="c" value="${c}" aria-label="${esc(T[`precons.${c}`])}"><i data-c="${c}" aria-hidden="true"></i></label>`,
       )
       .join("")}</fieldset>
 <fieldset class="finder-level"><legend>${esc(T["precons.nivel"])}</legend>${niveis
@@ -139,11 +139,24 @@ ${lista(lang, itens, 6)}
       .map(([, o]) => o);
   }
 
+  // O nome é um botão que mostra a carta (pagina.js).
+  const abre = (id, verso, dentro, classe = "") =>
+    `<button type="button"${classe} data-card="${id}"${verso ? " data-back" : ""}>${dentro}</button>`;
+  const visor = (lang) => {
+    const rotulo = (k) => `aria-label="${esc(ui(lang, k))}" title="${esc(ui(lang, k))}"`;
+    return `<dialog id="card-view" class="card-view" aria-labelledby="card-view-name" closedby="any">
+<header><b id="card-view-name"></b><form method="dialog"><button class="icon-button" ${rotulo("dlg.close")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form></header>
+<div class="card-view-slot"></div>
+<footer><button class="icon-button" type="button" data-step="-1" ${rotulo("main.previousCard")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-turn>${esc(ui(lang, "main.flip"))}</button><button class="icon-button" type="button" data-step="1" ${rotulo("main.nextCard")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></footer>
+</dialog>`;
+  };
+
   function deck(lang, d, { linha, capas, vizinhos }) {
     const T = TEXTOS[lang],
       t = textos(lang, d),
       { curva, media, lista: tipos, destaques } = d.perfil,
-      alto = Math.max(...curva);
+      alto = Math.max(...curva),
+      versos = new Set(Object.values(tipos).flatMap((l) => l.filter((c) => c[3]).map((c) => c[2])));
     const numero = new Intl.NumberFormat(IDIOMAS[lang].tag, { maximumFractionDigits: 1 }).format(media);
     return `<article class="deck">
 <div class="deck-top">
@@ -151,7 +164,11 @@ ${lista(lang, itens, 6)}
       .slice(0, 2)
       .map(
         (c, i) =>
-          `<img src="${imagem(c.id)}" width="488" height="680" alt="${esc(c.name)}"${i ? "" : ' fetchpriority="high"'}>`,
+          abre(
+            c.id,
+            c.verso,
+            `<img src="${imagem(c.id)}" width="488" height="680" alt="${esc(c.name)}"${i ? "" : ' fetchpriority="high"'}>`,
+          ),
       )
       .join("")}</div>
 <div class="deck-say"><nav class="crumbs"><a href="${url(lang, "/precons")}">${T.preconsH1}</a></nav>
@@ -183,7 +200,7 @@ ${
     ? `<section class="set deck-moves"><h2>${esc(T["precons.destaques"])}</h2><ul class="covers">${destaques
         .map(
           ([nome, id]) =>
-            `<li><span class="cover"><img src="${imagem(id)}" width="146" height="204" loading="lazy" decoding="async" alt=""><b>${esc(nome)}</b></span></li>`,
+            `<li>${abre(id, versos.has(id), `<img src="${imagem(id)}" width="146" height="204" loading="lazy" decoding="async" alt=""><b>${esc(nome)}</b>`, ' class="cover"')}</li>`,
         )
         .join("")}</ul></section>`
     : ""
@@ -192,13 +209,17 @@ ${
       .map(
         ([k, cartas]) =>
           `<div><h3>${esc(T[`tipo.${k}`])} <small>${cartas.reduce((n, [, q]) => n + q, 0)}</small></h3><ul class="cards">${cartas
-            .map(([nome, q]) => `<li>${q > 1 ? `<b>${q}</b> ` : ""}${esc(nome)}</li>`)
+            .map(([nome, q, id, verso]) => {
+              const linha = `${q > 1 ? `<b>${q}</b> ` : ""}${esc(nome)}`;
+              return `<li>${id ? abre(id, verso, linha) : linha}</li>`;
+            })
             .join("")}</ul></div>`,
       )
       .join("\n")}</div></section>
 <section class="set"><h2>${esc(T["precons.parecidos"])}</h2>${lista(lang, parecidos(d))}</section>
 ${vizinhos.length ? `<section class="set"><h2>${esc(preencher(T.mesma, { colecao: d.set }))}</h2><ul class="covers">${capas}</ul></section>` : ""}
-</article>`;
+</article>
+${visor(lang)}`;
   }
 
   return { decks, comPagina, pagina, indice, deck, textos, tema, nomeTema };

@@ -48,6 +48,9 @@ const NAO_TRIBO = /^(Human|Warrior|Wizard|Soldier|Shaman|Cleric|Rogue|Druid|Knig
 const ORDEM = "WUBRG";
 const TIPOS = ["Creature", "Planeswalker", "Battle", "Artifact", "Enchantment", "Instant", "Sorcery", "Land"];
 
+// As que têm outra carta no verso, com imagem própria.
+const temVerso = (c) => /^(transform|modal_dfc|reversible_card)$/.test(c.layout);
+
 function perfil({ commander, mainBoard }) {
   const limpar = (lista) => lista.filter((c) => (!c.side || c.side === "a") && !c.isOversized);
   const chefes = limpar(commander),
@@ -95,7 +98,11 @@ function perfil({ commander, mainBoard }) {
     if (!t) continue;
     const linha = (lista[t] ||= new Map()),
       antes = linha.get(c.name);
-    linha.set(c.name, { n: (antes?.n || 0) + c.count, custo: c.manaValue });
+    linha.set(c.name, {
+      n: (antes?.n || 0) + c.count,
+      custo: c.manaValue,
+      foto: antes?.foto || [c.identifiers?.scryfallId || "", ...(temVerso(c) ? [1] : [])],
+    });
   }
   const contam = TEMAS.filter(([k]) => temas.includes(k)).map(([, conta]) => conta);
   const destaques = cartas
@@ -119,10 +126,10 @@ function perfil({ commander, mainBoard }) {
         t,
         [...lista[t]]
           .sort(([a, x], [b, y]) => x.custo - y.custo || (a < b ? -1 : 1))
-          .map(([nome, { n }]) => [nome, n]),
+          .map(([nome, { n, foto }]) => [nome, n, ...foto]),
       ]),
     ),
     destaques,
   };
 }
-module.exports = { perfil, CHAVES };
+module.exports = { perfil, temVerso, CHAVES };

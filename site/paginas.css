@@ -354,41 +354,36 @@ code {
 .finder-more > summary {
   display: none;
 }
-/* The five colors and colorless, as the letters players use. */
+/* The five colors and colorless, with the symbols of the game. */
 .pips {
   display: inline-flex;
   gap: 4px;
-  vertical-align: -3px;
+  vertical-align: -4px;
 }
-.pips i,
-.pip i {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
+:is(.pips, .pip) i {
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: #cfcbc7;
-  color: #14110e;
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 800;
-  line-height: 1;
-  box-shadow: 0 0 0 1px rgb(20 17 14 / 0.35);
+  background: center / 100% no-repeat;
+  box-shadow: -0.5px 1.5px 0 rgb(20 17 14 / 0.75);
 }
 i[data-c="w"] {
-  background: #f8f1c9;
+  background-image: url(img/mana-w.svg);
 }
 i[data-c="u"] {
-  background: #a8d8f2;
+  background-image: url(img/mana-u.svg);
 }
 i[data-c="b"] {
-  background: #a69b95;
+  background-image: url(img/mana-b.svg);
 }
 i[data-c="r"] {
-  background: #f4a386;
+  background-image: url(img/mana-r.svg);
 }
 i[data-c="g"] {
-  background: #97cfa6;
+  background-image: url(img/mana-g.svg);
+}
+i[data-c="c"] {
+  background-image: url(img/mana-c.svg);
 }
 .finder-colors {
   display: flex;
@@ -400,9 +395,9 @@ i[data-c="g"] {
   cursor: pointer;
 }
 .pip i {
+  display: block;
   width: 32px;
   height: 32px;
-  font-size: 15px;
   opacity: 0.62;
   transition: opacity 0.14s;
 }
@@ -602,6 +597,21 @@ i[data-c="g"] {
   display: flex;
   gap: calc(7 * var(--mm));
 }
+/* The cards of the page open large (pagina.js). */
+[data-card] {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: zoom-in;
+}
+[data-card]:active:not(:disabled) {
+  transform: none;
+}
 .deck-art img {
   display: block;
   width: calc(63 * 2.15 * var(--mm));
@@ -610,7 +620,7 @@ i[data-c="g"] {
   background: var(--slot);
   box-shadow: var(--contact);
 }
-.deck-art img + img {
+.deck-art button + button {
   margin-left: calc(-90 * var(--mm));
   translate: 0 calc(12 * var(--mm));
 }
@@ -751,9 +761,79 @@ i[data-c="g"] {
   list-style: none;
 }
 .cards li {
-  padding: 3px 0 2px;
   border-top: 1px solid var(--line);
   break-inside: avoid;
+}
+.cards button {
+  display: block;
+  width: 100%;
+  padding: 3px 0 2px;
+}
+.cards button:hover {
+  background: var(--panel-2);
+  box-shadow: -6px 0 0 var(--panel-2);
+}
+/* The card beside its name, while the mouse is there. */
+.card-peek {
+  position: fixed;
+  inset: auto;
+  width: 252px;
+  height: 351px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: var(--slot);
+  box-shadow: var(--lifted);
+  pointer-events: none;
+}
+.card-peek img,
+.card-view img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.card-view {
+  --alto: min(100dvh - 190px, 680px, (100vw - 56px) * 88 / 63);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 14px 16px;
+  overflow: hidden;
+}
+.card-view :is(header, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.card-view header b {
+  width: 0;
+  flex: 1;
+  font-size: 18px;
+  line-height: 1.25;
+}
+.card-view-slot {
+  width: calc(var(--alto) * 63 / 88);
+  height: var(--alto);
+  margin: 10px 0 12px;
+  overflow: hidden;
+  border-radius: 4.6% / 3.3%;
+  background: var(--slot);
+  touch-action: pan-y;
+}
+.card-view .icon-button {
+  width: 44px;
+  min-height: 44px;
+}
+.card-view svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .cards b {
   font-weight: 700;
@@ -766,7 +846,7 @@ i[data-c="g"] {
     width: calc(63 * 1.5 * var(--mm));
     height: calc(88 * 1.5 * var(--mm));
   }
-  .deck-art img + img {
+  .deck-art button + button {
     margin-left: calc(-70 * var(--mm));
   }
   .deck-facts {
@@ -846,6 +926,9 @@ i[data-c="g"] {
     width: 40px;
     height: 40px;
   }
+  .cards button {
+    padding: 9px 0 8px;
+  }
   .precon-list {
     gap: 26px;
   }
@@ -868,7 +951,7 @@ i[data-c="g"] {
     width: 189px;
     height: 264px;
   }
-  .deck-art img + img {
+  .deck-art button + button {
     margin-left: -120px;
   }
   .deck-facts {
