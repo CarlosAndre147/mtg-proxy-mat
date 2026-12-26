@@ -328,7 +328,6 @@
   "main.without.other": "Télécharger sans elles",
   "main.unknown.one": "Aucune carte ne s'appelle {list}.",
   "main.unknown.other": "{n} noms ne correspondent à aucune carte, comme {list}.",
-  "proof.open": "Ouvrir le PDF",
   "main.cancel": "Annuler",
   "main.pdf.prepare": "Préparation des images",
   "main.pdf.sheets": "Feuille {n} sur {total}",

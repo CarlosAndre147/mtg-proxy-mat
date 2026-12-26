@@ -17,6 +17,8 @@
           document.documentElement.dataset.theme = theme;
           document.querySelector('meta[name="color-scheme"]').content = theme;
         }
+        if (localStorage.getItem("proxy-table-panel") === "closed")
+          document.documentElement.dataset.panel = "closed";
       } catch {}
     </script>
     <link rel="preconnect" href="https://cards.scryfall.io" />
@@ -943,7 +945,8 @@
             data-i18n-title="workspace.close"
           >
             <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
+              <path class="for-drawer" d="M6 6l12 12M18 6L6 18" />
+              <path class="for-side" d="M5 6l6 6-6 6M12 6l6 6-6 6" />
             </svg>
           </button>
         </div>
@@ -1064,6 +1067,17 @@
           <div id="changed-offer" class="changed-offer" hidden>
             <p id="changed-text" role="status"></p>
             <button
+              id="changed-ignore"
+              class="icon-button"
+              type="button"
+              data-i18n-aria="workspace.close"
+              data-i18n-title="workspace.close"
+            >
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+            <button
               id="changed-download"
               type="button"
               data-i18n="ready.onlyChanged"
@@ -1106,7 +1120,11 @@
           type="button"
           aria-controls="print-panel"
           aria-expanded="false"
+          data-i18n-title="workspace.print"
         >
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+            <path d="M19 6l-6 6 6 6M12 6l-6 6 6 6" />
+          </svg>
           <span id="bar-paper"></span><b id="bar-sheets"></b>
         </button>
         <button
@@ -1502,14 +1520,6 @@
     >
       <div class="proof-head">
         <h2 id="proof-name"></h2>
-        <a
-          id="proof-open"
-          class="quiet-link"
-          target="_blank"
-          data-i18n="proof.open"
-          hidden
-          >Open the PDF</a
-        >
         <button
           id="proof-save"
           class="primary"
@@ -1534,6 +1544,13 @@
       <div id="proof-stage" class="proof-stage">
         <div id="proof-pile" class="proof-pile" aria-hidden="true"></div>
         <iframe id="proof-frame" hidden></iframe>
+        <ol
+          id="proof-list"
+          class="proof-list"
+          tabindex="0"
+          aria-labelledby="proof-name"
+          hidden
+        ></ol>
       </div>
       <div id="proof-status" class="proof-status">
         <span id="proof-text" role="status"></span>

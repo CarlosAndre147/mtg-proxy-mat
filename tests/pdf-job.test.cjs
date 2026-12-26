@@ -37,6 +37,7 @@ function page({
     doc[name] = () => {};
   const node = { addEventListener() {}, style: {} };
   const ctx = vm.createContext({
+    Blob,
     window: {
       jspdf: {
         jsPDF: function () {

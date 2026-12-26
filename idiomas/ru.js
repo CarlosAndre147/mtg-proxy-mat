@@ -346,7 +346,6 @@
   "main.unknown.few": "Нет карт с такими названиями: {list} (всего {n}).",
   "main.unknown.many": "Нет карт с такими названиями: {list} (всего {n}).",
   "main.unknown.other": "Нет карт с такими названиями: {list} (всего {n}).",
-  "proof.open": "Открыть PDF",
   "main.cancel": "Отмена",
   "main.pdf.prepare": "Готовим изображения",
   "main.pdf.sheets": "Лист {n} из {total}",

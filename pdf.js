@@ -263,7 +263,7 @@ async function drawPdf(pages, options, { signal, progress, onSheet }) {
         corners: prepared.corners,
       };
       embedded.set(key, face);
-      if (onSheet && data.length && typeof data !== "string") {
+      if (onSheet && data?.length && typeof data !== "string") {
         views.set(key, new Blob([data], { type: "image/jpeg" }));
         if (views.size > VIEWS) views.delete(views.keys().next().value);
       }

@@ -328,7 +328,6 @@
   "main.without.other": "Scarica senza",
   "main.unknown.one": "Nessuna carta si chiama {list}.",
   "main.unknown.other": "{n} nomi non corrispondono a nessuna carta, come {list}.",
-  "proof.open": "Apri il PDF",
   "main.cancel": "Annulla",
   "main.pdf.prepare": "Preparo le immagini",
   "main.pdf.sheets": "Foglio {n} di {total}",

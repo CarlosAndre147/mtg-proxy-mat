@@ -45,10 +45,10 @@
   line-gap-override: 0%;
   font-display: swap;
   src: url(fonts/overpass-latin-ext.woff2) format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
-    U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
-    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
-    U+A720-A7FF;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
   font-family: Overpass;
@@ -59,9 +59,10 @@
   line-gap-override: 0%;
   font-display: swap;
   src: url(fonts/overpass-latin.woff2) format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
-    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
 }
 
 :root {
@@ -348,7 +349,8 @@ button.primary,
     0 2px 0 var(--yellow-edge),
     0 3px 4px rgb(0 0 0 / 0.35);
 }
-:is(dialog, .paper, .imp, .notice, .workspace-menu) :is(button.primary, .action) {
+:is(dialog, .paper, .imp, .notice, .workspace-menu)
+  :is(button.primary, .action) {
   --accent: var(--ink);
 }
 button.primary:hover:not(:disabled),
@@ -851,8 +853,7 @@ button.dialog-close {
   container: proof / size;
   overflow: hidden;
   background-color: var(--mat);
-  background-image:
-    var(--grid), url(img/mat-cuts.svg), url(img/mat-grain.webp);
+  background-image: var(--grid), url(img/mat-cuts.svg), url(img/mat-grain.webp);
   background-size:
     calc(50 * var(--mm)) calc(50 * var(--mm)),
     1180px 860px,
@@ -869,16 +870,13 @@ button.dialog-close {
   grid-area: 1 / 1;
   width: min(84cqi, calc(88cqb * var(--w) / var(--h)));
   rotate: var(--lean);
-  animation: fall 0.34s cubic-bezier(0.22, 0.8, 0.3, 1);
+  animation: fall 0.42s cubic-bezier(0.16, 0.84, 0.32, 1);
 }
+/* Out of the printer: whole and opaque, down onto the ones already there. */
 @keyframes fall {
   from {
-    opacity: 0;
-    transform: translateY(-7%) scale(1.045);
-    box-shadow: 0 30px 50px rgb(0 0 0 / 0.4);
-  }
-  45% {
-    opacity: 1;
+    transform: translateY(-100cqb) rotate(0.8deg);
+    box-shadow: 0 26px 40px rgb(0 0 0 / 0.45);
   }
 }
 #proof-frame {
@@ -888,6 +886,28 @@ button.dialog-close {
   height: 100%;
   border: 0;
   animation: appear 0.3s linear;
+}
+/* Where the browser has no reader for the file, its sheets lie one under the
+ * other on the mat. */
+.proof-list {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 14px;
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.proof-list li {
+  width: min(100%, 720px);
+  aspect-ratio: var(--w) / var(--h);
+  background: #fff;
+  box-shadow: var(--contact);
+  transform-origin: 0 0;
 }
 .proof-status {
   display: grid;
@@ -912,42 +932,50 @@ button.dialog-close {
 [data-state="ready"] .proof-track {
   visibility: hidden;
 }
+/* The whole screen of a phone, with the download where the thumb is. */
 @media (max-width: 700px), (max-height: 500px) {
-  .proof-dialog {
+  dialog#proof-dialog {
     width: 100vw;
     max-width: none;
     height: 100dvh;
+    max-height: none;
+    padding: 0;
   }
-  .proof-head {
-    padding: 8px 8px 8px 14px;
-    gap: 8px 12px;
+  .proof-dialog[open] {
+    grid-template: auto minmax(0, 1fr) 3px auto / minmax(0, 1fr) auto;
+  }
+  .proof-head,
+  .proof-status {
+    display: contents;
   }
   .proof-head h2 {
+    grid-area: 1 / 1 / 2 / 3;
+    margin-right: 56px;
+    align-self: center;
+    padding-left: 14px;
     font-size: 16px;
-  }
-  .proof-head .primary {
-    padding-inline: 16px;
-  }
-}
-@media (max-width: 479px) {
-  .proof-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .proof-head h2 {
-    grid-area: 1 / 1;
   }
   .proof-head .icon-button {
     grid-area: 1 / 2;
+    justify-self: end;
+    width: 48px;
+    height: 48px;
+  }
+  .proof-stage {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+  .proof-track {
+    grid-area: 3 / 1 / 4 / 3;
+  }
+  #proof-text {
+    grid-area: 4 / 1;
+    align-self: center;
+    padding-left: 14px;
   }
   .proof-head .primary {
-    grid-column: 1 / 3;
-    width: 100%;
-  }
-  .proof-head a:not([hidden]) {
-    grid-column: 1 / 3;
-    justify-self: center;
-    order: 1;
+    grid-area: 4 / 2;
+    min-height: 46px;
+    margin: 7px 10px calc(10px + env(safe-area-inset-bottom)) 14px;
   }
 }
 /* The PDF is made: on one side what to set in the program that prints it,
@@ -1286,8 +1314,7 @@ button.dialog-close {
   position: relative;
   margin: 0 calc(10 * var(--mm));
   border: 1px solid var(--grid-line);
-  background:
-    var(--grid) 0 0 / calc(50 * var(--mm)) calc(50 * var(--mm));
+  background: var(--grid) 0 0 / calc(50 * var(--mm)) calc(50 * var(--mm));
 }
 .workspace {
   display: grid;
@@ -1566,8 +1593,7 @@ button.dialog-close {
   margin: 0 calc(-10 * var(--mm));
   padding: 0 calc(10 * var(--mm));
   background-color: var(--mat);
-  background-image:
-    var(--grid), url(img/mat-cuts.svg), url(img/mat-grain.webp);
+  background-image: var(--grid), url(img/mat-cuts.svg), url(img/mat-grain.webp);
   background-position:
     calc(10 * var(--mm) + 1px) calc(var(--header) + 1px),
     0 0,
@@ -1758,7 +1784,13 @@ input#card-zoom {
   gap: 14px;
 }
 #deck-section.off-cards
-  :is(#card-search, #card-filters, #card-filter-select, #card-grid, #review-empty) {
+  :is(
+    #card-search,
+    #card-filters,
+    #card-filter-select,
+    #card-grid,
+    #review-empty
+  ) {
   display: none;
 }
 #deck-section.off-cards .deck-bar .icon-button {
@@ -2946,7 +2978,9 @@ button.tile-add:hover:not(:disabled) {
   width: calc(var(--w) * var(--u));
   height: calc(var(--h) * var(--u));
   background: var(--sheet);
-  box-shadow: 0 0 0 0.5px rgb(22 30 38 / 0.5), 0 1px 2px rgb(0 0 0 / 0.3);
+  box-shadow:
+    0 0 0 0.5px rgb(22 30 38 / 0.5),
+    0 1px 2px rgb(0 0 0 / 0.3);
 }
 .paper-choice i::before {
   content: "";
@@ -2958,8 +2992,8 @@ button.tile-add:hover:not(:disabled) {
   background:
     linear-gradient(90deg, transparent 88%, var(--sheet) 88%) 0 0 /
       calc(63 * var(--u)) calc(88 * var(--u)),
-    linear-gradient(transparent 91%, var(--sheet) 91%) 0 0 /
-      calc(63 * var(--u)) calc(88 * var(--u)),
+    linear-gradient(transparent 91%, var(--sheet) 91%) 0 0 / calc(63 * var(--u))
+      calc(88 * var(--u)),
     #4a525a;
 }
 .paper-choice[data-paper="a4"] i {
@@ -3071,7 +3105,10 @@ button.tile-add:hover:not(:disabled) {
 }
 /* With the price of a sheet known, each deck has its own. */
 .deck-sheets > summary:has(> :nth-child(3)) {
-  grid-template-columns: 12px minmax(0, 1fr) max-content minmax(72px, max-content);
+  grid-template-columns: 12px minmax(0, 1fr) max-content minmax(
+      72px,
+      max-content
+    );
 }
 .deck-sheets > summary::before {
   content: "";
@@ -3167,12 +3204,20 @@ button.tile-add:hover:not(:disabled) {
 }
 .changed-offer.notice {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   justify-items: start;
   gap: 10px;
   margin: 0 0 4px;
   padding: 12px 14px;
   color: var(--text);
   font-size: inherit;
+}
+#changed-ignore {
+  margin: -8px -10px 0 0;
+}
+#changed-download {
+  grid-column: 1 / -1;
 }
 .print-actions > p {
   text-wrap: pretty;
@@ -3212,8 +3257,133 @@ button.tile-add:hover:not(:disabled) {
 .print-bar {
   display: none;
 }
+.print-bar button {
+  min-height: 46px;
+}
+#bar-note {
+  flex: 1 0 100%;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+#bar-note.error-text {
+  color: var(--danger);
+}
+#bar-note:empty,
+.pdf-running #bar-note {
+  display: none;
+}
+#open-print-panel {
+  display: grid;
+  align-content: center;
+  padding: 0;
+  border: 0;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+#open-print-panel:hover:not(:disabled) {
+  background: none;
+}
+#open-print-panel span {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 400;
+}
+#bar-download {
+  margin-left: auto;
+  min-width: 220px;
+  font-size: 16px;
+}
+#bar-progress {
+  flex: 1;
+}
+#bar-note button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#open-print-panel svg {
+  display: none;
+}
+.print-panel-head .for-side {
+  display: none;
+}
 
 /* ---- Wide and narrow windows ---- */
+
+/* On wide windows the panel can be put away. What is left of it is a slip in
+ * the corner with the paper, the sheets and the download. */
+@media (min-width: 1001px) {
+  .print-panel {
+    position: relative;
+    z-index: 5;
+  }
+  .print-panel-head {
+    display: flex;
+    padding: 0 0 8px;
+  }
+  .print-panel-head h2 {
+    font-size: 17px;
+  }
+  .print-panel-head .icon-button {
+    margin: -6px -8px -6px 0;
+  }
+  .print-panel-head .for-side {
+    display: inline;
+  }
+  .print-panel-head .for-drawer {
+    display: none;
+  }
+  [data-panel="closed"] .workspace {
+    grid-template-columns: calc(110 * var(--mm)) minmax(0, 1fr);
+  }
+  [data-panel="closed"] .print-panel {
+    display: none;
+  }
+  [data-panel="closed"] .review-workspace {
+    padding-bottom: calc(60 * var(--mm));
+  }
+  [data-panel="closed"] body:not(.no-decks) .print-bar {
+    position: absolute;
+    z-index: 5;
+    right: calc(10 * var(--mm));
+    bottom: calc(10 * var(--mm));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    width: 372px;
+    padding: 12px 12px 12px 14px;
+    box-shadow: var(--lifted);
+  }
+  #open-print-panel {
+    grid-template-columns: auto auto;
+    column-gap: 10px;
+    text-decoration: none;
+  }
+  #open-print-panel svg {
+    display: block;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  #open-print-panel:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  #bar-download {
+    flex: 1;
+    min-width: 0;
+  }
+}
 
 /* The panel becomes a sheet that slides in; paper, sheets and the download
  * stay in reach on the bar. */
@@ -3268,49 +3438,6 @@ button.tile-add:hover:not(:disabled) {
     margin: 0 -1px;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
     background: var(--mat-deep);
-  }
-  .print-bar button {
-    min-height: 46px;
-  }
-  #bar-note {
-    flex: 1 0 100%;
-    color: var(--muted);
-    font-size: 13.5px;
-  }
-  #bar-note.error-text {
-    color: var(--danger);
-  }
-  #bar-note:empty,
-  .pdf-running #bar-note {
-    display: none;
-  }
-  #open-print-panel {
-    display: grid;
-    align-content: center;
-    padding: 0;
-    border: 0;
-    line-height: 1.3;
-    text-align: left;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-    white-space: nowrap;
-  }
-  #open-print-panel:hover:not(:disabled) {
-    background: none;
-  }
-  #open-print-panel span {
-    color: var(--muted);
-    font-size: 13.5px;
-    font-weight: 400;
-  }
-  #bar-download {
-    margin-left: auto;
-    min-width: 220px;
-    font-size: 16px;
-  }
-  #bar-progress {
-    flex: 1;
   }
 }
 @media (max-width: 760px) {

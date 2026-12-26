@@ -37,10 +37,25 @@ window.ReadyUI = (() => {
     doc.end();
     svg.setAttribute("viewBox", `${at.x - 6} ${at.y - 4} 118 8`);
   }
+  // Whoever closes the offer does not see it again until the next PDF.
+  const ignoredKey = "proxy-table-changes-ignored";
+  let ignored = 0;
+  try {
+    ignored = +localStorage.getItem(ignoredKey) || 0;
+  } catch {}
+  $("changed-ignore").addEventListener("click", () => {
+    ignored = SessionUI.changedSincePdf()?.since || 0;
+    try {
+      localStorage.setItem(ignoredKey, ignored);
+    } catch {}
+    render();
+    $("generate-btn").focus();
+  });
   function render() {
     const changed = SessionUI.changedSincePdf?.() ?? null,
       some = !!changed?.cards;
-    offer.hidden = !changed;
+    offer.hidden = !changed || (some && changed.since <= ignored);
+    $("changed-ignore").hidden = !some;
     // Something to act on is a slip of paper; nothing to do is one line.
     offer.classList.toggle("notice", some);
     only.hidden = !some;

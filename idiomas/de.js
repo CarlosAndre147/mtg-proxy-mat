@@ -328,7 +328,6 @@
   "main.without.other": "Ohne sie herunterladen",
   "main.unknown.one": "Keine Karte heißt {list}.",
   "main.unknown.other": "{n} Namen passen zu keiner Karte, zum Beispiel {list}.",
-  "proof.open": "PDF öffnen",
   "main.cancel": "Abbrechen",
   "main.pdf.prepare": "Bilder werden vorbereitet",
   "main.pdf.sheets": "Bogen {n} von {total}",

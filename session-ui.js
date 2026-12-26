@@ -739,6 +739,15 @@ window.SessionUI = (() => {
       cards: left.cards,
       sheets: C.buildPages(left.decks, settings).length,
       all: { cards, sheets: C.buildPages(decks, settings).length },
+      // When the last of those PDFs was made.
+      since: Math.max(
+        0,
+        ...decks
+          .filter((d) => d.selected !== false)
+          .flatMap((d) => d.history?.events || [])
+          .filter((e) => e.type === "pdf")
+          .map((e) => e.to),
+      ),
     };
   }
   // Called by pdf.js once the file was saved.

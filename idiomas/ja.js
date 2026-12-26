@@ -328,7 +328,6 @@
   "main.without.other": "これらのカードなしでダウンロード",
   "main.unknown.one": "「{list}」というカードは見つかりません。",
   "main.unknown.other": "{list}など、{n}枚分の名前に一致するカードがありません。",
-  "proof.open": "PDFを開く",
   "main.cancel": "キャンセル",
   "main.pdf.prepare": "画像を準備しています",
   "main.pdf.sheets": "用紙 {n}/{total}",

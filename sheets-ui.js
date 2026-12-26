@@ -194,10 +194,7 @@ window.SheetsUI = (() => {
       place.style.left = ((g.marginX + (at % g.cols) * g.cw) / g.w) * 100 + "%";
       place.style.top =
         ((g.marginY + Math.floor(at / g.cols) * g.ch) / g.h) * 100 + "%";
-      place.setAttribute(
-        "aria-label",
-        slot.card.printedName || slot.card.name,
-      );
+      place.setAttribute("aria-label", slot.card.printedName || slot.card.name);
       img.alt = "";
       img.decoding = "async";
       img.draggable = false;
@@ -220,7 +217,8 @@ window.SheetsUI = (() => {
     return figure;
   }
   function render(decks = SessionUI.decks(), activeId) {
-    const active = decks.find((d) => d.id === activeId) || SessionUI.activeDeck();
+    const active =
+      decks.find((d) => d.id === activeId) || SessionUI.activeDeck();
     // A deck on its way is looked at card by card.
     if (window.DeckGhost?.isOpen() && mode !== "cards") setMode("cards", false);
     if (mode === "history" && !window.HistoryUI?.available) mode = "cards";
@@ -245,7 +243,8 @@ window.SheetsUI = (() => {
       g = C.layout(options.paper, options.size),
       pages = C.buildPages(decks, options),
       many = decks.filter((d) => d.selected !== false).length > 1,
-      inPdf = active && pages.some((p) => p.some((s) => s.deckId === active.id));
+      inPdf =
+        active && pages.some((p) => p.some((s) => s.deckId === active.id));
     note.hidden = inPdf || !active;
     note.textContent = inPdf
       ? ""
@@ -349,14 +348,18 @@ window.SheetsUI = (() => {
         .get(figure)
         .map(([img], index) => [
           img,
-          sources[index]
-            ? own(sources[index])
-            : page[index].url,
+          sources[index] ? own(sources[index]) : page[index].url,
         ]);
     near.unobserve(figure);
     paper.inert = true;
     pending.set(paper, images);
-    for (const [img, url] of images) showImageSource(img, url);
+    for (const [img, url] of images) {
+      showImageSource(img, url);
+      // The page only hears of images that are already in it.
+      img.addEventListener("load", () =>
+        img.classList.add("is-loaded", "is-instant"),
+      );
+    }
     await Promise.race([
       Promise.all(images.map(([img]) => img.decode().catch(() => {}))),
       new Promise((done) => setTimeout(done, 1500)),
@@ -366,7 +369,8 @@ window.SheetsUI = (() => {
   function discard(paper) {
     for (const [img, url] of pending.get(paper) || []) {
       dropImageSource(img);
-      if (url.startsWith("blob:") && blobs.delete(url)) URL.revokeObjectURL(url);
+      if (url.startsWith("blob:") && blobs.delete(url))
+        URL.revokeObjectURL(url);
     }
     paper.remove();
   }

@@ -1,12 +1,15 @@
 /* The PDF before it is saved. While it is made, each sheet falls on the pile
- * with its cards; then the file itself opens in the same place. */
+ * with its cards; then the file itself opens in the same place, or, where the
+ * browser cannot show it there, its sheets one under the other. */
 (() => {
   const dialog = $("proof-dialog"),
     stage = $("proof-stage"),
     pile = $("proof-pile"),
     frame = $("proof-frame"),
     save = $("proof-save"),
-    visit = $("proof-open"),
+    list = $("proof-list"),
+    still = matchMedia("(prefers-reduced-motion: reduce)"),
+    HOLD = 150e6, // bytes of images kept for the list; past it, their addresses
     KEPT = 4, // sheets left in sight under the last one
     REST = 170, // ms between two falls; faster than this only the last falls
     LEAN = [-1.1, 0.8, -0.4, 1.3, -0.8, 0.5];
@@ -36,7 +39,8 @@
         pages.length,
         images.get(number),
       );
-    for (const n of images.keys()) if (n > 1 && n <= number) images.delete(n);
+    if (inside)
+      for (const n of images.keys()) if (n > 1 && n <= number) images.delete(n);
     if (mine !== round || number < top) return SheetsUI.discard(sheet);
     top = number;
     sheet.style.setProperty("--lean", LEAN[number % LEAN.length] + "deg");
@@ -63,12 +67,97 @@
     timer = waiting = fell = top = 0;
     round++;
     for (const sheet of [...pile.children]) SheetsUI.discard(sheet);
+    near.disconnect();
+    for (const place of list.children)
+      if (place.firstChild) SheetsUI.discard(place.firstChild);
+    list.replaceChildren();
+    list.hidden = true;
+    held = 0;
     frame.removeAttribute("src");
     if (file) URL.revokeObjectURL(file.url);
     file = null;
     pages = [];
     images.clear();
   }
+
+  /* ---- The sheets one under the other ---- */
+
+  let held = 0;
+  // Only the sheets close to the view hold their images.
+  const near = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        target.near = isIntersecting;
+        if (isIntersecting) fill(target);
+        else if (target.firstChild) SheetsUI.discard(target.firstChild);
+      }
+    },
+    { root: list, rootMargin: "120% 0px" },
+  );
+  async function fill(place) {
+    if (place.firstChild || place.coming) return;
+    const mine = round,
+      number = +place.value;
+    place.coming = true;
+    const sheet = await SheetsUI.picture(
+      pages[number - 1],
+      SessionUI.options(),
+      number,
+      pages.length,
+      images.get(number),
+    );
+    place.coming = false;
+    if (mine === round && place.near) place.append(sheet);
+    else SheetsUI.discard(sheet);
+  }
+  function tellSheet() {
+    const middle = list.scrollTop + list.clientHeight / 2,
+      place =
+        [...list.children].findLast((el) => el.offsetTop <= middle) ||
+        list.firstChild,
+      text = t("main.pdf.sheets", { n: place.value, total: pages.length });
+    if ($("proof-text").textContent !== text)
+      $("proof-text").textContent = text;
+  }
+  list.addEventListener("scroll", () => file && tellSheet(), {
+    passive: true,
+  });
+  async function spread() {
+    clearTimeout(timer);
+    timer = waiting = 0;
+    const mine = ++round,
+      last = pile.lastElementChild;
+    list.replaceChildren(
+      ...pages.map((_, index) => {
+        const place = document.createElement("li");
+        place.value = index + 1;
+        return place;
+      }),
+    );
+    const first = list.firstChild;
+    first.near = true;
+    await fill(first);
+    if (mine !== round) return;
+    // The first sheet leaves the pile for the top of the list.
+    const was = last.getBoundingClientRect();
+    list.hidden = false;
+    list.scrollTop = 0;
+    const now = first.getBoundingClientRect();
+    for (const sheet of [...pile.children]) SheetsUI.discard(sheet);
+    if (!still.matches)
+      first.animate(
+        {
+          transform: [
+            `translate(${was.left - now.left}px, ${was.top - now.top}px) scale(${was.width / now.width})`,
+            "none",
+          ],
+        },
+        { duration: 320, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+      );
+    tellSheet();
+    for (const place of list.children) near.observe(place);
+  }
+
   function open() {
     clear();
     const options = SessionUI.options(),
@@ -91,7 +180,7 @@
     pile.append(blank);
     dialog.dataset.state = "making";
     save.disabled = true;
-    frame.hidden = visit.hidden = true;
+    frame.hidden = true;
     dialog.showModal();
   }
   document.addEventListener("pdfprogress", ({ detail }) => {
@@ -106,7 +195,9 @@
     else if (phase === "save") next(sheet);
   });
   document.addEventListener("pdfsheet", ({ detail }) => {
-    if (dialog.open) images.set(detail.sheet, detail.images);
+    if (!dialog.open) return;
+    for (const blob of detail.images) held += blob?.size || 0;
+    if (inside || held < HOLD) images.set(detail.sheet, detail.images);
   });
   document.addEventListener("pdfdone", ({ detail }) => {
     if (!detail?.preview || !dialog.open) return;
@@ -117,20 +208,8 @@
     });
     save.disabled = false;
     save.focus();
-    visit.href = file.url;
-    visit.hidden = inside;
-    // The first sheet stays on top: the last one may hold a single card.
     if (!inside) {
-      round++;
-      SheetsUI.picture(
-        pages[0],
-        SessionUI.options(),
-        1,
-        pages.length,
-        images.get(1),
-      ).then(
-        (sheet) => (file ? pile.append(sheet) : SheetsUI.discard(sheet)),
-      );
+      spread();
       return;
     }
     frame.title = file.name;

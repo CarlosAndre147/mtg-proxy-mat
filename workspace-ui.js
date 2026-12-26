@@ -35,8 +35,7 @@ window.WorkspaceUI = (() => {
     importHome = document.createComment("controls");
   importer.before(importHome);
   function placeImport(shown) {
-    const over =
-      shown && view === "table" && SessionUI.decks().length > 0;
+    const over = shown && view === "table" && SessionUI.decks().length > 0;
     if (over) {
       importDialog.append(importer);
       importer.hidden = false;
@@ -52,9 +51,7 @@ window.WorkspaceUI = (() => {
   });
   function markView() {
     root.dataset.view = view;
-    for (const link of document.querySelectorAll(
-      ".site-nav a, .menu-nav a",
-    )) {
+    for (const link of document.querySelectorAll(".site-nav a, .menu-nav a")) {
       const table = link.hasAttribute("data-table"),
         home = !table && link.pathname === location.pathname;
       if (table ? view === "table" : home && view === "home")
@@ -256,9 +253,7 @@ window.WorkspaceUI = (() => {
           : "";
     }
     $("bar-paper").textContent = settings.paper.toUpperCase();
-    $("bar-sheets").textContent = sheetsText(
-      comparison[settings.paper].sheets,
-    );
+    $("bar-sheets").textContent = sheetsText(comparison[settings.paper].sheets);
   }
   function categoryTable(categories) {
     const table = node("table", null, "composition-table"),
@@ -310,7 +305,9 @@ window.WorkspaceUI = (() => {
     const bar = document.querySelector("#deck-section .deck-bar"),
       edge = bar.getBoundingClientRect().bottom,
       seen = [
-        ...document.querySelectorAll("#deck-section :is(.card-tile, .pdf-sheet)"),
+        ...document.querySelectorAll(
+          "#deck-section :is(.card-tile, .pdf-sheet)",
+        ),
       ].find((el) => el.getBoundingClientRect().bottom > edge + 8),
       before = seen?.getBoundingClientRect().top;
     zoom(+zoomer.value);
@@ -442,9 +439,7 @@ window.WorkspaceUI = (() => {
         deckId,
         card.qty,
         // A sharper scan of the same card is no change to the deck.
-        card.scanSwap?.from ||
-          card.prints?.[card.printIndex]?.id ||
-          card.name,
+        card.scanSwap?.from || card.prints?.[card.printIndex]?.id || card.name,
       ]),
     ]);
   // The bar of small screens repeats what the closed panel would say.
@@ -452,9 +447,18 @@ window.WorkspaceUI = (() => {
     const note = $("bar-note"),
       blocked = $("print-blocked-note"),
       result = $("pdf-result");
-    note.textContent = blocked.hidden
-      ? result.firstChild?.textContent || ""
-      : $("print-blocked-text").textContent;
+    const text = blocked.hidden
+        ? result.firstChild?.textContent || ""
+        : $("print-blocked-text").textContent,
+      ways = !blocked.hidden || result.querySelector("button");
+    note.textContent = ways ? "" : text;
+    // The ways out are in the panel, and the text takes there.
+    if (ways) {
+      const way = node("button", text);
+      way.type = "button";
+      way.addEventListener("click", () => $("open-print-panel").click());
+      note.append(way);
+    }
     note.classList.toggle(
       "error-text",
       !blocked.hidden || result.classList.contains("error-text"),
@@ -478,8 +482,7 @@ window.WorkspaceUI = (() => {
         phase === "prepare" || phase === "save"
           ? t("main.pdf." + phase)
           : t("main.pdf.sheets", { n: sheet, total }),
-      done =
-        phase === "save" ? 1 : total ? Math.max(0, sheet - 1) / total : 0;
+      done = phase === "save" ? 1 : total ? Math.max(0, sheet - 1) / total : 0;
     const from = starters.indexOf(document.activeElement);
     document.body.classList.add("pdf-running");
     for (const [box, label, bar] of meters) {
@@ -525,7 +528,8 @@ window.WorkspaceUI = (() => {
             [
               "main.otherEdition",
               () => {
-                if (deck !== SessionUI.activeDeck()) SessionUI.switchDeck(deck.id);
+                if (deck !== SessionUI.activeDeck())
+                  SessionUI.switchDeck(deck.id);
                 printPanel(false);
                 window.CardDetail?.open(card);
               },
@@ -580,8 +584,94 @@ window.WorkspaceUI = (() => {
     if (open) $("close-print-panel").focus();
     else if (narrow.matches) $("open-print-panel").focus();
   }
-  $("open-print-panel").addEventListener("click", () => printPanel(true));
-  $("close-print-panel").addEventListener("click", () => printPanel(false));
+  $("open-print-panel").addEventListener("click", () =>
+    narrow.matches ? printPanel(true) : sidePanel(true),
+  );
+  $("close-print-panel").addEventListener("click", () =>
+    narrow.matches ? printPanel(false) : sidePanel(false),
+  );
+
+  /* ---- And put away on wide ones ---- */
+
+  const bar = document.querySelector(".print-bar"),
+    page = document.documentElement,
+    tiles = "#deck-section :is(.card-tile, .pdf-sheet, .card-row)",
+    GLIDE = { duration: 280, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" };
+  // On the mat the bar is part of the mat; put away, it is a slip of paper.
+  const asSlip = () =>
+    bar.classList.toggle(
+      "paper",
+      !narrow.matches && page.dataset.panel === "closed",
+    );
+  function sidePanel(open) {
+    if ((page.dataset.panel !== "closed") === open) return;
+    for (const running of panel.getAnimations()) running.cancel();
+    panel.removeAttribute("style");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches,
+      edge = document
+        .querySelector("#deck-section .deck-bar")
+        .getBoundingClientRect().bottom,
+      before = new Map();
+    for (const el of document.querySelectorAll(tiles)) {
+      const r = el.getBoundingClientRect();
+      if (r.width) before.set(el, r);
+    }
+    const seen = [...before].find(([, r]) => r.bottom > edge + 8),
+      place = panel.getBoundingClientRect();
+    if (open) delete page.dataset.panel;
+    else page.dataset.panel = "closed";
+    try {
+      if (open) localStorage.removeItem("proxy-table-panel");
+      else localStorage.setItem("proxy-table-panel", "closed");
+    } catch {}
+    asSlip();
+    // The card at the top of the view stays in it.
+    if (seen && pane.scrollTop > 0)
+      pane.scrollTop += seen[0].getBoundingClientRect().top - seen[1].top;
+    $(open ? "close-print-panel" : "open-print-panel").focus({
+      preventScroll: true,
+    });
+    if (still) {
+      (open ? panel : bar).animate({ opacity: [0, 1] }, 160);
+      return;
+    }
+    // Cards slide on the mat to their new places, those in view and no more.
+    const inView = (r) => r.bottom > 0 && r.top < innerHeight;
+    for (const [el, was] of before) {
+      const now = el.getBoundingClientRect(),
+        x = was.left - now.left,
+        y = was.top - now.top;
+      if ((x || y) && (inView(was) || inView(now)))
+        el.animate({ transform: [`translate(${x}px, ${y}px)`, "none"] }, GLIDE);
+    }
+    if (open) {
+      const by = innerWidth - panel.getBoundingClientRect().left;
+      panel.animate({ transform: [`translateX(${by}px)`, "none"] }, GLIDE);
+    } else {
+      Object.assign(panel.style, {
+        display: "flex",
+        position: "fixed",
+        left: place.left + "px",
+        top: place.top + "px",
+        width: place.width + "px",
+        height: place.height + "px",
+        margin: 0,
+        maxHeight: "none",
+      });
+      const leaving = panel.animate(
+        { transform: ["none", `translateX(${innerWidth - place.left}px)`] },
+        { duration: 220, easing: "ease-in" },
+      );
+      leaving.onfinish = leaving.oncancel = () =>
+        panel.removeAttribute("style");
+      bar.animate(
+        { transform: [`translateY(${bar.offsetHeight + 40}px)`, "none"] },
+        { ...GLIDE, delay: 120, fill: "backwards" },
+      );
+    }
+  }
+  asSlip();
+  narrow.addEventListener("change", asSlip);
   backdrop.addEventListener("click", () => printPanel(false));
   narrow.addEventListener("change", () => printPanel(false));
   document.addEventListener("keydown", (e) => {
@@ -683,7 +773,10 @@ window.WorkspaceUI = (() => {
   showLanguage();
   language.addEventListener("change", async () => {
     if (!pageLang) return setUiLang(language.value);
-    await openLanguage(language.value, language.value === "en" ? "/" : "/" + language.value);
+    await openLanguage(
+      language.value,
+      language.value === "en" ? "/" : "/" + language.value,
+    );
   });
   // The decks go to the disk before the page changes.
   async function openLanguage(code, address) {

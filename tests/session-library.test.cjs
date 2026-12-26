@@ -624,6 +624,8 @@ test("what is left to print since the last PDF, across the chosen decks", async 
   await page.edit(0, 3);
   const left = page.ui.changedSincePdf();
   assert.deepEqual([left.cards, left.sheets, left.all.cards], [2, 1, 4]);
+  // Closing the offer holds until a later PDF than this one.
+  assert.equal(left.since, page.ui.history("d1").events[1].to);
   // It survives closing the page.
   assert.equal(page.ui.history("d1").events[1].type, "pdf");
 });
