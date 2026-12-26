@@ -330,5 +330,5 @@ window.SheetsUI = (() => {
       setTimeout(() => slotOf(card)?.focus({ preventScroll: true }));
   });
   document.addEventListener("uilangchange", () => render());
-  return { render, mode: () => mode, show: setMode };
+  return { render, mode: () => mode, show: setMode, sketch };
 })();

@@ -645,6 +645,86 @@ button.dialog-close {
   gap: 10px;
   margin-top: 20px;
 }
+/* The PDF is made: on one side what to set in the program that prints it,
+ * on the other the ruler that proves it. */
+.ready-dialog {
+  width: calc(190 * var(--mm) + 100px);
+  max-width: calc(100vw - 24px);
+  padding: 28px;
+}
+.ready-dialog[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.ready-dialog h3 {
+  margin: 0 32px 10px 0;
+  font-size: 20px;
+  font-weight: 800;
+  text-wrap: balance;
+}
+.ready-dialog p {
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+.ready-file p + p {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.ready-file button {
+  margin-top: 18px;
+}
+.ready-check {
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.ready-check h3 {
+  font-size: 17px;
+}
+/* The printed ruler and a steel one under it, zero on zero, at one scale. */
+.ready-ruler {
+  --u: min(var(--mm), (100vw - 80px) / 181);
+  position: relative;
+  width: calc(181 * var(--u));
+  height: calc(20px + 26 * var(--u));
+  margin-top: 16px;
+}
+/* The numbers the PDF prints at 2 mm would not be read here. */
+.ready-ruler span {
+  position: absolute;
+  top: 0;
+  left: calc(6 * var(--u));
+  font-size: 12px;
+  line-height: 16px;
+  transform: translateX(-50%);
+}
+.ready-ruler span + span {
+  left: calc(106 * var(--u));
+}
+.ready-ruler svg text {
+  display: none;
+}
+.ready-ruler svg {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  width: calc(118 * var(--u));
+  height: calc(8 * var(--u));
+  overflow: visible;
+  font-family: Helvetica, Arial, sans-serif;
+}
+.ready-ruler svg path {
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.ready-ruler img {
+  position: absolute;
+  top: calc(20px + 4.4 * var(--u));
+  left: calc(3 * var(--u));
+  width: calc(178 * var(--u));
+  height: calc(21 * var(--u));
+}
 #edit-dialog {
   width: 560px;
   max-width: calc(100vw - 24px);
@@ -2295,9 +2375,41 @@ button.tile-add:hover:not(:disabled) {
 }
 .print-actions {
   display: grid;
-  gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 20px;
   padding: 14px 2px calc(10 * var(--mm));
   border-top: 1px solid var(--line);
+}
+.print-actions > * {
+  grid-column: 1 / -1;
+}
+/* Looking first and the test sheet are the two things to do before. */
+.print-actions > #preview-pdf {
+  grid-column: 1;
+}
+.print-actions > .quiet-link {
+  grid-column: 2;
+  justify-self: start;
+  align-self: center;
+  color: var(--muted);
+  font-weight: 500;
+}
+.print-actions > .quiet-link:hover {
+  color: var(--text);
+}
+.changed-offer {
+  color: var(--muted);
+  font-size: 13.5px;
+  text-wrap: pretty;
+}
+.changed-offer.notice {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin: 0 0 4px;
+  padding: 12px 14px;
+  color: var(--text);
+  font-size: inherit;
 }
 .print-actions > p {
   text-wrap: pretty;
@@ -2312,7 +2424,14 @@ button.tile-add:hover:not(:disabled) {
   padding-inline: 0;
 }
 .pdf-running
-  :is(#generate-btn, #preview-pdf, #bar-download, #print-blocked-note) {
+  :is(
+    #generate-btn,
+    #preview-pdf,
+    #bar-download,
+    #print-blocked-note,
+    #changed-offer,
+    #test-sheet-link
+  ) {
   display: none;
 }
 .pdf-progress {

@@ -933,6 +933,16 @@
               Cancel
             </button>
           </div>
+          <div id="changed-offer" class="changed-offer" hidden>
+            <p id="changed-text" role="status"></p>
+            <button
+              id="changed-download"
+              type="button"
+              data-i18n="ready.onlyChanged"
+            >
+              Download only what changed
+            </button>
+          </div>
           <button
             id="generate-btn"
             class="primary"
@@ -950,6 +960,15 @@
           >
             See it first
           </button>
+          <a
+            id="test-sheet-link"
+            class="quiet-link"
+            href="/files/test-sheet-a4.pdf"
+            target="_blank"
+            rel="noopener"
+            data-i18n="ready.testSheet"
+            >Test sheet</a
+          >
         </div>
       </aside>
       <div class="print-bar">
@@ -1349,6 +1368,54 @@
       </div>
     </dialog>
 
+    <dialog
+      id="pdf-ready-dialog"
+      class="ready-dialog"
+      aria-labelledby="ready-title"
+    >
+      <form method="dialog" class="dialog-close-form">
+        <button
+          value="cancel"
+          class="dialog-close"
+          data-i18n-title="dlg.close"
+          data-i18n-aria="dlg.close"
+        >
+          ✕
+        </button>
+      </form>
+      <div class="ready-file">
+        <h3 id="ready-title"></h3>
+        <p id="ready-program"></p>
+        <p>
+          <a id="ready-guide" href="/guide#print-at-100" data-i18n="ready.guide"
+            >How to print at 100% in other programs</a
+          >
+        </p>
+        <button id="ready-again" type="button" data-i18n="ready.again">
+          Download again
+        </button>
+      </div>
+      <div class="ready-check">
+        <h3 data-i18n="ready.checkTitle">
+          Measure the ruler on the first sheet
+        </h3>
+        <p data-i18n="ready.check"></p>
+        <div class="ready-ruler" aria-hidden="true">
+          <span>0</span><span>100 mm</span>
+          <svg id="ready-scale"></svg>
+          <img
+            src="/img/ruler.webp"
+            srcset="/img/ruler.webp 1x, /img/ruler-2x.webp 2x, /img/ruler-3x.webp 3x"
+            width="356"
+            height="42"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+      </div>
+    </dialog>
+
     <dialog id="empty-dialog">
       <form method="dialog" class="dialog-close-form">
         <button
@@ -1456,6 +1523,7 @@
     <script src="collection-picker.js"></script>
     <script src="workbench-ui.js"></script>
     <script src="sheets-ui.js"></script>
+    <script src="ready-ui.js"></script>
     <script src="custom-cards-ui.js"></script>
     <script src="precon-search-ui.js"></script>
     <script src="import-ui.js"></script>
