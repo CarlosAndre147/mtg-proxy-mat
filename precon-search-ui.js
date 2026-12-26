@@ -5,7 +5,12 @@ window.PreconSearchUI = (() => {
     chosenList = $("precon-selected");
   let timer,
     sequence = 0,
-    query = "";
+    query = "",
+    // What the search for the name in the field found, and whether the
+    // answer is still on its way.
+    found = [],
+    pending = false;
+  const told = () => document.dispatchEvent(new CustomEvent("preconresults"));
   // Precons picked across searches: search one name, pick it, search the
   // next, pick that too, then import them all.
   const selected = new Map();
@@ -54,7 +59,10 @@ window.PreconSearchUI = (() => {
     const seq = ++sequence;
     results.replaceChildren();
     state.textContent = "";
-    if (query.length < 2) return;
+    found = [];
+    pending = query.length >= 2;
+    told();
+    if (!pending) return;
     state.textContent = t("workbench.preconSearching");
     timer = setTimeout(async () => {
       try {
@@ -64,6 +72,8 @@ window.PreconSearchUI = (() => {
         state.textContent = items.length
           ? ""
           : t("workbench.preconSearchEmpty");
+        found = items;
+        pending = false;
         for (const item of items) {
           const b = el("button");
           b.type = "button";
@@ -79,22 +89,21 @@ window.PreconSearchUI = (() => {
           b.addEventListener("click", () => toggle(item));
           results.append(b);
         }
+        told();
       } catch (error) {
+        if (seq !== sequence) return;
+        pending = false;
         state.textContent = t("session.importError", { msg: error.message });
+        told();
       }
     }, 180);
   }
   return {
     search,
-    // Enter on a name that matches a single precon picks it. Enter again on
-    // the one already picked is told apart, so it can import instead.
-    pickOnly() {
-      const buttons = results.querySelectorAll("button");
-      if (buttons.length !== 1) return "";
-      if (buttons[0].getAttribute("aria-pressed") === "true") return "picked";
-      buttons[0].click();
-      return "new";
-    },
+    // The precon meant by the name in the field, when only one matches it:
+    // that one needs no picking before it is imported.
+    only: () => (found.length === 1 ? found[0] : null),
+    pending: () => pending,
     selected: () => [...selected.values()][0] || null,
     selectedList: () => [...selected.values()],
     clear() {

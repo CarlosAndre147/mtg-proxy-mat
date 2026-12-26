@@ -801,8 +801,8 @@ button.dialog-close {
 .workspace {
   display: grid;
   grid-template-columns:
-    calc(120 * var(--mm)) minmax(0, 1fr)
-    calc(140 * var(--mm));
+    calc(110 * var(--mm)) minmax(0, 1fr)
+    calc(150 * var(--mm));
   height: calc(100dvh - var(--header));
   border-bottom: 0;
 }
@@ -815,7 +815,8 @@ button.dialog-close {
 
 /* ---- Decks ---- */
 
-/* Each deck is its pile seen from above, with the name beside it. */
+/* Each deck is its pile seen from above, at half the scale of the cards on
+ * the table, with the name beside it. */
 .deck-sidebar {
   padding: calc(10 * var(--mm)) 0 24px calc(10 * var(--mm));
   overflow: auto;
@@ -823,14 +824,16 @@ button.dialog-close {
   scrollbar-width: none;
 }
 .session-deck {
+  --card-w: calc(31.5 * var(--mm));
+  --card-h: calc(44 * var(--mm));
   position: relative;
   display: grid;
   grid-template-columns: var(--card-w) minmax(0, 1fr);
   grid-template-rows: auto auto 1fr;
-  column-gap: 14px;
+  column-gap: 16px;
   align-items: start;
-  min-height: calc(var(--card-h) + 12px);
-  margin-bottom: calc(10 * var(--mm));
+  min-height: calc(var(--card-h) + 8px);
+  margin-bottom: calc(8 * var(--mm));
 }
 .deck-stack {
   position: relative;
@@ -847,6 +850,15 @@ button.dialog-close {
   border-radius: 4.6% / 3.3%;
   background: #14110e;
   box-shadow: 0 1px 1.5px rgba(0, 12, 8, 0.6);
+}
+.session-deck .deck-stack i:nth-of-type(1) {
+  transform: translate(4px, 4.5px) rotate(0.5deg);
+}
+.session-deck .deck-stack i:nth-of-type(2) {
+  transform: translate(2.5px, 3px) rotate(-0.7deg);
+}
+.session-deck .deck-stack i:nth-of-type(3) {
+  transform: translate(1.5px, 1.5px) rotate(0.6deg);
 }
 .deck-stack i:nth-of-type(1) {
   transform: translate(6px, 7px) rotate(0.4deg);
@@ -872,7 +884,7 @@ button.dialog-close {
 }
 /* A deck left out of the PDF lies sideways, as a tapped card does. */
 .session-deck.is-excluded .deck-stack {
-  transform: rotate(90deg) scale(0.68);
+  transform: rotate(90deg) scale(0.7);
 }
 /* The name is the button; the pile answers to it too. */
 .session-deck .deck-select {
@@ -905,14 +917,16 @@ button.dialog-close {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+/* A long name breaks between words, and ends in an ellipsis past two lines. */
 .deck-title {
   display: -webkit-box;
   overflow: hidden;
+  padding-bottom: 5px;
   font-size: 14.5px;
   font-weight: 700;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  overflow-wrap: break-word;
 }
 .session-deck.active .deck-title {
   text-decoration: underline;
@@ -921,7 +935,7 @@ button.dialog-close {
 }
 .deck-count {
   display: block;
-  margin-top: 5px;
+  margin-top: 0;
   color: var(--muted);
   font-size: 13px;
   font-weight: 400;
@@ -982,15 +996,6 @@ button.dialog-close {
 }
 .session-deck.drop-after {
   box-shadow: 0 8px 0 -6px var(--accent);
-}
-/* With many decks the piles are shown at half size, so the list stays short. */
-#session-decks:has(.session-deck:nth-child(4)) .session-deck {
-  --card-w: calc(31.5 * var(--mm));
-  --card-h: calc(44 * var(--mm));
-  margin-bottom: calc(6 * var(--mm));
-}
-#session-decks:has(.session-deck:nth-child(4)) .deck-title {
-  -webkit-line-clamp: 2;
 }
 .sidebar-adds button {
   display: flex;
@@ -2062,8 +2067,12 @@ button.tile-add:hover:not(:disabled) {
 .print-row-details {
   border-top: 1px solid var(--line);
 }
+.print-row > span {
+  white-space: nowrap;
+}
 .print-row select {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   field-sizing: content;
   min-height: 32px;
   margin-right: -6px;
@@ -2193,7 +2202,7 @@ button.tile-add:hover:not(:disabled) {
  * stay in reach on the bar. */
 @media (max-width: 1000px) {
   .workspace {
-    grid-template-columns: calc(120 * var(--mm)) minmax(0, 1fr);
+    grid-template-columns: calc(110 * var(--mm)) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
   }
   .print-panel {
@@ -2441,8 +2450,7 @@ button.tile-add:hover:not(:disabled) {
   #session-decks:empty {
     display: none;
   }
-  .session-deck,
-  #session-decks:has(.session-deck:nth-child(4)) .session-deck {
+  .session-deck {
     display: flex;
     flex: none;
     align-items: center;
@@ -2477,9 +2485,9 @@ button.tile-add:hover:not(:disabled) {
   .session-deck > input[type="text"] {
     min-width: 180px;
   }
-  .deck-title,
-  #session-decks:has(.session-deck:nth-child(4)) .deck-title {
+  .deck-title {
     display: block;
+    padding: 0;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

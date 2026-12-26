@@ -116,10 +116,7 @@ html[data-view="home"] .review-workspace > #controls {
   text-wrap: balance;
 }
 .home-head {
-  display: flex;
-  align-items: center;
-  min-height: calc(20 * var(--mm));
-  padding-bottom: 12px;
+  padding-bottom: 18px;
 }
 html[data-view="home"] .review-workspace > .home-lead {
   max-width: 62ch;
@@ -139,7 +136,11 @@ html[data-view="home"] .imp textarea.imp-field {
   position: relative;
   width: calc(210 * var(--mm));
   max-width: 100%;
-  margin: calc(20 * var(--mm)) 0 0;
+  margin: 0;
+}
+/* Stacked, each part keeps its distance from the text above it. */
+html[data-view="home"] .review-workspace > :is(.sheet, .home-side) {
+  margin-top: max(16 * var(--mm), 28px);
 }
 .sheet > img:first-child {
   display: block;
@@ -170,16 +171,14 @@ html[data-view="home"] .imp textarea.imp-field {
 .home-side > section[hidden] + section {
   margin-top: 0;
 }
-.home-side {
-  margin-top: calc(20 * var(--mm));
-}
+/* The name of a group stands clear of what it names: its band is 20 mm and
+ * the text sits at the top of it. */
 .section-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  height: calc(10 * var(--mm));
-  min-height: 26px;
+  height: max(22 * var(--mm), 40px);
   line-height: 1.2;
 }
 .home-side h2,
@@ -297,11 +296,11 @@ html[data-view="home"] .imp textarea.imp-field {
   html[data-view="home"] {
     /* The whole start fits the window: 730 mm across, 330 mm down plus the
      * header and the line under the sheet. */
-    --mm: clamp(1.5px, min(100vw / 736, (100vh - 204px) / 330), 2px);
+    --mm: clamp(1.5px, min(100vw / 736, (100vh - 204px) / 344), 2px);
   }
   html[data-view="home"] .review-workspace {
     grid-template-columns: repeat(3, calc(210 * var(--mm)));
-    grid-template-rows: auto calc(297 * var(--mm)) auto;
+    grid-template-rows: calc(34 * var(--mm)) calc(297 * var(--mm)) auto;
     justify-content: space-between;
     padding: calc(10 * var(--mm));
   }
@@ -323,12 +322,11 @@ html[data-view="home"] .imp textarea.imp-field {
   }
   html[data-view="home"] .review-workspace > .home-side {
     grid-area: 2 / 3 / 4 / 4;
-    margin: calc(-1 * max(10 * var(--mm), 26px)) 0 0;
+    margin: calc(-1 * max(22 * var(--mm), 40px)) 0 0;
   }
-  .home-head {
-    height: calc(20 * var(--mm));
-    min-height: 0;
-    padding: 0 0 calc(4 * var(--mm));
+  html[data-view="home"] .review-workspace > .home-head {
+    grid-column: 1 / 3;
+    padding: 0;
   }
 }
 

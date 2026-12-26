@@ -175,7 +175,19 @@
     );
   }
 
-  const precons = () => root.PreconSearchUI?.selectedList() || [];
+  // The name whose search Enter is waiting for.
+  let awaited = null;
+  // The precons picked, and the one a typed name can only mean.
+  const precons = () => {
+    const picked = root.PreconSearchUI?.selectedList() || [],
+      typed =
+        detectImport(field.value).kind === "name"
+          ? root.PreconSearchUI?.only()
+          : null;
+    return typed && !picked.some((item) => item.fileName === typed.fileName)
+      ? [...picked, typed]
+      : picked;
+  };
   // The imports the button would run right now.
   function plan(found = detectImport(field.value)) {
     const jobs = precons().map((item) => ({
@@ -271,7 +283,7 @@
       button.setAttribute("aria-pressed", button === source);
     const unreadable = found.kind === "list" && found.ignored > 0;
     // The name just picked as a precon needs no second reading.
-    const picked = precons().some((item) =>
+    const picked = (root.PreconSearchUI?.selectedList() || []).some((item) =>
       item.name.toLowerCase().includes(found.name.toLowerCase()),
     );
     $("imp-as-card").hidden = !(
@@ -422,7 +434,9 @@
       submit();
     } else if (found.kind === "name") {
       event.preventDefault();
-      if (root.PreconSearchUI?.pickOnly() === "picked") submit();
+      // Enter before the search answers waits for it.
+      awaited = root.PreconSearchUI?.pending() ? field.value : null;
+      if (root.PreconSearchUI?.only()) submit();
     }
   });
   for (const button of sources)
@@ -452,6 +466,13 @@
     update();
   });
   document.addEventListener("preconselection", update);
+  document.addEventListener("preconresults", () => {
+    update();
+    if (root.PreconSearchUI?.pending()) return;
+    const go = awaited === field.value && root.PreconSearchUI?.only();
+    awaited = null;
+    if (go) submit();
+  });
   root.ImportUI = {
     detectImport,
     submit,
