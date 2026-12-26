@@ -72,7 +72,13 @@ test("links inside the pages lead somewhere", options, () => {
   const known = new Set(urls().map((u) => u.slice(SITE.length) || "/"));
   for (const name of ["index", "pt", "guide", "pt/guide", "about", "ja/about", "pt/precons", "precons", "ru/precons/endless-punishment", "404", "es/404"])
     for (const [, href] of page(`${name}.html`).matchAll(/<a\b[^>]*\shref="(\/[^"#]*)/g))
-      assert.ok(known.has(href) || href.startsWith("/api/conta/entrar"), `${name}: ${href}`);
+      assert.ok(
+        known.has(href) ||
+          href.startsWith("/api/conta/entrar") ||
+          // Um arquivo pronto, como a folha de teste, tem que estar lá.
+          (href.startsWith("/files/") && fs.existsSync(path.join(out, href))),
+        `${name}: ${href}`,
+      );
 });
 
 test("the button of a precon names a file the app can open", options, () => {
