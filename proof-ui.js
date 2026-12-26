@@ -111,10 +111,16 @@
     else SheetsUI.discard(sheet);
   }
   function tellSheet() {
-    const middle = list.scrollTop + list.clientHeight / 2,
+    // The one in the middle; at either end, the one that ends there.
+    const room = list.scrollHeight - list.clientHeight,
+      middle = list.scrollTop + list.clientHeight / 2,
       place =
-        [...list.children].findLast((el) => el.offsetTop <= middle) ||
-        list.firstChild,
+        list.scrollTop < 2
+          ? list.firstChild
+          : list.scrollTop > room - 2
+            ? list.lastChild
+            : [...list.children].findLast((el) => el.offsetTop <= middle) ||
+              list.firstChild,
       text = t("main.pdf.sheets", { n: place.value, total: pages.length });
     if ($("proof-text").textContent !== text)
       $("proof-text").textContent = text;
