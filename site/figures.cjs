@@ -136,29 +136,15 @@ const sheetA4 = bareSheet("sheet", "a4", 3),
   sheetA3 = bareSheet("sheet", "a3", 6);
 
 // ---- Tools ----
-// A 30 cm steel rule, zero at the origin, lying along x. At these sizes only
-// the 5 and 10 mm marks can be told apart.
-function steelRule() {
-  let marks = "";
-  for (let mm = 0; mm <= 300; mm += 5) {
-    const size = mm % 10 ? 3.2 : mm % 50 ? 5 : 6.6;
-    marks += `M${mm} 0v${size}M${mm} 26v-${size}`;
-  }
-  // Square at zero and round at the far end, where the hole to hang it is.
-  const body = "M-6 0h311a13 13 0 010 26H-6a1 1 0 01-1-1V1a1 1 0 011-1zM307 9.600a3.400 3.400 0 100 6.800 3.400 3.400 0 000-6.800z";
-  return (cls) =>
-    cls
-      ? path("steel", body, ' fill-rule="evenodd"') +
-        path("steel-light", "M-6.500 0.400H305") +
-        path("steel-dark", "M-6.500 25.600H305") +
-        path("steel-mark", marks)
-      : path("", body, ' fill-rule="evenodd"');
-}
-// The rule standing on the page, its marked edge on the line at x.
+// The 30 cm steel rule (img/rule-30cm.webp: 326 x 25 mm of steel with 3 mm
+// clear around it), standing on the page: zero at y, its millimeter edge on
+// the line at x, the round end with the hole at the bottom.
 const ruleDown = (x, y) => {
-  const rule = steelRule(),
-    turn = (body) => at(x, y, body, " rotate(90)");
-  return shadow(turn(rule("")), 1.2) + turn(rule("steel"));
+  const turn = (body) => at(x, y, body, " rotate(90)");
+  return (
+    shadow(turn(path("", "M0 0h313.500a12.500 12.500 0 010 25H0z")), 1.2) +
+    turn('<image href="/img/rule-30cm.webp" x="-3" y="-3" width="332" height="31"/>')
+  );
 };
 // A snap-off knife, tip at the origin, lying along y.
 function knife() {
@@ -183,11 +169,13 @@ const knifeAt = (x, y, turn) => {
 };
 
 // ---- Marks of the drawing itself ----
-// A cut still to make. On paper it is the dark red, off it the light one.
-const cutLine = (x1, y1, x2, y2, from, to) => {
-  const vertical = x1 === x2,
-    on = vertical ? `M${x1} ${from}V${to}` : `M${from} ${y1}H${to}`;
-  return path("cut on-mat", `M${x1} ${y1}L${x2} ${y2}`) + path("cut", on);
+// A cut to make: red inside a paper-white edge, so that it reads the same over
+// the black borders of the cards, the steel and the mat. The cut being made is
+// heavier than the ones that come after it.
+const cutLine = (x1, y1, x2, y2, later = false) => {
+  const d = `M${x1} ${y1}L${x2} ${y2}`,
+    more = later ? " later" : "";
+  return path(`cut-edge${more}`, d) + path(`cut-go${more}`, d);
 };
 // The one thing to do, in yellow: a straight arrow from a to b.
 const arrow = (x1, y1, x2, y2, head = 5) => {
@@ -302,11 +290,13 @@ const thick = way(
     ),
 );
 // The sticker is cut 1.5 mm larger all around and trimmed after it is down.
-// One corner is still up, with the card showing under it.
+// One corner is still up, with the card showing under it, and the knife that
+// will trim it waits beside the card.
 const adhesive = (() => {
-  const x = 20,
+  const x = 40,
     y = 36,
     w = 66,
+    lens = [150, 104, 32],
     h = 91,
     ax = x + w - 30,
     by = y + 28,
@@ -339,70 +329,76 @@ const adhesive = (() => {
       shadow(path("", flap), 1.6) +
       path("sticker-back", flap) +
       path("cut on-mat", trim) +
-      arrow(105, 25, 89, 41) +
+      knifeAt(20, 13, -2) +
       loupe(
         "ad-l",
-        ...LENS,
+        ...lens,
         x + w,
         104,
-        pile(LENS[0], LENS[1], [["paper", 0.1, -40, 40], ["card", 0.31, -40, 2]]) +
-          path("cut on-mat", `M${LENS[0] + 2} ${LENS[1] - 16}v32`, ' stroke-dasharray="2.400 1.600"'),
+        pile(lens[0], lens[1], [["paper", 0.1, -40, 40], ["card", 0.31, -40, 2]]) +
+          path("cut on-mat", `M${lens[0] + 2} ${lens[1] - 16}v32`, ' stroke-dasharray="2.400 1.600"'),
       ),
   );
 })();
 
 // ---- Print at 100% ----
 // The first sheet with a steel rule laid on the ruler the PDF prints in its
-// margin, zero on zero, and the far end under the loupe. Printed at 100% the
-// two agree. Fitted to the page everything shrinks toward the middle of the
-// sheet and the printed 100 mm stop at 97.
+// margin, zero on zero, and under each sheet the far end of the two five times
+// larger. Printed at 100% the printed ruler ends on the 10 of the steel one.
+// Fitted to the page everything shrinks toward the middle of the sheet and it
+// ends 3 mm short.
 const scale = (() => {
-  const top = 34,
-    zoom = 4,
-    radius = 52,
+  const top = 14,
+    zoom = 5,
+    radius = 60,
     sheetAt = (x, k, label, cls) => {
       const zero = 105 - 50 * k,
         line = 148.5 + 141.4 * k,
         end = zero + 100 * k,
         ink = printed("sc", 3, { ticks: 1 }),
-        content =
+        // The 3 mm are written only under the loupe, where they can be read.
+        content = (enlarged) =>
           rect("paper", 0, 0, 210, 297) +
           (k === 1 ? ink : `<g transform="translate(105 148.500) scale(${k}) translate(-105 -148.500)">${ink}</g>`) +
           `<image href="/img/ruler-3x.webp" x="${r(zero - 3)}" y="${r(line + 0.4)}" width="178" height="21"/>` +
-          (k < 1 ? path("cut gap", `M${r(end)} ${r(line - 4.6)}v4M${zero + 100} ${r(line - 4.6)}v4M${r(end)} ${r(line - 3.4)}H${zero + 100}`) : ""),
-        cx = x + 105,
-        cy = top + 176;
+          (k < 1
+            ? path("cut gap", `M${r(end)} ${r(line - 3.6)}v3.200M${zero + 100} ${r(line - 3.6)}v3.200M${r(end)} ${r(line - 2.6)}H${zero + 100}`) +
+              (enlarged ? `<text class="gap-n mid" x="${r(end + 1.5)}" y="${r(line - 4.5)}">3 mm</text>` : "")
+            : ""),
+        cx = x + 150,
+        cy = top + 297 + 22 + radius;
       return (
-        `<text class="step ${cls}" x="${cx}" y="23">${label}</text>` +
-        at(x, top, shadow(rect("", 0, 0, 210, 297), 0.5) + content) +
+        at(x, top, shadow(rect("", 0, 0, 210, 297), 0.5) + content(false)) +
+        `<text class="verdict mid ${cls}" x="${x + 44}" y="${cy + 9}">${label}</text>` +
         loupe(
           `sc-${k < 1 ? "b" : "a"}`,
           cx,
           cy,
           radius,
           x + zero + 100,
-          top + line + 0.4,
-          `<g transform="translate(${cx} ${cy}) scale(${zoom}) translate(${r(-zero - 99)} ${r(-line - 2)})">${content}</g>`,
+          top + line + 2.2,
+          `<g transform="translate(${cx} ${cy}) scale(${zoom}) translate(${r(-zero - 97.8)} ${r(-line - 3.4)})">${content(true)}</g>`,
         )
       );
     };
-  return plate("scale", 494, 354, faces("sc", SHEET_FACES) + sheetAt(14, 1, "100%", "do-text") + sheetAt(254, 0.97, "97%", "cut-text"));
+  return plate("scale", 494, 462, faces("sc", SHEET_FACES) + sheetAt(14, 1, "100%", "do-text") + sheetAt(254, 0.97, "97%", "cut-text"));
 })();
 
 // ---- How to cut ----
 // 1: the long cuts, rule on the line, the margin already off. 2: each strip
 // across. 3: the corner, eight times larger, with the 3 mm round.
 const cut = (() => {
-  const top = 34,
+  const top = 36,
     // The left margin is cut off and moved aside; the rest starts at the first card.
     rest = 24,
     line = (c) => rest + 63 * c,
-    pending = [1, 2, 3].map((c) => cutLine(line(c), top - 7, line(c), top + 304, top, top + 297)).join(""),
+    later = [2, 3].map((c) => cutLine(line(c), top - 8, line(c), top + 305, true)).join(""),
     one = at(10, top, paperSheet(0, 0, 10.5, 297) + path("mark", [0, 1, 2, 3].map((row) => `M4.500 ${16.5 + 88 * row}h6`).join(""))) +
       at(rest - 10.5, top, `${lying((cls) => rect(cls, 10.5, 0, 199.5, 297), 0.5, "paper")}${printed("ct", 3, { leftMargin: false })}`) +
-      pending +
-      ruleDown(line(1), top - 4) +
-      knifeAt(line(1) + 5.2, top + 22, -9),
+      later +
+      ruleDown(line(1), top - 12) +
+      cutLine(line(1), top - 28, line(1), top + 322) +
+      knifeAt(line(1) + 5.4, top + 6, -9),
     // One strip, its top margin already off.
     sx = 262,
     cards = [3, 0, 5],
@@ -417,7 +413,7 @@ const cut = (() => {
           // The part of the printed ruler that falls in the middle column.
           path("mark ruler", `M0 273.400h63${[...Array(13)].map((_, i) => `M${1.5 + 5 * i} 273.400v${i % 2 ? -1.68 : -2.4}`).join("")}`),
       ) +
-      [1, 2, 3].map((i) => cutLine(sx - 7, top + 20 + 88 * i, sx + 70, top + 20 + 88 * i, sx, sx + 63)).join(""),
+      [1, 2, 3].map((i) => cutLine(sx - 8, top + 20 + 88 * i, sx + 71, top + 20 + 88 * i, i > 1)).join(""),
     // A cut card and its corner under the loupe.
     tx = 372,
     lens = [404, 236, 60],
@@ -434,7 +430,7 @@ const cut = (() => {
       ) +
       `<text class="radius cut-text" x="${corner[0] + 5}" y="${corner[1] + 17}">R3</text>`;
   const steps = [117, sx + 31.5, lens[0]].map((x, i) => `<text class="step" x="${x}" y="22">${i + 1}</text>`).join("");
-  return plate("cut", 478, 352, faces("ct", SHEET_FACES) + one + two + three + steps);
+  return plate("cut", 478, 366, faces("ct", SHEET_FACES) + one + two + three + steps);
 })();
 
 // ---- Which sleeves to use ----
@@ -461,22 +457,22 @@ const measures = (() => {
 // cards reach the cut.
 const half = (() => {
   const x = 15,
-    y = 30,
+    y = 46,
     mid = x + 210,
-    name = (from) =>
-      path("dim", `M${from} ${y + 310}h210M${from} ${y + 307}v6M${from + 210} ${y + 307}v6`) +
-      `<text class="step mid" x="${from + 105}" y="${y + 329}">A4</text>`;
+    name = (from, to) =>
+      path("dim", `M${from} 27H${to}M${from} 24v6M${to} 24v6`) +
+      `<text class="step mid" x="${(from + to) / 2}" y="20">A4</text>`;
   return plate(
     "half",
     450,
-    368,
+    386,
     faces("hf", SHEET_FACES) +
+      name(x, mid - 5) +
+      name(mid + 5, x + 420) +
       at(x, y, paperSheet(0, 0, 420, 297) + printed("hf", 6)) +
-      cutLine(mid, y - 9, mid, y + 304, y, y + 297) +
-      ruleDown(mid, y - 3) +
-      knifeAt(mid + 5.2, y + 22, -9) +
-      name(x) +
-      name(mid),
+      ruleDown(mid, y - 10) +
+      cutLine(mid, 8, mid, 378) +
+      knifeAt(mid + 5.4, y + 6, -9),
   );
 })();
 

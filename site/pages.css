@@ -259,22 +259,7 @@ blockquote {
   stroke: rgb(0 0 0 / 0.2);
   stroke-width: 0.25;
 }
-/* The steel rule and the knife. */
-.figure .steel {
-  fill: #c9cdcf;
-}
-.figure .steel-light {
-  stroke: #f3f5f5;
-  stroke-width: 0.6;
-}
-.figure .steel-dark {
-  stroke: #7d8487;
-  stroke-width: 0.7;
-}
-.figure .steel-mark {
-  stroke: #30353a;
-  stroke-width: 0.5;
-}
+/* The knife. The steel rules are pictures. */
 .figure .blade {
   fill: #dfe2e3;
   stroke: #70777b;
@@ -315,8 +300,21 @@ blockquote {
 .figure .cut.on-mat {
   stroke: #ff9d86;
 }
-.figure :is(.fig-cut, .fig-half) .cut {
-  stroke-width: 1.5;
+.figure .cut-edge,
+.figure .cut-go {
+  stroke: #d8371c;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.figure .cut-edge {
+  stroke: var(--sheet);
+  stroke-width: 4.6;
+}
+.figure .cut-go.later {
+  stroke-width: 1.3;
+}
+.figure .cut-edge.later {
+  stroke-width: 2.7;
 }
 .figure .cut.gap {
   stroke-width: 0.5;
@@ -360,6 +358,14 @@ blockquote {
 .figure .radius {
   font-size: 13px;
   font-weight: 800;
+}
+.figure .verdict {
+  font-size: 27px;
+  font-weight: 800;
+}
+.figure .gap-n {
+  fill: #a52a15;
+  font-size: 2.3px;
 }
 .figure .do-text {
   fill: var(--yellow);
