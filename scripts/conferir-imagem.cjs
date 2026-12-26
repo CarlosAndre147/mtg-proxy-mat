@@ -9,7 +9,11 @@ const origin = process.argv[2] || "http://127.0.0.1:8080";
     .readdirSync(root, { recursive: true })
     .map((f) => f.replaceAll("\\", "/"))
     .filter(
-      (f) => !f.endsWith(".gz") && fs.statSync(path.join(root, f)).isFile(),
+      // Arquivo oculto é do próprio servidor e não sai pela porta.
+      (f) =>
+        !f.endsWith(".gz") &&
+        !path.basename(f).startsWith(".") &&
+        fs.statSync(path.join(root, f)).isFile(),
     );
   for (const file of files) {
     // O fetch descompacta, então o .gz servido também é conferido.
