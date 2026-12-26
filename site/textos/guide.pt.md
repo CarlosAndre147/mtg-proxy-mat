@@ -36,12 +36,12 @@ Antes de comprar papel grosso, veja no manual a gramatura máxima da impressora.
 
 | Papel | Espessura | Como usar | Onde imprimir |
 | --- | --- | --- | --- |
-| Sulfite 75 g | 0,10 mm | Com carta atrás | Qualquer uma |
-| Sulfite 90 g | 0,12 mm | Com carta atrás | Qualquer uma |
-| Couché 115 g | 0,10 mm | Com carta atrás | Laser ou gráfica |
-| Couché 170 g | 0,16 mm | Com carta atrás, já fica grosso | Laser ou gráfica |
-| Offset 240 g | 0,29 mm | Sozinho | Gráfica |
-| Couché 300 g | 0,29 mm | Sozinho | Gráfica |
+| Sulfite 75 g | 0,10 mm | Com carta atrás | Qualquer uma |
+| Sulfite 90 g | 0,12 mm | Com carta atrás | Qualquer uma |
+| Couché 115 g | 0,10 mm | Com carta atrás | Laser ou gráfica |
+| Couché 170 g | 0,16 mm | Com carta atrás, já fica grosso | Laser ou gráfica |
+| Offset 240 g | 0,29 mm | Sozinho | Gráfica |
+| Couché 300 g | 0,29 mm | Sozinho | Gráfica |
 | Fotográfico grosso | 0,30 mm | Sozinho | Jato de tinta |
 | Carta de Magic | 0,31 mm | | |
 

@@ -36,12 +36,12 @@ Before you buy heavy paper, look up the maximum weight in the manual of your pri
 
 | Paper | Thickness | How to use it | Where to print |
 | --- | --- | --- | --- |
-| Plain 75 gsm (20 lb) | 0.10 mm | With a card behind | Any printer |
-| Plain 90 gsm (24 lb) | 0.12 mm | With a card behind | Any printer |
-| Coated 115 gsm | 0.10 mm | With a card behind | Laser or print shop |
-| Coated 170 gsm | 0.16 mm | With a card behind, on the thick side | Laser or print shop |
-| Uncoated 240 gsm | 0.29 mm | On its own | Print shop |
-| Coated 300 gsm | 0.29 mm | On its own | Print shop |
+| Plain 75 gsm (20 lb) | 0.10 mm | With a card behind | Any printer |
+| Plain 90 gsm (24 lb) | 0.12 mm | With a card behind | Any printer |
+| Coated 115 gsm | 0.10 mm | With a card behind | Laser or print shop |
+| Coated 170 gsm | 0.16 mm | With a card behind, on the thick side | Laser or print shop |
+| Uncoated 240 gsm | 0.29 mm | On its own | Print shop |
+| Coated 300 gsm | 0.29 mm | On its own | Print shop |
 | Heavy photo paper | 0.30 mm | On its own | Inkjet |
 | Magic card | 0.31 mm | | |
 
