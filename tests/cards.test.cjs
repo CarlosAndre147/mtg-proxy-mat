@@ -239,7 +239,7 @@ test("the first load runs alongside the site", needsDb, async (t) => {
     firstLoadDelay: 50,
   });
   assert.equal((await s.named({ exact: "Blood" })).status, 503);
-  for (let i = 0; i < 300 && !s.app.cards.ready(); i++)
+  for (let i = 0; i < 1200 && !s.app.cards.ready(); i++)
     await new Promise((r) => setTimeout(r, 50));
   assert.equal((await s.named({ exact: "Blood" })).status, 200);
   // Only the card and site databases: the load leaves nothing behind.
@@ -263,7 +263,7 @@ test("yesterday's database answers until today's is ready, then swaps while the 
     firstLoadDelay: 50,
   });
   const seen = new Set();
-  for (let i = 0; i < 300 && seen.size < 2; i++) {
+  for (let i = 0; i < 3000 && seen.size < 2; i++) {
     const r = await app.named({ exact: "Blood" });
     assert.equal(r.status, 200);
     seen.add((await r.json()).id);

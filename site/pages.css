@@ -391,6 +391,64 @@ i[data-c="g"] {
 i[data-c="c"] {
   background-image: url(img/mana-c.svg);
 }
+/* Hybrid and Phyrexian costs. */
+i[data-c="2b"] {
+  background-image: url(img/mana-2b.svg);
+}
+i[data-c="2g"] {
+  background-image: url(img/mana-2g.svg);
+}
+i[data-c="2r"] {
+  background-image: url(img/mana-2r.svg);
+}
+i[data-c="2w"] {
+  background-image: url(img/mana-2w.svg);
+}
+i[data-c="bg"] {
+  background-image: url(img/mana-bg.svg);
+}
+i[data-c="bp"] {
+  background-image: url(img/mana-bp.svg);
+}
+i[data-c="br"] {
+  background-image: url(img/mana-br.svg);
+}
+i[data-c="gp"] {
+  background-image: url(img/mana-gp.svg);
+}
+i[data-c="gu"] {
+  background-image: url(img/mana-gu.svg);
+}
+i[data-c="gw"] {
+  background-image: url(img/mana-gw.svg);
+}
+i[data-c="rg"] {
+  background-image: url(img/mana-rg.svg);
+}
+i[data-c="rp"] {
+  background-image: url(img/mana-rp.svg);
+}
+i[data-c="rw"] {
+  background-image: url(img/mana-rw.svg);
+}
+i[data-c="ub"] {
+  background-image: url(img/mana-ub.svg);
+}
+i[data-c="up"] {
+  background-image: url(img/mana-up.svg);
+}
+i[data-c="ur"] {
+  background-image: url(img/mana-ur.svg);
+}
+i[data-c="wb"] {
+  background-image: url(img/mana-wb.svg);
+}
+i[data-c="wp"] {
+  background-image: url(img/mana-wp.svg);
+}
+i[data-c="wu"] {
+  background-image: url(img/mana-wu.svg);
+}
 .finder-colors {
   display: flex;
   flex-wrap: wrap;
@@ -798,6 +856,48 @@ i[data-c="c"] {
     height: auto;
   }
 }
+.deck-list > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 32px;
+  margin-bottom: 18px;
+}
+.deck-list > header h2 {
+  margin: 0;
+}
+.list-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+.list-controls[hidden] {
+  display: none;
+}
+.list-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .list-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
+    width: 100%;
+  }
+  .list-controls .segmented {
+    grid-column: 1 / -1;
+  }
+  .list-controls label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+}
 .deck-types {
   columns: 250px;
   column-gap: calc(18 * var(--mm));
@@ -829,6 +929,136 @@ i[data-c="c"] {
   display: block;
   width: 100%;
   padding: 3px 0 2px;
+}
+.cards button:has(.cost) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cost {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: auto;
+}
+/* :where, so that the symbols of the game win over the plain disc. */
+:where(.cost, .deck-types h3) i {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: center / 100% no-repeat;
+  background-color: #cac5c0;
+  color: #0d0f0f;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+.deck-types h3 i {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 11px;
+  font-size: 14px;
+  vertical-align: 1px;
+}
+/* The same list with the cards themselves: spread out, or in piles that show the
+   title of each one. */
+.deck-list:is([data-view="images"], [data-view="piles"]) {
+  container-type: inline-size;
+
+  .deck-types {
+    columns: auto;
+  }
+  .deck-types div {
+    margin: 0;
+  }
+  .cards li {
+    border: 0;
+  }
+  .cards button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 63 / 88;
+    padding: 10px;
+    overflow: hidden;
+    border-radius: 4.6% / 3.3%;
+    background: var(--slot);
+    box-shadow: var(--card-shadow, 0 1px 2px rgb(0 0 0 / 0.35));
+    text-align: center;
+  }
+  .cost {
+    display: none;
+  }
+  .cards img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .cards b {
+    position: absolute;
+    z-index: 1;
+    right: 6px;
+    bottom: 6px;
+    min-width: 24px;
+    padding: 1px 6px;
+    background: var(--paper-fill);
+    box-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+.deck-list[data-view="images"] {
+  .deck-types {
+    display: grid;
+    gap: 26px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(clamp(100px, (100cqi - 24px) / 3, 186px), 1fr));
+    gap: 12px;
+  }
+}
+.deck-list[data-view="piles"] {
+  /* As wide as it takes for every pile to fit in one row, within reason. page.js
+     says how many piles and groups there are. */
+  .deck-types {
+    --between: clamp(16px, 2cqi, 40px);
+    --fit: calc((100cqi - (var(--piles) - var(--groups)) * 16px - (var(--groups) - 1) * var(--between)) / var(--piles));
+    --card: min((100cqi - 16px) / 2, clamp(168px, var(--fit), 240px));
+    gap: 28px var(--between);
+  }
+  .deck-types,
+  .deck-types div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .deck-types div {
+    gap: 6px 16px;
+  }
+  /* A row of its own that does not make the group wider. */
+  .deck-types h3 {
+    width: 0;
+    min-width: 100%;
+    margin-right: -16px;
+    white-space: nowrap;
+  }
+  .deck-types .cards {
+    width: calc(var(--card) - 0.02px);
+  }
+  .cards li + li {
+    margin-top: -122%;
+  }
+  .cards b {
+    inset: 3.6% 5% auto auto;
+    line-height: 18px;
+  }
 }
 .cards button:hover {
   background: var(--panel-2);
