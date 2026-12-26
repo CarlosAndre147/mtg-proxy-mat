@@ -411,4 +411,10 @@
   "workspace.yourDecks": "あなたのデッキ",
   "workspace.inPdf": "PDFに入れる",
   "workspace.deckLine": "{cards}、{sheets}",
+  "sheets.view": "デッキの表示",
+  "sheets.cards": "カード",
+  "sheets.sheets": "用紙",
+  "sheets.caption": "用紙 {n} / {total}",
+  "sheets.deckOut": "このデッキはPDFに含まれていません。",
+  "sheets.noCards": "このデッキのカードはPDFに入りません。",
 };

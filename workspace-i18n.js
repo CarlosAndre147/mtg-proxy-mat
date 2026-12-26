@@ -1,4 +1,10 @@
 Object.assign(STRINGS.en, {
+  "sheets.view": "How the deck is shown",
+  "sheets.cards": "Cards",
+  "sheets.sheets": "Sheets",
+  "sheets.caption": "Sheet {n} of {total}",
+  "sheets.deckOut": "This deck is left out of the PDF.",
+  "sheets.noCards": "No card of this deck goes into the PDF.",
   "workspace.yourDecks": "Your decks",
   "workspace.inPdf": "In the PDF",
   "workspace.deckLine": "{cards}, {sheets}",
@@ -63,6 +69,12 @@ Object.assign(STRINGS.en, {
   "picker.style.watermark": "Watermark: {name}",
 });
 Object.assign(STRINGS.pt, {
+  "sheets.view": "Como o deck aparece",
+  "sheets.cards": "Cartas",
+  "sheets.sheets": "Folhas",
+  "sheets.caption": "Folha {n} de {total}",
+  "sheets.deckOut": "Este deck está fora do PDF.",
+  "sheets.noCards": "Nenhuma carta deste deck vai para o PDF.",
   "workspace.yourDecks": "Seus decks",
   "workspace.inPdf": "No PDF",
   "workspace.deckLine": "{cards}, {sheets}",

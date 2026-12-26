@@ -366,6 +366,7 @@ window.WorkspaceUI = (() => {
       showResult("");
     }
     window.WorkbenchUI?.render(decks, activeId, busy);
+    window.SheetsUI?.render(decks, activeId);
     $("bar-download").disabled = $("preview-pdf").disabled =
       $("generate-btn").disabled;
     renderBarNote();

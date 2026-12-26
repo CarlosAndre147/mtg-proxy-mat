@@ -503,6 +503,13 @@
         <section id="deck-ghost" aria-hidden="true">
           <div class="deck-bar">
             <h2 id="ghost-name" role="heading" aria-level="1"></h2>
+            <div class="segmented deck-view">
+              <button type="button" aria-pressed="true" disabled data-i18n="sheets.cards">
+                Cards</button
+              ><button type="button" disabled data-i18n="sheets.sheets">
+                Sheets
+              </button>
+            </div>
             <input class="ghost-field" disabled />
           </div>
           <div id="ghost-grid"></div>
@@ -510,6 +517,27 @@
         <section id="deck-section" class="hidden">
           <div class="deck-bar">
             <h2 id="deck-name" role="heading" aria-level="1"></h2>
+            <div
+              class="segmented deck-view"
+              role="group"
+              data-i18n-aria="sheets.view"
+            >
+              <button
+                type="button"
+                data-deck-view="cards"
+                aria-pressed="true"
+                data-i18n="sheets.cards"
+              >
+                Cards</button
+              ><button
+                type="button"
+                data-deck-view="sheets"
+                aria-pressed="false"
+                data-i18n="sheets.sheets"
+              >
+                Sheets
+              </button>
+            </div>
             <input
               id="card-search"
               type="search"
@@ -782,6 +810,8 @@
             aria-live="polite"
           ></p>
           <div id="card-grid"></div>
+          <p id="sheet-note" class="review-empty" role="status" hidden></p>
+          <div id="sheet-view" class="sheet-view" hidden></div>
         </section>
       </section>
       <aside
@@ -1425,6 +1455,7 @@
     <script src="workspace-ui.js"></script>
     <script src="collection-picker.js"></script>
     <script src="workbench-ui.js"></script>
+    <script src="sheets-ui.js"></script>
     <script src="custom-cards-ui.js"></script>
     <script src="precon-search-ui.js"></script>
     <script src="import-ui.js"></script>

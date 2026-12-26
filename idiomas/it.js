@@ -411,4 +411,10 @@
   "workspace.yourDecks": "I tuoi mazzi",
   "workspace.inPdf": "Nel PDF",
   "workspace.deckLine": "{cards}, {sheets}",
+  "sheets.view": "Come si vede il mazzo",
+  "sheets.cards": "Carte",
+  "sheets.sheets": "Fogli",
+  "sheets.caption": "Foglio {n} di {total}",
+  "sheets.deckOut": "Questo mazzo è fuori dal PDF.",
+  "sheets.noCards": "Nessuna carta di questo mazzo va nel PDF.",
 };

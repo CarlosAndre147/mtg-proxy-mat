@@ -411,4 +411,10 @@
   "workspace.yourDecks": "Vos decks",
   "workspace.inPdf": "Dans le PDF",
   "workspace.deckLine": "{cards}, {sheets}",
+  "sheets.view": "Affichage du deck",
+  "sheets.cards": "Cartes",
+  "sheets.sheets": "Feuilles",
+  "sheets.caption": "Feuille {n} sur {total}",
+  "sheets.deckOut": "Ce deck n'est pas dans le PDF.",
+  "sheets.noCards": "Aucune carte de ce deck ne va dans le PDF.",
 };

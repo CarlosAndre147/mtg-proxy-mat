@@ -411,4 +411,10 @@
   "workspace.yourDecks": "Deine Decks",
   "workspace.inPdf": "Im PDF",
   "workspace.deckLine": "{cards}, {sheets}",
+  "sheets.view": "Ansicht des Decks",
+  "sheets.cards": "Karten",
+  "sheets.sheets": "Bögen",
+  "sheets.caption": "Bogen {n} von {total}",
+  "sheets.deckOut": "Dieses Deck ist nicht im PDF.",
+  "sheets.noCards": "Keine Karte dieses Decks kommt ins PDF.",
 };

@@ -433,4 +433,10 @@
   "workspace.yourDecks": "Ваши колоды",
   "workspace.inPdf": "В PDF",
   "workspace.deckLine": "{cards}, {sheets}",
+  "sheets.view": "Вид колоды",
+  "sheets.cards": "Карты",
+  "sheets.sheets": "Листы",
+  "sheets.caption": "Лист {n} из {total}",
+  "sheets.deckOut": "Эта колода не входит в PDF.",
+  "sheets.noCards": "Ни одна карта этой колоды не попадает в PDF.",
 };

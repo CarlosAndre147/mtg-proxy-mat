@@ -1082,7 +1082,7 @@ button.dialog-close {
   display: none;
   flex: none;
 }
-@container review (max-width: 740px) {
+@container review (max-width: 900px) {
   #card-filters {
     display: none;
   }
@@ -1098,6 +1098,17 @@ button.dialog-close {
     display: block;
   }
 }
+/* Cards or sheets: the same deck, to edit or as it will be printed. */
+.deck-view {
+  gap: 14px;
+}
+#deck-section.as-sheets
+  :is(#card-search, #card-filters, #card-filter-select, #card-grid, #review-empty) {
+  display: none;
+}
+#deck-section.as-sheets .deck-bar .icon-button {
+  margin-left: auto;
+}
 .workspace-empty {
   max-width: 60ch;
   padding: 24px 0;
@@ -1110,6 +1121,130 @@ button.dialog-close {
 .review-empty {
   padding: 24px 0;
   color: var(--muted);
+}
+
+/* ---- The deck in sheets ---- */
+
+/* Each sheet is as wide as its paper at the scale of the mat. Where two
+ * would miss the row by little, they give up a tenth of that at most. */
+.sheet-view {
+  --w: 210;
+  --h: 297;
+  --cw: 63;
+  --ch: 88;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, calc(var(--w) * var(--mm) * 0.9)), 1fr)
+  );
+  gap: 0 calc(10 * var(--mm));
+}
+.pdf-sheet {
+  min-width: 0;
+  max-width: calc(var(--w) * var(--mm));
+  margin: 0;
+}
+.pdf-sheet figcaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(20 * var(--mm));
+  font-size: 15px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.pdf-sheet figcaption span {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+}
+.pdf-page {
+  position: relative;
+  aspect-ratio: var(--w) / var(--h);
+  background: #fff;
+  box-shadow: var(--contact);
+}
+.pdf-page svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-family: Helvetica, Arial, sans-serif;
+  pointer-events: none;
+}
+/* A hairline of the printer is thinner than a pixel here. */
+.pdf-page svg :is(path, rect) {
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+/* A place holds the color of its card until the image comes; then the
+ * corners are squared in black, as the PDF does for a straight cut. */
+.pdf-slot {
+  position: absolute;
+  width: calc(var(--cw) / var(--w) * 100%);
+  height: calc(var(--ch) / var(--h) * 100%);
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--tint, #4d5451);
+}
+.pdf-slot:has(img.is-loaded) {
+  background: #14110d;
+}
+.pdf-slot:hover:not(:disabled) {
+  background: var(--tint, #4d5451);
+}
+.pdf-slot:has(img.is-loaded):hover {
+  background: #14110d;
+}
+.pdf-slot:active:not(:disabled) {
+  transform: none;
+}
+.pdf-slot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 4.8% / 3.4%;
+  opacity: 0;
+  transition: opacity 0.32s ease-out;
+}
+.pdf-slot img.is-loaded {
+  opacity: 1;
+}
+.pdf-slot img:is(.is-failed, .is-instant) {
+  transition: none;
+}
+.pdf-slot img.is-failed {
+  opacity: 0;
+}
+/* A card that reads sideways is printed standing, turned to the left. */
+.pdf-slot.turned img {
+  inset: 50% auto auto 50%;
+  width: calc(var(--ch) / var(--cw) * 100%);
+  height: calc(var(--cw) / var(--ch) * 100%);
+  border-radius: 3.4% / 4.8%;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+.pdf-slot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--yellow);
+  opacity: 0;
+}
+.pdf-slot:focus-visible {
+  outline: none;
+}
+.pdf-slot:focus-visible::after {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .pdf-slot:hover::after {
+    opacity: 1;
+  }
 }
 
 /* ---- Cards ---- */
@@ -2520,11 +2655,33 @@ button.tile-add:hover:not(:disabled) {
     height: 1px;
     clip-path: inset(50%);
   }
+  /* Two rows: how the deck is seen and its menu, then the search. */
+  .deck-bar {
+    flex-wrap: wrap;
+  }
+  .deck-view {
+    flex: 1 1 auto;
+  }
+  .deck-bar .icon-button {
+    order: 1;
+  }
   .deck-bar #card-search {
-    flex: 1 1 0;
+    order: 2;
+    flex: 1 1 calc(100% - 150px);
     min-width: 0;
     max-width: none;
     margin: 0;
+  }
+  .deck-bar #card-filter-select {
+    order: 3;
+  }
+  .pdf-sheet {
+    justify-self: center;
+    width: 100%;
+  }
+  .pdf-sheet figcaption {
+    height: 40px;
+    padding-left: 8px;
   }
   .deck-bar #card-filter-select {
     flex: 0 1 auto;
