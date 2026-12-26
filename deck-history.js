@@ -23,7 +23,7 @@
       const e = card.print || {};
       return [e.id || "", e.set || "", String(e.cn ?? "")];
     }
-    if (card.scanSwap?.to === p.id) {
+    if (card.scanSwap && card.scanSwap.to === p.id) {
       const from = card.prints.find((x) => x.id === card.scanSwap.from);
       return [
         card.scanSwap.from,
@@ -80,9 +80,14 @@
   const cardsIn = (state) =>
     Object.values(state).reduce((n, prints) => n + total(prints), 0);
   function push(history, event) {
-    history.events = [...history.events, { id: newId(), ...event }]
-      .sort(byTime)
-      .slice(-MAX);
+    // Always after what is there: two events in the same instant, or a clock
+    // running behind the one of another device, must not trade places.
+    const last = history.events.at(-1)?.to ?? -Infinity;
+    const to = Math.max(event.to, last + 1);
+    history.events = [
+      ...history.events,
+      { id: newId(), ...event, from: Math.max(event.from, last + 1), to },
+    ].slice(-MAX);
   }
 
   // Compares the deck with what was last seen and writes down the difference.
@@ -192,22 +197,22 @@
   }
   // `left` is what missing() returned when the PDF was asked for. After it,
   // the deck has on paper everything it held then.
-  function printed(deck, left, { at = Date.now(), sheets, only = false } = {}) {
+  function printed(deck, left, { at = Date.now(), sheets, only = false, cards } = {}) {
     const mine = left.decks.find((d) => d.id === deck.id);
     if (!mine || !usable(deck.history)) return false;
     const have = { ...deck.history.have };
-    let cards = 0;
+    let copies = 0;
     for (const card of mine.cards) {
       const key = paperKey(card);
       have[key] = (have[key] || 0) + card.qty;
-      cards += card.qty;
+      copies += card.qty;
     }
     deck.history = { ...deck.history, have };
     push(deck.history, {
       type: "pdf",
       from: at,
       to: at,
-      cards,
+      cards: cards ?? copies,
       sheets,
       ...(only ? { only: true } : {}),
       changes: {},
@@ -338,8 +343,105 @@
     return [...groups.values()].filter((g) => g.qty);
   }
 
+  // How a deck goes from here to another list: the copies each card of it
+  // ends with, and what has to be loaded.
+  const heldBy = (deck) =>
+    [deck.cards, deck.deferredEntries, deck.failedEntries].flatMap((l) => l || []);
+  const isLeftOut = (deck, section) => deck.loadedSections?.[section] === false;
+  const matcher = (deck) => {
+    const held = heldBy(deck).filter((c) => c.section !== "tokens");
+    return (name, section) =>
+      held.filter(
+        (c) =>
+          (c.section || "mainboard") === section &&
+          core.normalize(c.name) === core.normalize(name),
+      );
+  };
+  // Only what changed at the source moves; what the person changed here stays.
+  function planUpdate(deck, before, after) {
+    const find = matcher(deck),
+      qty = new Map(),
+      load = [];
+    const now = (c) => qty.get(c) ?? c.qty;
+    for (const g of delta(before, after)) {
+      if (isLeftOut(deck, g.section)) continue;
+      const mine = find(g.name, g.section);
+      if (g.qty < 0) {
+        let left = -g.qty;
+        for (const c of mine.reverse()) {
+          const take = Math.min(left, now(c));
+          if (take) qty.set(c, now(c) - take);
+          left -= take;
+        }
+      } else if (mine.length) qty.set(mine[0], now(mine[0]) + g.qty);
+      else {
+        let left = g.qty;
+        for (const e of g.entries) {
+          const n = Math.min(left, e.qty);
+          if (n) load.push({ ...e, qty: n });
+          left -= n;
+        }
+      }
+    }
+    // Another edition at the source, for a card still in the old one here.
+    const editions = (list) => {
+      const map = new Map();
+      for (const e of list) {
+        const key = groupKey(core.normalize(e.name), e.section);
+        map.set(key, map.has(key) ? null : e);
+      }
+      return map;
+    };
+    const was = editions(before);
+    for (const [key, e] of editions(after)) {
+      const old = was.get(key);
+      if (!e?.print?.set || !old?.print?.set || isLeftOut(deck, e.section))
+        continue;
+      const same = (p, q) =>
+        p.set.toLowerCase() === q.set.toLowerCase() &&
+        String(p.cn ?? "") === String(q.cn ?? "");
+      if (same(e.print, old.print)) continue;
+      const [mine, other] = find(e.name, e.section || "mainboard");
+      if (!mine || other || !now(mine)) continue;
+      const [, set, cn] = chosen(mine);
+      if (!same({ set, cn }, old.print)) continue;
+      load.push({ ...e, qty: now(mine) });
+      qty.set(mine, 0);
+    }
+    return { qty, load };
+  }
+  function planRestore(deck, eventId) {
+    const target = listAt(deck.history, eventId);
+    if (!target) return null;
+    const find = matcher(deck),
+      qty = new Map(),
+      load = [],
+      groups = new Map();
+    for (const e of [...target, ...listNow(deck).map((e) => ({ ...e, qty: 0 }))]) {
+      if (isLeftOut(deck, e.section)) continue;
+      const key = groupKey(core.normalize(e.name), e.section);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ ...e });
+    }
+    for (const wanted of groups.values()) {
+      for (const c of find(wanted[0].name, wanted[0].section)) {
+        const [id] = chosen(c);
+        const match = wanted.find(
+          (e) => e.qty > 0 && (!id || !e.print?.id || e.print.id === id),
+        );
+        const n = match?.qty || 0;
+        if (match) match.qty = 0;
+        if (n !== c.qty) qty.set(c, n);
+      }
+      load.push(...wanted.filter((e) => e.qty > 0));
+    }
+    return { qty, load };
+  }
+
   return {
     MAX,
+    planUpdate,
+    planRestore,
     record,
     missing,
     printed,

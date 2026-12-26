@@ -387,6 +387,8 @@
   "imp.linkDown": "No se pudo abrir el enlace ahora. Inténtalo de nuevo.",
   "undo.action": "Deshacer",
   "undo.deckRemoved": "Se quitó {name} de la sesión.",
+  "undo.listUpdated": "Se actualizó {name}.",
+  "undo.listRestored": "{name} volvió a ese punto.",
   "undo.libraryDeleted": "Se borró {name} de la biblioteca.",
   "undo.sessionCleared": "Se vació la sesión.",
   "account.enter": "Entrar con Google",

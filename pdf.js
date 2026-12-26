@@ -4,12 +4,13 @@
  * PDF generation: 3 x 3 cards per sheet (4 x 4 on A3), 62 x 87 or
  * 63 x 88 mm each.
  *
- * PdfJob.start({ preview }) works on a copy of the session taken at the
+ * PdfJob.start({ preview, only }) works on a copy of the session taken at the
  * click, so the page stays usable; PdfJob.cancel() stops the downloads and
  * the workers. The promise never rejects: it resolves to "done", "cancel"
  * or "error", and the page follows the job through document events:
  *   pdfprogress { sheet, total, phase }  phase: "prepare", "sheets", "save"
- *   pdfdone     { sheets, preview, summary }
+ *   pdfdone     { sheets, preview, only, summary }
+ * With only: "changed", the file holds just what the last one did not.
  *   pdferror    { message }
  *   pdfcancel
  * ============================================================ */
@@ -290,6 +291,7 @@ async function drawPdf(pages, options, { signal, progress }) {
   for (const [index, sheet] of sheets.entries()) {
     progress(index + 1);
     if (index > 0) doc.addPage();
+    else PrintRuler.onSheet(doc, geometry);
     for (const slot of sheet.fronts) await place(slot);
     SessionUI.drawPageLegend(
       doc,
@@ -356,11 +358,15 @@ window.PdfJob = (() => {
     }
   }
 
-  async function run(job, preview) {
+  async function run(job, preview, only) {
     const { signal } = job.controller;
     const originals = new Map();
     const options = SessionUI.options();
-    const decks = copyDecks(SessionUI.decks(), originals);
+    const left = DeckHistory.missing(SessionUI.decks(), options);
+    const decks = copyDecks(
+      only === "changed" ? left.decks : SessionUI.decks(),
+      originals,
+    );
     let sheetCount = ProxyCore.buildPages(decks, options).length;
     if (!sheetCount) throw Error(t("session.printNoCards"));
     const report = (phase, sheet) => {
@@ -407,10 +413,13 @@ window.PdfJob = (() => {
       retainPdfPreview(job.previewWindow, url);
       job.previewWindow.location.replace(url);
     } else doc.save("proxy_table_session_proxies.pdf");
-    return ProxyCore.printingSummary(decks, options);
+    const summary = ProxyCore.printingSummary(decks, options);
+    // Looking at a preview is not having it on paper.
+    if (!preview) SessionUI.pdfMade?.(left, summary, only === "changed");
+    return summary;
   }
 
-  function start({ preview = false } = {}) {
+  function start({ preview = false, only = "" } = {}) {
     if (current) return current.promise;
     if (SessionUI.hasMissingSelected()) {
       emit("pdferror", { message: t("workbench.resolvePending") });
@@ -430,10 +439,10 @@ window.PdfJob = (() => {
       job.previewWindow = tab;
     }
     current = job;
-    job.promise = run(job, preview).then(
+    job.promise = run(job, preview, only).then(
       (summary) => {
         current = null;
-        emit("pdfdone", { sheets: summary.sheets, preview, summary });
+        emit("pdfdone", { sheets: summary.sheets, preview, only, summary });
         return "done";
       },
       (error) => {

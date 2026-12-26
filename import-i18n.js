@@ -60,6 +60,8 @@ Object.assign(STRINGS.en, {
   "session.libraryEmpty": "Decks you add show up here.",
   "undo.action": "Undo",
   "undo.deckRemoved": "{name} left the session.",
+  "undo.listUpdated": "{name} was updated.",
+  "undo.listRestored": "{name} went back to that point.",
   "undo.libraryDeleted": "{name} was deleted from the library.",
   "undo.sessionCleared": "The session was cleared.",
 });
@@ -124,6 +126,8 @@ Object.assign(STRINGS.pt, {
   "session.libraryEmpty": "Os decks que você adicionar aparecem aqui.",
   "undo.action": "Desfazer",
   "undo.deckRemoved": "{name} saiu da sessão.",
+  "undo.listUpdated": "{name} foi atualizado.",
+  "undo.listRestored": "{name} voltou àquele ponto.",
   "undo.libraryDeleted": "{name} foi apagado da biblioteca.",
   "undo.sessionCleared": "A sessão foi limpa.",
 });

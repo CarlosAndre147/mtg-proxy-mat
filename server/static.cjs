@@ -16,6 +16,7 @@ const TYPES = {
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
+  ".pdf": "application/pdf",
   ".txt": "text/plain; charset=utf-8",
   ".gz": "application/gzip",
   ".xml": "application/xml; charset=utf-8",

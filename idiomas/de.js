@@ -387,6 +387,8 @@
   "imp.linkDown": "Der Link ließ sich gerade nicht öffnen. Versuch es noch mal.",
   "undo.action": "Rückgängig",
   "undo.deckRemoved": "{name} ist nicht mehr in der Sitzung.",
+  "undo.listUpdated": "{name} wurde aktualisiert.",
+  "undo.listRestored": "{name} ist wieder auf dem damaligen Stand.",
   "undo.libraryDeleted": "{name} wurde aus der Bibliothek gelöscht.",
   "undo.sessionCleared": "Die Sitzung wurde geleert.",
   "account.enter": "Mit Google anmelden",

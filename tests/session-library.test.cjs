@@ -154,6 +154,8 @@ async function open(db) {
     console: { error: (...a) => process.env.TRACE && console.log(...a), log() {} },
     ProxyCore,
     ProxyStorage: db.api,
+    DeckHistory: require("../deck-history.js"),
+    CustomEvent: class {},
     $,
     t: (key) => key,
     plural: (key) => key,
@@ -211,6 +213,7 @@ async function open(db) {
     document: {
       createElement: (tag) => new El(tag),
       addEventListener() {},
+      dispatchEvent() {},
       querySelectorAll: () => [],
       querySelector: () => null,
       body: new El(),
@@ -508,4 +511,118 @@ test("undoing a deletion does not cover what another device did since", async ()
   db.stores.decks.set("d1", newer);
   await page.undo();
   assert.deepEqual(saved(db), [["Alfa", 7]]);
+});
+
+// The source of a deck and the loader, answering from memory.
+function sourceOf(page, list) {
+  const c = page.context;
+  c.fetchDecklist = async (link) => {
+    c.asked = link;
+    if (list.error) throw list.error;
+    return { title: "x", entries: list.entries };
+  };
+  c.collectTokenEntries = async () => [];
+  c.loadEntries = async (entries, lang, sort, target) => {
+    c.loads = [...(c.loads || []), entries.map((e) => e.name)];
+    if (list.offline) throw Error("offline");
+    for (const e of entries) {
+      const made = card(e.name);
+      made.qty = e.qty;
+      made.section = e.section;
+      if (e.print?.id) made.prints = [print(e.print.id)];
+      target.push(made);
+    }
+    return [];
+  };
+}
+const line = (name, qty = 1) => ({ name, qty, section: "mainboard" });
+const inDeck = (page) =>
+  Array.from(page.ui.decks()[0].cards, (c) => c.qty + " " + c.name);
+const linked = () => ({
+  ...deck("d1", "Alfa", ["Sol Ring", "Opt", "Island"]),
+  source: "https://archidekt.com/decks/1",
+  originalEntries: [line("Sol Ring"), line("Opt"), line("Island")],
+});
+
+test("updating from the link brings what changed there and keeps what changed here", async () => {
+  const { db, page } = await sessionWith(linked());
+  page.ui.decks()[0].cards[2].qty = 7; // Islands, by hand
+  page.ui.changed();
+  await page.settle();
+  sourceOf(page, {
+    entries: [line("Sol Ring", 2), line("Ponder"), line("Island")],
+  });
+  const result = await page.ui.updateDeck("d1");
+  await page.settle();
+  assert.equal(page.context.asked, "https://archidekt.com/decks/1");
+  assert.deepEqual(inDeck(page), ["2 Sol Ring", "7 Island", "1 Ponder"]);
+  assert.deepEqual(
+    Array.from(result.changes, (c) => c.kind + " " + c.name),
+    ["added Ponder", "removed Opt", "qty Sol Ring"],
+  );
+  const { events, canUpdate } = page.ui.history("d1");
+  assert.equal(canUpdate, true);
+  assert.equal(events[0].type, "update");
+  assert.equal(events[1].type, "edit");
+  // The library has the same past.
+  const [row] = db.stores.decks.values();
+  assert.equal(row.deck.history.events.at(-1).type, "update");
+  // Asked again, nothing is new.
+  assert.equal((await page.ui.updateDeck("d1")).changes.length, 0);
+  await page.undo();
+  assert.deepEqual(inDeck(page), ["1 Sol Ring", "1 Opt", "7 Island"]);
+});
+
+test("an update that cannot load leaves the deck as it was", async () => {
+  const { page } = await sessionWith(linked());
+  sourceOf(page, { offline: true, entries: [line("Ponder")] });
+  await assert.rejects(page.ui.updateDeck("d1"), /offline/);
+  await page.settle();
+  assert.deepEqual(inDeck(page), ["1 Sol Ring", "1 Opt", "1 Island"]);
+  // The next try still knows what the list was.
+  sourceOf(page, { entries: [line("Ponder")] });
+  await page.ui.updateDeck("d1");
+  assert.deepEqual(inDeck(page), ["1 Ponder"]);
+});
+
+test("an empty answer from the link never empties the deck", async () => {
+  const { page } = await sessionWith(linked());
+  sourceOf(page, { entries: [] });
+  await assert.rejects(page.ui.updateDeck("d1"));
+  assert.equal(inDeck(page).length, 3);
+});
+
+test("going back to a point gives the list it had, and that is one more event", async () => {
+  const { page } = await sessionWith(linked());
+  await page.settle();
+  const [start] = page.ui.history("d1").events;
+  page.ui.decks()[0].cards.splice(1, 1);
+  page.ui.decks()[0].cards[0].qty = 4;
+  page.ui.changed();
+  await page.settle();
+  sourceOf(page, {});
+  await page.ui.restoreVersion("d1", start.id);
+  await page.settle();
+  assert.deepEqual(inDeck(page).sort(), ["1 Island", "1 Opt", "1 Sol Ring"]);
+  assert.deepEqual(page.context.loads.map((l) => [...l]), [["Opt"]]);
+  assert.equal(page.ui.history("d1").events[0].type, "restore");
+});
+
+test("what is left to print since the last PDF, across the chosen decks", async () => {
+  const { page } = await sessionWith(deck("d1", "Alfa", ["A", "B"]));
+  await page.settle();
+  assert.equal(page.ui.changedSincePdf(), null);
+  const H = page.context.DeckHistory,
+    decks = page.ui.decks();
+  page.ui.pdfMade(
+    H.missing(decks, page.ui.options()),
+    ProxyCore.printingSummary(decks, page.ui.options()),
+    false,
+  );
+  assert.equal(page.ui.changedSincePdf().cards, 0);
+  await page.edit(0, 3);
+  const left = page.ui.changedSincePdf();
+  assert.deepEqual([left.cards, left.sheets, left.all.cards], [2, 1, 4]);
+  // It survives closing the page.
+  assert.equal(page.ui.history("d1").events[1].type, "pdf");
 });

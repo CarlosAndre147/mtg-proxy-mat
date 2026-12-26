@@ -264,3 +264,14 @@ test("a damaged history starts over instead of breaking the deck", () => {
   assert.equal(H.record(d, { at: 0 }), true);
   assert.equal(H.view(d.history).length, 1);
 });
+
+test("events of the same instant, or of a late clock, keep their order", () => {
+  for (let i = 0; i < 20; i++) {
+    const d = deck([card("Sol Ring")]);
+    H.record(d, { at: 5000 });
+    H.printed(d, H.missing([d], {}), { at: 5000, sheets: 1 });
+    d.cards[0].qty = 2;
+    H.record(d, { at: 100 });
+    assert.deepEqual(H.view(d.history).map((e) => e.type), ["edit", "pdf", "import"]);
+  }
+});

@@ -362,6 +362,8 @@ async function pdfFixture(options, entries, { during = null } = {}) {
       drawPageLegend() {},
     },
     ProxyCore: core,
+    DeckHistory: require("../deck-history.js"),
+    PrintRuler: { onSheet() {} },
     $: () => btn,
     prepareScan: async (url, { enhance }) => {
       // Finishing out of order must not change where each face lands.
