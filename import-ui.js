@@ -367,6 +367,9 @@
     if (found.moxfield.length) holdMoxfield(found.moxfield);
     submitting = true;
     update();
+    // The deck is seen arriving on the table, not behind the dialog.
+    const over = $("import-dialog").open;
+    WorkspaceUI.closeImport();
     let failed = [];
     try {
       const before = SessionUI.decks().length;
@@ -402,10 +405,20 @@
       $("deck-text").value = "";
       changed();
       SessionUI.changed();
+      // What did not come waits in the dialog, with the reason.
+      if (over && failed.length) {
+        WorkspaceUI.openImport();
+        const reason = $("status-text");
+        $("imp-error").textContent = reason.classList.contains("error")
+          ? reason.textContent
+          : "";
+        $("imp-error").hidden = !$("imp-error").textContent;
+      }
     }
   }
 
   field.addEventListener("input", (event) => {
+    $("imp-error").hidden = true;
     const found = detectImport(field.value);
     if (
       /^insertFrom/.test(event.inputType || "") &&

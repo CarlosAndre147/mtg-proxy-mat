@@ -28,6 +28,28 @@ window.WorkspaceUI = (() => {
     address = (view) =>
       location.pathname + location.search + (view === "table" ? "#table" : "");
   let view = root.dataset.view === "table" ? "table" : "home";
+  // The block that adds a deck is part of the start page. On a table that
+  // already has decks it opens in a dialog, over the cards.
+  const importer = $("controls"),
+    importDialog = $("import-dialog"),
+    importHome = document.createComment("controls");
+  importer.before(importHome);
+  function placeImport(shown) {
+    const over =
+      shown && view === "table" && SessionUI.decks().length > 0;
+    if (over) {
+      importDialog.append(importer);
+      importer.hidden = false;
+      if (!importDialog.open) importDialog.showModal();
+      return;
+    }
+    importHome.after(importer);
+    importer.hidden = !shown;
+    if (importDialog.open) importDialog.close();
+  }
+  importDialog.addEventListener("close", () => {
+    if (importDialog.contains(importer)) placeImport(false);
+  });
   function markView() {
     root.dataset.view = view;
     for (const link of document.querySelectorAll(
@@ -48,7 +70,7 @@ window.WorkspaceUI = (() => {
     if (push) history.pushState(null, "", address(view));
     else history.replaceState(null, "", address(view));
     markView();
-    $("controls").hidden = view === "table" && SessionUI.decks().length > 0;
+    placeImport(view === "home" || !SessionUI.decks().length);
     review.scrollTop = 0;
     scrollTo(0, 0);
     return true;
@@ -62,7 +84,7 @@ window.WorkspaceUI = (() => {
     if (!next || next === view) return;
     view = next;
     markView();
-    $("controls").hidden = view === "table" && SessionUI.decks().length > 0;
+    placeImport(view === "home" || !SessionUI.decks().length);
     SessionUI.refresh();
   }
   addEventListener("popstate", () => followAddress(location.hash));
@@ -161,10 +183,13 @@ window.WorkspaceUI = (() => {
     wasOpening = false,
     wasReady = false;
   const openImport = () => {
-    $("controls").hidden = false;
+    placeImport(true);
     $("workspace-empty").hidden = true;
     $("import-field").focus();
-    $("controls").scrollIntoView({ block: "nearest" });
+    if (!importDialog.open) importer.scrollIntoView({ block: "nearest" });
+  };
+  const closeImport = () => {
+    if (importDialog.open) importDialog.close();
   };
   function sourceBoards(boards) {
     const summary = $("source-board-summary");
@@ -315,11 +340,11 @@ window.WorkspaceUI = (() => {
     wasOpening = opening;
     wasReady = ready;
     if (previousCount != null && decks.length > previousCount)
-      $("controls").hidden = true;
-    if (!decks.length || view === "home") $("controls").hidden = false;
+      placeImport(false);
+    if (!decks.length || view === "home") placeImport(true);
     previousCount = decks.length;
     $("close-import").hidden = !decks.length;
-    $("workspace-empty").hidden = !!decks.length || !$("controls").hidden;
+    $("workspace-empty").hidden = !!decks.length || !importer.hidden;
     for (const count of document.querySelectorAll("[data-table-count]"))
       count.textContent = decks.length || "";
     document.body.classList.toggle("no-decks", empty);
@@ -605,9 +630,7 @@ window.WorkspaceUI = (() => {
       $("library-panel").showPopover();
   }
   $("open-import").addEventListener("click", openImport);
-  $("close-import").addEventListener("click", () => {
-    $("controls").hidden = true;
-  });
+  $("close-import").addEventListener("click", closeImport);
 
   // Saving works on its own; the line only shows up when it stopped working.
   const saveState = $("save-state");
@@ -624,6 +647,7 @@ window.WorkspaceUI = (() => {
     sourceBoards,
     openLibrary,
     openImport,
+    closeImport,
     anchorMenu,
   };
   markView();
