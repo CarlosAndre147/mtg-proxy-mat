@@ -189,13 +189,13 @@ async function fetchLocalizedBatch(
     await inChunks(requested, 30, async (ids) => {
       const own = await ownCards("printings", {
         ids,
-        idioma: lang,
-        normais: normalOnly,
+        lang,
+        nonfoil: normalOnly,
         // A page of a search has 175 cards.
-        limite: Number.isFinite(maxPages) ? 175 * maxPages : 0,
+        limit: Number.isFinite(maxPages) ? 175 * maxPages : 0,
       });
       if (own) collect(own.data);
-      unknown.push(...(own ? own.faltam : ids));
+      unknown.push(...(own ? own.missing : ids));
     });
     await inChunks(unknown, CHUNK, (ids) => fetchChunk(ids, normalOnly));
   };

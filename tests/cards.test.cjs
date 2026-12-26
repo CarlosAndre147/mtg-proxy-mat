@@ -8,7 +8,7 @@ const fs = require("node:fs"),
   zlib = require("node:zlib");
 const core = require("../src/core/core.js");
 const { createApp } = require("../server/app.cjs");
-const { carregar, chaveDoNome } = require("../server/cards-loader.cjs");
+const { loadCards, nameKey } = require("../server/cards-loader.cjs");
 
 let sqlite = !!zlib.zstdCompressSync;
 try {
@@ -16,15 +16,15 @@ try {
 } catch {
   sqlite = false;
 }
-const needsDb = { skip: !sqlite && "node:sqlite ou zstd indisponível" };
-const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "cartas-"));
+const needsDb = { skip: !sqlite && "node:sqlite or zstd unavailable" };
+const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "cards-"));
 
 const uuid = (n) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-let proximo = 100;
-const carta = (oracle, name, extra = {}) => ({
+let nextId = 100;
+const card = (oracle, name, extra = {}) => ({
   object: "card",
-  id: uuid(proximo++),
+  id: uuid(nextId++),
   oracle_id: uuid(oracle),
   name,
   lang: "en",
@@ -40,27 +40,27 @@ const carta = (oracle, name, extra = {}) => ({
   image_uris: { small: "s", normal: "n", large: "l", png: "p" },
   ...extra,
 });
-function acervo() {
-  const en = carta(1, "Lightning Bolt", { set: "m10", collector_number: "146" }),
-    nova = carta(1, "Lightning Bolt", {
+function fixtures() {
+  const en = card(1, "Lightning Bolt", { set: "m10", collector_number: "146" }),
+    newest = card(1, "Lightning Bolt", {
       set: "clu",
       collector_number: "141",
       released_at: "2024-02-23",
     }),
-    variante = carta(1, "Lightning Bolt", {
+    variant = card(1, "Lightning Bolt", {
       set: "clu",
       collector_number: "300",
       released_at: "2024-02-23",
     }),
-    foil = carta(1, "Lightning Bolt", { set: "foi", nonfoil: false, foil: true }),
-    digital = carta(1, "Lightning Bolt", { set: "dig", games: ["mtgo"] }),
-    pt = carta(1, "Lightning Bolt", {
+    foil = card(1, "Lightning Bolt", { set: "foi", nonfoil: false, foil: true }),
+    digital = card(1, "Lightning Bolt", { set: "dig", games: ["mtgo"] }),
+    pt = card(1, "Lightning Bolt", {
       lang: "pt",
       set: "m10",
       collector_number: "146",
       printed_name: "Raio",
     });
-  const duas = carta(2, "Delver of Secrets // Insectile Aberration", {
+  const delver = card(2, "Delver of Secrets // Insectile Aberration", {
     set: "isd",
     collector_number: "51",
     layout: "transform",
@@ -69,84 +69,84 @@ function acervo() {
       { name: "Insectile Aberration" },
     ],
   });
-  const vim = carta(3, "Lim-Dûl's Vault", { set: "all", collector_number: "107" });
-  const zumbi = carta(4, "Zombie", { set: "tm20", layout: "token" }),
-    outroZumbi = carta(5, "Zombie", { set: "tm21", layout: "token" });
-  const sangue = carta(6, "Blood", { set: "tvow", layout: "token" }),
-    carne = carta(7, "Flesh // Blood", {
+  const vault = card(3, "Lim-Dûl's Vault", { set: "all", collector_number: "107" });
+  const zombie = card(4, "Zombie", { set: "tm20", layout: "token" }),
+    otherZombie = card(5, "Zombie", { set: "tm21", layout: "token" });
+  const blood = card(6, "Blood", { set: "tvow", layout: "token" }),
+    flesh = card(7, "Flesh // Blood", {
       set: "dgm",
       layout: "split",
       card_faces: [{ name: "Flesh" }, { name: "Blood" }],
     });
-  const seria = carta(8, "Rampant Growth", { set: "m10", collector_number: "201" }),
-    piada = carta(9, "Rampant, Growth", { set: "unk", set_type: "funny" });
-  const todas = [en, nova, variante, foil, digital, pt, duas, vim, zumbi, outroZumbi, sangue, carne, seria, piada];
-  const padroes = [nova, duas, vim, zumbi, outroZumbi, sangue, carne, seria, piada];
-  return { todas, padroes, en, nova, variante, foil, digital, pt, duas, vim, sangue, carne, seria };
+  const growth = card(8, "Rampant Growth", { set: "m10", collector_number: "201" }),
+    joke = card(9, "Rampant, Growth", { set: "unk", set_type: "funny" });
+  const all = [en, newest, variant, foil, digital, pt, delver, vault, zombie, otherZombie, blood, flesh, growth, joke];
+  const standards = [newest, delver, vault, zombie, otherZombie, blood, flesh, growth, joke];
+  return { all, standards, en, newest, variant, foil, digital, pt, delver, vault, blood, flesh, growth };
 }
-const jsonl = (cartas) =>
-  zlib.gzipSync(cartas.map((c) => JSON.stringify(c)).join("\n") + "\n");
+const jsonl = (list) =>
+  zlib.gzipSync(list.map((c) => JSON.stringify(c)).join("\n") + "\n");
 
-// Um Scryfall de mentira, só com os arquivos diários.
-async function publicar(t, dados) {
-  const estado = { versao: "v1", dados, pedidos: [], cortar: false };
+// A fake Scryfall with only the daily files.
+async function publish(t, data) {
+  const state = { version: "v1", data, requests: [], truncate: false };
   const server = http.createServer((req, res) => {
-    estado.pedidos.push(req.url);
+    state.requests.push(req.url);
     const base = `http://127.0.0.1:${server.address().port}`;
     if (req.url === "/bulk-data")
       return res.end(
         JSON.stringify({
           data: ["all_cards", "oracle_cards"].map((type) => ({
             type,
-            updated_at: estado.versao,
+            updated_at: state.version,
             jsonl_download_uri: `${base}/${type}`,
           })),
         }),
       );
-    const corpo = jsonl(
-      req.url === "/all_cards" ? estado.dados.todas : estado.dados.padroes,
+    const body = jsonl(
+      req.url === "/all_cards" ? state.data.all : state.data.standards,
     );
     res.end(
-      estado.cortar && req.url === "/all_cards"
-        ? corpo.subarray(0, corpo.length - 20)
-        : corpo,
+      state.truncate && req.url === "/all_cards"
+        ? body.subarray(0, body.length - 20)
+        : body,
     );
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   t.after(() => new Promise((r) => server.close(r)));
-  estado.fonte = `http://127.0.0.1:${server.address().port}`;
-  return estado;
+  state.source = `http://127.0.0.1:${server.address().port}`;
+  return state;
 }
-async function subir(t, dataDir, cartas) {
-  const app = createApp({ root: temp(), dataDir, cards: cartas });
+async function serve(t, dataDir, cards) {
+  const app = createApp({ root: temp(), dataDir, cards });
   await new Promise((r) => app.server.listen(0, "127.0.0.1", r));
   t.after(() => app.close());
   const base = `http://127.0.0.1:${app.server.address().port}/api/cards/`;
-  const post = (rota, corpo, headers = {}) =>
-    fetch(base + rota, { method: "POST", headers, body: JSON.stringify(corpo) });
+  const post = (route, body, headers = {}) =>
+    fetch(base + route, { method: "POST", headers, body: JSON.stringify(body) });
   return {
     app,
     post,
-    colecao: async (...identifiers) =>
+    collection: async (...identifiers) =>
       (await post("collection", { identifiers })).json(),
-    edicoes: async (corpo) => (await post("printings", corpo)).json(),
-    nome: (query) => fetch(base + "named?" + new URLSearchParams(query)),
+    printings: async (body) => (await post("printings", body)).json(),
+    named: (query) => fetch(base + "named?" + new URLSearchParams(query)),
   };
 }
-// O banco já no lugar, sem processo filho.
-async function pronto(t) {
-  const dados = acervo(),
-    scryfall = await publicar(t, dados),
+// The database already in place, without a child process.
+async function ready(t) {
+  const data = fixtures(),
+    scryfall = await publish(t, data),
     dir = temp();
-  await carregar({ dir, fonte: scryfall.fonte, minimo: 1, livre: 0 });
-  fs.renameSync(path.join(dir, "cartas-nova.db"), path.join(dir, "cards.db"));
-  return { ...dados, scryfall, dir, ...(await subir(t, dir)) };
+  await loadCards({ dir, source: scryfall.source, minimum: 1, free: 0 });
+  fs.renameSync(path.join(dir, "cards-next.db"), path.join(dir, "cards.db"));
+  return { ...data, scryfall, dir, ...(await serve(t, dir)) };
 }
-const ids = (resposta) => resposta.data.map((c) => c.id);
+const ids = (answer) => answer.data.map((c) => c.id);
 
-test("coleção responde por id, nome, face e coleção com número, já enxuta", needsDb, async (t) => {
-  const s = await pronto(t);
-  const r = await s.colecao(
+test("collection answers by id, name, face and set with number, already slimmed", needsDb, async (t) => {
+  const s = await ready(t);
+  const r = await s.collection(
     { id: s.foil.id },
     { name: "LIGHTNING bolt" },
     { name: "Delver of Secrets" },
@@ -157,10 +157,10 @@ test("coleção responde por id, nome, face e coleção com número, já enxuta"
   );
   assert.deepEqual(ids(r), [
     s.foil.id,
-    s.nova.id, // a edição do arquivo oracle_cards
-    s.duas.id,
-    s.duas.id,
-    s.vim.id,
+    s.newest.id, // the printing from the oracle_cards file
+    s.delver.id,
+    s.delver.id,
+    s.vault.id,
     s.en.id,
     s.pt.id,
   ]);
@@ -170,152 +170,152 @@ test("coleção responde por id, nome, face e coleção com número, já enxuta"
   assert.equal(r.data[0].image_uris.png, undefined);
 });
 
-test("o que o banco não conhece volta como não achado; o idioma que não existe, como inexistente", needsDb, async (t) => {
-  const s = await pronto(t);
-  const estranhos = [
+test("unknown cards come back as not found, a language never printed as nonexistent", needsDb, async (t) => {
+  const s = await ready(t);
+  const strangers = [
     { id: uuid(9999) },
-    { name: "Carta de Amanhã" },
-    { name: "Zombie" }, // duas fichas diferentes com o mesmo nome
+    { name: "Tomorrow's Card" },
+    { name: "Zombie" }, // two different tokens with the same name
     { set: "zzz", collector_number: "1", lang: "pt" },
     { name: "Lightning Bolt", set: "m10" },
   ];
-  const semRusso = { set: "m10", collector_number: "146", lang: "ru" };
-  const r = await s.colecao(...estranhos, semRusso);
+  const noRussian = { set: "m10", collector_number: "146", lang: "ru" };
+  const r = await s.collection(...strangers, noRussian);
   assert.deepEqual(r.data, []);
-  assert.deepEqual(r.not_found, estranhos);
-  assert.deepEqual(r.inexistentes, [semRusso]);
+  assert.deepEqual(r.not_found, strangers);
+  assert.deepEqual(r.nonexistent, [noRussian]);
 });
 
-test("a carta de verdade vence a de brincadeira, e a ficha vence a face de outra carta", needsDb, async (t) => {
-  const s = await pronto(t);
-  assert.deepEqual(ids(await s.colecao({ name: "Rampant Growth" }, { name: "Blood" })), [
-    s.seria.id,
-    s.sangue.id,
+test("a real card beats a joke card, and a token beats another card's face", needsDb, async (t) => {
+  const s = await ready(t);
+  assert.deepEqual(ids(await s.collection({ name: "Rampant Growth" }, { name: "Blood" })), [
+    s.growth.id,
+    s.blood.id,
   ]);
 });
 
-test("edições vêm da mais nova para a mais velha, só impressas e no idioma pedido", needsDb, async (t) => {
-  const s = await pronto(t);
-  const pedido = { ids: [uuid(1), uuid(777)], idioma: "en" };
-  const normais = await s.edicoes({ ...pedido, normais: true });
-  assert.deepEqual(ids(normais), [s.variante.id, s.nova.id, s.en.id]);
-  assert.deepEqual(normais.faltam, [uuid(777)]);
-  assert.ok(ids(await s.edicoes({ ...pedido, normais: false })).includes(s.foil.id));
-  assert.deepEqual(ids(await s.edicoes({ ...pedido, limite: 1 })), [s.variante.id]);
-  assert.deepEqual(ids(await s.edicoes({ ids: [uuid(1)], idioma: "pt" })), [s.pt.id]);
-  const nenhuma = await s.edicoes({ ids: [uuid(1)], idioma: "ja" });
-  assert.deepEqual([nenhuma.data, nenhuma.faltam], [[], []]);
+test("printings come newest first, only paper ones in the requested language", needsDb, async (t) => {
+  const s = await ready(t);
+  const request = { ids: [uuid(1), uuid(777)], lang: "en" };
+  const nonfoilOnly = await s.printings({ ...request, nonfoil: true });
+  assert.deepEqual(ids(nonfoilOnly), [s.variant.id, s.newest.id, s.en.id]);
+  assert.deepEqual(nonfoilOnly.missing, [uuid(777)]);
+  assert.ok(ids(await s.printings({ ...request, nonfoil: false })).includes(s.foil.id));
+  assert.deepEqual(ids(await s.printings({ ...request, limit: 1 })), [s.variant.id]);
+  assert.deepEqual(ids(await s.printings({ ids: [uuid(1)], lang: "pt" })), [s.pt.id]);
+  const none = await s.printings({ ids: [uuid(1)], lang: "ja" });
+  assert.deepEqual([none.data, none.missing], [[], []]);
 });
 
-test("nome aproximado aceita acento, pontuação e o nome impresso; o exato só o inglês", needsDb, async (t) => {
-  const s = await pronto(t);
-  assert.equal((await (await s.nome({ fuzzy: "raio" })).json()).id, s.pt.id);
-  assert.equal((await s.nome({ exact: "Raio" })).status, 404);
-  assert.equal((await (await s.nome({ exact: "Blood" })).json()).id, s.sangue.id);
-  assert.equal((await s.nome({ fuzzy: "Lightnng Bolt" })).status, 404);
-  assert.equal((await s.nome({ fuzzy: "" })).status, 404);
-  assert.equal(chaveDoNome("Æther Vial"), chaveDoNome("aether vial"));
+test("fuzzy names accept accents, punctuation and printed names, exact only English", needsDb, async (t) => {
+  const s = await ready(t);
+  assert.equal((await (await s.named({ fuzzy: "raio" })).json()).id, s.pt.id);
+  assert.equal((await s.named({ exact: "Raio" })).status, 404);
+  assert.equal((await (await s.named({ exact: "Blood" })).json()).id, s.blood.id);
+  assert.equal((await s.named({ fuzzy: "Lightnng Bolt" })).status, 404);
+  assert.equal((await s.named({ fuzzy: "" })).status, 404);
+  assert.equal(nameKey("Æther Vial"), nameKey("aether vial"));
 });
 
-test("a rota só atende as páginas daqui e recusa pedidos fora do formato", needsDb, async (t) => {
-  const s = await pronto(t);
-  const um = { identifiers: [{ name: "Blood" }] };
-  for (const de of ["cross-site", "same-site", "none"])
-    assert.equal((await s.post("collection", um, { "sec-fetch-site": de })).status, 403);
-  assert.equal((await s.post("collection", um, { "sec-fetch-site": "same-origin" })).status, 200);
+test("the route only serves this site's pages and refuses malformed requests", needsDb, async (t) => {
+  const s = await ready(t);
+  const one = { identifiers: [{ name: "Blood" }] };
+  for (const site of ["cross-site", "same-site", "none"])
+    assert.equal((await s.post("collection", one, { "sec-fetch-site": site })).status, 403);
+  assert.equal((await s.post("collection", one, { "sec-fetch-site": "same-origin" })).status, 200);
   assert.equal((await s.post("collection", { identifiers: Array(76).fill({}) })).status, 400);
   assert.equal((await s.post("collection", {})).status, 400);
-  assert.equal((await s.post("printings", { ids: ["x"], idioma: "en" })).status, 400);
+  assert.equal((await s.post("printings", { ids: ["x"], lang: "en" })).status, 400);
 });
 
-test("a primeira carga corre ao lado do site", needsDb, async (t) => {
-  const dados = acervo(),
-    scryfall = await publicar(t, dados),
+test("the first load runs alongside the site", needsDb, async (t) => {
+  const data = fixtures(),
+    scryfall = await publish(t, data),
     dir = temp();
-  const s = await subir(t, dir, {
+  const s = await serve(t, dir, {
     update: true,
-    source: scryfall.fonte,
+    source: scryfall.source,
     minimum: 1,
-    primeira: 50,
+    firstLoadDelay: 50,
   });
-  assert.equal((await s.nome({ exact: "Blood" })).status, 503);
+  assert.equal((await s.named({ exact: "Blood" })).status, 503);
   for (let i = 0; i < 300 && !s.app.cards.ready(); i++)
     await new Promise((r) => setTimeout(r, 50));
-  assert.equal((await s.nome({ exact: "Blood" })).status, 200);
-  // Só o banco das cartas e o do site: nada da carga fica para trás.
+  assert.equal((await s.named({ exact: "Blood" })).status, 200);
+  // Only the card and site databases: the load leaves nothing behind.
   assert.deepEqual(
     fs.readdirSync(dir).filter((f) => !/^(proxy-mat|usage\.db)/.test(f)),
     ["cards.db"],
   );
 });
 
-test("o banco de ontem responde até o de hoje ficar pronto, e troca com o site no ar", needsDb, async (t) => {
-  const s = await pronto(t);
+test("yesterday's database answers until today's is ready, then swaps while the site is up", needsDb, async (t) => {
+  const s = await ready(t);
   await s.app.close();
-  const ontem = (Date.now() - 2 * 86400000) / 1000;
-  fs.utimesSync(path.join(s.dir, "cards.db"), ontem, ontem);
-  s.scryfall.versao = "v2";
-  s.scryfall.dados = acervo();
-  const app = await subir(t, s.dir, {
+  const yesterday = (Date.now() - 2 * 86400000) / 1000;
+  fs.utimesSync(path.join(s.dir, "cards.db"), yesterday, yesterday);
+  s.scryfall.version = "v2";
+  s.scryfall.data = fixtures();
+  const app = await serve(t, s.dir, {
     update: true,
-    source: s.scryfall.fonte,
+    source: s.scryfall.source,
     minimum: 1,
-    primeira: 50,
+    firstLoadDelay: 50,
   });
-  const vistos = new Set();
-  for (let i = 0; i < 300 && vistos.size < 2; i++) {
-    const r = await app.nome({ exact: "Blood" });
+  const seen = new Set();
+  for (let i = 0; i < 300 && seen.size < 2; i++) {
+    const r = await app.named({ exact: "Blood" });
     assert.equal(r.status, 200);
-    vistos.add((await r.json()).id);
+    seen.add((await r.json()).id);
     await new Promise((r) => setTimeout(r, 20));
   }
-  assert.deepEqual([...vistos], [s.sangue.id, s.scryfall.dados.sangue.id]);
+  assert.deepEqual([...seen], [s.blood.id, s.scryfall.data.blood.id]);
 });
 
-test("arquivo cortado, vazio ou repetido não vira banco novo", needsDb, async (t) => {
-  const scryfall = await publicar(t, acervo()),
+test("a truncated, short or repeated file does not become a new database", needsDb, async (t) => {
+  const scryfall = await publish(t, fixtures()),
     dir = temp(),
-    opcoes = { dir, fonte: scryfall.fonte, minimo: 1, livre: 0 };
-  scryfall.cortar = true;
-  await assert.rejects(carregar(opcoes));
-  scryfall.cortar = false;
-  await assert.rejects(carregar({ ...opcoes, minimo: 1000 }), /só 14 cartas/);
-  await assert.rejects(carregar({ ...opcoes, livre: Infinity }), /disco cheio/);
-  assert.equal((await carregar(opcoes)).cartas, 14);
-  fs.renameSync(path.join(dir, "cartas-nova.db"), path.join(dir, "cards.db"));
-  assert.deepEqual(await carregar(opcoes), { igual: true });
-  // Um arquivo que encolheu de repente é suspeito.
-  scryfall.versao = "v2";
-  scryfall.dados = { ...scryfall.dados, todas: scryfall.dados.todas.slice(0, 7) };
-  await assert.rejects(carregar(opcoes), /só 7 cartas/);
+    options = { dir, source: scryfall.source, minimum: 1, free: 0 };
+  scryfall.truncate = true;
+  await assert.rejects(loadCards(options));
+  scryfall.truncate = false;
+  await assert.rejects(loadCards({ ...options, minimum: 1000 }), /only 14 cards/);
+  await assert.rejects(loadCards({ ...options, free: Infinity }), /disk full/);
+  assert.equal((await loadCards(options)).cards, 14);
+  fs.renameSync(path.join(dir, "cards-next.db"), path.join(dir, "cards.db"));
+  assert.deepEqual(await loadCards(options), { unchanged: true });
+  // A file that suddenly shrank is suspicious.
+  scryfall.version = "v2";
+  scryfall.data = { ...scryfall.data, all: scryfall.data.all.slice(0, 7) };
+  await assert.rejects(loadCards(options), /only 7 cards/);
 });
 
-test("um banco estragado sai do caminho em vez de derrubar a rota", needsDb, async (t) => {
+test("a damaged database is removed instead of breaking the route", needsDb, async (t) => {
   const dir = temp();
-  fs.writeFileSync(path.join(dir, "cards.db"), "isto não é um banco");
-  const s = await subir(t, dir);
-  assert.equal((await s.nome({ exact: "Blood" })).status, 503);
-  const outro = await pronto(t);
+  fs.writeFileSync(path.join(dir, "cards.db"), "this is not a database");
+  const s = await serve(t, dir);
+  assert.equal((await s.named({ exact: "Blood" })).status, 503);
+  const other = await ready(t);
   const { DatabaseSync } = require("node:sqlite");
-  await outro.app.close();
-  const db = new DatabaseSync(path.join(outro.dir, "cards.db"));
-  db.exec("UPDATE blocos SET corpo = x'00'");
+  await other.app.close();
+  const db = new DatabaseSync(path.join(other.dir, "cards.db"));
+  db.exec("UPDATE blocks SET body = x'00'");
   db.close();
-  const ruim = await subir(t, outro.dir);
-  assert.equal((await ruim.nome({ exact: "Blood" })).status, 503);
-  assert.equal(fs.existsSync(path.join(outro.dir, "cards.db")), false);
+  const broken = await serve(t, other.dir);
+  assert.equal((await broken.named({ exact: "Blood" })).status, 503);
+  assert.equal(fs.existsSync(path.join(other.dir, "cards.db")), false);
 });
 
-test("as cartas ficam fora do banco que vai para a cópia diária", needsDb, async (t) => {
-  const s = await pronto(t);
-  const tabelas = s.app.db
+test("cards stay out of the database that is backed up daily", needsDb, async (t) => {
+  const s = await ready(t);
+  const tables = s.app.db
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
     .all()
     .map((l) => l.name);
-  for (const nome of ["cartas", "blocos", "nomes"])
-    assert.ok(!tabelas.includes(nome));
+  for (const table of ["cards", "blocks", "names"])
+    assert.ok(!tables.includes(table));
   const { guardar } = require("../server/backup.cjs");
-  assert.doesNotMatch([...guardar(s.app.db)].join(""), /Lightning Bolt|blocos/);
+  assert.doesNotMatch([...guardar(s.app.db)].join(""), /Lightning Bolt|blocks/);
 });
 
 /* ---------- the browser side ---------- */
@@ -373,7 +373,7 @@ test("cards our server knows never reach Scryfall; only the rest is asked there"
       return reply({
         data: identifiers.filter((i) => i.name !== "New").map((i) => ({ name: i.name })),
         not_found: identifiers.filter((i) => i.name === "New"),
-        inexistentes: [],
+        nonexistent: [],
       });
     assert.deepEqual(identifiers, [{ name: "New" }]);
     return reply({ data: [{ name: "New" }], not_found: [] });
@@ -397,7 +397,7 @@ test("an edition that does not exist in a language is a 404 without asking Scryf
     return reply({
       data: [],
       not_found: [],
-      inexistentes: JSON.parse(options.body).identifiers,
+      nonexistent: JSON.parse(options.body).identifiers,
     });
   });
   const resp = await context.fetchRetry(API + "/cards/m10/146/ru");
