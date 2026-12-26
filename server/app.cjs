@@ -13,6 +13,7 @@ function createApp({
   deck: deckOptions,
   nitidez: nitidezOptions,
   links: linksOptions,
+  conta: contaOptions,
 } = {}) {
   const serveFile = createStatic({ root, dev });
   const db = openDatabase(dataDir);
@@ -36,11 +37,70 @@ function createApp({
       ...nitidezOptions,
     }),
   );
-  const links = optional(() =>
-    require("./links.cjs").createLinks({ db, ...linksOptions }),
+  const conta = optional(() =>
+    require("./conta.cjs").createConta({ db, fetch: fetcher, ...contaOptions }),
   );
-  const daily = setInterval(() => optional(() => links?.purge()), 86400000);
+  const decks = optional(() =>
+    require("./decks.cjs").createDecks({ db, ...contaOptions?.decks }),
+  );
+  const links = optional(() =>
+    require("./links.cjs").createLinks({
+      db,
+      vivo: decks?.vivo,
+      ...linksOptions,
+    }),
+  );
+  const daily = setInterval(() => {
+    optional(() => links?.purge());
+    optional(() => conta?.purge());
+  }, 86400000);
   daily.unref();
+
+  async function daConta(req, res, rest, url, only, ready) {
+    const eu = ready(conta);
+    if (rest === "/entrar") {
+      only("GET");
+      return eu.entrar(req, res, url.searchParams);
+    }
+    if (rest === "/volta") {
+      only("GET");
+      return eu.volta(req, res, url.searchParams);
+    }
+    // Nem os endereços irmãos (outro subdomínio) mexem na conta.
+    const from = req.headers["sec-fetch-site"];
+    if (from && from !== "same-origin" && from !== "none")
+      throw new ApiError(403, "nao_suportado");
+    if (rest === "") {
+      only("GET", "DELETE");
+      return req.method === "GET" ? eu.ver(req, res) : eu.apagar(req, res);
+    }
+    if (rest === "/sair") {
+      only("POST");
+      return eu.sair(req, res);
+    }
+    const quem = eu.exigir(req);
+    if (rest === "/decks") {
+      only("GET");
+      return ready(decks).listar(req, res, quem, url.searchParams);
+    }
+    if (rest === "/links") {
+      only("POST");
+      return ready(decks).criarLink(req, res, quem);
+    }
+    if (rest.startsWith("/decks/")) {
+      only("GET", "PUT", "DELETE");
+      const { ler, guardar, apagar } = ready(decks);
+      const acao = { GET: ler, PUT: guardar, DELETE: apagar }[req.method];
+      return acao(
+        req,
+        res,
+        quem,
+        rest.slice("/decks/".length),
+        url.searchParams,
+      );
+    }
+    throw new ApiError(404, "nao_encontrado");
+  }
 
   async function api(req, res, url) {
     const path = url.pathname;
@@ -53,8 +113,13 @@ function createApp({
       return handler;
     };
     // Outro site não usa o navegador do visitante para gravar aqui.
-    if (req.method === "POST" && req.headers["sec-fetch-site"] === "cross-site")
+    if (
+      !["GET", "HEAD"].includes(req.method) &&
+      req.headers["sec-fetch-site"] === "cross-site"
+    )
       throw new ApiError(403, "nao_suportado");
+    if (path === "/api/conta" || path.startsWith("/api/conta/"))
+      return daConta(req, res, path.slice("/api/conta".length), url, only, ready);
     if (path === "/api/saude") {
       only("GET", "HEAD");
       return sendJson(res, 200, { ok: true });

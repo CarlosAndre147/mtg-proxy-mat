@@ -263,6 +263,8 @@
       undoSignature: undefined,
       librarySig: undefined,
       libraryLocal: undefined,
+      libraryKept: undefined,
+      libraryRemoved: undefined,
     });
   }
   // A deck renamed only to tell it apart inside a session ("Name (1)") keeps
@@ -350,6 +352,8 @@
     deck.librarySig = sig;
     if (local !== sig) deck.libraryLocal = local;
     else delete deck.libraryLocal;
+    delete deck.libraryKept;
+    delete deck.libraryRemoved;
   }
   const unchanged = (deck, signature = deckSignature(deck)) =>
     signature === (deck.libraryLocal ?? deck.librarySig);
@@ -440,6 +444,38 @@
         (!!deck.libraryId &&
           unchanged(deck) &&
           (!rows || rows.some((r) => r.id === deck.libraryId))),
+      // The session holds an older state of this record and nothing of its own.
+      isStale: (deck, row) =>
+        !!row?.sig &&
+        !!deck.librarySig &&
+        !deck.libraryKept &&
+        row.sig !== deck.librarySig &&
+        unchanged(deck),
+      // Brought back on purpose as it was: it does not follow a record that has
+      // moved on since.
+      async keepOld(decks) {
+        const rows = await storage.list("decks");
+        for (const deck of decks) {
+          const row = rows.find((r) => r.id === deck.libraryId);
+          if (row && row.sig !== deck.librarySig) deck.libraryKept = true;
+        }
+      },
+      // Deleted on another device: the next edit made here brings it back.
+      removed: (deck) => (deck.libraryRemoved = true),
+      // The record a deck stands on went on under another key and name.
+      moved(deck, { to, title, sig, was }) {
+        const followed = deck.librarySig === was,
+          untouched = unchanged(deck);
+        deck.libraryId = to;
+        if (!followed) return;
+        if (libraryName(deck) !== title) {
+          deck.title = title;
+          delete deck.libraryTitle;
+          delete deck.sessionTitle;
+        }
+        // An edit not yet in the library still counts as one.
+        setBase(deck, sig, untouched ? deckSignature(deck) : sig);
+      },
       opened(deck, rowSig) {
         setBase(deck, rowSig, deckSignature(deck));
       },
@@ -495,9 +531,13 @@
             return null;
           });
           // A record that is gone was deleted on purpose.
-          if (verdict === "deleted")
+          if (verdict === "deleted" && deck.libraryRemoved) {
+            delete deck.libraryId;
+            await add(deck, decks, settings, result);
+          } else if (verdict === "deleted") {
             setBase(deck, deck.librarySig ?? "", signature);
-          else if (verdict === "diverged")
+            deck.libraryKept = true;
+          } else if (verdict === "diverged")
             await add(deck, decks, settings, result);
           else {
             setBase(deck, signature);
@@ -718,6 +758,24 @@
         reject(failure || tx.error || Error("Storage transaction aborted"));
     });
   }
+  // Removes a record only if it is still the one `test` accepts.
+  async function removeIf(store, id, test) {
+    const conn = await db();
+    return new Promise((resolve, reject) => {
+      const tx = conn.transaction([store, metadataStore(store)], "readwrite");
+      let removed = false;
+      const req = tx.objectStore(store).get(id);
+      req.onsuccess = () => {
+        if (!req.result || !test(req.result)) return;
+        tx.objectStore(store).delete(id);
+        tx.objectStore(metadataStore(store)).delete(id);
+        removed = true;
+      };
+      tx.oncomplete = () => resolve(removed);
+      tx.onerror = tx.onabort = () =>
+        reject(tx.error || Error("Storage transaction aborted"));
+    });
+  }
   async function list(store) {
     if (!indexedStore(store)) throw Error("No metadata for this store");
     const conn = await db();
@@ -902,6 +960,7 @@
     all,
     list,
     remove,
+    removeIf,
     MAX_LINK,
     MAX_BYTES,
   };

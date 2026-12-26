@@ -14,7 +14,7 @@ Versão independente do [MtG Proxy Printer de Bastien Pasdeloup](https://github.
 - Filtros de impressão: todas as cartas, sem terrenos básicos ou sem nenhum terreno. A composição original permanece intacta. Se qualquer face de uma carta for terreno, o filtro a considera terreno.
 - Escolha somente frente, ambas as faces em posições separadas ou impressão duplex. Tokens carregados são opcionais.
 - A sessão e o formulário são salvos automaticamente no IndexedDB deste navegador. A biblioteca permite salvar decks individuais, reabrir para editar e adicionar a outras sessões; também há cinco sessões recentes.
-- “Compartilhar decks selecionados” cria um link com as impressões exatas, quantidades, idioma e textos personalizados. Um amigo abre o link e escolhe mesclar ou substituir sua sessão. É uma cópia independente, sem sincronização posterior.
+- “Compartilhar decks selecionados” cria um link com as impressões exatas, quantidades, idioma e textos personalizados. Um amigo abre o link e escolhe mesclar ou substituir sua sessão. Quem recebe fica com uma cópia independente.
 - O link de compartilhamento pode ser curto (`/#d=…`), com os dados guardados no servidor e apagados depois de 180 dias sem uso, ou longo, com tudo no fragmento da URL. Quem receber o link pode ler o deck. A importação consulta o Scryfall novamente para recuperar as imagens.
 - Seleções grandes usam “Exportar backup” e “Importar link ou arquivo” com JSON. A exportação inclui todos os decks da sessão, inclusive os desmarcados.
 - O botão de reset limpa a sessão atual, mantendo os decks salvos e uma cópia recente. Limpar os dados do navegador apaga o armazenamento local: use backups para guardá-los fora desse dispositivo.
@@ -46,10 +46,19 @@ npm run build
 | `GET /api/deck?url=` | lê um deck do Archidekt, do MTGTop8 ou do CubeCobra. O endereço recebido não é buscado: sai dele só o identificador |
 | `POST /api/nitidez` | mede a nitidez dos scans do Scryfall pelos ids e guarda o resultado |
 | `POST /api/links`, `GET /api/links/<id>` | links curtos |
+| `/api/conta…` | login com o Google, decks da conta e links que acompanham o deck |
 
 Há limite por IP (cabeçalho `CF-Connecting-IP`), e o log não registra deck nem IP. O Moxfield recusa pedidos de servidor e não é contornado: a tela pede a lista exportada.
 
 A medida de nitidez e o limiar estão explicados em `server/sharpness.cjs`. `node scripts/calibrar-nitidez.mjs` repete a conferência em cartas reais.
+
+### Contas
+
+O login é opcional: sem ele os decks ficam no navegador, como sempre. Quem entra tem os decks da biblioteca copiados para a conta, e eles aparecem em qualquer aparelho com o mesmo login. As regras estão em `account-sync.js`. Um deck mudado em dois lugares ao mesmo tempo vira dois decks, e uma edição vale mais do que uma exclusão. O link compartilhado por quem tem conta mostra o deck como ele está na hora.
+
+Do Google o servidor guarda o identificador da conta e o primeiro nome. Ele precisa de `SITE_ORIGEM`, `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`; os dois últimos ficam em `google.env`, ao lado do `compose.yml` na VPS e fora do git. Sem eles o botão de entrar não aparece. No Google Cloud, o endereço de volta autorizado é `<SITE_ORIGEM>/api/conta/volta`.
+
+`infra/copia.sh` leva links, contas e decks todo dia para o Postgres que tem backup fora da máquina, e `copia.sh voltar` os devolve.
 
 ## Precons
 

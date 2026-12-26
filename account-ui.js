@@ -1,0 +1,250 @@
+/* Signing in with Google and keeping the library in step with the account.
+   Without it everything works as before, saved in this browser. */
+window.AccountUI = (() => {
+  "use strict";
+  const S = ProxyStorage;
+  const QUIET = 120000;
+  let account = null,
+    offered = false,
+    asked = false,
+    state = "",
+    timer = null,
+    running = null,
+    again = false,
+    last = 0;
+
+  async function request(path, options = {}) {
+    const response = await fetch("/api/conta" + path, {
+      signal: AbortSignal.timeout(30000),
+      ...options,
+    });
+    if (response.ok) return response;
+    const error = Error("HTTP " + response.status);
+    error.status = response.status;
+    throw error;
+  }
+  const deckPath = (id) => "/decks/" + encodeURIComponent(id);
+  const library = AccountSync.createAccountSync({
+    storage: S,
+    newId: () => crypto.randomUUID(),
+    onMoved: (move) => SessionUI.deckMoved(move),
+    onRemoved: (id) => SessionUI.deckRemoved(id),
+    api: {
+      changes: async (since) =>
+        (await request("/decks?desde=" + since)).json(),
+      async read(id) {
+        const response = await request(deckPath(id));
+        return {
+          rev: Number(response.headers.get("X-Rev")),
+          record: await response.json(),
+        };
+      },
+      async write(id, base, record) {
+        const packed = await new Response(
+          new Blob([JSON.stringify(record)])
+            .stream()
+            .pipeThrough(new CompressionStream("gzip")),
+        ).arrayBuffer();
+        return (
+          await request(deckPath(id) + "?base=" + base, {
+            method: "PUT",
+            headers: { "Content-Type": "application/gzip" },
+            body: packed,
+          })
+        ).json();
+      },
+      remove: async (id, base) =>
+        (
+          await request(deckPath(id) + "?base=" + base, { method: "DELETE" })
+        ).json(),
+    },
+  });
+
+  function show(next = state) {
+    state = next;
+    for (const node of document.querySelectorAll('[data-account="enter"]'))
+      node.hidden = !offered || !!account;
+    $("account-open").hidden = !account;
+    $("help-account").hidden = !offered;
+    const storage = $("help-storage");
+    storage.dataset.i18n = account ? "account.storage" : "footer.storage";
+    storage.textContent = account ? t("account.storage") : t("footer.storage");
+    if (!account) return;
+    const label = account.nome || t("account.menu");
+    $("account-initial").textContent = [...label][0].toUpperCase();
+    $("account-open").setAttribute("aria-label", label);
+    $("account-open").title = label;
+    $("account-open").dataset.state = state;
+    $("account-name").textContent = label;
+    const texts = {
+      saving: t("account.saving"),
+      saved: t("account.saved"),
+      offline: t("account.offline"),
+      full: t("account.full"),
+      refused: t("account.refused"),
+    };
+    $("account-state").textContent = texts[state] || "";
+    $("account-again").hidden = !["offline", "full", "refused"].includes(state);
+  }
+  function signedOut(text) {
+    account = null;
+    wait(null);
+    $("account-menu").hidePopover();
+    show("");
+    if (text) setStatus(text, null, true);
+  }
+
+  // One tab at a time, so two of them never send the same deck.
+  const alone = (work) =>
+    navigator.locks ? navigator.locks.request("proxy-account", work) : work();
+  async function pass() {
+    const id = account.id;
+    show("saving");
+    try {
+      await SessionUI.flushLibrary();
+      const result = await alone(() => library.sync(id));
+      last = Date.now();
+      if (account?.id !== id) return;
+      show(result.problem || "saved");
+      // Also when nothing arrived: another tab may have received it.
+      await follow();
+    } catch (error) {
+      last = Date.now();
+      if (error.status === 401) return signedOut(t("account.ended"));
+      console.error("Account:", error);
+      show("offline");
+      later(60000);
+    }
+  }
+  function wait(ms) {
+    clearTimeout(timer);
+    timer = ms == null ? null : setTimeout(sync, ms);
+  }
+  function sync() {
+    wait(null);
+    if (!account) return Promise.resolve();
+    if (running) {
+      again = true;
+      return running;
+    }
+    running = (async () => {
+      do {
+        again = false;
+        await pass();
+      } while (again && account);
+    })().finally(() => (running = null));
+    return running;
+  }
+  function later(ms = 1500) {
+    if (account) wait(ms);
+  }
+  let following;
+  async function follow() {
+    clearTimeout(following);
+    if (!(await SessionUI.followLibrary())) following = setTimeout(follow, 1500);
+  }
+
+  // A link to the decks as they are in the account, or null when one of them is
+  // not there exactly as it is on screen.
+  async function link(decks, settings) {
+    if (!account) return null;
+    try {
+      await sync();
+      const ids = decks.map((d) => d.libraryId);
+      const held = await library.holds(
+        account.id,
+        decks.map((d) => ({ id: d.libraryId, sig: d.librarySig })),
+      );
+      if (!held) return null;
+      const response = await request("/links", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decks: ids, ajustes: settings }),
+        signal: AbortSignal.timeout(6000),
+      });
+      return (await response.json()).id;
+    } catch (error) {
+      console.error("Account link:", error);
+      return null;
+    }
+  }
+
+  async function start() {
+    asked = true;
+    const arrival = location.hash;
+    // In the published bundle the session starts right after this script.
+    await null;
+    await SessionUI.ready;
+    let answer;
+    try {
+      answer = await (await request("")).json();
+    } catch {
+      // Without an answer nothing is offered; asked again in a while.
+      asked = false;
+      return;
+    }
+    if (["#entrou", "#login-falhou"].includes(arrival))
+      history.replaceState(null, "", location.pathname + location.search);
+    offered = !!answer.login;
+    account = answer.conta || null;
+    show(account ? "saving" : "");
+    if (arrival === "#login-falhou") setStatus(t("account.failed"), null, true);
+    if (!account) return;
+    if (arrival === "#entrou")
+      await alone(() => library.arrive(account.id));
+    await sync();
+    // First time on this device: the decks are one click away.
+    if (arrival === "#entrou" && !SessionUI.decks().length) {
+      const rows = await S.list("decks");
+      if (rows.length) $("library-panel").showPopover();
+    }
+  }
+
+  for (const node of document.querySelectorAll('[data-account="enter"]'))
+    node.addEventListener("click", async () => {
+      await SessionUI.flushLibrary();
+      await SessionUI.flush().catch(() => {});
+      location.href =
+        "/api/conta/entrar?volta=" + encodeURIComponent(location.pathname);
+    });
+  $("account-again").addEventListener("click", sync);
+  $("account-leave").addEventListener("click", async () => {
+    try {
+      await sync();
+      await request("/sair", { method: "POST" });
+      signedOut(t("account.left"));
+    } catch {
+      if (account) show("offline");
+    }
+  });
+  $("account-delete").addEventListener("click", () =>
+    $("account-delete-dialog").showModal(),
+  );
+  $("account-delete-confirm").addEventListener("click", async () => {
+    const id = account?.id;
+    wait(null);
+    await running;
+    try {
+      await request("", { method: "DELETE" });
+      await library.forgetAccount(id);
+      signedOut(t("account.deleted"));
+    } catch {
+      show("offline");
+    }
+    $("account-delete-dialog").close();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      // A pending save goes now: the tab may not come back.
+      if (timer != null) sync();
+    } else if (Date.now() - last > 10000) resume();
+  });
+  const resume = () => (asked ? sync() : start());
+  window.addEventListener("online", resume);
+  setInterval(() => {
+    if (!document.hidden && Date.now() - last >= QUIET) resume();
+  }, QUIET / 4);
+  document.addEventListener("uilangchange", () => show());
+  start();
+  return { changed: () => later(), link };
+})();

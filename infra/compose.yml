@@ -10,9 +10,15 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
+    environment:
+      SITE_ORIGEM: https://proxy-table.carlosandrealmeida.dev
+    # GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET. Sem o arquivo, o site fica sem login.
+    env_file:
+      - path: ./google.env
+        required: false
     tmpfs: [/tmp]
     volumes:
-      # Medidas de nitidez e links curtos.
+      # Medidas de nitidez, links curtos, contas e decks.
       - dados:/dados
     logging:
       driver: json-file

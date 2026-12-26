@@ -133,6 +133,10 @@ function database() {
           base: r.base,
         })),
       remove: async (store, id) => stores[store].delete(id),
+      removeIf: async (store, id, test) =>
+        stores[store].has(id) && test(clone(stores[store].get(id)))
+          ? stores[store].delete(id)
+          : false,
       restoreCatalogs: async (value) => value,
       loadSession: async () => clone(stores.state.get("current")),
       saveSession: async ({ value }) =>
@@ -207,6 +211,7 @@ async function open(db) {
       createElement: (tag) => new El(tag),
       addEventListener() {},
       querySelectorAll: () => [],
+      querySelector: () => null,
       body: new El(),
     },
   };
@@ -375,4 +380,131 @@ test("a deck whose record was deleted is not removed without another copy", asyn
   await page.ui.removeDeck(page.ui.decks()[0]);
   await page.settle();
   assert.equal(page.ui.decks().length, 1);
+});
+
+// What another device did reaches the library through account-sync.js.
+const { createAccountSync } = require("../account-sync.js");
+function fromOutside(db, id, change) {
+  const row = structuredClone(db.stores.decks.get(id));
+  change(row);
+  row.sig = Storage.deckSignature(row.deck);
+  return row;
+}
+
+test("a deck open here follows what another device did to it", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"), deck("d2", "Beta"));
+  const row = fromOutside(db, "d1", (r) => {
+    r.deck.cards[0].qty = 7;
+    r.title = r.deck.title = "Alfa nova";
+  });
+  db.stores.decks.set("d1", row);
+  await page.ui.followLibrary();
+  await page.settle();
+  assert.deepEqual(
+    Array.from(page.ui.decks(), (d) => [d.id, d.title, d.cards[0].qty]),
+    [
+      ["d1", "Alfa nova", 7],
+      ["d2", "Beta", 1],
+    ],
+  );
+  assert.equal(page.ui.activeDeck().id, "d1");
+  assert.deepEqual(saved(db), [
+    ["Alfa nova", 7],
+    ["Beta", 1],
+  ]);
+});
+
+test("a deck being edited here does not follow; both versions stay", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"));
+  db.stores.decks.set(
+    "d1",
+    fromOutside(db, "d1", (r) => (r.deck.cards[0].qty = 7)),
+  );
+  page.ui.decks()[0].cards[0].qty = 3;
+  await page.ui.followLibrary();
+  page.ui.changed();
+  await page.settle();
+  assert.deepEqual(saved(db), [
+    ["Alfa", 7],
+    ["Alfa (1)", 3],
+  ]);
+});
+
+test("changed on both sides: the open deck goes on as the copy", async () => {
+  for (const pending of [false, true]) {
+    const { db, page } = await sessionWith(deck("d1", "Alfa"));
+    const remote = fromOutside(db, "d1", (r) => (r.deck.cards[0].qty = 7));
+    await page.edit(0, 3);
+    const engine = createAccountSync({
+      storage: db.api,
+      newId: () => "copia",
+      onMoved: (move) => page.ui.deckMoved(move),
+      api: {
+        changes: async () => ({
+          rev: 5,
+          decks: [{ id: "d1", rev: 5, sig: remote.sig }],
+        }),
+        read: async () => ({ rev: 5, record: structuredClone(remote) }),
+        write: async () => ({ rev: 6 }),
+        remove: async () => ({ rev: 6 }),
+      },
+    });
+    // An edit the library has not seen yet when the copy is made.
+    if (pending) page.ui.decks()[0].cards[0].qty = 4;
+    await engine.sync("ana");
+    await page.settle();
+    assert.equal(page.ui.decks()[0].title, "Alfa (1)");
+    page.ui.changed();
+    await page.settle();
+    assert.deepEqual(saved(db), [
+      ["Alfa", 7],
+      ["Alfa (1)", pending ? 4 : 3],
+    ]);
+  }
+});
+
+test("an older version brought back from a recent session stays as it was", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"));
+  const old = structuredClone(db.stores.state.get("current").value);
+  await page.edit(0, 7);
+  db.stores.history.clear();
+  db.stores.history.set("h", { id: "h", title: "Alfa", updated: 1, value: old });
+  await page.ui.followLibrary();
+  await page.settle();
+  const again = await open(db);
+  await again.openFirst("recent-sessions");
+  assert.equal(again.ui.decks()[0].cards[0].qty, 1);
+  await again.ui.followLibrary();
+  await again.settle();
+  assert.equal(again.ui.decks()[0].cards[0].qty, 1);
+  await again.edit(0, 2);
+  assert.deepEqual(saved(db), [
+    ["Alfa", 7],
+    ["Alfa (1)", 2],
+  ]);
+});
+
+test("editing a deck another device deleted brings it back", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"));
+  db.stores.decks.clear();
+  page.ui.deckRemoved("d1");
+  await page.settle();
+  assert.deepEqual(saved(db), []);
+  await page.edit(0, 4);
+  assert.deepEqual(saved(db), [["Alfa", 4]]);
+});
+
+test("undoing a deletion does not cover what another device did since", async () => {
+  const { db, page } = await sessionWith(deck("d1", "Alfa"));
+  const newer = fromOutside(db, "d1", (r) => (r.deck.cards[0].qty = 7));
+  page
+    .$("saved-decks")
+    .children[0].children.at(-1)
+    .children.at(-1)
+    .click();
+  await page.settle();
+  assert.equal(db.stores.decks.size, 0);
+  db.stores.decks.set("d1", newer);
+  await page.undo();
+  assert.deepEqual(saved(db), [["Alfa", 7]]);
 });
