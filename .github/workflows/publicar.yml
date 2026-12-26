@@ -57,7 +57,8 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          imagem="ghcr.io/${GITHUB_REPOSITORY,,}"
+          # Nome fixo: é o que a VPS baixa, mesmo que o repositório mude de nome.
+          imagem="ghcr.io/carlosandre147/playtest"
           docker tag site "$imagem:$GITHUB_SHA"
           docker tag site "$imagem:latest"
           docker push "$imagem:$GITHUB_SHA"
