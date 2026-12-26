@@ -2,6 +2,7 @@
 Object.assign(STRINGS.en, {
   "main.menu": "Menu",
   "main.language": "Interface language",
+  "main.theme": "Light or dark theme",
   "main.deckMenu": "Deck options",
   "main.search": "Search cards",
   "main.filters": "Show",
@@ -112,11 +113,13 @@ Object.assign(STRINGS.en, {
   "picker.style.border.silver": "Silver border",
   "picker.style.border.gold": "Gold border",
   "picker.style.border.yellow": "Yellow border",
+  "picker.sharpest": "Sharpest",
   "picker.style.watermark": "{name} watermark",
 });
 Object.assign(STRINGS.pt, {
   "main.menu": "Menu",
   "main.language": "Idioma do site",
+  "main.theme": "Tema claro ou escuro",
   "main.deckMenu": "Opções do deck",
   "main.search": "Buscar carta",
   "main.filters": "Mostrar",
@@ -227,6 +230,7 @@ Object.assign(STRINGS.pt, {
   "picker.style.border.silver": "Borda prateada",
   "picker.style.border.gold": "Borda dourada",
   "picker.style.border.yellow": "Borda amarela",
+  "picker.sharpest": "Mais nítida",
   "picker.style.watermark": "Marca-d’água {name}",
 });
 setUiLang(wantedLang, { persist: false });

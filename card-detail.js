@@ -162,6 +162,8 @@ window.CardDetail = (() => {
     picker = mountPicker(host, items, {
       ...options,
       scroller: whole.matches ? dialog : null,
+      sharpest: (indices) =>
+        window.ScanQuality?.sharpest?.(shown, indices) || new Set(),
       onPick: (index) => pick(here, index),
     });
     // A card imported with its exact edition only learns the others now.
@@ -193,8 +195,9 @@ window.CardDetail = (() => {
   // Sharpest first, once known. Someone already choosing keeps the order.
   async function sortBySharpness(here) {
     if (!(await window.ScanQuality?.learnArtwork?.(here))) return;
-    if (card === here && dialog.open && !host.contains(document.activeElement))
-      mountEditions();
+    if (card !== here || !dialog.open) return;
+    if (host.contains(document.activeElement)) picker?.markSharpest();
+    else mountEditions();
   }
 
   // The full catalog may arrive after the picker was made and put the

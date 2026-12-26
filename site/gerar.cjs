@@ -112,7 +112,8 @@ function cabeca({ lang, p, titulo, descricao, md, extra = "" }) {
     `<link rel="alternate" hreflang="x-default" href="${abs("en", p)}">`,
     md ? `<link rel="alternate" type="text/markdown" href="${md}">` : "",
     `<meta name="robots" content="max-image-preview:large">`,
-    `<meta name="theme-color" content="#1b5544">`,
+    `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#1b5544">`,
+    `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f2b23">`,
     `<link rel="icon" href="/favicon.ico" sizes="32x32">`,
     `<link rel="icon" href="/icon.svg" type="image/svg+xml">`,
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`,
@@ -162,6 +163,7 @@ const rodape = (lang, p) => `<footer class="site-footer">
 function moldura(html, STRINGS) {
   const marca = html.match(/<a class="app-brand"[\s\S]*?<\/a\s*>/)[0];
   const escala = html.match(/<div class="mat-scale"[\s\S]*?<\/div>/)[0];
+  const tema = html.match(/<button\s+class="icon-button theme-toggle"[\s\S]*?<\/button>/)[0].replace(/\s+/g, " ");
   const google = html.match(/<svg viewBox="0 0 18 18"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, " ");
   const pontos = html.match(/id="open-session-menu"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1].replace(/\s+/g, " ");
   return (lang, p) => {
@@ -179,6 +181,7 @@ function moldura(html, STRINGS) {
         ${biblioteca("")}
         ${entrar("")}
         <a class="icon-button" data-account="home" href="${inicio}" aria-label="${t("account.menu")}" hidden><span class="account-initial"></span></a>
+        ${tema.replace(/data-i18n-aria="[^"]*" data-i18n-title="[^"]*"/, `aria-label="${t("main.theme")}" title="${t("main.theme")}"`)}
         <button class="icon-button" type="button" popovertarget="site-menu" aria-label="${t("main.menu")}" title="${t("main.menu")}">${pontos}</button>
       </div>
     </header>
@@ -273,8 +276,15 @@ function gerar({ root, emit, html, css, js, idiomas }) {
   const topo = moldura(html, STRINGS);
   const nomes = (lang) => (d) => d.commanders.map((c) => c.name).join(TEXTOS[lang].e);
   // A fonte chega junto com o estilo, como na tela inicial.
-  const fonte = (html.match(/<link\s+rel="preload"[^>]*>/) || [""])[0].replace(/\s+/g, " ");
-  const montar = (o) => pagina({ css, js, topo, fonte: fonte && `    ${fonte}\n`, ...o });
+  // Quem escolheu claro ou escuro também vê assim desde o começo.
+  const fonte = [
+    html.match(/<meta name="color-scheme"[^>]*>/)[0],
+    html.match(/<script data-theme-first>[\s\S]*?<\/script>/)[0],
+    ...html.match(/<link\s+rel="preload"[^>]*>/g),
+  ]
+    .map((tag) => tag.replace(/\s+/g, " "))
+    .join("\n    ");
+  const montar = (o) => pagina({ css, js, topo, fonte: `    ${fonte}\n`, ...o });
   for (const f of ["folha.webp", "folha-380.webp"])
     emit(f, fs.readFileSync(path.join(root, "data", f)));
   // As outras densidades da régua, que a página cita só no srcset.

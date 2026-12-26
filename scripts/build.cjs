@@ -204,7 +204,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       minify: true,
       charset: "utf8",
     }).code;
-    const js = esbuild.transformSync(read("site/pagina.js").toString("utf8"), {
+    const js = esbuild.transformSync(`${read("theme.js")}\n${read("site/pagina.js")}`, {
       minify: true,
       charset: "utf8",
     }).code;

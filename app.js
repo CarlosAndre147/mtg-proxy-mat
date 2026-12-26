@@ -4454,6 +4454,7 @@ function mountPicker(
     heading = "",
     artGroups = null,
     scroller = null,
+    sharpest = () => new Set(),
     onPick = () => {},
   } = {},
 ) {
@@ -4655,6 +4656,7 @@ function mountPicker(
       }
       list.insertBefore(fragment, sentinel);
       rendered = end;
+      markSharpest();
       sentinel.hidden = rendered >= rows.length;
     };
     const revealSet = new Set(reveal);
@@ -4672,6 +4674,17 @@ function mountPicker(
       artGroups ? "aria-pressed" : "aria-selected",
       String(i === selected),
     );
+  }
+  // Which of the editions with the same look has the best image.
+  function markSharpest() {
+    const best = activeFrame ? sharpest(activeFrame.indices) : new Set();
+    for (const btn of buttons) {
+      const box = btn.querySelector(".thumb-img"),
+        label = box.querySelector(".thumb-best"),
+        is = best.has(Number(btn.dataset.printIndex));
+      if (is && !label) box.append(node("span", "thumb-best", t("picker.sharpest")));
+      else if (!is) label?.remove();
+    }
   }
   function statusMark(box, badge) {
     const show = (status) => {
@@ -4745,6 +4758,7 @@ function mountPicker(
   return {
     panel,
     focus: focusSelected,
+    markSharpest,
     // Another edition is in use now.
     select(index) {
       selected = index;

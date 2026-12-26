@@ -53,24 +53,33 @@
 }
 
 :root {
-  /* One millimetre of the objects on the screen. */
-  --mm: clamp(1.5px, 100vw / 716, 2px);
-  --mat: #1b5544;
-  --mat-deep: #123c30;
-  --printed: #e8f0dc;
-  --printed-2: #b9d4c3;
-  --grid-line: rgba(223, 233, 180, 0.5);
-  --paper: #f6f5f0;
-  --ink: #17201c;
-  --ink-2: #4d5a54;
-  --rule: #cfd2c9;
+  /* The device chooses between light and dark; the button in the header sets
+   * data-theme (theme.js) for who wants the other one. In the dark the mat
+   * and the paper dim together. */
+  color-scheme: light dark;
+  --mat: light-dark(#1b5544, #0f2b23);
+  --mat-deep: light-dark(#123a2e, #0a1c17);
+  --printed: light-dark(#e2e4d1, #d6d7c6);
+  --printed-2: light-dark(#b5c4b1, #a4ac9d);
+  --grid-line: light-dark(rgb(241 239 220 / 0.5), rgb(241 239 220 / 0.22));
+  /* What is laid over the printed grid to push it back. */
+  --grid-wash: light-dark(transparent, rgb(from #0f2b23 r g b / 0.6));
+  --paper: light-dark(#f6f5f0, #26282a);
+  --page: light-dark(#fffefa, #1b1d1f);
+  --ink: light-dark(#1a1c1f, #ecebe4);
+  --ink-2: light-dark(#50555b, #b0b2b1);
+  --rule: light-dark(#d0d0c9, #414446);
   --yellow: #f5c400;
   --yellow-edge: #8f7200;
   --yellow-ink: #14110a;
-  --cut: #b5301b;
-  --contact: 0 1px 1px rgba(0, 12, 8, 0.52), 0 2px 5px rgba(0, 12, 8, 0.28);
-  --lifted: 0 2px 3px rgba(0, 12, 8, 0.5), 0 14px 30px rgba(0, 12, 8, 0.42);
+  --cut: light-dark(#b5301b, #ff9d86);
+  --contact: 0 1px 1px rgb(0 0 0 / 0.5), 0 2px 5px rgb(0 0 0 / 0.28);
+  --lifted: 0 2px 3px rgb(0 0 0 / 0.48), 0 14px 30px rgb(0 0 0 / 0.42);
+  --veil: light-dark(rgb(12 14 18 / 0.6), rgb(0 0 0 / 0.66));
   --paper-fill: url(img/paper.webp) 0 0 / 256px 256px var(--paper);
+
+  /* One millimetre of the objects on the screen. */
+  --mm: clamp(1.5px, 100vw / 716, 2px);
   --card-w: calc(63 * var(--mm));
   --card-h: calc(88 * var(--mm));
   --step-x: calc(70 * var(--mm));
@@ -79,21 +88,45 @@
   /* What a piece sits on decides these: here, the mat. */
   --bg: var(--mat);
   --panel: var(--mat-deep);
-  --panel-2: rgba(232, 240, 220, 0.1);
-  --raised: rgba(232, 240, 220, 0.2);
-  --line: rgba(223, 233, 180, 0.24);
-  --border: rgba(223, 233, 180, 0.55);
+  --panel-2: rgb(241 239 220 / 0.1);
+  --raised: rgb(241 239 220 / 0.2);
+  --line: rgb(241 239 220 / 0.22);
+  --border: rgb(241 239 220 / 0.55);
   --border-strong: var(--printed);
   --text: var(--printed);
   --muted: var(--printed-2);
   --faint: var(--printed-2);
   --accent: var(--yellow);
   --accent-ink: var(--yellow-ink);
-  --accent-soft: rgba(245, 196, 0, 0.16);
+  --accent-soft: rgb(245 196 0 / 0.16);
   --danger: #ffc4b5;
   --overlay: var(--paper);
   --radius: 2px;
   --shadow: var(--lifted);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+/* Browsers from before light-dark() keep the light table. */
+@supports not (color: light-dark(red, red)) {
+  :root {
+    --mat: #1b5544;
+    --mat-deep: #123a2e;
+    --printed: #e2e4d1;
+    --printed-2: #b5c4b1;
+    --grid-line: rgb(241 239 220 / 0.5);
+    --grid-wash: transparent;
+    --paper: #f6f5f0;
+    --page: #fffefa;
+    --ink: #1a1c1f;
+    --ink-2: #50555b;
+    --rule: #d0d0c9;
+    --cut: #b5301b;
+    --veil: rgb(12 14 18 / 0.6);
+  }
 }
 /* Paper: everything written on or read at length. Square corners, as a cut
  * sheet has. */
@@ -109,25 +142,24 @@ dialog,
 #collection-options,
 .version-tools,
 .custom-add-panel {
-  --bg: #fffefa;
+  --bg: var(--page);
   --panel: var(--paper);
-  --panel-2: #e9e7dd;
-  --raised: #dedbcf;
+  --panel-2: light-dark(#e8e7df, #333638);
+  --raised: light-dark(#dddcd2, #3d4143);
   --line: var(--rule);
-  --border: #7d867f;
+  --border: light-dark(#7e8184, #85898b);
   --border-strong: var(--ink);
   --text: var(--ink);
   --muted: var(--ink-2);
-  --faint: #5d6963;
+  --faint: light-dark(#5f646a, #a2a5a5);
   --accent: var(--ink);
   --accent-ink: var(--paper);
-  --accent-soft: #ebe7d2;
+  --accent-soft: light-dark(#ebe7d2, #3b3a30);
   --danger: var(--cut);
   border: 0;
   border-radius: 0;
   background: var(--paper-fill);
   color: var(--text);
-  color-scheme: light;
   box-shadow: var(--contact);
 }
 
@@ -139,7 +171,6 @@ dialog,
   box-sizing: border-box;
 }
 html {
-  color-scheme: dark;
   -webkit-text-size-adjust: 100%;
 }
 body {
@@ -150,6 +181,8 @@ body {
   background-size:
     1180px 860px,
     512px 512px;
+  /* The grain is grey and takes the color of the mat. */
+  background-blend-mode: normal, overlay;
   color: var(--text);
   font:
     15px/1.45 Overpass,
@@ -270,7 +303,7 @@ button.primary,
   font-weight: 700;
   box-shadow:
     0 2px 0 var(--yellow-edge),
-    0 3px 4px rgba(0, 12, 8, 0.35);
+    0 3px 4px rgb(0 0 0 / 0.35);
 }
 :is(dialog, .paper, .imp, .notice, .workspace-menu) :is(button.primary, .action) {
   --accent: var(--ink);
@@ -284,12 +317,12 @@ button.primary:active:not(:disabled),
   transform: translateY(2px);
   box-shadow:
     0 0 0 var(--yellow-edge),
-    0 1px 2px rgba(0, 12, 8, 0.35);
+    0 1px 2px rgb(0 0 0 / 0.35);
 }
 button.primary:disabled {
   opacity: 1;
-  background: #c9c39f;
-  color: #57533d;
+  background: light-dark(#c9c39f, #55503a);
+  color: light-dark(#57533d, #b9b394);
   box-shadow: none;
 }
 button.primary.secondary {
@@ -349,7 +382,6 @@ textarea {
   border-radius: 0;
   background: var(--paper-fill);
   color: var(--ink);
-  color-scheme: light;
   box-shadow: var(--contact);
 }
 :is(
@@ -609,7 +641,7 @@ dialog {
   box-shadow: var(--lifted);
 }
 dialog::backdrop {
-  background: rgba(6, 24, 18, 0.62);
+  background: var(--veil);
 }
 dialog[open] {
   animation: land 0.2s cubic-bezier(0.3, 0.7, 0.2, 1);
@@ -689,6 +721,11 @@ button.dialog-close {
   width: calc(181 * var(--u));
   height: calc(20px + 26 * var(--u));
   margin-top: 16px;
+}
+:root .ready-ruler {
+  background: light-dark(transparent, #f6f5f0);
+  color: #1a1c1f;
+  outline: 10px solid light-dark(transparent, #f6f5f0);
 }
 /* The numbers the PDF prints at 2 mm would not be read here. */
 .ready-ruler span {
@@ -831,6 +868,16 @@ button.dialog-close {
   background: none;
   color: var(--text);
 }
+/* The moon in the light, the sun in the dark: what the button leads to. */
+.theme-toggle svg {
+  grid-area: 1 / 1;
+}
+.theme-toggle .moon {
+  fill: light-dark(currentColor, transparent);
+}
+.theme-toggle .sun {
+  fill: light-dark(transparent, currentColor);
+}
 .account-enter {
   display: inline-flex;
   align-items: center;
@@ -875,8 +922,9 @@ button.dialog-close {
   position: relative;
   margin: 0 calc(10 * var(--mm));
   border: 1px solid var(--grid-line);
-  background: url(img/mat-grid.svg) 0 0 / calc(50 * var(--mm))
-    calc(50 * var(--mm));
+  background:
+    linear-gradient(var(--grid-wash) 0 0),
+    url(img/mat-grid.svg) 0 0 / calc(50 * var(--mm)) calc(50 * var(--mm));
 }
 .workspace {
   display: grid;
@@ -926,10 +974,10 @@ button.dialog-close {
 .deck-stack i {
   position: absolute;
   inset: 0;
-  border: 1px solid rgba(232, 240, 220, 0.34);
+  border: 1px solid rgb(241 239 220 / 0.34);
   border-radius: 4.6% / 3.3%;
   background: #14110e;
-  box-shadow: 0 1px 1.5px rgba(0, 12, 8, 0.6);
+  box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.6);
 }
 .session-deck .deck-stack i:nth-of-type(1) {
   transform: translate(4px, 4.5px) rotate(0.5deg);
@@ -943,8 +991,8 @@ button.dialog-close {
 .deck-stack i:nth-of-type(1) {
   transform: translate(6px, 7px) rotate(0.4deg);
   box-shadow:
-    0 2px 3px rgba(0, 12, 8, 0.55),
-    0 6px 10px rgba(0, 12, 8, 0.32);
+    0 2px 3px rgb(0 0 0 / 0.55),
+    0 6px 10px rgb(0 0 0 / 0.32);
 }
 .deck-stack i:nth-of-type(2) {
   transform: translate(4px, 5px) rotate(-0.6deg);
@@ -1110,7 +1158,7 @@ button.dialog-close {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(232, 240, 220, 0.35) transparent;
+  scrollbar-color: rgb(241 239 220 / 0.35) transparent;
 }
 .review-workspace > :is(#controls, .workspace-empty, .status, .notice) {
   margin-top: calc(10 * var(--mm));
@@ -1129,15 +1177,19 @@ button.dialog-close {
   padding: 0 calc(10 * var(--mm));
   background-color: var(--mat);
   background-image:
-    url(img/mat-grid.svg), url(img/mat-cuts.svg), url(img/mat-grain.webp);
+    linear-gradient(var(--grid-wash) 0 0), url(img/mat-grid.svg),
+    url(img/mat-cuts.svg), url(img/mat-grain.webp);
   background-position:
+    0 0,
     calc(10 * var(--mm) + 1px) calc(var(--header) + 1px),
     0 0,
     0 0;
   background-size:
+    auto,
     calc(50 * var(--mm)) calc(50 * var(--mm)),
     1180px 860px,
     512px 512px;
+  background-blend-mode: normal, normal, normal, overlay;
   background-attachment: fixed;
 }
 .deck-bar h2 {
@@ -1268,13 +1320,13 @@ button.dialog-close {
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  background: var(--tint, #4d5451);
+  background: var(--tint, #4b4f55);
 }
 .pdf-slot:has(img.is-loaded) {
   background: #14110d;
 }
 .pdf-slot:hover:not(:disabled) {
-  background: var(--tint, #4d5451);
+  background: var(--tint, #4b4f55);
 }
 .pdf-slot:has(img.is-loaded):hover {
   background: #14110d;
@@ -1492,7 +1544,7 @@ button.dialog-close {
  * name on it. Then the color of the card, then the card. */
 .card-tile {
   --tint: var(--paper);
-  --tint-art: rgba(23, 32, 28, 0.08);
+  --tint-art: light-dark(rgb(20 22 26 / 0.08), rgb(255 255 255 / 0.07));
   --tint-ink: var(--ink);
   position: relative;
   aspect-ratio: 63 / 88;
@@ -1540,7 +1592,7 @@ button.dialog-close {
   --tint: #4f4030;
 }
 [data-tint="none"] {
-  --tint: #4d5451;
+  --tint: #4b4f55;
 }
 .card-tile .tile-open {
   position: absolute;
@@ -1724,7 +1776,7 @@ body.is-opening #status {
 .card-tile.is-print-excluded::after {
   background: var(--paper-fill);
   color: var(--ink);
-  box-shadow: 0 1px 1px rgba(0, 12, 8, 0.55);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
 }
 .tile-qty {
   right: 6px;
@@ -1784,7 +1836,7 @@ body.is-opening #status {
   color: var(--ink);
 }
 .tile-stepper button:hover:not(:disabled) {
-  background: #e3e0d4;
+  background: light-dark(#e2e1d9, #3d4143);
 }
 .tile-stepper svg {
   width: 17px;
@@ -1800,8 +1852,8 @@ body.is-opening #status {
   opacity: 0.3;
 }
 .card-tile.is-print-excluded {
-  background: #1a2a24;
-  box-shadow: 0 0 0 1px rgba(232, 240, 220, 0.3);
+  background: var(--mat-deep);
+  box-shadow: 0 0 0 1px rgb(241 239 220 / 0.3);
 }
 .card-tile.is-print-excluded::after {
   content: attr(data-off);
@@ -1988,7 +2040,7 @@ button.tile-add:hover:not(:disabled) {
   aspect-ratio: 63 / 88;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
-  background: var(--tint, #4d5451);
+  background: var(--tint, #4b4f55);
   box-shadow: var(--contact);
 }
 .card-face.wide {
@@ -2189,7 +2241,7 @@ button.tile-add:hover:not(:disabled) {
   margin-bottom: 6px;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
-  background: #4d5451;
+  background: #4b4f55;
 }
 .thumb-img img {
   position: relative;
@@ -2217,6 +2269,23 @@ button.tile-add:hover:not(:disabled) {
 }
 .thumb-img .card-mark + .card-mark {
   left: 30px;
+}
+/* A yellow tag on the edition with the best image. */
+.thumb-best {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  max-width: calc(100% - 10px);
+  padding: 2px 7px;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 17px;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+}
+.thumb-img:has(.card-mark) .thumb-best {
+  bottom: 32px;
 }
 .thumb-item:hover .thumb-img {
   outline: 2px solid var(--border);
@@ -2363,7 +2432,7 @@ button.tile-add:hover:not(:disabled) {
   color: var(--text);
 }
 .paper-choice:has(:checked)::before {
-  background: var(--paper-fill);
+  background: light-dark(#f6f5f0, #dddbd2);
   box-shadow: var(--contact);
 }
 .paper-choice:active::before {
@@ -2592,16 +2661,16 @@ button.tile-add:hover:not(:disabled) {
     grid-template-rows: minmax(0, 1fr) auto;
   }
   .print-panel {
-    --bg: #fffefa;
+    --bg: var(--page);
     --panel: var(--paper);
-    --panel-2: #e9e7dd;
-    --raised: #dedbcf;
+    --panel-2: light-dark(#e8e7df, #333638);
+    --raised: light-dark(#dddcd2, #3d4143);
     --line: var(--rule);
-    --border: #7d867f;
+    --border: light-dark(#7e8184, #85898b);
     --border-strong: var(--ink);
     --text: var(--ink);
     --muted: var(--ink-2);
-    --faint: #5d6963;
+    --faint: light-dark(#5f646a, #a2a5a5);
     --accent: var(--ink);
     --accent-ink: var(--paper);
     --danger: var(--cut);
@@ -2612,7 +2681,6 @@ button.tile-add:hover:not(:disabled) {
     padding: 0;
     background: var(--paper-fill);
     color: var(--text);
-    color-scheme: light;
     visibility: hidden;
     transform: translateX(100%);
     transition:
@@ -2632,7 +2700,7 @@ button.tile-add:hover:not(:disabled) {
     padding: 16px 20px;
   }
   .print-panel .paper-choice:has(:checked)::before {
-    background: #fff;
+    background: var(--page);
     box-shadow: inset 0 0 0 2.5px var(--ink);
   }
   .print-actions {
@@ -2642,7 +2710,7 @@ button.tile-add:hover:not(:disabled) {
     position: fixed;
     z-index: 29;
     inset: 0;
-    background: rgba(6, 24, 18, 0.62);
+    background: var(--veil);
   }
   .print-bar {
     display: flex;
@@ -2896,6 +2964,7 @@ button.tile-add:hover:not(:disabled) {
     background-image: url(img/mat-grain.webp);
     background-position: 0 0;
     background-size: 512px 512px;
+    background-blend-mode: overlay;
     background-attachment: scroll;
   }
   /* Its name is the underlined one in the strip right above. */

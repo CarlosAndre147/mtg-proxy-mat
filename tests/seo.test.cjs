@@ -96,7 +96,7 @@ test("the start page arrives translated, in the language of the address", option
     const html = page(lang === "en" ? "index.html" : `${lang}.html`);
     assert.ok(html.includes(`<html lang="${tag}" data-page-lang="${lang}">`), lang);
     assert.ok(html.includes(`>${TEXTOS[lang]["home.title"]}</h1>`), lang);
-    assert.equal(html.match(/id="home-precons"[^>]*>(.*?)<\/ul>/s)[1].match(/<li>/g).length, 6);
+    assert.equal(html.match(/id="home-precons"[^>]*>(.*?)<\/ul>/s)[1].match(/<li>/g).length, 8);
     assert.doesNotMatch(html, /data-site|data-choose-language|id="site-footer"/);
     // Só o endereço sem idioma manda a pessoa para o dela.
     assert.equal(/location\.replace/.test(html), lang === "en");

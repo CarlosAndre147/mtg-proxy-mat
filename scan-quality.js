@@ -19,7 +19,8 @@
     BATCH = 60, // ids per request, the server's limit
     SHARPER = 1.3, // how much sharper a replacement has to be
     CLOSE = 0.9, // scans this near the best one count as equally good
-    TIME_LIMIT = 90000; // ms waiting for the server to measure a deck
+    TIME_LIMIT = 90000, // ms waiting for the server to measure a deck
+    LIST_LIMIT = 20000; // the same for the editions of one card
 
   const core = () =>
     root.ProxyCore ||
@@ -271,6 +272,27 @@
       .map((row) => row.index);
   }
 
+  // Among editions that look the same, the ones with the sharpest image, for
+  // the label in the list. Text of another language has other letters, so each
+  // language is compared by itself. When all are as good, none stands out.
+  function sharpest(prints, indices) {
+    const best = new Set();
+    for (const group of Map.groupBy(indices, (i) => prints[i].lang).values()) {
+      const known = group.filter(
+          (i) =>
+            measures.get(prints[i].id) &&
+            (prints[i].image_status || "highres_scan") === "highres_scan",
+        ),
+        sharp = (i) => measures.get(prints[i].id).texto,
+        top = Math.max(...known.map(sharp)),
+        good = known.filter((i) => sharp(i) >= CLOSE * top);
+      // One not measured yet could be as good as these.
+      const settled = group.every((i) => measures.has(prints[i].id));
+      if (settled && good.length < group.length) good.forEach((i) => best.add(i));
+    }
+    return best;
+  }
+
   /* ---------- measuring ---------- */
 
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -327,9 +349,9 @@
     const ids = (group?.indices || [])
       .map((index) => card.prints[index].id)
       .filter((id) => !measures.has(id))
-      .slice(0, BATCH);
+      .slice(0, 2 * BATCH);
     if (ids.length < 1 || group.indices.length < 2) return false;
-    await requestBatch(ids);
+    await measureAll(ids, Date.now() + LIST_LIMIT);
     return ids.some((id) => measures.get(id));
   }
 
@@ -550,6 +572,7 @@
     revert,
     keep,
     sortEditions,
+    sharpest,
     learnArtwork,
     choose,
     candidatesFor,

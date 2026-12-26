@@ -45,14 +45,14 @@
 
 /* Guia e sobre: cada assunto numa folha. */
 .page article section {
-  --bg: #fffefa;
-  --panel-2: #e9e7dd;
+  --bg: var(--page);
+  --panel-2: light-dark(#e8e7df, #333638);
   --line: var(--rule);
-  --border: #7d867f;
+  --border: light-dark(#7e8184, #85898b);
   --border-strong: var(--ink);
   --text: var(--ink);
   --muted: var(--ink-2);
-  --faint: #5d6963;
+  --faint: light-dark(#5f646a, #a2a5a5);
   --accent: var(--ink);
   --danger: var(--cut);
   display: grid;
@@ -62,7 +62,6 @@
   padding: 26px 30px 30px;
   background: var(--paper-fill);
   color: var(--ink);
-  color-scheme: light;
   box-shadow: var(--contact);
   scroll-margin-top: 16px;
 }
@@ -122,24 +121,24 @@
   stroke-width: 0.7;
 }
 .figure .card.flat {
-  fill: #2b332f;
+  fill: #2c3035;
   stroke-width: 1.2;
 }
 .figure .art {
-  fill: #59635e;
+  fill: #5b6067;
 }
 .figure .art.print {
-  fill: #aeb5ad;
+  fill: #aeb1b5;
 }
 .figure .ink {
-  stroke: #7d867f;
+  stroke: #80848a;
   stroke-width: 2.4;
 }
 .figure .ink.dark {
-  stroke: #99a199;
+  stroke: #9a9ea3;
 }
 .figure .land {
-  fill: #7d867f;
+  fill: #80848a;
 }
 .figure .paper {
   fill: #fff;
@@ -147,13 +146,13 @@
   stroke-width: 0.5;
 }
 .figure .sleeve {
-  fill: rgba(27, 85, 68, 0.1);
-  stroke: var(--mat);
+  fill: light-dark(rgb(from var(--mat) r g b / 0.1), rgb(241 239 220 / 0.08));
+  stroke: light-dark(var(--mat), var(--ink-2));
   stroke-width: 0.9;
 }
 .figure .lip,
 .figure .move {
-  stroke: var(--mat);
+  stroke: light-dark(var(--mat), var(--ink-2));
   stroke-width: 0.9;
 }
 .figure .move {
@@ -166,7 +165,7 @@
   stroke-dasharray: 2 2;
 }
 .figure .ruler {
-  fill: #c9ccc6;
+  fill: light-dark(#c9cbcc, #85898b);
   stroke: #8a908a;
   stroke-width: 0.3;
 }
@@ -284,7 +283,7 @@ code {
 /* A lista é uma folha impressa. */
 .deck-list {
   --muted: var(--ink-2);
-  --faint: #5d6963;
+  --faint: light-dark(#5f646a, #a2a5a5);
   margin-top: calc(10 * var(--mm));
   padding: 6px 30px 30px;
   background: var(--paper-fill);

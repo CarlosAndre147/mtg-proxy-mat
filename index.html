@@ -8,6 +8,17 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 20 20'%3E%3Cpath fill='%231b5544' d='M-2-2h20v20H-2z'/%3E%3Cpath fill='%23e8f0dc' fill-rule='evenodd' d='M4 0h1v1h6V0h1v3h-1V2H5v1H4ZM5 4h6a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z'/%3E%3C/svg%3E"
     />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Who chose light or dark sees it from the first paint (theme.js). -->
+    <script data-theme-first>
+      try {
+        const theme = localStorage.getItem("proxy-table-theme");
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.dataset.theme = theme;
+          document.querySelector('meta[name="color-scheme"]').content = theme;
+        }
+      } catch {}
+    </script>
     <link rel="preconnect" href="https://cards.scryfall.io" />
     <link
       rel="preload"
@@ -101,6 +112,20 @@
           hidden
         >
           <span id="account-initial"></span>
+        </button>
+        <button
+          class="icon-button theme-toggle"
+          type="button"
+          data-theme-toggle
+          data-i18n-aria="main.theme"
+          data-i18n-title="main.theme"
+        >
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />
+          </svg>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM11 2h2v3h-2zM11 19h2v3h-2zM2 11h3v2H2zM19 11h3v2h-3zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4zM16.3 17.7l1.4-1.4 2.1 2.1-1.4 1.4zM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z" />
+          </svg>
         </button>
         <button
           id="open-session-menu"
@@ -1547,6 +1572,7 @@
       </form>
     </dialog>
 
+    <script src="theme.js"></script>
     <script src="i18n.js"></script>
     <script src="session-i18n.js"></script>
     <script src="sources-i18n.js"></script>

@@ -1,6 +1,5 @@
 // As páginas funcionam sem isto; aqui ficam a conta já aberta, a escolha do
 // idioma e a busca nos precons.
-"use strict";
 (() => {
   const all = (s) => document.querySelectorAll(s);
   const guardar = (lang) => {
