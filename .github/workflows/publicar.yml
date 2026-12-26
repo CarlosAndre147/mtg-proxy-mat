@@ -5,7 +5,7 @@ name: Publicar
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "infra/compose.yml", "infra/atualizar.sh", "infra/*.service", "infra/*.timer"]
+    paths-ignore: ["**.md", "infra/compose.yml", "infra/atualizar.sh", "infra/copia.sh", "infra/*.service", "infra/*.timer"]
   workflow_dispatch:
 
 permissions:

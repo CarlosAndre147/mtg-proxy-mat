@@ -1,0 +1,8 @@
+[Unit]
+Description=Guarda os links curtos do Proxy Table no banco que tem backup
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/proxy-table/copia.sh guardar
+TimeoutStartSec=10min
