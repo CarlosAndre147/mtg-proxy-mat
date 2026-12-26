@@ -13,7 +13,11 @@ html[data-view="home"] {
 .site-nav {
   display: flex;
   gap: 22px;
+  /* A language with longer words slides instead of pushing the rest out. */
+  min-width: 0;
   margin-left: 6px;
+  overflow: auto hidden;
+  scrollbar-width: none;
 }
 .site-nav a,
 .app-actions > a:where(:not(.icon-button)) {
@@ -49,7 +53,7 @@ html[data-view="home"] {
 :lang(ja) :is(h1, h2, p) {
   word-break: auto-phrase;
 }
-@media (max-width: 1080px) {
+@media (max-width: 1190px) {
   .app-header {
     column-gap: 14px;
   }
@@ -63,7 +67,7 @@ html[data-view="home"] {
     display: block;
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .app-actions button.account-enter {
     justify-content: center;
     width: 40px;
