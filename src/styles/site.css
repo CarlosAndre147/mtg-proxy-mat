@@ -104,7 +104,7 @@ html[data-view="home"] {
 /* ---- Start page ---- */
 
 html[data-view="table"] .home-only,
-html[data-view="home"] :is(.deck-sidebar, .print-panel, .print-bar, #deck-section, #deck-ghost, .workspace-empty, .imp-head),
+html[data-view="home"] :is(.deck-sidebar, .print-panel, .print-bar, #deck-section, #deck-ghost, .workspace-empty, #controls .imp-head),
 .is-booting #controls {
   display: none;
 }
