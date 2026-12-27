@@ -11,6 +11,7 @@ window.CustomArtUI = (() => {
     form = $("art-editor"),
     file = $("art-file"),
     name = $("art-name"),
+    artist = $("art-artist"),
     // The two texts of the box, by the name they are saved with.
     texts = {
       text: symbolField($("art-text"), { max: CustomArt.MAX_TEXT }),
@@ -80,6 +81,8 @@ window.CustomArtUI = (() => {
   // The middle of what each one changes, down the card.
   const middleOf = {
     name: () => 0.05,
+    // On a card that lies down it runs along the side.
+    artist: () => (work.card.rotated ? 0.5 : 0.955),
     text() {
       const box = CustomArt.boxOf(work.print, work.index)?.text;
       if (box) return (box[1] + box[3]) / 2;
@@ -175,6 +178,7 @@ window.CustomArtUI = (() => {
     releaseImage(here.frame);
     here.frame = frame;
     if (frame.writes) here.writes = frame.writes;
+    if (frame.signs !== undefined) here.signs = frame.signs;
     here.frame.fit = fit;
     dialog.classList.add("art-ready");
     sync();
@@ -198,11 +202,19 @@ window.CustomArtUI = (() => {
     $("art-name-field").hidden = !places();
     // Until the scan is read nobody knows whether there is something to write.
     const known = side.fit === "card" || !!work.writes;
+    const signs = side.fit !== "card" && !!work.signs,
+      can = {
+        image: true,
+        name: !!places(),
+        text: !!places()?.text || !!places()?.flavor,
+        artist: signs,
+      };
+    $("art-artist-field").hidden = !signs;
+    $("art-artist-reset").hidden = side.artist === undefined;
     for (const tab of tabs.children) {
-      const { tool } = tab.dataset,
-        can = tool === "image" || (tool === "name" ? !!places() : !!places()?.text || !!places()?.flavor);
-      tab.hidden = known && !can;
-      tab.disabled = !can;
+      const { tool } = tab.dataset;
+      tab.hidden = known && !can[tool];
+      tab.disabled = !can[tool];
       if (tab.hidden && dialog.dataset.tool === tool) showTool("image");
     }
     $("art-half").hidden = work.sources.length < 2 || side.fit === "card" || !work.writes?.every(Boolean);
@@ -393,6 +405,20 @@ window.CustomArtUI = (() => {
     });
   }
 
+  const printedArtist = () => artistOf(work.print, work.index);
+  artist.addEventListener("input", () => {
+    const written = artist.value.replace(/\s+/g, " ").trim();
+    if (written === printedArtist()) delete work.side.artist;
+    else work.side.artist = written;
+    changed();
+  });
+  $("art-artist-reset").addEventListener("click", () => {
+    delete work.side.artist;
+    artist.value = printedArtist();
+    artist.focus();
+    changed(0);
+  });
+
   const put = (code) => texts.text.put(code),
     more = $("art-symbols-more");
   symbolPicker($("art-symbols"), [CardSymbols.USUAL], put);
@@ -430,6 +456,7 @@ window.CustomArtUI = (() => {
       sources: CardPlaces.facesOn(card.english, index).map((face) => printedTextOf(card, face)),
       half: 0,
       writes: null,
+      signs: false,
       done,
       faces: card.plainFaces || card.faces,
       native: card.plainFaces ? card.plainNative : card.nativeFaces,
@@ -445,6 +472,7 @@ window.CustomArtUI = (() => {
     canvas.width = card.rotated ? 1056 : 756;
     canvas.height = card.rotated ? 756 : 1056;
     showHalf();
+    artist.value = work.side.artist ?? printedArtist();
     for (const b of $("art-half").children)
       b.textContent = work.sources[b.dataset.half]?.name || "";
     form.hidden = false;

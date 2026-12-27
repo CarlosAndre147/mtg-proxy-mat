@@ -17,6 +17,10 @@ test("a side is kept with a picture, a name or a text of its own", () => {
   // An empty box on purpose is not the same as the printed one.
   assert.equal(CustomArt.clean([side({ flavor: "" })])[0].flavor, "");
   assert.ok(!("text" in CustomArt.clean([side({ name: "DIO" })])[0]));
+  // The credit goes the same way: another artist, or none.
+  assert.equal(CustomArt.clean([side({ artist: "  Ana   Lima " })])[0].artist, "Ana Lima");
+  assert.equal(CustomArt.clean([side({ artist: "" })])[0].artist, "");
+  assert.ok(!("artist" in CustomArt.clean([side({ name: "DIO", artist: 7 })])[0]));
   // The back alone keeps its place.
   assert.deepEqual(CustomArt.clean([null, side({ name: "Fly" })])[0], null);
 });
@@ -60,7 +64,7 @@ const decks = [
     title: "Deck",
     selected: true,
     cards: [
-      card(CustomArt.clean([side({ photo: PHOTO, name: "Secret name", text: "Secret text" })])),
+      card(CustomArt.clean([side({ photo: PHOTO, name: "Secret name", text: "Secret text", artist: "Secret artist" })])),
       card(undefined),
       card(CustomArt.clean([side({ flavor: "Secret flavor" })])),
     ],

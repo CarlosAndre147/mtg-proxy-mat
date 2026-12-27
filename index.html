@@ -1280,7 +1280,8 @@
           <div id="art-tabs" class="segmented art-tabs" role="group" data-i18n-aria="art.half">
             <button type="button" data-tool="image" data-i18n="art.tab.image">Image</button
             ><button type="button" data-tool="name" data-i18n="art.tab.name">Name</button
-            ><button type="button" data-tool="text" data-i18n="art.tab.text">Text</button>
+            ><button type="button" data-tool="text" data-i18n="art.tab.text">Text</button
+            ><button type="button" data-tool="artist" data-i18n="art.artist">Artist</button>
           </div>
           <div class="art-tools">
             <div
@@ -1368,6 +1369,13 @@
                 Restore
               </button>
               <textarea id="art-flavor" rows="2" maxlength="1200" spellcheck="false"></textarea>
+            </div>
+            <div id="art-artist-field" data-part="artist" class="art-field">
+              <label for="art-artist" data-i18n="art.artist">Artist</label>
+              <button id="art-artist-reset" type="button" data-i18n="art.resetText" hidden>
+                Restore
+              </button>
+              <input id="art-artist" type="text" maxlength="60" autocomplete="off" spellcheck="false" />
             </div>
             <p class="art-private" data-part="image">
               <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
@@ -1889,6 +1897,7 @@
     <script src="src/app/walker-box.js"></script>
     <script src="src/app/card-painter.js"></script>
     <script src="src/app/helper-cards.js"></script>
+    <script src="src/app/card-credit.js"></script>
     <script src="src/app/custom-art.js"></script>
     <script src="src/app/card-entry.js"></script>
     <script src="src/app/deck-loading.js"></script>

@@ -504,6 +504,7 @@
   "art.name": "Name auf der Karte",
   "art.text": "Regeltext",
   "art.flavor": "Anekdotentext",
+  "art.artist": "Künstler",
   "art.resetText": "Wiederherstellen",
   "art.symbols": "Symbole einfügen",
   "art.moreSymbols": "Mehr Symbole",

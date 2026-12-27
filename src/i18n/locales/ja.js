@@ -504,6 +504,7 @@
   "art.name": "カードの名前",
   "art.text": "ルール文章",
   "art.flavor": "フレイバー・テキスト",
+  "art.artist": "アーティスト",
   "art.resetText": "元に戻す",
   "art.symbols": "シンボルを入れる",
   "art.moreSymbols": "ほかのシンボル",

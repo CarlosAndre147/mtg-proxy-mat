@@ -262,6 +262,10 @@
 .art-editor input[type="text"] {
   width: 100%;
 }
+/* Inside, where neither the edge that scrolls nor the buttons cut it. */
+.art-editor :is(input, textarea, .symbol-field):focus-visible {
+  outline-offset: -2px;
+}
 /* A text with the way back to the printed one beside its label. */
 .art-field {
   display: grid;
@@ -285,8 +289,10 @@
   padding: 2px 8px;
   font-size: 13.5px;
 }
-.art-field :is(textarea, .symbol-field) {
+.art-field :is(input, textarea, .symbol-field) {
   grid-column: 1 / -1;
+}
+.art-field :is(textarea, .symbol-field) {
   width: 100%;
   max-height: 260px;
   field-sizing: content;
@@ -516,7 +522,7 @@
     padding-block: 10px;
   }
   /* A single line leaves the rest to the card. */
-  .is-typing[data-tool="name"] .art-tools {
+  .is-typing:is([data-tool="name"], [data-tool="artist"]) .art-tools {
     height: auto;
     max-height: var(--half);
   }
@@ -525,7 +531,8 @@
   }
   .is-editing-art[data-tool="image"] .art-tools > [data-part]:not([data-part~="image"]),
   .is-editing-art[data-tool="name"] .art-tools > [data-part]:not([data-part~="name"]),
-  .is-editing-art[data-tool="text"] .art-tools > [data-part]:not([data-part~="text"]) {
+  .is-editing-art[data-tool="text"] .art-tools > [data-part]:not([data-part~="text"]),
+  .is-editing-art[data-tool="artist"] .art-tools > [data-part]:not([data-part~="artist"]) {
     display: none;
   }
   .art-tools > p:empty,
