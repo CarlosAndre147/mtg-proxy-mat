@@ -6,7 +6,11 @@ window.CardDetail = (() => {
     face = $("card-face"),
     image = $("card-image"),
     host = $("card-editions"),
-    whole = matchMedia("(max-width: 760px)"); // the dialog itself scrolls
+    panel = dialog.querySelector(".card-panel"),
+    { upright, lying } = Screens;
+  // On a phone everything scrolls together; elsewhere, only the list of images.
+  const scroller = () => (upright.matches ? dialog : lying.matches ? panel : null);
+  const toTop = () => scroller()?.scrollTo({ top: 0, behavior: "instant" });
   const nameOf = CustomArt.nameOf;
   let card = null,
     side = 0,
@@ -161,7 +165,7 @@ window.CardDetail = (() => {
     shown = card.prints;
     picker = mountPicker(host, items, {
       ...options,
-      scroller: whole.matches ? dialog : null,
+      scroller: scroller(),
       sharpest: (indices) =>
         window.ScanQuality?.sharpest?.(shown, indices) || new Set(),
       order: (indices) =>
@@ -260,7 +264,7 @@ window.CardDetail = (() => {
     showError("");
     render();
     showImage();
-    if (whole.matches) dialog.scrollTop = 0;
+    toTop();
     mountEditions();
   }
   function open(next) {
@@ -299,9 +303,10 @@ window.CardDetail = (() => {
     dropImageSource(image);
     if (last) focusTile(last);
   });
-  whole.addEventListener("change", () => {
-    if (dialog.open && card) mountEditions();
-  });
+  for (const way of [upright, lying])
+    way.addEventListener("change", () => {
+      if (dialog.open && card) mountEditions();
+    });
   document.addEventListener("uilangchange", () => {
     if (dialog.open && card) show(card);
   });
@@ -372,7 +377,7 @@ window.CardDetail = (() => {
   function editArt(photo = null) {
     const here = card;
     if (!here || sessionBusy()) return;
-    if (whole.matches) dialog.scrollTop = 0;
+    toTop();
     CustomArtUI.open(here, side, {
       photo,
       async done(customArt) {

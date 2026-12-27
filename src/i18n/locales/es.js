@@ -504,6 +504,7 @@
   "art.name": "Nombre en la carta",
   "art.text": "Texto de reglas",
   "art.flavor": "Texto de ambientación",
+  "art.artist": "Artista",
   "art.resetText": "Restaurar",
   "art.symbols": "Insertar símbolo",
   "art.moreSymbols": "Más símbolos",

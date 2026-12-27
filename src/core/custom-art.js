@@ -295,13 +295,12 @@
     Number.isFinite(value) ? Math.min(high, Math.max(low, value)) : otherwise;
   const PHOTO = /^[0-9a-f]{40}$/;
 
+  const lineOf = (text) => text.replace(/\s+/g, " ").trim().slice(0, MAX_NAME);
+
   // A name and the texts under it, as far as the person wrote them. The rules and the
   // flavor text are there only then: without anything on it a box is empty on purpose.
   function cleanWords(from) {
-    const name =
-        typeof from.name === "string"
-          ? from.name.replace(/\s+/g, " ").trim().slice(0, MAX_NAME)
-          : "",
+    const name = typeof from.name === "string" ? lineOf(from.name) : "",
       words = {};
     for (const key of ["text", "flavor"])
       if (typeof from[key] === "string")
@@ -315,9 +314,11 @@
     const photo = PHOTO.test(side.photo) ? side.photo : "";
     const fit = side.fit === "card" ? "card" : "art",
       { name, words, written } = cleanWords(side),
+      // Empty is a card without a credit.
+      artist = typeof side.artist === "string" ? lineOf(side.artist) : undefined,
       // The other half of a split card, or the adventure of a creature.
       other = side.second && typeof side.second === "object" ? cleanWords(side.second) : null;
-    if (!photo && (!(written || other?.written) || fit === "card")) return null;
+    if (!photo && (!(written || other?.written || artist !== undefined) || fit === "card")) return null;
     return {
       photo,
       fit,
@@ -326,6 +327,7 @@
       zoom: between(side.zoom, 1, MAX_ZOOM, 1),
       name,
       ...words,
+      ...(artist !== undefined && { artist }),
       ...(other?.written && { second: { name: other.name, ...other.words } }),
     };
   }

@@ -324,7 +324,8 @@ function paintFrame(
     if (known.rest.canvas) ctx.drawImage(known.rest.canvas, 0, 0, W, H);
   }
   const { plaques = [], canvas: written } = (known.rest?.mark === JSON.stringify(rest) && known.rest) || {};
-  canvas.written = !!written;
+  const signed = signFrame(canvas, side, { print, face, turned, probe, known });
+  canvas.written = !!written || signed;
   if (!frame) {
     paintPlaques(ctx, plaques, turned);
     return canvas;
@@ -413,6 +414,12 @@ function nameOnSide(entry, side, full = entry.printedName || entry.name) {
 }
 const readyFont = (text) =>
   document.fonts.load(`700 40px ${TITLE_FONT}`, text).catch(() => {});
+// The credit is in the font of the names, and on the old frames in the one of the text.
+const readyCredit = (artists) =>
+  Promise.all([
+    readyFont(artists.toUpperCase() + artists),
+    document.fonts.load('40px "Card Text"', `Illus. ©${artists}`).catch(() => {}),
+  ]);
 // The font of the text and the mana symbols on it.
 const readyText = ({ rules, flavor }, { tap, lang }) =>
   Promise.all([
@@ -443,6 +450,7 @@ async function sideFrame(entry, faces, native, index, side, hole, probe = false)
       names = words.map((each) => each.name || "").join(""),
       [rules, flavor] = ["text", "flavor"].map((key) => words.map((each) => each[key] || "").join("\n"));
     if (names) await readyFont(names + nameOnSide(entry, 0) + nameOnSide(entry, 1));
+    if (probe || hasOwnArtist(side, print, index)) await readyCredit(artistOf(print, index) + (side.artist || ""));
     if (probe || words.some((each) => each.text !== undefined)) await readyText({ rules: rules + source.rules, flavor }, source);
   }
   // A picture of the whole card needs no scan underneath.
@@ -503,7 +511,12 @@ async function applyCustomArt(entry, faces) {
     if (!side || !faces[index]) continue;
     const photo = await ArtPhotos.bitmap(side.photo);
     if (side.photo && !photo) state = "missing";
-    if (!photo && !ownWords(entry, index, side).some((words) => words && Object.keys(words).length)) continue;
+    if (
+      !photo &&
+      !hasOwnArtist(side, print, index) &&
+      !ownWords(entry, index, side).some((words) => words && Object.keys(words).length)
+    )
+      continue;
     const frame = await sideFrame(
         entry,
         faces,

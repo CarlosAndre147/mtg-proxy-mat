@@ -504,6 +504,7 @@
   "art.name": "Nome sulla carta",
   "art.text": "Testo di regole",
   "art.flavor": "Testo di colore",
+  "art.artist": "Artista",
   "art.resetText": "Ripristina",
   "art.symbols": "Inserisci simbolo",
   "art.moreSymbols": "Altri simboli",

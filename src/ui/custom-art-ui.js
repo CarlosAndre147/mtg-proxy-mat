@@ -11,6 +11,7 @@ window.CustomArtUI = (() => {
     form = $("art-editor"),
     file = $("art-file"),
     name = $("art-name"),
+    artist = $("art-artist"),
     // The two texts of the box, by the name they are saved with.
     texts = {
       text: symbolField($("art-text"), { max: CustomArt.MAX_TEXT }),
@@ -69,9 +70,9 @@ window.CustomArtUI = (() => {
     (work.frame?.fit === work.side.fit && work.frame.area) ||
     CustomArt.windowOf(work.side, work.print, work.index) || [0, 0, 1, 1];
 
-  /* ---- On a phone: one part at a time ---- */
+  /* ---- On a phone, one part at a time; with a finger, over the keyboard ---- */
 
-  const phone = matchMedia("(max-width: 760px)"),
+  const { phone } = Screens,
     figure = dialog.querySelector(".card-figure"),
     face = $("card-face"),
     tabs = $("art-tabs"),
@@ -80,6 +81,8 @@ window.CustomArtUI = (() => {
   // The middle of what each one changes, down the card.
   const middleOf = {
     name: () => 0.05,
+    // On a card that lies down it runs along the side.
+    artist: () => (work.card.rotated ? 0.5 : 0.955),
     text() {
       const box = CustomArt.boxOf(work.print, work.index)?.text;
       if (box) return (box[1] + box[3]) / 2;
@@ -88,22 +91,25 @@ window.CustomArtUI = (() => {
     },
   };
   // The whole card to place its picture, and the part being written as large as it goes.
+  // A tablet does the same with what the keyboard leaves of the dialog.
   function placeCard() {
-    if (!work || !phone.matches) return;
-    const gap = 12,
+    if (!work || !(phone.matches || dialog.classList.contains("is-typing"))) return;
+    const gap = phone.matches ? 12 : 0,
       room = figure.clientHeight,
-      middle = middleOf[dialog.dataset.tool],
+      middle = middleOf[phone.matches ? dialog.dataset.tool : partInUse()],
       across = Math.min(1, (figure.clientWidth - gap * 2) / face.offsetWidth),
       whole = Math.min(across, (room - gap * 2) / face.offsetHeight),
       scale = middle ? across : whole,
       height = face.offsetHeight * scale;
-    let shift = (room - height) / 2;
+    let shift = gap && (room - height) / 2;
     if (scale > whole)
       shift = Math.max(room - height - gap, Math.min(gap, room / 2 - middle() * height));
     face.style.setProperty("--art-shift", shift + "px");
     face.style.setProperty("--art-scale", scale);
   }
   new ResizeObserver(placeCard).observe(figure);
+  const partInUse = () => document.activeElement?.closest("[data-part]")?.dataset.part;
+  tools.addEventListener("focusin", placeCard);
   function showTool(tool) {
     dialog.dataset.tool = tool;
     for (const tab of tabs.children)
@@ -118,7 +124,7 @@ window.CustomArtUI = (() => {
   // The keyboard covers the page instead of shrinking it, so what is left in sight has
   // to be asked for.
   function fitScreen() {
-    if (!work || !phone.matches || !screen || screen.scale > 1.01) return;
+    if (!work || !screen || screen.scale > 1.01) return;
     const typing = screen.height < innerHeight * 0.8;
     dialog.style.setProperty("--art-room", screen.height + "px");
     dialog.style.setProperty("--art-from", screen.offsetTop + "px");
@@ -175,6 +181,7 @@ window.CustomArtUI = (() => {
     releaseImage(here.frame);
     here.frame = frame;
     if (frame.writes) here.writes = frame.writes;
+    if (frame.signs !== undefined) here.signs = frame.signs;
     here.frame.fit = fit;
     dialog.classList.add("art-ready");
     sync();
@@ -198,11 +205,19 @@ window.CustomArtUI = (() => {
     $("art-name-field").hidden = !places();
     // Until the scan is read nobody knows whether there is something to write.
     const known = side.fit === "card" || !!work.writes;
+    const signs = side.fit !== "card" && !!work.signs,
+      can = {
+        image: true,
+        name: !!places(),
+        text: !!places()?.text || !!places()?.flavor,
+        artist: signs,
+      };
+    $("art-artist-field").hidden = !signs;
+    $("art-artist-reset").hidden = side.artist === undefined;
     for (const tab of tabs.children) {
-      const { tool } = tab.dataset,
-        can = tool === "image" || (tool === "name" ? !!places() : !!places()?.text || !!places()?.flavor);
-      tab.hidden = known && !can;
-      tab.disabled = !can;
+      const { tool } = tab.dataset;
+      tab.hidden = known && !can[tool];
+      tab.disabled = !can[tool];
       if (tab.hidden && dialog.dataset.tool === tool) showTool("image");
     }
     $("art-half").hidden = work.sources.length < 2 || side.fit === "card" || !work.writes?.every(Boolean);
@@ -393,6 +408,20 @@ window.CustomArtUI = (() => {
     });
   }
 
+  const printedArtist = () => artistOf(work.print, work.index);
+  artist.addEventListener("input", () => {
+    const written = artist.value.replace(/\s+/g, " ").trim();
+    if (written === printedArtist()) delete work.side.artist;
+    else work.side.artist = written;
+    changed();
+  });
+  $("art-artist-reset").addEventListener("click", () => {
+    delete work.side.artist;
+    artist.value = printedArtist();
+    artist.focus();
+    changed(0);
+  });
+
   const put = (code) => texts.text.put(code),
     more = $("art-symbols-more");
   symbolPicker($("art-symbols"), [CardSymbols.USUAL], put);
@@ -430,6 +459,7 @@ window.CustomArtUI = (() => {
       sources: CardPlaces.facesOn(card.english, index).map((face) => printedTextOf(card, face)),
       half: 0,
       writes: null,
+      signs: false,
       done,
       faces: card.plainFaces || card.faces,
       native: card.plainFaces ? card.plainNative : card.nativeFaces,
@@ -445,6 +475,7 @@ window.CustomArtUI = (() => {
     canvas.width = card.rotated ? 1056 : 756;
     canvas.height = card.rotated ? 756 : 1056;
     showHalf();
+    artist.value = work.side.artist ?? printedArtist();
     for (const b of $("art-half").children)
       b.textContent = work.sources[b.dataset.half]?.name || "";
     form.hidden = false;

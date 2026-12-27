@@ -212,9 +212,11 @@ button.imp-x {
   font-size: 13.5px;
   font-weight: 500;
 }
-.imp-from button:hover:not(:disabled) {
-  background: var(--raised);
-  color: var(--text);
+@media (hover: hover) {
+  .imp-from button:hover:not(:disabled) {
+    background: var(--raised);
+    color: var(--text);
+  }
 }
 .imp-from button[aria-pressed="true"] {
   background: var(--ink);

@@ -504,6 +504,7 @@
   "art.name": "Nom sur la carte",
   "art.text": "Texte de règles",
   "art.flavor": "Texte d'ambiance",
+  "art.artist": "Artiste",
   "art.resetText": "Rétablir",
   "art.symbols": "Insérer un symbole",
   "art.moreSymbols": "Plus de symboles",

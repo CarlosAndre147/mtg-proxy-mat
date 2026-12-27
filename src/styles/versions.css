@@ -67,6 +67,15 @@
 .collection-picker input {
   width: 100%;
 }
+/* Going up to the edge, it stops under the bar of the deck. */
+.version-tools :is(label, input) {
+  scroll-margin-top: calc(30 * var(--mm) + 8px);
+}
+@media (max-height: 500px) {
+  .version-tools :is(label, input) {
+    scroll-margin-top: 56px;
+  }
+}
 #collection-options {
   position: fixed;
   inset: auto;
