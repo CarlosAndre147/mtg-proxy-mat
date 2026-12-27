@@ -10,6 +10,26 @@ function faceImageUrls(card) {
   return uris ? [uris.large || uris.normal] : [];
 }
 
+// The back shows the edition of the front until the person picks another one for
+// it, kept whole in `backPrint`: the list of editions of a card comes and goes.
+const printOn = (card, side = 0) =>
+  (side && card.backPrint) || card.prints?.[card.printIndex];
+const editionsOn = (card) =>
+  card.backPrint ? [printOn(card, 0), card.backPrint] : [printOn(card, 0)];
+// The card with only the edition of one side, for what reads a single one.
+function asSide(card, side) {
+  if (!card.backPrint) return card;
+  const one = { ...card, backPrint: undefined };
+  return side ? { ...one, prints: [card.backPrint], printIndex: 0 } : one;
+}
+// The scans of a card, each side from its own edition.
+const cardImageUrls = (card) =>
+  faceImageUrls(printOn(card)).map((url, side) =>
+    side && card.backPrint ? faceImageUrls(card.backPrint)[side] || url : url,
+  );
+const isLowRes = (print) =>
+  !!print.image_status && print.image_status !== "highres_scan";
+
 // Native scan memory runtime. Keep the original print URL as the durable
 // face; cropping and JPEG encoding happen at PDF time.
 function canUseNativeFaces(entry) {
@@ -21,7 +41,10 @@ function canUseNativeFaces(entry) {
 function preferNormalCardPrints(entry) {
   const selected = entry.prints?.[entry.printIndex];
   if (!selected) return;
-  const eligible = ProxyCore.preferNonfoilPrints(entry.prints, [selected.id]);
+  const eligible = ProxyCore.preferNonfoilPrints(
+    entry.prints,
+    editionsOn(entry).map((print) => print.id),
+  );
   if (eligible.length === entry.prints.length) return;
   entry.prints = eligible;
   entry.printIndex = eligible.indexOf(selected);
@@ -37,12 +60,10 @@ function normalizeImageDeck(deck) {
     if (entry.overlayTexts && !entry.forceEnglish && !entry.nativeFaces)
       continue;
     if (!canUseNativeFaces(entry)) continue;
-    const print = entry.prints[entry.printIndex];
-    const urls = faceImageUrls(print);
+    const urls = cardImageUrls(entry);
     if (!urls.length || urls.some((url) => !url)) continue;
     entry.faces = urls;
-    entry.lowResScan =
-      !!print.image_status && print.image_status !== "highres_scan";
+    entry.lowResScan = editionsOn(entry).some(isLowRes);
     entry.nativeFaces = true;
   }
   return deck;
@@ -50,7 +71,7 @@ function normalizeImageDeck(deck) {
 
 function cardPreviewUrl(card, face = 0) {
   if (!card.nativeFaces) return card.faces[face];
-  const print = card.prints[card.printIndex];
+  const print = printOn(card, face);
   const uris =
     TWO_IMAGE_LAYOUTS.has(print.layout) && print.card_faces?.[0]?.image_uris
       ? print.card_faces[face]?.image_uris

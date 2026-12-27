@@ -119,7 +119,7 @@ test("restored catalog drops other foil choices while keeping selected image and
     qty: 9,
   };
   const context = vm.createContext({ ProxyCore: core });
-  const start = source.indexOf("function preferNormalCardPrints(");
+  const start = source.indexOf("const printOn =");
   assert.ok(start >= 0);
   vm.runInContext(
     source.slice(start, source.indexOf("function normalizeImageDeck(", start)),

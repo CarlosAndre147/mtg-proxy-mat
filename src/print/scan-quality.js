@@ -25,7 +25,9 @@
   const core = () =>
     root.ProxyCore ||
     (typeof require === "function" ? require("../core/core.js") : null);
-  const measures = new Map(); // printing id -> measure, or null if no image
+  const measures = new Map(); // scan id -> measure, or null if no image
+  // The front of a printing goes by its id, the back by "id:back".
+  const scanId = (print, side) => (side ? print.id + ":back" : print.id);
   const running = new Set();
   const kept = new WeakSet(); // cards whose edition the user chose
   const printOf = (card) => card.prints?.[card.printIndex];
@@ -252,9 +254,9 @@
   }
   // Best image first; printings the server never measured keep their place
   // between the sharp and the blurry ones.
-  function sortEditions(prints, indices) {
+  function sortEditions(prints, indices, side = 0) {
     const rank = (print) => {
-      const known = measures.get(print.id);
+      const known = measures.get(scanId(print, side));
       if (print.image_status && print.image_status !== "highres_scan") return 0;
       if (!known) return 2;
       return known.soft ? 1 : 3;
@@ -265,8 +267,8 @@
         const ra = rank(a.print),
           rb = rank(b.print);
         if (ra !== rb) return rb - ra;
-        const x = measures.get(a.print.id)?.text || 0,
-          y = measures.get(b.print.id)?.text || 0;
+        const x = measures.get(scanId(a.print, side))?.text || 0,
+          y = measures.get(scanId(b.print, side))?.text || 0;
         return y - x || a.order - b.order;
       })
       .map((row) => row.index);
@@ -276,23 +278,24 @@
   // the label in the list. Text of another language has other letters, so each
   // language is compared by itself. When several are as good, all of them get
   // the label; one alone, or a group where every image is blurry, gets none.
-  function sharpest(prints, indices) {
-    const best = new Set();
+  function sharpest(prints, indices, side = 0) {
+    const best = new Set(),
+      measureOf = (i) => measures.get(scanId(prints[i], side));
     for (const group of Map.groupBy(indices, (i) => prints[i].lang).values()) {
       const known = group.filter(
           (i) =>
-            measures.get(prints[i].id) &&
+            measureOf(i) &&
             (prints[i].image_status || "highres_scan") === "highres_scan",
         ),
-        sharp = (i) => measures.get(prints[i].id).text,
+        sharp = (i) => measureOf(i).text,
         top = Math.max(...known.map(sharp)),
         good = known.filter((i) => sharp(i) >= CLOSE * top);
       // One not measured yet could be as good as these.
-      const settled = group.every((i) => measures.has(prints[i].id));
+      const settled = group.every((i) => measureOf(i) !== undefined);
       const stands =
         good.length < group.length ||
         (group.length > 1 &&
-          good.some((i) => !measures.get(prints[i].id).soft));
+          good.some((i) => !measureOf(i).soft));
       if (settled && stands) good.forEach((i) => best.add(i));
     }
     return best;
@@ -300,8 +303,8 @@
   // The order of a list of editions that look the same: the sharpest ones
   // open it, those in the language in use before the others, then the edition
   // in use and the rest.
-  function orderEditions(prints, indices, inUse) {
-    const best = sharpest(prints, indices),
+  function orderEditions(prints, indices, inUse, side = 0) {
+    const best = sharpest(prints, indices, side),
       lang = prints[inUse]?.lang,
       place = (i) =>
         best.has(i)
@@ -309,7 +312,7 @@
           : i === inUse
             ? 4
             : 5;
-    return sortEditions(prints, indices).sort((a, b) => place(a) - place(b));
+    return sortEditions(prints, indices, side).sort((a, b) => place(a) - place(b));
   }
 
   /* ---------- measuring ---------- */
@@ -360,13 +363,14 @@
   }
 
   // For the list of editions of an open card: measures the printings with the
-  // artwork in use. Resolves to true when there is something new to sort by.
-  async function learnArtwork(card) {
+  // artwork in use on that side, which may have an edition of its own (`inUse`).
+  // Resolves to true when there is something new to sort by.
+  async function learnArtwork(card, side = 0, inUse = card.printIndex) {
     const group = core()
-      .groupPrintingsByArt(card.prints)
-      .find(({ indices }) => indices.includes(card.printIndex));
+      .groupPrintingsByArt(card.prints, -1, side)
+      .find(({ indices }) => indices.includes(inUse));
     const ids = (group?.indices || [])
-      .map((index) => card.prints[index].id)
+      .map((index) => scanId(card.prints[index], side))
       .filter((id) => !measures.has(id))
       .slice(0, 2 * BATCH);
     if (ids.length < 1 || group.indices.length < 2) return false;

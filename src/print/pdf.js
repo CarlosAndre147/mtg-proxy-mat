@@ -336,6 +336,7 @@ window.PdfJob = (() => {
   function adoptScans(originals) {
     const printId = (card) => card.prints?.[card.printIndex]?.id;
     for (const [copy, card] of originals) {
+      if (copy.backPrint?.id !== card.backPrint?.id) continue;
       const swapped =
         !copy.scanSwap &&
         card.scanSwap?.to === printId(card) &&

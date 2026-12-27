@@ -5,14 +5,14 @@
  * tokens matching a name), shown inside the open card or the add dialog
  * ---------------------------------------------------------- */
 
-// Use the normal scan (488 × 680) for readable picker images, front face for DFCs.
-const thumbUrl = (p) =>
+// Use the normal scan (488 × 680) for readable picker images, of one side for DFCs.
+const thumbUrl = (p, side = 0) =>
   p.image_uris?.normal ||
-  p.card_faces?.[0]?.image_uris?.normal ||
+  p.card_faces?.[side]?.image_uris?.normal ||
   p.image_uris?.large ||
-  p.card_faces?.[0]?.image_uris?.large ||
+  p.card_faces?.[side]?.image_uris?.large ||
   p.image_uris?.small ||
-  p.card_faces?.[0]?.image_uris?.small ||
+  p.card_faces?.[side]?.image_uris?.small ||
   "";
 
 function createPickerImageLoader(root) {
@@ -183,7 +183,7 @@ function createPickerImageLoader(root) {
   };
 }
 
-function printingStyleText(print) {
+function printingStyleText(print, side = 0) {
   const frameKeys = {
     2015: "modern",
     2003: "classic",
@@ -209,9 +209,11 @@ function printingStyleText(print) {
     labels.push(t("picker.style.borderless"));
   else if (print.border_color && print.border_color !== "black")
     labels.push(t("picker.style.border." + print.border_color));
+  const own = print.card_faces?.[side];
   const watermark =
     print.watermark ||
-    print.card_faces?.find((face) => face.watermark)?.watermark;
+    (own?.image_uris ? own : print.card_faces?.find((face) => face.watermark))
+      ?.watermark;
   if (watermark)
     labels.push(
       t("picker.style.watermark", {
@@ -219,7 +221,8 @@ function printingStyleText(print) {
       }),
     );
   if (print.security_stamp === "triangle") labels.push("Universes Beyond");
-  if (print.flavor_name) labels.push(print.flavor_name);
+  const flavorName = print.flavor_name || (own?.image_uris && own.flavor_name);
+  if (flavorName) labels.push(flavorName);
   if (print.lang && print.lang !== "en") labels.push(print.lang.toUpperCase());
   return labels.join(", ");
 }
@@ -246,7 +249,8 @@ function editionOfGroup(items, indices, selected) {
 // picker in `host`; `scroller` is what scrolls the images (its own list by
 // default). onPick receives the chosen index; the picker stays open. onEnter
 // receives the edition that stands for a group just opened, when another one
-// is in use.
+// is in use. `aside` goes at the end of the line of the steps, and `at` is a
+// step (see `step` below) to open in, around the edition in use.
 function mountPicker(
   host,
   items,
@@ -255,6 +259,8 @@ function mountPicker(
     heading = "",
     artGroups = null,
     scroller = null,
+    aside = null,
+    at = 0,
     sharpest = () => new Set(),
     order = (indices) => indices,
     onPick = () => {},
@@ -292,7 +298,11 @@ function mountPicker(
       path.append(step);
       pathSteps.push(step);
     }
-    head.append(path);
+    if (aside) {
+      const top = node("div", "thumb-top");
+      top.append(path, aside);
+      head.append(top);
+    } else head.append(path);
   }
   head.append(back, title);
   // A handful of images is faster to look at than to search.
@@ -362,7 +372,19 @@ function mountPicker(
     if (group.frames.length === 1) activeFrame = group.frames[0];
   };
   const leavesFrame = () => activeFrame && activeGroup.frames.length > 1;
+  // Someone is inside a group they opened.
+  const isInside = () => !!activeGroup && (!soleArt || !!leavesFrame());
   if (soleArt) enter(soleArt);
+  if (at && artGroups) {
+    const here = groups.find((group) => group.indices.includes(selected));
+    if (here?.indices.length > 1) {
+      enter(here);
+      if (at > 1)
+        activeFrame ||= here.frames.find(
+          (frame) => frame.indices.length > 1 && frame.indices.includes(selected),
+        );
+    }
+  }
   const paint = ({ minimum = 30, reveal = [] } = {}) => {
     const q = ProxyCore.normalize(search.value);
     title.textContent = activeFrame
@@ -603,8 +625,9 @@ function mountPicker(
   return {
     panel,
     focus: focusSelected,
-    // Someone is inside a group they opened.
-    entered: () => !!activeGroup && (!soleArt || !!leavesFrame()),
+    // How deep someone went: 0 where it opened, 1 the styles, 2 the editions.
+    step: () => (!isInside() ? 0 : activeFrame ? 2 : 1),
+    entered: isInside,
     markSharpest() {
       sortRows();
       markSharpest();
@@ -646,21 +669,31 @@ function openThumbPicker(host, items, options = {}) {
   });
 }
 
-// The editions of a card as picker items, grouped by artwork and then style.
-function printingChoices(card) {
-  const year = (p) => (p.released_at || "").slice(0, 4);
+// The editions of a card as picker items, grouped by artwork and then style, all
+// of them by the side of the card in view.
+function printingChoices(card, side = 0) {
+  const inUse = side
+      ? placePrint(card, printOn(card, side))
+      : card.printIndex,
+    year = (p) => (p.released_at || "").slice(0, 4);
   // Editions already used by another copy of the card: picking one joins them.
   const used = new Set();
   for (const c of cards)
     if (c !== card && c.english.oracle_id === card.english.oracle_id)
-      used.add(printKey(c.prints[c.printIndex]));
+      used.add(sidesKey(c.prints[c.printIndex], c.backPrint));
+  const isUsed = (p) =>
+    used.has(
+      card.backPrint && side
+        ? sidesKey(card.prints[card.printIndex], p)
+        : sidesKey(p, card.backPrint),
+    );
   const items = card.prints.map((p) => ({
-    thumb: thumbUrl(p),
-    styleLabel: () => printingStyleText(p),
+    thumb: thumbUrl(p, side),
+    styleLabel: () => printingStyleText(p, side),
     lines: [printingLabel(p), [p.set_name, year(p)].filter(Boolean).join(", ")],
     title: [printingLabel(p), p.set_name, year(p)].filter(Boolean).join(", "),
-    note: used.has(printKey(p)) ? t("main.inUse") : "",
-    taken: used.has(printKey(p)),
+    note: isUsed(p) ? t("main.inUse") : "",
+    taken: isUsed(p),
     lang: p.lang,
     low: !!p.image_status && p.image_status !== "highres_scan",
     badge: () => predictStatus(card, p),
@@ -668,21 +701,25 @@ function printingChoices(card) {
   // Sharpest scan first when that is known; the edition in use stays ahead.
   const sorted = (indices) => {
     const ordered = window.ScanQuality?.sortEditions
-      ? ScanQuality.sortEditions(card.prints, [...indices])
+      ? ScanQuality.sortEditions(card.prints, [...indices], side)
       : indices;
-    return ordered.includes(card.printIndex)
-      ? [card.printIndex, ...ordered.filter((i) => i !== card.printIndex)]
+    return ordered.includes(inUse)
+      ? [inUse, ...ordered.filter((i) => i !== inUse)]
       : ordered;
   };
-  const artGroups = ProxyCore.groupPrintingsByArt(card.prints, card.printIndex);
+  const artGroups = ProxyCore.groupPrintingsByArt(card.prints, inUse, side);
   for (const group of artGroups) {
     group.indices = sorted(group.indices);
-    group.frames = ProxyCore.groupPrintingsByFrame(card.prints, group.indices);
+    group.frames = ProxyCore.groupPrintingsByFrame(
+      card.prints,
+      group.indices,
+      side,
+    );
   }
   return {
     items,
     artGroups,
-    selected: card.printIndex,
+    selected: inUse,
     heading: t(
       artGroups.length === 1 ? "picker.singleArtwork" : "picker.artworks",
       { arts: artGroups.length, n: items.length },
