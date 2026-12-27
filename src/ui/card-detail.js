@@ -6,14 +6,21 @@ window.CardDetail = (() => {
     face = $("card-face"),
     image = $("card-image"),
     host = $("card-editions"),
+    // The mark of a back with an edition of its own. The list of editions has it.
+    ownBackField = document.createElement("label"),
+    ownBack = document.createElement("input"),
     panel = dialog.querySelector(".card-panel"),
     { upright, lying } = Screens;
   // On a phone everything scrolls together; elsewhere, only the list of images.
   const scroller = () => (upright.matches ? dialog : lying.matches ? panel : null);
   const toTop = () => scroller()?.scrollTo({ top: 0, behavior: "instant" });
   const nameOf = CustomArt.nameOf;
+  ownBack.type = "checkbox";
+  ownBackField.className = "check own-back";
+  ownBackField.append(ownBack, document.createElement("span"));
   let card = null,
     side = 0,
+    markingBack = false,
     picker = null,
     shown = [], // the printings in the order the picker got them
     pickerTimer = null,
@@ -49,7 +56,7 @@ window.CardDetail = (() => {
     side = Math.min(side, card.faces.length - 1);
     face.classList.toggle("wide", !!card.rotated);
     $("card-face-name").textContent = nameOf(card);
-    image.alt = nameOf(card);
+    image.alt = twoSided() ? nameOnSide(card, side) : nameOf(card);
     showImageSource(image, cardPreviewUrl(card, side));
     showLarge(card.faces[side]);
   }
@@ -74,6 +81,8 @@ window.CardDetail = (() => {
 
   /* ---- The panel ---- */
 
+  // Whether each side has an image of its own.
+  const twoSided = () => card.faces.length > 1;
   function render() {
     const at = gridOrder.indexOf(card),
       off = !WorkbenchUI.isPrinted(card),
@@ -105,7 +114,12 @@ window.CardDetail = (() => {
     $("card-off-note").hidden = !offByDeck;
     $("card-off-note").textContent = offByDeck ? t("main.offByDeck") : "";
     face.classList.toggle("is-print-excluded", off);
-    $("card-flip").hidden = card.faces.length < 2;
+    $("card-flip").hidden = !twoSided();
+    $("card-flip").setAttribute("aria-pressed", String(side > 0));
+    // Its place is kept while the front is in view, so that nothing moves.
+    ownBackField.classList.toggle("is-away", !side);
+    ownBackField.lastChild.textContent = t("main.ownBack");
+    if (!markingBack) ownBack.checked = !!card.backPrint;
 
     $("card-swap").hidden = !card.scanSwap;
     if (card.scanSwap) {
@@ -158,25 +172,34 @@ window.CardDetail = (() => {
     picker?.destroy();
     picker = null;
   }
-  function mountEditions() {
+  // `at` opens it again in the step it was, and where the list was.
+  function mountEditions(at = 0) {
+    const held = document.activeElement === ownBack,
+      list = () => scroller() || host.querySelector(".thumb-picker-list"),
+      top = at ? list()?.scrollTop : 0;
     dropPicker();
-    const { items, ...options } = printingChoices(card),
+    const { items, ...options } = printingChoices(card, side),
       here = card;
     shown = card.prints;
     picker = mountPicker(host, items, {
       ...options,
+      at,
+      aside: twoSided() ? ownBackField : null,
       scroller: scroller(),
       sharpest: (indices) =>
-        window.ScanQuality?.sharpest?.(shown, indices) || new Set(),
+        window.ScanQuality?.sharpest?.(shown, indices, side) || new Set(),
       order: (indices) =>
         window.ScanQuality?.orderEditions?.(
           shown,
           indices,
-          samePlace(card.prints, card.printIndex, shown),
+          placeInUse(),
+          side,
         ) || indices,
       onPick: (index) => pick(here, index),
       onEnter: (index) => pick(here, index),
     });
+    if (top) list().scrollTop = top;
+    if (held && ownBackField.isConnected) ownBack.focus({ preventScroll: true });
     // A card imported with its exact edition only learns the others now.
     if (!card.catalogPartial) return sortBySharpness(here);
     const note = document.createElement("p");
@@ -193,7 +216,7 @@ window.CardDetail = (() => {
           const again = document.createElement("button");
           again.type = "button";
           again.textContent = t("main.tryAgain");
-          again.addEventListener("click", mountEditions);
+          again.addEventListener("click", () => mountEditions());
           note.append(" ", again);
         }
         return;
@@ -205,8 +228,9 @@ window.CardDetail = (() => {
 
   // Sharpest first, once known. Someone already choosing keeps their place.
   async function sortBySharpness(here) {
-    if (!(await window.ScanQuality?.learnArtwork?.(here))) return;
-    if (card !== here || !dialog.open) return;
+    const face = side;
+    if (!(await window.ScanQuality?.learnArtwork?.(here, face, inUse(here)))) return;
+    if (card !== here || side !== face || !dialog.open) return;
     if (host.contains(document.activeElement) || picker?.entered())
       picker?.markSharpest();
     else mountEditions();
@@ -216,8 +240,11 @@ window.CardDetail = (() => {
   // printings in another order.
   const samePlace = (from, index, to) =>
     from === to ? index : to.findIndex((p) => p.id === from[index]?.id);
-  const markInUse = () =>
-    picker?.select(samePlace(card.prints, card.printIndex, shown));
+  // The edition on the side in view.
+  const inUse = (here) =>
+    here.prints.findIndex((p) => p.id === printOn(here, side).id);
+  const placeInUse = () => samePlace(card.prints, inUse(card), shown);
+  const markInUse = () => picker?.select(placeInUse());
 
   // Runs a change on the open card; a failure is told here and the card stays
   // as it was.
@@ -239,14 +266,17 @@ window.CardDetail = (() => {
   }
   async function pick(here, place) {
     const index = samePlace(shown, place, here.prints);
-    if (index < 0 || index === here.printIndex) return;
+    if (index < 0 || index === inUse(here)) return;
     picker?.select(place);
     const kept = await change(
-      () => choosePrinting(here, index),
+      () =>
+        side && here.backPrint
+          ? choosePrinting(here, here.printIndex, here.prints[index])
+          : choosePrinting(here, index),
       "status.printfail",
     );
     if (!dialog.open || card !== here) return;
-    if (kept && kept !== here) return show(kept);
+    if (kept && kept !== here) return show(kept, side);
     markInUse();
     render();
     showImage();
@@ -256,11 +286,10 @@ window.CardDetail = (() => {
 
   /* ---- Opening, walking, closing ---- */
 
-  function show(next) {
+  function show(next, face = next === card ? side : 0) {
     CustomArtUI.close();
-    const same = next === card;
     card = next;
-    if (!same) side = 0;
+    side = face;
     showError("");
     render();
     showImage();
@@ -345,7 +374,26 @@ window.CardDetail = (() => {
   });
   $("card-flip").addEventListener("click", () => {
     side = (side + 1) % card.faces.length;
+    render();
     showImage();
+    mountEditions(picker?.step());
+  });
+  ownBack.addEventListener("change", async () => {
+    const here = card;
+    if (markingBack) return; // what is marked in the end is what counts
+    markingBack = true;
+    while (card === here && ownBack.checked !== !!here.backPrint) {
+      const own = ownBack.checked;
+      await change((c) => setOwnBack(c, own));
+      if (own !== !!here.backPrint) break; // it did not work, and said so
+    }
+    markingBack = false;
+    if (card !== here || !dialog.open) return;
+    render();
+    showImage();
+    markInUse();
+    // The edition of the front may be in a group that is not open.
+    if (!host.querySelector(".thumb-item.selected")) mountEditions(picker?.step());
   });
   $("card-language").addEventListener("click", async (e) => {
     const choice = e.target.closest("button")?.dataset.text;

@@ -215,17 +215,21 @@ async function rebuildCard(card, changes = {}) {
   updateCardTile(card);
 }
 
-// Use another edition. One that another copy of the card already uses joins
-// the two: this entry goes and its quantity moves over. Returns the card that
-// remains.
-async function choosePrinting(card, chosen) {
-  window.ScanQuality?.keep?.(card);
-  const key = printKey(card.prints[chosen]);
+// The editions on the two sides of a card, to tell two copies apart.
+const sidesKey = (front, back) => printKey(front) + "/" + printKey(back || front);
+
+// Use another edition, with `back` on the other side when it has one of its own.
+// One that another copy of the card already uses joins the two: this entry goes
+// and its quantity moves over. Returns the card that remains.
+async function choosePrinting(card, chosen, back = card.backPrint) {
+  const front = chosen !== card.printIndex;
+  if (front) window.ScanQuality?.keep?.(card);
+  const key = sidesKey(card.prints[chosen], back);
   const twin = cards.find(
     (c) =>
       c !== card &&
       c.english.oracle_id === card.english.oracle_id &&
-      printKey(c.prints[c.printIndex]) === key &&
+      sidesKey(c.prints[c.printIndex], c.backPrint) === key &&
       // Two pictures for the same edition are two cards.
       CustomArt.mark(c) === CustomArt.mark(card),
   );
@@ -238,10 +242,20 @@ async function choosePrinting(card, chosen) {
   }
   await rebuildCard(card, {
     printIndex: chosen,
-    scanSwap: undefined,
-    scanSoft: undefined,
+    backPrint: back || undefined,
+    ...(front ? { scanSwap: undefined, scanSoft: undefined } : {}),
   });
   return card;
+}
+
+// Lets the back have an edition of its own, starting from the one it shows, or
+// makes it follow the front again.
+async function setOwnBack(card, own) {
+  // An edition on its way to the card is the one to start from.
+  while (isCardRebuilding(card)) await sleep(30);
+  if (!own) return rebuildCard(card, { backPrint: undefined });
+  card.backPrint = printOn(card); // the images are the same
+  window.SessionUI?.changed();
 }
 
 // Edit the texts painted over a translated card, then repaint its faces.
@@ -256,6 +270,7 @@ async function openEditDialog(card) {
     const engFace = engFaces[i] || card.english;
     // Offer only the fields the overlay actually paints on this face
     if (!overlayableFace(engFace)) return null; // dungeon map: nothing painted
+    if (!printNeedsOverlay(asSide(card, i))) return null; // printed in the language
     const isHelper = /^Card\b/.test(engFace.type_line || "");
     const showName = true;
     const showType = !isHelper; // helper panels have no type line

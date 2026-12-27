@@ -317,8 +317,16 @@
           type: f.type || null,
           text: f.text || null,
         })) || null;
+    if (c.back?.id) out.back = backRef(c.back);
     return { ...out, ...scanMarks(c) };
   }
+  // The edition that only the back of a card shows, as `print` names the other.
+  const backRef = ({ id, set, cn, lang }) => ({
+    id,
+    set,
+    cn,
+    ...(lang ? { lang } : {}),
+  });
   // What the scan comparison (scan-quality.js) did to a card: the printing it
   // replaced, only while the replacement `printId` is in use, and whether the
   // image is blurry.
@@ -377,6 +385,14 @@
               cn: p.collector_number,
               lang: p.lang,
             },
+            ...(c.backPrint
+              ? {
+                  back: backRef({
+                    ...c.backPrint,
+                    cn: c.backPrint.collector_number,
+                  }),
+                }
+              : {}),
             overlayTexts: c.overlayTexts
               ? c.overlayTexts.map((f) => ({
                   name: f.name || null,
@@ -454,6 +470,14 @@
       text(c.scanSwap.from, 100);
       text(c.scanSwap.to, 100);
     };
+    const back = (c) => {
+      if (c.back == null) return;
+      if (typeof c.back !== "object" || Array.isArray(c.back)) fail();
+      text(c.back.id, 100);
+      text(c.back.set, 12);
+      text(c.back.cn, 32);
+      text(c.back.lang, 8, true);
+    };
     let total = 0;
     const entry = (c, full) => {
       if (!c || typeof c !== "object") fail();
@@ -496,6 +520,7 @@
         for (const k of ["forceEnglish", "usedMT"])
           if (c.custom[k] != null && typeof c.custom[k] !== "boolean") fail();
         scans(c.custom);
+        back(c.custom);
         if (c.custom.overlayTexts != null) {
           if (
             !Array.isArray(c.custom.overlayTexts) ||
@@ -524,6 +549,7 @@
         ])
           if (c[key] != null && typeof c[key] !== "boolean") fail();
         scans(c);
+        back(c);
         text(c.helper, 300, true);
         text(c.lang, 8, true);
         if (c.overlayTexts != null) {
@@ -632,6 +658,7 @@
             ],
       );
       if (c.print) result.print = pick(c.print, ["id", "set", "cn", "lang"]);
+      if (full && c.back) result.back = backRef(c.back);
       if (full) Object.assign(result, scanMarks(c, c.print?.id));
       if (deferred) {
         if (c.preferredSet) result.preferredSet = c.preferredSet;
@@ -691,11 +718,18 @@
       })),
     };
   }
-  function groupPrintingsByArt(prints, selected = -1) {
+  // Given a `side`, two editions are alike when that side is.
+  const sideFace = (print, side) =>
+    side != null && print.card_faces?.[side]?.image_uris
+      ? print.card_faces[side]
+      : null;
+  function groupPrintingsByArt(prints, selected = -1, side = null) {
     const groups = new Map();
     prints.forEach((print, index) => {
-      const art =
-        print.image_uris && print.illustration_id
+      const face = sideFace(print, side);
+      const art = face
+        ? [face.illustration_id]
+        : print.image_uris && print.illustration_id
           ? [print.illustration_id]
           : print.card_faces?.length
             ? print.card_faces.map((face) => face.illustration_id)
@@ -720,10 +754,11 @@
       );
     return [...groups.values()];
   }
-  function groupPrintingsByFrame(prints, indices) {
+  function groupPrintingsByFrame(prints, indices, side = null) {
     const groups = new Map();
     for (const index of indices) {
-      const print = prints[index];
+      const print = prints[index],
+        shown = sideFace(print, side);
       const style = (face) => [
         face.frame || print.frame,
         [...(face.frame_effects || print.frame_effects || [])].sort(),
@@ -738,7 +773,7 @@
         ? JSON.stringify([
             print.lang || "en",
             style(print),
-            ...(print.card_faces || []).map(style),
+            ...(shown ? [shown] : print.card_faces || []).map(style),
           ])
         : `unknown:${index}`;
       if (!groups.has(key)) groups.set(key, { key, indices: [] });
@@ -753,6 +788,7 @@
         qty: c.qty,
         section: c.section,
         print: c.prints?.[c.printIndex]?.id || c.print,
+        back: c.backPrint?.id,
         overlayTexts: c.overlayTexts,
         forceEnglish: c.forceEnglish,
         manual: c.manual,

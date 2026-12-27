@@ -341,6 +341,7 @@
             c.section,
             c.lang,
             c.print.id,
+            c.back?.id,
             !!c.printExcluded,
             c.overlayTexts,
             c.forceEnglish,

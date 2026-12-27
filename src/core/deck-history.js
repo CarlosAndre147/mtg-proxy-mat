@@ -11,7 +11,8 @@
   const MAX = 60;
   const TOGETHER = 30 * 60000;
   // What one kind of thing holds: a map from "name|section" to its printings,
-  // each [id, qty, set, number]. The id is "" while it is not known.
+  // each [id, qty, set, number]. The id is "" while it is not known. A back in
+  // another edition adds its own [id, set, number] at the end.
   const groupKey = (name, section) => `${section || "mainboard"}|${name}`;
   const total = (prints) => prints.reduce((n, p) => n + p[1], 0);
 
@@ -33,15 +34,27 @@
     }
     return [p.id, p.set || "", String(p.collector_number ?? "")];
   }
+  function chosenBack(card) {
+    const front = card.prints?.[card.printIndex]?.id ?? card.print?.id,
+      back = card.backPrint || card.custom?.back;
+    return back?.id && back.id !== front
+      ? [back.id, back.set || "", String(back.collector_number ?? back.cn ?? "")]
+      : [];
+  }
+  const backId = (p) => p[4] || "";
+  const backOf = ([, , , , id, set, cn]) => (id ? { back: { id, set, cn } } : {});
   function stateOf(deck) {
     const state = {};
     const add = (entry) => {
       if (entry.section === "tokens" || !(entry.qty > 0)) return;
-      const [id, set, cn] = chosen(entry);
+      const [id, set, cn] = chosen(entry),
+        back = chosenBack(entry);
       const prints = (state[groupKey(entry.name, entry.section)] ||= []);
-      const same = prints.find((p) => p[0] === id && p[2] === set && p[3] === cn);
+      const same = prints.find(
+        (p) => p[0] === id && p[2] === set && p[3] === cn && p[4] === back[0],
+      );
       if (same) same[1] += entry.qty;
-      else prints.push([id, entry.qty, set, cn]);
+      else prints.push([id, entry.qty, set, cn, ...back]);
     };
     for (const list of [deck.cards, deck.deferredEntries, deck.failedEntries])
       (list || []).forEach(add);
@@ -59,7 +72,7 @@
     if ([...a, ...b].some((p) => !p[0])) return true;
     const text = (list) =>
       list
-        .map((p) => p[0] + " " + p[1])
+        .map((p) => p[0] + " " + p[1] + " " + backId(p))
         .sort()
         .join();
     return text(a) === text(b);
@@ -155,13 +168,15 @@
   // One printed face as it looked: another edition, language or text is
   // another card on paper.
   function paperKey(card) {
-    const [id] = chosen(card);
+    const [id] = chosen(card),
+      [back] = chosenBack(card);
     const look = [
       card.lang || "en",
       card.overlayTexts || 0,
       card.forceEnglish ? 1 : 0,
       0, // an old setting: its place keeps the keys of what was already printed
       ...(card.customArt ? [card.customArt] : []),
+      ...(back ? ["back " + back] : []),
     ];
     const plain =
       look[0] === "en" && !look[1] && !look[2] && !look[4];
@@ -263,9 +278,13 @@
     // The printing that tells one side from the other.
     const other = (list, against) => {
       const p =
-        list.find((p) => !against.some((q) => q[0] === p[0] && q[1] === p[1])) ||
-        list[0];
-      return p ? { id: p[0], set: p[2], cn: p[3] } : null;
+        list.find(
+          (p) =>
+            !against.some(
+              (q) => q[0] === p[0] && q[1] === p[1] && backId(q) === backId(p),
+            ),
+        ) || list[0];
+      return p ? { id: p[0], set: p[2], cn: p[3], ...backOf(p) } : null;
     };
     return {
       key,
@@ -306,12 +325,17 @@
   const entriesOf = (state) =>
     Object.entries(state).flatMap(([key, prints]) => {
       const cut = key.indexOf("|");
-      return prints.map(([id, qty, set, cn]) => ({
-        name: key.slice(cut + 1),
-        section: key.slice(0, cut),
-        qty,
-        ...(id || set ? { print: { ...(id ? { id } : {}), set, cn } } : {}),
-      }));
+      return prints.map((p) => {
+        const [id, qty, set, cn] = p,
+          custom = backOf(p);
+        return {
+          name: key.slice(cut + 1),
+          section: key.slice(0, cut),
+          qty,
+          ...(id || set ? { print: { ...(id ? { id } : {}), set, cn } } : {}),
+          ...(custom.back ? { custom } : {}),
+        };
+      });
     });
   // The list as it was right after an event, or null when it is gone.
   function listAt(history, eventId) {
@@ -410,7 +434,10 @@
       if (!mine || other || !now(mine)) continue;
       const [, set, cn] = chosen(mine);
       if (!same({ set, cn }, old.print)) continue;
-      load.push({ ...e, qty: now(mine) });
+      // The back the person picked stays.
+      const [id, ...rest] = chosenBack(mine),
+        custom = { ...e.custom, back: { id, set: rest[0], cn: rest[1] } };
+      load.push({ ...e, qty: now(mine), ...(id ? { custom } : {}) });
       qty.set(mine, 0);
     }
     return { qty, load };
@@ -446,9 +473,14 @@
     }
     for (const wanted of groups.values()) {
       for (const c of find(wanted[0].name, wanted[0].section)) {
-        const [id] = chosen(c);
+        const [id] = chosen(c),
+          [back] = chosenBack(c);
         const match = wanted.find(
-          (e) => e.qty > 0 && (!id || !e.print?.id || e.print.id === id),
+          (e) =>
+            e.qty > 0 &&
+            (!id ||
+              !e.print?.id ||
+              (e.print.id === id && e.custom?.back?.id === back)),
         );
         const n = match?.qty || 0;
         if (match) match.qty = 0;

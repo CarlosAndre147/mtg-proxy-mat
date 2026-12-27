@@ -86,24 +86,36 @@ window.HistoryUI = (() => {
       ["printing", editions],
     ].filter(([, items]) => items.length);
   }
-  const edition = (print) =>
+  const number = (print) =>
     [String(print?.set || "").toUpperCase(), print?.cn]
       .filter(Boolean)
       .join(" ");
-  // The printings to look at: the old and the new one, or the only one.
-  const printsOf = ({ was, now }) =>
-    was && now && was.id !== now.id ? [was, now] : [now || was];
+  const edition = (print) =>
+    print?.back
+      ? t("hist.withBack", { front: number(print), back: number(print.back) })
+      : number(print);
+  // The images to look at: the old and the new one, or the only one. A change of
+  // the back alone shows the backs.
+  const printsOf = ({ was, now }) => {
+    if (!was || !now) return [now || was];
+    if (was.id !== now.id) return [was, now];
+    return onlyBack({ was, now }) || [now];
+  };
+  const onlyBack = ({ was, now }) =>
+    was?.id === now?.id &&
+    was?.back?.id !== now?.back?.id &&
+    [was, now].map((print) => ({ ...(print.back || print), side: "back" }));
   // Without its image a card keeps the place it would take.
   function picture(print, size, alt = "") {
     const slot = el("span", "history-face");
     if (!/^[0-9a-f-]{36}$/.test(print?.id || "")) return slot;
     const img = new Image(),
-      { id } = print;
+      { id, side = "front" } = print;
     img.alt = alt;
     img.decoding = "async";
     img.loading = size === "small" ? "lazy" : "eager";
     img.addEventListener("error", () => img.remove());
-    img.src = `https://cards.scryfall.io/${size}/front/${id[0]}/${id[1]}/${id}.jpg`;
+    img.src = `https://cards.scryfall.io/${size}/${side}/${id[0]}/${id[1]}/${id}.jpg`;
     slot.append(img);
     return slot;
   }
@@ -141,10 +153,16 @@ window.HistoryUI = (() => {
     );
   const fromTo = (before, after) =>
     before && after ? t("hist.fromTo", { before, after }) : "";
+  const editions = (change) => {
+    const backs = onlyBack(change);
+    if (!backs) return fromTo(edition(change.was), edition(change.now));
+    const [before, after] = backs.map(number);
+    return t("hist.backFromTo", { before, after });
+  };
   // What the pictures do not say: which editions, or how many there were.
   const detail = (change) =>
     change.kind === "printing"
-      ? fromTo(edition(change.was), edition(change.now))
+      ? editions(change)
       : change.kind === "qty"
         ? fromTo(change.before, change.after)
         : edition(change.now || change.was);

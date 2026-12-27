@@ -468,7 +468,7 @@ window.CustomArtUI = (() => {
   // person gave up; it says whether that worked.
   async function open(card, index, { photo: chosen, done }) {
     close();
-    const print = card.prints[card.printIndex],
+    const print = printOn(card, index),
       kept = card.customArt?.[index],
       window = CustomArt.frameOf(print, index) && !card.rotated;
     work = {

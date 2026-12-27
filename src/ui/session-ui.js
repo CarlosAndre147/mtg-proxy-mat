@@ -769,9 +769,13 @@ window.SessionUI = (() => {
       (c) => c.english?.oracle_id === card.english?.oracle_id,
     );
     const index = card.prints.findIndex((p) => p.id === wanted.print?.id);
-    if (index < 0 || alike.length !== 1) return null;
+    const back = wanted.custom?.back,
+      backPrint =
+        back &&
+        [card.backPrint, ...card.prints].find((p) => p?.id === back.id);
+    if (index < 0 || alike.length !== 1 || (back && !backPrint)) return null;
     const previous = { ...card };
-    await choosePrinting(card, index);
+    await choosePrinting(card, index, backPrint || null);
     note([deck], { type });
     changed();
     window.Undo?.push({
@@ -2540,6 +2544,7 @@ window.SessionUI = (() => {
             forceEnglish: !!c.forceEnglish,
             usedMT: !!c.usedMT,
             ...(sides[place] ? { customArt: sides[place] } : {}),
+            ...(c.back ? { back: c.back } : {}),
             ...(c.scanSwap ? { scanSwap: c.scanSwap } : {}),
             ...(c.scanSoft ? { scanSoft: true } : {}),
           },

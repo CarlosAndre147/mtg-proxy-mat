@@ -254,7 +254,7 @@ function ownWords(entry, index, side) {
 // Those words on the scan, for the cards where a window, a bar and a box are not all
 // there is: { canvas, plaques }, or null when it is drawn in a way that is not known.
 function writeWords(scan, words, { entry, index, size }) {
-  const print = entry.prints[entry.printIndex],
+  const print = printOn(entry, index),
     card = entry.english,
     faces = card.card_faces?.length ? card.card_faces : [card],
     sources = faces.map((_, face) => printedTextOf(entry, face)),
@@ -441,7 +441,7 @@ async function scanFor(url, native, print) {
 
 // The frame of one side, ready to go over a picture.
 async function sideFrame(entry, faces, native, index, side, hole, probe = false) {
-  const print = entry.prints[entry.printIndex],
+  const print = printOn(entry, index),
     printed = print.card_faces?.[index] || print,
     original = nameOnSide(entry, index);
   const source = printedTextOf(entry, index);
@@ -504,11 +504,11 @@ async function applyCustomArt(entry, faces) {
   if (!entry.customArt) return faces;
   entry.customArt = CustomArt.clean(entry.customArt);
   if (!entry.customArt) return faces;
-  const print = entry.prints[entry.printIndex],
-    painted = [];
+  const painted = [];
   let state;
   for (const [index, side] of entry.customArt.entries()) {
     if (!side || !faces[index]) continue;
+    const print = printOn(entry, index);
     const photo = await ArtPhotos.bitmap(side.photo);
     if (side.photo && !photo) state = "missing";
     if (

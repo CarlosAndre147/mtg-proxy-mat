@@ -97,6 +97,11 @@ async function buildCardEntry(
           (!prefPrint.cn || p.collector_number === String(prefPrint.cn)),
     )
     .map((p) => p.id);
+  if (custom.backPrint) {
+    preserved.push(custom.backPrint.id);
+    if (!available.some((p) => p.id === custom.backPrint.id))
+      available.push(custom.backPrint);
+  }
   const eligible = ProxyCore.preferNonfoilPrints(available, preserved);
   const langPrints =
     lang === "en" ? [] : eligible.filter((p) => p.lang === lang);
@@ -182,7 +187,9 @@ function overlayableFace(face) {
   return true;
 }
 
-function printTranslatable(entry, print = entry.prints[entry.printIndex]) {
+function printTranslatable(entry, print = null) {
+  if (!print)
+    return editionsOn(entry).some((each) => printTranslatable(entry, each));
   const faces = entry.english.card_faces?.length
     ? entry.english.card_faces
     : [entry.english];
@@ -198,7 +205,14 @@ function printNeedsOverlay(entry) {
   return printTranslatable(entry) && !entry.forceEnglish;
 }
 
-function computeStatus(entry, print = entry.prints[entry.printIndex]) {
+function computeStatus(entry, print = null) {
+  // A back of its own may need a translation that the front does not.
+  if (!print) {
+    const [front, back] = editionsOn(entry).map((each) =>
+      computeStatus(entry, each),
+    );
+    return front === "localized" && back ? back : front;
+  }
   if (entry.lang === "en" || (print.lang === entry.lang && !print._badScan))
     return "localized";
   if (entry.forceEnglish) return "english";
@@ -317,15 +331,12 @@ async function buildFaces(entry) {
 }
 
 async function buildPrintedFaces(entry) {
-  const print = entry.prints[entry.printIndex];
-  const urls = faceImageUrls(print);
+  const print = printOn(entry);
+  const urls = cardImageUrls(entry);
   if (urls.length === 0)
     throw new Error(`No image available for ${print.name}`);
-  const printFaces = print.card_faces?.length ? print.card_faces : [print];
-
-  // Only a low-resolution scan exists for this print, and the card says so.
-  entry.lowResScan =
-    !!print.image_status && print.image_status !== "highres_scan";
+  // Only a low-resolution scan exists for one of the sides, and the card says so.
+  entry.lowResScan = editionsOn(entry).some(isLowRes);
   // The marks left by the scan comparison (scan-quality.js) belong to one
   // edition. Set to undefined, not deleted: callers copy the entry over the
   // card, and undefined fields are not saved.
@@ -338,16 +349,18 @@ async function buildPrintedFaces(entry) {
   }
 
   // Verify (once per print) that a localized scan really is localized
-  if (
-    entry.lang !== "en" &&
-    print.lang === entry.lang &&
-    print._badScan === undefined &&
-    canOverlayPrint(entry.english, print)
-  ) {
-    print._badScan = await isEnglishScan(entry, print);
-  }
+  for (const each of editionsOn(entry))
+    if (
+      entry.lang !== "en" &&
+      each.lang === entry.lang &&
+      each._badScan === undefined &&
+      canOverlayPrint(entry.english, each)
+    ) {
+      each._badScan = await isEnglishScan(entry, each);
+    }
 
-  const needsOverlay = printNeedsOverlay(entry);
+  const needsOverlay = printNeedsOverlay(entry),
+    overlayOn = urls.map((_, side) => printNeedsOverlay(asSide(entry, side)));
   entry.nativeFaces = false;
   if (canUseNativeFaces(entry)) {
     entry.nativeFaces = true;
@@ -375,7 +388,7 @@ async function buildPrintedFaces(entry) {
     needsOverlay && entry.overlayTexts
       ? drawTranslated(bitmap, {
           card: entry.english,
-          print,
+          print: printOn(entry, side),
           side,
           texts: entry.overlayTexts,
           lang: entry.lang,
@@ -412,7 +425,8 @@ async function buildPrintedFaces(entry) {
     : [entry.english];
   const paint = (bitmap, i) => {
     const english = engFaces[i] || entry.english,
-      words = needsOverlay && entry.overlayTexts?.[i];
+      edition = printOn(entry, i),
+      words = overlayOn[i] && entry.overlayTexts?.[i];
     if (!words || !overlayableFace(english)) return null;
     if (HELPER_CARDS[english.name] && TOKEN_LAYOUTS.has(entry.english.layout))
       return drawHelper(bitmap, english, words, entry.lang);
@@ -420,9 +434,9 @@ async function buildPrintedFaces(entry) {
       return drawWalkerOverlay(
         bitmap,
         words,
-        (printFaces[i]?.mana_cost || "").match(/{[^}]+}/g)?.length || 0,
+        ((edition.card_faces?.[i] || edition).mana_cost || "").match(/{[^}]+}/g)?.length || 0,
         english,
-        { print, side: i, lang: entry.lang },
+        { print: edition, side: i, lang: entry.lang },
       );
     return translate(bitmap, i);
   };
