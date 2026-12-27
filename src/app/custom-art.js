@@ -31,6 +31,41 @@ function titleLine(ctx, text, cap, room) {
   return { size, squeeze, width: width * squeeze };
 }
 
+// The pieces of a text with the size of each, for capitals of two sizes.
+function capitalPieces(text, small) {
+  if (!small) return [[text, 1]];
+  return (text.match(/\p{Ll}+|\P{Ll}+/gu) || []).map((piece) =>
+    /^\p{Ll}/u.test(piece) ? [piece.toUpperCase(), small] : [piece, 1],
+  );
+}
+// One line with capitals `cap` pixels high, no longer than `room`, whose small letters
+// are capitals too when `small` says how large. Drawn from its left end.
+function capitalsLine(ctx, text, { small, cap, room, font = `700 SIZEpx ${TITLE_FONT}` }) {
+  const use = (size) => {
+    ctx.letterSpacing = "0.1px";
+    ctx.font = font.replace("SIZE", size);
+  };
+  use(100);
+  const size = (cap / (ctx.measureText("H").actualBoundingBoxAscent || 66)) * 100,
+    pieces = capitalPieces(text, small).map(([letters, scale]) => {
+      use(size * scale);
+      return { letters, scale, width: ctx.measureText(letters).width };
+    }),
+    width = pieces.reduce((sum, piece) => sum + piece.width, 0),
+    fit = Math.min(1, room / width);
+  return {
+    width: width * fit,
+    draw(x, y) {
+      ctx.textBaseline = "alphabetic";
+      for (const { letters, scale, width: wide } of pieces) {
+        use(size * scale * fit);
+        ctx.fillText(letters, x, y);
+        x += wide * fit;
+      }
+    },
+  };
+}
+
 // The frame as it is on this scan, or null when its lines are not there: an
 // edition drawn some other way, which only takes a picture of the whole card.
 function frameOnScan(canvas, frame) {

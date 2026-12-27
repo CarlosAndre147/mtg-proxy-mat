@@ -9,7 +9,7 @@ const cut = (from, to) => {
   assert.ok(start >= 0 && end > start, from);
   return app.slice(start, end);
 };
-const ctx = vm.createContext({ HELPER_GEOM: {}, CardPlaces: { viewsOf: () => null } });
+const ctx = vm.createContext({ HELPER_CARDS: {}, CardPlaces: { viewsOf: () => null } });
 vm.runInContext(
   cut("const TWO_IMAGE_LAYOUTS", "\n]);") +
     "\n]);" +

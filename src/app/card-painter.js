@@ -307,8 +307,10 @@ function paintBoxOf(ctx, box, pieces, printed, { lang, watermark, light, flavor 
   const { width: W, height: H } = ctx.canvas,
     symbols = printed.some((piece) => /\{/.test(piece.text + (piece.end || ""))),
     before = box.rows ? ctx.getImageData(0, 0, W, H) : null,
-    erased = eraseText(ctx, W, H, box, { symbols, bar: !box.rows, watermark, light });
-  if (!box.rows && !box.centered) {
+    erased = eraseText(ctx, W, H, box, { symbols, bar: !box.rows, watermark, light }),
+    // Some editions of the same card have the text in the middle and others do not.
+    centered = box.centered || (box.either && erased.start !== null && erased.start - box.text[0] * W > 0.02 * W);
+  if (!box.rows && !centered) {
     const { length } = printed.map((piece) => piece.text).join("\n") + flavor;
     paintText(ctx, W, H, box, {
       rules: pieces.map((piece) => piece.text).join("\n"),
@@ -353,7 +355,7 @@ function paintBoxOf(ctx, box, pieces, printed, { lang, watermark, light, flavor 
   limits.push(bottom * H);
   const lay = (size) =>
     texts.map((piece, i) =>
-      CardText.fit(piece.text, "", {
+      CardText.fit(box.italic ? "" : piece.text, box.italic ? piece.text : "", {
         size,
         leading: LEADING,
         left: from(piece),
@@ -380,7 +382,7 @@ function paintBoxOf(ctx, box, pieces, printed, { lang, watermark, light, flavor 
       if (room[0] < room[1]) for (const line of laid.lines) line.y += move;
     }
     drawLines(ctx, laid, pen, (line) =>
-      box.centered ? ((left + right) * W - line.width) / 2 : from(texts[i]),
+      centered ? ((left + right) * W - line.width) / 2 : from(texts[i]),
     );
     const { end } = texts[i];
     if (end && laid.lines.length) {
