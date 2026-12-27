@@ -197,6 +197,7 @@
   "workbench.helpCredits": "Справка и благодарности",
   "workbench.previewPdf": "Предпросмотр PDF",
   "workbench.downloadPdf": "Скачать PDF",
+  "workbench.partInPdf": "{n} из {total} в PDF",
   "workbench.filter.all": "Все",
   "workbench.filter.deck": "Колода",
   "workbench.filter.lands": "Земли",

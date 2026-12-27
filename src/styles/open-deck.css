@@ -54,9 +54,42 @@
 .deck-bar .icon-button {
   margin-right: -10px;
 }
+/* The search looks inside the deck; this brings a card from outside. */
+#add-card {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+#add-card svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+/* Something chosen in the menu changes what is printed. */
+#open-deck-menu {
+  position: relative;
+}
+#open-deck-menu.is-changed {
+  color: var(--text);
+}
+#open-deck-menu.is-changed::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 12px);
+  left: calc(50% + 5px);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
 #card-filter-select {
   display: none;
   flex: none;
+  white-space: nowrap;
 }
 /* From many small cards to a few large ones, on a scale with its marks. */
 .card-zoom {
@@ -140,7 +173,10 @@ input#card-zoom {
 }
 /* Without room for it, the name stays in the list of decks, where the open
  * one is marked, and the bar keeps what is used. */
-@container review (max-width: 940px) {
+@container review (max-width: 1080px) {
+  .deck-bar {
+    gap: 14px;
+  }
   .deck-bar h2 {
     position: absolute;
     width: 1px;
@@ -149,12 +185,73 @@ input#card-zoom {
     clip-path: inset(50%);
   }
 }
-@container review (max-width: 760px) {
+@container review (max-width: 800px) {
   .deck-bar {
-    gap: 12px;
+    gap: 10px;
   }
   .deck-bar #card-search {
-    min-width: 80px;
+    min-width: 64px;
+  }
+}
+/* In one row, the scale gives its room to the button that adds a card. */
+@container review (min-width: 621px) and (max-width: 1080px) {
+  .deck-bar .card-zoom svg {
+    display: none;
+  }
+}
+/* Without room for its words the button keeps the cross. Two rows have room,
+ * but on a phone only where the search is not beside it. */
+@container review (max-width: 740px) {
+  #add-card {
+    width: 44px;
+    padding: 0;
+  }
+  #add-card span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (min-height: 501px) {
+  @container review (min-width: 480px) and (max-width: 620px) {
+    #add-card {
+      width: auto;
+      padding: 6px 14px;
+    }
+    #add-card span {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+    }
+    .off-cards .deck-bar #add-card {
+      order: 0;
+    }
+  }
+  @container review (max-width: 479px) {
+    .off-cards #add-card {
+      width: auto;
+      padding: 6px 14px;
+    }
+    .off-cards #add-card span {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+    }
+  }
+}
+@media (pointer: coarse) {
+  /* A whole finger, no taller than the fields beside it. */
+  #add-card {
+    position: relative;
+  }
+  #add-card::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
   }
 }
 /* Between the deck column and the PDF panel of a tablet there is room for
@@ -175,27 +272,48 @@ input#card-zoom {
     }
     .deck-bar #card-search {
       order: 2;
-      flex: 1 1 calc(100% - 150px);
+      flex: 1 1 calc(100% - 370px);
       max-width: none;
     }
-    .deck-bar #card-filter-select {
+    .deck-bar :is(#add-card, #card-filter-select) {
       order: 3;
     }
   }
 }
 @media (max-height: 500px) {
   /* One row for everything: the scale gives its room to the search. */
-  @container review (max-width: 600px) {
-    .deck-bar .card-zoom svg {
-      display: none;
-    }
+  @container review (max-width: 700px) {
     input#card-zoom {
       width: 64px;
     }
   }
-  @container review (max-width: 480px) {
+  @container review (max-width: 615px) {
     .deck-bar .card-zoom {
       display: none;
+    }
+  }
+  /* The smallest phones on their side need two after all. */
+  @container review (max-width: 380px) {
+    .review-workspace .deck-bar {
+      flex-wrap: wrap;
+      align-content: center;
+      row-gap: 4px;
+      height: auto;
+      padding-block: 4px;
+    }
+    .deck-view {
+      flex: 1 1 auto;
+    }
+    .deck-bar .icon-button {
+      order: 1;
+    }
+    .deck-bar #card-search {
+      order: 2;
+      flex: 1 1 calc(100% - 100px);
+      max-width: none;
+    }
+    .deck-bar #add-card {
+      order: 3;
     }
   }
 }
@@ -208,13 +326,20 @@ input#card-zoom {
     flex: none;
   }
 }
-@container review (max-width: 1040px) {
+@container review (max-width: 1180px) {
+  #card-filters:is([data-kinds="4"], [data-kinds="5"], [data-kinds="6"]) {
+    display: none;
+  }
+  #card-filters:is([data-kinds="4"], [data-kinds="5"], [data-kinds="6"]) + select {
+    display: inline-flex;
+  }
+}
+@container review (max-width: 1240px) {
   #card-filters:is([data-kinds="5"], [data-kinds="6"]) {
     display: none;
   }
   #card-filters:is([data-kinds="5"], [data-kinds="6"]) + select {
     display: inline-flex;
-    flex: none;
   }
 }
 /* Cards or sheets: the same deck, to edit or as it will be printed. */
