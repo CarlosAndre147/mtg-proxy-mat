@@ -70,9 +70,9 @@ window.CustomArtUI = (() => {
     (work.frame?.fit === work.side.fit && work.frame.area) ||
     CustomArt.windowOf(work.side, work.print, work.index) || [0, 0, 1, 1];
 
-  /* ---- On a phone: one part at a time ---- */
+  /* ---- On a phone, one part at a time; with a finger, over the keyboard ---- */
 
-  const phone = matchMedia("(max-width: 760px)"),
+  const { phone } = Screens,
     figure = dialog.querySelector(".card-figure"),
     face = $("card-face"),
     tabs = $("art-tabs"),
@@ -91,22 +91,25 @@ window.CustomArtUI = (() => {
     },
   };
   // The whole card to place its picture, and the part being written as large as it goes.
+  // A tablet does the same with what the keyboard leaves of the dialog.
   function placeCard() {
-    if (!work || !phone.matches) return;
-    const gap = 12,
+    if (!work || !(phone.matches || dialog.classList.contains("is-typing"))) return;
+    const gap = phone.matches ? 12 : 0,
       room = figure.clientHeight,
-      middle = middleOf[dialog.dataset.tool],
+      middle = middleOf[phone.matches ? dialog.dataset.tool : partInUse()],
       across = Math.min(1, (figure.clientWidth - gap * 2) / face.offsetWidth),
       whole = Math.min(across, (room - gap * 2) / face.offsetHeight),
       scale = middle ? across : whole,
       height = face.offsetHeight * scale;
-    let shift = (room - height) / 2;
+    let shift = gap && (room - height) / 2;
     if (scale > whole)
       shift = Math.max(room - height - gap, Math.min(gap, room / 2 - middle() * height));
     face.style.setProperty("--art-shift", shift + "px");
     face.style.setProperty("--art-scale", scale);
   }
   new ResizeObserver(placeCard).observe(figure);
+  const partInUse = () => document.activeElement?.closest("[data-part]")?.dataset.part;
+  tools.addEventListener("focusin", placeCard);
   function showTool(tool) {
     dialog.dataset.tool = tool;
     for (const tab of tabs.children)
@@ -121,7 +124,7 @@ window.CustomArtUI = (() => {
   // The keyboard covers the page instead of shrinking it, so what is left in sight has
   // to be asked for.
   function fitScreen() {
-    if (!work || !phone.matches || !screen || screen.scale > 1.01) return;
+    if (!work || !screen || screen.scale > 1.01) return;
     const typing = screen.height < innerHeight * 0.8;
     dialog.style.setProperty("--art-room", screen.height + "px");
     dialog.style.setProperty("--art-from", screen.offsetTop + "px");

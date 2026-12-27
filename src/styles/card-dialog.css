@@ -1,14 +1,22 @@
 /* ---- The open card ---- */
 
+/* It grows with the screen, and the card with it. */
 .card-dialog {
-  width: 920px;
+  --figure: min(456px, 40vw, (100dvh - 156px) * 0.7159);
+  --tall: max(600px, var(--figure) / 0.7159 + 100px);
+  width: calc(var(--figure) + 560px);
   max-width: calc(100vw - 48px);
-  height: min(600px, calc(100dvh - 48px));
+  height: min(var(--tall), 100dvh - 32px);
   max-height: none;
   overflow: hidden;
 }
+/* What a finger presses is taller. */
+@media (pointer: coarse) {
+  .card-dialog {
+    --tall: max(716px, var(--figure) / 0.7159 + 100px);
+  }
+}
 .card-dialog[open] {
-  --figure: min(360px, 40vw, (100dvh - 156px) * 0.7159);
   display: grid;
   grid-template-columns: var(--figure) minmax(0, 1fr);
   gap: 28px;
@@ -336,10 +344,21 @@
   width: 520px;
   max-width: calc(100vw - 24px);
 }
-/* On a phone it leaves the room under the field to the list and the keyboard. */
-@media (pointer: coarse) and (max-width: 1000px) {
+/* With a finger it leaves the room under the field to the list and the keyboard. */
+@media (pointer: coarse) {
   .add-dialog {
     margin-top: 8px;
+  }
+}
+/* On a phone lying down there is only room once the field goes up to the edge. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .add-dialog:has(.found-cards:popover-open) {
+    max-height: calc(100dvh - 16px);
+  }
+  .add-dialog:has(.found-cards:popover-open)::after {
+    content: "";
+    display: block;
+    height: 100dvh;
   }
 }
 .add-form {
