@@ -1554,14 +1554,21 @@
         <h2 data-i18n="session.importHeading">Import shared decks</h2>
         <form method="dialog">
           <button class="imp-x" data-i18n-aria="dlg.close" aria-label="Close">
-            ×
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </form>
       </div>
       <label for="shared-link" data-i18n="session.link">Shared link</label
       ><textarea id="shared-link" autofocus rows="2" spellcheck="false"></textarea>
       <div class="imp-file-row">
-        <button type="button" id="preview-import" data-i18n="session.preview">
+        <button
+          type="button"
+          id="preview-import"
+          data-i18n="session.preview"
+          hidden
+        >
           Preview import</button
         ><input
           type="file"
@@ -1584,7 +1591,7 @@
       </div>
       <p id="import-message" role="status"></p>
       <ul id="import-preview"></ul>
-      <div class="imp-end">
+      <div id="import-choices" class="imp-end" hidden>
         <button
           type="button"
           id="replace-import"
@@ -1630,7 +1637,9 @@
         <h2 data-i18n="session.shareHeading">Share decks</h2>
         <form method="dialog">
           <button class="imp-x" data-i18n-aria="dlg.close" aria-label="Close">
-            ×
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </form>
       </div>
@@ -1724,7 +1733,9 @@
           data-i18n-title="dlg.close"
           data-i18n-aria="dlg.close"
         >
-          ✕
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
         </button>
       </form>
       <div class="ready-file">
@@ -1768,7 +1779,9 @@
           data-i18n-title="dlg.close"
           data-i18n-aria="dlg.close"
         >
-          ✕
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
         </button>
       </form>
       <h3 data-i18n="dlg.empty.title">No decklist</h3>
@@ -1799,7 +1812,9 @@
           data-i18n-title="dlg.close"
           data-i18n-aria="dlg.close"
         >
-          ✕
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
         </button>
       </form>
       <h3 data-i18n="dlg.edit.title">Edit translated text</h3>
@@ -1822,7 +1837,9 @@
           data-i18n-title="dlg.close"
           data-i18n-aria="dlg.close"
         >
-          ✕
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
         </button>
       </form>
       <h3 data-i18n="dlg.dfc.title">Double-sided cards</h3>

@@ -1197,6 +1197,8 @@ window.SessionUI = (() => {
         changed();
       });
       down.disabled = busy || index === decks.length - 1;
+      // A deck by itself has no order to change.
+      up.hidden = down.hidden = decks.length < 2;
       const exportFile = button(t("main.exportDeck"), () =>
         exportDeckFile(deck),
       );
@@ -2303,6 +2305,7 @@ window.SessionUI = (() => {
     $("import-message").textContent = "";
     $("merge-import").disabled = !data.decks.length;
     $("replace-import").disabled = !data.decks.length;
+    offerImport();
   }
   function clearImport() {
     pendingImport = null;
@@ -2311,6 +2314,15 @@ window.SessionUI = (() => {
     $("replace-import").disabled = true;
     $("import-preview").replaceChildren();
     $("import-message").textContent = "";
+    offerImport();
+  }
+  const SHARED = /[#&](share|d)=/;
+  // What can be done now: keep the decks that came, or check what was written, which
+  // a share link does by itself.
+  function offerImport() {
+    const text = $("shared-link").value.trim();
+    $("import-choices").hidden = !pendingImport?.decks.length;
+    $("preview-import").hidden = !!pendingImport || !text || SHARED.test(text);
   }
   let previewSequence = 0;
   async function previewLink(text) {
@@ -2840,19 +2852,20 @@ window.SessionUI = (() => {
     }
   });
   $("import-session").addEventListener("click", () => {
+    $("shared-link").value = "";
     clearImport();
     $("session-import-dialog").showModal();
   });
   $("preview-import").addEventListener("click", () =>
     previewLink($("shared-link").value.trim()),
   );
-  // A pasted share link previews by itself; the button stays for retries.
+  // A pasted share link previews by itself.
   let linkPreviewTimer;
   $("shared-link").addEventListener("input", () => {
     clearTimeout(linkPreviewTimer);
+    clearImport();
     const text = $("shared-link").value.trim();
-    if (!text) return clearImport();
-    if (!/[#&](share|d)=/.test(text)) return;
+    if (!SHARED.test(text)) return;
     linkPreviewTimer = setTimeout(() => previewLink(text), 250);
   });
   $("import-file").addEventListener("change", async (event) => {
@@ -2864,6 +2877,7 @@ window.SessionUI = (() => {
   // One file or those of several people, opened as a single list of decks.
   async function previewFiles(files) {
     if (!files.length) return;
+    clearTimeout(linkPreviewTimer); // the files win over a link still waiting
     clearImport();
     const sequence = ++previewSequence;
     $("import-message").textContent = t("session.loading");

@@ -64,10 +64,14 @@ button.imp-quiet:hover:not(:disabled) {
   color: var(--text);
 }
 button.imp-x {
+  display: grid;
+  place-items: center;
   width: 36px;
   padding: 0;
-  font-size: 22px;
-  line-height: 1;
+}
+.imp-x svg {
+  width: 20px;
+  height: 20px;
 }
 .imp-button {
   display: inline-flex;
@@ -223,7 +227,7 @@ button.imp-x {
   color: var(--paper);
   font-weight: 700;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (pointer: coarse) {
   .imp-from button {
     min-height: 40px;
     padding-inline: 11px;
@@ -699,6 +703,18 @@ button.imp-toast-action {
   from {
     opacity: 0;
     translate: 0 8px;
+  }
+}
+/* On a phone lying down the way to keep the decks shows without scrolling. */
+@media (max-height: 500px) {
+  .imp-dialog {
+    padding: 10px 18px 14px;
+  }
+  .imp-dialog .imp-head {
+    margin-bottom: 2px;
+  }
+  .imp-dialog .imp-end {
+    margin-top: 12px;
   }
 }
 @media (max-width: 640px) {
