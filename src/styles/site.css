@@ -124,15 +124,11 @@ html[data-view="home"] .workspace {
   border-bottom: 1px solid var(--grid-line);
 }
 /* The page is as wide as a whole number of cards, and more of them in a wider
- * window. The field to bring a deck leads. Beside it are the decks of who has
- * some, or the sheet that shows what comes out, and the precons go below. */
+ * window. The field to bring a deck leads, beside the decks of who has some, and
+ * the precons go below. */
 html[data-view="home"] {
   --cols: 8;
   --home: calc(var(--cols) * var(--step-x) - 7 * var(--mm));
-  --n: 0;
-  --deck: 132px;
-  --deck-gap: 20px;
-  --beside: 40px;
   --grid-line: light-dark(rgb(241 239 220 / 0.24), rgb(241 239 220 / 0.14));
 }
 html[data-view="home"] .review-workspace {
@@ -159,12 +155,6 @@ html[data-view="home"] .review-workspace > #controls {
 }
 .home-head {
   padding-bottom: 18px;
-}
-.home-lead {
-  max-width: 62ch;
-  margin: 6px 0 0;
-  color: var(--muted);
-  text-wrap: pretty;
 }
 html[data-view="home"] .imp {
   max-width: none;
@@ -196,36 +186,6 @@ html[data-view="home"] .is-booting #load-btn:disabled {
 html[data-view="home"] .imp-options {
   margin-top: 18px;
 }
-.sheet {
-  --mm: 1.1px;
-  position: relative;
-  width: calc(210 * var(--mm));
-  max-width: 100%;
-  margin: 0;
-}
-.sheet > img:first-child {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: #fff;
-  box-shadow: var(--contact);
-}
-/* The steel ruler measures the sheet by its lower border, where the PDF prints
- * its own, and leaves the cards in sight. */
-.ruler {
-  position: absolute;
-  top: calc(283 * var(--mm));
-  left: calc(8 * var(--mm));
-  width: calc(178 * var(--mm));
-  height: calc(21 * var(--mm));
-  pointer-events: none;
-}
-.sheet figcaption {
-  margin-top: 18px;
-  color: var(--muted);
-  font-size: 13.5px;
-  text-wrap: pretty;
-}
 .home-side > section:not([hidden]) {
   margin-top: 36px;
 }
@@ -255,48 +215,66 @@ html[data-view="home"] .imp-options {
   flex: none;
   font-weight: 500;
 }
-/* Your decks, each as its pile. */
+/* Your decks, each a slip of the paper of the field, with the art of its card. */
 .home-decks ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, var(--card-w));
-  gap: calc(9 * var(--mm)) calc(7 * var(--mm));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  grid-auto-rows: 1fr;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.home-decks a {
-  display: block;
+.home-decks li a {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  min-height: 70px;
+  padding-right: 14px;
   text-decoration: none;
 }
 .home-decks .deck-stack {
-  display: block;
-  width: 100%;
+  position: relative;
+  grid-area: auto;
+  align-self: stretch;
+  width: auto;
   height: auto;
+  overflow: hidden;
+  background: var(--slot);
+}
+.home-decks .deck-stack i {
+  display: none;
+}
+/* Only the art shows: it takes 42% of the height of a card. */
+.home-decks .deck-stack img {
+  inset: 0 auto auto 50%;
+  width: auto;
+  max-width: none;
+  height: 238%;
   aspect-ratio: 63 / 88;
-  margin-bottom: 15px;
+  border-radius: 0;
+  transform: translate(-50%, -11.5%);
 }
 .home-decks b {
-  display: block;
+  display: -webkit-box;
+  overflow: hidden;
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
-.home-decks a:hover b {
+.home-decks li a:hover b {
   text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+  text-underline-offset: 3px;
 }
 .home-decks small {
   display: block;
   margin-top: 3px;
   color: var(--muted);
   font-size: 13px;
-  text-wrap: balance;
-}
-@media (hover: hover) {
-  .home-decks a:hover .deck-stack {
-    transform: translateY(-2px);
-  }
 }
 /* Covers at the size of the card, on the grid of the mat. */
 .covers {
@@ -364,28 +342,11 @@ html[data-view="home"] .imp-options {
 #home-precons :is(a, .cover) {
   width: auto;
 }
-/* Without room beside the field, the sheet would be too small to show anything. */
-@media (max-width: 900px) {
-  .sheet {
-    display: none;
-  }
-}
-/* With room beside the field, the decks go there while they fit in one row,
- * their tops at the top of the paper. More than that and they get a shelf of
- * their own. The widths come from how many they are, so nothing moves when the
- * decks are read. */
+/* With room, the decks go beside the field, in a column that is the same however
+ * many they are, so nothing moves when they are read. */
 @media (min-width: 901px) {
   html[data-view="home"] {
-    --head-at: 1 / 1;
-    --decks-at: 4 / 1 / 5 / -1;
-    --decks-rows: none;
-    --decks-cols: repeat(auto-fill, var(--card-w));
-    --decks-gap: calc(7 * var(--mm));
-    --sheet-at: 1 / 3 / 3 / 4;
-    --sheet: block;
-    --sheet-cols: none;
-    --sheet-mm: 1.1px;
-    --note: block;
+    --beside: 280px;
   }
   html[data-view="home"] body {
     display: flex;
@@ -396,34 +357,21 @@ html[data-view="home"] .imp-options {
     flex: 1 0 auto;
   }
   html[data-view="home"] .review-workspace {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) var(--beside);
     grid-template-rows: auto 1fr;
+    column-gap: calc(14 * var(--mm));
   }
   html[data-view="home"] .review-workspace > * {
     grid-column: 1 / -1;
   }
   html[data-view="home"] .review-workspace > .home-head {
-    grid-area: var(--head-at);
+    grid-column: 1;
   }
   html[data-view="home"] .review-workspace > #controls {
     grid-area: 2 / 1;
   }
-  html[data-view="home"] .review-workspace > .sheet {
-    --mm: var(--sheet-mm);
-    grid-area: var(--sheet-at);
-    display: var(--sheet);
-    grid-template-columns: var(--sheet-cols);
-    align-items: end;
-    gap: 24px;
-    width: auto;
-    margin-left: var(--beside);
-  }
-  .sheet > img:first-child {
-    width: calc(210 * var(--mm));
-  }
-  .sheet figcaption {
-    display: var(--note);
-    max-width: calc(210 * var(--mm));
+  html:is([data-decks="0"], :not([data-decks])) .review-workspace > :is(.home-head, #controls) {
+    grid-column: 1 / -1;
   }
   .home-side {
     display: contents;
@@ -433,17 +381,26 @@ html[data-view="home"] .imp-options {
   }
   .home-side > .home-decks:not([hidden]) {
     display: grid;
-    grid-area: var(--decks-at);
-    grid-template-rows: var(--decks-rows);
-    margin: var(--decks-margin, 36px 0 0);
+    grid-area: 1 / 2 / 3 / 3;
+    grid-template-rows: subgrid;
+    margin: 0;
   }
   .home-decks .section-head {
     align-self: end;
   }
+  /* As tall as the field when closed: opening its options leaves them be. */
   .home-decks ul {
-    grid-template-columns: var(--decks-cols);
-    column-gap: var(--decks-gap);
-    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 348px;
+  }
+  /* A single one takes the column, with the art over the name. */
+  .home-decks li:only-child a {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+  }
+  .home-decks li:only-child a > span:last-child {
+    padding: 12px 16px 14px;
   }
   .home-head h1 {
     font-size: 34px;
@@ -452,7 +409,10 @@ html[data-view="home"] .imp-options {
 @media (min-width: 1360px) {
   html[data-view="home"] {
     --cols: 9;
-    --deck: 154px;
+    --beside: 320px;
+  }
+  .home-decks ul {
+    max-height: 309px;
   }
 }
 @media (min-width: 1500px) {
@@ -463,13 +423,7 @@ html[data-view="home"] .imp-options {
 @media (min-width: 1780px) {
   html[data-view="home"] {
     --cols: 12;
-    --deck: 176px;
-    --deck-gap: 26px;
-    --beside: 52px;
-    /* The caption goes to the side of the larger sheet. */
-    --sheet: grid;
-    --sheet-cols: 294px 190px;
-    --sheet-mm: 1.4px;
+    --beside: 380px;
   }
   .home-head h1 {
     font-size: 38px;
@@ -480,89 +434,6 @@ html[data-view="home"] .imp-options {
     --cols: 14;
   }
 }
-/* One or two always fit, three from a common laptop on, four in a wide
- * window. */
-@media (min-width: 901px) {
-  html[data-decks="1"] {
-    --n: 1;
-  }
-  html[data-decks="2"] {
-    --n: 2;
-  }
-  html[data-decks="3"] {
-    --n: 3;
-  }
-  html[data-decks="4"] {
-    --n: 4;
-  }
-}
-@media (min-width: 901px) {
-  html[data-view="home"]:is([data-decks="1"], [data-decks="2"]) {
-    --head-at: 1 / 1 / 2 / -1;
-    --decks-at: 1 / 2 / 3 / 3;
-    --decks-rows: subgrid;
-    --decks-cols: repeat(var(--n), var(--deck));
-    --decks-gap: var(--deck-gap);
-    --decks-margin: 0 0 0 var(--beside);
-    --sheet-at: 2 / 3 / 3 / 4;
-    --sheet: none;
-    --sheet-cols: none;
-    --sheet-mm: 1.1px;
-    --note: none;
-  }
-}
-@media (min-width: 1360px) {
-  html[data-view="home"][data-decks="3"] {
-    --head-at: 1 / 1 / 2 / -1;
-    --decks-at: 1 / 2 / 3 / 3;
-    --decks-rows: subgrid;
-    --decks-cols: repeat(var(--n), var(--deck));
-    --decks-gap: var(--deck-gap);
-    --decks-margin: 0 0 0 var(--beside);
-    --sheet-at: 2 / 3 / 3 / 4;
-    --sheet: none;
-    --sheet-cols: none;
-    --sheet-mm: 1.1px;
-    --note: none;
-  }
-}
-@media (min-width: 1780px) {
-  html[data-view="home"][data-decks="4"] {
-    --head-at: 1 / 1 / 2 / -1;
-    --decks-at: 1 / 2 / 3 / 3;
-    --decks-rows: subgrid;
-    --decks-cols: repeat(var(--n), var(--deck));
-    --decks-gap: var(--deck-gap);
-    --decks-margin: 0 0 0 var(--beside);
-    --sheet-at: 2 / 3 / 3 / 4;
-    --sheet: none;
-    --sheet-cols: none;
-    --sheet-mm: 1.1px;
-    --note: none;
-  }
-}
-/* The sheet stays when there is still room after the decks. */
-@media (min-width: 1200px) {
-  html[data-view="home"][data-decks="1"] {
-    --sheet: block;
-  }
-}
-@media (min-width: 1500px) {
-  html[data-view="home"][data-decks="2"] {
-    --sheet: block;
-  }
-}
-@media (min-width: 1780px) {
-  html[data-view="home"][data-decks="3"] {
-    --sheet: block;
-  }
-}
-@media (min-width: 2160px) {
-  html[data-view="home"][data-decks="4"] {
-    --sheet: block;
-  }
-}
-
 /* ---- Footer ---- */
 
 .site-footer {
@@ -623,14 +494,15 @@ html[data-view="table"] .site-footer[data-home] {
   .home-side > section > :is(.section-head, ul) {
     margin-inline: 10px;
   }
-  html[data-view="home"] .review-workspace > .imp {
+  html[data-view="home"] .review-workspace > #controls {
     width: auto;
+    margin-inline: 10px;
   }
   .covers {
     justify-content: center;
   }
   /* The row follows the finger, up to the edge of the mat. */
-  .home-side > section > :is(#home-precons, #home-deck-list) {
+  .home-side > section > #home-precons {
     grid-template-columns: none;
     grid-auto-columns: var(--card-w);
     grid-auto-flow: column;
@@ -642,10 +514,7 @@ html[data-view="table"] .site-footer[data-home] {
     scroll-snap-type: x proximity;
     scrollbar-width: none;
   }
-  #home-deck-list {
-    padding-bottom: 4px;
-  }
-  :is(#home-precons, #home-deck-list) > li {
+  #home-precons > li {
     scroll-snap-align: start;
   }
   .home-side .section-head {

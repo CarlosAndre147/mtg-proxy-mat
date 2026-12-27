@@ -134,6 +134,7 @@ window.WorkspaceUI = (() => {
     }
     return known;
   }
+  const HOME_DECKS = 4;
   function renderStacks(decks, settings) {
     for (const row of $("session-decks").querySelectorAll("[data-deck]")) {
       const deck = decks.find((d) => d.id === row.dataset.deck);
@@ -145,20 +146,21 @@ window.WorkspaceUI = (() => {
     }
     for (const id of stacks.keys())
       if (!decks.some((d) => d.id === id)) stacks.delete(id);
-    // The same decks on the start page, each one a way back to the table.
+    // The latest ones on the start page too, each a way back to the table.
     $("home-decks").hidden = !decks.length;
+    $("home-decks-all").hidden = decks.length <= HOME_DECKS;
     if (view !== "home") return;
     const paper = settings.paper.toUpperCase();
     $("home-deck-list").replaceChildren(
-      ...decks.map((deck) => {
+      ...decks.slice(-HOME_DECKS).map((deck) => {
         const item = node("li"),
           link = node("a"),
+          about = node("span"),
           cards = C.copyCounts([deck], settings).total,
           sheets = C.buildPages([{ ...deck, selected: true }], settings).length;
         link.href = address("table");
         link.dataset.deck = deck.id;
-        link.append(
-          stackOf(deck).home,
+        about.append(
           node("b", deck.title),
           node(
             "small",
@@ -168,6 +170,7 @@ window.WorkspaceUI = (() => {
             }),
           ),
         );
+        link.append(stackOf(deck).home, about);
         item.append(link);
         return item;
       }),
