@@ -201,6 +201,25 @@ async function fetchDirect(url, opts = undefined, tries = 4) {
   throw lastError || new Error("Request failed");
 }
 
+// A lookup behind what somebody is typing. Only the last one matters: the ones
+// given up while waiting for their turn never take a place in the line, and a
+// refusal is told at once instead of being waited out.
+let typingTurn = Promise.resolve();
+async function fetchWhileTyping(url, signal, opts = undefined) {
+  const turn = typingTurn.then(() => {
+    signal.throwIfAborted();
+    if (performance.now() < scryfallPausedUntil) throw new Error("HTTP 429");
+    return scryfallTurn(url);
+  });
+  typingTurn = turn.catch(() => {});
+  await turn;
+  signal.throwIfAborted();
+  const resp = await fetch(url, { ...opts, signal });
+  if (resp.status === 429) scryfallPausedUntil = performance.now() + SCRYFALL_PAUSE;
+  if (!resp.ok && resp.status !== 404) throw new Error(`HTTP ${resp.status}`);
+  return resp;
+}
+
 // While several decks import, every status line names which one it is, and
 // the bar covers the whole batch rather than restarting for each deck.
 let importBatchLabel = "",

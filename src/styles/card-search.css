@@ -1,0 +1,141 @@
+/* ---- Cards offered while a name is typed ---- */
+
+.found-cards {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  box-shadow: var(--lifted);
+}
+/* Every row has the same height, so nothing moves when the rest of it comes. */
+.found-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  column-gap: 10px;
+  height: 65px;
+  padding: 4px 12px 4px 56px;
+  border-bottom: 1px solid var(--line);
+  line-height: 18px;
+  cursor: pointer;
+}
+.found-card:last-child {
+  border-bottom: 0;
+}
+[aria-selected="true"].found-card {
+  background: var(--panel-2);
+  box-shadow: inset 3px 0 var(--ink);
+}
+.found-card-scan {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  overflow: hidden;
+  width: 40px;
+  height: 56px;
+  border-radius: 2px;
+  background: var(--slot);
+}
+.found-card-scan img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.18s ease-out;
+}
+.found-card-scan img.is-loaded {
+  opacity: 1;
+}
+.found-card-scan:not(.is-empty, :has(> img:is(.is-loaded, .is-failed)))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    var(--slot-shine) 50%,
+    transparent 85%
+  );
+  transform: translateX(-100%);
+  animation: sheen 2.2s cubic-bezier(0.4, 0.1, 0.6, 0.9) infinite;
+}
+.found-card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* A token also says its rules, which take the second line of the name. */
+.found-card:has(.found-card-rules) .found-card-name {
+  -webkit-line-clamp: 1;
+}
+.found-card-aside {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-content: start;
+  gap: 1px 2px;
+  max-width: 98px;
+  font-size: 14px;
+}
+.found-card-aside b {
+  margin-right: 3px;
+}
+.found-card .symbol {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+.found-card .symbol.bare {
+  border-radius: 50%;
+  background: light-dark(transparent, #cac5c0);
+}
+.found-card-type,
+.found-card-rules {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.found-card-rules .symbol {
+  width: 13px;
+  height: 13px;
+  margin: 0 1px;
+  vertical-align: -2px;
+}
+.found-cards-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 65px;
+  padding: 12px;
+}
+.found-cards-note p {
+  flex: 1 1 180px;
+}
+@media (hover: hover) {
+  .found-card:not([aria-selected="true"]):hover {
+    background: var(--panel-2);
+  }
+}
+@media (pointer: coarse) {
+  .found-cards-note button {
+    min-height: 44px;
+  }
+}
+@media (min-width: 700px) {
+  .found-card-aside {
+    max-width: 200px;
+  }
+}

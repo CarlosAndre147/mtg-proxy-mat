@@ -1,87 +1,9 @@
 "use strict";
 
 /* ------------------------------------------------------------
- * "+" tiles: add an extra card — or, in the token category, a
- * token / emblem / game aid — by name (Scryfall autocomplete)
+ * The "+" tile: add an extra card — or a token / emblem / game
+ * aid — by name
  * ---------------------------------------------------------- */
-
-let autocompleteTimer = null;
-
-// Scryfall filter for what the token "+" tile can add: tokens and game-aid
-// helpers (is:token covers both, e.g. The Monarch), emblems and dungeons.
-const TOKEN_QUERY = "(is:token or t:emblem or t:dungeon)";
-
-// Distinct token names containing `q`, for the token tile's autocomplete
-async function tokenNameSuggestions(q, { signal } = {}) {
-  const query = `${TOKEN_QUERY} name:"${q.replace(/"/g, "")}"`;
-  const resp = await fetch(
-    `${SCRYFALL}/cards/search?q=${encodeURIComponent(query)}&unique=cards&order=name`,
-    { signal },
-  );
-  if (resp.status === 404) return [];
-  if (!resp.ok) throw Error(`Scryfall HTTP ${resp.status}`);
-  return [...new Set(((await resp.json()).data || []).map((c) => c.name))];
-}
-
-// Names can also be typed in the chosen card language. Localized names
-// offered as suggestions are remembered with their English name, so picking
-// one resolves to exactly that card.
-const localizedNames = new Map(); // "lang|lowercased name" -> English name
-const localizedKey = (lang, name) => `${lang}|${name.trim().toLowerCase()}`;
-const capitalize = (w) => w.charAt(0).toUpperCase() + w.slice(1);
-
-function printedNameOf(c) {
-  const faces = (c.card_faces || []).map((f) => f.printed_name).filter(Boolean);
-  return faces.length > 1
-    ? faces.join(" // ")
-    : c.printed_name || faces[0] || null;
-}
-
-// Localized suggestions for `q`: [{ name, english }]. Cards are matched on
-// the names printed in `lang` (Scryfall searches printed names when a
-// language is given). Tokens are hardly ever printed in another language,
-// so for them the app's own vocabulary is searched too: the creature-type
-// words naming most tokens ("Soldat" → Soldier) and the game-aid names.
-async function localizedSuggestions(q, lang, forToken = false) {
-  if (lang === "en") return [];
-  const ql = q.toLowerCase();
-  const out = [];
-  if (forToken) {
-    for (const [en, loc] of Object.entries(SUBTYPE_DICT[lang] || {})) {
-      if (loc.toLowerCase().includes(ql))
-        out.push({ name: capitalize(loc), english: capitalize(en) });
-    }
-    for (const [en, names] of Object.entries(HELPER_NAMES)) {
-      if (names[lang]?.toLowerCase().includes(ql))
-        out.push({ name: names[lang], english: en });
-    }
-  }
-  const query =
-    `${forToken ? TOKEN_QUERY : ""} name:"${q.replace(/"/g, "")}" lang:${lang}`.trim();
-  const resp = await fetch(
-    `${SCRYFALL}/cards/search?q=${encodeURIComponent(query)}` +
-      `&unique=cards&include_multilingual=true`,
-  );
-  if (resp.ok) {
-    for (const c of (await resp.json()).data || []) {
-      const name = printedNameOf(c);
-      if (name) out.push({ name, english: c.name });
-    }
-  }
-  // Names starting with what was typed first
-  out.sort(
-    (a, b) =>
-      Number(!a.name.toLowerCase().startsWith(ql)) -
-      Number(!b.name.toLowerCase().startsWith(ql)),
-  );
-  for (const sug of out)
-    localizedNames.set(localizedKey(lang, sug.name), sug.english);
-  return out;
-}
-
-// English name for a name typed in the card language, when known
-const englishNameOf = (name, lang) =>
-  localizedNames.get(localizedKey(lang, name)) || null;
 
 // The English card object for a card found through one of its localized
 // printings (Scryfall's fuzzy search also matches printed names, and then
@@ -109,8 +31,9 @@ function makeAddTile() {
 // Tokens matching a name, one per distinct token (oracle_id): the exact name
 // first ("Soldier" alone has a dozen variants), else any name containing it.
 // Several matches open a picker with their images inside `host`. Returns
-// false if the picker was dismissed.
-async function addTokenByName(name, qty, host) {
+// false if the picker was dismissed. `picked` is the token chosen in the list
+// under the field, which needs no picker.
+async function addTokenByName(name, qty, host, picked = null) {
   setStatus(t("status.adding", { name }), null);
   const lang = currentLang;
   const search = async (q) => {
@@ -123,9 +46,12 @@ async function addTokenByName(name, qty, host) {
   // A name typed in the card language goes through its English name
   const clean = (englishNameOf(name, lang) || name).replace(/"/g, "");
   let matches = [];
+  if (picked)
+    matches =
+      picked.lang === "en" ? [picked] : await search(`oracleid:${picked.oracle_id}`);
   for (const q of [`!"${clean}"`, `name:"${clean}"`]) {
-    matches = await search(q);
     if (matches.length) break;
+    matches = await search(q);
   }
   // Else the (rare) tokens printed in that language, by their printed name
   if (!matches.length && lang !== "en") {

@@ -211,7 +211,6 @@
   "workbench.customSearchHelp": "",
   "workbench.noSuggestions": "Keine Karten gefunden.",
   "workbench.searchingCards": "Karten werden gesucht…",
-  "workbench.searchUnavailable": "Die Suche ist gerade nicht verfügbar. Versuch es noch mal oder gib den ganzen Kartennamen ein.",
   "workbench.addingCard": "Karte wird hinzugefügt…",
   "workbench.cardAdded": "{name} hinzugefügt.",
   "workbench.resolvePending": "Lade die offenen Karten oder schließ sie aus, bevor du das PDF erstellst.",

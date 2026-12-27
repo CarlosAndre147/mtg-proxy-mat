@@ -57,7 +57,6 @@ function clearCardGrid() {
   gridOrder = [];
   gridSections = [];
   $("card-grid").replaceChildren();
-  window.CustomCardsUI?.clearDetached();
   window.__cards__ = [];
 }
 
@@ -70,7 +69,6 @@ function renderGrid({ notify = true } = {}) {
   window.WorkbenchUI?.prepare(cards);
   window.__cards__ = cards; // exposed for debugging / testing
   clearGridPreviews();
-  window.CustomCardsUI?.clearDetached();
 
   const visible = window.WorkbenchUI ? WorkbenchUI.filter(cards) : cards;
   const grouped = window.WorkbenchUI

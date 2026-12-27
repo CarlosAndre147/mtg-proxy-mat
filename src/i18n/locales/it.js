@@ -211,7 +211,6 @@
   "workbench.customSearchHelp": "",
   "workbench.noSuggestions": "Nessuna carta trovata.",
   "workbench.searchingCards": "Cerco le carte…",
-  "workbench.searchUnavailable": "La ricerca non è disponibile. Riprova o scrivi il nome completo della carta.",
   "workbench.addingCard": "Aggiungo la carta…",
   "workbench.cardAdded": "Hai aggiunto {name}.",
   "workbench.resolvePending": "Carica o escludi le carte in sospeso prima di generare il PDF.",

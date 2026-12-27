@@ -41,6 +41,7 @@
     <link rel="stylesheet" href="src/styles/cards.css" />
     <link rel="stylesheet" href="src/styles/versions.css" />
     <link rel="stylesheet" href="src/styles/card-dialog.css" />
+    <link rel="stylesheet" href="src/styles/card-search.css" />
     <link rel="stylesheet" href="src/styles/custom-art.css" />
     <link rel="stylesheet" href="src/styles/print-panel.css" />
     <link rel="stylesheet" href="src/styles/responsive.css" />
@@ -826,10 +827,6 @@
                 ><input
                   id="custom-card-search"
                   type="text"
-                  role="combobox"
-                  aria-expanded="false"
-                  aria-controls="custom-card-options"
-                  aria-autocomplete="list"
                   autocomplete="off"
                   required
                   data-i18n-placeholder="workbench.typeCardName"
@@ -863,13 +860,6 @@
             >
               Search by name, add a card, then choose its printing below.
             </p>
-            <div
-              id="custom-card-options"
-              class="custom-card-options"
-              popover="manual"
-              role="listbox"
-              aria-label="Card suggestions"
-            ></div>
           </section>
           <p
             id="review-empty"
@@ -1451,18 +1441,6 @@
       </form>
       <p id="add-state" class="field-hint" role="status"></p>
       <div id="add-choices"></div>
-      <div
-        id="add-card-options"
-        class="custom-card-options"
-        popover="manual"
-        role="listbox"
-      ></div>
-      <div
-        id="add-token-options"
-        class="custom-card-options"
-        popover="manual"
-        role="listbox"
-      ></div>
     </dialog>
     <dialog
       id="history-dialog"
@@ -1886,6 +1864,7 @@
     <script src="src/core/custom-art.js"></script>
     <script src="src/core/card-scan.js"></script>
     <script src="src/core/card-symbols.js"></script>
+    <script src="src/core/card-suggestions.js"></script>
     <script src="src/core/card-text.js"></script>
     <script src="src/core/text-scan.js"></script>
     <script src="src/core/walker-scan.js"></script>
@@ -1915,6 +1894,7 @@
     <script src="src/app/deck-loading.js"></script>
     <script src="src/app/card-grid.js"></script>
     <script src="src/app/edition-picker.js"></script>
+    <script src="src/app/card-search.js"></script>
     <script src="src/app/add-card.js"></script>
     <script src="src/app/print-options.js"></script>
     <script src="src/app/controls.js"></script>
