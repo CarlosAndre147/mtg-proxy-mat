@@ -253,12 +253,12 @@ function ownWords(entry, index, side) {
 }
 // Those words on the scan, for the cards where a window, a bar and a box are not all
 // there is: { canvas, plaques }, or null when it is drawn in a way that is not known.
-function writeWords(scan, words, { entry, index, size }) {
+function writeWords(scan, words, { entry, index, size, memo }) {
   const print = printOn(entry, index),
     card = entry.english,
     faces = card.card_faces?.length ? card.card_faces : [card],
     sources = faces.map((_, face) => printedTextOf(entry, face)),
-    about = { print, side: index, lang: sources[index]?.lang || entry.lang, own: true, size },
+    about = { print, side: index, lang: sources[index]?.lang || entry.lang, own: true, size, memo },
     lying = !!entry.rotated;
   if (/^199/.test(print.frame)) return null;
   if (/\bPlaneswalker\b/.test(faces[index]?.type_line || ""))
@@ -293,10 +293,10 @@ function paintFrame(
   if (side.fit === "card" || !scan) return canvas;
   const ctx = canvas.getContext("2d", { willReadFrequently: true }),
     { width: W, height: H } = canvas;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(scan, 0, 0, W, H);
-  // Where things are on this scan, and its title bar without the name, are the
-  // slow part: `known` keeps them for the next time.
+  // The scan at this size, where things are on it, and its title bar without the name
+  // are the slow part: `known` keeps them for the next time.
+  known.scan ??= turnedCanvas(scan, 0, W, H);
+  ctx.drawImage(known.scan, 0, 0);
   if (known.frame === undefined) {
     const frame = CustomArt.frameOf(print, face);
     known.frame = frame && frameOnScan(canvas, frame);
@@ -311,7 +311,7 @@ function paintFrame(
       const { name, text, ...others } = words;
       return box ? {} : { ...others, ...(text !== undefined && { text }) };
     }),
-    write = (words) => writeWords(scan, words, { entry, index: face, size });
+    write = (words, memo) => writeWords(scan, words, { entry, index: face, size, memo });
   canvas.area = frame?.art || null;
   // Whether there is a place for the words, tried with the printed ones.
   if (probe) canvas.writes = known.writes ??= placesOnScan(write, { entry, print, face, frame, box });
@@ -319,7 +319,7 @@ function paintFrame(
     const mark = JSON.stringify(rest);
     if (known.rest?.mark !== mark) {
       releaseImage(known.rest?.canvas);
-      known.rest = { mark, ...write(rest) };
+      known.rest = { mark, ...write(rest, (known.words ??= bareScans())) };
     }
     if (known.rest.canvas) ctx.drawImage(known.rest.canvas, 0, 0, W, H);
   }
@@ -434,8 +434,11 @@ let lastScan = null;
 async function scanFor(url, native, print) {
   if (lastScan?.url === url && lastScan.print === print) return lastScan;
   const image = await (native ? loadFaceImage(url) : loadDisplayImage(url));
-  releaseImage(lastScan?.image);
-  releaseImage(lastScan?.known.rest?.canvas);
+  if (lastScan) {
+    const { rest, words, scan } = lastScan.known;
+    for (const old of [lastScan.image, rest?.canvas, scan]) releaseImage(old);
+    words?.clear();
+  }
   return (lastScan = { url, print, image, known: {} });
 }
 

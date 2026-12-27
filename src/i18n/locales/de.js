@@ -410,8 +410,6 @@
   "account.stats": "Zahlen der Website",
   "account.delete": "Konto löschen",
   "account.again": "Noch mal versuchen",
-  "account.saved": "Deine Decks sind in deinem Konto",
-  "account.saving": "Wird im Konto gespeichert…",
   "account.offline": "Keine Verbindung. Deine Decks werden hochgeladen, sobald sie wieder da ist.",
   "account.full": "Dein Konto ist voll. Lösch ein paar Decks, um neue zu speichern.",
   "account.refused": "Eins deiner Decks konnte nicht im Konto gespeichert werden.",

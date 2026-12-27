@@ -242,16 +242,79 @@
   // `mask` with every pixel up to `by` away from it, in a circle.
   function widen(mask, W, H, by) {
     const wide = new Uint8Array(W * H),
-      round = [];
-    for (let j = -by; j <= by; j++)
-      for (let q = -by; q <= by; q++) if (j * j + q * q <= by * by + 1) round.push([q, j]);
+      // How far the circle goes to each side on every row of it.
+      half = Array.from({ length: 2 * by + 1 }, (_, k) => Math.floor(Math.sqrt(by * by + 1 - (k - by) ** 2)));
     for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++)
-        if (mask[y * W + x])
-          for (const [q, j] of round)
-            if (x + q >= 0 && x + q < W && y + j >= 0 && y + j < H)
-              wide[(y + j) * W + x + q] = 1;
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (!mask[i]) continue;
+        // Only the rim of a shape has anything to add to it.
+        if (
+          (!x || mask[i - 1]) &&
+          (x === W - 1 || mask[i + 1]) &&
+          (!y || mask[i - W]) &&
+          (y === H - 1 || mask[i + W])
+        ) {
+          wide[i] = 1;
+          continue;
+        }
+        for (let j = Math.max(-by, -y); j <= by && y + j < H; j++) {
+          const row = (y + j) * W,
+            reach = Math.min(by, half[j + by]);
+          wide.fill(1, row + Math.max(0, x - reach), row + Math.min(W, x + reach + 1));
+        }
+      }
     return wide;
+  }
+  // The pixels up to three away from a piece, in the order of the strip. Only the part
+  // of the strip around it is looked at.
+  function ringOf(piece, W, H) {
+    const left = Math.max(0, piece.left - 4),
+      top = Math.max(0, piece.top - 4),
+      w = Math.min(W, piece.right + 5) - left,
+      h = Math.min(H, piece.bottom + 5) - top,
+      own = new Uint8Array(w * h),
+      ring = [];
+    for (const i of piece.pixels) own[(Math.floor(i / W) - top) * w + (i % W) - left] = 1;
+    widen(own, w, h, 3).forEach((near, k) => {
+      if (near && !own[k]) ring.push((Math.floor(k / w) + top) * W + (k % w) + left);
+    });
+    return ring;
+  }
+  // The colour `ties` ask for at a place, the closer ones more: `by` gets the three
+  // parts of it. Called for every pixel, so it makes nothing new.
+  function weigh({ xs, ys, by: values }, x, y, soft, by) {
+    let total = 0,
+      red = 0,
+      green = 0,
+      blue = 0;
+    for (let k = 0; k < xs.length; k++) {
+      const across = xs[k] - x,
+        down = ys[k] - y,
+        far = across * across + down * down,
+        weight = 1 / (far * Math.sqrt(far) + soft);
+      total += weight;
+      red += weight * values[k * 3];
+      green += weight * values[k * 3 + 1];
+      blue += weight * values[k * 3 + 2];
+    }
+    by[0] = red / total;
+    by[1] = green / total;
+    by[2] = blue / total;
+  }
+  // Ties as `weigh` takes them, each at a pixel and with the colour `read` gives. What
+  // lies outside of the `low` and `high` parts of them is brought back to those.
+  function tiesAt(pixels, W, read, low, high, slack = 0) {
+    const xs = Float64Array.from(pixels, (i) => i % W),
+      ys = Float64Array.from(pixels, (i) => Math.floor(i / W)),
+      by = new Float64Array(pixels.length * 3);
+    for (let c = 0; c < 3; c++) {
+      const all = pixels.map((i) => read(i, c)),
+        from = quantile(all, low) - slack,
+        to = quantile(all, high) + slack;
+      all.forEach((value, k) => (by[k * 3 + c] = clamp(value, from, to)));
+    }
+    return { xs, ys, by };
   }
 
   // The line the printed letters stand on: their feet end all at once, which is
@@ -499,14 +562,8 @@
     const left = new Uint8Array(W * H);
     while (queue.length) {
       const piece = queue.pop(),
-        own = new Uint8Array(W * H),
-        width = piece.right - piece.left + 1;
-      for (const i of piece.pixels) own[i] = 1;
-      const around = widen(own, W, H, 3),
-        ring = [];
-      for (let i = 0; i < own.length; i++)
-        if (around[i] && !own[i] && done[i]) ring.push(i);
-      const edge = some(ring, 160),
+        width = piece.right - piece.left + 1,
+        edge = some(ringOf(piece, W, H).filter((i) => done[i]), 160),
         inner = some(piece.pixels, 240);
       let best = null;
       // A scan can be a little askew, so the rows may be off by one or two.
@@ -547,19 +604,16 @@
       }
       // What the two places differ by on the edge is spread over the inside.
       const { d, up, move } = best,
-        ties = edge
-          .filter((i) => free((i % W) + d, Math.floor(i / W) + up))
-          .map((i) => ({
-            x: i % W,
-            y: Math.floor(i / W),
-            by: [0, 1, 2].map((c) => out[i * 4 + c] - data[(i + move) * 4 + c]),
-          })),
         // A vein that ends at the letter must not colour all of it.
-        usual = [0, 1, 2].map((c) => {
-          const all = ties.map((tie) => tie.by[c]);
-          return [quantile(all, 0.12) - 6, quantile(all, 0.88) + 6];
-        });
-      for (const tie of ties) tie.by = tie.by.map((v, c) => clamp(v, ...usual[c]));
+        ties = tiesAt(
+          edge.filter((i) => free((i % W) + d, Math.floor(i / W) + up)),
+          W,
+          (i, c) => out[i * 4 + c] - data[(i + move) * 4 + c],
+          0.12,
+          0.88,
+          6,
+        ),
+        by = [0, 0, 0];
       for (const i of piece.pixels) {
         const x = i % W,
           y = Math.floor(i / W);
@@ -567,16 +621,8 @@
           left[i] = 1;
           continue;
         }
-        let total = 0;
-        const by = [0, 0, 0];
-        for (const tie of ties) {
-          const far = (tie.x - x) ** 2 + (tie.y - y) ** 2,
-            weight = 1 / (far * Math.sqrt(far) + 4);
-          total += weight;
-          for (let c = 0; c < 3; c++) by[c] += weight * tie.by[c];
-        }
-        for (let c = 0; c < 3; c++)
-          out[i * 4 + c] = data[(i + move) * 4 + c] + by[c] / total;
+        weigh(ties, x, y, 4, by);
+        for (let c = 0; c < 3; c++) out[i * 4 + c] = data[(i + move) * 4 + c] + by[c];
         done[i] = 1;
         used[i + move] = 1;
       }
@@ -592,45 +638,29 @@
     let seed = 7;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (const piece of pieces(left, W, H)) {
-      const own = new Uint8Array(W * H);
-      for (const i of piece.pixels) own[i] = 1;
-      const around = widen(own, W, H, 3),
-        ring = [];
-      for (let i = 0; i < own.length; i++)
-        if (around[i] && !own[i] && (bare[i] || (wide[i] && !left[i]))) ring.push(i);
+      const ring = ringOf(piece, W, H).filter((i) => bare[i] || (wide[i] && !left[i]));
       if (!ring.length) continue;
       const every = Math.max(1, Math.floor(ring.length / 700)),
-        ties = ring
-          .filter((_, k) => k % every === 0)
-          .map((i) => {
-            const x = i % W,
-              y = (i - x) / W;
-            return { x, y, by: [0, 1, 2].map((c) => out[i * 4 + c] - rows[y][c]) };
-          }),
         // The rim of a letter that was left there is not the bar.
-        usual = [0, 1, 2].map((c) => {
-          const all = ties.map((tie) => tie.by[c]);
-          return [quantile(all, 0.08), quantile(all, 0.92)];
-        });
-      for (const tie of ties) tie.by = tie.by.map((v, c) => clamp(v, ...usual[c]));
+        ties = tiesAt(
+          ring.filter((_, k) => k % every === 0),
+          W,
+          (i, c) => out[i * 4 + c] - rows[Math.floor(i / W)][c],
+          0.08,
+          0.92,
+        ),
+        by = [0, 0, 0];
       for (const i of piece.pixels) {
         const x = i % W,
-          y = (i - x) / W,
-          by = [0, 0, 0];
-        let total = 0;
-        for (const tie of ties) {
-          const far = (tie.x - x) ** 2 + (tie.y - y) ** 2,
-            weight = 1 / (far * Math.sqrt(far) + 60);
-          total += weight;
-          for (let c = 0; c < 3; c++) by[c] += weight * tie.by[c];
-        }
+          y = (i - x) / W;
+        weigh(ties, x, y, 60, by);
         // The grain of the print, from anywhere on the bar.
         const spot = spots[Math.floor(random() * spots.length)] ?? 0;
         for (let c = 0; c < 3; c++) {
           const grain = spot
             ? data[spot * 4 + c] - (data[(spot - 2) * 4 + c] + data[(spot + 2) * 4 + c]) / 2
             : 0;
-          out[i * 4 + c] = rows[y][c] + by[c] / total + clamp(grain * 0.7, -10, 10);
+          out[i * 4 + c] = rows[y][c] + by[c] + clamp(grain * 0.7, -10, 10);
         }
       }
     }

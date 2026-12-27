@@ -410,8 +410,6 @@
   "account.stats": "Números del sitio",
   "account.delete": "Eliminar cuenta",
   "account.again": "Reintentar",
-  "account.saved": "Tus mazos están en tu cuenta",
-  "account.saving": "Guardando en tu cuenta…",
   "account.offline": "Sin conexión. Los mazos se subirán cuando vuelva.",
   "account.full": "Tu cuenta está llena. Borra algunos mazos para guardar otros nuevos.",
   "account.refused": "Uno de tus mazos no se pudo guardar en tu cuenta.",
