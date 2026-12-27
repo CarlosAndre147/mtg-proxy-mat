@@ -409,8 +409,6 @@
   "account.stats": "Chiffres du site",
   "account.delete": "Supprimer le compte",
   "account.again": "Réessayer",
-  "account.saved": "Vos decks sont sur votre compte",
-  "account.saving": "Enregistrement sur le compte…",
   "account.offline": "Pas de connexion. Vos decks seront envoyés à son retour.",
   "account.full": "Votre compte est plein. Supprimez des decks pour en enregistrer d'autres.",
   "account.refused": "Un de vos decks n'a pas pu être enregistré sur le compte.",

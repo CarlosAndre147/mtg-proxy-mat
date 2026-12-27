@@ -409,8 +409,6 @@
   "account.stats": "サイトの数字",
   "account.delete": "アカウントを削除",
   "account.again": "再試行",
-  "account.saved": "デッキはアカウントに保存されています",
-  "account.saving": "アカウントに保存中…",
   "account.offline": "接続がありません。接続が戻るとデッキがアップロードされます。",
   "account.full": "アカウントの保存数が上限です。新しいデッキを保存するには、いくつか削除してください。",
   "account.refused": "デッキの1つをアカウントに保存できませんでした。",

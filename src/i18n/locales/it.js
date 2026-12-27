@@ -409,8 +409,6 @@
   "account.stats": "Numeri del sito",
   "account.delete": "Elimina account",
   "account.again": "Riprova",
-  "account.saved": "I tuoi mazzi sono nel tuo account",
-  "account.saving": "Salvo nel tuo account…",
   "account.offline": "Nessuna connessione. I mazzi verranno caricati quando torna.",
   "account.full": "Il tuo account è pieno. Elimina qualche mazzo per salvarne di nuovi.",
   "account.refused": "Non è stato possibile salvare uno dei tuoi mazzi nell'account.",

@@ -89,15 +89,15 @@ window.AccountUI = (() => {
     // The page of numbers, which only the owner's account opens.
     $("account-stats").hidden = !account.owner;
     if (account.owner) $("account-stats").href = "/stats";
+    // While it saves by itself there is nothing to say.
     const texts = {
-      saving: t("account.saving"),
-      saved: t("account.saved"),
       offline: t("account.offline"),
       full: t("account.full"),
       refused: refusedName
         ? t("account.refusedName", { name: refusedName })
         : t("account.refused"),
     };
+    $("account-state").hidden = !texts[state];
     $("account-state").textContent = texts[state] || "";
     $("account-again").hidden = !["offline", "full", "refused"].includes(state);
     $("account-library").hidden = !["full", "refused"].includes(state);
