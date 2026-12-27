@@ -211,7 +211,6 @@
   "workbench.customSearchHelp": "",
   "workbench.noSuggestions": "カードが見つかりません。",
   "workbench.searchingCards": "カードを検索しています…",
-  "workbench.searchUnavailable": "検索を利用できません。もう一度試すか、カード名を省略せずに入力してください。",
   "workbench.addingCard": "カードを追加しています…",
   "workbench.cardAdded": "{name}を追加しました。",
   "workbench.resolvePending": "PDFを作成する前に、未読み込みのカードを読み込むか除外してください。",

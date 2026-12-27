@@ -382,23 +382,3 @@ button.dialog-close {
   display: grid;
   gap: 5px;
 }
-
-/* Names offered while typing. */
-.custom-card-options {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  padding: 5px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  box-shadow: var(--lifted);
-}
-.custom-option {
-  min-height: 40px;
-  padding: 9px 10px;
-  cursor: pointer;
-}
-.custom-option:hover,
-.custom-option.is-active {
-  background: var(--panel-2);
-}

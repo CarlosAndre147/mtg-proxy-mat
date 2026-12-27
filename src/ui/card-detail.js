@@ -448,8 +448,7 @@ window.CardDetail = (() => {
           key,
           CustomCardsUI.bindSearch(input, {
             state,
-            forToken: key === "token",
-            list: $(`add-${key}-options`),
+            token: key === "token",
           }),
         ];
       }),
@@ -484,6 +483,7 @@ window.CardDetail = (() => {
       setKind(b.dataset.kind);
       inputs[kind].value = typed;
       inputs[kind].focus();
+      searches[kind].open();
     });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -508,7 +508,12 @@ window.CardDetail = (() => {
               ),
             ).then(() => true)
           : await SessionUI.run(() =>
-              addTokenByName(name, qty, $("add-choices")),
+              addTokenByName(
+                name,
+                qty,
+                $("add-choices"),
+                searches.token.chosen()?.card,
+              ),
             );
       state.textContent = done ? t("workbench.cardAdded", { name }) : "";
       if (done && replaces) {

@@ -40,6 +40,8 @@ Scryfall allows two requests per second on its collection, name and search route
 
 The browser asks these routes first. Only what they do not know, such as a card announced today or a misspelled name, goes to Scryfall at the pace it allows. Images always come from Scryfall.
 
+The list under the name field works the same way (`src/app/card-search.js`). The names come from Scryfall's autocomplete and are shown at once; one request to our copy then brings the cost, the type and the picture of all of them. Tokens, and names in the language of the cards, take a single search that already has everything. Only the last thing typed is asked: a search given up while it waits for its turn is never sent.
+
 The load runs in its own process with little memory and low priority. When it fails, yesterday's database stays and it tries again in 10 minutes, then 20, up to every 6 hours. With no database at all, as in the first start, the browser talks to Scryfall directly. The file takes about 265 MB, twice that during the swap, and the load does not start with less than 1 GB free. `CARDS=0` turns it off, which is also the default of `npm start`.
 
 ## Scan quality

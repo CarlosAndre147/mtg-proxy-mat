@@ -274,8 +274,6 @@ Object.assign(STRINGS.en, {
   "workbench.noSuggestions":
     "No suggestions. You can still try adding the full name.",
   "workbench.searchingCards": "Searching cards…",
-  "workbench.searchUnavailable":
-    "Search is unavailable. Try again or enter the full card name.",
   "workbench.addingCard": "Adding card…",
   "workbench.cardAdded": "{name} added. Choose its version in the card grid.",
   "workbench.resolvePending":
@@ -292,8 +290,6 @@ Object.assign(STRINGS.pt, {
   "workbench.noSuggestions":
     "Nenhuma sugestão. Você ainda pode tentar adicionar pelo nome completo.",
   "workbench.searchingCards": "Buscando cartas…",
-  "workbench.searchUnavailable":
-    "Busca indisponível. Tente novamente ou informe o nome completo da carta.",
   "workbench.addingCard": "Adicionando carta…",
   "workbench.cardAdded":
     "{name} adicionada. Escolha a versão na grade de cartas.",
