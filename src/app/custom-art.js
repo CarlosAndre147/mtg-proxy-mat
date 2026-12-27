@@ -180,60 +180,6 @@ function paintTitle(ctx, W, H, frame, name, { base, start, right, ink }) {
   ctx.restore();
 }
 
-// The printed name on a small plate hanging from the title bar, as the cards
-// with a second name have it. `W` and `H` are those of the upright card, and the rest
-// is where it goes on `ctx`, in pixels.
-function paintPlaque(ctx, W, H, { top, mid, room }, name) {
-  const height = 0.0315 * H,
-    slope = 0.02 * W,
-    line = titleLine(ctx, name, 0.0165 * H, room - 0.09 * W),
-    half = Math.max(Math.min(0.2 * W, room / 2), line.width / 2 + 0.045 * W),
-    round = 0.009 * W;
-  const edge = () => {
-    ctx.beginPath();
-    ctx.moveTo(mid - half, top);
-    ctx.lineTo(mid + half, top);
-    ctx.arcTo(mid + half - slope * 0.4, top + height, mid - half, top + height, round);
-    ctx.arcTo(mid - half + slope * 0.4, top + height, mid - half, top, round);
-    ctx.closePath();
-  };
-  ctx.save();
-  ctx.shadowColor = "rgb(0 0 0 / 0.55)";
-  ctx.shadowBlur = 0.008 * W;
-  ctx.shadowOffsetY = 0.002 * W;
-  edge();
-  const fill = ctx.createLinearGradient(0, top, 0, top + height);
-  fill.addColorStop(0, "#15130f");
-  fill.addColorStop(1, "#2b2823");
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.shadowColor = "transparent";
-  ctx.lineWidth = 0.0016 * W;
-  ctx.strokeStyle = "rgb(214 205 184 / 0.75)";
-  ctx.stroke();
-  ctx.translate(mid - line.width / 2, top + height / 2 + 0.0165 * H * 0.5);
-  ctx.scale(line.squeeze, 1);
-  ctx.fillStyle = "#f3eee2";
-  ctx.fillText(name, 0, 0);
-  ctx.restore();
-}
-
-// Those on a card whose words are turned some other way (paintWords).
-function paintPlaques(ctx, plaques, lying) {
-  const { width, height } = ctx.canvas,
-    [W, H] = lying ? [height, width] : [width, height];
-  for (const { turn, text, top, middle, room } of plaques) {
-    const sideways = turn % 180 !== 0,
-      [w, h] = sideways ? [H, W] : [W, H];
-    ctx.save();
-    ctx.translate(width / 2, height / 2);
-    ctx.rotate(((lying ? 90 : 0) - turn) * (Math.PI / 180));
-    ctx.translate(-w / 2, -h / 2);
-    paintPlaque(ctx, W, H, { top: top * h, mid: middle * w, room: room * w }, text);
-    ctx.restore();
-  }
-}
-
 // What the person wrote on each face of one image: { name, text, flavor } with only
 // what is not as printed. The other half has its own.
 function ownWords(entry, index, side) {
@@ -327,7 +273,7 @@ function paintFrame(
   const signed = signFrame(canvas, side, { print, face, turned, probe, known });
   canvas.written = !!written || signed;
   if (!frame) {
-    paintPlaques(ctx, plaques, turned);
+    paintNamePlates(ctx, plaques, turned, source?.lang);
     return canvas;
   }
   if (hole) {
@@ -352,10 +298,19 @@ function paintFrame(
         gold: (print.card_faces?.[face]?.colors || print.colors)?.length > 1,
       });
     paintTitle(ctx, W, H, frame, side.name, known.bar);
-    const { middle, room, top } = { middle: 0.5, room: 0.71, top: frame.plaque, ...frame.plate };
-    paintPlaque(ctx, W, H, { top: top * H, mid: middle * W, room: room * W }, original);
+    const { middle, room, top } = { middle: 0.5, room: 0.8, top: frame.plaque, ...frame.plate };
+    paintNamePlate(
+      ctx,
+      canvas,
+      H,
+      frame.shadow
+        ? { top: top * H, mid: middle * W, room: (frame.art[2] - frame.art[0]) * W, window: frame.art[1] * H }
+        : { top: top * H, mid: middle * W, room: room * W },
+      original,
+      source?.lang,
+    );
   }
-  paintPlaques(ctx, plaques, turned);
+  paintNamePlates(ctx, plaques, turned, source?.lang);
   const words = source && textOn(side, source);
   if (box && words) {
     // The box is where the window is on this scan.
@@ -452,7 +407,13 @@ async function sideFrame(entry, faces, native, index, side, hole, probe = false)
     const words = ownWords(entry, index, side).filter(Boolean),
       names = words.map((each) => each.name || "").join(""),
       [rules, flavor] = ["text", "flavor"].map((key) => words.map((each) => each[key] || "").join("\n"));
-    if (names) await readyFont(names + nameOnSide(entry, 0) + nameOnSide(entry, 1));
+    if (names) {
+      const printed = nameOnSide(entry, 0) + nameOnSide(entry, 1);
+      await Promise.all([
+        readyFont(names + printed),
+        document.fonts.load(`italic 40px ${textFont(source.lang)}`, printed).catch(() => {}),
+      ]);
+    }
     if (probe || hasOwnArtist(side, print, index)) await readyCredit(artistOf(print, index) + (side.artist || ""));
     if (probe || words.some((each) => each.text !== undefined)) await readyText({ rules: rules + source.rules, flavor }, source);
   }

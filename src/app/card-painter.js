@@ -561,7 +561,7 @@ function paintWords(bitmap, about) {
 const plaqueUnder = ({ top, height, start, end, center, plaque }) => ({
   top: top + height - 0.003,
   middle: center || 0.5,
-  room: 0.71,
+  room: 0.8,
   ...(plaque === "bar" && { middle: (start + end) / 2, room: (end - start) * 0.86 }),
   ...plaque,
 });
