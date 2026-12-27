@@ -30,7 +30,7 @@
   "status.resolving": "Identification de {n} cartes sur Scryfall…",
   "status.lookuplang": "Recherche des éditions en {lang}…",
   "status.lookup": "Recherche des éditions…",
-  "status.images": "Téléchargement des images ({done}/{total}) : {name}",
+  "status.images": "Téléchargement des images ({done}/{total})",
   "status.tokens": "Téléchargement de {n} jeton(s)…",
   "status.donefailed": "Terminé, mais {n} carte(s) n'ont pas pu être chargées : {list}",
   "status.nocard": "Aucune carte n'a pu être chargée. Vérifiez la decklist et réessayez.",

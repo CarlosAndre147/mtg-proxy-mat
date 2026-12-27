@@ -188,10 +188,11 @@ body.is-opening #status {
 /* Only a wait that is long is explained. */
 .is-opening #status .status-text {
   top: 6px;
-  max-width: 60%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: 2px 8px;
+  background: var(--paper-fill);
+  color: var(--ink);
+  font-size: 13.5px;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
   animation: appear 0.3s 2.5s backwards;
 }
 .session-deck.is-ghost {
@@ -259,7 +260,13 @@ body.is-opening #status {
 }
 .card-marks {
   left: 6px;
+  flex-wrap: wrap-reverse;
+  align-items: end;
   gap: 3px;
+}
+/* The number of copies has the other corner. */
+.card-marks:has(~ .tile-qty:not([hidden])) {
+  right: 36px;
 }
 .card-mark {
   display: grid;

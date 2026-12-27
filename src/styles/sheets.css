@@ -11,7 +11,7 @@
   display: grid;
   grid-template-columns: repeat(
     auto-fill,
-    minmax(min(100%, calc(var(--w) * var(--near) * 0.9)), 1fr)
+    minmax(min(100%, calc(var(--w) * var(--near) * 0.7)), 1fr)
   );
   gap: 0 calc(10 * var(--mm));
 }

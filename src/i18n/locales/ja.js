@@ -30,7 +30,7 @@
   "status.resolving": "Scryfallで{n}枚のカードを照合しています…",
   "status.lookuplang": "{lang}版を探しています…",
   "status.lookup": "版を探しています…",
-  "status.images": "画像を取得中（{done}/{total}）: {name}",
+  "status.images": "画像を取得中（{done}/{total}）",
   "status.tokens": "トークン{n}枚を取得しています…",
   "status.donefailed": "完了しましたが、{n}枚のカードを読み込めませんでした: {list}",
   "status.nocard": "カードを1枚も読み込めませんでした。デッキリストを確認して、もう一度お試しください。",

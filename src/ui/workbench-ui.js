@@ -278,7 +278,7 @@ window.WorkbenchUI = (() => {
       const list = SessionUI.activeDeck().cards.filter((c) => c.mtFailed);
       for (const [i, card] of list.entries()) {
         setStatus(
-          t("status.images", { done: i + 1, total: list.length, name: card.name }),
+          t("status.images", { done: i + 1, total: list.length }),
           (i + 1) / list.length,
         );
         await rebuildCard(card);
@@ -322,6 +322,9 @@ window.WorkbenchUI = (() => {
     $("toggle-versions").setAttribute("aria-expanded", String(open));
     if (open) {
       SessionUI.refresh();
+      // Its top goes right under the bar, which stays over the page.
+      const bar = document.querySelector("#deck-section .deck-bar").offsetHeight;
+      $("version-tools").style.scrollMarginTop = bar + 10 + "px";
       $("version-tools").scrollIntoView({ block: "nearest" });
       $("close-versions").focus({ preventScroll: true });
     } else $("open-deck-menu").focus();
@@ -350,6 +353,7 @@ window.WorkbenchUI = (() => {
         `.session-deck.active [data-action="${button.dataset.deckAction}"]`,
       );
       button.disabled = !source || source.disabled;
+      button.hidden = !!source?.hidden;
     }
   });
 
