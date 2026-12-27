@@ -11,7 +11,7 @@ function faceImageUrls(card) {
 }
 
 // Native scan memory runtime. Keep the original print URL as the durable
-// face; cropping, lowres enhancement and JPEG encoding happen at PDF time.
+// face; cropping and JPEG encoding happen at PDF time.
 function canUseNativeFaces(entry) {
   const print = entry.prints?.[entry.printIndex];
   if (!print || !entry.english || entry.rotated) return false;
@@ -56,22 +56,7 @@ function cardPreviewUrl(card, face = 0) {
   return uris?.normal || card.faces[face];
 }
 
-// Hover/zoom asks for an HD preview only while it is open. The UI serializes
-// these requests and drops stale results; no enhanced image enters deck state.
-async function cardPreviewSource(card, sourceURL) {
-  if (!card?.nativeFaces || !wantsEnhancement(card)) return sourceURL;
-  const image = await loadFaceImage(card, sourceURL);
-  try {
-    return bitmapToDataUrl(image);
-  } finally {
-    releaseImage(image);
-  }
-}
-
-window.CardImageRuntime = {
-  normalizeDeck: normalizeImageDeck,
-  previewSource: cardPreviewSource,
-};
+window.CardImageRuntime = { normalizeDeck: normalizeImageDeck };
 
 // Releasing src outside the viewport lets the browser discard decoded
 // surfaces. Only URL strings remain in the card state; scrolling restores
@@ -147,8 +132,6 @@ const gridPreviewObserver =
 function setCardPreview(img, card, face = 0) {
   const state = gridPreviewSources.get(img) || { visible: true };
   state.url = cardPreviewUrl(card, face);
-  if (card.nativeFaces) img.dataset.previewSource = card.faces[face];
-  else delete img.dataset.previewSource;
   gridPreviewSources.set(img, state);
   if (state.visible) showImageSource(img, state.url);
 }

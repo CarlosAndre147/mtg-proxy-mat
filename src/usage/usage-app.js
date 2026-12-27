@@ -259,7 +259,7 @@
     ["#history-update, #history-paste button", "history_update"],
     ["#history-events [data-restore]", "history_restore"],
     ["[data-undo-change]", "history_undo"],
-    ["#card-swap-undo, #card-scan button", "sharpness_undone"],
+    ["#card-swap-undo", "sharpness_undone"],
     ["#card-language button", "translation"],
     ["#card-edit-text", "text_edited"],
     ["#imp-custom", "single_card"],

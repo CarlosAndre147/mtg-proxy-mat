@@ -79,8 +79,7 @@ function cardBackDataUrl() {
 // workers; faces painted on the page (translations, split cards) are already
 // JPEGs and only need their corners read.
 async function prepareFace({ url, card, mode }, signal) {
-  if (mode === "native" || mode === "enhanced")
-    return prepareScan(url, { enhance: mode === "enhanced", signal });
+  if (mode === "native") return prepareScan(url, { signal });
   return pageScans(async () => {
     const data = mode === "rotated" ? await rotateToPortrait(url) : url;
     const image = await loadDisplayImage(data);
@@ -115,7 +114,7 @@ function createLookahead(items, prepare, ahead) {
 }
 
 function faceMode(card, rotated) {
-  if (card?.nativeFaces) return wantsEnhancement(card) ? "enhanced" : "native";
+  if (card?.nativeFaces) return "native";
   return rotated ? "rotated" : "raster";
 }
 
@@ -461,7 +460,6 @@ window.PdfJob = (() => {
         return "error";
       },
     );
-    job.promise.then(() => trimScanCache());
     return job.promise;
   }
   function cancel() {

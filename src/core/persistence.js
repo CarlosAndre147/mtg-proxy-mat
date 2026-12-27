@@ -323,7 +323,6 @@
             !!c.printExcluded,
             c.overlayTexts,
             c.forceEnglish,
-            c.useOriginalImage,
           ]),
           (d.deferredEntries || []).map((e) => [e.name, e.qty, e.section]),
         ]);

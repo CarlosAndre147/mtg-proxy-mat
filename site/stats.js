@@ -421,7 +421,7 @@
           ["Espera até ficar pronto", c["pdf.took"]?.n ? duration(average(c["pdf.took"]) / 1000) : NONE],
           ["Da abertura da página ao PDF", made ? duration(average(c["pdf.since"])) : NONE],
           ["PDFs a cada 100 chegadas", arrivals ? one.format((made / arrivals) * 100) : NONE],
-          ["Imagens melhoradas por PDF", made ? one.format(average(c["pdf.sharper"])) : NONE],
+          ["Imagens trocadas por uma mais nítida, por PDF", made ? one.format(average(c["pdf.sharper"])) : NONE],
         ]),
       pick("Tipo", "pdf.total", { downloaded: "PDF completo", changed: "Só o que mudou", preview: "Prévia" }),
       pick("Papel", "pdf.paper", { a4: "A4", a3: "A3" }),

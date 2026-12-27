@@ -365,7 +365,7 @@ async function buildFaces(entry) {
   // Split cards: rotate the scan 90° clockwise so both halves read
   // horizontally (displayed landscape; rotated back at PDF time).
   if (entry.rotated) {
-    const bitmap = await loadFaceImage(entry, urls[0]);
+    const bitmap = await loadFaceImage(urls[0]);
     const canvas = document.createElement("canvas");
     try {
       canvas.width = bitmap.height;
@@ -405,7 +405,7 @@ async function buildFaces(entry) {
   ) {
     const engFaces = entry.english.card_faces || [];
     await preloadSymbols([{ text: engFaces[1]?.mana_cost || "" }]);
-    const bitmap = await loadFaceImage(entry, urls[0]);
+    const bitmap = await loadFaceImage(urls[0]);
     try {
       const hasPT = engFaces[0]?.power != null;
       regionLog = [];
@@ -429,7 +429,7 @@ async function buildFaces(entry) {
     : [entry.english];
   const faces = [];
   for (let i = 0; i < urls.length; i++) {
-    const bitmap = await loadFaceImage(entry, urls[i]);
+    const bitmap = await loadFaceImage(urls[i]);
     try {
       const tr = needsOverlay ? entry.overlayTexts?.[i] : null;
       regionLog = [];

@@ -1,7 +1,7 @@
 "use strict";
 
 /* ============================================================
- * Card scans: download, cropping, enhancement and JPEG encoding.
+ * Card scans: download, cropping and JPEG encoding.
  *
  * The pixel work runs in a small pool of workers built from the very
  * functions below; a browser without workers or OffscreenCanvas runs the
@@ -111,109 +111,6 @@ function canvasJpeg(canvas) {
   } finally {
     releaseImage(canvas);
   }
-}
-
-/* ------------------------------------------------------------
- * Low-resolution scans: Scryfall flags them via image_status
- * ("lowres" / "placeholder" instead of "highres_scan"), and some editions
- * marked highres are just as blurry (see scan-quality.js). They are
- * upscaled and sharpened — the HD badge on the card lets the user switch
- * back to the original scan.
- * ---------------------------------------------------------- */
-
-const wantsEnhancement = (entry) =>
-  !!(entry?.lowResScan || entry?.scanSoft) && !entry.useOriginalImage;
-
-// One pass of a separable 3x3 (1-2-1) Gaussian blur into `out` (a new buffer
-// unless one is passed; it must not be `src`). Returns `out`.
-function blur121(
-  src,
-  W,
-  H,
-  out = new Uint8ClampedArray(src.length),
-  tmp = new Uint8ClampedArray(src.length),
-) {
-  for (let y = 0; y < H; y++) {
-    const row = y * W * 4;
-    for (let x = 0; x < W; x++) {
-      const i = row + x * 4;
-      const l = row + Math.max(0, x - 1) * 4;
-      const r = row + Math.min(W - 1, x + 1) * 4;
-      tmp[i] = (src[l] + 2 * src[i] + src[r]) / 4;
-      tmp[i + 1] = (src[l + 1] + 2 * src[i + 1] + src[r + 1]) / 4;
-      tmp[i + 2] = (src[l + 2] + 2 * src[i + 2] + src[r + 2]) / 4;
-    }
-  }
-  for (let y = 0; y < H; y++) {
-    const row = y * W * 4;
-    const up = Math.max(0, y - 1) * W * 4;
-    const dn = Math.min(H - 1, y + 1) * W * 4;
-    for (let x = 0; x < W; x++) {
-      const i = row + x * 4,
-        u = up + x * 4,
-        d = dn + x * 4;
-      out[i] = (tmp[u] + 2 * tmp[i] + tmp[d]) / 4;
-      out[i + 1] = (tmp[u + 1] + 2 * tmp[i + 1] + tmp[d + 1]) / 4;
-      out[i + 2] = (tmp[u + 2] + 2 * tmp[i + 2] + tmp[d + 2]) / 4;
-    }
-  }
-  return out;
-}
-
-// Unsharp mask, in place: `passes` blur passes widen the mask radius,
-// `amount` scales how hard edges are pushed apart.
-function unsharp(imgData, W, H, passes, amount) {
-  const data = imgData.data;
-  // Two result buffers alternate between passes and one scratch buffer is
-  // shared: an upscaled card is ~22 MB per buffer, so allocating fresh ones
-  // on every pass cost time and memory churn for the same pixels.
-  const tmp = new Uint8ClampedArray(data.length),
-    buffers = [new Uint8ClampedArray(data.length)];
-  if (passes > 1) buffers.push(new Uint8ClampedArray(data.length));
-  let blurred = data;
-  for (let p = 0; p < passes; p++)
-    blurred = blur121(blurred, W, H, buffers[p % buffers.length], tmp);
-  for (let i = 0; i < data.length; i += 4) {
-    data[i] += amount * (data[i] - blurred[i]);
-    data[i + 1] += amount * (data[i + 1] - blurred[i + 1]);
-    data[i + 2] += amount * (data[i + 2] - blurred[i + 2]);
-  }
-}
-
-// Multi-stage enhancement of a low-resolution scan, aimed above all at
-// making the small rules text legible:
-//  1. At the scan's NATIVE resolution (where the blur actually lives),
-//     sharpen twice — a fine 1px-radius pass to crisp glyph edges and a
-//     wider pass to lift local contrast between ink and background.
-//  2. Upscale 2x with smooth interpolation (1344 px wide at most), giving the
-//     text enough pixels to stay sharp at 87 mm.
-//  3. A final fine + wide unsharp pair to re-crisp the interpolated edges.
-function enhanceBitmap(bitmap, newCanvas) {
-  const w0 = bitmap.width,
-    h0 = bitmap.height;
-  const c0 = newCanvas(w0, h0);
-  const ctx0 = c0.getContext("2d", { willReadFrequently: true });
-  ctx0.drawImage(bitmap, 0, 0);
-  const img0 = ctx0.getImageData(0, 0, w0, h0);
-  unsharp(img0, w0, h0, 1, 1.1); // fine: glyph edges
-  unsharp(img0, w0, h0, 3, 0.9); // wide: ink/background contrast
-  ctx0.putImageData(img0, 0, 0);
-
-  const scale = Math.max(1, Math.min(2, 1344 / w0));
-  const W = Math.round(w0 * scale);
-  const H = Math.round(h0 * scale);
-  const canvas = newCanvas(W, H);
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(c0, 0, 0, W, H);
-  releaseImage(c0);
-
-  const img = ctx.getImageData(0, 0, W, H);
-  unsharp(img, W, H, 2, 0.8); // fine, at the upscaled resolution
-  unsharp(img, W, H, 5, 0.5); // wide, to keep strokes solid
-  ctx.putImageData(img, 0, 0);
-  return canvas;
 }
 
 // Some scans (notably old French dual lands) show the card inset on a solid
@@ -340,12 +237,12 @@ function cornerColors(image, newCanvas) {
 }
 
 // Everything done to one downloaded scan: the colored background cropped
-// away if present, then the enhancement when asked for. `output` is "image"
-// (a decoded image, for painting on) or "jpeg" (the file to embed plus its
-// corner colors). A scan that can be embedded as it came (`plain`) and needs
-// neither step returns only the corner colors.
+// away if present. `output` is "image" (a decoded image, for painting on) or
+// "jpeg" (the file to embed plus its corner colors). A scan that can be
+// embedded as it came (`plain`) and needs no crop returns only the corner
+// colors.
 async function processScan(
-  { blob, enhance, output, plain },
+  { blob, output, plain },
   newCanvas,
   encodeJpeg,
 ) {
@@ -357,7 +254,6 @@ async function processScan(
   try {
     const cropped = cropBackground(image, newCanvas);
     if (cropped) replace(cropped);
-    if (enhance) replace(enhanceBitmap(image, newCanvas));
     if (output === "image") {
       const result = image.transferToImageBitmap
         ? image.transferToImageBitmap()
@@ -366,7 +262,7 @@ async function processScan(
       return { image: result };
     }
     const corners = cornerColors(image, newCanvas);
-    if (plain && !cropped && !enhance) return { corners, original: true };
+    if (plain && !cropped) return { corners, original: true };
     if (!image.getContext) {
       const canvas = newCanvas(image.width, image.height);
       canvas.getContext("2d").drawImage(image, 0, 0);
@@ -487,9 +383,6 @@ function createWorkerPool({ size, spawn, idleMs = 20000 }) {
 function scanWorkerSource() {
   return [
     releaseImage,
-    blur121,
-    unsharp,
-    enhanceBitmap,
     cropBackground,
     cornerColors,
     processScan,
@@ -541,65 +434,6 @@ async function runScan(task, signal = null) {
 }
 
 /* ------------------------------------------------------------
- * Enhanced scans kept for the next PDF
- * ---------------------------------------------------------- */
-
-// The size travels in the address, so the total is known without opening
-// every file. Anything here can be rebuilt: failures are ignored.
-const SCAN_CACHE = "proxy-mat-scans-2x",
-  SCAN_CACHE_LIMIT = 160e6;
-const scanCacheKey = (url, size = null) =>
-  `${location.origin}/__scan/${encodeURIComponent(url)}${size == null ? "" : `?size=${size}`}`;
-
-async function cachedScan(url) {
-  try {
-    const cache = await caches.open(SCAN_CACHE);
-    const hit = await cache.match(scanCacheKey(url), { ignoreSearch: true });
-    if (!hit) return null;
-    const corners = JSON.parse(hit.headers.get("X-Corners"));
-    return { corners, data: new Uint8Array(await hit.arrayBuffer()) };
-  } catch {
-    return null;
-  }
-}
-
-async function keepScan(url, jpeg, corners) {
-  try {
-    const cache = await caches.open(SCAN_CACHE);
-    await cache.put(
-      scanCacheKey(url, jpeg.size),
-      new Response(jpeg, {
-        headers: {
-          "Content-Type": "image/jpeg",
-          "X-Corners": JSON.stringify(corners),
-        },
-      }),
-    );
-  } catch {
-    /* No room or no Cache API: the next PDF enhances it again. */
-  }
-}
-
-// Entries come back in the order they were stored, so the oldest go first.
-async function trimScanCache(limit = SCAN_CACHE_LIMIT) {
-  try {
-    const cache = await caches.open(SCAN_CACHE);
-    const rows = (await cache.keys()).map((request) => ({
-      request,
-      size: Number(new URL(request.url).searchParams.get("size")) || 0,
-    }));
-    let total = rows.reduce((n, row) => n + row.size, 0);
-    for (const row of rows) {
-      if (total <= limit) break;
-      await cache.delete(row.request);
-      total -= row.size;
-    }
-  } catch {
-    /* Nothing to trim. */
-  }
-}
-
-/* ------------------------------------------------------------
  * A card's scan, ready to paint on or to embed
  * ---------------------------------------------------------- */
 
@@ -631,34 +465,25 @@ function isPlainJpeg(bytes) {
 }
 
 // The JPEG to embed for a scan and its corner colors.
-async function prepareScan(url, { enhance = false, signal = null } = {}) {
-  if (enhance) {
-    const kept = await cachedScan(url);
-    if (kept) return kept;
-  }
+async function prepareScan(url, { signal = null } = {}) {
   const blob = await fetchScan(url, { signal });
-  const bytes = enhance ? null : new Uint8Array(await blob.arrayBuffer());
+  const bytes = new Uint8Array(await blob.arrayBuffer());
   const result = await runScan(
-    { blob, enhance, output: "jpeg", plain: !!bytes && isPlainJpeg(bytes) },
+    { blob, output: "jpeg", plain: isPlainJpeg(bytes) },
     signal,
   );
   if (result.original) return { corners: result.corners, data: bytes };
-  if (enhance) await keepScan(url, result.jpeg, result.corners);
   return {
     corners: result.corners,
     data: new Uint8Array(await result.jpeg.arrayBuffer()),
   };
 }
 
-// A decoded face of the selected print, cropped and enhanced as needed, for
-// the translation overlay, split cards and the enlarged preview.
-async function loadFaceImage(entry, url) {
+// A decoded face, cropped if needed, for the translation overlay and for split
+// and custom cards.
+async function loadFaceImage(url) {
   const blob = await fetchScan(url);
-  const { image } = await runScan({
-    blob,
-    enhance: wantsEnhancement(entry),
-    output: "image",
-  });
+  const { image } = await runScan({ blob, output: "image" });
   return image;
 }
 
@@ -673,3 +498,6 @@ function bitmapToDataUrl(bitmap) {
     releaseImage(canvas);
   }
 }
+
+// Scans used to be sharpened, and up to 160 MB of them stayed in the browser.
+globalThis.caches?.delete("proxy-mat-scans-2x").catch(() => {});

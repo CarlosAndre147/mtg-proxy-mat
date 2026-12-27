@@ -61,9 +61,7 @@ function page({
     PrintRuler: { onSheet: () => rulers.push(1) },
     $: () => node,
     prepareScan: prepare,
-    wantsEnhancement: (c) => !!(c.lowResScan || c.scanSoft),
     scanWorkers: () => ({ size: 1 }),
-    trimScanCache: async () => {},
     abortError: (signal) => signal.reason,
     yieldToUI: () => tick(),
     setStatus() {},
@@ -174,13 +172,13 @@ test("a scan comparison that ends in time reaches the PDF; a new edition does no
       cards[1].scanSoft = true;
       swap(cards[2], "picked", {});
     },
-    prepare: async (url, { enhance }) => {
-      seen.push(url + (enhance ? "+" : ""));
+    prepare: async (url) => {
+      seen.push(url);
       return ready();
     },
   });
   await p.job.start();
-  assert.deepEqual(seen, ["sharp", "soft+", "mine"]);
+  assert.deepEqual(seen, ["sharp", "soft", "mine"]);
 });
 
 test("a failed scan says which card it was and frees the job", async () => {

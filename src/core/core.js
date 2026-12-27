@@ -308,7 +308,7 @@
   }
   function cleanCustomization(c) {
     const out = {};
-    for (const k of ["forceEnglish", "useOriginalImage", "usedMT"])
+    for (const k of ["forceEnglish", "usedMT"])
       if (Object.hasOwn(c, k)) out[k] = c[k];
     if (Object.hasOwn(c, "overlayTexts"))
       out.overlayTexts =
@@ -321,7 +321,7 @@
   }
   // What the scan comparison (scan-quality.js) did to a card: the printing it
   // replaced, only while the replacement `printId` is in use, and whether the
-  // image is blurry and gets enhanced.
+  // image is blurry.
   function scanMarks(c, printId = c.scanSwap?.to) {
     const swap = c.scanSwap;
     return {
@@ -385,7 +385,6 @@
                 }))
               : null,
             forceEnglish: !!c.forceEnglish,
-            useOriginalImage: !!c.useOriginalImage,
             manual: !!c.manual,
             usedMT: !!c.usedMT,
             ...scanMarks(c, p.id),
@@ -494,7 +493,7 @@
       text(c.preferredSet, 12, true);
       if (c.custom != null) {
         if (typeof c.custom !== "object" || Array.isArray(c.custom)) fail();
-        for (const k of ["forceEnglish", "useOriginalImage", "usedMT"])
+        for (const k of ["forceEnglish", "usedMT"])
           if (c.custom[k] != null && typeof c.custom[k] !== "boolean") fail();
         scans(c.custom);
         if (c.custom.overlayTexts != null) {
@@ -520,7 +519,6 @@
           fail();
         for (const key of [
           "forceEnglish",
-          "useOriginalImage",
           "manual",
           "usedMT",
         ])
@@ -620,7 +618,6 @@
               "section",
               "lang",
               "forceEnglish",
-              "useOriginalImage",
               "manual",
               "usedMT",
               "helper",
@@ -758,7 +755,6 @@
         print: c.prints?.[c.printIndex]?.id || c.print,
         overlayTexts: c.overlayTexts,
         forceEnglish: c.forceEnglish,
-        useOriginalImage: c.useOriginalImage,
         manual: c.manual,
         preferredSet: c.preferredSet,
         custom: c.custom,

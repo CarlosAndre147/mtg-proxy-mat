@@ -41,11 +41,7 @@ function runtime(globals = {}) {
   });
   vm.runInContext(
     source.slice(source.indexOf("function faceImageUrls("), start) +
-      source.slice(start, end) +
-      imagesSource.slice(
-        imagesSource.indexOf("const wantsEnhancement ="),
-        imagesSource.indexOf("// One pass of a separable"),
-      ),
+      source.slice(start, end),
     ctx,
   );
   return ctx;
@@ -80,7 +76,7 @@ test("normalization keeps translated, rotated and unknown images intact", () => 
   }
 });
 
-test("lowres import defers enhancement without fetching and retains HD/LR toggle state", async () => {
+test("a low-resolution print is only marked, without fetching its scan", async () => {
   const ctx = runtime();
   Object.assign(ctx, {
     OVERLAY_LAYOUTS: new Set(),
@@ -98,19 +94,15 @@ test("lowres import defers enhancement without fetching and retains HD/LR toggle
     ),
     ctx,
   );
-  for (const useOriginalImage of [false, true]) {
-    const card = fixture({
-      useOriginalImage,
-      prints: [{ image_status: "lowres", image_uris: { large: "low.jpg" } }],
-    });
-    assert.deepEqual(Array.from(await ctx.buildFaces(card)), ["low.jpg"]);
-    assert.equal(card.nativeFaces, true);
-    assert.equal(card.lowResScan, true);
-    assert.equal(card.useOriginalImage, useOriginalImage);
-  }
+  const card = fixture({
+    prints: [{ image_status: "lowres", image_uris: { large: "low.jpg" } }],
+  });
+  assert.deepEqual(Array.from(await ctx.buildFaces(card)), ["low.jpg"]);
+  assert.equal(card.nativeFaces, true);
+  assert.equal(card.lowResScan, true);
 });
 
-test("legacy lowres faces become URLs with enhancement flag restored from exact print", () => {
+test("legacy lowres faces become URLs with the mark restored from exact print", () => {
   const ctx = runtime();
   const card = fixture({
     lowResScan: false,
@@ -120,64 +112,6 @@ test("legacy lowres faces become URLs with enhancement flag restored from exact 
   assert.deepEqual(Array.from(card.faces), ["low.jpg"]);
   assert.equal(card.lowResScan, true);
   assert.equal(card.nativeFaces, true);
-});
-
-test("HD hover preview enhances only on demand without retaining raster data in the card", async () => {
-  const ctx = runtime();
-  let loads = 0,
-    releases = 0;
-  Object.assign(ctx, {
-    loadFaceImage: async (card, url) => {
-      loads++;
-      assert.equal(url, "low.jpg");
-      return { width: 2016 };
-    },
-    bitmapToDataUrl: () => "data:image/jpeg;base64,enhanced-preview",
-    releaseImage: () => {
-      releases++;
-    },
-  });
-  const card = fixture({
-    nativeFaces: true,
-    lowResScan: true,
-    faces: ["low.jpg"],
-  });
-  const faces = card.faces;
-  assert.equal(
-    await ctx.window.CardImageRuntime.previewSource(card, "low.jpg"),
-    "data:image/jpeg;base64,enhanced-preview",
-  );
-  assert.equal(loads, 1);
-  assert.equal(releases, 1);
-  assert.equal(card.faces, faces);
-  card.useOriginalImage = true;
-  assert.equal(
-    await ctx.window.CardImageRuntime.previewSource(card, "low.jpg"),
-    "low.jpg",
-  );
-  assert.equal(loads, 1);
-});
-
-test("HD preview releases its enhanced image when encoding fails", async () => {
-  const ctx = runtime();
-  let releases = 0;
-  Object.assign(ctx, {
-    loadFaceImage: async () => ({}),
-    bitmapToDataUrl: () => {
-      throw Error("encode failure");
-    },
-    releaseImage: () => {
-      releases++;
-    },
-  });
-  await assert.rejects(
-    ctx.window.CardImageRuntime.previewSource(
-      fixture({ nativeFaces: true, lowResScan: true }),
-      "low.jpg",
-    ),
-    /encode failure/,
-  );
-  assert.equal(releases, 1);
 });
 
 test("restoring a corrected localized raster never guesses that its scan is native", () => {
@@ -285,7 +219,6 @@ test("offscreen previews release src and restore the current DFC side at normal 
   notify([{ target: img, isIntersecting: false }]);
   ctx.setCardPreview(img, card, 1);
   assert.equal(img.src, undefined);
-  assert.equal(img.dataset.previewSource, "back-large");
   notify([{ target: img, isIntersecting: true }]);
   assert.equal(img.src, "back-normal");
   ctx.clearGridPreviews();
@@ -366,17 +299,14 @@ async function pdfFixture(options, entries, { during = null } = {}) {
     DeckHistory: require("../src/core/deck-history.js"),
     PrintRuler: { onSheet() {} },
     $: () => btn,
-    prepareScan: async (url, { enhance }) => {
+    prepareScan: async (url) => {
       // Finishing out of order must not change where each face lands.
       await new Promise((r) => setTimeout(r, fetched.length % 3));
-      return prepared(enhance ? url + "|enhanced" : url);
+      return prepared(url);
     },
-    wantsEnhancement: (card) =>
-      !!(card.lowResScan || card.scanSoft) && !card.useOriginalImage,
     scanWorkers: () => ({ size: 1 }),
     pageScans: (work) => work(),
     pageCanvas: null,
-    trimScanCache: async () => {},
     abortError: (signal) => signal.reason,
     loadDisplayImage: async (url) => {
       decoded++;
@@ -451,25 +381,14 @@ test("PDF embeds a native scan once for repeated copies and preserves A4 card ge
   assert.equal(events.at(-1).type, "pdfdone");
 });
 
-test("PDF keeps HD and original lowres variants separate for the same scan URL", async () => {
-  const cards = [false, true].map((useOriginalImage) =>
-    fixture({
-      nativeFaces: true,
-      lowResScan: true,
-      useOriginalImage,
-      faces: ["same-lowres-scan"],
-      qty: 2,
-    }),
+test("a low-resolution scan goes into the PDF as it is, once", async () => {
+  const cards = [true, false].map((lowResScan) =>
+    fixture({ nativeFaces: true, lowResScan, faces: ["same-scan"], qty: 2 }),
   );
   const { doc, fetched, placements } = await pdfFixture({ paper: "a4" }, cards);
-  assert.deepEqual(fetched.sort(), [
-    "same-lowres-scan",
-    "same-lowres-scan|enhanced",
-  ]);
-  assert.equal(Object.keys(doc.internal.collections.addImage_images).length, 2);
-  assert.equal(placements[0][6], placements[1][6]);
-  assert.equal(placements[2][6], placements[3][6]);
-  assert.notEqual(placements[0][6], placements[2][6]);
+  assert.deepEqual(fetched, ["same-scan"]);
+  assert.equal(Object.keys(doc.internal.collections.addImage_images).length, 1);
+  assert.equal(placements.length, 4);
 });
 
 test("DFC both/front/duplex keep exact faces and mirrored back positions on A3", async () => {
@@ -499,7 +418,7 @@ test("DFC both/front/duplex keep exact faces and mirrored back positions on A3",
   assert.equal(duplex.placements[1][2], g.marginX + (g.cols - 1) * g.cw);
 });
 
-test("PDF keeps split rotation and pre-rendered custom/enhanced faces", async () => {
+test("PDF keeps split rotation and pre-rendered custom faces", async () => {
   const result = await pdfFixture({ paper: "a4", size: "card" }, [
     fixture({ rotated: true, qty: 1, faces: ["split-landscape"] }),
     fixture({ qty: 1, faces: [JPEG], overlayTexts: [{ name: "Custom" }] }),

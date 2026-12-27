@@ -2495,7 +2495,6 @@ window.SessionUI = (() => {
             printExcluded: !!c.printExcluded,
             overlayTexts: c.overlayTexts || null,
             forceEnglish: !!c.forceEnglish,
-            useOriginalImage: !!c.useOriginalImage,
             usedMT: !!c.usedMT,
             ...(c.scanSwap ? { scanSwap: c.scanSwap } : {}),
             ...(c.scanSoft ? { scanSoft: true } : {}),

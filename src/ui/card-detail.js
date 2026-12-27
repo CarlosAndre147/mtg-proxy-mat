@@ -38,41 +38,29 @@ window.CardDetail = (() => {
 
   /* ---- The large image ---- */
 
-  // The scan already in the browser cache shows first; the treated one takes
-  // its place when ready. One at a time, and only the last request counts.
-  let wanted = null,
-    loading = null;
+  // The scan already in the browser cache shows first and the large one takes its
+  // place when ready. Only the last request counts.
+  let wanted = null;
   function showImage() {
     side = Math.min(side, card.faces.length - 1);
     face.classList.toggle("wide", !!card.rotated);
     $("card-face-name").textContent = nameOf(card);
     image.alt = nameOf(card);
     showImageSource(image, cardPreviewUrl(card, side));
-    wanted = { card, source: card.faces[side], enhance: true };
-    if (!loading) loading = drainImages().finally(() => (loading = null));
+    showLarge(card.faces[side]);
   }
-  async function drainImages() {
-    while (wanted) {
-      const request = wanted,
-        current = () =>
-          dialog.open && card === request.card && wanted === request;
-      let url = null;
-      try {
-        // Passing by with the arrows should not start heavy work.
-        await new Promise((resolve) => setTimeout(resolve, 160));
-        if (!current()) continue;
-        url = await window.CardImageRuntime?.previewSource(
-          request.card,
-          request.source,
-        );
-        if (url) await decoded(url);
-      } catch {
-        // The image already on screen stays.
-      }
-      if (!current()) continue;
-      if (url) image.src = url;
-      wanted = null;
+  async function showLarge(url) {
+    const request = (wanted = {}),
+      current = () => dialog.open && wanted === request;
+    // Passing by with the arrows should not download every card.
+    await new Promise((resolve) => setTimeout(resolve, 160));
+    if (!current()) return;
+    try {
+      await decoded(url);
+    } catch {
+      return; // the image already on screen stays
     }
+    if (current()) image.src = url;
   }
   const decoded = (url) => {
     const probe = new Image();
@@ -122,15 +110,8 @@ window.CardDetail = (() => {
         ? t("main.swapUndo", { edition: printingLabel(from) })
         : t("main.original");
     }
-    const soft = !!(card.lowResScan || card.scanSoft),
-      translatable = printTranslatable(card),
+    const translatable = printTranslatable(card),
       editable = printNeedsOverlay(card) && !!card.overlayTexts;
-    $("card-scan").hidden = !soft;
-    for (const b of $("card-scan").children)
-      b.setAttribute(
-        "aria-pressed",
-        String((b.dataset.scan === "original") === !!card.useOriginalImage),
-      );
     $("card-language").hidden = !translatable;
     for (const b of $("card-language").children)
       b.setAttribute(
@@ -346,14 +327,6 @@ window.CardDetail = (() => {
   $("card-flip").addEventListener("click", () => {
     side = (side + 1) % card.faces.length;
     showImage();
-  });
-  $("card-scan").addEventListener("click", async (e) => {
-    const choice = e.target.closest("button")?.dataset.scan;
-    if (!choice || (choice === "original") === !!card.useOriginalImage) return;
-    await change((c) =>
-      rebuildCard(c, { useOriginalImage: choice === "original" }),
-    );
-    if (card) showImage();
   });
   $("card-language").addEventListener("click", async (e) => {
     const choice = e.target.closest("button")?.dataset.text;
