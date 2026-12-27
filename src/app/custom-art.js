@@ -180,60 +180,6 @@ function paintTitle(ctx, W, H, frame, name, { base, start, right, ink }) {
   ctx.restore();
 }
 
-// The printed name on a small plate hanging from the title bar, as the cards
-// with a second name have it. `W` and `H` are those of the upright card, and the rest
-// is where it goes on `ctx`, in pixels.
-function paintPlaque(ctx, W, H, { top, mid, room }, name) {
-  const height = 0.0315 * H,
-    slope = 0.02 * W,
-    line = titleLine(ctx, name, 0.0165 * H, room - 0.09 * W),
-    half = Math.max(Math.min(0.2 * W, room / 2), line.width / 2 + 0.045 * W),
-    round = 0.009 * W;
-  const edge = () => {
-    ctx.beginPath();
-    ctx.moveTo(mid - half, top);
-    ctx.lineTo(mid + half, top);
-    ctx.arcTo(mid + half - slope * 0.4, top + height, mid - half, top + height, round);
-    ctx.arcTo(mid - half + slope * 0.4, top + height, mid - half, top, round);
-    ctx.closePath();
-  };
-  ctx.save();
-  ctx.shadowColor = "rgb(0 0 0 / 0.55)";
-  ctx.shadowBlur = 0.008 * W;
-  ctx.shadowOffsetY = 0.002 * W;
-  edge();
-  const fill = ctx.createLinearGradient(0, top, 0, top + height);
-  fill.addColorStop(0, "#15130f");
-  fill.addColorStop(1, "#2b2823");
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.shadowColor = "transparent";
-  ctx.lineWidth = 0.0016 * W;
-  ctx.strokeStyle = "rgb(214 205 184 / 0.75)";
-  ctx.stroke();
-  ctx.translate(mid - line.width / 2, top + height / 2 + 0.0165 * H * 0.5);
-  ctx.scale(line.squeeze, 1);
-  ctx.fillStyle = "#f3eee2";
-  ctx.fillText(name, 0, 0);
-  ctx.restore();
-}
-
-// Those on a card whose words are turned some other way (paintWords).
-function paintPlaques(ctx, plaques, lying) {
-  const { width, height } = ctx.canvas,
-    [W, H] = lying ? [height, width] : [width, height];
-  for (const { turn, text, top, middle, room } of plaques) {
-    const sideways = turn % 180 !== 0,
-      [w, h] = sideways ? [H, W] : [W, H];
-    ctx.save();
-    ctx.translate(width / 2, height / 2);
-    ctx.rotate(((lying ? 90 : 0) - turn) * (Math.PI / 180));
-    ctx.translate(-w / 2, -h / 2);
-    paintPlaque(ctx, W, H, { top: top * h, mid: middle * w, room: room * w }, text);
-    ctx.restore();
-  }
-}
-
 // What the person wrote on each face of one image: { name, text, flavor } with only
 // what is not as printed. The other half has its own.
 function ownWords(entry, index, side) {
@@ -253,12 +199,12 @@ function ownWords(entry, index, side) {
 }
 // Those words on the scan, for the cards where a window, a bar and a box are not all
 // there is: { canvas, plaques }, or null when it is drawn in a way that is not known.
-function writeWords(scan, words, { entry, index, size }) {
-  const print = entry.prints[entry.printIndex],
+function writeWords(scan, words, { entry, index, size, memo }) {
+  const print = printOn(entry, index),
     card = entry.english,
     faces = card.card_faces?.length ? card.card_faces : [card],
     sources = faces.map((_, face) => printedTextOf(entry, face)),
-    about = { print, side: index, lang: sources[index]?.lang || entry.lang, own: true, size },
+    about = { print, side: index, lang: sources[index]?.lang || entry.lang, own: true, size, memo },
     lying = !!entry.rotated;
   if (/^199/.test(print.frame)) return null;
   if (/\bPlaneswalker\b/.test(faces[index]?.type_line || ""))
@@ -293,10 +239,10 @@ function paintFrame(
   if (side.fit === "card" || !scan) return canvas;
   const ctx = canvas.getContext("2d", { willReadFrequently: true }),
     { width: W, height: H } = canvas;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(scan, 0, 0, W, H);
-  // Where things are on this scan, and its title bar without the name, are the
-  // slow part: `known` keeps them for the next time.
+  // The scan at this size, where things are on it, and its title bar without the name
+  // are the slow part: `known` keeps them for the next time.
+  known.scan ??= turnedCanvas(scan, 0, W, H);
+  ctx.drawImage(known.scan, 0, 0);
   if (known.frame === undefined) {
     const frame = CustomArt.frameOf(print, face);
     known.frame = frame && frameOnScan(canvas, frame);
@@ -311,7 +257,7 @@ function paintFrame(
       const { name, text, ...others } = words;
       return box ? {} : { ...others, ...(text !== undefined && { text }) };
     }),
-    write = (words) => writeWords(scan, words, { entry, index: face, size });
+    write = (words, memo) => writeWords(scan, words, { entry, index: face, size, memo });
   canvas.area = frame?.art || null;
   // Whether there is a place for the words, tried with the printed ones.
   if (probe) canvas.writes = known.writes ??= placesOnScan(write, { entry, print, face, frame, box });
@@ -319,7 +265,7 @@ function paintFrame(
     const mark = JSON.stringify(rest);
     if (known.rest?.mark !== mark) {
       releaseImage(known.rest?.canvas);
-      known.rest = { mark, ...write(rest) };
+      known.rest = { mark, ...write(rest, (known.words ??= bareScans())) };
     }
     if (known.rest.canvas) ctx.drawImage(known.rest.canvas, 0, 0, W, H);
   }
@@ -327,7 +273,7 @@ function paintFrame(
   const signed = signFrame(canvas, side, { print, face, turned, probe, known });
   canvas.written = !!written || signed;
   if (!frame) {
-    paintPlaques(ctx, plaques, turned);
+    paintNamePlates(ctx, plaques, turned, source?.lang);
     return canvas;
   }
   if (hole) {
@@ -352,10 +298,19 @@ function paintFrame(
         gold: (print.card_faces?.[face]?.colors || print.colors)?.length > 1,
       });
     paintTitle(ctx, W, H, frame, side.name, known.bar);
-    const { middle, room, top } = { middle: 0.5, room: 0.71, top: frame.plaque, ...frame.plate };
-    paintPlaque(ctx, W, H, { top: top * H, mid: middle * W, room: room * W }, original);
+    const { middle, room, top } = { middle: 0.5, room: 0.8, top: frame.plaque, ...frame.plate };
+    paintNamePlate(
+      ctx,
+      canvas,
+      H,
+      frame.shadow
+        ? { top: top * H, mid: middle * W, room: (frame.art[2] - frame.art[0]) * W, window: frame.art[1] * H }
+        : { top: top * H, mid: middle * W, room: room * W },
+      original,
+      source?.lang,
+    );
   }
-  paintPlaques(ctx, plaques, turned);
+  paintNamePlates(ctx, plaques, turned, source?.lang);
   const words = source && textOn(side, source);
   if (box && words) {
     // The box is where the window is on this scan.
@@ -434,14 +389,17 @@ let lastScan = null;
 async function scanFor(url, native, print) {
   if (lastScan?.url === url && lastScan.print === print) return lastScan;
   const image = await (native ? loadFaceImage(url) : loadDisplayImage(url));
-  releaseImage(lastScan?.image);
-  releaseImage(lastScan?.known.rest?.canvas);
+  if (lastScan) {
+    const { rest, words, scan } = lastScan.known;
+    for (const old of [lastScan.image, rest?.canvas, scan]) releaseImage(old);
+    words?.clear();
+  }
   return (lastScan = { url, print, image, known: {} });
 }
 
 // The frame of one side, ready to go over a picture.
 async function sideFrame(entry, faces, native, index, side, hole, probe = false) {
-  const print = entry.prints[entry.printIndex],
+  const print = printOn(entry, index),
     printed = print.card_faces?.[index] || print,
     original = nameOnSide(entry, index);
   const source = printedTextOf(entry, index);
@@ -449,7 +407,13 @@ async function sideFrame(entry, faces, native, index, side, hole, probe = false)
     const words = ownWords(entry, index, side).filter(Boolean),
       names = words.map((each) => each.name || "").join(""),
       [rules, flavor] = ["text", "flavor"].map((key) => words.map((each) => each[key] || "").join("\n"));
-    if (names) await readyFont(names + nameOnSide(entry, 0) + nameOnSide(entry, 1));
+    if (names) {
+      const printed = nameOnSide(entry, 0) + nameOnSide(entry, 1);
+      await Promise.all([
+        readyFont(names + printed),
+        document.fonts.load(`italic 40px ${textFont(source.lang)}`, printed).catch(() => {}),
+      ]);
+    }
     if (probe || hasOwnArtist(side, print, index)) await readyCredit(artistOf(print, index) + (side.artist || ""));
     if (probe || words.some((each) => each.text !== undefined)) await readyText({ rules: rules + source.rules, flavor }, source);
   }
@@ -504,11 +468,11 @@ async function applyCustomArt(entry, faces) {
   if (!entry.customArt) return faces;
   entry.customArt = CustomArt.clean(entry.customArt);
   if (!entry.customArt) return faces;
-  const print = entry.prints[entry.printIndex],
-    painted = [];
+  const painted = [];
   let state;
   for (const [index, side] of entry.customArt.entries()) {
     if (!side || !faces[index]) continue;
+    const print = printOn(entry, index);
     const photo = await ArtPhotos.bitmap(side.photo);
     if (side.photo && !photo) state = "missing";
     if (

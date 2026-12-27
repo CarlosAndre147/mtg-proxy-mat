@@ -195,6 +195,12 @@ async function loadEntries(
   // (translated on the fly when selected) and are the display fallback for
   // cards without a usable localized scan.
 
+  // Without their answer the cards that need them are left to try again.
+  const backPrints = await fetchBackPrints(entries, cardOf).catch((error) => {
+    console.error("Editions of the backs:", error);
+    return null;
+  });
+
   const versionMode = $("preferred-version").value || "language";
   const total = entries.length;
   let done = 0;
@@ -208,10 +214,13 @@ async function loadEntries(
       0.12 + 0.88 * (done / total),
     );
     const englishCard = cardOf(entry);
-    if (!englishCard) {
+    const { back, ...custom } = entry.custom || {};
+    if (!englishCard || (back && !backPrints)) {
       failed.push(entry);
       continue;
     }
+    const backPrint = backPrints?.get(back?.id);
+    if (backPrint) custom.backPrint = backPrint;
     try {
       if (entry.exactPrint) {
         const target =
@@ -246,7 +255,7 @@ async function loadEntries(
         englishMap.get(englishCard.oracle_id),
         preferred,
         entry.custom ? "source" : versionMode,
-        entry.custom || {},
+        custom,
       );
       if (entry.preferredSet && chosen < 0)
         built.collectionPending = entry.preferredSet;
@@ -274,6 +283,37 @@ async function loadEntries(
   if (targetCards.some((card) => card.customArt))
     CustomArtDecks.settle([{ cards: targetCards }]);
   return failed;
+}
+
+// The editions chosen only for the back of some entries (`custom.back`, as decks
+// and their history name them), by id. One that is not another edition of the
+// same card, as a link could say, stays out and the back follows the front.
+async function fetchBackPrints(entries, cardOf) {
+  const wanted = new Map(),
+    found = new Map(),
+    oracleOf = (c) => c?.oracle_id || c?.card_faces?.[0]?.oracle_id;
+  for (const entry of entries)
+    if (entry.custom?.back?.id)
+      wanted.set(entry.custom.back.id, oracleOf(cardOf(entry)));
+  const ids = [...wanted.keys()];
+  for (let i = 0; i < ids.length; i += 75) {
+    const resp = await fetchRetry(`${SCRYFALL}/cards/collection`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        identifiers: ids.slice(i, i + 75).map((id) => ({ id })),
+      }),
+    });
+    if (!resp.ok) throw new Error(`Scryfall error (HTTP ${resp.status})`);
+    for (const print of (await resp.json()).data || [])
+      if (
+        wanted.get(print.id) &&
+        wanted.get(print.id) === oracleOf(print) &&
+        faceImageUrls(print).length > 1
+      )
+        found.set(print.id, print);
+  }
+  return found;
 }
 
 // Which token/emblem printing id (as referenced in `all_parts`) belongs to

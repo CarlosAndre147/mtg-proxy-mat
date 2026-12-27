@@ -102,3 +102,30 @@ test("a deck file takes the pictures and texts, and gives them back", async () =
   const strange = { photos: { x: picture, [PHOTO]: "https://example.com/a.png" }, decks: [{ cards: [{}] }] };
   assert.equal(context.api.unpack(strange).photos.size, 0);
 });
+
+test("the scan without its words is made once for each set of words", () => {
+  const released = [],
+    context = { releaseImage: (canvas) => canvas && released.push(canvas) };
+  vm.runInNewContext(
+    source.slice(source.indexOf("function bareScans"), source.indexOf("// One image of a card with the words")) +
+      ";scans = bareScans(2);",
+    context,
+  );
+  const { scans } = context;
+  let made = 0;
+  const get = (key) => scans.get(key, () => (made++, { canvas: key }));
+  assert.equal(get("name"), get("name"));
+  get("text");
+  assert.equal(made, 2);
+  // Those used last stay, and the memory of the others is given back.
+  get("name");
+  get("both");
+  assert.deepEqual(released, ["text"]);
+  get("name");
+  assert.equal(made, 3);
+  // A frame that is not known is not looked at again either.
+  assert.equal(scans.get("odd", () => null), null);
+  assert.equal(scans.get("odd", () => assert.fail("asked twice")), null);
+  scans.clear();
+  assert.deepEqual(released.sort(), ["both", "name", "text"]);
+});

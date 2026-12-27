@@ -152,13 +152,16 @@ function letterBase(ctx, usual, start, end, cap) {
   return (y + best.at) / H;
 }
 
-// False when it is not sure to be there and its letters are not either.
-function paintBarOf(ctx, bar, ...words) {
-  if (bar.sure !== false || !bar.tops) return paintBarAt(ctx, bar, ...words);
-  return bar.tops.some((top) => {
+// Takes the printed words off a bar, and gives back what writes others there. Null when
+// it is not sure to be there and its letters are not either.
+function clearBarOf(ctx, bar, printed, coins) {
+  if (bar.sure !== false || !bar.tops) return clearBarAt(ctx, bar, printed, coins);
+  for (const top of bar.tops) {
     bar.top = top;
-    return paintBarAt(ctx, bar, ...words);
-  });
+    const write = clearBarAt(ctx, bar, printed, coins);
+    if (write) return write;
+  }
+  return null;
 }
 // Whether there are letters right before the place where they should start: the bar is
 // not the one it seems, and the first one would stay cut in two.
@@ -179,13 +182,13 @@ function contrastOn({ strip: { data }, ink }) {
   for (let i = 0; i < data.length; i += 44) bar.push(lightOf(data[i], data[i + 1], data[i + 2]));
   return Math.abs(lightOf(...ink.match(/\d+/g).map(Number)) - bar.sort((a, b) => a - b)[bar.length >> 1]);
 }
-function paintBarAt(ctx, bar, text, printed, coins) {
+function clearBarAt(ctx, bar, printed, coins) {
   const { width: W, height: H } = ctx.canvas,
     { height, start, cap, coin, center } = bar,
     natural = titleLine(ctx, printed, cap * H, Infinity).width / W;
   if (bar.sure === false && !center) {
     const found = letterBase(ctx, bar.top + bar.base, start, Math.min(bar.end, start + natural), cap);
-    if (found === null) return false;
+    if (found === null) return null;
     bar.top = found - bar.base;
   }
   const { top } = bar,
@@ -206,16 +209,17 @@ function paintBarAt(ctx, bar, text, printed, coins) {
         H,
         { area: [left, top + edge, right, bottom], size: height * 0.7, avoid: [] },
         { light: bar.plate || bar.plain },
-      ),
-      line = titleLine(ctx, text, cap * H, (right - left) * W * 0.94);
-    ctx.save();
-    ctx.translate(center * W - line.width / 2, (top + height / 2 + cap / 2 + (bar.drop || 0)) * H);
-    ctx.scale(line.squeeze, 1);
-    ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = ink;
-    ctx.fillText(text, 0, 0);
-    ctx.restore();
-    return true;
+      );
+    return (ctx, text) => {
+      const line = titleLine(ctx, text, cap * H, (right - left) * W * 0.94);
+      ctx.save();
+      ctx.translate(center * W - line.width / 2, (top + height / 2 + cap / 2 + (bar.drop || 0)) * H);
+      ctx.scale(line.squeeze, 1);
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = ink;
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    };
   }
   const frame = {
     title: [start - (bar.dot ? 0.005 : 0.012), top + edge, end + 0.006, bottom],
@@ -225,21 +229,21 @@ function paintBarAt(ctx, bar, text, printed, coins) {
     wide: 1.01,
     base: top + bar.base,
   };
-  if (bar.odd && start < 0.1 && startsBefore(ctx, start, top + bar.base, cap)) return false;
+  if (bar.odd && start < 0.1 && startsBefore(ctx, start, top + bar.base, cap)) return null;
   const erase = () => {
     const erased = eraseTitle(ctx, W, H, frame, { mana: 0, printed: [printed + "n"] });
     // On a bar of gold the shadow of white letters is all that stands out.
     if (bar.pale && contrastOn(erased) < 60) erased.ink = bar.pale;
     return erased;
   };
-  const room = Math.min(natural, end - start) * W;
+  const writer = (erased) => (ctx, text) => paintTitle(ctx, W, H, frame, text, erased),
+    room = Math.min(natural, end - start) * W;
   if (bar.sure !== false) {
     const erased = erase();
     // Letters somewhere else on the bar: it is not the one it seems.
     if (erased.from === null || erased.from - start * W > 0.03 * W || Math.abs((erased.to - erased.from) / room - 1) > 0.38)
-      return false;
-    paintTitle(ctx, W, H, frame, text, erased);
-    return true;
+      return null;
+    return writer(erased);
   }
   const y = Math.round(frame.title[1] * H),
     before = ctx.getImageData(0, y, W, Math.round(height * H));
@@ -251,13 +255,11 @@ function paintBarAt(ctx, bar, text, printed, coins) {
       erased.from !== null &&
       Math.abs(erased.from - start * W) < 0.016 * W &&
       Math.abs((erased.to - erased.from) / room - 1) < 0.2
-    ) {
-      paintTitle(ctx, W, H, frame, text, { ...erased, start: erased.from });
-      return true;
-    }
+    )
+      return writer({ ...erased, start: erased.from });
     ctx.putImageData(before, 0, y);
   }
-  return false;
+  return null;
 }
 
 // The thin line printed between two paragraphs, or the middle of the gap.
@@ -302,95 +304,99 @@ function evened(pieces, printed) {
   }));
 }
 
-function paintBoxOf(ctx, box, pieces, printed, { lang, watermark, light, flavor = "", own }) {
-  if (own) pieces = evened(pieces, printed);
+// Takes the printed text out of a box, and gives back what writes other `pieces` in it.
+// Null when it stays as it was.
+function clearBoxOf(ctx, box, pieces, printed, { lang, watermark, light, own }) {
   const { width: W, height: H } = ctx.canvas,
     symbols = printed.some((piece) => /\{/.test(piece.text + (piece.end || ""))),
     before = box.rows ? ctx.getImageData(0, 0, W, H) : null,
     erased = eraseText(ctx, W, H, box, { symbols, bar: !box.rows, watermark, light }),
     // Some editions of the same card have the text in the middle and others do not.
-    centered = box.centered || (box.either && erased.start !== null && erased.start - box.text[0] * W > 0.02 * W);
-  if (!box.rows && !centered) {
-    const { length } = printed.map((piece) => piece.text).join("\n") + flavor;
-    paintText(ctx, W, H, box, {
-      rules: pieces.map((piece) => piece.text).join("\n"),
-      flavor,
-      // A line or two do not tell how large they are.
-      like: length > 60 ? length : 0,
-      frame: {},
-      erased,
-      lang,
-    });
-    return;
-  }
+    centered = box.centered || (box.either && erased.start !== null && erased.start - box.text[0] * W > 0.02 * W),
+    fitted = (some) => (own ? evened(some, printed) : some),
+    whole = (some) => some.map((piece) => piece.text).join("\n");
+  if (!box.rows && !centered)
+    return (ctx, pieces, flavor = "") => {
+      const { length } = whole(printed) + flavor;
+      paintText(ctx, W, H, box, {
+        rules: whole(fitted(pieces)),
+        flavor,
+        // A line or two do not tell how large they are.
+        like: length > 60 ? length : 0,
+        frame: {},
+        erased,
+        lang,
+      });
+    };
   const [left, top, right, bottom] = box.text;
   let places = box.rows ? TextScan.paragraphs(erased.found, printed.length) : [[top * H - erased.y, bottom * H - erased.y]];
   // Without a place for each one the printed text says more than a guess.
-  if (!places || pieces.length !== printed.length) {
+  if (!places || fitted(pieces).length !== printed.length) {
     if (before) ctx.putImageData(before, 0, 0);
-    return;
+    return null;
   }
-  if (box.together) {
-    const first = pieces.findIndex((piece) => piece.beside),
-      join = (list, one) => [one(list.slice(0, first)), ...list.slice(first)];
-    if (first > 1) {
-      pieces = join(pieces, (some) => ({ text: some.map((piece) => piece.text).join("\n") }));
-      places = join(places, (some) => [some[0][0], some.at(-1)[1]]);
-    }
-  }
-  const pen = textPen(ctx, APART, lang),
-    texts = box.rows ? pieces : [{ text: pieces.map((piece) => piece.text).join("\n") }],
-    from = (piece) => (piece.beside ? 0.118 : piece.left || left) * W,
+  // The pieces before the first with a place beside it can be one paragraph.
+  const joined = box.together ? fitted(pieces).findIndex((piece) => piece.beside) : 0,
+    textsOf = (some) => {
+      if (!box.rows) return [{ text: whole(fitted(some)) }];
+      const all = fitted(some);
+      return joined > 1 ? [{ text: whole(all.slice(0, joined)) }, ...all.slice(joined)] : all;
+    };
+  if (joined > 1) places = [[places[0][0], places[joined - 1][1]], ...places.slice(joined)];
+  const from = (piece) => (piece.beside ? 0.118 : piece.left || left) * W,
+    usual = textsOf(pieces),
     limits = [top * H];
   for (let i = 1; i < places.length; i++)
     limits.push(
       dividerIn(
         before,
-        Math.round(from(texts[i])),
+        Math.round(from(usual[i])),
         Math.round(right * W),
         Math.round(erased.y + places[i - 1][1]) + 2,
         Math.round(erased.y + places[i][0]) - 2,
       ),
     );
   limits.push(bottom * H);
-  const lay = (size) =>
-    texts.map((piece, i) =>
-      CardText.fit(box.italic ? "" : piece.text, box.italic ? piece.text : "", {
-        size,
-        leading: LEADING,
-        left: from(piece),
-        top: limits[i] + 0.002 * H,
-        right: right * W,
-        bottom: limits[i + 1] - 0.002 * H,
-        avoid: box.avoid.map(([a, b, c, d]) => [a * W, b * H, c * W, d * H]).filter((corner) => corner[0] > left * W),
-        measure: pen.measure,
-      }),
-    );
   const long = printed.reduce((sum, piece) => sum + piece.text.length, 0) > 60,
-    largest = Math.min((box.size * H) / LEADING, erased.pitch && long ? (erased.pitch * 1.06) / LEADING : Infinity),
+    largest = Math.min((box.size * H) / LEADING, erased.pitch && long ? (erased.pitch * 1.06) / LEADING : Infinity);
+  return (ctx, pieces) => {
+    const pen = textPen(ctx, APART, lang),
+      texts = textsOf(pieces);
+    const lay = (size) =>
+      texts.map((piece, i) =>
+        CardText.fit(box.italic ? "" : piece.text, box.italic ? piece.text : "", {
+          size,
+          leading: LEADING,
+          left: from(piece),
+          top: limits[i] + 0.002 * H,
+          right: right * W,
+          bottom: limits[i + 1] - 0.002 * H,
+          avoid: box.avoid.map(([a, b, c, d]) => [a * W, b * H, c * W, d * H]).filter((corner) => corner[0] > left * W),
+          measure: pen.measure,
+        }),
+      );
     // A heading has a strip of its own and does not make the rest smaller.
-    size = Math.min(...lay(largest).map((laid, i) => (texts[i].end ? largest : laid.size))),
-    all = lay(size * 1.0001);
-  ctx.save();
-  ctx.fillStyle = erased.ink;
-  all.forEach((laid, i) => {
-    // In the middle of where it was printed, as far as there is room.
-    if (box.rows) {
-      const middle = erased.y + (places[i][0] + places[i][1]) / 2,
-        room = [limits[i] - laid.top, limits[i + 1] - laid.top - laid.height],
-        move = Math.min(Math.max(middle - laid.top - laid.height / 2, room[0]), room[1]);
-      if (room[0] < room[1]) for (const line of laid.lines) line.y += move;
-    }
-    drawLines(ctx, laid, pen, (line) =>
-      centered ? ((left + right) * W - line.width) / 2 : from(texts[i]),
-    );
-    const { end } = texts[i];
-    if (end && laid.lines.length) {
-      ctx.font = `700 ${laid.size}px ${textFont(lang)}`;
-      ctx.fillText(end, right * W - ctx.measureText(end).width, laid.lines[0].y + laid.pitch * 0.74);
-    }
-  });
-  ctx.restore();
+    const size = Math.min(...lay(largest).map((laid, i) => (texts[i].end ? largest : laid.size))),
+      all = lay(size * 1.0001);
+    ctx.save();
+    ctx.fillStyle = erased.ink;
+    all.forEach((laid, i) => {
+      // In the middle of where it was printed, as far as there is room.
+      if (box.rows) {
+        const middle = erased.y + (places[i][0] + places[i][1]) / 2,
+          room = [limits[i] - laid.top, limits[i + 1] - laid.top - laid.height],
+          move = Math.min(Math.max(middle - laid.top - laid.height / 2, room[0]), room[1]);
+        if (room[0] < room[1]) for (const line of laid.lines) line.y += move;
+      }
+      drawLines(ctx, laid, pen, (line) => (centered ? ((left + right) * W - line.width) / 2 : from(texts[i])));
+      const { end } = texts[i];
+      if (end && laid.lines.length) {
+        ctx.font = `700 ${laid.size}px ${textFont(lang)}`;
+        ctx.fillText(end, right * W - ctx.measureText(end).width, laid.lines[0].y + laid.pitch * 0.74);
+      }
+    });
+    ctx.restore();
+  };
 }
 
 // The places on one image of a card for `said`, the text of each face. What the person
@@ -416,38 +422,32 @@ function placesFor(card, print, side, printed, said, own) {
   };
 }
 
-// One image of a card with the words of `texts` ({ name, type, text } of each face, and
-// for the person's own cards `flavor`) on a canvas, or null when its frame is not a
-// known one. What is not there stays as printed: by `printed`, or else in English.
-// `lying` gives it on its side. Under the names that changed there is room for a
-// small plate, in `plaques`.
-function paintWords(bitmap, { card, print, side = 0, texts, lang, lying = false, printed, own = false, size }) {
-  const faces = card.card_faces?.length ? card.card_faces : [card],
-    effects = print.frame_effects || [],
+// The scan without the words that `texts` replaces, what writes others in each of those
+// places, and where the small plates go. Null when the frame is not a known one.
+function clearWords(bitmap, { card, print, side, texts, lang, lying, printed, own, size, faces, places, views }) {
+  const effects = print.frame_effects || [],
     // These come in many shapes, some of them with the usual bars.
     odd = print.full_art || effects.some((effect) => /^(showcase|etched|shatteredglass)$/.test(effect)),
     // The latest ones have the symbol of the set only on the front.
     bare = side && print.layout === "transform" && print.released_at > "2021-07" && !effects.includes("compasslanddfc"),
-    was = faces.map((face, i) => printed?.[i]?.text ?? (face.oracle_text || "")),
-    said = was.map((text, i) => (own ? texts[i]?.text ?? text : texts[i]?.text || text)),
-    { places, views } = placesFor(card, print, side, was, said, own) || {};
-  if (!views) return null;
-  // A side with an image of its own is the only one on it.
-  const single = views.every((view) => view.parts.every((part) => part.face === 0)),
-    plaques = [];
+    // A side with an image of its own is the only one on it.
+    single = views.every((view) => view.parts.every((part) => part.face === 0)),
+    plaques = [],
+    writers = [];
   const [W, H] = size || [
     Math.max(PAINTED_WIDTH, bitmap.width),
     Math.max(Math.round((PAINTED_WIDTH * 88) / 63), bitmap.height),
   ];
   let canvas = turnedCanvas(bitmap, 0, W, H);
   for (const [v, view] of views.entries()) {
-    const turned = turnedCanvas(canvas, view.turn, W, H),
+    const turned = turnedTo(canvas, view.turn),
       ctx = turned.getContext("2d", { willReadFrequently: true });
     if (!settleBars(turned, view.parts)) return null;
     for (const [p, part] of view.parts.entries()) {
       const at = single ? side : part.face,
         face = faces[at] || faces[0],
-        words = texts[at] || {};
+        words = texts[at] || {},
+        keep = (write) => write && writers.push({ v, p, at, turn: view.turn, write });
       if (part.kind === "bar") {
         // The name of the Godzilla cards and the like is not the one translated.
         const alias = part.what === "name" && aliasOn(print, at),
@@ -470,12 +470,14 @@ function paintWords(bitmap, { card, print, side = 0, texts, lang, lying = false,
         if (!text) {
           if (part.sure !== false || !leads) continue;
           const scan = ctx.getImageData(0, 0, W, H);
-          if (!paintBarOf(ctx, part, before, before, coins)) return null;
+          if (!clearBarOf(ctx, part, before, coins)) return null;
           ctx.putImageData(scan, 0, 0);
         }
-        if (!text || paintBarOf(ctx, part, text, before, coins)) {
+        const write = text && clearBarOf(ctx, part, before, coins);
+        if (!text || write) {
           if (leads) for (const box of view.parts) if (box.under === "type") moveDown(box, part.top - top);
           if (!text) continue;
+          keep(write);
           if (part.what === "name" && part.plaque !== false)
             plaques.push({ turn: view.turn, text: printed?.[at]?.name || before, ...plaqueUnder(part) });
           continue;
@@ -484,24 +486,82 @@ function paintWords(bitmap, { card, print, side = 0, texts, lang, lying = false,
         if (part.what === "type" && print.full_art && /^Basic /.test(face.type_line)) continue;
         return null;
       } else if (own ? words.text !== undefined : words.text)
-        paintBoxOf(ctx, part, part.pieces, places[v].parts[p].pieces, {
-          lang,
-          own,
-          flavor: words.flavor,
-          watermark: !!(face.watermark || print.watermark || print.promo_types?.includes("fnm")),
-          light: effects.includes("inverted"),
-        });
+        keep(
+          clearBoxOf(ctx, part, part.pieces, places[v].parts[p].pieces, {
+            lang,
+            own,
+            watermark: !!(face.watermark || print.watermark || print.promo_types?.includes("fnm")),
+            light: effects.includes("inverted"),
+          }),
+        );
     }
-    if (lying && view.turn === 90) return { canvas: turned, plaques };
-    canvas = turnedCanvas(turned, 360 - view.turn, turned.width, turned.height);
+    if (lying && view.turn === 90) return { canvas: turned, turn: 90, writers, plaques };
+    canvas = turnedTo(turned, 360 - view.turn);
   }
-  return { canvas, plaques };
+  return { canvas, turn: 0, writers, plaques };
+}
+// The same canvas when it already is that way up.
+const turnedTo = (canvas, turn) => (turn % 360 ? turnedCanvas(canvas, turn, canvas.width, canvas.height) : canvas);
+
+// Scans without some of their words, by which ones: name, text or both. They are large,
+// so only the last few stay.
+function bareScans(most = 3) {
+  const kept = new Map(),
+    drop = (key) => {
+      releaseImage(kept.get(key)?.canvas);
+      kept.delete(key);
+    };
+  return {
+    get(key, make) {
+      const bare = kept.has(key) ? kept.get(key) : make();
+      kept.delete(key);
+      kept.set(key, bare);
+      if (kept.size > most) drop(kept.keys().next().value);
+      return bare;
+    },
+    clear: () => [...kept.keys()].forEach(drop),
+  };
+}
+
+// One image of a card with the words of `texts` ({ name, type, text } of each face, and
+// for the person's own cards `flavor`) on a canvas, or null when its frame is not a
+// known one. What is not there stays as printed: by `printed`, or else in English.
+// `lying` gives it on its side. Under the names that changed there is room for a
+// small plate, in `plaques`. Taking the printed words out is the slow part: `memo`
+// (bareScans) keeps the scan without them, for the next words in the same places.
+function paintWords(bitmap, about) {
+  const { card, print, side = 0, texts, lying = false, printed, own = false, memo } = about,
+    faces = card.card_faces?.length ? card.card_faces : [card],
+    was = faces.map((face, i) => printed?.[i]?.text ?? (face.oracle_text || "")),
+    said = was.map((text, i) => (own ? texts[i]?.text ?? text : texts[i]?.text || text)),
+    { places, views } = placesFor(card, print, side, was, said, own) || {};
+  if (!views) return null;
+  const key = JSON.stringify([
+    faces.map((_, i) => [!!texts[i]?.name, !!texts[i]?.type, own ? texts[i]?.text !== undefined : !!texts[i]?.text]),
+    views,
+  ], (name, value) => (name === "pieces" ? value.map((piece) => [piece.beside, piece.left, !!piece.end]) : value));
+  const clear = () => clearWords(bitmap, { ...about, side, lying, own, faces, places, views }),
+    bare = memo ? memo.get(key, clear) : clear();
+  if (!bare) return null;
+  // Without a memo nobody needs it clear again.
+  let canvas = memo ? turnedCanvas(bare.canvas, 0, bare.canvas.width, bare.canvas.height) : bare.canvas;
+  for (const { v, p, at, turn, write } of bare.writers) {
+    const part = views[v].parts[p],
+      words = texts[at] || {},
+      away = (turn - bare.turn + 360) % 360,
+      turned = turnedTo(canvas, away),
+      ctx = turned.getContext("2d", { willReadFrequently: true });
+    if (part.kind === "bar") write(ctx, words[part.what]);
+    else write(ctx, part.pieces, words.flavor);
+    canvas = turnedTo(turned, 360 - away);
+  }
+  return { canvas, plaques: bare.plaques };
 }
 // Where that plate goes, as fractions of the view the bar is on.
 const plaqueUnder = ({ top, height, start, end, center, plaque }) => ({
   top: top + height - 0.003,
   middle: center || 0.5,
-  room: 0.71,
+  room: 0.8,
   ...(plaque === "bar" && { middle: (start + end) / 2, room: (end - start) * 0.86 }),
   ...plaque,
 });

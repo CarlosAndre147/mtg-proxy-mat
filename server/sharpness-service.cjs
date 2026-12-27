@@ -1,5 +1,6 @@
 /* POST /api/sharpness: measures missing scans in the background and stores them.
- * Only takes Scryfall ids; the image address is built here. */
+ * Only takes Scryfall ids, with ":back" after one for the other face of the card;
+ * the image address is built here. */
 "use strict";
 const {
   ApiError,
@@ -10,10 +11,12 @@ const {
 } = require("./http.cjs");
 const sharpness = require("./sharpness.cjs");
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const imageUrl = (id) =>
-  `https://cards.scryfall.io/large/front/${id[0]}/${id[1]}/${id}.jpg`;
+const SCAN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(:back)?$/i;
+const imageUrl = (scan) => {
+  const [id, side = "front"] = scan.split(":");
+  return `https://cards.scryfall.io/large/${side}/${id[0]}/${id[1]}/${id}.jpg`;
+};
 const DAY = 86400000;
 
 function loadSharp() {
@@ -121,7 +124,7 @@ function createSharpness({
     if (
       !Array.isArray(ids) ||
       ids.length > 60 ||
-      !ids.every((id) => typeof id === "string" && UUID.test(id))
+      !ids.every((id) => typeof id === "string" && SCAN.test(id))
     )
       throw new ApiError(400, "unsupported");
     const items = {},

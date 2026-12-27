@@ -192,11 +192,10 @@ function drawHelper(bitmap, english, texts, lang) {
     printed = piecesOf(english.oracle_text || ""),
     said = evened(piecesOf(texts.text || ""), printed);
   if (texts.text && texts.text !== english.oracle_text)
-    for (const box of look.boxes || [])
-      paintBoxOf(ctx, box, said.slice(box.from, box.to), printed.slice(box.from, box.to), {
-        lang,
-        own: true,
-        light: box.light,
-      });
+    for (const box of look.boxes || []) {
+      const pieces = said.slice(box.from, box.to),
+        write = clearBoxOf(ctx, box, pieces, printed.slice(box.from, box.to), { lang, own: true, light: box.light });
+      write?.(ctx, pieces);
+    }
   return canvasJpeg(canvas);
 }

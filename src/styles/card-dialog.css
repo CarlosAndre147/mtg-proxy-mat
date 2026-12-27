@@ -150,7 +150,8 @@
   margin-top: 12px;
 }
 .card-editions-title,
-#card-editions .thumb-path {
+#card-editions .thumb-path,
+#card-editions .thumb-top {
   margin-top: 20px;
   font-size: 14px;
   font-weight: 700;
@@ -194,6 +195,45 @@
   gap: 8px;
   color: var(--muted);
   font-size: 13.5px;
+}
+/* The steps, with the mark of the back at the end of the line. */
+.thumb-top {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+#card-editions .thumb-top .thumb-path {
+  flex: none;
+  margin-top: 0;
+}
+/* On a phone the two share the line for as long as they fit. */
+@media (max-width: 400px) {
+  .thumb-top {
+    column-gap: 10px;
+  }
+  .thumb-top .thumb-path {
+    gap: 5px;
+  }
+  .thumb-top .thumb-path span + span::before {
+    margin-right: 5px;
+  }
+}
+.own-back {
+  /* Room for a finger, without pushing the lines around it. */
+  margin-block: -10px;
+  padding-block: 10px;
+  font-weight: 400;
+  cursor: pointer;
+  transition:
+    opacity 0.18s ease-out,
+    visibility 0.18s;
+}
+.own-back.is-away {
+  opacity: 0;
+  visibility: hidden;
 }
 .thumb-path span + span::before {
   content: "›";

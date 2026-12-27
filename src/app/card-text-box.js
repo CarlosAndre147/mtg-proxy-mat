@@ -21,10 +21,10 @@ const textFont = (lang) =>
 // The text printed on one side: in the language of the edition when it is
 // known, in the one it was translated to, or else in English.
 function printedTextOf(entry, index) {
-  const print = entry.prints[entry.printIndex],
+  const print = printOn(entry, index),
     face = print.card_faces?.[index] || print,
     english = entry.english?.card_faces?.[index] || entry.english || face,
-    translated = printNeedsOverlay(entry) ? entry.overlayTexts?.[index]?.text : null,
+    translated = printNeedsOverlay(asSide(entry, index)) ? entry.overlayTexts?.[index]?.text : null,
     rules = translated || face.printed_text || face.oracle_text || english.oracle_text || "",
     type = english.type_line || face.type_line || "";
   return {

@@ -19,6 +19,7 @@ window.CustomArtUI = (() => {
     },
     zoom = $("art-zoom"),
     message = $("art-message");
+  const idle = window.requestIdleCallback || ((run) => setTimeout(run, 200));
   let work = null; // the card being changed and how it stands
 
   const frameNow = () =>
@@ -147,11 +148,13 @@ window.CustomArtUI = (() => {
     });
   }
   // The frame with the name is the slow part, so it is made again only when
-  // the name or the kind of picture changes.
+  // the name or the kind of picture changes. `took` is how long the last one did.
+  let took = 0;
   async function makeFrame() {
     const here = work,
       wanted = (here.wanted = {}),
-      { fit } = here.side;
+      { fit } = here.side,
+      started = performance.now();
     let frame;
     try {
       frame = await sideFrame(
@@ -178,6 +181,7 @@ window.CustomArtUI = (() => {
         return makeFrame();
       }
     }
+    took = performance.now() - started;
     releaseImage(here.frame);
     here.frame = frame;
     if (frame.writes) here.writes = frame.writes;
@@ -187,6 +191,20 @@ window.CustomArtUI = (() => {
     sync();
     draw();
   }
+  // Taking the printed words off the scan is slow only the first time, so it is done
+  // before the first letter of a new `name` or `text`.
+  function getReady(key) {
+    const { card, faces, native, index, side } = work,
+      ahead = { ...side, ...(side.second && { second: { ...side.second } }) },
+      words = work.half ? (ahead.second ||= { name: "" }) : ahead;
+    if (!places() || (key === "text" && !places().text) || words[key]) return;
+    words[key] = key === "text" ? usual(key) + " " : printedName() + ".";
+    sideFrame(card, faces, native, index, ahead, false).then(releaseImage, console.error);
+  }
+  form.addEventListener("focusin", (e) => {
+    const key = { "art-name": "name", "art-text": "text" }[e.target.id];
+    if (key) idle(() => work && getReady(key));
+  });
   function tell(text, wrong = false) {
     message.textContent = text;
     message.classList.toggle("error-text", wrong);
@@ -408,10 +426,11 @@ window.CustomArtUI = (() => {
     name.focus();
     changed(0);
   });
+  // Letter by letter where the card keeps up, or else at the first pause.
   function changed(wait = 140) {
     sync();
     clearTimeout(typing);
-    typing = setTimeout(() => work && makeFrame(), wait);
+    typing = setTimeout(() => work && makeFrame(), took < 40 ? 0 : wait);
   }
   for (const [key, field] of Object.entries(texts)) {
     $(`art-${key}`).addEventListener("input", () => {
@@ -468,7 +487,7 @@ window.CustomArtUI = (() => {
   // person gave up; it says whether that worked.
   async function open(card, index, { photo: chosen, done }) {
     close();
-    const print = card.prints[card.printIndex],
+    const print = printOn(card, index),
       kept = card.customArt?.[index],
       window = CustomArt.frameOf(print, index) && !card.rotated;
     work = {
@@ -513,6 +532,7 @@ window.CustomArtUI = (() => {
     // Without a window or a picture yet, the printed card is what there is.
     await makeFrame();
     if (work !== here) return;
+    for (const key of ["name", "text"]) idle(() => work === here && getReady(key));
     if (chosen) use(chosen);
     else
       (here.photo
