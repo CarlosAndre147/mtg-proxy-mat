@@ -15,9 +15,12 @@ button {
     border-color 0.14s,
     transform 0.12s ease-out;
 }
-button:hover:not(:disabled) {
-  background: var(--panel-2);
-  border-color: var(--border-strong);
+/* Only for a mouse: after a tap it would stay on whatever comes under the finger. */
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    background: var(--panel-2);
+    border-color: var(--border-strong);
+  }
 }
 button:active:not(:disabled) {
   transform: translateY(1px);
@@ -45,9 +48,11 @@ button.primary,
   :is(button.primary, .action) {
   --accent: var(--ink);
 }
-button.primary:hover:not(:disabled),
-.action:hover {
-  background: #ffd21f;
+@media (hover: hover) {
+  button.primary:hover:not(:disabled),
+  .action:hover {
+    background: #ffd21f;
+  }
 }
 button.primary:active:not(:disabled),
 .action:active {
@@ -69,9 +74,11 @@ button.primary.secondary {
   font-weight: 600;
   box-shadow: none;
 }
-button.primary.secondary:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--panel-2);
+@media (hover: hover) {
+  button.primary.secondary:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: var(--panel-2);
+  }
 }
 button.quiet,
 button.icon-button {
@@ -79,10 +86,12 @@ button.icon-button {
   color: var(--muted);
   font-weight: 500;
 }
-button.quiet:hover:not(:disabled),
-button.icon-button:hover:not(:disabled) {
-  border-color: transparent;
-  color: var(--text);
+@media (hover: hover) {
+  button.quiet:hover:not(:disabled),
+  button.icon-button:hover:not(:disabled) {
+    border-color: transparent;
+    color: var(--text);
+  }
 }
 button.quiet {
   text-decoration: underline;
@@ -319,9 +328,11 @@ label {
   font-weight: 500;
   white-space: nowrap;
 }
-.segmented button:hover:not(:disabled) {
-  background: none;
-  color: var(--text);
+@media (hover: hover) {
+  .segmented button:hover:not(:disabled) {
+    background: none;
+    color: var(--text);
+  }
 }
 .segmented button[aria-pressed="true"] {
   border-bottom-color: currentColor;
