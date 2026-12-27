@@ -198,7 +198,15 @@ window.SheetsUI = (() => {
       img.alt = "";
       img.decoding = "async";
       img.draggable = false;
-      place.append(img);
+      // A card of two faces has each one in its own place.
+      place.append(
+        img,
+        fillFindNames(
+          el("span"),
+          slot.card,
+          slot.card.faces.length > 1 ? faceOf(slot) : null,
+        ),
+      );
       paper.append(place);
       slots.set(place, slot);
       images.push([img, cardPreviewUrl(slot.card, faceOf(slot))]);

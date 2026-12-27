@@ -197,6 +197,7 @@
   "workbench.helpCredits": "Ayuda y créditos",
   "workbench.previewPdf": "Vista previa del PDF",
   "workbench.downloadPdf": "Descargar PDF",
+  "workbench.partInPdf": "{n} de {total} en el PDF",
   "workbench.filter.all": "Todas",
   "workbench.filter.deck": "Mazo",
   "workbench.filter.lands": "Tierras",

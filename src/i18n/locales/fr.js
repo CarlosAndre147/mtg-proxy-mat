@@ -197,6 +197,7 @@
   "workbench.helpCredits": "Aide et crédits",
   "workbench.previewPdf": "Aperçu du PDF",
   "workbench.downloadPdf": "Télécharger le PDF",
+  "workbench.partInPdf": "{n} sur {total} dans le PDF",
   "workbench.filter.all": "Tout",
   "workbench.filter.deck": "Deck",
   "workbench.filter.lands": "Terrains",

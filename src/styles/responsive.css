@@ -411,12 +411,17 @@
   }
   .deck-bar #card-search {
     order: 2;
-    flex: 1 1 calc(100% - 150px);
+    flex: 1 1 max(80px, 100% - 270px);
     min-width: 0;
     max-width: none;
     margin: 0;
   }
-  .deck-bar #card-filter-select {
+  @container review (min-width: 480px) {
+    .deck-bar #card-search {
+      flex-basis: calc(100% - 370px);
+    }
+  }
+  .deck-bar :is(#add-card, #card-filter-select) {
     order: 3;
   }
   .deck-bar .card-zoom {
@@ -474,6 +479,11 @@
   }
   .deck-bar #card-filter-select {
     flex: 0 1 auto;
+  }
+  @media (max-width: 359px) {
+    .deck-bar #card-filter-select {
+      flex: 1 1 96px;
+    }
   }
   .deck-bar .icon-button {
     margin: 0 -8px 0 -4px;
@@ -625,7 +635,7 @@
   }
   /* The groups are already named down the page: the search stays. */
   @container review (max-width: 500px) {
-    .deck-bar #card-filter-select {
+    .deck-bar #card-filters + #card-filter-select {
       display: none;
     }
   }

@@ -197,6 +197,7 @@
   "workbench.helpCredits": "Hilfe und Credits",
   "workbench.previewPdf": "PDF-Vorschau",
   "workbench.downloadPdf": "PDF herunterladen",
+  "workbench.partInPdf": "{n} von {total} im PDF",
   "workbench.filter.all": "Alle",
   "workbench.filter.deck": "Deck",
   "workbench.filter.lands": "Länder",

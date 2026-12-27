@@ -197,6 +197,7 @@
   "workbench.helpCredits": "ヘルプとクレジット",
   "workbench.previewPdf": "PDFをプレビュー",
   "workbench.downloadPdf": "PDFをダウンロード",
+  "workbench.partInPdf": "{total}枚中{n}枚がPDFに入る",
   "workbench.filter.all": "すべて",
   "workbench.filter.deck": "デッキ",
   "workbench.filter.lands": "土地",
