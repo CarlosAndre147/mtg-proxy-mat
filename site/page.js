@@ -7,23 +7,7 @@
       localStorage.setItem("proxy-mat-language", lang);
     } catch {}
   };
-  let initial = "";
-  try {
-    initial = localStorage.getItem("proxy-mat-account") || "";
-  } catch {}
-  if (initial) {
-    for (const node of all('[data-account="enter"]')) node.hidden = true;
-    for (const node of all('[data-account="home"]')) {
-      node.hidden = false;
-      node.firstElementChild.textContent = initial;
-    }
-  }
-  // How many decks are on the table, next to its name.
-  let deckCount = 0;
-  try {
-    deckCount = Number(localStorage.getItem("proxy-mat-has-decks")) || 0;
-  } catch {}
-  if (deckCount) for (const node of all("[data-table-count]")) node.textContent = deckCount;
+  Slots.watch();
   for (const link of all(".site-footer a[hreflang]"))
     link.addEventListener("click", () => rememberLanguage(link.hreflang));
   for (const select of all("select[data-languages]"))
@@ -136,27 +120,15 @@
       box = section.querySelector(".deck-types"),
       names = JSON.parse(controls.dataset.names),
       tag = document.documentElement.lang;
-    const icon = (symbol) => {
-      const i = document.createElement("i");
-      if (/^(\d+|x)$/.test(symbol)) i.textContent = symbol.toUpperCase();
-      else i.dataset.c = symbol.replace("/", "");
-      return i;
-    };
     const types = [...box.children].map((group) => ({
       key: group.dataset.type,
       title: group.querySelector("h3").firstChild.data.trim(),
     }));
     const cards = [...box.querySelectorAll("li")].map((li) => {
-      const button = li.querySelector("[data-card]"),
-        cost = document.createElement("span"),
-        colors = li.dataset.colors || "";
-      cost.className = "cost";
-      cost.ariaHidden = "true";
-      for (const [, symbol] of (li.dataset.cost || "").matchAll(/\{([^}]+)\}/g)) cost.append(icon(symbol));
-      (button || li).append(cost);
+      const colors = li.dataset.colors || "";
       return {
         li,
-        button,
+        button: li.querySelector("[data-card]"),
         copies: Number(li.querySelector("b")?.textContent) || 1,
         name: li.querySelector(".card-name").textContent,
         type: li.closest("[data-type]").dataset.type,
@@ -199,6 +171,7 @@
         for (const { button } of cards)
           if (button && !button.querySelector("img")) {
             const img = new Image(488, 680),
+              slot = document.createElement("span"),
               id = button.dataset.card;
             img.loading = "lazy";
             img.decoding = "async";
@@ -206,7 +179,9 @@
             img.src = `https://cards.scryfall.io/normal/front/${id[0]}/${id[1]}/${id}.jpg`;
             // Without its image the card keeps the name written on it.
             img.addEventListener("error", () => img.remove());
-            button.append(img);
+            slot.className = "slot";
+            slot.append(img);
+            button.append(slot);
           }
       box.replaceChildren(
         ...groups.flatMap(({ key, title }) => {
@@ -219,8 +194,12 @@
             size = Math.ceil(inside.length / piles);
           total.textContent = inside.reduce((n, c) => n + c.copies, 0);
           // A mana value alone is a number: it is drawn as the symbol of the game.
-          head.append(state.group === "cost" && key !== "Land" ? icon(title.replace("+", "")) : title, " ", total);
-          if (key === 7) head.firstChild.textContent = title;
+          if (state.group === "cost" && key !== "Land") {
+            const value = document.createElement("i");
+            value.textContent = title;
+            head.append(value);
+          } else head.append(title);
+          head.append(" ", total);
           group.append(head);
           for (let i = 0; i < piles; i++) {
             const ul = document.createElement("ul");
@@ -231,6 +210,7 @@
           return group;
         }),
       );
+      Slots.watch(box);
       box.style.setProperty("--groups", box.children.length);
       box.style.setProperty("--piles", box.querySelectorAll("ul").length);
     };
@@ -247,8 +227,8 @@
     });
     controls.addEventListener("change", (e) => choose({ [e.target.name]: e.target.value }));
     controls.addEventListener("submit", (e) => e.preventDefault());
-    controls.hidden = false;
-    draw();
+    // The page already comes by type and mana value.
+    if (state.view !== "text" || state.group !== "type" || state.sort !== "cost") draw();
   }
 
   // A deck released more than once swaps its cards, what goes to the table and
@@ -258,11 +238,15 @@
     const showVersion = (n) => {
       const { href, line } = versions[n].dataset;
       versions[n].checked = true;
+      // The small copy is of the first printing.
+      if (n) document.querySelector(".slot-first")?.remove();
       for (const el of all("[data-cards]")) {
         const id = el.dataset.cards.split(" ")[n];
         el.dataset.card = id;
-        for (const img of el.querySelectorAll("img"))
-          img.src = img.src.replace(/\/.\/.\/[0-9a-f-]{36}/, `/${id[0]}/${id[1]}/${id}`);
+        for (const img of el.querySelectorAll('img[src*="/front/"]')) {
+          const src = img.src.replace(/\/.\/.\/[0-9a-f-]{36}/, `/${id[0]}/${id[1]}/${id}`);
+          if (src !== img.src) Slots.change(img, src);
+        }
       }
       document.querySelector(".deck-say .action").href = href;
       document.querySelector(".deck-say .deck-from").textContent = line;
@@ -282,22 +266,18 @@
   const viewer = document.getElementById("card-view");
   if (viewer) {
     const cardName = (el) => {
-      const named = el.querySelector(".card-name") || el.querySelector("img");
+      const named = el.querySelector(".card-name") || el.querySelector("img:last-child");
       return named.alt || named.textContent;
     };
     const imageUrl = (id, size, side = "front") =>
       `https://cards.scryfall.io/${size}/${side}/${id[0]}/${id[1]}/${id}.jpg`;
-    const showImage = (target, src, alt) => {
-      const img = new Image();
-      img.alt = alt;
-      img.draggable = false;
-      img.src = src;
-      target.replaceChildren(img);
-    };
 
-    const peek = document.createElement("div");
+    const peek = document.createElement("div"),
+      peekSlot = document.createElement("div");
     peek.className = "card-peek";
     peek.popover = "manual";
+    peekSlot.className = "slot";
+    peek.append(peekSlot);
     viewer.before(peek);
     let hovered = null;
     const hidePeek = () => {
@@ -309,7 +289,9 @@
       if (el === hovered) return;
       if (!el) return hidePeek();
       hovered = el;
-      showImage(peek, imageUrl(el.dataset.card, "normal"), "");
+      // Beside another name it is another card, so the last one does not wait there.
+      peekSlot.replaceChildren();
+      Slots.show(peekSlot, imageUrl(el.dataset.card, "normal"));
       peek.showPopover();
       const r = el.getBoundingClientRect(),
         { offsetWidth: w, offsetHeight: h } = peek,
@@ -329,7 +311,10 @@
       flipped = false;
     const show = () => {
       const el = queue[current];
-      showImage(slot, imageUrl(el.dataset.card, "large", flipped ? "back" : "front"), cardName(el));
+      Slots.show(slot, imageUrl(el.dataset.card, "large", flipped ? "back" : "front"), {
+        alt: cardName(el),
+        first: flipped ? null : el.querySelector(".slot img:last-child"),
+      });
       document.getElementById("card-view-name").textContent = cardName(el);
       flip.hidden = !("back" in el.dataset);
       for (const b of viewer.querySelectorAll("[data-step]"))
@@ -349,6 +334,7 @@
       queue = [...el.closest("section, .deck-art").querySelectorAll("[data-card]")];
       current = queue.indexOf(el);
       flipped = false;
+      slot.replaceChildren();
       show();
       viewer.showModal();
     });
@@ -414,6 +400,7 @@
         (!f.n || (n && f.n.includes(n))) &&
         (!f.a || a.split(" ").includes(f.a)) &&
         terms.every((t) => text.includes(t));
+      li.classList.remove("later");
       li.hidden = !matches || ++found > limit;
     }
     for (const year of all(".precon-year")) year.hidden = !year.querySelector("li:not([hidden])");
@@ -455,9 +442,6 @@
     applyFilters();
     items.filter(({ li }) => !li.hidden)[firstNew]?.li.firstElementChild.focus({ preventScroll: true });
   });
-  // On a phone the filters start closed, with the list in view.
-  if (matchMedia("(max-width: 760px)").matches && !location.search)
-    form.querySelector("details").open = false;
   // Going back from a deck keeps as many as were showing.
   try {
     limit = Number(sessionStorage.getItem("precons:" + location.pathname)) || BATCH;
@@ -467,4 +451,5 @@
   } catch {}
   fillFromAddress();
   applyFilters();
+  document.documentElement.classList.remove("is-filtering");
 })();

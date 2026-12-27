@@ -1,0 +1,84 @@
+/* ---- Places ---- */
+
+/* The place of a card whose picture is on its way (slots.js). It has the size of
+ * the card from the start, so nothing around it moves. While the wait lasts one
+ * light crosses the window, and each place shows the stretch of it that passes
+ * there. The picture is only uncovered once it is whole. */
+.slot {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  overflow: clip;
+  border-radius: 4.6% / 3.3%;
+  background: var(--slot);
+}
+.slot > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.slot:is(.is-waiting, .is-arriving)::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: var(--slot);
+  pointer-events: none;
+}
+/* Those that arrive together are uncovered from the top left down. */
+.slot.is-arriving::before {
+  animation: uncover 0.24s ease-out var(--turn, 0ms) both;
+}
+@keyframes uncover {
+  to {
+    opacity: 0;
+  }
+}
+/* `--x` is how far the place is from where the light comes in. */
+.slot.is-lit::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * var(--x, 0px));
+  width: max(50vw, 260px);
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    var(--slot-shine) 50%,
+    transparent 85%
+  );
+  animation: cross 2.2s cubic-bezier(0.4, 0.1, 0.6, 0.9) infinite;
+  pointer-events: none;
+}
+@keyframes cross {
+  from {
+    transform: translateX(-100%);
+  }
+  60%,
+  to {
+    transform: translateX(calc(100vw + 20vh));
+  }
+}
+/* A smaller copy of the same card holds the place of the sharp one. */
+.slot > .slot-first,
+.slot > .slot-first + img {
+  position: absolute;
+  inset: 0;
+}
+.slot > .slot-first + img {
+  transition: opacity 0.2s ease-out;
+}
+.slot > img.is-late {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot.is-arriving::before {
+    animation-duration: 0.14s;
+    animation-delay: 0s;
+  }
+  .slot.is-lit::after {
+    display: none;
+  }
+}

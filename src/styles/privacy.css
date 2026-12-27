@@ -28,7 +28,7 @@
 }
 /* Fading in also keeps it from being taken for the main content (LCP). */
 @media (prefers-reduced-motion: no-preference) {
-  #privacy-notice:not(.is-waiting) {
+  #privacy-notice:not(.is-waiting, .is-first) {
     animation: notice-in 0.2s ease-out;
   }
 }

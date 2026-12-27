@@ -293,13 +293,10 @@ html[data-view="home"] .imp-options {
   line-height: 1.2;
   text-decoration: none;
 }
-.covers img {
-  display: block;
+.covers .slot {
   width: var(--card-w);
   height: var(--card-h);
   margin-bottom: 8px;
-  border-radius: 4.6% / 3.3%;
-  background: var(--slot);
   box-shadow: var(--contact);
 }
 .covers :is(b, a > span) {
@@ -316,10 +313,10 @@ html[data-view="home"] .imp-options {
   font-size: 12.5px;
 }
 @media (hover: hover) {
-  .covers img {
+  .covers .slot {
     transition: transform 0.14s ease-out;
   }
-  .covers a:hover img {
+  .covers a:hover .slot {
     transform: translateY(-2px);
   }
   .covers a:hover b {
@@ -488,6 +485,10 @@ html[data-view="table"] .review-workspace {
   padding: 8px 0;
   color: var(--muted);
   text-decoration: none;
+}
+/* One word is not worth the Cyrillic file on the pages in other languages. */
+:root:not(:lang(ru)) .site-footer [lang="ru"] {
+  font-family: "Overpass Fallback", "Overpass Fallback Android", system-ui, sans-serif;
 }
 .site-footer a:hover,
 .site-footer [aria-current] {
