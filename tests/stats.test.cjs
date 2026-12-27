@@ -66,6 +66,30 @@ test("the numbers open for the owner and for nobody else", options, async () => 
   assert.ok(!("owner" in (await (await s.as("a-visitor")("")).json()).account));
 });
 
+test("what the owner does on the site is not counted", options, async () => {
+  const s = await site(),
+    origin = `http://127.0.0.1:${s.app.server.address().port}`,
+    agent = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0 Safari/537.36" };
+  const counted = () => s.app.usage.db.prepare("SELECT name, sum(n) AS n FROM counts GROUP BY name ORDER BY name").all().map((row) => [row.name, row.n]);
+  const visit = async (who) => {
+    const headers = { ...agent, ...(who && { cookie: `__Host-session=token-${who}` }) };
+    s.app.usage.arrival({ method: "GET", headers: { ...headers, host: "x", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" } }, "/");
+    const sent = await fetch(origin + "/api/usage", {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json", "Sec-Fetch-Site": "same-origin" },
+      body: JSON.stringify({ v: 1, events: [["tool", { name: "history" }, 0]] }),
+    });
+    assert.equal(sent.status, 204);
+  };
+  await visit("the-owner");
+  assert.deepEqual(counted(), []);
+  await visit("a-visitor");
+  await visit("");
+  const totals = Object.fromEntries(counted());
+  assert.equal(totals["arrival.page"], 2);
+  assert.equal(Object.entries(totals).find(([name]) => name.startsWith("tool"))?.[1], 2);
+});
+
 test("to anyone but the owner the page is an address that does not exist", options, async () => {
   const s = await site();
   const root = path.dirname(s.app.usage.db.location());

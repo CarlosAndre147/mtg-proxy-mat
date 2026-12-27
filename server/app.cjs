@@ -65,7 +65,14 @@ function createApp({
   );
   // Statistics, in a database of their own.
   const usage = optional(() =>
-    require("./usage.cjs").createUsage({ root, dataDir, fetch: fetcher, ...usageOptions }),
+    require("./usage.cjs").createUsage({
+      root,
+      dataDir,
+      fetch: fetcher,
+      // The owner's own visits would only blur the numbers.
+      ignores: (req) => !!account?.ownerAsks(req),
+      ...usageOptions,
+    }),
   );
   const stats = optional(() =>
     usage && require("./stats.cjs").createStats({ db, usage: usage.db, root, dataDir, now: usageOptions?.now }),
