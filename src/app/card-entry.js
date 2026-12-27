@@ -20,7 +20,7 @@ function canOverlayPrint(card, print) {
     texts = faces.map((face) => face.oracle_text || "");
   return faces.some(
     (face, side) =>
-      !!HELPER_GEOM[face.name] ||
+      !!HELPER_CARDS[face.name] ||
       /\bPlaneswalker\b/.test(face.type_line || "") ||
       (/^199/.test(print.frame)
         ? !!CustomArt.frameOf(print, side)
@@ -173,12 +173,12 @@ async function buildCardEntry(
 // Whether the selected print could take a translation overlay (regardless
 // of the user's "keep English" choice). Dungeons are maps with no frame to
 // paint on; game-aid helpers (type "Card") are freeform panels, translated
-// only when their layout is known (HELPER_GEOM), like The Monarch or
+// only when their layout is known (HELPER_CARDS), like The Monarch or
 // City's Blessing — others (Storm Counter…) keep their English scan.
 function overlayableFace(face) {
   const t = face.type_line || "";
   if (/\bDungeon\b/.test(t)) return false;
-  if (/^Card\b/.test(t)) return !!HELPER_GEOM[face.name];
+  if (/^Card\b/.test(t)) return !!HELPER_CARDS[face.name];
   return true;
 }
 
@@ -414,8 +414,8 @@ async function buildPrintedFaces(entry) {
     const english = engFaces[i] || entry.english,
       words = needsOverlay && entry.overlayTexts?.[i];
     if (!words || !overlayableFace(english)) return null;
-    const helper = HELPER_GEOM[english.name];
-    if (helper && TOKEN_LAYOUTS.has(entry.english.layout)) return drawHelperOverlay(bitmap, words, helper);
+    if (HELPER_CARDS[english.name] && TOKEN_LAYOUTS.has(entry.english.layout))
+      return drawHelper(bitmap, english, words, entry.lang);
     if (/\bPlaneswalker\b/.test(english.type_line))
       return drawWalkerOverlay(
         bitmap,

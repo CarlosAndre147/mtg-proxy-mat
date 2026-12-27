@@ -259,11 +259,10 @@ async function openEditDialog(card) {
     // Offer only the fields the overlay actually paints on this face
     if (!overlayableFace(engFace)) return null; // dungeon map: nothing painted
     const isHelper = /^Card\b/.test(engFace.type_line || "");
-    const geom = HELPER_GEOM[engFace.name];
     const showName = true;
     const showType = !isHelper; // helper panels have no type line
     const showText = isHelper
-      ? !!(geom?.box && engFace.oracle_text)
+      ? !!(HELPER_CARDS[engFace.name]?.some((look) => look.boxes) && engFace.oracle_text)
       : !!(face.text || engFace.oracle_text); // e.g. no text field on vanilla tokens
     if (!showName && !showType && !showText) return null;
 

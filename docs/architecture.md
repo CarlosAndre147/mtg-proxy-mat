@@ -56,7 +56,7 @@ A translated card and a custom one are the original scan with other words or ano
 | `src/core/card-places.js` | Where the names, type lines and text boxes are on sagas, split cards, battles and the other layouts |
 | `src/core/card-scan.js`, `text-scan.js`, `walker-scan.js` | Find the art window, the printed letters and the loyalty costs in a scan, and take the ink out leaving the paper behind it |
 | `src/core/card-text.js`, `card-symbols.js` | Make the rules text follow a new name, break it into lines that fit and set the game symbols in it |
-| `src/app/card-painter.js`, `card-text-box.js`, `walker-box.js` | Write the new words on the cleared scan |
+| `src/app/card-painter.js`, `card-text-box.js`, `walker-box.js`, `helper-cards.js` | Write the new words on the cleared scan |
 | `src/app/custom-art.js`, `art-photos.js` | Make the finished card from what the deck keeps, and store the pictures |
 | `src/ui/custom-art-ui.js`, `symbol-field.js`, `file-drop.js` | The editor, its text field with symbols, and dropped or pasted files |
 
