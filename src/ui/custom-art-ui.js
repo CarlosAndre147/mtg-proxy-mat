@@ -125,7 +125,7 @@ window.CustomArtUI = (() => {
   // to be asked for.
   function fitScreen() {
     if (!work || !screen || screen.scale > 1.01) return;
-    const typing = screen.height < innerHeight * 0.8;
+    const typing = Screens.isTyping();
     dialog.style.setProperty("--art-room", screen.height + "px");
     dialog.style.setProperty("--art-from", screen.offsetTop + "px");
     if (dialog.classList.toggle("is-typing", typing) && form.contains(document.activeElement))

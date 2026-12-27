@@ -204,7 +204,7 @@ async function loadEntries(
   for (const entry of entries) {
     done++;
     setStatus(
-      t("status.images", { done, total, name: entry.name }),
+      t("status.images", { done, total }),
       0.12 + 0.88 * (done / total),
     );
     const englishCard = cardOf(entry);

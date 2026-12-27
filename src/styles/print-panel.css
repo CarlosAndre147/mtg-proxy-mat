@@ -39,6 +39,12 @@
   padding: 6px 0;
   color: var(--muted);
 }
+@media (pointer: coarse) {
+  #which-paper {
+    margin-block: -10px 2px;
+    padding-block: 10px;
+  }
+}
 #which-paper:hover {
   color: var(--text);
 }
@@ -417,4 +423,23 @@
 }
 .print-panel-head .for-side {
   display: none;
+}
+/* The window of a small laptop: every choice in sight above the download. */
+@media (min-width: 1001px) and (max-height: 720px) and (pointer: fine) {
+  .print-panel {
+    margin-top: calc(6 * var(--mm));
+    padding-top: calc(6 * var(--mm));
+    max-height: calc(100% - 12 * var(--mm));
+  }
+  .paper-choice {
+    min-height: 54px;
+    padding-block: 5px;
+  }
+  .print-row,
+  .print-row-details > summary {
+    min-height: 40px;
+  }
+  .print-actions {
+    padding: 10px 0 calc(5 * var(--mm));
+  }
 }

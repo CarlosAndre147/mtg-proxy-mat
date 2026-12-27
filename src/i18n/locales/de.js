@@ -30,7 +30,7 @@
   "status.resolving": "{n} Karten werden bei Scryfall gesucht…",
   "status.lookuplang": "Suche nach Editionen auf {lang}…",
   "status.lookup": "Suche nach Editionen…",
-  "status.images": "Bilder werden geladen ({done}/{total}): {name}",
+  "status.images": "Bilder werden geladen ({done}/{total})",
   "status.tokens": "{n} Spielstein(e) werden geladen…",
   "status.donefailed": "Fertig, aber {n} Karte(n) konnten nicht geladen werden: {list}",
   "status.nocard": "Keine Karte konnte geladen werden. Prüf die Deckliste und versuch es noch mal.",

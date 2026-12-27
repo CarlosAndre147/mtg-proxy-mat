@@ -348,9 +348,8 @@
     padding-right: 6px;
   }
   .deck-title {
-    display: block;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 15px;
+    line-height: 18px;
   }
   .session-deck .deck-count {
     margin-top: 1px;
@@ -600,11 +599,26 @@
   #open-print-panel {
     min-height: 40px;
   }
+  /* Wide and low: the papers side by side, and what is done with them in one row. */
+  .print-panel {
+    width: min(540px, 100vw - 60px);
+  }
+  .print-panel-head {
+    padding-top: 6px;
+  }
   .print-panel-body {
     padding-block: 4px 0;
   }
+  .paper-choices {
+    grid-template-columns: 1fr 1fr;
+  }
   .print-actions {
-    padding-block: 10px 12px;
+    align-items: center;
+    padding-block: 8px 10px;
+  }
+  .print-actions > #generate-btn {
+    flex: 1 0 190px;
+    min-height: 44px;
   }
   dialog:not(.card-dialog) {
     max-height: calc(100dvh - 16px);

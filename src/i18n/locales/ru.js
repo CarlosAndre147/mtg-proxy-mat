@@ -30,7 +30,7 @@
   "status.resolving": "Ищем карты на Scryfall ({n})…",
   "status.lookuplang": "Ищем издания на языке «{lang}»…",
   "status.lookup": "Ищем издания…",
-  "status.images": "Загрузка изображений ({done}/{total}): {name}",
+  "status.images": "Загрузка изображений ({done}/{total})",
   "status.tokens": "Загрузка фишек ({n})…",
   "status.donefailed": "Готово, но часть карт ({n}) не загрузилась: {list}",
   "status.nocard": "Не удалось загрузить ни одной карты. Проверьте деклист и попробуйте снова.",

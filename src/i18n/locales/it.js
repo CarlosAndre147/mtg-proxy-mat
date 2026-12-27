@@ -30,7 +30,7 @@
   "status.resolving": "Cerco {n} carte su Scryfall…",
   "status.lookuplang": "Cerco le edizioni in {lang}…",
   "status.lookup": "Cerco le edizioni…",
-  "status.images": "Scarico le immagini ({done}/{total}): {name}",
+  "status.images": "Scarico le immagini ({done}/{total})",
   "status.tokens": "Scarico {n} pedina/e…",
   "status.donefailed": "Fatto, ma non è stato possibile caricare {n} carta/e: {list}",
   "status.nocard": "Nessuna carta caricata. Controlla la lista e riprova.",

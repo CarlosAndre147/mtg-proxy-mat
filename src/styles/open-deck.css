@@ -134,10 +134,8 @@ input#card-zoom {
 #deck-section.off-cards .deck-bar .card-zoom {
   margin-left: auto;
 }
-#deck-section.off-cards .card-zoom + .icon-button {
-  margin-left: 0;
-}
-#deck-section:has(#history-view:not([hidden])) .card-zoom {
+/* The history has nothing to make larger. */
+#deck-section:has(#deck-history:not([hidden])) .deck-bar .card-zoom {
   display: none;
 }
 /* Without room for it, the name stays in the list of decks, where the open
@@ -186,6 +184,15 @@ input#card-zoom {
   }
 }
 @media (max-height: 500px) {
+  /* One row for everything: the scale gives its room to the search. */
+  @container review (max-width: 600px) {
+    .deck-bar .card-zoom svg {
+      display: none;
+    }
+    input#card-zoom {
+      width: 64px;
+    }
+  }
   @container review (max-width: 480px) {
     .deck-bar .card-zoom {
       display: none;
@@ -224,7 +231,7 @@ input#card-zoom {
   ) {
   display: none;
 }
-#deck-section.off-cards .deck-bar .icon-button {
+#deck-section:has(#deck-history:not([hidden])) .deck-bar .icon-button {
   margin-left: auto;
 }
 .workspace-empty {
