@@ -1,14 +1,14 @@
-# Proxy de Magic com a sua arte
+# Crie sua carta custom de Magic
 
-Faça uma proxy com arte alternativa colocando a sua própria foto numa carta de Magic e, se quiser, troque o nome e o texto dela. Você posiciona a imagem dentro da moldura de verdade e vê como fica antes de imprimir em 63 × 88 mm.
+Aqui você cria uma carta de Magic personalizada com a sua própria foto no lugar da arte e, se quiser, com outro nome e outro texto. A imagem entra na moldura de verdade, e você vê a proxy custom pronta antes de imprimir em 63 × 88 mm.
 
-## Como fazer
+## Como criar a carta
 
 1. Abra o [Proxy Mat](/pt) e adicione o seu deck por um link ou por uma lista de cartas.
 2. Abra a carta que quer mudar e escolha uma foto do seu aparelho.
 3. Arraste a imagem e aproxime até ela ficar do jeito que você quer.
 4. Se quiser, digite um nome novo. Ele entra no lugar do título, e o nome original passa para uma plaquinha logo abaixo, como nas cartas oficiais que têm um segundo nome. Onde o texto de regras cita o nome antigo, ele também muda.
-5. Se quiser, edite o texto de regras ou o de ambientação. Os dois já vêm preenchidos com o que está na carta, e um botão insere os símbolos de mana e de virar.
+5. Se quiser, edite o texto de regras ou o de ambientação. Os dois já vêm preenchidos com o que está na carta, e um botão insere os símbolos de mana e de virar. Na maioria das cartas também dá para pôr o nome de quem fez a arte no crédito do rodapé.
 6. Salve e baixe o PDF.
 
 Dá para abrir a carta depois e editar de novo, ou voltar à original quando quiser.
@@ -40,4 +40,4 @@ Escolha Compartilhar e depois Baixar arquivo com as imagens. O arquivo leva as s
 
 ## Onde dá para jogar com elas
 
-Essas cartas são para jogar em casa ou com um grupo que concorde. Elas não podem ser vendidas e não valem em eventos sancionados.
+As cartas customizadas são para jogar em casa ou com um grupo que concorde. Elas não podem ser vendidas e não valem em eventos sancionados.

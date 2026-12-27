@@ -8,7 +8,7 @@ Crea un proxy alter mettendo la tua immagine su una carta Magic e, se vuoi, camb
 2. Apri la carta che vuoi cambiare e scegli un'immagine dal tuo dispositivo.
 3. Trascina l'immagine e ingrandiscila finché sta come ti piace.
 4. Se vuoi, scrivi un nome nuovo. Prende il posto del titolo e il nome originale passa su una piccola targhetta subito sotto, come sulle carte ufficiali che hanno un secondo nome. Dove il testo di regole cita il vecchio nome, cambia anche quello.
-5. Se vuoi, modifica il testo di regole o quello di colore. Entrambi sono già compilati con quello che dice la carta, e un pulsante inserisce i simboli di mana e di TAP.
+5. Se vuoi, modifica il testo di regole o quello di colore. Entrambi sono già compilati con quello che dice la carta, e un pulsante inserisce i simboli di mana e di TAP. Sulla maggior parte delle carte puoi anche scrivere chi ha fatto l'illustrazione nel credito in basso.
 6. Salva e scarica il PDF.
 
 Puoi riaprire la carta in seguito per modificarla, oppure tornare all'originale quando vuoi.

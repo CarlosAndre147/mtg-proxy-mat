@@ -8,7 +8,7 @@ Haz un proxy con arte alternativo poniendo tu propia foto en una carta de Magic 
 2. Abre la carta que quieres cambiar y elige una foto de tu dispositivo.
 3. Arrastra la imagen y acércala hasta que quede como te gusta.
 4. Si quieres, escribe un nombre nuevo. Ocupa el lugar del título, y el nombre original pasa a una plaquita justo debajo, como en las cartas oficiales que tienen un segundo nombre. Donde el texto de reglas menciona el nombre antiguo, también cambia.
-5. Si quieres, edita el texto de reglas o el de ambientación. Los dos vienen ya rellenos con lo que dice la carta, y un botón inserta los símbolos de maná y de girar.
+5. Si quieres, edita el texto de reglas o el de ambientación. Los dos vienen ya rellenos con lo que dice la carta, y un botón inserta los símbolos de maná y de girar. En la mayoría de las cartas también puedes poner el nombre de quien hizo el arte en el crédito de abajo.
 6. Guarda y descarga el PDF.
 
 Puedes abrir la carta más tarde para volver a editarla, o recuperar la original cuando quieras.
