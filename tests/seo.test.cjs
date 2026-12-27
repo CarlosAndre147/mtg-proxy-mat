@@ -70,7 +70,7 @@ test("each page names its versions in the other languages, and they name it back
 
 test("links inside the pages lead somewhere", options, () => {
   const known = new Set(urls().map((u) => u.slice(SITE.length) || "/"));
-  for (const name of ["index", "pt", "guide", "pt/guide", "a4-or-a3", "pt/a4-or-a3", "about", "ja/about", "pt/precons", "precons", "pt/precons/theme/graveyard", "ru/precons/endless-punishment", "404", "es/404"])
+  for (const name of ["index", "pt", "guide", "pt/guide", "a4-or-a3", "pt/a4-or-a3", "about", "ja/about", "custom-cards", "pt/custom-cards", "ja/custom-cards", "pt/precons", "precons", "pt/precons/theme/graveyard", "ru/precons/endless-punishment", "404", "es/404"])
     for (const [, href] of page(`${name}.html`).matchAll(/<a\b[^>]*\shref="(\/[^"#]*)/g))
       assert.ok(
         known.has(href) ||
@@ -142,7 +142,7 @@ test("every page has the same header and footer, and the texts are complete", op
     assert.deepEqual(Object.keys(TEXTS[lang]).sort(), Object.keys(TEXTS.en).sort(), lang);
     const p = lang === "en" ? "" : `${lang}/`;
     const home = frame(page(p ? `${lang}.html` : "index.html"));
-    for (const name of ["guide", "a4-or-a3", "about", "precons", "precons/endless-punishment", "404"]) {
+    for (const name of ["guide", "a4-or-a3", "custom-cards", "about", "precons", "precons/endless-punishment", "404"]) {
       const html = page(`${p}${name}.html`);
       assert.deepEqual(frame(html), home, `${lang} ${name}`);
       // The list count and the price calculator carry gaps for the browser to fill,
@@ -150,6 +150,26 @@ test("every page has the same header and footer, and the texts are complete", op
       const visible = html.replace(/<script[\s\S]*?<\/script>|\sdata-(?:text|math|cost)="[^"]*"/g, "");
       assert.doesNotMatch(visible, /\{\w+\}|undefined/, `${lang} ${name}`);
     }
+  }
+});
+
+test("the custom cards page is reached from each start page and leads to the tool", options, () => {
+  const llms = page("llms.txt");
+  assert.ok(llms.includes(`${SITE}/custom-cards.md`));
+  assert.match(page("llms-full.txt"), /^# Custom MTG proxies/m);
+  for (const lang of Object.keys(LANGUAGES)) {
+    const { prefix } = LANGUAGES[lang],
+      at = lang === "en" ? "" : `${lang}/`,
+      home = page(lang === "en" ? "index.html" : `${lang}.html`),
+      html = page(`${at}custom-cards.html`);
+    assert.ok(urls().includes(`${SITE}${prefix}/custom-cards`), lang);
+    assert.ok(home.includes(`<a href="${prefix}/custom-cards">${TEXTS[lang]["home.custom-cards"]}</a>`), lang);
+    assert.ok(html.includes(`<a class="action" href="${prefix || "/"}">${TEXTS[lang].customAction}</a>`), lang);
+    assert.equal(html.match(/<h2/g).length, 6, `${lang}: translation up to date`);
+    assert.doesNotMatch(html, /<article[^>]* lang="en"/);
+    assert.ok(html.includes('"@type":"BreadcrumbList"'), lang);
+    assert.ok(page(`${at}custom-cards.md`).includes("750 × 1040"), lang);
+    assert.ok(page(`${at}guide.html`).includes(`href="${prefix}/custom-cards"`), lang);
   }
 });
 
@@ -208,7 +228,7 @@ test("every page carries the privacy notice, and each language has its privacy p
   let sections = 0;
   for (const lang of Object.keys(LANGUAGES)) {
     const at = lang === "en" ? "" : `${lang}/`;
-    for (const name of ["precons", "guide", "about", "privacy"]) {
+    for (const name of ["precons", "guide", "custom-cards", "about", "privacy"]) {
       const html = page(`${at}${name}.html`);
       assert.equal(html.match(/data-choose="(yes|no)"/g).length, 2, `${lang} ${name}`);
       assert.match(html, /<section [^>]*id="privacy-notice"[^>]* hidden>/);

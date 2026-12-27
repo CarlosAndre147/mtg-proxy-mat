@@ -6,6 +6,8 @@ Qui c'è tutto quello che il sito conserva, perché lo fa e come cancellarlo.
 
 I tuoi mazzi, la loro cronologia e le tue scelte, come la lingua, il tema e la carta, restano nel browser stesso. Ci rimangono finché non elimini i mazzi dalla libreria o non cancelli i dati del sito nelle impostazioni del browser.
 
+Anche le immagini e i testi che metti sulle carte restano solo lì. Escono dal browser soltanto dentro il file del mazzo che scarichi, e un'immagine che nessun mazzo usa viene cancellata dopo 30 giorni.
+
 ## Link da condividere
 
 Quando crei un link, una copia dei mazzi va sul nostro server, e chi ha il link può aprirlo. La copia viene cancellata 180 giorni dopo l'ultima volta che qualcuno apre il link. Se hai effettuato l'accesso, il link mostra il mazzo com'è nel tuo account e smette di funzionare quando il mazzo o l'account viene eliminato.

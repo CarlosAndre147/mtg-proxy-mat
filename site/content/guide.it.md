@@ -139,6 +139,8 @@ Liste e link arrivano già con l'immagine più nitida di ogni carta, e puoi torn
 | Altri siti | Incolla la lista con una carta per riga, come `4 Lightning Bolt` o `1 Sol Ring (CMM) 410` |
 | Precon | Scrivi il nome |
 
+Prima di stampare puoi anche [mettere la tua immagine su una carta](/it/custom-cards).
+
 ## Cos'è un proxy e dove si può giocare
 
 Un proxy è una copia di carta di una carta da gioco, usata per provare un mazzo o giocare con gli amici senza avere l'originale. Al tavolo di casa o del negozio basta che il gruppo sia d'accordo.

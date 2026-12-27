@@ -167,7 +167,7 @@ const footer = (lang, p) => `<footer class="site-footer">
         (l) =>
           `<a href="${url(l, p)}" hreflang="${l}" lang="${LANGUAGES[l].tag}"${l === lang ? ' aria-current="true"' : ""}>${LANGUAGES[l].name}</a>`,
       ).join("")}</nav>
-      <nav aria-label="${esc(TEXTS[lang]["home.guide"])}"><a href="${url(lang, "/a4-or-a3")}"${p === "/a4-or-a3" ? ' aria-current="page"' : ""}>${esc(PAPER_MATH[lang].more)}</a></nav>
+      <nav aria-label="${esc(TEXTS[lang]["home.guide"])}"><a href="${url(lang, "/a4-or-a3")}"${p === "/a4-or-a3" ? ' aria-current="page"' : ""}>${esc(PAPER_MATH[lang].more)}</a><a href="${url(lang, "/custom-cards")}"${p === "/custom-cards" ? ' aria-current="page"' : ""}>${esc(TEXTS[lang]["home.custom-cards"])}</a></nav>
       <nav aria-label="${esc(TEXTS[lang]["home.privacy"])}"><a href="${url(lang, "/privacy")}"${p === "/privacy" ? ' aria-current="page"' : ""}>${esc(TEXTS[lang]["home.privacy"])}</a><button type="button" data-privacy-choice>${esc(TEXTS[lang]["home.cookies"])}</button></nav></div>
     </footer>`;
 
@@ -480,10 +480,25 @@ const articleTexts = (name, lang) =>
       }
     : TEXTS[lang];
 
-// Guide, about, A4 or A3 and privacy, from Markdown.
-function emitArticles({ emit, STRINGS, render, record }) {
+// What follows the opening of the custom cards page: the way into the tool and,
+// once it exists, a picture of a card before and after.
+function customStart(lang, picture) {
+  const T = TEXTS[lang];
+  return (
+    `<a class="action" href="${url(lang, "/")}">${esc(T.customAction)}</a>` +
+    (picture
+      ? `<figure class="before-after"><img src="/${picture}" width="1200" height="840" alt="${esc(T.customAlt)}"></figure>`
+      : "")
+  );
+}
+
+// Guide, about, A4 or A3, custom cards and privacy, from Markdown.
+function emitArticles({ root, emit, STRINGS, render, record }) {
+  let picture = "img/custom-cards.webp";
+  if (fs.existsSync(path.join(root, picture))) emit(picture, fs.readFileSync(path.join(root, picture)));
+  else picture = "";
   const headingShape = (md) => [...md.matchAll(/^(##+) /gm)].map((m) => m[1]).join();
-  for (const name of ["guide", "about", "a4-or-a3", "privacy"])
+  for (const name of ["guide", "about", "a4-or-a3", "custom-cards", "privacy"])
     for (const lang of LANGS) {
       const T = articleTexts(name, lang),
         p = `/${name}`,
@@ -500,6 +515,11 @@ function emitArticles({ emit, STRINGS, render, record }) {
         name === "guide"
           ? `<nav class="toc" aria-label="${esc(T["home.guide"])}"><ul>${headings.map((t, i) => `<li><a href="#${anchors[i]}">${t}</a></li>`).join("")}</ul></nav>`
           : "";
+      const after = opening.includes("<!-- math -->")
+        ? paperMath(lang, STRINGS)
+        : name === "custom-cards"
+          ? customStart(lang, picture)
+          : "";
       emit(`${fileFor(lang, p)}.md`, absoluteLinks(md));
       emit(
         `${fileFor(lang, p)}.html`,
@@ -509,7 +529,7 @@ function emitArticles({ emit, STRINGS, render, record }) {
           title: T[`${name}Title`],
           description: T[`${name}Description`],
           md: `${url(lang, p)}.md`,
-          body: `<article class="${name === "privacy" ? "about" : name}"${upToDate ? "" : ' lang="en"'}>\n<header class="finder-head">${opening.replace("<!-- math -->", "").replace("<p>", '<p class="lead">')}</header>${opening.includes("<!-- math -->") ? paperMath(lang, STRINGS) : ""}\n${toc}<div class="topics">\n${sections}</div></article>`,
+          body: `<article class="${name === "privacy" ? "about" : name === "custom-cards" ? "about custom-cards" : name}"${upToDate ? "" : ' lang="en"'}>\n<header class="finder-head">${opening.replace("<!-- math -->", "").replace("<p>", '<p class="lead">')}</header>${after}\n${toc}<div class="topics">\n${sections}</div></article>`,
           data: [breadcrumbs(lang, [[T[`home.${name}`], p]])],
         }),
       );
@@ -671,7 +691,7 @@ function emitStats({ emit, render, stats }) {
 function emitLlms({ emit, decks, pages }) {
   const llms = `# ${NAME}
 
-> ${NAME} is a free website that turns Magic: The Gathering decks into a PDF of playtest cards at real card size (63 × 88 mm). It runs in the browser and needs no account. Signing in with Google is optional and keeps the decks in sync between devices.
+> ${NAME} is a free website that turns Magic: The Gathering decks into a PDF of playtest cards at real card size (63 × 88 mm). It runs in the browser and needs no account. Signing in with Google is optional and keeps the decks in sync between devices. People can also put their own picture and a new name on a card, and the picture stays in their browser.
 
 People paste a card list, a deck link from Archidekt, MTGTop8 or CubeCobra, or the name of a preconstructed deck. They check the cards, pick editions and quantities, and download a PDF with nine cards per A4 sheet or eighteen per A3 sheet. The A4 PDF also prints whole on US Letter paper at 100%. Several decks can share the same sheets. When an edition has a blurry scan, the site uses a sharper scan of the same card. Cards can be in 11 languages. The site is in ${LANGS.map((l) => new Intl.DisplayNames("en", { type: "language" }).of(l)).join(", ")}.
 
@@ -682,6 +702,7 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 - [Print a deck](${abs("en", "/")}): the tool itself
 - [How to print at the right size](${SITE}/guide.md): printer settings, paper, sleeves, cutting and sheets per deck
 - [A4 or A3](${SITE}/a4-or-a3.md): which sheet is cheaper for proxies, with a calculator for sheets and price
+- [Custom cards](${SITE}/custom-cards.md): putting your own picture or a new name on a card, picture sizes and how to give the deck to a friend
 - [Commander precons](${abs("en", "/precons")}): ${decks.length} preconstructed Commander decks, with what each one does, how it plays, colors, difficulty and the full list
 - [About, credits and privacy](${SITE}/about.md): data sources, accounts, relation to Wizards of the Coast
 - [Privacy](${SITE}/privacy.md): everything that is stored, why, for how long and how to erase it
@@ -694,13 +715,13 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 
 ## Optional
 
-- [Full text](${SITE}/llms-full.txt): the guide, A4 or A3, the about page and the index of every Commander precon
+- [Full text](${SITE}/llms-full.txt): the guide, A4 or A3, custom cards, the about page and the index of every Commander precon
 `;
   emit("llms.txt", llms);
   emit("index.md", llms);
   emit(
     "llms-full.txt",
-    `${llms}\n${["guide", "a4-or-a3", "about", "privacy"].map((n) => absoluteLinks(readContent(n, "en"))).join("\n")}\n# Commander precons\n\n${pages.decks
+    `${llms}\n${["guide", "a4-or-a3", "custom-cards", "about", "privacy"].map((n) => absoluteLinks(readContent(n, "en"))).join("\n")}\n# Commander precons\n\n${pages.decks
       .map((d) => `- [${d.name}](${SITE}/precons/${d.slug}.md): ${d.set}, ${d.date}, ${d.commanders.map((c) => c.name).join(" and ")}. ${pages.describe("en", d).does}`)
       .join("\n")}\n`,
   );
@@ -708,7 +729,7 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 
 function emitCrawlerFiles({ emit }, urls) {
   // When the written texts last changed: no page is older than this.
-  const TEXT_DATE = "2026-12-26";
+  const TEXT_DATE = "2026-12-27";
   emit(
     "sitemap.xml",
     `<?xml version="1.0" encoding="UTF-8"?>
@@ -806,7 +827,7 @@ function generate({ root, emit, html, css, js, stats, locales }) {
     t: (lang, k) => STRINGS[lang][k],
     collectors: COLLECTORS,
   });
-  const site = { emit, html, STRINGS, decks, pages, render, cover, stats, locales, record };
+  const site = { root, emit, html, STRINGS, decks, pages, render, cover, stats, locales, record };
 
   emitStartPages(site);
   emitArticles(site);

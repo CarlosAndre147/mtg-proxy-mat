@@ -6,6 +6,8 @@ Aqui está tudo o que o site guarda, por que guarda e como apagar.
 
 Os decks, o histórico deles e as suas escolhas, como o idioma, o tema e o papel, ficam guardados no próprio navegador. Eles continuam lá até você excluir os decks na biblioteca ou limpar os dados do site nas configurações do navegador.
 
+As imagens e os textos que você coloca nas cartas também ficam só ali. Eles saem do navegador apenas dentro do arquivo do deck que você baixa, e uma imagem que nenhum deck usa é apagada depois de 30 dias.
+
 ## Links para compartilhar
 
 Quando você cria um link, uma cópia dos decks vai para o nosso servidor, e quem tem o link consegue abrir. A cópia é apagada 180 dias depois da última vez que alguém abrir o link. Se você estiver com a conta aberta, o link mostra o deck como ele está na conta e para de funcionar quando o deck ou a conta é excluído.

@@ -6,6 +6,8 @@ This is everything the site stores, why it does, and how to erase it.
 
 Your decks, their history and your choices, such as language, theme and paper, are kept in the browser itself. They stay there until you delete the decks in the library or clear the site's data in the browser settings.
 
+The pictures and texts you put on cards are also kept only there. They leave the browser only inside the deck file that you download, and a picture that no deck uses is erased after 30 days.
+
 ## Links to share
 
 When you create a link, a copy of the decks goes to our server, and anyone who has the link can open it. The copy is deleted 180 days after the last time someone opens the link. If you are signed in, the link shows the deck as it is in your account and stops working when the deck or the account is deleted.

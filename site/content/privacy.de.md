@@ -6,6 +6,8 @@ Hier steht alles, was die Website speichert, warum sie es tut und wie du es lös
 
 Deine Decks, ihr Verlauf und deine Einstellungen wie Sprache, Design und Papier werden im Browser selbst gespeichert. Sie bleiben dort, bis du die Decks in der Bibliothek löschst oder die Websitedaten in den Browsereinstellungen entfernst.
 
+Auch die Bilder und Texte, die du auf Karten setzt, liegen nur dort. Sie verlassen den Browser nur in der Deckdatei, die du herunterlädst, und ein Bild, das kein Deck verwendet, wird nach 30 Tagen gelöscht.
+
 ## Links zum Teilen
 
 Wenn du einen Link erstellst, geht eine Kopie der Decks an unseren Server, und wer den Link hat, kann sie öffnen. Die Kopie wird 180 Tage nach dem letzten Öffnen des Links gelöscht. Wenn du angemeldet bist, zeigt der Link das Deck so, wie es in deinem Konto liegt, und funktioniert nicht mehr, sobald das Deck oder das Konto gelöscht ist.

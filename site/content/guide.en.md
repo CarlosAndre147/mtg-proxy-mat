@@ -139,6 +139,8 @@ Lists and links come with the sharpest image of each card, and you can go back t
 | Other sites | Paste the list with one card per line, such as `4 Lightning Bolt` or `1 Sol Ring (CMM) 410` |
 | Precons | Type the name |
 
+Before printing, you can also [put your own picture on a card](/custom-cards).
+
 ## What a proxy is and where you can play it
 
 A proxy is a paper copy of a card, used to test a deck or play with friends without owning the original. At home or at a store table, all it takes is for the group to agree.

@@ -13,7 +13,7 @@ Proxy Mat is a static site with a small API behind it. The browser does the heav
 | `src/account`, `src/usage` | Sign-in and sync, statistics and the privacy choice |
 | `src/i18n` | English and Portuguese texts, and one file per other language in `locales/` |
 | `server` | The API, on `node:http` and `node:sqlite` |
-| `site` | The generator of the pages that are not the table: guide, precons, about, privacy |
+| `site` | The generator of the pages that are not the table: guide, custom cards, A4 or A3, precons, about, privacy |
 | `data` | The precon catalog, written by `scripts/update-precons.mjs` |
 | `infra` | What runs on the server besides the image |
 

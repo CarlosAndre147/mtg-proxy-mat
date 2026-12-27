@@ -13,7 +13,7 @@
   const LABELS = {
     page: {
       "/": "Início", "#table": "Mesa", "/precons": "Lista de precons", "/guide": "Guia", "/about": "Sobre",
-      "/a4-or-a3": "A4 ou A3", "/privacy": "Privacidade",
+      "/a4-or-a3": "A4 ou A3", "/custom-cards": "Cartas personalizadas", "/privacy": "Privacidade",
     },
     source: {
       archidekt: "Archidekt", mtgtop8: "MTGTop8", cubecobra: "CubeCobra", moxfield: "Moxfield", other: "Outro site",
@@ -39,7 +39,7 @@
     },
     step: {
       arrived: "Chegada", home: "Início", precons: "Lista de precons", precon: "Página de precon", guide: "Guia", about: "Sobre",
-      "a4-or-a3": "A4 ou A3", privacy: "Privacidade", table: "Mesa", import: "Importou", import_failed: "Importação falhou",
+      "a4-or-a3": "A4 ou A3", "custom-cards": "Cartas personalizadas", privacy: "Privacidade", table: "Mesa", import: "Importou", import_failed: "Importação falhou",
       pdf: "Fez o PDF", pdf_end: "Parou o PDF",
     },
     tool: {

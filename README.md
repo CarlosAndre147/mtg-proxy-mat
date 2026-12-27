@@ -27,6 +27,7 @@
 - Prints cards at 63 × 88 mm, or 62 × 87 mm for perfect fit sleeves. A ruler in the margin shows whether your printer shrank the page.
 - Fits nine cards on an A4 sheet and eighteen on an A3 sheet. The A4 PDF also prints whole on US Letter paper.
 - Puts several decks on the same sheets, and can print only the cards that changed since your last PDF.
+- Puts [your own picture, name and text](https://proxy-mat.carlosandrealmeida.dev/custom-cards) on a card, in the frame it was printed with. They stay in your browser, and the deck file you download carries them to someone else.
 - Swaps a blurry scan for a sharper one with the same artwork and text. You can go back to the original.
 - Handles double-faced cards, split cards, tokens and emblems.
 - Offers cards in 11 languages. If a card was never printed in the one you chose, its text is translated over the English image.
