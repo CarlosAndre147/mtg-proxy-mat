@@ -465,8 +465,14 @@ html[data-view="home"] .imp-options {
   font-size: 13px;
   line-height: 1.5;
 }
-html[data-view="table"] .site-footer[data-home] {
-  display: none;
+/* The table fills the window and the footer waits below it: where the cards
+   end, the scroll goes on to the page. The page itself holds it, so a pull
+   does not reload. */
+html[data-view="table"] {
+  overscroll-behavior-y: contain;
+}
+html[data-view="table"] .review-workspace {
+  overscroll-behavior-y: auto;
 }
 .site-footer p {
   max-width: 72ch;

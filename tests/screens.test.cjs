@@ -48,3 +48,9 @@ test("a keyboard makes room for the dialog, and a zoom with two fingers does not
   assert.equal(typing(800, 1), false);
   assert.equal(typing(400, 2), false);
 });
+
+test("the footer is reached from the cards of the table", () => {
+  const site = read("src/styles/site.css");
+  assert.doesNotMatch(site, /\[data-view="table"\] \.site-footer[^{]*\{\s*display: none/);
+  assert.match(site, /\[data-view="table"\] \.review-workspace \{\s*overscroll-behavior-y: auto;/);
+});
