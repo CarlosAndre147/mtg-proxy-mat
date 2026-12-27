@@ -198,6 +198,13 @@
   min-height: 34px;
   margin-top: -7px;
 }
+@media (pointer: coarse) {
+  .session-deck .deck-menu-trigger {
+    width: 42px;
+    min-height: 42px;
+    margin: -11px -4px 0 0;
+  }
+}
 .session-deck.is-dragging {
   opacity: 0.45;
 }
