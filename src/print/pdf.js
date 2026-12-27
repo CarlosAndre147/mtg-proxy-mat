@@ -358,6 +358,15 @@ window.PdfJob = (() => {
 
   async function run(job, preview, only) {
     const { signal } = job.controller;
+    // Decks just opened may still be getting the person's pictures, and a card
+    // whose scan did not come before gets another chance. Otherwise
+    // the decks are copied right away, before anybody can change them.
+    CustomArtDecks.settle(SessionUI.decks());
+    const painting = CustomArtDecks.settled();
+    if (painting) {
+      await painting;
+      signal.throwIfAborted();
+    }
     const originals = (job.originals = new Map());
     const options = SessionUI.options();
     const left = DeckHistory.missing(SessionUI.decks(), options);
@@ -449,7 +458,7 @@ window.PdfJob = (() => {
           message: error.script
             ? t("pdf.library")
             : card
-              ? t("pdf.card", { name: card.printedName || card.name })
+              ? t("pdf.card", { name: CustomArt.nameOf(card) })
               : error.network
                 ? t("pdf.network")
                 : friendlyError(error),

@@ -160,9 +160,11 @@
       card.lang || "en",
       card.overlayTexts || 0,
       card.forceEnglish ? 1 : 0,
-      card.useOriginalImage ? 1 : 0,
+      0, // an old setting: its place keeps the keys of what was already printed
+      ...(card.customArt ? [card.customArt] : []),
     ];
-    const plain = look[0] === "en" && !look[1] && !look[2] && !look[3];
+    const plain =
+      look[0] === "en" && !look[1] && !look[2] && !look[4];
     return (id || card.name) + (plain ? "" : "|" + hash(JSON.stringify(look)));
   }
   function hash(text) {

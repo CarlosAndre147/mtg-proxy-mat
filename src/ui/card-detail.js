@@ -7,7 +7,7 @@ window.CardDetail = (() => {
     image = $("card-image"),
     host = $("card-editions"),
     whole = matchMedia("(max-width: 760px)"); // the dialog itself scrolls
-  const nameOf = (card) => card.printedName || card.name;
+  const nameOf = CustomArt.nameOf;
   let card = null,
     side = 0,
     picker = null,
@@ -124,7 +124,15 @@ window.CardDetail = (() => {
         await change((c) => rebuildCard(c));
         if (card) showImage();
       });
-    $("card-options").hidden = !soft && !translatable && !editable;
+    $("card-options").hidden = !translatable && !editable;
+    const art = card.customArt,
+      { customArtState: state } = card;
+    $("card-art-label").textContent = t(art ? "art.edit" : "art.open");
+    $("card-art-undo").hidden = !art;
+    $("card-art-note").hidden = !state;
+    $("card-art-note").textContent = state
+      ? t(state === "missing" ? "art.missing" : "art.unfit")
+      : "";
     dialog.setAttribute("aria-busy", String(working > 0));
   }
   function showError(text, again) {
@@ -245,6 +253,7 @@ window.CardDetail = (() => {
   /* ---- Opening, walking, closing ---- */
 
   function show(next) {
+    CustomArtUI.close();
     const same = next === card;
     card = next;
     if (!same) side = 0;
@@ -276,6 +285,7 @@ window.CardDetail = (() => {
   $("card-next").addEventListener("click", () => walk(1));
   dialog.addEventListener("keydown", (e) => {
     const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (CustomArtUI.isOpen()) return;
     if (!by || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target.matches("input, select, textarea")) return;
     e.preventDefault();
@@ -344,6 +354,62 @@ window.CardDetail = (() => {
     const saved = await change((c) => openEditDialog(c));
     if (saved && card) showImage();
   });
+  /* ---- The person's own picture ---- */
+
+  // Returns whether the card took it, so the editor knows when to close.
+  async function keepArt(here, customArt) {
+    const saved = await change(async (c) => {
+      await rebuildCard(c, { customArt });
+      return true;
+    });
+    if (saved) SessionUI.keepData();
+    if (saved && card === here) {
+      render();
+      showImage();
+    }
+    return !!saved;
+  }
+  function editArt(photo = null) {
+    const here = card;
+    if (!here || sessionBusy()) return;
+    if (whole.matches) dialog.scrollTop = 0;
+    CustomArtUI.open(here, side, {
+      photo,
+      async done(customArt) {
+        if (customArt === null) {
+          $("card-art").focus({ preventScroll: true });
+          return true;
+        }
+        const saved = await keepArt(here, customArt);
+        if (saved) requestAnimationFrame(() => $("card-art").focus());
+        return saved;
+      },
+    });
+  }
+  $("card-art").addEventListener("click", () => editArt());
+  $("card-art-undo").addEventListener("click", async () => {
+    const here = card,
+      before = here.customArt;
+    if (!(await keepArt(here, undefined))) return;
+    window.Undo?.push({
+      text: t("art.isOriginal", { name: nameOf(here) }),
+      undo: async () => {
+        if (sessionBusy() || !cards.includes(here)) return;
+        await rebuildCard(here, { customArt: before });
+        if (card === here && dialog.open) {
+          render();
+          showImage();
+        }
+      },
+    });
+    $("card-art").focus({ preventScroll: true });
+  });
+  // A picture dropped or pasted while a card is open goes to that card.
+  function takePicture(photo) {
+    if (CustomArtUI.isOpen()) CustomArtUI.use(photo);
+    else editArt(photo);
+  }
+
   $("card-swap-undo").addEventListener("click", async () => {
     const here = card;
     await change((c) => window.ScanQuality?.revert(c));
@@ -480,5 +546,5 @@ window.CardDetail = (() => {
       if (part.inert !== busy) part.inert = busy;
   }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
-  return { open, add, refresh };
+  return { open, add, refresh, takePicture };
 })();

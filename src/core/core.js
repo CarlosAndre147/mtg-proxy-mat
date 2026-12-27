@@ -758,6 +758,7 @@
         manual: c.manual,
         preferredSet: c.preferredSet,
         custom: c.custom,
+        customArt: c.customArt,
         printExcluded: c.printExcluded,
       })),
     );

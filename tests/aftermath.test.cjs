@@ -9,17 +9,17 @@ const cut = (from, to) => {
   assert.ok(start >= 0 && end > start, from);
   return app.slice(start, end);
 };
-const ctx = vm.createContext({});
+const ctx = vm.createContext({ HELPER_GEOM: {}, CardPlaces: { viewsOf: () => null } });
 vm.runInContext(
   cut("const TWO_IMAGE_LAYOUTS", "\n]);") +
     "\n]);" +
     cut("function faceImageUrls(", "// Native scan memory runtime") +
     cut("const TOKEN_LAYOUTS", "async function buildCardEntry(") +
     cut("function computeStatus(", "// T or MT:") +
-    ";globalThis.api = { isAftermath, canOverlayLayout, uprightAftermath };",
+    ";globalThis.api = { isAftermath, uprightAftermath };",
   ctx,
 );
-const { isAftermath, canOverlayLayout, uprightAftermath } = ctx.api;
+const { isAftermath, uprightAftermath } = ctx.api;
 
 const split = (id, second, extra = {}) => ({
   id,
@@ -58,8 +58,6 @@ test("only Aftermath stands up among the split cards", () => {
     isAftermath({ layout: "normal", keywords: ["Aftermath"] }),
     false,
   );
-  assert.equal(canOverlayLayout(DUSK), false);
-  assert.equal(canOverlayLayout(FIRE), true);
   assert.match(app, /rotated: englishCard\.layout === "split" && !isAftermath/);
 });
 

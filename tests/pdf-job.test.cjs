@@ -58,6 +58,7 @@ function page({
     },
     ProxyCore: require("../src/core/core.js"),
     DeckHistory: require("../src/core/deck-history.js"),
+    ...require("./helpers/no-pictures.cjs"),
     PrintRuler: { onSheet: () => rulers.push(1) },
     $: () => node,
     prepareScan: prepare,

@@ -63,11 +63,36 @@
 .card-head form {
   display: contents;
 }
-.card-actions {
-  display: flex;
-  flex-wrap: wrap;
+/* Two equal columns, down to the choice of language of a translated card. */
+.card-actions,
+.card-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+.card-actions {
   margin-top: 16px;
+}
+.card-actions > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 8px;
+}
+#card-print[hidden] + #card-remove {
+  grid-column: 1 / -1;
+}
+#card-art svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+/* On a narrow phone the label needs the whole button. */
+@media (max-width: 400px) {
+  #card-art svg {
+    display: none;
+  }
 }
 .stepper {
   display: flex;
@@ -85,7 +110,9 @@
   height: 17px;
 }
 .stepper input[type="number"] {
+  flex: 1;
   width: 46px;
+  min-width: 0;
   min-height: 36px;
   padding: 0;
   background: none;
@@ -109,10 +136,7 @@
   color: var(--muted);
 }
 .card-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 24px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 .card-panel > .error-text {
   margin-top: 12px;

@@ -271,6 +271,8 @@ async function loadEntries(
       lastYield = performance.now();
     }
   }
+  if (targetCards.some((card) => card.customArt))
+    CustomArtDecks.settle([{ cards: targetCards }]);
   return failed;
 }
 

@@ -1,0 +1,437 @@
+"use strict";
+
+/* Putting the person's own picture and name on the open card. The picture is
+ * placed on the card itself: dragged, pinched, scrolled closer or moved with
+ * the arrows, seeing what will be printed. */
+window.CustomArtUI = (() => {
+  const dialog = $("card-dialog"),
+    stage = $("art-stage"),
+    canvas = $("art-canvas"),
+    ctx = canvas.getContext("2d"),
+    form = $("art-editor"),
+    file = $("art-file"),
+    name = $("art-name"),
+    // The two texts of the box, by the name they are saved with.
+    texts = {
+      text: symbolField($("art-text"), { max: CustomArt.MAX_TEXT }),
+      flavor: $("art-flavor"),
+    },
+    zoom = $("art-zoom"),
+    message = $("art-message");
+  let work = null; // the card being changed and how it stands
+
+  const frameNow = () =>
+    !work.windowless &&
+    CustomArt.frameOf(work.print, work.index) &&
+    !work.card.rotated;
+
+  /* ---- The texts ---- */
+
+  // The words being written: those of the card or of its other half.
+  const half = () => (work.half ? (work.side.second ||= { name: "" }) : work.side);
+  // Where they can go on this scan, or nothing while that is not known.
+  const places = () => (work.side.fit !== "card" && work.writes?.[work.half]) || null;
+  const sourceNow = () => work.sources[work.half];
+
+  // What a field says while the person has not written on it: the printed text,
+  // with the new name of the card.
+  const usual = (key) =>
+    key === "flavor"
+      ? sourceNow().flavor
+      : CardText.follow(sourceNow(), half().name) ?? sourceNow().rules;
+  function showTexts() {
+    const shown = places();
+    for (const [key, field] of Object.entries(texts)) {
+      const own = half()[key];
+      $(`art-${key}-field`).hidden = !shown?.[key];
+      $(`art-${key}-reset`).hidden = own === undefined;
+      // Writing it again would send the cursor to the end.
+      if (!(field.active?.() ?? field === document.activeElement)) field.value = own ?? usual(key);
+    }
+  }
+  // The text follows the name also after the person changed other words of it.
+  function rename(next) {
+    const words = half(),
+      source = sourceNow(),
+      before = words.name ? CardText.shortOf(words.name) : "";
+    if (words.text !== undefined)
+      words.text = CardText.rename(
+        words.text,
+        before || source.name,
+        next ? CardText.shortOf(next) : source.name,
+        before ? undefined : source.about,
+      );
+    words.name = next;
+  }
+
+  // The window as it was found on this scan, once there is one.
+  const area = () =>
+    (work.frame?.fit === work.side.fit && work.frame.area) ||
+    CustomArt.windowOf(work.side, work.print, work.index) || [0, 0, 1, 1];
+
+  /* ---- Showing it ---- */
+
+  let drawing = 0;
+  function draw() {
+    if (drawing) return;
+    drawing = requestAnimationFrame(() => {
+      drawing = 0;
+      if (work?.frame)
+        paintFace(ctx, work.frame, work.photo, work.side);
+    });
+  }
+  // The frame with the name is the slow part, so it is made again only when
+  // the name or the kind of picture changes.
+  async function makeFrame() {
+    const here = work,
+      wanted = (here.wanted = {}),
+      { fit } = here.side;
+    let frame;
+    try {
+      frame = await sideFrame(
+        here.card,
+        here.faces,
+        here.native,
+        here.index,
+        { ...here.side },
+        !!here.photo,
+        true,
+      );
+    } catch (error) {
+      console.error(error);
+      if (work === here) tell(t("art.noScan"), true);
+      return;
+    }
+    if (work !== here || here.wanted !== wanted) return releaseImage(frame);
+    // The scan shows a frame that is not one of the known ones.
+    if (!frame.area && !here.windowless) {
+      here.windowless = true;
+      if (here.photo) {
+        releaseImage(frame);
+        here.side.fit = "card";
+        return makeFrame();
+      }
+    }
+    releaseImage(here.frame);
+    here.frame = frame;
+    if (frame.writes) here.writes = frame.writes;
+    here.frame.fit = fit;
+    dialog.classList.add("art-ready");
+    sync();
+    draw();
+  }
+  function tell(text, wrong = false) {
+    message.textContent = text;
+    message.classList.toggle("error-text", wrong);
+    message.classList.toggle("field-hint", !wrong);
+  }
+  // Below this the dots of the picture start to show on paper.
+  const SOFT = 150;
+  function sync() {
+    const { side, photo } = work,
+      window = frameNow();
+    for (const b of $("art-fit").children) {
+      b.setAttribute("aria-pressed", String(b.dataset.fit === side.fit));
+      b.disabled = b.dataset.fit === "art" && !window;
+    }
+    $("art-fit").hidden = !photo;
+    $("art-name-field").hidden = !places();
+    $("art-half").hidden = work.sources.length < 2 || side.fit === "card" || !work.writes?.every(Boolean);
+    for (const b of $("art-half").children)
+      b.setAttribute("aria-pressed", String(Number(b.dataset.half) === work.half));
+    showTexts();
+    $("art-zoom-field").hidden = !photo;
+    // Until there is one, the empty window of the card asks for it. A card without a
+    // window has its words to show there.
+    const asks = !photo && (window || !work.writes?.some(Boolean));
+    $("art-choose").hidden = asks;
+    $("art-choose").textContent = t(photo ? "art.change" : "art.choose");
+    dialog.classList.toggle("art-empty", asks);
+    const [left, top, right, bottom] = area();
+    stage.style.setProperty("--art-left", left * 100 + "%");
+    stage.style.setProperty("--art-top", top * 100 + "%");
+    stage.style.setProperty("--art-width", (right - left) * 100 + "%");
+    stage.style.setProperty("--art-height", (bottom - top) * 100 + "%");
+    zoom.value = Math.log(side.zoom) / Math.log(CustomArt.MAX_ZOOM);
+    zoom.setAttribute("aria-valuetext", Math.round(side.zoom * 100) + "%");
+    $("art-save").disabled = !CustomArt.cleanSide(side);
+    if (!photo) return tell(window ? "" : t("art.noWindow"));
+    const dots = CustomArt.dpi(photo, side, work.print, work.index, work.card.rotated);
+    tell(dots < SOFT ? t("art.small") : window ? "" : t("art.noWindow"));
+  }
+
+  /* ---- Choosing the picture ---- */
+
+  async function use(chosen) {
+    if (!chosen || !work) return;
+    const here = work;
+    form.setAttribute("aria-busy", "true");
+    try {
+      const id = await ArtPhotos.add(chosen),
+        photo = await ArtPhotos.bitmap(id);
+      if (work !== here || !photo) return;
+      const shape = photo.width / photo.height,
+        first = !here.photo;
+      here.photo = photo;
+      Object.assign(here.side, { photo: id, x: 0.5, y: 0.5, zoom: 1 });
+      // A picture with the shape of a card is a card somebody made.
+      if (first)
+        here.side.fit =
+          !frameNow() || (shape > 0.69 && shape < 0.74) ? "card" : "art";
+      sync();
+      await makeFrame();
+      canvas.focus({ preventScroll: true });
+    } catch (error) {
+      if (work === here)
+        tell(error.shown ? error.message : t("art.notKept"), true);
+      if (!error.shown) console.error(error);
+    } finally {
+      form.removeAttribute("aria-busy");
+    }
+  }
+  const imageIn = (list) =>
+    [...(list || [])].find((f) => f.type.startsWith("image/"));
+  $("art-choose").addEventListener("click", () => file.click());
+  $("art-pick").addEventListener("click", () => file.click());
+  file.addEventListener("change", () => {
+    use(file.files[0]);
+    file.value = "";
+  });
+
+  /* ---- Placing it ---- */
+
+  const view = () => {
+    const [left, top, right, bottom] = area();
+    const box = canvas.getBoundingClientRect();
+    return {
+      width: (right - left) * box.width,
+      height: (bottom - top) * box.height,
+      left: box.left + left * box.width,
+      top: box.top + top * box.height,
+    };
+  };
+  function move(change) {
+    if (!work?.photo) return;
+    work.side = CustomArt.moved(work.photo, view(), work.side, change);
+    sync();
+    draw();
+  }
+  const pointers = new Map();
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!work?.photo || e.button) return;
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    stage.classList.add("is-dragging");
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    const from = pointers.get(e.pointerId);
+    if (!from) return;
+    const to = { x: e.clientX, y: e.clientY },
+      other = [...pointers].find(([id]) => id !== e.pointerId)?.[1];
+    pointers.set(e.pointerId, to);
+    if (!other) return move({ dx: to.x - from.x, dy: to.y - from.y });
+    // Two fingers: closer by how much they part, around the middle of them.
+    const apart = (p) => Math.hypot(p.x - other.x, p.y - other.y) || 1,
+      v = view();
+    move({
+      dx: (to.x - from.x) / 2,
+      dy: (to.y - from.y) / 2,
+      zoom: (work.side.zoom * apart(to)) / apart(from),
+      at: { x: (from.x + other.x) / 2 - v.left, y: (from.y + other.y) / 2 - v.top },
+    });
+  });
+  const release = (e) => {
+    pointers.delete(e.pointerId);
+    if (!pointers.size) stage.classList.remove("is-dragging");
+  };
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+    canvas.addEventListener(type, release);
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (!work?.photo) return;
+      e.preventDefault();
+      const v = view();
+      move({
+        zoom: work.side.zoom * Math.exp(-e.deltaY / (e.deltaMode ? 20 : 600)),
+        at: { x: e.clientX - v.left, y: e.clientY - v.top },
+      });
+    },
+    { passive: false },
+  );
+  zoom.addEventListener("input", () =>
+    move({ zoom: CustomArt.MAX_ZOOM ** Number(zoom.value) }),
+  );
+  canvas.addEventListener("keydown", (e) => {
+    const by = e.shiftKey ? 24 : 6,
+      step = {
+        ArrowLeft: { dx: -by },
+        ArrowRight: { dx: by },
+        ArrowUp: { dy: -by },
+        ArrowDown: { dy: by },
+        "+": { zoom: work?.side.zoom * 1.1 },
+        "=": { zoom: work?.side.zoom * 1.1 },
+        "-": { zoom: work?.side.zoom / 1.1 },
+      }[e.key];
+    if (!step || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    move(step);
+  });
+
+  $("art-fit").addEventListener("click", (e) => {
+    const fit = e.target.closest("button")?.dataset.fit;
+    if (!fit || fit === work.side.fit) return;
+    Object.assign(work.side, { fit, x: 0.5, y: 0.5, zoom: 1 });
+    sync();
+    makeFrame();
+  });
+  $("art-half").addEventListener("click", (e) => {
+    const place = e.target.closest("button")?.dataset.half;
+    if (place === undefined || Number(place) === work.half) return;
+    work.half = Number(place);
+    showHalf();
+    sync();
+  });
+  function showHalf() {
+    name.value = half().name;
+    name.placeholder = sourceNow().name;
+    texts.text.tap = sourceNow().tap;
+  }
+  let typing = 0;
+  name.addEventListener("input", () => {
+    rename(name.value.replace(/\s+/g, " ").trim());
+    changed();
+  });
+  function changed(wait = 140) {
+    sync();
+    clearTimeout(typing);
+    typing = setTimeout(() => work && makeFrame(), wait);
+  }
+  for (const [key, field] of Object.entries(texts)) {
+    $(`art-${key}`).addEventListener("input", () => {
+      const written = field.value.trim() === usual(key).trim() ? undefined : field.value;
+      if (written === undefined) delete half()[key];
+      else half()[key] = written;
+      changed(220);
+    });
+    $(`art-${key}-reset`).addEventListener("click", () => {
+      delete half()[key];
+      field.value = usual(key);
+      field.focus();
+      changed(0);
+    });
+  }
+
+  const put = (code) => texts.text.put(code),
+    more = $("art-symbols-more");
+  symbolPicker($("art-symbols"), [CardSymbols.USUAL], put);
+  more.addEventListener("mousedown", (e) => e.preventDefault());
+  more.addEventListener("click", () => {
+    const all = $("art-symbols-all"),
+      open = more.getAttribute("aria-expanded") !== "true";
+    // Dozens of small pictures, only for whoever looks for them.
+    if (!all.firstChild) symbolPicker(all, CardSymbols.GROUPS, put);
+    more.setAttribute("aria-expanded", String(open));
+    Fold.show(all, open);
+  });
+
+  /* ---- Opening and closing ---- */
+
+  // `done` gets what the card should have from now on, or nothing when the
+  // person gave up; it says whether that worked.
+  async function open(card, index, { photo: chosen, done }) {
+    close();
+    const print = card.prints[card.printIndex],
+      kept = card.customArt?.[index],
+      window = CustomArt.frameOf(print, index) && !card.rotated;
+    work = {
+      card,
+      index,
+      print,
+      // Of each face on this image, and which one is being written.
+      sources: CardPlaces.facesOn(card.english, index).map((face) => printedTextOf(card, face)),
+      half: 0,
+      writes: null,
+      done,
+      faces: card.plainFaces || card.faces,
+      native: card.plainFaces ? card.plainNative : card.nativeFaces,
+      side: kept
+        ? { ...kept, ...(kept.second && { second: { ...kept.second } }) }
+        : { photo: "", fit: "art", x: 0.5, y: 0.5, zoom: 1, name: "" },
+      photo: null,
+      frame: null,
+    };
+    work.windowless = !window;
+    if (!window && (kept?.photo || chosen)) work.side.fit = "card";
+    const here = work;
+    canvas.width = card.rotated ? 1056 : 756;
+    canvas.height = card.rotated ? 756 : 1056;
+    showHalf();
+    for (const b of $("art-half").children)
+      b.textContent = work.sources[b.dataset.half]?.name || "";
+    form.hidden = false;
+    dialog.classList.add("is-editing-art");
+    sync();
+    if (kept?.photo) {
+      const photo = await ArtPhotos.bitmap(kept.photo);
+      if (work !== here) return;
+      here.photo = photo;
+      if (!photo) here.side.photo = "";
+      sync();
+    }
+    // Without a window or a picture yet, the printed card is what there is.
+    await makeFrame();
+    if (work !== here) return;
+    if (chosen) use(chosen);
+    else
+      (here.photo ? canvas : dialog.classList.contains("art-empty") ? $("art-pick") : name).focus({
+        preventScroll: true,
+      });
+  }
+  function close() {
+    if (!work) return;
+    clearTimeout(typing);
+    releaseImage(work.frame);
+    work = null;
+    pointers.clear();
+    form.hidden = true;
+    stage.classList.remove("is-dragging");
+    dialog.classList.remove("is-editing-art", "art-ready", "art-empty");
+    tell("");
+  }
+  async function finish(save) {
+    if (!work) return;
+    const { card, index, side, done } = work;
+    if (!save) {
+      close();
+      return done(null);
+    }
+    const sides = [...(card.customArt || [null])];
+    while (sides.length <= index) sides.push(null);
+    sides[index] = side;
+    form.setAttribute("aria-busy", "true");
+    $("art-save").disabled = true;
+    try {
+      if (await done(CustomArt.clean(sides))) close();
+      else if (work) sync();
+    } finally {
+      form.removeAttribute("aria-busy");
+    }
+  }
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!$("art-save").disabled) finish(true);
+  });
+  $("art-cancel").addEventListener("click", () => finish(false));
+  // Escape leaves the picture first, then the card.
+  dialog.addEventListener("cancel", (e) => {
+    if (!work) return;
+    e.preventDefault();
+    finish(false);
+  });
+  dialog.addEventListener("close", close);
+  document.addEventListener("uilangchange", () => work && sync());
+
+  return { open, close, use, imageIn, isOpen: () => !!work };
+})();

@@ -30,6 +30,8 @@ function preferNormalCardPrints(entry) {
 function normalizeImageDeck(deck) {
   for (const entry of deck?.cards || []) {
     preferNormalCardPrints(entry);
+    // A card with the person's own picture keeps the faces painted for it.
+    if (entry.customArt && entry.plainFaces) continue;
     // Legacy snapshots omit private scan-verification flags. A corrected
     // localized raster may therefore look native after reload; keep it.
     if (entry.overlayTexts && !entry.forceEnglish && !entry.nativeFaces)

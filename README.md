@@ -54,4 +54,6 @@ This project started from [MtG Proxy Printer](https://github.com/BastienPasdelou
 
 Card data and images come from [Scryfall](https://scryfall.com), and precon lists from [MTGJSON](https://mtgjson.com).
 
+The fonts are Overpass on the site, and [Alegreya](https://github.com/huertatipografica/Alegreya) and [STIX Two Text](https://github.com/stipub/stixfonts) on the cards. All three are under the SIL Open Font License, and the license texts are in `fonts/`.
+
 The cards are for personal playtesting. They are not valid in sanctioned tournaments and must not be sold or traded as real cards. This project is not affiliated with, endorsed or sponsored by Wizards of the Coast. Magic: The Gathering and its cards belong to Wizards of the Coast LLC and to the artists.

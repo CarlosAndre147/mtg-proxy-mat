@@ -6,8 +6,8 @@ Proxy Mat is a static site with a small API behind it. The browser does the heav
 
 | Folder | What is in it |
 | --- | --- |
-| `src/core` | Rules with no page: deck parsing, printing choices, history, saving, undo |
-| `src/app` | The table: loading a deck, translating cards, drawing the grid, picking an edition |
+| `src/core` | Rules with no page: deck parsing, printing choices, history, saving, undo, where things are on a card |
+| `src/app` | The table: loading a deck, drawing the grid, picking an edition, painting translated and custom cards |
 | `src/print` | Images, scan comparison, the PDF and its ruler |
 | `src/ui` | Panels and dialogs around the table |
 | `src/account`, `src/usage` | Sign-in and sync, statistics and the privacy choice |
@@ -45,6 +45,24 @@ The load runs in its own process with little memory and low priority. When it fa
 ## Scan quality
 
 Scryfall has several scans of the same card, and some are blurry. `server/sharpness.cjs` explains the measure and its threshold, and `scripts/calibrate-sharpness.mjs` repeats the check on real cards. An edition only gives way to another with the same artwork, frame, language and printed text, and the card remembers the original.
+
+## Painting cards
+
+A translated card and a custom one are the original scan with other words or another picture on it. Everything happens in the browser, on the pixels of the scan, and the frame is never drawn again.
+
+| File | Its part |
+| --- | --- |
+| `src/core/custom-art.js` | Which editions have a window for a picture, where it is on each frame, and what a deck keeps about a custom card |
+| `src/core/card-places.js` | Where the names, type lines and text boxes are on sagas, split cards, battles and the other layouts |
+| `src/core/card-scan.js`, `text-scan.js`, `walker-scan.js` | Find the art window, the printed letters and the loyalty costs in a scan, and take the ink out leaving the paper behind it |
+| `src/core/card-text.js`, `card-symbols.js` | Make the rules text follow a new name, break it into lines that fit and set the game symbols in it |
+| `src/app/card-painter.js`, `card-text-box.js`, `walker-box.js` | Write the new words on the cleared scan |
+| `src/app/custom-art.js`, `art-photos.js` | Make the finished card from what the deck keeps, and store the pictures |
+| `src/ui/custom-art-ui.js`, `symbol-field.js`, `file-drop.js` | The editor, its text field with symbols, and dropped or pasted files |
+
+Scans are not aligned with one another, so the measures in `custom-art.js` and `card-places.js` only say where to look, and the edges are found in the pixels of each scan. New cards work without a change here as long as they use a known frame. When the frame is unknown or the printed letters cannot be told from the background, the card stays as printed: a custom one takes a picture over the whole card, and a translated one stays in English.
+
+Pictures live in an IndexedDB database of their own, apart from the decks. What goes to an account, a link or the statistics is made from the decks without the custom part, so none of it leaves the browser that way. The deck file is the exception, and it carries the pictures inside. A picture that no deck has used for 30 days is erased.
 
 ## Accounts
 

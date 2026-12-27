@@ -79,7 +79,6 @@ test("normalization keeps translated, rotated and unknown images intact", () => 
 test("a low-resolution print is only marked, without fetching its scan", async () => {
   const ctx = runtime();
   Object.assign(ctx, {
-    OVERLAY_LAYOUTS: new Set(),
     loadFaceImage() {
       throw Error("eager lowres fetch");
     },
@@ -155,7 +154,6 @@ test("double-faced native cards retain both original print scans", () => {
 test("native import does not fetch or rasterize any image", async () => {
   const ctx = runtime();
   Object.assign(ctx, {
-    OVERLAY_LAYOUTS: new Set(),
     loadFaceImage() {
       throw Error("eager image fetch");
     },
@@ -297,6 +295,7 @@ async function pdfFixture(options, entries, { during = null } = {}) {
     },
     ProxyCore: core,
     DeckHistory: require("../src/core/deck-history.js"),
+    ...require("./helpers/no-pictures.cjs"),
     PrintRuler: { onSheet() {} },
     $: () => btn,
     prepareScan: async (url) => {

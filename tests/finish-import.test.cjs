@@ -144,7 +144,7 @@ function entryBuilder(respond) {
     printScore: () => 0,
     hasGoodImage: () => true,
     sleep: async () => {},
-    buildFaces: async (entry) => [
+    buildPrintedFaces: async (entry) => [
       entry.prints[entry.printIndex].id + "-large.jpg",
     ],
     computeStatus: () => "localized",

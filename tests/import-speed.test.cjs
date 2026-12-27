@@ -118,3 +118,40 @@ test("preparing a deck yields for the UI without per-card delays or changed prin
     "expensive card preparation still yields to the browser",
   );
 });
+
+test("the person's own pictures go on after the deck is open", async () => {
+  const source = require("./helpers/app-source.cjs"),
+    start = source.indexOf("async function loadEntries("),
+    settled = [],
+    output = [],
+    art = [{ photo: "", fit: "art", x: 0.5, y: 0.5, zoom: 1, name: "Mine" }];
+  const card = { name: "Card", id: "c", oracle_id: "o", type_line: "Artifact" },
+    entry = { name: "Card", qty: 1, section: "mainboard", card, print: { id: "p" } };
+  const context = vm.createContext({
+    ProxyCore: core,
+    setStatus() {},
+    t: (key) => key,
+    $: () => ({ value: "source" }),
+    console,
+    performance: { now: () => 0 },
+    yieldToUI: async () => {},
+    findLocalizedBatch: async () => new Map(),
+    buildCardEntry: async (english, lang, loc, eng, print, mode, custom) => ({
+      english,
+      prints: [english],
+      printIndex: 0,
+      lang,
+      ...custom,
+    }),
+    CustomArtDecks: { settle: (decks) => settled.push(decks) },
+  });
+  vm.runInContext(
+    source.slice(start, source.indexOf("// Which token/emblem printing", start)),
+    context,
+  );
+  await context.loadEntries([entry], "en", false, output);
+  assert.equal(settled.length, 0);
+  await context.loadEntries([{ ...entry, custom: { customArt: art } }], "en", false, output);
+  assert.equal(settled[0][0].cards, output);
+  assert.equal(output[1].customArt, art);
+});

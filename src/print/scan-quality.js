@@ -399,7 +399,10 @@
           "status",
           "nativeFaces",
           "lowResScan",
-          "editRegions",
+          "plainFaces",
+          "plainNative",
+          "customArtState",
+          "unpainted",
           "overlayTexts",
           "usedMT",
           "scanSwap",
@@ -425,6 +428,7 @@
   const eligibleCard = (card) =>
     !!printOf(card)?.id &&
     !card.manual &&
+    !card.customArt &&
     !card.scanSwap &&
     !kept.has(card) &&
     !core().isLand(card, true);

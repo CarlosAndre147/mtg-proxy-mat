@@ -1,0 +1,653 @@
+"use strict";
+
+/* ------------------------------------------------------------
+ * Cards with the person's own picture and name.
+ *
+ * The photos stay in this browser, in a database of their own: they never go
+ * into the account or a link, and leave it only inside a deck file the person
+ * downloads. What the deck keeps is which photo it is and how it was placed
+ * (core/custom-art.js); without the photo the card shows its printed art.
+ * ---------------------------------------------------------- */
+
+const TITLE_FONT = '"Card Title", Overpass, sans-serif';
+
+// One line of the title font with capitals `cap` pixels high, squeezed a
+// little before it gets smaller when the name is long.
+function titleLine(ctx, text, cap, room) {
+  // Any spacing at all keeps "Th" from being drawn as a single letter.
+  ctx.letterSpacing = "0.1px";
+  ctx.font = `700 100px ${TITLE_FONT}`;
+  const height = ctx.measureText("H").actualBoundingBoxAscent || 66;
+  let size = (cap / height) * 100;
+  ctx.font = `700 ${size}px ${TITLE_FONT}`;
+  let width = ctx.measureText(text).width,
+    squeeze = Math.min(1, room / width);
+  if (squeeze < 0.86) {
+    size *= squeeze / 0.86;
+    squeeze = 0.86;
+    ctx.font = `700 ${size}px ${TITLE_FONT}`;
+    width = ctx.measureText(text).width;
+  }
+  return { size, squeeze, width: width * squeeze };
+}
+
+// The frame as it is on this scan, or null when its lines are not there: an
+// edition drawn some other way, which only takes a picture of the whole card.
+function frameOnScan(canvas, frame) {
+  const { WIDTH, HEIGHT } = CardScan,
+    small = document.createElement("canvas");
+  small.width = WIDTH;
+  small.height = HEIGHT;
+  const pen = small.getContext("2d", { willReadFrequently: true });
+  pen.imageSmoothingQuality = "high";
+  pen.drawImage(canvas, 0, 0, WIDTH, HEIGHT);
+  const { art, sure } = CardScan.findWindow(
+    pen.getImageData(0, 0, WIDTH, HEIGHT).data,
+    frame,
+  );
+  releaseImage(small);
+  if (!sure) return null;
+  // What hangs from the window goes along with it.
+  const down = art[1] - frame.art[1],
+    across = (art[0] + art[2] - frame.art[0] - frame.art[2]) / 2,
+    [left, top, right, bottom] = frame.title;
+  return {
+    ...frame,
+    art,
+    title: [left + across, top + down, right + across, bottom + down],
+    text: frame.text + across,
+    base: frame.base + down,
+    plaque: frame.plaque + down,
+  };
+}
+
+// Clears the title bar. Gives back where the name stood and its colour.
+function eraseTitle(ctx, W, H, frame, { mana, printed = [], tall = false, gold = false }) {
+  const [left, top, right, bottom] = frame.title,
+    // The strip goes down to the window, for the tails of g, y and p.
+    x = Math.round(left * W),
+    y = Math.round(top * H),
+    w = Math.round(right * W) - x,
+    h = Math.round((Math.min(frame.art[1], bottom + 0.016) - 0.001) * H) - y,
+    cap = frame.cap * H,
+    [insideLeft, insideRight] = frame.inside || [frame.art[0], frame.art[2]],
+    strip = ctx.getImageData(x, y, w, h),
+    area = {
+      cap,
+      // Rounded apart, the bar could end a row below the strip.
+      bottom: Math.min(h, Math.round((bottom - top) * H)),
+      inside: [
+        Math.max(0, Math.round((insideLeft - 0.012) * W) - x),
+        Math.min(w, Math.round((insideRight + 0.012) * W) - x),
+      ],
+    };
+  // The costs end where the bar does. The letters of the printed name
+  // say how far it goes.
+  const costs = (mana ? right - 0.005 - mana * 0.052 - 0.012 : right - 0.006) * W - x,
+    text = frame.text * W - x,
+    length = printed.length
+      ? Math.max(
+          ...printed.map((name) => titleLine(ctx, name, cap, Infinity).width),
+        ) *
+          frame.wide *
+          1.07 +
+        cap * 0.25
+      : Infinity;
+  const options = {
+    bar: [0, area.bottom],
+    inside: area.inside,
+    text,
+    slack: (frame.slack || 0.0075) * W,
+    above: /[À-ÖØ-Þ]/.test(printed.join("")) ? 1.5 : 1.32,
+    cap,
+    base: frame.base * H - y,
+    reach: (frame.bevel ? 0.008 : 0.0055) * H,
+    room: costs,
+    length,
+    tall,
+    light: !!frame.shadow,
+    gold: gold && !!frame.shadow,
+  };
+  let found = CardScan.findName(strip.data, w, h, options);
+  // Much shorter than the name: its letters have some of the colour of the bar.
+  if (length < Infinity && found.right - found.left < length * 0.6)
+    found = CardScan.findName(strip.data, w, h, { ...options, plain: true });
+  const { base, left: first } = found,
+    ink = CardScan.inkColor(strip.data, found.mask, found.shades, !!frame.shadow);
+  CardScan.erase(strip.data, w, h, found, Math.round((W / 480) * found.soft), area);
+  ctx.putImageData(strip, x, y);
+  return {
+    strip,
+    x,
+    y,
+    base: y + base,
+    // The old frames were not always printed in the same place.
+    start: x + (frame.shadow && first !== null ? first : text),
+    right: x + costs,
+    ink: `rgb(${ink.join(" ")})`,
+    // From the first letter to the last, in pixels.
+    from: first === null ? null : x + first,
+    to: first === null ? null : x + found.right,
+  };
+}
+function paintTitle(ctx, W, H, frame, name, { base, start, right, ink }) {
+  const line = titleLine(ctx, name, frame.cap * H, right - 0.02 * W - start);
+  ctx.save();
+  ctx.translate(start, base);
+  ctx.scale(line.squeeze, 1);
+  ctx.textBaseline = "alphabetic";
+  if (frame.shadow) {
+    ctx.fillStyle = "rgb(0 0 0 / 0.85)";
+    ctx.fillText(name, frame.shadow * W, Math.abs(frame.shadow) * W);
+  }
+  ctx.fillStyle = frame.ink || ink;
+  ctx.fillText(name, 0, 0);
+  ctx.restore();
+}
+
+// The printed name on a small plate hanging from the title bar, as the cards
+// with a second name have it. `W` and `H` are those of the upright card, and the rest
+// is where it goes on `ctx`, in pixels.
+function paintPlaque(ctx, W, H, { top, mid, room }, name) {
+  const height = 0.0315 * H,
+    slope = 0.02 * W,
+    line = titleLine(ctx, name, 0.0165 * H, room - 0.09 * W),
+    half = Math.max(Math.min(0.2 * W, room / 2), line.width / 2 + 0.045 * W),
+    round = 0.009 * W;
+  const edge = () => {
+    ctx.beginPath();
+    ctx.moveTo(mid - half, top);
+    ctx.lineTo(mid + half, top);
+    ctx.arcTo(mid + half - slope * 0.4, top + height, mid - half, top + height, round);
+    ctx.arcTo(mid - half + slope * 0.4, top + height, mid - half, top, round);
+    ctx.closePath();
+  };
+  ctx.save();
+  ctx.shadowColor = "rgb(0 0 0 / 0.55)";
+  ctx.shadowBlur = 0.008 * W;
+  ctx.shadowOffsetY = 0.002 * W;
+  edge();
+  const fill = ctx.createLinearGradient(0, top, 0, top + height);
+  fill.addColorStop(0, "#15130f");
+  fill.addColorStop(1, "#2b2823");
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.lineWidth = 0.0016 * W;
+  ctx.strokeStyle = "rgb(214 205 184 / 0.75)";
+  ctx.stroke();
+  ctx.translate(mid - line.width / 2, top + height / 2 + 0.0165 * H * 0.5);
+  ctx.scale(line.squeeze, 1);
+  ctx.fillStyle = "#f3eee2";
+  ctx.fillText(name, 0, 0);
+  ctx.restore();
+}
+
+// Those on a card whose words are turned some other way (paintWords).
+function paintPlaques(ctx, plaques, lying) {
+  const { width, height } = ctx.canvas,
+    [W, H] = lying ? [height, width] : [width, height];
+  for (const { turn, text, top, middle, room } of plaques) {
+    const sideways = turn % 180 !== 0,
+      [w, h] = sideways ? [H, W] : [W, H];
+    ctx.save();
+    ctx.translate(width / 2, height / 2);
+    ctx.rotate(((lying ? 90 : 0) - turn) * (Math.PI / 180));
+    ctx.translate(-w / 2, -h / 2);
+    paintPlaque(ctx, W, H, { top: top * h, mid: middle * w, room: room * w }, text);
+    ctx.restore();
+  }
+}
+
+// What the person wrote on each face of one image: { name, text, flavor } with only
+// what is not as printed. The other half has its own.
+function ownWords(entry, index, side) {
+  const words = [];
+  CardPlaces.facesOn(entry.english, index).forEach((face, place) => {
+    const part = place ? side.second : side;
+    if (!part) return;
+    const source = printedTextOf(entry, face),
+      said = textOn(part, source);
+    words[face] = {
+      ...(part.name && part.name !== source.name && { name: part.name }),
+      // The flavor text is on the card once, with the first face.
+      ...(said && { text: said.rules, flavor: place ? "" : said.flavor }),
+    };
+  });
+  return words;
+}
+// Those words on the scan, for the cards where a window, a bar and a box are not all
+// there is: { canvas, plaques }, or null when it is drawn in a way that is not known.
+function writeWords(scan, words, { entry, index, size }) {
+  const print = entry.prints[entry.printIndex],
+    card = entry.english,
+    faces = card.card_faces?.length ? card.card_faces : [card],
+    sources = faces.map((_, face) => printedTextOf(entry, face)),
+    about = { print, side: index, lang: sources[index]?.lang || entry.lang, own: true, size },
+    lying = !!entry.rotated;
+  if (/^199/.test(print.frame)) return null;
+  if (/\bPlaneswalker\b/.test(faces[index]?.type_line || ""))
+    return paintWalker(
+      scan,
+      words[index] || {},
+      { name: sources[index].name, type: faces[index].type_line, text: sources[index].rules },
+      { ...about, mana: (faces[index].mana_cost || "").match(/{[^}]+}/g)?.length || 0 },
+    );
+  return paintWords(lying ? turnedCanvas(scan, 270, size[1], size[0]) : scan, {
+    ...about,
+    card,
+    lying,
+    texts: words,
+    printed: sources.map((source) => ({ name: source.name, text: source.rules })),
+  });
+}
+
+// The card with a hole where the picture goes, and the new name on it. Kept
+// apart from the picture so that dragging only has to draw that again. The
+// canvas takes along the window the picture has to fill, in `area`.
+function paintFrame(
+  scan,
+  side,
+  { entry, print, face = 0, turned = false, original, english, mana, hole, source, known = {}, probe = false },
+) {
+  const canvas = document.createElement("canvas");
+  // Twice what Scryfall serves, so that the new letters come out sharp.
+  canvas.width = turned ? 1872 : 1344;
+  canvas.height = turned ? 1344 : 1872;
+  canvas.area = CustomArt.windowOf(side, print, face);
+  if (side.fit === "card" || !scan) return canvas;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true }),
+    { width: W, height: H } = canvas;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(scan, 0, 0, W, H);
+  // Where things are on this scan, and its title bar without the name, are the
+  // slow part: `known` keeps them for the next time.
+  if (known.frame === undefined) {
+    const frame = CustomArt.frameOf(print, face);
+    known.frame = frame && frameOnScan(canvas, frame);
+  }
+  const { frame } = known,
+    box = CustomArt.boxOf(print, face),
+    size = turned ? [H, W] : [W, H],
+    // Without a window there is only the scan to go by, and the other half of a card
+    // is never where the first one is.
+    rest = ownWords(entry, face, side).map((words, i) => {
+      if (i !== face || !frame) return words;
+      const { name, text, ...others } = words;
+      return box ? {} : { ...others, ...(text !== undefined && { text }) };
+    }),
+    write = (words) => writeWords(scan, words, { entry, index: face, size });
+  canvas.area = frame?.art || null;
+  // Whether there is a place for the words, tried with the printed ones.
+  if (probe) canvas.writes = known.writes ??= placesOnScan(write, { entry, print, face, frame, box });
+  if (rest.some((words) => words && Object.keys(words).length)) {
+    const mark = JSON.stringify(rest);
+    if (known.rest?.mark !== mark) {
+      releaseImage(known.rest?.canvas);
+      known.rest = { mark, ...write(rest) };
+    }
+    if (known.rest.canvas) ctx.drawImage(known.rest.canvas, 0, 0, W, H);
+  }
+  const { plaques = [], canvas: written } = (known.rest?.mark === JSON.stringify(rest) && known.rest) || {};
+  canvas.written = !!written;
+  if (!frame) {
+    paintPlaques(ctx, plaques, turned);
+    return canvas;
+  }
+  if (hole) {
+    const [left, top, right, bottom] = frame.art;
+    ctx.clearRect(left * W, top * H, (right - left) * W, (bottom - top) * H);
+  }
+  if (side.name && side.name !== original) {
+    if (known.bar) ctx.putImageData(known.bar.strip, known.bar.x, known.bar.y);
+    else
+      known.bar = eraseTitle(ctx, W, H, frame, {
+        mana,
+        // Scryfall shows the English card for the old ones it has no scan of,
+        // and does not always know the name of the others.
+        printed:
+          print.lang === "en"
+            ? [aliasOn(print, face) || original]
+            : print.printed_name || print.card_faces?.[face]?.printed_name
+              ? [original, english]
+              : [],
+        // Chinese and Japanese names fill the bar, with their reading above.
+        tall: /^(ja|zh)/.test(print.lang),
+        gold: (print.card_faces?.[face]?.colors || print.colors)?.length > 1,
+      });
+    paintTitle(ctx, W, H, frame, side.name, known.bar);
+    const { middle, room, top } = { middle: 0.5, room: 0.71, top: frame.plaque, ...frame.plate };
+    paintPlaque(ctx, W, H, { top: top * H, mid: middle * W, room: room * W }, original);
+  }
+  paintPlaques(ctx, plaques, turned);
+  const words = source && textOn(side, source);
+  if (box && words) {
+    // The box is where the window is on this scan.
+    const at = CustomArt.frameOf(print, face).art,
+      placed = moveBox(
+        box,
+        (frame.art[0] + frame.art[2] - at[0] - at[2]) / 2,
+        frame.art[1] - at[1],
+      );
+    if (known.box) ctx.putImageData(known.box.strip, known.box.x, known.box.y);
+    else known.box = eraseText(ctx, W, H, placed, source.marks);
+    paintText(ctx, W, H, placed, {
+      ...words,
+      like: (source.rules + source.flavor).length,
+      frame,
+      erased: known.box,
+      tap: source.tap,
+      lang: source.lang,
+    });
+  }
+  return canvas;
+}
+// The picture in its window, on a canvas of any size, with the frame over it.
+function paintFace(ctx, frame, photo, side) {
+  const { width: W, height: H } = ctx.canvas,
+    { area } = frame;
+  ctx.imageSmoothingQuality = "high";
+  ctx.clearRect(0, 0, W, H);
+  if (photo && area) {
+    const width = (area[2] - area[0]) * W,
+      height = (area[3] - area[1]) * H,
+      part = CustomArt.crop(photo, { width, height }, side);
+    ctx.drawImage(
+      photo,
+      part.x,
+      part.y,
+      part.w,
+      part.h,
+      area[0] * W,
+      area[1] * H,
+      width,
+      height,
+    );
+  }
+  ctx.drawImage(frame, 0, 0, W, H);
+}
+
+/* ---- Putting it on the card ---- */
+
+// The name printed on one side of the card, the one the small plate shows.
+function nameOnSide(entry, side, full = entry.printedName || entry.name) {
+  const names = full.split(" // ");
+  if (names.length === 2 && entry.english?.card_faces?.length === 2)
+    return names[side] || names[0];
+  return full;
+}
+const readyFont = (text) =>
+  document.fonts.load(`700 40px ${TITLE_FONT}`, text).catch(() => {});
+// The font of the text and the mana symbols on it.
+const readyText = ({ rules, flavor }, { tap, lang }) =>
+  Promise.all([
+    preloadSymbols([{ text: rules + flavor }], tap),
+    ...["", "italic "].map((style) =>
+      document.fonts.load(`${style}40px ${textFont(lang)}`, rules + flavor || "a").catch(() => {}),
+    ),
+  ]);
+
+// The last card changed: while a name is typed only the name is drawn again.
+let lastScan = null;
+async function scanFor(url, native, print) {
+  if (lastScan?.url === url && lastScan.print === print) return lastScan;
+  const image = await (native ? loadFaceImage(url) : loadDisplayImage(url));
+  releaseImage(lastScan?.image);
+  releaseImage(lastScan?.known.rest?.canvas);
+  return (lastScan = { url, print, image, known: {} });
+}
+
+// The frame of one side, ready to go over a picture.
+async function sideFrame(entry, faces, native, index, side, hole, probe = false) {
+  const print = entry.prints[entry.printIndex],
+    printed = print.card_faces?.[index] || print,
+    original = nameOnSide(entry, index);
+  const source = printedTextOf(entry, index);
+  if (side.fit !== "card") {
+    const words = ownWords(entry, index, side).filter(Boolean),
+      names = words.map((each) => each.name || "").join(""),
+      [rules, flavor] = ["text", "flavor"].map((key) => words.map((each) => each[key] || "").join("\n"));
+    if (names) await readyFont(names + nameOnSide(entry, 0) + nameOnSide(entry, 1));
+    if (probe || words.some((each) => each.text !== undefined)) await readyText({ rules: rules + source.rules, flavor }, source);
+  }
+  // A picture of the whole card needs no scan underneath.
+  const scan =
+    side.fit === "card"
+      ? null
+      : await scanFor(faces[index], native, printed);
+  return paintFrame(scan?.image, side, {
+    entry,
+    probe,
+    print,
+    face: index,
+    turned: !!entry.rotated,
+    original,
+    english: nameOnSide(entry, index, entry.english?.name || entry.name),
+    hole,
+    known: scan?.known,
+    source,
+    mana: (printed.mana_cost ?? print.mana_cost ?? "").match(/{[^}]+}/g)?.length || 0,
+  });
+}
+
+// Where words can be written on this scan: for the name of the card, and for the rules
+// and the flavor text of each face on it, or false for the other half.
+function placesOnScan(write, { entry, print, face, frame, box }) {
+  const card = entry.english,
+    faces = CardPlaces.facesOn(card, face),
+    sources = (card.card_faces?.length ? card.card_faces : [card]).map((_, i) => printedTextOf(entry, i)),
+    walker = /\bPlaneswalker\b/.test(sources[face]?.about.type || ""),
+    fields = walker
+      ? [{ text: true, flavor: false }]
+      : CardPlaces.fieldsOf(card, print, face, sources.map((source) => source.rules)),
+    all = frame && box && faces.length === 1,
+    tried =
+      !all &&
+      fields &&
+      !!write(faces.reduce((words, i) => Object.assign(words, { [i]: { name: sources[i].name } }), []));
+  return faces.map((_, i) => {
+    const simple = !i && frame;
+    if (!simple && !tried) return null;
+    return simple && box ? { text: true, flavor: true } : tried ? fields[i] : { text: false, flavor: false };
+  });
+}
+
+// Puts the person's picture and name over the printed faces. `plainFaces`
+// keeps those, to go back to and to save in the account; `customArtState` says
+// why a picture does not show: it is in another browser, or this edition has
+// no window for it.
+async function applyCustomArt(entry, faces) {
+  entry.plainFaces = entry.plainNative = entry.customArtState = undefined;
+  if (!entry.customArt) return faces;
+  entry.customArt = CustomArt.clean(entry.customArt);
+  if (!entry.customArt) return faces;
+  const print = entry.prints[entry.printIndex],
+    painted = [];
+  let state;
+  for (const [index, side] of entry.customArt.entries()) {
+    if (!side || !faces[index]) continue;
+    const photo = await ArtPhotos.bitmap(side.photo);
+    if (side.photo && !photo) state = "missing";
+    if (!photo && !ownWords(entry, index, side).some((words) => words && Object.keys(words).length)) continue;
+    const frame = await sideFrame(
+        entry,
+        faces,
+        entry.nativeFaces,
+        index,
+        side,
+        !!photo,
+      ),
+      canvas = document.createElement("canvas");
+    // An edition drawn some other way, seen only on the scan.
+    if (!frame.area && (photo || !frame.written)) state = "unfit";
+    if (!frame.area && !frame.written) {
+      releaseImage(frame);
+      continue;
+    }
+    canvas.width = frame.width;
+    canvas.height = frame.height;
+    paintFace(canvas.getContext("2d"), frame, photo, side);
+    releaseImage(frame);
+    painted[index] = canvasJpeg(canvas);
+  }
+  entry.customArtState = state;
+  entry.plainFaces = faces;
+  entry.plainNative = !!entry.nativeFaces;
+  if (!painted.some(Boolean)) return faces;
+  const result = [];
+  for (const [index, url] of faces.entries()) {
+    if (painted[index] || !entry.nativeFaces) result.push(painted[index] || url);
+    else {
+      // The PDF takes the faces of a card all the same way.
+      const scan = await loadFaceImage(url);
+      try {
+        result.push(bitmapToDataUrl(scan));
+      } finally {
+        releaseImage(scan);
+      }
+    }
+  }
+  entry.nativeFaces = false;
+  return result;
+}
+
+/* ---- Decks that come back without the painted faces ---- */
+
+const CustomArtDecks = (() => {
+  const waiting = new Map(),
+    painting = createLimiter(2);
+  const pending = (card) => card.customArt && !card.plainFaces;
+
+  async function paint(card) {
+    const turn = takeCardTurn(card);
+    try {
+      const draft = { ...card };
+      draft.faces = await applyCustomArt(draft, card.faces);
+      if (!turn.isCurrent()) return;
+      for (const key of [
+        "customArt",
+        "customArtState",
+        "faces",
+        "plainFaces",
+        "plainNative",
+        "nativeFaces",
+      ])
+        if (draft[key] === undefined) delete card[key];
+        else card[key] = draft[key];
+    } finally {
+      turn.end();
+    }
+    updateCardTile(card);
+  }
+  // Paints what is missing in these decks, a card at a time.
+  function settle(decks) {
+    for (const card of decks.flatMap((deck) => deck.cards || []))
+      if (pending(card) && !waiting.has(card))
+        waiting.set(
+          card,
+          painting(() => paint(card))
+            .catch((error) => console.warn(`No picture on ${card.name}:`, error))
+            .finally(() => waiting.delete(card)),
+        );
+  }
+  // Resolves when all of them are painted; null when there is nothing to wait for.
+  const settled = () => (waiting.size ? Promise.all(waiting.values()) : null);
+
+  /* A deck file carries the pictures inside: the person downloads it and
+   * hands it over, and whoever opens it has the same cards. */
+  const usedBy = (decks) => [
+    ...new Set(
+      decks.flatMap((deck) =>
+        deck.cards.flatMap((card) => CustomArt.photosOf(card.customArt)),
+      ),
+    ),
+  ];
+  // The pictures that anything saved here still points to, in any version of
+  // any deck. The list of editions of a card is large and has none.
+  function photosWithin(value, found = new Set()) {
+    if (!value || typeof value !== "object") return found;
+    if (/^[0-9a-f]{40}$/.test(value.photo)) found.add(value.photo);
+    for (const [key, inner] of Object.entries(value))
+      if (key !== "prints") photosWithin(inner, found);
+    return found;
+  }
+  async function tidy(decks) {
+    const inUse = photosWithin(decks);
+    for (const store of ["state", "decks", "history"])
+      await ProxyStorage.each(store, (row) => photosWithin(row, inUse));
+    await ArtPhotos.prune(inUse);
+  }
+  // Once a day, when there is nothing else to do.
+  function tidySoon(decks) {
+    const DAY = 86400000,
+      KEY = "proxy-photos-tidied";
+    let last;
+    try {
+      last = Number(localStorage.getItem(KEY)) || 0;
+    } catch {
+      return; // nothing is kept in this browser
+    }
+    if (Date.now() - last < DAY) return;
+    (window.requestIdleCallback || setTimeout)(() =>
+      tidy(decks)
+        .then(() => localStorage.setItem(KEY, String(Date.now())))
+        .catch((error) => console.warn("Pictures not tidied:", error)),
+    );
+  }
+
+  const toDataUrl = (blob) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  async function pack(data, decks) {
+    const photos = {};
+    for (const id of usedBy(decks)) {
+      const blob = await ArtPhotos.get(id);
+      if (blob) photos[id] = await toDataUrl(blob);
+    }
+    return {
+      ...data,
+      decks: data.decks.map((deck, d) => ({
+        ...deck,
+        cards: deck.cards.map((card, c) => {
+          const art = CustomArt.clean(decks[d].cards[c].customArt);
+          return art ? { ...card, customArt: art } : card;
+        }),
+      })),
+      ...(Object.keys(photos).length ? { photos } : {}),
+    };
+  }
+  // What a file says of the pictures of each card, checked: `sides` follows
+  // the decks and cards of the file.
+  function unpack(file) {
+    const photos = new Map(
+      Object.entries(file?.photos || {}).filter(
+        ([id, url]) =>
+          /^[0-9a-f]{40}$/.test(id) &&
+          typeof url === "string" &&
+          url.length < 12e6 &&
+          /^data:image\/(webp|jpeg|png);base64,/.test(url),
+      ),
+    );
+    const sides = (file?.decks || []).map((deck) =>
+      (deck?.cards || []).map((card) => CustomArt.clean(card?.customArt)),
+    );
+    return { photos, sides };
+  }
+  // Keeps the pictures of a file. They are named after what is in them, so one
+  // that does not match its name is left out.
+  async function keepPhotos(photos) {
+    for (const [id, url] of photos) {
+      const blob = await (await fetch(url)).blob();
+      const image = await createImageBitmap(blob).catch(() => null);
+      if (!image) continue;
+      releaseImage(image);
+      const kept = await ArtPhotos.store(blob);
+      if (kept !== id) console.warn("A picture of the file was changed", id);
+    }
+  }
+  return { settle, settled, usedBy, tidySoon, pack, unpack, keepPhotos };
+})();

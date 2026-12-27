@@ -174,8 +174,10 @@
     align-self: center;
     margin-top: 12px;
   }
-  .card-actions {
-    justify-content: center;
+  .card-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
   }
   .thumb-picker-list {
     margin: 0;

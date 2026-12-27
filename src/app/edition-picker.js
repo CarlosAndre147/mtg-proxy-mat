@@ -727,7 +727,7 @@ function syncTile(tile, card) {
     marks = tile.classList.contains("is-broken")
       ? ["failed"]
       : cardMarks(card),
-    label = card.printedName || card.name,
+    label = CustomArt.nameOf(card),
     key = [label, card.qty, off, marks.join()].join("|");
   if (tile.dataset.shown === key) return;
   tile.dataset.shown = key;
@@ -775,7 +775,7 @@ function addTileStepper(tile) {
   box.className = "tile-stepper";
   const step = (by, key, path) => {
     const b = document.createElement("button"),
-      label = t(key, { name: card.printedName || card.name });
+      label = t(key, { name: CustomArt.nameOf(card) });
     b.type = "button";
     b.setAttribute("aria-label", label);
     b.innerHTML = `<svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -880,7 +880,7 @@ function removeCard(card) {
   const gone = before.filter((c) => !cards.includes(c));
   renderGrid();
   window.Undo?.push({
-    text: t("main.removed", { name: card.printedName || card.name }),
+    text: t("main.removed", { name: CustomArt.nameOf(card) }),
     // Refused while the session is busy; the notice then keeps the action.
     undo: async () => {
       await SessionUI.run(async () => {

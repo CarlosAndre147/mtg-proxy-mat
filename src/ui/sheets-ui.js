@@ -194,7 +194,7 @@ window.SheetsUI = (() => {
       place.style.left = ((g.marginX + (at % g.cols) * g.cw) / g.w) * 100 + "%";
       place.style.top =
         ((g.marginY + Math.floor(at / g.cols) * g.ch) / g.h) * 100 + "%";
-      place.setAttribute("aria-label", slot.card.printedName || slot.card.name);
+      place.setAttribute("aria-label", CustomArt.nameOf(slot.card));
       img.alt = "";
       img.decoding = "async";
       img.draggable = false;

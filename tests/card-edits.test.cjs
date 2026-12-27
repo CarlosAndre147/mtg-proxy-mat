@@ -21,6 +21,7 @@ function table(names) {
     cards: names.map((name) => ({ name, qty: 1, section: "mainboard" })),
   };
   const ctx = vm.createContext({
+    ...require("./helpers/no-pictures.cjs"),
     document: { body: { classList: { contains: (c) => classes.has(c) } } },
     t: (key) => key,
     pruneOrphanTokens() {},
