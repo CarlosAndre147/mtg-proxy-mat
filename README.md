@@ -34,7 +34,7 @@
 - Keeps the history of a deck, so you can see what went in and out and return to an earlier version.
 - Has [178 Commander precons](https://proxy-mat.carlosandrealmeida.dev/precons), each with what it does, how it plays and the full list.
 
-Decks are saved in your browser. Signing in with Google is optional and only keeps them in sync between devices.
+Decks are saved in your browser. Signing in with Google is optional and keeps them in sync between devices.
 
 ## Run it yourself
 

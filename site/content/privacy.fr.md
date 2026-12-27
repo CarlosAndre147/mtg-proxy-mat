@@ -14,11 +14,13 @@ Quand vous créez un lien, une copie des decks va sur notre serveur, et toute pe
 
 ## Compte Google
 
-La connexion est facultative. Nous gardons votre prénom, le numéro qui identifie votre compte Google et les decks de votre bibliothèque avec leur historique, pour qu'ils apparaissent sur vos autres appareils. Google nous indique aussi votre nom complet et l'adresse de votre photo, que nous écartons aussitôt. Votre adresse e-mail et votre mot de passe ne nous parviennent pas.
+La connexion est facultative. Nous gardons votre prénom, votre adresse e-mail, le numéro qui identifie votre compte Google et les decks de votre bibliothèque avec leur historique, pour que les decks apparaissent sur vos autres appareils. Google nous indique aussi votre nom complet et l'adresse de votre photo, que nous écartons aussitôt. Votre mot de passe ne nous parvient pas.
+
+L'adresse e-mail permet au propriétaire du site de savoir qui l'utilise et de vous écrire à ce sujet, par exemple pour répondre à un problème avec votre compte. Nous ne la vendons pas et ne la transmettons à personne, et nous ne vous enverrons pas de newsletter sans vous le demander d'abord.
 
 Il y a deux cookies. L'un dure dix minutes, seulement pendant la connexion, et l'autre vous garde connecté et expire après 180 jours sans utilisation.
 
-Pour tout effacer, choisissez la suppression du compte dans le menu qui porte votre nom. Le nom, les decks et les liens quittent le serveur immédiatement. Le numéro interne du compte supprimé reste 60 jours, pour qu'il disparaisse aussi des copies de sauvegarde, effacées en quelques semaines.
+Pour tout effacer, choisissez la suppression du compte dans le menu qui porte votre nom. Le nom, l'adresse e-mail, les decks et les liens quittent le serveur immédiatement. Le numéro interne du compte supprimé reste 60 jours, pour qu'il disparaisse aussi des copies de sauvegarde, effacées en quelques semaines.
 
 ## Ce que nous comptons
 

@@ -11,7 +11,7 @@ const { openUsage, tailMonth } = require("./usage.cjs");
 
 const TABLES = {
   links: ["id", "hash", "body", "opened_at"],
-  accounts: ["id", "google", "name", "rev", "created_at"],
+  accounts: ["id", "google", "name", "rev", "created_at", "email"],
   decks: ["account", "id", "rev", "sig", "body", "portable", "hist"],
   account_links: ["id", "account", "key", "settings"],
 };
@@ -28,6 +28,9 @@ const CREATE_USAGE = `set client_min_messages = warning;
 create table if not exists usage_counts (day text not null, name text not null, key text not null, n bigint not null, total double precision not null, primary key (name, day, key));
 create table if not exists usage_cards (month text not null, card text not null, set_code text not null, decks bigint not null, copies bigint not null, commander bigint not null, primary key (month, card, set_code));
 `;
+
+// Copies made before the addresses were kept.
+const ADD_EMAIL = "alter table if exists accounts add column if not exists email text;\n";
 
 // One value as COPY reads it.
 const copyField = (value) =>
@@ -54,7 +57,7 @@ function* save(db) {
 begin;
 create table if not exists links (id text primary key, hash text not null, body bytea not null, opened_at bigint not null);
 create table if not exists accounts (id text primary key, google text not null unique, name text not null, rev bigint not null, created_at bigint not null);
-create table if not exists decks (account text not null, id text not null, rev bigint not null, sig text not null, body bytea, portable bytea, hist text not null default '', primary key (account, id));
+${ADD_EMAIL}create table if not exists decks (account text not null, id text not null, rev bigint not null, sig text not null, body bytea, portable bytea, hist text not null default '', primary key (account, id));
 create table if not exists account_links (id text primary key, account text not null, key text not null, settings text not null);
 create temp table new_deleted_accounts (id text, deleted_at bigint) on commit drop;
 `;
@@ -80,8 +83,8 @@ delete from account_links where account in (select id from leaving);
 delete from decks where account in (select id from leaving);
 delete from accounts where id in (select id from leaving);
 insert into accounts select * from new_accounts
-  on conflict (id) do update set name = excluded.name, rev = excluded.rev, created_at = excluded.created_at
-  where (accounts.name, accounts.rev, accounts.created_at) is distinct from (excluded.name, excluded.rev, excluded.created_at);
+  on conflict (id) do update set name = excluded.name, rev = excluded.rev, created_at = excluded.created_at, email = excluded.email
+  where (accounts.name, accounts.rev, accounts.created_at, accounts.email) is distinct from (excluded.name, excluded.rev, excluded.created_at, excluded.email);
 insert into decks select * from new_decks
   on conflict (account, id) do update set rev = excluded.rev, sig = excluded.sig, body = excluded.body, portable = excluded.portable, hist = excluded.hist
   where (decks.rev, decks.sig) is distinct from (excluded.rev, excluded.sig);
@@ -182,6 +185,7 @@ const selectRows = (table, columns) =>
     .join(", ")}) from ${table};`;
 const query =
   CREATE_USAGE +
+  ADD_EMAIL +
   [
     ...Object.entries(TABLES),
     ...Object.entries(USAGE).map(([table, columns]) => ["usage_" + table, columns]),

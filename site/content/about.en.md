@@ -12,7 +12,7 @@ Your decks stay in your own browser only. When you create a link to share, a cop
 
 ## With an account
 
-If you sign in with Google, we keep your first name, the number that identifies your Google account and the decks in your library, so they show up on your other devices. We do not keep your email, your photo or your password. Links made from an account show the deck as it is when opened and last as long as the deck is there.
+If you sign in with Google, we keep your first name, your email address, the number that identifies your Google account and the decks in your library. That is how your decks show up on your other devices. We do not share your email address with anyone, and we do not keep your photo or your password. Links made from an account show the deck as it is when opened and last as long as the deck is there.
 
 You can delete the account from the menu with your name on it. Everything leaves the server right away, and backup copies are erased within a few weeks.
 

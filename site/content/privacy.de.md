@@ -14,11 +14,13 @@ Wenn du einen Link erstellst, geht eine Kopie der Decks an unseren Server, und w
 
 ## Google-Konto
 
-Die Anmeldung ist freiwillig. Wir speichern deinen Vornamen, die Nummer, die dein Google-Konto identifiziert, und die Decks deiner Bibliothek mit ihrem Verlauf, damit sie auf deinen anderen Geräten erscheinen. Google teilt uns auch deinen vollen Namen und die Adresse deines Fotos mit, beides verwerfen wir sofort. E-Mail-Adresse und Passwort erreichen uns nicht.
+Die Anmeldung ist freiwillig. Wir speichern deinen Vornamen, deine E-Mail-Adresse, die Nummer, die dein Google-Konto identifiziert, und die Decks deiner Bibliothek mit ihrem Verlauf, damit die Decks auf deinen anderen Geräten erscheinen. Google teilt uns auch deinen vollen Namen und die Adresse deines Fotos mit, beides verwerfen wir sofort. Dein Passwort erreicht uns nicht.
+
+Durch die E-Mail-Adresse weiß der Betreiber der Seite, wer sie nutzt, und kann dir dazu schreiben, zum Beispiel bei einem Problem mit deinem Konto. Wir verkaufen sie nicht und geben sie an niemanden weiter, und einen Newsletter schicken wir dir nicht, ohne vorher zu fragen.
 
 Es gibt zwei Cookies. Eins hält zehn Minuten, nur während der Anmeldung, und das andere hält dich angemeldet und läuft nach 180 Tagen ohne Nutzung ab.
 
-Um alles zu löschen, wähle im Menü mit deinem Namen das Löschen des Kontos. Name, Decks und Links verschwinden sofort vom Server. Die interne Nummer des gelöschten Kontos bleibt 60 Tage, damit es auch aus den Sicherungskopien verschwindet, die innerhalb weniger Wochen gelöscht werden.
+Um alles zu löschen, wähle im Menü mit deinem Namen das Löschen des Kontos. Name, E-Mail-Adresse, Decks und Links verschwinden sofort vom Server. Die interne Nummer des gelöschten Kontos bleibt 60 Tage, damit es auch aus den Sicherungskopien verschwindet, die innerhalb weniger Wochen gelöscht werden.
 
 ## Was wir zählen
 

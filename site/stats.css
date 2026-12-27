@@ -13,6 +13,7 @@
 }
 .st-main {
   min-width: 0;
+  container-type: inline-size;
 }
 .st-state {
   margin-top: 14px;
@@ -278,6 +279,12 @@
 .st-block.wide {
   grid-column: span 2;
 }
+/* Two columns of the grid do not fit. */
+@container (max-width: 640px) {
+  .st-block.wide {
+    grid-column: auto;
+  }
+}
 .st-block h3 {
   margin-bottom: 8px;
 }
@@ -351,6 +358,53 @@ button.st-name:hover:not(:disabled) {
   margin-top: 4px;
   padding: 6px 0;
   font-size: 14px;
+}
+
+/* All of them scroll inside this height, with the titles in sight. */
+.st-people.all {
+  max-height: min(600px, 85vh);
+  overflow-y: auto;
+}
+.st-people thead th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+.st-people tbody th {
+  font-weight: inherit;
+  overflow-wrap: anywhere;
+}
+#stats .st-people td.text {
+  min-width: 0;
+}
+@container (max-width: 640px) {
+  #stats .st-people table :is(thead, tbody) :is(th, td) {
+    min-width: 0;
+    padding-right: 12px;
+  }
+  #stats .st-people table :is(thead, tbody) :is(th, td):last-child {
+    padding-right: 0;
+  }
+}
+/* The date goes in two lines before the address has to break. */
+@container (max-width: 420px) {
+  #stats .st-people table :is(thead, tbody) :is(th, td) {
+    white-space: normal;
+  }
+  #stats .st-people th:first-child {
+    width: 52%;
+  }
+}
+.st-under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 24px;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.st-under a {
+  padding: 6px 0;
 }
 
 .st-columns {
@@ -428,9 +482,6 @@ button.st-name:hover:not(:disabled) {
 }
 
 @media (max-width: 760px) {
-  .st-block.wide {
-    grid-column: auto;
-  }
   .st-bar {
     position: static;
   }

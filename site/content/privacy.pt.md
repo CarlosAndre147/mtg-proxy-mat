@@ -14,11 +14,13 @@ Quando você cria um link, uma cópia dos decks vai para o nosso servidor, e que
 
 ## Conta com o Google
 
-Entrar é opcional. Guardamos o seu primeiro nome, o número que identifica a sua conta no Google e os decks da sua biblioteca com o histórico, para eles aparecerem nos seus outros aparelhos. O Google também nos informa o nome completo e o endereço da foto, que descartamos na hora. E-mail e senha não chegam até nós.
+Entrar é opcional. Guardamos o seu primeiro nome, o seu e-mail, o número que identifica a sua conta no Google e os decks da sua biblioteca com o histórico. É assim que os decks aparecem nos seus outros aparelhos. O Google também nos informa o nome completo e o endereço da foto, que descartamos na hora. A sua senha não chega até nós.
+
+O e-mail serve para o dono do site saber quem usa e poder escrever para você sobre ele, por exemplo para responder a um problema com a sua conta. Não vendemos nem passamos o endereço a ninguém, e não mandamos novidades por e-mail sem perguntar antes.
 
 São dois cookies. Um dura dez minutos, só durante o login, e o outro mantém você conectado e vence depois de 180 dias sem uso.
 
-Para apagar tudo, use a opção de excluir a conta no menu com o seu nome. O nome, os decks e os links saem do servidor na hora. O número interno da conta excluída fica por 60 dias, para ela sair também das cópias de segurança, que são apagadas em algumas semanas.
+Para apagar tudo, use a opção de excluir a conta no menu com o seu nome. O nome, o e-mail, os decks e os links saem do servidor na hora. O número interno da conta excluída fica por 60 dias, para ela sair também das cópias de segurança, que são apagadas em algumas semanas.
 
 ## O que contamos
 

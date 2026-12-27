@@ -26,7 +26,10 @@ const METRICS = {
   errors: ["error", "n"],
 };
 
-function createStats({ db, usage, root, dataDir, now = Date.now }) {
+// How many accounts come with the report; the page asks for the others.
+const FIRST_ACCOUNTS = 12;
+
+function createStats({ db, usage, root, dataDir, owner = "", now = Date.now }) {
   let precons = {};
   try {
     precons = JSON.parse(fs.readFileSync(path.join(root, ".precons.json"), "utf8"));
@@ -61,19 +64,26 @@ function createStats({ db, usage, root, dataDir, now = Date.now }) {
         }
     return out;
   }
+  // Everybody but the owner, whose own account would only blur the numbers.
+  const arrived = db?.prepare(
+    `SELECT email, name, created_at AS at,
+       (SELECT COUNT(*) FROM decks WHERE account = accounts.id AND body IS NOT NULL) AS decks
+     FROM accounts WHERE id <> ? ORDER BY created_at, rowid LIMIT ?`,
+  );
   function accounts({ from, to }) {
     if (!db) return null;
     const one = (sql, ...values) => db.prepare(sql).get(...values).n;
     const start = Date.parse(from),
       end = Date.parse(to) + DAY;
     return {
-      accounts: one("SELECT COUNT(*) AS n FROM accounts"),
-      created: one("SELECT COUNT(*) AS n FROM accounts WHERE created_at >= ? AND created_at < ?", start, end),
-      signedIn: one("SELECT COUNT(DISTINCT account) AS n FROM sessions WHERE expires_at > ?", now()),
-      decks: one("SELECT COUNT(*) AS n FROM decks WHERE body IS NOT NULL"),
-      withDecks: one("SELECT COUNT(DISTINCT account) AS n FROM decks WHERE body IS NOT NULL"),
+      accounts: one("SELECT COUNT(*) AS n FROM accounts WHERE id <> ?", owner),
+      created: one("SELECT COUNT(*) AS n FROM accounts WHERE id <> ? AND created_at >= ? AND created_at < ?", owner, start, end),
+      signedIn: one("SELECT COUNT(DISTINCT account) AS n FROM sessions WHERE account <> ? AND expires_at > ?", owner, now()),
+      decks: one("SELECT COUNT(*) AS n FROM decks WHERE account <> ? AND body IS NOT NULL", owner),
+      withDecks: one("SELECT COUNT(DISTINCT account) AS n FROM decks WHERE account <> ? AND body IS NOT NULL", owner),
       links: one("SELECT COUNT(*) AS n FROM links"),
-      accountLinks: one("SELECT COUNT(*) AS n FROM account_links"),
+      accountLinks: one("SELECT COUNT(*) AS n FROM account_links WHERE account <> ?", owner),
+      list: arrived.all(owner, FIRST_ACCOUNTS),
     };
   }
   function storage() {
@@ -142,6 +152,31 @@ function createStats({ db, usage, root, dataDir, now = Date.now }) {
     sendJson(res, 200, { prints: Q.cardPrints(name, { from, to }) });
   }
 
+  const cell = (v) => (/[";\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
+  const sendTable = (res, name, lines) => {
+    res.writeHead(200, {
+      ...SECURITY,
+      "Content-Type": "text/csv; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Content-Disposition": `attachment; filename="${name}.csv"`,
+    });
+    return pipeline(Readable.from(lines), res);
+  };
+
+  const everyone = () => {
+    if (!db) throw new ApiError(503, "source_unavailable");
+    return arrived.all(owner, -1);
+  };
+  const people = (req, res) => sendJson(res, 200, { list: everyone() });
+  // The same list for a spreadsheet, on the clock of Brazil. People choose their own names,
+  // and a spreadsheet runs whatever begins like a formula.
+  function peopleTable(req, res) {
+    const text = (v) => cell(/^[=+\-@\t\r]/.test(v || "") ? "'" + v : v || ""),
+      time = (ms) => new Date(ms).toLocaleString("sv-SE", { timeZone: "America/Sao_Paulo" });
+    const rows = everyone().map((a) => [text(a.email), text(a.name), time(a.at), a.decks].join(";") + "\r\n");
+    return sendTable(res, `proxy-mat-accounts-${dayOf(now())}`, ["\ufeffemail;name;arrived;decks\r\n", ...rows]);
+  }
+
   // Every count of the period, for a spreadsheet: one line per day, name and key. The
   // separators are the ones Excel expects in Brazil, where the owner opens it.
   async function table(req, res, params) {
@@ -150,7 +185,6 @@ function createStats({ db, usage, root, dataDir, now = Date.now }) {
     const rows = usage.prepare(
       "SELECT day, key, n, total FROM counts WHERE name = ? AND day BETWEEN ? AND ? ORDER BY day, key",
     );
-    const cell = (v) => (/[";\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
     // One name at a time, so no read stays open between two pieces of the file.
     function* lines() {
       yield "\ufeffday;name;key;n;total\r\n";
@@ -160,13 +194,7 @@ function createStats({ db, usage, root, dataDir, now = Date.now }) {
           .map((r) => [r.day, name, cell(r.key), r.n, String(r.total).replace(".", ",")].join(";") + "\r\n")
           .join("");
     }
-    res.writeHead(200, {
-      ...SECURITY,
-      "Content-Type": "text/csv; charset=utf-8",
-      "Cache-Control": "no-store",
-      "Content-Disposition": `attachment; filename="proxy-mat-${from}-${to}.csv"`,
-    });
-    await pipeline(Readable.from(lines()), res);
+    await sendTable(res, `proxy-mat-${from}-${to}`, lines());
   }
 
   function page(req, res) {
@@ -174,7 +202,7 @@ function createStats({ db, usage, root, dataDir, now = Date.now }) {
     send(res, 200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }, html);
   }
 
-  return { page, report, card, table };
+  return { page, report, card, table, people, peopleTable };
 }
 
 module.exports = { createStats };

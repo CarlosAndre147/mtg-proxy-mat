@@ -23,7 +23,7 @@ function openDatabase(dir) {
       CREATE INDEX IF NOT EXISTS links_opened_at ON links (opened_at);
       CREATE TABLE IF NOT EXISTS accounts (
         id TEXT PRIMARY KEY, google TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
-        rev INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL
+        rev INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, email TEXT
       );
       CREATE TABLE IF NOT EXISTS sessions (
         hash TEXT PRIMARY KEY, account TEXT NOT NULL, expires_at INTEGER NOT NULL
@@ -47,6 +47,9 @@ function openDatabase(dir) {
         settings TEXT NOT NULL, UNIQUE (account, key)
       );
     `);
+    // Databases from before the addresses were kept.
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('accounts') WHERE name = 'email'").get())
+      db.exec("ALTER TABLE accounts ADD COLUMN email TEXT");
     return db;
   } catch (error) {
     console.error(`database unavailable (${error.code || error.name})`);

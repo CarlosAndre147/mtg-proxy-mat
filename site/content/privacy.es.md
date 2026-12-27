@@ -14,11 +14,13 @@ Cuando creas un enlace, una copia de los mazos va a nuestro servidor, y quien te
 
 ## Cuenta de Google
 
-Entrar es opcional. Guardamos tu nombre de pila, el número que identifica tu cuenta de Google y los mazos de tu biblioteca con su historial, para que aparezcan en tus otros dispositivos. Google también nos indica tu nombre completo y la dirección de tu foto, que descartamos al momento. Tu correo y tu contraseña no nos llegan.
+Entrar es opcional. Guardamos tu nombre de pila, tu correo electrónico, el número que identifica tu cuenta de Google y los mazos de tu biblioteca con su historial, para que los mazos aparezcan en tus otros dispositivos. Google también nos indica tu nombre completo y la dirección de tu foto, que descartamos al momento. Tu contraseña no nos llega.
+
+El correo sirve para que el dueño del sitio sepa quién lo usa y pueda escribirte sobre él, por ejemplo para responder a un problema con tu cuenta. No lo vendemos ni se lo damos a nadie, y no te enviaremos boletines sin preguntarte antes.
 
 Hay dos cookies. Una dura diez minutos, solo durante el inicio de sesión, y la otra mantiene tu sesión abierta y caduca tras 180 días sin uso.
 
-Para borrarlo todo, usa la opción de eliminar la cuenta en el menú que lleva tu nombre. El nombre, los mazos y los enlaces salen del servidor al momento. El número interno de la cuenta eliminada se queda 60 días, para que también salga de las copias de seguridad, que se borran en unas semanas.
+Para borrarlo todo, usa la opción de eliminar la cuenta en el menú que lleva tu nombre. El nombre, el correo, los mazos y los enlaces salen del servidor al momento. El número interno de la cuenta eliminada se queda 60 días, para que también salga de las copias de seguridad, que se borran en unas semanas.
 
 ## Lo que contamos
 

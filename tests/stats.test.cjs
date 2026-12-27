@@ -35,7 +35,7 @@ async function site({ owner = "the-owner" } = {}) {
   });
   open.add(app);
   for (const id of ["the-owner", "a-visitor"]) {
-    app.db.prepare("INSERT INTO accounts (id, google, name, created_at) VALUES (?, ?, ?, ?)").run(id, id, "Name", NOW);
+    app.db.prepare("INSERT INTO accounts (id, google, name, created_at, email) VALUES (?, ?, ?, ?, ?)").run(id, id, "Name", NOW, id + "@example.com");
     app.db
       .prepare("INSERT INTO sessions VALUES (?, ?, ?)")
       .run(createHash("sha256").update("token-" + id).digest("base64url"), id, Date.now() + 100 * DAY);
@@ -50,7 +50,7 @@ async function site({ owner = "the-owner" } = {}) {
 
 test("the numbers open for the owner and for nobody else", options, async () => {
   const s = await site();
-  const routes = ["/stats", "/stats.csv", "/stats/card?name=Aang"];
+  const routes = ["/stats", "/stats.csv", "/stats/card?name=Aang", "/stats/accounts", "/stats/accounts.csv"];
   for (const route of routes) {
     assert.equal((await s.owner(route)).status, 200, route);
     for (const [who, status] of [["a-visitor", 404], ["", 401], ["made-up", 401]]) {
@@ -88,6 +88,74 @@ test("what the owner does on the site is not counted", options, async () => {
   const totals = Object.fromEntries(counted());
   assert.equal(totals["arrival.page"], 2);
   assert.equal(Object.entries(totals).find(([name]) => name.startsWith("tool"))?.[1], 2);
+});
+
+test("the owner's browser stays out of the numbers after signing out", options, async () => {
+  const s = await site(),
+    origin = `http://127.0.0.1:${s.app.server.address().port}`;
+  const count = async (cookie) => {
+    await fetch(origin + "/api/usage", {
+      method: "POST",
+      headers: { cookie, "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0 Safari/537.36", "Content-Type": "application/json", "Sec-Fetch-Site": "same-origin" },
+      body: JSON.stringify({ v: 1, events: [["tool", { name: "history" }, 0]] }),
+    });
+    return s.app.usage.db.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM counts").get().n;
+  };
+  const given = async (who, route = "", init) => (await s.as(who)(route, init)).headers.getSetCookie();
+  const marks = (lines) => lines.filter((line) => line.includes("uncounted"));
+  for (const who of ["a-visitor", "", "made-up"]) assert.deepEqual(marks(await given(who)), []);
+  assert.match(marks(await given("the-owner")).join(), /^__Host-uncounted=1; Path=\/; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax$/);
+  // Signing out closes the session and leaves the mark.
+  assert.deepEqual(marks(await given("the-owner", "/sign-out", { method: "POST" })), []);
+  assert.equal(await count("__Host-uncounted=1"), 0);
+  assert.equal(await count("__Host-uncounted="), 1);
+  // It opens nothing.
+  assert.equal((await fetch(origin + "/api/account/stats", { headers: { cookie: "__Host-uncounted=1" } })).status, 401);
+});
+
+test("the accounts leave the owner's out and are listed as they arrived", options, async () => {
+  const s = await site(),
+    { db } = s.app;
+  const account = db.prepare("INSERT INTO accounts (id, google, name, created_at, email) VALUES (?1, ?1, ?2, ?3, ?4)"),
+    deck = db.prepare("INSERT INTO decks (account, id, rev, sig, body) VALUES (?, ?, 1, '', ?)"),
+    link = db.prepare("INSERT INTO account_links VALUES (?, ?, ?, '')");
+  account.run("early", '=Zé "Jr"', NOW - 3 * DAY, null);
+  account.run("late", "Bia", NOW + 1000, "bia@example.com");
+  for (const [who, id, body] of [["the-owner", "1", "x"], ["the-owner", "2", "x"], ["late", "1", "x"], ["late", "2", "x"], ["late", "3", null]])
+    deck.run(who, id, body);
+  link.run("1", "the-owner", "a");
+  link.run("2", "late", "a");
+  db.prepare("INSERT INTO links VALUES ('l', '', x'00', 0)").run();
+  const { accounts } = await (await s.owner("/stats?from=2026-12-26&to=2026-12-26")).json();
+  const everyone = [
+    { email: null, name: '=Zé "Jr"', at: NOW - 3 * DAY, decks: 0 },
+    { email: "a-visitor@example.com", name: "Name", at: NOW, decks: 0 },
+    { email: "bia@example.com", name: "Bia", at: NOW + 1000, decks: 2 },
+  ];
+  assert.deepEqual(accounts, {
+    accounts: 3, created: 2, signedIn: 1, decks: 2, withDecks: 1, links: 1, accountLinks: 1, list: everyone,
+  });
+  assert.deepEqual(await (await s.owner("/stats/accounts")).json(), { list: everyone });
+
+  const file = await s.owner("/stats/accounts.csv");
+  assert.match(file.headers.get("content-disposition"), /attachment; filename="proxy-mat-accounts-2026-12-26\.csv"/);
+  assert.match(file.headers.get("content-type"), /text\/csv/);
+  // The clock of Brazil, and a name that a spreadsheet would run as a formula.
+  assert.equal(
+    Buffer.from(await file.arrayBuffer()).toString(),
+    "\ufeffemail;name;arrived;decks\r\n" +
+      ";\"'=Zé \"\"Jr\"\"\";2026-12-23 09:00:00;0\r\n" +
+      "a-visitor@example.com;Name;2026-12-26 09:00:00;0\r\n" +
+      "bia@example.com;Bia;2026-12-26 09:00:01;2\r\n",
+  );
+
+  // The page starts with a few and asks for the others.
+  for (let i = 0; i < 40; i++) account.run("more" + i, "N", NOW + 2000 + i, null);
+  const long = (await (await s.owner("/stats")).json()).accounts;
+  assert.equal(long.accounts, 43);
+  assert.equal(long.list.length, 12);
+  assert.deepEqual(long.list.slice(0, 3), everyone);
+  assert.equal((await (await s.owner("/stats/accounts")).json()).list.length, 43);
 });
 
 test("to anyone but the owner the page is an address that does not exist", options, async () => {

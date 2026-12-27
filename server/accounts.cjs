@@ -1,5 +1,7 @@
 /* /api/account: signing in with Google and keeping the session. All the site keeps from
-   Google is the account identifier and the first name; it asks for no e-mail or photo. */
+   Google is the account identifier, the first name and the e-mail address. The address is
+   for the owner to know who uses the site and to write to them: only stats.cjs reads it,
+   and no answer to anybody else carries it. */
 "use strict";
 const { createHash, randomBytes, timingSafeEqual } = require("node:crypto");
 const { ApiError, sendJson, clientIp, createLimiter } = require("./http.cjs");
@@ -7,7 +9,8 @@ const { ApiError, sendJson, clientIp, createLimiter } = require("./http.cjs");
 const HOUR = 3600000,
   DAY = 24 * HOUR;
 const SESSION = "__Host-session",
-  LOGIN = "__Host-login";
+  LOGIN = "__Host-login",
+  UNCOUNTED = "__Host-uncounted"; // a browser of the owner, left out of the statistics
 const sha = (text) => createHash("sha256").update(text).digest("base64url");
 const token = () => randomBytes(32).toString("base64url");
 const same = (a, b) =>
@@ -20,6 +23,8 @@ function cookie(req, name) {
   }
   return "";
 }
+const cleanEmail = (value) =>
+  typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(value) ? value : null;
 const setCookie = (name, value, seconds) =>
   `${name}=${value}; Path=/; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`;
 
@@ -38,6 +43,7 @@ function accountsOff() {
     },
     isOwner: () => false,
     ownerAsks: () => false,
+    uncounted: () => false,
     signIn: notFound,
     callback: notFound,
     signOut: notFound,
@@ -67,9 +73,11 @@ function createAccounts({
   const q = {
     byGoogle: db.prepare("SELECT id FROM accounts WHERE google = ?"),
     create: db.prepare(
-      "INSERT INTO accounts (id, google, name, created_at) VALUES (?, ?, ?, ?)",
+      "INSERT INTO accounts (id, google, name, email, created_at) VALUES (?, ?, ?, ?, ?)",
     ),
-    rename: db.prepare("UPDATE accounts SET name = ? WHERE id = ?"),
+    refresh: db.prepare(
+      "UPDATE accounts SET name = ?, email = COALESCE(?, email) WHERE id = ?",
+    ),
     remove: db.prepare("DELETE FROM accounts WHERE id = ?"),
     openSession: db.prepare(
       "INSERT INTO sessions (hash, account, expires_at) VALUES (?, ?, ?)",
@@ -118,7 +126,7 @@ function createAccounts({
       client_id: clientId,
       redirect_uri: redirectUri,
       response_type: "code",
-      scope: "openid profile",
+      scope: "openid email profile",
       state,
       nonce,
       code_challenge: sha(verifier),
@@ -163,6 +171,7 @@ function createAccounts({
     return {
       google: claims.sub,
       name: String(claims.given_name || claims.name || "").slice(0, 60),
+      email: claims.email_verified === true ? cleanEmail(claims.email) : null,
     };
   }
 
@@ -178,11 +187,11 @@ function createAccounts({
         throw Error("unknown request");
       const person = await identify(params.get("code") || "", nonce, verifier);
       let account = q.byGoogle.get(person.google)?.id;
-      if (account) q.rename.run(person.name, account);
+      if (account) q.refresh.run(person.name, person.email, account);
       else {
         // The same id as before for somebody who deleted the account and came back.
         account = sha("account:" + person.google).slice(0, 22);
-        q.create.run(account, person.google, person.name, now());
+        q.create.run(account, person.google, person.name, person.email, now());
       }
       const previous = cookie(req, SESSION);
       if (previous) q.closeSession.run(sha(previous));
@@ -200,22 +209,22 @@ function createAccounts({
 
   const isOwner = (id) => !!owner && id === owner;
   const ownerAsks = (req) => isOwner(accountOf(req)?.id);
+  const uncounted = (req) => cookie(req, UNCOUNTED) === "1" || ownerAsks(req);
 
   function read(req, res) {
     const account = accountOf(req);
     if (!account) return sendJson(res, 200, { login: true, account: null });
-    const headers = {};
+    const cookies = [];
     // Whoever keeps using the site never has to sign in again.
     if (account.expires_at - now() < (sessionDays - 7) * DAY) {
       q.extendSession.run(now() + sessionDays * DAY, account.hash);
-      headers["Set-Cookie"] = setCookie(
-        SESSION,
-        cookie(req, SESSION),
-        sessionSeconds,
-      );
+      cookies.push(setCookie(SESSION, cookie(req, SESSION), sessionSeconds));
     }
     const { id, name } = account;
     const own = isOwner(id) ? { owner: true } : {};
+    // Browsers keep a cookie for 400 days at most, and each visit starts them again.
+    if (own.owner) cookies.push(setCookie(UNCOUNTED, "1", (400 * DAY) / 1000));
+    const headers = cookies.length ? { "Set-Cookie": cookies } : {};
     sendJson(res, 200, { login: true, account: { id, name, ...own } }, headers);
   }
 
@@ -251,7 +260,7 @@ function createAccounts({
     leave(res);
   }
 
-  return { signIn, callback, read, authenticate, isOwner, ownerAsks, signOut, remove, purge };
+  return { signIn, callback, read, authenticate, isOwner, ownerAsks, uncounted, signOut, remove, purge };
 }
 
 module.exports = { createAccounts };

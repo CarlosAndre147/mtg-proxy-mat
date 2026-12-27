@@ -12,7 +12,7 @@ I tuoi mazzi restano solo nel tuo browser. Quando crei un link da condividere, u
 
 ## Con un account
 
-Se accedi con Google, conserviamo il tuo nome di battesimo, il numero che identifica il tuo account Google e i mazzi della tua libreria, così li ritrovi sugli altri dispositivi. Non conserviamo la tua email, la tua foto o la tua password. I link creati da un account mostrano il mazzo com'è quando vengono aperti e durano finché il mazzo è lì.
+Se accedi con Google, conserviamo il tuo nome di battesimo, il tuo indirizzo email, il numero che identifica il tuo account Google e i mazzi della tua libreria, così ritrovi i mazzi sugli altri dispositivi. Non diamo la tua email a nessuno e non conserviamo la tua foto né la tua password. I link creati da un account mostrano il mazzo com'è quando vengono aperti e durano finché il mazzo è lì.
 
 Puoi eliminare l'account dal menu con il tuo nome. Tutto sparisce subito dal server, e le copie di backup vengono cancellate entro poche settimane.
 
