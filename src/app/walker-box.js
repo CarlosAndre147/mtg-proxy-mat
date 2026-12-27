@@ -35,7 +35,7 @@ function walkerTexts(groups, text, own) {
 }
 
 // Where things are on this scan, or null for a frame drawn some other way.
-function walkerOnScan(bitmap, printed, text, own) {
+function walkerOnScan(bitmap, printed) {
   const { WIDTH, HEIGHT } = WalkerScan,
     small = document.createElement("canvas");
   small.width = WIDTH;
@@ -45,11 +45,11 @@ function walkerOnScan(bitmap, printed, text, own) {
   pen.drawImage(bitmap, 0, 0, WIDTH, HEIGHT);
   const found = WalkerScan.find(pen.getImageData(0, 0, WIDTH, HEIGHT).data, printed);
   releaseImage(small);
-  const texts = found && walkerTexts(found.groups, text, own);
-  return texts && { ...found, texts };
+  return found;
 }
 
-function paintWalkerText(ctx, { bar, groups, middles, texts }, { old, lang }) {
+// Takes the abilities off, and gives back what writes others beside their costs.
+function clearWalkerText(ctx, { bar, groups, middles }, { old, lang }) {
   const { width: W, height: H } = ctx.canvas,
     top = bar[1] + 0.013,
     rows = WalkerScan.rowsOf(groups, middles, top, WALKER.bottom),
@@ -63,38 +63,40 @@ function paintWalkerText(ctx, { bar, groups, middles, texts }, { old, lang }) {
       ],
     };
   const erased = eraseText(ctx, W, H, box, {
-      symbols: groups.some((group) => /\{/.test(group.text)),
-      // The art shows through the bands.
-      watermark: true,
-    }),
-    pen = textPen(ctx, APART, lang);
-  const lay = (size) =>
-    texts.map((text, i) =>
-      CardText.fit(text, "", {
-        size,
-        leading: LEADING,
-        left: (groups[i].cost ? WALKER.beside : WALKER.alone) * W,
-        // Two full ones still stand apart.
-        top: (rows[i][0] + 0.003) * H,
-        right: (WALKER.right - 0.012) * W,
-        bottom: (rows[i][1] - 0.003) * H,
-        avoid: [[shield[0] * W, shield[1] * H, W, H]],
-        measure: pen.measure,
-      }),
+    symbols: groups.some((group) => /\{/.test(group.text)),
+    // The art shows through the bands.
+    watermark: true,
+  });
+  return (ctx, texts) => {
+    const pen = textPen(ctx, APART, lang);
+    const lay = (size) =>
+      texts.map((text, i) =>
+        CardText.fit(text, "", {
+          size,
+          leading: LEADING,
+          left: (groups[i].cost ? WALKER.beside : WALKER.alone) * W,
+          // Two full ones still stand apart.
+          top: (rows[i][0] + 0.003) * H,
+          right: (WALKER.right - 0.012) * W,
+          bottom: (rows[i][1] - 0.003) * H,
+          avoid: [[shield[0] * W, shield[1] * H, W, H]],
+          measure: pen.measure,
+        }),
+      );
+    // All of them in the size of the one that needs the smallest.
+    const size = Math.min(...lay((WALKER.size * H) / LEADING).map((laid) => laid.size)),
+      laid = lay(size * 1.0001);
+    ctx.save();
+    ctx.fillStyle = erased.ink;
+    laid.forEach((each, i) =>
+      drawLines(ctx, each, pen, () => (groups[i].cost ? WALKER.beside : WALKER.alone) * W),
     );
-  // All of them in the size of the one that needs the smallest.
-  const size = Math.min(...lay((WALKER.size * H) / LEADING).map((laid) => laid.size)),
-    laid = lay(size * 1.0001);
-  ctx.save();
-  ctx.fillStyle = erased.ink;
-  laid.forEach((each, i) =>
-    drawLines(ctx, each, pen, () => (groups[i].cost ? WALKER.beside : WALKER.alone) * W),
-  );
-  ctx.restore();
+    ctx.restore();
+  };
 }
 
-// A name or a type line in place of the printed one, on the bar as it is.
-function paintBar(ctx, text, printed, { top, base, end, cap, start }) {
+// Takes a name or a type line off its bar, and gives back what writes another there.
+function clearBar(ctx, printed, { top, base, end, cap, start }) {
   const { width: W, height: H } = ctx.canvas,
     bottom = top + 0.0475,
     frame = {
@@ -105,16 +107,14 @@ function paintBar(ctx, text, printed, { top, base, end, cap, start }) {
       wide: 1.01,
       base,
     };
-  paintTitle(ctx, W, H, frame, text, eraseTitle(ctx, W, H, frame, { mana: 0, printed: [printed] }));
+  const erased = eraseTitle(ctx, W, H, frame, { mana: 0, printed: [printed] });
+  return (ctx, text) => paintTitle(ctx, W, H, frame, text, erased);
 }
 
-// The whole face on a canvas, with the places for a small plate as paintWords gives
-// them, or null when the text has no place of its own on this scan. `printed` has the
-// words on it, and what `words` does not have stays.
-function paintWalker(bitmap, words, printed, { print, side = 0, lang, mana = 0, own = false, size }) {
-  const places = walkerOnScan(bitmap, printed.text, words.text ?? printed.text, own);
-  if (!places) return null;
+// The scan without the words that change, with what writes others in their places.
+function clearWalker(bitmap, places, { name, type, text }, printed, { print, side, lang, mana, size }) {
   const canvas = document.createElement("canvas"),
+    writers = {},
     plaques = [];
   // Letters are taken out better from a large scan.
   canvas.width = size?.[0] || Math.max(1344, bitmap.width);
@@ -128,9 +128,8 @@ function paintWalker(bitmap, words, printed, { print, side = 0, lang, mana = 0, 
     sign = CustomArt.hasIcon(print, side),
     [top, bottom] = places.bar,
     { width: W, height: H } = canvas;
-  const alias = aliasOn(print, side);
-  if (words.name && (own || !alias)) {
-    paintBar(ctx, words.name, alias || printed.name, {
+  if (name) {
+    writers.name = clearBar(ctx, aliasOn(print, side) || printed.name, {
       top: old ? 0.043 : 0.039,
       base: old ? 0.0785 : 0.0745,
       end: mana ? 0.919 - mana * 0.052 : 0.92,
@@ -139,16 +138,41 @@ function paintWalker(bitmap, words, printed, { print, side = 0, lang, mana = 0, 
     });
     plaques.push({ turn: 0, text: printed.name, top: old ? 0.0975 : 0.0935, middle: 0.5, room: 0.71 });
   }
-  if (words.type)
-    paintBar(ctx, words.type, printed.type, {
+  if (type)
+    writers.type = clearBar(ctx, printed.type, {
       top: top + 0.004,
       base: top + (old ? 0.038 : 0.0405),
       end: typeLineEnd(ctx, W, 0.925 * W, top * H, bottom * H) / W,
       cap: 0.0225,
       start: old ? 0.102 : 0.0855,
     });
-  if (!own || words.text !== undefined) paintWalkerText(ctx, places, { old, lang });
-  return { canvas, plaques };
+  if (text) writers.text = clearWalkerText(ctx, places, { old, lang });
+  return { canvas, writers, plaques };
+}
+
+// The whole face on a canvas, with the places for a small plate as paintWords gives
+// them, or null when the text has no place of its own on this scan. `printed` has the
+// words on it, and what `words` does not have stays. `memo` as in paintWords.
+function paintWalker(bitmap, words, printed, about) {
+  const { print, side = 0, mana = 0, own = false, memo } = about,
+    find = () => walkerOnScan(bitmap, printed.text),
+    places = memo ? memo.get("places", find) : find(),
+    texts = places && walkerTexts(places.groups, words.text ?? printed.text, own);
+  if (!texts) return null;
+  const changed = {
+      name: !!words.name && (own || !aliasOn(print, side)),
+      type: !!words.type,
+      text: !own || words.text !== undefined,
+    },
+    key = JSON.stringify(changed),
+    clear = () => clearWalker(bitmap, places, changed, printed, { ...about, side, mana }),
+    bare = memo ? memo.get(key, clear) : clear(),
+    canvas = memo ? turnedCanvas(bare.canvas, 0, bare.canvas.width, bare.canvas.height) : bare.canvas,
+    ctx = canvas.getContext("2d", { willReadFrequently: true });
+  bare.writers.name?.(ctx, words.name);
+  bare.writers.type?.(ctx, words.type);
+  bare.writers.text?.(ctx, texts);
+  return { canvas, plaques: bare.plaques };
 }
 function drawWalkerOverlay(bitmap, words, mana, english, about) {
   const painted = paintWalker(

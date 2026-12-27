@@ -19,19 +19,32 @@
     return values.filter((_, i) => i % every === 0);
   };
 
-  // The largest (or smallest) value within `by` pixels, along rows and columns:
-  // the best of each stretch from both of its ends covers any place in between.
-  function spread(values, W, H, by, pick) {
-    const side = 2 * by + 1;
+  // The largest value within `by` pixels, along rows and columns, or the smallest with
+  // a `sign` of -1: the best of each stretch from both of its ends covers any place in
+  // between.
+  function spread(values, W, H, by, sign) {
+    const side = 2 * by + 1,
+      longest = Math.max(W, H) + 2 * by,
+      row = new Float32Array(longest),
+      ahead = new Float32Array(longest),
+      back = new Float32Array(longest);
     const line = (from, to, count, start, step) => {
-      const ahead = new Float32Array(count + 2 * by),
-        back = new Float32Array(count + 2 * by),
-        at = (k) => from[start + Math.min(count - 1, Math.max(0, k - by)) * step];
-      for (let k = 0; k < ahead.length; k++)
-        ahead[k] = k % side ? pick(ahead[k - 1], at(k)) : at(k);
-      for (let k = back.length - 1; k >= 0; k--)
-        back[k] = (k + 1) % side && k + 1 < back.length ? pick(back[k + 1], at(k)) : at(k);
-      for (let k = 0; k < count; k++) to[start + k * step] = pick(back[k], ahead[k + 2 * by]);
+      const length = count + 2 * by;
+      for (let k = 0; k < length; k++)
+        row[k] = sign * from[start + Math.min(count - 1, Math.max(0, k - by)) * step];
+      for (let k = 0; k < length; k++) {
+        const here = row[k];
+        ahead[k] = k % side && ahead[k - 1] > here ? ahead[k - 1] : here;
+      }
+      for (let k = length - 1; k >= 0; k--) {
+        const here = row[k];
+        back[k] = (k + 1) % side && k + 1 < length && back[k + 1] > here ? back[k + 1] : here;
+      }
+      for (let k = 0; k < count; k++) {
+        const one = back[k],
+          other = ahead[k + 2 * by];
+        to[start + k * step] = sign * (one > other ? one : other);
+      }
     };
     const along = new Float32Array(W * H),
       out = new Float32Array(W * H);
@@ -42,7 +55,7 @@
   // How much darker each pixel is than what lies on both sides of it: the
   // strokes of the letters, and not the bands and stains of the paper.
   function strokes(lum, W, H, by) {
-    const closed = spread(spread(lum, W, H, by, Math.max), W, H, by, Math.min);
+    const closed = spread(spread(lum, W, H, by, 1), W, H, by, -1);
     return closed.map((value, i) => value - lum[i]);
   }
 
@@ -584,7 +597,9 @@
     const out = new Uint8ClampedArray(whole),
       CELL = Math.max(6, Math.round(gap * 0.3)),
       offsets = [],
-      most = Math.max(8, grainy * 1.5);
+      most = Math.max(8, grainy * 1.5),
+      grain = new Float64Array(3),
+      here = new Float64Array(3);
     let seed = 7;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let k = 0; k < 24; k++) {
@@ -599,15 +614,20 @@
           i = (y * fullW + x) * 4;
         // The last odd row or column is not in the small one.
         if (!gone[Math.min(H - 1, y >> 1) * W + Math.min(W - 1, x >> 1)]) continue;
-        let grain = [0, 0, 0];
+        grain.fill(0);
         for (let k = 0; k < offsets.length; k++) {
           const X = x + offsets[(first + k) % offsets.length][0],
             Y = y + offsets[(first + k) % offsets.length][1];
           if (!isBare(X, Y) || rim[(Y >> 1) * W + (X >> 1)]) continue;
-          const here = grain.map((_, c) => whole[(Y * fullW + X) * 4 + c] - baseAt(X, Y, c));
+          const at = (Y * fullW + X) * 4;
+          let far = 0;
+          for (let c = 0; c < 3; c++) {
+            here[c] = whole[at + c] - baseAt(X, Y, c);
+            far = Math.max(far, Math.abs(here[c]));
+          }
           // The edge of something is not grain.
-          if (Math.max(...here.map(Math.abs)) > most) continue;
-          grain = here;
+          if (far > most) continue;
+          grain.set(here);
           break;
         }
         for (let c = 0; c < 3; c++) out[i + c] = baseAt(x, y, c) + grain[c];
