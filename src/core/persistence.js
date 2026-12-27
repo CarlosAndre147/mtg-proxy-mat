@@ -246,6 +246,19 @@
   // printing and loads the others when the picker opens.
   const LIBRARY_MAX = 200;
   function libraryDeck(deck) {
+    // The person's own pictures stay out of the record, which may go to an
+    // account: it says which photo goes where, and carries the printed faces.
+    const unpainted = (card) =>
+      card.customArt
+        ? {
+            ...card,
+            faces: card.plainFaces || card.faces,
+            nativeFaces: card.plainFaces ? card.plainNative : card.nativeFaces,
+            plainFaces: undefined,
+            plainNative: undefined,
+            customArtState: undefined,
+          }
+        : card;
     const slim = (card) =>
       card.prints?.length > 1
         ? {
@@ -257,7 +270,7 @@
         : card;
     return snapshot({
       ...deck,
-      cards: deck.cards.map(slim),
+      cards: deck.cards.map(unpainted).map(slim),
       undo: undefined,
       undoDeferred: undefined,
       undoSignature: undefined,
@@ -284,6 +297,9 @@
     }
     return `${text.length}-${a >>> 0}-${b >>> 0}`;
   }
+  // Which cards have the person's own picture or name, and how.
+  const ownArt = (deck) =>
+    deck.cards.flatMap((card, i) => (card.customArt ? [[i, card.customArt]] : []));
   // `imported` describes the deck as it came, before any scan was exchanged for
   // a sharper one: importing the same list again has to find the same record.
   function deckSignature(deck, imported = false) {
@@ -296,7 +312,12 @@
         delete card.scanSwap;
         delete card.scanSoft;
       }
-    return hashText(JSON.stringify([portable, deck.reference || ""]));
+    // Said only by decks that have it, so the signatures of the others are
+    // still the ones their records were saved with.
+    const art = imported ? [] : ownArt(deck);
+    return hashText(
+      JSON.stringify([portable, deck.reference || "", ...(art.length ? [art] : [])]),
+    );
   }
   // A record written by an older version has no signature of its own.
   function rowSignature(row) {
@@ -323,7 +344,6 @@
             !!c.printExcluded,
             c.overlayTexts,
             c.forceEnglish,
-            c.useOriginalImage,
           ]),
           (d.deferredEntries || []).map((e) => [e.name, e.qty, e.section]),
         ]);
@@ -335,7 +355,11 @@
             a.printOptions[k] === undefined ||
             a.printOptions[k] === b.printOptions[k],
         );
-      return options && content(a, a.title) === content(b, libraryName(deck));
+      return (
+        options &&
+        content(a, a.title) === content(b, libraryName(deck)) &&
+        JSON.stringify(ownArt(stored)) === JSON.stringify(ownArt(deck))
+      );
     } catch {
       return false;
     }
@@ -817,6 +841,22 @@
         reject(tx.error || Error("Storage transaction aborted"));
     });
   }
+  // Reads the records one at a time, for what needs to see all of them.
+  async function each(store, look) {
+    const conn = await db();
+    return new Promise((resolve, reject) => {
+      const tx = conn.transaction(store, "readonly"),
+        req = tx.objectStore(store).openCursor();
+      req.onsuccess = () => {
+        if (!req.result) return;
+        look(req.result.value);
+        req.result.continue();
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = tx.onabort = () =>
+        reject(tx.error || Error("Storage transaction aborted"));
+    });
+  }
   async function list(store) {
     if (!indexedStore(store)) throw Error("No metadata for this store");
     const conn = await db();
@@ -999,6 +1039,7 @@
     put,
     get,
     all,
+    each,
     list,
     remove,
     removeIf,

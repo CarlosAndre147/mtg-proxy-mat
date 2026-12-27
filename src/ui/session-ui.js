@@ -1958,6 +1958,7 @@ window.SessionUI = (() => {
     deck.undo = null;
     appendDeck(deck);
     if (at >= 0) decks.splice(at, 0, decks.pop());
+    CustomArtDecks.settle([deck]);
     return deck;
   }
   // Records another device changed: decks open here with nothing of their own
@@ -2216,13 +2217,21 @@ window.SessionUI = (() => {
     window.ImportUI?.applyPreferences();
     window.ImportUI?.refresh();
     activate(decks.find((d) => d.id === state.activeId) || decks[0]);
+    CustomArtDecks.settle(decks);
   }
-  function downloadDeckFile(sourceDecks, filename, settings = options()) {
+  async function downloadDeckFile(sourceDecks, filename, settings = options()) {
     sync();
     const data = C.validatePortable(C.portableSession(sourceDecks, settings));
     const json = JSON.stringify(data, null, 2);
-    const blob = new Blob([json], { type: "application/json" });
-    if (blob.size > S.MAX_BYTES) throw Error(t("workbench.fileTooLarge"));
+    if (new Blob([json]).size > S.MAX_BYTES)
+      throw Error(t("workbench.fileTooLarge"));
+    // The person's own pictures go inside; a file without them stays as it
+    // always was, one that can be read.
+    const own = sourceDecks.some((d) => d.cards.some((c) => c.customArt)),
+      blob = new Blob(
+        [own ? JSON.stringify(await CustomArtDecks.pack(data, sourceDecks)) : json],
+        { type: "application/json" },
+      );
     const url = URL.createObjectURL(blob),
       link = el("a");
     link.href = url;
@@ -2245,7 +2254,7 @@ window.SessionUI = (() => {
     );
   }
   function exportDeckFile(deck, settings = options()) {
-    downloadDeckFile(
+    return downloadDeckFile(
       [{ ...deck, selected: true }],
       C.fileName(decksName([deck]), "json"),
       settings,
@@ -2256,20 +2265,26 @@ window.SessionUI = (() => {
       day = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
         .map((n) => String(n).padStart(2, "0"))
         .join("-");
-    downloadDeckFile(decks, C.fileName(t("file.backup", { day }), "json"));
+    return downloadDeckFile(
+      decks,
+      C.fileName(t("file.backup", { day }), "json"),
+    );
   }
   function exportSelected() {
     sync();
     const selected = decks.filter((d) => d.selected);
     if (!selected.length) throw Error(t("session.noSelection"));
     if (selected.length === 1) return exportDeckFile(selected[0]);
-    downloadDeckFile(selected, C.fileName(decksName(selected), "json"));
+    return downloadDeckFile(selected, C.fileName(decksName(selected), "json"));
   }
   // Decks opened from someone's link become items of their own.
   let pendingShared = false;
-  function showImport(data, shared = false) {
+  // `art` is what came with files about the person's own pictures.
+  let pendingArt = null;
+  function showImport(data, shared = false, art = null) {
     pendingImport = C.validatePortable(data);
     pendingShared = shared;
+    pendingArt = art;
     const all = data.decks.map((d) => ({
       ...d,
       cards: [...d.cards, ...(d.deferredEntries || [])],
@@ -2291,6 +2306,7 @@ window.SessionUI = (() => {
   }
   function clearImport() {
     pendingImport = null;
+    pendingArt = null;
     $("merge-import").disabled = true;
     $("replace-import").disabled = true;
     $("import-preview").replaceChildren();
@@ -2315,7 +2331,10 @@ window.SessionUI = (() => {
           throw Object.assign(Error(t("imp.linkGone")), { lasting: true });
         data = response?.ok ? await response.json().catch(() => null) : null;
         if (!data) throw Error(t("imp.linkDown"));
-      } else if (encoded) data = await S.decode(encoded);
+      } else if (encoded)
+        data = await S.decode(encoded).catch(() => {
+          throw Error("Invalid share link"); // cut short on its way here
+        });
       else throw Error("Missing share data");
       if (sequence === previewSequence) showImport(data, true);
     } catch (error) {
@@ -2354,6 +2373,8 @@ window.SessionUI = (() => {
       return null;
     }
   }
+  // Pictures make a file far larger than the decks alone.
+  const MAX_FILE = 200e6;
   let shareSequence = 0;
   async function share() {
     sync();
@@ -2362,6 +2383,11 @@ window.SessionUI = (() => {
     );
     if (!selected.length) throw Error(t("session.noSelection"));
     const sequence = ++shareSequence;
+    const pictures = CustomArtDecks.usedBy(selected).length > 0;
+    $("share-art-note").hidden = !selected.some((d) => d.cards.some((c) => c.customArt));
+    $("export-selected-decks").textContent = t(
+      pictures ? "art.exportWith" : "workbench.exportFile",
+    );
     if (!$("session-share-dialog").open) $("session-share-dialog").showModal();
     $("share-link").value = "";
     $("share-message").textContent = t("imp.making");
@@ -2424,7 +2450,12 @@ window.SessionUI = (() => {
     }
     return known;
   }
-  async function hydrate(portable, destination = options(), known = null) {
+  async function hydrate(
+    portable,
+    destination = options(),
+    known = null,
+    sides = [],
+  ) {
     const selected = new Map();
     const ids = [
       ...new Set(portable.cards.map((c) => c.print?.id).filter(Boolean)),
@@ -2477,7 +2508,7 @@ window.SessionUI = (() => {
       deferredFromCards = [];
     {
       const groups = new Map();
-      for (const c of portable.cards) {
+      for (const [place, c] of portable.cards.entries()) {
         const print = selected.get(c.print?.id);
         if (!print) throw Error(t("session.networkPending"));
         const english = await toEnglishCard(print);
@@ -2495,8 +2526,8 @@ window.SessionUI = (() => {
             printExcluded: !!c.printExcluded,
             overlayTexts: c.overlayTexts || null,
             forceEnglish: !!c.forceEnglish,
-            useOriginalImage: !!c.useOriginalImage,
             usedMT: !!c.usedMT,
+            ...(sides[place] ? { customArt: sides[place] } : {}),
             ...(c.scanSwap ? { scanSwap: c.scanSwap } : {}),
             ...(c.scanSoft ? { scanSoft: true } : {}),
           },
@@ -2542,8 +2573,10 @@ window.SessionUI = (() => {
   }
   async function importPending(replace = false) {
     if (!pendingImport) return;
-    const data = C.validatePortable(pendingImport);
+    const data = C.validatePortable(pendingImport),
+      art = pendingArt;
     return run(async () => {
+      if (art) await CustomArtDecks.keepPhotos(art.photos);
       const imported = [],
         failed = [];
       const destination = replace
@@ -2567,11 +2600,16 @@ window.SessionUI = (() => {
           importBatchStep = { i: index + 1, n: data.decks.length };
           try {
             imported.push(
-              await hydrate(d, { ...destination, ...data.settings }, known),
+              await hydrate(
+                d,
+                { ...destination, ...data.settings },
+                known,
+                art?.sides[index],
+              ),
             );
           } catch (error) {
             console.error(error);
-            failed.push({ deck: d, error });
+            failed.push({ deck: d, error, sides: art?.sides[index] });
           }
         }
       } finally {
@@ -2604,7 +2642,11 @@ window.SessionUI = (() => {
         location.pathname + location.search,
       );
       if (failed.length) {
-        showImport({ ...data, decks: failed.map((f) => f.deck) });
+        showImport(
+          { ...data, decks: failed.map((f) => f.deck) },
+          pendingShared,
+          art && { photos: art.photos, sides: failed.map((f) => f.sides) },
+        );
         $("import-message").textContent = t("workbench.importPartial", {
           ok: imported.length,
           n: data.decks.length,
@@ -2739,6 +2781,7 @@ window.SessionUI = (() => {
     await renderLibrary();
     saveToLibrary();
     openHashLink();
+    CustomArtDecks.tidySoon(decks);
   }
   function openHashLink() {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -2787,15 +2830,11 @@ window.SessionUI = (() => {
   $("share-session").addEventListener("click", startShare);
   $("menu-share").addEventListener("click", startShare);
   $("export-session").addEventListener("click", () => {
-    try {
-      exportBackup();
-    } catch (error) {
-      reportError(error);
-    }
+    exportBackup().catch(reportError);
   });
-  $("export-selected-decks").addEventListener("click", () => {
+  $("export-selected-decks").addEventListener("click", async () => {
     try {
-      exportSelected();
+      await exportSelected();
     } catch (error) {
       $("share-message").textContent = error.message;
     }
@@ -2818,16 +2857,44 @@ window.SessionUI = (() => {
   });
   $("import-file").addEventListener("change", async (event) => {
     clearImport();
-    try {
-      const file = event.target.files[0];
-      if (!file) return;
-      if (file.size > S.MAX_BYTES) throw Error("File too large");
-      showImport(JSON.parse(await file.text()));
-    } catch (error) {
-      $("import-message").textContent = friendlyError(error);
-    }
+    const files = [...event.target.files];
     event.target.value = "";
+    await previewFiles(files);
   });
+  // One file or those of several people, opened as a single list of decks.
+  async function previewFiles(files) {
+    if (!files.length) return;
+    clearImport();
+    const sequence = ++previewSequence;
+    $("import-message").textContent = t("session.loading");
+    try {
+      const read = [];
+      for (const file of files) {
+        if (file.size > MAX_FILE) throw Error("File too large");
+        read.push(JSON.parse(await file.text()));
+      }
+      const portable = read.map((data) => C.validatePortable(data)),
+        art = read.map((data) => CustomArtDecks.unpack(data));
+      if (sequence !== previewSequence) return;
+      showImport(
+        portable.length === 1
+          ? portable[0]
+          : { version: 1, decks: portable.flatMap((data) => data.decks) },
+        false,
+        {
+          photos: new Map(art.flatMap((a) => [...a.photos])),
+          sides: art.flatMap((a) => a.sides),
+        },
+      );
+    } catch (error) {
+      if (sequence === previewSequence)
+        $("import-message").textContent = friendlyError(error);
+    }
+  }
+  function openFiles(files) {
+    if (!$("session-import-dialog").open) $("session-import-dialog").showModal();
+    return previewFiles(files);
+  }
   // The buttons that import stay right below, ready for another try.
   for (const [button, replace] of [
     ["merge-import", false],
@@ -2948,6 +3015,8 @@ window.SessionUI = (() => {
     restoreVersion,
     undoChange,
     changedSincePdf,
+    keepData: requestPersistence,
+    openFiles,
     pdfMade,
     pdfName,
     switchDeck: (deckId) => {

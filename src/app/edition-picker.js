@@ -228,10 +228,25 @@ function printingStyleText(print) {
 const printingLabel = (print) =>
   `${print.lang && print.lang !== "en" ? `${print.lang.toUpperCase()} ` : ""}${print.set.toUpperCase()} ${print.collector_number}`;
 
+// The edition a group shows and hands over when opened: the one in use, or the
+// first not taken by another copy, in the language in use when that is sharp.
+function editionOfGroup(items, indices, selected) {
+  if (indices.includes(selected)) return selected;
+  const free = indices.filter((i) => !items[i].taken),
+    lang = items[selected]?.lang;
+  return (
+    free.find((i) => items[i].lang === lang && !items[i].low) ??
+    free[0] ??
+    indices[0]
+  );
+}
+
 // items: [{ thumb, lines: [caption lines], title, note, low, badge }], where
 // badge is the status picking it would give (or a promise of one). Mounts the
 // picker in `host`; `scroller` is what scrolls the images (its own list by
-// default). onPick receives the chosen index; the picker stays open.
+// default). onPick receives the chosen index; the picker stays open. onEnter
+// receives the edition that stands for a group just opened, when another one
+// is in use.
 function mountPicker(
   host,
   items,
@@ -243,6 +258,7 @@ function mountPicker(
     sharpest = () => new Set(),
     order = (indices) => indices,
     onPick = () => {},
+    onEnter = () => {},
   } = {},
 ) {
   const node = (tag, className, text) => {
@@ -394,8 +410,7 @@ function mountPicker(
       const end = Math.min(limit, rows.length),
         fragment = document.createDocumentFragment();
       for (const { group, indices } of rows.slice(rendered, end)) {
-        // The edition in use stands for its group.
-        const i = indices.includes(selected) ? selected : indices[0],
+        const i = editionOfGroup(items, indices, selected),
           item = items[i],
           opensGroup = artGroups && !activeFrame && indices.length > 1,
           styleView =
@@ -435,9 +450,13 @@ function mountPicker(
             ),
           );
         }
-        btn.addEventListener("click", () =>
-          opensGroup ? showGroup(group) : onPick(i),
-        );
+        btn.addEventListener("click", () => {
+          if (!opensGroup) return onPick(i);
+          // The card changes at once, to the sharpest one if known by now.
+          const first = editionOfGroup(items, order(indices), selected);
+          if (first !== selected && !items[first].taken) onEnter(first);
+          showGroup(group);
+        });
         fragment.append(btn);
         buttons.push(btn);
       }
@@ -584,6 +603,8 @@ function mountPicker(
   return {
     panel,
     focus: focusSelected,
+    // Someone is inside a group they opened.
+    entered: () => !!activeGroup && (!soleArt || !!leavesFrame()),
     markSharpest() {
       sortRows();
       markSharpest();
@@ -639,6 +660,8 @@ function printingChoices(card) {
     lines: [printingLabel(p), [p.set_name, year(p)].filter(Boolean).join(", ")],
     title: [printingLabel(p), p.set_name, year(p)].filter(Boolean).join(", "),
     note: used.has(printKey(p)) ? t("main.inUse") : "",
+    taken: used.has(printKey(p)),
+    lang: p.lang,
     low: !!p.image_status && p.image_status !== "highres_scan",
     badge: () => predictStatus(card, p),
   }));
@@ -704,7 +727,7 @@ function syncTile(tile, card) {
     marks = tile.classList.contains("is-broken")
       ? ["failed"]
       : cardMarks(card),
-    label = card.printedName || card.name,
+    label = CustomArt.nameOf(card),
     key = [label, card.qty, off, marks.join()].join("|");
   if (tile.dataset.shown === key) return;
   tile.dataset.shown = key;
@@ -752,7 +775,7 @@ function addTileStepper(tile) {
   box.className = "tile-stepper";
   const step = (by, key, path) => {
     const b = document.createElement("button"),
-      label = t(key, { name: card.printedName || card.name });
+      label = t(key, { name: CustomArt.nameOf(card) });
     b.type = "button";
     b.setAttribute("aria-label", label);
     b.innerHTML = `<svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -857,7 +880,7 @@ function removeCard(card) {
   const gone = before.filter((c) => !cards.includes(c));
   renderGrid();
   window.Undo?.push({
-    text: t("main.removed", { name: card.printedName || card.name }),
+    text: t("main.removed", { name: CustomArt.nameOf(card) }),
     // Refused while the session is busy; the notice then keeps the action.
     undo: async () => {
       await SessionUI.run(async () => {

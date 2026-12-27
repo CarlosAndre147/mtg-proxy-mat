@@ -21,6 +21,7 @@ function table(names) {
     cards: names.map((name) => ({ name, qty: 1, section: "mainboard" })),
   };
   const ctx = vm.createContext({
+    ...require("./helpers/no-pictures.cjs"),
     document: { body: { classList: { contains: (c) => classes.has(c) } } },
     t: (key) => key,
     pruneOrphanTokens() {},
@@ -182,4 +183,25 @@ test("a foil-only edition the full catalog leaves out stays chosen", async () =>
   card.printIndex = 1;
   await choosing;
   assert.equal(card.prints[card.printIndex]?.id, "foil");
+});
+
+test("a group of editions hands over the one it shows", () => {
+  const { editionOfGroup } = vm.runInNewContext(
+    cut("function editionOfGroup(", "// items: [{ thumb") + ";({ editionOfGroup })",
+  );
+  const items = [
+    { lang: "pt" },
+    { lang: "en" },
+    { lang: "pt", low: true },
+    { lang: "pt" },
+    { lang: "en", taken: true },
+  ];
+  // The edition in use keeps its place.
+  assert.equal(editionOfGroup(items, [1, 0], 0), 0);
+  // The language in use, unless its scan is a poor one.
+  assert.equal(editionOfGroup(items, [1, 2, 3], 0), 3);
+  assert.equal(editionOfGroup(items, [1, 2], 0), 1);
+  // One of another copy would join the two cards.
+  assert.equal(editionOfGroup(items, [4, 1], 0), 1);
+  assert.equal(editionOfGroup(items, [4], 0), 4);
 });

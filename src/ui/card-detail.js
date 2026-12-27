@@ -7,7 +7,7 @@ window.CardDetail = (() => {
     image = $("card-image"),
     host = $("card-editions"),
     whole = matchMedia("(max-width: 760px)"); // the dialog itself scrolls
-  const nameOf = (card) => card.printedName || card.name;
+  const nameOf = CustomArt.nameOf;
   let card = null,
     side = 0,
     picker = null,
@@ -38,41 +38,29 @@ window.CardDetail = (() => {
 
   /* ---- The large image ---- */
 
-  // The scan already in the browser cache shows first; the treated one takes
-  // its place when ready. One at a time, and only the last request counts.
-  let wanted = null,
-    loading = null;
+  // The scan already in the browser cache shows first and the large one takes its
+  // place when ready. Only the last request counts.
+  let wanted = null;
   function showImage() {
     side = Math.min(side, card.faces.length - 1);
     face.classList.toggle("wide", !!card.rotated);
     $("card-face-name").textContent = nameOf(card);
     image.alt = nameOf(card);
     showImageSource(image, cardPreviewUrl(card, side));
-    wanted = { card, source: card.faces[side], enhance: true };
-    if (!loading) loading = drainImages().finally(() => (loading = null));
+    showLarge(card.faces[side]);
   }
-  async function drainImages() {
-    while (wanted) {
-      const request = wanted,
-        current = () =>
-          dialog.open && card === request.card && wanted === request;
-      let url = null;
-      try {
-        // Passing by with the arrows should not start heavy work.
-        await new Promise((resolve) => setTimeout(resolve, 160));
-        if (!current()) continue;
-        url = await window.CardImageRuntime?.previewSource(
-          request.card,
-          request.source,
-        );
-        if (url) await decoded(url);
-      } catch {
-        // The image already on screen stays.
-      }
-      if (!current()) continue;
-      if (url) image.src = url;
-      wanted = null;
+  async function showLarge(url) {
+    const request = (wanted = {}),
+      current = () => dialog.open && wanted === request;
+    // Passing by with the arrows should not download every card.
+    await new Promise((resolve) => setTimeout(resolve, 160));
+    if (!current()) return;
+    try {
+      await decoded(url);
+    } catch {
+      return; // the image already on screen stays
     }
+    if (current()) image.src = url;
   }
   const decoded = (url) => {
     const probe = new Image();
@@ -122,15 +110,8 @@ window.CardDetail = (() => {
         ? t("main.swapUndo", { edition: printingLabel(from) })
         : t("main.original");
     }
-    const soft = !!(card.lowResScan || card.scanSoft),
-      translatable = printTranslatable(card),
+    const translatable = printTranslatable(card),
       editable = printNeedsOverlay(card) && !!card.overlayTexts;
-    $("card-scan").hidden = !soft;
-    for (const b of $("card-scan").children)
-      b.setAttribute(
-        "aria-pressed",
-        String((b.dataset.scan === "original") === !!card.useOriginalImage),
-      );
     $("card-language").hidden = !translatable;
     for (const b of $("card-language").children)
       b.setAttribute(
@@ -143,7 +124,15 @@ window.CardDetail = (() => {
         await change((c) => rebuildCard(c));
         if (card) showImage();
       });
-    $("card-options").hidden = !soft && !translatable && !editable;
+    $("card-options").hidden = !translatable && !editable;
+    const art = card.customArt,
+      { customArtState: state } = card;
+    $("card-art-label").textContent = t(art ? "art.edit" : "art.open");
+    $("card-art-undo").hidden = !art;
+    $("card-art-note").hidden = !state;
+    $("card-art-note").textContent = state
+      ? t(state === "missing" ? "art.missing" : "art.unfit")
+      : "";
     dialog.setAttribute("aria-busy", String(working > 0));
   }
   function showError(text, again) {
@@ -182,6 +171,7 @@ window.CardDetail = (() => {
           samePlace(card.prints, card.printIndex, shown),
         ) || indices,
       onPick: (index) => pick(here, index),
+      onEnter: (index) => pick(here, index),
     });
     // A card imported with its exact edition only learns the others now.
     if (!card.catalogPartial) return sortBySharpness(here);
@@ -213,7 +203,8 @@ window.CardDetail = (() => {
   async function sortBySharpness(here) {
     if (!(await window.ScanQuality?.learnArtwork?.(here))) return;
     if (card !== here || !dialog.open) return;
-    if (host.contains(document.activeElement)) picker?.markSharpest();
+    if (host.contains(document.activeElement) || picker?.entered())
+      picker?.markSharpest();
     else mountEditions();
   }
 
@@ -255,11 +246,14 @@ window.CardDetail = (() => {
     markInUse();
     render();
     showImage();
+    // The artwork may be another one, not measured yet.
+    sortBySharpness(here);
   }
 
   /* ---- Opening, walking, closing ---- */
 
   function show(next) {
+    CustomArtUI.close();
     const same = next === card;
     card = next;
     if (!same) side = 0;
@@ -291,6 +285,7 @@ window.CardDetail = (() => {
   $("card-next").addEventListener("click", () => walk(1));
   dialog.addEventListener("keydown", (e) => {
     const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (CustomArtUI.isOpen()) return;
     if (!by || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target.matches("input, select, textarea")) return;
     e.preventDefault();
@@ -347,14 +342,6 @@ window.CardDetail = (() => {
     side = (side + 1) % card.faces.length;
     showImage();
   });
-  $("card-scan").addEventListener("click", async (e) => {
-    const choice = e.target.closest("button")?.dataset.scan;
-    if (!choice || (choice === "original") === !!card.useOriginalImage) return;
-    await change((c) =>
-      rebuildCard(c, { useOriginalImage: choice === "original" }),
-    );
-    if (card) showImage();
-  });
   $("card-language").addEventListener("click", async (e) => {
     const choice = e.target.closest("button")?.dataset.text;
     if (!choice || (choice === "english") === !!card.forceEnglish) return;
@@ -367,6 +354,62 @@ window.CardDetail = (() => {
     const saved = await change((c) => openEditDialog(c));
     if (saved && card) showImage();
   });
+  /* ---- The person's own picture ---- */
+
+  // Returns whether the card took it, so the editor knows when to close.
+  async function keepArt(here, customArt) {
+    const saved = await change(async (c) => {
+      await rebuildCard(c, { customArt });
+      return true;
+    });
+    if (saved) SessionUI.keepData();
+    if (saved && card === here) {
+      render();
+      showImage();
+    }
+    return !!saved;
+  }
+  function editArt(photo = null) {
+    const here = card;
+    if (!here || sessionBusy()) return;
+    if (whole.matches) dialog.scrollTop = 0;
+    CustomArtUI.open(here, side, {
+      photo,
+      async done(customArt) {
+        if (customArt === null) {
+          $("card-art").focus({ preventScroll: true });
+          return true;
+        }
+        const saved = await keepArt(here, customArt);
+        if (saved) requestAnimationFrame(() => $("card-art").focus());
+        return saved;
+      },
+    });
+  }
+  $("card-art").addEventListener("click", () => editArt());
+  $("card-art-undo").addEventListener("click", async () => {
+    const here = card,
+      before = here.customArt;
+    if (!(await keepArt(here, undefined))) return;
+    window.Undo?.push({
+      text: t("art.isOriginal", { name: nameOf(here) }),
+      undo: async () => {
+        if (sessionBusy() || !cards.includes(here)) return;
+        await rebuildCard(here, { customArt: before });
+        if (card === here && dialog.open) {
+          render();
+          showImage();
+        }
+      },
+    });
+    $("card-art").focus({ preventScroll: true });
+  });
+  // A picture dropped or pasted while a card is open goes to that card.
+  function takePicture(photo) {
+    if (CustomArtUI.isOpen()) CustomArtUI.use(photo);
+    else editArt(photo);
+  }
+
   $("card-swap-undo").addEventListener("click", async () => {
     const here = card;
     await change((c) => window.ScanQuality?.revert(c));
@@ -503,5 +546,5 @@ window.CardDetail = (() => {
       if (part.inert !== busy) part.inert = busy;
   }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
-  return { open, add, refresh };
+  return { open, add, refresh, takePicture };
 })();

@@ -79,8 +79,7 @@ function cardBackDataUrl() {
 // workers; faces painted on the page (translations, split cards) are already
 // JPEGs and only need their corners read.
 async function prepareFace({ url, card, mode }, signal) {
-  if (mode === "native" || mode === "enhanced")
-    return prepareScan(url, { enhance: mode === "enhanced", signal });
+  if (mode === "native") return prepareScan(url, { signal });
   return pageScans(async () => {
     const data = mode === "rotated" ? await rotateToPortrait(url) : url;
     const image = await loadDisplayImage(data);
@@ -115,7 +114,7 @@ function createLookahead(items, prepare, ahead) {
 }
 
 function faceMode(card, rotated) {
-  if (card?.nativeFaces) return wantsEnhancement(card) ? "enhanced" : "native";
+  if (card?.nativeFaces) return "native";
   return rotated ? "rotated" : "raster";
 }
 
@@ -359,6 +358,15 @@ window.PdfJob = (() => {
 
   async function run(job, preview, only) {
     const { signal } = job.controller;
+    // Decks just opened may still be getting the person's pictures, and a card
+    // whose scan did not come before gets another chance. Otherwise
+    // the decks are copied right away, before anybody can change them.
+    CustomArtDecks.settle(SessionUI.decks());
+    const painting = CustomArtDecks.settled();
+    if (painting) {
+      await painting;
+      signal.throwIfAborted();
+    }
     const originals = (job.originals = new Map());
     const options = SessionUI.options();
     const left = DeckHistory.missing(SessionUI.decks(), options);
@@ -450,7 +458,7 @@ window.PdfJob = (() => {
           message: error.script
             ? t("pdf.library")
             : card
-              ? t("pdf.card", { name: card.printedName || card.name })
+              ? t("pdf.card", { name: CustomArt.nameOf(card) })
               : error.network
                 ? t("pdf.network")
                 : friendlyError(error),
@@ -461,7 +469,6 @@ window.PdfJob = (() => {
         return "error";
       },
     );
-    job.promise.then(() => trimScanCache());
     return job.promise;
   }
   function cancel() {

@@ -19,7 +19,7 @@ function load(globals = {}) {
   });
   vm.runInContext(
     source +
-      ";globalThis.api = { createWorkerPool, createLimiter, fetchScan, isPlainJpeg, prepareScan, trimScanCache, cropBackground, enhanceBitmap, scanWorkerSource, wantsEnhancement };",
+      ";globalThis.api = { createWorkerPool, createLimiter, fetchScan, isPlainJpeg, prepareScan, cropBackground, scanWorkerSource };",
     ctx,
   );
   return ctx;
@@ -244,7 +244,6 @@ test("an untouched scan keeps its own bytes; a cropped or odd one is encoded aga
   const direct = await plain.ctx.api.prepareScan("https://x/a.jpg");
   assert.deepEqual([...direct.data], [...file]);
   assert.equal(plain.tasks[0].plain, true, "the worker still judges the crop");
-  assert.equal(plain.tasks[0].enhance, false);
 
   const cropped = scans(file, () => ({ corners, jpeg: new Blob(["cropped"]) }));
   assert.equal(
@@ -259,76 +258,10 @@ test("an untouched scan keeps its own bytes; a cropped or odd one is encoded aga
   assert.equal(profile.tasks[0].plain, false);
 });
 
-test("enhanced scans are kept for the next PDF and the oldest leave first", async () => {
-  const rows = new Map();
-  const path = (r) => new URL(r.url || r).pathname;
-  const caches = {
-    open: async () => ({
-      match: async (key) => {
-        for (const [url, response] of rows)
-          if (path(url) === path(key)) return response.clone();
-      },
-      put: async (key, response) => rows.set(key, response),
-      keys: async () => [...rows.keys()].map((url) => ({ url })),
-      delete: async (request) => rows.delete(request.url),
-    }),
-  };
-  const enhance = () => ({
-    corners: { tl: [9, 9, 9] },
-    jpeg: new Blob(["x".repeat(100)]),
-  });
-  const { ctx, tasks } = scans(jpeg(), enhance, { caches });
-  for (const url of ["https://x/1?v=1", "https://x/2?v=1", "https://x/3?v=1"])
-    await ctx.api.prepareScan(url, { enhance: true });
-  const again = await ctx.api.prepareScan("https://x/2?v=1", { enhance: true });
-  assert.equal(tasks.length, 3, "the second PDF does not enhance again");
-  assert.equal(again.data.length, 100);
-  assert.deepEqual(again.corners.tl.length, 3);
-  await ctx.api.trimScanCache(250);
-  assert.equal(rows.size, 2);
-  assert.ok(![...rows.keys()][0].includes("x%2F1"));
-  await ctx.api.prepareScan("https://x/1?v=1");
-  assert.equal(rows.size, 2, "scans that are not enhanced are not kept");
-});
-
-test("without the Cache API every scan is still prepared", async () => {
-  const { ctx } = scans(jpeg(), () => ({ corners: {}, jpeg: new Blob(["y"]) }));
-  const result = await ctx.api.prepareScan("u", { enhance: true });
-  assert.equal(result.data.length, 1);
-  await ctx.api.trimScanCache();
-});
-
-test("soft and low-resolution scans share the treatment and the original-image choice", () => {
-  const { api } = load();
-  assert.equal(api.wantsEnhancement({ lowResScan: true }), true);
-  assert.equal(api.wantsEnhancement({ scanSoft: true }), true);
-  assert.equal(
-    api.wantsEnhancement({ scanSoft: true, useOriginalImage: true }),
-    false,
-  );
-  assert.equal(api.wantsEnhancement({}), false);
-});
-
-test("enhancement doubles the scan and never exceeds 1344 px", () => {
-  const { api } = load();
-  const sizes = [];
-  const canvas = (w, h) => {
-    sizes.push([w, h]);
-    return {
-      width: w,
-      height: h,
-      getContext: () => ({
-        drawImage() {},
-        putImageData() {},
-        getImageData: () => ({ data: new Uint8ClampedArray(4 * w * h) }),
-      }),
-    };
-  };
-  api.enhanceBitmap({ width: 67, height: 93 }, canvas);
-  assert.deepEqual(sizes.at(-1), [134, 186]);
-  sizes.length = 0;
-  api.enhanceBitmap({ width: 1000, height: 14 }, canvas);
-  assert.deepEqual(sizes.at(-1), [1344, 19]);
+test("the sharpened scans of before leave the browser", () => {
+  const gone = [];
+  load({ caches: { delete: async (name) => gone.push(name) } });
+  assert.deepEqual(gone, ["proxy-mat-scans-2x"]);
 });
 
 test("the worker carries every function it calls", () => {
@@ -336,6 +269,6 @@ test("the worker carries every function it calls", () => {
   const worker = vm.createContext({ self: {} });
   vm.runInContext(api.scanWorkerSource(), worker);
   assert.equal(typeof worker.self.onmessage, "function");
-  for (const name of ["cropBackground", "cornerColors", "enhanceBitmap"])
+  for (const name of ["cropBackground", "cornerColors", "releaseImage"])
     assert.equal(typeof worker[name], "function");
 });

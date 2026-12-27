@@ -2,8 +2,8 @@
 // does not need (date, set, commander image and the profile from
 // precon-profile.cjs: colors, curve, themes and the list by type).
 // data/covers/: each precon's commander card, at the size it is shown.
-// data/sheet.webp: the A4 sheet on the start page, with the nine precons that
-// follow the six already on screen.
+// data/sheet.webp: an A4 sheet with nine precons, for the picture that shared
+// links show (site/img/preview.html).
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -127,10 +127,9 @@ async function saveSheet(dir, ids) {
     .composite([...cards, { input: Buffer.from(marks) }])
     .png()
     .toBuffer();
-  for (const [name, width] of [["sheet", 760], ["sheet-380", 380]])
-    await writeFile(
-      new URL(`${name}.webp`, dir),
-      await sharp(sheet).resize(width).webp({ quality: 76, effort: 6 }).toBuffer(),
-    );
+  await writeFile(
+    new URL("sheet.webp", dir),
+    await sharp(sheet).resize(760).webp({ quality: 76, effort: 6 }).toBuffer(),
+  );
   await writeFile(which, JSON.stringify(ids));
 }

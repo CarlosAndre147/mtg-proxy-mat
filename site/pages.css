@@ -171,6 +171,49 @@ blockquote {
   padding-bottom: calc(18 * var(--mm));
   break-inside: avoid;
 }
+.custom-cards ol {
+  margin: 0;
+  padding-left: 1.3em;
+}
+.custom-cards li + li {
+  margin-top: 6px;
+}
+.custom-cards ol + p,
+.custom-cards .show {
+  margin-top: 14px;
+}
+.custom-cards > .action {
+  margin: 0 0 calc(17 * var(--mm));
+}
+.before-after {
+  max-width: 600px;
+  margin: 0 0 calc(17 * var(--mm));
+}
+.before-after img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (min-width: 1001px) {
+  .custom-cards {
+    display: grid;
+    grid-template: auto 1fr auto / repeat(2, minmax(0, 1fr));
+    column-gap: calc(30 * var(--mm));
+  }
+  .custom-cards .finder-head {
+    grid-column: 1;
+  }
+  .custom-cards > .action {
+    grid-row: 2;
+    place-self: start;
+  }
+  .custom-cards .before-after {
+    grid-area: 1 / 2 / span 2;
+  }
+  .custom-cards .topics {
+    grid-column: 1 / -1;
+  }
+}
 /* The figures are plates of the cutting mat seen from above, with paper, cards
    and tools lying on it in real millimeters. Yellow is what to do, the cut
    color is what to look at, and measures are printed like the grid of the mat.

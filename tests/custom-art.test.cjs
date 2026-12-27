@@ -1,0 +1,100 @@
+const { test } = require("node:test"),
+  assert = require("node:assert/strict"),
+  vm = require("node:vm"),
+  source = require("./helpers/app-source.cjs"),
+  core = require("../src/core/core.js"),
+  CustomArt = require("../src/core/custom-art.js");
+
+const PHOTO = "a".repeat(40),
+  side = (own) => ({ photo: "", fit: "art", x: 0.5, y: 0.5, zoom: 1, name: "", ...own });
+// What is kept from one realm of the tests compares by its text.
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+test("a side is kept with a picture, a name or a text of its own", () => {
+  assert.equal(CustomArt.clean([side({})]), undefined);
+  assert.equal(CustomArt.clean([side({ name: "DIO" })])[0].name, "DIO");
+  assert.equal(CustomArt.clean([side({ text: "{T}: Draw." })])[0].text, "{T}: Draw.");
+  // An empty box on purpose is not the same as the printed one.
+  assert.equal(CustomArt.clean([side({ flavor: "" })])[0].flavor, "");
+  assert.ok(!("text" in CustomArt.clean([side({ name: "DIO" })])[0]));
+  // The back alone keeps its place.
+  assert.deepEqual(CustomArt.clean([null, side({ name: "Fly" })])[0], null);
+});
+
+test("what comes in a file is checked", () => {
+  const [kept] = CustomArt.clean([
+    { photo: "../x", fit: "?", x: 7, y: "a", zoom: 99, name: 5, text: "a\r\nb".padEnd(5000, "x"), flavor: {} },
+  ]);
+  assert.equal(kept.photo, "");
+  assert.equal(kept.fit, "art");
+  assert.equal(kept.x, 1);
+  assert.equal(kept.y, 0.5);
+  assert.equal(kept.zoom, CustomArt.MAX_ZOOM);
+  assert.equal(kept.name, "");
+  assert.equal(kept.text.length, CustomArt.MAX_TEXT);
+  assert.ok(kept.text.startsWith("a\nb"));
+  assert.ok(!("flavor" in kept));
+});
+
+const print = {
+  id: "11111111-1111-4111-8111-111111111111",
+  set: "abc",
+  collector_number: "1",
+  lang: "en",
+  name: "Card",
+};
+const card = (customArt) => ({
+  name: "Card",
+  qty: 1,
+  section: "mainboard",
+  lang: "en",
+  english: print,
+  prints: [print],
+  printIndex: 0,
+  faces: ["x.jpg"],
+  customArt,
+});
+const decks = [
+  {
+    id: "d",
+    title: "Deck",
+    selected: true,
+    cards: [
+      card(CustomArt.clean([side({ photo: PHOTO, name: "Secret name", text: "Secret text" })])),
+      card(undefined),
+      card(CustomArt.clean([side({ flavor: "Secret flavor" })])),
+    ],
+  },
+];
+
+test("links and the account never get what the person made", () => {
+  const text = JSON.stringify(core.portableSession(decks, {}));
+  assert.doesNotMatch(text, /customArt|Secret|aaaaaaaa/);
+});
+
+test("a deck file takes the pictures and texts, and gives them back", async () => {
+  const start = source.indexOf("const CustomArtDecks = (() => {"),
+    picture = "data:image/webp;base64,AAAA";
+  const context = vm.createContext({
+    CustomArt,
+    createLimiter: () => (job) => job(),
+    ArtPhotos: { get: async () => picture },
+    FileReader: class {
+      readAsDataURL(blob) {
+        this.result = blob;
+        this.onload();
+      }
+    },
+  });
+  vm.runInContext(source.slice(start, source.indexOf("\n})();", start) + 6) + ";globalThis.api = CustomArtDecks;", context);
+  const file = plain(await context.api.pack(core.portableSession(decks, {}), decks));
+  assert.deepEqual(file.photos, { [PHOTO]: picture });
+  const { photos, sides } = context.api.unpack(file);
+  assert.deepEqual(plain([...photos]), [[PHOTO, picture]]);
+  assert.deepEqual(
+    plain(sides[0].map((art) => art || null)),
+    plain(decks[0].cards.map((c) => c.customArt || null)),
+  );
+  const strange = { photos: { x: picture, [PHOTO]: "https://example.com/a.png" }, decks: [{ cards: [{}] }] };
+  assert.equal(context.api.unpack(strange).photos.size, 0);
+});

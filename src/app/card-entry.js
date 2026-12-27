@@ -4,30 +4,29 @@
  * Card pipeline: english card + language -> entry with images
  * ---------------------------------------------------------- */
 
-// Layouts whose frame geometry supports the translation overlay: standard
-// frames, split cards (drawn rotated with per-half regions), adventures
-// (two-column text area), sagas (left text column + bottom type bar) and
-// tokens/emblems (M15 token frame). Others (flip, class…) keep the English scan.
 const TOKEN_LAYOUTS = new Set(["token", "double_faced_token", "emblem"]);
-const OVERLAY_LAYOUTS = new Set([
-  "normal",
-  "transform",
-  "modal_dfc",
-  "meld",
-  "split",
-  "adventure",
-  "saga",
-  ...TOKEN_LAYOUTS,
-]);
 
 // Aftermath cards share the "split" layout, but their first half is upright:
-// they are shown and printed as they are, and only the scan has their text.
+// they are shown and printed as they are.
 const isAftermath = (card) =>
   card?.layout === "split" &&
   (!!card.keywords?.includes("Aftermath") ||
     /^aftermath\b/im.test(card.card_faces?.[1]?.oracle_text || ""));
-const canOverlayLayout = (card) =>
-  OVERLAY_LAYOUTS.has(card.layout) && !isAftermath(card);
+
+// Whether other words can be written on this edition of a card, as far as its data
+// tells. The scan has the last word (see `unpainted`).
+function canOverlayPrint(card, print) {
+  const faces = card.card_faces?.length ? card.card_faces : [card],
+    texts = faces.map((face) => face.oracle_text || "");
+  return faces.some(
+    (face, side) =>
+      !!HELPER_GEOM[face.name] ||
+      /\bPlaneswalker\b/.test(face.type_line || "") ||
+      (/^199/.test(print.frame)
+        ? !!CustomArt.frameOf(print, side)
+        : !!CardPlaces.viewsOf(card, print, side, texts)),
+  );
+}
 
 // Decks saved before this kept them lying down, with the turned image.
 function uprightAftermath(card) {
@@ -41,7 +40,6 @@ function uprightAftermath(card) {
     nativeFaces: true,
     overlayTexts: null,
     usedMT: false,
-    editRegions: [],
   });
   card.status = computeStatus(card);
 }
@@ -153,7 +151,9 @@ async function buildCardEntry(
     ...custom,
     rotated: englishCard.layout === "split" && !isAftermath(englishCard),
   };
-  entry.faces = await buildFaces(entry);
+  // The person's own picture and texts go on later (CustomArtDecks.settle): they
+  // need the printed name, and must not keep a whole deck from opening.
+  entry.faces = await buildPrintedFaces(entry);
   entry.status = computeStatus(entry);
   const faceName = (i) =>
     custom.overlayTexts?.[i]?.name ||
@@ -189,7 +189,7 @@ function printTranslatable(entry, print = entry.prints[entry.printIndex]) {
   return (
     entry.lang !== "en" &&
     (print.lang !== entry.lang || print._badScan) &&
-    canOverlayLayout(entry.english) &&
+    canOverlayPrint(entry.english, print) &&
     faces.some(overlayableFace)
   );
 }
@@ -202,7 +202,7 @@ function computeStatus(entry, print = entry.prints[entry.printIndex]) {
   if (entry.lang === "en" || (print.lang === entry.lang && !print._badScan))
     return "localized";
   if (entry.forceEnglish) return "english";
-  if (entry.mtFailed) return "english";
+  if (entry.mtFailed || entry.unpainted) return "english";
   if (entry.overlayTexts) return entry.usedMT ? "mt" : "overlay";
   return "english";
 }
@@ -236,7 +236,7 @@ function predictStatus(entry, print) {
 async function predictTokenStatus(card, lang, loc) {
   if (lang === "en" || loc?.prints?.length) return "localized";
   const faces = card.card_faces?.length ? card.card_faces : [card];
-  if (!canOverlayLayout(card) || !faces.some(overlayableFace))
+  if (!canOverlayPrint(card, card) || !faces.some(overlayableFace))
     return "english";
   return dryRunStatus(card, lang, loc);
 }
@@ -310,15 +310,20 @@ async function isEnglishScan(entry, print) {
   }
 }
 
+// The faces as printed, with the person's own picture and name over them.
 async function buildFaces(entry) {
+  const faces = await buildPrintedFaces(entry);
+  return entry.customArt ? applyCustomArt(entry, faces) : faces;
+}
+
+async function buildPrintedFaces(entry) {
   const print = entry.prints[entry.printIndex];
   const urls = faceImageUrls(print);
   if (urls.length === 0)
     throw new Error(`No image available for ${print.name}`);
   const printFaces = print.card_faces?.length ? print.card_faces : [print];
 
-  // Only a low-resolution scan exists for this print: its faces get the
-  // upscale + sharpen treatment (see loadFaceImage), flagged by the HD badge.
+  // Only a low-resolution scan exists for this print, and the card says so.
   entry.lowResScan =
     !!print.image_status && print.image_status !== "highres_scan";
   // The marks left by the scan comparison (scan-quality.js) belong to one
@@ -337,7 +342,7 @@ async function buildFaces(entry) {
     entry.lang !== "en" &&
     print.lang === entry.lang &&
     print._badScan === undefined &&
-    OVERLAY_LAYOUTS.has(entry.english.layout)
+    canOverlayPrint(entry.english, print)
   ) {
     print._badScan = await isEnglishScan(entry, print);
   }
@@ -346,7 +351,6 @@ async function buildFaces(entry) {
   entry.nativeFaces = false;
   if (canUseNativeFaces(entry)) {
     entry.nativeFaces = true;
-    entry.editRegions = [];
     return urls;
   }
   if (needsOverlay && (!entry.overlayTexts || entry.mtFailed)) {
@@ -359,15 +363,34 @@ async function buildFaces(entry) {
     entry.usedMT = usedMT;
     entry.mtFailed = failed || undefined;
   }
-  if (needsOverlay) await preloadSymbols(entry.overlayTexts);
-  entry.editRegions = []; // per face, filled while painting (see logRegion)
+  if (needsOverlay) {
+    await preloadSymbols(entry.overlayTexts);
+    const rules = entry.overlayTexts.map((side) => side?.text || "").join("\n");
+    await readyText({ rules, flavor: "" }, { lang: entry.lang });
+    await readyFont(entry.overlayTexts.map((side) => side?.name + side?.type).join(""));
+  }
+  // Set when the scan turns out to be drawn in a way that is not known.
+  entry.unpainted = undefined;
+  const translate = (bitmap, side, lying) =>
+    needsOverlay && entry.overlayTexts
+      ? drawTranslated(bitmap, {
+          card: entry.english,
+          print,
+          side,
+          texts: entry.overlayTexts,
+          lang: entry.lang,
+          lying,
+        })
+      : null;
 
   // Split cards: rotate the scan 90° clockwise so both halves read
   // horizontally (displayed landscape; rotated back at PDF time).
   if (entry.rotated) {
-    const bitmap = await loadFaceImage(entry, urls[0]);
+    const bitmap = await loadFaceImage(urls[0]);
     const canvas = document.createElement("canvas");
     try {
+      const translated = translate(bitmap, 0, true);
+      if (translated) return [translated];
       canvas.width = bitmap.height;
       canvas.height = bitmap.width;
       const ctx = canvas.getContext("2d");
@@ -376,103 +399,45 @@ async function buildFaces(entry) {
       ctx.rotate(Math.PI / 2);
       ctx.drawImage(bitmap, 0, 0);
       ctx.restore();
-      if (needsOverlay && entry.overlayTexts) {
-        regionLog = [];
-        drawSplitOverlay(
-          ctx,
-          canvas.width,
-          canvas.height,
-          entry.overlayTexts,
-          entry.english.card_faces || [],
-          print.frame,
-        );
-        entry.editRegions = [regionLog];
-        regionLog = null;
-      }
+      if (needsOverlay) entry.unpainted = true;
       return [canvasJpeg(canvas)];
     } finally {
-      regionLog = null;
       releaseImage(bitmap);
       releaseImage(canvas);
-    }
-  }
-
-  // Adventure cards: one image, two faces (creature + adventure column)
-  if (
-    entry.english.layout === "adventure" &&
-    needsOverlay &&
-    entry.overlayTexts
-  ) {
-    const engFaces = entry.english.card_faces || [];
-    await preloadSymbols([{ text: engFaces[1]?.mana_cost || "" }]);
-    const bitmap = await loadFaceImage(entry, urls[0]);
-    try {
-      const hasPT = engFaces[0]?.power != null;
-      regionLog = [];
-      const face = drawAdventureOverlay(
-        bitmap,
-        entry.overlayTexts,
-        engFaces,
-        hasPT,
-      );
-      entry.editRegions = [regionLog];
-      regionLog = null;
-      return [face];
-    } finally {
-      regionLog = null;
-      releaseImage(bitmap);
     }
   }
 
   const engFaces = entry.english.card_faces?.length
     ? entry.english.card_faces
     : [entry.english];
+  const paint = (bitmap, i) => {
+    const english = engFaces[i] || entry.english,
+      words = needsOverlay && entry.overlayTexts?.[i];
+    if (!words || !overlayableFace(english)) return null;
+    const helper = HELPER_GEOM[english.name];
+    if (helper && TOKEN_LAYOUTS.has(entry.english.layout)) return drawHelperOverlay(bitmap, words, helper);
+    if (/\bPlaneswalker\b/.test(english.type_line))
+      return drawWalkerOverlay(
+        bitmap,
+        words,
+        (printFaces[i]?.mana_cost || "").match(/{[^}]+}/g)?.length || 0,
+        english,
+        { print, side: i, lang: entry.lang },
+      );
+    return translate(bitmap, i);
+  };
   const faces = [];
-  for (let i = 0; i < urls.length; i++) {
-    const bitmap = await loadFaceImage(entry, urls[i]);
+  let painted = false;
+  for (const [i, url] of urls.entries()) {
+    const bitmap = await loadFaceImage(url);
     try {
-      const tr = needsOverlay ? entry.overlayTexts?.[i] : null;
-      regionLog = [];
-      if (tr && (tr.name || tr.type || tr.text)) {
-        const mana =
-          (printFaces[i]?.mana_cost || "").match(/{[^}]+}/g)?.length || 0;
-        const hasPT = engFaces[i]?.power != null;
-        const typeLine = engFaces[i]?.type_line || "";
-        if (TOKEN_LAYOUTS.has(entry.english.layout)) {
-          const engFace = engFaces[i] || entry.english;
-          const geom = HELPER_GEOM[engFace.name];
-          if (!overlayableFace(engFace)) {
-            faces.push(bitmapToDataUrl(bitmap)); // dungeon map / unknown helper panel
-          } else if (geom) {
-            faces.push(drawHelperOverlay(bitmap, tr, geom));
-          } else {
-            faces.push(
-              drawTokenOverlay(bitmap, tr, hasPT, !engFace.oracle_text),
-            );
-          }
-        } else if (entry.english.layout === "saga") {
-          faces.push(drawSagaOverlay(bitmap, tr, mana));
-        } else {
-          const isPW = /planeswalker/i.test(typeLine);
-          // Ability-row count sets where the type line sits (more rows → smaller
-          // art window → higher type line).
-          const pwRows = isPW
-            ? (engFaces[i]?.oracle_text || "")
-                .split("\n")
-                .filter((s) => s.trim()).length
-            : 0;
-          faces.push(
-            drawWithOverlay(bitmap, tr, mana, hasPT, print.frame, isPW, pwRows),
-          );
-        }
-      } else {
-        faces.push(bitmapToDataUrl(bitmap));
-      }
-      entry.editRegions.push(regionLog);
+      const face = paint(bitmap, i);
+      painted ||= !!face;
+      faces.push(face || bitmapToDataUrl(bitmap));
     } finally {
-      regionLog = null;
       releaseImage(bitmap);
     }
   }
+  if (needsOverlay && !painted) entry.unpainted = true;
   return faces;
 }

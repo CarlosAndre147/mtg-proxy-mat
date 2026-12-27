@@ -27,6 +27,7 @@
 - Prints cards at 63 × 88 mm, or 62 × 87 mm for perfect fit sleeves. A ruler in the margin shows whether your printer shrank the page.
 - Fits nine cards on an A4 sheet and eighteen on an A3 sheet. The A4 PDF also prints whole on US Letter paper.
 - Puts several decks on the same sheets, and can print only the cards that changed since your last PDF.
+- Puts [your own picture, name and text](https://proxy-mat.carlosandrealmeida.dev/custom-cards) on a card, in the frame it was printed with. They stay in your browser, and the deck file you download carries them to someone else.
 - Swaps a blurry scan for a sharper one with the same artwork and text. You can go back to the original.
 - Handles double-faced cards, split cards, tokens and emblems.
 - Offers cards in 11 languages. If a card was never printed in the one you chose, its text is translated over the English image.
@@ -53,5 +54,7 @@ The site is plain HTML, CSS and JavaScript, with a small Node server and SQLite,
 This project started from [MtG Proxy Printer](https://github.com/BastienPasdeloup/MtG-Proxy-Printer) by Bastien Pasdeloup. You are free to copy, change and host your own version, and a credit is welcome. The parts that come from the original project are his, and he has not published a license for them.
 
 Card data and images come from [Scryfall](https://scryfall.com), and precon lists from [MTGJSON](https://mtgjson.com).
+
+The fonts are Overpass on the site, and [Alegreya](https://github.com/huertatipografica/Alegreya) and [STIX Two Text](https://github.com/stipub/stixfonts) on the cards. All three are under the SIL Open Font License, and the license texts are in `fonts/`.
 
 The cards are for personal playtesting. They are not valid in sanctioned tournaments and must not be sold or traded as real cards. This project is not affiliated with, endorsed or sponsored by Wizards of the Coast. Magic: The Gathering and its cards belong to Wizards of the Coast LLC and to the artists.

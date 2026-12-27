@@ -61,9 +61,14 @@ window.WorkbenchUI = (() => {
       if (!text) return true;
       const p = c.prints?.[c.printIndex];
       return C.normalize(
-        [c.name, c.printedName, p?.set, p?.set_name, p?.collector_number].join(
-          " ",
-        ),
+        [
+          CustomArt.nameOf(c),
+          c.name,
+          c.printedName,
+          p?.set,
+          p?.set_name,
+          p?.collector_number,
+        ].join(" "),
       ).includes(text);
     });
   }
