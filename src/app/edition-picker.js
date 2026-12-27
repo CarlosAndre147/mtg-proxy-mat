@@ -690,6 +690,31 @@ function printingChoices(card) {
   };
 }
 
+// The names of a card written over its title bar without being seen, so that
+// the search of the browser finds the card and paints its mark there. The
+// button already says the name to a screen reader.
+function fillFindNames(layer, card, face = null) {
+  const shown = CustomArt.nameOf(card),
+    names = CustomArt.namesOf(card).filter((n) => face === null || n.side === face);
+  layer.className = "find-names";
+  layer.setAttribute("aria-hidden", "true");
+  layer.replaceChildren(
+    ...names.map(({ text, side }, i) => {
+      const name = document.createElement("span");
+      name.textContent = text;
+      // Where two are marked at once, the first one stays on top.
+      name.style.zIndex = names.length - i;
+      // A letter of Chinese, Japanese or Korean is as wide as two of ours.
+      const wide = text.match(/[\u1100-\u11ff\u2e80-\ud7af\uff00-\uff60]/g)?.length || 0;
+      name.style.setProperty("--letters", text.length + wide);
+      name.classList.toggle("on-second", !!card.rotated && side === 1);
+      name.classList.toggle("is-shown", shown.includes(text));
+      return name;
+    }),
+  );
+  return layer;
+}
+
 function makeTile(card, index) {
   preferNormalCardPrints(card);
   const tile = document.createElement("div"),
@@ -697,7 +722,8 @@ function makeTile(card, index) {
     name = document.createElement("span"),
     img = document.createElement("img"),
     marks = document.createElement("span"),
-    qty = document.createElement("span");
+    qty = document.createElement("span"),
+    names = document.createElement("span");
   tile.className = "card-tile";
   tile.classList.toggle("wide", !!card.rotated);
   tile.dataset.cardIndex = String(index);
@@ -709,7 +735,7 @@ function makeTile(card, index) {
   img.alt = "";
   img.decoding = "async";
   img.draggable = false;
-  open.append(name, img, marks, qty);
+  open.append(name, img, marks, qty, names);
   tile.append(open);
   tileOf.set(card, tile);
   tileCard.set(tile, card);
@@ -728,12 +754,14 @@ function syncTile(tile, card) {
       ? ["failed"]
       : cardMarks(card),
     label = CustomArt.nameOf(card),
-    key = [label, card.qty, off, marks.join()].join("|");
+    names = CustomArt.namesOf(card).map((n) => n.text),
+    key = [label, card.qty, off, marks.join(), ...names].join("|");
   if (tile.dataset.shown === key) return;
   tile.dataset.shown = key;
   const open = tile.firstElementChild,
-    [name, , markBox, qty] = open.children;
+    [name, , markBox, qty, findNames] = open.children;
   name.textContent = label;
+  fillFindNames(findNames, card);
   qty.textContent = card.qty;
   qty.hidden = card.qty < 2;
   markBox.replaceChildren(...marks.map(markElement));

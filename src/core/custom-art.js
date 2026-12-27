@@ -343,6 +343,43 @@
   // The name a card goes by on screen: the person's, when the front has one.
   const nameOf = (card) =>
     card.customArt?.[0]?.name || card.printedName || card.name;
+  // Every name a card may be looked for by, as { text, side }: what is written
+  // on it (the person's name, the one of the edition, the translated one) and
+  // the English one. A name inside another is found with it and is left out.
+  const plain = (name) =>
+    name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'").toLowerCase();
+  function namesOf(card) {
+    const print = card.prints?.[card.printIndex] || {},
+      half = (name, side) => (name || "").split(" // ")[side],
+      found = [];
+    for (const side of [0, 1]) {
+      const own = card.customArt?.[side],
+        face = print.card_faces?.[side] || (side ? {} : print);
+      for (const name of [
+        own?.name,
+        own?.second?.name,
+        face.flavor_name || (side ? "" : print.flavor_name),
+        face.printed_name,
+        half(card.printedName, side),
+        half(card.name, side),
+        half(card.english?.name, side),
+      ]) {
+        const text = name?.trim();
+        if (text) found.push({ text, side, plain: plain(text) });
+      }
+    }
+    return found
+      .filter(
+        (a, i) =>
+          !found.some(
+            (b, j) =>
+              i !== j &&
+              b.plain.includes(a.plain) &&
+              (b.plain !== a.plain || j < i),
+          ),
+      )
+      .map(({ text, side }) => ({ text, side }));
+  }
   // For telling two cards apart; empty for a card nobody changed.
   const mark = (card) =>
     card.customArt ? JSON.stringify(clean(card.customArt) || "") : "";
@@ -400,6 +437,7 @@
     cleanSide,
     photosOf,
     nameOf,
+    namesOf,
     mark,
     crop,
     moved,

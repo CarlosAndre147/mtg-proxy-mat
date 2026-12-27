@@ -164,7 +164,7 @@ input#card-zoom {
     height: 44px;
   }
 }
-#deck-section.off-cards .deck-bar .card-zoom {
+#deck-section.off-cards #add-card {
   margin-left: auto;
 }
 /* The history has nothing to make larger. */
@@ -191,6 +191,10 @@ input#card-zoom {
   }
   .deck-bar #card-search {
     min-width: 64px;
+  }
+  #add-card {
+    gap: 6px;
+    padding-inline: 10px;
   }
 }
 /* In one row, the scale gives its room to the button that adds a card. */
@@ -231,8 +235,9 @@ input#card-zoom {
     }
   }
   @container review (max-width: 479px) {
-    .off-cards #add-card {
+    #deck-section.off-cards #add-card {
       width: auto;
+      margin-left: 0;
       padding: 6px 14px;
     }
     .off-cards #add-card span {
@@ -355,9 +360,6 @@ input#card-zoom {
     #review-empty
   ) {
   display: none;
-}
-#deck-section:has(#deck-history:not([hidden])) .deck-bar .icon-button {
-  margin-left: auto;
 }
 .workspace-empty {
   max-width: 60ch;
