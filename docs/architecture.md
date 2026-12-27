@@ -46,7 +46,9 @@ The load runs in its own process with little memory and low priority. When it fa
 
 ## Scan quality
 
-Scryfall has several scans of the same card, and some are blurry. `server/sharpness.cjs` explains the measure and its threshold, and `scripts/calibrate-sharpness.mjs` repeats the check on real cards. An edition only gives way to another with the same artwork, frame, language and printed text, and the card remembers the original.
+Scryfall has several scans of the same card, and some are blurry. `server/sharpness.cjs` explains the measure and its threshold, and `scripts/calibrate-sharpness.mjs` repeats the check on real cards. An edition only gives way to another with the same artwork, frame, language and printed text, and the card remembers the original. The back of a two-sided card is measured as `<id>:back`.
+
+A card has one edition, `prints[printIndex]`, and the back of a two-sided card may have another, kept in `backPrint`. Without it the back follows the front. `printOn(card, side)` in `src/app/card-images.js` says which edition a side shows.
 
 ## Painting cards
 
