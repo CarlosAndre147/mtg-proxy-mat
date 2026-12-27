@@ -1323,15 +1323,13 @@
               <button type="button" data-half="0"></button
               ><button type="button" data-half="1"></button>
             </div>
-            <label id="art-name-field" data-part="name"
-              ><span data-i18n="art.name">Name on the card</span
-              ><input
-                id="art-name"
-                type="text"
-                maxlength="60"
-                autocomplete="off"
-                spellcheck="false"
-            /></label>
+            <div id="art-name-field" data-part="name" class="art-field">
+              <label for="art-name" data-i18n="art.name">Name on the card</label>
+              <button id="art-name-reset" type="button" data-i18n="art.resetText" hidden>
+                Restore
+              </button>
+              <input id="art-name" type="text" maxlength="60" autocomplete="off" spellcheck="false" />
+            </div>
             <div id="art-text-field" data-part="text" class="art-field">
               <span id="art-text-label" class="art-label" data-i18n="art.text">Rules text</span>
               <button id="art-text-reset" type="button" data-i18n="art.resetText" hidden>
