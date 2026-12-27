@@ -19,7 +19,12 @@ function followField(input, panel, { width, close }) {
   const GAP = 5,
     MAX_HEIGHT = 487, // seven cards and the top of the next
     ROOM = 230; // under this it is worth moving the field up
-  let listening = null;
+  let listening = null,
+    pressed = null;
+  document.addEventListener("pointerdown", (e) => (pressed = e.target), {
+    capture: true,
+    passive: true,
+  });
 
   function place() {
     if (!panel.matches(":popover-open")) return;
@@ -42,23 +47,33 @@ function followField(input, panel, { width, close }) {
     const away = field.bottom < area.top || field.top > area.bottom;
     panel.style.visibility = away ? "hidden" : "";
   }
-  // With the keyboard open little is left under the field: it goes to the top.
+  // With the keyboard open little is left under the field: it goes to the top, and on a
+  // phone lying down not even its label stays.
   function makeRoom() {
     const field = input.getBoundingClientRect();
     if (!matchMedia("(pointer: coarse)").matches) return;
     if (visibleArea().bottom - field.bottom >= ROOM) return;
-    input.labels[0].scrollIntoView({ block: "start", behavior: "instant" });
+    (Screens.lying.matches ? input : input.labels[0]).scrollIntoView({
+      block: "start",
+      behavior: "instant",
+    });
   }
   function start() {
     listening?.abort();
     listening = new AbortController();
     const { signal } = listening,
-      elsewhere = (e) => {
-        if (e.target !== input && !panel.contains(e.target)) close();
-      };
-    // A tap, not the start of a touch: that may be the page being scrolled.
-    document.addEventListener("click", elsewhere, { signal, capture: true });
-    document.addEventListener("focusin", elsewhere, { signal });
+      ours = (node) => node === input || panel.contains(node);
+    let height = visibleArea().bottom;
+    // A tap, not the start of a touch: that may be the page being scrolled. When the
+    // page moves during the tap that opened the list, the click falls on something else.
+    document.addEventListener(
+      "click",
+      (e) => {
+        if (!ours(e.target) && !(e.detail && ours(pressed))) close();
+      },
+      { signal, capture: true },
+    );
+    document.addEventListener("focusin", (e) => ours(e.target) || close(), { signal });
     document.addEventListener(
       "scroll",
       (e) => {
@@ -67,9 +82,23 @@ function followField(input, panel, { width, close }) {
       { signal, capture: true, passive: true },
     );
     window.addEventListener("resize", place, { signal });
-    for (const type of ["resize", "scroll"])
-      window.visualViewport?.addEventListener(type, place, { signal });
-    makeRoom();
+    window.visualViewport?.addEventListener("scroll", place, { signal });
+    window.visualViewport?.addEventListener(
+      "resize",
+      () => {
+        const keyboard = height - visibleArea().bottom > 100;
+        height = visibleArea().bottom;
+        if (keyboard && document.activeElement === input) makeRoom();
+        place();
+      },
+      { signal },
+    );
+    // Not under the finger that is still on the field.
+    setTimeout(() => {
+      if (signal.aborted) return;
+      makeRoom();
+      place();
+    });
   }
   return { place, start, stop: () => listening?.abort() };
 }
