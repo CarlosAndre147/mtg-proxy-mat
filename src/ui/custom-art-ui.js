@@ -203,6 +203,8 @@ window.CustomArtUI = (() => {
     }
     $("art-fit").hidden = !photo;
     $("art-name-field").hidden = !places();
+    // Also with nothing written, when the card already shows its own name.
+    $("art-name-reset").hidden = lineIn(name) === printedName();
     // Until the scan is read nobody knows whether there is something to write.
     const known = side.fit === "card" || !!work.writes;
     const signs = side.fit !== "card" && !!work.signs,
@@ -379,14 +381,32 @@ window.CustomArtUI = (() => {
     sync();
   });
   function showHalf() {
-    name.value = half().name;
-    name.placeholder = sourceNow().name;
+    name.value = half().name || printedName();
     texts.text.tap = sourceNow().tap;
   }
   let typing = 0;
+  // The name on the scan, which on some editions is not the one of the card.
+  const printedName = () => {
+    const { name: own, alias, lang } = sourceNow();
+    return (lang === work.print.lang && alias) || own;
+  };
+  const lineIn = (field) => field.value.replace(/\s+/g, " ").trim();
   name.addEventListener("input", () => {
-    rename(name.value.replace(/\s+/g, " ").trim());
+    const written = lineIn(name);
+    rename(written === printedName() ? "" : written);
     changed();
+  });
+  // A card always has a name: left empty, the field goes back to the printed one.
+  name.addEventListener("change", () => {
+    if (!work || lineIn(name)) return;
+    name.value = printedName();
+    sync();
+  });
+  $("art-name-reset").addEventListener("click", () => {
+    rename("");
+    name.value = printedName();
+    name.focus();
+    changed(0);
   });
   function changed(wait = 140) {
     sync();
@@ -410,7 +430,7 @@ window.CustomArtUI = (() => {
 
   const printedArtist = () => artistOf(work.print, work.index);
   artist.addEventListener("input", () => {
-    const written = artist.value.replace(/\s+/g, " ").trim();
+    const written = lineIn(artist);
     if (written === printedArtist()) delete work.side.artist;
     else work.side.artist = written;
     changed();

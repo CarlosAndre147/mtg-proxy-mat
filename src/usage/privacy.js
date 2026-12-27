@@ -99,6 +99,11 @@ window.Privacy = (() => {
     watcher?.disconnect();
     const at = notice.getBoundingClientRect(),
       asked = notice.classList.contains("is-asked");
+    // The page grows by as much, so its end can always be read above the notice.
+    document.documentElement.style.setProperty(
+      "--notice-room",
+      (at.width ? Math.ceil(innerHeight - at.top) : 0) + "px",
+    );
     if (!at.width || asked) return notice.classList.toggle("is-waiting", !asked);
     const { clientWidth, clientHeight } = document.documentElement,
       covered = new Set(),
@@ -148,6 +153,7 @@ window.Privacy = (() => {
     if (!notice || notice.hidden) return;
     const inside = notice.contains(document.activeElement);
     notice.hidden = true;
+    keepClear();
     if (inside) opener?.focus({ preventScroll: true });
     opener = null;
   }
