@@ -341,6 +341,7 @@ function createUsage({
   eventsPerWindow = 1200,
   cardsPerWindow = 12000,
   maxDbPages,
+  ignores = () => false, // requests that are not counted
 } = {}) {
   const db = openUsage(dataDir, { maxDbPages });
   if (!db) return null;
@@ -414,7 +415,8 @@ function createUsage({
       // Reloading is not arriving.
       /max-age=0|no-cache/.test(h["cache-control"] || "") ||
       optedOut(req) ||
-      isRobot(req)
+      isRobot(req) ||
+      ignores(req)
     )
       return;
     swallow(() =>
@@ -456,7 +458,7 @@ function createUsage({
     };
     if (!body || typeof body !== "object" || body.v !== 1)
       throw new ApiError(400, "unsupported");
-    if (optedOut(req) || isRobot(req)) return reply();
+    if (optedOut(req) || isRobot(req) || ignores(req)) return reply();
     if (Array.isArray(body.cards)) {
       // No identifier, by construction: a body with both is refused.
       if (body.id || body.events) throw new ApiError(400, "unsupported");

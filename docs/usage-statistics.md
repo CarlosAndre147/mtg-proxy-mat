@@ -12,6 +12,7 @@ The code is in `src/usage/privacy.js` (the choice and the notice), `src/usage/us
 | Declined | the word "no" | nothing | the arrival at the page, as a total. What was tied to the number is erased |
 | Accepted | a random 128-bit number, replaced every 180 days, and the visit's, which ends after 30 idle minutes | what they did, the environment and the speed, with the number | totals, and the steps of the visit for 90 days |
 | Sec-GPC or Do Not Track | nothing | nothing | nothing |
+| Signed in as the owner of the site | the same as anyone | the same as anyone | nothing |
 
 The notice does not show up by itself on the table, or for anyone using GPC or Do Not Track. The choice can be changed under Cookies, in the footer of the pages or in the three-dot menu.
 
