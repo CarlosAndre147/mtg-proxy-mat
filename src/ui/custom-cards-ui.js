@@ -1,13 +1,9 @@
 /* The cards offered under a field while a name is typed in it. The list is a
  * popover that belongs to the field without taking the focus from it, and it
- * goes away when the person is done with it: a phone closing its keyboard
- * resizes the page and may take the focus away, and neither means that. */
+ * goes away when the person is done with it (followField). */
 window.CustomCardsUI = (() => {
   const $ = (id) => document.getElementById(id);
-  const GAP = 5,
-    MAX_HEIGHT = 487, // seven cards and the top of the next
-    ROOM = 230, // under this it is worth moving the field up
-    FULL = 20, // names Scryfall gives at most
+  const FULL = 20, // names Scryfall gives at most
     WAIT = 220,
     PATIENCE = 12000;
   const el = (tag, className, ...inside) => {
@@ -75,15 +71,6 @@ window.CustomCardsUI = (() => {
   /* ---- The list ---- */
 
   let nextId = 0;
-  // What the phone keyboard leaves of the page. With the page enlarged by two
-  // fingers the list would have no room in it, and the whole page is used.
-  function visibleArea() {
-    const view = window.visualViewport;
-    return !view || view.scale > 1.01
-      ? { top: 0, bottom: innerHeight }
-      : { top: view.offsetTop, bottom: view.offsetTop + view.height };
-  }
-
   // `state` is the line of the form that tells what happened to the last card.
   function bindSearch(input, { state = null, token = false } = {}) {
     const list = el("div"),
@@ -110,9 +97,17 @@ window.CustomCardsUI = (() => {
       asked = null, // what the list answers, or is about to
       picked = null,
       timer = 0,
-      request = null,
-      listening = null;
+      request = null;
     const isOpen = () => panel.matches(":popover-open");
+    const follow = followField(input, panel, { width: listWidth, close });
+    // Along the field; on a phone the field is narrow, and the list takes the
+    // width of the form.
+    function listWidth(field) {
+      const form = input.form.getBoundingClientRect();
+      return field.width < 340
+        ? Math.min(form.right - field.left, innerWidth - field.left - 12)
+        : Math.min(field.width, 560);
+    }
 
     function showPart(part) {
       for (const one of [list, waiting, note]) one.hidden = one !== part;
@@ -120,10 +115,9 @@ window.CustomCardsUI = (() => {
       if (!isOpen()) {
         list.setAttribute("aria-label", input.labels[0].textContent.trim());
         panel.showPopover();
-        listen();
-        makeRoom();
+        follow.start();
       }
-      place();
+      follow.place();
     }
     function showRows(next, last) {
       rows = next;
@@ -171,65 +165,8 @@ window.CustomCardsUI = (() => {
       showPart(note);
     }
 
-    /* ---- Its place ---- */
-
-    // Along the field; on a phone the field is narrow, and the list takes the
-    // width of the form.
-    function place() {
-      if (!isOpen()) return;
-      const field = input.getBoundingClientRect(),
-        form = input.form.getBoundingClientRect(),
-        area = visibleArea(),
-        width =
-          field.width < 340
-            ? Math.min(form.right - field.left, innerWidth - field.left - 12)
-            : Math.min(field.width, 560);
-      panel.style.width = `${width}px`;
-      const below = area.bottom - field.bottom - 2 * GAP,
-        above = field.top - area.top - 2 * GAP,
-        frame = panel.offsetHeight - panel.clientHeight,
-        content = [...panel.children].reduce((sum, part) => sum + part.offsetHeight, 0),
-        whole = Math.min(content + frame, MAX_HEIGHT),
-        up = below < Math.min(whole, ROOM) && above > below,
-        height = Math.max(0, Math.min(whole, up ? above : below));
-      panel.style.left = `${field.left}px`;
-      panel.style.top = `${up ? field.top - GAP - height : field.bottom + GAP}px`;
-      panel.style.maxHeight = `${height}px`;
-      // Scrolled away with its field, it comes back with it.
-      const away = field.bottom < area.top || field.top > area.bottom;
-      panel.style.visibility = away ? "hidden" : "";
-    }
-    // With the keyboard open little is left under the field: it goes to the top.
-    function makeRoom() {
-      const field = input.getBoundingClientRect(),
-        area = visibleArea();
-      if (!matchMedia("(pointer: coarse)").matches) return;
-      if (area.bottom - field.bottom >= ROOM) return;
-      input.labels[0].scrollIntoView({ block: "start", behavior: "instant" });
-    }
-
     /* ---- Opening and closing ---- */
 
-    function listen() {
-      listening = new AbortController();
-      const { signal } = listening,
-        elsewhere = (e) => {
-          if (e.target !== input && !panel.contains(e.target)) close();
-        };
-      // A tap, not the start of a touch: that may be the page being scrolled.
-      document.addEventListener("click", elsewhere, { signal, capture: true });
-      document.addEventListener("focusin", elsewhere, { signal });
-      document.addEventListener(
-        "scroll",
-        (e) => {
-          if (e.target !== panel) place();
-        },
-        { signal, capture: true, passive: true },
-      );
-      window.addEventListener("resize", place, { signal });
-      for (const type of ["resize", "scroll"])
-        window.visualViewport?.addEventListener(type, place, { signal });
-    }
     function giveUp() {
       clearTimeout(timer);
       request?.abort();
@@ -244,7 +181,7 @@ window.CustomCardsUI = (() => {
       list.replaceChildren();
       setActive(null);
       spoken.textContent = "";
-      listening?.abort();
+      follow.stop();
       if (isOpen()) panel.hidePopover();
       input.setAttribute("aria-expanded", "false");
     }

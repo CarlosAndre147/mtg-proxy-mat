@@ -11,17 +11,20 @@ window.CollectionPicker = (() => {
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase();
-  const close = () => {
+  const follow = followField(input, list, { width: (field) => field.width, close });
+  function close() {
+    follow.stop();
     if (list.matches(":popover-open")) list.hidePopover();
     input.setAttribute("aria-expanded", "false");
     input.removeAttribute("aria-activedescendant");
-  };
+  }
   function choose(item) {
     select.value = item.code;
     input.value = `${item.code.toUpperCase()}, ${item.name}`;
     apply.disabled = false;
     close();
-    input.focus();
+    // On a phone the field would bring the keyboard back.
+    (matchMedia("(pointer: coarse)").matches ? apply : input).focus();
   }
   function draw() {
     const selected = choices.find((c) => c.code === select.value),
@@ -54,10 +57,7 @@ window.CollectionPicker = (() => {
         .filter(Boolean)
         .join(", ");
       option.append(title, info);
-      option.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        choose(c);
-      });
+      option.addEventListener("click", () => choose(c));
       list.append(option);
     }
     if (!shown.length) {
@@ -65,13 +65,11 @@ window.CollectionPicker = (() => {
       empty.textContent = t("session.collection.none");
       list.append(empty);
     }
-    const r = input.getBoundingClientRect();
-    list.style.width = r.width + "px";
-    list.style.left = r.left + "px";
-    list.style.top =
-      (innerHeight - r.bottom > 260 ? r.bottom + 4 : Math.max(8, r.top - 320)) +
-      "px";
-    if (!list.matches(":popover-open")) list.showPopover();
+    if (!list.matches(":popover-open")) {
+      list.showPopover();
+      follow.start();
+    }
+    follow.place();
     input.setAttribute("aria-expanded", "true");
   }
   input.addEventListener("focus", draw);
@@ -106,17 +104,8 @@ window.CollectionPicker = (() => {
         choose(shown[active < 0 ? 0 : active]);
     }
   });
-  document.addEventListener("pointerdown", (e) => {
-    if (e.target !== input && !list.contains(e.target)) close();
-  });
-  window.addEventListener("resize", close);
-  document.addEventListener(
-    "scroll",
-    (e) => {
-      if (!list.contains(e.target)) close();
-    },
-    true,
-  );
+  // The field keeps the focus while the list is touched.
+  list.addEventListener("mousedown", (e) => e.preventDefault());
   return {
     update(items) {
       choices = items;
