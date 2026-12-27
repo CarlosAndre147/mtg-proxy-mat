@@ -511,8 +511,14 @@
   }
   /* With the keyboard open, about half for the card and half for the words. */
   .is-typing .art-tools {
-    height: min(218px, (var(--art-room) - 56px) * 0.6);
+    --half: min(218px, (var(--art-room) - 56px) * 0.6);
+    height: var(--half);
     padding-block: 10px;
+  }
+  /* A single line leaves the rest to the card. */
+  .is-typing[data-tool="name"] .art-tools {
+    height: auto;
+    max-height: var(--half);
   }
   .art-tools > * {
     flex: none;

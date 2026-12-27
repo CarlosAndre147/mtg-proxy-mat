@@ -329,6 +329,7 @@
         wide("name", face, name, { start, end, plaque: "bar", ...(room ? {} : { height: 0.078 }) }),
         lying(face, [start - 0.009, top, end + 0.004, bottom], {
           pieces: own[face].filter((_, i, all) => i !== sharedIn(all)).map((text) => ({ text })),
+          text: [start + 0.002, top + 0.009, end - 0.014, bottom - 0.007],
           size: 0.044,
         }),
       );

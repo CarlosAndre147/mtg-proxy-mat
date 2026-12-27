@@ -83,7 +83,8 @@ window.CustomArtUI = (() => {
     text() {
       const box = CustomArt.boxOf(work.print, work.index)?.text;
       if (box) return (box[1] + box[3]) / 2;
-      return /Planeswalker/.test(sourceNow().about.type) ? 0.78 : 0.5;
+      // Lower on the halves of a split card and under a planeswalker.
+      return work.card.rotated || /Planeswalker/.test(sourceNow().about.type) ? 0.78 : 0.5;
     },
   };
   // The whole card to place its picture, and the part being written as large as it goes.
