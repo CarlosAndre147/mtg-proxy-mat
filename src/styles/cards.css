@@ -234,6 +234,43 @@ body.is-opening #status {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
 }
+/* The names the search of the browser finds (edition-picker.js), as large as
+ * the printed one and in its place. A long name gets smaller to stay inside. */
+.find-names {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  overflow: clip;
+  border-radius: inherit;
+  color: transparent;
+  font-weight: 700;
+  text-align: left;
+  pointer-events: none;
+}
+.find-names span {
+  --room: 82cqi;
+  position: absolute;
+  top: 5.6%;
+  left: 7.5%;
+  font-size: min(5.4cqi, var(--room) / (var(--letters) * 0.62));
+  line-height: 1;
+  white-space: nowrap;
+  translate: 0 -8%;
+}
+/* Sideways, each half has a title bar. */
+:is(.card-tile.wide, .pdf-slot.turned) .find-names span {
+  --room: 34cqi;
+  top: 8%;
+  left: 10.5%;
+  font-size: min(4cqi, var(--room) / (var(--letters) * 0.62));
+}
+:is(.card-tile.wide, .pdf-slot.turned) .find-names .on-second {
+  left: 55.5%;
+}
+/* Without an image the name is already written there. */
+.tile-open:has(> img.is-failed) .find-names .is-shown {
+  visibility: hidden;
+}
 /* What is said about a card is a paper label stuck on it. */
 .tile-qty,
 .card-marks {
@@ -337,7 +374,7 @@ body.is-opening #status {
     display: none;
   }
 }
-.is-print-excluded .tile-open > :not(.tile-name) {
+.is-print-excluded .tile-open > :not(.tile-name, .find-names) {
   opacity: 0.3;
 }
 .card-tile.is-print-excluded {

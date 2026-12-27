@@ -18,6 +18,14 @@ window.WorkbenchUI = (() => {
   ];
   const boards = ["sideboard", "maybeboard", "tokens"];
   const count = (items) => items.reduce((n, c) => n + c.qty, 0);
+  // What a deck prints until someone chooses otherwise. One made card by card
+  // has its tokens because they were asked for.
+  const usualOptions = (deck) => ({
+    lands: "all",
+    tokens: !!deck.isCustom,
+    sideboard: false,
+    maybeboard: false,
+  });
   const isLand = (c) => C.isLand(c.english || c.card || c);
   const inCategory = (c, key) =>
     key === "all" ||
@@ -84,19 +92,44 @@ window.WorkbenchUI = (() => {
     renderGrid({ notify: false });
     document.querySelector(".review-workspace").scrollTop = 0;
   }
+  // How many cards of each kind there are and, for a kind that does not all go
+  // in the PDF, how many of them do: "Lands 0/36".
+  function kindsOf(items) {
+    // Lands left out when the deck was opened wait without an image.
+    const waiting = SessionUI.activeDeck()?.deferredEntries || [];
+    return ["all", "deck", "lands", ...boards]
+      .map((key) => {
+        const here = items.filter((c) => inCategory(c, key)),
+          name = t("workbench.filter." + key);
+        if (key === "all")
+          return { key, shown: true, text: `${name} ${count(here)}`, label: "" };
+        const n = count(here.filter((c) => included.has(c))),
+          total = count(here) + count(waiting.filter((c) => inCategory(c, key)));
+        return {
+          key,
+          shown: here.length > 0,
+          text: `${name} ${n === total ? total : `${n}/${total}`}`,
+          label:
+            n === total ? "" : `${name}, ${t("workbench.partInPdf", { n, total })}`,
+        };
+      })
+      .filter((kind) => kind.shown);
+  }
   function filters(items) {
-    const kinds = ["all", "deck", "lands", ...boards]
-      .map((key) => [key, count(items.filter((c) => inCategory(c, key)))])
-      .filter(([key, n]) => n || key === "all");
-    if (!kinds.some(([key]) => key === category)) category = "all";
+    const kinds = kindsOf(items);
+    if (!kinds.some(({ key }) => key === category)) category = "all";
     const wrap = $("card-filters"),
       select = $("card-filter-select"),
       focused = wrap.contains(document.activeElement);
     wrap.replaceChildren(
-      ...kinds.map(([key, n]) => {
+      ...kinds.map(({ key, text, label }) => {
         const b = document.createElement("button");
         b.type = "button";
-        b.append(t("workbench.filter." + key), " ", n);
+        b.textContent = text;
+        if (label) {
+          b.setAttribute("aria-label", label);
+          b.title = label;
+        }
         b.setAttribute("aria-pressed", String(category === key));
         b.addEventListener("click", () => show(key));
         return b;
@@ -104,9 +137,7 @@ window.WorkbenchUI = (() => {
     );
     if (focused) wrap.querySelector('[aria-pressed="true"]').focus();
     select.replaceChildren(
-      ...kinds.map(
-        ([key, n]) => new Option(`${t("workbench.filter." + key)} ${n}`, key),
-      ),
+      ...kinds.map(({ key, text }) => new Option(text, key)),
     );
     select.value = category;
     // The bar shows them side by side while they fit.
@@ -123,7 +154,11 @@ window.WorkbenchUI = (() => {
     const effective = C.effectivePrintOptions(active, SessionUI.options()),
       all = [...active.cards, ...(active.deferredEntries || [])],
       ofSection = (list, section) =>
-        count((list || []).filter((c) => c.section === section));
+        count((list || []).filter((c) => c.section === section)),
+      usual = usualOptions(active),
+      changed = [];
+    if (effective.lands !== usual.lands)
+      changed.push(t(effective.lands === "none" ? "session.noLands" : "session.noBasic"));
     $("deck-print-lands").value = effective.lands;
     $("deck-print-lands").disabled = busy;
     for (const section of ["tokens", "sideboard", "maybeboard"]) {
@@ -143,7 +178,15 @@ window.WorkbenchUI = (() => {
         t("workspace.category." + section) + (n ? ` ${n}` : "");
       $("deck-print-" + section).checked = effective[section];
       $("deck-print-" + section).disabled = busy;
+      if (n && effective[section] && !usual[section])
+        changed.push(t("imp.tag." + section));
     }
+    // A choice made inside the menu shows on its button.
+    const button = $("open-deck-menu"),
+      name = [t("main.deckMenu"), ...changed.map((x) => x[0].toLowerCase() + x.slice(1))].join(", ");
+    button.classList.toggle("is-changed", changed.length > 0);
+    button.setAttribute("aria-label", name);
+    button.title = name;
   }
   // A card fails for one of two reasons: no answer, and asking again solves
   // it, or a name that does not exist, and then another card has to be chosen.

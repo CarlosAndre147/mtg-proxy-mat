@@ -443,6 +443,7 @@ window.WorkspaceUI = (() => {
         card.qty,
         // A sharper scan of the same card is no change to the deck.
         card.scanSwap?.from || card.prints?.[card.printIndex]?.id || card.name,
+        card.backPrint?.id,
       ]),
     ]);
   // The bar of small screens repeats what the closed panel would say.

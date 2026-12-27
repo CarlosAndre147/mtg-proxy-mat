@@ -97,7 +97,7 @@
   opacity: 0;
 }
 /* A card that reads sideways is printed standing, turned to the left. */
-.pdf-slot.turned img {
+.pdf-slot.turned :is(img, .find-names) {
   inset: 50% auto auto 50%;
   width: calc(var(--ch) / var(--cw) * 100%);
   height: calc(var(--cw) / var(--ch) * 100%);

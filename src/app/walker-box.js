@@ -136,7 +136,7 @@ function clearWalker(bitmap, places, { name, type, text }, printed, { print, sid
       cap: 0.0258,
       start: sign ? 0.167 : old ? 0.0905 : 0.0845,
     });
-    plaques.push({ turn: 0, text: printed.name, top: old ? 0.0975 : 0.0935, middle: 0.5, room: 0.71 });
+    plaques.push({ turn: 0, text: printed.name, top: old ? 0.0975 : 0.0935, middle: 0.5, room: 0.8 });
   }
   if (type)
     writers.type = clearBar(ctx, printed.type, {

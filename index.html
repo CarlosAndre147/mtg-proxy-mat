@@ -590,6 +590,11 @@
               data-i18n-aria="workbench.searchCards"
               autocomplete="off"
             />
+            <button id="add-card" type="button">
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                <path d="M5 12h14M12 5v14" /></svg
+              ><span data-i18n="main.addCard">Add a card</span>
+            </button>
             <div
               id="card-filters"
               class="segmented card-filters"
@@ -660,9 +665,6 @@
               ><input type="checkbox" id="deck-print-maybeboard"
             /></label>
             <hr />
-            <button id="add-card" type="button" data-i18n="main.addCard">
-              Add a card
-            </button>
             <button
               id="toggle-versions"
               type="button"
@@ -1917,6 +1919,7 @@
     <script src="src/app/card-painter.js"></script>
     <script src="src/app/helper-cards.js"></script>
     <script src="src/app/card-credit.js"></script>
+    <script src="src/app/name-plate.js"></script>
     <script src="src/app/custom-art.js"></script>
     <script src="src/app/card-entry.js"></script>
     <script src="src/app/deck-loading.js"></script>

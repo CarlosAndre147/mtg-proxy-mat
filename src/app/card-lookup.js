@@ -296,10 +296,13 @@ async function completePrintCatalogs(list, onProgress = null) {
     const fresh =
       found.get(`${card.english.oracle_id}|${card.lang || "en"}`) || [];
     const selected = card.prints[card.printIndex];
-    const known = new Set(card.prints.map((p) => p.id));
+    const own = [...card.prints];
+    if (card.backPrint && !own.some((p) => p.id === card.backPrint.id))
+      own.push(card.backPrint);
+    const known = new Set(own.map((p) => p.id));
     const merged = ProxyCore.preferNonfoilPrints(
-      [...card.prints, ...fresh.filter((p) => !known.has(p.id))],
-      selected ? [selected.id] : [],
+      [...own, ...fresh.filter((p) => !known.has(p.id))],
+      [selected?.id, card.backPrint?.id].filter(Boolean),
     ).sort((a, b) => (a.released_at || "").localeCompare(b.released_at || ""));
     card.prints = merged;
     card.printIndex = Math.max(0, merged.indexOf(selected));
