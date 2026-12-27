@@ -14,11 +14,13 @@ When you create a link, a copy of the decks goes to our server, and anyone who h
 
 ## Google account
 
-Signing in is optional. We keep your first name, the number that identifies your Google account and the decks in your library with their history, so they show up on your other devices. Google also tells us your full name and the address of your photo, which we discard right away. Your email and password never reach us.
+Signing in is optional. We keep your first name, your email address, the number that identifies your Google account and the decks in your library with their history. That is how your decks show up on your other devices. Google also tells us your full name and the address of your photo, which we discard right away. Your password never reaches us.
+
+The email address lets the owner of the site know who uses it and write to you about it, for example to answer a problem with your account. We do not sell it or share it with anyone, and we will not send you a newsletter without asking first.
 
 There are two cookies. One lasts ten minutes, only during sign-in, and the other keeps you signed in and expires after 180 days without use.
 
-To erase everything, use the option to delete the account in the menu with your name on it. Your name, decks and links leave the server right away. The internal number of the deleted account stays for 60 days, so that it also leaves the backup copies, which are erased within a few weeks.
+To erase everything, use the option to delete the account in the menu with your name on it. Your name, email address, decks and links leave the server right away. The internal number of the deleted account stays for 60 days, so that it also leaves the backup copies, which are erased within a few weeks.
 
 ## What we count
 

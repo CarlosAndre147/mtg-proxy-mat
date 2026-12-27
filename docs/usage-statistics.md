@@ -12,9 +12,12 @@ The code is in `src/usage/privacy.js` (the choice and the notice), `src/usage/us
 | Declined | the word "no" | nothing | the arrival at the page, as a total. What was tied to the number is erased |
 | Accepted | a random 128-bit number, replaced every 180 days, and the visit's, which ends after 30 idle minutes | what they did, the environment and the speed, with the number | totals, and the steps of the visit for 90 days |
 | Sec-GPC or Do Not Track | nothing | nothing | nothing |
-| Signed in as the owner of the site | the same as anyone | the same as anyone | nothing |
+| Signed in as the owner of the site | the same as anyone, and the cookie `__Host-uncounted` | the same as anyone | nothing |
+| The owner signed out, in a browser with that cookie | the same as anyone | the same as anyone | nothing |
 
 The notice does not show up by itself on the table, or for anyone using GPC or Do Not Track. The choice can be changed under Cookies, in the footer of the pages or in the three-dot menu.
+
+The cookie `__Host-uncounted` holds only a `1`. The server sets it when the owner uses the site signed in, never for anyone else, and each visit makes it last another 400 days. It opens nothing. A browser where the owner has never signed in counts like any other.
 
 The cards of a PDF go in a request of their own, which the server refuses if it carries an identifier. The outline of a deck (colors, types, average cost) never sits beside the number either, even after a yes.
 
@@ -77,7 +80,7 @@ The totals of the last two rows are made when the day closes, before the steps a
 | Data | Reason |
 |---|---|
 | IP and full User-Agent | They identify. The IP only stays in memory, for the request limit |
-| Email, name and account id | The statistics do not need to know who someone is |
+| Email, name and account id | The statistics do not need to know who someone is. The account has them, and nothing ties one to the other |
 | Typed text, pasted list, deck title and deck address | They can tell who the person is or which deck it is |
 | A link between cards and the number of those who accepted | Somebody's taste is not a statistic |
 | Unique visitors among those who did not accept | Plausible and Umami do this with a code derived from the IP and the User-Agent. Under the EDPB guidelines this can still depend on consent, and here the number is not worth the risk |
@@ -112,15 +115,19 @@ There are also `topImportedPrecons`, `topViewedPrecons`, `themes`, `topCards`, `
 
 ## The page
 
-`/stats` draws all of this for the owner of the site. To anyone else the address does not exist: the server answers the site's 404 page, signed in or not. The way in is to sign in on the site and open the link in the account menu. The numbers come from three routes that only answer to the same account:
+`/stats` draws all of this for the owner of the site. To anyone else the address does not exist: the server answers the site's 404 page, signed in or not. The way in is to sign in on the site and open the link in the account menu. The numbers come from routes that only answer to the same account:
 
 | Route | What it answers |
 |---|---|
 | `/api/account/stats?from=&to=` | Every number of the period, and the days of the period before it |
 | `/api/account/stats/card?name=&from=&to=` | In which editions a card was printed |
 | `/api/account/stats.csv?from=&to=` | The counts, one line per day, name and key, separated by semicolons |
+| `/api/account/stats/accounts` | Every account in order of arrival, with email, first name, time and number of decks |
+| `/api/account/stats/accounts.csv` | The same list for a spreadsheet, on the clock of Brazil |
 
 The account is the one whose id is in `OWNER_ACCOUNT`, on the server. The id is the `id` that `/api/account` answers to whoever is signed in. Without the variable the page opens for nobody. Any other account gets a 404, and nobody signed in gets a 401.
+
+The owner's account is left out of the numbers of accounts and of the list. Links made without an account cannot be told apart, so the owner's are in that total. An account shows a dash in place of the email until its next sign-in if it is older than the address being kept, or if Google does not say the address is verified.
 
 A period is only compared with the one before it when the counting had already begun by then. Days are UTC days, and the hours of the PDFs show on the clock of whoever reads. Cards are kept by month, so a period shows the whole months it touches.
 

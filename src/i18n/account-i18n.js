@@ -23,7 +23,7 @@ Object.assign(STRINGS.en, {
     "The decks and links kept in it are erased and won't open anywhere else. The ones in this browser stay.",
   "account.storage": "Your decks are saved in your account.",
   "account.help":
-    "Signing in is optional. From Google, only your first name and an account number are kept, along with your decks, and deleting the account erases all of it.",
+    "Signing in is optional. From Google, your first name, your email address and an account number are kept, along with your decks, and deleting the account erases all of it.",
 });
 Object.assign(STRINGS.pt, {
   "account.enter": "Entrar com o Google",
@@ -49,6 +49,6 @@ Object.assign(STRINGS.pt, {
     "Os decks e links guardados nela são apagados e deixam de abrir em outros lugares. Os que estão neste navegador ficam.",
   "account.storage": "Seus decks ficam salvos na sua conta.",
   "account.help":
-    "Entrar é opcional. Do Google ficam só o primeiro nome e um número da conta, junto com os seus decks, e excluir a conta apaga tudo.",
+    "Entrar é opcional. Do Google ficam o primeiro nome, o e-mail e um número da conta, junto com os seus decks, e excluir a conta apaga tudo.",
 });
 setUiLang(wantedLang, { persist: false });

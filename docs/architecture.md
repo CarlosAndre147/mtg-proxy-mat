@@ -30,7 +30,7 @@ Proxy Mat is a static site with a small API behind it. The browser does the heav
 | `POST /api/links`, `GET /api/links/<id>` | Short links to shared decks |
 | `POST /api/usage`, `DELETE /api/usage` | Usage statistics, and the request to erase them |
 | `/api/account/…` | Sign-in, decks of the account and links that follow a deck |
-| `/api/account/stats` | The numbers of the site, for its owner only ([Usage statistics](usage-statistics.md#the-page)) |
+| `/api/account/stats…` | The numbers of the site and the list of accounts, for its owner only ([Usage statistics](usage-statistics.md#the-page)) |
 
 Every route has a per-IP limit, and the log records neither decks nor addresses. Moxfield refuses requests from servers and that is respected: the site asks for the exported list instead.
 
@@ -71,7 +71,7 @@ Pictures live in an IndexedDB database of their own, apart from the decks. What 
 
 Signing in is optional. Without it, decks stay in the browser. With it, the decks of the library are copied to the account and appear on every device; `src/account/account-sync.js` has the rules. A deck changed in two places at once becomes two decks, and an edit beats a deletion.
 
-From Google the server keeps the account identifier and the first name. It needs `SITE_ORIGIN`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and `<SITE_ORIGIN>/api/account/callback` as an authorized redirect address. Without them the sign-in button does not appear.
+From Google the server keeps the account identifier, the first name and the email address, when Google says it is verified. Each sign-in brings the current name and address, and deleting the account erases them. The address is for the owner to know who uses the site and to write to them: only `/stats` shows it. Sign-in needs `SITE_ORIGIN`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and `<SITE_ORIGIN>/api/account/callback` as an authorized redirect address. Without them the sign-in button does not appear.
 
 ## Statistics
 

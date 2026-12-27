@@ -421,7 +421,7 @@
   "account.deleteTitle": "Supprimer votre compte ?",
   "account.deleteText": "Les decks et les liens qu'il contient sont effacés et ne s'ouvriront plus ailleurs. Ceux de ce navigateur restent.",
   "account.storage": "Vos decks sont enregistrés sur votre compte.",
-  "account.help": "La connexion est facultative. De Google, seuls votre prénom et un numéro de compte sont conservés, avec vos decks, et supprimer le compte efface tout.",
+  "account.help": "La connexion est facultative. De Google, nous conservons votre prénom, votre adresse e-mail et un numéro de compte, avec vos decks, et supprimer le compte efface tout.",
   "privacy.text": "Pouvons-nous utiliser des cookies pour comprendre comment le site est utilisé ?",
   "privacy.signal": "Votre navigateur demande à ne pas être suivi, donc rien de ce que vous faites ici n'est compté.",
   "privacy.accept": "Accepter",

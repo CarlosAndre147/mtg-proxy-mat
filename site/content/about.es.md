@@ -12,7 +12,7 @@ Tus mazos se quedan solo en tu navegador. Cuando creas un enlace para compartir,
 
 ## Con cuenta
 
-Si entras con Google, guardamos tu nombre de pila, el número que identifica tu cuenta de Google y los mazos de tu biblioteca, para que aparezcan en tus otros dispositivos. No guardamos tu correo, tu foto ni tu contraseña. Los enlaces creados desde una cuenta muestran el mazo tal como está al abrirlos y duran mientras el mazo siga ahí.
+Si entras con Google, guardamos tu nombre de pila, tu correo electrónico, el número que identifica tu cuenta de Google y los mazos de tu biblioteca, para que los mazos aparezcan en tus otros dispositivos. No le damos tu correo a nadie, y no guardamos tu foto ni tu contraseña. Los enlaces creados desde una cuenta muestran el mazo tal como está al abrirlos y duran mientras el mazo siga ahí.
 
 Puedes eliminar la cuenta desde el menú que lleva tu nombre. Todo sale del servidor al momento, y las copias de seguridad se borran en unas semanas.
 

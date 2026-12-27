@@ -421,7 +421,7 @@
   "account.deleteTitle": "Konto löschen?",
   "account.deleteText": "Die darin gespeicherten Decks und Links werden gelöscht und lassen sich nirgendwo sonst mehr öffnen. Die in diesem Browser bleiben.",
   "account.storage": "Deine Decks werden in deinem Konto gespeichert.",
-  "account.help": "Die Anmeldung ist freiwillig. Von Google werden nur dein Vorname und eine Kontonummer gespeichert, zusammen mit deinen Decks, und wenn du das Konto löschst, wird alles gelöscht.",
+  "account.help": "Die Anmeldung ist freiwillig. Von Google werden dein Vorname, deine E-Mail-Adresse und eine Kontonummer gespeichert, zusammen mit deinen Decks, und wenn du das Konto löschst, wird alles gelöscht.",
   "privacy.text": "Dürfen wir Cookies nutzen, um zu verstehen, wie die Seite benutzt wird?",
   "privacy.signal": "Dein Browser bittet darum, nicht verfolgt zu werden, deshalb wird hier nichts von dir gezählt.",
   "privacy.accept": "Zustimmen",

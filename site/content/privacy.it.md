@@ -14,11 +14,13 @@ Quando crei un link, una copia dei mazzi va sul nostro server, e chi ha il link 
 
 ## Account Google
 
-Accedere è facoltativo. Conserviamo il tuo nome di battesimo, il numero che identifica il tuo account Google e i mazzi della tua libreria con la cronologia, così li ritrovi sugli altri dispositivi. Google ci comunica anche il nome completo e l'indirizzo della foto, che scartiamo subito. Email e password non arrivano a noi.
+Accedere è facoltativo. Conserviamo il tuo nome di battesimo, il tuo indirizzo email, il numero che identifica il tuo account Google e i mazzi della tua libreria con la cronologia, così ritrovi i mazzi sugli altri dispositivi. Google ci comunica anche il nome completo e l'indirizzo della foto, che scartiamo subito. La password non arriva a noi.
+
+L'indirizzo email serve al proprietario del sito per sapere chi lo usa e per poterti scrivere a riguardo, per esempio per rispondere a un problema con il tuo account. Non lo vendiamo e non lo diamo a nessuno, e non ti manderemo newsletter senza chiedertelo prima.
 
 Ci sono due cookie. Uno dura dieci minuti, solo durante l'accesso, e l'altro ti tiene connesso e scade dopo 180 giorni senza utilizzo.
 
-Per cancellare tutto, scegli l'eliminazione dell'account nel menu con il tuo nome. Il nome, i mazzi e i link spariscono subito dal server. Il numero interno dell'account eliminato resta 60 giorni, perché esca anche dalle copie di backup, che vengono cancellate entro poche settimane.
+Per cancellare tutto, scegli l'eliminazione dell'account nel menu con il tuo nome. Il nome, l'indirizzo email, i mazzi e i link spariscono subito dal server. Il numero interno dell'account eliminato resta 60 giorni, perché esca anche dalle copie di backup, che vengono cancellate entro poche settimane.
 
 ## Che cosa contiamo
 

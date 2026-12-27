@@ -561,6 +561,43 @@
     ], "Só entra aqui quem aceitou, então o total de visitantes é maior. As visitas de um dia são somadas depois que ele termina.");
   }
 
+  // In order of arrival. A few come with the numbers, and the button asks for the others.
+  function people({ accounts: count, list }) {
+    const title = "Quem criou conta";
+    if (!count) return void empty.push(title);
+    const when = (ms) => new Date(ms).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }).replace(",", "");
+    // A narrow column breaks the address before the @.
+    const address = (email) => (email ? email.split(/(?=@)/).flatMap((part, i) => (i ? [h("wbr"), part] : part)) : NONE);
+    const row = (p) => h("tr", null,
+      h("th", { scope: "row" }, address(p.email)), h("td.text", null, p.name || NONE), h("td", null, when(p.at)), h("td", null, number.format(p.decks)));
+    const rows = h("tbody", null, list.map(row));
+    async function showAll(e) {
+      const button = e.currentTarget;
+      button.disabled = true;
+      try {
+        const all = (await get("/stats/accounts")).list;
+        rows.replaceChildren(...all.map(row));
+        rows.closest(".st-people").classList.add("all");
+        const next = rows.children[list.length]?.firstElementChild;
+        if (next) next.tabIndex = -1;
+        next?.focus();
+        button.remove();
+      } catch {
+        button.textContent = "Não carregou. Tentar de novo";
+        button.disabled = false;
+      }
+    }
+    return block(title, [
+      h("div.table.st-people", null, h("table", null,
+        h("thead", null, h("tr", null, ["E-mail", "Nome", "Chegou em", "Decks"].map((t) => h("th", { scope: "col" }, t)))),
+        rows,
+      )),
+      h("div.st-under", null,
+        count > list.length && h("button.quiet.st-more", { type: "button", onclick: showAll }, `Mostrar todos os ${number.format(count)}`),
+        h("a", { href: "/api/account/stats/accounts.csv", download: true }, "Baixar lista em CSV")),
+    ], { wide: true });
+  }
+
   function server({ accounts: a, storage: s, first, now }) {
     const time = (ms) => new Date(ms).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", "");
     return section("servidor", "Contas e servidor", [
@@ -573,6 +610,7 @@
         ["Links de decks da conta", number.format(a.accountLinks)],
         ["Links de quem não tem conta", number.format(a.links)],
       ]),
+      a && people(a),
       facts("Estatísticas", [
         ["Primeiro dia contado", first ? fullDate(first) : NONE],
         ["Espaço usado", `${bytes(s.used)} de ${bytes(s.ceiling)}`],

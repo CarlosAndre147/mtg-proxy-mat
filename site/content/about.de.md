@@ -12,7 +12,7 @@ Deine Decks bleiben nur in deinem eigenen Browser. Wenn du einen Link zum Teilen
 
 ## Mit Konto
 
-Wenn du dich mit Google anmeldest, speichern wir deinen Vornamen, die Nummer, die dein Google-Konto identifiziert, und die Decks in deiner Bibliothek, damit sie auf deinen anderen Geräten erscheinen. Wir speichern weder deine E-Mail-Adresse noch dein Foto oder dein Passwort. Links aus einem Konto zeigen das Deck so, wie es beim Öffnen ist, und gelten so lange, wie das Deck dort liegt.
+Wenn du dich mit Google anmeldest, speichern wir deinen Vornamen, deine E-Mail-Adresse, die Nummer, die dein Google-Konto identifiziert, und die Decks in deiner Bibliothek, damit die Decks auf deinen anderen Geräten erscheinen. Deine E-Mail-Adresse geben wir an niemanden weiter, und dein Foto und dein Passwort speichern wir nicht. Links aus einem Konto zeigen das Deck so, wie es beim Öffnen ist, und gelten so lange, wie das Deck dort liegt.
 
 Du kannst das Konto über das Menü mit deinem Namen löschen. Alles verschwindet sofort vom Server, und die Sicherungskopien werden innerhalb weniger Wochen gelöscht.
 

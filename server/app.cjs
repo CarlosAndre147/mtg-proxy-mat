@@ -70,12 +70,20 @@ function createApp({
       dataDir,
       fetch: fetcher,
       // The owner's own visits would only blur the numbers.
-      ignores: (req) => !!account?.ownerAsks(req),
+      ignores: (req) => !!account?.uncounted(req),
       ...usageOptions,
     }),
   );
   const stats = optional(() =>
-    usage && require("./stats.cjs").createStats({ db, usage: usage.db, root, dataDir, now: usageOptions?.now }),
+    usage &&
+    require("./stats.cjs").createStats({
+      db,
+      usage: usage.db,
+      root,
+      dataDir,
+      owner: accountOptions?.owner,
+      now: usageOptions?.now,
+    }),
   );
   const daily = setInterval(() => {
     optional(() => links?.purge());
@@ -108,12 +116,18 @@ function createApp({
       return accounts.signOut(req, res);
     }
     const user = accounts.authenticate(req);
-    if (/^\/stats(\.csv|\/card)?$/.test(rest)) {
+    if (/^\/stats(\.csv|\/card|\/accounts(\.csv)?)?$/.test(rest)) {
       only("GET");
       // To anyone else the numbers do not exist.
       if (!accounts.isOwner(user)) throw new ApiError(404, "not_found");
-      const { report, card, table } = ready(stats);
-      const action = { "/stats": report, "/stats/card": card, "/stats.csv": table }[rest];
+      const { report, card, table, people, peopleTable } = ready(stats);
+      const action = {
+        "/stats": report,
+        "/stats/card": card,
+        "/stats.csv": table,
+        "/stats/accounts": people,
+        "/stats/accounts.csv": peopleTable,
+      }[rest];
       return action(req, res, url.searchParams);
     }
     if (rest === "/decks") {

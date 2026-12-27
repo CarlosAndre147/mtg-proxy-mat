@@ -33,6 +33,8 @@ function google(change = (claims) => claims) {
         exp: Date.now() / 1000 + 3600,
         sub: "g-" + sent.code,
         given_name: sent.code,
+        email: `${sent.code.toLowerCase()}@example.com`,
+        email_verified: true,
         nonce: nonces.get(sent.code),
       });
       const part = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
@@ -225,7 +227,7 @@ test("signing in: what goes to Google, what comes back, and the cookie", options
   });
   const to = new URL((await call("/api/account/sign-in")).headers.get("location"));
   assert.equal(to.origin, "https://accounts.google.com");
-  assert.equal(to.searchParams.get("scope"), "openid profile");
+  assert.equal(to.searchParams.get("scope"), "openid email profile");
   assert.equal(to.searchParams.get("redirect_uri"), ORIGIN + "/api/account/callback");
   assert.equal(to.searchParams.get("code_challenge_method"), "S256");
   const back = await login("Ana");
@@ -308,6 +310,67 @@ test("another site cannot use the visitor's account", options, async (t) => {
         403,
       );
   assert.equal((await ana.call("/api/account/decks")).status, 200);
+});
+
+test("the address is kept only when Google verified it, and stays on the server", options, async (t) => {
+  let claims = {};
+  const server = await start(t, {}, google((c) => ({ ...c, ...claims })));
+  const { call, login } = server.jar();
+  const kept = () => server.app.db.prepare("SELECT email FROM accounts").get().email;
+  const logged = [];
+  t.mock.method(console, "error", (...line) => logged.push(line.join(" ")));
+  t.mock.method(console, "log", (...line) => logged.push(line.join(" ")));
+
+  claims = { email_verified: false };
+  await login("Ana");
+  assert.equal(kept(), null);
+  claims = {};
+  await login("Ana");
+  assert.equal(kept(), "ana@example.com");
+  // Every sign-in brings the current one.
+  claims = { email: "ana.new@example.com" };
+  await login("Ana");
+  assert.equal(kept(), "ana.new@example.com");
+  // Google may leave it out. What was there is still the last one known.
+  claims = { email: undefined, email_verified: undefined };
+  await login("Ana");
+  assert.equal(kept(), "ana.new@example.com");
+  for (const email of ["no at sign", "a@b\nc@example.com", 7, "x".repeat(260) + "@example.com"]) {
+    claims = { email };
+    await login("Ana");
+    assert.equal(kept(), "ana.new@example.com");
+  }
+
+  const answers = [];
+  for (const target of ["", "/decks", "/stats", "/stats/accounts", "/stats/accounts.csv"]) {
+    const response = await call("/api/account" + target);
+    answers.push(JSON.stringify([...response.headers]) + (await response.text()));
+  }
+  assert.deepEqual(Object.keys(JSON.parse(await (await call("/api/account")).text()).account), ["id", "name"]);
+  assert.ok(![...answers, ...logged].some((text) => /example\.com/.test(text)));
+
+  assert.equal((await call("/api/account", { method: "DELETE" })).status, 200);
+  assert.equal(server.app.db.prepare("SELECT COUNT(*) AS n FROM accounts").get().n, 0);
+});
+
+test("a database from before the addresses gains the column and loses nothing", options, async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "proxy-account-"));
+  const { DatabaseSync } = require("node:sqlite");
+  const old = new DatabaseSync(path.join(dataDir, "proxy-mat.db"));
+  old.exec(`CREATE TABLE accounts (
+      id TEXT PRIMARY KEY, google TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+      rev INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL
+    );
+    INSERT INTO accounts VALUES ('old', 'g-Ana', 'Ana', 3, 5)`);
+  old.close();
+  const read = (app) => ({ ...app.db.prepare("SELECT * FROM accounts").get() });
+  const first = await start(t, { dataDir });
+  assert.deepEqual(read(first.app), { id: "old", google: "g-Ana", name: "Ana", rev: 3, created_at: 5, email: null });
+  await first.jar().login("Ana");
+  await first.close();
+  // Opening it again finds the column already there.
+  const second = await start(t, { dataDir });
+  assert.deepEqual(read(second.app), { id: "old", google: "g-Ana", name: "Ana", rev: 3, created_at: 5, email: "ana@example.com" });
 });
 
 test("a session ends when it expires", options, async (t) => {

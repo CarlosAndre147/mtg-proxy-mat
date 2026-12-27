@@ -12,7 +12,7 @@ Seus decks ficam só no seu navegador. Quando você cria um link para compartilh
 
 ## Com conta
 
-Se você entrar com o Google, guardamos o seu primeiro nome, o número que identifica a sua conta no Google e os decks da sua biblioteca, para eles aparecerem nos seus outros aparelhos. Não guardamos seu e-mail, sua foto nem sua senha. Os links criados com a conta mostram o deck como ele está na hora e valem enquanto ele existir nela.
+Se você entrar com o Google, guardamos o seu primeiro nome, o seu e-mail, o número que identifica a sua conta no Google e os decks da sua biblioteca. É assim que os decks aparecem nos seus outros aparelhos. Não passamos o seu e-mail a ninguém e não guardamos sua foto nem sua senha. Os links criados com a conta mostram o deck como ele está na hora e valem enquanto ele existir nela.
 
 Você pode excluir a conta pelo menu que tem o seu nome. Tudo sai do servidor na hora, e as cópias de segurança são apagadas em algumas semanas.
 
