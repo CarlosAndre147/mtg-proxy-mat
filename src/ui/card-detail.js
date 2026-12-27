@@ -163,6 +163,7 @@ window.CardDetail = (() => {
           samePlace(card.prints, card.printIndex, shown),
         ) || indices,
       onPick: (index) => pick(here, index),
+      onEnter: (index) => pick(here, index),
     });
     // A card imported with its exact edition only learns the others now.
     if (!card.catalogPartial) return sortBySharpness(here);
@@ -194,7 +195,8 @@ window.CardDetail = (() => {
   async function sortBySharpness(here) {
     if (!(await window.ScanQuality?.learnArtwork?.(here))) return;
     if (card !== here || !dialog.open) return;
-    if (host.contains(document.activeElement)) picker?.markSharpest();
+    if (host.contains(document.activeElement) || picker?.entered())
+      picker?.markSharpest();
     else mountEditions();
   }
 
@@ -236,6 +238,8 @@ window.CardDetail = (() => {
     markInUse();
     render();
     showImage();
+    // The artwork may be another one, not measured yet.
+    sortBySharpness(here);
   }
 
   /* ---- Opening, walking, closing ---- */
