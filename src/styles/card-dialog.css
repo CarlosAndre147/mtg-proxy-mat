@@ -336,6 +336,12 @@
   width: 520px;
   max-width: calc(100vw - 24px);
 }
+/* On a phone it leaves the room under the field to the list and the keyboard. */
+@media (pointer: coarse) and (max-width: 1000px) {
+  .add-dialog {
+    margin-top: 8px;
+  }
+}
 .add-form {
   margin-top: 14px;
 }
