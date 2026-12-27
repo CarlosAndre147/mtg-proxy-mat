@@ -1302,6 +1302,33 @@ i[data-c="wu"] {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* On a phone lying down the card takes the height, with its name and the way to the
+ * others at its side. */
+@media (max-height: 500px) and (min-width: 480px) {
+  .card-view[open] {
+    --view-height: calc(100dvh - 40px);
+    display: grid;
+    grid-template: auto 1fr / auto 200px;
+    column-gap: 18px;
+    max-height: none;
+    padding: 12px;
+  }
+  .card-view-slot {
+    grid-area: 1 / 1 / 3 / 2;
+    margin: 0;
+  }
+  .card-view header {
+    grid-area: 1 / 2;
+    align-items: start;
+  }
+  .card-view header b {
+    padding-top: 10px;
+  }
+  .card-view footer {
+    grid-area: 2 / 2;
+    align-self: end;
+  }
+}
 .cards b {
   font-weight: 700;
 }
@@ -1379,11 +1406,53 @@ i[data-c="wu"] {
   .finder-head {
     padding-bottom: 16px;
   }
+  /* How many were found stays over the filters, in sight of who is choosing them. */
+  .finder {
+    display: flex;
+    flex-direction: column;
+  }
+  .finder :is(.finder-filters, .finder-results) {
+    display: contents;
+  }
+  .finder .finder-count {
+    order: 1;
+    margin: 14px 0 0;
+  }
+  .finder-more {
+    order: 2;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .finder-results > * {
+    order: 3;
+  }
   .finder-more > summary {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     min-height: 44px;
     font-weight: 700;
+    list-style: none;
+    cursor: pointer;
+  }
+  .finder-more > summary::-webkit-details-marker {
+    display: none;
+  }
+  .finder-more > summary::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-right: 5px;
+    border: solid var(--muted);
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+    transition: transform 0.2s;
+  }
+  .finder-more[open]:not(.is-closing) > summary::after {
+    transform: rotate(135deg);
+  }
+  .finder-more[open] {
+    padding-bottom: 16px;
   }
   .finder-more .finder-themes ul {
     display: flex;
