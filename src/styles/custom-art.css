@@ -155,7 +155,7 @@
 /* While the picture is being placed, the panel has only that. */
 .is-editing-art
   :is(.card-actions, .card-note, .card-options, .card-art, .card-editions-title),
-.is-editing-art :is(#card-editions, #card-error, #card-flip, #card-image),
+.is-editing-art :is(#card-editions, #card-error, #card-flip),
 .is-editing-art :is(#card-prev, #card-next, .tile-name) {
   display: none;
 }
@@ -166,6 +166,11 @@
 }
 .is-editing-art .art-stage {
   display: block;
+}
+/* The printed card stays in sight until the one being made has covered it. */
+.art-ready .art-stage {
+  background: var(--slot);
+  transition: background 0s 0.2s;
 }
 .art-stage canvas {
   display: block;
@@ -236,9 +241,15 @@
   min-height: 0;
   margin-top: 18px;
   overflow: auto;
+  /* What the buttons at the end cover. */
+  scroll-padding-bottom: 76px;
 }
+.art-tools {
+  display: contents;
+}
+.art-tabs,
 .art-editor[hidden],
-.art-editor > [hidden] {
+.art-tools > [hidden] {
   display: none;
 }
 .art-editor label {
@@ -263,6 +274,11 @@
 .art-field[hidden],
 .art-field [hidden] {
   display: none;
+}
+/* Coming and going it would push the text down. */
+.art-field > button[hidden] {
+  display: block;
+  visibility: hidden;
 }
 .art-field button {
   min-height: 0;
@@ -402,42 +418,155 @@
   outline-offset: 3px;
 }
 
+/* On a phone the editor takes the screen, or what the keyboard leaves of it. The card
+ * stands still over the part being changed, and only that part scrolls. */
 @media (max-width: 760px) {
-  .is-editing-art {
-    --face: min(84vw, 340px, 52dvh);
+  .is-editing-art.card-dialog[open] {
+    --face: min(100vw - 32px, 420px);
+    position: fixed;
+    inset: var(--art-from, 0) 0 auto;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    height: var(--art-room, 100dvh);
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+    touch-action: none;
   }
-  .is-editing-art .card-face {
-    width: var(--face);
-  }
-  /* The text box of the card stays in sight while its words are written. */
-  .is-editing-art:has(.art-field :focus) {
-    scroll-padding-top: calc(48px + var(--face) * 0.68);
-  }
-  .is-editing-art:has(.art-field :focus) .card-face:not(.wide) {
-    position: sticky;
-    z-index: 1;
-    top: calc(32px - var(--face) * 0.76);
-    box-shadow: 0 0 0 100vmax var(--paper);
-    clip-path: inset(0 -100vmax -8px);
-  }
-  .is-editing-art .card-face.wide {
-    width: min(100%, 460px);
+  .is-editing-art .card-head {
+    display: none;
   }
   .art-editor {
+    display: contents;
+  }
+  .art-end {
+    position: static;
+    flex-wrap: nowrap;
+    grid-row: 1;
+    justify-content: space-between;
+    margin: 0;
+    padding: 8px 12px 8px 4px;
+  }
+  .art-end .primary {
+    order: 1;
+    min-width: 112px;
+  }
+  #art-cancel {
+    border-color: transparent;
+    background: none;
+  }
+
+  .is-editing-art .card-figure {
+    position: relative;
+    display: block;
+    grid-row: 2;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--slot);
+  }
+  .is-editing-art .card-face,
+  .is-editing-art .card-face.wide {
+    position: absolute;
+    top: 0;
+    left: calc(50% - var(--face) / 2);
+    width: var(--face);
+    margin: 0;
+    transform: translateY(var(--art-shift, 0)) scale(var(--art-scale, 1));
+    transform-origin: 50% 0;
+  }
+  .art-ready .card-face {
+    transition: transform 0.24s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  /* The picture only moves under the finger where that is what one came for. */
+  .is-editing-art:not([data-tool="image"]) .art-stage {
+    pointer-events: none;
+  }
+
+  .art-tabs {
+    display: flex;
+    grid-row: 3;
+    gap: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .art-tabs button {
+    flex: 1;
+    min-height: 44px;
+    margin-bottom: -1px;
+  }
+  .is-typing .art-tabs {
+    display: none;
+  }
+  .art-tools {
+    display: flex;
+    flex-direction: column;
+    grid-row: 4;
+    gap: 14px;
+    height: 218px;
+    padding: 14px 16px 16px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    /* The row of symbols stands over the last line. */
+    scroll-padding-bottom: 56px;
+    touch-action: pan-y;
+  }
+  /* With the keyboard open, about half for the card and half for the words. */
+  .is-typing .art-tools {
+    height: min(218px, (var(--art-room) - 56px) * 0.6);
+    padding-block: 10px;
+  }
+  .art-tools > * {
     flex: none;
-    overflow: visible;
+  }
+  .is-editing-art[data-tool="image"] .art-tools > [data-part]:not([data-part~="image"]),
+  .is-editing-art[data-tool="name"] .art-tools > [data-part]:not([data-part~="name"]),
+  .is-editing-art[data-tool="text"] .art-tools > [data-part]:not([data-part~="text"]) {
+    display: none;
+  }
+  .art-tools > p:empty,
+  .is-editing-art:not([data-tool="image"]) #art-message:not(.error-text) {
+    display: none;
   }
   .art-editor label,
   .art-field {
     max-width: none;
   }
   .art-editor input[type="range"] {
-    height: 44px;
+    height: 40px;
   }
-  /* Six to a row, for a finger. */
-  .art-symbols,
+  /* As tall as its text: there is a single place that scrolls. */
+  .art-field :is(textarea, .symbol-field) {
+    max-height: none;
+    overflow: hidden;
+    resize: none;
+  }
+  /* One row for the finger to slide along, always in sight over the keyboard. */
+  .art-symbols {
+    position: sticky;
+    z-index: 1;
+    bottom: -16px;
+    display: flex;
+    margin-inline: -16px;
+    padding-inline: 10px 0;
+    overflow: auto hidden;
+    overscroll-behavior: contain;
+    background: var(--paper-fill);
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .is-typing .art-symbols {
+    bottom: -10px;
+  }
+  .art-symbols button {
+    flex: 0 0 44px;
+  }
+  .art-field .art-symbols #art-symbols-more {
+    position: sticky;
+    right: 0;
+    margin-left: auto;
+    background: var(--paper-fill);
+  }
   #art-symbols-all .symbol-group {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   }
   .art-field :is(.art-symbols, #art-symbols-all) button {
     height: 44px;
@@ -446,18 +575,29 @@
     width: 26px;
     height: 26px;
   }
-  .art-end {
-    bottom: -28px;
-    margin-bottom: -28px;
-    padding: 12px 2px 16px;
-    background: var(--paper-fill);
+}
+/* Lying down there is no height to share, so they go side by side. */
+@media (max-width: 760px) and (orientation: landscape) {
+  .is-editing-art.card-dialog[open]:not(.is-typing) {
+    grid-template: auto auto minmax(0, 1fr) / 42% minmax(0, 1fr);
   }
-  .art-end .primary {
-    flex: 1;
+  .is-editing-art:not(.is-typing) :is(.art-end, .art-tabs, .art-tools) {
+    grid-column: 2;
+  }
+  .is-editing-art:not(.is-typing) .card-figure {
+    grid-area: 1 / 1 / -1 / 2;
+  }
+  .is-editing-art:not(.is-typing) .art-tabs {
+    grid-row: 2;
+  }
+  .is-editing-art:not(.is-typing) .art-tools {
+    grid-row: 3;
+    height: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .art-stage canvas,
+  .art-ready .card-face,
   #art-symbols-more svg {
     transition: none;
   }

@@ -69,6 +69,65 @@ window.CustomArtUI = (() => {
     (work.frame?.fit === work.side.fit && work.frame.area) ||
     CustomArt.windowOf(work.side, work.print, work.index) || [0, 0, 1, 1];
 
+  /* ---- On a phone: one part at a time ---- */
+
+  const phone = matchMedia("(max-width: 760px)"),
+    figure = dialog.querySelector(".card-figure"),
+    face = $("card-face"),
+    tabs = $("art-tabs"),
+    tools = form.querySelector(".art-tools"),
+    screen = window.visualViewport;
+  // The middle of what each one changes, down the card.
+  const middleOf = {
+    name: () => 0.05,
+    text() {
+      const box = CustomArt.boxOf(work.print, work.index)?.text;
+      if (box) return (box[1] + box[3]) / 2;
+      return /Planeswalker/.test(sourceNow().about.type) ? 0.78 : 0.5;
+    },
+  };
+  // The whole card to place its picture, and the part being written as large as it goes.
+  function placeCard() {
+    if (!work || !phone.matches) return;
+    const gap = 12,
+      room = figure.clientHeight,
+      middle = middleOf[dialog.dataset.tool],
+      across = Math.min(1, (figure.clientWidth - gap * 2) / face.offsetWidth),
+      whole = Math.min(across, (room - gap * 2) / face.offsetHeight),
+      scale = middle ? across : whole,
+      height = face.offsetHeight * scale;
+    let shift = (room - height) / 2;
+    if (scale > whole)
+      shift = Math.max(room - height - gap, Math.min(gap, room / 2 - middle() * height));
+    face.style.setProperty("--art-shift", shift + "px");
+    face.style.setProperty("--art-scale", scale);
+  }
+  new ResizeObserver(placeCard).observe(figure);
+  function showTool(tool) {
+    dialog.dataset.tool = tool;
+    for (const tab of tabs.children)
+      tab.setAttribute("aria-pressed", String(tab.dataset.tool === tool));
+    tools.scrollTop = 0;
+    placeCard();
+  }
+  tabs.addEventListener("click", (e) => {
+    const tool = e.target.closest("button")?.dataset.tool;
+    if (tool) showTool(tool);
+  });
+  // The keyboard covers the page instead of shrinking it, so what is left in sight has
+  // to be asked for.
+  function fitScreen() {
+    if (!work || !phone.matches || !screen || screen.scale > 1.01) return;
+    const typing = screen.height < innerHeight * 0.8;
+    dialog.style.setProperty("--art-room", screen.height + "px");
+    dialog.style.setProperty("--art-from", screen.offsetTop + "px");
+    if (dialog.classList.toggle("is-typing", typing) && form.contains(document.activeElement))
+      document.activeElement.scrollIntoView({ block: "nearest" });
+    placeCard();
+  }
+  for (const type of ["resize", "scroll"]) screen?.addEventListener(type, fitScreen);
+  phone.addEventListener("change", fitScreen);
+
   /* ---- Showing it ---- */
 
   let drawing = 0;
@@ -136,6 +195,15 @@ window.CustomArtUI = (() => {
     }
     $("art-fit").hidden = !photo;
     $("art-name-field").hidden = !places();
+    // Until the scan is read nobody knows whether there is something to write.
+    const known = side.fit === "card" || !!work.writes;
+    for (const tab of tabs.children) {
+      const { tool } = tab.dataset,
+        can = tool === "image" || (tool === "name" ? !!places() : !!places()?.text || !!places()?.flavor);
+      tab.hidden = known && !can;
+      tab.disabled = !can;
+      if (tab.hidden && dialog.dataset.tool === tool) showTool("image");
+    }
     $("art-half").hidden = work.sources.length < 2 || side.fit === "card" || !work.writes?.every(Boolean);
     for (const b of $("art-half").children)
       b.setAttribute("aria-pressed", String(Number(b.dataset.half) === work.half));
@@ -147,6 +215,7 @@ window.CustomArtUI = (() => {
     $("art-choose").hidden = asks;
     $("art-choose").textContent = t(photo ? "art.change" : "art.choose");
     dialog.classList.toggle("art-empty", asks);
+    canvas.tabIndex = asks ? -1 : 0;
     const [left, top, right, bottom] = area();
     stage.style.setProperty("--art-left", left * 100 + "%");
     stage.style.setProperty("--art-top", top * 100 + "%");
@@ -334,6 +403,13 @@ window.CustomArtUI = (() => {
     if (!all.firstChild) symbolPicker(all, CardSymbols.GROUPS, put);
     more.setAttribute("aria-expanded", String(open));
     Fold.show(all, open);
+    if (open && phone.matches)
+      Promise.allSettled(all.getAnimations().map((motion) => motion.finished)).then(() =>
+        tools.scrollBy({
+          top: all.getBoundingClientRect().top - tools.getBoundingClientRect().top - more.offsetHeight,
+          behavior: "smooth",
+        }),
+      );
   });
 
   /* ---- Opening and closing ---- */
@@ -372,6 +448,8 @@ window.CustomArtUI = (() => {
       b.textContent = work.sources[b.dataset.half]?.name || "";
     form.hidden = false;
     dialog.classList.add("is-editing-art");
+    showTool("image");
+    fitScreen();
     sync();
     if (kept?.photo) {
       const photo = await ArtPhotos.bitmap(kept.photo);
@@ -385,9 +463,15 @@ window.CustomArtUI = (() => {
     if (work !== here) return;
     if (chosen) use(chosen);
     else
-      (here.photo ? canvas : dialog.classList.contains("art-empty") ? $("art-pick") : name).focus({
-        preventScroll: true,
-      });
+      (here.photo
+        ? canvas
+        : dialog.classList.contains("art-empty")
+          ? $("art-pick")
+          : // Here it would bring the keyboard up before anybody asked.
+            phone.matches
+            ? tabs.querySelector("button")
+            : name
+      ).focus({ preventScroll: true });
   }
   function close() {
     if (!work) return;
@@ -397,7 +481,8 @@ window.CustomArtUI = (() => {
     pointers.clear();
     form.hidden = true;
     stage.classList.remove("is-dragging");
-    dialog.classList.remove("is-editing-art", "art-ready", "art-empty");
+    dialog.classList.remove("is-editing-art", "is-typing", "art-ready", "art-empty");
+    delete dialog.dataset.tool;
     tell("");
   }
   async function finish(save) {
