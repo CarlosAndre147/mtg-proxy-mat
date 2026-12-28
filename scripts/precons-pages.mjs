@@ -1,6 +1,7 @@
 // data/precons-pages.json: what the Commander precon pages show and the search
 // does not need (date, set, commander image and the profile from
 // precon-profile.cjs: colors, curve, themes and the list by type).
+// data/precons-modes.json: what the lists of the other modes show of each deck.
 // data/covers/: each precon's commander cards, at the size it is shown.
 // data/sheet.webp: an A4 sheet with nine precons, for the picture that shared
 // links show (site/img/preview.html).
@@ -8,7 +9,8 @@ import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { byDate } = require("../site/config.cjs");
-const { profile, hasBack } = require("./precon-profile.cjs");
+const { profile, hasBack, outline } = require("./precon-profile.cjs");
+const { modeOf } = require("../src/core/precon-modes.js");
 
 // The collector's edition repeats the regular list, so one page is enough.
 export const withPage = (decks) =>
@@ -16,11 +18,11 @@ export const withPage = (decks) =>
     (d) => d.type === "Commander Deck" && !/ Collector's Edition$/.test(d.name),
   );
 
-export async function savePages({ get, base, decks, file }) {
+export const readSets = async ({ get, base }) =>
+  new Map((await get(`${base}SetList.json`)).data.map((s) => [s.code, s.name]));
+
+export async function savePages({ get, base, decks, file, sets }) {
   const known = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
-  const sets = new Map(
-    (await get(`${base}SetList.json`)).data.map((s) => [s.code, s.name]),
-  );
   const pages = {},
     pending = withPage(decks);
   await Promise.all(
@@ -60,6 +62,29 @@ export async function savePages({ get, base, decks, file }) {
   const second = withPage(decks).flatMap((d) => sorted[d.fileName].commanders.slice(1, 2).map((c) => c.id));
   await saveCovers(new URL("../data/covers", import.meta.url), [...new Set([...ids, ...second])]);
   await saveSheet(new URL("../data/", import.meta.url), [...new Set(ids)].slice(6, 15));
+  return Object.keys(sorted).length;
+}
+
+// The decks of the other modes have no page of their own, only a line in a list and the
+// page that opens any of them (site/precon-lists.cjs).
+export async function saveModes({ get, base, decks, file, sets }) {
+  const known = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
+  const found = {},
+    pending = decks.filter((d) => modeOf(d) && modeOf(d) !== "commander");
+  await Promise.all(
+    Array.from({ length: 8 }, async () => {
+      for (let deck; (deck = pending.shift()); ) {
+        const before = !process.argv.includes("--refresh") && known[deck.fileName];
+        found[deck.fileName] = {
+          ...(before || outline((await get(`${base}decks/${deck.fileName}.json`)).data)),
+          date: deck.releaseDate,
+          set: sets.get(deck.code) || deck.code,
+        };
+      }
+    }),
+  );
+  const sorted = Object.fromEntries(Object.entries(found).sort(([a], [b]) => (a < b ? -1 : 1)));
+  await writeFile(file, JSON.stringify(sorted));
   return Object.keys(sorted).length;
 }
 

@@ -2,11 +2,12 @@
 //   data/precons-index.json       the list for search (name, code, type…)
 //   data/precons-signatures.json  what automatic identification compares
 //   data/precons/<file>.json      one per precon, downloaded only when used
+// and what the pages about them show (precons-pages.mjs).
 // --refresh downloads the existing ones again, otherwise only new ones.
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { savePages } from "./precons-pages.mjs";
+import { readSets, saveModes, savePages } from "./precons-pages.mjs";
 const require = createRequire(import.meta.url);
 const PreconIndex = require("../src/core/precon-index.js");
 const ProxyCore = require("../src/core/core.js");
@@ -163,12 +164,12 @@ async function update() {
     references.values(),
     new Date().toISOString().slice(0, 10),
   );
-  await savePages({
-    get,
-    base,
-    decks: physical.filter((d) => references.has(d.fileName)),
-    file: "data/precons-pages.json",
-  });
+  const kept = physical
+      .filter((d) => references.has(d.fileName))
+      .map((d) => ({ ...d, count: references.get(d.fileName).cards.reduce((n, c) => n + c.qty, 0) })),
+    sets = await readSets({ get, base });
+  await savePages({ get, base, decks: kept, sets, file: "data/precons-pages.json" });
+  await saveModes({ get, base, decks: kept, sets, file: "data/precons-modes.json" });
   console.log(
     JSON.stringify({ decks: references.size, new: pending.length, missing }),
   );
