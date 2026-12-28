@@ -1,0 +1,410 @@
+// The game with no page: every action, that no card is lost or made twice whatever is
+// done, undoing back to the first hand, and saving.
+const { test } = require("node:test"),
+  assert = require("node:assert/strict");
+const Cards = require("../src/play/cards.js"),
+  Game = require("../src/play/game.js"),
+  Random = require("../src/play/random.js"),
+  Record = require("../src/play/record.js");
+
+const scan = (id) => ({ image_uris: { normal: `n/${id}`, large: `l/${id}` } });
+function entry(name, type, more = {}, line = {}) {
+  const english = { oracle_id: "o-" + name, id: "p-" + name, name, type_line: type, ...scan(name), ...more };
+  return { name, qty: 1, section: "mainboard", english, prints: [english], printIndex: 0, ...line };
+}
+const turnsInto = (name, front, back) =>
+  entry(name, `${front} // ${back}`, {
+    layout: "transform",
+    image_uris: undefined,
+    card_faces: [
+      { name: name.split(" // ")[0], type_line: front, power: "1", toughness: "1", ...scan(name + "-a") },
+      { name: name.split(" // ")[1], type_line: back, loyalty: "4", ...scan(name + "-b") },
+    ],
+  });
+const deckOf = (more = []) => ({
+  cards: [
+    entry("Forest", "Basic Land — Forest", {}, { qty: 20 }),
+    entry("Bear", "Creature — Bear", { power: "2", toughness: "2", cmc: 2 }, { qty: 12 }),
+    entry("Bolt", "Instant", { cmc: 1 }, { qty: 6 }),
+    entry("Sword", "Artifact — Equipment", { cmc: 3 }, { qty: 4 }),
+    entry("Teferi", "Legendary Planeswalker — Teferi", { loyalty: "4" }),
+    entry("Saga", "Enchantment — Saga", {}),
+    entry("Goyf", "Creature — Lhurgoyf", { power: "*", toughness: "1+*" }),
+    turnsInto("Kytheon // Gideon", "Legendary Creature — Human", "Legendary Planeswalker — Gideon"),
+    entry("Beast", "Token Creature — Beast", { layout: "token", power: "3", toughness: "3" }, { section: "tokens" }),
+    ...more,
+  ],
+});
+const commander = entry("Chief", "Legendary Creature — Elf", { power: "3", toughness: "3" }, { section: "commander" });
+const play = (deck = deckOf(), options, seed = 7) => Record.start(Cards.fromDeck(deck), { seed, options });
+const zone = (it, name) => it.game.seats[0].zones[name];
+const find = (it, name, where) =>
+  (where ? zone(it, where) : Object.keys(it.game.cards)).find((id) => Game.defOf(it.game, it.game.cards[id]).name === name);
+const field = (it, ...names) =>
+  names.map((name) => {
+    const id = find(it, name, "library") || find(it, name, "hand");
+    it.do({ type: "move", ids: [id], zone: "battlefield" });
+    return id;
+  });
+const card = (it, id) => it.game.cards[id];
+
+test("a deck becomes kinds of card, with the zone each one starts in", () => {
+  const { defs, list, tokens } = Cards.fromDeck(
+    deckOf([commander, entry("Out", "Instant", {}, { section: "sideboard", qty: 2 }), entry("Maybe", "Instant", {}, { section: "maybeboard" })]),
+  );
+  assert.deepEqual(list.map((line) => [line.n, line.zone]).at(-2), [1, "command"]);
+  assert.deepEqual(list.at(-1).zone, "sideboard");
+  assert.equal(list.length, 10);
+  assert.equal(tokens.length, 1);
+  const two = Object.values(defs).find((def) => def.plain.startsWith("Kytheon"));
+  assert.deepEqual(two.faces.map((face) => face.name), ["Kytheon", "Gideon"]);
+  assert.equal(two.faces[1].art.normal, "n/Kytheon // Gideon-b");
+});
+
+test("lands left out of the PDF are still in the deck that is played", () => {
+  const deck = deckOf();
+  deck.deferredEntries = [{ name: "Island", qty: 5, section: "mainboard", card: { oracle_id: "i", id: "i1", name: "Island", type_line: "Basic Land — Island", ...scan("i") } }];
+  const it = play(deck);
+  assert.equal(Object.values(it.game.cards).filter((c) => it.game.defs[c.def].name === "Island").length, 5);
+});
+
+test("the names the person wrote are the ones on the table", () => {
+  const own = entry("Bear", "Creature — Bear", {}, { customArt: [{ name: "Rex" }] });
+  const { defs } = Cards.fromDeck({ cards: [own, entry("Bear", "Creature — Bear")] }, { nameOf: (c) => c.customArt?.[0]?.name || c.name, mark: (c) => JSON.stringify(c.customArt || "") });
+  assert.deepEqual(Object.values(defs).map((def) => def.name).sort(), ["Bear", "Rex"]);
+});
+
+test("the opening follows the kind of deck", () => {
+  const it = play();
+  assert.deepEqual([it.game.seats[0].life, zone(it, "hand").length, it.game.step], [20, 7, "opening"]);
+  const chief = play(deckOf([commander]));
+  assert.equal(chief.game.seats[0].life, 40);
+  assert.equal(zone(chief, "command").length, 1);
+  assert.equal(chief.game.options.freeMulligan, true);
+  it.do({ type: "options", set: { hand: 5, life: 25 } });
+  assert.deepEqual([it.game.seats[0].life, zone(it, "hand").length, zone(it, "library").length], [25, 5, 41]);
+});
+
+test("the mulligan draws a whole hand again and is paid for when it is kept", () => {
+  const it = play();
+  it.do({ type: "mulligan" });
+  it.do({ type: "mulligan" });
+  assert.equal(zone(it, "hand").length, 7);
+  assert.equal(Game.owedOf(it.game.seats[0], it.game.options), 2);
+  const bottom = zone(it, "hand").slice(1, 3);
+  it.do({ type: "keep", bottom });
+  assert.equal(zone(it, "hand").length, 5);
+  assert.deepEqual(zone(it, "library").slice(-2), bottom);
+  assert.deepEqual([it.game.turn, it.game.step], [1, "play"]);
+  const free = play(deckOf([commander]));
+  free.do({ type: "mulligan" });
+  assert.equal(Game.owedOf(free.game.seats[0], free.game.options), 0);
+  free.do({ type: "keep" });
+  assert.equal(zone(free, "hand").length, 8, "with a commander turn one draws");
+});
+
+test("the same seed deals the same game", () => {
+  const hands = [play(deckOf(), {}, 3), play(deckOf(), {}, 3), play(deckOf(), {}, 4)].map((it) => zone(it, "hand").join());
+  assert.equal(hands[0], hands[1]);
+  assert.notEqual(hands[0], hands[2]);
+});
+
+test("a shuffle puts every card anywhere", () => {
+  let luck = 1,
+    mixed;
+  const first = Array(5).fill(0);
+  for (let i = 0; i < 5000; i++) {
+    [mixed, luck] = Random.shuffle([0, 1, 2, 3, 4], luck);
+    first[mixed[0]]++;
+  }
+  for (const n of first) assert.ok(Math.abs(n - 1000) < 130, first.join());
+});
+
+test("drawing takes from the top, or the bottom, and stops with the library", () => {
+  const it = play();
+  const [top, second] = zone(it, "library"),
+    last = zone(it, "library").at(-1);
+  it.do({ type: "draw", n: 2 });
+  it.do({ type: "draw", from: "bottom" });
+  assert.deepEqual(zone(it, "hand").slice(-3), [top, second, last]);
+  const told = it.do({ type: "draw", n: 500 });
+  assert.equal(zone(it, "library").length, 0);
+  assert.ok(told.some((line) => line.what === "empty"));
+  it.do({ type: "turn" });
+  assert.deepEqual(Game.problems(it.game), []);
+});
+
+test("a turn untaps, draws and forgets what lasted until the end of the last one", () => {
+  const it = play();
+  const [bear, land, sword] = field(it, "Bear", "Forest", "Sword");
+  it.do({ type: "tap", ids: [bear, land, sword], on: true });
+  it.do({ type: "strength", ids: [bear], until: [3, 3] });
+  it.do({ type: "count", ids: [land], kind: "stun" });
+  it.do({ type: "set", ids: [sword], stay: true });
+  assert.deepEqual(Game.strengthOf(it.game, card(it, bear)), ["5", "5"]);
+  const hand = zone(it, "hand").length;
+  it.do({ type: "turn" });
+  assert.equal(zone(it, "hand").length, hand + 1);
+  assert.deepEqual([bear, land, sword].map((id) => card(it, id).tapped), [false, true, true]);
+  assert.equal(card(it, land).counters.stun, undefined);
+  assert.deepEqual(Game.strengthOf(it.game, card(it, bear)), ["2", "2"]);
+  it.do({ type: "options", set: { draw: false, untap: false } });
+  it.do({ type: "tap", ids: [bear] });
+  it.do({ type: "turn" });
+  assert.equal(zone(it, "hand").length, hand + 1);
+  assert.equal(card(it, bear).tapped, true);
+  it.do({ type: "untap" });
+  assert.ok(zone(it, "battlefield").every((id) => !card(it, id).tapped));
+});
+
+test("cards enter with what is printed on them, and leave clean", () => {
+  const it = play();
+  const [walker, saga, bear] = field(it, "Teferi", "Saga", "Bear");
+  assert.deepEqual(card(it, walker).counters, { loyalty: 4 });
+  assert.deepEqual(card(it, saga).counters, { lore: 1 });
+  it.do({ type: "count", ids: [bear], kind: "+1/+1", by: 2 });
+  it.do({ type: "count", ids: [bear], kind: "-1/-1", by: 1 });
+  assert.deepEqual(Game.strengthOf(it.game, card(it, bear)), ["3", "3"]);
+  it.do({ type: "double", ids: [bear], kind: "+1/+1" });
+  it.do({ type: "proliferate", ids: [bear, walker] });
+  assert.deepEqual(card(it, bear).counters, { "+1/+1": 5, "-1/-1": 2 });
+  assert.equal(card(it, walker).counters.loyalty, 5);
+  it.do({ type: "tap", ids: [bear] });
+  it.do({ type: "move", ids: [bear], zone: "graveyard" });
+  assert.deepEqual([card(it, bear).tapped, card(it, bear).counters], [false, {}]);
+  const [goyf] = field(it, "Goyf");
+  it.do({ type: "count", ids: [goyf], kind: "+1/+1" });
+  assert.deepEqual(Game.strengthOf(it.game, card(it, goyf)), ["*+1", "1+*+1"]);
+  it.do({ type: "strength", ids: [goyf], pt: [6, 7] });
+  assert.deepEqual(Game.strengthOf(it.game, card(it, goyf)), ["7", "8"]);
+});
+
+test("two faces, and the face chosen in the hand", () => {
+  const it = play();
+  const [id] = field(it, "Kytheon");
+  it.do({ type: "flip", ids: [id] });
+  assert.equal(Game.faceOf(it.game, card(it, id)).name, "Gideon");
+  assert.equal(card(it, id).counters.loyalty, 4);
+  it.do({ type: "move", ids: [id], zone: "hand" });
+  assert.equal(card(it, id).side, 0);
+  it.do({ type: "flip", ids: [id] });
+  it.do({ type: "move", ids: [id], zone: "battlefield" });
+  assert.equal(card(it, id).side, 1);
+  it.do({ type: "down", ids: [id], on: true });
+  assert.deepEqual(Game.strengthOf(it.game, card(it, id)), ["2", "2"]);
+});
+
+test("what is attached follows its host and lets go when it leaves", () => {
+  const it = play();
+  const [bear, sword] = field(it, "Bear", "Sword");
+  it.do({ type: "attach", ids: [sword], to: bear });
+  assert.equal(card(it, sword).on, bear);
+  it.do({ type: "attach", ids: [bear], to: sword });
+  assert.equal(card(it, bear).on, null, "not in a circle");
+  it.do({ type: "move", ids: [bear], zone: "exile" });
+  assert.equal(card(it, sword).on, null);
+  assert.ok(zone(it, "battlefield").includes(sword));
+});
+
+test("a token leaves the game with the battlefield, and undo brings it back", () => {
+  const it = play();
+  it.do({ type: "create", key: it.game.tokens[0], n: 3 });
+  const [one] = zone(it, "battlefield");
+  const told = it.do({ type: "move", ids: [one], zone: "graveyard" });
+  assert.deepEqual(told[0], { what: "gone", id: one, zone: "graveyard", seat: 0 });
+  assert.equal(zone(it, "graveyard").length, 0);
+  assert.equal(card(it, one), undefined);
+  it.undo();
+  assert.equal(zone(it, "battlefield").length, 3);
+  const [bear] = field(it, "Bear");
+  it.do({ type: "create", of: bear });
+  const copy = zone(it, "battlefield").at(-1);
+  assert.ok(card(it, copy).token);
+  assert.deepEqual(Game.strengthOf(it.game, card(it, copy)), ["2", "2"]);
+  it.do({ type: "copy", ids: [zone(it, "battlefield")[0]], of: bear });
+  assert.equal(Game.defOf(it.game, card(it, zone(it, "battlefield")[0])).name, "Bear");
+});
+
+test("the commander costs more each time it leaves its zone", () => {
+  const it = play(deckOf([commander]));
+  const id = zone(it, "command")[0];
+  for (const n of [1, 2]) {
+    it.do({ type: "move", ids: [id], zone: "stack" });
+    it.do({ type: "move", ids: [id], zone: "battlefield" });
+    assert.equal(it.game.seats[0].tax[id], n);
+    it.do({ type: "move", ids: [id], zone: "command" });
+  }
+  assert.equal(it.game.spells, 2, "through the stack it counts once");
+});
+
+test("cards go to any place of the library", () => {
+  const it = play();
+  const [a, b] = zone(it, "hand");
+  it.do({ type: "move", ids: [a, b], zone: "library", place: "top" });
+  assert.deepEqual(zone(it, "library").slice(0, 2), [a, b]);
+  it.do({ type: "move", ids: [a], zone: "library", place: 3 });
+  assert.equal(zone(it, "library").indexOf(a), 3);
+  it.do({ type: "move", ids: [a, b], zone: "library", place: "bottom" });
+  assert.deepEqual(zone(it, "library").slice(-2), [a, b]);
+  const before = zone(it, "library").length;
+  it.do({ type: "move", ids: [zone(it, "hand")[0]], zone: "library", tuck: true });
+  assert.equal(zone(it, "library").length, before + 1);
+});
+
+test("looking at the top sends each card where it was told", () => {
+  const it = play();
+  const [a, b, c, d, e, f] = zone(it, "library");
+  it.do({ type: "arrange", top: [c, a], bottom: [b], graveyard: [d], hand: [e] });
+  assert.deepEqual(zone(it, "library").slice(0, 3), [c, a, f]);
+  assert.equal(zone(it, "library").at(-1), b);
+  assert.deepEqual([zone(it, "graveyard"), zone(it, "hand").at(-1)], [[d], e]);
+  const next = zone(it, "library").slice(0, 3);
+  it.do({ type: "mill", n: 2 });
+  it.do({ type: "mill", n: 1, zone: "exile", down: true });
+  assert.deepEqual([zone(it, "graveyard").slice(-2), zone(it, "exile"), card(it, next[2]).down], [next.slice(0, 2), [next[2]], true]);
+});
+
+test("revealing until a card that fits", () => {
+  const it = play();
+  const { ids, found } = Game.untilFound(it.game, 0, (def) => /Land/.test(def.faces[0].type));
+  assert.equal(found, true);
+  const types = ids.map((id) => /Land/.test(it.game.defs[card(it, id).def].faces[0].type));
+  assert.deepEqual(types, [...Array(ids.length - 1).fill(false), true]);
+  assert.equal(Game.untilFound(it.game, 0, () => false).ids.length, zone(it, "library").length);
+});
+
+test("the player: life, counters, damage from a commander, mana, dice", () => {
+  const it = play(deckOf([commander]));
+  it.do({ type: "life", by: -3 });
+  it.do({ type: "damage", from: "x", by: 4 });
+  it.do({ type: "player", kind: "poison", by: 2 });
+  it.do({ type: "mana", color: "G", by: 3 });
+  it.do({ type: "mana", color: "X" });
+  const { life, damage, counters } = it.game.seats[0];
+  assert.deepEqual([life, damage.x, counters.poison, it.game.mana], [33, 4, 2, { G: 3 }]);
+  it.do({ type: "phase", to: "combat" });
+  assert.deepEqual([it.game.phase, it.game.mana], ["combat", {}]);
+  for (let i = 0; i < 200; i++) {
+    const [{ results }] = it.do({ type: "roll", sides: 6, n: 2 });
+    assert.ok(results.every((n) => n >= 1 && n <= 6));
+  }
+  it.do({ type: "life", to: 12 });
+  assert.equal(it.game.seats[0].life, 12);
+});
+
+test("undo goes back to the first hand and redo to the last action", () => {
+  const it = play(deckOf([commander]));
+  const steps = [JSON.stringify(it.game)];
+  it.do({ type: "keep" });
+  steps.push(JSON.stringify(it.game));
+  for (let i = 0; i < 600; i++) {
+    it.do(i % 3 ? { type: "life", by: -1 } : { type: "shuffle" });
+    steps.push(JSON.stringify(it.game));
+  }
+  for (let i = steps.length - 2; i >= 0; i--) assert.equal(JSON.stringify(it.undo()), steps[i], `step ${i}`);
+  assert.equal(it.canUndo, false);
+  it.undo();
+  for (let i = 1; i < steps.length; i++) assert.equal(JSON.stringify(it.redo()), steps[i]);
+  assert.equal(it.canRedo, false);
+  it.goTo(10);
+  it.do({ type: "life", to: 1 });
+  assert.equal(it.length, 11, "what was undone is gone once something else is done");
+  it.do({ type: "restart" });
+  assert.deepEqual([it.game.step, it.game.turn], ["opening", 0]);
+  it.undo();
+  assert.equal(it.game.seats[0].life, 1);
+});
+
+/* ---- Anything, thousands of times ---- */
+
+function anything(it, pick) {
+  const game = it.game,
+    all = Object.keys(game.cards),
+    some = () => Array.from({ length: 1 + pick(3) }, () => all[pick(all.length)]).filter((id, i, list) => list.indexOf(id) === i),
+    place = Game.ZONES[pick(Game.ZONES.length)],
+    top = game.seats[0].zones.library.slice(0, 4);
+  const acts = [
+    () => ({ type: "move", ids: some(), zone: place }),
+    () => ({ type: "move", ids: some(), zone: "battlefield", tapped: !!pick(2), down: !pick(4) }),
+    () => ({ type: "move", ids: some(), zone: "library", place: ["top", "bottom", pick(60)][pick(3)], tuck: !pick(3) }),
+    () => ({ type: "draw", n: 1 + pick(4), from: pick(4) ? "top" : "bottom" }),
+    () => ({ type: "mill", n: pick(4), zone: pick(2) ? "graveyard" : "exile" }),
+    () => ({ type: "arrange", top: top.slice(0, 1), bottom: top.slice(1, 2), graveyard: top.slice(2, 3), hand: top.slice(3) }),
+    () => ({ type: "tap", ids: some() }),
+    () => ({ type: "flip", ids: some() }),
+    () => ({ type: "down", ids: some() }),
+    () => ({ type: "attach", ids: some(), to: all[pick(all.length)] }),
+    () => ({ type: "place", ids: some(), row: pick(3), before: all[pick(all.length)] }),
+    () => ({ type: "count", ids: some(), kind: "+1/+1", by: pick(5) - 2 }),
+    () => ({ type: "create", key: game.tokens[0], n: 1 + pick(3) }),
+    () => ({ type: "create", of: all[pick(all.length)] }),
+    () => ({ type: "copy", ids: some(), of: all[pick(all.length)] }),
+    () => ({ type: "proliferate", ids: some(), player: true }),
+    () => ({ type: "turn" }),
+    () => ({ type: "shuffle" }),
+    () => ({ type: "untap" }),
+    () => ({ type: "order", zone: "hand", ids: [...game.seats[0].zones.hand].reverse() }),
+    () => (pick(40) ? { type: "life", by: pick(9) - 4 } : { type: "restart" }),
+  ];
+  return acts[pick(acts.length)]();
+}
+
+test("no card is lost or made twice, whatever is done", () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    let luck = seed;
+    const pick = (n) => {
+      const [at, after] = Random.below(n, luck);
+      luck = after;
+      return at;
+    };
+    const it = play(deckOf([commander, entry("Out", "Instant", {}, { section: "sideboard", qty: 15 })]), {}, seed),
+      own = Object.keys(it.game.cards).sort().join();
+    it.do({ type: "keep" });
+    for (let i = 0; i < 1500; i++) {
+      const action = anything(it, pick),
+        before = JSON.stringify(it.game);
+      it.do(action);
+      assert.deepEqual(Game.problems(it.game), [], JSON.stringify(action));
+      const mine = Object.values(it.game.cards).filter((c) => !c.token).map((c) => c.id);
+      assert.equal(mine.length, own.split(",").length, JSON.stringify(action));
+      if (!(i % 7)) {
+        assert.equal(JSON.stringify(it.undo()), before, JSON.stringify(action));
+        it.redo();
+      }
+    }
+    const last = JSON.stringify(it.game);
+    // Saved, read again, and undone to the first hand.
+    const again = Record.open(JSON.parse(JSON.stringify(it.save())));
+    assert.equal(JSON.stringify(again.game), last);
+    assert.equal(again.length, it.length);
+    again.goTo(0);
+    assert.equal(Object.keys(again.game.cards).sort().join(), own);
+    assert.equal(again.game.step, "opening");
+    again.goTo(again.length);
+    assert.equal(JSON.stringify(again.game), last);
+  }
+});
+
+test("a game saved by another version opens as it was left, and junk does not", () => {
+  const it = play();
+  it.do({ type: "keep" });
+  it.do({ type: "life", by: -5 });
+  const saved = JSON.parse(JSON.stringify(it.save()));
+  const old = Record.open({ ...saved, version: 0 });
+  assert.equal(old.game.seats[0].life, 15);
+  assert.equal(old.canUndo, false);
+  const kept = console.error;
+  console.error = () => {};
+  assert.equal(Record.open({}), null);
+  assert.equal(Record.open({ ...saved, first: null, last: { seats: [] } }), null);
+  console.error = kept;
+});
+
+test("a deck with one card, or none, can be played", () => {
+  for (const cards of [[], [entry("Bear", "Creature — Bear")]]) {
+    const it = play({ cards });
+    assert.equal(zone(it, "hand").length, cards.length);
+    for (const type of ["mulligan", "keep", "turn", "draw", "shuffle", "untap", "mill", "pick"]) it.do({ type });
+    assert.deepEqual(Game.problems(it.game), []);
+  }
+});

@@ -1,0 +1,104 @@
+/* What the game needs to know about a card, taken from the cards of a deck: its names,
+ * types, cost and numbers, and where its pictures are. The pictures the person made stay
+ * with the deck and are looked up by `key` (images.js), so a saved game is small. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.PlayCards = api;
+})(globalThis, function () {
+  "use strict";
+  const TWO_PICTURES = new Set(["transform", "modal_dfc", "double_faced_token", "reversible_card", "meld"]);
+  const ZONE_OF = { commander: "command", companion: "sideboard", sideboard: "sideboard" };
+
+  const printOf = (card) => card.prints?.[card.printIndex] || card.english || card.card;
+  const oracleOf = (card) => card?.oracle_id || card?.card_faces?.[0]?.oracle_id || card?.id || card?.name;
+  // Two copies with other editions, or another picture, are two kinds of card.
+  function keyOf(card, mark = "") {
+    const print = printOf(card);
+    return [oracleOf(card.english || card.card), print?.id, card.backPrint?.id, mark && hash(mark)]
+      .filter(Boolean)
+      .join(":");
+  }
+  function hash(text) {
+    let n = 5381;
+    for (let i = 0; i < text.length; i++) n = (Math.imul(n, 33) ^ text.charCodeAt(i)) >>> 0;
+    return n.toString(36);
+  }
+
+  const number = (value) => (value == null || value === "" ? null : String(value));
+  // The faces to turn between. A split card or an adventure has two halves on one side.
+  function facesOf(card, print, names) {
+    const halves = card.card_faces?.length ? card.card_faces : [card],
+      sides = TWO_PICTURES.has(card.layout) ? halves : [halves[0]];
+    return sides.map((face, i) => ({
+      name: names?.[i] || face.name,
+      type: face.type_line || card.type_line || "",
+      cost: face.mana_cost || (i ? "" : card.mana_cost) || "",
+      power: number(face.power),
+      toughness: number(face.toughness),
+      loyalty: number(face.loyalty),
+      defense: number(face.defense ?? (i ? null : card.defense)),
+      art: pictures((print.card_faces?.[i]?.image_uris && print.card_faces[i]) || (i ? null : print) || print),
+    }));
+  }
+  function pictures(source) {
+    const uris = source?.image_uris || source?.card_faces?.[0]?.image_uris;
+    return uris ? { normal: uris.normal || uris.large, large: uris.large || uris.normal } : null;
+  }
+  const isToken = (card) => /token|emblem/.test(card.layout || "") || /^Token\b|^Emblem\b/.test(card.type_line || "");
+
+  // `card` is a card of a deck ({ english, prints, printIndex, ... }) or one that was left
+  // out of it when it was read ({ card }). `tools` come from the table.
+  function define(card, { nameOf, mark } = {}) {
+    const english = card.english || card.card,
+      print = printOf(card),
+      shown = nameOf?.(card) || card.printedName || english.printed_name || english.name,
+      halves = shown.split(" // "),
+      two = TWO_PICTURES.has(english.layout) && (english.card_faces?.length || 0) > 1,
+      own = (side) => card.customArt?.[side]?.name;
+    return {
+      key: keyOf(card, mark?.(card)),
+      name: two ? halves[0] : shown,
+      plain: english.name,
+      cmc: english.cmc || 0,
+      colors: english.color_identity || [],
+      faces: facesOf(english, print, two ? halves.map((name, i) => own(i) || name) : [shown]),
+      ...(card.rotated && { lying: true }),
+      ...(isToken(english) && { token: true }),
+    };
+  }
+
+  // Everything the game starts from: the kinds of card and one line for each entry.
+  function fromDeck(deck, tools = {}) {
+    const defs = {},
+      list = [],
+      tokens = [];
+    const entries = [...(deck.cards || []), ...(deck.deferredEntries || []).filter((entry) => entry.card)];
+    for (const entry of entries) {
+      if (entry.section === "maybeboard") continue;
+      const def = define(entry, tools);
+      defs[def.key] ||= def;
+      if (entry.section === "tokens" || def.token) tokens.push(def.key);
+      else list.push({ def: def.key, n: entry.qty || 1, zone: ZONE_OF[entry.section] || "library" });
+    }
+    return { defs, list, tokens: [...new Set(tokens)] };
+  }
+
+  /* ---- Reading a kind of card ---- */
+
+  const faceOf = (def, side = 0) => def.faces[side] || def.faces[0];
+  const has = (type, word) => new RegExp(`\\b${word}\\b`).test(type.split("//")[0]);
+  const isSpell = (type) => has(type, "Instant") || has(type, "Sorcery");
+  // Where it goes on the battlefield: creatures, the others, lands.
+  const rowOf = (type) => (has(type, "Creature") ? 0 : has(type, "Land") ? 2 : 1);
+  // What it enters with, as printed on it.
+  function startsWith(face) {
+    const whole = (text) => (/^\d+$/.test(text || "") ? Number(text) : 0);
+    if (has(face.type, "Planeswalker") && whole(face.loyalty)) return { loyalty: whole(face.loyalty) };
+    if (has(face.type, "Battle") && whole(face.defense)) return { defense: whole(face.defense) };
+    if (has(face.type, "Saga")) return { lore: 1 };
+    return {};
+  }
+
+  return { define, fromDeck, keyOf, oracleOf, faceOf, has, isSpell, rowOf, startsWith, TWO_PICTURES };
+});
