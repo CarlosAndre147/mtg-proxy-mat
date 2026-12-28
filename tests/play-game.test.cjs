@@ -492,3 +492,44 @@ test("a deck with one card, or none, can be played", () => {
     assert.deepEqual(Game.problems(it.game), []);
   }
 });
+
+// Runs last: a mode stays in the engine once it is there.
+test("a mode adds actions and a say after each one, all in one step to undo", () => {
+  const plays = (it) => {
+    for (const type of ["mulligan", "keep", "turn", "draw", "untap", "mill"]) it.do({ type });
+    return JSON.stringify(it.save());
+  };
+  const before = plays(play()),
+    seen = [];
+  Game.extend({
+    actions: { attack: (game, { n }) => ({ game: { ...game, foe: { life: 20 - n } }, told: [{ type: "attack", n }] }) },
+    after(step, record, from) {
+      if (!step.game.foe) return step;
+      seen.push([record.type, from.foe?.life]);
+      const foe = { ...step.game.foe, life: step.game.foe.life - 1 };
+      return { game: { ...step.game, foe }, told: [...step.told, { type: "burn" }] };
+    },
+  });
+  // Whoever did not turn it on has the same game, to the last letter.
+  assert.equal(plays(play()), before);
+
+  const it = play();
+  it.do({ type: "keep" });
+  assert.deepEqual(it.do({ type: "attack", n: 3 }), [{ type: "attack", n: 3 }, { type: "burn" }]);
+  assert.equal(it.game.foe.life, 16);
+  assert.equal(it.do({ type: "draw" }).at(-1).type, "burn");
+  assert.equal(it.game.foe.life, 15);
+  assert.deepEqual(seen, [
+    ["attack", undefined],
+    ["draw", 16],
+  ]);
+  const hand = zone(it, "hand").length;
+  it.undo();
+  assert.deepEqual([it.game.foe.life, zone(it, "hand").length], [16, hand - 1]);
+  it.undo();
+  assert.equal(it.game.foe, undefined);
+  const again = Record.open(JSON.parse(JSON.stringify(it.save())));
+  again.goTo(again.length);
+  assert.equal(again.game.foe.life, 15);
+  assert.throws(() => it.do({ type: "nothing like it" }), /Unknown action/);
+});

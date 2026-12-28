@@ -538,7 +538,15 @@
     },
   };
 
+  // What other files add to the game: actions of their own and what they do after any action,
+  // each one from a game to the next. It all goes into the same step to undo.
+  const modes = [];
+  const extend = (mode) => void modes.push(mode);
   function apply(game, record) {
+    const own = modes.find((mode) => mode.actions[record.type])?.actions[record.type];
+    return modes.reduce((step, mode) => mode.after(step, record, game), (own || act)(game, record));
+  }
+  function act(game, record) {
     const run = ACTIONS[record.type];
     if (!run) throw Error("Unknown action: " + record.type);
     const it = draft(game);
@@ -599,6 +607,7 @@
     swapped,
     start,
     apply,
+    extend,
     withSide,
     problems,
     whereIs,
