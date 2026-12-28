@@ -195,3 +195,66 @@ test("finds the frame, makes it whole and opens the window behind the glass", as
     ).again;
   assert.deepEqual(again, { name: true, type: false });
 });
+
+test("the letters of the abilities stay as dark as they are printed", async () => {
+  const kind = "short",
+    { rows } = WalkerFrame.KINDS[kind],
+    layers = await layersOf(kind),
+    frame = await colour(`walker-${kind}-g`, rows),
+    data = draw(frame, layers, rows, { middles: [650, 760] }),
+    plain = data.slice();
+  // Letters like the ones of a scan: thick strokes, thin ones that are half of a pixel, and
+  // between them the soft edge of both.
+  const strokes = [];
+  for (let y = 612; y < 800; y += 14)
+    for (let x = 180; x < 560; x += 9) {
+      // No ink is as dark all over.
+      const thin = (x / 9) % 3 < 1,
+        ink = 2 + ((x / 9) % 4) * 9;
+      for (let j = 0; j < 9; j++) {
+        const at = (x + (y + j) * WIDTH) * 4;
+        for (const [a, part] of thin
+          ? [[0, 0.55]]
+          : [
+              [-1, 0.3],
+              [0, 1],
+              [1, 0.45],
+            ])
+          for (let k = 0; k < 3; k++) data[at + a * 4 + k] = ink * part + plain[at + a * 4 + k] * (1 - part);
+        strokes.push({ at, thin, ink });
+      }
+    }
+  const printed = data.slice(),
+    box = WalkerGlass.readBox(data, "0: Draw a card.\n0: Scry 2.", kind, layers, {
+      ...WalkerFrame.find(data, frame, kind, layers),
+    });
+  assert.ok(box);
+  WalkerGlass.cut(data, WIDTH, HEIGHT, layers, box.place, box);
+  // Over a light, a usual and a dark picture.
+  for (const picture of [225, 120, 25]) {
+    const over = (at) => (data[at] * data[at + 3] + picture * (255 - data[at + 3])) / 255,
+      thick = strokes.filter(({ thin }) => !thin).map(({ at }) => over(at) - printed[at]);
+    assert.ok(Math.max(...thick) <= 3, `a stroke is ${Math.max(...thick)} lighter over ${picture}`);
+    // The thin ones are as strong beside the glass around them as they were.
+    const part = (light, glass, ink) => (glass - light) / (glass - ink),
+      kept = strokes
+        .filter(({ thin }) => thin)
+        .map(({ at, ink }) => part(over(at), over(at - 16), ink) / part(printed[at], plain[at], ink))
+        .sort((a, b) => a - b);
+    assert.ok(kept[kept.length >> 1] > 0.92, `thin strokes keep ${kept[kept.length >> 1]} over ${picture}`);
+  }
+});
+
+test("a glass that shows more of the art than it should is left alone", async () => {
+  const kind = "short",
+    { rows } = WalkerFrame.KINDS[kind],
+    layers = await layersOf(kind),
+    frame = await colour(`walker-${kind}-g`, rows),
+    data = draw(frame, layers, rows, { middles: [650, 760] }),
+    text = "0: Draw a card.\n0: Scry 2.",
+    place = WalkerFrame.find(data, frame, kind, layers);
+  assert.ok(WalkerGlass.readBox(data, text, kind, layers, place));
+  for (let y = 700; y < 740; y++)
+    for (let x = 250; x < 500; x++) for (let k = 0; k < 3; k++) data[(y * WIDTH + x) * 4 + k] = 112;
+  assert.equal(WalkerGlass.readBox(data, text, kind, layers, place), null);
+});

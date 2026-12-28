@@ -47,13 +47,39 @@ export function strangersOn({ scans, pairs, same, view }, picture, mask) {
   return scans.map((_, n) => {
     // With a single partner there is no telling which of the two is the odd one.
     if (partners[n] < 2) return { partners: partners[n], count: 0 };
-    const odd = other[n].map((times) => (times >= Math.max(2, partners[n] * 0.8) ? 1 : 0));
-    return {
-      partners: partners[n],
-      count: patches(open(odd, 3)).reduce((sum, patch) => sum + (patch.length >= 60 ? patch.length : 0), 0),
-    };
+    const odd = other[n].map((times) => (times >= Math.max(2, partners[n] * 0.8) ? 1 : 0)),
+      own = patches(open(odd, 3)).filter(
+        (patch) => patch.length >= 60 && !isLetter(patch) && !isShared(scans, n, patch, same * 1.3),
+      );
+    return { partners: partners[n], count: own.reduce((sum, patch) => sum + patch.length, 0) };
   });
 }
+
+// Whether a patch is only a letter of a name or a type longer than the others.
+const LINES_OF_TEXT = [
+    [44, 40, 645, 100],
+    [44, 535, 655, 582],
+  ],
+  isLetter = (patch) =>
+    patch.length < 500 &&
+    LINES_OF_TEXT.some(([left, top, right, bottom]) =>
+      patch.every((i) => {
+        const x = i % WIDTH,
+          y = Math.floor(i / WIDTH);
+        return x >= left && x < right && y >= top && y < bottom;
+      }),
+    );
+
+// Whether another card has the very same there, as the crown of the legendary ones: that is
+// frame, and a figure is only on its own card.
+const isShared = (scans, n, patch, same) =>
+  scans.some(
+    ({ rgb, name, picture }) =>
+      name !== scans[n].name &&
+      (!picture || picture !== scans[n].picture) &&
+      patch.filter((i) => [0, 1, 2].every((k) => Math.abs(rgb[i * 3 + k] - scans[n].rgb[i * 3 + k]) <= same)).length >=
+        patch.length * 0.85,
+  );
 
 // Where the text goes. [left, top, right, bottom]
 const PANES = {
@@ -180,8 +206,10 @@ export function farBetween(one, other, reach = 2.5) {
 
 // How uneven the edge of a mask is, in pixels of nubs and dents for each 100 of its length.
 export function raggedness(mask) {
-  const marked = mask.map((value) => (value > 0.5 ? 1 : 0)),
-    smooth = open(marked, 2.5),
+  const marked = mask.map((value) => (value > 0.5 ? 1 : 0));
+  // What an ornament closes off is all corners.
+  for (const patch of patches(marked)) if (patch.length < 400) for (const i of patch) marked[i] = 0;
+  const smooth = open(marked, 2.5),
     filled = open(
       marked.map((value) => 1 - value),
       2.5,
@@ -217,6 +245,17 @@ export function edgeOnLines(mask, lines) {
 // printed on the picture.
 export const looseIn = (mask) =>
   patches(mask.map((value) => (value > 0.5 ? 0 : 1))).filter((patch) => patch.length < 400).length;
+
+// The mask without the coloured panes below the type bar, as the page of an adventure: with
+// words on it and apart from the window, it only differs from card to card by its colour.
+// A pane with the picture behind it is left for `glassIn` to tell.
+export function offPanes(mask) {
+  const isPane = (i) => i >= 565 * WIDTH && i < 885 * WIDTH && i % WIDTH >= 36 && i % WIDTH < 636,
+    apart = patches(mask.map((value) => (value > 0.02 ? 1 : 0))).filter((patch) => patch.every(isPane)),
+    out = mask.slice();
+  for (const patch of apart) for (const i of patch) out[i] = 0;
+  return looseIn(mask) > looseIn(out) ? out : mask;
+}
 
 // Whether the window goes over the places of the text, and there is no pane under it.
 export function isUnderWords(mask) {

@@ -187,6 +187,8 @@
   }
   .thumb-search {
     flex-basis: 100%;
+    /* Under the name of the card when it goes to the top for the keyboard. */
+    scroll-margin-top: 60px;
   }
 }
 /* Lying down, the card stands beside the rest, as tall as the screen. */
@@ -236,6 +238,9 @@
   }
   .card-actions {
     margin-top: 6px;
+  }
+  .thumb-search {
+    scroll-margin-top: 56px;
   }
   .thumb-picker-list {
     overflow: visible;

@@ -457,9 +457,10 @@
       if (pane[i] < 0.004) continue;
       const hides = DARK + (LIGHT - DARK) * bright[i],
         sign = solid[i] || 0,
-        // The darkest of a letter stays as it is.
-        own = Math.max(sign, ink.amount[i] === 1 ? 1 : 0),
-        letter = Math.max(sign, ink.amount[i] * (1 - sign)),
+        // The middle of a stroke stays as it is, as no ink is as dark all over.
+        core = clamp((ink.amount[i] - 0.8) / 0.1, 0, 1),
+        own = Math.max(sign, core),
+        letter = Math.max(sign, (ink.amount[i] + (1 - ink.amount[i]) * core) * (1 - sign)),
         // From the front: the letters, the shadow of the shields, the glass.
         shadow = shade[i],
         white = (1 - letter) * (1 - shadow) * hides,

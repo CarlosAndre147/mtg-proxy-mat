@@ -43,6 +43,8 @@ Look at the sheet of each one in `work/molds/sheets` before committing. The card
 
 If something is wrong, take the entry and the picture out again. `git diff` shows both. To see the sheets without writing anything else, add `--dry`.
 
+Some cards have all the lines of the frame and a figure in front of them. The command puts their numbers in `except`, and on those a picture still covers the whole card. When it says to look at some cards, it had nothing to compare them with: open their scans, and add to `except` the ones where something of the picture, or a crown, lies over the frame.
+
 Give the mold a name that says what it is with `--name`, and run `npm test -- tests/card-molds.test.cjs`, which checks that every mold has its pictures.
 
 ## When it says no

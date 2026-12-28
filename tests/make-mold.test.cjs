@@ -141,6 +141,75 @@ test("measures how far two windows are and how even the edge is", async () => {
   assert.ok(raggedness(mask((x, y) => x > 60 && x < 610 && y > 100 + (x % 7 < 3 ? 3 : 0) && y < 500)) > 6);
 });
 
+// A layer of 672 x 936 with 1 in these boxes. [left, top, right, bottom]
+const boxes = (...list) =>
+  Float32Array.from({ length: 672 * 936 }, (_, i) =>
+    list.some(
+      ([left, top, right, bottom]) =>
+        i % 672 >= left && i % 672 < right && Math.floor(i / 672) >= top && Math.floor(i / 672) < bottom,
+    )
+      ? 1
+      : 0,
+  );
+
+test("opens the nooks an ornament closes off, and no letters", async () => {
+  const { maskOf } = await load("measure"),
+    window = [60, 110, 612, 500],
+    nook = [30, 480, 42, 492],
+    letter = [300, 60, 312, 90],
+    mask = maskOf(boxes(window, nook, letter), new Float32Array(672 * 936));
+  assert.ok(mask[486 * 672 + 36] > 0.9);
+  assert.equal(mask[75 * 672 + 306], 0);
+  assert.equal(mask[486 * 672 + 52], 0);
+});
+
+test("leaves the coloured page of an adventure alone", async () => {
+  const { offPanes } = await load("judge"),
+    window = [60, 110, 612, 500],
+    page = boxes(window, [50, 600, 330, 700]),
+    letters = boxes([100, 620, 104, 640], [140, 620, 144, 640]),
+    mask = page.map((value, i) => value - letters[i]);
+  assert.deepEqual(box(offPanes(mask)), window);
+  // Without a word on it there is nothing to say that it is not the picture.
+  assert.deepEqual(box(offPanes(page)), [50, 110, 612, 700]);
+});
+
+test("tells a figure over the frame from a crown and from a long name", async () => {
+  const { strangersOn } = await load("judge"),
+    scan = (n, ...odd) => {
+      const over = boxes(...odd),
+        rgb = Buffer.alloc(672 * 936 * 3);
+      for (let i = 0; i < over.length; i++) rgb.fill(over[i] ? 220 : 90, i * 3, i * 3 + 3);
+      return { rgb, name: `card ${n}`, picture: String(n) };
+    },
+    crown = [200, 20, 460, 36],
+    scans = [
+      scan(1),
+      scan(2),
+      scan(3),
+      scan(4, [20, 200, 50, 260]),
+      scan(5, crown),
+      scan(6, crown),
+      scan(7, [400, 60, 410, 80]),
+    ],
+    // The two with a crown are not a pair, so all the partners of each are without one.
+    pairs = scans.flatMap((_, j) => scans.slice(0, Math.min(j, 3)).map((_, i) => ({ i, j }))),
+    window = boxes([60, 110, 612, 500]),
+    found = strangersOn({ scans, pairs, same: 17, view: (all, { i }) => all[i].rgb }, window, window);
+  assert.deepEqual(
+    found.map(({ count }) => count > 0),
+    [false, false, false, true, false, false, false],
+  );
+});
+
+test("does not try a mold on a card with a figure over the frame", () => {
+  const { MOLDS, of } = require("../src/core/molds-showcase.js"),
+    [name, { sets, except }] = Object.entries(MOLDS).find(([, mold]) => mold.except),
+    print = { set: sets[0], frame_effects: ["showcase"] };
+  assert.ok(!of({ ...print, collector_number: except[0] }).includes(name));
+  assert.ok(of({ ...print, collector_number: "0" }).includes(name));
+});
+
 test("writes a new mold among the showcases and adds a set to one", async () => {
   const { addEntry, addSet } = await load("entry"),
     file = path.join(__dirname, "../src/core/molds-showcase.js"),
