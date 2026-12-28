@@ -70,6 +70,15 @@
       "mat 95": [1.0105, 1.0075, -1, -1.2],
       "mom 304": [1.0102, 1.0077, -3.6, -4.6],
     },
+    // These three are measured on the cards of March of the Machine.
+    guilds: { mkm: [0.993, 0.9933, 1.3, 4.4], spg: [0.9931, 0.9933, 0.3, 4.4], sld: [0.9932, 0.9923, 0.8, 4.5] },
+    storybook: { spg: [0.993, 0.9924, 0.4, 4.6], sld: [0.9931, 0.9925, 0.4, 4.9] },
+    vikingPlain: {
+      mat: [1.0092, 1.0112, -0.7, -5.3],
+      spg: [1.0022, 1.0044, -0.2, -0.7],
+      "sld 1266": [1.0022, 1.0044, -0.2, -0.7],
+    },
+    clans: { sld: [0.9931, 0.9929, 0.9, 4] },
     dominaria: { ...smaller([0.994, 0.993, 0.4, 4.3], 1276), sld: [0.9874, 0.9913, 2.7, 5.9] },
     // Each of these was drawn on its own, and the frame lies a little elsewhere.
     archive: {
@@ -163,7 +172,7 @@
       only: {
         mat: ["68", "77", "207"],
         mom: ["314", "318"],
-        mul: ["30", "37", "160", "160z", "167", "167z"],
+        mul: ["30", "37", "160", "167"],
         sld: ["268-273", "1272"],
         spg: ["74"],
       },
@@ -790,6 +799,49 @@
           [377, 863],
         ],
       },
+    },
+    "showcase-guilds": {
+      sets: ["mul", "mat", "mom", "mkm", "spg", "sld"],
+      only: {
+        mul: ["35", "45", "46", "53", "61", "165", "175", "176", "183", "191"],
+        mat: ["75", "90", "205", "219"],
+        mom: ["303"],
+        mkm: ["317-323"],
+        spg: ["80"],
+        sld: ["1273"],
+      },
+      accept: 0.8,
+      sizes: SIZES.guilds,
+    },
+    "showcase-storybook": {
+      sets: ["mul", "mat", "mom", "spg", "sld"],
+      only: {
+        mul: ["4", "9", "13", "50", "134", "139", "143", "180"],
+        mat: ["84", "213"],
+        mom: ["296", "315"],
+        spg: ["77"],
+        sld: ["1263"],
+      },
+      accept: 0.8,
+      sizes: SIZES.storybook,
+    },
+    "showcase-clans": {
+      sets: ["mul", "mat", "mom", "sld", "plst"],
+      only: {
+        mul: ["1", "27", "60", "131", "157", "190"],
+        mat: ["67", "88", "96", "201", "217", "225"],
+        mom: ["319"],
+        sld: ["1269"],
+        plst: ["MAT-67"],
+      },
+      accept: 0.8,
+      sizes: SIZES.clans,
+    },
+    "showcase-viking-plain": {
+      sets: ["sld", "mat", "spg"],
+      only: { sld: ["220", "221", "223", "224", "1266"], mat: ["78", "80", "208", "210"], spg: ["76"] },
+      accept: 0.8,
+      sizes: SIZES.vikingPlain,
     },
   };
   // The scans of one set lie alike, so being far from the usual place counts against it.
