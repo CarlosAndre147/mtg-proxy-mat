@@ -21,6 +21,7 @@ window.PlayMoves = (() => {
   const draw = (n = 1) => act({ type: "draw", n });
   // What a click, two taps or Enter do, which depends on where the card is.
   function main(id) {
+    if (PlayModes.main?.(id)) return;
     const zone = zoneOf(id);
     // Before the game a card is only read, and the sideboard changed.
     if (now().step === "opening")
@@ -47,7 +48,7 @@ window.PlayMoves = (() => {
   const clone = (id) => act({ type: "create", of: id }, { from: { all: PlayTable.item(id)?.place } });
   const canAttach = (id) => /\b(Aura|Equipment|Fortification)\b/.test(faceOf(id).type);
   const shuffle = () => act({ type: "shuffle" });
-  const turn = () => act({ type: "turn" });
+  const turn = () => PlayModes.turn?.() || act({ type: "turn" });
   function phase(by) {
     const { PHASES } = PlayGame,
       next = PHASES.indexOf(now().phase) + by;

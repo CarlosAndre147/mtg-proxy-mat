@@ -231,7 +231,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     for (const file of fs.readdirSync(path.join(root, "img/molds")))
       emit(`img/molds/${file}`, read(`img/molds/${file}`));
 
-  for (const file of ["precons-index.json", "precons-signatures.json"])
+  for (const file of ["precons-index.json", "precons-signatures.json", "horde-zombies.json"])
     emit(`data/${file}`, read(`data/${file}`));
   for (const file of fs.readdirSync(path.join(root, "data", "precons")))
     emit(`data/precons/${file}`, read(`data/precons/${file}`));

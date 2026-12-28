@@ -1,0 +1,717 @@
+/* The horde at the table. Its turn is a row of steps that the engine hands out one at a time
+ * (play/horde.js); this file does each one at the pace the person chose, shows it, and stops
+ * where the person decides: blocks, what to give up, and whenever they touch their own cards.
+ * The yellow button is always the next thing to do. */
+window.PlayHordeUI = (() => {
+  const H = PlayHorde,
+    S = PlayStage,
+    F = PlayFilm,
+    X = PlayFight,
+    T = PlayTable,
+    L = PlayLayout,
+    root = document.getElementById("play-mat"),
+    button = document.getElementById("play-next"),
+    KEPT = "proxy-mat-horde-pace",
+    SPEED = { plain: 1, fast: 2, step: 1 },
+    READ = 900; // a card that is not a token stays this long to be read
+  let running = false,
+    paused = false,
+    reading = false,
+    read = null, // the card that was already waited for
+    mode = null, // what the person is deciding: block, damage, choose, number, attack
+    asked = null,
+    blocks = {},
+    attack = null,
+    verdict = null, // who dies, when the person changed it by hand
+    ended = null,
+    own = false, // the action being done is one of these, not the person's
+    run_ = 0;
+  const prefs = { pace: "plain", stop: false };
+  try {
+    Object.assign(prefs, JSON.parse(localStorage.getItem(KEPT)) || {});
+  } catch {}
+  const keep = () => {
+    try {
+      localStorage.setItem(KEPT, JSON.stringify(prefs));
+    } catch {}
+  };
+
+  const game = () => PlayUI.game,
+    act = (step) => {
+      own = true;
+      try {
+        PlayUI.act(step.type ? step : { type: "horde", ...step });
+      } finally {
+        own = false;
+      }
+    },
+    theirs = (now = game()) => now.seats[H.HORDE].zones,
+    here = () => PlayUI.isOpen() && !!game().horde,
+    boxOf = ({ x, y, w }) => ({ x: x - w / 2, y: y - (w * L.TALL) / 2, w, h: w * L.TALL });
+
+  /* ---- The scene follows the game ---- */
+
+  function ensure() {
+    const now = game(),
+      on = !!now.horde;
+    if (S.isOn() === on) return;
+    PlayScene.set(on ? "horde" : null);
+    S.arrange(on);
+    if (!on) {
+      S.clear();
+      X.close();
+      PlayResult.close();
+      write(button, t("play.next"));
+      button.disabled = false;
+      button.classList.remove("is-running");
+    }
+    T.draw(now, { still: true });
+  }
+  function react(now = game(), end) {
+    const left = theirs(now).library.length,
+      all = Math.max(left, now.horde.set.cards || 1),
+      threat = H.threatOf(now).n / Math.max(1, now.seats[0].life);
+    PlayScene.react({
+      // The sky only starts to clear when a third of its library is gone.
+      dawn: end === "won" ? 1 : Math.max(0, (1 - left / all - 0.3) / 0.7) * 0.85,
+      threat: end ? 0 : 0.25 + threat * 0.75,
+      end,
+    });
+  }
+
+  /* ---- What the person is deciding ---- */
+
+  const blocking = {
+    can: (id) => asked.attackers.some((attacker) => asked.can[attacker]?.includes(id)),
+    targets: () =>
+      asked.attackers.flatMap((id) => {
+        const item = S.item(id);
+        return item ? [{ key: id, el: item.el, box: boxOf(item.place), rank: blocks[id]?.length ? 1 : 0 }] : [];
+      }),
+    fits: (id, key) => !!asked.can[key]?.includes(id),
+    at: (id) => Object.keys(blocks).find((attacker) => blocks[attacker].includes(id)) ?? null,
+    send(id, key) {
+      blocks = { ...blocks, [key]: [...(blocks[key] || []), id] };
+      foresee();
+    },
+    back(id) {
+      blocks = Object.fromEntries(
+        Object.entries(blocks).flatMap(([key, by]) => {
+          const rest = by.filter((each) => each !== id);
+          return rest.length ? [[key, rest]] : [];
+        }),
+      );
+      foresee();
+    },
+  };
+  const strong = (id) => !!H.view.strength(game(), id),
+    foe = () => [{ key: "foe", el: S.spots.library, box: S.boxes().far }];
+  const attacking = {
+    can: strong,
+    targets: foe,
+    fits: () => true,
+    at: (id) => (attack.has(id) ? "foe" : null),
+    send(id) {
+      attack.add(id);
+      foresee();
+    },
+    back(id) {
+      attack.delete(id);
+      foresee();
+    },
+  };
+  // Dragging a creature onto the other side starts an attack with it.
+  const idle = () =>
+    !mode && here() && !game().horde.on && game().step === "play" && !ended
+      ? {
+          can: strong,
+          targets: foe,
+          fits: () => true,
+          at: () => null,
+          send(id) {
+            declare();
+            attacking.send(id);
+          },
+        }
+      : null;
+  // The person says who dies: touching one that fights changes it.
+  const judging = {
+    can: (id) => fighters().includes(id),
+    targets: () => [],
+    fits: () => false,
+    at: (id) => (verdict.dies.includes(id) ? "dies" : null),
+    send: change,
+    back: change,
+  };
+  const fighters = () => {
+    const { attackers, blocks: made } = game().horde.combat;
+    return [...attackers.filter((id) => made[id]), ...Object.values(made).flat()];
+  };
+  function change(id) {
+    const dies = verdict.dies.includes(id) ? verdict.dies.filter((each) => each !== id) : [...verdict.dies, id];
+    verdict = { ...verdict, dies };
+    foresee();
+  }
+  const choosing = {
+    can: (id) => asked.ids.includes(id),
+    targets: () => [],
+    fits: () => false,
+    at: () => null,
+    send: (id) => act({ do: "answer", ids: [id] }),
+    back() {},
+  };
+
+  // Shows where what was chosen leads, before anything is done.
+  function foresee() {
+    const now = game(),
+      [me] = now.seats;
+    if (mode === "block") {
+      S.preview(blocks);
+      const out = H.foresee(now, blocks);
+      X.show({ dies: out.dies, left: out.unknown.length ? null : me.life - out.life + out.gain });
+    } else if (mode === "damage") {
+      X.show({ dies: verdict.dies, left: me.life - verdict.life + verdict.gain });
+    } else if (mode === "attack") {
+      const n = PlayCombat.force(now, [...attack], H.view).n;
+      S.foresee(attack.size ? theirs(now).library.length - n : null);
+      X.show({ forward: [...attack] });
+    }
+    label();
+  }
+  function declare() {
+    attack = new Set();
+    setMode("attack");
+    foresee();
+  }
+  function setMode(to, ask = null) {
+    const same = mode === to && JSON.stringify(asked) === JSON.stringify(ask);
+    if (same) return X.paint();
+    // The fight that was open is closed with what it was asked, before that changes.
+    X.close();
+    asked = ask;
+    if (mode === "block" && to !== "block") (S.preview(null), (blocks = {}));
+    if (mode === "attack" && to !== "attack") ((attack = null), S.foresee(null));
+    mode = to;
+    root.dataset.deciding = to || "";
+    if (to === "block") X.open(blocking);
+    else if (to === "attack") X.open(attacking);
+    else if (to === "damage") X.open(judging);
+    else if (to === "choose") X.open(choosing);
+    if (to === "block" || to === "damage") foresee();
+    if (to === "choose") PlayNote.show(t("horde.ask." + ask.kind, { name: ask.name }), { stay: true, kind: "horde" });
+    else if (to === "number") {
+      const [{ id }] = ask.unknown;
+      PlayNote.show(t("horde.ask.number", { name: PlayWords.nameOf(game(), id) }), { stay: true, kind: "horde" });
+      if (T.item(id)) PlayCardMenu.open(id);
+    } else if (PlayNote.kind() === "horde") PlayNote.close();
+  }
+  const stopsAt = (ask) => prefs.pace === "step" || paused || ask.result.doubts.length > 0;
+
+  // After anything: what is asked of the person now, and what the button says.
+  function update() {
+    if (!here()) return;
+    const now = game(),
+      out = H.outcome(now);
+    S.name.textContent = waking(now) > 0 ? plural("horde.wakesIn", waking(now), { n: waking(now) }) : t("horde.name");
+    if (out) {
+      if (ended !== out) finish(out);
+      return label();
+    }
+    if (ended) {
+      ended = null;
+      PlayResult.close();
+    }
+    react(now);
+    const next = H.next(now),
+      ask = next?.ask;
+    if (ask?.kind === "block") {
+      // Blocks made by who is no longer there are forgotten.
+      const still = (id) => now.seats[0].zones.battlefield.includes(id);
+      blocks = Object.fromEntries(
+        Object.entries(blocks)
+          .filter(([id]) => ask.attackers.includes(id))
+          .map(([id, by]) => [id, by.filter(still)])
+          .filter(([, by]) => by.length),
+      );
+      setMode("block", ask);
+    } else if (ask?.kind === "damage" && (mode === "damage" || stopsAt(ask))) {
+      verdict ||= ask.result;
+      setMode("damage", { kind: "damage" });
+    } else if (ask && (ask.kind === "sacrifice" || ask.kind === "discard")) setMode("choose", ask);
+    else if (ask?.kind === "number") setMode("number", ask);
+    else if (!next && attack && now.step === "play") setMode("attack");
+    else setMode(null);
+    if (mode !== "damage") verdict = null;
+    label();
+  }
+  const waking = (now) => (now.horde.turns || now.horde.on ? 0 : now.horde.set.prep - Math.max(1, now.turn) + 1);
+  const write = (el, text) => el.textContent !== text && (el.textContent = text);
+  function label() {
+    if (!here()) return;
+    const now = game(),
+      wrong = mode === "block" && PlayCombat.wrongBlocks(now, blocks, H.view).length > 0;
+    const text = ended
+      ? t("horde.again")
+      : mode === "block"
+        ? t(Object.keys(blocks).length ? "horde.block" : "horde.noBlock")
+        : mode === "damage"
+          ? t("horde.damage")
+          : mode === "attack"
+            ? t("horde.attack")
+            : mode
+              ? t("horde.continue")
+              : now.horde.on
+                ? t(paused || !running ? "horde.continue" : "horde.pause")
+                : now.step === "play" && H.pass(now).do === "wake"
+                  ? t("horde.pass")
+                  : t("play.next");
+    write(button, text);
+    button.disabled = wrong || (mode === "attack" && !attack.size) || mode === "choose" || mode === "number";
+    button.classList.toggle("is-running", !mode && !ended && now.horde.on && running && !paused);
+  }
+
+  /* ---- Its turn ---- */
+
+  async function run() {
+    if (running || !here()) return;
+    running = true;
+    const mine = ++run_;
+    try {
+      for (;;) {
+        if (!here() || mine !== run_ || paused) break;
+        const now = game(),
+          next = H.next(now);
+        if (!next || H.outcome(now)) break;
+        if (next.ask && !(next.ask.kind === "damage" && !stopsAt(next.ask) && mode !== "damage")) break;
+        label();
+        await perform(next.action, mine);
+        if (mine !== run_) return;
+        if (prefs.pace === "step" && game().horde?.on) paused = true;
+      }
+    } finally {
+      if (mine === run_) {
+        running = false;
+        update();
+      }
+    }
+  }
+  async function perform(step, mine) {
+    const now = game(),
+      zones = theirs(now);
+    F.speed = SPEED[prefs.pace];
+    switch (step.do) {
+      case "reveal": {
+        const token = PlayGame.defOf(now, now.cards[zones.library[0]]).token;
+        act(step);
+        return F.wait(token ? 150 : 400);
+      }
+      case "resolve":
+        // It stays large to be read. A touch keeps it there, and so does asking to always stop.
+        if (read !== step.id) {
+          read = step.id;
+          if (prefs.stop || prefs.pace === "step") return void (paused = true);
+          if (prefs.pace !== "fast") {
+            reading = true;
+            label();
+            await F.wait(READ);
+            reading = false;
+            if (paused || mine !== run_) return;
+          }
+        }
+        act(step);
+        return F.wait(460);
+      case "trigger": {
+        const item = S.item(step.id);
+        if (item && !F.isCalm())
+          item.el.animate(
+            [
+              { scale: item.el.style.scale },
+              { scale: String((item.place.w / T.BASE) * 1.07) },
+              { scale: item.el.style.scale },
+            ],
+            {
+              duration: F.ms(260),
+              easing: S.S,
+            },
+          );
+        await F.wait(140);
+        if (mine !== run_) return;
+        act(step);
+        return F.wait(420);
+      }
+      case "attack":
+        act(step);
+        return F.wait(S.TIME.advance + Math.min((game().horde.combat?.attackers.length || 1) * 40, 240) + 200);
+      case "damage":
+        await clash(step, mine);
+        return F.wait(520);
+      case "wake":
+        act(step);
+        return F.wait(340);
+      default:
+        act(step);
+        return F.wait(step.do === "end" ? 240 : 380);
+    }
+  }
+  // The blows land, and only then the game takes the damage.
+  async function clash(step, mine) {
+    const now = game(),
+      { attackers, blocks: made } = now.horde.combat,
+      landed = [];
+    attackers.forEach((id, i) => {
+      const item = S.item(id);
+      if (!item) return;
+      const by = (made[id] || []).map((each) => T.item(each)).filter(Boolean),
+        wait = Math.min(i * 40, 240);
+      if (by.length) {
+        landed.push(X.strike(item.el, item.place, 0, item.place.w * 0.14, wait));
+        for (const blocker of by) X.strike(blocker.el, blocker.place, 0, -blocker.place.w * 0.12, wait);
+      } else landed.push(X.strike(item.el, item.place, 0, item.place.w * L.TALL * 0.34, wait));
+    });
+    if (landed.length) await landed[0];
+    if (mine !== run_) return;
+    const result = verdict;
+    verdict = null;
+    act({ ...step, ...(result && { result }) });
+  }
+  function pause() {
+    if (!here() || !game().horde.on || paused) return;
+    paused = true;
+    if (reading) F.hurry();
+    label();
+  }
+  function resume() {
+    paused = false;
+    run();
+    label();
+  }
+
+  /* ---- The person attacks ---- */
+
+  async function strikeAtIt() {
+    const ids = [...attack],
+      { library } = S.boxes(),
+      mine = ++run_;
+    setMode(null);
+    running = true;
+    label();
+    const landed = ids.map((id, i) => {
+      const item = T.item(id);
+      if (!item) return F.wait(0);
+      const dx = library.x + library.w / 2 - item.place.x,
+        dy = library.y + library.h / 2 - item.place.y,
+        far = Math.hypot(dx, dy),
+        reach = Math.min(far, item.place.w * 0.9);
+      return X.strike(item.el, item.place, (dx / far) * reach, (dy / far) * reach, Math.min(i * 40, 200));
+    });
+    await landed[0];
+    running = false;
+    if (mine !== run_) return;
+    act({ do: "hit", ids });
+  }
+
+  /* ---- The end ---- */
+
+  function finish(out) {
+    ended = out;
+    setMode(null);
+    react(game(), out);
+    // It walks over what is left of the person's side.
+    if (out === "lost" && !F.isCalm()) {
+      const { mine } = S.boxes();
+      S.line().forEach((item, i) =>
+        item.el.animate(
+          [{ transform: "none" }, { transform: `translateY(${((mine.h * 0.42) / item.place.w) * T.BASE}px)` }],
+          {
+            duration: 900,
+            delay: 200 + i * 35,
+            easing: S.E,
+            fill: "forwards",
+          },
+        ),
+      );
+    }
+    PlayResult.show(out, { again, levels: () => PlayModeSetup.open(button, true) });
+  }
+  function again() {
+    PlayResult.close();
+    PlayUI.restart();
+  }
+
+  /* ---- The doors of the table ---- */
+
+  const gone = (told) => new Map(told.filter((each) => each.what === "gone").map((each) => [each.id, each.zone]));
+  function acted(told, before) {
+    ensure();
+    if (!here()) return;
+    const now = game(),
+      said = (what) => told.find((each) => each.what === what);
+    if (said("deal") || said("sit")) {
+      run_++;
+      running = paused = false;
+      ended = read = null;
+      PlayResult.close();
+      S.clear();
+      S.draw(now, { still: true });
+      return update();
+    }
+    // What a card makes leaves from that card.
+    const by = said("trigger")?.id || (said("create") && before.seats[H.HORDE]?.zones.stack.at(-1)),
+      from = by && S.item(by)?.place;
+    S.draw(now, { from: from ? { ...from, z: 30 } : null, gone: gone(told) });
+    const lost = before.seats[0].life - now.seats[0].life;
+    if (lost > 0 && before.horde) X.hit(document.getElementById("play-life-now"), lost);
+    const hit = said("hit");
+    if (hit?.n && !F.isCalm())
+      S.spots.library.animate([{ translate: "0 0" }, { translate: "0 -7px", offset: 0.3 }, { translate: "0 0" }], {
+        duration: 260,
+        easing: S.S,
+      });
+    // Whatever the person does in its turn, it waits for them.
+    if (now.horde.on && before.horde?.on && !own && !mode) paused = true;
+    update();
+    if (!running) run();
+  }
+  function went() {
+    ensure();
+    if (!here()) return;
+    run_++;
+    running = false;
+    paused = game().horde.on;
+    read = verdict = null;
+    blocks = {};
+    setMode(null);
+    S.draw(game());
+    update();
+  }
+  function entered() {
+    ensure();
+    if (!here()) return;
+    run_++;
+    running = false;
+    ended = null;
+    // Opened again in the middle of its turn, it waits where it was.
+    paused = game().horde.on;
+    S.clear();
+    S.draw(game(), { still: true });
+    update();
+  }
+  function turn() {
+    if (!here() || game().step === "opening") return false;
+    if (ended) return (again(), true);
+    if (mode === "block") {
+      const made = blocks;
+      act({ do: "block", blocks: made });
+    } else if (mode === "damage") {
+      const mine = ++run_;
+      running = true;
+      setMode(null);
+      clash({ do: "damage" }, mine).then(() => {
+        running = false;
+        update();
+        run();
+      });
+    } else if (mode === "attack") strikeAtIt();
+    else if (mode) return true;
+    else if (game().horde.on) paused || !running ? resume() : pause();
+    else if (!running) {
+      read = null;
+      act(H.pass(game()));
+    }
+    return true;
+  }
+  // At the start of the person's turn, one undo goes back over all that the horde did.
+  function undo(record) {
+    if (!here() || game().horde.on || !record.at) return null;
+    if (!record.toldAt(record.at - 1).some((each) => each.what === "sleep")) return null;
+    const start = H.turnStart(record);
+    return start == null ? null : () => record.goTo(start);
+  }
+
+  /* ---- Its cards and its piles ---- */
+
+  S.layer.addEventListener("click", (e) => {
+    if (!here()) return;
+    const card = e.target.closest(".mz-card"),
+      pile = e.target.closest(".mz-spot")?.dataset.pile;
+    if (card)
+      return void (X.aim(card.dataset.horde) || (card.dataset.in !== "library" && PlayBig.show(card.dataset.horde)));
+    if (pile === "graveyard") return buried();
+    if (pile === "library" && !game().horde.on && game().step === "play" && !ended) {
+      if (mode === "attack") setMode(((attack = null), null));
+      else if (!mode) declare();
+      label();
+    }
+    if (e.target === S.name) menu();
+  });
+  function buried() {
+    const now = game(),
+      list = PlayMenu.make("div", "mz-buried");
+    for (const id of [...theirs(now).graveyard].reverse()) {
+      const one = PlayMenu.make("button", "mz-small");
+      one.type = "button";
+      one.setAttribute("aria-label", PlayWords.nameOf(now, id));
+      one.append(PlayMenu.make("span", "play-face"));
+      PlayImages.fill(one.firstChild, PlayGame.defOf(now, now.cards[id]), 0);
+      one.addEventListener("click", () => (PlayMenu.close(), PlayBig.show(id)));
+      list.append(one);
+    }
+    const { left: x, top: y, width: w, height: h } = S.spots.graveyard.getBoundingClientRect();
+    PlayMenu.open({
+      name: `${t("horde.name")}, ${PlayWords.zone("graveyard")}`,
+      at: { x, y, w, h },
+      under: true,
+      rows: () => [{ title: PlayWords.zone("graveyard") }, { node: list }],
+    });
+  }
+  let many = 1;
+  function menu() {
+    const { left: x, top: y, width: w, height: h } = S.name.getBoundingClientRect(),
+      pace = (name) => ({
+        text: t("horde.pace." + name),
+        stay: true,
+        act: () => ((prefs.pace = name), keep()),
+        node: null,
+      });
+    PlayMenu.open({
+      name: t("horde.name"),
+      at: { x, y, w, h },
+      under: true,
+      focus: true,
+      rows: () => [
+        { title: t("horde.pace") },
+        ...["plain", "fast", "step"].map((name) => {
+          const row = PlayMenu.make("button", "", "");
+          row.type = "button";
+          row.append(PlayMenu.make("span", "", pace(name).text));
+          if (prefs.pace === name) row.setAttribute("aria-current", "true");
+          row.addEventListener("click", () => {
+            prefs.pace = name;
+            keep();
+            PlayMenu.render();
+          });
+          return { node: row };
+        }),
+        { on: prefs.stop, text: t("horde.stop"), change: (on) => ((prefs.stop = on), keep()) },
+        { rule: true },
+        { steps: { text: t("horde.hurt"), value: many, change: (by) => (many = Math.max(1, many + by)) } },
+        { text: plural("horde.hurtN", many, { n: many }), act: () => act({ do: "hit", n: many }) },
+        { rule: true },
+        { text: t("horde.leave"), act: () => act({ do: "leave" }) },
+      ],
+    });
+  }
+
+  // A touch on the table while it plays: on the person's cards it waits, anywhere else
+  // the step that is on its way ends at once.
+  root.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!here() || !running || paused || mode || !game().horde.on) return;
+      if (e.target.closest("button:not(.mz-card), input, .play-menu, .play-note, .play-big")) return;
+      if (reading || e.target.closest(".play-card")) pause();
+      else F.hurry();
+    },
+    true,
+  );
+  let focused = 0;
+  root.addEventListener("focusin", (e) => (focused = e.timeStamp));
+  root.addEventListener(
+    "keydown",
+    (e) => {
+      if (!here()) return;
+      if (e.key === "Escape") {
+        if (!X.cancel() && mode === "attack") (setMode(((attack = null), null)), label());
+        return;
+      }
+      const card = e.target.closest?.(".mz-card, .mz-spot"),
+        nearest = (list, x) =>
+          list.reduce((best, each) => (Math.abs(each.x - x) < Math.abs(best.x - x) ? each : best), list[0]);
+      if (card && e.key === " ") {
+        e.preventDefault();
+        if (card.dataset.horde && card.dataset.in !== "library")
+          PlayBig.isOpen() ? PlayBig.close() : PlayBig.show(card.dataset.horde);
+        return;
+      }
+      if (!e.key.startsWith("Arrow")) return;
+      const theirs_ = [
+        ...S.line().map((item) => ({ el: item.el, x: item.place.x })),
+        ...Object.values(S.spots).map((el) => ({ el, x: el.getBoundingClientRect().left })),
+      ].sort((a, b) => a.x - b.x);
+      if (card) {
+        e.preventDefault();
+        e.stopPropagation();
+        const at = theirs_.findIndex((each) => each.el === card),
+          x = theirs_[at]?.x || 0;
+        if (e.key === "ArrowDown") {
+          const mine = [...T.items]
+            .filter(([id]) => T.zoneOf(id) === "battlefield")
+            .map(([, item]) => ({ el: item.el, x: item.place.x }));
+          if (mine.length) nearest(mine, x).el.focus({ preventScroll: true, focusVisible: true });
+        } else
+          theirs_[at + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0)]?.el.focus({
+            preventScroll: true,
+            focusVisible: true,
+          });
+        // Up from the person's first row, when the table had nowhere to go.
+      } else if (e.key === "ArrowUp" && focused < e.timeStamp && theirs_.length) {
+        const id = document.activeElement?.dataset?.card;
+        if (id && T.zoneOf(id) === "battlefield")
+          nearest(theirs_, T.item(id).place.x).el.focus({ preventScroll: true, focusVisible: true });
+      }
+    },
+    true,
+  );
+
+  // What the horde asks to be thrown away may be in the hand.
+  function touch(id) {
+    if (!here()) return false;
+    if (mode === "choose" && asked.ids.includes(id)) return (act({ do: "answer", ids: [id] }), true);
+    return X.touch(id);
+  }
+  X.idle = idle;
+  Object.assign(PlayModes, {
+    main: touch,
+    tap: touch,
+    dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) : null),
+    dropEnd: () => X.dropEnd(),
+    turn,
+    undo,
+    acted,
+    went,
+    entered,
+    refresh() {
+      write(document.querySelector("#play-mode span"), t(here() ? "horde.name" : "play.alone"));
+      if (here()) label();
+    },
+    resized() {
+      if (!here()) return;
+      S.arrange(true);
+      T.draw(game(), { still: true });
+      S.draw(game(), { still: true });
+      foresee();
+    },
+    shut() {
+      run_++;
+      running = paused = false;
+      mode = attack = ended = null;
+      X.close();
+      PlayResult.close();
+      PlayScene.set(null);
+      S.arrange(false);
+      S.clear();
+    },
+  });
+  // Brought in the middle of a game that already has one.
+  if (PlayUI.isOpen()) entered();
+
+  return {
+    prefs,
+    update,
+    pause,
+    resume,
+    get state() {
+      return { running, paused, mode, ended, reading };
+    },
+  };
+})();

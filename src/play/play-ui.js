@@ -102,6 +102,7 @@ window.PlayUI = (() => {
     let saved = null;
     try {
       saved = await PlayStore.get(deck);
+      await PlayModes.ready(saved);
     } catch (error) {
       trouble(error);
     }
@@ -143,6 +144,7 @@ window.PlayUI = (() => {
     if (still || record.length || record.game.step === "play" || T.isCalm()) T.draw(record.game, { still: true });
     else await arrive();
     PlayKeys.rove();
+    PlayModes.entered?.();
     root.focus({ preventScroll: true });
     if (other) PlayNote.show(t("play.otherDeck"), { button: t("play.restart"), act: restart, stay: true });
     save();
@@ -167,7 +169,10 @@ window.PlayUI = (() => {
     T.draw(
       {
         ...game,
-        seats: [{ ...game.seats[0], zones: { ...zones, library: [...zones.hand, ...zones.library], hand: [] } }],
+        seats: [
+          { ...game.seats[0], zones: { ...zones, library: [...zones.hand, ...zones.library], hand: [] } },
+          ...game.seats.slice(1),
+        ],
       },
       { still: true },
     );
@@ -204,6 +209,7 @@ window.PlayUI = (() => {
     PlayNote.close();
     scene++;
     busy = false;
+    PlayModes.shut?.();
     record = deck = dealt = null;
     T.clear();
     delete html.dataset.play;
@@ -247,6 +253,7 @@ window.PlayUI = (() => {
     }
     PlayKeys.rove();
     PlayPiles.render();
+    PlayModes.acted?.(told, before);
     if (said("empty")) PlayNote.show(t("play.noMore"));
     // What ends a game for the rules is only said.
     const end = said("limit");
@@ -278,8 +285,9 @@ window.PlayUI = (() => {
     PlayKeys.rove();
     PlayPiles.render();
     PlayMenu.render();
+    PlayModes.went?.();
   }
-  const undo = () => record?.canUndo && go(record.undo);
+  const undo = () => record?.canUndo && go(PlayModes.undo?.(record) || record.undo);
   const redo = () => record?.canRedo && go(record.redo);
   function restart() {
     const at = record.at;
@@ -352,6 +360,7 @@ window.PlayUI = (() => {
     $id("play-undo").disabled = !record.canUndo;
     $id("play-redo").disabled = !record.canRedo;
     PlayOpening.render();
+    PlayModes.refresh?.();
   }
 
   /* ---- Tokens ---- */
@@ -489,6 +498,7 @@ window.PlayUI = (() => {
     T.measure();
     T.look({ k: 1, x: 0, y: 0 });
     T.draw(record.game, { still: true });
+    PlayModes.resized?.();
     clearTimeout(turning);
     turning = setTimeout(keep, 300);
   });

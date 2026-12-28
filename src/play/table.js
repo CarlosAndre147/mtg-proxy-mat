@@ -51,7 +51,7 @@ window.PlayTable = (() => {
     if (inset) field.w = Math.max(200, W - inset - field.x - 16);
     boxes = { how, W, H, touch };
     Object.assign(field, {
-      lanes: how === "lying" ? 2 : 3,
+      lanes: Number(root.dataset.lanes) || (how === "lying" ? 2 : 3),
       card: how === "wide" ? between(120, H * 0.17, 240) : how === "lying" ? 116 : between(100, W * 0.27, 190),
       least: how === "wide" ? 54 : 40,
     });

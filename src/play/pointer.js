@@ -75,6 +75,8 @@ window.PlayPointer = (() => {
   }
   // The action of letting go here, or null for a place that takes nothing.
   function actionAt(id, x, y) {
+    const other = PlayModes.dropAt?.(id, x, y);
+    if (other) return other;
     const game = PlayUI.game,
       from = T.zoneOf(id),
       card = game.cards[id],
@@ -229,6 +231,8 @@ window.PlayPointer = (() => {
     root.classList.remove("is-dragging");
     T.endPreview();
     T.release(id);
+    PlayModes.dropEnd?.();
+    if (drop?.run) return void (T.draw(PlayUI.game), drop.run());
     if (drop?.action) PlayUI.act(drop.action);
     else T.draw(PlayUI.game);
   }
@@ -248,6 +252,7 @@ window.PlayPointer = (() => {
     M.main(id);
   }
   function tap(id, e) {
+    if (PlayModes.tap?.(id)) return;
     const zone = T.zoneOf(id);
     if (PlayUI.game.step === "opening" && zone === "hand") return PlayOpening.choose(id) || PlayBig.show(id);
     if (["library", "graveyard", "exile"].includes(zone)) return M.main(id);

@@ -2193,6 +2193,7 @@
           <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg><span></span>
         </button>
         <div class="play-opening">
+          <button id="play-mode" type="button" aria-haspopup="dialog"><span data-i18n="play.alone">Alone</span></button>
           <button id="play-options" class="icon-button" type="button" aria-haspopup="dialog" data-i18n-aria="play.options" data-i18n-title="play.options">
             <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>
           </button>
@@ -2206,11 +2207,14 @@
       <script src="src/i18n/play-i18n.js"></script>
       <script src="src/play/random.js"></script>
       <script src="src/play/formats.js"></script>
+      <script src="src/play/keywords.js"></script>
+      <script src="src/play/abilities.js"></script>
       <script src="src/play/cards.js"></script>
       <script src="src/play/game.js"></script>
       <script src="src/play/record.js"></script>
       <script src="src/play/layout.js"></script>
       <script src="src/play/store.js"></script>
+      <script src="src/play/modes.js"></script>
       <script src="src/play/images.js"></script>
       <script src="src/play/words.js"></script>
       <script src="src/play/table.js"></script>
@@ -2225,6 +2229,21 @@
       <script src="src/play/pointer.js"></script>
       <script src="src/play/keys.js"></script>
       <script src="src/play/play-ui.js"></script>
+    </template>
+    <!-- Somebody on the other side of the table: only when it is chosen (src/play/modes.js). -->
+    <template data-later="play-horde">
+      <link rel="stylesheet" href="src/styles/play-modes.css" />
+      <script src="src/i18n/modes-i18n.js"></script>
+      <script src="src/play/combat.js"></script>
+      <script src="src/play/horde-cards.js"></script>
+      <script src="src/play/horde.js"></script>
+      <script src="src/modes/film.js"></script>
+      <script src="src/modes/scene.js"></script>
+      <script src="src/modes/stage.js"></script>
+      <script src="src/modes/fight.js"></script>
+      <script src="src/modes/result.js"></script>
+      <script src="src/modes/horde-ui.js"></script>
+      <script src="src/modes/setup.js"></script>
     </template>
     <script>
       if (/^#play\b/.test(location.hash))

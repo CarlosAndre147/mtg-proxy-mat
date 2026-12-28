@@ -2,14 +2,15 @@
  * at the end of index.html when somebody is about to play, so the table does not wait
  * for them. By the address (#play) they are already in the page. */
 window.PlayDoor = (() => {
-  const template = document.querySelector('[data-later="play"]');
+  // Looked for when it is needed: served from the source, this file runs before the template is read.
+  const later = () => document.querySelector('[data-later="play"]');
   let coming = null,
     opening = false;
 
   function bring() {
     if (window.PlayUI) return Promise.resolve();
     coming ||= new Promise((resolve, reject) => {
-      const parts = document.importNode(template.content, true),
+      const parts = document.importNode(later().content, true),
         files = [...parts.querySelectorAll("script[src], link")];
       const waits = files.map(
         (file) =>

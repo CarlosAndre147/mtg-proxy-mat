@@ -1,0 +1,501 @@
+/* ---- Somebody on the other side of the table ---- */
+
+/* A second mat laid beyond the person's, sewn like it (the same seam). What is printed on it
+ * is the place: pictures made by scripts/mode-scenes.mjs. The person's mat is not styled
+ * here, and nothing that has to be read depends on its colour. */
+.mz-far {
+  --edge: 11px;
+  --corner: 20px;
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  overflow: clip;
+  border: var(--edge) solid #14181a;
+  border-image: url("/img/playmat-seam.webp") 80 / var(--corner) round;
+  border-radius: var(--corner);
+  background: #1c1f1c;
+  box-shadow:
+    0 1px 0 1px rgb(4 12 15 / 0.45),
+    0 3px 5px rgb(4 12 15 / 0.32),
+    0 8px 18px rgb(4 12 15 / 0.2);
+}
+@media (max-width: 999px) and (min-height: 501px) {
+  .mz-far {
+    --edge: 8px;
+    --corner: 15px;
+  }
+}
+@media (max-width: 760px), (max-height: 500px) {
+  .mz-far {
+    --edge: 5px;
+    --corner: 10px;
+  }
+}
+.mz-far > * {
+  position: absolute;
+  inset: 0;
+}
+
+/* The horde: a graveyard at night. The same ground lit by the moon and by the first sun;
+ * the second one shows as its library runs out. */
+[data-scene="horde"] .mz-ground {
+  background: url("/img/modes/horde-night.webp") 50% 50% / 640px 640px;
+}
+[data-scene="horde"] .mz-ground.is-dawn {
+  background-image: url("/img/modes/horde-dawn.webp");
+  opacity: var(--dawn, 0);
+  transition: opacity 1.4s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+/* Mist over the ground and under the cards, thicker the closer its next attack is to what
+ * the person has left. Two sheets of it drift at different paces. */
+[data-scene="horde"] .mz-mist {
+  opacity: var(--threat, 0.25);
+  transition: opacity 0.9s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.mz-mist > i {
+  position: absolute;
+  inset: 0 -768px 0 0;
+  background: url("/img/modes/mist.webp") 0 100% / 768px 100%;
+  animation: mz-drift 90s linear infinite;
+  will-change: transform;
+}
+.mz-mist > i + i {
+  background-position: 310px 100%;
+  animation-duration: 57s;
+  animation-direction: reverse;
+  opacity: 0.7;
+}
+@keyframes mz-drift {
+  to {
+    transform: translateX(-768px);
+  }
+}
+/* The end. Won, the sun is up and the mist is gone; lost, the night closes. */
+[data-end="won"] .mz-mist {
+  opacity: 0;
+  transition-duration: 2.4s;
+}
+[data-end="won"] .mz-ground.is-dawn {
+  transition-duration: 2.4s;
+}
+[data-end="lost"] .mz-ground.is-dawn {
+  opacity: 0;
+}
+[data-end="lost"] .mz-mist {
+  opacity: 1;
+}
+
+/* ---- Its cards ---- */
+
+.mz-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mz-stage > * {
+  pointer-events: auto;
+}
+.play .mz-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 200px;
+  min-height: 0;
+  aspect-ratio: 63 / 88;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  contain: layout style;
+  outline: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.mz-card .play-turned,
+.mz-card .play-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mz-card .play-face {
+  box-shadow:
+    0 0 0 calc(0.75px / var(--s, 1)) rgb(255 255 255 / 0.2),
+    0 1px 2px rgb(8 12 14 / 0.6),
+    0 4px 9px rgb(8 12 14 / 0.34);
+}
+/* On its way to the person it is higher over the table. */
+.mz-card[data-in="stack"] .play-face {
+  box-shadow:
+    0 3px 5px rgb(8 18 22 / 0.4),
+    0 22px 34px rgb(8 18 22 / 0.42);
+}
+.mz-card:is(.is-target, .is-aimed, :focus-visible)::after,
+.mz-spot:is(.is-target, :focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: calc(-3px / var(--s, 1));
+  border: calc(2.5px / var(--s, 1)) solid var(--accent);
+  border-radius: 5.5% / 4.2%;
+  pointer-events: none;
+}
+/* The ones the creature that was picked may go at. */
+.mz-card.is-open:not(.is-target, .is-aimed)::after {
+  content: "";
+  position: absolute;
+  inset: calc(-3px / var(--s, 1));
+  border: calc(2px / var(--s, 1)) dashed var(--printed);
+  border-radius: 5.5% / 4.2%;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .mz-card:not([data-in="library"], .is-target, .is-aimed, .is-open):hover::after {
+    content: "";
+    position: absolute;
+    inset: calc(-2px / var(--s, 1));
+    border: calc(1.5px / var(--s, 1)) solid var(--printed);
+    border-radius: 5.2% / 3.9%;
+    pointer-events: none;
+  }
+}
+.mz-card[data-in="library"],
+.mz-card[data-in="graveyard"] {
+  pointer-events: none;
+}
+
+/* A cut from corner to corner: this one dies. On both sides, and never by colour alone. */
+:is(.mz-card, .play-card).mz-dies::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: 4.6% / 3.3%;
+  background:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - 2.2px / var(--s, 1)),
+      #14110a calc(50% - 2.2px / var(--s, 1)) calc(50% - 1.2px / var(--s, 1)),
+      #ff9d86 calc(50% - 1.2px / var(--s, 1)) calc(50% + 1.2px / var(--s, 1)),
+      #14110a calc(50% + 1.2px / var(--s, 1)) calc(50% + 2.2px / var(--s, 1)),
+      transparent calc(50% + 2.2px / var(--s, 1))
+    ),
+    rgb(10 14 16 / 0.42);
+  pointer-events: none;
+}
+/* While something is being decided, what has no part in it steps back. */
+.is-fighting .play-card[data-in="battlefield"]:not(.mz-can) .play-face > img {
+  filter: brightness(0.5);
+}
+
+/* ---- Its two piles ---- */
+
+.play .mz-spot {
+  position: absolute;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4.6% / 3.3%;
+  background: none;
+  cursor: pointer;
+}
+.mz-spot.is-empty {
+  --mark: linear-gradient(var(--printed-2) 0 0);
+  background:
+    var(--mark) 0 0 / 10px 1px,
+    var(--mark) 0 0 / 1px 10px,
+    var(--mark) 100% 0 / 10px 1px,
+    var(--mark) 100% 0 / 1px 10px,
+    var(--mark) 0 100% / 10px 1px,
+    var(--mark) 0 100% / 1px 10px,
+    var(--mark) 100% 100% / 10px 1px,
+    var(--mark) 100% 100% / 1px 10px;
+  background-repeat: no-repeat;
+}
+.mz-spot::after {
+  --s: 1;
+}
+/* What is left of its library is its life, as large as the person's. */
+.mz-count {
+  padding: 0.14em 0.36em 0.02em;
+  border-radius: 2px;
+  background: #14110a;
+  color: #f4f2e6;
+  box-shadow: 0 0 0 1px #f4f2e6;
+  font-size: clamp(17px, 2.1vw, 30px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mz-count:empty {
+  display: none;
+}
+[data-pile="graveyard"] .mz-count {
+  align-self: end;
+  margin-bottom: -8px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.play .mz-name {
+  position: absolute;
+  z-index: 70;
+  margin: 0;
+  text-align: center;
+  color: #d9dccb;
+}
+.mz-name[hidden] {
+  display: none;
+}
+
+/* ---- Numbers that come before, and after, a blow ---- */
+
+.mz-ahead,
+.mz-lost {
+  position: absolute;
+  z-index: 1400;
+  translate: -50% -100%;
+  padding: 0.1em 0.45em 0;
+  border-radius: 2px;
+  background: #14110a;
+  color: #f4f2e6;
+  box-shadow: 0 0 0 1px #f4f2e6;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mz-lost {
+  z-index: 1401;
+  background: #a52a15;
+  color: #fff;
+  box-shadow: 0 0 0 1px #14110a;
+  font-size: 20px;
+}
+.mz-ahead[hidden] {
+  display: none;
+}
+
+/* While it plays by itself the button only offers to stop it. */
+.play #play-next.is-running {
+  border: 1.5px solid var(--border);
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+/* ---- Choosing who is on the other side ---- */
+
+.mz-picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px 4px 8px;
+}
+.play .play-menu .mz-picks button {
+  display: grid;
+  grid-template-rows: auto auto;
+  justify-items: start;
+  gap: 6px;
+  height: auto;
+  padding: 6px 6px 8px;
+  border: 1.5px solid var(--rule);
+  border-radius: 3px;
+  text-align: left;
+}
+.play .play-menu .mz-picks button[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--accent);
+  font-weight: 700;
+}
+.mz-picks i {
+  display: block;
+  width: 100%;
+  height: 54px;
+  border-radius: 2px;
+  background: #2b3032 url("/img/playmat-knit.webp") 0 0 / 128px 128px;
+}
+.mz-picks [data-kind="horde"] i {
+  background: url("/img/modes/horde-night.webp") 30% 40% / 260px 260px;
+}
+.mz-levels {
+  display: grid;
+  padding: 0 0 4px;
+}
+.play .play-menu .mz-levels button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1px;
+  height: auto;
+  min-height: 46px;
+  padding-block: 5px;
+}
+.mz-levels small {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+.mz-best {
+  margin: 4px 10px 8px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+@media (max-width: 760px) and (min-height: 501px) {
+  .play #play-mode {
+    flex: none;
+    width: 86px;
+    font-size: 13.5px;
+  }
+  .play #play-mode ~ #play-keep {
+    width: 46%;
+  }
+}
+
+/* ---- Its graveyard, opened ---- */
+
+.mz-buried {
+  display: grid;
+  grid-template-columns: repeat(4, 72px);
+  gap: 6px;
+  padding: 4px 8px 8px;
+}
+.play .play-menu .mz-buried .mz-small {
+  display: block;
+  width: 72px;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.mz-small .play-face {
+  display: block;
+}
+.mz-small .play-name {
+  font-size: 10px;
+}
+
+/* ---- The end, written where the horde was ---- */
+
+.mz-result {
+  position: absolute;
+  z-index: 1200;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 22px;
+  padding: 14px 18px 14px;
+  background: var(--paper-fill);
+  color: var(--ink);
+  box-shadow: var(--lifted);
+  animation: mz-laid 0.42s cubic-bezier(0.3, 0.7, 0.2, 1) 0.9s backwards;
+}
+@keyframes mz-laid {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+  }
+}
+.mz-result h3 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.15;
+}
+.mz-result-turn {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.mz-result p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.mz-result-told {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+  color: var(--ink-2);
+}
+.mz-result-told p:first-child {
+  color: var(--ink);
+}
+.mz-result-chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 84px;
+  max-height: 150px;
+  overflow: visible;
+}
+.mz-result-chart text {
+  fill: var(--ink-2);
+  font-size: 11.5px;
+}
+.mz-result-chart .is-life {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.mz-result-chart .is-cards {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 2;
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+}
+.mz-result-chart .is-rule {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+.mz-result-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.play .mz-result-buttons button {
+  min-height: 40px;
+  padding: 4px 14px;
+}
+.play .mz-result-buttons button:not(.primary) {
+  border: 1.5px solid var(--field-edge);
+  color: var(--ink);
+}
+@media (max-width: 760px), (max-height: 500px) {
+  .mz-result {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 12px;
+  }
+  .mz-result-chart {
+    display: none;
+  }
+  .mz-result h3 {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mz-mist > i {
+    animation: none;
+  }
+  .mz-card {
+    transition: none !important;
+  }
+  .mz-result {
+    animation: none;
+  }
+  [data-scene="horde"] .mz-ground.is-dawn,
+  [data-scene="horde"] .mz-mist {
+    transition-duration: 0.14s;
+  }
+}
