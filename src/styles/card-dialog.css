@@ -308,11 +308,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.32s ease-out;
-}
-.thumb-img img.is-loaded {
-  opacity: 1;
 }
 .thumb-img .card-mark {
   position: absolute;
@@ -376,6 +371,32 @@
 .thumb-empty {
   grid-column: 1 / -1;
   color: var(--muted);
+}
+
+/* The editions while they are looked up: the lines and places the list will have. */
+.thumb-picker.is-coming {
+  pointer-events: none;
+}
+.is-coming .thumb-heading {
+  min-width: 150px;
+  min-height: 1lh;
+  background: linear-gradient(var(--slot), var(--slot)) 0 50% / 150px 0.72em no-repeat;
+}
+.thumb-picker.is-coming .thumb-search {
+  background: var(--slot);
+  box-shadow: none;
+}
+/* Beside the search or alone, the line is as tall. */
+@media (min-width: 521px) {
+  .thumb-printing-picker .thumb-heading {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+  }
+}
+.is-coming .thumb-item::after {
+  content: "";
+  height: calc(2 * 1.35em);
 }
 
 /* ---- Adding a card, help ---- */

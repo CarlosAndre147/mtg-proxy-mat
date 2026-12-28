@@ -58,7 +58,6 @@
   max-width: none;
   border-radius: 0;
   transform: translate(-50%, -13%);
-  transition: opacity 0.2s;
 }
 .deck-stack {
   position: relative;

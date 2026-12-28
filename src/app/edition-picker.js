@@ -17,21 +17,25 @@ const thumbUrl = (p, side = 0) =>
 
 function createPickerImageLoader(root) {
   const states = new Map(),
+    held = new Map(), // address -> a picture of the list before this one
     queue = new Set();
   let active = 0,
     disposed = false,
     frame = 0;
   const clearSource = (state) => {
-    state.img.classList?.remove("is-loaded", "is-failed");
+    window.Slots?.end(state.img.parentElement);
+    state.img.classList?.remove("is-loaded", "is-failed", "is-instant");
     state.img.removeAttribute("src");
     if (state.objectURL) URL.revokeObjectURL(state.objectURL);
-    state.objectURL = null;
+    state.objectURL = state.shown = null;
   };
   const visible = (state, near) => {
     if (near && !state.near) state.failed = false;
     state.near = near;
-    if (near) queue.add(state);
-    else {
+    if (near) {
+      queue.add(state);
+      if (!state.objectURL) window.Slots?.wait(state.img.parentElement);
+    } else {
       queue.delete(state);
       state.controller?.abort();
       clearSource(state);
@@ -45,7 +49,7 @@ function createPickerImageLoader(root) {
       if (
         !state.near ||
         state.controller ||
-        state.objectURL ||
+        state.shown === state.url ||
         state.failed ||
         !states.has(state.img)
       )
@@ -67,10 +71,14 @@ function createPickerImageLoader(root) {
             !states.has(state.img)
           )
             return;
+          const before = state.objectURL;
           state.objectURL = URL.createObjectURL(blob);
-          state.img.classList?.remove("is-loaded", "is-failed");
+          state.shown = state.url;
+          // The one it takes the place of stays until then.
+          if (!before) state.img.classList?.remove("is-loaded", "is-failed");
           state.img.src = state.objectURL;
           await state.img.decode();
+          if (before) URL.revokeObjectURL(before);
         } catch (error) {
           state.failed =
             error.name !== "AbortError" && !controller.signal.aborted;
@@ -88,7 +96,7 @@ function createPickerImageLoader(root) {
           if (
             !state.failed &&
             state.near &&
-            !state.objectURL &&
+            state.shown !== state.url &&
             !disposed &&
             states.has(state.img)
           )
@@ -144,35 +152,66 @@ function createPickerImageLoader(root) {
     root.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
   }
+  const letGo = () => {
+    held.forEach(clearSource);
+    held.clear();
+  };
   const reset = () => {
     observer?.disconnect();
+    letGo();
     for (const state of states.values()) {
       state.controller?.abort();
-      clearSource(state);
+      if (state.objectURL && state.shown === state.url) held.set(state.url, state);
+      else clearSource(state);
     }
     states.clear();
     queue.clear();
   };
+  const follow = (state) => {
+    states.set(state.img, state);
+    if (observer) observer.observe(state.img);
+    else schedule();
+  };
+  function watch(img, url) {
+    if (!url || disposed) return;
+    img.loading = "eager"; // Explicit viewport gating replaces browser prefetch heuristics.
+    img.decoding = "async";
+    follow({
+      img,
+      url,
+      near: false,
+      failed: false,
+      objectURL: null,
+      shown: null, // the address of what it shows
+      controller: null,
+    });
+  }
+  // The picture of an address, which is the very one of the list before when it was
+  // there. One of `alike` stands for it while it does not come.
+  function picture(url, alike = []) {
+    const from = [url, ...alike].find((one) => held.has(one));
+    if (from) {
+      const state = held.get(from);
+      held.delete(from);
+      state.url = url;
+      state.failed = false;
+      follow(state);
+      return state.img;
+    }
+    const img = document.createElement("img");
+    img.alt = "";
+    watch(img, url);
+    return img;
+  }
   return {
-    watch(img, url) {
-      if (!url || disposed) return;
-      img.loading = "eager"; // Explicit viewport gating replaces browser prefetch heuristics.
-      img.decoding = "async";
-      states.set(img, {
-        img,
-        url,
-        near: false,
-        failed: false,
-        objectURL: null,
-        controller: null,
-      });
-      if (observer) observer.observe(img);
-      else schedule();
-    },
+    watch,
+    picture,
+    letGo,
     reset,
     destroy() {
       disposed = true;
       reset();
+      letGo();
       if (frame) cancelAnimationFrame(frame);
       root.removeEventListener("focusin", onFocus);
       if (!observer) {
@@ -349,13 +388,13 @@ function mountPicker(
       : null;
   if (!moreObserver)
     root.addEventListener("scroll", maybeAppend, { passive: true });
-  const groups = [
-    ...(artGroups || items.map((_, i) => ({ indices: [i] }))),
-  ].sort(
-    (a, b) =>
-      Number(b.indices.includes(selected)) -
-      Number(a.indices.includes(selected)),
-  );
+  const inOrder = (list) =>
+    [...list].sort(
+      (a, b) =>
+        Number(b.indices.includes(selected)) -
+        Number(a.indices.includes(selected)),
+    );
+  let groups = inOrder(artGroups || items.map((_, i) => ({ indices: [i] })));
   // Back to the first images: the list itself, or its place in the page that
   // scrolls when the list does not.
   const toStart = () => {
@@ -363,10 +402,11 @@ function mountPicker(
     else panel.scrollIntoView({ block: "start" });
   };
   // With a single artwork there is nothing to choose in the first step.
-  const soleArt =
+  const onlyArt = () =>
     artGroups && groups.length === 1 && groups[0].indices.length > 1
       ? groups[0]
       : null;
+  let soleArt = onlyArt();
   const enter = (group) => {
     activeGroup = group;
     if (group.frames.length === 1) activeFrame = group.frames[0];
@@ -443,11 +483,13 @@ function mountPicker(
         btn.dataset.printIndex = String(i);
         btn.title = item.title || "";
         mark(btn, i);
-        const img = document.createElement("img"),
-          imgBox = node("span", "thumb-img");
-        img.alt = "";
-        imageLoader.watch(img, item.thumb);
-        imgBox.append(img);
+        const imgBox = node("span", "thumb-img");
+        imgBox.append(
+          imageLoader.picture(
+            item.thumb,
+            indices.map((one) => items[one].thumb),
+          ),
+        );
         if (item.low) imgBox.append(markElement("low"));
         if (item.badge) statusMark(imgBox, item.badge);
         const captions = styleView
@@ -492,6 +534,7 @@ function mountPicker(
       row.indices.some((i) => revealSet.has(i)),
     );
     appendBatch(Math.max(minimum, revealAt + 1));
+    imageLoader.letGo();
     if (!sentinel.hidden) moreObserver?.observe(sentinel);
     if (!buttons.length)
       list.append(node("p", "thumb-empty", t("picker.noEditions")));
@@ -632,6 +675,21 @@ function mountPicker(
       sortRows();
       markSharpest();
     },
+    // The same editions, now that it is known which of them are sharper.
+    regroup(list, index) {
+      if (isInside()) return;
+      const told = (all) => JSON.stringify(all.map((g) => [g.indices, g.frames]));
+      const next = inOrder(list);
+      if (index === selected && told(next) === told(groups)) return;
+      selected = index;
+      groups = next;
+      soleArt = onlyArt();
+      activeGroup = activeFrame = null;
+      if (soleArt) enter(soleArt);
+      const top = root.scrollTop;
+      paint({ minimum: rendered });
+      root.scrollTop = top;
+    },
     // Another edition is in use now.
     select(index) {
       selected = index;
@@ -646,6 +704,20 @@ function mountPicker(
       panel.remove();
     },
   };
+}
+
+// The picker while the editions are looked up: the same lines, and places for the
+// first images.
+function mountPickerPlaces(host) {
+  const panel = document.createElement("div"),
+    steps = ["artStep", "styleStep", "editionStep"].map((key) => `<span>${t("picker." + key)}</span>`);
+  panel.className = "thumb-picker thumb-printing-picker is-coming";
+  panel.inert = true;
+  panel.innerHTML = `<div class="thumb-picker-head"><div class="thumb-path">${steps.join("")}</div>
+    <span class="thumb-heading"></span><input class="thumb-search" disabled></div>
+    <div class="thumb-picker-list">${'<div class="thumb-item"><span class="thumb-img"></span></div>'.repeat(6)}</div>`;
+  host.replaceChildren(panel);
+  panel.querySelectorAll(".thumb-img").forEach((place) => window.Slots?.wait(place));
 }
 
 // One choice among images: resolves with the chosen index, or null when the

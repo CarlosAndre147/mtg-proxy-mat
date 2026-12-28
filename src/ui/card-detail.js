@@ -172,8 +172,47 @@ window.CardDetail = (() => {
     picker?.destroy();
     picker = null;
   }
-  // `at` opens it again in the step it was, and where the list was.
-  function mountEditions(at = 0) {
+  // A card imported with its exact edition only learns the others now.
+  function findEditions(here, wait) {
+    dropPicker();
+    mountPickerPlaces(host);
+    const note = document.createElement("p");
+    note.className = "sr-only";
+    note.setAttribute("role", "status");
+    note.textContent = t("main.loadingEditions");
+    host.append(note);
+    pickerTimer = setTimeout(async () => {
+      try {
+        await completePrintCatalog(here);
+      } catch {
+        if (card === here && note.isConnected) tellMissing();
+        return;
+      }
+      SessionUI.changed();
+      if (card === here && dialog.open) mountEditions();
+    }, wait);
+  }
+  // Only the edition in use, and a way to ask for the others again.
+  function tellMissing() {
+    const note = document.createElement("p"),
+      again = document.createElement("button");
+    mountPicked();
+    note.className = "field-hint";
+    note.setAttribute("role", "status");
+    again.type = "button";
+    again.textContent = t("main.tryAgain");
+    again.addEventListener("click", () => mountEditions());
+    note.append(t("main.moreEditionsFailed"), " ", again);
+    host.append(note);
+  }
+  // `at` opens it again in the step it was, and where the list was. Passing by with
+  // the arrows should not ask for the editions of every card.
+  function mountEditions(at = 0, wait = 0) {
+    if (card.catalogPartial) return findEditions(card, wait);
+    mountPicked(at);
+    sortBySharpness(card);
+  }
+  function mountPicked(at = 0) {
     const held = document.activeElement === ownBack,
       list = () => scroller() || host.querySelector(".thumb-picker-list"),
       top = at ? list()?.scrollTop : 0;
@@ -200,30 +239,6 @@ window.CardDetail = (() => {
     });
     if (top) list().scrollTop = top;
     if (held && ownBackField.isConnected) ownBack.focus({ preventScroll: true });
-    // A card imported with its exact edition only learns the others now.
-    if (!card.catalogPartial) return sortBySharpness(here);
-    const note = document.createElement("p");
-    note.className = "field-hint";
-    note.setAttribute("role", "status");
-    note.textContent = t("main.loadingEditions");
-    host.append(note);
-    pickerTimer = setTimeout(async () => {
-      try {
-        await completePrintCatalog(here);
-      } catch {
-        if (card === here && note.isConnected) {
-          note.textContent = t("main.moreEditionsFailed");
-          const again = document.createElement("button");
-          again.type = "button";
-          again.textContent = t("main.tryAgain");
-          again.addEventListener("click", () => mountEditions());
-          note.append(" ", again);
-        }
-        return;
-      }
-      SessionUI.changed();
-      if (card === here && dialog.open) mountEditions();
-    }, 350);
   }
 
   // Sharpest first, once known. Someone already choosing keeps their place.
@@ -233,7 +248,13 @@ window.CardDetail = (() => {
     if (card !== here || side !== face || !dialog.open) return;
     if (host.contains(document.activeElement) || picker?.entered())
       picker?.markSharpest();
-    else mountEditions();
+    else regroup();
+  }
+  // The same list, with its images in the order known now.
+  function regroup() {
+    if (!picker || shown !== card.prints) return mountEditions();
+    const { artGroups, selected } = printingChoices(card, side);
+    picker.regroup(artGroups, selected);
   }
 
   // The full catalog may arrive after the picker was made and put the
@@ -286,7 +307,7 @@ window.CardDetail = (() => {
 
   /* ---- Opening, walking, closing ---- */
 
-  function show(next, face = next === card ? side : 0) {
+  function show(next, face = next === card ? side : 0, wait = 0) {
     CustomArtUI.close();
     card = next;
     side = face;
@@ -294,7 +315,7 @@ window.CardDetail = (() => {
     render();
     showImage();
     toTop();
-    mountEditions();
+    mountEditions(0, wait);
   }
   function open(next) {
     if (!next || !cards.includes(next)) return;
@@ -307,7 +328,7 @@ window.CardDetail = (() => {
     const next = gridOrder[gridOrder.indexOf(card) + by];
     if (!next) return;
     const from = document.activeElement;
-    show(next);
+    show(next, 0, 350);
     if (!from?.isConnected || from.disabled || !dialog.contains(from))
       dialog.focus({ preventScroll: true });
   }
@@ -595,7 +616,7 @@ window.CardDetail = (() => {
     showImage();
     // Someone going through the editions keeps their place in the list.
     if (host.contains(document.activeElement)) markInUse();
-    else mountEditions();
+    else regroup();
   }
   // While decks load, the open card can be read and closed, not changed.
   new MutationObserver(() => {

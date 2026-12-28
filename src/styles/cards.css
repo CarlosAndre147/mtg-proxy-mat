@@ -97,52 +97,59 @@
   height: 100%;
   object-fit: cover;
   border-radius: inherit;
-  opacity: 0;
-  transition: opacity 0.32s ease-out;
 }
-.card-tile img.is-loaded,
-.card-face img.is-loaded {
+/* A picture is seen once it is whole, and fades in over its place. The one that takes
+ * no time to come is just there (slots.js). */
+:is(.tile-open, .card-face, .thumb-img, .pdf-slot, .found-card-scan, .history-face) > img {
+  opacity: 0;
+  transition: opacity 0.24s ease-out;
+}
+:is(.tile-open, .card-face, .thumb-img, .pdf-slot, .found-card-scan, .history-face)
+  > img.is-loaded:not(.is-failed) {
   opacity: 1;
 }
-.card-tile img.is-failed,
-.card-face img.is-failed {
+.deck-stack > img {
+  transition: opacity 0.24s ease-out;
+}
+.deck-stack.is-waiting > img {
   opacity: 0;
 }
-:is(.card-tile, .card-face, .thumb-img) img.is-instant {
+img.is-instant.is-instant.is-instant {
   transition: none;
 }
-/* While images are on the way, one light crosses all the places in turn (the
- * delay of each comes from deck-ghost.js). */
-:is(.tile-open, .card-face, .thumb-img, .pdf-slot):not(
-    :has(> img:is(.is-loaded, .is-failed))
-  )::before {
+/* A longer wait is lit by the same light in every place, which crosses the window
+ * under what each of them already shows. */
+:is(
+    .tile-open,
+    .card-face,
+    .thumb-img,
+    .pdf-slot,
+    .found-card-scan,
+    .history-face,
+    .deck-stack
+  ).is-lit::before {
   content: "";
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * var(--x, 0px));
+  width: max(50vw, 260px);
   background: linear-gradient(
     100deg,
     transparent 15%,
     var(--slot-shine) 50%,
     transparent 85%
   );
-  transform: translateX(-100%);
-  animation: sheen 2.2s cubic-bezier(0.4, 0.1, 0.6, 0.9) var(--beat, 0ms)
-    infinite;
+  animation: cross 2.2s cubic-bezier(0.4, 0.1, 0.6, 0.9) infinite;
   pointer-events: none;
 }
-.thumb-item:nth-child(4n + 2) {
-  --beat: 110ms;
-}
-.thumb-item:nth-child(4n + 3) {
-  --beat: 220ms;
-}
-.thumb-item:nth-child(4n) {
-  --beat: 330ms;
-}
-@keyframes sheen {
-  55%,
-  100% {
-    transform: translateX(100%);
+@media (prefers-reduced-motion: reduce) {
+  :is(.tile-open, .card-face, .thumb-img, .pdf-slot, .found-card-scan, .history-face, .deck-stack)
+    > img:not(.is-instant) {
+    transition: opacity 0.14s linear !important;
+  }
+  .is-lit::before {
+    display: none;
   }
 }
 

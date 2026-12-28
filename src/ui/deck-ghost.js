@@ -3,28 +3,13 @@
    deck will use, which answers once it is open. */
 window.DeckGhost = (() => {
   "use strict";
-  const PULSE = 2200, // same as in src/styles/cards.css
-    BASIC = /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
+  const BASIC = /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
   const $ = (id) => document.getElementById(id),
     bar = document.querySelector("#deck-section .deck-bar");
   let open = false,
     title = "",
     total = 0,
     tiles = new Map();
-
-  // How many cards fit in a row of the grid now.
-  function columns() {
-    const grid = document.querySelector(".is-opening #ghost-grid, #card-grid"),
-      row = grid?.querySelector(".card-grid"),
-      tracks = row && getComputedStyle(row).gridTemplateColumns;
-    return tracks ? Math.max(1, tracks.split(" ").length) : 8;
-  }
-  // One light crosses the whole table from the left: each place answers a bit
-  // after the one before it. All follow the same clock, so it goes on
-  // unbroken when the real tiles take the place of these.
-  let cols = 8;
-  const beat = (place, across = cols, now = performance.now()) =>
-    `${Math.round((place % across) * 110 + (Math.floor(place / across) % 8) * 70 - (now % PULSE) - PULSE)}ms`;
 
   function tileFor(entry) {
     const known = tiles.get(entry);
@@ -34,21 +19,20 @@ window.DeckGhost = (() => {
     tile.className = "card-tile";
     box.className = "tile-open";
     tile.append(box);
+    Slots.wait(box);
     tiles.set(entry, tile);
     return tile;
   }
   // `cardOf` gives the card of an entry once they are known.
   function draw(entries, cardOf = () => null) {
     const items = entries.map((entry) => ({
-        entry,
-        section: entry.section,
-        qty: entry.qty,
-        card: cardOf(entry) || {
-          type_line: BASIC.test(entry.name) ? "Basic Land" : "Card",
-        },
-      })),
-      now = performance.now();
-    cols = columns();
+      entry,
+      section: entry.section,
+      qty: entry.qty,
+      card: cardOf(entry) || {
+        type_line: BASIC.test(entry.name) ? "Basic Land" : "Card",
+      },
+    }));
     total = items.reduce((n, item) => n + item.qty, 0);
     if (total) WorkbenchUI.expect(items);
     $("ghost-grid").replaceChildren(
@@ -65,11 +49,7 @@ window.DeckGhost = (() => {
         name.textContent = t("main.section." + group.key);
         label.append(name, count);
         row.append(
-          ...group.cards.map(({ entry }, place) => {
-            const tile = tileFor(entry);
-            tile.style.setProperty("--beat", beat(place, cols, now));
-            return tile;
-          }),
+          ...group.cards.map(({ entry }) => tileFor(entry)),
         );
         section.append(label, row);
         return section;
@@ -106,19 +86,20 @@ window.DeckGhost = (() => {
   let listed = false;
   function row() {
     if (!open || listed) return null;
-    return TableSketch.deckRow({
+    const line = TableSketch.deckRow({
       title,
       count: total ? plural("main.cards", total, { n: total }) : "",
       active: true,
       check: t("workspace.inPdf"),
     });
+    Slots.wait(line.querySelector(".deck-stack"));
+    return line;
   }
   return {
     show,
     known,
     end,
     row,
-    beat,
     isOpen: () => open,
     listed: () => (listed = true),
   };

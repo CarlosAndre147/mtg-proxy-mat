@@ -94,21 +94,18 @@
     },
     { root: list, rootMargin: "120% 0px" },
   );
+  // Each sheet is in its place at once, with the images that come to it.
   async function fill(place) {
-    if (place.firstChild || place.coming) return;
-    const mine = round,
-      number = +place.value;
-    place.coming = true;
-    const sheet = await SheetsUI.picture(
+    if (place.firstChild) return;
+    const number = +place.value;
+    await SheetsUI.picture(
       pages[number - 1],
       SessionUI.options(),
       number,
       pages.length,
       images.get(number),
+      (sheet) => place.append(sheet),
     );
-    place.coming = false;
-    if (mine === round && place.near) place.append(sheet);
-    else SheetsUI.discard(sheet);
   }
   function tellSheet() {
     // The one in the middle; at either end, the one that ends there.
@@ -180,10 +177,8 @@
     $("proof-name").textContent = SessionUI.pdfName(
       decks.filter((d) => pages.some((p) => p.some((s) => s.deckId === d.id))),
     ).replace(/\.pdf$/, "");
-    // The first sheet waits blank until its cards are on it.
-    const blank = document.createElement("div");
-    blank.className = "pdf-page";
-    pile.append(blank);
+    // The first sheet waits with its places empty until its cards are on it.
+    pile.append(SheetsUI.blank(pages[0], options, 1, pages.length));
     dialog.dataset.state = "making";
     save.disabled = true;
     frame.hidden = true;

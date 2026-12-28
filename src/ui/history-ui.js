@@ -115,8 +115,11 @@ window.HistoryUI = (() => {
     img.decoding = "async";
     img.loading = size === "small" ? "lazy" : "eager";
     img.addEventListener("error", () => img.remove());
-    img.src = `https://cards.scryfall.io/${size}/${side}/${id[0]}/${id[1]}/${id}.jpg`;
     slot.append(img);
+    showImageSource(
+      img,
+      `https://cards.scryfall.io/${size}/${side}/${id[0]}/${id[1]}/${id}.jpg`,
+    );
     return slot;
   }
   function arrow() {

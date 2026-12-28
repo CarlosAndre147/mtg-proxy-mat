@@ -135,7 +135,10 @@ window.TableSketch = (() => {
       );
     if (coming) rows.push(deckRow({ active: true, check }));
     $("session-decks").replaceChildren(...rows);
+    light($("session-decks"));
   }
+  const light = (part) =>
+    part.querySelectorAll(".deck-stack, .tile-open, .pdf-slot").forEach(Slots.wait);
   function drawBar(section, view) {
     // A precon of Commander has one hundred cards.
     const kinds = coming ? [["all", 100, 100]] : kept.kinds,
@@ -181,6 +184,7 @@ window.TableSketch = (() => {
       );
     else if (view === "sheets" && kept.sheets) drawSheets(kept.sheets);
     else if (view === "history") $("deck-history").hidden = false;
+    light(section);
   }
   function drawPaper() {
     if (!shown) return;
