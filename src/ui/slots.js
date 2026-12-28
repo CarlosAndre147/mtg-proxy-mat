@@ -41,6 +41,7 @@ window.Slots = (() => {
     const turn = (Math.max(0, left) / innerWidth) * 0.75 + (Math.max(0, top) / innerHeight) * 0.25;
     slot.style.setProperty("--turn", Math.round(turn * SPREAD) + "ms");
     slot.classList.add("is-arriving");
+    setTimeout(() => slot.classList.remove("is-arriving"), SPREAD + 300);
   }
 
   const isInView = (el) => {
@@ -69,9 +70,6 @@ window.Slots = (() => {
   }
   document.addEventListener("load", arrived, true);
   document.addEventListener("error", arrived, true);
-  document.addEventListener("animationend", ({ target, animationName }) => {
-    if (animationName === "uncover") target.classList.remove("is-arriving");
-  });
 
   // Another picture in a place that already has one, which stays while the wait is
   // short. `first` is a smaller copy that is already here.

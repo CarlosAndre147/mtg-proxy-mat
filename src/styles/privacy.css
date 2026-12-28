@@ -20,7 +20,8 @@
   box-sizing: border-box;
   width: min(480px, calc(100% - 24px));
   padding: 12px 14px;
-  background: var(--paper-fill);
+  /* Without the grain, a picture that browsers would take for the main content (LCP). */
+  background: var(--paper);
   box-shadow: var(--lifted);
   color: var(--ink);
   font-size: 14px;

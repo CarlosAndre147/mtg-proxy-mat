@@ -20,9 +20,9 @@ const MIN_DECKS = 3;
 const COLORS = ["w", "u", "b", "r", "g"];
 // How many decks the list shows at a time (page.js).
 const BATCH = 24;
-// Goes after what a window shows before any scrolling. The browser draws the page once
-// it gets here (the link rel="expect" of generate.cjs).
-const FIRST_SCREEN = '<script id="ready">Slots.watch()</script>';
+// Goes after what a window shows before any scrolling, so the places of the pictures are
+// looked after before the first paint.
+const FIRST_SCREEN = '<script data-first-screen>Slots.watch()</script>';
 
 const esc = (s) =>
   String(s)

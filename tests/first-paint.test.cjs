@@ -38,11 +38,10 @@ test("the first paint has its scripts in the page and asks for the fonts of its 
   const css = fs.readFileSync(path.join(out, asset("style")), "utf8");
   for (const name of PAGES) {
     const html = page(name);
-    assert.match(html, /<link rel="expect" href="#ready" blocking="render">/, name);
-    assert.equal(html.match(/id="ready"/g).length, 1, name);
+    assert.equal(html.match(/<script data-first-screen>/g).length, 1, name);
     assert.ok(html.indexOf("window.Slots=") < html.indexOf("<body"), name);
     assert.ok(html.indexOf("window.Privacy=") > html.indexOf('id="privacy-notice"'), name);
-    for (const [, code] of html.matchAll(/<script(?: id="ready")?>([\s\S]*?)<\/script>/g)) new vm.Script(code);
+    for (const [, code] of html.matchAll(/<script(?: data-first-screen)?>([\s\S]*?)<\/script>/g)) new vm.Script(code);
     for (const [lang, fonts] of [["pt", ["latin"]], ["ru", ["latin", "cyrillic"]]]) {
       const asked = [...page(`${lang}/${name}`).matchAll(/<link rel="preload" href="([^"]+)" as="font"/g)].map((m) => m[1]);
       assert.deepEqual(asked.map((f) => f.match(/overpass-(\w+)\./)[1]), fonts, `${lang}/${name}`);
@@ -75,4 +74,11 @@ test("the lists come written the way page.js would leave them", options, () => {
     const sorted = [...rows].sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1], "pt-BR"));
     assert.deepEqual(rows, sorted);
   }
+});
+
+test("the passage between pages is only asked of Chromium", () => {
+  // WebKit 27.2 crashed on it, together with the prefetch rules of the pages.
+  const css = fs.readFileSync(path.join(__dirname, "../src/styles/passage.css"), "utf8");
+  assert.match(css, /@supports \(-webkit-app-region: drag\) \{\s*@view-transition/);
+  assert.equal(css.match(/@view-transition/g).length, 1);
 });

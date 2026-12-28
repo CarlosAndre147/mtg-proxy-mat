@@ -27,11 +27,12 @@
 }
 /* Those that arrive together are uncovered from the top left down. */
 .slot.is-arriving::before {
-  animation: uncover 0.24s ease-out var(--turn, 0ms) both;
+  opacity: 0;
+  animation: uncover 0.24s ease-out var(--turn, 0ms) backwards;
 }
 @keyframes uncover {
-  to {
-    opacity: 0;
+  from {
+    opacity: 1;
   }
 }
 /* `--x` is how far the place is from where the light comes in. */
@@ -73,10 +74,13 @@
 .slot > img.is-late {
   opacity: 0;
 }
+/* With less motion, a short fade. Everything else is turned off in responsive.css. */
 @media (prefers-reduced-motion: reduce) {
   .slot.is-arriving::before {
-    animation-duration: 0.14s;
-    animation-delay: 0s;
+    animation: uncover 0.14s linear backwards !important;
+  }
+  .slot > .slot-first + img {
+    transition: opacity 0.14s linear !important;
   }
   .slot.is-lit::after {
     display: none;
