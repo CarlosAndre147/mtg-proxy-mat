@@ -68,6 +68,7 @@ A translated card and a custom one are the original scan with other words or ano
 | File | Its part |
 | --- | --- |
 | `src/core/custom-art.js` | Which editions have a window for a picture, where it is on each frame, and what a deck keeps about a custom card |
+| `src/core/card-parts.js` | Tells the parts of a text apart (chapters, loyalty abilities, levels, the two texts of a prototype) and puts them together again as the one text a deck keeps |
 | `src/core/card-places.js` | Where the names, type lines and text boxes are on sagas, split cards, battles and the other layouts |
 | `src/core/half-windows.js` | The windows of the cards with two halves on one image, one for the picture of each half, and the glass of the Rooms |
 | `src/core/card-scan.js`, `text-scan.js`, `walker-scan.js` | Find the art window, the printed letters and the loyalty costs in a scan, and take the ink out leaving the paper behind it |
@@ -81,7 +82,7 @@ A translated card and a custom one are the original scan with other words or ano
 | `src/app/card-painter.js`, `card-text-box.js`, `walker-box.js`, `card-credit.js`, `helper-cards.js` | Write the new words on the cleared scan |
 | `src/app/custom-art.js`, `art-photos.js` | Make the finished card from what the deck keeps, and store the pictures |
 | `src/ui/screens.js` | When the open card takes the whole screen of a phone, upright or lying down |
-| `src/ui/custom-art-ui.js`, `symbol-field.js`, `file-drop.js` | The editor, its text field with symbols, and dropped or pasted files |
+| `src/ui/custom-art-ui.js`, `part-fields.js`, `symbol-field.js`, `file-drop.js` | The editor, a field for each part of the text, the field with symbols they are made of, and dropped or pasted files |
 
 Frames drawn for a set need a mold, and [card-frames.md](card-frames.md) says how one is made.
 

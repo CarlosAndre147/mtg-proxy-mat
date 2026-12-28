@@ -1450,15 +1450,30 @@
               <button id="art-text-reset" type="button" data-i18n="art.resetText" hidden>
                 Restore
               </button>
-              <div
-                id="art-text"
-                class="symbol-field"
-                contenteditable="true"
-                role="textbox"
-                aria-multiline="true"
-                aria-labelledby="art-text-label"
-                spellcheck="false"
-              ></div>
+              <div id="art-parts" role="group" aria-labelledby="art-text-label">
+                <div class="text-part">
+                  <div class="part-mark" hidden></div>
+                  <div class="part-head" hidden>
+                    <div class="part-cost symbol-field" contenteditable="true" role="textbox" spellcheck="false"></div>
+                    <span class="part-fixed" aria-hidden="true"></span>
+                    <input class="part-word" type="text" maxlength="24" autocomplete="off" spellcheck="false" />
+                  </div>
+                  <div
+                    id="art-text"
+                    class="part-text symbol-field"
+                    contenteditable="true"
+                    role="textbox"
+                    aria-multiline="true"
+                    aria-labelledby="art-text-label"
+                    spellcheck="false"
+                  ></div>
+                  <button class="part-reset" type="button" hidden>
+                    <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                      <path d="M4.5 5v5h5M5 10a7.8 7.8 0 1 1-.6 4.2" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
               <div class="art-symbols">
                 <div id="art-symbols" data-i18n-aria="art.symbols"></div>
                 <button
@@ -2030,6 +2045,7 @@
     <script src="src/core/walker-frame.js"></script>
     <script src="src/core/walker-glass.js"></script>
     <script src="src/core/walker-open.js"></script>
+    <script src="src/core/card-parts.js"></script>
     <script src="src/core/card-places.js"></script>
     <script src="src/core/deck-history.js"></script>
     <script src="src/core/precon-index.js"></script>
@@ -2072,6 +2088,7 @@
     <script src="src/print/pdf.js"></script>
     <script src="src/print/scan-quality.js"></script>
     <script src="src/ui/symbol-field.js"></script>
+    <script src="src/ui/part-fields.js"></script>
     <script src="src/ui/screens.js"></script>
     <script src="src/ui/custom-art-ui.js"></script>
     <script src="src/ui/back-step.js"></script>

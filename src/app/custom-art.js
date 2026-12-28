@@ -247,12 +247,12 @@ function ownWords(entry, index, side) {
 }
 // Those words on the scan, for the cards where a window, a bar and a box are not all
 // there is: { canvas, plaques }, or null when it is drawn in a way that is not known.
-function writeWords(scan, words, { entry, index, size, memo, finish, walker }) {
+function writeWords(scan, words, { entry, index, size, memo, finish, walker, costs, probe }) {
   const print = printOn(entry, index),
     card = entry.english,
     faces = card.card_faces?.length ? card.card_faces : [card],
     sources = faces.map((_, face) => printedTextOf(entry, face)),
-    about = { print, side: index, lang: sources[index]?.lang || entry.lang, own: true, size, memo, finish },
+    about = { print, side: index, lang: sources[index]?.lang || entry.lang, own: true, size, memo, finish, costs, probe },
     lying = !!entry.rotated;
   if (/^199/.test(print.frame)) return null;
   if (/\bPlaneswalker\b/.test(faces[index]?.type_line || ""))
@@ -407,7 +407,7 @@ function paintFrame(
     // On a frame made whole the bars that lost their letters are already clear.
     walkerOn = (from) => mold?.walker && (from === scan ? { ...mold.walker, again: {} } : walkerFor(mold.walker, rest[face])),
     write = (words, kept, from = scan) =>
-      writeWords(from, words, { entry, index: face, size, walker: walkerOn(from), ...kept });
+      writeWords(from, words, { entry, index: face, size, walker: walkerOn(from), costs: (known.costs ??= []), ...kept });
   const areas = halves || [frame?.art || mold?.area].filter(Boolean).map((art) => ({ art, soft: !frame && mold?.walker?.soft })),
     // One picture for both halves opens the two windows.
     whole = side.fit === "both" && HalfWindows.across(areas),
@@ -682,13 +682,14 @@ function placesOnScan(write, { entry, print, face, frame, box }) {
     tried =
       !all &&
       fields &&
-      write(faces.reduce((words, i) => Object.assign(words, { [i]: { name: sources[i].name } }), []));
+      write(faces.reduce((words, i) => Object.assign(words, { [i]: { name: sources[i].name } }), []), { probe: true });
   return faces.map((_, i) => {
     const simple = !i && frame;
     if (!simple && !tried) return null;
     return {
       ...(simple && box ? { text: true, flavor: true } : tried && !tried.lost ? fields[i] : { text: false, flavor: false }),
       ...(tried?.lettered && { lettering: true }),
+      ...(tried?.costs && { costs: tried.costs }),
     };
   });
 }
