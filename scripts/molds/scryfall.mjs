@@ -1,6 +1,6 @@
 // Editions and scans from Scryfall, kept in work/molds (out of git) so that a second run
 // asks for nothing. The API takes one search a second; the scans are on another server.
-import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rmdir, stat, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { HEIGHT, WIDTH } from "./measure.mjs";
@@ -15,20 +15,49 @@ const CACHE = fileURLToPath(new URL("../../work/molds/", import.meta.url)),
 
 const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
 
-let next = 0;
+// Scryfall or the network, and not something wrong here: another day it works.
+export class OutOfReach extends Error {}
+
+// One request at a time and a pause after it, also between runs for several sets at once:
+// making a folder is something that only one of them can do.
+async function inTurn(work) {
+  const turn = `${CACHE}turn`;
+  await mkdir(CACHE, { recursive: true });
+  while (
+    !(await mkdir(turn).then(
+      () => true,
+      () => false,
+    ))
+  ) {
+    // Of a run that was stopped.
+    if (Date.now() - ((await stat(turn).catch(() => null))?.mtimeMs ?? Date.now()) > 3 * 60 * 1000)
+      await rmdir(turn).catch(() => {});
+    await wait(200);
+  }
+  try {
+    return await work();
+  } finally {
+    await wait(PACE);
+    await rmdir(turn).catch(() => {});
+  }
+}
+
 async function ask(url) {
   for (let attempt = 0; ; attempt++) {
-    await wait(Math.max(0, next - Date.now()));
-    next = Date.now() + PACE;
+    let pause = PACE * 5 * (attempt + 1);
     try {
-      const response = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(45000) });
-      // A search with no results.
-      if (response.status === 404) return { data: [] };
-      if (response.ok) return await response.json();
-      throw Error(`Scryfall answered ${response.status} to ${url}`);
+      return await inTurn(async () => {
+        const response = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(45000) });
+        // A search with no results.
+        if (response.status === 404) return { data: [] };
+        if (response.ok) return await response.json();
+        // Too many requests: it wants to be left alone for a while.
+        if (response.status === 429) pause = 90 * 1000;
+        throw Error(`Scryfall answered ${response.status} to ${url}`);
+      });
     } catch (error) {
-      if (attempt === 2) throw error;
-      next = Date.now() + PACE * 5 * (attempt + 1);
+      if (attempt === 2) throw new OutOfReach(error.message, { cause: error });
+      await wait(pause);
     }
   }
 }
@@ -76,7 +105,7 @@ async function download({ url, key }) {
       await save(file, Buffer.from(await response.arrayBuffer()));
       return file;
     } catch (error) {
-      if (attempt === 2) throw error;
+      if (attempt === 2) throw new OutOfReach(error.message, { cause: error });
       await wait(2000 * (attempt + 1));
     }
   }

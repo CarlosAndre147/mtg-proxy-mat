@@ -1,0 +1,47 @@
+name: New frames
+
+# Every Wednesday, looks for cards of recent sets with a frame the site does not know, makes
+# their molds and leaves them on a branch, with an issue that shows them and opens the pull
+# request. It never writes to main: a frame has to be seen first. With nothing new, or with
+# Scryfall out of reach, it ends without a word (docs/card-frames.md).
+on:
+  schedule:
+    - cron: "17 9 * * 3"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: How far back to look, in days
+        default: "90"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: new-frames
+  cancel-in-progress: false
+
+jobs:
+  look:
+    name: Look for new frames
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The branch of the weeks before goes on top of main as it is now.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Look, make and tell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days || '90' }}
+        run: npm run new-frames -- --publish --days "$DAYS"
