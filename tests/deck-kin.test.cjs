@@ -4,7 +4,9 @@ const { test } = require("node:test"),
 const { profile, signatures, rank, amongPrecons } = require("../server/deck-kin.cjs");
 
 const card = (name, roles, rank = 1500, extra = {}) => ({ name, roles, rank, land: false, lead: false, ...extra });
-const staples = Array.from({ length: 20 }, (_, i) => card(`Staple ${i}`, [["mana rock", "tutor-card", "counterspell", "pure draw", "evasion"][i % 5]], 5 + i));
+const staples = Array.from({ length: 20 }, (_, i) =>
+  card(`Staple ${i}`, [["mana rock", "tutor-card", "counterspell", "pure draw", "evasion"][i % 5]], 5 + i),
+);
 const outlets = Array.from({ length: 6 }, (_, i) => card(`Outlet ${i}`, ["sacrifice outlet-land"], 2000 + i));
 
 test("the plan is what this deck does more than others, not what every deck does", () => {
@@ -64,7 +66,12 @@ test("a deck that plays several of the cards comes before one that plays one", (
 test("neither the deck itself, nor its copy, nor two of the same person", () => {
   const chosen = rank(
     deck,
-    [{ why: { card: "X", weight: 1 }, items: [item(1), item(2), item(3, { by: "me" }), item(4, { by: "ana" }), item(5, { by: "ana" })] }],
+    [
+      {
+        why: { card: "X", weight: 1 },
+        items: [item(1), item(2), item(3, { by: "me" }), item(4, { by: "ana" }), item(5, { by: "ana" })],
+      },
+    ],
     { profileOf: (id) => (id === 2 ? { roles: { a: 1 }, cards: { X: 1, Y: 0.8, Z: 0.5 }, lead: "Leader" } : null) },
   );
   assert.deepEqual(ids(chosen), [4]);
@@ -95,9 +102,25 @@ test("the cards of a deck already opened change its place", () => {
 
 test("precons with the same uncommon cards are the most alike, one for each commander", () => {
   const precon = (key, cards, extra = {}) => ({
-    key, code: key, lead: `Leader ${key}`, colors: "BG", themes: ["tokens"], tribe: "", cards: ["Sol Ring", ...cards], ...extra,
+    key,
+    code: key,
+    lead: `Leader ${key}`,
+    colors: "BG",
+    themes: ["tokens"],
+    tribe: "",
+    cards: ["Sol Ring", ...cards],
+    ...extra,
   });
   const mine = precon("A", ["Rare 1", "Rare 2"]),
-    all = [mine, precon("B", ["Rare 3"]), precon("C", ["Rare 1", "Rare 2"]), precon("D", ["Rare 1"], { lead: "Leader C" }), precon("E", ["Rare 1"], { code: "A" })];
-  assert.deepEqual(amongPrecons(all)(mine).map((p) => p.key), ["C", "B"]);
+    all = [
+      mine,
+      precon("B", ["Rare 3"]),
+      precon("C", ["Rare 1", "Rare 2"]),
+      precon("D", ["Rare 1"], { lead: "Leader C" }),
+      precon("E", ["Rare 1"], { code: "A" }),
+    ];
+  assert.deepEqual(
+    amongPrecons(all)(mine).map((p) => p.key),
+    ["C", "B"],
+  );
 });

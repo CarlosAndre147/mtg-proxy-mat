@@ -145,6 +145,12 @@ const authorOf = (owner) => {
   const name = clean(owner?.username, 60);
   return name.includes("@") ? { by: name.split("@")[0] } : { by: name, author: true };
 };
+// The card in the picture of a deck: the one its author chose, or the one Archidekt did.
+const artOf = (deck) =>
+  [deck.customFeatured, deck.featured]
+    .filter((address) => /archidekt-card-images\/|card-images\.archidekt\.com\//.test(address || ""))
+    .map((address) => UUID.exec(address)?.[0].toLowerCase())
+    .find(Boolean) || "";
 const tagIds = (tags) =>
   Array.isArray(tags)
     ? tags
@@ -178,7 +184,7 @@ function slimPage(data) {
       format: formatName.get(deck.deckFormat) || "",
       bracket: deck.edhBracket >= 1 && deck.edhBracket <= 5 ? whole(deck.edhBracket) : 0,
       colors: colorsOf(deck.colors),
-      art: UUID.exec(deck.featured || "")?.[0].toLowerCase() || "",
+      art: artOf(deck),
       views: whole(deck.viewCount),
       updated: Date.parse(deck.updatedAt) || 0,
       tags,
@@ -203,7 +209,7 @@ function slimDeck(data) {
     ...authorOf(data.owner),
     format: formatName.get(data.deckFormat) || "",
     bracket: data.edhBracket >= 1 && data.edhBracket <= 5 ? whole(data.edhBracket) : 0,
-    art: UUID.exec(data.featured || "")?.[0].toLowerCase() || "",
+    art: artOf(data),
     views: whole(data.viewCount),
     updated: Date.parse(data.updatedAt) || 0,
     hidden: !!(data.private || data.unlisted),
@@ -235,7 +241,21 @@ function slimDeck(data) {
     }),
   };
   deck.kin = kinOf(data, deck);
+  deck.art ||= faceOf(deck);
   return deck;
+}
+
+// A deck with no picture shows its commander, or the card that says most about it: the
+// one the plan is about, better if it is somebody and the more copies there are.
+function faceOf({ cards, kin }) {
+  const value = ({ quantity, card: { oracleCard } }) => {
+    if (oracleCard.name === kin.lead) return Infinity;
+    const someone = oracleCard.types.some((type) => type === "Creature" || type === "Planeswalker");
+    return oracleCard.types.includes("Land")
+      ? 0
+      : (0.25 + (kin.cards[oracleCard.name] || 0)) * quantity * (someone ? 3 : 1);
+  };
+  return cards.filter(({ card }) => card.uid).sort((a, b) => value(b) - value(a))[0]?.card.uid || "";
 }
 
 // What is needed to find decks like this one. It stays here: the page has no use for it.
@@ -513,7 +533,7 @@ function createBrowse({
   function freshDeck({ value, at }) {
     const { listed = 0, seen = 0 } = store.deck(value.id) || {};
     if (now() - at < editingFor) return true;
-    if (listed > value.updated || (value.hidden && seen > at)) return false;
+    if (listed > value.updated || (value.hidden && seen > at) || !value.kin) return false;
     return now() - Math.max(at, seen) < unseenFor;
   }
 
@@ -596,10 +616,21 @@ function createBrowse({
         total = firsts.reduce((n, page) => n + Math.max(0, page.count - (page.length - page.items.length)), 0);
     }
     return {
-      decks: decks.map(({ i, tags, ...deck }) => ({ ...deck, tags: tags.filter((id) => KNOWN_TAGS.has(id)) })),
+      decks: decks.map(({ i, tags, ...deck }) => ({
+        ...deck,
+        art: deck.art || pictureOf(deck.id),
+        tags: tags.filter((id) => KNOWN_TAGS.has(id)),
+      })),
       from: done ? null : at.join("-"),
       total,
     };
+  }
+  // A search tells nothing of the cards, so a deck with no picture is read for one, with
+  // time to spare. Who looks next sees it.
+  function pictureOf(id) {
+    if (store.deck(id)?.have) return store.get(deckPath(id))?.value.art || "";
+    if (archidekt.room() >= 5) renew(deckPath(id), slimDeck, "warm").leave();
+    return "";
   }
   const unionOf = (a, b) => a && b && [..."WUBRG"].filter((c) => a.includes(c) || b.includes(c)).join(",");
 
@@ -682,11 +713,14 @@ function createBrowse({
         const late = answers.find(({ reason }) => reason instanceof Later);
         if (late) throw late.reason;
         if (answers.length && !answers.some(({ value }) => value)) throw new ApiError(502, "source_unavailable");
-        return answers.flatMap(({ value }, i) => (value ? [{ why: wanted[i][0], items: value.items, count: value.count }] : []));
+        return answers.flatMap(({ value }, i) =>
+          value ? [{ why: wanted[i][0], items: value.items, count: value.count }] : [],
+        );
       };
       const lists = await read(searches);
       // Cards nobody else plays: at least the same format and colors.
-      if (lists.reduce((n, { items }) => n + items.length, 0) < 12) lists.push(...(await read([[{}, { ...base, ...colors }]])));
+      if (lists.reduce((n, { items }) => n + items.length, 0) < 12)
+        lists.push(...(await read([[{}, { ...base, ...colors }]])));
 
       let opened = 60; // reading one costs, and the first ones of each list matter most
       const profileOf = (other) =>
@@ -700,6 +734,7 @@ function createBrowse({
       return {
         decks: chosen.map(({ item: { i, tags, ...item }, commander, cards, tags: common }) => ({
           ...item,
+          art: item.art || pictureOf(item.id),
           tags: tags.filter((tag) => KNOWN_TAGS.has(tag)),
           why: { commander, cards, tags: common.filter((tag) => KNOWN_TAGS.has(tag)) },
         })),

@@ -39,7 +39,10 @@ function profile(cards) {
   };
   return {
     roles: top([...plan], 24),
-    cards: top(own.filter((c) => !c.lead).map((c) => [c.name, weigh(c)]), 70),
+    cards: top(
+      own.filter((c) => !c.lead).map((c) => [c.name, weigh(c)]),
+      70,
+    ),
   };
 }
 
@@ -90,8 +93,8 @@ function rank(deck, lists, { profileOf = () => null, limit = 12 } = {}) {
     for (const item of items) {
       if (item.id === deck.id) continue;
       const entry = found.get(item.id) || { item, commander: false, cards: [], proof: 0 };
-      if (why.commander) (entry.commander = true), (entry.proof += 1.1);
-      else if (why.card) entry.cards.push(why.card), (entry.proof += (0.5 + 0.7 * why.weight) * few);
+      if (why.commander) ((entry.commander = true), (entry.proof += 1.1));
+      else if (why.card) (entry.cards.push(why.card), (entry.proof += (0.5 + 0.7 * why.weight) * few));
       else entry.proof += 0.2;
       found.set(item.id, entry);
     }

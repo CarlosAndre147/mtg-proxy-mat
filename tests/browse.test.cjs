@@ -651,3 +651,27 @@ test("decks like one: by its commander and by the cards that say most about it",
   await get("/api/decks/9/similar");
   assert.ok(asked.length - before <= 3, "only the first ones are read ahead");
 });
+
+test("a deck with no picture shows the one its author chose, or the card it is about", needsDb, async (t) => {
+  const chosen = "11111111-2222-4333-8444-555555555555",
+    fish = "99999999-2222-4333-8444-555555555555";
+  const card = (name, uid, quantity, oTags = []) => ({
+    quantity,
+    categories: [],
+    card: { uid, oracleCard: { name, types: ["Creature"], edhrecRank: 5000, oTags } },
+  });
+  const plain = { featured: "", viewCount: 5 };
+  const { get } = await start(t, (url) =>
+    /decks\/2\/$/.test(url.pathname)
+      ? { ...deck(2, plain), cards: [card("Island", UUID, 18), card("Other", UUID, 2), card("Dandân", fish, 10)] }
+      : pages([
+          deck(1, { ...plain, customFeatured: `https://storage.googleapis.com/archidekt-card-images/ons/${chosen}_art_crop.jpg` }),
+          deck(2, plain),
+          deck(3, { ...plain, customFeatured: `https://storage.googleapis.com/topdekt_storage_bucket/${chosen}.jpg` }),
+        ])(url),
+  );
+  const arts = async () => (await get("/api/decks")).body.decks.map((d) => d.art);
+  assert.deepEqual(await arts(), [chosen, "", ""]);
+  assert.equal((await get("/api/decks/2")).body.art, fish);
+  assert.deepEqual(await arts(), [chosen, fish, ""]);
+});
