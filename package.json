@@ -8,6 +8,8 @@
     "test": "node scripts/run-tests.cjs",
     "start": "node scripts/serve.cjs",
     "update-precons": "node scripts/update-precons.mjs",
+    "make-mold": "node scripts/make-mold.mjs",
+    "check-molds": "node scripts/check-molds.mjs",
     "build": "node scripts/build.cjs"
   },
   "dependencies": {

@@ -282,6 +282,7 @@
       faintBox: 205,
     },
     "showcase-pip-boy-named": { sets: ["pip"], accept: 0.88, sides: [[100, 128, 560, 140]] },
+    "showcase-m21": { sets: ["m21"], needs: { showcase: true }, accept: 0.76 },
   };
   // The scans of one set lie alike, so being far from the usual place counts against it.
   for (const mold of Object.values(MOLDS)) if (!mold.snug) mold.hold = 0.04;
