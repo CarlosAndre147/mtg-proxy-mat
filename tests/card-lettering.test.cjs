@@ -85,3 +85,12 @@ test("a hole is filled with the colours around it, and nothing else changes", ()
       }
     }
 });
+
+test("the plate with the original name can be left out of a card with a new one", () => {
+  const plateOf = (side) => CustomArt.cleanSide(side).plate;
+  assert.equal(plateOf({ name: "Alfa", plate: false }), false);
+  assert.equal(plateOf({ name: "Alfa" }), undefined);
+  assert.equal(plateOf({ name: "Alfa", plate: true }), undefined);
+  assert.equal(plateOf({ text: "Voa", plate: false }), undefined);
+  assert.equal(CustomArt.cleanSide({ name: "", second: { name: "B", plate: false } }).second.plate, false);
+});

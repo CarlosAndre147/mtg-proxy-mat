@@ -176,7 +176,7 @@ function paintWalker(bitmap, words, printed, about) {
   bare.writers.name?.(ctx, words.name);
   bare.writers.type?.(ctx, words.type);
   bare.writers.text?.(ctx, texts);
-  return { canvas, plaques: bare.plaques };
+  return { canvas, plaques: words.plate === false ? [] : bare.plaques };
 }
 function drawWalkerOverlay(bitmap, words, mana, english, about) {
   const painted = paintWalker(

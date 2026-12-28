@@ -508,6 +508,7 @@
   "art.letters": "Letra del nombre",
   "art.lettersOwn": "Letra de la edición",
   "art.lettersUsual": "Letra estándar",
+  "art.plate": "Mostrar el nombre original",
   "art.name": "Nombre en la carta",
   "art.text": "Texto de reglas",
   "art.flavor": "Texto de ambientación",

@@ -508,6 +508,7 @@
   "art.letters": "Carattere del nome",
   "art.lettersOwn": "Carattere dell’edizione",
   "art.lettersUsual": "Carattere standard",
+  "art.plate": "Mostra il nome originale",
   "art.name": "Nome sulla carta",
   "art.text": "Testo di regole",
   "art.flavor": "Testo di colore",

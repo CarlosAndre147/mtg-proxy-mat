@@ -543,7 +543,7 @@ function clearWords(bitmap, { card, print, side, texts, lang, lying, printed, ow
           keep(write);
           if (part.what === "name") letters = write.lettering;
           if (part.what === "name" && part.plaque !== false)
-            plaques.push({ turn: view.turn, text: printed?.[at]?.name || before, ...plaqueUnder(part) });
+            plaques.push({ at, turn: view.turn, text: printed?.[at]?.name || before, ...plaqueUnder(part) });
           continue;
         }
         // On a basic land with a large picture the name says it all.
@@ -635,7 +635,8 @@ function paintWords(bitmap, about) {
     else write(ctx, part.pieces, words.flavor, words.lettering);
     canvas = turnedTo(turned, 360 - away);
   }
-  return { canvas, plaques: bare.plaques, lost: bare.lost, lettered: bare.lettered };
+  const plaques = bare.plaques.filter(({ at }) => texts[at]?.plate !== false);
+  return { canvas, plaques, lost: bare.lost, lettered: bare.lettered };
 }
 // Where that plate goes, as fractions of the view the bar is on.
 const plaqueUnder = ({ top, height, start, end, center, plaque }) => ({

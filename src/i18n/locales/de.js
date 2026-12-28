@@ -508,6 +508,7 @@
   "art.letters": "Schrift des Namens",
   "art.lettersOwn": "Schrift der Edition",
   "art.lettersUsual": "Standardschrift",
+  "art.plate": "Originalnamen anzeigen",
   "art.name": "Name auf der Karte",
   "art.text": "Regeltext",
   "art.flavor": "Anekdotentext",

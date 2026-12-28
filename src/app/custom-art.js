@@ -234,7 +234,10 @@ function ownWords(entry, index, side) {
     const source = printedTextOf(entry, face),
       said = textOn(part, source);
     words[face] = {
-      ...(part.name && part.name !== source.name && { name: part.name }),
+      ...(part.name && part.name !== source.name && {
+        name: part.name,
+        ...(part.plate === false && { plate: false }),
+      }),
       ...(part.lettering && { lettering: part.lettering }),
       // The flavor text is on the card once, with the first face.
       ...(said && { text: said.rules, flavor: place ? "" : said.flavor }),
@@ -395,7 +398,7 @@ function paintFrame(
     // is never where the first one is.
     rest = ownWords(entry, face, side).map((words, i) => {
       if (i !== face || !measured) return words;
-      const { name, text, ...others } = words;
+      const { name, plate, text, ...others } = words;
       return box ? {} : { ...others, ...(text !== undefined && { text }) };
     }),
     write = (words, kept, from = scan) => writeWords(from, words, { entry, index: face, size, ...kept });
@@ -473,16 +476,17 @@ function paintFrame(
       });
     paintTitle(ctx, W, H, frame, side.name, known.bar);
     const { middle, room, top } = { middle: 0.5, room: 0.8, top: frame.plaque, ...frame.plate };
-    paintNamePlate(
-      ctx,
-      canvas,
-      H,
-      frame.shadow
-        ? { top: top * H, mid: middle * W, room: (frame.art[2] - frame.art[0]) * W, window: frame.art[1] * H }
-        : { top: top * H, mid: middle * W, room: room * W },
-      original,
-      source?.lang,
-    );
+    if (side.plate !== false)
+      paintNamePlate(
+        ctx,
+        canvas,
+        H,
+        frame.shadow
+          ? { top: top * H, mid: middle * W, room: (frame.art[2] - frame.art[0]) * W, window: frame.art[1] * H }
+          : { top: top * H, mid: middle * W, room: room * W },
+        original,
+        source?.lang,
+      );
   }
   paintNamePlates(ctx, plaques, turned, source?.lang);
   const words = source && textOn(side, source);
