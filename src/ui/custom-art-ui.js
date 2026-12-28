@@ -592,7 +592,8 @@ window.CustomArtUI = (() => {
   $("art-cancel").addEventListener("click", () => finish(false));
   // Escape leaves the picture first, then the card.
   dialog.addEventListener("cancel", (e) => {
-    if (!work) return;
+    // Leaving the choice of a file says so too, and it comes up to here.
+    if (!work || e.target !== dialog) return;
     e.preventDefault();
     finish(false);
   });
