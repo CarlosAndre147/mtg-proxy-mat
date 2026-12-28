@@ -319,7 +319,10 @@ window.CardDetail = (() => {
   }
   function open(next) {
     if (!next || !cards.includes(next)) return;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+      window.BackStep?.opened(backStep);
+    }
     show(next);
     // Not the first button: the arrows work from here at once.
     dialog.focus({ preventScroll: true });
@@ -332,6 +335,19 @@ window.CardDetail = (() => {
     if (!from?.isConnected || from.disabled || !dialog.contains(from))
       dialog.focus({ preventScroll: true });
   }
+  // What the back gesture closes: the editor of the picture or another dialog
+  // over the card first, then the card.
+  const backStep = {
+    isOpen: () => dialog.open,
+    close() {
+      const over = [...document.querySelectorAll("dialog[open]")].filter((d) => d !== dialog);
+      if (!dialog.open) return;
+      if (over.length) over.at(-1).close();
+      else if (CustomArtUI.isOpen()) $("art-cancel").click();
+      else return dialog.close();
+      return false;
+    },
+  };
   dialog.tabIndex = -1;
   closeOnBackdrop(dialog);
   $("card-close").addEventListener("click", () => dialog.close());
@@ -346,6 +362,7 @@ window.CardDetail = (() => {
     walk(by);
   });
   dialog.addEventListener("close", () => {
+    window.BackStep?.closed(backStep);
     const last = card;
     card = null;
     wanted = null;

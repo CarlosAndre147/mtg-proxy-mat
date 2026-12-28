@@ -15,9 +15,9 @@ Du kannst die Karte später wieder öffnen und ändern oder jederzeit zum Origin
 
 ## Welche Karten ein Fenster für dein Bild haben
 
-Bei einer Karte mit normalem Rahmen kommt dein Bild in das Artwork-Fenster, und der Rest der Karte bleibt darum herum. Auch Sagas, Klassen, Spielsteine, Full-Art-Länder, die alten Rahmen und die meisten Borderless-, Extended-Art- und Showcase-Ausgaben haben dieses Fenster. Du kannst mit deinem Bild auch die ganze Karte bedecken, was praktisch ist, wenn du schon eine komplette Karte gestaltet hast.
+Bei einer Karte mit normalem Rahmen kommt dein Bild in das Artwork-Fenster, und der Rest der Karte bleibt darum herum. Auch Sagas, Klassen, Spielsteine, Planeswalker mit normalem Rahmen, Full-Art-Länder, die alten Rahmen und die meisten Borderless-, Extended-Art- und Showcase-Ausgaben haben dieses Fenster. Du kannst mit deinem Bild auch die ganze Karte bedecken, was praktisch ist, wenn du schon eine komplette Karte gestaltet hast.
 
-Planeswalker, Schlachten, Welten und Komplotte haben noch kein solches Fenster, ebenso wenig einige besondere Rahmen. Dort bedeckt dein Bild die ganze Karte. Bei den meisten kannst du auch das Artwork behalten und nur Namen und Text ändern. Gibt es von so einer Karte auch eine normale Ausgabe, dann wähle diese.
+Schlachten, Welten und Komplotte haben noch kein solches Fenster, ebenso wenig Planeswalker mit anderen Rahmen und einige besondere Rahmen. Dort bedeckt dein Bild die ganze Karte. Bei den meisten kannst du auch das Artwork behalten und nur Namen und Text ändern. Gibt es von so einer Karte auch eine normale Ausgabe, dann wähle diese.
 
 Bei einer geteilten Karte kannst du für jede Hälfte ein eigenes Bild nehmen oder eines über beide legen. Jede Seite einer doppelseitigen Karte wird einzeln bearbeitet. Ausgaben mit eigener Schrift, etwa die zu Spider-Man und Star Trek, bekommen den neuen Namen in einer ähnlichen Schrift, und du kannst auf die Standardschrift wechseln.
 
