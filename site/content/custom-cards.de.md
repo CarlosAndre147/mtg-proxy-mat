@@ -8,7 +8,7 @@ Mach dir einen Alter-Art-Proxy, indem du ein eigenes Bild auf eine Magic-Karte s
 2. Öffne die Karte, die du ändern willst, und wähle ein Bild von deinem Gerät.
 3. Zieh das Bild zurecht und zoome, bis es so sitzt, wie du es magst.
 4. Gib auf Wunsch einen neuen Namen ein. Er steht dann in der Titelzeile, und der ursprüngliche Name kommt auf ein kleines Schild darunter, wie bei offiziellen Karten mit einem zweiten Namen. Wo der Regeltext den alten Namen nennt, ändert er sich mit. Das Schild lässt sich abschalten.
-5. Bearbeite auf Wunsch den Regeltext oder den Anekdotentext. Beide sind schon mit dem Text der Karte ausgefüllt, und über eine Schaltfläche fügst du Mana- und Tappsymbole ein. Bei den meisten Karten kannst du auch in der Künstlerzeile unten eintragen, von wem das Bild ist.
+5. Bearbeite auf Wunsch den Regeltext oder den Anekdotentext. Beide sind schon mit dem Text der Karte ausgefüllt, und über eine Schaltfläche fügst du Mana- und Tappsymbole ein. Auch Stärke und Widerstandskraft einer Kreatur und die Startloyalität eines Planeswalkers lassen sich ändern. Bei den meisten Karten kannst du auch in der Künstlerzeile unten eintragen, von wem das Bild ist.
 6. Speichere und lade das PDF herunter.
 
 Du kannst die Karte später wieder öffnen und ändern oder jederzeit zum Original zurückkehren.
