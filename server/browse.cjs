@@ -1,6 +1,7 @@
 /* Decks that people keep on Archidekt, for the page /decks.
  *   GET /api/decks?commander=&colors=&from=   a page of decks, by the filters below
  *   GET /api/decks/<id>                       the cards of one
+ *   GET /api/decks/<id>/similar               decks like it, the most alike first
  * Their answers stay in a file of their own, which can be rebuilt and is not in the
  * backup. An old answer is served while a new one comes, and also when none does.
  * When the line is long (archidekt.cjs) the answer is 202 with how long it should take,
@@ -11,7 +12,9 @@ const path = require("node:path"),
   { createHash } = require("node:crypto"),
   { gzipSync, gunzipSync } = require("node:zlib");
 const { ApiError, sendJson, clientIp, createLimiter } = require("./http.cjs");
-const { FORMATS, OTHER_FORMATS, THEMES, COMPANIONS } = require("./deck-filters.cjs");
+const { FORMATS, OTHER_FORMATS, THEMES, COMPANIONS } = require("./deck-filters.cjs"),
+  ArchidektDeck = require("../src/core/archidekt-deck.js"),
+  DeckKin = require("./deck-kin.cjs");
 
 const MINUTE = 60000,
   HOUR = 60 * MINUTE,
@@ -142,6 +145,12 @@ const authorOf = (owner) => {
   const name = clean(owner?.username, 60);
   return name.includes("@") ? { by: name.split("@")[0] } : { by: name, author: true };
 };
+// The card in the picture of a deck: the one its author chose, or the one Archidekt did.
+const artOf = (deck) =>
+  [deck.customFeatured, deck.featured]
+    .filter((address) => /archidekt-card-images\/|card-images\.archidekt\.com\//.test(address || ""))
+    .map((address) => UUID.exec(address)?.[0].toLowerCase())
+    .find(Boolean) || "";
 const tagIds = (tags) =>
   Array.isArray(tags)
     ? tags
@@ -175,7 +184,7 @@ function slimPage(data) {
       format: formatName.get(deck.deckFormat) || "",
       bracket: deck.edhBracket >= 1 && deck.edhBracket <= 5 ? whole(deck.edhBracket) : 0,
       colors: colorsOf(deck.colors),
-      art: UUID.exec(deck.featured || "")?.[0].toLowerCase() || "",
+      art: artOf(deck),
       views: whole(deck.viewCount),
       updated: Date.parse(deck.updatedAt) || 0,
       tags,
@@ -194,13 +203,13 @@ function slimDeck(data) {
     types: Array.isArray(value?.types) ? value.types.map((t) => clean(t, 40)).slice(0, 10) : [],
     colors: Array.isArray(value?.colors) ? value.colors.map((c) => clean(c, 10)).slice(0, 6) : [],
   });
-  return {
+  const deck = {
     id: whole(data.id),
     name: clean(data.name, 200),
     ...authorOf(data.owner),
     format: formatName.get(data.deckFormat) || "",
     bracket: data.edhBracket >= 1 && data.edhBracket <= 5 ? whole(data.edhBracket) : 0,
-    art: UUID.exec(data.featured || "")?.[0].toLowerCase() || "",
+    art: artOf(data),
     views: whole(data.viewCount),
     updated: Date.parse(data.updatedAt) || 0,
     hidden: !!(data.private || data.unlisted),
@@ -230,6 +239,50 @@ function slimDeck(data) {
         },
       };
     }),
+  };
+  deck.kin = kinOf(data, deck);
+  deck.art ||= faceOf(deck);
+  return deck;
+}
+
+// A deck with no picture shows its commander, or the card that says most about it: the
+// one the plan is about, better if it is somebody and the more copies there are.
+function faceOf({ cards, kin }) {
+  const value = ({ quantity, card: { oracleCard } }) => {
+    if (oracleCard.name === kin.lead) return Infinity;
+    const someone = oracleCard.types.some((type) => type === "Creature" || type === "Planeswalker");
+    return oracleCard.types.includes("Land")
+      ? 0
+      : (0.25 + (kin.cards[oracleCard.name] || 0)) * quantity * (someone ? 3 : 1);
+  };
+  return cards.filter(({ card }) => card.uid).sort((a, b) => value(b) - value(a))[0]?.card.uid || "";
+}
+
+// What is needed to find decks like this one. It stays here: the page has no use for it.
+const IDENTITY = { White: "w", Blue: "u", Black: "b", Red: "r", Green: "g" };
+function kinOf(data, deck) {
+  const facts = new Map(data.cards.map((item) => [clean(item?.card?.oracleCard?.name, 200), item?.card?.oracleCard]));
+  const cards = ArchidektDeck.read(deck)
+    .filter(({ section }) => section === "commander" || section === "mainboard")
+    .map(({ name, type, section }) => {
+      const { edhrecRank, oTags, colorIdentity } = facts.get(name) || {};
+      return {
+        name,
+        rank: whole(edhrecRank),
+        roles: (Array.isArray(oTags) ? oTags : []).slice(0, 60).map((role) => clean(role, 60)),
+        land: type === "Land",
+        lead: section === "commander",
+        colors: (Array.isArray(colorIdentity) ? colorIdentity : []).map((c) => IDENTITY[c] || ""),
+      };
+    });
+  const own = DeckKin.profile(cards),
+    colors = new Set(cards.flatMap((card) => card.colors));
+  return {
+    ...own,
+    seek: DeckKin.signatures(cards, own, 3),
+    lead: cards.find((card) => card.lead)?.name || "",
+    colors: [..."wubrg"].filter((c) => colors.has(c)).join(""),
+    format: whole(data.deckFormat),
   };
 }
 
@@ -480,7 +533,7 @@ function createBrowse({
   function freshDeck({ value, at }) {
     const { listed = 0, seen = 0 } = store.deck(value.id) || {};
     if (now() - at < editingFor) return true;
-    if (listed > value.updated || (value.hidden && seen > at)) return false;
+    if (listed > value.updated || (value.hidden && seen > at) || !value.kin) return false;
     return now() - Math.max(at, seen) < unseenFor;
   }
 
@@ -563,10 +616,21 @@ function createBrowse({
         total = firsts.reduce((n, page) => n + Math.max(0, page.count - (page.length - page.items.length)), 0);
     }
     return {
-      decks: decks.map(({ i, tags, ...deck }) => ({ ...deck, tags: tags.filter((id) => KNOWN_TAGS.has(id)) })),
+      decks: decks.map(({ i, tags, ...deck }) => ({
+        ...deck,
+        art: deck.art || pictureOf(deck.id),
+        tags: tags.filter((id) => KNOWN_TAGS.has(id)),
+      })),
       from: done ? null : at.join("-"),
       total,
     };
+  }
+  // A search tells nothing of the cards, so a deck with no picture is read for one, with
+  // time to spare. Who looks next sees it.
+  function pictureOf(id) {
+    if (store.deck(id)?.have) return store.get(deckPath(id))?.value.art || "";
+    if (archidekt.room() >= 5) renew(deckPath(id), slimDeck, "warm").leave();
+    return "";
   }
   const unionOf = (a, b) => a && b && [..."WUBRG"].filter((c) => a.includes(c) || b.includes(c)).join(",");
 
@@ -597,6 +661,7 @@ function createBrowse({
   }
 
   const deckPath = (id) => `/api/decks/${id}/`;
+  const shown = ({ kin, ...deck }) => deck;
   const list = (req, res, query) => {
     const filters = readFilters(query);
     return hold(req, res, (visit) => collect(filters, visit));
@@ -607,7 +672,73 @@ function createBrowse({
       const deck = await answer(deckPath(id), slimDeck, { fresh: freshDeck, turn: "screen", visit });
       // Who has the link can bring it to the table; here only what its author shows.
       if (deck.hidden) throw new ApiError(404, "not_found");
-      return deck;
+      return shown(deck);
+    });
+  };
+
+  /* Decks like this one: those of the same commander, and those that also play the cards
+   * that say most about it. The order is made here (deck-kin.cjs). These searches can
+   * wait for the ones somebody asked for, and are good for a week. */
+  const similar = (req, res, id) => {
+    if (!/^[1-9]\d{0,9}$/.test(id)) refuse();
+    return hold(req, res, async (visit) => {
+      const deck = await answer(deckPath(id), slimDeck, { fresh: freshDeck, turn: "more", visit });
+      if (deck.hidden) throw new ApiError(404, "not_found");
+      const { kin } = deck;
+      // Kept from before there was this page.
+      if (!kin) {
+        renew(deckPath(id), slimDeck, "more").leave();
+        throw new Later(deckPath(id));
+      }
+      const base = {
+        orderBy: "-viewCount",
+        size: String(SMALLEST),
+        sizeLogic: "GTE",
+        ...(kin.format && { deckFormat: String(kin.format) }),
+      };
+      // With a commander the colors say what the deck can play. Without one, a deck of
+      // the same plan may well have one color more.
+      const colors = { colors: [...kin.colors.toUpperCase()].join(",") };
+      const searches = kin.seek.map((name) => [
+        { card: name, weight: kin.cards[name] },
+        { ...base, cardName: name, ...(kin.lead && colors) },
+      ]);
+      if (kin.lead) searches.unshift([{ commander: true }, { ...base, commanderName: kin.lead }]);
+      const read = async (wanted) => {
+        const answers = await Promise.allSettled(
+          wanted.map(([, list]) =>
+            answer(pathOf(list, 1), slimPage, { fresh: (kept) => now() - kept.at < 7 * DAY, turn: "more", visit }),
+          ),
+        );
+        const late = answers.find(({ reason }) => reason instanceof Later);
+        if (late) throw late.reason;
+        if (answers.length && !answers.some(({ value }) => value)) throw new ApiError(502, "source_unavailable");
+        return answers.flatMap(({ value }, i) =>
+          value ? [{ why: wanted[i][0], items: value.items, count: value.count }] : [],
+        );
+      };
+      const lists = await read(searches);
+      // Cards nobody else plays: at least the same format and colors.
+      if (lists.reduce((n, { items }) => n + items.length, 0) < 12)
+        lists.push(...(await read([[{}, { ...base, ...colors }]])));
+
+      let opened = 60; // reading one costs, and the first ones of each list matter most
+      const profileOf = (other) =>
+        store.deck(other)?.have && opened-- > 0 ? store.get(deckPath(other))?.value.kin || null : null;
+      const chosen = DeckKin.rank({ ...deck, colors: kin.colors }, lists, { profileOf });
+      // With time to spare, the first ones are read: they are the next to be opened, and
+      // the order gets better when their cards are known.
+      if (archidekt.room() >= 5)
+        for (const { item } of chosen.filter(({ item }) => !store.deck(item.id)?.have).slice(0, 3))
+          renew(deckPath(item.id), slimDeck, "warm").leave();
+      return {
+        decks: chosen.map(({ item: { i, tags, ...item }, commander, cards, tags: common }) => ({
+          ...item,
+          art: item.art || pictureOf(item.id),
+          tags: tags.filter((tag) => KNOWN_TAGS.has(tag)),
+          why: { commander, cards, tags: common.filter((tag) => KNOWN_TAGS.has(tag)) },
+        })),
+      };
     });
   };
   /* A deck brought by its link (deck.cjs). Its author may have just changed it, so an
@@ -615,18 +746,20 @@ function createBrowse({
   async function byLink(id) {
     const address = deckPath(id),
       kept = store.get(address);
-    if (kept && now() - kept.at < 60000) return kept.value;
+    if (kept && now() - kept.at < 60000) return shown(kept.value);
     const { promise, leave } = renew(address, slimDeck, "screen");
     let timer;
     try {
-      return await Promise.race([
-        promise,
-        new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new ApiError(429, "rate_limited")), 25000);
-        }),
-      ]);
+      return shown(
+        await Promise.race([
+          promise,
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new ApiError(429, "rate_limited")), 25000);
+          }),
+        ]),
+      );
     } catch (error) {
-      if (kept && error.status !== 404) return kept.value;
+      if (kept && error.status !== 404) return shown(kept.value);
       throw error;
     } finally {
       clearTimeout(timer);
@@ -679,6 +812,7 @@ function createBrowse({
   return {
     list,
     open,
+    similar,
     byLink,
     warmOne,
     purge: store.purge,
