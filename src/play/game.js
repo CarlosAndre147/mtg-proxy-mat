@@ -606,6 +606,7 @@
     optionsFor,
     swapped,
     start,
+    act,
     apply,
     extend,
     withSide,

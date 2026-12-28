@@ -74,9 +74,11 @@
   // The lanes the piles are shared among. Lying down there is height for two only: lands
   // to the left and the others to the right share the lower one.
   const lanesOf = (rows, lanes) =>
-    lanes === 2
-      ? [{ piles: rows[0] }, { piles: [...rows[2], ...rows[1]], split: rows[2].length }]
-      : rows.map((piles) => ({ piles }));
+    lanes === 1
+      ? [{ piles: rows.flat() }]
+      : lanes === 2
+        ? [{ piles: rows[0] }, { piles: [...rows[2], ...rows[1]], split: rows[2].length }]
+        : rows.map((piles) => ({ piles }));
 
   const heightOf = (lines, w) => lines * w * TALL + (lines - 1) * w * 0.1;
   function fits(lanes, w, field) {

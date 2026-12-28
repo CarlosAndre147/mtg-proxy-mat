@@ -3,10 +3,14 @@
  * with the deck and are looked up by `key` (images.js), so a saved game is small. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
-  const api = factory(node ? require("./formats.js") : root.PlayFormats);
+  const api = factory(
+    node ? require("./formats.js") : root.PlayFormats,
+    node ? require("./keywords.js") : root.PlayKeywords,
+    node ? require("./abilities.js") : root.PlayAbilities,
+  );
   if (node) module.exports = api;
   else root.PlayCards = api;
-})(globalThis, function (Formats) {
+})(globalThis, function (Formats, Keywords, Abilities) {
   "use strict";
   const TWO_PICTURES = new Set(["transform", "modal_dfc", "double_faced_token", "reversible_card", "meld"]);
   const ZONE_OF = { commander: "command", sideboard: "sideboard" };
@@ -28,6 +32,12 @@
 
   const number = (value) => (value == null || value === "" ? null : String(value));
   // The faces to turn between. A split card or an adventure has two halves on one side.
+  // The keywords a face has or gives, and what of its text counts in a combat.
+  function wordsOf(text) {
+    const words = Keywords.read(text),
+      abilities = Abilities.read(text);
+    return { ...(words && { words }), ...(abilities.length && { abilities }) };
+  }
   function facesOf(card, print, names, own) {
     const halves = card.card_faces?.length ? card.card_faces : [card],
       sides = TWO_PICTURES.has(card.layout) ? halves : [halves[0]];
@@ -37,6 +47,7 @@
       cost: face.mana_cost || (i ? "" : card.mana_cost) || "",
       ...numbersOf(face, own(i)?.stats, face.defense ?? (i ? null : card.defense)),
       art: pictures((print.card_faces?.[i]?.image_uris && print.card_faces[i]) || (i ? null : print) || print),
+      ...wordsOf(face.oracle_text),
     }));
   }
   // The numbers the person wrote ("7/9", or "7" on a planeswalker), or else the printed ones.

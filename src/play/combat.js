@@ -7,18 +7,23 @@
  * is asked for and never guessed. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
-  const api = factory(node ? require("./game.js") : root.PlayGame, node ? require("./cards.js") : root.PlayCards);
+  const api = factory(
+    node ? require("./game.js") : root.PlayGame,
+    node ? require("./cards.js") : root.PlayCards,
+    node ? require("./keywords.js") : root.PlayKeywords,
+  );
   if (node) module.exports = api;
   else root.PlayCombat = api;
-})(globalThis, function (Game, Cards) {
+})(globalThis, function (Game, Cards, Keywords) {
   "use strict";
   const plainView = {
     strength: (game, id) => Game.strengthOf(game, game.cards[id]),
-    // Counters may be abilities too: a flying counter.
+    // Counters may be abilities too: a flying counter. Equipment, auras and the other cards of
+    // its side give their keywords as well.
     words(game, id) {
       const card = game.cards[id],
         own = card.down ? [] : Game.faceOf(game, card).abilities || [];
-      return Object.keys(card.counters).length ? [...own, ...Object.keys(card.counters)] : own;
+      return [...own, ...Object.keys(card.counters), ...Keywords.on(game, id, Game)];
     },
   };
 
