@@ -71,7 +71,7 @@ Object.assign(STRINGS.en, {
   "workspace.close": "Close",
   "workspace.keepSource": "Keep deck printings",
   "workspace.preferLanguage": "Prefer card language",
-  "workspace.emptyHeading": "Your next game starts here.",
+  "workspace.emptyHeading": "Bring a deck to the table",
   "workspace.versions": "Versions & precon",
   "workspace.print": "Prepare PDF",
   "workspace.deferredFailed":
@@ -181,7 +181,7 @@ Object.assign(STRINGS.pt, {
   "workspace.close": "Fechar",
   "workspace.keepSource": "Preservar versões do deck",
   "workspace.preferLanguage": "Priorizar idioma das cartas",
-  "workspace.emptyHeading": "Sua próxima partida começa aqui.",
+  "workspace.emptyHeading": "Traga um deck para a mesa",
   "workspace.versions": "Versões e precon",
   "workspace.print": "Preparar PDF",
   "workspace.deferredFailed":

@@ -1,0 +1,90 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { WIDTH, HEIGHT } = require("../src/core/mold-layer.js");
+const MoldFind = require("../src/core/mold-find.js");
+const MoldWipe = require("../src/core/mold-wipe.js");
+
+const canvas = () => new Uint8ClampedArray(WIDTH * HEIGHT * 4).fill(255);
+const fill = (data, [left, top, right, bottom], colour) => {
+  for (let y = top; y < bottom; y++)
+    for (let x = left; x < right; x++) {
+      const p = (y * WIDTH + x) * 4,
+        [r, g, b] = typeof colour === "function" ? colour(x, y) : colour;
+      data[p] = r;
+      data[p + 1] = g;
+      data[p + 2] = b;
+    }
+};
+const at = (data, x, y) => [...data.subarray((y * WIDTH + x) * 4, (y * WIDTH + x) * 4 + 3)];
+
+test("finds a window on a scan that is stretched", () => {
+  const window = [60, 100, 612, 700],
+    mask = new Uint8Array(WIDTH * HEIGHT);
+  for (let y = window[1]; y < window[3]; y++) mask.fill(255, y * WIDTH + window[0], y * WIDTH + window[2]);
+  // One sharp line on each side, 8 pixels into its profile.
+  const line = (edge, where) => [
+      { from: edge - 9, values: Array.from({ length: 18 }, (_, n) => (n === 8 || n === 9 ? 40 : 0)), ...where },
+    ],
+    guides = {
+      left: line(window[0], { rows: [200, 600] }),
+      right: line(window[2], { rows: [200, 600] }),
+      top: line(window[1], { columns: [150, 500] }),
+      bottom: line(window[3], { columns: [150, 500] }),
+    },
+    drawn = (x0, y0, x1, y1) => {
+      const data = canvas();
+      fill(data, [0, 0, WIDTH, HEIGHT], [20, 20, 20]);
+      fill(data, [x0, y0, x1, y1], [200, 200, 200]);
+      return data;
+    },
+    find = (data) => MoldFind.find(MoldFind.edgesOf(data), { mask, guides, accept: 0.7 });
+
+  const still = find(drawn(...window)),
+    wide = find(drawn(58, 103, 615, 701));
+  assert.ok(still.score > 0.9, `score ${still.score}`);
+  assert.ok(Math.abs(still.sx - 1) < 0.002 && Math.abs(still.dx) < 0.6);
+  // Each side lands where it was drawn.
+  for (const [side, value, wanted] of [
+    ["left", window[0] * wide.sx + wide.dx, 58],
+    ["right", window[2] * wide.sx + wide.dx, 615],
+    ["top", window[1] * wide.sy + wide.dy, 103],
+    ["bottom", window[3] * wide.sy + wide.dy, 701],
+  ])
+    assert.ok(Math.abs(value - wanted) < 0.8, `${side} at ${value}`);
+});
+
+test("wipes the old art out of a bar and keeps its letters", () => {
+  const data = canvas(),
+    pane = { inside: [54, 53, 618, 94] };
+  // A tenth of a picture shows through a light bar with a dark name on it.
+  fill(data, [0, 0, WIDTH, 200], (x) => [205 + 12 * Math.sin(x / 9), 210 + 12 * Math.sin(x / 9), 215]);
+  for (let x = 80; x < 240; x += 14) fill(data, [x, 62, x + 5, 86], [15, 15, 15]);
+  MoldWipe.wipe(data, WIDTH, HEIGHT, pane, { dx: 0, dy: 0 }, false, false);
+
+  const reds = Array.from({ length: 300 }, (_, n) => at(data, 290 + n, 74)[0]);
+  assert.ok(Math.max(...reds) - Math.min(...reds) < 8, `from ${Math.min(...reds)} to ${Math.max(...reds)}`);
+  assert.deepEqual(at(data, 82, 74), [15, 15, 15]);
+  // Nothing outside it is touched.
+  assert.equal(at(data, 300, 120)[0], Math.round(205 + 12 * Math.sin(300 / 9)));
+});
+
+test("counts the mana down the side of the Future frame", () => {
+  const data = canvas(),
+    spots = [
+      [106, 155],
+      [80, 213],
+      [71, 279],
+    ];
+  fill(data, [0, 0, WIDTH, HEIGHT], [90, 110, 90]);
+  for (const [cx, cy] of spots.slice(0, 2))
+    fill(data, [cx - 30, cy - 30, cx + 31, cy + 31], (x, y) =>
+      Math.hypot(x - cx, y - cy) <= 25 ? [215, 205, 190] : [90, 110, 90],
+    );
+  const mold = { pips: { spots, r: 25 } },
+    found = (count) => MoldWipe.findPips(data, WIDTH, HEIGHT, mold, { dx: 0, dy: 0 }, count);
+  assert.equal(found().length, 2);
+  assert.equal(found(1).length, 1);
+  assert.ok(Math.hypot(found()[0].x - 106, found()[0].y - 155) < 1.5);
+});

@@ -1,7 +1,7 @@
 /* What only the public site has: the places in the header, the start page and
  * the footer. The other pages load this file too, so all of them look the
  * same. */
-html[data-view="home"] {
+html {
   scrollbar-gutter: stable;
 }
 .app-brand {
@@ -103,20 +103,29 @@ html[data-view="home"] {
 
 /* ---- Start page ---- */
 
+/* A table without decks is laid out as the start page: the title, the block that
+ * brings a deck and the precons keep their places from one to the other. The
+ * class has-import says that the block is on the page, in either of them. */
 html[data-view="table"] .home-only,
-html[data-view="home"] :is(.deck-sidebar, .print-panel, .print-bar, #deck-section, #deck-ghost, .workspace-empty, #controls .imp-head),
+html[data-view="home"] .table-only,
+html:not(.has-import) :is(.table-only, .home-side),
+html.has-import :is(.deck-sidebar, .print-panel, .print-bar, #deck-section, #deck-ghost, #controls .imp-head),
 .is-booting #controls {
   display: none;
 }
 .is-booting :is(.print-panel, .print-bar) > * {
   opacity: 0.45;
 }
-html[data-view="home"] .is-booting #controls {
+html.has-import .is-booting #controls {
   display: flex;
 }
-html[data-view="home"] .workspace {
+html.has-import .workspace {
   display: block;
   height: auto;
+  min-height: calc(100dvh - var(--header));
+}
+html[data-view="home"] .workspace {
+  min-height: 0;
   /* The printed grid steps back behind the block. */
   background:
     linear-gradient(rgb(from var(--mat) r g b / 0.6) 0 0),
@@ -126,12 +135,14 @@ html[data-view="home"] .workspace {
 /* The page is as wide as a whole number of cards, and more of them in a wider
  * window. The field to bring a deck leads, beside the decks of who has some, and
  * the precons go below. */
-html[data-view="home"] {
+html.has-import {
   --cols: 8;
   --home: calc(var(--cols) * var(--step-x) - 7 * var(--mm));
+}
+html[data-view="home"] {
   --grid-line: light-dark(rgb(241 239 220 / 0.24), rgb(241 239 220 / 0.14));
 }
-html[data-view="home"] .review-workspace {
+html.has-import .review-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   width: min(100% - 28px, var(--home));
@@ -140,12 +151,12 @@ html[data-view="home"] .review-workspace {
   overflow: visible;
   container-type: normal;
 }
-html[data-view="home"] .review-workspace > *,
-html[data-view="home"] .review-workspace > #controls {
+html.has-import .review-workspace > *,
+html.has-import .review-workspace > #controls {
   min-width: 0;
   margin-top: 0;
 }
-.home-head h1,
+.home-head :is(h1, h2),
 .page h1 {
   font-size: clamp(24px, 3.4vw, 30px);
   font-weight: 800;
@@ -156,34 +167,34 @@ html[data-view="home"] .review-workspace > #controls {
 .home-head {
   padding-bottom: 18px;
 }
-html[data-view="home"] .imp {
+html.has-import .imp {
   max-width: none;
   margin: 0;
   padding: 22px 24px 8px;
 }
-html[data-view="home"] .imp textarea.imp-field {
+html.has-import .imp textarea.imp-field {
   font-size: 18px;
 }
-html[data-view="home"] .imp-actions {
+html.has-import .imp-actions {
   justify-content: flex-start;
   gap: 24px;
   margin-top: 20px;
   padding-top: 0;
   border-top: 0;
 }
-html[data-view="home"] #load-btn {
+html.has-import #load-btn {
   min-height: 48px;
   min-width: 190px;
   font-size: 17px;
 }
 /* Lit from the first paint, before the page can answer to it. */
-html[data-view="home"] .is-booting #load-btn:disabled {
+html.has-import .is-booting #load-btn:disabled {
   opacity: 1;
   filter: none;
   background: var(--yellow);
   color: var(--yellow-ink);
 }
-html[data-view="home"] .imp-options {
+html.has-import .imp-options {
   margin-top: 18px;
 }
 .home-side > section:not([hidden]) {
@@ -225,15 +236,27 @@ html[data-view="home"] .imp-options {
   padding: 0;
   list-style: none;
 }
-.home-decks li a {
+.home-decks li:empty {
+  min-height: 70px;
+  background: var(--paper-fill);
+  box-shadow: var(--contact);
+}
+.home-decks li :is(a, button) {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
   align-items: center;
   gap: 14px;
   height: 100%;
+  width: 100%;
   min-height: 70px;
-  padding-right: 14px;
+  padding: 0 14px 0 0;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
+  /* The ring is drawn on the mat, not on the paper. */
+  outline-color: var(--yellow);
 }
 .home-decks .deck-stack {
   position: relative;
@@ -266,7 +289,10 @@ html[data-view="home"] .imp-options {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.home-decks li a:hover b {
+.home-decks li button:hover {
+  background: var(--paper-fill);
+}
+.home-decks li :is(a, button):hover b {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -360,32 +386,32 @@ html[data-view="home"] .imp-options {
 /* With room, the decks go beside the field, in a column that is the same however
  * many they are, so nothing moves when they are read. */
 @media (min-width: 901px) {
-  html[data-view="home"] {
+  html.has-import {
     --beside: 280px;
   }
-  html[data-view="home"] body {
+  html.has-import body {
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
   }
-  html[data-view="home"] .workspace {
+  html.has-import .workspace {
     flex: 1 0 auto;
   }
-  html[data-view="home"] .review-workspace {
+  html.has-import .review-workspace {
     grid-template-columns: minmax(0, 1fr) var(--beside);
     grid-template-rows: auto 1fr;
     column-gap: calc(14 * var(--mm));
   }
-  html[data-view="home"] .review-workspace > * {
+  html.has-import .review-workspace > * {
     grid-column: 1 / -1;
   }
-  html[data-view="home"] .review-workspace > .home-head {
+  html.has-import .review-workspace > .home-head {
     grid-column: 1;
   }
-  html[data-view="home"] .review-workspace > #controls {
+  html.has-import .review-workspace > #controls {
     grid-area: 2 / 1;
   }
-  html:is([data-decks="0"], :not([data-decks])) .review-workspace > :is(.home-head, #controls) {
+  html:not(.has-beside) .review-workspace > :is(.home-head, #controls) {
     grid-column: 1 / -1;
   }
   .home-side {
@@ -409,20 +435,20 @@ html[data-view="home"] .imp-options {
     max-height: 348px;
   }
   /* A single one takes the column, with the art over the name. */
-  .home-decks li:only-child a {
+  .home-decks li:only-child :is(a, button) {
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     gap: 0;
     padding: 0;
   }
-  .home-decks li:only-child a > span:last-child {
+  .home-decks li:only-child :is(a, button) > span:last-child {
     padding: 12px 16px 14px;
   }
-  .home-head h1 {
+  .home-head :is(h1, h2) {
     font-size: 34px;
   }
 }
 @media (min-width: 1360px) {
-  html[data-view="home"] {
+  html.has-import {
     --cols: 9;
     --beside: 320px;
   }
@@ -431,21 +457,21 @@ html[data-view="home"] .imp-options {
   }
 }
 @media (min-width: 1500px) {
-  html[data-view="home"] {
+  html.has-import {
     --cols: 10;
   }
 }
 @media (min-width: 1780px) {
-  html[data-view="home"] {
+  html.has-import {
     --cols: 12;
     --beside: 380px;
   }
-  .home-head h1 {
+  .home-head :is(h1, h2) {
     font-size: 38px;
   }
 }
 @media (min-width: 2160px) {
-  html[data-view="home"] {
+  html.has-import {
     --cols: 14;
   }
 }
@@ -509,17 +535,17 @@ html[data-view="table"] .review-workspace {
     overflow: auto hidden;
     scrollbar-width: none;
   }
-  .home-head h1 {
+  .home-head :is(h1, h2) {
     font-size: 24px;
   }
-  html[data-view="home"] .review-workspace {
+  html.has-import .review-workspace {
     padding: calc(8 * var(--mm)) 0 calc(16 * var(--mm));
   }
-  html[data-view="home"] .review-workspace > :not(.home-side),
+  html.has-import .review-workspace > :not(.home-side),
   .home-side > section > :is(.section-head, ul) {
     margin-inline: 10px;
   }
-  html[data-view="home"] .review-workspace > #controls {
+  html.has-import .review-workspace > #controls {
     width: auto;
     margin-inline: 10px;
   }

@@ -124,6 +124,12 @@ test("the start page arrives translated, in the language of the address", option
     assert.ok(html.includes(`<html lang="${tag}" data-page-lang="${lang}">`), lang);
     assert.ok(html.includes(`>${TEXTS[lang]["home.title"]}</h1>`), lang);
     assert.equal(html.match(/id="home-precons"[^>]*>(.*?)<\/ul>/s)[1].match(/<li>/g).length, 14);
+    // On an empty table each cover brings its own deck, and there is one main title.
+    const covers = [...html.matchAll(/\/precons\/([^"/]+)" data-precon="([^"]+)"/g)];
+    assert.equal(covers.length, 14, lang);
+    for (const [, slug, file] of covers)
+      assert.ok(page(`precons/${slug}.html`).includes(`#precon=${file}"`), file);
+    assert.equal(html.match(/<h1\b/g).length, 1, lang);
     assert.doesNotMatch(html, /data-site|data-choose-language|id="site-footer"/);
     // Only the address without a language sends visitors to their own.
     assert.equal(/location\.replace/.test(html), lang === "en");

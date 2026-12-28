@@ -29,7 +29,7 @@ const NAME_PLATE = {
 // along the plate. Where the picture comes right under the bar there is none, and the
 // plate gets one of its own, in the colour of the bar. Until 2003 there is no bar, and it
 // comes out of the bevel around the `window`.
-function lineUnderBar(view, H, { top, bottom, left, right, window }) {
+function lineUnderBar(view, H, { top, bottom, left, right, window, line }) {
   const x = Math.max(0, Math.round(left)),
     y = Math.round(top - 0.007 * H),
     w = Math.min(view.width, Math.round(right)) - x,
@@ -52,7 +52,11 @@ function lineUnderBar(view, H, { top, bottom, left, right, window }) {
   }
   let at = best.at,
     from = at;
-  if (window) {
+  if (line) {
+    at = Math.round(line.row * H) - y;
+    from = at + Math.round(0.0016 * H);
+  }
+  else if (window) {
     at = Math.round(window - (NAME_PLATE.line / 2) * H) - y;
     from = at - Math.round(0.0025 * H);
   } else if (at === null) {
@@ -83,6 +87,16 @@ function lineUnderBar(view, H, { top, bottom, left, right, window }) {
       return values.sort((a, b) => a - b)[values.length >> 1];
     });
   });
+  // With the art over the line only its ends can be trusted.
+  if (line?.plain)
+    colours.forEach((colour, k) =>
+      colour.forEach((_, c) => {
+        colour[c] = Math.round(
+          colours[0][c] +
+            ((colours[parts - 1][c] - colours[0][c]) * k) / (parts - 1),
+        );
+      }),
+    );
   return { y: y + at, colours };
 }
 
@@ -147,7 +161,7 @@ function paintNamePlate(
   ctx,
   view,
   H,
-  { top, mid, room, reach = 0.019, window },
+  { top, mid, room, reach = 0.019, window, line: known },
   name,
   lang,
 ) {
@@ -164,6 +178,7 @@ function paintNamePlate(
       left,
       right,
       window,
+      line: known,
     }),
     low = y + height,
     wings = [
@@ -265,7 +280,7 @@ function paintNamePlate(
 }
 
 // The plates of a card whose words are turned some other way (paintWords).
-function paintNamePlates(ctx, plaques, lying, lang) {
+function paintNamePlates(ctx, plaques, lying, lang, line) {
   const { width, height } = ctx.canvas,
     tall = lying ? width : height;
   for (const { turn, text, top, middle, room } of plaques) {
@@ -282,7 +297,12 @@ function paintNamePlates(ctx, plaques, lying, lang) {
       ctx,
       view,
       tall,
-      { top: top * h, mid: middle * w, room: room * w },
+      {
+        top: top * h,
+        mid: middle * w,
+        room: room * w,
+        line: back ? undefined : line,
+      },
       text,
       lang,
     );

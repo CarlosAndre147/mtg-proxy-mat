@@ -377,7 +377,7 @@
     flex: 1;
     padding: 0 0 16px;
   }
-  .review-workspace > :is(#controls, .workspace-empty, .status, .notice) {
+  .review-workspace > :is(#controls, .status, .notice) {
     margin: 10px 8px 0;
   }
   .deck-bar {

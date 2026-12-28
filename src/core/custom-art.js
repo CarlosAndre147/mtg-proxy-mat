@@ -135,14 +135,14 @@
   const OTHER_FRAMES = new Set([
     "extendedart",
     "showcase",
-    "inverted",
-    "etched",
     "fullart",
     "textless",
     "shatteredglass",
     "upsidedowndfc",
-    "devoid",
   ]);
+  // These have the usual window under bars of other colours: `own` says that the words
+  // cannot be written with the measures of the frame.
+  const OTHER_BARS = /^(inverted|etched|devoid)$/;
   const LAYOUTS = new Set([
     "normal",
     "transform",
@@ -199,7 +199,7 @@
       type = faceOf(print, side)?.type_line || print?.type_line || "",
       beside = print && besideOf(print, faceOf(print, side), type);
     if (beside === false) return null;
-    const frame = FRAMES[beside || (small ? "small1993" : print?.frame)];
+    let frame = FRAMES[beside || (small ? "small1993" : print?.frame)];
     if (!frame || !LAYOUTS.has(print.layout || "normal")) return null;
     if (print.border_color === "borderless" || print.full_art || print.textless)
       return null;
@@ -208,6 +208,7 @@
     // The back of these is a map, with the name in the middle.
     if (side && print.frame_effects?.includes("compasslanddfc")) return null;
     if (OTHER_TYPES.test(type)) return null;
+    if (print.frame_effects?.some((effect) => OTHER_BARS.test(effect))) frame = { ...frame, box: null, own: true };
     const [left, top, right, bottom] = frame.title;
     if (hasIcon(print, side))
       return { ...frame, title: [0.155, top, right, bottom], text: 0.167 };
@@ -414,9 +415,7 @@
     return next;
   }
   // Dots per inch the photo has on paper, with the card 63 mm wide.
-  function dpi(photo, side, print, face = 0, turned = false) {
-    const area = windowOf(side, print, face);
-    if (!area) return 0;
+  function dpi(photo, side, area, turned = false) {
     const width = ((area[2] - area[0]) * (turned ? 88 : 63)) / 25.4,
       height = ((area[3] - area[1]) * (turned ? 63 : 88)) / 25.4;
     return 1 / crop(photo, { width, height }, side).scale;

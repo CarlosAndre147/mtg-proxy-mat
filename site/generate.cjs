@@ -441,6 +441,11 @@ function emitStartPages({ emit, html, STRINGS, decks, cover, locales, record }) 
   for (const lang of LANGS) {
     const T = TEXTS[lang];
     const newest = coverItems(decks.slice(0, 14), { cover, lang });
+    // On a table without decks a cover brings its deck (workspace-ui.js).
+    const covers = decks.slice(0, 14).reduce((list, d) => {
+      const href = `href="${url(lang, `/precons/${d.slug}`)}"`;
+      return list.replace(href, () => `${href} data-precon="${esc(d.fileName)}"`);
+    }, newest);
     const data = {
       "@context": "https://schema.org",
       "@graph": [
@@ -474,7 +479,7 @@ function emitStartPages({ emit, html, STRINGS, decks, cover, locales, record }) 
         headTags({ lang, p: "/", title, description: T.homeDescription, md: "/index.md", extra: jsonLd(data) }),
       )
       .replace(/[ \t]*<link\s+rel="icon"[^>]*data:[^>]*>\r?\n/, "")
-      .replace(/(<ul id="home-precons"[^>]*>)\s*(<\/ul>)/, (_, a, b) => a + newest + b)
+      .replace(/(<ul id="home-precons"[^>]*>)\s*(<\/ul>)/, (_, a, b) => a + covers + b)
       // Only English, the address without a language, sends visitors to their own.
       .replace(/[ \t]*<script data-choose-language>[\s\S]*?<\/script>\r?\n/, (tag) =>
         lang === "en"

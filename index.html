@@ -69,20 +69,25 @@
       })();
     </script>
     <!-- The start and the table are two places of the same page. Who comes
-         for the table, or with decks, does not see the other one first. -->
+         for the table, or with decks, does not see the other one first. The
+         block that brings a deck is on the start and on a table without decks,
+         with a column beside it for the decks there are to open. -->
     <script>
       {
         const root = document.documentElement,
           precon = /[#&]precon=/.test(location.hash);
         root.dataset.view =
           precon || /^#table\b/.test(location.hash) ? "table" : "home";
+        const home = root.dataset.view === "home";
+        let decks, saved;
         try {
-          const decks = localStorage.getItem("proxy-mat-has-decks");
-          // The start page keeps their place before they are read.
-          root.dataset.decks = Number(decks) || 0;
-          if (decks || precon)
-            root.classList.add("has-decks");
+          decks = localStorage.getItem("proxy-mat-has-decks");
+          saved = localStorage.getItem("proxy-mat-has-saved");
         } catch {}
+        root.classList.toggle("has-decks", !!(decks || precon));
+        root.classList.toggle("has-import", home || !(decks || precon));
+        root.classList.toggle("has-beside", !!(home ? decks : saved));
+        root.dataset.beside = (home ? decks : saved) || 0;
       }
     </script>
   </head>
@@ -166,6 +171,31 @@
         </button>
       </nav>
     </header>
+    <script>
+      // The header is complete from the first paint, with what the last visit
+      // knew. The account and the session only correct it.
+      try {
+        const initial = localStorage.getItem("proxy-mat-account"),
+          decks = Number(localStorage.getItem("proxy-mat-has-decks")),
+          enter = document.querySelector('[data-account="enter"]'),
+          account = document.getElementById("account-open");
+        enter.hidden = !!initial;
+        account.hidden = !initial;
+        account.disabled = true;
+        account.firstElementChild.textContent = initial || "";
+        document.getElementById("share-session").hidden = !decks;
+        document.getElementById("ui-language-code").textContent = (
+          document.documentElement.dataset.pageLang || ""
+        ).toUpperCase();
+        for (const count of document.querySelectorAll("[data-table-count]"))
+          count.textContent = decks || "";
+      } catch {}
+      if (document.documentElement.dataset.view === "table")
+        for (const link of document.querySelectorAll(".site-nav a"))
+          if (link.hasAttribute("data-table"))
+            link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
+    </script>
     <!-- With decks on the table, the block that adds one opens in here. -->
     <dialog
       id="import-dialog"
@@ -268,6 +298,11 @@
       <section class="review-workspace" aria-label="Cards">
         <header class="home-only home-head">
           <h1 data-site="home.title">Print Magic proxies at real card size</h1>
+        </header>
+        <header class="table-only home-head">
+          <h2 role="heading" aria-level="1" data-i18n="workspace.emptyHeading">
+            Bring a deck to the table
+          </h2>
         </header>
         <section id="controls" class="imp" aria-labelledby="imp-heading">
           <div class="imp-head">
@@ -508,12 +543,7 @@
             Try again
           </button>
         </div>
-        <div id="workspace-empty" class="workspace-empty" hidden>
-          <h2 data-i18n="workspace.emptyHeading">
-            A place for your next game.
-          </h2>
-        </div>
-        <div class="home-only home-side">
+        <div class="home-side">
           <section
             id="home-decks"
             class="home-decks"
@@ -526,6 +556,18 @@
             </div>
             <ul id="home-deck-list"></ul>
           </section>
+          <script>
+            {
+              // Their places, until the decks are read.
+              const decks = +document.documentElement.dataset.beside;
+              document.getElementById("home-decks").hidden = !decks;
+              document.getElementById("home-decks-all").hidden = decks <= 4;
+              for (let i = 0; i < Math.min(decks, 4); i++)
+                document
+                  .getElementById("home-deck-list")
+                  .append(document.createElement("li"));
+            }
+          </script>
           <section class="home-more" aria-labelledby="home-new">
             <div class="section-head">
               <h2 id="home-new" data-site="home.new">New Commander precons</h2>
@@ -1892,6 +1934,14 @@
     <script src="src/core/core.js"></script>
     <script src="src/core/custom-art.js"></script>
     <script src="src/core/card-scan.js"></script>
+    <script src="src/core/mold-layer.js"></script>
+    <script src="src/core/mold-find.js"></script>
+    <script src="src/core/mold-glass.js"></script>
+    <script src="src/core/mold-wipe.js"></script>
+    <script src="src/core/card-mold.js"></script>
+    <script src="src/core/molds-showcase.js"></script>
+    <script src="src/core/molds-full-art.js"></script>
+    <script src="src/core/card-molds.js"></script>
     <script src="src/core/card-symbols.js"></script>
     <script src="src/core/card-suggestions.js"></script>
     <script src="src/core/card-text.js"></script>
@@ -1920,6 +1970,7 @@
     <script src="src/app/helper-cards.js"></script>
     <script src="src/app/card-credit.js"></script>
     <script src="src/app/name-plate.js"></script>
+    <script src="src/app/title-donor.js"></script>
     <script src="src/app/custom-art.js"></script>
     <script src="src/app/card-entry.js"></script>
     <script src="src/app/deck-loading.js"></script>

@@ -151,7 +151,7 @@
   "workspace.close": "Закрыть",
   "workspace.keepSource": "Сохранить издания из колоды",
   "workspace.preferLanguage": "Приоритет языку карт",
-  "workspace.emptyHeading": "Ваша следующая партия начинается здесь.",
+  "workspace.emptyHeading": "Положите колоду на стол",
   "workspace.versions": "Издания и прекон",
   "workspace.print": "Подготовить PDF",
   "workspace.deferredFailed": "Не загрузилось позиций: {n}. Уже загруженные карты на месте. Повторите попытку перед созданием PDF.",

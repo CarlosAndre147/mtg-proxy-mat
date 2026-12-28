@@ -174,15 +174,19 @@ function creditOn(ctx, W, H, print, side, known, bare = false) {
   return known[key];
 }
 
-// Writes `artist` where the credit is, or takes it away with its brush when there is
-// none. Says whether it could.
-function writeCredit(ctx, W, H, print, side, artist, known = {}) {
+// Takes the printed credit away to write `artist` there, or with its brush when there is
+// to be none. Gives back where it was, or null when it is not found.
+function takeCredit(ctx, W, H, print, side, artist, known) {
   const bare = !artist && !!CREDITS[print.frame]?.sign,
     credit = (bare && creditOn(ctx, W, H, print, side, known, true)) || creditOn(ctx, W, H, print, side, known);
-  if (!credit) return false;
-  ctx.putImageData(credit.strip, credit.x, credit.y);
-  if (artist) paintCredit(ctx, W, H, credit, artist);
-  return true;
+  if (credit) ctx.putImageData(credit.strip, credit.x, credit.y);
+  return credit;
+}
+// Says whether it could write it.
+function writeCredit(ctx, W, H, print, side, artist, known = {}) {
+  const credit = takeCredit(ctx, W, H, print, side, artist, known);
+  if (credit && artist) paintCredit(ctx, W, H, credit, artist);
+  return !!credit;
 }
 
 // Whether the person wrote another artist than the printed one.
@@ -209,4 +213,15 @@ function signFrame(canvas, side, { print, face, turned, probe, known }) {
     releaseImage(sheet);
   }
   return signed;
+}
+// On a frame whose art was cut out the printed credit is already gone with it (`own`),
+// and only the new one is left to write.
+function signCut(canvas, side, { print, face, probe, known, own }) {
+  const { width: W, height: H } = canvas,
+    credits = (known.credits ??= {}),
+    ctx = known.scan.getContext("2d", { willReadFrequently: true }),
+    found = (own || probe) && (credits.credit ?? creditOn(ctx, W, H, print, face, credits));
+  if (probe) canvas.signs = !!found;
+  if (own === "signed" && found) paintCredit(canvas.getContext("2d"), W, H, found, side.artist);
+  return !!own && !!found;
 }

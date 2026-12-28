@@ -199,12 +199,12 @@ function ownWords(entry, index, side) {
 }
 // Those words on the scan, for the cards where a window, a bar and a box are not all
 // there is: { canvas, plaques }, or null when it is drawn in a way that is not known.
-function writeWords(scan, words, { entry, index, size, memo }) {
+function writeWords(scan, words, { entry, index, size, memo, finish }) {
   const print = printOn(entry, index),
     card = entry.english,
     faces = card.card_faces?.length ? card.card_faces : [card],
     sources = faces.map((_, face) => printedTextOf(entry, face)),
-    about = { print, side: index, lang: sources[index]?.lang || entry.lang, own: true, size, memo },
+    about = { print, side: index, lang: sources[index]?.lang || entry.lang, own: true, size, memo, finish },
     lying = !!entry.rotated;
   if (/^199/.test(print.frame)) return null;
   if (/\bPlaneswalker\b/.test(faces[index]?.type_line || ""))
@@ -221,6 +221,95 @@ function writeWords(scan, words, { entry, index, size, memo }) {
     texts: words,
     printed: sources.map((source) => ({ name: source.name, text: source.rules })),
   });
+}
+
+/* ---- Frames whose window is not a rectangle (core/card-molds.js) ---- */
+
+const moldLayers = new Map();
+// One of the pictures of a mold, as the light of each pixel.
+function moldLayer(name) {
+  if (!moldLayers.has(name))
+    moldLayers.set(
+      name,
+      loadDisplayImage(`/img/molds/${name}.png`)
+        .then((image) => {
+          const data = pixelsOf(image, CardMold.WIDTH, CardMold.HEIGHT);
+          return Uint8Array.from({ length: data.length / 4 }, (_, i) => data[i * 4]);
+        })
+        .catch((error) => {
+          moldLayers.delete(name);
+          throw error;
+        }),
+    );
+  return moldLayers.get(name);
+}
+// Where the lines of some frames are (core/molds-full-art.js), all in one file.
+let moldGuides = null;
+const readGuides = () =>
+  (moldGuides ||= fetch("/img/molds/guides.json")
+    .then((response) => {
+      if (!response.ok) throw new Error(`Guides of the frames: ${response.status}`);
+      return response.json();
+    })
+    .catch((error) => {
+      moldGuides = null;
+      throw error;
+    }));
+async function loadMold(name) {
+  const mold = CardMolds.MOLDS[name],
+    [mask, glass, shade, guides] = await Promise.all([
+      moldLayer(name),
+      mold.glass && moldLayer(`glass-${mold.glass}`),
+      mold.shade && moldLayer(`shade-${mold.shade}`),
+      mold.guides && readGuides(),
+    ]);
+  return { ...mold, mask, glass, shade, guides: guides?.[mold.guides] };
+}
+function pixelsOf(image, width, height) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, 0, 0, width, height);
+  const { data } = ctx.getImageData(0, 0, width, height);
+  releaseImage(canvas);
+  return data;
+}
+// The mold that fits this scan and where it lies on it, or null when none does.
+async function moldOnScan(scan, entry, print, side) {
+  const names = CardMolds.of(print, side);
+  if (!names.length) return null;
+  const molds = await Promise.all(
+      names.map(async (name) => ({ name, mold: await loadMold(name) })),
+    ),
+    pixels = pixelsOf(scan, CardMold.WIDTH, CardMold.HEIGHT),
+    look = CardMold.edgesOf(pixels);
+  let best = null;
+  for (const { name, mold } of molds) {
+    const place = CardMold.find(look, mold);
+    if (!CardMold.fits(place, mold, look)) continue;
+    if (!(best?.place.score >= place.score)) best = { name, mold, place };
+    if (mold.first) break;
+  }
+  if (!best) return null;
+  const borderless = best.name.startsWith("borderless"),
+    covered = borderless && CardMold.isTitleCovered(pixels, best.place),
+    title = covered && (await cleanTitle(entry, print, side, best, pixels));
+  return { ...best, covered, title, area: CardMold.areaOf(best.mold, best.place) };
+}
+const signsIn = (text) => text?.match(/{[^}]+}/g)?.length || 0;
+// Takes the old art out of the scan. `bare` when its text box has no words left.
+function cutMold(ctx, { mold, place }, { print, face, bare, glass }) {
+  const { width: W, height: H } = ctx.canvas,
+    printed = print.card_faces?.[face] || print,
+    scan = ctx.getImageData(0, 0, W, H);
+  CardMold.cut(scan.data, W, H, mold, place, {
+    shapes: [...CardMolds.shapesOn(print, face), print.set],
+    signs: { title: signsIn(printed.mana_cost), box: bare ? 0 : signsIn(printed.oracle_text) },
+    glassOf: { title: glass },
+  });
+  ctx.putImageData(scan, 0, 0);
 }
 
 // The card with a hole where the picture goes, and the new name on it. Kept
@@ -242,43 +331,72 @@ function paintFrame(
   // The scan at this size, where things are on it, and its title bar without the name
   // are the slow part: `known` keeps them for the next time.
   known.scan ??= turnedCanvas(scan, 0, W, H);
-  ctx.drawImage(known.scan, 0, 0);
   if (known.frame === undefined) {
     const frame = CustomArt.frameOf(print, face);
-    known.frame = frame && frameOnScan(canvas, frame);
+    known.frame = frame && frameOnScan(known.scan, frame);
   }
-  const { frame } = known,
+  const { frame, mold } = known,
+    // Whether the words can be written with the measures of the frame.
+    measured = frame && !frame.own,
     box = CustomArt.boxOf(print, face),
     size = turned ? [H, W] : [W, H],
     // Without a window there is only the scan to go by, and the other half of a card
     // is never where the first one is.
     rest = ownWords(entry, face, side).map((words, i) => {
-      if (i !== face || !frame) return words;
+      if (i !== face || !measured) return words;
       const { name, text, ...others } = words;
       return box ? {} : { ...others, ...(text !== undefined && { text }) };
     }),
-    write = (words, memo) => writeWords(scan, words, { entry, index: face, size, memo });
-  canvas.area = frame?.art || null;
+    write = (words, kept, from = scan) => writeWords(from, words, { entry, index: face, size, ...kept });
+  canvas.area = frame?.art || mold?.area || null;
   // Whether there is a place for the words, tried with the printed ones.
-  if (probe) canvas.writes = known.writes ??= placesOnScan(write, { entry, print, face, frame, box });
-  if (rest.some((words) => words && Object.keys(words).length)) {
-    const mark = JSON.stringify(rest);
-    if (known.rest?.mark !== mark) {
-      releaseImage(known.rest?.canvas);
-      known.rest = { mark, ...write(rest, (known.words ??= bareScans())) };
-    }
-    if (known.rest.canvas) ctx.drawImage(known.rest.canvas, 0, 0, W, H);
+  if (probe) canvas.writes = known.writes ??= placesOnScan(write, { entry, print, face, frame: measured, box });
+  // The old art goes before the new words are written, so that they stay whole. What
+  // is left of the scan is kept as well, apart for each thing taken from it.
+  const cut = hole && !frame && mold,
+    // Half hidden, the printed name is written again on the clean bar.
+    again = cut?.title?.glass && !rest[face]?.name,
+    base = cut?.title ? (known.mended ??= withTitle(known.scan, cut.title)) : known.scan,
+    signs = { print, face, turned, probe, known },
+    own = cut && hasOwnArtist(side, print, face) && (side.artist ? "signed" : "unsigned"),
+    kept = {
+      memo: ((known.bares ??= {})[cut ? "cut " + own : "whole"] ??= bareScans()),
+      finish(bare, glass = cut?.title?.glass) {
+        if (!cut) return;
+        const ctx = bare.getContext("2d", { willReadFrequently: true });
+        if (own) takeCredit(ctx, W, H, print, face, side.artist, (known.credits ??= {}));
+        cutMold(ctx, mold, { print, face, bare: rest[face]?.text !== undefined, glass });
+      },
+    },
+    texts = again ? rest.with(face, { ...rest[face], name: aliasOn(print, face) || original }) : rest,
+    worded = texts.some((words) => words && Object.keys(words).length),
+    mark = worded && JSON.stringify([cut && own, !!cut, texts]);
+  if (worded && known.rest?.mark !== mark) {
+    releaseImage(known.rest?.canvas);
+    known.rest = { mark, ...write(texts, kept, base === known.scan ? scan : base) };
   }
-  const { plaques = [], canvas: written } = (known.rest?.mark === JSON.stringify(rest) && known.rest) || {};
-  const signed = signFrame(canvas, side, { print, face, turned, probe, known });
+  const { plaques = [], canvas: written } = (worded && known.rest) || {},
+    plain = () => {
+      const canvas = turnedCanvas(base, 0, W, H);
+      kept.finish(canvas, null);
+      return { canvas };
+    };
+  ctx.drawImage(written || (cut ? kept.memo.get("plain", plain).canvas : known.scan), 0, 0);
+  const signed = cut ? signCut(canvas, side, { ...signs, own }) : signFrame(canvas, side, signs);
   canvas.written = !!written || signed;
-  if (!frame) {
-    paintNamePlates(ctx, plaques, turned, source?.lang);
-    return canvas;
-  }
-  if (hole) {
+  if (hole && frame) {
     const [left, top, right, bottom] = frame.art;
     ctx.clearRect(left * W, top * H, (right - left) * W, (bottom - top) * H);
+  }
+  if (!measured) {
+    // The plate of a card sold under another name goes with the art, and comes back.
+    const alias = cut && !side.name && aliasOn(print, face) && (print.card_faces?.[face] || print).name,
+      plates = alias ? [{ turn: 0, text: alias, top: 0.11, middle: 0.5, room: 0.8 }] : again ? [] : plaques;
+    paintNamePlates(ctx, plates, turned, source?.lang, mold?.mold.plate && {
+      row: (mold.mold.plate + mold.place.dy) / CardMold.HEIGHT,
+      plain: mold.covered,
+    });
+    return canvas;
   }
   if (side.name && side.name !== original) {
     if (known.bar) ctx.putImageData(known.bar.strip, known.bar.x, known.bar.y);
@@ -390,15 +508,18 @@ async function scanFor(url, native, print) {
   if (lastScan?.url === url && lastScan.print === print) return lastScan;
   const image = await (native ? loadFaceImage(url) : loadDisplayImage(url));
   if (lastScan) {
-    const { rest, words, scan } = lastScan.known;
-    for (const old of [lastScan.image, rest?.canvas, scan]) releaseImage(old);
-    words?.clear();
+    const { rest, bares = {}, scan, mended, mold } = lastScan.known;
+    for (const old of [lastScan.image, rest?.canvas, scan, mended, mold?.title?.image]) releaseImage(old);
+    for (const each of Object.values(bares)) each.clear();
   }
   return (lastScan = { url, print, image, known: {} });
 }
 
-// The frame of one side, ready to go over a picture.
-async function sideFrame(entry, faces, native, index, side, hole, probe = false) {
+// The frame of one side, ready to go over a picture. One at a time: they all work on
+// the last scan, and the next one lets go of it.
+const oneFrame = createLimiter(1);
+const sideFrame = (...of) => oneFrame(() => makeSideFrame(...of));
+async function makeSideFrame(entry, faces, native, index, side, hole, probe = false) {
   const print = printOn(entry, index),
     printed = print.card_faces?.[index] || print,
     original = nameOnSide(entry, index);
@@ -422,6 +543,16 @@ async function sideFrame(entry, faces, native, index, side, hole, probe = false)
     side.fit === "card"
       ? null
       : await scanFor(faces[index], native, printed);
+  if (scan && scan.known.mold === undefined)
+    scan.known.mold = CustomArt.frameOf(print, index) || entry.rotated ? null : await moldOnScan(scan.image, entry, print, index);
+  if (hole && scan?.known.mold) {
+    // The names that go back on a bar cleared of the art.
+    const names = original + (aliasOn(print, index) || "") + printed.name;
+    await Promise.all([
+      readyFont(names),
+      document.fonts.load(`italic 40px ${textFont(source.lang)}`, names).catch(() => {}),
+    ]);
+  }
   return paintFrame(scan?.image, side, {
     entry,
     probe,
