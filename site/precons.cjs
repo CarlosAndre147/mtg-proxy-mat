@@ -175,7 +175,7 @@ if (location.search) document.documentElement.classList.add("is-filtering");
 <label class="finder-year"><span>${esc(T["precons.year"])}</span><select name="a"><option value="">${esc(T["precons.all"])}</option>${years.map((a) => `<option>${a}</option>`).join("")}</select></label>
 <nav class="finder-themes" aria-label="${esc(T["precons.themes"])}"><h2>${esc(T["precons.themes"])}</h2><ul><li><a href="${url(lang, "/precons")}" data-theme-link${k ? "" : ' aria-current="page"'}>${esc(T["precons.all"])}<small>${decks.length}</small></a></li>${themeLinks}</ul></nav>
 </details></form>
-<div class="finder-results"><p class="finder-count"><b id="precon-count" role="status" data-text="${esc(T["precons.count"])}" data-one="${esc(T["precons.count1"])}">${esc(fill(T["precons.count"], { n: items.length }))}</b><button id="precon-clear" class="quiet" type="button" hidden>${esc(T["precons.clear"])}</button></p>
+<div class="finder-results"><p class="finder-count" hidden><b id="precon-count" role="status" data-text="${esc(T["precons.count"])}" data-one="${esc(T["precons.count1"])}"></b><button id="precon-clear" class="quiet" type="button">${esc(T["precons.clear"])}</button></p>
 <p id="precon-none" hidden>${esc(T.noPrecons)}</p>
 ${elsewhere(lang)}
 ${byYear(lang, items, 6)}
@@ -324,7 +324,7 @@ ${
           ([name, id]) =>
             `<li>${cardButton(id, backs.has(id), `<picture class="slot"><img class="slot-first" src="${image(id, "small")}" width="146" height="204" loading="lazy" alt=""><img src="${image(id)}" width="146" height="204" loading="lazy" fetchpriority="low" decoding="async" alt=""></picture><b class="card-name">${esc(name)}</b>`, ' class="cover"', ids.first(name, id))}</li>`,
         )
-        .join("")}</ul></section>`
+        .join("")}</ul><div data-more-facts></div></section>`
     : ""
 }
 ${FIRST_SCREEN}

@@ -133,6 +133,7 @@
     results = form.parentElement.querySelector(".finder-results"),
     modes = [...all("[data-mode]")],
     elsewhere = $("precon-elsewhere");
+  const number = new Intl.NumberFormat(document.documentElement.lang);
   let limit = BATCH;
   const readFilters = () => {
     const data = new FormData(form);
@@ -243,12 +244,12 @@
       found = here === "all" ? showAll(f, terms) : showItems(f, terms);
     form.parentElement.classList.toggle("one-year", !!f.a && form.dataset.by === "year");
     if (found !== null) {
-      count.textContent = found === 1 ? count.dataset.one : count.dataset.text.replace("{n}", found);
+      count.textContent = found === 1 ? count.dataset.one : count.dataset.text.replace("{n}", number.format(found));
       more.hidden = found <= limit;
       more.textContent = more.dataset.text.replace("{n}", Math.min(BATCH, found - limit));
     }
-    // Another mode is itself a choice to clear.
-    $("precon-clear").hidden = !query && !usual;
+    // Without a filter the tab above already says how many there are.
+    count.parentElement.hidden = !query;
     history.replaceState(history.state, "", location.pathname + search);
     for (const link of all("[data-theme-link]")) link.search = search;
     const others = acrossModes(f, terms);
@@ -283,8 +284,9 @@
         inMode = mode === "all" ? null : catalogue[mode].filter((deck) => answers(deck, f, terms));
       if (inMode && mode !== here) others.push(...inMode);
       sum += inMode?.length || 0;
-      n.textContent = inMode ? inMode.length : sum;
-      link.classList.toggle("is-empty", !Number(n.textContent));
+      const many = inMode ? inMode.length : sum;
+      n.textContent = number.format(many);
+      link.classList.toggle("is-empty", !many);
     }
     return here === "all" ? [] : others;
   }

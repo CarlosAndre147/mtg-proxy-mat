@@ -262,7 +262,7 @@ window.DeckView = (() => {
       sign.setAttribute("role", "img");
       sign.setAttribute("aria-label", say("costN", { n: title }));
       head.append(sign);
-    } else head.append(title);
+    } else head.append(el("span", "", title));
     head.append(" ", el("small", "", number.format(M.copies(entries))));
     return head;
   }
@@ -361,6 +361,16 @@ window.DeckView = (() => {
     APART = 14, // two groups
     SMALLEST = 88; // a card in a pile whose name can still be read
   const pile = (entries) => listOf("pile", entries);
+  // Beside a pile with more than one copy of a card there is room for how many.
+  const COUNT = 14,
+    countIn = (entries) => (entries.some((one) => one.qty > 1) ? COUNT : 0);
+  /* On a phone the only card of its pile has what it says beside it, not an empty column. */
+  function leadTray({ key, by, entries }, size) {
+    const [one] = entries,
+      tray = el("div", "tray lead-tray", heading(key, by, entries), el("div", "tray-piles", pile(entries), el("div", "lead-say", ...(one.fact ? one.fact.faces.map((face) => faceNode({ ...face, name: "" }, false)) : []))));
+    tray.style.setProperty("--w", Math.max(130, Math.floor(size)) + "px");
+    return el("div", "pile-row is-full", tray);
+  }
   // Every part of the deck has its cards of the size the main one has.
   let mainSize = Infinity;
   function sized(node, size) {
@@ -376,12 +386,15 @@ window.DeckView = (() => {
       const table = byCost(groups, width);
       if (table) return table;
     }
+    const lead = width < 560 && groups.length > 1 && groups[0].by === "commander" && groups[0].entries.length === 1 ? groups[0] : null;
+    if (lead) groups = groups.slice(1);
     const rows = M.piles(groups.map((one) => one.entries.length), most),
       // Every card has the same size, the one that fits the row with the most groups.
       size = Math.min(
         ...rows.map((row) => {
-          const columns = row.reduce((n, one) => n + one.columns.length, 0);
-          return (width - row.length * 2 * TRAY - (row.length - 1) * APART - (columns - row.length) * BETWEEN) / Math.max(columns, Math.min(most, columns + 1));
+          const columns = row.reduce((n, one) => n + one.columns.length, 0),
+            counts = row.reduce((n, one) => n + one.columns.length * countIn(groups[one.index].entries), 0);
+          return (width - row.length * 2 * TRAY - (row.length - 1) * APART - (columns - row.length) * BETWEEN - counts) / Math.max(columns, Math.min(most, columns + 1));
         }),
         WIDTHS[zoomer.value] * 1.45 + 60,
         mainSize,
@@ -389,6 +402,7 @@ window.DeckView = (() => {
     const node = el(
       "div",
       "deck-piles",
+      lead && leadTray(lead, size),
       ...rows.map((row) => {
         const columns = row.reduce((n, one) => n + one.columns.length, 0),
           line = el(
@@ -399,7 +413,7 @@ window.DeckView = (() => {
               let from = 0;
               const tray = el(
                 "div",
-                "tray",
+                countIn(entries) ? "tray has-copies" : "tray",
                 key !== null && heading(key, by, entries),
                 el("div", "tray-piles", ...cuts.map((n) => pile(entries.slice(from, (from += n))))),
               );
@@ -429,10 +443,12 @@ window.DeckView = (() => {
       // Heights in strips of a card, of which a whole one has nine.
       tall = rows.reduce((n, row) => n + Math.max(...row.columns.map((column) => column.length)) + 10, 0),
       sideWith = (n) => aside.reduce((sum, one) => sum + Math.ceil(one.entries.length / n) + 10, 0),
+      inTable = countIn(costs.flatMap((one) => one.entries)),
+      inSide = countIn(aside.flatMap((one) => one.entries)),
       sizeWith = (n) => {
         const total = costs.length + n,
           trays = n ? 2 : 1;
-        return (width - trays * 2 * TRAY - (trays - 1) * APART - (total - trays) * BETWEEN) / total;
+        return (width - trays * 2 * TRAY - (trays - 1) * APART - (total - trays) * BETWEEN - costs.length * inTable - n * inSide) / total;
       };
     // The side has as many piles as it takes to be no taller than the table, and more on
     // a wide window, before the cards get too large.
@@ -440,7 +456,7 @@ window.DeckView = (() => {
     while (n && n < most && (sideWith(n) > tall || sizeWith(n) > 225) && sizeWith(n + 1) >= SMALLEST) n++;
     const size = Math.min(sizeWith(n), zoomer.value < 2 ? WIDTHS[zoomer.value] : 260, mainSize);
     if (size < SMALLEST) return null;
-    const table = el("div", "tray cost-table");
+    const table = el("div", inTable ? "tray cost-table has-copies" : "tray cost-table");
     table.style.setProperty("--n", costs.length);
     table.append(...costs.map(({ key, by, entries }) => heading(key, by, entries)));
     for (const { key, columns: cells } of rows) {
@@ -448,7 +464,7 @@ window.DeckView = (() => {
       table.append(title, ...cells.map((cell) => pile(cell)));
     }
     const side = ({ key, by, entries }) =>
-      el("div", "tray", heading(key, by, entries), el("div", "tray-piles", ...chunks(entries, Math.ceil(entries.length / n)).map(pile)));
+      el("div", inSide ? "tray has-copies" : "tray", heading(key, by, entries), el("div", "tray-piles", ...chunks(entries, Math.ceil(entries.length / n)).map(pile)));
     const node = el("div", "deck-piles is-table", table, ...(n ? [el("div", "cost-side", ...aside.map(side))] : []));
     return sized(node, size);
   }
@@ -513,9 +529,19 @@ window.DeckView = (() => {
       ].filter(Boolean),
     );
     room.querySelector(".room-none").hidden = !!shown.length || !all;
+    alignRules();
     Slots.watch(parts);
     drawFilters(shown);
     if (fade) arrive(parts);
+  }
+  // What each card says takes whole lines, so the titles of two columns are on the same ones.
+  const LINE = 21;
+  function alignRules() {
+    if (state.view !== "rules") return;
+    const all = [...parts.querySelectorAll(".rule")];
+    for (const node of all) node.style.minHeight = "";
+    const heights = all.map((node) => node.getBoundingClientRect().height);
+    all.forEach((node, i) => (node.style.minHeight = Math.ceil((heights[i] - 0.5) / LINE) * LINE + "px"));
   }
   // What the cards say did not come. It is asked for again by itself, or by the button.
   function trouble() {
@@ -580,7 +606,9 @@ window.DeckView = (() => {
     if (!width || width === drawnAt) return;
     const first = !drawnAt;
     drawnAt = width;
-    if (!first && deck && kindOf(state.view) === "card") requestAnimationFrame(() => keepPlace(() => draw()));
+    if (first || !deck) return;
+    if (kindOf(state.view) === "card") requestAnimationFrame(() => keepPlace(() => draw()));
+    else if (state.view === "rules") requestAnimationFrame(alignRules);
   }).observe(parts);
 
   /* ---- Which cards ---- */
@@ -711,6 +739,7 @@ window.DeckView = (() => {
   /* ---- Numbers ---- */
 
   const figure = (title, ...inside) => el("section", "figure-box", el("h3", "", title), ...inside);
+  const named = (name, node) => (node && node.classList.add(name), node);
   const places = (n) => {
     const node = el("div", "figure-wait", ...Array.from({ length: n }, () => el("i")));
     node.setAttribute("aria-hidden", "true");
@@ -898,7 +927,7 @@ window.DeckView = (() => {
         waits(say("rarities"), 4, () => figure(say("rarities"), bars(M.rarities(cards).map((one) => ({ ...one, title: say(one.key) })), "rarity"))),
         chanceFigure(),
         waits(say("formats"), 5, formatsFigure),
-        waits(say("prices"), 7, priceFigure),
+        named("is-prices", waits(say("prices"), 7, priceFigure)),
         lost && trouble(),
       ].filter(Boolean),
     );
@@ -956,7 +985,13 @@ window.DeckView = (() => {
     Slots.show(paneSlot, imageUrl(one.id, "normal"));
     paneSay.replaceChildren(el("h3", "", one.name), ...about(one));
   }
-  const firstToLook = () => part("commander")[0] || deck.entries.find((one) => one.id === deck.cover) || deck.entries.find((one) => one.type !== "Land" && one.id) || deck.entries[0];
+  /* The first card there is one that is not at the top of the page already: of the others,
+   * the one that costs the most to buy. */
+  function firstToLook() {
+    const above = new Set([...document.querySelectorAll(".deck-top [data-card], .deck-moves [data-card]")].map((node) => node.dataset.card)),
+      others = part("mainboard").filter((one) => one.id && !M.isLand(one) && !above.has(one.id) && one.id !== deck.cover);
+    return others.sort((a, b) => (b.fact?.[coin] || 0) - (a.fact?.[coin] || 0) || b.value - a.value)[0] || deck.entries.find((one) => one.id);
+  }
   const usesPane = () => state.view === "text" && roomy.matches;
 
   /* Without room for it, the card shows beside its name while the mouse is there, or in the
@@ -1151,7 +1186,6 @@ window.DeckView = (() => {
     if (typed) {
       draw();
       drawHead();
-      if (usesPane()) look(firstToLook());
     }
     return complete(mine, typed);
   }
@@ -1182,10 +1216,9 @@ window.DeckView = (() => {
     // What is on the screen does not move: only the tokens come in at the end.
     if (!typed || needsFacts()) draw({ fade: !typed });
     if (!typed && !ready) parts.prepend(trouble());
-    if (typed && !needsFacts() && deck.tokens.length && !on().length) keepPlace(() => draw());
-    inPane = null;
+    if (typed && !needsFacts() && ((deck.tokens.length && !on().length) || parts.querySelector(".lead-say:empty"))) keepPlace(() => draw());
     pane.classList.toggle("is-lost", !typed && !ready);
-    if (usesPane() && (typed || ready)) look(firstToLook());
+    if (usesPane() && (typed || ready) && !inPane) look(firstToLook());
     if (current === "stats") drawStats();
     others?.classList.remove("is-coming");
     return deck;

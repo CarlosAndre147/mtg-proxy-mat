@@ -139,6 +139,5 @@
   "decks.many": "Слишком много запросов подряд. Попробуйте через минуту.",
   "decks.gone": "Этой колоды больше нет на Archidekt, или автор её закрыл.",
   "decks.toPrecons": "Открыть преконы",
-  "decks.original": "Открыть на Archidekt",
-  "decks.open": "Открыть на столе"
+  "decks.original": "Открыть на Archidekt"
 }

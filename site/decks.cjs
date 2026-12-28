@@ -133,7 +133,7 @@ ${FIRST_SCREEN}
 <h2 class="deck-title" id="deck-title" role="heading" aria-level="1" tabindex="-1" dir="auto"></h2>
 <p class="deck-by"><button type="button" class="tile-by" id="deck-by"></button></p>
 <p class="deck-cmd" id="deck-leads"></p>
-${view.ways(lang, `<a class="action" id="deck-to-table" rel="nofollow">${esc(T["decks.open"])}</a>`, `<a id="deck-original" target="_blank" rel="noopener nofollow ugc">${esc(T["decks.original"])}</a>`)}
+${view.ways(lang, `<a class="action" id="deck-to-table" rel="nofollow">${esc(T.printDeck)}</a>`, `<a id="deck-original" target="_blank" rel="noopener nofollow ugc">${esc(T["decks.original"])}</a>`)}
 <p class="tags" id="deck-facts"></p>
 <p class="deck-from" id="deck-from"></p></div>
 <div class="deck-facts"><h3>${esc(T["precons.curve"])}</h3>${view.curve(lang, Array.from({ length: 8 }, () => ({ creatures: 0, others: 0 })))}<p class="deck-from" data-average></p><p id="deck-open-late" role="status" hidden></p></div>

@@ -14,7 +14,7 @@
 /* The whole column is the button, however short its bar is. */
 .curve button {
   display: grid;
-  grid-template-rows: 18px 82px auto;
+  grid-template-rows: 18px calc(var(--tall, 78px) + 4px) auto;
   width: 100%;
   min-height: 0;
   padding: 0;
@@ -39,11 +39,11 @@
 }
 /* Creatures stand on the line and the other spells on them, 2 px apart. */
 .curve i:nth-of-type(1) {
-  height: calc(var(--a) * 78px);
+  height: calc(var(--a) * var(--tall, 78px));
 }
 .curve i:nth-of-type(2) {
-  height: max(0px, var(--b) * 78px - 2px);
-  margin-bottom: calc(var(--a) * 78px + 2px);
+  height: max(0px, var(--b) * var(--tall, 78px) - 2px);
+  margin-bottom: calc(var(--a) * var(--tall, 78px) + 2px);
 }
 .curve i:nth-of-type(2),
 .key span + span::before,
@@ -53,7 +53,7 @@
 .curve b {
   grid-area: 1 / 1 / 3;
   align-self: end;
-  margin-bottom: calc((var(--a) + var(--b)) * 78px + 2px);
+  margin-bottom: calc((var(--a) + var(--b)) * var(--tall, 78px) + 2px);
   font-size: 12.5px;
   font-weight: 600;
   line-height: 18px;
@@ -153,17 +153,75 @@
 [data-more-facts] {
   display: none;
 }
-@media (min-width: 2100px) {
-  .deck:not(:has(.deck-moves)) .deck-top {
-    grid-template-columns: max-content minmax(0, 62ch) 320px minmax(0, 1fr);
+[data-more-facts] h3 {
+  font-size: 15px;
+}
+/* The curve is as tall as the card beside it. A deck with nothing written about it has a
+ * smaller card, and what else there is to say of its colors in place of the text. */
+@media (min-width: 1101px) {
+  .deck-top .curve {
+    --tall: 150px;
   }
-  [data-more-facts] {
+  #deck-open .deck-top .curve {
+    --tall: 126px;
+  }
+  #deck-open .deck-art .slot {
+    width: 189px;
+    height: 264px;
+  }
+  #deck-open .deck-art button + button {
+    margin-left: -140px;
+  }
+}
+/* Beside the cards that move a precon, which leave room at their side. */
+@media (min-width: 1200px) and (max-width: 2099px) {
+  .deck-moves {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 420px));
+    grid-template: auto auto / minmax(0, 1fr) 320px;
+    column-gap: calc(22 * var(--mm));
+  }
+  .deck-moves .covers {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: 14px;
+    align-content: start;
+  }
+  .deck-moves .covers :is(.cover, .slot) {
+    width: 100%;
+    height: auto;
+  }
+  .deck-moves .covers .slot {
+    aspect-ratio: 63 / 88;
+  }
+  .deck-moves [data-more-facts] {
+    display: grid;
+    grid-area: 1 / 2 / 3;
+    align-content: start;
+  }
+  .deck-moves [data-more-facts] > :nth-child(2) {
+    display: none;
+  }
+}
+@media (min-width: 1400px) {
+  #deck-open .deck-top {
+    grid-template-columns: max-content minmax(0, 1fr) 280px 260px;
+  }
+  .deck-top [data-more-facts] {
+    display: grid;
     gap: calc(22 * var(--mm));
   }
-  [data-more-facts] h3 {
-    font-size: 15px;
+  .deck-top [data-more-facts] > :nth-child(2) {
+    display: none;
+  }
+}
+@media (min-width: 2100px) {
+  #deck-open .deck-top {
+    grid-template-columns: max-content minmax(0, 1fr) 400px minmax(0, 860px);
+  }
+  .deck-top [data-more-facts] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .deck-top [data-more-facts] > :nth-child(2) {
+    display: block;
   }
 }
 
@@ -441,6 +499,8 @@
     top: 72px;
     display: block;
     align-self: start;
+    /* The text of a card has its room before it comes: a short deck does not grow with it. */
+    min-height: min(581px, 100dvh - 86px);
     max-height: calc(100dvh - 86px);
     overflow: hidden auto;
     scrollbar-width: thin;
@@ -458,16 +518,22 @@
   margin-bottom: 4px;
   font-size: 16px;
 }
+/* Everything is as high as a whole number of rows, so the rows of two columns meet. */
 .deck-types {
+  --row: 27px;
   columns: 250px;
   column-gap: calc(18 * var(--mm));
 }
 .deck-types h3 {
-  margin-bottom: 4px;
+  height: var(--row);
+  overflow: hidden;
+  line-height: var(--row);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   break-after: avoid;
 }
 .deck-types > div + div {
-  margin-top: 22px;
+  margin-top: var(--row);
 }
 .cards {
   margin: 0;
@@ -476,6 +542,7 @@
   list-style: none;
 }
 .deck-types .cards li {
+  height: var(--row);
   border-top: 1px solid var(--line);
   break-inside: avoid;
 }
@@ -484,7 +551,15 @@
   align-items: center;
   gap: 5px;
   width: 100%;
-  padding: 3px 0 2px;
+  height: 100%;
+  min-height: 0;
+  padding: 1px 0 0;
+}
+.deck-types .card-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cards b {
   font-weight: 700;
@@ -495,8 +570,19 @@
   box-shadow: -6px 0 0 var(--panel-2);
 }
 @media (pointer: coarse), (max-width: 760px) {
-  .deck-types .cards li > * {
-    min-height: 44px;
+  .deck-types {
+    --row: 44px;
+  }
+  .deck-types h3 {
+    padding-top: 12px;
+    line-height: 32px;
+  }
+  .deck-types > div + div {
+    margin-top: 0;
+  }
+  .deck-types .card-name {
+    line-height: 1.2;
+    white-space: normal;
   }
 }
 
@@ -505,18 +591,20 @@
   columns: 380px;
   column-gap: calc(18 * var(--mm));
 }
+/* Lines of 21 px: the title, what is around a card and its picture take whole ones, and
+ * deck-view.js closes the height of each card on one. */
 .deck-rules h3 {
-  margin-bottom: 8px;
+  line-height: 21px;
   break-after: avoid;
 }
 .deck-rules > div + div {
-  margin-top: 26px;
+  margin-top: 21px;
 }
 .rule {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: 90px minmax(0, 1fr);
   gap: 14px;
-  padding: 12px 0;
+  padding: 10px 0;
   border-top: 1px solid var(--line);
   break-inside: avoid;
 }
@@ -525,14 +613,15 @@
 }
 .rule .slot {
   display: block;
-  width: 92px;
-  height: 128px;
+  width: 90px;
+  height: 126px;
   border-radius: 4.6% / 3.3%;
 }
 .rule h4 {
   display: flex;
   gap: 6px;
   font-size: 15.5px;
+  line-height: 21px;
 }
 .face-type,
 .face h4 {
@@ -549,7 +638,7 @@
 }
 .face {
   font-size: 14.5px;
-  line-height: 1.42;
+  line-height: 21px;
   overflow-wrap: anywhere;
 }
 .face + .face {
@@ -620,40 +709,39 @@
 .spot > span {
   background: var(--slot);
 }
-.spot:has(.copies) .card-name {
-  padding-left: 22px;
-}
 .spot .slot img {
   position: relative;
 }
-/* More copies are the edges of the cards behind it. Their number is on the edge of the
- * card, out of its name and its rules. */
-.spot[style*="--more"] .slot {
+/* More copies are the edges of the cards behind it, over its top. Their number stands on
+ * them, or beside a card of a pile: never on the card, whose name begins at its corner. */
+.spread .spot[style*="--more"] .slot {
   --edge: light-dark(#5d656b, #0c0d0e);
   box-shadow:
-    2px -2px 0 var(--panel-2),
-    calc(min(var(--more), 1) * 3px) calc(min(var(--more), 1) * -3px) 0 var(--edge),
-    calc(min(var(--more), 2) * 3px - 1px) calc(min(var(--more), 2) * -3px + 1px) 0 var(--panel-2),
-    calc(min(var(--more), 2) * 3px) calc(min(var(--more), 2) * -3px) 0 var(--edge);
+    0 -2px 0 var(--panel-2),
+    0 calc(min(var(--more), 1) * -3px) 0 var(--edge),
+    0 calc(min(var(--more), 2) * -3px + 1px) 0 var(--panel-2),
+    0 calc(min(var(--more), 2) * -3px) 0 var(--edge);
 }
 .pile .spot .copies {
-  left: -10px;
+  top: calc(var(--strip) * 0.12);
+  right: calc(100% + 2px);
+  left: auto;
   min-width: 19px;
-  height: 19px;
-  padding-inline: 4px;
-  font-size: 13px;
+  height: min(19px, var(--strip) - 1px);
+  padding-inline: 3px;
+  font-size: min(13px, var(--strip) * 0.76);
 }
 .spot .copies {
   position: absolute;
   z-index: 1;
-  top: calc(var(--w) * 0.02);
-  left: -7px;
+  bottom: calc(100% + 1px);
+  left: 0;
   display: grid;
   place-items: center;
-  min-width: 24px;
-  height: 24px;
+  min-width: 22px;
+  height: 22px;
   padding: 1px 6px 0;
-  border-radius: 12px;
+  border-radius: 11px;
   background: var(--text);
   color: var(--panel);
   font-size: 14px;
@@ -695,6 +783,10 @@
   padding: 0;
   list-style: none;
 }
+.spread-row:has(.copies) .spread {
+  row-gap: 32px;
+  padding-top: 16px;
+}
 @media (hover: hover) {
   .spread .slot {
     transition: translate 0.14s ease-out;
@@ -722,20 +814,40 @@
   flex: var(--n) 0 auto;
 }
 .tray h3 {
+  display: flex;
+  align-items: center;
   margin-bottom: 9px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   /* As wide as its piles, never wider. */
   width: 0;
   min-width: 100%;
 }
+/* A long name gives way, never how many there are. */
+.tray h3 span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .tray-piles {
   display: flex;
   gap: 10px;
 }
+/* As COUNT in deck-view.js. */
+.tray.has-copies {
+  padding-left: 24px;
+}
+.has-copies .tray-piles {
+  gap: 24px;
+}
+.pile-row .lead-tray {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.lead-say {
+  flex: 1;
+  min-width: 0;
+}
 .pile {
-  --strip: calc(var(--w) * 0.155);
+  --strip: calc(var(--w) * 0.158);
   width: var(--w);
   margin: 0;
   padding: 0 0 calc(var(--w) * 88 / 63 - var(--strip));
@@ -789,6 +901,9 @@
   align-content: start;
   gap: 0 10px;
 }
+.cost-table.has-copies {
+  column-gap: 24px;
+}
 .cost-table h3 {
   min-width: 0;
   width: auto;
@@ -812,7 +927,7 @@
 .deck-lines i {
   display: block;
   height: 13px;
-  margin: 7px 0 14px;
+  margin: 7px 0;
   background: var(--slot);
 }
 .deck-lines i:nth-child(3n + 1) {
@@ -973,7 +1088,7 @@
 }
 .chance-says {
   display: grid;
-  grid-template-columns: 150px minmax(0, 700px);
+  grid-template-columns: 130px minmax(0, 1fr);
   align-items: end;
   gap: 18px 34px;
   margin-top: 18px;
@@ -1093,29 +1208,54 @@
   }
 }
 
-/* The chance takes a whole row, after one that is full. */
+/* The chance takes two places and the prices what is left of the last row, so every row
+ * is whole. */
+.is-prices {
+  container: prices / inline-size;
+}
 @container (min-width: 700px) {
   .stats {
     --columns: 2;
+  }
+  .is-prices:nth-child(6) {
+    grid-column: span 2;
   }
 }
 @container (min-width: 1060px) {
   .stats {
     --columns: 3;
   }
-  .figure-box.is-wide {
-    order: 1;
+  .figure-box.is-wide,
+  .is-prices {
+    grid-column: span 2;
   }
-  .figure-box:nth-child(n + 4):not(.is-wide) {
-    order: 2;
+  .is-prices:nth-child(6) {
+    grid-column: span 3;
   }
 }
-@container (min-width: 2100px) {
+@container (min-width: 1700px) {
   .stats {
-    --columns: 6;
+    --columns: 4;
   }
-  .figure-box.is-wide {
-    order: 3;
+  .is-prices {
+    grid-column: auto;
+  }
+  .is-prices:nth-child(6) {
+    grid-column: span 2;
+  }
+}
+@container prices (min-width: 560px) {
+  .dear {
+    columns: 2;
+    column-gap: calc(20 * var(--mm));
+  }
+  .dear li {
+    break-inside: avoid;
+  }
+}
+@container prices (min-width: 1000px) {
+  .dear {
+    columns: 3;
   }
 }
 
@@ -1144,7 +1284,7 @@
 }
 .hand-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(72px, min(100% / 7 - 12px, 240px)), 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 12px;
   max-width: 1800px;
   margin: 18px 0 0;
@@ -1172,6 +1312,24 @@
   from {
     opacity: 0;
     translate: 0 14px;
+  }
+}
+@container (max-width: 979px) {
+  .hand-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* On a phone, two columns of cards as they are held: of the ones above, the name and the
+ * art are seen. */
+@container (max-width: 559px) {
+  .hand-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 0;
+    padding-bottom: calc((100cqw - 12px) / 2 * 39 / 63);
+  }
+  .hand-cards li {
+    min-height: 0;
+    aspect-ratio: 63 / 49;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1626,6 +1784,12 @@
   }
   .list-controls select {
     width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .list-controls .card-zoom svg {
+    display: block;
+    flex: none;
   }
   .list-controls .card-zoom {
     grid-column: 1 / -1;
@@ -1638,6 +1802,14 @@
   }
   .pile-row {
     align-items: start;
+  }
+  /* The piles touch both sides of their tray. */
+  .tray-piles {
+    justify-content: space-between;
+  }
+  .hand-line {
+    flex-basis: 100%;
+    margin-left: 0;
   }
   .room-tabs {
     gap: 22px;
@@ -1662,6 +1834,19 @@
     content: "";
     position: absolute;
     inset: 0 0 -26px;
+  }
+}
+@media (max-width: 359px) {
+  .list-controls select {
+    padding-inline: 9px 7px;
+    font-size: 14.5px;
+  }
+  .lead-say .face {
+    font-size: 13.5px;
+    line-height: 18px;
+  }
+  .hand-ways button {
+    padding-inline: 11px;
   }
 }
 /* The marks of the charts keep two tones, in the colors of the system. */

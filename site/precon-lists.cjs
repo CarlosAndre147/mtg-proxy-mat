@@ -99,10 +99,11 @@ module.exports = ({ url, image, FIRST_SCREEN, pips, view, modes, commanders }) =
       : `<nav class="modes" aria-label="${esc(ui(lang, "modes"))}"><ul>${[...live, { key: "all", path: ALL }]
       .map(
         ({ key, path }) =>
-          `<li><a href="${url(lang, path)}" data-mode="${key}"${key === "all" ? ' rel="nofollow"' : ""}${key === current ? ' aria-current="page"' : ""}><span${englishAttr(lang)}>${esc(words(lang, key).name)}</span><small>${key === "all" ? total : countOf(key)}</small></a></li>`,
+          `<li><a href="${url(lang, path)}" data-mode="${key}"${key === "all" ? ' rel="nofollow"' : ""}${key === current ? ' aria-current="page"' : ""}><span${englishAttr(lang)}>${esc(words(lang, key).name)}</span><small>${count(lang, key === "all" ? total : countOf(key))}</small></a></li>`,
       )
       .join("")}</ul></nav>${current === "commander" ? "" : TO_CURRENT}`;
 
+  const count = (lang, n) => new Intl.NumberFormat(LANGUAGES[lang].tag).format(n);
   // What a search finds in the other modes when it finds nothing in this one.
   const elsewhere = (lang) =>
     WORDS[lang] ? `<section class="precon-year" id="precon-elsewhere" hidden><h2>${esc(ui(lang, "elsewhere"))}</h2><ul class="precon-list"></ul></section>` : "";
@@ -168,7 +169,7 @@ ${
 }
 ${years.length > 1 ? `<label class="finder-year"><span>${esc(T["precons.year"])}</span><select name="a"><option value="">${esc(T["precons.all"])}</option>${years.map((a) => `<option>${a}</option>`).join("")}</select></label>` : ""}
 </details></form>
-<div class="finder-results"><p class="finder-count"><b id="precon-count" role="status" data-text="${esc(T["precons.count"])}" data-one="${esc(T["precons.count1"])}">${esc(fill(T["precons.count"], { n: everyone.length }))}</b><button id="precon-clear" class="quiet" type="button">${esc(T["precons.clear"])}</button></p>
+<div class="finder-results"><p class="finder-count" hidden><b id="precon-count" role="status" data-text="${esc(T["precons.count"])}" data-one="${esc(T["precons.count1"])}"></b><button id="precon-clear" class="quiet" type="button">${esc(T["precons.clear"])}</button></p>
 <p id="precon-none" hidden>${esc(T.noPrecons)}</p>
 ${elsewhere(lang)}
 ${groups[0]}${FIRST_SCREEN}
