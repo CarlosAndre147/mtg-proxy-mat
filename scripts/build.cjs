@@ -35,6 +35,23 @@ function checkTypeof(files) {
           );
 }
 
+// The test sheet in each paper, with the same bytes in every build.
+function testSheets(root) {
+  const { jsPDF } = require(path.join(root, "vendor", "jspdf.umd.min.js")),
+    { testSheet } = require(path.join(root, "src/print/print-ruler.js"));
+  return [
+    ["a4", 210, 297],
+    ["a3", 420, 297],
+  ].map(([name, w, h]) => {
+    const doc = new jsPDF({ unit: "mm", format: name, orientation: w > h ? "landscape" : "portrait", compress: true });
+    doc.setCreationDate(new Date(Date.UTC(2026, 11, 26)));
+    doc.setFileId("0".repeat(32));
+    doc.viewerPreferences({ PrintScaling: "None" });
+    testSheet(doc, { w, h });
+    return [name, Buffer.from(doc.output("arraybuffer"))];
+  });
+}
+
 function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   out ||= path.join(root, "public");
   const read = (name) => fs.readFileSync(path.join(root, name));
@@ -188,22 +205,8 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
 
   // The test sheet ships ready: it works without JavaScript and in every
   // language, since it only has numbers.
-  if (fs.existsSync(path.join(root, "src/print/print-ruler.js"))) {
-    const { jsPDF } = require(path.join(root, "vendor", "jspdf.umd.min.js"));
-    const { testSheet } = require(path.join(root, "src/print/print-ruler.js"));
-    for (const [name, w, h] of [
-      ["a4", 210, 297],
-      ["a3", 420, 297],
-    ]) {
-      const doc = new jsPDF({ unit: "mm", format: name, orientation: w > h ? "landscape" : "portrait", compress: true });
-      // The same bytes in every build.
-      doc.setCreationDate(new Date(Date.UTC(2026, 11, 26)));
-      doc.setFileId("0".repeat(32));
-      doc.viewerPreferences({ PrintScaling: "None" });
-      testSheet(doc, { w, h });
-      emit(`files/test-sheet-${name}.pdf`, Buffer.from(doc.output("arraybuffer")));
-    }
-  }
+  if (fs.existsSync(path.join(root, "src/print/print-ruler.js")))
+    for (const [name, data] of testSheets(root)) emit(`files/test-sheet-${name}.pdf`, data);
 
   // Only the real project has the search pages. Tests build fragments of it.
   if (fs.existsSync(path.join(root, "site", "generate.cjs"))) {
@@ -237,7 +240,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   return emitted;
 }
 
-module.exports = { build };
+module.exports = { build, testSheets };
 
 if (require.main === module)
   console.log(`Built ${build().length} static assets in public/`);
