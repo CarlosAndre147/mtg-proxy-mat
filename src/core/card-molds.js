@@ -1,10 +1,11 @@
 /* Which molds (core/card-mold.js) each edition may have, and what is known about
  * them. The pictures are in img/molds: `mask` is white where the art is, `glass`
- * where it shows through a dark bar. All the measures are for a card of 672 x 936. */
+ * where it shows through a dark bar. `plate` is the row where a second name goes, when
+ * it cannot be seen on the scan. All the measures are for a card of 672 x 936. */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.CardMolds = factory();
-})(globalThis, function () {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./molds-showcase.js"), require("./molds-full-art.js"));
+  else root.CardMolds = factory(root.ShowcaseMolds, root.FullArtMolds);
+})(globalThis, function (ShowcaseMolds, FullArtMolds) {
   "use strict";
 
   // What lies over the text box: the power, and the stamp of the rares.
@@ -128,6 +129,7 @@
     BAR = { bar: [505, 720], drops: [-30, 70] },
     EXTENDED = {
       ...BAR,
+      plate: 101.5,
       accept: [[0.5, 0.75]],
       glass: "bar",
       lines: [
@@ -150,6 +152,7 @@
     },
     BORDERLESS = {
       ...BAR,
+      plate: 101.5,
       // With enough of the type bar, the art may cover much of the title.
       accept: [
         [0.75, 0.85],
@@ -191,6 +194,10 @@
     "borderless-crown": BORDERLESS,
     "borderless-open": OPEN,
     "borderless-open-crown": OPEN,
+    // A spell of its own in the text box.
+    prepare: { accept: 0.8, hold: 0.04 },
+    ...ShowcaseMolds.MOLDS,
+    ...FullArtMolds.MOLDS,
   };
 
   // The bars of these molds are kept clean of any art, one of each colour (img/molds).
@@ -240,28 +247,31 @@
 
   // The molds one side of an edition may have, by name. The scan says which it is.
   function of(print, side = 0) {
-    const face = print?.card_faces?.[side] || print,
-      effects = print?.frame_effects || [],
-      type = face?.type_line || print?.type_line || "";
-    if (
-      !print ||
-      print.frame !== "2015" ||
-      !LAYOUTS.has(print.layout || "normal")
-    )
-      return [];
-    if (
-      OTHER_SETS.has(print.set) ||
-      print.textless ||
-      /\b(planeswalker|battle|room|dungeon)\b/i.test(type)
-    )
-      return [];
-    const either = (name) =>
-      effects.includes("legendary") || /\bLegendary\b/.test(type)
-        ? [`${name}-crown`, name]
-        : [name];
+    if (!print) return [];
+    const face = print.card_faces?.[side] || print,
+      full = FullArtMolds.of(print, face);
+    return full.length ? full : [...usualOf(print, face), ...ShowcaseMolds.of(print)].filter(() => isUsual(print, face));
+  }
+  // Whether it works as most cards do: one name, one text box.
+  function isUsual(print, face) {
+    const type = face.type_line || print.type_line || "";
+    return (
+      print.frame === "2015" &&
+      (LAYOUTS.has(print.layout || "normal") || print.layout === "prepare") &&
+      !OTHER_SETS.has(print.set) &&
+      !print.textless &&
+      !/\b(planeswalker|battle|room|dungeon|basic)\b/i.test(type)
+    );
+  }
+  function usualOf(print, face) {
+    const effects = print.frame_effects || [],
+      either = (name) =>
+        effects.includes("legendary") || /\bLegendary\b/.test(face.type_line || print.type_line || "")
+          ? [`${name}-crown`, name]
+          : [name];
+    if (print.layout === "prepare") return ["prepare"];
     if (effects.includes("extendedart")) return either("extended");
-    if (print.border_color === "borderless")
-      return [...either("borderless"), ...either("borderless-open")];
+    if (print.border_color === "borderless") return [...either("borderless"), ...either("borderless-open")];
     return [];
   }
 
