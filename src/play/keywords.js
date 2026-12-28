@@ -18,6 +18,16 @@
     TEAM = new RegExp(`^(other )?(creatures|permanents) you control (?:.*\\band )?have ${LIST}\\.`),
     EACH = new RegExp(WORD.replace("|hexproof|", "|hexproof(?! from)|"), "g"),
     KINDS = new Set(PLAIN.split("|"));
+  const ONE = new RegExp(`^${WORD}$`);
+  // A line of abilities with one that is not known here ("Flying, prowess"): the known ones
+  // still count. Every part has to be short, as the name of an ability is, so that a
+  // sentence with a comma is not taken for a list.
+  function someOf(line) {
+    const parts = line.replace(/\.$/, "").split(/(?:, and |,? and |[,;] )/);
+    if (parts.length < 2 || line.replace(/\.$/, "").includes(".")) return [];
+    if (!parts.every((part) => ONE.test(part) || part.split(" ").length <= 3)) return [];
+    return parts.filter((part) => ONE.test(part)).flatMap(wordsIn);
+  }
   const wordsIn = (text) => (text.match(EACH) || []).map((word) => word.replace(/[{}]/g, "").replace("—", " "));
 
   // Returns nothing for a card with none, so that most cards stay as small as they were.
@@ -42,6 +52,7 @@
         found.others = !!team[1];
         found.all = team[2] === "permanents";
       } else if (/^this spell can't be countered/.test(line)) add("own", ["uncounterable"]);
+      else add("own", someOf(line));
     }
     return Object.keys(found).length ? found : null;
   }

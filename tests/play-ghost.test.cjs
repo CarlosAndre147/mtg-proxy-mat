@@ -121,6 +121,17 @@ test("what is written on a card is read as keywords", () => {
   assert.equal(read(""), null);
 });
 
+test("an ability that is not known does not hide the others of its line", () => {
+  const own = (text) => Keywords.read(text)?.own;
+  assert.deepEqual(own("Flying, prowess"), ["flying"]);
+  assert.deepEqual(own("Menace, prowess, haste"), ["menace", "haste"]);
+  assert.deepEqual(own("Defender, reach, living weapon"), ["defender", "reach"]);
+  assert.deepEqual(own("Flying, vigilance"), ["flying", "vigilance"]);
+  // A sentence with a comma is not a list of abilities.
+  assert.equal(Keywords.read("When this creature enters, target creature gains flying until end of turn."), null);
+  assert.equal(Keywords.read("Prowess, landcycling"), null);
+});
+
 test("what cannot be hit is left out", () => {
   const it = playing();
   const [bear, giant, wall, shy, proud, pious] = field(it, "Bear", "Giant", "Wall", "Shy", "Proud", "Pious");
