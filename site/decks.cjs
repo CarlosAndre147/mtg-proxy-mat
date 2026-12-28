@@ -31,7 +31,7 @@ const themeName = (lang, key) =>
   THEMES[key][1];
 const formatName = (lang, key, name) => WORDS.formats[lang]?.[key] || name;
 
-module.exports = ({ url, FIRST_SCREEN, viewer, listControls, t: ui }) => {
+module.exports = ({ url, FIRST_SCREEN, view, t: ui }) => {
   function words(lang) {
     const T = TEXTS[lang],
       own = Object.fromEntries(
@@ -49,6 +49,7 @@ module.exports = ({ url, FIRST_SCREEN, viewer, listControls, t: ui }) => {
       text: { ...shared, ...own },
       home: url(lang, "/"),
       precons: url(lang, "/precons"),
+      precon: url(lang, "/precons/"),
       formats: Object.fromEntries(FORMATS.map((f) => [f.key, [formatName(lang, f.key, f.name), f.lead ? 1 : 0, f.name]])),
       otherFormats: Object.values(OTHER_FORMATS),
       themes: Object.fromEntries(Object.entries(THEMES).map(([k, [id, name]]) => [k, [themeName(lang, k), id, name]])),
@@ -133,21 +134,24 @@ ${FIRST_SCREEN}
 <h2 class="deck-title" id="deck-title" role="heading" aria-level="1" tabindex="-1" dir="auto"></h2>
 <p class="deck-by"><button type="button" class="tile-by" id="deck-by"></button></p>
 <p class="deck-cmd" id="deck-leads"></p>
-<p class="deck-ways"><a class="action" id="deck-to-table" rel="nofollow">${esc(T["decks.open"])}</a><a id="deck-original" target="_blank" rel="noopener nofollow ugc">${esc(T["decks.original"])}</a></p>
+${view.ways(lang, `<a class="action" id="deck-to-table" rel="nofollow">${esc(T["decks.open"])}</a>`, `<a id="deck-original" target="_blank" rel="noopener nofollow ugc">${esc(T["decks.original"])}</a>`)}
 <p class="tags" id="deck-facts"></p>
-<p class="deck-from" id="deck-from"></p></div>
-<div class="deck-facts"><h3>${esc(T["precons.curve"])}</h3><ol class="curve" id="deck-curve">${Array.from({ length: 8 }, (_, i) => `<li style="--n:0"><b></b><i></i><span>${i === 7 ? "7+" : i}</span></li>`).join("")}</ol><p class="deck-from" id="deck-average"></p><p id="deck-open-late" role="status" hidden></p></div>
+<p class="deck-from" id="deck-from"></p>
+<details class="deck-about" id="deck-about" hidden><summary>${esc(view.say(lang, "about"))}</summary><div dir="auto"></div></details></div>
+<div class="deck-facts"><h3>${esc(T["precons.curve"])}</h3>${view.curve(lang, Array.from({ length: 8 }, () => ({ creatures: 0, others: 0 })))}<p class="deck-from" data-average></p><p id="deck-open-late" role="status" hidden></p></div>
+<div data-more-facts></div>
 </div>
 <div class="decks-word" id="deck-open-word" role="status" hidden></div>
-<div class="deck-lines" id="deck-lines" aria-hidden="true">${Array(3).fill(`<div>${"<i></i>".repeat(12)}</div>`).join("")}</div>
-<section class="deck-list" id="deck-cards" hidden><header><h2>${esc(T["precons.list"])}</h2>${listControls(T)}</header><div class="deck-types"></div></section>
-<section class="deck-list deck-side" id="deck-side" hidden><h2>${esc(ui(lang, "main.section.sideboard"))}</h2><ul class="cards"></ul></section>
+${view.room(lang)}
 </article>
 </div>
-${viewer(lang)}
+${view.viewer(lang)}
 <script type="application/json" id="deck-words">${JSON.stringify(words(lang)).replace(/</g, "\\u003c")}</script>
 <noscript><style>.decks-bar,.decks-body,#deck-open{display:none}</style><p><a href="${url(lang, "/precons")}">${esc(T["decks.toPrecons"])}</a></p></noscript>`;
   }
-  return { body };
+  // The decks like it, which decks.js asks for when they are about to be seen.
+  const after = (lang) =>
+    view.more(lang, { title: TEXTS[lang]["precons.similar"], link: '<a id="deck-more-like" hidden></a>', id: "more-decks" });
+  return { body, after };
 };
 module.exports.themeName = themeName;

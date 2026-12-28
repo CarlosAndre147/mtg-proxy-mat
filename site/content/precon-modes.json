@@ -1,0 +1,148 @@
+{
+  "en": {
+    "ui": {
+      "modes": "Kinds of precon",
+      "kind": "Product",
+      "variations": "{n} variations",
+      "cards": "{n} cards",
+      "placeholder": "Deck, set or year",
+      "elsewhere": "In other kinds of precon"
+    },
+    "commander": {
+      "name": "Commander"
+    },
+    "constructed": {
+      "name": "Standard and Pioneer",
+      "h1": "Standard and Pioneer precons",
+      "title": "Challenger and Event Deck lists to print",
+      "description": "The lists of {n} decks sold ready for tournaments, from the Event Decks of 2011 to the Pioneer Challenger Decks. See the cards and print them at real size.",
+      "lead": "Decks sold with a sideboard, ready for a tournament of their time. The cards of a Standard one have left the format since, so look at where each deck is legal today."
+    },
+    "duel": {
+      "name": "Duel",
+      "h1": "Duel Decks",
+      "title": "Every Duel Deck list, ready to print",
+      "description": "Both lists of each Duel Decks box and Clash Pack, {n} decks in all. See the cards of the two sides and print them at real size to play one against the other.",
+      "lead": "Each box has two decks built to face each other, so both are here side by side."
+    },
+    "starter": {
+      "name": "Starter",
+      "h1": "Precons to learn with",
+      "title": "Magic starter deck lists to print",
+      "description": "Starter Kits, Beginner Boxes, welcome decks and the starters of old sets: {n} simple lists to teach Magic with. See the cards and print them at real size.",
+      "lead": "Short lists with simple cards, made for a first game. The welcome decks have 30 or 40 cards, and two halves of a Beginner Box shuffled together make a deck."
+    },
+    "jumpstart": {
+      "name": "Jumpstart",
+      "h1": "Jumpstart packs",
+      "title": "Every Jumpstart pack list to print",
+      "description": "The {n} Jumpstart themes with all their variations, card by card. Choose two, print them at real size, shuffle them together and play.",
+      "lead": "A pack has 20 cards with one theme, lands included. Two of them shuffled together are a deck, and most themes came in more than one variation."
+    },
+    "sets": {
+      "name": "Sets",
+      "h1": "Decks released with each set",
+      "title": "Theme Deck and Intro Pack lists to print",
+      "description": "Theme Decks, Intro Packs, Planeswalker Decks and Guild Kits, {n} lists in the order the sets came out. See the cards and print them at real size.",
+      "lead": "For more than twenty years nearly every set had its own decks on the shelf. They play well against the others of the same set."
+    },
+    "multiplayer": {
+      "name": "Multiplayer",
+      "h1": "Planechase, Archenemy and Game Night",
+      "title": "Planechase, Archenemy and Game Night lists",
+      "description": "{n} lists made for more than two players or for playing against the game itself, with Planechase, Archenemy, Game Night and the Theros Challenge Decks.",
+      "lead": "Decks from the boxes made for a full table. The planes and the schemes are not in the lists."
+    },
+    "champions": {
+      "name": "Worlds",
+      "h1": "World Championship decks",
+      "title": "World Championship deck lists to print",
+      "description": "The {n} tournament decks Wizards reprinted with gold borders, from the 1996 Pro Tour to the 2004 World Championship, with the sideboards of the players.",
+      "lead": "What the players registered, card by card, sideboard included."
+    },
+    "special": {
+      "name": "Special",
+      "h1": "Special decks",
+      "title": "Premium Deck Series and Dandân lists",
+      "description": "The Premium Deck Series and other decks sold on their own, such as the one of Dandân, a game of two players with a single deck. {n} lists to print at real size.",
+      "lead": "Decks that came out on their own, outside any other line."
+    },
+    "all": {
+      "name": "All",
+      "h1": "All precons"
+    }
+  },
+  "pt": {
+    "ui": {
+      "modes": "Tipos de precon",
+      "kind": "Produto",
+      "variations": "{n} variações",
+      "cards": "{n} cartas",
+      "placeholder": "Deck, coleção ou ano",
+      "elsewhere": "Em outros tipos de precon"
+    },
+    "commander": {
+      "name": "Commander"
+    },
+    "constructed": {
+      "name": "Standard e Pioneer",
+      "h1": "Precons de Standard e Pioneer",
+      "title": "Listas dos Challenger e Event Decks",
+      "description": "As listas de {n} decks vendidos prontos para torneio, dos Event Decks de 2011 aos Challenger Decks de Pioneer. Veja as cartas e imprima no tamanho real.",
+      "lead": "Decks vendidos com sideboard, prontos para um torneio da época. As cartas dos de Standard já saíram do formato, então vale olhar onde cada deck é válido hoje."
+    },
+    "duel": {
+      "name": "Duelo",
+      "h1": "Duel Decks",
+      "title": "Listas de todos os Duel Decks",
+      "description": "As duas listas de cada caixa de Duel Decks e de cada Clash Pack, {n} decks ao todo. Veja os dois lados e imprima no tamanho real para jogar um contra o outro.",
+      "lead": "Cada caixa tem dois decks feitos para se enfrentar, por isso os dois aparecem lado a lado."
+    },
+    "starter": {
+      "name": "Para começar",
+      "h1": "Precons para aprender a jogar",
+      "title": "Decks de Magic para iniciantes",
+      "description": "Starter Kits, Beginner Boxes, decks de boas-vindas e os iniciais das coleções antigas: {n} listas simples para ensinar Magic. Veja as cartas e imprima.",
+      "lead": "Listas curtas, com cartas simples, feitas para a primeira partida. Os decks de boas-vindas têm 30 ou 40 cartas, e duas metades de uma Beginner Box embaralhadas juntas formam um deck."
+    },
+    "jumpstart": {
+      "name": "Jumpstart",
+      "h1": "Pacotes de Jumpstart",
+      "title": "Listas de todos os pacotes de Jumpstart",
+      "description": "Os {n} temas de Jumpstart com todas as variações, carta por carta. Escolha dois, imprima no tamanho real, embaralhe juntos e jogue.",
+      "lead": "Um pacote tem 20 cartas de um tema, já com os terrenos. Dois deles embaralhados juntos são um deck, e a maioria dos temas saiu em mais de uma variação."
+    },
+    "sets": {
+      "name": "Coleções",
+      "h1": "Decks lançados com cada coleção",
+      "title": "Listas dos Theme Decks e Intro Packs",
+      "description": "Theme Decks, Intro Packs, Planeswalker Decks e Guild Kits, {n} listas na ordem em que as coleções saíram. Veja as cartas e imprima no tamanho real.",
+      "lead": "Por mais de vinte anos quase toda coleção teve os próprios decks na prateleira. Eles jogam bem contra os outros da mesma coleção."
+    },
+    "multiplayer": {
+      "name": "Multiplayer",
+      "h1": "Planechase, Archenemy e Game Night",
+      "title": "Listas de Planechase, Archenemy e Game Night",
+      "description": "{n} listas para mais de dois jogadores ou para jogar contra o próprio jogo, de Planechase, Archenemy, Game Night e dos Challenge Decks de Theros.",
+      "lead": "Decks das caixas feitas para a mesa cheia. Os planos e os esquemas não estão nas listas."
+    },
+    "champions": {
+      "name": "Mundial",
+      "h1": "Decks do campeonato mundial",
+      "title": "Listas dos World Championship Decks",
+      "description": "Os {n} decks de torneio que a Wizards reimprimiu com borda dourada, do Pro Tour de 1996 ao mundial de 2004, com o sideboard dos jogadores.",
+      "lead": "O que cada jogador registrou, carta por carta, com o sideboard."
+    },
+    "special": {
+      "name": "Especiais",
+      "h1": "Decks especiais",
+      "title": "Listas da Premium Deck Series e do Dandân",
+      "description": "A Premium Deck Series e outros decks vendidos sozinhos, como o de Dandân, um jogo de duas pessoas com um deck só. São {n} listas para imprimir no tamanho real.",
+      "lead": "Decks que saíram sozinhos, fora de qualquer outra linha."
+    },
+    "all": {
+      "name": "Todos",
+      "h1": "Todos os precons"
+    }
+  }
+}
