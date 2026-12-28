@@ -2,27 +2,26 @@ const { test, before, after } = require("node:test"),
   assert = require("node:assert/strict");
 const fs = require("node:fs"),
   os = require("node:os"),
-  path = require("node:path");
-let builder = null;
+  path = require("node:path"),
+  { builtSite } = require("./built-site.cjs");
+let out = null;
 try {
-  builder = require("../scripts/build.cjs");
+  require("esbuild");
   require("marked");
-} catch {
-  builder = null;
+  out = builtSite();
+} catch (error) {
+  if (error.code !== "MODULE_NOT_FOUND") throw error;
 }
 const { SITE, INDEXNOW, LANGUAGES, TEXTS } = require("../site/config.cjs");
 const { createApp } = require("../server/app.cjs");
 const { notifySearchEngines } = require("../server/indexnow.cjs");
-const options = { skip: !builder && "build dependencies not installed" };
-const project = path.resolve(__dirname, "..");
-const out = fs.mkdtempSync(path.join(os.tmpdir(), "proxy-seo-"));
+const options = { skip: !out && "build dependencies not installed" };
 let app, base;
 const page = (name) => fs.readFileSync(path.join(out, name), "utf8");
 const urls = () => [...page("sitemap.xml").matchAll(/<loc>([^<]+)</g)].map((m) => m[1]);
 
 before(async () => {
-  if (!builder) return;
-  builder.build({ root: project, out });
+  if (!out) return;
   app = createApp({ root: out, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), "seo-data-")) });
   await new Promise((ok) => app.server.listen(0, "127.0.0.1", ok));
   base = `http://127.0.0.1:${app.server.address().port}`;

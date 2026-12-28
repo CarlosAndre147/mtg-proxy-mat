@@ -43,7 +43,7 @@ You need Node.js 22.13 or newer.
 ```sh
 npm ci
 npm start     # http://127.0.0.1:4173
-npm test
+npm test      # or only some: npm test -- tests/seo.test.cjs
 npm run build
 ```
 

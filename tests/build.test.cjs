@@ -4,7 +4,8 @@ const fs = require("node:fs"),
   os = require("node:os"),
   path = require("node:path"),
   vm = require("node:vm"),
-  { gunzipSync } = require("node:zlib");
+  { gunzipSync } = require("node:zlib"),
+  { builtSite } = require("./built-site.cjs");
 let builder = null;
 try {
   builder = require("../scripts/build.cjs");
@@ -14,8 +15,7 @@ const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "proxy-build-"));
 const project = path.resolve(__dirname, "..");
 
 test("the build keeps every script of index.html, hashed and deferred", options, () => {
-  const out = temp();
-  const files = builder.build({ root: project, out });
+  const out = builtSite();
   const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
   const tags = [...html.matchAll(/<script\b[^>]*\bsrc=[^>]*>/g)].map((m) => m[0]);
   assert.ok(tags.length);
@@ -26,8 +26,8 @@ test("the build keeps every script of index.html, hashed and deferred", options,
     assert.deepEqual(gunzipSync(fs.readFileSync(path.join(out, `${name}.gz`))), data);
     if (name.endsWith(".js")) new vm.Script(data.toString("utf8"));
   }
-  assert.ok(files.includes("data/precons-signatures.json"));
-  assert.ok(files.includes("data/precons-index.json"));
+  assert.ok(fs.existsSync(path.join(out, "data/precons-signatures.json")));
+  assert.ok(fs.existsSync(path.join(out, "data/precons-index.json")));
   // Identifiers survive: the worker and the globals depend on them.
   const code = tags
     .map((tag) => fs.readFileSync(path.join(out, tag.match(/src="([^"]+)"/)[1])))
@@ -74,16 +74,14 @@ test("strictness is kept and lazy vendor addresses get the hashed name", options
 });
 
 test("the test sheet comes ready in each paper, the same in every build", options, () => {
-  const [a, b] = [temp(), temp()];
-  builder.build({ root: project, out: a });
-  builder.build({ root: project, out: b });
+  const out = builtSite(),
+    again = new Map(builder.testSheets(project));
   for (const [name, box] of [
     ["a4", "595.28 841.89"],
     ["a3", "1190.55 841.89"],
   ]) {
-    const file = path.join("files", `test-sheet-${name}.pdf`);
-    const data = fs.readFileSync(path.join(a, file));
-    assert.deepEqual(data, fs.readFileSync(path.join(b, file)));
+    const data = fs.readFileSync(path.join(out, "files", `test-sheet-${name}.pdf`));
+    assert.deepEqual(data, again.get(name));
     const text = data.toString("latin1");
     assert.match(text, /\/PrintScaling \/None/, "it prints at the same scale as the decks");
     const [, w, h] = /MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(text);

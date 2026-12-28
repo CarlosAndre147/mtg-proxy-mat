@@ -1,28 +1,24 @@
 // What keeps a page from being put together before the visitor's eyes: every picture has
 // its size, what the first paint needs comes in the page or is asked for early, and what
 // page.js would only repeat is already written.
-const { test, before } = require("node:test"),
+const { test } = require("node:test"),
   assert = require("node:assert/strict");
 const fs = require("node:fs"),
-  os = require("node:os"),
   path = require("node:path"),
-  vm = require("node:vm");
-let builder = null;
+  vm = require("node:vm"),
+  { builtSite } = require("./built-site.cjs");
+let out = null;
 try {
-  builder = require("../scripts/build.cjs");
+  require("esbuild");
   require("marked");
-} catch {
-  builder = null;
+  out = builtSite();
+} catch (error) {
+  if (error.code !== "MODULE_NOT_FOUND") throw error;
 }
-const options = { skip: !builder && "build dependencies not installed" };
-const out = fs.mkdtempSync(path.join(os.tmpdir(), "proxy-paint-"));
+const options = { skip: !out && "build dependencies not installed" };
 const page = (name) => fs.readFileSync(path.join(out, `${name}.html`), "utf8");
 const PAGES = ["guide", "about", "privacy", "a4-or-a3", "custom-cards", "precons", "precons/theme/graveyard", "precons/heavenly-inferno", "precons/endless-punishment"];
 const asset = (kind) => fs.readdirSync(out).find((f) => new RegExp(`^${kind}\\.[0-9a-f]{10}\\.css$`).test(f));
-
-before(() => {
-  if (builder) builder.build({ root: path.resolve(__dirname, ".."), out });
-});
 
 test("every picture has its size, and the ones of cards their place", options, () => {
   for (const name of ["index", "pt", ...PAGES, ...PAGES.map((p) => `ja/${p}`)]) {

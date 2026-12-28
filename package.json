@@ -5,7 +5,7 @@
   "homepage": "https://proxy-mat.carlosandrealmeida.dev",
   "private": true,
   "scripts": {
-    "test": "node --test",
+    "test": "node scripts/run-tests.cjs",
     "start": "node scripts/serve.cjs",
     "update-precons": "node scripts/update-precons.mjs",
     "build": "node scripts/build.cjs"
