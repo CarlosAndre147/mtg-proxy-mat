@@ -8,6 +8,8 @@ Os decks, o histórico deles e as suas escolhas, como o idioma, o tema e o papel
 
 As imagens e os textos que você coloca nas cartas também ficam só ali. Eles saem do navegador apenas dentro do arquivo do deck que você baixa, e uma imagem que nenhum deck usa é apagada depois de 30 dias.
 
+Quem tem decks também fica com uma cópia das páginas do site e das imagens das cartas dos decks mais recentes, para o site abrir sem internet. São até 800 imagens, e cada uma é apagada quando nenhum desses decks usa mais a carta.
+
 ## Links para compartilhar
 
 Quando você cria um link, uma cópia dos decks vai para o nosso servidor, e quem tem o link consegue abrir. A cópia é apagada 180 dias depois da última vez que alguém abrir o link. Se você estiver com a conta aberta, o link mostra o deck como ele está na conta e para de funcionar quando o deck ou a conta é excluído.

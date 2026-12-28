@@ -8,6 +8,8 @@ Your decks, their history and your choices, such as language, theme and paper, a
 
 The pictures and texts you put on cards are also kept only there. They leave the browser only inside the deck file that you download, and a picture that no deck uses is erased after 30 days.
 
+If you have decks, the browser also keeps a copy of the pages of the site and of the card pictures in your latest decks, so that the site opens without a connection. It keeps up to 800 pictures, and one is erased when none of those decks uses the card any more.
+
 ## Links to share
 
 When you create a link, a copy of the decks goes to our server, and anyone who has the link can open it. The copy is deleted 180 days after the last time someone opens the link. If you are signed in, the link shows the deck as it is in your account and stops working when the deck or the account is deleted.

@@ -8,6 +8,8 @@ Deine Decks, ihr Verlauf und deine Einstellungen wie Sprache, Design und Papier 
 
 Auch die Bilder und Texte, die du auf Karten setzt, liegen nur dort. Sie verlassen den Browser nur in der Deckdatei, die du herunterlädst, und ein Bild, das kein Deck verwendet, wird nach 30 Tagen gelöscht.
 
+Wenn du Decks hast, behält der Browser auch eine Kopie der Seiten dieser Website und der Kartenbilder deiner neuesten Decks, damit die Website auch ohne Internet aufgeht. Es sind höchstens 800 Bilder, und eines wird gelöscht, sobald keines dieser Decks die Karte mehr verwendet.
+
 ## Links zum Teilen
 
 Wenn du einen Link erstellst, geht eine Kopie der Decks an unseren Server, und wer den Link hat, kann sie öffnen. Die Kopie wird 180 Tage nach dem letzten Öffnen des Links gelöscht. Wenn du angemeldet bist, zeigt der Link das Deck so, wie es in deinem Konto liegt, und funktioniert nicht mehr, sobald das Deck oder das Konto gelöscht ist.

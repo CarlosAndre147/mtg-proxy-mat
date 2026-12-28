@@ -26,7 +26,12 @@ const TYPES = {
 // The build puts the hash of the content in the name, so these never change.
 const HASHED = /\.[0-9a-f]{10}\.[a-z0-9]+$|[\\/]covers[\\/][0-9a-f-]{36}\.webp$/;
 
-function createStatic({ root, dev = false }) {
+// The service worker (src/offline). Nobody but its browser may keep it: the day it has to
+// go, the next page anyone opens brings what takes it away.
+const WORKER = "/sw.js",
+  REMOVAL = "/sw-off.js";
+
+function createStatic({ root, dev = false, offline = true }) {
   const base = path.resolve(root);
   const etags = new Map();
 
@@ -84,6 +89,8 @@ function createStatic({ root, dev = false }) {
   }
 
   return async function handle(req, res, pathname) {
+    const isWorker = pathname === WORKER;
+    if (isWorker && !offline) pathname = REMOVAL;
     const clean = pathname
       .replace(/\/(?:index)?\.html$|\/index$/, "/")
       .replace(/\.html$/, "")
@@ -116,7 +123,7 @@ function createStatic({ root, dev = false }) {
     }
     const headers = {
       "Content-Type": TYPES[path.extname(file)] || "application/octet-stream",
-      "Cache-Control": dev
+      "Cache-Control": dev || isWorker
         ? "no-store"
         : HASHED.test(file)
           ? "public, max-age=31536000, immutable"
