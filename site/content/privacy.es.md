@@ -4,7 +4,7 @@ Aquí está todo lo que guarda el sitio, por qué lo guarda y cómo borrarlo.
 
 ## En tu navegador
 
-Tus mazos, su historial y tus preferencias, como el idioma, el tema y el papel, se guardan en el propio navegador. Siguen ahí hasta que borres los mazos en la biblioteca o elimines los datos del sitio en los ajustes del navegador.
+Tus mazos, su historial y tus preferencias, como el idioma, el tema y el papel, se guardan en el propio navegador. Siguen ahí hasta que borres los mazos en la biblioteca o elimines los datos del sitio en los ajustes del navegador. Un mazo que aún se está cargando y un PDF que aún se está creando también se guardan ahí, para que sigan cuando cambias de página. Si nadie vuelve por ellos, el mazo se borra al cabo de una semana y el PDF al cabo de un día.
 
 Las imágenes y los textos que pones en las cartas también se guardan solo ahí. Salen del navegador únicamente dentro del archivo del mazo que descargas, y una imagen que ningún mazo usa se borra a los 30 días.
 
