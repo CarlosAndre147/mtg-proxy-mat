@@ -1615,6 +1615,9 @@
   .room:is([data-view="text"], [data-view="rules"]) .card-zoom {
     display: none;
   }
+  .pile-row {
+    align-items: start;
+  }
   .room-tabs {
     gap: 22px;
   }

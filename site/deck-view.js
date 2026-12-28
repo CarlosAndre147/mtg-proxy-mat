@@ -319,14 +319,15 @@ window.DeckView = (() => {
       return node;
     };
     /* The commander is as large as four cards, or two of them take a row, and the first
-     * group begins beside them. */
+     * group begins beside them. On a phone it is one card, or it would be all there is to see. */
     if (groups[0]?.by === "commander" && groups[1] && most > 1) {
       const [leaders, first, ...others] = groups,
-        large = leaders.entries.length > 1 ? 1 : 2,
-        beside = most - 2,
+        wide = most < 4 ? Math.min(most, leaders.entries.length) : 2,
+        large = most < 4 || leaders.entries.length > 1 ? 1 : 2,
+        beside = most - wide,
         begins = first.entries.slice(0, beside * large),
         rest = first.entries.slice(beside * large),
-        row = el("div", "spread-row", part(leaders, 2, large));
+        row = el("div", "spread-row", part(leaders, wide, large));
       if (begins.length) {
         const node = part({ ...first, entries: begins }, Math.min(beside, begins.length));
         // The heading counts them all.
