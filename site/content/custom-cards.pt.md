@@ -15,7 +15,7 @@ Dá para abrir a carta depois e editar de novo, ou voltar à original quando qui
 
 ## Quais cartas têm janela para a sua imagem
 
-Numa carta de moldura comum, a sua imagem entra na janela da arte e o resto da carta continua em volta. Sagas, classes, fichas, planeswalkers de moldura comum, terrenos de arte inteira, as molduras antigas e a maioria das edições sem borda, de arte estendida e de moldura especial também têm essa janela. Você também pode cobrir a carta inteira com a imagem, o que serve para quem já montou a carta toda por conta própria.
+Numa carta de moldura comum, a sua imagem entra na janela da arte e o resto da carta continua em volta. Sagas, classes, fichas, planeswalkers de moldura comum ou sem borda, terrenos de arte inteira, as molduras antigas e a maioria das edições sem borda, de arte estendida e de moldura especial também têm essa janela. Você também pode cobrir a carta inteira com a imagem, o que serve para quem já montou a carta toda por conta própria.
 
 Batalhas, planos e esquemas ainda não têm essa janela, e os planeswalkers de outras molduras e algumas molduras especiais também não. Nelas a sua imagem cobre a carta inteira. Na maioria também dá para manter a arte e trocar só o nome e o texto. Quando uma carta dessas também tem uma edição comum, escolha essa.
 

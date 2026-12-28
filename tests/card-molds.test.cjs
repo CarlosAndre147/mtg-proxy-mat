@@ -115,9 +115,11 @@ test("each edition only tries the frames it may have", () => {
     { layout: "split" },
     { textless: true },
     { set: "mps" },
-    { type_line: "Legendary Planeswalker — Jace" },
+    { type_line: "Legendary Planeswalker — Jace", frame_effects: ["showcase"] },
   ])
     assert.deepEqual(CardMolds.of(edition({ ...borderless, ...other })), [], JSON.stringify(other));
+  // The planeswalkers have a frame of their own.
+  assert.deepEqual(CardMolds.of(edition({ ...borderless, type_line: "Legendary Planeswalker — Jace" })), ["walker"]);
 });
 
 test("a set with many frames alike goes by the numbers of the cards", () => {

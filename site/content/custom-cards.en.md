@@ -15,7 +15,7 @@ You can open the card later to edit it again, or go back to the original at any 
 
 ## Which cards have a window for your picture
 
-On a card with a regular frame, your picture goes into the art window and the rest of the card stays around it. Sagas, classes, tokens, planeswalkers in the regular frame, full-art lands, the old frames and most borderless, extended-art and showcase editions have that window too. You can also cover the whole card with your image, which is handy if you have designed the entire card yourself.
+On a card with a regular frame, your picture goes into the art window and the rest of the card stays around it. Sagas, classes, tokens, planeswalkers in the regular and borderless frames, full-art lands, the old frames and most borderless, extended-art and showcase editions have that window too. You can also cover the whole card with your image, which is handy if you have designed the entire card yourself.
 
 Battles, planes and schemes have no such window yet, and neither do planeswalkers in other frames or a few special frames. On these your picture covers the whole card. On most of them you can also keep the art and change only the name and the text. When a card like that also has a regular edition, choose that one.
 

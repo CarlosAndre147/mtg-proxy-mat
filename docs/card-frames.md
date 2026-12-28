@@ -14,6 +14,8 @@ The molds are in three lists. `card-molds.js` has the extended and borderless on
 
 The art of a planeswalker goes on behind the abilities and often over the frame, so a mold is not enough. `img/molds` has a clean picture of the frame in each colour (`walker-short-*` and `walker-tall-*`, for the two heights of the type bar), and `src/core/walker-frame.js` puts it over what the art hides. A name or a type line that loses some of its letters is written again, and so is a symbol of the cost. `src/core/walker-glass.js` makes the glass of the abilities again without the art and keeps the printed letters, symbols and shields. `src/core/molds-walkers.js` says which editions these are. A card whose frame or shields are not found keeps the picture over all of it.
 
+On the ones without a border the frame lies on the art, and the art shows through the bars too. `src/core/walker-open.js` takes the shape of the frame from `walker-open-*.png`, with its four kinds of foot, and paints it again from the same clean pictures. The picture goes to the edges of the card and shows out of focus through the bars, as the art did. One with art over its abilities or over the symbol of the set keeps the picture over the whole card. The file `molds-walkers.js` lists the few editions whose scan does not say whether the art hides their name.
+
 ## What works on a new card by itself
 
 New cards in the usual frames, extended art, borderless with bars, tokens and full art lands need nothing, whatever their set. Neither does a new card of a showcase that has a mold, in the same set. Only a new drawing, or an old one that comes back in another set, asks for work.
