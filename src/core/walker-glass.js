@@ -720,5 +720,5 @@
     return { amount, colour };
   }
 
-  return { SIDE, HIDES, readBox, cut };
+  return { SIDE, HIDES, readBox, cut, signsOn };
 });

@@ -60,7 +60,7 @@ function textOn(side, source) {
 /* ---- Drawing it ---- */
 
 // Clears the text box of what is printed on it and says how it was written.
-function eraseText(ctx, W, H, box, { symbols, bar, bands, watermark, dense, light }) {
+function eraseText(ctx, W, H, box, { symbols, bar, bands, watermark, dense, light, discs = [] }) {
   const [left, top, right, bottom] = box.area,
     x = Math.round(left * W),
     y = Math.round(top * H),
@@ -76,9 +76,9 @@ function eraseText(ctx, W, H, box, { symbols, bar, bands, watermark, dense, ligh
     ]),
     fold = box.fold ? TextScan.foldOf(strip.data, w, h, Math.round(box.fold * W)) : [];
   TextScan.shade(strip.data, w, h, fold, 1);
-  const found = TextScan.find(strip.data, w, h, { line, avoid, symbols, bar, dense, light }),
+  const found = TextScan.find(strip.data, w, h, { line, avoid, symbols, bar, dense, light, discs: discs.map(([a, b, reach]) => [a * W - x, b * H - y, reach * W]) }),
     ink = TextScan.inkColor(found),
-    rule = TextScan.erase(strip.data, w, h, found, { line, avoid, bands, watermark });
+    rule = TextScan.erase(strip.data, w, h, found, { line, avoid, bands, watermark, halo: light === "sure" });
   TextScan.shade(strip.data, w, h, fold, -1);
   ctx.putImageData(strip, x, y);
   return {

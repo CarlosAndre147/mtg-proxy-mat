@@ -156,6 +156,23 @@
     return found;
   }
 
+  // Whether the abilities are in light letters on dark glass, by what stands out from the glass
+  // around it. The measures are apart from the costs on the left and the loyalty at the foot.
+  function isLight(lum, from) {
+    let light = 0,
+      dark = 0;
+    for (let y = from; y + 16 <= row(0.88); y += 16)
+      for (let x = 126; x + 40 <= 612; x += 40) {
+        const all = [];
+        for (let j = 0; j < 16; j++) all.push(...lum.subarray((y + j) * WIDTH + x, (y + j) * WIDTH + x + 40));
+        const glass = [...all].sort((a, b) => a - b)[all.length >> 1];
+        for (const value of all)
+          if (value > glass + 50) light++;
+          else if (value < glass - 50) dark++;
+      }
+    return light > dark;
+  }
+
   // Everything together, for the English text of the card. Null when the scan has
   // some other frame.
   function find(data, text) {
@@ -165,7 +182,9 @@
       wanted = groups.map((group) => group.cost).filter(Boolean);
     if (!wanted.length || bar.score < 30) return null;
     const middles = placesOf(lum, wanted, row(bar.bottom) + 25);
-    return middles && { bar: [bar.top, bar.bottom], groups, middles, score: bar.score };
+    if (!middles) return null;
+    const light = isLight(lum, row(bar.top + 0.012));
+    return { bar: [bar.top, bar.bottom], groups, middles, score: bar.score, ...(light && { light }) };
   }
 
   // The stretch of the box that belongs to each group, as [top, bottom]. What
@@ -193,5 +212,5 @@
     });
   }
 
-  return { WIDTH, HEIGHT, groupsOf, find, rowsOf };
+  return { WIDTH, HEIGHT, groupsOf, isLight, find, rowsOf };
 });

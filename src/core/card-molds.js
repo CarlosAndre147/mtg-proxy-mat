@@ -198,6 +198,7 @@
     prepare: { accept: 0.8, hold: 0.04 },
     ...ShowcaseMolds.MOLDS,
     ...FullArtMolds.MOLDS,
+    ...WalkerMolds.MOLDS,
   };
 
   // The bars of these molds are kept clean of any art, one of each colour (img/molds).
