@@ -7,7 +7,7 @@ Make an alter art proxy by putting your own picture on a Magic card, and change 
 1. Open [Proxy Mat](/) and add your deck with a link or a card list.
 2. Open the card you want to change and pick a picture from your device.
 3. Drag the picture and zoom until it sits the way you like.
-4. Type a new name if you want one. It goes in the title bar, and the original name moves to a small plaque under it, as on official cards that have a second name. Where the rules text says the old name, it changes too.
+4. Type a new name if you want one. It goes in the title bar, and the original name moves to a small plaque under it, as on official cards that have a second name. Where the rules text says the old name, it changes too. You can turn the plaque off.
 5. Edit the rules text or the flavor text if you want. Both come filled in with what is on the card, and a button inserts the mana and tap symbols. On most cards you can also put the name of whoever made the art in the credit at the bottom.
 6. Save and download the PDF.
 
@@ -15,11 +15,11 @@ You can open the card later to edit it again, or go back to the original at any 
 
 ## Which cards have a window for your picture
 
-On a card with a regular frame, your picture goes into the art window and the rest of the card stays around it. Sagas, classes, cases and the old frames have that window too. You can also cover the whole card with your image, which is handy if you have designed the entire card yourself.
+On a card with a regular frame, your picture goes into the art window and the rest of the card stays around it. Sagas, classes, tokens, full-art lands, the old frames and most borderless, extended-art and showcase editions have that window too. You can also cover the whole card with your image, which is handy if you have designed the entire card yourself.
 
-Planeswalkers, split and flip cards, tokens and most borderless and extended-art editions have no such window. On these your picture covers the whole card, or you keep the art and change only the name and the text. A few editions with lettering of their own take nothing but an image over the whole card. When a card like that also has a regular edition, choose that one.
+Planeswalkers, battles, planes and schemes have no such window yet, and neither do a few special frames. On these your picture covers the whole card. On most of them you can also keep the art and change only the name and the text. When a card like that also has a regular edition, choose that one.
 
-Each side of a double-faced card is edited by itself, and so are the two halves of a split card or an adventure.
+On a split card you can use one picture for each half, or a single one across both. Each side of a double-faced card is edited by itself. Editions with lettering of their own, such as the Spider-Man and Star Trek ones, take the new name in similar letters, and you can switch to the standard lettering.
 
 ## What size the picture should be
 

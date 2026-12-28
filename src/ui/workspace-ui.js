@@ -36,13 +36,14 @@ window.WorkspaceUI = (() => {
   importer.before(importHome);
   function placeImport(shown) {
     const over = shown && view === "table" && SessionUI.decks().length > 0;
+    // Putting it where it already is would take the focus from the field, at every letter.
     if (over) {
-      importDialog.append(importer);
+      if (importer.parentNode !== importDialog) importDialog.append(importer);
       importer.hidden = false;
       if (!importDialog.open) importDialog.showModal();
       return;
     }
-    importHome.after(importer);
+    if (importHome.nextSibling !== importer) importHome.after(importer);
     importer.hidden = !shown;
     if (importDialog.open) importDialog.close();
   }
@@ -82,6 +83,9 @@ window.WorkspaceUI = (() => {
         ? "home"
         : null;
     if (!next || next === view) return;
+    // What was open belonged to the screen that is left behind.
+    for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+    printPanel(false);
     view = next;
     markView();
     placeImport(hasImport());
@@ -123,7 +127,8 @@ window.WorkspaceUI = (() => {
   });
 
   // The pile of a deck: its commander, or its first card, on top.
-  const stacks = new Map();
+  const stacks = new Map(),
+    holdArt = (stack) => stack.querySelectorAll("img").forEach((img) => window.Slots?.hold(img));
   function stackOf(deck) {
     const card =
         deck.cards.find((c) => C.cardCategory(c) === "commander") ||
@@ -142,6 +147,8 @@ window.WorkspaceUI = (() => {
         el.append(img);
       } else el.append(node("b"));
       stacks.set(deck.id, (known = { url, el, home: el.cloneNode(true) }));
+      holdArt(el);
+      holdArt(known.home);
     }
     return known;
   }
@@ -207,13 +214,15 @@ window.WorkspaceUI = (() => {
     if (known?.updated === row.updated) return known.el;
     const el = node("span", null, "deck-stack");
     savedStacks.set(row.id, { updated: row.updated, el });
+    window.Slots?.wait(el);
     ProxyStorage.get("decks", row.id)
       .then((stored) => {
-        if (!stored?.deck?.cards?.length) return;
+        if (!stored?.deck?.cards?.length) return window.Slots?.end(el);
         window.CardImageRuntime?.normalizeDeck(stored.deck);
         el.append(...stackOf(stored.deck).home.cloneNode(true).childNodes);
+        holdArt(el);
       })
-      .catch(() => {});
+      .catch(() => window.Slots?.end(el));
     return el;
   }
   function showSaved(rows) {
@@ -253,7 +262,8 @@ window.WorkspaceUI = (() => {
   };
   function sourceBoards(boards) {
     const summary = $("source-board-summary");
-    summary.hidden = !boards;
+    // Only what was found is said: a deck without a sideboard has nothing to choose.
+    summary.hidden = !boards?.sideboard;
     $("source-board-details").hidden = !boards?.sideboard;
     $("source-board-title").textContent = t("workspace.showSideboard", {
       n: boards?.sideboardCount || 0,
@@ -263,10 +273,9 @@ window.WorkspaceUI = (() => {
         node("li", `${e.qty} × ${e.name}`),
       ),
     );
-    if (boards)
-      summary.textContent = boards.sideboard
-        ? t("workspace.sourceSideboard", { n: boards.sideboardCount || 0 })
-        : t("workspace.noSideboard");
+    summary.textContent = boards?.sideboard
+      ? t("workspace.sourceSideboard", { n: boards.sideboardCount || 0 })
+      : "";
   }
 
   /* ---- Paper, sheets and price ---- */
@@ -343,13 +352,7 @@ window.WorkspaceUI = (() => {
 
   // Each step puts the cards on lines of the mat: millimetres from one card to
   // the next, and from one row to the next.
-  const ZOOM = [
-      [50, 70],
-      [70, 100],
-      [90, 120],
-      [120, 160],
-      [160, 210],
-    ],
+  const { ZOOM } = TableSketch,
     zoomer = $("card-zoom"),
     pane = document.querySelector(".review-workspace");
   function zoom(step) {
@@ -440,19 +443,21 @@ window.WorkspaceUI = (() => {
       history.replaceState(null, "", address("table"));
     wasOpening = opening;
     wasReady = ready;
-    if (previousCount != null && decks.length > previousCount)
-      placeImport(false);
+    if (decks.length > (previousCount ?? 0)) placeImport(false);
     if (!decks.length || view === "home") placeImport(true);
     previousCount = decks.length;
     $("close-import").hidden = !decks.length;
     document.body.classList.toggle("first-deck", !decks.length && opening);
-    if (opening || ready)
+    if (opening || ready) {
       document.body.classList.remove("is-booting");
+      document.body.classList.add("is-started");
+      TableSketch.end();
+    }
     // Before the session is restored the list is always empty, and the page
     // stays as it was drawn from what the last visit knew.
     if (!empty || ready) {
       for (const count of document.querySelectorAll("[data-table-count]"))
-        count.textContent = decks.length || "";
+        count.textContent = decks.length + (opening ? 1 : 0) || "";
       document.body.classList.toggle("no-decks", empty);
       $("share-session").hidden = empty;
       $("export-session").disabled = $("reset-session").disabled = empty;
@@ -479,7 +484,7 @@ window.WorkspaceUI = (() => {
       (x) => x.card.faces.length > 1,
     );
     document.querySelector(".dfc-print-option").hidden = !doubleFaced;
-    $("sheet-breakdown").hidden = !selected.length;
+    $("sheet-breakdown").hidden = !selected.length && !opening;
     renderPapers(decks, settings);
     renderSheets(decks, settings);
     renderStacks(decks);
@@ -494,6 +499,41 @@ window.WorkspaceUI = (() => {
     $("bar-download").disabled = $("preview-pdf").disabled =
       $("generate-btn").disabled;
     renderBarNote();
+    if (ready) keepSoon(decks, activeId, doubleFaced);
+  }
+
+  // What the table looks like, for the next time it opens. Nothing of what is on it is
+  // kept, only how much and where.
+  let keeping = 0;
+  function keepSoon(decks, activeId, twoFaced) {
+    clearTimeout(keeping);
+    keeping = setTimeout(() => {
+      const active = decks.find((d) => d.id === activeId) || decks[0];
+      if (!active) return TableSketch.keep(null);
+      const settings = SessionUI.options(),
+        papersNow = C.printCostComparison(decks, settings, {}),
+        rows = $("session-decks").children;
+      TableSketch.keep({
+        paper: settings.paper,
+        a4: papersNow.a4.sheets,
+        a3: papersNow.a3.sheets,
+        twoFaced,
+        decks: decks.map((deck, i) => {
+          const waiting = deck.deferredEntries || [],
+            total = C.copyCounts([{ ...deck, cards: [...deck.cards, ...waiting] }]).total,
+            name = rows[i]?.querySelector(".deck-title"),
+            lines = name?.offsetHeight / parseFloat(name && getComputedStyle(name).lineHeight);
+          return {
+            n: [total, C.copyCounts([deck], settings).total],
+            lines: Math.round(lines) || 0,
+            active: deck === active,
+            off: deck.selected === false,
+          };
+        }),
+        ...WorkbenchUI.outline(active),
+        sheets: window.SheetsUI?.outline(decks),
+      });
+    }, 600);
   }
 
   /* ---- The PDF ---- */
@@ -644,8 +684,17 @@ window.WorkspaceUI = (() => {
     ];
   backdrop.hidden = true;
   document.querySelector(".workspace").append(backdrop);
+  // The back button of a phone closes it, as it closes a dialog.
+  let closer = null;
   function printPanel(open) {
     if (panel.classList.contains("is-open") === open) return;
+    closer?.destroy();
+    closer = null;
+    if (open && window.CloseWatcher)
+      try {
+        closer = new CloseWatcher();
+        closer.onclose = () => printPanel(false);
+      } catch {}
     panel.classList.toggle("is-open", open);
     backdrop.hidden = !open;
     for (const el of behind()) el.inert = open;
@@ -789,13 +838,17 @@ window.WorkspaceUI = (() => {
     const place = () => {
       const r = button.getBoundingClientRect(),
         below = innerHeight - r.bottom > 300 || r.top < innerHeight / 2;
+      // Still closed it has no size: it is laid out for a moment, against the right
+      // edge, which is not the window's where the scrollbar has its own room.
+      Object.assign(menu.style, { display: "block", left: "auto", right: 0 });
+      const { width, right: edge } = menu.getBoundingClientRect();
+      menu.style.display = "";
       Object.assign(menu.style, {
         left: side === "left" ? Math.max(12, r.left) + "px" : "auto",
         right:
           side === "left"
             ? "auto"
-            : Math.max(12, document.documentElement.clientWidth - r.right) +
-              "px",
+            : Math.max(12, Math.min(edge - r.right, edge - width - 12)) + "px",
         top: below ? r.bottom + 6 + "px" : "auto",
         bottom: below ? "auto" : innerHeight - r.top + 6 + "px",
         maxHeight: (below ? innerHeight - r.bottom : r.top) - 18 + "px",
@@ -847,14 +900,14 @@ window.WorkspaceUI = (() => {
       language.value === "en" ? "/" : "/" + language.value,
     );
   });
-  // The decks go to the disk before the page changes.
+  // The decks go to the disk before the page changes, and the table stays the table.
   async function openLanguage(code, address) {
     try {
       localStorage.setItem(UI_LANG_KEY, code);
     } catch {}
     await SessionUI.flushLibrary();
     await SessionUI.flush().catch(() => {});
-    location.href = address;
+    location.href = address + (view === "table" ? "#table" : "");
   }
   for (const link of document.querySelectorAll(".site-footer a[hreflang]"))
     link.addEventListener("click", (event) => {

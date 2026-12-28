@@ -275,7 +275,7 @@ function pageRenderer({ html, css, js: shared, inline, fonts, STRINGS }) {
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-${head}    ${early(lang)}\n${[...css, ...styles].map((f) => `    <link rel="stylesheet" href="/${f}">\n`).join("")}    <script>${inline.slots}</script>\n${[shared, ...scripts].map((f) => `    <script defer src="/${f}"></script>\n`).join("")}${data.map((d) => `    ${jsonLd(d)}\n`).join("")}    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}}]},"eagerness":"moderate"}]}</script>
+${head}    ${early(lang)}\n    <script>${inline.slots}</script>\n${[...css, ...styles].map((f) => `    <link rel="stylesheet" href="/${f}">\n`).join("")}${[shared, ...scripts].map((f) => `    <script defer src="/${f}"></script>\n`).join("")}${data.map((d) => `    ${jsonLd(d)}\n`).join("")}    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}}]},"eagerness":"moderate"}]}</script>
   </head>
   <body class="page">
     ${indexed ? header(lang, p) : unmarked(header(lang, "/"))}
@@ -436,13 +436,27 @@ function coverSource(root, emit) {
   };
 }
 
+// What the table says before its decks are read (src/ui/table-sketch.js).
+function tableWords(STRINGS, lang) {
+  const isWord = /^(main\.(section|cards|sheets)\.\w+|workbench\.filter\.\w+|workspace\.inPdf|sheets\.caption)$/;
+  return JSON.stringify(
+    Object.fromEntries(
+      Object.keys({ ...STRINGS.en, ...STRINGS[lang] })
+        .filter((key) => isWord.test(key))
+        .map((key) => [key, STRINGS[lang][key] ?? STRINGS.en[key]]),
+    ),
+  ).replaceAll("<", "\\u003c");
+}
+
 // The start page is the app itself, already in the language, with the new precons below.
 function emitStartPages({ emit, html, STRINGS, decks, cover, locales, record }) {
   for (const lang of LANGS) {
     const T = TEXTS[lang];
-    const newest = coverItems(decks.slice(0, 14), { cover, lang });
+    // Two rows of the widest window. The second is only drawn where there is the height
+    // for it (site.css), and its pictures are not asked for anywhere else.
+    const newest = coverItems(decks.slice(0, 28), { cover, lang });
     // On a table without decks a cover brings its deck (workspace-ui.js).
-    const covers = decks.slice(0, 14).reduce((list, d) => {
+    const covers = decks.slice(0, 28).reduce((list, d) => {
       const href = `href="${url(lang, `/precons/${d.slug}`)}"`;
       return list.replace(href, () => `${href} data-precon="${esc(d.fileName)}"`);
     }, newest);
@@ -480,6 +494,7 @@ function emitStartPages({ emit, html, STRINGS, decks, cover, locales, record }) 
       )
       .replace(/[ \t]*<link\s+rel="icon"[^>]*data:[^>]*>\r?\n/, "")
       .replace(/(<ul id="home-precons"[^>]*>)\s*(<\/ul>)/, (_, a, b) => a + covers + b)
+      .replace("TableSketch.open({})", () => `TableSketch.open(${tableWords(STRINGS, lang)})`)
       // Only English, the address without a language, sends visitors to their own.
       .replace(/[ \t]*<script data-choose-language>[\s\S]*?<\/script>\r?\n/, (tag) =>
         lang === "en"
@@ -713,9 +728,9 @@ function emitStats({ emit, render, stats }) {
       title: "Números do site",
       indexed: false,
       styles: [stats.css],
-      scripts: [stats.js],
-      body: `<div id="stats"><h1>Números do site</h1><p class="st-state" role="status">Carregando…</p></div>
-      <noscript><p>Esta página precisa de JavaScript.</p></noscript>`,
+      // The script comes with the page, so its lines are there from the first frame.
+      body: `<div id="stats"><noscript><h1>Números do site</h1><p>Esta página precisa de JavaScript.</p></noscript></div>
+      <script src="/${stats.js}"></script>`,
     }),
   );
 }

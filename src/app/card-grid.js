@@ -100,10 +100,8 @@ function renderGrid({ notify = true } = {}) {
     count.textContent = list.reduce((sum, c) => sum + c.qty, 0);
     label.append(name, count);
     gridSections.push({ cards: list, count });
-    for (const [place, card] of list.entries()) {
-      const tile = makeTile(card, index.get(card));
-      tile.style?.setProperty("--beat", window.DeckGhost?.beat(place) || "0ms");
-      row.append(tile);
+    for (const card of list) {
+      row.append(makeTile(card, index.get(card)));
       gridOrder.push(card);
     }
     section.append(label, row);

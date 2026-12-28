@@ -90,13 +90,24 @@ window.CardImageRuntime = { normalizeDeck: normalizeImageDeck };
 function showImageSource(img, url) {
   const current = img.getAttribute ? img.getAttribute("src") : img.src;
   if (current === url) return;
-  img.classList?.remove("is-loaded", "is-failed", "is-instant");
+  const place = img.parentElement,
+    hadAnother = !!img.classList?.contains("is-loaded");
+  window.Slots?.end(place);
+  img.classList?.remove("is-failed", "is-instant");
   img.src = url;
   // Already downloaded: it is simply there, with nothing to wait for.
   if (img.complete && img.naturalWidth)
-    img.classList?.add("is-loaded", "is-instant");
+    return img.classList?.add("is-loaded", "is-instant");
+  window.Slots?.wait(place);
+  // The picture before it only leaves if this one takes long.
+  const leave = () => img.classList?.remove("is-loaded");
+  if (!hadAnother) return leave();
+  setTimeout(() => {
+    if (img.getAttribute("src") === url && !img.complete) leave();
+  }, window.Slots?.SOON);
 }
 function dropImageSource(img) {
+  window.Slots?.end(img.parentElement);
   img.classList?.remove("is-loaded", "is-failed", "is-instant");
   img.removeAttribute("src");
 }

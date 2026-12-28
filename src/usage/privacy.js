@@ -95,8 +95,17 @@ window.Privacy = (() => {
   // It steps aside while it would lie over what the page is for.
   const MAIN = "#import-field, #load-btn, .page-main .action";
   let watcher = null;
+  // On the table of a phone it sits on the bar with the download, which is the last
+  // thing in the window until the page is taken to its footer. Then it goes to the edge.
+  const bar = notice && document.querySelector(".print-bar");
+  function sitOnBar() {
+    const at = bar?.getBoundingClientRect(),
+      last = at?.height > 0 && at.bottom > innerHeight - 2;
+    notice.style.setProperty("--on-bar", (last ? Math.round(innerHeight - at.top) : 0) + "px");
+  }
   function keepClear() {
     watcher?.disconnect();
+    sitOnBar();
     const at = notice.getBoundingClientRect(),
       asked = notice.classList.contains("is-asked");
     // The page grows by as much, so its end can always be read above the notice.
@@ -137,6 +146,8 @@ window.Privacy = (() => {
   if (notice) {
     new ResizeObserver(keepClear).observe(notice);
     addEventListener("resize", keepClear);
+    if (bar)
+      addEventListener("scroll", () => notice.hidden || keepClear(), { passive: true });
   }
 
   let opener = null;
@@ -174,11 +185,11 @@ window.Privacy = (() => {
     const link = e.target.closest?.("[data-privacy-choice]");
     if (link) open(link);
   });
-  // The pages carry this script, so there the notice is part of the first paint. The
-  // app is already on the screen, and it comes once that is done.
-  const painted = performance.getEntriesByName?.("first-contentful-paint").length > 0;
-  if (!choice() && !painted && document.readyState !== "complete") {
-    notice?.classList.add("is-first");
+  // The pages carry this script, so the notice is part of the first paint, or comes with
+  // the rest of a page that was drawn before it was all read.
+  if (!choice() && document.readyState === "loading") {
+    const painted = performance.getEntriesByName?.("first-contentful-paint").length > 0;
+    notice?.classList.toggle("is-first", !painted);
     open();
   } else if (!choice()) {
     const show = () =>

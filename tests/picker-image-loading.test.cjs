@@ -113,3 +113,34 @@ test("failed previews do not retry forever and can retry after reentering view",
   s.loader.destroy();
   await turn();
 });
+test("a list drawn again keeps the pictures it already had", async () => {
+  const s = setup(),
+    kept = s.image(),
+    gone = s.image();
+  for (const [img, url] of [[kept, "kept"], [gone, "gone"]]) {
+    s.loader.watch(img, url);
+    s.visible(img, true);
+  }
+  s.finish(0);
+  s.finish(1);
+  await turn();
+  const shown = kept.src;
+  s.loader.reset();
+  assert.equal(s.loader.picture("kept"), kept, "the very same element");
+  assert.equal(kept.src, shown);
+  s.loader.letGo();
+  assert.equal(gone.src, undefined);
+  assert.equal(s.requests.length, 2, "nothing is downloaded again");
+  // A sharper edition of the same art takes the place without emptying it.
+  s.loader.reset();
+  assert.equal(s.loader.picture("sharper", ["kept"]), kept);
+  s.visible(kept, true);
+  assert.equal(kept.src, shown);
+  s.finish(2);
+  await turn();
+  assert.notEqual(kept.src, shown);
+  assert.equal(s.revoked.length, 2);
+  s.loader.destroy();
+  assert.equal(kept.src, undefined);
+  assert.equal(s.revoked.length, 3);
+});

@@ -18,7 +18,6 @@ Object.assign(STRINGS.en, {
   "session.libraryEmpty":
     "No decks saved yet. Use “Save deck” on a deck in your session.",
   "session.history": "Recent sessions",
-  "session.historyEmpty": "No recent sessions yet.",
   "session.check": "Check precon",
   "session.noMatch":
     "No matching precon found in this catalog. Your versions were preserved.",
@@ -93,7 +92,6 @@ Object.assign(STRINGS.pt, {
   "session.libraryEmpty":
     "Nenhum deck salvo. Use “Salvar deck” em um deck da sua sessão.",
   "session.history": "Sessões recentes",
-  "session.historyEmpty": "Nenhuma sessão recente.",
   "session.check": "Identificar precon",
   "session.noMatch":
     "Nenhum precon correspondente neste catálogo. Suas versões foram preservadas.",

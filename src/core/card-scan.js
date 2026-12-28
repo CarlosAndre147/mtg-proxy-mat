@@ -720,5 +720,5 @@
     data.set(out);
   }
 
-  return { WIDTH, HEIGHT, findWindow, findName, inkColor, erase };
+  return { WIDTH, HEIGHT, findWindow, findName, inkColor, pieces, widen, erase };
 });

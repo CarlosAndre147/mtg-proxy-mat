@@ -344,8 +344,10 @@
       h("small", null, was == null ? "" : change == null ? (n ? "nenhum antes" : "") : change === 0 ? "igual a antes" : `${change > 0 ? "+" : "−"}${change > 9.99 ? `${number.format(Math.round(change + 1))} vezes` : percent.format(Math.abs(change))}, eram ${number.format(was)}`));
     });
     redraw();
-    return h("section.st-section.st-summary", { id: "resumo" }, h("h2.st-hidden", null, "Resumo"), h("div.st-tiles", null, tiles), place);
+    return summaryOf(tiles, place);
   }
+  const summaryOf = (tiles, plot) =>
+    h("section.st-section.st-summary", { id: "resumo" }, h("h2.st-hidden", null, "Resumo"), h("div.st-tiles", null, tiles), plot);
 
   function arriving({ counts: c }) {
     return section("chegadas", "De onde vêm", [
@@ -452,7 +454,7 @@
     const open = item.querySelector(".st-prints");
     button.setAttribute("aria-expanded", String(!open));
     if (open) return open.remove();
-    const box = h("p.st-prints", null, "Carregando…");
+    const box = h("p.st-prints", null, waiting("st-line"));
     item.append(box);
     try {
       const { prints } = await get(`/stats/card?${new URLSearchParams({ name: row.key, ...chosen() })}`);
@@ -627,6 +629,67 @@
   }
   const SECTIONS = [summary, arriving, pages, importing, pdfs, printing, tools, health, visits, server];
 
+  /* ---- The page before its numbers ---- */
+
+  // The titles and the heights of the blocks, as they were the last time. No number of
+  // the site is kept.
+  const SHAPE = "proxy-mat-stats",
+    USUAL = [
+      ["chegadas", "De onde vêm"], ["paginas", "Páginas"], ["importacao", "Importação"], ["pdfs", "PDFs"], ["impressos", "O que imprimem"],
+      ["ferramentas", "Ferramentas"], ["saude", "Erros e velocidade"], ["visitas", "Visitas de quem aceitou o aviso"], ["servidor", "Contas e servidor"],
+    ].map(([id, title]) => ({ id, title, blocks: Array.from({ length: 6 }, () => ["", 250, false]) }));
+  function keepShape(drawn) {
+    const shape = drawn.slice(1).map((s) => ({
+      id: s.id,
+      title: s.querySelector("h2").textContent,
+      lead: s.querySelector(".st-lead")?.textContent || "",
+      note: s.querySelector(":scope > .st-note")?.textContent || "",
+      blocks: [...s.querySelectorAll(".st-block")].map((b) => [b.querySelector("h3").textContent, Math.ceil(b.offsetHeight), b.matches(".wide")]),
+    }));
+    try {
+      localStorage.setItem(SHAPE, JSON.stringify(shape));
+    } catch {}
+  }
+  function keptShape() {
+    try {
+      return JSON.parse(localStorage.getItem(SHAPE)) || USUAL;
+    } catch {
+      return USUAL;
+    }
+  }
+  // A place lit like those of the cards on the other pages (src/ui/slots.js).
+  function waiting(kind) {
+    const place = h("span.slot." + kind);
+    window.Slots?.wait(place);
+    return place;
+  }
+  function drawPlaces() {
+    const tiles = METRICS.map(([key, title]) =>
+      h("div.st-tile", { "data-on": key === metric }, h("span", null, title), h("b", null, waiting("st-number")), h("small", null, "\u00a0")),
+    );
+    const plot = h("div.st-plot", null,
+      h("div.st-legend", null, h("span.now", null, METRICS.find(([k]) => k === metric)[1])),
+      h("div.st-chart", null, waiting("st-bars")),
+      h("details.st-days", null, h("summary", null, "Ver em tabela")),
+    );
+    const sections = keptShape().map(({ id, title, lead, note, blocks }) =>
+      h("section.st-section", { id }, h("h2", null, title), lead && h("p.st-lead", null, lead),
+        h("div.st-grid", null, blocks.map(([name, tall, wide]) => {
+          const place = block(name || "\u00a0", waiting("st-rows"), { wide });
+          place.style.height = `${tall}px`;
+          place.style.gridRowEnd = `span ${tall + 32}`;
+          return place;
+        })),
+        note && h("p.st-note", { style: "visibility: hidden" }, note)),
+    );
+    const drawn = [summaryOf(tiles, state.from === state.to ? null : plot), ...sections];
+    body.replaceChildren(...drawn);
+    body.inert = true;
+    drawContents(drawn);
+  }
+  const drawContents = (drawn) =>
+    toc.replaceChildren(h("ul", null, drawn.map((s) => h("li", null, h("a", { href: "#" + s.id }, s.querySelector("h2").textContent)))));
+
   /* ---- Period and page ---- */
 
   const today = () => isoOf(Date.now());
@@ -700,7 +763,15 @@
     // Before the first visit there is only the server to talk about.
     const drawn = (data.first ? SECTIONS : [summary, server]).map((build) => build(data));
     body.replaceChildren(...drawn);
-    toc.replaceChildren(h("ul", null, drawn.map((s) => h("li", null, h("a", { href: "#" + s.id }, s.querySelector("h2").textContent)))));
+    body.inert = false;
+    drawContents(drawn);
+    // Once the page is laid out.
+    if (data.first) requestAnimationFrame(() => keepShape(drawn));
+  }
+  // The numbers take their places in the same short fade of one page to the next.
+  function arrive(data) {
+    if (state.data || !document.startViewTransition) return draw(data);
+    return document.startViewTransition(() => draw(data)).updateCallbackDone;
   }
 
   let turn = 0,
@@ -710,20 +781,24 @@
     showPeriod();
     writeAddress();
     body.setAttribute("aria-busy", "true");
-    if (!state.data) status.textContent = "Carregando…";
+    if (!state.data) {
+      drawPlaces();
+      status.replaceChildren(h("span.st-hidden", null, "Carregando…"));
+    }
     try {
       const data = await get(`/stats?${new URLSearchParams(chosen())}`);
       if (mine !== turn) return;
       // "Tudo" only knows where to start after the first answer.
       const first = !state.data && state.preset === "all" && data.first && data.first < data.range.from;
       readAt = Date.now();
-      draw(data);
+      await arrive(data);
       status.textContent = data.first ? "" : "A contagem já está ligada, mas ainda não registrou nenhuma visita.";
       if (first) return load();
     } catch (error) {
       if (mine !== turn) return;
       // Signed out meanwhile: from here on the address does not exist.
       if (error.status === 401 || error.status === 404) return location.reload();
+      if (!state.data) body.replaceChildren();
       status.replaceChildren(
         state.data ? "Não deu para atualizar. Os números abaixo são os da última leitura. " : "Os números não carregaram. ",
         h("button.quiet", { type: "button", onclick: () => load() }, "Tentar de novo"),
@@ -732,19 +807,12 @@
     body.removeAttribute("aria-busy");
   }
 
-  async function start() {
-    try {
-      // Keeps the session from expiring, as on the start page.
-      await get("");
-    } catch {
-      return root.querySelector(".st-state").replaceChildren(
-        "O site não respondeu. ",
-        h("button.quiet", { type: "button", onclick: start }, "Tentar de novo"),
-      );
-    }
+  function start() {
+    // Keeps the session from expiring, as on the start page.
+    get("").catch(() => {});
     readAddress();
     root.replaceChildren(h("div.guide.st-guide", null, toc, h("div.st-main", null, h("h1", null, "Números do site"), bar, status, body)));
-    await load();
+    load();
     // Coming back to the tab after a while reads them again.
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && Date.now() - readAt > 300000) load();

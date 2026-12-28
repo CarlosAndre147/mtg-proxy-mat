@@ -27,6 +27,11 @@
   mix-blend-mode: normal;
   animation: none;
 }
+/* It waits while the next page is still being read (passage.js). */
+.is-held::view-transition-group(*),
+.is-held::view-transition-old(*) {
+  animation-play-state: paused;
+}
 @keyframes leave {
   to {
     opacity: 0;

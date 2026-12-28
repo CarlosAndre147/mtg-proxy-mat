@@ -528,12 +528,8 @@
     // Planeswalkers have their own (core/walker-scan.js); dungeons are maps, and
     // the helper cards are panels.
     if (/\b(?:Planeswalker|Dungeon)\b|^Card\b/.test(type)) return null;
-    // The comic books of Marvel, all in the letters of a comic book.
-    if (/^p?msh$/.test(print.set) && print.frame_effects?.includes("showcase")) return null;
     // Two whole adventures back to back, of which Scryfall does not have all the texts.
     if (card.layout === "reversible_card" && /^(adventure|split)$/.test(face.layout)) return null;
-    // The foils with Phyrexian signs all over, that touch the letters.
-    if (print.promo_types?.includes("stepandcompleat")) return null;
     if (side && print.frame_effects?.includes("compasslanddfc")) return map(text);
     if (frame === "future" && card.layout === "normal") return future(text);
     if (/\bBattle\b/.test(type)) return battle(texts);

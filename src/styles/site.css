@@ -113,8 +113,21 @@ html.has-import :is(.deck-sidebar, .print-panel, .print-bar, #deck-section, #dec
 .is-booting #controls {
   display: none;
 }
-.is-booting :is(.print-panel, .print-bar) > * {
+.is-booting:not(.is-sketched) :is(.print-panel, .print-bar) > * {
   opacity: 0.45;
+}
+/* The table as it was left, or with its first deck on the way: the buttons are lit
+ * before they can answer. */
+:is(.is-sketched, .first-deck) :is(#generate-btn, #bar-download, #preview-pdf):disabled {
+  opacity: 1;
+  filter: none;
+}
+.first-deck #bar-download:disabled {
+  opacity: 0.45;
+}
+:is(.is-sketched, .first-deck) :is(#generate-btn, #bar-download):disabled {
+  background: var(--yellow);
+  color: var(--yellow-ink);
 }
 html.has-import .is-booting #controls {
   display: flex;
@@ -188,7 +201,7 @@ html.has-import #load-btn {
   font-size: 17px;
 }
 /* Lit from the first paint, before the page can answer to it. */
-html.has-import .is-booting #load-btn:disabled {
+html.has-import body:not(.is-started) #load-btn:disabled {
   opacity: 1;
   filter: none;
   background: var(--yellow);
@@ -368,6 +381,21 @@ html.has-import .imp-options {
 /* A long name goes a little into the gap rather than break inside a word. */
 #home-precons b {
   overflow-wrap: normal;
+}
+/* The second half waits for a window with the height for another row. */
+#home-precons > li:nth-child(n + 15) {
+  display: none;
+}
+@media (min-width: 1700px) and (min-height: 1150px) {
+  #home-precons {
+    grid-template-rows: auto auto;
+  }
+  #home-precons > li {
+    padding-bottom: 14px;
+  }
+  #home-precons > li:nth-child(n + 15) {
+    display: block;
+  }
 }
 /* A tablet held upright shows it from side to side, and has the height for a second. */
 @media (min-width: 761px) and (max-width: 900px) {

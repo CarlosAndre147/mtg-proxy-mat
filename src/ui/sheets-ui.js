@@ -190,7 +190,6 @@ window.SheetsUI = (() => {
         img = el("img");
       place.type = "button";
       place.classList.toggle("turned", !!slot.rotated);
-      place.style.setProperty("--beat", DeckGhost.beat(at, g.cols));
       place.style.left = ((g.marginX + (at % g.cols) * g.cw) / g.w) * 100 + "%";
       place.style.top =
         ((g.marginY + Math.floor(at / g.cols) * g.ch) / g.h) * 100 + "%";
@@ -290,6 +289,18 @@ window.SheetsUI = (() => {
       shownDeck = active.id;
     }
   }
+  // The first sheets in numbers, for the next time the table is drawn (table-sketch.js).
+  function outline(decks) {
+    if (mode !== "sheets") return null;
+    const options = SessionUI.options(),
+      g = C.layout(options.paper, options.size),
+      pages = C.buildPages(decks, options);
+    return {
+      layout: [g.w, g.h, g.cw, g.ch, g.cols, g.marginX, g.marginY],
+      filled: pages.slice(0, 6).map((page) => page.length),
+      total: pages.length,
+    };
+  }
   const slotOf = (card) =>
     [...view.querySelectorAll(".pdf-slot")].find(
       (place) => slots.get(place)?.card === card,
@@ -348,9 +359,28 @@ window.SheetsUI = (() => {
       blobs.add(url);
       return url;
     };
-  async function picture(page, options, number, total, sources = []) {
-    const g = C.layout(options.paper, options.size),
-      figure = sheet(page, g, options, number, total, false),
+  function loose(page, options, number, total) {
+    const figure = sheet(
+      page,
+      C.layout(options.paper, options.size),
+      options,
+      number,
+      total,
+      false,
+    );
+    near.unobserve(figure);
+    figure.querySelector(".pdf-page").inert = true;
+    return figure;
+  }
+  // The same sheet while its images are not known.
+  function blank(...about) {
+    const paper = loose(...about).querySelector(".pdf-page");
+    paper.querySelectorAll(".pdf-slot").forEach(Slots.wait);
+    return paper;
+  }
+  // `put` gets the sheet at once, to be seen while its images come.
+  async function picture(page, options, number, total, sources = [], put = null) {
+    const figure = loose(page, options, number, total),
       paper = figure.querySelector(".pdf-page"),
       images = pending
         .get(figure)
@@ -358,15 +388,17 @@ window.SheetsUI = (() => {
           img,
           sources[index] ? own(sources[index]) : page[index].url,
         ]);
-    near.unobserve(figure);
-    paper.inert = true;
     pending.set(paper, images);
+    put?.(paper);
     for (const [img, url] of images) {
       showImageSource(img, url);
       // The page only hears of images that are already in it.
-      img.addEventListener("load", () =>
-        img.classList.add("is-loaded", "is-instant"),
-      );
+      if (put) continue;
+      img.addEventListener("load", () => {
+        img.classList.add("is-loaded", "is-instant");
+        Slots.end(img.parentElement);
+      });
+      img.addEventListener("error", () => Slots.end(img.parentElement));
     }
     await Promise.race([
       Promise.all(images.map(([img]) => img.decode().catch(() => {}))),
@@ -382,5 +414,5 @@ window.SheetsUI = (() => {
     }
     paper.remove();
   }
-  return { render, mode: () => mode, show: setMode, sketch, picture, discard };
+  return { render, outline, mode: () => mode, show: setMode, sketch, blank, picture, discard };
 })();

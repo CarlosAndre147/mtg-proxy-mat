@@ -78,3 +78,31 @@ test("the passage between pages is only asked of Chromium", () => {
   assert.match(css, /@supports \(-webkit-app-region: drag\) \{\s*@view-transition/);
   assert.equal(css.match(/@view-transition/g).length, 1);
 });
+
+test("the page is read before the styles come, and the start is lit from the first paint", options, () => {
+  for (const name of ["index", "pt", ...PAGES]) {
+    const head = page(name).split("</head>")[0],
+      styles = head.indexOf('rel="stylesheet"');
+    // A script after the styles would wait for them, and hold everything below it.
+    assert.ok(head.indexOf("window.Slots=") > 0 && head.indexOf("window.Slots=") < styles, name);
+    if (name !== "index") assert.doesNotMatch(head.slice(styles).replace(/<script type="[^"]*"/g, ""), /<script>/, name);
+  }
+  for (const name of ["index", "pt"]) {
+    const html = page(name);
+    assert.ok(html.indexOf("<script data-first-screen>") > html.indexOf('id="home-precons"'), name);
+    assert.equal(html.match(/window\.Privacy=/g).length, 1, name);
+    assert.ok(html.indexOf('id="open-session-menu"') < html.indexOf('class="lang-pick"'), name);
+  }
+  const css = fs.readFileSync(path.join(out, asset("style")), "utf8");
+  assert.match(css, /body:not\(\.is-started\) #load-btn:disabled\{opacity:1/);
+});
+
+test("the table has its words in the page, in its language", options, () => {
+  const words = (name) => JSON.parse(page(name).match(/TableSketch\.open\((\{.*?\})\)/)[1]);
+  assert.equal(words("pt")["main.sheets.other"], "{n} folhas");
+  assert.equal(words("index")["main.section.commander"], "Commander");
+  assert.ok(words("ru")["main.cards.few"]);
+  for (const name of ["index", "pt", "ru", "ja", "de"])
+    for (const key of ["main.section.main", "workbench.filter.all", "workspace.inPdf", "sheets.caption"])
+      assert.ok(words(name)[key], `${name}: ${key}`);
+});

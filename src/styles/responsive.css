@@ -502,12 +502,6 @@
     bottom: 5px;
     left: 5px;
   }
-  body.is-opening #status {
-    top: 52px;
-  }
-  .session-deck.is-ghost {
-    display: flex;
-  }
   .notice {
     padding: 8px 8px 8px 12px;
   }
@@ -609,18 +603,43 @@
   #open-print-panel {
     min-height: 40px;
   }
-  /* Wide and low: the papers side by side, and what is done with them in one row. */
+  /* Wide and low: the papers on the left and the choices beside them, so that all of it
+   * is in sight above the download without scrolling. */
   .print-panel {
-    width: min(540px, 100vw - 60px);
+    width: min(600px, 100vw - 60px);
   }
   .print-panel-head {
     padding-top: 6px;
   }
   .print-panel-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    column-gap: 20px;
     padding-block: 4px 0;
   }
   .paper-choices {
-    grid-template-columns: 1fr 1fr;
+    grid-area: 1 / 1 / span 3 / auto;
+    align-content: start;
+    margin-bottom: 8px;
+  }
+  .paper-choice {
+    min-height: 56px;
+  }
+  #which-paper {
+    grid-area: 4 / 1 / span 2 / auto;
+    align-self: start;
+    margin-block: -6px 0;
+  }
+  .print-panel-body > :is(.print-row, .print-row-details) {
+    grid-column: 2;
+  }
+  .print-panel-body > .print-row:first-of-type {
+    border-top: 0;
+  }
+  .print-row,
+  .print-row-details > summary {
+    min-height: 40px;
   }
   .print-actions {
     align-items: center;

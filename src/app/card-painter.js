@@ -152,9 +152,20 @@ function letterBase(ctx, usual, start, end, cap) {
   return (y + best.at) / H;
 }
 
+// Where the printed words of a bar are when its lines do not say it, or null.
+const wordsOn = (ctx, bar, printed) =>
+  (bar.sure === false || bar.odd || bar.letterings?.length) && !bar.center
+    ? findPrinted(ctx, bar, printed) ||
+      // Some have the name higher or lower than any other.
+      (bar.odd && bar.what === "name" && findPrinted(ctx, bar, printed, 0.06)) ||
+      null
+    : null;
 // Takes the printed words off a bar, and gives back what writes others there. Null when
-// it is not sure to be there and its letters are not either.
-function clearBarOf(ctx, bar, printed, coins) {
+// it is not sure to be there and its letters are not either. `found` is from wordsOn.
+function clearBarOf(ctx, bar, printed, coins, found) {
+  if (found) return clearFound(ctx, bar, found, coins);
+  // Written in some other way, or with a drawing over it.
+  if (bar.odd && bar.what === "name") return null;
   if (bar.sure !== false || !bar.tops) return clearBarAt(ctx, bar, printed, coins);
   for (const top of bar.tops) {
     bar.top = top;
@@ -162,6 +173,40 @@ function clearBarOf(ctx, bar, printed, coins) {
     if (write) return write;
   }
   return null;
+}
+// The same when the words were found by their drawing.
+function clearFound(ctx, bar, found, coins) {
+  const { width: W, height: H } = ctx.canvas,
+    { start, base, cap, length, lettering } = found,
+    edge = (bar.lines.length ? 0.075 : 0.05) * bar.height,
+    top = base - bar.base,
+    end = Math.max(start + length + 0.03, bar.end - (coins ? coins * bar.coin + bar.coin * 0.2 : 0)),
+    { ink, outline, first } = erasePrinted(
+      ctx,
+      [
+        Math.max(0, start - 0.03),
+        Math.min(top + edge, base - cap * 1.25),
+        Math.min(1, end),
+        Math.max(top + bar.height - edge, base + cap * 0.3),
+      ],
+      found,
+    );
+  bar.top = top;
+  const write = (ctx, text, asked) => {
+    const own = asked === "standard" ? undefined : lettering,
+      size = own ? cap : Math.min(cap, bar.cap * 1.12),
+      // What stood in the middle stays there.
+      middle = bar.what === "name" && lettering?.center,
+      room = middle && 0.72 * W,
+      wide = middle && titleLine(ctx, CardLettering.inLetters(text, own), size * H, room, own).width;
+    paintTitle(ctx, W, H, { cap: size, outline, lettering: own }, text, {
+      ink,
+      base: base * H,
+      start: middle ? middle * W - wide / 2 : (first ?? start) * W,
+      right: middle ? middle * W + wide / 2 + 0.021 * W : end * W,
+    });
+  };
+  return Object.assign(write, { lettering });
 }
 // Whether there are letters right before the place where they should start: the bar is
 // not the one it seems, and the first one would stay cut in two.
@@ -306,7 +351,7 @@ function evened(pieces, printed) {
 
 // Takes the printed text out of a box, and gives back what writes other `pieces` in it.
 // Null when it stays as it was.
-function clearBoxOf(ctx, box, pieces, printed, { lang, watermark, light, own }) {
+function clearBoxOf(ctx, box, pieces, printed, { lang, watermark, light, own, lettering }) {
   const { width: W, height: H } = ctx.canvas,
     symbols = printed.some((piece) => /\{/.test(piece.text + (piece.end || ""))),
     before = box.rows ? ctx.getImageData(0, 0, W, H) : null,
@@ -316,7 +361,7 @@ function clearBoxOf(ctx, box, pieces, printed, { lang, watermark, light, own }) 
     fitted = (some) => (own ? evened(some, printed) : some),
     whole = (some) => some.map((piece) => piece.text).join("\n");
   if (!box.rows && !centered)
-    return (ctx, pieces, flavor = "") => {
+    return (ctx, pieces, flavor = "", asked) => {
       const { length } = whole(printed) + flavor;
       paintText(ctx, W, H, box, {
         rules: whole(fitted(pieces)),
@@ -326,6 +371,7 @@ function clearBoxOf(ctx, box, pieces, printed, { lang, watermark, light, own }) 
         frame: {},
         erased,
         lang,
+        lettering: asked === "standard" ? undefined : lettering,
       });
     };
   const [left, top, right, bottom] = box.text;
@@ -424,7 +470,7 @@ function placesFor(card, print, side, printed, said, own) {
 
 // The scan without the words that `texts` replaces, what writes others in each of those
 // places, and where the small plates go. Null when the frame is not a known one.
-function clearWords(bitmap, { card, print, side, texts, lang, lying, printed, own, size, faces, places, views }) {
+function clearWords(bitmap, { card, print, side, texts, lang, lying, printed, own, size, faces, places, views, memo }) {
   const effects = print.frame_effects || [],
     // These come in many shapes, some of them with the usual bars.
     odd = print.full_art || effects.some((effect) => /^(showcase|etched|shatteredglass)$/.test(effect)),
@@ -434,6 +480,9 @@ function clearWords(bitmap, { card, print, side, texts, lang, lying, printed, ow
     single = views.every((view) => view.parts.every((part) => part.face === 0)),
     plaques = [],
     writers = [];
+  // Without the type bar there is no telling where the text is, which stays as printed.
+  let lost = false,
+    letters;
   const [W, H] = size || [
     Math.max(PAINTED_WIDTH, bitmap.width),
     Math.max(Math.round((PAINTED_WIDTH * 88) / 63), bitmap.height),
@@ -443,6 +492,7 @@ function clearWords(bitmap, { card, print, side, texts, lang, lying, printed, ow
     const turned = turnedTo(canvas, view.turn),
       ctx = turned.getContext("2d", { willReadFrequently: true });
     if (!settleBars(turned, view.parts)) return null;
+    let adrift = false;
     for (const [p, part] of view.parts.entries()) {
       const at = single ? side : part.face,
         face = faces[at] || faces[0],
@@ -457,6 +507,7 @@ function clearWords(bitmap, { card, print, side, texts, lang, lying, printed, ow
         if (part.what === "type" && bare) part.symbol = false;
         // These have white names, whatever shows through the glass behind them.
         if (part.what === "name" && effects.includes("inverted")) part.pale ??= "#fff";
+        part.letterings = CardLettering.of(print);
         part.odd = odd && !part.known && part.lines.length > 0;
         if (part.odd || !part.lines.length) part.sure = part.coin === 0.043;
         // Until 2014 the tokens did not say that they were.
@@ -469,38 +520,57 @@ function clearWords(bitmap, { card, print, side, texts, lang, lying, printed, ow
         const { top } = part,
           // The text hangs from the type bar, which has to be found even to stay as it is.
           leads = part.what === "type" && view.parts.some((other) => other.under === "type");
+        // Looking for them takes a while, and they stay where they are.
+        const spot = [v, p, before].join("/"),
+          wanted = text || leads || (part.what === "name" && part.letterings.length),
+          found = memo?.found.has(spot) ? memo.found.get(spot) : wanted ? wordsOn(ctx, part, before) : null;
+        if (wanted) memo?.found.set(spot, found);
+        // The rules go in the letters of the name, also of one that stays.
+        if (!text && part.what === "name") letters = found?.lettering;
         if (!text) {
           if (part.sure !== false || !leads) continue;
-          const scan = ctx.getImageData(0, 0, W, H);
-          if (!clearBarOf(ctx, part, before, coins)) return null;
-          ctx.putImageData(scan, 0, 0);
+          if (found) part.top = found.base - part.base;
+          else {
+            const scan = ctx.getImageData(0, 0, W, H);
+            adrift = !clearBarOf(ctx, part, before, coins, null);
+            ctx.putImageData(scan, 0, 0);
+          }
         }
-        const write = text && clearBarOf(ctx, part, before, coins);
+        const write = text && clearBarOf(ctx, part, before, coins, found);
         if (!text || write) {
-          if (leads) for (const box of view.parts) if (box.under === "type") moveDown(box, part.top - top);
+          if (leads && !adrift) for (const box of view.parts) if (box.under === "type") moveDown(box, part.top - top);
           if (!text) continue;
           keep(write);
+          if (part.what === "name") letters = write.lettering;
           if (part.what === "name" && part.plaque !== false)
-            plaques.push({ turn: view.turn, text: printed?.[at]?.name || before, ...plaqueUnder(part) });
+            plaques.push({ at, turn: view.turn, text: printed?.[at]?.name || before, ...plaqueUnder(part) });
           continue;
         }
         // On a basic land with a large picture the name says it all.
         if (part.what === "type" && print.full_art && /^Basic /.test(face.type_line)) continue;
         return null;
-      } else if (own ? words.text !== undefined : words.text)
+      } else if ((own ? words.text !== undefined : words.text) && !(adrift && part.under === "type")) {
+        const { left } = letters?.text || {};
+        if (left) {
+          part.area = part.area.with(0, left);
+          part.text = part.text.with(0, left + 0.012);
+        }
         keep(
           clearBoxOf(ctx, part, part.pieces, places[v].parts[p].pieces, {
             lang,
             own,
+            lettering: own && letters?.text,
             watermark: !!(face.watermark || print.watermark || print.promo_types?.includes("fnm")),
-            light: effects.includes("inverted"),
+            light: effects.includes("inverted") || letters?.text?.light,
           }),
         );
+      }
     }
-    if (lying && view.turn === 90) return { canvas: turned, turn: 90, writers, plaques };
+    lost ||= adrift && view.parts.some((part) => part.under === "type");
+    if (lying && view.turn === 90) return { canvas: turned, turn: 90, writers, plaques, lost, lettered: !!letters };
     canvas = turnedTo(turned, 360 - view.turn);
   }
-  return { canvas, turn: 0, writers, plaques };
+  return { canvas, turn: 0, writers, plaques, lost, lettered: !!letters };
 }
 // The same canvas when it already is that way up.
 const turnedTo = (canvas, turn) => (turn % 360 ? turnedCanvas(canvas, turn, canvas.width, canvas.height) : canvas);
@@ -514,6 +584,8 @@ function bareScans(most = 3) {
       kept.delete(key);
     };
   return {
+    // Where the printed names were found, for the next time.
+    found: new Map(),
     get(key, make) {
       const bare = kept.has(key) ? kept.get(key) : make();
       kept.delete(key);
@@ -529,8 +601,10 @@ function bareScans(most = 3) {
 // for the person's own cards `flavor`) on a canvas, or null when its frame is not a
 // known one. What is not there stays as printed: by `printed`, or else in English.
 // `lying` gives it on its side. Under the names that changed there is room for a
-// small plate, in `plaques`. Taking the printed words out is the slow part: `memo`
-// (bareScans) keeps the scan without them, for the next words in the same places, as `finish` leaves it.
+// small plate, in `plaques`; `lost` says that the place of the text was not found, and
+// `lettered` that the edition has letters of its own, which a `lettering` of "standard"
+// leaves out. Taking the printed words out is the slow part: `memo` (bareScans) keeps the
+// scan without them, for the next words in the same places, as `finish` leaves it.
 function paintWords(bitmap, about) {
   const { card, print, side = 0, texts, lying = false, printed, own = false, memo, finish } = about,
     faces = card.card_faces?.length ? card.card_faces : [card],
@@ -557,11 +631,12 @@ function paintWords(bitmap, about) {
       away = (turn - bare.turn + 360) % 360,
       turned = turnedTo(canvas, away),
       ctx = turned.getContext("2d", { willReadFrequently: true });
-    if (part.kind === "bar") write(ctx, words[part.what]);
-    else write(ctx, part.pieces, words.flavor);
+    if (part.kind === "bar") write(ctx, words[part.what], words.lettering);
+    else write(ctx, part.pieces, words.flavor, words.lettering);
     canvas = turnedTo(turned, 360 - away);
   }
-  return { canvas, plaques: bare.plaques };
+  const plaques = bare.plaques.filter(({ at }) => texts[at]?.plate !== false);
+  return { canvas, plaques, lost: bare.lost, lettered: bare.lettered };
 }
 // Where that plate goes, as fractions of the view the bar is on.
 const plaqueUnder = ({ top, height, start, end, center, plaque }) => ({
@@ -575,7 +650,7 @@ const plaqueUnder = ({ top, height, start, end, center, plaque }) => ({
 function drawTranslated(bitmap, about) {
   if (/^199/.test(about.print.frame)) return drawOldTranslated(bitmap, about);
   const painted = paintWords(bitmap, about);
-  return painted && canvasJpeg(painted.canvas);
+  return painted && !painted.lost ? canvasJpeg(painted.canvas) : null;
 }
 
 // The same on the frames of 1993 and 1997, that print the names in light letters with

@@ -1335,6 +1335,9 @@ i[data-c="wu"] {
     align-items: center;
     min-height: 36px;
   }
+  .finder-level .check {
+    min-height: 40px;
+  }
   .cards button {
     padding-block: 8px 7px;
   }
@@ -1603,5 +1606,47 @@ i[data-c="wu"] {
   .math-say .action {
     display: flex;
     justify-content: center;
+  }
+}
+/* On a phone the button that prints the deck comes right under its name, in sight when
+ * the page opens. The reading follows it. */
+@media (max-width: 760px), (max-height: 500px) {
+  .deck-say {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .deck-say > * {
+    order: 2;
+  }
+  .deck-say > :is(.crumbs, h1, .deck-cmd) {
+    order: 0;
+  }
+  .deck-say > :is(.versions, .action) {
+    order: 1;
+  }
+  .deck-say > .versions {
+    margin-top: 0;
+  }
+  .deck-say > .action {
+    margin: 4px 0 22px;
+  }
+  .deck-say > .versions + .action {
+    margin-top: 16px;
+  }
+}
+/* Lying down, the card stays beside the name instead of over it. */
+@media (max-height: 500px) and (min-width: 480px) and (max-width: 760px) {
+  .deck-top {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 20px;
+  }
+  .deck-art .slot {
+    width: 146px;
+    height: 204px;
+  }
+  .deck-facts {
+    grid-column: 1 / -1;
   }
 }

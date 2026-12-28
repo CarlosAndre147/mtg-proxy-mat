@@ -1094,6 +1094,7 @@ window.SessionUI = (() => {
     });
   }
   function updateStats() {
+    if (isWaiting()) return;
     sync();
     $("generate-btn").disabled =
       busy ||
@@ -1127,7 +1128,11 @@ window.SessionUI = (() => {
           ?.focus({ preventScroll: true });
     };
   }
+  // Until the decks are read the table stays as it was drawn from the last visit.
+  const isWaiting = () =>
+    booting && !!window.TableSketch?.isShown() && !window.DeckGhost?.isOpen();
   function render() {
+    if (isWaiting()) return;
     sync();
     if (!active()) clearCardGrid();
     const list = $("session-decks"),
@@ -2168,8 +2173,8 @@ window.SessionUI = (() => {
       filterLibrary();
       const recent = $("recent-sessions");
       recent.replaceChildren();
-      if (!histories.length)
-        recent.append(el("p", t("session.historyEmpty"), "imp-note"));
+      // Without one to go back to, the list has no title either.
+      $("recent-title").hidden = !histories.length;
       for (const row of histories) {
         const item = el("div", null, "imp-row");
         item.append(

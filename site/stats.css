@@ -18,8 +18,9 @@
 .st-state {
   margin-top: 14px;
 }
-.st-state:empty {
-  display: none;
+.st-state:empty,
+.st-state:has(> .st-hidden) {
+  margin: 0;
 }
 
 /* The period, always at hand. */
@@ -78,20 +79,52 @@
 .st-body {
   transition: opacity 0.15s;
 }
-.st-body[aria-busy="true"] {
+/* Another period: the numbers of before dim if it takes long. */
+.st-body[aria-busy="true"]:not([inert]) {
   opacity: 0.5;
+  transition-delay: 0.15s;
+}
+
+/* What is on its way, in the lines it will have. The light of the site crosses them. */
+#stats .slot {
+  border-radius: 0;
+  font-size: inherit;
+}
+.st-number {
+  width: 2.4em;
+  height: 1.15em;
+  mask: linear-gradient(#000 0 0) 0 50% / 100% 0.7em no-repeat;
+}
+.st-line {
+  width: 14ch;
+  height: 1.35em;
+  mask: linear-gradient(#000 0 0) 0 50% / 100% 0.7em no-repeat;
+}
+/* From the lowest line of the chart up. */
+.st-bars {
+  height: 214px;
+  mask: repeating-linear-gradient(90deg, #000 0 22px, transparent 22px 34px) 44px 100% / 100% 55% no-repeat;
+}
+/* A name, its number and the bar under both, one line after the other. */
+.st-block > .st-rows {
+  height: calc(100% - 30px);
+  --words: repeating-linear-gradient(transparent 0 8px, #000 8px 18px, transparent 18px 34px);
+  mask:
+    var(--words) 0 0 / 45% 100% no-repeat,
+    var(--words) 100% 0 / 3.4ch 100% no-repeat,
+    repeating-linear-gradient(transparent 0 27px, #000 27px 31px, transparent 31px 34px);
 }
 
 /* Each number at the top is also the switch of the chart below. */
 .st-tiles {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0 20px;
   margin-top: 8px;
 }
 @media (min-width: 1700px) {
   .st-tiles {
-    grid-template-columns: repeat(8, 1fr);
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 }
 .st-tile {
@@ -104,13 +137,14 @@
   border: 0;
   border-bottom: 3px solid var(--line);
   border-radius: 0;
+  font-weight: 600;
   text-align: left;
 }
 .st-tile:hover:not(:disabled) {
   background: none;
   border-color: var(--border);
 }
-.st-tile[aria-pressed="true"],
+.st-tile:is([aria-pressed="true"], [data-on]),
 .st-tile[aria-pressed="true"]:hover {
   border-color: var(--bar);
 }
@@ -519,7 +553,7 @@ button.st-name:hover:not(:disabled) {
     margin: 0;
   }
   .st-tiles {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (forced-colors: active) {

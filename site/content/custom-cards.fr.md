@@ -7,7 +7,7 @@ Créez un proxy alter en mettant votre propre image sur une carte Magic, et chan
 1. Ouvrez [Proxy Mat](/fr) et ajoutez votre deck avec un lien ou une liste de cartes.
 2. Ouvrez la carte à modifier et choisissez une image sur votre appareil.
 3. Faites glisser l'image et zoomez jusqu'à ce qu'elle soit placée comme vous voulez.
-4. Si vous le souhaitez, tapez un nouveau nom. Il prend la place du titre, et le nom d’origine passe sur une petite plaque juste en dessous, comme sur les cartes officielles qui ont un second nom. Là où le texte de règles cite l'ancien nom, il change aussi.
+4. Si vous le souhaitez, tapez un nouveau nom. Il prend la place du titre, et le nom d’origine passe sur une petite plaque juste en dessous, comme sur les cartes officielles qui ont un second nom. Là où le texte de règles cite l'ancien nom, il change aussi. Vous pouvez retirer cette plaque.
 5. Modifiez si vous voulez le texte de règles ou le texte d'ambiance. Les deux sont déjà remplis avec ce que dit la carte, et un bouton insère les symboles de mana et d'engagement. Sur la plupart des cartes, vous pouvez aussi indiquer l'auteur de l'illustration dans le crédit en bas.
 6. Enregistrez et téléchargez le PDF.
 
@@ -15,11 +15,11 @@ Vous pouvez rouvrir la carte plus tard pour la modifier, ou revenir à l'origina
 
 ## Quelles cartes ont une fenêtre pour votre image
 
-Sur une carte au cadre classique, votre image va dans la fenêtre d'illustration et le reste de la carte reste autour. Les sagas, les classes, les affaires et les anciens cadres ont aussi cette fenêtre. Vous pouvez aussi couvrir toute la carte avec votre image, ce qui est pratique si vous avez déjà composé la carte entière.
+Sur une carte au cadre classique, votre image va dans la fenêtre d'illustration et le reste de la carte reste autour. Les sagas, les classes, les jetons, les terrains pleine illustration, les anciens cadres et la plupart des éditions sans bordure, à illustration étendue ou au cadre spécial ont aussi cette fenêtre. Vous pouvez aussi couvrir toute la carte avec votre image, ce qui est pratique si vous avez déjà composé la carte entière.
 
-Les planeswalkers, les cartes doubles, les cartes à inverser, les jetons et la plupart des éditions sans bordure ou à illustration étendue n'ont pas cette fenêtre. Votre image y couvre la carte entière, ou bien vous gardez l'illustration et ne changez que le nom et le texte. Quelques éditions au lettrage particulier n'acceptent qu'une image sur toute la carte. Quand une carte de ce genre existe aussi en édition classique, choisissez celle-ci.
+Les planeswalkers, les batailles, les plans et les machinations n'ont pas encore cette fenêtre, et quelques cadres spéciaux non plus. Votre image y couvre la carte entière. Sur la plupart, vous pouvez aussi garder l'illustration et ne changer que le nom et le texte. Quand une carte de ce genre existe aussi en édition classique, choisissez celle-ci.
 
-Chaque face d'une carte recto-verso se modifie séparément, tout comme les deux moitiés d'une carte double ou d'une aventure.
+Sur une carte double, vous pouvez mettre une image dans chaque moitié ou une seule sur les deux. Chaque face d'une carte recto-verso se modifie séparément. Les éditions au lettrage particulier, comme celles de Spider-Man et de Star Trek, reçoivent le nouveau nom dans un lettrage proche, et vous pouvez choisir la police standard.
 
 ## Quelle taille pour l'image
 

@@ -58,14 +58,20 @@ A translated card and a custom one are the original scan with other words or ano
 | --- | --- |
 | `src/core/custom-art.js` | Which editions have a window for a picture, where it is on each frame, and what a deck keeps about a custom card |
 | `src/core/card-places.js` | Where the names, type lines and text boxes are on sagas, split cards, battles and the other layouts |
+| `src/core/half-windows.js` | The windows of the cards with two halves on one image, one for the picture of each half, and the glass of the Rooms |
 | `src/core/card-scan.js`, `text-scan.js`, `walker-scan.js` | Find the art window, the printed letters and the loyalty costs in a scan, and take the ink out leaving the paper behind it |
 | `src/core/card-text.js`, `card-symbols.js` | Make the rules text follow a new name, break it into lines that fit and set the game symbols in it |
+| `src/core/letter-match.js`, `src/app/printed-words.js` | Find a name or a type line by drawing the same words and looking for them, on the frames whose bars do not say where they are |
+| `src/core/card-lettering.js` | The editions with letters of their own, the closest free font for each and where it goes |
+| `src/core/soft-fill.js` | Fill what is left where outlined letters were, from the colours around them |
 | `src/app/card-painter.js`, `card-text-box.js`, `walker-box.js`, `card-credit.js`, `helper-cards.js` | Write the new words on the cleared scan |
 | `src/app/custom-art.js`, `art-photos.js` | Make the finished card from what the deck keeps, and store the pictures |
 | `src/ui/screens.js` | When the open card takes the whole screen of a phone, upright or lying down |
 | `src/ui/custom-art-ui.js`, `symbol-field.js`, `file-drop.js` | The editor, its text field with symbols, and dropped or pasted files |
 
 Frames drawn for a set need a mold, and [card-frames.md](card-frames.md) says how one is made.
+
+An edition with letters of its own takes the new name in a font like them, and whoever makes the card can ask for the standard one. To add an edition, put its font in `fonts/`, its `@font-face` in `src/styles/custom-art.css` and a line in `card-lettering.js`.
 
 Scans are not aligned with one another, so the measures in `custom-art.js` and `card-places.js` only say where to look, and the edges are found in the pixels of each scan. New cards work without a change here as long as they use a known frame. When the frame is unknown or the printed letters cannot be told from the background, the card stays as printed: a custom one takes a picture over the whole card, and a translated one stays in English.
 

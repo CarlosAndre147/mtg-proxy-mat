@@ -365,3 +365,8 @@ input#card-zoom {
   padding: 24px 0;
   color: var(--muted);
 }
+.review-empty button {
+  max-width: 100%;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
