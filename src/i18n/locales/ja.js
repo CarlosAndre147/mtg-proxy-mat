@@ -78,7 +78,6 @@
   "session.name": "新しいデッキの名前（任意）",
   "session.libraryEmpty": "追加したデッキはここに表示されます。",
   "session.history": "最近のセッション",
-  "session.historyEmpty": "最近のセッションはまだありません。",
   "session.check": "構築済みか調べる",
   "session.noMatch": "このカタログに一致する構築済みデッキはありませんでした。版はそのままです。",
   "session.exact": "このデッキは構築済みデッキの{name}（{code}）です。",

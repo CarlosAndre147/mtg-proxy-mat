@@ -2173,8 +2173,8 @@ window.SessionUI = (() => {
       filterLibrary();
       const recent = $("recent-sessions");
       recent.replaceChildren();
-      if (!histories.length)
-        recent.append(el("p", t("session.historyEmpty"), "imp-note"));
+      // Without one to go back to, the list has no title either.
+      $("recent-title").hidden = !histories.length;
       for (const row of histories) {
         const item = el("div", null, "imp-row");
         item.append(

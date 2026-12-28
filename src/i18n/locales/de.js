@@ -78,7 +78,6 @@
   "session.name": "Name des neuen Decks (optional)",
   "session.libraryEmpty": "Hier erscheinen die Decks, die du hinzufügst.",
   "session.history": "Letzte Sitzungen",
-  "session.historyEmpty": "Noch keine früheren Sitzungen.",
   "session.check": "Precon erkennen",
   "session.noMatch": "Kein passendes Precon in diesem Katalog. Deine Versionen bleiben erhalten.",
   "session.exact": "Dieses Deck ist das Precon {name} ({code}).",

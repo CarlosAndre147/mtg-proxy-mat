@@ -78,7 +78,6 @@
   "session.name": "Nom du nouveau deck (facultatif)",
   "session.libraryEmpty": "Les decks que vous ajoutez apparaissent ici.",
   "session.history": "Sessions récentes",
-  "session.historyEmpty": "Aucune session récente.",
   "session.check": "Identifier le précon",
   "session.noMatch": "Aucun précon de ce catalogue ne correspond. Vos versions ont été conservées.",
   "session.exact": "Ce deck est le précon {name} ({code}).",

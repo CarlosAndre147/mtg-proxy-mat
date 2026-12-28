@@ -78,7 +78,6 @@
   "session.name": "Nombre del mazo nuevo (opcional)",
   "session.libraryEmpty": "Los mazos que añadas aparecen aquí.",
   "session.history": "Sesiones recientes",
-  "session.historyEmpty": "Todavía no hay sesiones recientes.",
   "session.check": "Identificar precon",
   "session.noMatch": "Ningún precon de este catálogo coincide. Tus versiones se mantienen.",
   "session.exact": "Este mazo es el precon {name} ({code}).",
