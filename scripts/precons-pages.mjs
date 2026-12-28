@@ -1,7 +1,7 @@
 // data/precons-pages.json: what the Commander precon pages show and the search
 // does not need (date, set, commander image and the profile from
 // precon-profile.cjs: colors, curve, themes and the list by type).
-// data/covers/: each precon's commander card, at the size it is shown.
+// data/covers/: each precon's commander cards, at the size it is shown.
 // data/sheet.webp: an A4 sheet with nine precons, for the picture that shared
 // links show (site/img/preview.html).
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -56,7 +56,9 @@ export async function savePages({ get, base, decks, file }) {
   const ids = byDate(
     withPage(decks).map((d) => ({ ...d, ...sorted[d.fileName] })),
   ).map((d) => d.commanders[0].id);
-  await saveCovers(new URL("../data/covers", import.meta.url), [...new Set(ids)]);
+  // The page of a deck with two commanders shows both.
+  const second = withPage(decks).flatMap((d) => sorted[d.fileName].commanders.slice(1, 2).map((c) => c.id));
+  await saveCovers(new URL("../data/covers", import.meta.url), [...new Set([...ids, ...second])]);
   await saveSheet(new URL("../data/", import.meta.url), [...new Set(ids)].slice(6, 15));
   return Object.keys(sorted).length;
 }

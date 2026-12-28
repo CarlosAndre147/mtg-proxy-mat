@@ -20,7 +20,8 @@
   box-sizing: border-box;
   width: min(480px, calc(100% - 24px));
   padding: 12px 14px;
-  background: var(--paper-fill);
+  /* Without the grain, a picture that browsers would take for the main content (LCP). */
+  background: var(--paper);
   box-shadow: var(--lifted);
   color: var(--ink);
   font-size: 14px;
@@ -28,7 +29,7 @@
 }
 /* Fading in also keeps it from being taken for the main content (LCP). */
 @media (prefers-reduced-motion: no-preference) {
-  #privacy-notice:not(.is-waiting) {
+  #privacy-notice:not(.is-waiting, .is-first) {
     animation: notice-in 0.2s ease-out;
   }
 }

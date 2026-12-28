@@ -532,7 +532,8 @@ code {
 .finder-more > summary {
   display: none;
 }
-/* The five colors and colorless, with the symbols of the game. */
+/* The five colors and colorless, with the symbols of the game. They come inside this
+   file, to be there from the first paint. */
 .pips {
   display: inline-flex;
   gap: 4px;
@@ -546,22 +547,22 @@ code {
   box-shadow: -0.5px 1.5px 0 rgb(20 17 14 / 0.75);
 }
 i[data-c="w"] {
-  background-image: url(img/mana-w.svg);
+  background-image: url(img/mana-w.svg?inline);
 }
 i[data-c="u"] {
-  background-image: url(img/mana-u.svg);
+  background-image: url(img/mana-u.svg?inline);
 }
 i[data-c="b"] {
-  background-image: url(img/mana-b.svg);
+  background-image: url(img/mana-b.svg?inline);
 }
 i[data-c="r"] {
-  background-image: url(img/mana-r.svg);
+  background-image: url(img/mana-r.svg?inline);
 }
 i[data-c="g"] {
-  background-image: url(img/mana-g.svg);
+  background-image: url(img/mana-g.svg?inline);
 }
 i[data-c="c"] {
-  background-image: url(img/mana-c.svg);
+  background-image: url(img/mana-c.svg?inline);
 }
 /* Hybrid and Phyrexian costs. */
 i[data-c="2b"] {
@@ -721,7 +722,12 @@ i[data-c="wu"] {
   min-height: 44px;
   margin-top: 34px;
 }
-#precon-more[hidden] {
+.is-filtering .finder-results > :not(.finder-count),
+.is-filtering .finder-count > * {
+  visibility: hidden;
+}
+#precon-more[hidden],
+.js .precon-list .later {
   display: none;
 }
 /* The years part the list; with one year chosen they have nothing to part. */
@@ -748,7 +754,7 @@ i[data-c="wu"] {
 }
 .precon-list li {
   content-visibility: auto;
-  contain-intrinsic-size: auto 190px;
+  contain-intrinsic-size: auto 176px;
 }
 .precon-list a {
   display: grid;
@@ -758,13 +764,10 @@ i[data-c="wu"] {
   line-height: 1.35;
   text-decoration: none;
 }
-.precon-list img {
-  display: block;
+.precon-list .slot {
   width: var(--card-w);
   height: var(--card-h);
   margin: 2px 0 6px 2px;
-  border-radius: 4.6% / 3.3%;
-  background: var(--slot);
   box-shadow: var(--contact);
 }
 .precon-say {
@@ -860,12 +863,9 @@ i[data-c="wu"] {
 [data-card]:active:not(:disabled) {
   transform: none;
 }
-.deck-art img {
-  display: block;
+.deck-art .slot {
   width: calc(63 * 2.15 * var(--mm));
   height: calc(88 * 2.15 * var(--mm));
-  border-radius: 4.6% / 3.3%;
-  background: var(--slot);
   box-shadow: var(--contact);
 }
 .deck-art button + button {
@@ -1023,9 +1023,12 @@ i[data-c="wu"] {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     column-gap: calc(7 * var(--mm));
   }
-  .deck-moves .covers :is(.cover, img) {
+  .deck-moves .covers :is(.cover, .slot) {
     width: 100%;
     height: auto;
+  }
+  .deck-moves .covers .slot {
+    aspect-ratio: 63 / 88;
   }
 }
 .deck-list > header {
@@ -1043,9 +1046,6 @@ i[data-c="wu"] {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 24px;
-}
-.list-controls[hidden] {
-  display: none;
 }
 .list-controls label {
   display: flex;
@@ -1137,7 +1137,7 @@ i[data-c="wu"] {
   vertical-align: 1px;
 }
 /* Images stay on the page once loaded, for whoever comes back to them. */
-.deck-list[data-view="text"] .cards img {
+.deck-list[data-view="text"] .cards .slot {
   display: none;
 }
 /* The same list with the cards themselves: spread out, or in piles that show the
@@ -1169,11 +1169,11 @@ i[data-c="wu"] {
   .cost {
     display: none;
   }
-  .cards img {
+  .cards .slot {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
+    border-radius: inherit;
+    background: none;
   }
   .cards b {
     position: absolute;
@@ -1255,11 +1255,9 @@ i[data-c="wu"] {
   box-shadow: var(--lifted);
   pointer-events: none;
 }
-.card-peek img,
-.card-view img {
-  display: block;
-  width: 100%;
+.card-peek .slot {
   height: 100%;
+  border-radius: inherit;
 }
 .card-view {
   --view-height: min(100dvh - 190px, 680px, (100vw - 56px) * 88 / 63);
@@ -1348,7 +1346,7 @@ i[data-c="wu"] {
   .deck-top {
     grid-template-columns: max-content minmax(0, 1fr);
   }
-  .deck-art img {
+  .deck-art .slot {
     width: calc(63 * 1.5 * var(--mm));
     height: calc(88 * 1.5 * var(--mm));
   }
@@ -1498,7 +1496,7 @@ i[data-c="wu"] {
   .deck-art {
     margin-bottom: 22px;
   }
-  .deck-art img {
+  .deck-art .slot {
     width: 189px;
     height: 264px;
   }
@@ -1517,9 +1515,12 @@ i[data-c="wu"] {
     grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
     column-gap: 12px;
   }
-  .page .covers :is(a, .cover, img) {
+  .page .covers :is(a, .cover, .slot) {
     width: 100%;
     height: auto;
+  }
+  .page .covers .slot {
+    aspect-ratio: 63 / 88;
   }
 }
 

@@ -128,8 +128,12 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   const cited = new Map();
   const withAssets = (css) =>
     css.replace(/url\((["']?)([^"')]+)\1\)/g, (all, quote, file) => {
-      const name = file.replace(/^\//, "");
+      const name = file.replace(/^\//, "").replace(/\?inline$/, "");
       if (!LOCAL.test(file) || !fs.existsSync(path.join(root, name))) return all;
+      // What has to be there from the first paint travels inside the stylesheet.
+      if (file.endsWith("?inline"))
+        return `url("data:image/svg+xml,${encodeURIComponent(read(name).toString("utf8").replace(/\s+/g, " "))
+          .replace(/%(?:20|2C|2F|3A|3B|3D|28|29)/g, decodeURIComponent).replace(/[()]/g, escape)}")`;
       if (!cited.has(name)) cited.set(name, hashed(name, read(name)));
       return `url(/${cited.get(name)})`;
     });
@@ -206,7 +210,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     const small = (loader, files) =>
       esbuild.transformSync(files.map(read).join("\n"), { loader, minify: true, charset: "utf8" }).code;
     const css = small("css", ["site/pages.css"]);
-    const js = small("js", ["src/ui/theme.js", "src/ui/fold.js", "src/usage/privacy.js", "src/usage/usage.js", "site/page.js"]);
+    const js = small("js", ["src/ui/theme.js", "src/ui/fold.js", "src/usage/usage.js", "site/page.js"]);
     require(path.join(root, "site", "generate.cjs")).generate({
       root,
       emit,
@@ -214,6 +218,11 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       // The pages wear the app's stylesheet too.
       css: [styleTag.match(/href="([^"]+)"/)[1], hashed("pages.css", withAssets(css))],
       js: hashed("page.js", js),
+      inline: {
+        slots: small("js", ["src/ui/slots.js", "src/ui/passage.js"]).trim(),
+        privacy: small("js", ["src/usage/privacy.js"]).trim(),
+      },
+      fonts: Object.fromEntries([...cited].filter(([name]) => name.startsWith("fonts/"))),
       stats: {
         css: hashed("stats.css", small("css", ["site/stats.css"])),
         js: hashed("stats.js", small("js", ["site/stats.js"])),

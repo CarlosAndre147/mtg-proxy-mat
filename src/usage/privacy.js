@@ -126,8 +126,13 @@ window.Privacy = (() => {
           .join(" "),
       },
     );
-    for (const el of document.querySelectorAll(MAIN)) watcher.observe(el);
-    if (!document.querySelector(MAIN)) notice.classList.remove("is-waiting");
+    for (const el of document.querySelectorAll(MAIN)) {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.right > at.left && r.left < at.right && r.bottom > at.top - gap && r.top < at.bottom)
+        covered.add(el);
+      watcher.observe(el);
+    }
+    notice.classList.toggle("is-waiting", covered.size > 0);
   }
   if (notice) {
     new ResizeObserver(keepClear).observe(notice);
@@ -169,8 +174,13 @@ window.Privacy = (() => {
     const link = e.target.closest?.("[data-privacy-choice]");
     if (link) open(link);
   });
-  // Once the page is drawn, so it takes nothing from the first paint.
-  if (!choice()) {
+  // The pages carry this script, so there the notice is part of the first paint. The
+  // app is already on the screen, and it comes once that is done.
+  const painted = performance.getEntriesByName?.("first-contentful-paint").length > 0;
+  if (!choice() && !painted && document.readyState !== "complete") {
+    notice?.classList.add("is-first");
+    open();
+  } else if (!choice()) {
     const show = () =>
       (window.requestIdleCallback || setTimeout)(() => {
         if (!choice()) open();

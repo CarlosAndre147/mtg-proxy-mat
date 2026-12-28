@@ -25,6 +25,25 @@
   descent-override: 28.98%;
   line-gap-override: 0%;
 }
+/* The same for Android, which has Roboto and no Arial. */
+@font-face {
+  font-family: "Overpass Fallback Android";
+  font-weight: 100 599;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 99.59%;
+  ascent-override: 98.86%;
+  descent-override: 28.27%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Overpass Fallback Android";
+  font-weight: 600 900;
+  src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto");
+  size-adjust: 103.09%;
+  ascent-override: 95.5%;
+  descent-override: 27.31%;
+  line-gap-override: 0%;
+}
 @font-face {
   font-family: Overpass;
   font-style: normal;
@@ -87,7 +106,7 @@
   --field-edge: light-dark(#767e86, #969a99);
   /* A place waiting for its image, and the light that crosses it. */
   --slot: light-dark(#dce0e3, #26292b);
-  --slot-shine: light-dark(rgb(255 255 255 / 0.85), rgb(214 224 232 / 0.13));
+  --slot-shine: light-dark(rgb(255 255 255 / 0.6), rgb(214 224 232 / 0.13));
   --yellow: #f5c400;
   --yellow-edge: #8f7200;
   --yellow-ink: #14110a;
@@ -100,7 +119,7 @@
     0 14px 30px light-dark(rgb(22 30 38 / 0.3), rgb(0 0 0 / 0.42));
   --veil: light-dark(rgb(12 14 18 / 0.6), rgb(0 0 0 / 0.66));
   --paper-fill: url(/img/paper.webp) 0 0 / 256px 256px var(--paper);
-  --grid: url(/img/mat-grid.svg);
+  --grid: url(/img/mat-grid.svg?inline);
 
   /* One millimetre of the objects on the screen. */
   --mm: clamp(1.5px, 100vw / 716, 2px);
@@ -137,12 +156,12 @@
 /* Pictures do not follow light-dark(). In the dark the grid is printed in a
  * light ink and a panel is dark card, with the fibre of the paper. */
 :root[data-theme="dark"] {
-  --grid: url(/img/mat-grid-dark.svg);
+  --grid: url(/img/mat-grid-dark.svg?inline);
   --paper-fill: url(/img/paper-dark.webp) 0 0 / 256px 256px var(--paper);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --grid: url(/img/mat-grid-dark.svg);
+    --grid: url(/img/mat-grid-dark.svg?inline);
     --paper-fill: url(/img/paper-dark.webp) 0 0 / 256px 256px var(--paper);
   }
 }
@@ -163,7 +182,7 @@
     --field: #ffffff;
     --field-edge: #767e86;
     --slot: #dce0e3;
-    --slot-shine: rgb(255 255 255 / 0.85);
+    --slot-shine: rgb(255 255 255 / 0.6);
     --cut: #a52a15;
     --contact: 0 1px 1px rgb(22 30 38 / 0.36), 0 2px 5px rgb(22 30 38 / 0.2);
     --lifted: 0 2px 3px rgb(22 30 38 / 0.3), 0 14px 30px rgb(22 30 38 / 0.3);

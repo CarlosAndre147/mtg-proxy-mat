@@ -10,7 +10,8 @@ const { marked } = require("marked");
 const { byDate, SITE, NAME, LANGUAGES, INDEXNOW, TEXTS, fill } = require("./config.cjs");
 const FIGURES = require("./figures.cjs");
 const PAPER_MATH = require("./content/a4-or-a3.json");
-const preconPages = require("./precons.cjs");
+const preconPages = require("./precons.cjs"),
+  { FIRST_SCREEN } = preconPages;
 
 const LANGS = Object.keys(LANGUAGES);
 const BASICS = /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
@@ -197,6 +198,21 @@ function headerFrom(html, STRINGS) {
         <a class="icon-button" data-account="home" href="${home}" aria-label="${t("account.menu")}" hidden><span class="account-initial"></span></a>
       </div>
     </header>
+    <script>
+      // Who signed in and how many decks are on the table, in the header before it is drawn.
+      document.documentElement.classList.add("js");
+      try {
+        const [enter, home] = document.querySelectorAll("[data-account]"),
+          initial = localStorage.getItem("proxy-mat-account"),
+          decks = Number(localStorage.getItem("proxy-mat-has-decks"));
+        if (initial) {
+          enter.hidden = true;
+          home.hidden = false;
+          home.firstElementChild.textContent = initial;
+        }
+        if (decks) document.querySelector("[data-table-count]").textContent = decks;
+      } catch {}
+    </script>
     <div id="sign-in" class="workspace-menu sign-in" popover="auto">
       <p>${t("account.why")}</p>
       <a rel="nofollow" href="/api/account/sign-in?return=${encodeURIComponent(home)}">${google}<span>${t("account.enter")}</span></a>
@@ -209,7 +225,7 @@ const coverItems = (decks, { cover, lang, eager = 0 }) =>
   decks
     .map(
       (d, i) =>
-        `<li><a href="${url(lang, `/precons/${d.slug}`)}"><img src="${cover(d.commanders[0].id)}" width="146" height="204"${i < eager ? "" : ' loading="lazy"'} decoding="async" alt=""><b>${esc(d.name)}</b><span>${esc(commanderNames(lang)(d))}</span></a></li>`,
+        `<li><a href="${url(lang, `/precons/${d.slug}`)}"><picture class="slot"><img src="${cover(d.commanders[0].id)}" width="146" height="204"${i < eager ? "" : ' loading="lazy"'} decoding="async" alt=""></picture><b>${esc(d.name)}</b><span>${esc(commanderNames(lang)(d))}</span></a></li>`,
     )
     .join("");
 
@@ -222,9 +238,18 @@ const withName = (lang, title) =>
 const toFit = (lang, text) =>
   text.length > limits(lang).description ? text.replace(/(?<=[.。])\s*[^.。]+[.。]$/, "") : text;
 
+// The letters of the first paint. Russian needs a second file.
+function fontPreloads(html, fonts, lang) {
+  const latin = html.match(/<link\s+rel="preload"[^>]*as="font"[^>]*>/)[0],
+    cyrillic = lang === "ru" && fonts["fonts/overpass-cyrillic.woff2"];
+  return cyrillic ? [latin, latin.replace(/href="[^"]*"/, `href="/${cyrillic}"`)] : [latin];
+}
+
 // Every page outside the app, around its own body. One that is not indexed has no
 // address in the menus: they lead to the start pages and mark none as the current one.
-function pageRenderer({ html, css, js: shared, STRINGS }) {
+// The scripts the first paint needs come inside the page, so it is drawn once and
+// waits for no other file but the styles and the font.
+function pageRenderer({ html, css, js: shared, inline, fonts, STRINGS }) {
   const header = headerFrom(html, STRINGS);
   const unmarked = (part) => part.replaceAll(' aria-current="page"', "");
   // The app's privacy notice is on these pages too, already translated.
@@ -232,13 +257,14 @@ function pageRenderer({ html, css, js: shared, STRINGS }) {
   const notice = (lang) =>
     translate(noticeHtml, lang, STRINGS).replace('href="/privacy"', `href="${url(lang, "/privacy")}"`);
   // Fonts and the light or dark choice load with the styles, as on the start page.
-  const early = [
-    html.match(/<meta name="color-scheme"[^>]*>/)[0],
-    html.match(/<script data-theme-first>[\s\S]*?<\/script>/)[0],
-    ...html.match(/<link\s+rel="preload"[^>]*>/g),
-  ]
-    .map((tag) => tag.replace(/\s+/g, " "))
-    .join("\n    ");
+  const early = (lang) =>
+    [
+      html.match(/<meta name="color-scheme"[^>]*>/)[0],
+      html.match(/<script data-theme-first>[\s\S]*?<\/script>/)[0],
+      ...fontPreloads(html, fonts, lang),
+    ]
+      .map((tag) => tag.replace(/\s+/g, " "))
+      .join("\n    ");
 
   return ({ lang, p, title, description, body, md, data = [], extra, indexed = true, styles = [], scripts = [] }) => {
     const head = indexed
@@ -249,15 +275,16 @@ function pageRenderer({ html, css, js: shared, STRINGS }) {
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-${head}    ${early}\n${[...css, ...styles].map((f) => `    <link rel="stylesheet" href="/${f}">\n`).join("")}${[shared, ...scripts].map((f) => `    <script defer src="/${f}"></script>\n`).join("")}${data.map((d) => `    ${jsonLd(d)}\n`).join("")}    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}}]},"eagerness":"moderate"}]}</script>
+${head}    ${early(lang)}\n${[...css, ...styles].map((f) => `    <link rel="stylesheet" href="/${f}">\n`).join("")}    <script>${inline.slots}</script>\n${[shared, ...scripts].map((f) => `    <script defer src="/${f}"></script>\n`).join("")}${data.map((d) => `    ${jsonLd(d)}\n`).join("")}    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}}]},"eagerness":"moderate"}]}</script>
   </head>
   <body class="page">
     ${indexed ? header(lang, p) : unmarked(header(lang, "/"))}
     <main class="page-main"><div class="page-sheet">
-${body}
+${body.includes(FIRST_SCREEN) ? body : body + FIRST_SCREEN}
     </div></main>
     ${indexed ? footer(lang, p) : unmarked(footer(lang, "/"))}
     ${notice(lang)}
+    <script>${inline.privacy}</script>
   </body>
 </html>
 `;
@@ -395,13 +422,13 @@ function loadPrecons(root) {
   });
 }
 
-// Commander covers come from our copies. Without a copy of the right size, Scryfall's is used.
+// Commander covers come from our copies. Without a copy (null) Scryfall's is used.
 function coverSource(root, emit) {
   const dir = path.join(root, "data", "covers");
   const copies = new Set(fs.readdirSync(dir)),
     emitted = new Set();
   return (id) => {
-    if (!copies.has(`${id}.webp`)) return scryfallImage(id);
+    if (!copies.has(`${id}.webp`)) return null;
     const name = `covers/${id}.webp`;
     if (!emitted.has(name)) emit(name, fs.readFileSync(path.join(dir, `${id}.webp`)));
     emitted.add(name);
@@ -515,7 +542,7 @@ function emitArticles({ root, emit, STRINGS, render, record }) {
       const anchors = [...english.matchAll(/^## (.*)/gm)].map((m) => slug(m[1]));
       const [opening, ...parts] = marked.parse(md).split(/(?=<h2>)/);
       const headings = parts.map((part) => part.match(/<h2>([\s\S]*?)<\/h2>/)[1]);
-      const sections = parts.map((part, i) => topicSection(part, anchors[i])).join("\n");
+      const sections = parts.map((part, i) => topicSection(part, anchors[i]) + (i === 1 ? FIRST_SCREEN : "")).join("\n");
       const toc =
         name === "guide"
           ? `<nav class="toc" aria-label="${esc(T["home.guide"])}"><ul>${headings.map((t, i) => `<li><a href="#${anchors[i]}">${t}</a></li>`).join("")}</ul></nav>`
@@ -808,10 +835,10 @@ function emitManifest({ emit }) {
     if (/\.(png|ico|svg)$/.test(file)) emit(file, fs.readFileSync(path.join(__dirname, "img", file)));
 }
 
-function generate({ root, emit, html, css, js, stats, locales }) {
+function generate({ root, emit, html, css, js, inline, fonts, stats, locales }) {
   const STRINGS = loadStrings(root);
   const decks = loadPrecons(root);
-  const render = pageRenderer({ html, css, js, STRINGS });
+  const render = pageRenderer({ html, css, js, inline, fonts, STRINGS });
   // The other ruler densities, which the page only names in a srcset, and
   // the long rule of the figures.
   for (const f of ["img/ruler-2x.webp", "img/ruler-3x.webp", "img/rule-30cm.webp"])
@@ -821,11 +848,13 @@ function generate({ root, emit, html, css, js, stats, locales }) {
   // Hashes what a page says, without hashed asset names, so only real changes count.
   const record = (lang, p, content, date) =>
     urls.push({ lang, p, date, hash: createHash("sha256").update(content).digest("hex").slice(0, 16) });
-  const cover = coverSource(root, emit);
+  const ownCover = coverSource(root, emit),
+    cover = (id) => ownCover(id) || scryfallImage(id);
   const pages = preconPages({
     decks,
     url,
     cover,
+    ownCover,
     image: scryfallImage,
     commanderNames,
     slug,

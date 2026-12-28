@@ -251,9 +251,8 @@ test("every page carries the privacy notice, and each language has its privacy p
 
 test("every card of a list says its cost, value and colors, and the views have texts", options, () => {
   const html = page("pt/precons/endless-punishment.html");
-  assert.match(html, /<li data-v="2" data-cost="\{1\}\{b\}" data-colors="b"><button[^>]*><span class="card-name">Blood Artist</);
+  assert.match(html, /<li data-v="2" data-colors="b"><button[^>]*><span class="card-name">Blood Artist<\/span><span class="cost" aria-hidden="true"><i>1<\/i><i data-c="b"><\/i><\/span></);
   assert.match(html, /<li data-v="0"><button[^>]*><b>8<\/b> <span class="card-name">Mountain</);
-  assert.match(html, /<form class="list-controls"[^>]* hidden>/);
   for (const lang of Object.keys(LANGUAGES)) {
     const controls = page(`${lang === "en" ? "" : lang + "/"}precons/endless-punishment.html`).match(
       /<form class="list-controls"[\s\S]*?<\/form>/,

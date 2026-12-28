@@ -1,0 +1,48 @@
+/* ---- From one page to the next ---- */
+
+/* The header is the same on both pages, so only the sheet is seen to change. A cover
+ * that is opened goes to its place on the page of the deck, and back (passage.js). */
+/* Only in Chromium, which alone knows app-region. WebKit 27.2 closed the page on the way
+ * to some of ours, every time, and only when both the transition and the prefetch rules
+ * were there. In Safari the next page just takes the place of this one. */
+@supports (-webkit-app-region: drag) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+::view-transition {
+  pointer-events: none;
+}
+/* The next page is whole from the first moment and what was there dissolves over it.
+ * Fading both would show two texts at once. */
+::view-transition-group(*) {
+  animation-duration: 0.14s;
+}
+::view-transition-old(*) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  animation: 0.1s ease-out both leave;
+}
+::view-transition-new(*) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+::view-transition-group(card) {
+  z-index: 1;
+  animation-duration: 0.36s;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+::view-transition-old(card) {
+  animation-duration: 0.2s;
+}
+/* The same card at another size: both pictures fill the place on the way. */
+::view-transition-old(card),
+::view-transition-new(card) {
+  width: 100%;
+  height: 100%;
+}
