@@ -71,7 +71,7 @@ window.HistoryUI = (() => {
       : "";
   }
   // What the person asks of a change: did it come in or go out, and how many.
-  function sides(changes) {
+  function sides({ changes, out }) {
     const came = [],
       left = [],
       editions = [];
@@ -80,10 +80,17 @@ window.HistoryUI = (() => {
       else if (change.after > change.before)
         came.push({ ...change, n: change.after - change.before });
       else left.push({ ...change, n: change.before - change.after });
+    // These stayed in the deck and only left the PDF, or came back to it.
+    const paper = (kind) =>
+      out
+        .filter((change) => change.kind === kind)
+        .map((change) => ({ ...change, n: Math.abs(change.after - change.before) }));
     return [
       ["in", came],
       ["out", left],
       ["printing", editions],
+      ["unprinted", paper("unprinted")],
+      ["printed", paper("printed")],
     ].filter(([, items]) => items.length);
   }
   const number = (print) =>
@@ -175,7 +182,7 @@ window.HistoryUI = (() => {
       faces = el("span", "history-faces"),
       words = el("span", "history-words"),
       name = el("span", "history-name");
-    const id = event.id + " " + change.key;
+    const id = [event.id, change.kind, change.key].join(" ");
     changes.set(id, { event: event.id, change });
     card.type = "button";
     card.dataset.change = id;
@@ -200,7 +207,7 @@ window.HistoryUI = (() => {
   function changesOf(event) {
     const all = el("div", "history-changes");
     const show = (change) => line(event, change);
-    for (const [kind, items] of sides(event.changes)) {
+    for (const [kind, items] of sides(event)) {
       const group = el("div", "history-side"),
         lines = el("ul");
       group.dataset.kind = kind;
@@ -228,7 +235,7 @@ window.HistoryUI = (() => {
     item.dataset.type = event.type;
     when.dateTime = new Date(event.to).toISOString();
     if (text) what.append(el("p", "", text));
-    if (event.changes.length) what.append(changesOf(event));
+    if (event.changes.length || event.out.length) what.append(changesOf(event));
     item.append(when, what);
     // The deck is already as it was after the newest change.
     if (events.slice(0, index).some((newer) => newer.changes.length)) {
@@ -290,9 +297,10 @@ window.HistoryUI = (() => {
     dialog.showModal();
   }
   function undoChange(id) {
-    const { event, change: { key } } = changes.get(id);
+    const { event, change: { key, kind } } = changes.get(id),
+      ofPaper = kind === "unprinted" || kind === "printed";
     hidePeek();
-    change(() => SessionUI.undoChange(deckId, event, key));
+    change(() => SessionUI.undoChange(deckId, event, key, ofPaper));
   }
   $("history-dialog-undo").addEventListener("click", () => {
     dialog.close();

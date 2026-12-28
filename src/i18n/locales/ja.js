@@ -427,6 +427,10 @@
   "account.refused": "デッキの1つをアカウントに保存できませんでした。",
   "account.failed": "ログインできませんでした。もう一度お試しください。",
   "account.ended": "ログインの有効期限が切れました。デッキはこのブラウザに残っています。",
+  "account.split":
+    "「{title}」は別の端末でも変更されていました。ここで編集した方は「{copy}」という名前になりました。",
+  "account.splitMany":
+    "{n}個のデッキが別の端末でも変更されていました。ここで編集した方の名前には番号が付きました。",
   "account.left": "ログアウトしました。デッキはこのブラウザに残っています。",
   "account.deleted": "アカウントを削除しました。デッキはこのブラウザに残っています。",
   "account.deleteTitle": "アカウントを削除しますか？",
@@ -476,6 +480,8 @@
   "hist.in": "追加",
   "hist.out": "削除",
   "hist.printing": "版を変更",
+  "hist.unprinted": "PDFから除外",
+  "hist.printed": "PDFに復帰",
   "hist.fromTo": "{before} から {after} へ",
   "hist.backFromTo": "裏面を {before} から {after} へ",
   "hist.withBack": "{front}（裏面は{back}）",

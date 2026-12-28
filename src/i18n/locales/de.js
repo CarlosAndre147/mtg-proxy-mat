@@ -427,6 +427,10 @@
   "account.refused": "Eins deiner Decks konnte nicht im Konto gespeichert werden.",
   "account.failed": "Die Anmeldung hat nicht geklappt. Versuch es noch mal.",
   "account.ended": "Deine Anmeldung ist abgelaufen. Die Decks sind noch in diesem Browser.",
+  "account.split":
+    "„{title}“ wurde auch auf einem anderen Gerät geändert. Deine Version von hier heißt jetzt „{copy}“.",
+  "account.splitMany":
+    "{n} Decks wurden auch auf einem anderen Gerät geändert. Deine Versionen von hier haben jetzt eine Nummer im Namen.",
   "account.left": "Du bist abgemeldet. Die Decks sind noch in diesem Browser.",
   "account.deleted": "Dein Konto wurde gelöscht. Die Decks sind noch in diesem Browser.",
   "account.deleteTitle": "Konto löschen?",
@@ -476,6 +480,8 @@
   "hist.in": "Hinzugefügt",
   "hist.out": "Entfernt",
   "hist.printing": "Andere Edition",
+  "hist.unprinted": "Aus dem PDF genommen",
+  "hist.printed": "Wieder im PDF",
   "hist.fromTo": "von {before} zu {after}",
   "hist.backFromTo": "auf der Rückseite von {before} zu {after}",
   "hist.withBack": "{front} mit {back} auf der Rückseite",

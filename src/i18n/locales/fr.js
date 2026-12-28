@@ -427,6 +427,10 @@
   "account.refused": "Un de vos decks n'a pas pu être enregistré sur le compte.",
   "account.failed": "La connexion a échoué. Réessayez.",
   "account.ended": "Votre connexion a expiré. Les decks sont toujours dans ce navigateur.",
+  "account.split":
+    "« {title} » a aussi été modifié sur un autre appareil. Votre version d’ici s’appelle maintenant « {copy} ».",
+  "account.splitMany":
+    "{n} decks ont aussi été modifiés sur un autre appareil. Vos versions d’ici ont maintenant un numéro dans leur nom.",
   "account.left": "Vous êtes déconnecté. Les decks sont toujours dans ce navigateur.",
   "account.deleted": "Votre compte a été supprimé. Les decks sont toujours dans ce navigateur.",
   "account.deleteTitle": "Supprimer votre compte ?",
@@ -476,6 +480,8 @@
   "hist.in": "Ajouté",
   "hist.out": "Retiré",
   "hist.printing": "Édition changée",
+  "hist.unprinted": "Retiré du PDF",
+  "hist.printed": "Remis dans le PDF",
   "hist.fromTo": "de {before} à {after}",
   "hist.backFromTo": "de {before} à {after} au verso",
   "hist.withBack": "{front} avec {back} au verso",

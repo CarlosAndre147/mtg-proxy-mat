@@ -13,6 +13,10 @@ Object.assign(STRINGS.en, {
   "account.refused": "One of your decks couldn't be saved to your account.",
   "account.failed": "The sign-in didn't work. Try again.",
   "account.ended": "Your sign-in expired. The decks are still in this browser.",
+  "account.split":
+    "“{title}” was also changed on another device. Your version from here is now “{copy}”.",
+  "account.splitMany":
+    "{n} decks were also changed on another device. Your versions from here now have a number in the name.",
   "account.left": "You signed out. The decks are still in this browser.",
   "account.deleted":
     "Your account was deleted. The decks are still in this browser.",
@@ -37,6 +41,10 @@ Object.assign(STRINGS.pt, {
   "account.refused": "Um dos decks não pôde ser salvo na conta.",
   "account.failed": "O login não deu certo. Tente de novo.",
   "account.ended": "Seu login venceu. Os decks continuam neste navegador.",
+  "account.split":
+    "“{title}” também mudou em outro aparelho. A sua versão daqui agora se chama “{copy}”.",
+  "account.splitMany":
+    "{n} decks também mudaram em outro aparelho. As suas versões daqui ganharam um número no nome.",
   "account.left": "Você saiu. Os decks continuam neste navegador.",
   "account.deleted":
     "Sua conta foi excluída. Os decks continuam neste navegador.",
