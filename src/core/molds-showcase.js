@@ -150,7 +150,11 @@
       [71.5, 689, 12.5],
       [424, 616, 12.5],
     ],
-    "mps 9": [[72.5, 778.5, 13.5]],
+    "mps 9": [
+      [72.5, 778.5, 13.5],
+      // Its dash, as pale as the art behind it.
+      ...Array.from({ length: 17 }, (_, n) => [174.75 + n * 2, 636.5, 1.75]),
+    ],
     "mps 13": [
       [69.5, 805, 11.5],
       [111, 805, 11.5],
@@ -924,8 +928,8 @@
     // The glow of its bars falls on the art.
     "showcase-inventions": {
       sets: ["mps"],
-      // The dash of one is as thin as the art behind it, and the art of the other as dark as words.
-      except: ["9", "12"],
+      // The art behind its text box is as dark as the words.
+      except: ["12"],
       accept: 0.8,
       shade: "showcase-inventions",
       panes: "showcase-inventions",
