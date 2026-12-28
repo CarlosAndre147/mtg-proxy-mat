@@ -7,7 +7,7 @@ Haz un proxy con arte alternativo poniendo tu propia foto en una carta de Magic 
 1. Abre [Proxy Mat](/es) y añade tu mazo con un enlace o una lista de cartas.
 2. Abre la carta que quieres cambiar y elige una foto de tu dispositivo.
 3. Arrastra la imagen y acércala hasta que quede como te gusta.
-4. Si quieres, escribe un nombre nuevo. Ocupa el lugar del título, y el nombre original pasa a una plaquita justo debajo, como en las cartas oficiales que tienen un segundo nombre. Donde el texto de reglas menciona el nombre antiguo, también cambia.
+4. Si quieres, escribe un nombre nuevo. Ocupa el lugar del título, y el nombre original pasa a una plaquita justo debajo, como en las cartas oficiales que tienen un segundo nombre. Donde el texto de reglas menciona el nombre antiguo, también cambia. Esa plaquita se puede quitar.
 5. Si quieres, edita el texto de reglas o el de ambientación. Los dos vienen ya rellenos con lo que dice la carta, y un botón inserta los símbolos de maná y de girar. En la mayoría de las cartas también puedes poner el nombre de quien hizo el arte en el crédito de abajo.
 6. Guarda y descarga el PDF.
 
@@ -15,11 +15,11 @@ Puedes abrir la carta más tarde para volver a editarla, o recuperar la original
 
 ## Qué cartas tienen ventana para tu imagen
 
-En una carta con marco normal, tu imagen entra en la ventana de la ilustración y el resto de la carta se queda alrededor. Las sagas, las clases, los casos y los marcos antiguos también tienen esa ventana. También puedes cubrir toda la carta con tu imagen, que viene bien si ya has diseñado la carta entera.
+En una carta con marco normal, tu imagen entra en la ventana de la ilustración y el resto de la carta se queda alrededor. Las sagas, las clases, las fichas, las tierras de arte completo, los marcos antiguos y la mayoría de las ediciones sin bordes, de arte extendido y con marco especial también tienen esa ventana. También puedes cubrir toda la carta con tu imagen, que viene bien si ya has diseñado la carta entera.
 
-Los planeswalkers, las cartas partidas, las cartas flip, las fichas y la mayoría de las ediciones sin bordes y de arte extendido no tienen esa ventana. En ellas tu imagen cubre la carta entera, o conservas la ilustración y cambias solo el nombre y el texto. Algunas ediciones con letra propia solo admiten una imagen sobre toda la carta. Cuando una carta así también tiene una edición normal, elige esa.
+Los planeswalkers, las batallas, los planos y los planes todavía no tienen esa ventana, y algunos marcos especiales tampoco. En ellas tu imagen cubre la carta entera. En la mayoría también puedes conservar la ilustración y cambiar solo el nombre y el texto. Cuando una carta así también tiene una edición normal, elige esa.
 
-Cada lado de una carta de dos caras se edita por separado, igual que las dos mitades de una carta partida o de una aventura.
+En una carta partida puedes usar una imagen para cada mitad o una sola que ocupe las dos. Cada lado de una carta de dos caras se edita por separado. Las ediciones con letra propia, como las de Spider-Man y Star Trek, reciben el nombre nuevo en una letra parecida, y puedes cambiarla por la letra estándar.
 
 ## De qué tamaño debe ser la imagen
 
