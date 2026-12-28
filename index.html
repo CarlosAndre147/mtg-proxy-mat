@@ -84,6 +84,7 @@
     <link rel="stylesheet" href="src/styles/history.css" />
     <link rel="stylesheet" href="src/styles/slots.css" />
     <link rel="stylesheet" href="src/styles/cards.css" />
+    <link rel="stylesheet" href="src/styles/pick.css" />
     <link rel="stylesheet" href="src/styles/versions.css" />
     <link rel="stylesheet" href="src/styles/card-dialog.css" />
     <link rel="stylesheet" href="src/styles/card-search.css" />
@@ -710,6 +711,9 @@
               ><span id="deck-maybeboard-label"></span
               ><input type="checkbox" id="deck-print-maybeboard"
             /></label>
+            <button id="pick-cards" type="button" data-i18n="pick.start">
+              Choose cards
+            </button>
             <hr />
             <button
               id="toggle-versions"
@@ -1198,6 +1202,25 @@
             Cancel
           </button>
         </div>
+      </div>
+      <div id="pick-bar" class="pick-bar paper" role="toolbar" data-i18n-aria="pick.start" hidden>
+        <button
+          id="pick-done"
+          class="icon-button"
+          type="button"
+          data-i18n-aria="workspace.close"
+          data-i18n-title="workspace.close"
+        >
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+        <b id="pick-count" role="status"></b>
+        <button id="pick-all" type="button"></button>
+        <button id="pick-out" type="button"></button>
+        <button id="pick-only" class="primary" type="button" data-i18n="pick.only">
+          Print only these
+        </button>
       </div>
     </main>
     <script data-table-screen>
@@ -2023,6 +2046,7 @@
     <script src="src/ui/workbench-ui.js"></script>
     <script src="src/ui/sheets-ui.js"></script>
     <script src="src/ui/history-ui.js"></script>
+    <script src="src/ui/pick-ui.js"></script>
     <script src="src/ui/ready-ui.js"></script>
     <script src="src/ui/proof-ui.js"></script>
     <script src="src/ui/custom-cards-ui.js"></script>
