@@ -382,6 +382,21 @@ html.has-import .imp-options {
 #home-precons b {
   overflow-wrap: normal;
 }
+/* The second half waits for a window with the height for another row. */
+#home-precons > li:nth-child(n + 15) {
+  display: none;
+}
+@media (min-width: 1700px) and (min-height: 1150px) {
+  #home-precons {
+    grid-template-rows: auto auto;
+  }
+  #home-precons > li {
+    padding-bottom: 14px;
+  }
+  #home-precons > li:nth-child(n + 15) {
+    display: block;
+  }
+}
 /* A tablet held upright shows it from side to side, and has the height for a second. */
 @media (min-width: 761px) and (max-width: 900px) {
   #home-precons {

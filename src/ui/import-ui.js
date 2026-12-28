@@ -243,7 +243,10 @@
       lines.push(plural("imp.links", links, { n: links }));
     if (found.ignored)
       lines.push(plural("imp.ignored", found.ignored, { n: found.ignored }));
-    if (found.unsupported.length) lines.push(t("imp.unsupported"));
+    if (found.unsupported.length)
+      lines.push(
+        t(links + found.moxfield.length + found.unsupported.length > 1 ? "imp.unsupported" : "imp.unsupportedOnly"),
+      );
     return lines;
   }
   function renderMoxfield(found) {
