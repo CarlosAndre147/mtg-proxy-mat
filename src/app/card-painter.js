@@ -455,6 +455,8 @@ function clearWords(bitmap, { card, print, side, texts, lang, lying, printed, ow
           coins = part.what === "name" ? face.mana_cost?.match(/{[^}]+}/g)?.length || 0 : 0;
         if (part.what === "type" && face.color_indicator) Object.assign(part, { start: part.start + 0.037, dot: true });
         if (part.what === "type" && bare) part.symbol = false;
+        // These have white names, whatever shows through the glass behind them.
+        if (part.what === "name" && effects.includes("inverted")) part.pale ??= "#fff";
         part.odd = odd && !part.known && part.lines.length > 0;
         if (part.odd || !part.lines.length) part.sure = part.coin === 0.043;
         // Until 2014 the tokens did not say that they were.
@@ -528,9 +530,9 @@ function bareScans(most = 3) {
 // known one. What is not there stays as printed: by `printed`, or else in English.
 // `lying` gives it on its side. Under the names that changed there is room for a
 // small plate, in `plaques`. Taking the printed words out is the slow part: `memo`
-// (bareScans) keeps the scan without them, for the next words in the same places.
+// (bareScans) keeps the scan without them, for the next words in the same places, as `finish` leaves it.
 function paintWords(bitmap, about) {
-  const { card, print, side = 0, texts, lying = false, printed, own = false, memo } = about,
+  const { card, print, side = 0, texts, lying = false, printed, own = false, memo, finish } = about,
     faces = card.card_faces?.length ? card.card_faces : [card],
     was = faces.map((face, i) => printed?.[i]?.text ?? (face.oracle_text || "")),
     said = was.map((text, i) => (own ? texts[i]?.text ?? text : texts[i]?.text || text)),
@@ -540,7 +542,11 @@ function paintWords(bitmap, about) {
     faces.map((_, i) => [!!texts[i]?.name, !!texts[i]?.type, own ? texts[i]?.text !== undefined : !!texts[i]?.text]),
     views,
   ], (name, value) => (name === "pieces" ? value.map((piece) => [piece.beside, piece.left, !!piece.end]) : value));
-  const clear = () => clearWords(bitmap, { ...about, side, lying, own, faces, places, views }),
+  const clear = () => {
+      const bare = clearWords(bitmap, { ...about, side, lying, own, faces, places, views });
+      if (bare) finish?.(bare.canvas);
+      return bare;
+    },
     bare = memo ? memo.get(key, clear) : clear();
   if (!bare) return null;
   // Without a memo nobody needs it clear again.

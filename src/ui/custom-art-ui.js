@@ -22,9 +22,12 @@ window.CustomArtUI = (() => {
   const idle = window.requestIdleCallback || ((run) => setTimeout(run, 200));
   let work = null; // the card being changed and how it stands
 
+  // Whether the picture may go in the place of the printed art, before seeing the scan.
+  const hasWindow = (print, index) =>
+    !!CustomArt.frameOf(print, index) || CardMolds.of(print, index).length > 0;
   const frameNow = () =>
     !work.windowless &&
-    CustomArt.frameOf(work.print, work.index) &&
+    hasWindow(work.print, work.index) &&
     !work.card.rotated;
 
   /* ---- The texts ---- */
@@ -199,7 +202,12 @@ window.CustomArtUI = (() => {
       words = work.half ? (ahead.second ||= { name: "" }) : ahead;
     if (!places() || (key === "text" && !places().text) || words[key]) return;
     words[key] = key === "text" ? usual(key) + " " : printedName() + ".";
-    sideFrame(card, faces, native, index, ahead, false).then(releaseImage, console.error);
+    sideFrame(card, faces, native, index, ahead, !!work.photo).then(releaseImage, console.error);
+  }
+  // With a picture the old art comes off as well, so it is another start.
+  function readyBoth() {
+    const here = work;
+    for (const key of ["name", "text"]) idle(() => work === here && getReady(key));
   }
   form.addEventListener("focusin", (e) => {
     const key = { "art-name": "name", "art-text": "text" }[e.target.id];
@@ -261,7 +269,7 @@ window.CustomArtUI = (() => {
     zoom.setAttribute("aria-valuetext", Math.round(side.zoom * 100) + "%");
     $("art-save").disabled = !CustomArt.cleanSide(side);
     if (!photo) return tell(window ? "" : t("art.noWindow"));
-    const dots = CustomArt.dpi(photo, side, work.print, work.index, work.card.rotated);
+    const dots = CustomArt.dpi(photo, side, area(), work.card.rotated);
     tell(dots < SOFT ? t("art.small") : window ? "" : t("art.noWindow"));
   }
 
@@ -285,6 +293,7 @@ window.CustomArtUI = (() => {
           !frameNow() || (shape > 0.69 && shape < 0.74) ? "card" : "art";
       sync();
       await makeFrame();
+      if (work === here) readyBoth();
       canvas.focus({ preventScroll: true });
     } catch (error) {
       if (work === here)
@@ -489,7 +498,7 @@ window.CustomArtUI = (() => {
     close();
     const print = printOn(card, index),
       kept = card.customArt?.[index],
-      window = CustomArt.frameOf(print, index) && !card.rotated;
+      window = hasWindow(print, index) && !card.rotated;
     work = {
       card,
       index,
@@ -532,7 +541,7 @@ window.CustomArtUI = (() => {
     // Without a window or a picture yet, the printed card is what there is.
     await makeFrame();
     if (work !== here) return;
-    for (const key of ["name", "text"]) idle(() => work === here && getReady(key));
+    if (!here.photo) readyBoth();
     if (chosen) use(chosen);
     else
       (here.photo
