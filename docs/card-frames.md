@@ -14,7 +14,9 @@ The molds are in three lists. `card-molds.js` has the extended and borderless on
 
 New cards in the usual frames, extended art, borderless with bars, tokens and full art lands need nothing, whatever their set. Neither does a new card of a showcase that has a mold, in the same set. Only a new drawing, or an old one that comes back in another set, asks for work.
 
-`npm run check-molds` lists the frames of the last 90 days without a mold and how many cards each has. It ends with 1 when there is a new one, 0 when there is none and 2 when Scryfall could not be reached, so a workflow can tell them apart.
+Every Wednesday the workflow `new-frames.yml` looks for new frames, makes the molds it can and opens an issue with a picture of each one and a link to the pull request. All that is left to do is to look at them and merge. Without anything new it says nothing. `npm run new-frames -- --dry` does the same on a computer and writes the issue to `work/molds/issue.md`.
+
+`npm run check-molds` lists the frames of the last 90 days without a mold and how many cards each has. It ends with 1 when there is a new one, 0 when there is none and 2 when Scryfall could not be reached.
 
 ## When there is a new frame
 
@@ -56,4 +58,4 @@ Give the mold a name that says what it is with `--name`, and run `npm test -- te
 | it is only good for N of the cards | The outline is too faint on the others, or the picture goes over it |
 | the site does not find its place | The outline is too faint on the scans |
 
-These frames go into `scripts/molds/reviewed.json` with the reason, under the name `check-molds` gives them, and the weekly check stops calling them new. Glass can be cleaned by `src/core/mold-glass.js`, but it takes measures of its own for each frame, as `showcase-neon` has, and the command does not make them.
+These frames go into `scripts/molds/reviewed.json` with the reason and their cards, under the name `check-molds` gives them, and nobody hears of them again until they have more cards. The weekly run writes there by itself. Glass can be cleaned by `src/core/mold-glass.js`, but it takes measures of its own for each frame, as `showcase-neon` has, and the command does not make them.

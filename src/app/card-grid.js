@@ -58,6 +58,7 @@ function clearCardGrid() {
   gridSections = [];
   $("card-grid").replaceChildren();
   window.__cards__ = [];
+  window.PickUI?.drawn();
 }
 
 function renderGrid({ notify = true } = {}) {
@@ -126,6 +127,7 @@ function renderGrid({ notify = true } = {}) {
     "hidden",
     cards.length === 0 && !emptyDeck,
   );
+  window.PickUI?.drawn();
   if (review && scrollTop != null) review.scrollTop = scrollTop;
   if (focusedCard) focusTile(focusedCard);
 }

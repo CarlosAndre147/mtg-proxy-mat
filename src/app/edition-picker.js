@@ -968,7 +968,8 @@ function addTileStepper(tile) {
     );
   grid.addEventListener("click", (e) => {
     const tile = e.target.closest(".tile-open")?.closest(".card-tile");
-    if (tile) window.CardDetail?.open(tileCard.get(tile));
+    if (!tile || window.PickUI?.click(e, tileCard.get(tile))) return;
+    window.CardDetail?.open(tileCard.get(tile));
   });
   // Arrows walk the grid; Tab still reaches the buttons of each card.
   grid.addEventListener("keydown", (e) => {

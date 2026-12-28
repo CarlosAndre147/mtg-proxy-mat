@@ -488,7 +488,8 @@
   .deck-bar .icon-button {
     margin: 0 -8px 0 -4px;
   }
-  .section-label {
+  .section-label,
+  .review-empty {
     padding-left: 8px;
   }
   .card-grid {
