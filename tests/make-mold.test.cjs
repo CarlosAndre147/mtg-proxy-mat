@@ -185,10 +185,86 @@ test("reports the frames nobody has looked at yet", async () => {
     ["tst showcase", "tst showcase borderless"],
   );
   const { text, news } = report(kinds, {}, 5);
-  assert.equal(news, 1);
+  assert.deepEqual(
+    news.map(({ look }) => look),
+    ["tst showcase"],
+  );
   assert.match(text, /tst showcase \(Test\): 6 cards, such as 2, 4, 6/);
   assert.match(text, /Too few cards[^]*tst showcase borderless/);
-  const after = report(kinds, { "tst showcase": "The art goes over it." }, 5);
-  assert.equal(after.news, 0);
-  assert.match(after.text, /on purpose[^]*The art goes over it\./);
+  const before = { "tst showcase": { cards: "1 2 3 4 5 6", why: "The art goes over it" } },
+    after = report(kinds, before, 5);
+  assert.equal(after.news.length, 0);
+  assert.match(after.text, /on purpose[^]*The art goes over it/);
+  // With one more card it is looked at again.
+  assert.equal(report(kinds, { "tst showcase": { ...before["tst showcase"], cards: "1 2 3 4 5" } }, 5).news.length, 1);
+});
+
+test("keeps why a frame was refused, with its cards", async () => {
+  const { whyOf, withRefused } = await load("frames"),
+    side = (number) => ({ print: { collector_number: String(number) } }),
+    kind = { look: "tst showcase", set: "tst", sides: [1, 2, 3, 4, 5].map(side) },
+    found = [
+      { set: "tst", cards: "1 2 3 9", why: "the picture goes over the frame on 9 of 12 cards" },
+      { set: "tst", cards: "4", why: "only 1 different cards, and it takes 5" },
+      { set: "tst", cards: "5", mold: "showcase-tst" },
+      { set: "oth", cards: "1 2 3 4 5", why: "the cards have no frame in common" },
+    ],
+    why = whyOf(kind, found);
+  assert.equal(why, "The picture goes over the frame, and other reasons on 1 of the cards");
+  assert.equal(whyOf({ ...kind, sides: [side(5)] }, found), null);
+  assert.deepEqual(
+    withRefused({ "tst showcase": { cards: "0 1", why: "Old" }, "abc full art": { cards: "7", why: "Old" } }, [
+      { kind, why },
+    ]),
+    {
+      "abc full art": { cards: "7", why: "Old" },
+      "tst showcase": { cards: "0 1 2 3 4 5", why },
+    },
+  );
+});
+
+test("writes the issue of the week over the one that is open", async () => {
+  const { readIssue, writeIssue } = await load("issue"),
+    place = { repository: "someone/site", branch: "new-frames" },
+    made = {
+      set: "tst",
+      name: "Test | @someone",
+      mold: "showcase-tst",
+      cards: "1 2 3 4 5",
+      sheet: "https://x.test/a.jpg",
+    },
+    refused = { look: "tst full art", name: "Test", count: 9, why: "The words are printed on the picture itself" },
+    first = writeIssue({ made: [made], refused: [refused], number: 12, ...place });
+  assert.equal(first.title, "1 new frame to look at");
+  assert.match(first.body, /compare\/main\.\.\.new-frames\?expand=1&title=[^)&]+&body=Closes%20%2312\.\)/);
+  assert.match(first.body, /### Test someone \(tst\)\n\n5 cards, such as 1, 2, 3\./);
+  assert.match(first.body, /!\[Sheet of showcase-tst\]\(https:\/\/x\.test\/a\.jpg\)/);
+  assert.match(first.body, /\| tst full art \| Test \| 9 \| The words are printed on the picture itself \|/);
+  // The next week adds to it, and what came again is there once.
+  const next = writeIssue({
+    made: [{ ...made, set: "oth", mold: "showcase-oth" }],
+    refused: [{ ...refused, count: 11 }],
+    before: readIssue(first.body),
+    ...place,
+  });
+  assert.equal(next.title, "2 new frames to look at");
+  const list = readIssue(next.body);
+  assert.deepEqual(
+    list.made.map(({ mold }) => mold),
+    ["showcase-tst", "showcase-oth"],
+  );
+  assert.deepEqual(
+    list.refused.map(({ count }) => count),
+    [11],
+  );
+  assert.equal(writeIssue({ made: [], refused: [refused], ...place }).title, "New frames without a window");
+  assert.equal(readIssue("The site does not open"), null);
+});
+
+test("the frames that were refused say why and for which cards", () => {
+  const reviewed = JSON.parse(readFileSync(path.join(__dirname, "../scripts/molds/reviewed.json"), "utf8"));
+  for (const [look, { cards, why }] of Object.entries(reviewed)) {
+    assert.match(cards, /^\S+( \S+)*$/, look);
+    assert.ok(why, look);
+  }
 });

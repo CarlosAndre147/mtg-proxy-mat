@@ -217,3 +217,16 @@ export function edgeOnLines(mask, lines) {
 // printed on the picture.
 export const looseIn = (mask) =>
   patches(mask.map((value) => (value > 0.5 ? 0 : 1))).filter((patch) => patch.length < 400).length;
+
+// Whether the window goes over the places of the text, and there is no pane under it.
+export function isUnderWords(mask) {
+  let inside = 0,
+    count = 0;
+  for (const [left, top, right, bottom] of Object.values(PANES))
+    for (let y = top; y < bottom; y++)
+      for (let x = left; x < right; x++) {
+        count++;
+        if (mask[y * WIDTH + x] > 0.5) inside++;
+      }
+  return inside > count / 2;
+}
