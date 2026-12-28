@@ -13,7 +13,17 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import sharp from "sharp";
 import { HEIGHT, WIDTH, agreeOn, designsOf, maskOf, pictureOf } from "./molds/measure.mjs";
-import { edgeOnLines, farBetween, glassIn, isAsNeeded, leastScore, needsOf, raggedness, strangersOn } from "./molds/judge.mjs";
+import {
+  edgeOnLines,
+  farBetween,
+  glassIn,
+  isAsNeeded,
+  leastScore,
+  looseIn,
+  needsOf,
+  raggedness,
+  strangersOn,
+} from "./molds/judge.mjs";
 import { addEntry, addSet } from "./molds/entry.mjs";
 import { readScans, search, sidesOf } from "./molds/scryfall.mjs";
 import { writeSheet } from "./molds/sheet.mjs";
@@ -25,7 +35,7 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url)),
   // Fewer than these say too little of what is frame and what only happens to be alike.
   LEAST_CARDS = 5,
   // Of the cards of a frame, how many a mold has to be good for.
-  LEAST_KEPT = 0.6;
+  LEAST_KEPT = 0.75;
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
@@ -37,7 +47,12 @@ if (!positionals.length) {
 }
 
 const cards = positionals.filter((one) => one.includes("/")).map((one) => one.toLowerCase().split("/")),
-  sets = [...new Set([...positionals.filter((one) => !one.includes("/")).map((one) => one.toLowerCase()), ...cards.map(([set]) => set)])];
+  sets = [
+    ...new Set([
+      ...positionals.filter((one) => !one.includes("/")).map((one) => one.toLowerCase()),
+      ...cards.map(([set]) => set),
+    ]),
+  ];
 
 const say = (text) => console.log(text),
   numbers = (scans) => [...new Set(scans.map(({ print }) => print.collector_number))].join(" ");
@@ -54,7 +69,11 @@ function tryOn(mold, scans) {
 
 // What is wrong with a mold on the cards of its frame, or how to use it.
 function judge(mold, picture, agreed, group, rivals) {
-  const strangers = strangersOn(agreed, picture, mold.mask.map((value) => value / 255));
+  const strangers = strangersOn(
+    agreed,
+    picture,
+    mold.mask.map((value) => value / 255),
+  );
   let best;
   // Most sets lie in one place on their scans, and some need a closer look.
   for (const more of [{ hold: 0.04 }, { snug: true }]) {
@@ -69,13 +88,15 @@ function judge(mold, picture, agreed, group, rivals) {
       }),
       good = own.filter((one) => !one.over && !one.astray),
       bad = own.filter((one) => one.over || one.astray),
-      rest = tryOn(tried, rivals),
+      // The site takes the mold with the best score, so a card with a better one is no rival.
+      rest = tryOn(tried, rivals).filter(({ scan, score }) => !(scan.mold?.score > score + 0.02)),
       least = leastScore(
         good.map(({ score }) => score),
         [...bad, ...rest].map(({ score }) => score),
       ),
       kept = least ? least.kept / own.length : 0;
-    if (!best || kept > best.kept + 0.05) best = { mold: { ...tried, accept: least?.accept }, more, own, good, bad, rest, least, kept };
+    if (!best || kept > best.kept + 0.05)
+      best = { mold: { ...tried, accept: least?.accept }, more, own, good, bad, rest, least, kept };
   }
   const { own, good, bad, rest, least, kept } = best;
   if (kept >= LEAST_KEPT) return best;
@@ -126,7 +147,9 @@ function together(groups) {
     pools = [];
   for (const group of small) {
     const { mask } = measure(group, 3),
-      pool = mask && pools.find((one) => one.mask && setOf(one.groups[0]) === setOf(group) && farBetween(one.mask, mask) < 9000);
+      pool =
+        mask &&
+        pools.find((one) => one.mask && setOf(one.groups[0]) === setOf(group) && farBetween(one.mask, mask) < 9000);
     if (pool) pool.groups.push(group);
     else pools.push({ mask, groups: [group] });
   }
@@ -151,31 +174,38 @@ function together(groups) {
 }
 
 // The panes where the picture is seen behind the words.
-const glassOf = ({ agreed, picture, mask }) =>
-  Object.entries(glassIn(agreed.veil, picture, mask))
-    .filter(([, share]) => share > 0.3)
+const glassOf = ({ agreed, mask }) =>
+  Object.entries(glassIn(agreed, mask))
+    .filter(([, far]) => far > 5)
     .map(([pane]) => pane);
 
 const windowOf = (mold) => mold.mask.map((value) => (value > 127 ? 1 : 0));
 
-// Which of these molds have the window that was measured.
+// Which of these molds have the window that was measured, but for a line of the frame.
 async function sameWindow(mask, names) {
   const same = new Set();
-  for (const name of names) if (farBetween(mask, windowOf(await loadMold(name)), 1.5) <= 300) same.add(name);
+  for (const name of names) if (farBetween(mask, windowOf(await loadMold(name))) <= 300) same.add(name);
   return same;
 }
 
 // A frame of another set that comes back: its mold does for this one too, if the window is
-// the same one. A good score only says that there are lines where the mold has its own.
+// the same one. A good score only says that there are lines where the mold has its own, so
+// with too few cards to measure the window it has to be nearly perfect on all of them.
+const PERFECT = 0.97;
 async function known(group, others, measured) {
   const { set } = group[0].print,
-    panes = glassOf(measured);
+    panes = measured.why ? [] : glassOf(measured);
   for (const [name, { sets: own, needs }] of Object.entries(ShowcaseMolds.MOLDS)) {
     const mold = await loadMold(name),
       fits = (scans) => tryOn(mold, scans).filter(({ place, scan }) => CardMold.fits(place, mold, looks.get(scan.key))),
       fitting = fits(group);
     if (fitting.length < group.length * LEAST_KEPT || (panes.length && !mold.glass)) continue;
-    if (farBetween(measured.mask, windowOf(mold), 1.5) > 300) continue;
+    if (
+      measured.why
+        ? fitting.length < group.length || fitting.some(({ score }) => score < PERFECT)
+        : farBetween(measured.mask, windowOf(mold), 1.5) > 300
+    )
+      continue;
     if (own.includes(set) || !fitting.every(({ scan }) => isAsNeeded(scan.print, needs))) continue;
     if (fits(others.filter(({ print }) => print.set === set && isAsNeeded(print, needs))).length) continue;
     return { name, mold, fitting };
@@ -190,16 +220,26 @@ async function make(group, rivals, name, measured) {
     lined = edgeOnLines(mask, agreed.lines),
     glass = glassOf(measured),
     verdict = judge(mold, picture, agreed, group, rivals);
-  if (glass.length) verdict.why = `the picture shows through the ${glass.join(" and the ")}`;
-  if (!verdict.why && lined < 0.88) verdict.why = `only ${Math.round(lined * 100)}% of the edge of the window is on a line of the frame`;
-  if (!verdict.why && uneven > 4) verdict.why = `the edge of the window is uneven (${uneven.toFixed(1)}), the cards are too few or too different`;
+  if (looseIn(mask) > 5) verdict.why = "the words are printed on the picture itself";
+  else if (glass.length) verdict.why = `the picture shows through the ${glass.join(" and the ")}`;
+  if (!verdict.why && lined < 0.88)
+    verdict.why = `only ${Math.round(lined * 100)}% of the edge of the window is on a line of the frame`;
+  // A drawing with points and teeth is on the lines of the frame, and chance is not.
+  if (!verdict.why && uneven > (lined > 0.95 ? 10 : 4))
+    verdict.why = `the edge of the window is uneven (${uneven.toFixed(1)}), the cards are too few or too different`;
   await writeSheet(
     `${SHEETS}${verdict.why ? `no-${group[0].print.set}-${group[0].print.collector_number}` : name}.jpg`,
     `${verdict.why ? "no mold" : name}: ${verdict.why || `accept ${verdict.mold.accept}, good for ${verdict.least.kept} of ${group.length}, others up to ${Math.max(0, ...verdict.rest.map(({ score }) => score)).toFixed(2)}`}`,
-    (verdict.why ? verdict.own : verdict.own.filter(({ score }) => score >= verdict.mold.accept)).toSorted((a, b) => a.score - b.score),
+    (verdict.why ? verdict.own : verdict.own.filter(({ score }) => score >= verdict.mold.accept)).toSorted(
+      (a, b) => a.score - b.score,
+    ),
     verdict.mold,
   );
-  return { ...verdict, mask: mold.mask, shape: `${Math.round(lined * 100)}% of its edge is on a line, with ${uneven.toFixed(1)} of unevenness` };
+  return {
+    ...verdict,
+    mask: mold.mask,
+    shape: `${Math.round(lined * 100)}% of its edge is on a line, with ${uneven.toFixed(1)} of unevenness`,
+  };
 }
 
 async function run() {
@@ -207,7 +247,11 @@ async function run() {
   const prints = [];
   for (const set of sets) prints.push(...(await search(`e:${set} game:paper lang:en`, { pages: 20 })));
   const wanted = options.filter
-      ? new Set((await search(`(${sets.map((set) => `e:${set}`).join(" or ")}) game:paper lang:en ${options.filter}`)).map(({ id }) => id))
+      ? new Set(
+          (await search(`(${sets.map((set) => `e:${set}`).join(" or ")}) game:paper lang:en ${options.filter}`)).map(
+            ({ id }) => id,
+          ),
+        )
       : null,
     listed = new Set(cards.map(([set, number]) => `${set}/${number}`)),
     all = await readScans(prints.flatMap(sidesOf).filter(needsMold)),
@@ -217,14 +261,24 @@ async function run() {
     if (!scan.mold) left.push(scan);
   }
   const chosen = left.filter(
-    ({ print }) => (!wanted || wanted.has(print.id)) && (!listed.size || listed.has(`${print.set}/${print.collector_number}`)),
+    ({ print }) =>
+      (!wanted || wanted.has(print.id)) && (!listed.size || listed.has(`${print.set}/${print.collector_number}`)),
   );
-  say(`${sets.join(", ")}: ${all.length} sides need a mold, ${all.length - left.length} have one, ${chosen.length} to look at`);
+  say(
+    `${sets.join(", ")}: ${all.length} sides need a mold, ${all.length - left.length} have one, ${chosen.length} to look at`,
+  );
   if (!chosen.length) return;
 
   // Cards of other showcase frames. The site does not try a mold on another set, so these
   // only say how much the outline is worth by itself.
-  const elsewhere = (await search(`(${Object.values(ShowcaseMolds.MOLDS).map(({ sets: [set] }) => `e:${set}`).join(" or ")}) is:showcase game:paper lang:en`, { pages: 8, keep: 30 * 24 * 60 * 60 * 1000 }))
+  const elsewhere = (
+      await search(
+        `(${Object.values(ShowcaseMolds.MOLDS)
+          .map(({ sets: [set] }) => `e:${set}`)
+          .join(" or ")}) is:showcase game:paper lang:en`,
+        { pages: 8, keep: 30 * 24 * 60 * 60 * 1000 },
+      )
+    )
       .filter(({ set }) => !sets.includes(set))
       .flatMap(sidesOf)
       .filter(needsMold),
@@ -244,20 +298,25 @@ async function run() {
       tried = others.filter(({ print }) => isAsNeeded(print, needs));
     say(`\n${group.length} alike: ${numbers(group)}`);
     const measured = measure(group);
+    const back = await known(group, others, measured);
+    if (back) {
+      say(`  the frame of ${back.name}, which fits ${back.fitting.length}`);
+      await writeSheet(
+        `${SHEETS}${set}-${back.name}.jpg`,
+        `${back.name} on ${set}`,
+        back.fitting.toSorted((a, b) => a.score - b.score),
+        back.mold,
+      );
+      if (!options.dry) await writeFile(SHOWCASES, addSet(await readFile(SHOWCASES, "utf8"), back.name, set));
+      continue;
+    }
     if (measured.why) {
       say(`  no mold: ${measured.why}`);
       continue;
     }
-    const back = await known(group, others, measured);
-    if (back) {
-      say(`  the frame of ${back.name}, which fits ${back.fitting.length}`);
-      await writeSheet(`${SHEETS}${set}-${back.name}.jpg`, `${back.name} on ${set}`, back.fitting.toSorted((a, b) => a.score - b.score), back.mold);
-      if (!options.dry) await writeFile(SHOWCASES, addSet(await readFile(SHOWCASES, "utf8"), back.name, set));
-      continue;
-    }
     // Some of them have a mold with this very window, which may well take the other.
-    const same = await sameWindow(measured.mask, new Set(tried.map(({ mold }) => mold).filter(Boolean))),
-      rivals = tried.filter(({ mold }) => !same.has(mold));
+    const same = await sameWindow(measured.mask, new Set(tried.map(({ mold }) => mold?.name).filter(Boolean))),
+      rivals = tried.filter(({ mold }) => !same.has(mold?.name));
     const name = `showcase-${(!count && options.name) || (count ? `${options.name || set}-${count + 1}` : set)}`,
       made = await make(group, rivals, name, measured);
     if (made.why) {
@@ -266,10 +325,17 @@ async function run() {
       continue;
     }
     count++;
-    const entry = { sets: [set], ...(Object.keys(needs).length && { needs }), accept: made.mold.accept, ...(made.mold.snug && { snug: true }) };
+    const entry = {
+      sets: [set],
+      ...(Object.keys(needs).length && { needs }),
+      accept: made.mold.accept,
+      ...(made.mold.snug && { snug: true }),
+    };
     say(`  ${name}: ${JSON.stringify(entry)}`);
     say(`  ${made.shape}`);
-    say(`  good for ${made.least.kept} of ${group.length}. ${closest(made.rest, "of the set")}, and ${closest(tryOn(made.mold, foreign), "of other sets")}`);
+    say(
+      `  good for ${made.least.kept} of ${group.length}. ${closest(made.rest, "of the set")}, and ${closest(tryOn(made.mold, foreign), "of other sets")}`,
+    );
     if (!options.dry) {
       await sharp(made.mask, { raw: { width: WIDTH, height: HEIGHT, channels: 1 } })
         .png({ compressionLevel: 9 })
@@ -279,7 +345,11 @@ async function run() {
     // Finishes of one frame may have been taken for frames of their own.
     groups = groups
       .map((rest) => {
-        const fitting = new Set(tryOn(made.mold, rest).filter(({ score }) => score >= made.mold.accept).map(({ scan }) => scan));
+        const fitting = new Set(
+          tryOn(made.mold, rest)
+            .filter(({ score }) => score >= made.mold.accept)
+            .map(({ scan }) => scan),
+        );
         if (fitting.size) say(`  and fits ${numbers([...fitting])}`);
         return rest.filter((scan) => !fitting.has(scan));
       })

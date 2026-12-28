@@ -37,7 +37,9 @@ async function check() {
     kind.without = kind.sides.length - tried.length + Math.round(share * tried.length);
   }
   const { text, news } = report(kinds, reviewed, LEAST_CARDS);
-  console.log(`${positionals.length ? positionals.join(", ") : `Sets since ${since}`}: ${prints.length} cards with a frame of their own.\n\n${text}`);
+  console.log(
+    `${positionals.length ? positionals.join(", ") : `Sets since ${since}`}: ${prints.length} cards with a frame of their own.\n\n${text}`,
+  );
   if (news) console.log("\nnpm run make-mold <set> tries to make them, and docs/card-frames.md says how to go on.");
   return news ? 1 : 0;
 }

@@ -14,9 +14,7 @@ const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 // A gaussian blur, one direction after the other.
 export function blur(layer, sigma) {
   const reach = Math.ceil(sigma * 3),
-    weights = Array.from({ length: reach * 2 + 1 }, (_, i) =>
-      Math.exp(-((i - reach) ** 2) / (2 * sigma * sigma)),
-    ),
+    weights = Array.from({ length: reach * 2 + 1 }, (_, i) => Math.exp(-((i - reach) ** 2) / (2 * sigma * sigma))),
     total = weights.reduce((sum, value) => sum + value, 0);
   let from = Float32Array.from(layer);
   for (const [step, length, lines, next] of [
@@ -28,9 +26,7 @@ export function blur(layer, sigma) {
       for (let i = 0; i < length; i++) {
         let sum = 0;
         for (let k = -reach; k <= reach; k++)
-          sum +=
-            weights[k + reach] *
-            from[line * next + clamp(i + k, 0, length - 1) * step];
+          sum += weights[k + reach] * from[line * next + clamp(i + k, 0, length - 1) * step];
         to[line * next + i * step] = sum / total;
       }
     from = to;
@@ -42,8 +38,7 @@ export function blur(layer, sigma) {
 export function widen(marked, reach) {
   const out = Uint8Array.from(marked),
     spans = [];
-  for (let y = -Math.floor(reach); y <= reach; y++)
-    spans.push([y, Math.floor(Math.sqrt(reach * reach - y * y))]);
+  for (let y = -Math.floor(reach); y <= reach; y++) spans.push([y, Math.floor(Math.sqrt(reach * reach - y * y))]);
   for (let y = 0; y < HEIGHT; y++)
     for (let x = 0; x < WIDTH; x++) {
       const i = y * WIDTH + x;
@@ -52,19 +47,14 @@ export function widen(marked, reach) {
       for (const [dy, half] of spans) {
         const row = y + dy;
         if (row >= 0 && row < HEIGHT)
-          out.fill(
-            1,
-            row * WIDTH + Math.max(0, x - half),
-            row * WIDTH + Math.min(WIDTH - 1, x + half) + 1,
-          );
+          out.fill(1, row * WIDTH + Math.max(0, x - half), row * WIDTH + Math.min(WIDTH - 1, x + half) + 1);
       }
     }
   return out;
 }
 export const invert = (marked) => marked.map((value) => (value ? 0 : 1));
 // Without what is thinner than twice the reach.
-export const open = (marked, reach) =>
-  widen(invert(widen(invert(marked), reach)), reach);
+export const open = (marked, reach) => widen(invert(widen(invert(marked), reach)), reach);
 
 // The patches of marked pixels, each a list of them, the largest first.
 export function patches(marked) {
@@ -77,18 +67,8 @@ export function patches(marked) {
     for (let n = 0; n < patch.length; n++) {
       const i = patch[n],
         x = i % WIDTH;
-      for (const next of [
-        x ? i - 1 : -1,
-        x < WIDTH - 1 ? i + 1 : -1,
-        i - WIDTH,
-        i + WIDTH,
-      ])
-        if (
-          next >= 0 &&
-          next < marked.length &&
-          marked[next] &&
-          !seen[next]
-        ) {
+      for (const next of [x ? i - 1 : -1, x < WIDTH - 1 ? i + 1 : -1, i - WIDTH, i + WIDTH])
+        if (next >= 0 && next < marked.length && marked[next] && !seen[next]) {
           seen[next] = 1;
           patch.push(next);
         }
@@ -125,10 +105,7 @@ export function linesOf({ rgb }) {
       for (const way of [0, 1])
         for (let k = -4; k <= 4; k++) {
           const j = i + k * steps[1 - way];
-          out[way * count + i] += Math.min(
-            30,
-            Math.abs(light[j + steps[way]] - light[j - steps[way]]),
-          );
+          out[way * count + i] += Math.min(30, Math.abs(light[j + steps[way]] - light[j - steps[way]]));
         }
     }
   const mean = out.reduce((sum, value) => sum + value, 0) / out.length;
@@ -211,8 +188,7 @@ function settle(groups, scans, vectors, near, { same, close }) {
       groups.forEach((group, g) => {
         const rest = Float32Array.from(sums[g]);
         for (const j of group)
-          if (i === j || samePicture(scan, scans[j]))
-            for (let k = 0; k < rest.length; k++) rest[k] -= vectors[j][k];
+          if (i === j || samePicture(scan, scans[j])) for (let k = 0; k < rest.length; k++) rest[k] -= vectors[j][k];
         const value = dot(vectors[i], rest) / (Math.sqrt(dot(rest, rest)) || 1);
         if (value > best) [best, chosen] = [value, g];
       });
@@ -281,11 +257,7 @@ export function designsOf(scans) {
 const SAME = [17, 32];
 
 const apart = (a, b, p) =>
-  Math.max(
-    Math.abs(a[p] - b[p]),
-    Math.abs(a[p + 1] - b[p + 1]),
-    Math.abs(a[p + 2] - b[p + 2]),
-  );
+  Math.max(Math.abs(a[p] - b[p]), Math.abs(a[p + 1] - b[p + 1]), Math.abs(a[p + 2] - b[p + 2]));
 
 // A pair is { i, j }, two places in the list of scans. What is compared is the second one and
 // the first as `view` gives it: as it is, or in the colours of the second.
@@ -432,7 +404,11 @@ function drawingsOf(scans, pairs, { same, view } = {}) {
       const together = both[n] - a.mean[n] * b.mean[n],
         product = a.spread[n] * b.spread[n],
         alike = product > 0 && together > 0 ? Math.min(1, (together * together) / product) : 0;
-      if (painted ? alike > 0.7 && Math.min(a.spread[n], b.spread[n]) > 12 : Math.max(a.spread[n], b.spread[n]) * (1 - alike) < 40)
+      if (
+        painted
+          ? alike > 0.7 && Math.min(a.spread[n], b.spread[n]) > 12
+          : Math.max(a.spread[n], b.spread[n]) * (1 - alike) < 40
+      )
         out[n]++;
     }
   }
@@ -441,8 +417,7 @@ function drawingsOf(scans, pairs, { same, view } = {}) {
 
 const lightOf = ({ rgb }) => {
   const out = new Float32Array(SIZE);
-  for (let i = 0, p = 0; i < SIZE; i++, p += 3)
-    out[i] = 0.299 * rgb[p] + 0.587 * rgb[p + 1] + 0.114 * rgb[p + 2];
+  for (let i = 0, p = 0; i < SIZE; i++, p += 3) out[i] = 0.299 * rgb[p] + 0.587 * rgb[p + 1] + 0.114 * rgb[p + 2];
   return out;
 };
 
@@ -498,8 +473,7 @@ function sampleAt(layer, x, y) {
     a = column - left,
     b = row - Math.floor(row);
   return (
-    (layer[i] * (1 - a) + layer[i + 1] * a) * (1 - b) +
-    (layer[i + WIDTH] * (1 - a) + layer[i + WIDTH + 1] * a) * b
+    (layer[i] * (1 - a) + layer[i + 1] * a) * (1 - b) + (layer[i + WIDTH] * (1 - a) + layer[i + WIDTH + 1] * a) * b
   );
 }
 
@@ -519,9 +493,7 @@ export function align(scans, pairs, where, view = asItIs) {
     links.forEach((list, i) => {
       if (list.length)
         places[i] = [0, 1].map(
-          (k) =>
-            list.reduce((sum, { to, shift }) => sum + places[to][k] + shift[k], 0) /
-            list.length,
+          (k) => list.reduce((sum, { to, shift }) => sum + places[to][k] + shift[k], 0) / list.length,
         );
     });
   // The place of most of them is the place of the mold.
@@ -560,11 +532,8 @@ export function moved(rgb, [dx, dy]) {
           }
       return to;
     };
-  return Uint8ClampedArray.from(
-    pass(pass(rgb, dx, 1, WIDTH, HEIGHT, WIDTH), dy, WIDTH, HEIGHT, WIDTH, 1),
-  );
+  return Uint8ClampedArray.from(pass(pass(rgb, dx, 1, WIDTH, HEIGHT, WIDTH), dy, WIDTH, HEIGHT, WIDTH, 1));
 }
-
 
 // The pairs to compare: scans whose frames look alike on `where`, as much as the ones of
 // cards of one colour do. Every scan has as many partners as there are, up to a few.
@@ -574,8 +543,7 @@ export function pairsOf(scans, where, { partners = 6, same = SAME[0] } = {}) {
     for (let j = 0; j < i; j++) {
       if (samePicture(scans[i], scans[j])) continue;
       let other = 0;
-      for (const at of where)
-        if (apart(scans[i].rgb, scans[j].rgb, at * 3) > same) other++;
+      for (const at of where) if (apart(scans[i].rgb, scans[j].rgb, at * 3) > same) other++;
       all.push({ i, j, far: other / where.length });
     }
   all.sort((a, b) => a.far - b.far);
@@ -585,8 +553,7 @@ export function pairsOf(scans, where, { partners = 6, same = SAME[0] } = {}) {
     most = own.length ? own[own.length >> 2].far * 1.3 + 0.02 : 0,
     count = scans.map(() => 0);
   return all.filter(({ i, j, far }) => {
-    if (far > most || (count[i] >= partners && count[j] >= partners))
-      return false;
+    if (far > most || (count[i] >= partners && count[j] >= partners)) return false;
     count[i]++;
     count[j]++;
     return true;
@@ -605,11 +572,7 @@ export function agreeOn(scans) {
   // With few cards of each colour, all of them are compared, unless the frame turned out to
   // be the same for any colour.
   if (alike?.pairs.length >= 8 || every.length <= own.length * 1.5 || every.length < 3) return alike;
-  const all = settlePairs(scans, every, true);
-  if (!all) return alike;
-  // Glass is told from the same colour, as another one has other bars.
-  if (own.length >= 3) all.veil = veilOf(all.scans, own, all.view);
-  return all;
+  return settlePairs(scans, every, true) ?? alike;
 }
 function settlePairs(scans, first, mixed) {
   let pairs = thin(first),
@@ -618,14 +581,20 @@ function settlePairs(scans, first, mixed) {
     view = asItIs;
   for (let turn = 0; ; turn++) {
     const shares = mixed ? drawingsOf(placed, pairs, turn && { same, view }) : sharesOf(placed, pairs, same, view);
-    if (turn === 3)
-      return { scans: placed, shares, lines: sharedLines(placed), veil: veilOf(placed, pairs, view), pairs, same, view };
+    if (turn === 3) return { scans: placed, shares, lines: sharedLines(placed), pairs, same, view };
     // The frame, as far as it is known, is where they agree clearly more than in the
     // middle of the picture. Its lines agree less than what is around them until the scans
     // are in place, and they are what tells the place.
     const around = blur(shares, 4),
       art = shareOfArt(shares),
-      least = art + (Math.max(0.6, around.reduce((a, b) => Math.max(a, b))) - art) * 0.3,
+      least =
+        art +
+        (Math.max(
+          0.6,
+          around.reduce((a, b) => Math.max(a, b)),
+        ) -
+          art) *
+          0.3,
       frame = [];
     for (let i = WIDTH * 20; i < SIZE - WIDTH * 30; i++) {
       const x = i % WIDTH;
@@ -691,23 +660,6 @@ function painter(frame) {
 }
 const thin = (pairs) => (pairs.length > 120 ? pairs.filter((_, n) => (n * 120) % pairs.length < 120) : pairs);
 
-// How far apart two scans are where they are closest: the letters are on fewer than half of
-// them at any one pixel, so this is what is behind the letters. On a solid frame it is only
-// the grain of the print, and on dark glass it is what shows of the picture.
-export function veilOf(scans, pairs, view = asItIs) {
-  const every = Math.ceil(pairs.length / 40),
-    some = pairs.filter((_, n) => n % every === 0).map((pair) => [view(scans, pair), scans[pair.j].rgb]),
-    values = new Uint8Array(some.length),
-    out = new Float32Array(SIZE);
-  for (let i = 0; i < SIZE; i++) {
-    some.forEach(([a, b], n) => {
-      values[n] = apart(a, b, i * 3);
-    });
-    out[i] = values.sort()[Math.floor(some.length * 0.25)];
-  }
-  return out;
-}
-
 // The lines that are in the same place on most of the scans, by how strong they are at
 // least on two thirds of them. The edge of a window is one, and nothing in a picture is.
 export function sharedLines(scans) {
@@ -727,8 +679,7 @@ export function sharedLines(scans) {
 // How much two cards agree by chance in the middle of the picture.
 export function shareOfArt(shares) {
   const values = [];
-  for (let y = 190; y < 430; y += 3)
-    for (let x = 170; x < 500; x += 3) values.push(shares[y * WIDTH + x]);
+  for (let y = 190; y < 430; y += 3) for (let x = 170; x < 500; x += 3) values.push(shares[y * WIDTH + x]);
   return median(values);
 }
 
@@ -741,7 +692,10 @@ function soft(scan) {
     out[i] =
       (rgb[i] * 4 +
         (rgb[i - 3] + rgb[i + 3] + rgb[i - row] + rgb[i + row]) * 2 +
-        rgb[i - row - 3] + rgb[i - row + 3] + rgb[i + row - 3] + rgb[i + row + 3]) /
+        rgb[i - row - 3] +
+        rgb[i - row + 3] +
+        rgb[i + row - 3] +
+        rgb[i + row + 3]) /
       16;
   return { ...scan, rgb: out };
 }
@@ -782,9 +736,7 @@ const isSign = (patch) => {
     top = Math.min(top, y);
     bottom = Math.max(bottom, y);
   }
-  return SIGNS.some(
-    ([x, y, x2, y2]) => left >= x && top >= y && right <= x2 && bottom <= y2,
-  );
+  return SIGNS.some(([x, y, x2, y2]) => left >= x && top >= y && right <= x2 && bottom <= y2);
 };
 
 // Whether a patch is a piece of the picture. It is as smooth as one, where letters are not,
@@ -819,7 +771,12 @@ export function onLines(lines) {
       .sort((a, b) => a - b),
     least = clamp(chance[Math.floor(chance.length * 0.995)] * 1.15, 7, 30),
     out = new Uint8Array(SIZE);
-  for (const patch of patches(widen(lines.map((value) => (value >= least ? 1 : 0)), 1))) {
+  for (const patch of patches(
+    widen(
+      lines.map((value) => (value >= least ? 1 : 0)),
+      1,
+    ),
+  )) {
     if (patch.length < 40) break;
     const columns = patch.map((i) => i % WIDTH),
       first = patch.reduce((a, b) => Math.min(a, b)),
@@ -940,7 +897,7 @@ export function ruled(marked, picture) {
         if (side.length >= RULED) sides.push({ a, way, side });
       }
     for (const { a, way, side } of sides)
-      for (let start = 0; start + RULED <= side.length; ) {
+      for (let start = 0; start + RULED <= side.length;) {
         let end = start,
           low = side[start],
           high = low;
@@ -968,7 +925,8 @@ export function ruled(marked, picture) {
             if (Math.abs(side[n] - middle) > 1 && (value ? picture[i] < 0.1 : picture[i] > 0.9)) continue;
             marked[i] = value;
           }
-        for (let n = from; n < to; n++) for (let b = middle - 2; b <= middle + 3; b++) if (b >= 0 && b < across) changed[at(a + n, b)] = 1;
+        for (let n = from; n < to; n++)
+          for (let b = middle - 2; b <= middle + 3; b++) if (b >= 0 && b < across) changed[at(a + n, b)] = 1;
         start = to;
       }
   }
@@ -992,12 +950,11 @@ export function maskOf(picture, lines) {
     level = (i) => (weight[i] > 0.004 ? sum[i] / weight[i] : 0.9),
     near = widen(core, 2),
     half = new Uint8Array(SIZE);
-  for (let i = 0; i < SIZE; i++)
-    half[i] = near[i] && picture[i] > level(i) * 0.5 ? 1 : 0;
+  for (let i = 0; i < SIZE; i++) half[i] = near[i] && picture[i] > level(i) * 0.5 ? 1 : 0;
   // Only what is joined to a window by more than a thread.
   const thick = open(half, 1),
     whole = new Uint8Array(SIZE);
-  for (const patch of patches(thick.map((value, i) => value || core[i] ? 1 : 0)))
+  for (const patch of patches(thick.map((value, i) => (value || core[i] ? 1 : 0))))
     if (patch.some((i) => core[i])) for (const i of patch) whole[i] = 1;
   const grown = widen(whole, 1).map((value, i) => (value && (half[i] || core[i]) ? 1 : 0));
   fillDents(grown, picture, lines, line);
@@ -1007,9 +964,7 @@ export function maskOf(picture, lines) {
   const inner = invert(widen(invert(grown), 1.5)),
     outer = widen(grown, 1);
   return blur(
-    picture.map((value, i) =>
-      inner[i] ? 1 : straight[i] ? grown[i] : outer[i] ? clamp(value / level(i), 0, 1) : 0,
-    ),
+    picture.map((value, i) => (inner[i] ? 1 : straight[i] ? grown[i] : outer[i] ? clamp(value / level(i), 0, 1) : 0)),
     0.8,
   ).map((value) => clamp((value - 0.5) * 2.2 + 0.5, 0, 1));
 }

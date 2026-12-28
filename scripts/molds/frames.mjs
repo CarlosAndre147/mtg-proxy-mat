@@ -49,7 +49,10 @@ export function report(kinds, reviewed, least) {
     parts = [];
   if (news.length) parts.push(`New frames without a mold:\n${news.map(line).join("\n")}`);
   if (few.length) parts.push(`Too few cards to make one yet:\n${few.map(line).join("\n")}`);
-  if (known.length) parts.push(`Left without one on purpose:\n${known.map((kind) => `${line(kind)}. ${reviewed[kind.look]}`).join("\n")}`);
+  if (known.length)
+    parts.push(
+      `Left without one on purpose:\n${known.map((kind) => `${line(kind)}. ${reviewed[kind.look]}`).join("\n")}`,
+    );
   if (!news.length) parts.unshift("No new frame without a mold.");
   return { text: parts.join("\n\n"), news: news.length };
 }

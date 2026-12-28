@@ -51,7 +51,9 @@ const image = (data) => sharp(data, { raw: { width: WIDTH, height: HEIGHT, chann
 export async function writeSheet(file, title, cards, mold) {
   const shown = [
       ...cards.slice(0, 4),
-      ...Array.from({ length: 4 }, (_, n) => cards[Math.floor(4 + ((n + 0.5) * (cards.length - 4)) / 4)]).filter(Boolean),
+      ...Array.from({ length: 4 }, (_, n) => cards[Math.floor(4 + ((n + 0.5) * (cards.length - 4)) / 4)]).filter(
+        Boolean,
+      ),
     ].slice(0, 8),
     cuts = shown.map(({ scan, place }) => cutOut(scan, mold, place)),
     pieces = spread(mold.outline, 24),
@@ -70,8 +72,19 @@ export async function writeSheet(file, title, cards, mold) {
   for (const [n, { scan, score, place }] of shown.entries()) {
     const left = GAP + (n % COLUMNS) * (CARD[0] + GAP),
       row = top + Math.floor(n / COLUMNS) * (CARD[1] + 30);
-    label(`${scan.print.set} ${scan.print.collector_number}, score ${score.toFixed(2)}, at ${place.dx}, ${place.dy}`, left, row);
-    layers.push({ input: await image(cuts[n]).resize(...CARD).png().toBuffer(), left, top: row + 24 });
+    label(
+      `${scan.print.set} ${scan.print.collector_number}, score ${score.toFixed(2)}, at ${place.dx}, ${place.dy}`,
+      left,
+      row,
+    );
+    layers.push({
+      input: await image(cuts[n])
+        .resize(...CARD)
+        .png()
+        .toBuffer(),
+      left,
+      top: row + 24,
+    });
   }
   top += Math.ceil(shown.length / COLUMNS) * (CARD[1] + 30) + 8;
   // Each piece twice: as printed, and without the picture.

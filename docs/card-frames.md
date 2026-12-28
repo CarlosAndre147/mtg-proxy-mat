@@ -43,13 +43,17 @@ Give the mold a name that says what it is with `--name`, and run `npm test -- te
 
 | What it says | What it means |
 | --- | --- |
-| only N different cards | It takes five with different pictures. Wait for the rest of the set, or for the promos |
+| only N different cards | It takes five with different pictures. Wait for the rest of the set, or for the promos. The site can still use a mold it has, if it fits perfectly on all of them |
 | the cards have no frame in common | They look alike in outline and nothing else. Often each has its own drawing |
 | the pictures are too much alike | The art of all of them is in one colour or one pattern, and passes for frame |
-| the picture goes over the frame | Figures step out of the window on most cards. There is no window to change |
+| there is no window in the middle of the card | The frame leaves the picture somewhere else, or the picture covers all of it |
+| the words are printed on the picture itself | There is nothing behind the text but the art, and a window would take the art from around each letter |
 | the picture shows through | The bars or the text box are glass, and the old art would stay behind the text |
+| the picture goes over the frame | Figures step out of the window on many cards. There is no window to change |
+| only N% of the edge of the window is on a line of the frame | The edge is where the pictures of these cards happened to end, and other cards may have more |
 | the edge of the window is uneven | Too few cards for a clean edge, or two frames that were taken for one |
 | its outline is not told from other cards | Another frame of the set has lines in the same places |
+| it is only good for N of the cards | The outline is too faint on the others, or the picture goes over it |
 | the site does not find its place | The outline is too faint on the scans |
 
-These frames go into `scripts/molds/reviewed.json` with the reason, under the name `check-molds` gives them, and the weekly check stops calling them new. Glass can be cleaned by `src/core/mold-glass.js`, but it takes measures of its own for each frame, as `showcase-neon` has.
+These frames go into `scripts/molds/reviewed.json` with the reason, under the name `check-molds` gives them, and the weekly check stops calling them new. Glass can be cleaned by `src/core/mold-glass.js`, but it takes measures of its own for each frame, as `showcase-neon` has, and the command does not make them.

@@ -60,7 +60,7 @@ export function withAlpha(rgb) {
   return out;
 }
 
-// The name of the mold the site takes for a scan, or null.
+// The mold the site takes for a scan, as { name, score }, or null.
 export async function moldOf(scan) {
   const look = CardMold.edgesOf(withAlpha(scan.rgb));
   let best = null;
@@ -71,7 +71,7 @@ export async function moldOf(scan) {
     if (!(best?.score >= place.score)) best = { name, score: place.score };
     if (mold.first) break;
   }
-  return best?.name ?? null;
+  return best;
 }
 
 export { HEIGHT, WIDTH };

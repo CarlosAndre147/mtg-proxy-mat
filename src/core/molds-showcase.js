@@ -46,7 +46,7 @@
     "showcase-woodland": { sets: ["blb"], accept: 0.88 },
     "showcase-viking": { sets: ["khm"], accept: 0.74 },
     "showcase-magnifier": { sets: ["mkm"], accept: 0.9 },
-    "showcase-dossier": { sets: ["mkm"], accept: 0.95 },
+    "showcase-dossier": { sets: ["mkm", "sld"], accept: 0.95 },
     "showcase-vault": { sets: ["big"], accept: 0.85 },
     "showcase-academy": { sets: ["fra"], accept: 0.9 },
     "showcase-ring": {

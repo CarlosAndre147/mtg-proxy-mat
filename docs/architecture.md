@@ -65,6 +65,8 @@ A translated card and a custom one are the original scan with other words or ano
 | `src/ui/screens.js` | When the open card takes the whole screen of a phone, upright or lying down |
 | `src/ui/custom-art-ui.js`, `symbol-field.js`, `file-drop.js` | The editor, its text field with symbols, and dropped or pasted files |
 
+Frames drawn for a set need a mold, and [card-frames.md](card-frames.md) says how one is made.
+
 Scans are not aligned with one another, so the measures in `custom-art.js` and `card-places.js` only say where to look, and the edges are found in the pixels of each scan. New cards work without a change here as long as they use a known frame. When the frame is unknown or the printed letters cannot be told from the background, the card stays as printed: a custom one takes a picture over the whole card, and a translated one stays in English.
 
 Pictures live in an IndexedDB database of their own, apart from the decks. What goes to an account, a link or the statistics is made from the decks without the custom part, so none of it leaves the browser that way. The deck file is the exception, and it carries the pictures inside. A picture that no deck has used for 30 days is erased.

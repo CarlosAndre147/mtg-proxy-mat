@@ -12,13 +12,24 @@ const dice = (seed) => () => {
   seed = (seed * 1103515245 + 12345) % 2147483648;
   return seed / 2147483648;
 };
-// A picture of soft spots of any colour, another one for each seed.
+// A picture of striped spots of any colour, another one for each seed.
 function painted(seed) {
   const next = dice(seed),
-    spots = Array.from({ length: 60 }, () => [next() * 672, next() * 936, 15 + next() * 50, next() * 255, next() * 255, next() * 255]);
+    spots = Array.from({ length: 60 }, () => [
+      next() * 672,
+      next() * 936,
+      15 + next() * 50,
+      next() * 255,
+      next() * 255,
+      next() * 255,
+    ]);
   return (x, y) => {
-    const spot = spots.find(([cx, cy, r]) => (x - cx) ** 2 + (y - cy) ** 2 < r * r) || spots[Math.floor(x / 90) + 8 * Math.floor(y / 90)] || spots[0];
-    return [spot[3], spot[4], spot[5]];
+    const spot =
+      spots.find(([cx, cy, r]) => (x - cx) ** 2 + (y - cy) ** 2 < r * r) ||
+      spots[Math.floor(x / 90) + 8 * Math.floor(y / 90)] ||
+      spots[0];
+    const light = 0.75 + 0.35 * Math.sin((x * spot[3] + y * spot[4]) / 400 + spot[5]);
+    return [spot[3] * light, spot[4] * light, spot[5] * light];
   };
 }
 // A card: a frame with a drawing of its own, a window and the picture in it.
@@ -73,10 +84,14 @@ test("finds the window on cards of any colour, wherever they lie on the scan", a
       [170, 160, 140],
     ],
     agreed = agreeOn(colours.map((colour, n) => card({ seed: n + 1, colour, dx: n === 2 ? 2 : 0 })));
-  assert.ok(Math.abs(agreed.scans[2].place[0] - agreed.scans[0].place[0] - 2) < 0.5, `placed at ${agreed.scans[2].place}`);
+  assert.ok(
+    Math.abs(agreed.scans[2].place[0] - agreed.scans[0].place[0] - 2) < 0.5,
+    `placed at ${agreed.scans[2].place}`,
+  );
   const found = box(maskOf(pictureOf(agreed.shares), agreed.lines));
+  // On the window or on the line of three pixels around it.
   for (const [n, wanted] of [60, 110, 612, 500].entries())
-    assert.ok(Math.abs(found[n] - wanted) <= 2, `side ${n} at ${found[n]}, not at ${wanted}`);
+    assert.ok(Math.abs(found[n] - wanted) <= 3, `side ${n} at ${found[n]}, not at ${wanted}`);
 });
 
 test("says that a few editions of one picture have nothing to tell", async () => {
@@ -106,10 +121,22 @@ test("tells what a frame needs from what the rest of the set has", async () => {
 
 test("measures how far two windows are and how even the edge is", async () => {
   const { farBetween, raggedness } = await load("judge"),
-    mask = (inside) => Float32Array.from({ length: 672 * 936 }, (_, i) => (inside(i % 672, Math.floor(i / 672)) ? 1 : 0)),
+    mask = (inside) =>
+      Float32Array.from({ length: 672 * 936 }, (_, i) => (inside(i % 672, Math.floor(i / 672)) ? 1 : 0)),
     plain = mask((x, y) => x > 60 && x < 610 && y > 100 && y < 500);
-  assert.equal(farBetween(plain, mask((x, y) => x > 61 && x < 611 && y > 100 && y < 500)), 0);
-  assert.ok(farBetween(plain, mask((x, y) => x > 70 && x < 610 && y > 100 && y < 500)) > 1000);
+  assert.equal(
+    farBetween(
+      plain,
+      mask((x, y) => x > 61 && x < 611 && y > 100 && y < 500),
+    ),
+    0,
+  );
+  assert.ok(
+    farBetween(
+      plain,
+      mask((x, y) => x > 70 && x < 610 && y > 100 && y < 500),
+    ) > 1000,
+  );
   assert.ok(raggedness(plain) < 1);
   assert.ok(raggedness(mask((x, y) => x > 60 && x < 610 && y > 100 + (x % 7 < 3 ? 3 : 0) && y < 500)) > 6);
 });
@@ -124,7 +151,13 @@ test("writes a new mold among the showcases and adds a set to one", async () => 
     },
     source = readFileSync(file, "utf8"),
     before = read(source),
-    { MOLDS, of } = read(addSet(addEntry(source, "showcase-tst", { sets: ["tst"], needs: { showcase: true }, accept: 0.8 }), "showcase-news", "zzz"));
+    { MOLDS, of } = read(
+      addSet(
+        addEntry(source, "showcase-tst", { sets: ["tst"], needs: { showcase: true }, accept: 0.8 }),
+        "showcase-news",
+        "zzz",
+      ),
+    );
   assert.deepEqual(MOLDS["showcase-tst"], { sets: ["tst"], needs: { showcase: true }, accept: 0.8, hold: 0.04 });
   assert.deepEqual(MOLDS["showcase-news"].sets, [...before.MOLDS["showcase-news"].sets, "zzz"]);
   assert.equal(Object.keys(MOLDS).length, Object.keys(before.MOLDS).length + 1);
@@ -135,13 +168,22 @@ test("writes a new mold among the showcases and adds a set to one", async () => 
 test("reports the frames nobody has looked at yet", async () => {
   const { looksIn, report } = await load("frames"),
     side = (number, more = {}) => ({
-      print: { set: "tst", set_name: "Test", collector_number: String(number), border_color: "black", frame_effects: ["showcase"], ...more },
+      print: {
+        set: "tst",
+        set_name: "Test",
+        collector_number: String(number),
+        border_color: "black",
+        frame_effects: ["showcase"],
+        ...more,
+      },
     }),
-    kinds = looksIn([
-      ...[1, 2, 3, 4, 5, 6].map((number) => side(number)),
-      side(7, { border_color: "borderless" }),
-    ]).map((kind) => ({ ...kind, without: kind.sides.length }));
-  assert.deepEqual(kinds.map(({ look }) => look), ["tst showcase", "tst showcase borderless"]);
+    kinds = looksIn([...[1, 2, 3, 4, 5, 6].map((number) => side(number)), side(7, { border_color: "borderless" })]).map(
+      (kind) => ({ ...kind, without: kind.sides.length }),
+    );
+  assert.deepEqual(
+    kinds.map(({ look }) => look),
+    ["tst showcase", "tst showcase borderless"],
+  );
   const { text, news } = report(kinds, {}, 5);
   assert.equal(news, 1);
   assert.match(text, /tst showcase \(Test\): 6 cards, such as 2, 4, 6/);

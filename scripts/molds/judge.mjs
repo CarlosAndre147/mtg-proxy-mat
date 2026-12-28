@@ -1,7 +1,7 @@
 // Whether a mold is good enough to be used without anyone looking at every card: the figures
 // that go over the frame, the least score that keeps other cards out, and how clean its edge
 // is. The numbers come from the molds that were made and checked one by one.
-import { HEIGHT, SIZE, WIDTH, blur, onLines, open, patches, widen } from "./measure.mjs";
+import { HEIGHT, SIZE, WIDTH, blur, median, onLines, open, patches, widen } from "./measure.mjs";
 
 // The cost, the set symbol, the text, the power and the foot: other things on every card.
 // [left, top, right, bottom]
@@ -62,28 +62,81 @@ const PANES = {
   "text box": [60, 605, 610, 825],
 };
 
-// The panes that are glass, with the old picture behind the words: scans that share a frame
-// differ there by more than the grain of the print.
-export function glassIn(veil, picture, mask) {
-  const even = blur(picture, 1.2),
-    grains = [];
-  for (let i = 0; i < SIZE; i += 7) if (even[i] < 0.12) grains.push(veil[i]);
-  const grain = grains.sort((a, b) => a - b)[grains.length >> 1] ?? 0,
-    limit = Math.max(grain * 2, grain + 4),
-    shares = {};
-  for (const [name, [left, top, right, bottom]] of Object.entries(PANES)) {
-    let through = 0,
-      count = 0;
-    for (let y = top; y < bottom; y++)
-      for (let x = left; x < right; x++) {
-        const i = y * WIDTH + x;
-        if (mask[i] > 0.02) continue;
-        count++;
-        if (veil[i] > limit) through++;
-      }
-    shares[name] = count ? through / count : 0;
+// Sums of a layer over squares of nine pixels.
+function sumsOf(layer, wide, tall, reach = 4) {
+  let from = layer;
+  for (const [step, length] of [
+    [1, wide],
+    [wide, tall],
+  ]) {
+    const to = new Float32Array(from.length);
+    for (let i = 0; i < from.length; i++) {
+      const at = step === 1 ? i % wide : Math.floor(i / wide);
+      for (let k = Math.max(-reach, -at); k <= Math.min(reach, length - 1 - at); k++) to[i] += from[i + k * step];
+    }
+    from = to;
   }
-  return shares;
+  return from;
+}
+
+// Whether each pane of the text is glass, with the old picture behind the words: how far two
+// cards are from each other there, in soft shapes. The letters are left out, the grain of the
+// print is gone in the sums, and what a whole row differs by is only the tone of a scan.
+export function glassIn({ scans, pairs, view }, mask) {
+  const own = pairs.filter(({ i, j }) => scans[i].colour === scans[j].colour),
+    from = own.length >= 3 ? own : pairs,
+    some = from.filter((_, n) => n % Math.ceil(from.length / 40) === 0),
+    soft = {};
+  for (const [name, [left, top, right, bottom]] of Object.entries(PANES)) {
+    const wide = right - left,
+      tall = bottom - top,
+      at = (n) => (top + Math.floor(n / wide)) * WIDTH + left + (n % wide),
+      inks = new Map(),
+      far = [];
+    const inkOf = ({ rgb }, n) => {
+      if (inks.has(n)) return inks.get(n);
+      const light = Float32Array.from({ length: wide * tall }, (_, k) => {
+          const p = at(k) * 3;
+          return 0.299 * rgb[p] + 0.587 * rgb[p + 1] + 0.114 * rgb[p + 2];
+        }),
+        ink = new Uint8Array(SIZE);
+      for (let y = 0; y < tall; y++) {
+        const ground = median([...light.subarray(y * wide, (y + 1) * wide)]);
+        for (let k = y * wide; k < (y + 1) * wide; k++) if (Math.abs(light[k] - ground) > 45) ink[at(k)] = 1;
+      }
+      inks.set(n, widen(ink, 3.5));
+      return inks.get(n);
+    };
+    for (const pair of some) {
+      const a = view(scans, pair),
+        b = scans[pair.j].rgb,
+        inkA = inkOf(scans[pair.i], pair.i),
+        inkB = inkOf(scans[pair.j], pair.j),
+        free = Float32Array.from({ length: wide * tall }, (_, n) =>
+          mask[at(n)] > 0.02 || inkA[at(n)] || inkB[at(n)] ? 0 : 1,
+        );
+      if (free.reduce((sum, value) => sum + value) < free.length * 0.1) continue;
+      const count = sumsOf(free, wide, tall),
+        most = new Float32Array(free.length);
+      for (let k = 0; k < 3; k++) {
+        const sums = sumsOf(
+          free.map((value, n) => value && a[at(n) * 3 + k] - b[at(n) * 3 + k]),
+          wide,
+          tall,
+        );
+        for (let y = 0; y < tall; y++) {
+          const row = [];
+          for (let n = y * wide; n < (y + 1) * wide; n++) if (free[n] && count[n] > 25) row.push(n);
+          const tone = row.length ? median(row.map((n) => sums[n] / count[n])) : 0;
+          for (const n of row) most[n] = Math.max(most[n], Math.abs(sums[n] / count[n] - tone));
+        }
+      }
+      for (let n = 0; n < free.length; n += 5) if (free[n] && count[n] > 25) far.push(most[n]);
+    }
+    // Without a place free of letters on two cards, there is no pane.
+    soft[name] = far.length ? median(far) : Infinity;
+  }
+  return soft;
 }
 
 // The least score to accept, between the cards it is good for and everything else, or null
@@ -159,3 +212,8 @@ export function edgeOnLines(mask, lines) {
   }
   return length ? on / length : 0;
 }
+
+// How many bits of frame are loose in the window: with more than a few, they are letters
+// printed on the picture.
+export const looseIn = (mask) =>
+  patches(mask.map((value) => (value > 0.5 ? 0 : 1))).filter((patch) => patch.length < 400).length;
