@@ -446,6 +446,21 @@
 .decks-head[hidden] {
   display: none;
 }
+#deck-count {
+  white-space: nowrap;
+}
+/* The count and the order fit side by side on the narrowest phone, in every language. */
+@media (max-width: 400px) {
+  .decks-head {
+    gap: 10px;
+  }
+  .decks-head :is(b, .segmented button) {
+    font-size: 14px;
+  }
+  .decks-head .segmented {
+    gap: 12px;
+  }
+}
 .decks-head .segmented {
   margin-left: auto;
 }
