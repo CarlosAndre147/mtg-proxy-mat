@@ -169,7 +169,8 @@ async function device(server, who) {
   };
   const account = (await (await ask("")).json()).account.id;
   const storage = memory(),
-    moves = [];
+    moves = [],
+    splits = [];
   const api = {
     changes: async (since) => (await ask("/decks?since=" + since)).json(),
     read: async (id) => {
@@ -191,6 +192,7 @@ async function device(server, who) {
     api,
     newId: () => "new-" + ++serial,
     onMoved: (m) => moves.push(m),
+    onSplit: (deck) => splits.push(deck),
   });
   return {
     ...browser,
@@ -200,6 +202,7 @@ async function device(server, who) {
     storage,
     engine,
     moves,
+    splits,
     sync: () => engine.sync(account),
     save: (row) => storage.put("decks", row),
     drop: (id) => storage.remove("decks", id),
@@ -427,6 +430,9 @@ test("a deck changed on both sides becomes two", options, async (t) => {
   ];
   assert.deepEqual(phone.decks(), both);
   assert.deepEqual(pc.decks(), both);
+  // Only the device whose deck got another name has something to tell.
+  assert.deepEqual(phone.splits, [{ title: "Alfa", copy: "Alfa (1)" }]);
+  assert.deepEqual(pc.splits, []);
   assert.equal(phone.moves[0].from, "d1");
   assert.equal(
     phone.storage.stores.decks.get(phone.moves[0].to).sig,
