@@ -307,8 +307,9 @@ body.is-opening #status {
   align-items: end;
   gap: 3px;
 }
-/* The number of copies has the other corner. */
-.card-marks:has(~ .tile-qty:not([hidden])) {
+/* The number of copies has the other corner, and its place is kept on the cards that
+ * have none: a slip with words then breaks the same way on every card of the grid. */
+.card-marks {
   right: 36px;
 }
 .card-mark {
