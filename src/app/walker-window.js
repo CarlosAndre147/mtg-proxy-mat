@@ -55,7 +55,6 @@ function lettersAt(ctx, text, start, cap) {
     ]),
   };
 }
-// end of lettersAt
 
 // The symbols of a text as they are drawn on the card, in pictures of `size` pixels.
 async function walkerSymbols(text, size, tap) {
@@ -86,7 +85,8 @@ async function walkerOnFrame(scan, entry, print, side) {
     cost = face.mana_cost ?? (side ? "" : print.mana_cost) ?? "",
     mana = WalkerFrame.symbolsIn(cost),
     name = source.alias || source.name,
-    type = WalkerMolds.typeOn(print, side, source.about.type),
+    translated = printNeedsOverlay(asSide(entry, side)) && entry.overlayTexts?.[side]?.type,
+    type = translated || WalkerMolds.typeOn(print, side, source.about.type),
     dotted = !!side && !mana.length && !!(face.color_indicator || face.colors)?.length,
     pixels = pixelsOf(scan, WalkerScan.WIDTH, WalkerScan.HEIGHT),
     [frames, symbols, drawings] = await Promise.all([
@@ -104,11 +104,14 @@ async function walkerOnFrame(scan, entry, print, side) {
     const place = WalkerFrame.find(pixels, frame.picture, frame.kind, frame.layers);
     if (!(best?.place.score >= place.score)) best = { ...frame, place };
   }
-  const { kind, layers, picture, place } = best;
-  if (place.score < WALKER_SURE) return null;
+  const { kind, layers, picture, place } = best,
+    faded = print.image_status === "lowres";
+  // The thin strokes of these writings do not come out of the glass of a small scan.
+  if (place.score < WALKER_SURE || (faded && source.marks.dense)) return null;
   const box = WalkerGlass.readBox(pixels, english, kind, layers, place, {
     flagged: print.layout === "modal_dfc",
     sided: print.layout === "transform",
+    faded,
     symbols: Object.fromEntries(
       Object.entries(symbols).map(([code, data]) => [code, WalkerFrame.lightOf(data, WalkerGlass.SIDE ** 2)]),
     ),
@@ -120,7 +123,10 @@ async function walkerOnFrame(scan, entry, print, side) {
     ctx = canvas.getContext("2d"),
     cover = WalkerFrame.coverOf(pixels, picture, kind, layers, place, {
       name: lettersAt(ctx, name, starts.name, 0.0258),
-      type: lettersAt(ctx, type || source.about.type, starts.type, 0.0225),
+      type: {
+        ...lettersAt(ctx, type || source.about.type, starts.type, 0.0225),
+        tall: !WALKER_LETTERS.test(type || ""),
+      },
       mana,
       drawings,
       signs,

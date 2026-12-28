@@ -175,9 +175,7 @@
       },
       [sx, dx] = tilt("dx", 45, WIDTH - 45, parts[0], parts[1]),
       [sy, dy] = tilt("dy", 60, KINDS[kind].bar + 25, parts[2], parts[3]);
-    const starts = [shifted(points, 7), { dx, dy, sx, sy }].map((place) =>
-      climb({ ...place, score: fitOf(slopes, points, place, fine) }),
-    );
+    const starts = [shifted(points, 7), { dx, dy, sx, sy }].map((place) => climb(place));
     return starts[1].score > starts[0].score ? starts[1] : starts[0];
 
     function climb(best) {
@@ -188,28 +186,31 @@
           : key === "sy"
             ? { ...place, sy: place.sy + by, dy: place.dy - (by * HEIGHT) / 2 }
             : { ...place, [key]: place[key] + by };
-      for (const [by, size] of [
-        [0.5, 0.003],
-        [0.25, 0.0015],
-        [0.12, 0.0007],
-      ])
+      // A part of the points is enough until the last steps.
+      for (const [by, size, step] of [
+        [0.5, 0.003, fine * 3],
+        [0.25, 0.0015, fine],
+        [0.12, 0.0007, fine],
+      ]) {
+        best = { ...best, score: fitOf(slopes, points, best, step) };
         for (let turn = 0, better = true; better && turn < 12; turn++) {
           better = false;
-          for (const [key, step] of [
+          for (const [key, length] of [
             ["dx", by],
             ["dy", by],
             ["sx", size],
             ["sy", size],
           ])
-            for (const way of [-step, step]) {
+            for (const way of [-length, length]) {
               const place = moved(best, key, way);
-              place.score = fitOf(slopes, points, place, fine);
+              place.score = fitOf(slopes, points, place, step);
               if (place.score > best.score + 1e-5) {
                 best = place;
                 better = true;
               }
             }
         }
+      }
       return best;
     }
   }
@@ -382,7 +383,8 @@
   // What the art has over the frame, from 0 to 1, starting always from the window: anything
   // else that differs is a letter, a symbol or the paper. `name` and `type` say where the
   // printed ones are: { end, tails }, the column they end at and the ones of the letters
-  // that go below the line, `mana` the symbols of the cost, `signs` what signsAt found and
+  // that go below the line, and `tall` when they fill the bar as the ones of Japanese do,
+  // `mana` the symbols of the cost, `signs` what signsAt found and
   // `dotted` whether its type line starts with the dot of its colour. In `again`, which of
   // the two lines lost some of its letters: that bar is cleared, to write them again in
   // `ink`, as far as the columns in `rooms`. The symbols the art goes over are drawn again
@@ -488,9 +490,16 @@
     // On a bar, from the edge beside the window: the letters and the symbols never go there.
     // Art as light as the bar is only told from its texture over a wider place, which no letter
     // fills, so that one is looked for a little farther in.
-    for (const [inside, from, to, first, last] of [
-      [insides[0], 71, 79.5, 77.5, 79.5],
-      [insides[1], bar + 4, bar + 13, bar + 4, bar + 9],
+    // Letters that fill the bar come to its edge too, so there the art has to be seen beside
+    // the bar as well.
+    const comesFrom = (x, [above, below]) => {
+      for (let y = Math.round(row(above)); y < row(below); y++)
+        for (let a = -6; a <= 6; a++) if (covered[y * WIDTH + x + a]) return true;
+      return false;
+    };
+    for (const [inside, words, edge, from, to, first, last] of [
+      [insides[0], name, [80, 92], 71, 79.5, 77.5, 79.5],
+      [insides[1], type, [bar - 12, bar], bar + 4, bar + 13, bar + 4, bar + 9],
     ])
       for (let y = Math.ceil(row(from)); y <= row(to); y++)
         for (let x = Math.round(column(44)); x < column(628); x++) {
@@ -500,7 +509,8 @@
           // colours that are no darker or lighter.
           const by = [0, 1, 2].map((k) => data[i * 4 + k] - clean[i * 4 + k] - shift[k][i]),
             faint = apart[i] < SURE * 2 && Math.abs(lightAt(by, 0)) < 60;
-          if (!faint && (y < row(first) || y > row(last))) continue;
+          if ((!faint || words?.tall) && (y < row(first) || y > row(last))) continue;
+          if (words?.tall && !comesFrom(x, edge)) continue;
           let beside = 0;
           const reach = faint ? 3 : 1;
           for (let b = -reach; b <= reach; b++)

@@ -35,8 +35,7 @@
       if (cost) {
         const text = line.replace(COST, "");
         groups.push({ cost: cost[1], text: text.charAt(0).toUpperCase() + text.slice(1) });
-      }
-      else if (last && (!last.cost || line.startsWith("•"))) last.text += "\n" + line;
+      } else if (last && (!last.cost || line.startsWith("•"))) last.text += "\n" + line;
       else groups.push({ cost: "", text: line });
     }
     return groups;
@@ -81,8 +80,7 @@
         score = Math.max(0, above) + Math.max(0, below);
       // Under the bar the text box starts with a line much like it: only the
       // upper one is sure.
-      if (!found || score > found.score)
-        found = { score, top: from, bottom: from + bottom - top + 0.003 };
+      if (!found || score > found.score) found = { score, top: from, bottom: from + bottom - top + 0.003 };
     }
     return found;
   }
@@ -98,8 +96,7 @@
   const MIDDLE = 68,
     HALF = 25,
     APART = 55;
-  const shapeOf = (cost) =>
-    /^[+＋]/.test(cost) ? "up" : /^[0-9０-９Xx]/.test(cost) ? "level" : "down";
+  const shapeOf = (cost) => (/^[+＋]/.test(cost) ? "up" : /^[0-9０-９Xx]/.test(cost) ? "level" : "down");
 
   // How much a shape stands out around each row: the light of its edge against
   // the black inside, nearly all the way around.
@@ -116,8 +113,7 @@
           ]) {
             const edge = y + Math.round(tip + (side - tip) * Math.abs(t));
             let light = 0;
-            for (let j = -2; j <= 2; j++)
-              light = Math.max(light, lum[(edge + j) * WIDTH + x]);
+            for (let j = -2; j <= 2; j++) light = Math.max(light, lum[(edge + j) * WIDTH + x]);
             steps.push(light - lum[(edge + inward * 6) * WIDTH + x]);
           }
         }
@@ -186,8 +182,7 @@
       if (!group.cost) return i ? [last + half, bottom] : [top, first - half];
       const at = middles[next++],
         above = next > 1 ? (middles[next - 2] + at) / 2 : before ? at - half : top,
-        below =
-          next < middles.length ? (at + middles[next]) / 2 : after ? at + half : bottom,
+        below = next < middles.length ? (at + middles[next]) / 2 : after ? at + half : bottom,
         reach = Math.min(at - above, below - at);
       return [at - reach, at + reach];
     });

@@ -10,6 +10,10 @@ A custom card is the original scan with another picture in its window, so the si
 
 The molds are in three lists. `card-molds.js` has the extended and borderless ones, `molds-full-art.js` has tokens, full art lands and the Future frame, and `molds-showcase.js` has the frames drawn for one set.
 
+## Planeswalkers
+
+The art of a planeswalker goes on behind the abilities and often over the frame, so a mold is not enough. `img/molds` has a clean picture of the frame in each colour (`walker-short-*` and `walker-tall-*`, for the two heights of the type bar), and `src/core/walker-frame.js` puts it over what the art hides. A name or a type line that loses some of its letters is written again, and so is a symbol of the cost. `src/core/walker-glass.js` makes the glass of the abilities again without the art and keeps the printed letters, symbols and shields. `src/core/molds-walkers.js` says which editions these are. A card whose frame or shields are not found keeps the picture over all of it.
+
 ## What works on a new card by itself
 
 New cards in the usual frames, extended art, borderless with bars, tokens and full art lands need nothing, whatever their set. Neither does a new card of a showcase that has a mold, in the same set. Only a new drawing, or an old one that comes back in another set, asks for work.

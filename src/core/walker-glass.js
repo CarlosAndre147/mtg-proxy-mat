@@ -344,7 +344,14 @@
 
   // Everything there is on a scan of 672 x 936 under the bar, for the abilities in `text`.
   // Null when the shields are not where the costs say.
-  function readBox(data, text, kind, { glass, parts }, frame, { flagged = false, sided = false, symbols = {} } = {}) {
+  function readBox(
+    data,
+    text,
+    kind,
+    { glass, parts },
+    frame,
+    { flagged = false, sided = false, faded = false, symbols = {} } = {},
+  ) {
     const light = lightOf(data, WIDTH * HEIGHT),
       groups = WalkerScan.groupsOf(text),
       costs = groups.map((group) => group.cost).filter(Boolean),
@@ -374,6 +381,7 @@
     const rows = WalkerScan.rowsOf(groups, shields, KINDS[kind].box, 850);
     return {
       groups,
+      faded,
       shields,
       tears,
       foot: foot.name,
@@ -396,7 +404,7 @@
       shade = lay(box.shade),
       bright = lay(box.light),
       scale = W / WIDTH;
-    const ink = inkOf(data, W, H, pane, shade, bright, scale),
+    const ink = inkOf(data, W, H, pane, shade, bright, scale, box.faded),
       shields = lay(box.rims);
     seal(data, W, H, pane, scale, shields);
     const rims = rimsOf(data, W, H, pane, Math.ceil(2 * scale), shields);
@@ -508,9 +516,37 @@
     return rims;
   }
 
+  // On a scan that was small the thin parts of the letters are as light as the art behind the
+  // glass. There what is thin, darker than all around it and beside a letter is one of its parts.
+  const PALE = 35;
+  function addPale(core, light, W, H, scale, inside) {
+    const reach = Math.round(3 * scale),
+      most = (values, sign) => {
+        const across = new Float32Array(values.length),
+          out = new Float32Array(values.length);
+        for (const [from, to, step] of [
+          [values, across, 1],
+          [across, out, W],
+        ])
+          for (let i = 0; i < from.length; i++) {
+            let best = from[i];
+            for (let n = -reach; n <= reach; n++) {
+              const other = from[i + n * step];
+              // Out of the glass there is no light to speak of.
+              if (other && (other - best) * sign > 0) best = other;
+            }
+            to[i] = best;
+          }
+        return out;
+      },
+      around = most(most(light, 1), -1),
+      beside = widen(core, W, H, Math.round(8 * scale));
+    for (let i = 0; i < core.length; i++) if (beside[i] && inside(i) && around[i] - light[i] > 14) core[i] = 1;
+  }
+
   // How much of each pixel of the glass is a letter. Behind the glass even black is a light
   // grey, so what is darker is ink, and its soft edge goes from the glass around it.
-  function inkOf(data, W, H, pane, shade, bright, scale) {
+  function inkOf(data, W, H, pane, shade, bright, scale, faded) {
     const size = W * H,
       light = new Float32Array(size),
       amount = new Float32Array(size),
@@ -533,6 +569,13 @@
         if (light[i] < 90) dark.push(i);
       }
     }
+    dark.sort((a, b) => light[a] - light[b]);
+    // The darkest third of them is the ink itself.
+    const deep = dark.slice(0, Math.max(1, Math.floor(dark.length / 3))),
+      colour = [0, 1, 2].map((k) => (dark.length ? middle(deep.map((i) => data[i * 4 + k])) : 25)),
+      black = 0.299 * colour[0] + 0.587 * colour[1] + 0.114 * colour[2];
+    if (faded && black > PALE)
+      addPale(core, light, W, H, scale, (i) => pane[i] >= 0.5 && shade[i] < 0.05 && !border[i]);
     const near = widen(core, W, H, Math.max(1, Math.round(2.2 * scale))),
       reach = Math.round(6 * scale),
       open = new Float32Array(size);
@@ -549,11 +592,6 @@
         sums = blur(lit, W, H, by);
       around = around.map((value, i) => (sums[i] + value * trust) / (counts[i] + trust));
     }
-    // The darkest third of them is the ink itself.
-    dark.sort((a, b) => light[a] - light[b]);
-    const deep = dark.slice(0, Math.max(1, Math.floor(dark.length / 3))),
-      colour = [0, 1, 2].map((k) => (dark.length ? middle(deep.map((i) => data[i * 4 + k])) : 25)),
-      black = 0.299 * colour[0] + 0.587 * colour[1] + 0.114 * colour[2];
     for (let i = 0; i < size; i++) {
       if (!near[i] || pane[i] < 0.5) continue;
       amount[i] = border[i] ? 0 : clamp((around[i] - 14 - light[i]) / (around[i] - 14 - black), 0, 1);
