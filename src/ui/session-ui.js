@@ -2800,7 +2800,7 @@ window.SessionUI = (() => {
     setBusy();
     // Coming from the page of a precon, its cards are on the way. The scripts
     // that draw them run after this one.
-    if (/[#&]precon=/.test(location.hash)) {
+    if (/[#&](precon|archidekt)=/.test(location.hash)) {
       await new Promise((ready) =>
         document.addEventListener("DOMContentLoaded", ready, { once: true }),
       );
@@ -2859,14 +2859,16 @@ window.SessionUI = (() => {
       $("print-paper").value = paper;
       $("print-paper").dispatchEvent(new Event("change", { bubbles: true }));
     }
-    const precon = params.get("precon");
-    if (!precon) return;
+    const precon = params.get("precon"),
+      archidekt = params.get("archidekt");
+    if (!precon && !/^\d{1,10}$/.test(archidekt)) return;
     history.replaceState(
         null,
         "",
         location.pathname + location.search,
       );
-    bringPrecon(precon);
+    if (precon) bringPrecon(precon);
+    else bringCommunityDeck(archidekt);
   }
   // A precon chosen by its cover, here or on another page.
   function bringPrecon(fileName) {
@@ -2875,6 +2877,24 @@ window.SessionUI = (() => {
       render();
       reportError(error, () => bringPrecon(fileName));
     });
+  }
+  // A deck chosen on the page of community decks (site/decks.js).
+  async function bringCommunityDeck(number) {
+    const source = `https://archidekt.com/decks/${number}`;
+    try {
+      if (busy) throw Error(t("session.busy"));
+      setStatus(t("status.loadingdeck"), 0.02);
+      const deck = await loadCommunityDeck(number);
+      if (busy) throw Error(t("session.busy"));
+      await loadDeck({ ...deck, source });
+    } catch (error) {
+      document.dispatchEvent(
+        new CustomEvent("deckimportfail", { detail: { error, source: { source } } }),
+      );
+      window.DeckGhost?.end();
+      render();
+      reportError(error, () => bringCommunityDeck(number));
+    }
   }
   window.addEventListener("hashchange", openHashLink);
   const startShare = () =>

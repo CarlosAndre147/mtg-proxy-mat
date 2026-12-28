@@ -348,6 +348,18 @@ function createCards({
     await respond(req, res, body);
   }
 
+  // For the server itself: the card of a name in English, or null.
+  function cardNamed(name) {
+    try {
+      return query((s) => {
+        const card = findByName(s, name, false);
+        return card ? JSON.parse(reader(s)(card)) : null;
+      });
+    } catch {
+      return null;
+    }
+  }
+
   async function named(req, res, params) {
     guard(req);
     const exact = params.get("exact"),
@@ -371,6 +383,7 @@ function createCards({
     collection,
     printings,
     named,
+    cardNamed,
     stop,
     ready: () => !!store,
   };

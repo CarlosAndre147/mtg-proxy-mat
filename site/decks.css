@@ -1,0 +1,931 @@
+/* The page of community decks: a bar with what is asked most, the decks under it, and
+   the other filters beside them or in a sheet. Tiles, lists and the page of a deck wear
+   what the precons do (pages.css). */
+.community.is-open .decks-list,
+.community:not(.is-open) > .deck {
+  display: none;
+}
+.is-filtering .decks-body,
+.is-filtering .decks-bar {
+  visibility: hidden;
+}
+
+/* ---- The bar ---- */
+
+.decks-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 16px;
+}
+.decks-who {
+  position: relative;
+  flex: 1 1 300px;
+  max-width: 480px;
+}
+.decks-list :is(input[type="search"], input[type="text"], select) {
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+}
+.decks-who input {
+  min-height: 48px;
+}
+/* The chosen commander, as in the list it came from. */
+.decks-chosen {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 6px;
+  width: 29px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--slot);
+  pointer-events: none;
+}
+.decks-chosen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.decks-who:has(.decks-chosen:not([hidden])) input {
+  padding-left: 45px;
+  font-weight: 700;
+}
+.decks-bar .finder-colors {
+  flex: none;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.decks-bar .pip {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.decks-bar .pip i {
+  width: 32px;
+  height: 32px;
+}
+.decks-format {
+  flex: 0 1 200px;
+  min-width: 0;
+}
+#deck-more-filters {
+  position: relative;
+  min-height: 44px;
+}
+/* On the corner, so the button keeps its size. */
+#deck-more-filters b {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  min-width: 20px;
+  padding: 1px 5px 0;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--panel);
+  font-size: 13px;
+  line-height: 19px;
+}
+#deck-more-filters[aria-expanded="true"] {
+  background: var(--panel-2);
+}
+.decks-format select {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.decks-list .action {
+  justify-content: center;
+  margin: 0;
+}
+
+/* ---- The other filters ---- */
+
+.decks-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 20px;
+}
+.decks-results {
+  position: relative;
+  min-width: 0;
+  container-type: inline-size;
+}
+.decks-filters > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.decks-filters .icon-button {
+  width: 44px;
+  min-height: 44px;
+  margin-right: -10px;
+}
+.decks-filters svg,
+.decks-on svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.decks-filters-in {
+  display: grid;
+  gap: 20px;
+}
+.deck-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.deck-field > :is(label, legend) {
+  display: block;
+  padding: 0 0 7px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.deck-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+.deck-choices label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 5px 10px 3px;
+  background: var(--panel-2);
+  font-size: 14px;
+  cursor: pointer;
+}
+.deck-choices input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.deck-choices label:has(:checked),
+.deck-brackets button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--panel);
+  font-weight: 700;
+}
+.deck-choices label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#deck-theme-none {
+  margin-top: 9px;
+  color: var(--muted);
+}
+/* A ruler of five: one of them, or from one to another. */
+.deck-brackets > div {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.deck-brackets button {
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  min-height: 54px;
+  padding: 7px 0 5px;
+  border: 0;
+  border-radius: 0;
+  line-height: 1.15;
+}
+.deck-brackets button + button {
+  border-left: 1px solid var(--line);
+}
+.deck-brackets button[aria-pressed="true"]:not(.is-first) {
+  border-left-color: transparent;
+}
+.deck-brackets button:active:not(:disabled) {
+  transform: none;
+}
+.deck-brackets b {
+  font-size: 18px;
+}
+.deck-brackets span {
+  font-size: 12px;
+  font-weight: 500;
+}
+.deck-size {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
+.deck-size > legend {
+  grid-column: 1 / -1;
+}
+.deck-size > label {
+  padding: 0;
+  font-weight: 400;
+}
+.deck-size span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+}
+.decks-filters > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.decks-filters > footer button {
+  min-height: 44px;
+}
+.decks-filters > footer .quiet {
+  flex: 0 1 auto;
+  padding-inline: 0;
+  text-align: left;
+}
+.decks-filters > footer .action {
+  flex: 0 0 auto;
+  min-width: 162px;
+  padding-inline: 12px;
+}
+@media (pointer: coarse) {
+  .deck-choices label {
+    min-height: 44px;
+    padding-inline: 13px;
+  }
+}
+
+/* Beside the decks, on the same sheet of paper. */
+.decks-filters[open]:not(:modal) {
+  position: static;
+  align-self: start;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0 calc(12 * var(--mm)) 0 0;
+  overflow: visible;
+  border-right: 1px solid var(--line);
+  background: none;
+  box-shadow: none;
+}
+/* The panel scrolls with the page, and what shows the decks stays in sight. */
+.decks-filters:not(:modal) > footer {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin-top: 16px;
+  padding: 10px 0 12px;
+  background: var(--panel);
+}
+.decks-filters:not(:modal) .deck-size + *,
+.decks-filters:not(:modal) > header {
+  margin-bottom: 8px;
+}
+@media (min-width: 1001px) and (min-height: 501px) {
+  .has-panel .decks-body {
+    grid-template-columns: clamp(312px, 26vw, 340px) minmax(0, 1fr);
+    column-gap: calc(12 * var(--mm));
+  }
+}
+/* A sheet: from the side, or from below on a phone held upright. */
+.decks-filters:modal {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(400px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: var(--lifted);
+  animation: none;
+  translate: 100% 0;
+  transition:
+    translate 0.16s ease-in,
+    overlay 0.16s allow-discrete,
+    display 0.16s allow-discrete;
+}
+.decks-filters[open]:modal {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  translate: 0 0;
+  transition-duration: 0.22s;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.decks-filters:modal::backdrop {
+  background: var(--veil);
+  opacity: 0;
+  animation: none;
+  transition:
+    opacity 0.16s linear,
+    overlay 0.16s allow-discrete,
+    display 0.16s allow-discrete;
+}
+.decks-filters[open]:modal::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .decks-filters[open]:modal {
+    translate: 100% 0;
+  }
+  .decks-filters[open]:modal::backdrop {
+    opacity: 0;
+  }
+}
+.decks-filters:modal > header {
+  padding: 8px 16px 4px;
+}
+.decks-filters:modal > .decks-filters-in {
+  align-content: start;
+  padding: 8px 16px 24px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.decks-filters:modal > footer {
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 760px) and (min-height: 501px) {
+  .decks-filters:modal {
+    inset: auto 0 0;
+    width: 100vw;
+    height: auto;
+    max-height: calc(100dvh - 44px);
+    translate: 0 100%;
+  }
+  @starting-style {
+    .decks-filters[open]:modal {
+      translate: 0 100%;
+    }
+  }
+  .has-keyboard .decks-filters:modal {
+    inset: var(--seen-from) 0 auto;
+    height: var(--seen);
+    max-height: none;
+  }
+}
+@media (max-height: 500px) {
+  .decks-filters:modal > :is(header, footer) {
+    padding-block: 2px 4px;
+  }
+  .has-keyboard .decks-filters:modal {
+    height: var(--seen);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .decks-filters:modal,
+  .decks-filters[open]:modal {
+    opacity: 0;
+    translate: 0 0;
+    transition: opacity 0.1s linear !important;
+  }
+  .decks-filters[open]:modal {
+    opacity: 1;
+  }
+  @starting-style {
+    .decks-filters[open]:modal {
+      opacity: 0;
+      translate: 0 0;
+    }
+  }
+}
+
+/* ---- What is on, how many, in what order ---- */
+
+.decks-on {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.decks-on button:not(.quiet) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 5px 8px 4px 12px;
+  border: 0;
+  background: var(--panel-2);
+  text-align: left;
+}
+.decks-on button > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.decks-on .quiet {
+  padding-inline: 0;
+  margin-inline: 4px;
+}
+.decks-on svg {
+  width: 17px;
+  height: 17px;
+}
+.decks-on .pips {
+  vertical-align: -5px;
+}
+.decks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  margin-bottom: 14px;
+}
+.decks-head[hidden] {
+  display: none;
+}
+#deck-count {
+  white-space: nowrap;
+}
+/* The count and the order fit side by side on the narrowest phone, in every language. */
+@media (max-width: 400px) {
+  .decks-head {
+    gap: 10px;
+  }
+  .decks-head :is(b, .segmented button) {
+    font-size: 14px;
+  }
+  .decks-head .segmented {
+    gap: 12px;
+  }
+}
+.decks-head .segmented {
+  margin-left: auto;
+}
+.decks-head .segmented button {
+  min-height: 44px;
+}
+.decks-late {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: fit-content;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 10px 12px 10px 16px;
+  background: var(--panel);
+  box-shadow: var(--lifted);
+}
+.decks-late button {
+  flex: none;
+  min-height: 44px;
+}
+.decks-word {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  padding: 12px 0;
+}
+.decks-word p {
+  flex: 0 1 auto;
+  max-width: 62ch;
+}
+.decks-word :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* ---- The decks ---- */
+
+/* Every place has the height of its card, whatever is written on it, so nothing moves
+   when the decks come in. */
+.decks-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--across, 1), minmax(0, 1fr));
+  gap: calc(16 * var(--mm)) 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.12s linear;
+}
+/* As many across as divide a page of 24, so its last line is whole. */
+@container (min-width: 640px) {
+  .decks-tiles {
+    --across: 2;
+  }
+}
+@container (min-width: 1020px) {
+  .decks-tiles {
+    --across: 3;
+  }
+}
+@container (min-width: 1440px) {
+  .decks-tiles {
+    --across: 4;
+  }
+}
+@container (min-width: 2160px) {
+  .decks-tiles {
+    --across: 6;
+  }
+}
+.decks-tiles.is-old {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.deck-tile {
+  --card-w: 112px;
+  --card-h: 156px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--card-w) minmax(0, 1fr);
+  gap: 14px;
+  height: calc(var(--card-h) + 8px);
+  line-height: 1.35;
+  contain-intrinsic-size: auto calc(var(--card-h) + 8px);
+}
+.deck-tile .slot {
+  width: var(--card-w);
+  height: var(--card-h);
+  margin: 2px 0 6px 2px;
+  box-shadow: var(--contact);
+}
+.slot.is-bare {
+  display: grid;
+  place-items: center;
+}
+.slot.is-bare .pips {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 76px;
+}
+.deck-tile .precon-say {
+  overflow: hidden;
+  /* Room for the outline of what has the focus. */
+  margin: -3px;
+  padding: 3px;
+}
+.deck-tile .precon-say > * {
+  flex-shrink: 0;
+}
+.deck-tile .pips i {
+  width: 18px;
+  height: 18px;
+}
+.deck-tile b {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.deck-tile b a {
+  color: var(--text);
+  text-decoration: none;
+}
+/* The whole place opens the deck, but for the name of who built it. */
+.deck-tile b a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.deck-tile b a:focus-visible {
+  outline: none;
+}
+.deck-tile:has(b a:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .deck-tile:has(b a:hover) b a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.tile-by {
+  position: relative;
+  max-width: 100%;
+  min-height: 0;
+  margin: 1px 0 4px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: left;
+}
+.tile-by > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile-by:disabled {
+  opacity: 1;
+  cursor: default;
+}
+@media (hover: hover) {
+  .tile-by:hover:not(:disabled) {
+    background: none;
+    color: var(--text);
+    text-decoration: underline;
+  }
+}
+.deck-tile .tags {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  margin-top: 5px;
+}
+.deck-tile .tags > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-tile .tags > * + * {
+  flex: none;
+}
+.tile-themes {
+  max-width: 100%;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-tile small {
+  display: flex;
+  gap: 9px;
+  max-width: 100%;
+  white-space: nowrap;
+  margin-top: auto;
+  padding-bottom: 3px;
+  font-size: 12.5px;
+}
+.deck-tile small span + span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 1201px) {
+  .deck-tile {
+    --card-w: 126px;
+    --card-h: 176px;
+    gap: 18px;
+  }
+  .deck-tile small {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .deck-tile .tile-by {
+    margin-bottom: 6px;
+  }
+  .deck-tile .tags,
+  .tile-themes {
+    margin-top: 7px;
+  }
+}
+/* A place that waits for its deck. */
+.is-place i {
+  width: 78%;
+  height: 15px;
+  margin-bottom: 9px;
+  background: var(--slot);
+}
+.is-place i:nth-child(2) {
+  width: 44%;
+  height: 12px;
+}
+.is-place i:nth-child(3) {
+  width: 92px;
+  height: 20px;
+}
+.is-place i:nth-child(4) {
+  width: 56%;
+  height: 20px;
+  margin-top: 3px;
+}
+#deck-next {
+  display: block;
+  min-width: 220px;
+  min-height: 44px;
+  margin-top: 34px;
+}
+#deck-next[hidden] {
+  display: none;
+}
+
+/* ---- One deck ---- */
+
+.community .deck-title {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.deck-title:empty::before,
+.deck-by .tile-by:empty::before {
+  content: "\a0";
+}
+.deck-title:focus {
+  outline: none;
+}
+.community .deck-say {
+  width: 100%;
+  min-width: 0;
+}
+.deck-by {
+  margin-top: 2px;
+}
+.deck-by .tile-by {
+  min-height: 32px;
+  margin: 0;
+  font-size: 16px;
+}
+.community .deck-say > * {
+  max-width: 100%;
+  order: 0;
+}
+.community .deck-cmd {
+  min-height: 24px;
+  margin: 8px 0 0;
+}
+.deck-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  margin-top: 18px;
+}
+.deck-ways .action {
+  margin: 0;
+}
+.deck-ways > a:not(.action) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+#deck-from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  min-height: 20px;
+}
+/* It could not be read: what it says takes the place of what was to come. */
+.deck.is-out .deck-facts,
+.deck.is-out:not(.is-known) :is(.deck-art, .deck-title, .deck-by, .deck-cmd, #deck-to-table, .tags, .deck-from) {
+  display: none;
+}
+#deck-open-late {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  left: 0;
+}
+.community .deck-facts {
+  position: relative;
+}
+.deck-facts h3 {
+  font-size: 15px;
+}
+.community .curve b {
+  min-height: 18px;
+}
+#deck-average {
+  min-height: 20px;
+}
+.deck-art > .slot {
+  flex: none;
+}
+.deck-lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 0 calc(18 * var(--mm));
+  margin-top: calc(22 * var(--mm) + 50px);
+}
+.deck-lines[hidden] {
+  display: none;
+}
+.deck-lines i {
+  display: block;
+  height: 13px;
+  margin: 7px 0 14px;
+  background: var(--slot);
+}
+.deck-lines i:nth-child(3n + 1) {
+  width: 74%;
+}
+.deck-lines i:nth-child(3n + 2) {
+  width: 88%;
+}
+.deck-lines i:nth-child(3n) {
+  width: 62%;
+}
+.deck-side > h2 {
+  margin-bottom: 14px;
+}
+.deck-side .cards {
+  columns: 250px;
+  column-gap: calc(18 * var(--mm));
+}
+@media (pointer: coarse) {
+  .decks-on button:not(.quiet),
+  .decks-on .quiet {
+    min-height: 44px;
+  }
+  /* The finger has more room than what is seen, but none of the name of the deck. */
+  .deck-tile .tile-by::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 -26px;
+  }
+  .community .crumbs a {
+    padding-block: 12px;
+  }
+  .community .crumbs {
+    margin-top: -12px;
+  }
+  .community :is(.list-controls :is(button, select), .cards button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .deck-by .tile-by {
+    min-height: 44px;
+  }
+  #deck-facts {
+    gap: 18px 8px;
+  }
+  .community .tags a {
+    position: relative;
+    min-width: 44px;
+    text-align: center;
+  }
+  .community .tags a::after {
+    content: "";
+    position: absolute;
+    inset: -9px 0;
+  }
+}
+@media (max-width: 760px) {
+  .decks-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .decks-who,
+  .decks-bar .finder-colors {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+  .decks-bar .finder-colors {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+  .decks-bar .pip i {
+    width: 36px;
+    height: 36px;
+  }
+  .decks-bar > button {
+    padding-inline: 14px;
+  }
+  .decks-body {
+    margin-top: 12px;
+  }
+  .decks-tiles {
+    gap: 24px;
+  }
+  #deck-next {
+    width: 100%;
+  }
+  .decks-late {
+    width: auto;
+  }
+  .community .deck-title {
+    font-size: 25px;
+  }
+  /* Two commanders take two lines. */
+  .community .deck-cmd {
+    align-content: start;
+    min-height: 48px;
+    gap: 0 12px;
+    line-height: 24px;
+  }
+  .deck-ways {
+    margin-top: 12px;
+  }
+  .deck-lines {
+    margin-top: 40px;
+  }
+}

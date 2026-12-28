@@ -233,6 +233,18 @@ button.imp-x {
     padding-inline: 11px;
   }
 }
+.imp-find {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 4px 0 -6px;
+  color: var(--text);
+  font-size: 15px;
+  text-underline-offset: 3px;
+}
+.imp-find[hidden] {
+  display: none;
+}
 .imp-read {
   display: flex;
   flex-direction: column;

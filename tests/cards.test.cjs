@@ -244,7 +244,7 @@ test("the first load runs alongside the site", needsDb, async (t) => {
   assert.equal((await s.named({ exact: "Blood" })).status, 200);
   // Only the card and site databases: the load leaves nothing behind.
   assert.deepEqual(
-    fs.readdirSync(dir).filter((f) => !/^(proxy-mat|usage\.db)/.test(f)),
+    fs.readdirSync(dir).filter((f) => !/^(proxy-mat|usage\.db|archidekt\.db)/.test(f)),
     ["cards.db"],
   );
 });

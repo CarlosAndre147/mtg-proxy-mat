@@ -50,7 +50,7 @@
     <script>
       {
         const root = document.documentElement,
-          precon = /[#&]precon=/.test(location.hash);
+          precon = /[#&](precon|archidekt)=/.test(location.hash);
         root.dataset.view =
           precon || /^#table\b/.test(location.hash) ? "table" : "home";
         const home = root.dataset.view === "home";
@@ -185,7 +185,7 @@
           // A precon that comes from its page already counts as one.
           decks =
             Number(localStorage.getItem("proxy-mat-has-decks")) +
-            /[#&]precon=/.test(location.hash),
+            /[#&](precon|archidekt)=/.test(location.hash),
           enter = document.querySelector('[data-account="enter"]'),
           account = document.getElementById("account-open");
         enter.hidden = !!initial;
@@ -386,6 +386,9 @@
               Precon
             </button>
           </div>
+          <a id="imp-find" class="imp-find" href="/decks" data-decks data-site="home.findDeck"
+            >Find a community deck</a
+          >
           <!-- What the field holds, in the shape the loader reads. -->
           <input type="hidden" id="deck-url" />
           <textarea id="deck-text" hidden></textarea>
@@ -2033,6 +2036,7 @@
     <script src="src/print/images.js"></script>
     <script src="src/app/state.js"></script>
     <script src="src/app/network.js"></script>
+    <script src="src/core/archidekt-deck.js"></script>
     <script src="src/app/deck-sources.js"></script>
     <script src="src/app/card-lookup.js"></script>
     <script src="src/app/translation.js"></script>
@@ -2079,6 +2083,7 @@
     <script src="src/ui/pick-ui.js"></script>
     <script src="src/ui/ready-ui.js"></script>
     <script src="src/ui/proof-ui.js"></script>
+    <script src="src/ui/found-cards.js"></script>
     <script src="src/ui/custom-cards-ui.js"></script>
     <script src="src/ui/precon-search-ui.js"></script>
     <script src="src/ui/import-ui.js"></script>

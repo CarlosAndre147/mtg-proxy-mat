@@ -224,7 +224,7 @@ test("deck: errors, redirects, size and rate limits", async (t) => {
     deck: { maxBytes: 1000, perMinute: 7 },
     fetch: async (url) => {
       asked.push(url);
-      return answers[url.match(/decks\/(\d+)/)[1]]();
+      return answers[url.match(/mtgo\?d=(\d+)/)[1]]();
     },
   });
   const expected = [
@@ -236,17 +236,17 @@ test("deck: errors, redirects, size and rate limits", async (t) => {
     [404, "not_found"],
   ];
   for (const [i, [status, error]] of expected.entries()) {
-    const res = await deckRequest(request, `archidekt.com/decks/${i + 1}`);
+    const res = await deckRequest(request, `mtgtop8.com/mtgo?d=${i + 1}`);
     assert.equal(res.status, status, `deck ${i + 1}`);
     assert.deepEqual(res.json(), { error });
   }
-  assert.ok(asked.every((u) => u.startsWith("https://archidekt.com/")));
+  assert.ok(asked.every((u) => u.startsWith("https://mtgtop8.com/")));
   const bad = await deckRequest(request, "https://example.com/decks/1");
   assert.deepEqual(bad.json(), { error: "unsupported" });
-  await deckRequest(request, "archidekt.com/decks/1");
-  const limited = await deckRequest(request, "archidekt.com/decks/1");
+  await deckRequest(request, "mtgtop8.com/mtgo?d=1");
+  const limited = await deckRequest(request, "mtgtop8.com/mtgo?d=1");
   assert.equal(limited.status, 429);
-  const other = await deckRequest(request, "archidekt.com/decks/1", "2.2.2.2");
+  const other = await deckRequest(request, "mtgtop8.com/mtgo?d=1", "2.2.2.2");
   assert.equal(other.status, 404);
 });
 
