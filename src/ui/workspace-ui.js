@@ -686,6 +686,7 @@ window.WorkspaceUI = (() => {
   document.querySelector(".workspace").append(backdrop);
   // The back button of a phone closes it, as it closes a dialog.
   let closer = null;
+  const drawerStep = { close: () => printPanel(false) };
   function printPanel(open) {
     if (panel.classList.contains("is-open") === open) return;
     closer?.destroy();
@@ -695,6 +696,8 @@ window.WorkspaceUI = (() => {
         closer = new CloseWatcher();
         closer.onclose = () => printPanel(false);
       } catch {}
+    if (open) window.BackStep?.opened(drawerStep);
+    else window.BackStep?.closed(drawerStep);
     panel.classList.toggle("is-open", open);
     backdrop.hidden = !open;
     for (const el of behind()) el.inert = open;
