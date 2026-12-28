@@ -466,7 +466,7 @@ function paintFrame(
   if (!measured) {
     // The plate of a card sold under another name goes with the art, and comes back.
     const alias = cut && !side.name && aliasOn(print, face) && (print.card_faces?.[face] || print).name,
-      plates = alias ? [{ turn: 0, text: alias, top: walker ? 0.0935 : 0.11, middle: 0.5, room: 0.8 }] : again ? [] : plaques;
+      plates = alias ? [{ turn: 0, text: alias, top: walker ? (walker.kind === "old" ? 0.0975 : 0.0935) : 0.11, middle: 0.5, room: 0.8 }] : again ? [] : plaques;
     paintNamePlates(ctx, plates, turned, source?.lang, mold?.mold.plate && {
       row: (mold.mold.plate + mold.place.dy) / CardMold.HEIGHT,
       plain: mold.covered,
