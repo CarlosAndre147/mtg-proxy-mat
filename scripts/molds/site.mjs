@@ -70,7 +70,7 @@ export async function moldOf(scan) {
   let best = null;
   for (const name of CardMolds.of(scan.print, scan.side)) {
     const mold = await loadMold(name),
-      place = CardMold.find(look, mold);
+      place = CardMold.find(look, mold, scan.print);
     if (!CardMold.fits(place, mold, look)) continue;
     if (!(best?.score >= place.score)) best = { name, score: place.score };
     if (mold.first) break;

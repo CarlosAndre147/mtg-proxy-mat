@@ -61,7 +61,13 @@ More frames can be done with a little help, always with the sheet in sight.
 
 For glass, `glass-<name>.png` has white where there is glass, `zones` has the title, the type line and the text box, and `shapes` has the outline of what lies over them, like the power. Any part of the bar that is solid stays black in it. If the frame has thin lines drawn on the glass, they go in `drawn-<name>.png`, as light as each line is solid, and `ink` has their colour. `showcase-deco` has all of this.
 
-Glass so light that it hides most of the art, with a good part of it still showing, is painted anew in its own colour, and the letters and the mana are laid on it again. `panes-<name>.png` has white where there is any of it, `painted` has a rectangle about each bar and what is printed on it, and `shapes` works as it does for glass. The set symbol is left black in that picture, so that it stays as printed. `showcase-daybound` has all of this.
+Glass so light that it hides most of the art, with a good part of it still showing, is painted anew in its own colour, and the letters and the mana are laid on it again. `panes-<name>.png` has white where there is any of it, `painted` has a rectangle about each bar and what is printed on it, and `shapes` works as it does for glass. `showcase-daybound` has all of this.
+
+The black lines of a set symbol are lost when the bar under it is cleaned, so nothing is cleaned there. Give the symbol of the set that the frame is from to `shapes`, under the code of the set. The ones of the sets that borrow frames are in `src/core/set-symbols.js`, and `symbol` says how far from the usual place they are on a mold.
+
+## A frame in another set
+
+`mat`, `mom`, `mul`, `moc`, `spg`, `sld` and `plst` print the frames of older sets, each card with another one. Add the set to the entry and the numbers of its cards to `only`. They are often a little larger or smaller than in the set they come from, by five pixels or so from end to end, which is enough for the outline to be missed or for old art to stay at one end. `sizes` has how much for each set, or for one card (`"mul 163z"`), as `[sx, sy, dx, dy]`: the scale across and down, and how many pixels it goes to the right and down after that. To measure it, find four or five corners of the frame on a scan of both sets, enlarged, and draw the line through them. It is right when the score is as high as on the set it comes from.
 
 ## Before publishing
 
