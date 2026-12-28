@@ -726,9 +726,9 @@ function emitStats({ emit, render, stats }) {
       title: "Números do site",
       indexed: false,
       styles: [stats.css],
-      scripts: [stats.js],
-      body: `<div id="stats"><h1>Números do site</h1><p class="st-state" role="status">Carregando…</p></div>
-      <noscript><p>Esta página precisa de JavaScript.</p></noscript>`,
+      // The script comes with the page, so its lines are there from the first frame.
+      body: `<div id="stats"><noscript><h1>Números do site</h1><p>Esta página precisa de JavaScript.</p></noscript></div>
+      <script src="/${stats.js}"></script>`,
     }),
   );
 }

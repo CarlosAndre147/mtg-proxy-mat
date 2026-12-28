@@ -267,3 +267,14 @@ test("the page has a name for everything the site counts", () => {
   accepted("pdf_end", "how", "how");
   accepted("pdf_end", "at", "at");
 });
+
+test("the page is drawn before its numbers, and keeps none of them", () => {
+  const read = (name) => fs.readFileSync(path.join(__dirname, "..", "site", name), "utf8"),
+    code = read("stats.js"),
+    kept = code.match(/function keepShape\(drawn\) \{[\s\S]*?\n {2}\}/)[0];
+  // Titles, notes and heights only: the lists and the figures are never read.
+  assert.doesNotMatch(kept, /data|st-list|st-facts|st-tile/);
+  assert.match(code, /if \(!state\.data\) \{\s*drawPlaces\(\);/);
+  // The script comes with the page and not after it.
+  assert.match(read("generate.cjs"), /<script src="\/\$\{stats\.js\}"><\/script>/);
+});
