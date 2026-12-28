@@ -13,7 +13,8 @@ const path = require("node:path"),
 const { ApiError, sendJson, clientIp, createLimiter } = require("./http.cjs");
 const { FORMATS, OTHER_FORMATS, THEMES, COMPANIONS } = require("./deck-filters.cjs");
 
-const HOUR = 3600000,
+const MINUTE = 60000,
+  HOUR = 60 * MINUTE,
   DAY = 24 * HOUR;
 const PAGE = 24, // decks in each answer
   SOURCE_PAGE = 60, // decks in each of theirs, whatever is asked
@@ -239,7 +240,7 @@ function slimDeck(data) {
 // The name of an answer says what somebody searched for, so only its hash is kept.
 const keyOf = (address) => createHash("sha256").update(address.toLowerCase()).digest("base64url").slice(0, 27);
 
-function createStore({ dataDir, now, maxRows, inMemory = 200 }) {
+function createStore({ dataDir, now, maxRows, maxDecks = 30000, inMemory = 200 }) {
   const recent = new Map(); // key -> { packed, at }
   let db = null,
     q = null;
@@ -253,12 +254,19 @@ function createStore({ dataDir, now, maxRows, inMemory = 200 }) {
         key TEXT PRIMARY KEY, body BLOB NOT NULL, at INTEGER NOT NULL
       ) WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS answers_at ON answers (at);
+      CREATE TABLE IF NOT EXISTS decks (
+        id INTEGER PRIMARY KEY, listed INTEGER NOT NULL, seen INTEGER NOT NULL,
+        have INTEGER NOT NULL, since INTEGER NOT NULL
+      );
     `);
     q = {
       get: db.prepare("SELECT body, at FROM answers WHERE key = ?"),
       put: db.prepare("INSERT OR REPLACE INTO answers (key, body, at) VALUES (?, ?, ?)"),
       drop: db.prepare("DELETE FROM answers WHERE key = ?"),
       old: db.prepare("DELETE FROM answers WHERE at < ?"),
+      decks: db.prepare("SELECT * FROM decks ORDER BY max(seen, since)"),
+      deck: db.prepare("INSERT OR REPLACE INTO decks (id, listed, seen, have, since) VALUES (?, ?, ?, ?, ?)"),
+      gone: db.prepare("DELETE FROM decks WHERE max(seen, since) < ?"),
       over: db.prepare("DELETE FROM answers WHERE key IN (SELECT key FROM answers ORDER BY at DESC LIMIT -1 OFFSET ?)"),
     };
   } catch (error) {
@@ -273,6 +281,27 @@ function createStore({ dataDir, now, maxRows, inMemory = 200 }) {
       return undefined;
     }
   };
+  /* What each deck was like when a search last showed it, and which of its versions is
+   * kept: { listed, seen, have, since }, the first and the third being the time of its
+   * last change. This is how a kept deck is known to be old without asking for it. */
+  const decks = new Map();
+  for (const { id, ...known } of (q && attempt(() => q.decks.all())) || []) decks.set(id, known);
+  function note(id, change) {
+    const known = { listed: 0, seen: 0, have: 0, since: 0, ...decks.get(id), ...change };
+    decks.delete(id);
+    decks.set(id, known);
+    if (decks.size > maxDecks) decks.delete(decks.keys().next().value);
+    if (q) q.deck.run(id, known.listed, known.seen, known.have, known.since);
+  }
+  const together = (run) =>
+    attempt(() => {
+      db?.exec("BEGIN");
+      try {
+        run();
+      } finally {
+        db?.exec("COMMIT");
+      }
+    });
   function remember(key, entry) {
     recent.delete(key);
     recent.set(key, entry);
@@ -308,9 +337,21 @@ function createStore({ dataDir, now, maxRows, inMemory = 200 }) {
       recent.delete(key);
       if (q) attempt(() => q.drop.run(key));
     },
+    deck: (id) => decks.get(id),
+    // The decks of a page of a search, as they are today.
+    listed: (items) =>
+      together(() => {
+        for (const { id, updated } of items)
+          note(id, { listed: Math.max(updated, decks.get(id)?.listed || 0), seen: now() });
+      }),
+    // The version that is now kept, or that is known to be gone.
+    kept: (id, updated) => attempt(() => note(id, { have: updated, since: now() })),
     purge() {
+      const old = now() - KEPT;
+      for (const [id, known] of decks) if (Math.max(known.seen, known.since) < old) decks.delete(id);
       if (!q) return;
-      attempt(() => q.old.run(now() - 30 * DAY));
+      attempt(() => q.gone.run(old));
+      attempt(() => q.old.run(old));
       attempt(() => q.over.run(maxRows));
     },
     close: () => attempt(() => db?.close()),
@@ -355,13 +396,16 @@ const LIKELY = [
   ...[1, 2, 3, 4, 5].map((n) => ({ bracket: [n, n] })),
 ];
 
+const KEPT = 30 * DAY;
+
 function createBrowse({
   archidekt,
   dataDir,
   identityOf = () => null, // the colors of a card, when we have the cards
   now = Date.now,
   searchFor = 12 * HOUR,
-  deckFor = 3 * DAY,
+  unseenFor = 7 * DAY, // how long a deck is trusted with no search showing it
+  editingFor = 10 * MINUTE, // somebody changing a deck does not make us ask at every change
   holdMs = 8000,
   perMinute = 120,
   waitingPerIp = 3,
@@ -390,11 +434,18 @@ function createBrowse({
         .then((data) => {
           const value = slim(data);
           store.put(address, value);
+          if (value.items) store.listed(value.items);
+          else store.kept(value.id, value.updated);
           return value;
         })
         .finally(() => renewing.delete(address));
       // Taken down, or closed by its author: the copy goes too.
-      done.catch((error) => error.status === 404 && store.drop(address));
+      done.catch((error) => {
+        if (error.status !== 404) return;
+        store.drop(address);
+        const id = Number(/^\/api\/decks\/(\d+)\/$/.exec(address)?.[1]);
+        if (id) store.kept(id, store.deck(id)?.listed || 0);
+      });
       renewing.set(address, done);
     }
     return { promise: renewing.get(address), leave: asked.leave };
@@ -404,7 +455,7 @@ function createBrowse({
    * still be held, and whether they are there. */
   async function answer(address, slim, { fresh, turn, visit }) {
     const kept = store.get(address);
-    if (kept && now() - kept.at < fresh) return kept.value;
+    if (kept && fresh(kept)) return kept.value;
     if (kept) {
       renew(address, slim, "renew").leave();
       return kept.value;
@@ -425,6 +476,16 @@ function createBrowse({
     }
   }
 
+  const freshSearch = (kept) => now() - kept.at < searchFor;
+  /* A deck is good until a search shows that it changed. One that no search shows any
+   * more may have been closed, so it is looked at again after some days. */
+  function freshDeck({ value, at }) {
+    const { listed = 0, seen = 0 } = store.deck(value.id) || {};
+    if (now() - at < editingFor) return true;
+    if (listed > value.updated || (value.hidden && seen > at)) return false;
+    return now() - Math.max(at, seen) < unseenFor;
+  }
+
   async function collect(filters, visit) {
     const partner = filters.partner && !filters.colors;
     const { lists, within, keep } = planOf(
@@ -439,7 +500,7 @@ function createBrowse({
     const known = new Map();
     const read = (list, page) => {
       const address = pathOf(list, page);
-      if (!known.has(address)) known.set(address, answer(address, slimPage, { fresh: searchFor, turn, visit }));
+      if (!known.has(address)) known.set(address, answer(address, slimPage, { fresh: freshSearch, turn, visit }));
       return known.get(address);
     };
     let budget = 4; // pages of theirs beyond the first of each list
@@ -545,7 +606,7 @@ function createBrowse({
   const open = (req, res, id) => {
     if (!/^[1-9]\d{0,9}$/.test(id)) refuse();
     return hold(req, res, async (visit) => {
-      const deck = await answer(deckPath(id), slimDeck, { fresh: deckFor, turn: "screen", visit });
+      const deck = await answer(deckPath(id), slimDeck, { fresh: freshDeck, turn: "screen", visit });
       // Who has the link can bring it to the table; here only what its author shows.
       if (deck.hidden) throw new ApiError(404, "not_found");
       return deck;
@@ -586,10 +647,32 @@ function createBrowse({
     const due = (address) => store.age(address) > searchFor * (calm ? 0.6 : 1);
     const next = addresses(FIRST).find(due) || (calm && addresses(LIKELY).find(due));
     if (next) return void renew(next, slimPage, "warm").leave();
-    if (!calm) return;
-    const first = store.get(pathOf(planOf({}).lists[0], 1))?.value.items.slice(0, PAGE) || [],
-      deck = first.find(({ id }) => store.age(deckPath(id)) > deckFor);
-    if (deck) renew(deckPath(deck.id), slimDeck, "warm").leave();
+    const id = nextDeck(calm);
+    if (id) renew(deckPath(id), slimDeck, "warm").leave();
+  }
+  /* The decks those searches show, the first screen before all and then the first of
+   * each search, the second of each... The latest ones are left out: they are others in
+   * a few hours. A deck is tried once each time the line is made again. */
+  let toWarm = [],
+    madeAt = -Infinity;
+  function nextDeck(calm) {
+    if (now() - madeAt >= HOUR) {
+      madeAt = now();
+      const shownBy = (all) =>
+        all
+          .flatMap((filters) => planOf(filters).lists)
+          .map((one) => store.get(pathOf(one, 1))?.value.items.slice(0, PAGE) || []);
+      const inTurns = (pages) =>
+        Array.from({ length: PAGE }, (_, i) => pages.flatMap((page) => page[i]?.id || [])).flat();
+      const first = new Set(inTurns(shownBy(FIRST.filter((filters) => filters.sort !== "updated"))));
+      toWarm = [...new Set([...first, ...inTurns(shownBy(LIKELY))])].map((id) => ({ id, first: first.has(id) }));
+    }
+    const i = toWarm.findIndex(({ id, first }) => {
+      if (!first && !calm) return false;
+      const { listed = 0, have = 0, since = 0 } = store.deck(id) || {};
+      return !since || listed > have || now() - since > KEPT - 5 * DAY;
+    });
+    return i < 0 ? null : toWarm.splice(i, 1)[0].id;
   }
   const timers = [setInterval(() => store.purge(), DAY)];
   if (warm) timers.push(setInterval(warmOne, warmEvery));

@@ -37,9 +37,9 @@ Every route has a per-IP limit, and the log records neither decks nor addresses.
 
 ## Community decks
 
-The page `/decks` searches the public decks of Archidekt. The server asks them eight times a minute at most, for everything: searches, decks and links pasted in the import field all go through the one line of `server/archidekt.cjs`. Whoever is waiting at a screen goes first, then the next pages, then renewals, then the warming up of the usual searches in calm hours. A 429 stops the whole line for as long as they ask. The requests carry no address or header of the visitor.
+The page `/decks` searches the public decks of Archidekt. The server asks them eight times a minute at most, for everything: searches, decks and links pasted in the import field all go through the one line of `server/archidekt.cjs`. Whoever is waiting at a screen goes first, then the next pages, then renewals, then the warming up. A 429 stops the whole line for as long as they ask. The requests carry no address or header of the visitor.
 
-`server/browse.cjs` keeps the answers in `archidekt.db`: searches for 12 hours and decks for 3 days. What is past that is shown at once and renewed behind. Equal searches are one request and one entry, and the entry is named by a hash, so the file does not say what was typed. Precons, private, unlisted and empty decks never leave the server. `DECKS=0` turns the warming up off.
+`server/browse.cjs` keeps the answers in `archidekt.db`: searches for 12 hours, and a deck until a search shows that its author changed it, or for a week when no search shows it any more. What is past that is shown at once and renewed behind. Equal searches are one request and one entry, and the entry is named by a hash, so the file does not say what was typed. Precons, private, unlisted and empty decks never leave the server. While nobody needs the line, one request every 30 seconds gets things ready: at any hour the first screen and the lists of its decks, and between 5 and 10 UTC the usual searches and the decks at the top of them. `DECKS=0` turns this off.
 
 The page itself is `site/decks.cjs` (its body), `site/decks.js` and `site/decks.css`. `src/core/archidekt-deck.js` reads a deck into the sections of the table, for the page and for the import alike.
 

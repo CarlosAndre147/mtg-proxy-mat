@@ -449,6 +449,58 @@ test("a deck is asked once for the page and for the table", needsDb, async (t) =
     assert.equal((await get(`/api/decks/${bad}`)).status, 400, bad);
 });
 
+test("a kept deck is asked for again when a search shows that it changed, not before", needsDb, async (t) => {
+  let time = Date.UTC(2026, 11, 1, 12);
+  const day = 86400000,
+    first = Date.UTC(2026, 10, 1),
+    dataDir = temp();
+  let changed = first;
+  const answer = (url) =>
+    url.pathname.includes("/v3/")
+      ? pages([deck(7, { updatedAt: new Date(changed).toISOString() })])(url)
+      : whole({ name: `Changed at ${changed}`, updatedAt: new Date(changed).toISOString() });
+  const options = { dataDir, browse: { now: () => time } };
+  const one = await start(t, answer, options);
+  const decksAsked = (site) => site.asked.filter(({ url }) => !url.pathname.includes("/v3/")).length;
+  const settle = () => new Promise((r) => setTimeout(r, 20));
+  const search = async (site) => {
+    await site.get("/api/decks");
+    await settle(); // an old list is shown while the new one comes
+  };
+  await search(one);
+  await one.get("/api/decks/7");
+  for (let i = 0; i < 20; i++) {
+    time += day;
+    await search(one);
+    await one.get("/api/decks/7");
+  }
+  assert.equal(decksAsked(one), 1, "twenty days, and the searches say it is the same");
+  changed = time;
+  time += day;
+  await search(one);
+  await one.app.close();
+
+  // What the searches said is still known after the site starts again.
+  const two = await start(t, answer, options);
+  assert.equal((await two.get("/api/decks/7")).body.name, `Changed at ${first}`, "the copy while it asks");
+  await settle();
+  assert.equal((await two.get("/api/decks/7")).body.name, `Changed at ${changed}`);
+  assert.equal(decksAsked(two), 1);
+  // Its author goes on changing it: once every ten minutes is enough.
+  changed = time + 60000;
+  time += day / 2 + 60000;
+  await search(two);
+  await two.get("/api/decks/7");
+  await settle();
+  assert.equal(decksAsked(two), 2);
+  await two.get("/api/decks/7");
+  assert.equal(decksAsked(two), 2);
+  time += 8 * day;
+  await two.get("/api/decks/7");
+  await settle();
+  assert.equal(decksAsked(two), 3, "no search showed it for a week");
+});
+
 test("a deck that was closed or taken down is not shown from the copy", needsDb, async (t) => {
   let time = Date.UTC(2026, 11, 1),
     value = whole({ unlisted: true });
@@ -460,7 +512,7 @@ test("a deck that was closed or taken down is not shown from the copy", needsDb,
   await get("/api/deck?url=archidekt.com/decks/7");
   assert.equal((await get("/api/decks/7")).status, 200);
   value = new Response("", { status: 404 });
-  time += 4 * 86400000;
+  time += 8 * 86400000; // no search has shown it for a week
   await get("/api/decks/7"); // the old copy, while it asks
   await new Promise((r) => setTimeout(r, 20));
   assert.equal((await get("/api/decks/7")).status, 404);
@@ -514,8 +566,19 @@ test("warming asks one thing at a time, only with room, and the rest at calm hou
   const archidekt = createArchidekt({
     gapMs: 0,
     now: () => time,
-    fetch: async (url) => (asked.push(new URL(url).searchParams), Response.json(pages(many(3))(new URL(url)))),
+    fetch: async (address) => {
+      const url = new URL(address);
+      asked.push(url);
+      if (url.pathname.includes("/v3/"))
+        return Response.json(pages(many(url.searchParams.has("deckTagId") ? 5 : 3, (id) => changes[id]))(url));
+      const id = Number(url.pathname.split("/")[3]);
+      if (id === 5) return new Response("", { status: 404 });
+      return Response.json(whole({ ...deck(id, changes[id]), cards: [] }));
+    },
   });
+  const changes = {};
+  const decksIn = (urls) =>
+    urls.filter((url) => !url.pathname.includes("/v3/")).map((url) => url.pathname.split("/")[3]);
   const browse = createBrowse({ archidekt, dataDir: temp(), now: () => time });
   t.after(() => (browse.stop(), archidekt.stop()));
   const tick = async (n) => {
@@ -526,10 +589,20 @@ test("warming asks one thing at a time, only with room, and the rest at calm hou
     }
   };
   await tick(10);
-  assert.equal(asked.length, 3, "in the afternoon only what the first screen needs");
+  assert.equal(asked.length, 6, "in the afternoon only what the first screen needs");
+  assert.deepEqual(decksIn(asked), ["1", "2", "3"], "and then the decks on it");
   time = Date.UTC(2026, 11, 2, 5);
   await tick(20);
-  assert.equal(asked.length, 23);
+  assert.equal(asked.length, 26);
+  assert.equal(decksIn(asked).length, 3, "the usual searches go before their decks");
+  await tick(200);
+  assert.deepEqual(decksIn(asked).slice(3), ["4", "5"], "each deck once, and what is gone is not asked again");
+  // The next day the lists come again, and of the decks only the one that changed.
+  changes[2] = { updatedAt: new Date(time).toISOString() };
+  time = Date.UTC(2026, 11, 3, 5);
+  asked.length = 0;
+  await tick(300);
+  assert.deepEqual(decksIn(asked), ["2"]);
   for (let i = 0; i < 4; i++) archidekt.ask(`/busy${i}`);
   const before = asked.length;
   browse.warmOne();
