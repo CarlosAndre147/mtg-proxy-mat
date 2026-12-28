@@ -177,8 +177,9 @@
    * are, `avoid` has the corners that belong to something else, `symbols` says
    * that there are mana symbols in it, and `bar` that a thin line may stand
    * before the flavor text; `dense` is for Chinese, Japanese and Korean, and `light`
-   * for a frame with light text over the art. */
-  function find(pixels, fullW, fullH, { line: gap, avoid: corners = [], symbols = false, bar = false, dense = false, light: pale = false }) {
+   * for a frame with light text over the art, or "sure" when it was seen to be light.
+   * `discs` are the symbols that were already found, each as [x, y, radius]. */
+  function find(pixels, fullW, fullH, { line: gap, avoid: corners = [], symbols = false, bar = false, dense = false, light: pale = false, discs = [] }) {
     const small = shrink(pixels, fullW, fullH),
       { data, W, H } = small,
       line = gap / 2,
@@ -193,8 +194,9 @@
       contrast = (hat) => quantile(sample(hat), 0.97),
       // On the dark frames the text is light.
       middle = quantile(sample(lum), 0.5),
-      inverted = pale ? middle < 150 : middle < 70 && contrast(light) > contrast(dark),
-      hat = inverted ? light : dark,
+      inverted = pale === "sure" || (pale ? middle < 150 : middle < 70 && contrast(light) > contrast(dark)),
+      // White letters are as strong where the glass is lighter.
+      hat = pale === "sure" ? light.map((value, i) => (value * 150) / Math.max(40, 235 - lum[i] + value)) : inverted ? light : dark,
       strong = quantile(sample(hat), 0.992),
       // An embossed paper has strokes of its own.
       weak = Math.max(7, strong * 0.2, quantile(sample(hat), 0.5) * 2.5),
@@ -232,7 +234,9 @@
       const { left, right, top, bottom, width, height, pixels } = group,
         edge = Math.min(left, top, W - 1 - right, H - 1 - bottom);
       // The frame comes in from outside, or runs just inside.
-      if (!edge) return false;
+      // White ones come down to it, clear of the sides.
+      const low = pale === "sure" && Math.min(left, top, W - 1 - right) > line && width < line && height > line * 0.3;
+      if (!edge && !low) return false;
       // The dot of an i in the first line is as close, but round.
       const dot = width < line * 0.25 && height < line * 0.25 && width < height * 2;
       // Nor does the frame stand across its own side, as the broken stem of an l.
@@ -262,6 +266,10 @@
       });
     }
 
+    for (const [x, y, reach] of discs.map((disc) => disc.map((value) => value / 2)))
+      for (let Y = Math.max(0, Math.ceil(y - reach)); Y <= Math.min(H - 1, y + reach); Y++)
+        for (let X = Math.max(0, Math.ceil(x - reach)); X <= Math.min(W - 1, x + reach); X++)
+          if ((X - x) ** 2 + (Y - y) ** 2 <= reach * reach) mask[Y * W + X] = 1;
     // The mana symbols, by the colour of their discs.
     if (symbols) {
       const soft = grow(mask, W, H, Math.max(1, Math.round(line * 0.04))),
@@ -471,15 +479,16 @@
 
   // Puts paper where the text was. Gives back what the line before the flavor
   // text takes from it, to be drawn again somewhere else.
-  function erase(whole, fullW, fullH, { small, mask, rule }, { line: gap, avoid = [], bands = false, watermark = false }) {
+  function erase(whole, fullW, fullH, { small, mask, rule }, { line: gap, avoid = [], bands = false, watermark = false, halo = false }) {
     const { data, W, H } = small,
       line = gap / 2,
       thick = Math.ceil(line * 0.15),
-      gone = grow(mask, W, H, Math.max(2, Math.round(line * 0.07)));
+      gone = grow(mask, W, H, Math.max(2, Math.round(line * 0.07)) + (halo ? 1 : 0));
     if (rule !== null)
       for (let y = Math.max(0, rule - RULE[0]); y <= Math.min(H - 1, rule + RULE[1]); y++)
         gone.fill(1, y * W + thick, (y + 1) * W - thick);
-    for (const [left, top, right, bottom] of avoid)
+    // The last letters before such a corner lose their halo too.
+    for (const [left, top, right, bottom] of halo ? [] : avoid)
       for (let y = Math.max(0, Math.floor(top / 2)); y < Math.min(H, bottom / 2); y++)
         for (let x = Math.max(0, Math.floor(left / 2)); x < Math.min(W, right / 2); x++)
           if (!mask[y * W + x]) gone[y * W + x] = 0;
@@ -526,7 +535,7 @@
       Math.max(...[0, 1, 2].map((c) => Math.abs(data[i * 4 + c] - base[c][i])));
     const free = [];
     for (let i = 0; i < open.length; i += 7) if (open[i]) free.push(strays(i));
-    const usual = quantile(free, 0.97),
+    const usual = Math.min(quantile(free, 0.97), halo ? 16 : Infinity),
       bare = Float32Array.from(gone, (value) => 1 - value);
     for (let i = 0; i < gone.length; i++) {
       if (gone[i]) continue;
@@ -569,6 +578,8 @@
         if (Math.max(across, down) < Math.max(30, grainy * 6)) continue;
         if (Math.min(across, down) > Math.max(6, grainy * 1.5)) continue;
         const [a, b] = across < down ? sides : ends;
+        // The dark edge of the box is no part of the glass.
+        if (halo && (rim[a.i / 4] || rim[b.i / 4])) continue;
         for (let c = 0; c < 3; c++)
           base[c][i] = (data[a.i + c] * b.far + data[b.i + c] * a.far) / (a.far + b.far);
       }
@@ -597,7 +608,7 @@
     const out = new Uint8ClampedArray(whole),
       CELL = Math.max(6, Math.round(gap * 0.3)),
       offsets = [],
-      most = Math.max(8, grainy * 1.5),
+      most = halo ? quantile(rough, 0.5) * 4 : Math.max(8, grainy * 1.5),
       grain = new Float64Array(3),
       here = new Float64Array(3);
     let seed = 7;

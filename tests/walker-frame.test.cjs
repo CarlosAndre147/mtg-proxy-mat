@@ -107,6 +107,11 @@ test("only the regular frame of the planeswalkers is one of these", () => {
     { layout: "split" },
   ])
     assert.deepEqual(of(other), [], JSON.stringify(other));
+  // A dark text box hides the art, so a window is enough.
+  assert.deepEqual(of({ frame_effects: ["inverted", "etched"] }), ["walker-etched-short", "walker-etched-tall"]);
+  assert.deepEqual(of({ set: "otp", frame_effects: ["showcase"] }), ["walker-news"]);
+  assert.deepEqual(of({ frame_effects: ["inverted", "etched"], border_color: "borderless" }), []);
+  assert.deepEqual(of({ frame_effects: ["inverted", "etched"], type_line: "Legendary Creature — Test" }), []);
   // The other side of a card may be a creature.
   assert.deepEqual(
     WalkerMolds.of(print({ type_line: "Creature // Planeswalker" }), { type_line: "Creature — Elf" }),
