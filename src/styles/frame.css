@@ -63,6 +63,10 @@
   background: none;
   color: var(--text);
 }
+/* The letter waits for the account without fading. */
+#account-open:disabled {
+  opacity: 1;
+}
 /* The moon in the light, the sun in the dark: what the button leads to. */
 .theme-toggle svg {
   grid-area: 1 / 1;

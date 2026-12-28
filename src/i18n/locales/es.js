@@ -151,7 +151,7 @@
   "workspace.close": "Cerrar",
   "workspace.keepSource": "Mantener las ediciones del mazo",
   "workspace.preferLanguage": "Priorizar el idioma de las cartas",
-  "workspace.emptyHeading": "Tu próxima partida empieza aquí.",
+  "workspace.emptyHeading": "Trae un mazo a la mesa",
   "workspace.versions": "Versiones y precon",
   "workspace.print": "Preparar PDF",
   "workspace.deferredFailed": "No se pudieron cargar {n} entradas. Las cartas que ya tenías siguen ahí. Vuelve a intentarlo antes de generar el PDF.",

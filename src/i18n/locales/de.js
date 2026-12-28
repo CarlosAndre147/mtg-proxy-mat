@@ -151,7 +151,7 @@
   "workspace.close": "Schließen",
   "workspace.keepSource": "Editionen des Decks behalten",
   "workspace.preferLanguage": "Kartensprache bevorzugen",
-  "workspace.emptyHeading": "Dein nächstes Spiel beginnt hier.",
+  "workspace.emptyHeading": "Bring ein Deck auf den Tisch",
   "workspace.versions": "Versionen und Precon",
   "workspace.print": "PDF vorbereiten",
   "workspace.deferredFailed": "{n} Einträge konnten nicht geladen werden. Deine Karten bleiben erhalten. Lade neu, bevor du das PDF erstellst.",
