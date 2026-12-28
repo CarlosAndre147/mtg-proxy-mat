@@ -188,7 +188,7 @@ html.has-import #load-btn {
   font-size: 17px;
 }
 /* Lit from the first paint, before the page can answer to it. */
-html.has-import .is-booting #load-btn:disabled {
+html.has-import body:not(.is-started) #load-btn:disabled {
   opacity: 1;
   filter: none;
   background: var(--yellow);

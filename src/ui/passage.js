@@ -35,7 +35,20 @@
       sessionStorage.setItem(KEY, JSON.stringify([Date.now(), ahead ? path : location.pathname]));
     } catch {}
   });
+  // A page may be drawn before it was all read. The one before it stays on the screen
+  // until the first screen of the next is there, so nobody sees half of it.
+  const LONGEST = 800, // ms
+    root = document.documentElement;
+  function hold(since) {
+    const isRead =
+      document.readyState !== "loading" ||
+      !!document.querySelector("[data-first-screen]") ||
+      performance.now() - since > LONGEST;
+    root.classList.toggle("is-held", !isRead);
+    if (!isRead) requestAnimationFrame(() => hold(since));
+  }
   addEventListener("pagereveal", (e) => {
+    if (e.viewTransition) hold(performance.now());
     // Left by the page before this one, a moment ago.
     let at, path;
     try {
