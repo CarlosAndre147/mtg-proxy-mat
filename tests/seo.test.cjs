@@ -173,7 +173,7 @@ test("the page of community decks has its words in every language and offers wha
     // Filters live in the address, and all of them are this one page for a search engine.
     assert.ok(html.includes(`<link rel="canonical" href="${SITE}/${at}decks"`), lang);
     const values = (from) => [...from.matchAll(/ value="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(values(html.match(/<select id="deck-format">.*?<\/select>/s)[0]), FORMATS.map((f) => f.key));
+    assert.deepEqual(values(html.match(/<select id="deck-format">.*?<\/select>/s)[0]), ["any", ...FORMATS.map((f) => f.key)]);
     assert.deepEqual(values(html.match(/<select id="deck-companion">.*?<\/select>/s)[0]), Object.keys(COMPANIONS));
     assert.deepEqual(values(html.match(/<div class="deck-choices">.*?<\/div>/s)[0]), Object.keys(THEMES));
     assert.ok(page(at ? `${lang}.html` : "index.html").includes(`id="imp-find" class="imp-find" href="/${at}decks"`), lang);
