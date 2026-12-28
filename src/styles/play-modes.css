@@ -39,7 +39,12 @@
 /* The horde: a graveyard at night. The same ground lit by the moon and by the first sun;
  * the second one shows as its library runs out. */
 [data-scene="horde"] .mz-ground {
-  background: url("/img/modes/horde-night.webp") 50% 50% / 640px 640px;
+  background: url("/img/modes/horde-night.webp") 50% 50% / 1536px 768px;
+}
+@media (max-width: 760px), (max-height: 500px) {
+  [data-scene="horde"] .mz-ground {
+    background-size: 768px 384px;
+  }
 }
 [data-scene="horde"] .mz-ground.is-dawn {
   background-image: url("/img/modes/horde-dawn.webp");
@@ -175,13 +180,13 @@
   background:
     linear-gradient(
       to top right,
-      transparent calc(50% - 2.2px / var(--s, 1)),
-      #14110a calc(50% - 2.2px / var(--s, 1)) calc(50% - 1.2px / var(--s, 1)),
-      #ff9d86 calc(50% - 1.2px / var(--s, 1)) calc(50% + 1.2px / var(--s, 1)),
-      #14110a calc(50% + 1.2px / var(--s, 1)) calc(50% + 2.2px / var(--s, 1)),
-      transparent calc(50% + 2.2px / var(--s, 1))
+      transparent calc(50% - 3px / var(--s, 1)),
+      #14110a calc(50% - 3px / var(--s, 1)) calc(50% - 1.8px / var(--s, 1)),
+      #ff9d86 calc(50% - 1.8px / var(--s, 1)) calc(50% + 1.8px / var(--s, 1)),
+      #14110a calc(50% + 1.8px / var(--s, 1)) calc(50% + 3px / var(--s, 1)),
+      transparent calc(50% + 3px / var(--s, 1))
     ),
-    rgb(10 14 16 / 0.42);
+    rgb(10 14 16 / 0.22);
   pointer-events: none;
 }
 /* While something is being decided, what has no part in it steps back. */
@@ -232,6 +237,14 @@
   line-height: 1.15;
   white-space: nowrap;
   pointer-events: none;
+}
+/* With what it would be left with, the number grows away from the edge of the table. */
+.mz-count.is-ahead {
+  justify-self: end;
+}
+/* The horde walking over the person's side at the end. */
+.play .mz-card.is-marching {
+  z-index: 800 !important;
 }
 .mz-count:empty {
   display: none;
@@ -324,7 +337,7 @@
   background: #2b3032 url("/img/playmat-knit.webp") 0 0 / 128px 128px;
 }
 .mz-picks [data-kind="horde"] i {
-  background: url("/img/modes/horde-night.webp") 30% 40% / 260px 260px;
+  background: url("/img/modes/horde-night.webp") 30% 40% / 420px 210px;
 }
 .mz-levels {
   display: grid;
@@ -482,6 +495,29 @@
   .mz-result h3 {
     font-size: 18px;
   }
+}
+.mz-result.is-low > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 18px;
+}
+.mz-result.is-low h3 {
+  grid-area: 1 / 1;
+}
+.mz-result.is-low .mz-result-turn {
+  grid-area: 2 / 1;
+}
+.mz-result.is-low .mz-result-told {
+  grid-area: 1 / 2 / 3 / 3;
+  margin: 0;
+}
+.mz-result.is-low .mz-result-told p + p + p {
+  display: none;
+}
+.mz-result.is-low .mz-result-buttons {
+  grid-area: 1 / 3 / 3 / 4;
+  margin: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

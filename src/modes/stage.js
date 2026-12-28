@@ -88,7 +88,7 @@ window.PlayStage = (() => {
     const mine = T.boxes().field,
       room = { x: far.x + pad.x, y: far.y + pad.y, w: far.w - pad.x * 2, h: far.h - pad.y * 2 },
       named = room.h > 150 ? 22 : 0,
-      pile = between(38, Math.min(((room.h - named) / L.TALL) * 0.84, room.w * 0.125), 132),
+      pile = between(38, Math.min(((room.h - named) / L.TALL) * 0.84, room.w * 0.125, mine.card * 0.9), 132),
       between_ = Math.max(6, pile * 0.14),
       top = room.y + (room.h - named - pile * L.TALL) / 2,
       library = { x: room.x + room.w - pile, y: top, w: pile, h: pile * L.TALL },
@@ -119,10 +119,14 @@ window.PlayStage = (() => {
     set(spots.library, library);
     set(spots.graveyard, graveyard);
     name.hidden = !named;
+    // Under a small pile the words are longer than it, and end where it ends.
+    const small = pile < 90,
+      wide = small ? Math.min(180, room.w) : pile + 40;
     Object.assign(name.style, {
-      left: library.x - 20 + "px",
+      left: (small ? library.x + pile - wide : library.x - 20) + "px",
       top: library.y + library.h + 4 + "px",
-      width: pile + 40 + "px",
+      width: wide + "px",
+      textAlign: small ? "right" : "",
     });
     PlayScene.place(far, whole);
   }

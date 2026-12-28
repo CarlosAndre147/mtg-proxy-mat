@@ -414,22 +414,22 @@ window.PlayHordeUI = (() => {
 
   function finish(out) {
     ended = out;
+    running = false;
     setMode(null);
     react(game(), out);
     // It walks over what is left of the person's side.
     if (out === "lost" && !F.isCalm()) {
       const { mine } = S.boxes();
-      S.line().forEach((item, i) =>
+      S.line().forEach((item, i) => {
+        item.el.classList.add("is-marching");
         item.el.animate(
-          [{ transform: "none" }, { transform: `translateY(${((mine.h * 0.42) / item.place.w) * T.BASE}px)` }],
-          {
-            duration: 900,
-            delay: 200 + i * 35,
-            easing: S.E,
-            fill: "forwards",
-          },
-        ),
-      );
+          [
+            { transform: "none" },
+            { transform: `translateY(${((mine.y + mine.h * 0.3 - item.place.y) / item.place.w) * T.BASE}px)` },
+          ],
+          { duration: 1100, delay: 150 + i * 45, easing: "cubic-bezier(0.5, 0, 0.3, 1)", fill: "forwards" },
+        );
+      });
     }
     PlayResult.show(out, { again, levels: () => PlayModeSetup.open(button, true) });
   }

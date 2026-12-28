@@ -153,6 +153,8 @@ window.PlayResult = (() => {
     words.append(told, buttons);
     box.append(words);
     if (turns.length > 1) box.append(chart(turns));
+    // On a band that is low the words go side by side, so that the person's cards stay in sight.
+    box.classList.toggle("is-low", far.h < 170);
     const narrow = far.w < 700,
       wide = narrow ? far.w - 12 : Math.min(lane.w, 620);
     Object.assign(box.style, {
