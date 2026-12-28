@@ -83,6 +83,9 @@ window.WorkspaceUI = (() => {
         ? "home"
         : null;
     if (!next || next === view) return;
+    // What was open belonged to the screen that is left behind.
+    for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+    printPanel(false);
     view = next;
     markView();
     placeImport(hasImport());
@@ -681,8 +684,17 @@ window.WorkspaceUI = (() => {
     ];
   backdrop.hidden = true;
   document.querySelector(".workspace").append(backdrop);
+  // The back button of a phone closes it, as it closes a dialog.
+  let closer = null;
   function printPanel(open) {
     if (panel.classList.contains("is-open") === open) return;
+    closer?.destroy();
+    closer = null;
+    if (open && window.CloseWatcher)
+      try {
+        closer = new CloseWatcher();
+        closer.onclose = () => printPanel(false);
+      } catch {}
     panel.classList.toggle("is-open", open);
     backdrop.hidden = !open;
     for (const el of behind()) el.inert = open;

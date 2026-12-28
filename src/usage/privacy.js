@@ -95,8 +95,17 @@ window.Privacy = (() => {
   // It steps aside while it would lie over what the page is for.
   const MAIN = "#import-field, #load-btn, .page-main .action";
   let watcher = null;
+  // On the table of a phone it sits on the bar with the download, which is the last
+  // thing in the window until the page is taken to its footer. Then it goes to the edge.
+  const bar = notice && document.querySelector(".print-bar");
+  function sitOnBar() {
+    const at = bar?.getBoundingClientRect(),
+      last = at?.height > 0 && at.bottom > innerHeight - 2;
+    notice.style.setProperty("--on-bar", (last ? Math.round(innerHeight - at.top) : 0) + "px");
+  }
   function keepClear() {
     watcher?.disconnect();
+    sitOnBar();
     const at = notice.getBoundingClientRect(),
       asked = notice.classList.contains("is-asked");
     // The page grows by as much, so its end can always be read above the notice.
@@ -137,6 +146,8 @@ window.Privacy = (() => {
   if (notice) {
     new ResizeObserver(keepClear).observe(notice);
     addEventListener("resize", keepClear);
+    if (bar)
+      addEventListener("scroll", () => notice.hidden || keepClear(), { passive: true });
   }
 
   let opener = null;
