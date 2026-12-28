@@ -452,9 +452,11 @@ function tableWords(STRINGS, lang) {
 function emitStartPages({ emit, html, STRINGS, decks, cover, locales, record }) {
   for (const lang of LANGS) {
     const T = TEXTS[lang];
-    const newest = coverItems(decks.slice(0, 14), { cover, lang });
+    // Two rows of the widest window. The second is only drawn where there is the height
+    // for it (site.css), and its pictures are not asked for anywhere else.
+    const newest = coverItems(decks.slice(0, 28), { cover, lang });
     // On a table without decks a cover brings its deck (workspace-ui.js).
-    const covers = decks.slice(0, 14).reduce((list, d) => {
+    const covers = decks.slice(0, 28).reduce((list, d) => {
       const href = `href="${url(lang, `/precons/${d.slug}`)}"`;
       return list.replace(href, () => `${href} data-precon="${esc(d.fileName)}"`);
     }, newest);

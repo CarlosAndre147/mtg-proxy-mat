@@ -80,7 +80,6 @@ Object.assign(STRINGS.en, {
     "No matching token printing confirmed in this precon reference; existing version kept.",
   "workspace.sourceSideboard":
     "Sideboard found: {n} cards. Choose whether to include it.",
-  "workspace.noSideboard": "No sideboard in this source.",
   "workspace.cards": "Cards",
   "picker.navigation": "Version selection",
   "picker.artStep": "Artwork",
@@ -190,7 +189,6 @@ Object.assign(STRINGS.pt, {
     "Impressão da ficha não confirmada na referência deste precon; versão existente preservada.",
   "workspace.sourceSideboard":
     "Sideboard encontrado: {n} cartas. Escolha se deseja incluí-lo.",
-  "workspace.noSideboard": "Esta origem não tem sideboard.",
   "workspace.cards": "Cartas",
   "picker.navigation": "Escolha da versão",
   "picker.artStep": "Arte",

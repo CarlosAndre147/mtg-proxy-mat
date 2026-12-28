@@ -259,7 +259,8 @@ window.WorkspaceUI = (() => {
   };
   function sourceBoards(boards) {
     const summary = $("source-board-summary");
-    summary.hidden = !boards;
+    // Only what was found is said: a deck without a sideboard has nothing to choose.
+    summary.hidden = !boards?.sideboard;
     $("source-board-details").hidden = !boards?.sideboard;
     $("source-board-title").textContent = t("workspace.showSideboard", {
       n: boards?.sideboardCount || 0,
@@ -269,10 +270,9 @@ window.WorkspaceUI = (() => {
         node("li", `${e.qty} × ${e.name}`),
       ),
     );
-    if (boards)
-      summary.textContent = boards.sideboard
-        ? t("workspace.sourceSideboard", { n: boards.sideboardCount || 0 })
-        : t("workspace.noSideboard");
+    summary.textContent = boards?.sideboard
+      ? t("workspace.sourceSideboard", { n: boards.sideboardCount || 0 })
+      : "";
   }
 
   /* ---- Paper, sheets and price ---- */
