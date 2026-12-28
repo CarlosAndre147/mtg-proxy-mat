@@ -480,6 +480,8 @@
   "hist.in": "追加",
   "hist.out": "削除",
   "hist.printing": "版を変更",
+  "hist.unprinted": "PDFから除外",
+  "hist.printed": "PDFに復帰",
   "hist.fromTo": "{before} から {after} へ",
   "hist.backFromTo": "裏面を {before} から {after} へ",
   "hist.withBack": "{front}（裏面は{back}）",

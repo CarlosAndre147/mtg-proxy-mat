@@ -741,9 +741,10 @@ window.SessionUI = (() => {
   }
   // Takes one change back and leaves the rest of the deck alone. Going back is
   // written down too, so the history never loses what happened.
-  async function undoChange(deckId, eventId, key) {
+  async function undoChange(deckId, eventId, key, ofPaper = false) {
     return run(async () => {
       const deck = openForChange(deckId);
+      if (ofPaper) return undoOut(deck, eventId, key);
       const plan = H.planUndo(deck, eventId, key);
       if (!plan) throw Error("Unknown change");
       if (isEmptyPlan(plan)) return NOTHING;
@@ -758,6 +759,28 @@ window.SessionUI = (() => {
         throw error;
       }
     });
+  }
+  // Puts a card back in the PDF, or takes it out again. The list is not touched.
+  function undoOut(deck, eventId, key) {
+    const plan = H.planOut(deck, eventId, key);
+    if (!plan) throw Error("Unknown change");
+    if (!plan.size) return NOTHING;
+    const mark = (outOf) => {
+      for (const card of plan.keys()) card.printExcluded = outOf(card);
+      note([deck], { type: "undo" });
+      if (activeId === deck.id) refreshGridCounts();
+      changed();
+    };
+    mark((card) => plan.get(card));
+    window.Undo?.push({
+      text: t("undo.changeUndone", { name: key.slice(key.indexOf("|") + 1) }),
+      undo: () =>
+        run(async () => {
+          sync();
+          if (decks.includes(deck)) mark((card) => !plan.get(card));
+        }),
+    });
+    return { changes: H.view(deck.history)[0]?.out || [], failed: [] };
   }
   // The only copy of a card going back to an edition it already knows stays the
   // same card, with the language and the text chosen for it.

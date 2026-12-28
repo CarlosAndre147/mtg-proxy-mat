@@ -480,6 +480,8 @@
   "hist.in": "Hinzugefügt",
   "hist.out": "Entfernt",
   "hist.printing": "Andere Edition",
+  "hist.unprinted": "Aus dem PDF genommen",
+  "hist.printed": "Wieder im PDF",
   "hist.fromTo": "von {before} zu {after}",
   "hist.backFromTo": "auf der Rückseite von {before} zu {after}",
   "hist.withBack": "{front} mit {back} auf der Rückseite",

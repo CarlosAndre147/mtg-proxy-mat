@@ -43,10 +43,12 @@
   }
   const backId = (p) => p[4] || "";
   const backOf = ([, , , , id, set, cn]) => (id ? { back: { id, set, cn } } : {});
-  function stateOf(deck) {
+  const isOut = (entry) => !!(entry.printExcluded ?? entry.custom?.printExcluded);
+  // The cards of the deck or, with `only`, those it is true for.
+  function stateOf(deck, only = () => true) {
     const state = {};
     const add = (entry) => {
-      if (entry.section === "tokens" || !(entry.qty > 0)) return;
+      if (entry.section === "tokens" || !(entry.qty > 0) || !only(entry)) return;
       const [id, set, cn] = chosen(entry),
         back = chosenBack(entry);
       const prints = (state[groupKey(entry.name, entry.section)] ||= []);
@@ -103,13 +105,33 @@
     ].slice(-MAX);
   }
 
+  // The cards the person took out of the PDF, or put back, while they stayed in the
+  // deck. One that arrives or leaves with the mark is told by the list alone, and so is
+  // another number of copies of a card that is out as a whole.
+  function outChanges(old, state, out) {
+    const changes = {};
+    // A history from before this was kept has nothing to compare with.
+    if (!old.out) return changes;
+    for (const key of new Set([...Object.keys(old.out), ...Object.keys(out)])) {
+      const [was, is] = [old.now[key], state[key]];
+      if (!was || !is) continue;
+      const before = old.out[key] || [],
+        after = out[key] || [];
+      if (total(before) === total(after)) continue;
+      if (total(before) === total(was) && total(after) === total(is)) continue;
+      changes[key] = [before, after];
+    }
+    return changes;
+  }
+
   // Compares the deck with what was last seen and writes down the difference.
   // Returns whether the history changed.
   function record(deck, { at = Date.now(), type = "edit" } = {}) {
-    const state = stateOf(deck);
+    const state = stateOf(deck),
+      out = stateOf(deck, isOut);
     if (!usable(deck.history)) {
       if (!Object.keys(state).length) return false;
-      deck.history = { now: state, have: {}, events: [] };
+      deck.history = { now: state, out, have: {}, events: [] };
       push(deck.history, {
         // A deck older than its history did not arrive now.
         type: type === "start" ? "start" : "import",
@@ -135,12 +157,15 @@
       if (!samePrints(before, after)) changes[key] = [before, after];
       else if (JSON.stringify(before) !== JSON.stringify(after)) loaded = true;
     }
-    if (!Object.keys(changes).length) {
+    const paper = outChanges(old, state, out),
+      moved = Object.keys(paper).length > 0;
+    if (!Object.keys(changes).length && !moved) {
       // Only details that were still unknown; nothing the person did.
-      if (loaded) deck.history = { ...old, now: state };
+      if (loaded || JSON.stringify(old.out) !== JSON.stringify(out))
+        deck.history = { ...old, now: state, out };
       return false;
     }
-    const history = { ...old, now: state, events: [...old.events] };
+    const history = { ...old, now: state, out, events: [...old.events] };
     deck.history = history;
     const last = history.events.at(-1);
     const joins = type === "edit" || type === "undo";
@@ -151,17 +176,32 @@
         if (samePrints(first, after)) delete merged[key];
         else merged[key] = [first, after];
       }
+      const mergedOut = { ...last.out };
+      for (const [key, [before, after]] of Object.entries(paper)) {
+        const first = mergedOut[key]?.[0] || before;
+        if (total(first) === total(after)) delete mergedOut[key];
+        else mergedOut[key] = [first, after];
+      }
       // Taken back, the event stays without changes: removed, it would return
       // from the library or from another device.
+      const { out: _, ...event } = last;
       history.events[history.events.length - 1] = {
-        ...last,
+        ...event,
         to: Math.max(at, last.to),
         cards: cardsIn(state),
         changes: merged,
+        ...(Object.keys(mergedOut).length ? { out: mergedOut } : {}),
       };
       return true;
     }
-    push(history, { type, from: at, to: at, cards: cardsIn(state), changes });
+    push(history, {
+      type,
+      from: at,
+      to: at,
+      cards: cardsIn(state),
+      changes,
+      ...(moved ? { out: paper } : {}),
+    });
     return true;
   }
 
@@ -253,6 +293,7 @@
       have[key] = Math.max(have[key] || 0, qty);
     return {
       now: theirs.now,
+      ...(theirs.out ? { out: theirs.out } : {}),
       have,
       events: [...events.values()].sort(byTime).slice(-MAX),
     };
@@ -297,11 +338,29 @@
       now: other(after, before),
     };
   }
+  // The cards of an event that left the PDF or came back to it.
+  function outChange(history, key, [before, after]) {
+    const cut = key.indexOf("|"),
+      left = total(after) > total(before),
+      [p] = left ? after : before;
+    return {
+      key,
+      kind: left ? "unprinted" : "printed",
+      name: key.slice(cut + 1),
+      section: key.slice(0, cut),
+      before: total(before),
+      after: total(after),
+      now: { id: p[0], set: p[2], cn: p[3], ...backOf(p) },
+      was: null,
+      canUndo: !!history.now[key] && total(history.out?.[key] || []) !== total(before),
+    };
+  }
   // What the page shows, newest first.
   function view(history) {
     if (!usable(history)) return [];
     const told = history.events.filter(
-      (e) => e.type !== "edit" || Object.keys(e.changes || {}).length,
+      (e) =>
+        !["edit", "undo"].includes(e.type) || Object.keys(e.changes || {}).length || Object.keys(e.out || {}).length,
     );
     return told.reverse().map((e) => ({
       id: e.id,
@@ -320,6 +379,9 @@
         .sort(
           (a, b) => ORDER[a.kind] - ORDER[b.kind] || a.name.localeCompare(b.name),
         ),
+      out: Object.entries(e.out || {})
+        .map(([key, pair]) => outChange(history, key, pair))
+        .sort((a, b) => a.name.localeCompare(b.name)),
     }));
   }
   const entriesOf = (state) =>
@@ -459,6 +521,20 @@
       entriesOf({ [key]: stateOf(deck)[key] || [] }),
     );
   }
+  // The same for a card taken out of the PDF or put back: each copy of it in the deck and
+  // whether it should be out.
+  function planOut(deck, eventId, key) {
+    const event =
+      usable(deck.history) && deck.history.events.find((e) => e.id === eventId);
+    const pair = event && Object.hasOwn(event.out || {}, key) && event.out[key];
+    if (!pair) return null;
+    const [before] = pair,
+      mine = heldBy(deck).filter((c) => groupKey(c.name, c.section) === key),
+      was = mine.filter((c) => before.some(([id]) => id === chosen(c)[0]));
+    // Now in another edition, the card is still the one that was out.
+    const out = new Set(before.length && !was.length ? mine : was);
+    return new Map(mine.filter((c) => isOut(c) !== out.has(c)).map((c) => [c, out.has(c)]));
+  }
   // From the list some cards have to the one they should have.
   function planList(deck, target, current) {
     const find = matcher(deck),
@@ -496,6 +572,7 @@
     planUpdate,
     planRestore,
     planUndo,
+    planOut,
     record,
     missing,
     printed,

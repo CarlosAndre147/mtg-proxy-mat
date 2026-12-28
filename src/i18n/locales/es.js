@@ -480,6 +480,8 @@
   "hist.in": "Entró",
   "hist.out": "Salió",
   "hist.printing": "Cambió de edición",
+  "hist.unprinted": "Salió del PDF",
+  "hist.printed": "Volvió al PDF",
   "hist.fromTo": "de {before} a {after}",
   "hist.backFromTo": "de {before} a {after} en el reverso",
   "hist.withBack": "{front} con {back} en el reverso",

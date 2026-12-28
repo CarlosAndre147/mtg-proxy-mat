@@ -518,6 +518,8 @@
   "hist.in": "Добавлено",
   "hist.out": "Убрано",
   "hist.printing": "Другое издание",
+  "hist.unprinted": "Убрано из PDF",
+  "hist.printed": "Снова в PDF",
   "hist.fromTo": "с {before} на {after}",
   "hist.backFromTo": "с {before} на {after} на обороте",
   "hist.withBack": "{front} с {back} на обороте",
