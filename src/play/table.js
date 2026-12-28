@@ -166,18 +166,45 @@ window.PlayTable = (() => {
     item.held = false;
     clearTimeout(item.hides);
     clearTimeout(item.arrives);
+    later.delete(item);
     items.delete(item.id);
     item.el.remove();
   }
   // Sends a card to its place. Without time it is just there.
   // `lands` is one let go of, that comes down where it is left; `flies` one that crosses
   // the table over the others.
-  function put(item, place, { time = 0, wait = 0, over = 0, curve = S, lands = false, flies = false } = {}) {
-    const { el } = item,
+  function put(item, place, how = {}) {
+    item.place = place;
+    clearTimeout(item.arrives);
+    later.delete(item);
+    if (how.time && !item.fresh) {
+      if (!sent++) nextFrame();
+      if (sent > AT_ONCE) return void later.set(item, how);
+    }
+    send(item, how);
+  }
+  // On a full table everything may move at once. The browser takes these many in a frame
+  // without missing it, and the rest leave in the ones after, some hundredths later.
+  const AT_ONCE = 32,
+    later = new Map(); // item -> how it goes, for those that wait
+  let sent = 0;
+  const nextFrame = () =>
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        sent = 0;
+        for (const [item, how] of later) {
+          if (sent === AT_ONCE) break;
+          sent++;
+          later.delete(item);
+          send(item, how);
+        }
+        if (sent) nextFrame();
+      }),
+    );
+  function send(item, { time = 0, wait = 0, over = 0, curve = S, lands = false, flies = false }) {
+    const { el, place } = item,
       { style } = el,
       scale = place.w / BASE;
-    clearTimeout(item.arrives);
-    item.place = place;
     if (item.air) (el.classList.remove(item.air), (item.air = null));
     if (time && (lands || flies)) {
       style.setProperty("--air", time + "ms");
@@ -283,8 +310,8 @@ window.PlayTable = (() => {
       list.push(chip("play-chip is-many", "+" + now.seats[0].tax[item.id] * 2));
     // The card lies on its side and what is written over it does not.
     const turned = zone === "battlefield" && Math.abs(place.r) === 90;
-    if (item.turned !== turned) {
-      if (item.turned !== undefined && list.length && !calm.matches)
+    if (list.length && item.turned !== turned) {
+      if (item.turned !== undefined && !calm.matches)
         item.marks.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], TIME.turn + 90);
       item.marks.classList.toggle("is-turned", (item.turned = turned));
     }
@@ -416,7 +443,7 @@ window.PlayTable = (() => {
       show(item, now, place.zone, { flip: !still_ && !item.fresh ? 1 : seen ? 1 : 0, wait: moved ? wait + 20 : 0 });
       item.el.classList.toggle("is-set-aside", marked.has(id));
       mark(item, now, place.zone, place);
-      item.el.dataset.in = place.zone;
+      if (item.el.dataset.in !== place.zone) item.el.dataset.in = place.zone;
       // The one in the hand of the person stays where the pointer has it.
       if (item.held) continue;
       if (still_ || (item.fresh && !item.travels)) {
@@ -554,6 +581,7 @@ window.PlayTable = (() => {
   function lift(item, z) {
     item.held = true;
     clearTimeout(item.arrives);
+    later.delete(item);
     if (item.air) (item.el.classList.remove(item.air), (item.air = null));
     item.el.classList.add("is-held");
     item.el.style.zIndex = z;
