@@ -2,6 +2,8 @@
  * - `sets`, the ones that have it, and `needs`, what else Scryfall says of its cards;
  * - `accept`, the least score of a scan with that frame, where any other has less;
  * - `first`, for one to be taken as soon as it fits, before others much like it;
+ * - `except`, the numbers of the cards with a figure over the frame, which only their
+ *   numbers tell from the others;
  * - `sides`, parts of its outline that have to be there, each on its own.
  * The rest is what core/mold-find.js and core/mold-glass.js go by. */
 (function (root, factory) {
@@ -283,6 +285,10 @@
     },
     "showcase-pip-boy-named": { sets: ["pip"], accept: 0.88, sides: [[100, 128, 560, 140]] },
     "showcase-m21": { sets: ["m21"], needs: { showcase: true }, accept: 0.76 },
+    "showcase-adventure-paged": { sets: ["woe"], needs: { showcase: true }, accept: 0.78, except: ["285", "291"] },
+    "showcase-adventure": { sets: ["eld"], needs: { showcase: true }, accept: 0.76 },
+    "showcase-draconic": { sets: ["tdm"], needs: { showcase: true, inverted: false }, accept: 0.91 },
+    "showcase-scroll": { sets: ["ltc", "ltr"], needs: { showcase: true }, accept: 0.84 },
   };
   // The scans of one set lie alike, so being far from the usual place counts against it.
   for (const mold of Object.values(MOLDS)) if (!mold.snug) mold.hold = 0.04;
@@ -291,7 +297,8 @@
   function of(print) {
     const has = (effect) => !!print.frame_effects?.includes(effect);
     return Object.keys(MOLDS).filter((name) => {
-      const { sets, needs = {} } = MOLDS[name];
+      const { sets, needs = {}, except } = MOLDS[name];
+      if (except?.includes(print.collector_number)) return false;
       return sets.includes(print.set) && Object.entries(needs).every(([effect, value]) => has(effect) === value);
     });
   }

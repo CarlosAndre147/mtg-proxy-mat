@@ -790,9 +790,9 @@ export function onLines(lines) {
 
 // Dents, holes and corners with no line between them and the window are where many pictures
 // happen to be alike. They are filled up to the lines of the frame.
-function fillDents(marked, picture, lines, line) {
+function fillDents(marked, picture, lines, line, faint) {
   const near = widen(line, 1.5),
-    filled = new Uint8Array(SIZE);
+    filled = faint ? faint.map((value, i) => (value && marked[i] ? 1 : 0)) : new Uint8Array(SIZE);
   for (const patch of patches(marked.map((value, i) => (value || near[i] ? 0 : 1)))) {
     if (patch.length < 4) break;
     if (patch.length > SIZE * 0.12) continue;
@@ -824,7 +824,9 @@ function fillDents(marked, picture, lines, line) {
     }
   for (let i = 0; i < SIZE; i++) if (side[i] === 1) marked[i] = 1;
   // Specks on a line that crosses the window.
-  for (const patch of patches(invert(marked))) if (patch.length < 40) for (const i of patch) marked[i] = 1;
+  for (const patch of patches(invert(marked)))
+    if (patch.length < 40 || (faint && patch.length < 400 && median(patch.map((i) => picture[i])) > 0.15))
+      for (const i of patch) marked[i] = 1;
 }
 
 // The windows the picture shows through: the large one in the middle, and any other piece
@@ -934,12 +936,68 @@ export function ruled(marked, picture) {
 }
 const mean = (values) => values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
 
+// What is still picture next to a window, but varies less than it does: some pictures are
+// painted on one same paper, or end in one same mist. It goes up to the lines of the frame.
+function faintOf(core, picture, line) {
+  const even = blur(picture, 1.2),
+    // Specks of that paper look like lines, but there is no frame on either side of them.
+    frame = widen(
+      even.map((value) => (value < 0.3 ? 1 : 0)),
+      4,
+    ),
+    free = open(
+      even.map((value, i) => (value > 0.45 && !(line[i] && frame[i]) ? 1 : 0)),
+      2,
+    ),
+    out = new Uint8Array(SIZE);
+  for (const patch of patches(free.map((value, i) => (value || core[i] ? 1 : 0))))
+    if (patch.filter(insideOf).length > 20000) for (const i of patch) if (!core[i]) out[i] = 1;
+  return out;
+}
+
+// The bits of picture that an ornament closes off, or leaves at the end of a passage too
+// narrow for the rest: next to a window and away from the words, where only it varies.
+const NEAR = 40,
+  ROUND = 31,
+  // [left, top, right, bottom]
+  WORDS = [
+    [60, 50, 604, 104],
+    [60, 526, 604, 580],
+    [604, 533, 628, 580],
+    [50, 590, 622, 936],
+    [36, 830, 660, 936],
+  ],
+  isWord = (x, y) => WORDS.some(([left, top, right, bottom]) => x >= left && x < right && y >= top && y < bottom),
+  // Some scans have something else past the round corners of the card.
+  isPastCorner = (x, y) =>
+    Math.hypot(Math.max(0, ROUND - x, x - WIDTH + ROUND), Math.max(0, ROUND - y, y - HEIGHT + ROUND)) >= ROUND;
+function nooksOf(marked, picture) {
+  const near = widen(marked, NEAR),
+    even = blur(picture, 0.7),
+    free = even.map((value, i) => (value > 0.5 && !marked[i] ? 1 : 0)),
+    found = new Uint8Array(SIZE);
+  for (const patch of patches(open(free, 1))) {
+    if (patch.length < 12) break;
+    if (patch.length > 6000 || !patch.some((i) => near[i])) continue;
+    if (patch.some((i) => isWord(i % WIDTH, Math.floor(i / WIDTH)) || isPastCorner(i % WIDTH, Math.floor(i / WIDTH))))
+      continue;
+    if (median(patch.map((i) => picture[i])) > 0.66) for (const i of patch) found[i] = 1;
+  }
+  // Their points and corners are thinner than what was looked for.
+  let grown = found;
+  for (let step = 0; step < 3; step++)
+    grown = widen(grown, 1).map((value, i) => (found[i] || (value && free[i] && picture[i] > 0.6) ? 1 : 0));
+  return grown;
+}
+
 // The mask of a mold, from 0 to 1. Its edge is where the picture is half of what it is
 // further in, which puts what is half picture and half frame on the side of the picture.
-export function maskOf(picture, lines) {
+// With `faint`, what is only half as much picture goes in too.
+export function maskOf(picture, lines, { faint: withFaint = false } = {}) {
   const line = onLines(lines),
     core = windowsOf(picture, line);
   if (!core.some(Boolean)) return null;
+  const faint = withFaint ? faintOf(core, picture, line) : null;
   // How much the picture varies near each part of the edge.
   const deep = invert(widen(invert(core), 2)),
     weight = blur(deep, 7),
@@ -948,7 +1006,7 @@ export function maskOf(picture, lines) {
       7,
     ),
     level = (i) => (weight[i] > 0.004 ? sum[i] / weight[i] : 0.9),
-    near = widen(core, 2),
+    near = widen(core, 2).map((value, i) => (value || faint?.[i] ? 1 : 0)),
     half = new Uint8Array(SIZE);
   for (let i = 0; i < SIZE; i++) half[i] = near[i] && picture[i] > level(i) * 0.5 ? 1 : 0;
   // Only what is joined to a window by more than a thread.
@@ -957,10 +1015,15 @@ export function maskOf(picture, lines) {
   for (const patch of patches(thick.map((value, i) => (value || core[i] ? 1 : 0))))
     if (patch.some((i) => core[i])) for (const i of patch) whole[i] = 1;
   const grown = widen(whole, 1).map((value, i) => (value && (half[i] || core[i]) ? 1 : 0));
-  fillDents(grown, picture, lines, line);
+  fillDents(grown, picture, lines, line, faint);
   const wavers = straighten(grown, picture),
     sides = ruled(grown, picture),
     straight = wavers.map((value, i) => value || sides[i]);
+  // One may be next to another, and not to the window.
+  for (let turn = 0; turn < 2; turn++)
+    nooksOf(grown, picture).forEach((value, i) => {
+      if (value) grown[i] = 1;
+    });
   const inner = invert(widen(invert(grown), 1.5)),
     outer = widen(grown, 1);
   return blur(
