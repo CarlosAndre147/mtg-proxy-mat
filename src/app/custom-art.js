@@ -96,6 +96,37 @@ function frameOnScan(canvas, frame) {
   };
 }
 
+// The windows of a card with two halves as they are on this scan, or null when it has none
+// (core/half-windows.js). `turned` for a scan that lies on its side.
+function halvesOnScan(canvas, print, turned) {
+  if (!HalfWindows.of(print).length) return null;
+  const { WIDTH, HEIGHT } = CardScan,
+    upright = turned ? turnedCanvas(canvas, 270, HEIGHT, WIDTH) : turnedCanvas(canvas, 0, WIDTH, HEIGHT),
+    { data } = upright.getContext("2d").getImageData(0, 0, WIDTH, HEIGHT);
+  releaseImage(upright);
+  return HalfWindows.find(data, print);
+}
+// Opens a window in the frame, but for what the frame has over it.
+function clearWindow(ctx, { art: [left, top, right, bottom], keep }) {
+  const { width: W, height: H } = ctx.canvas;
+  ctx.save();
+  if (keep) {
+    const around = new Path2D();
+    around.rect(0, 0, W, H);
+    keep.forEach(([x, y], i) => around[i ? "lineTo" : "moveTo"](x * W, y * H));
+    ctx.clip(around, "evenodd");
+  }
+  ctx.clearRect(left * W, top * H, (right - left) * W, (bottom - top) * H);
+  ctx.restore();
+}
+// Takes the old art out from behind the glass of a Room, under each window of `areas`.
+function clearGlass(ctx, areas, layers) {
+  const { width: W, height: H } = ctx.canvas,
+    scan = ctx.getImageData(0, 0, W, H);
+  for (const { glass } of areas) HalfWindows.clearGlass(scan.data, W, H, layers, glass);
+  ctx.putImageData(scan, 0, 0);
+}
+
 // Clears the title bar. Gives back where the name stood and its colour.
 function eraseTitle(ctx, W, H, frame, { mana, printed = [], tall = false, gold = false }) {
   const [left, top, right, bottom] = frame.title,
@@ -314,18 +345,23 @@ function cutMold(ctx, { mold, place }, { print, face, bare, glass }) {
 
 // The card with a hole where the picture goes, and the new name on it. Kept
 // apart from the picture so that dragging only has to draw that again. The
-// canvas takes along the window the picture has to fill, in `area`.
+// canvas takes along the windows the pictures have to fill, in `areas`, and where the first
+// of them is in `area`. `holes` says which ones have a picture.
 function paintFrame(
   scan,
   side,
-  { entry, print, face = 0, turned = false, original, english, mana, hole, source, known = {}, probe = false },
+  { entry, print, face = 0, turned = false, original, english, mana, holes, source, known = {}, probe = false },
 ) {
   const canvas = document.createElement("canvas");
   // Twice what Scryfall serves, so that the new letters come out sharp.
   canvas.width = turned ? 1872 : 1344;
   canvas.height = turned ? 1344 : 1872;
-  canvas.area = CustomArt.windowOf(side, print, face);
-  if (side.fit === "card" || !scan) return canvas;
+  const setAreas = (areas) => Object.assign(canvas, { areas, area: areas[0]?.art || null });
+  if (side.fit === "card" || !scan) {
+    const area = CustomArt.windowOf(side, print, face);
+    setAreas(area ? [{ art: area }] : []);
+    return canvas;
+  }
   const ctx = canvas.getContext("2d", { willReadFrequently: true }),
     { width: W, height: H } = canvas;
   // The scan at this size, where things are on it, and its title bar without the name
@@ -334,8 +370,10 @@ function paintFrame(
   if (known.frame === undefined) {
     const frame = CustomArt.frameOf(print, face);
     known.frame = frame && frameOnScan(known.scan, frame);
+    known.halves = halvesOnScan(known.scan, print, turned);
   }
-  const { frame, mold } = known,
+  const { frame, mold, halves } = known,
+    [hole] = holes,
     // Whether the words can be written with the measures of the frame.
     measured = frame && !frame.own,
     box = CustomArt.boxOf(print, face),
@@ -348,7 +386,10 @@ function paintFrame(
       return box ? {} : { ...others, ...(text !== undefined && { text }) };
     }),
     write = (words, kept, from = scan) => writeWords(from, words, { entry, index: face, size, ...kept });
-  canvas.area = frame?.art || mold?.area || null;
+  const areas = halves || [frame?.art || mold?.area].filter(Boolean).map((art) => ({ art })),
+    open = areas.filter((_, i) => holes[i]),
+    panes = open.filter(({ glass }) => glass);
+  setAreas(areas);
   // Whether there is a place for the words, tried with the printed ones.
   if (probe) canvas.writes = known.writes ??= placesOnScan(write, { entry, print, face, frame: measured, box });
   // The old art goes before the new words are written, so that they stay whole. What
@@ -360,17 +401,18 @@ function paintFrame(
     signs = { print, face, turned, probe, known },
     own = cut && hasOwnArtist(side, print, face) && (side.artist ? "signed" : "unsigned"),
     kept = {
-      memo: ((known.bares ??= {})[cut ? "cut " + own : "whole"] ??= bareScans()),
+      memo: ((known.bares ??= {})[cut ? "cut " + own : panes.length ? "glass " + holes : "whole"] ??= bareScans()),
       finish(bare, glass = cut?.title?.glass) {
-        if (!cut) return;
+        if (!cut && !panes.length) return;
         const ctx = bare.getContext("2d", { willReadFrequently: true });
+        if (panes.length) return clearGlass(ctx, panes, known.glass);
         if (own) takeCredit(ctx, W, H, print, face, side.artist, (known.credits ??= {}));
         cutMold(ctx, mold, { print, face, bare: rest[face]?.text !== undefined, glass });
       },
     },
     texts = again ? rest.with(face, { ...rest[face], name: aliasOn(print, face) || original }) : rest,
     worded = texts.some((words) => words && Object.keys(words).length),
-    mark = worded && JSON.stringify([cut && own, !!cut, texts]);
+    mark = worded && JSON.stringify([cut && own, !!cut, panes.length && holes, texts]);
   if (worded && known.rest?.mark !== mark) {
     releaseImage(known.rest?.canvas);
     known.rest = { mark, ...write(texts, kept, base === known.scan ? scan : base) };
@@ -381,13 +423,10 @@ function paintFrame(
       kept.finish(canvas, null);
       return { canvas };
     };
-  ctx.drawImage(written || (cut ? kept.memo.get("plain", plain).canvas : known.scan), 0, 0);
+  ctx.drawImage(written || (cut || panes.length ? kept.memo.get("plain", plain).canvas : known.scan), 0, 0);
   const signed = cut ? signCut(canvas, side, { ...signs, own }) : signFrame(canvas, side, signs);
   canvas.written = !!written || signed;
-  if (hole && frame) {
-    const [left, top, right, bottom] = frame.art;
-    ctx.clearRect(left * W, top * H, (right - left) * W, (bottom - top) * H);
-  }
+  if (!cut) for (const area of open) clearWindow(ctx, area);
   if (!measured) {
     // The plate of a card sold under another name goes with the art, and comes back.
     const alias = cut && !side.name && aliasOn(print, face) && (print.card_faces?.[face] || print).name,
@@ -451,29 +490,33 @@ function paintFrame(
   }
   return canvas;
 }
-// The picture in its window, on a canvas of any size, with the frame over it.
-function paintFace(ctx, frame, photo, side) {
+// The pictures in their windows, on a canvas of any size, with the frame over them:
+// `photo` as `side` says, and `other` in the window of the other half.
+function paintFace(ctx, frame, photo, side, other = null) {
   const { width: W, height: H } = ctx.canvas,
-    { area } = frame;
+    pictures = [
+      [photo, side],
+      [other, side.second],
+    ];
   ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, W, H);
-  if (photo && area) {
-    const width = (area[2] - area[0]) * W,
-      height = (area[3] - area[1]) * H,
-      part = CustomArt.crop(photo, { width, height }, side);
-    ctx.drawImage(
-      photo,
-      part.x,
-      part.y,
-      part.w,
-      part.h,
-      area[0] * W,
-      area[1] * H,
-      width,
-      height,
-    );
-  }
+  for (const [i, area] of frame.areas.entries()) if (pictures[i]?.[0]) paintPicture(ctx, area, ...pictures[i]);
   ctx.drawImage(frame, 0, 0, W, H);
+}
+function paintPicture(ctx, { art, fill = art, turn }, photo, place) {
+  const { width: W, height: H } = ctx.canvas,
+    [left, top, right, bottom] = fill,
+    size = [(right - left) * W, (bottom - top) * H],
+    [width, height] = turn ? size.reverse() : size,
+    part = CustomArt.crop(photo, { width, height }, place);
+  ctx.save();
+  if (turn) {
+    // To the side the second half of an aftermath card is read from.
+    ctx.translate(right * W, top * H);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(photo, part.x, part.y, part.w, part.h, 0, 0, width, height);
+  } else ctx.drawImage(photo, part.x, part.y, part.w, part.h, left * W, top * H, width, height);
+  ctx.restore();
 }
 
 /* ---- Putting it on the card ---- */
@@ -519,8 +562,11 @@ async function scanFor(url, native, print) {
 // the last scan, and the next one lets go of it.
 const oneFrame = createLimiter(1);
 const sideFrame = (...of) => oneFrame(() => makeSideFrame(...of));
-async function makeSideFrame(entry, faces, native, index, side, hole, probe = false) {
-  const print = printOn(entry, index),
+async function makeSideFrame(entry, faces, native, index, side, holes, probe = false) {
+  // One for each window; a single one goes for the first.
+  holes = [].concat(holes);
+  const [hole] = holes,
+    print = printOn(entry, index),
     printed = print.card_faces?.[index] || print,
     original = nameOnSide(entry, index);
   const source = printedTextOf(entry, index);
@@ -553,6 +599,8 @@ async function makeSideFrame(entry, faces, native, index, side, hole, probe = fa
       document.fonts.load(`italic 40px ${textFont(source.lang)}`, names).catch(() => {}),
     ]);
   }
+  if (scan && holes.some(Boolean) && HalfWindows.hasGlass(print))
+    scan.known.glass ??= await Promise.all(["glass-room", "shade-room", "words-room"].map(moldLayer));
   return paintFrame(scan?.image, side, {
     entry,
     probe,
@@ -561,7 +609,7 @@ async function makeSideFrame(entry, faces, native, index, side, hole, probe = fa
     turned: !!entry.rotated,
     original,
     english: nameOnSide(entry, index, entry.english?.name || entry.name),
-    hole,
+    holes,
     known: scan?.known,
     source,
     mana: (printed.mana_cost ?? print.mana_cost ?? "").match(/{[^}]+}/g)?.length || 0,
@@ -604,10 +652,12 @@ async function applyCustomArt(entry, faces) {
   for (const [index, side] of entry.customArt.entries()) {
     if (!side || !faces[index]) continue;
     const print = printOn(entry, index);
-    const photo = await ArtPhotos.bitmap(side.photo);
-    if (side.photo && !photo) state = "missing";
+    const photo = await ArtPhotos.bitmap(side.photo),
+      other = await ArtPhotos.bitmap(side.second?.photo);
+    if ((side.photo && !photo) || (side.second?.photo && !other)) state = "missing";
     if (
       !photo &&
+      !other &&
       !hasOwnArtist(side, print, index) &&
       !ownWords(entry, index, side).some((words) => words && Object.keys(words).length)
     )
@@ -618,18 +668,19 @@ async function applyCustomArt(entry, faces) {
         entry.nativeFaces,
         index,
         side,
-        !!photo,
+        [!!photo, !!other],
       ),
       canvas = document.createElement("canvas");
     // An edition drawn some other way, seen only on the scan.
-    if (!frame.area && (photo || !frame.written)) state = "unfit";
+    const [first, second] = frame.areas;
+    if ((photo && !first) || (other && !second) || (!first && !frame.written)) state = "unfit";
     if (!frame.area && !frame.written) {
       releaseImage(frame);
       continue;
     }
     canvas.width = frame.width;
     canvas.height = frame.height;
-    paintFace(canvas.getContext("2d"), frame, photo, side);
+    paintFace(canvas.getContext("2d"), frame, photo, side, other);
     releaseImage(frame);
     painted[index] = canvasJpeg(canvas);
   }

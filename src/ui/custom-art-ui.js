@@ -24,11 +24,10 @@ window.CustomArtUI = (() => {
 
   // Whether the picture may go in the place of the printed art, before seeing the scan.
   const hasWindow = (print, index) =>
-    !!CustomArt.frameOf(print, index) || CardMolds.of(print, index).length > 0;
-  const frameNow = () =>
-    !work.windowless &&
-    hasWindow(work.print, work.index) &&
-    !work.card.rotated;
+    !!CustomArt.frameOf(print, index) ||
+    HalfWindows.of(print).length > 0 ||
+    CardMolds.of(print, index).length > 0;
+  const frameNow = () => !work.windowless && hasWindow(work.print, work.index);
 
   /* ---- The texts ---- */
 
@@ -69,10 +68,22 @@ window.CustomArtUI = (() => {
     words.name = next;
   }
 
-  // The window as it was found on this scan, once there is one.
-  const area = () =>
-    (work.frame?.fit === work.side.fit && work.frame.area) ||
-    CustomArt.windowOf(work.side, work.print, work.index) || [0, 0, 1, 1];
+  /* ---- The pictures ---- */
+
+  // The windows as they were found on this scan, or where they should be until then.
+  function areas() {
+    const { frame, side, print, index } = work;
+    if (frame?.fit === side.fit && frame.areas.length) return frame.areas;
+    const halves = side.fit === "card" || work.windowless ? [] : HalfWindows.of(print);
+    return halves.length ? halves : [{ art: CustomArt.windowOf(side, print, index) || [0, 0, 1, 1] }];
+  }
+  // Which window is being changed: that of the chosen half, where each has its own.
+  const place = () => (areas().length > 1 ? work.half : 0);
+  const areaNow = () => areas()[place()];
+  // What is saved of the picture in it, and the picture itself.
+  const pictured = () => (place() ? (work.side.second ||= { name: "" }) : work.side);
+  const photoNow = () => work.photos[place()];
+  const holes = () => work.photos.map(Boolean);
 
   /* ---- On a phone, one part at a time; with a finger, over the keyboard ---- */
 
@@ -147,7 +158,7 @@ window.CustomArtUI = (() => {
     drawing = requestAnimationFrame(() => {
       drawing = 0;
       if (work?.frame)
-        paintFace(ctx, work.frame, work.photo, work.side);
+        paintFace(ctx, work.frame, work.photos[0], work.side, work.photos[1]);
     });
   }
   // The frame with the name is the slow part, so it is made again only when
@@ -166,7 +177,7 @@ window.CustomArtUI = (() => {
         here.native,
         here.index,
         { ...here.side },
-        !!here.photo,
+        holes(),
         true,
       );
     } catch (error) {
@@ -178,9 +189,9 @@ window.CustomArtUI = (() => {
     // The scan shows a frame that is not one of the known ones.
     if (!frame.area && !here.windowless) {
       here.windowless = true;
-      if (here.photo) {
+      if (here.photos.some(Boolean)) {
         releaseImage(frame);
-        here.side.fit = "card";
+        coverCard();
         return makeFrame();
       }
     }
@@ -202,7 +213,7 @@ window.CustomArtUI = (() => {
       words = work.half ? (ahead.second ||= { name: "" }) : ahead;
     if (!places() || (key === "text" && !places().text) || words[key]) return;
     words[key] = key === "text" ? usual(key) + " " : printedName() + ".";
-    sideFrame(card, faces, native, index, ahead, !!work.photo).then(releaseImage, console.error);
+    sideFrame(card, faces, native, index, ahead, holes()).then(releaseImage, console.error);
   }
   // With a picture the old art comes off as well, so it is another start.
   function readyBoth() {
@@ -221,13 +232,16 @@ window.CustomArtUI = (() => {
   // Below this the dots of the picture start to show on paper.
   const SOFT = 150;
   function sync() {
-    const { side, photo } = work,
+    const { side, half } = work,
+      photo = photoNow(),
+      { zoom: closer = 1 } = pictured(),
+      { art, fill = art, turn } = areaNow(),
       window = frameNow();
     for (const b of $("art-fit").children) {
       b.setAttribute("aria-pressed", String(b.dataset.fit === side.fit));
       b.disabled = b.dataset.fit === "art" && !window;
     }
-    $("art-fit").hidden = !photo;
+    $("art-fit").hidden = !work.photos.some(Boolean);
     $("art-name-field").hidden = !places();
     // Also with nothing written, when the card already shows its own name.
     $("art-name-reset").hidden = lineIn(name) === printedName();
@@ -248,32 +262,79 @@ window.CustomArtUI = (() => {
       tab.disabled = !can[tool];
       if (tab.hidden && dialog.dataset.tool === tool) showTool("image");
     }
-    $("art-half").hidden = work.sources.length < 2 || side.fit === "card" || !work.writes?.every(Boolean);
-    for (const b of $("art-half").children)
-      b.setAttribute("aria-pressed", String(Number(b.dataset.half) === work.half));
+    showHalves();
+    for (const b of $("art-half").children) b.setAttribute("aria-pressed", String(Number(b.dataset.half) === half));
     showTexts();
-    $("art-zoom-field").hidden = !photo;
+    // With a picture in one half only, its controls keep their place on the other.
+    const beside = !photo && areas().length > 1 && work.photos.some(Boolean);
+    $("art-zoom-field").hidden = !photo && !beside;
+    zoom.disabled = !photo;
     // Until there is one, the empty window of the card asks for it. A card without a
     // window has its words to show there.
     const asks = !photo && (window || !work.writes?.some(Boolean));
-    $("art-choose").hidden = asks;
+    $("art-choose").hidden = asks && !beside;
     $("art-choose").textContent = t(photo ? "art.change" : "art.choose");
+    $("art-remove").hidden = !photo || areas().length < 2;
     dialog.classList.toggle("art-empty", asks);
     canvas.tabIndex = asks ? -1 : 0;
-    const [left, top, right, bottom] = area();
+    const [left, top, right, bottom] = art;
     stage.style.setProperty("--art-left", left * 100 + "%");
     stage.style.setProperty("--art-top", top * 100 + "%");
     stage.style.setProperty("--art-width", (right - left) * 100 + "%");
     stage.style.setProperty("--art-height", (bottom - top) * 100 + "%");
-    zoom.value = Math.log(side.zoom) / Math.log(CustomArt.MAX_ZOOM);
-    zoom.setAttribute("aria-valuetext", Math.round(side.zoom * 100) + "%");
-    $("art-save").disabled = !CustomArt.cleanSide(side);
+    zoom.value = Math.log(closer) / Math.log(CustomArt.MAX_ZOOM);
+    zoom.setAttribute("aria-valuetext", Math.round(closer * 100) + "%");
+    // With nothing left of the person's, saving brings the printed card back.
+    $("art-save").disabled = !CustomArt.cleanSide(side) && !work.card.customArt?.[work.index];
     if (!photo) return tell(window ? "" : t("art.noWindow"));
-    const dots = CustomArt.dpi(photo, side, area(), work.card.rotated);
+    const seen = turn ? { width: photo.height, height: photo.width } : photo,
+      dots = CustomArt.dpi(seen, pictured(), fill, work.card.rotated);
     tell(dots < SOFT ? t("art.small") : window ? "" : t("art.noWindow"));
   }
 
+  // The switch between the halves is for the pictures too where each has a window, and then
+  // it stands above what it changes.
+  function showHalves() {
+    const both = areas().length > 1,
+      halves = $("art-half"),
+      before = $(both ? "art-fit" : "art-message");
+    halves.dataset.part = both ? "image name text" : "name text";
+    if (halves.previousElementSibling !== before) before.after(halves);
+    halves.hidden =
+      work.sources.length < 2 || work.side.fit === "card" || !(both || work.writes?.every(Boolean));
+  }
+
   /* ---- Choosing the picture ---- */
+
+  const CENTERED = { x: 0.5, y: 0.5, zoom: 1 };
+  // One picture over the whole card: the one being placed. `apart` keeps those of the
+  // halves for whoever goes back to them.
+  function coverCard() {
+    const { side, photos, half } = work,
+      second = side.second || {},
+      from = photos[half] ? half : photos.findIndex(Boolean);
+    work.apart = [side, second].map(({ photo, x, y, zoom }, i) => ({ photo, x, y, zoom, bitmap: photos[i] }));
+    Object.assign(side, CENTERED, { fit: "card", photo: from > 0 ? second.photo : side.photo });
+    work.photos = [photos[Math.max(0, from)], null];
+    dropPicture(second);
+    work.half = Math.max(0, from);
+  }
+  function openWindows() {
+    const { side, photos, apart } = work;
+    Object.assign(side, CENTERED, { fit: "art" });
+    if (areas().length < 2) return;
+    const halves = apart || [{}, {}],
+      now = halves[work.half];
+    // Another one may have been chosen meanwhile.
+    if (now.photo !== side.photo) Object.assign(now, CENTERED, { photo: side.photo, bitmap: photos[0] });
+    const [{ bitmap: first, ...one }, { bitmap: other, ...two }] = halves;
+    Object.assign(side, CENTERED, { photo: "" }, one.photo && one);
+    if (two.photo) Object.assign((side.second ||= { name: "" }), two);
+    work.photos = [first || null, other || null];
+  }
+  function dropPicture(from) {
+    for (const key of ["photo", "x", "y", "zoom"]) delete from[key];
+  }
 
   async function use(chosen) {
     if (!chosen || !work) return;
@@ -284,13 +345,11 @@ window.CustomArtUI = (() => {
         photo = await ArtPhotos.bitmap(id);
       if (work !== here || !photo) return;
       const shape = photo.width / photo.height,
-        first = !here.photo;
-      here.photo = photo;
-      Object.assign(here.side, { photo: id, x: 0.5, y: 0.5, zoom: 1 });
+        first = !here.photos.some(Boolean);
+      Object.assign(pictured(), CENTERED, { photo: id });
+      here.photos[place()] = photo;
       // A picture with the shape of a card is a card somebody made.
-      if (first)
-        here.side.fit =
-          !frameNow() || (shape > 0.69 && shape < 0.74) ? "card" : "art";
+      if (first && (!frameNow() || (shape > 0.69 && shape < 0.74 && !here.card.rotated))) coverCard();
       sync();
       await makeFrame();
       if (work === here) readyBoth();
@@ -315,7 +374,8 @@ window.CustomArtUI = (() => {
   /* ---- Placing it ---- */
 
   const view = () => {
-    const [left, top, right, bottom] = area();
+    const { art, fill = art } = areaNow(),
+      [left, top, right, bottom] = fill;
     const box = canvas.getBoundingClientRect();
     return {
       width: (right - left) * box.width,
@@ -325,21 +385,53 @@ window.CustomArtUI = (() => {
     };
   };
   function move(change) {
-    if (!work?.photo) return;
-    work.side = CustomArt.moved(work.photo, view(), work.side, change);
+    if (!work || !photoNow()) return;
+    const seen = view();
+    Object.assign(
+      pictured(),
+      areaNow().turn
+        ? CustomArt.moved(photoNow(), { width: seen.height, height: seen.width }, pictured(), sideways(change, seen))
+        : CustomArt.moved(photoNow(), seen, pictured(), change),
+    );
     sync();
     draw();
   }
+  // The same change for a picture turned to its right along with its half.
+  const sideways = ({ dx = 0, dy = 0, at, ...others }, { width }) => ({
+    ...others,
+    dx: dy,
+    dy: -dx,
+    ...(at && { at: { x: at.y, y: width - at.x } }),
+  });
+  // The other half whose window is under the pointer, if any.
+  function otherAt(e) {
+    const box = canvas.getBoundingClientRect(),
+      x = (e.clientX - box.left) / box.width,
+      y = (e.clientY - box.top) / box.height,
+      at = areas().findIndex(
+        ({ art: [left, top, right, bottom] }) => x > left && x < right && y > top && y < bottom,
+      );
+    return at >= 0 && at !== place() ? at : null;
+  }
   const pointers = new Map();
   canvas.addEventListener("pointerdown", (e) => {
-    if (!work?.photo || e.button) return;
+    if (!work || e.button) return;
+    // A picture on the other half can be dragged at once.
+    const other = pointers.size ? null : otherAt(e);
+    if (other !== null && work.photos[other]) chooseHalf(other);
+    if (!photoNow() || otherAt(e) !== null) return;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     stage.classList.add("is-dragging");
   });
+  // An empty one asks for its picture only after the finger is up, not to open the files.
+  canvas.addEventListener("click", (e) => {
+    const other = work && otherAt(e);
+    if (other !== null) chooseHalf(other);
+  });
   canvas.addEventListener("pointermove", (e) => {
     const from = pointers.get(e.pointerId);
-    if (!from) return;
+    if (!from) return void (work && stage.classList.toggle("over-other", otherAt(e) !== null));
     const to = { x: e.clientX, y: e.clientY },
       other = [...pointers].find(([id]) => id !== e.pointerId)?.[1];
     pointers.set(e.pointerId, to);
@@ -350,7 +442,7 @@ window.CustomArtUI = (() => {
     move({
       dx: (to.x - from.x) / 2,
       dy: (to.y - from.y) / 2,
-      zoom: (work.side.zoom * apart(to)) / apart(from),
+      zoom: (pictured().zoom * apart(to)) / apart(from),
       at: { x: (from.x + other.x) / 2 - v.left, y: (from.y + other.y) / 2 - v.top },
     });
   });
@@ -363,11 +455,11 @@ window.CustomArtUI = (() => {
   canvas.addEventListener(
     "wheel",
     (e) => {
-      if (!work?.photo) return;
+      if (!work || !photoNow()) return;
       e.preventDefault();
       const v = view();
       move({
-        zoom: work.side.zoom * Math.exp(-e.deltaY / (e.deltaMode ? 20 : 600)),
+        zoom: pictured().zoom * Math.exp(-e.deltaY / (e.deltaMode ? 20 : 600)),
         at: { x: e.clientX - v.left, y: e.clientY - v.top },
       });
     },
@@ -377,15 +469,17 @@ window.CustomArtUI = (() => {
     move({ zoom: CustomArt.MAX_ZOOM ** Number(zoom.value) }),
   );
   canvas.addEventListener("keydown", (e) => {
+    if (!work) return;
     const by = e.shiftKey ? 24 : 6,
+      closer = pictured().zoom,
       step = {
         ArrowLeft: { dx: -by },
         ArrowRight: { dx: by },
         ArrowUp: { dy: -by },
         ArrowDown: { dy: by },
-        "+": { zoom: work?.side.zoom * 1.1 },
-        "=": { zoom: work?.side.zoom * 1.1 },
-        "-": { zoom: work?.side.zoom / 1.1 },
+        "+": { zoom: closer * 1.1 },
+        "=": { zoom: closer * 1.1 },
+        "-": { zoom: closer / 1.1 },
       }[e.key];
     if (!step || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
@@ -396,16 +490,28 @@ window.CustomArtUI = (() => {
   $("art-fit").addEventListener("click", (e) => {
     const fit = e.target.closest("button")?.dataset.fit;
     if (!fit || fit === work.side.fit) return;
-    Object.assign(work.side, { fit, x: 0.5, y: 0.5, zoom: 1 });
+    if (fit === "card") coverCard();
+    else openWindows();
+    showHalf();
     sync();
     makeFrame();
   });
   $("art-half").addEventListener("click", (e) => {
-    const place = e.target.closest("button")?.dataset.half;
-    if (place === undefined || Number(place) === work.half) return;
-    work.half = Number(place);
+    const half = e.target.closest("button")?.dataset.half;
+    if (half !== undefined && Number(half) !== work.half) chooseHalf(Number(half));
+  });
+  function chooseHalf(half) {
+    work.half = half;
     showHalf();
     sync();
+  }
+  $("art-remove").addEventListener("click", () => {
+    if (place()) dropPicture(work.side.second);
+    else Object.assign(work.side, CENTERED, { photo: "" });
+    work.photos[place()] = null;
+    sync();
+    makeFrame();
+    $("art-pick").focus({ preventScroll: true });
   });
   function showHalf() {
     name.value = half().name || printedName();
@@ -498,7 +604,7 @@ window.CustomArtUI = (() => {
     close();
     const print = printOn(card, index),
       kept = card.customArt?.[index],
-      window = hasWindow(print, index) && !card.rotated;
+      window = hasWindow(print, index);
     work = {
       card,
       index,
@@ -514,11 +620,11 @@ window.CustomArtUI = (() => {
       side: kept
         ? { ...kept, ...(kept.second && { second: { ...kept.second } }) }
         : { photo: "", fit: "art", x: 0.5, y: 0.5, zoom: 1, name: "" },
-      photo: null,
+      // The pictures themselves, one for each window.
+      photos: [null, null],
       frame: null,
     };
     work.windowless = !window;
-    if (!window && (kept?.photo || chosen)) work.side.fit = "card";
     const here = work;
     canvas.width = card.rotated ? 1056 : 756;
     canvas.height = card.rotated ? 756 : 1056;
@@ -531,20 +637,23 @@ window.CustomArtUI = (() => {
     showTool("image");
     fitScreen();
     sync();
-    if (kept?.photo) {
-      const photo = await ArtPhotos.bitmap(kept.photo);
+    if (kept?.photo || kept?.second?.photo) {
+      const photos = await Promise.all([kept.photo, kept.second?.photo].map(ArtPhotos.bitmap));
       if (work !== here) return;
-      here.photo = photo;
-      if (!photo) here.side.photo = "";
+      here.photos = photos;
+      if (!photos[0]) here.side.photo = "";
+      if (!photos[1] && here.side.second) dropPicture(here.side.second);
+      if (!window && here.side.fit !== "card") coverCard();
       sync();
     }
     // Without a window or a picture yet, the printed card is what there is.
     await makeFrame();
     if (work !== here) return;
-    if (!here.photo) readyBoth();
+    const photo = photoNow();
+    if (!photo) readyBoth();
     if (chosen) use(chosen);
     else
-      (here.photo
+      (photo
         ? canvas
         : dialog.classList.contains("art-empty")
           ? $("art-pick")
