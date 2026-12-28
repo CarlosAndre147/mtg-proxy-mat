@@ -151,7 +151,7 @@
   "workspace.close": "閉じる",
   "workspace.keepSource": "デッキの版を保つ",
   "workspace.preferLanguage": "カードの言語を優先",
-  "workspace.emptyHeading": "次のゲームはここから。",
+  "workspace.emptyHeading": "デッキをテーブルに置きましょう",
   "workspace.versions": "版と構築済みデッキ",
   "workspace.print": "PDFを準備",
   "workspace.deferredFailed": "{n}件を読み込めませんでした。読み込み済みのカードはそのままです。PDFを作成する前に再試行してください。",

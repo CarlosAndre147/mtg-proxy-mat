@@ -1866,7 +1866,10 @@ window.SessionUI = (() => {
     setStatus(copied ? whenFull : noCopy, null, true);
     return false;
   }
-  async function removeDeck(deck) {
+  async function removeDeck(
+    deck,
+    text = t("undo.deckRemoved", { name: deck.title }),
+  ) {
     await flushLibrary();
     return run(async () => {
       sync();
@@ -1882,7 +1885,7 @@ window.SessionUI = (() => {
       } else decks = next;
       changed();
       Undo.push({
-        text: t("undo.deckRemoved", { name: deck.title }),
+        text,
         undo: () =>
           run(async () => {
             sync();
@@ -2139,6 +2142,7 @@ window.SessionUI = (() => {
       const histories = (await S.list("history")).sort(
         (a, b) => b.updated - a.updated,
       );
+      window.WorkspaceUI?.showSaved(rows);
       const wrap = $("saved-decks");
       wrap.replaceChildren();
       $("library-search").hidden = rows.length <= 8;
@@ -2833,13 +2837,15 @@ window.SessionUI = (() => {
         "",
         location.pathname + location.search,
       );
-    const bring = () =>
-      importPrecon(precon).catch((error) => {
-        window.DeckGhost?.end();
-        render();
-        reportError(error, bring);
-      });
-    bring();
+    bringPrecon(precon);
+  }
+  // A precon chosen by its cover, here or on another page.
+  function bringPrecon(fileName) {
+    return importPrecon(fileName).catch((error) => {
+      window.DeckGhost?.end();
+      render();
+      reportError(error, () => bringPrecon(fileName));
+    });
   }
   window.addEventListener("hashchange", openHashLink);
   const startShare = () =>
@@ -3021,6 +3027,9 @@ window.SessionUI = (() => {
     importBatch,
     searchPrecons,
     importPrecon,
+    // A second click while the first deck is coming brings nothing else.
+    bringPrecon: (fileName) => busy || bringPrecon(fileName),
+    openSavedDeck: (rowId) => busy || openSavedDeck(rowId).catch(reportError),
     createCustomDeck,
     hasMissingSelected: () => {
       sync();

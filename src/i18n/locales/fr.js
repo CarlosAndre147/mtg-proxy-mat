@@ -151,7 +151,7 @@
   "workspace.close": "Fermer",
   "workspace.keepSource": "Garder les éditions du deck",
   "workspace.preferLanguage": "Privilégier la langue des cartes",
-  "workspace.emptyHeading": "Votre prochaine partie commence ici.",
+  "workspace.emptyHeading": "Apportez un deck sur la table",
   "workspace.versions": "Versions et précon",
   "workspace.print": "Préparer le PDF",
   "workspace.deferredFailed": "{n} entrées n'ont pas pu être chargées. Vos cartes sont conservées. Réessayez avant de générer le PDF.",

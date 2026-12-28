@@ -939,6 +939,19 @@ function removeCard(card) {
   if (sessionBusy()) return false;
   const deck = window.SessionUI?.activeDeck(),
     before = [...cards];
+  // Without its last card the only deck leaves the table too.
+  if (
+    cards.length === 1 &&
+    SessionUI.decks().length === 1 &&
+    !deck.failedEntries?.length &&
+    !deck.deferredEntries?.length
+  ) {
+    SessionUI.removeDeck(
+      deck,
+      t("main.removed", { name: CustomArt.nameOf(card) }),
+    ).catch(console.error);
+    return true;
+  }
   cards = cards.filter((c) => c !== card);
   // Removing a card may orphan tokens only that card produced
   if (card.section !== "tokens") pruneOrphanTokens();

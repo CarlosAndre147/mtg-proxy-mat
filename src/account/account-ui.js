@@ -66,6 +66,7 @@ window.AccountUI = (() => {
     for (const node of document.querySelectorAll('[data-account="enter"]'))
       node.hidden = !offered || !!account;
     $("account-open").hidden = !account;
+    $("account-open").disabled = false;
     $("help-account").hidden = !offered;
     const storage = $("help-storage");
     storage.dataset.i18n = account ? "account.storage" : "footer.storage";
@@ -196,7 +197,8 @@ window.AccountUI = (() => {
     try {
       answer = await (await request("")).json();
     } catch {
-      // Without an answer nothing is offered; asked again in a while.
+      // Without an answer the menu has nothing to show; asked again in a while.
+      if (!account) $("account-open").hidden = true;
       asked = false;
       return;
     }
@@ -274,7 +276,7 @@ window.AccountUI = (() => {
   setInterval(() => {
     if (!document.hidden && Date.now() - last >= QUIET) resume();
   }, QUIET / 4);
-  document.addEventListener("uilangchange", () => show());
+  document.addEventListener("uilangchange", () => offered && show());
   start();
   return { changed: () => later(), link };
 })();

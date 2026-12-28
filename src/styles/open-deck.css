@@ -8,7 +8,7 @@
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
-.review-workspace > :is(#controls, .workspace-empty, .status, .notice) {
+.review-workspace > :is(#controls, .status, .notice) {
   margin-top: calc(10 * var(--mm));
 }
 /* The bar stays while the cards go under it. It is the mat itself: the same
@@ -360,15 +360,6 @@ input#card-zoom {
     #review-empty
   ) {
   display: none;
-}
-.workspace-empty {
-  max-width: 60ch;
-  padding: 24px 0;
-  color: var(--muted);
-}
-.workspace-empty h2 {
-  margin-bottom: 6px;
-  color: var(--text);
 }
 .review-empty {
   padding: 24px 0;
