@@ -209,14 +209,15 @@ window.PlaySideMenus = (() => {
       under: true,
       focus: true,
       rows: () => [
-        ...["play-tokens", "play-redo", "play-restart"]
+        ...["play-tokens", "play-luck", "play-redo", "play-restart"]
           .map(hidden)
           .filter(Boolean)
           .map((el) => ({
             text: el.getAttribute("aria-label") || el.textContent.trim(),
             off: el.disabled,
-            act: () => el.click(),
+            act: () => (el.id === "play-luck" ? PlayLuck.menu(button) : el.click()),
           })),
+        now().step !== "opening" && { text: t("play.log"), key: "J", act: PlayLog.open },
         { rule: true },
         option("untap", t("play.autoUntap")),
         option("draw", t("play.autoDraw")),

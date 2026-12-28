@@ -4,6 +4,8 @@ window.PlayMoves = (() => {
   const now = () => PlayUI.game,
     act = (action, how) => PlayUI.act(action, how),
     zoneOf = (id) => PlayTable.zoneOf(id),
+    // What is done to one of the chosen is done to all of them.
+    all = (id) => PlayGroup.of(id),
     faceOf = (id) => PlayGame.faceOf(now(), now().cards[id]);
 
   // A spell waits on the stack; everything else goes straight to its place.
@@ -17,7 +19,7 @@ window.PlayMoves = (() => {
   const join = (id) => act({ type: "move", ids: [id], zone: "hand" });
   // The sideboard is changed before a game and only looked at during it.
   const sideboard = () => (now().step === "opening" ? PlaySwap.open() : PlayPiles.open("sideboard"));
-  const tap = (id) => act({ type: "tap", ids: [id] });
+  const tap = (id) => act({ type: "tap", ids: all(id) });
   const draw = (n = 1) => act({ type: "draw", n });
   // What a click, two taps or Enter do, which depends on where the card is.
   function main(id) {
@@ -35,16 +37,19 @@ window.PlayMoves = (() => {
   function send(id, zone, place, how) {
     const from = zoneOf(id);
     if (from === zone && zone !== "library") return;
-    act({ type: "move", ids: [id], zone, place }, how);
+    act({ type: "move", ids: all(id), zone, place }, how);
   }
   const canFlip = (id) => {
     const card = now().cards[id];
     return card.down || PlayGame.defOf(now(), card).faces.length > 1;
   };
-  const flip = (id) => canFlip(id) && act({ type: "flip", ids: [id] });
-  const down = (id) => act({ type: "down", ids: [id] });
-  const count = (id, kind, by) => act({ type: "count", ids: [id], kind, by });
-  const clone = (id) => act({ type: "create", of: id }, { from: { all: PlayTable.item(id)?.place } });
+  function flip(id) {
+    const ids = all(id).filter(canFlip);
+    if (ids.length) act({ type: "flip", ids });
+  }
+  const down = (id) => act({ type: "down", ids: all(id) });
+  const count = (id, kind, by) => act({ type: "count", ids: all(id), kind, by });
+  const clone = (id) => act({ type: "create", of: all(id) }, { from: { all: PlayTable.item(id)?.place } });
   const canAttach = (id) => /\b(Aura|Equipment|Fortification)\b/.test(faceOf(id).type);
   const shuffle = () => act({ type: "shuffle" });
   const turn = () => act({ type: "turn" });

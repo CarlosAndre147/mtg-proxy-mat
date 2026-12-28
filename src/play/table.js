@@ -9,7 +9,8 @@ window.PlayTable = (() => {
     S = "cubic-bezier(0.3, 0.7, 0.2, 1)",
     E = "cubic-bezier(0.2, 0, 0.1, 1)";
   // How long each movement takes, in ms (the table of them is in the notes of the design).
-  const TIME = { draw: 300, move: 280, shift: 220, back: 220, raise: 140, turn: 150, half: 110, fade: 140 },
+  const TIME = { draw: 300, move: 280, shift: 220, land: 190, raise: 140, turn: 150, half: 110, fade: 140 },
+    FALL = "cubic-bezier(0.45, 0, 0.8, 0.7)", // down to the table: it ends where it lands
     EACH = 55, // from one card to the next
     TOGETHER = 330, // the last one leaves at most this long after the first
     CROWD = 14; // more than these do not travel one by one
@@ -89,7 +90,8 @@ window.PlayTable = (() => {
     boxes.open = {
       ...boxes.spread,
       y: field.y + 8,
-      h: hand.y + hand.h - field.y - (how === "lying" ? 16 : 72),
+      w: field.w - (how === "lying" ? 44 : 0),
+      h: hand.y + hand.h - field.y - (how === "lying" ? 16 : 74),
       most: 240,
     };
   }
@@ -161,30 +163,49 @@ window.PlayTable = (() => {
     return item;
   }
   function remove(item) {
+    item.held = false;
+    clearTimeout(item.hides);
     clearTimeout(item.arrives);
     items.delete(item.id);
     item.el.remove();
   }
   // Sends a card to its place. Without time it is just there.
-  function put(item, place, { time = 0, wait = 0, over = 0, curve = S } = {}) {
+  // `lands` is one let go of, that comes down where it is left; `flies` one that crosses
+  // the table over the others.
+  function put(item, place, { time = 0, wait = 0, over = 0, curve = S, lands = false, flies = false } = {}) {
     const { el } = item,
       { style } = el,
       scale = place.w / BASE;
     clearTimeout(item.arrives);
     item.place = place;
+    if (item.air) (el.classList.remove(item.air), (item.air = null));
+    if (time && (lands || flies)) {
+      style.setProperty("--air", time + "ms");
+      style.setProperty("--wait", wait + "ms");
+      el.classList.add((item.air = lands ? "is-landing" : "is-flying"));
+    }
     const turning = Math.min(time, TIME.turn);
     style.transition = time
-      ? `translate ${time}ms ${curve} ${wait}ms, scale ${time}ms ${curve} ${wait}ms, rotate ${turning}ms ${S} ${wait}ms`
+      ? `translate ${time}ms ${curve} ${wait}ms, scale ${time}ms ${lands ? FALL : curve} ${wait}ms, rotate ${turning}ms ${S} ${wait}ms, transform ${turning}ms ${S}`
       : "none";
     style.translate = `${(place.x - BASE / 2).toFixed(2)}px ${(place.y - HIGH / 2).toFixed(2)}px`;
     style.rotate = place.r ? place.r + "deg" : "0deg";
     style.scale = scale.toFixed(4);
     if (item.scale !== scale) style.setProperty("--s", (item.scale = scale).toFixed(4));
-    if (over && time) {
-      style.zIndex = over;
-      item.arrives = setTimeout(() => (style.zIndex = item.place.z), wait + time);
+    if (item.leans) style.transform = lean(0, 0);
+    if ((over && time) || item.air || item.leans) {
+      style.zIndex = (time && over) || place.z;
+      item.arrives = setTimeout(() => arrived(item), wait + time);
     } else style.zIndex = place.z;
   }
+
+  function arrived(item) {
+    const { el } = item;
+    el.style.zIndex = item.place.z;
+    if (item.air) (el.classList.remove(item.air), (item.air = null));
+    if (item.leans) ((el.style.transform = ""), (item.leans = false));
+  }
+  const lean = (x, y) => `perspective(700px) rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
 
   /* ---- What a card shows ---- */
 
@@ -234,6 +255,10 @@ window.PlayTable = (() => {
     el.textContent = text;
     return el;
   };
+  // A number that has just changed is felt. The next click never waits for it.
+  function beat(el, from = 1.32) {
+    if (!calm.matches) el.animate([{ scale: from }, { scale: 1 }], { duration: 170, easing: S });
+  }
   // Only what differs from the print is written over it.
   function mark(item, now, zone, place) {
     const card = now.cards[item.id],
@@ -265,8 +290,11 @@ window.PlayTable = (() => {
     }
     const text = list.map((el) => el.className + el.textContent).join("|");
     if (item.marked !== text) {
+      const old = new Set([...item.marks.children].map((el) => el.className + el.textContent)),
+        here = item.marked !== undefined && item.el.dataset.in === zone;
       item.marked = text;
       item.marks.replaceChildren(...list);
+      if (here) for (const el of list) if (!old.has(el.className + el.textContent)) beat(el);
     }
     const label = PlayWords.card(now, item.id, zone);
     if (item.label !== label) item.el.setAttribute("aria-label", (item.label = label));
@@ -402,12 +430,13 @@ window.PlayTable = (() => {
           wait,
           // From the library the first to leave is the one on top.
           over: 5000 + (library ? movers.length - movers.indexOf(id) : movers.indexOf(id)),
+          ...(item.dropped ? fall(old, place) : { flies: movers.length <= CROWD }),
         });
       } else if (!same(old, place)) {
         const at = turners.length > 1 ? turners.indexOf(id) : -1;
         put(item, place, {
           time: TIME.shift,
-          over: item.dropped ? 5400 : 0,
+          ...(item.dropped && { over: 5400, ...fall(old, place) }),
           wait: at > 0 ? Math.round((at * 120) / turners.length) : 0,
         });
       }
@@ -419,6 +448,12 @@ window.PlayTable = (() => {
     PlayImages.ahead(now.seats[0].zones.library.slice(0, 8).map((id) => now.defs[now.cards[id].def]));
     return { movers };
   }
+  // Let go of, a card goes down as it goes to its place: the further, the longer.
+  const fall = (from, to) => ({
+    lands: true,
+    wait: 0,
+    time: TIME.land + Math.min(90, Math.hypot(from.x - to.x, from.y - to.y) * 0.12),
+  });
   const same = (a, b) => a && a.x === b.x && a.y === b.y && a.w === b.w && a.r === b.r && a.z === b.z;
 
   // Only the cards of the hand, when one of them is raised.
@@ -486,22 +521,88 @@ window.PlayTable = (() => {
 
   /* ---- Holding a card ---- */
 
-  function hold(id, place) {
+  // `others` go along, gathered under it.
+  function hold(id, place, others = []) {
     const item = items.get(id);
     if (!item) return null;
+    lift(item, 9000);
+    if (place) follow(id, place, true);
+    group = others.map((each) => items.get(each)).filter(Boolean);
+    group.forEach((each, i) => {
+      lift(each, 8999 - i);
+      const k = Math.min(i + 1, SEEN),
+        { style } = each.el;
+      // The further under, the later it follows.
+      style.transition = calm.matches
+        ? "none"
+        : `translate ${70 + k * 22}ms ease-out, scale 140ms ${S}, rotate 140ms ${S}`;
+      style.scale = (each.scale = place.w / BASE).toFixed(4);
+      style.setProperty("--s", each.scale.toFixed(4));
+      style.rotate = (place.r || 0) + (i % 2 ? -1 : 1) * k * 0.9 + "deg";
+      if (i >= SEEN) each.hides = setTimeout(() => (style.visibility = "hidden"), 200);
+    });
+    if (group.length) {
+      item.many = chip("play-chip is-held-many", group.length + 1);
+      item.el.append(item.many);
+      trail(place, group);
+    }
+    if (!calm.matches) carry(item);
+    return item;
+  }
+  const SEEN = 5; // how many show under the one that is held
+  let group = [];
+  function lift(item, z) {
     item.held = true;
     clearTimeout(item.arrives);
+    if (item.air) (item.el.classList.remove(item.air), (item.air = null));
     item.el.classList.add("is-held");
-    item.el.style.zIndex = 9000;
-    if (place) follow(id, place, true);
-    return item;
+    item.el.style.zIndex = z;
+  }
+  function trail({ x, y, w, r = 0 }, list) {
+    list.forEach((item, i) => {
+      const k = Math.min(i + 1, SEEN) * w,
+        at = { x: x + k * 0.045, y: y + k * 0.05, w, r, z: item.el.style.zIndex };
+      item.place = at;
+      item.el.style.translate = `${(at.x - BASE / 2).toFixed(1)}px ${(at.y - HIGH / 2).toFixed(1)}px`;
+    });
+  }
+  // Carried, a card leans towards where it goes, by how fast it goes, and is flat again when
+  // it stops. It is where the pointer is in the same frame: only the lean takes time, and it
+  // never goes past what the speed asks.
+  const LEAN = { most: 15, per: 10, ease: 75 }; // degrees; for each px in a ms; ms
+  function carry(item) {
+    let last = null,
+      x = 0,
+      y = 0;
+    const most = (n) => between(-LEAN.most, n * LEAN.per, LEAN.most);
+    const step = (now) => {
+      if (!item.held) return;
+      requestAnimationFrame(step);
+      const { place } = item;
+      if (last && now > last.now) {
+        const time = now - last.now,
+          k = 1 - Math.exp(-Math.min(time, 50) / LEAN.ease);
+        x += (most((last.y - place.y) / time) - x) * k;
+        y += (most((place.x - last.x) / time) - y) * k;
+        const flat = Math.abs(x) + Math.abs(y) < 0.05;
+        if (!flat || item.leans) {
+          item.leans = true;
+          // A card lying on its side leans on the table as the others do.
+          const turn = (place.r * Math.PI) / 180,
+            [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+          item.el.style.transform = flat ? lean(0, 0) : lean(x * cos + y * sin, y * cos - x * sin);
+        }
+      }
+      last = { x: place.x, y: place.y, now };
+    };
+    requestAnimationFrame(step);
   }
   // In the same frame as the pointer: only its size takes time to change.
   function follow(id, { x, y, w, r = 0 }, first) {
     const { el } = items.get(id),
       { style } = el;
     if (first) {
-      style.transition = calm.matches ? "none" : `scale 100ms ${S}, rotate 100ms ${S}`;
+      style.transition = calm.matches ? "none" : `scale 110ms ${S}, rotate 100ms ${S}`;
       style.scale = (w / BASE).toFixed(4);
       style.setProperty("--s", (w / BASE).toFixed(4));
       items.get(id).scale = w / BASE;
@@ -509,14 +610,22 @@ window.PlayTable = (() => {
     }
     style.translate = `${(x - BASE / 2).toFixed(1)}px ${(y - HIGH / 2).toFixed(1)}px`;
     items.get(id).place = { x, y, w, r, z: 9000 };
+    if (group.length && !first) trail({ x, y, w, r }, group.slice(0, SEEN));
   }
   function release(id) {
     const item = items.get(id);
     if (!item) return;
-    item.held = false;
-    item.dropped = true;
-    item.el.classList.remove("is-held");
-    item.el.style.zIndex = 5400;
+    trail(item.place, group);
+    item.many?.remove();
+    [item, ...group].forEach((each, i) => {
+      each.held = false;
+      each.dropped = true;
+      clearTimeout(each.hides);
+      each.el.classList.remove("is-held");
+      each.el.style.visibility = "";
+      each.el.style.zIndex = 5400 - i;
+    });
+    group = [];
   }
   // What the table would be with the card where the pointer is: the others make room and
   // the place it would take is drawn. Nothing of the game changes.
@@ -550,6 +659,7 @@ window.PlayTable = (() => {
 
   function clear() {
     for (const item of [...items.values()]) remove(item);
+    group = [];
     stage.replaceChildren();
     zones = new Map();
     size = raised = null;
@@ -576,6 +686,7 @@ window.PlayTable = (() => {
     bring,
     clear,
     marked,
+    beat,
     items,
     isCalm: () => calm.matches,
     boxes: () => boxes,

@@ -173,11 +173,232 @@
   line-height: 1;
 }
 
+/* What the last clicks gave or took, for a moment. */
+.play-life-by {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  translate: -50%;
+  color: var(--name);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  .play-life-by {
+    display: block;
+  }
+}
+
+/* ---- Several cards chosen ---- */
+
+/* It takes the place of the phases on a wide screen, of the turn on an upright one and of
+ * the hand on a phone lying down: what is under it is not used meanwhile. */
+.play-group {
+  position: absolute;
+  z-index: 3450;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+}
+.play-group b,
+.play-group span {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.play-group b {
+  margin: 0 10px 0 2px;
+}
+.play-group span {
+  margin-right: 12px;
+  color: var(--name);
+}
+.play-group span:empty {
+  display: none;
+}
+.play-group button:not(.icon-button) {
+  min-height: 44px;
+  padding: 0 12px;
+  border-color: transparent;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.play.has-group .play-phases {
+  visibility: hidden;
+}
+.play.is-dragging .play-group {
+  pointer-events: none;
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  .play-group {
+    top: 2px;
+    left: 50%;
+    translate: -50%;
+  }
+}
+@media (max-width: 999px) and (min-height: 501px) {
+  .play.has-group .play-turns {
+    visibility: hidden;
+  }
+  .play-group {
+    right: 12px;
+    bottom: calc(var(--peek) + var(--gap) + 4px);
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0;
+    width: var(--turns);
+    height: calc(var(--row) - 8px);
+  }
+  .play-group b,
+  .play-group span {
+    margin: 0;
+  }
+  .play-group b {
+    flex: 1 1 60px;
+  }
+  .play-group button:not(.icon-button) {
+    flex: 1 1 45%;
+    padding: 0 4px;
+  }
+  .play-group [data-group="move"] {
+    flex-basis: 100% !important;
+  }
+}
+@media (max-width: 760px) and (min-height: 501px) {
+  .play.has-group #play-hand-open {
+    visibility: hidden;
+  }
+  .play-group {
+    right: 6px;
+    bottom: calc(var(--peek) + 4px);
+    left: 6px;
+    flex-wrap: nowrap;
+    width: auto;
+    height: 44px;
+  }
+  .play-group button:not(.icon-button),
+  .play-group [data-group="move"] {
+    flex: none !important;
+    padding: 0 8px;
+  }
+  .play-group span {
+    margin-right: 6px;
+  }
+}
+@media (max-width: 411px) and (min-height: 501px) {
+  .play-group span {
+    display: none;
+  }
+}
+@media (max-width: 374px) and (min-height: 501px) {
+  .play-group b,
+  .play-group button:not(.icon-button) {
+    font-size: 13.5px;
+  }
+  .play-group button:not(.icon-button) {
+    min-width: 44px;
+    padding: 0 5px;
+  }
+}
+@media (max-height: 500px) {
+  .play-group {
+    right: var(--right);
+    bottom: 0;
+    left: var(--left);
+    justify-content: center;
+    height: calc(var(--peek) + 4px);
+    background: var(--mat) url(/img/mat-grain.webp) 0 0 / 512px 512px fixed;
+    background-blend-mode: overlay;
+  }
+  .play.is-dragging .play-group {
+    visibility: hidden;
+  }
+}
+@media (min-width: 1000px) and (max-width: 1199px) and (min-height: 501px) {
+  .play-group {
+    translate: calc(-50% - 24px);
+  }
+}
+/* The box drawn with the mouse. */
+.play-box {
+  position: absolute;
+  z-index: 1000;
+  border: 1.5px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  pointer-events: none;
+}
+.play.is-boxing {
+  cursor: crosshair;
+}
+
+/* ---- Coin and dice ---- */
+
+.play-roll {
+  position: absolute;
+  z-index: 3300;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.play-roll > div {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  filter: drop-shadow(0 6px 8px rgb(6 12 14 / 0.5));
+}
+.play-roll svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.play-roll b {
+  position: relative;
+  color: var(--ink);
+  font-size: 40px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.play-roll .is-20 b {
+  margin-top: 4px;
+  font-size: 27px;
+}
+.play-roll p {
+  padding: 5px 12px 4px;
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Beside the tokens where there is room; elsewhere it is in the menu. */
+@media (max-width: 760px), (min-width: 1000px) and (max-width: 1199px), (max-height: 500px) {
+  .play #play-luck {
+    display: none;
+  }
+}
+
 /* ---- The places printed on the mat ---- */
 
 .play-field,
 .play-hand {
   position: absolute;
+}
+.play-places {
+  display: contents;
 }
 .play-place {
   position: absolute;
@@ -464,7 +685,7 @@
     --pile: 92px;
     --place: 112px;
     --row: calc(var(--pile) * 1.397 + 34px);
-    --gap: 36px;
+    --gap: 52px;
     --low: calc(var(--row) + var(--gap) + var(--peek) + 10px);
     --turns: 176px;
   }
@@ -521,10 +742,7 @@
   .play[data-command="2"] .play-first .play-spot {
     width: 100%;
     aspect-ratio: auto;
-    height: calc((var(--first) - 4px) / 2 * 1.397);
-  }
-  .play[data-command="2"] .play-first .play-count {
-    top: calc((var(--first) - 4px) / 2 * 1.397 - 12px);
+    height: calc(var(--pile) * 1.397);
   }
   [data-zone="library"] {
     left: calc(12px + var(--first) + var(--between));
@@ -542,7 +760,7 @@
   /* Two cards there, side by side. */
   .play[data-command="2"] {
     --between: 10px;
-    --first: calc(var(--pile) * 2 + 4px);
+    --first: calc(var(--pile) * 2 + 8px);
   }
   .play-turns {
     right: 12px;
@@ -564,27 +782,81 @@
   }
 }
 @media (max-width: 760px) and (min-height: 501px) {
+  /* The places share the whole width by what their names take, and the turn has a line of
+   * its own over the hand. */
   .play {
-    --peek: 88px;
-    --pile: min(56px, var(--place) - 5px);
-    --place: calc((100vw - 24px - var(--turns) - 18px) / 4);
-    --between: 4px;
-    --turns: clamp(84px, 26vw, 98px);
-    --row: calc(var(--pile) * 1.397 + 28px);
-    --gap: 34px;
+    --peek: 86px;
+    --pile: 56px;
+    --between: 8px;
+    --row: calc(var(--pile) * 1.397 + 23px);
+    --gap: 58px;
+    --now: 84px;
+    --next: clamp(132px, 37vw, 176px);
   }
   .play[data-command="2"] {
-    --between: 4px;
-    --pile: 50px;
-    --turns: 86px;
-    --first: 94px;
-    --place: calc((100vw - 24px - var(--turns) - var(--first) - 14px) / 3);
+    --between: 8px;
+    --pile: min(56px, (100vw - 95px) / 5);
+    --side: 6px;
+  }
+  .play-places {
+    position: absolute;
+    right: var(--side, 12px);
+    bottom: calc(var(--peek) + var(--gap));
+    left: var(--side, 12px);
+    display: flex;
+    gap: var(--between);
+  }
+  .play-places .play-place {
+    position: relative;
+    inset: auto;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: var(--pile);
+  }
+  .play[data-command="2"] .play-first .play-spot {
+    width: calc(var(--pile) * 2 + 8px);
+  }
+  .play[data-command="2"] .play-first .play-count {
+    left: calc(50% + var(--pile) / 2 + 4px);
+  }
+  .play-turns,
+  .play #play-format {
+    right: 12px;
+    bottom: calc(var(--peek) + 4px);
+    left: 12px;
+    width: auto;
+    height: 44px;
+  }
+  .play-turns {
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .play-turns button {
+    pointer-events: auto;
+    white-space: nowrap;
+  }
+  #play-turn-now {
+    width: var(--now);
+  }
+  #play-next {
+    width: var(--next);
+  }
+  .play #play-format {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-inline: auto;
+    width: max-content;
+    min-width: 160px;
+    font-size: 15px;
   }
   /* Thinner here, inside what was already the margin of the cards. */
   .play-cloth {
     --edge: 5px;
     --corner: 10px;
-    inset: calc(var(--bar) + 6px) 3px calc(var(--low) + 1px);
+    inset: calc(var(--bar) + 6px) 3px var(--low);
   }
   .play-field {
     inset: calc(var(--bar) + 16px) 12px calc(var(--low) + 11px);
@@ -607,16 +879,19 @@
     left: 46px;
     grid-template-columns: 44px 48px 44px;
   }
-  .play .play-place-name {
+  .play .play-place .play-place-name {
     margin-top: 7px;
     font-size: 12px;
     line-height: 16px;
+    white-space: nowrap;
+    hyphens: manual;
   }
   .play-count {
     min-width: 24px;
     font-size: 13px;
   }
   .play-opening {
+    bottom: calc((var(--peek) - 46px) / 2);
     gap: 8px;
   }
   .play-opening button:not(.icon-button) {
@@ -707,7 +982,7 @@
     line-height: 18px;
   }
   .play-place.play-first {
-    top: 184px;
+    top: 190px;
     right: auto;
     left: 0;
     width: var(--left);
@@ -716,22 +991,22 @@
     width: 42px;
   }
   .play[data-command="2"] .play-first {
-    top: 180px;
+    top: 186px;
   }
   /* One under the other. */
   .play[data-command="2"] .play-first .play-spot {
     aspect-ratio: auto;
-    height: min(106px, 100vh - 286px);
+    height: min(132px, 100vh - 296px);
   }
   .play[data-command="2"] .play-first .play-count {
-    top: calc(min(106px, 100vh - 286px) - 19px);
+    top: calc(min(132px, 100vh - 296px) - 19px);
     left: 50%;
   }
   .play #play-format {
     top: 4px;
     right: 6px;
     width: calc(var(--right) - 12px);
-    height: 92px;
+    height: 88px;
     font-size: 13px;
   }
   .play-turns {
@@ -767,7 +1042,7 @@
   .play-cloth {
     --edge: 5px;
     --corner: 10px;
-    inset: 3px calc(var(--right) + 3px) calc(var(--peek) + 8px) calc(var(--left) + 3px);
+    inset: 3px calc(var(--right) + 3px) calc(var(--peek) + 8px) calc(var(--left) + 6px);
   }
   .play-field {
     inset: 13px calc(var(--right) + 13px) calc(var(--peek) + 18px) calc(var(--left) + 13px);
@@ -789,14 +1064,6 @@
 }
 /* The narrowest phones keep it in the menu. */
 @media (max-width: 359px) and (min-height: 501px) {
-  .play .play-place .play-place-name {
-    font-size: 11px;
-  }
-  .play[data-command="2"] {
-    --pile: 44px;
-    --turns: 80px;
-    --first: 84px;
-  }
   #play-restart {
     display: none;
   }
@@ -821,15 +1088,30 @@
 .is-hand-open #play-hand-open svg {
   rotate: 180deg;
 }
+/* Open, it is under the cards, where the thumb is. */
+@media (max-width: 999px) and (min-height: 501px) {
+  .play.is-hand-open #play-hand-open {
+    bottom: 8px;
+    left: calc(50% - 60px);
+    width: 120px;
+  }
+}
 .is-opening #play-hand-open {
   visibility: hidden;
 }
 @media (max-width: 999px) and (min-height: 501px) {
   #play-hand-open {
-    bottom: calc(var(--peek) - 10px);
+    bottom: var(--peek);
     left: calc(50% - 60px);
     width: 120px;
     height: 44px;
+  }
+}
+@media (max-width: 760px) and (min-height: 501px) {
+  #play-hand-open {
+    bottom: calc(var(--peek) + 4px);
+    left: calc(12px + var(--now) + (100vw - 24px - var(--now) - var(--next) - 64px) / 2);
+    width: 64px;
   }
 }
 @media (max-height: 500px) {

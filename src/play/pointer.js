@@ -5,8 +5,9 @@ window.PlayPointer = (() => {
     T = PlayTable,
     M = PlayMoves,
     TWICE = 230, // ms to know whether a second tap comes
+    LONG = 380, // ms of a finger still on a permanent, to choose it with others
     READ = 350, // a finger that stays longer on the hand only wanted to read the card
-    CONTROLS = "button, input, label, form, .play-panel, .play-menu, .play-note, .play-big";
+    CONTROLS = "button, input, label, form, .play-panel, .play-group, .play-menu, .play-note, .play-big";
   let press = null,
     waiting = null, // the first of two taps
     hover = null,
@@ -55,7 +56,7 @@ window.PlayPointer = (() => {
 
   function dropZone(x, y) {
     const boxes = T.boxes();
-    if (PlayPiles.has(x, y)) return null;
+    if (PlayPiles.has(x, y) || PlayLog.has(x, y)) return null;
     for (const [zone, box] of boxes.drops) if (inside(box, x, y, 6)) return zone;
     if (inside(boxes.hand, x, y, 4) || (y > boxes.H - 12 && x > boxes.hand.x && x < boxes.hand.x + boxes.hand.w))
       return "hand";
@@ -66,7 +67,7 @@ window.PlayPointer = (() => {
   function hostAt(x, y, id) {
     let best = null;
     for (const [each, item] of T.items) {
-      if (each === id || T.zoneOf(each) !== "battlefield" || PlayUI.game.cards[each].on === id) continue;
+      if (each === id || item.held || T.zoneOf(each) !== "battlefield" || PlayUI.game.cards[each].on === id) continue;
       const { x: cx, y: cy, w } = item.place;
       if (Math.abs(x - cx) < w * 0.42 && Math.abs(y - cy) < w * 0.6 && (!best || item.place.z > best.place.z))
         best = item;
@@ -79,7 +80,8 @@ window.PlayPointer = (() => {
       from = T.zoneOf(id),
       card = game.cards[id],
       zone = dropZone(x, y),
-      ids = [id];
+      ids = PlayGroup.of(id),
+      among = new Set(ids);
     if (!zone) return null;
     if (zone === "library") {
       const box = T.boxes().library;
@@ -91,7 +93,7 @@ window.PlayPointer = (() => {
     }
     if (zone === "hand") {
       const { hand } = game.seats[0].zones,
-        rest = hand.filter((each) => each !== id),
+        rest = hand.filter((each) => !among.has(each)),
         at = PlayLayout.handAt(rest, T.boxes().hand, x),
         { pitch, from: start } = PlayLayout.placeHand(rest, T.boxes().hand),
         place = !rest.length ? 0 : at < 0 ? (x < start ? 0 : rest.length) : at + (x > start + pitch * at ? 1 : 0);
@@ -99,9 +101,10 @@ window.PlayPointer = (() => {
     }
     if (zone !== "battlefield") return from === zone ? null : { zone, action: { type: "move", ids, zone } };
     const type = PlayGame.faceOf(game, card).type;
-    if (from !== "battlefield" && PlayCards.isSpell(type) && !card.down)
+    const spell = (each) => PlayCards.isSpell(PlayGame.faceOf(game, game.cards[each]).type) && !game.cards[each].down;
+    if (from !== "battlefield" && ids.every(spell))
       return { zone, action: from === "stack" ? null : { type: "move", ids, zone: "stack" } };
-    const host = !card.down && M.canAttach(id) && hostAt(x, y, id);
+    const host = ids.every((each) => !game.cards[each].down && M.canAttach(each)) && hostAt(x, y, id);
     if (host)
       return {
         zone,
@@ -116,7 +119,7 @@ window.PlayPointer = (() => {
         (x - field.x - view.x) / view.k + field.x,
         (y - field.y - view.y) / view.k + field.y,
       ),
-      before = drop.before === id ? next(id) : drop.before,
+      before = among.has(drop.before) ? next(drop.before, among) : drop.before,
       own = card.down ? 0 : PlayCards.rowOf(type),
       row = field.lanes === 2 ? (drop.lane ? own || 1 : 0) : drop.lane,
       list = game.seats[0].zones.battlefield;
@@ -128,14 +131,15 @@ window.PlayPointer = (() => {
         type: "move",
         ids,
         zone,
-        row: row === own ? null : row,
+        // Together, each one goes to the row of its type.
+        row: row === own || ids.length > 1 ? null : row,
         place: before ? list.indexOf(before) : undefined,
       },
     };
   }
-  function next(id) {
+  function next(id, among) {
     const list = PlayUI.game.seats[0].zones.battlefield;
-    return list[list.indexOf(id) + 1] || null;
+    return list.slice(list.indexOf(id) + 1).find((each) => !among.has(each)) || null;
   }
 
   /* ---- Dragging ---- */
@@ -152,7 +156,7 @@ window.PlayPointer = (() => {
     if (!item) return void (press = null);
     const old = item.place,
       field = (T.laid()?.size.w || boxes.field.card) * T.view.k,
-      w = Math.max(T.zoneOf(id) === "battlefield" && !pick ? old.w : 0, field, press.touch ? 92 : 84) * 1.04;
+      w = Math.max(T.zoneOf(id) === "battlefield" && !pick ? old.w : 0, field, press.touch ? 92 : 84) * 1.07;
     press.dragging = true;
     press.w = w;
     press.r = T.zoneOf(id) === "battlefield" && !pick ? old.r : 0;
@@ -164,7 +168,8 @@ window.PlayPointer = (() => {
     T.raise(null);
     T.unfold(false);
     root.classList.add("is-dragging");
-    T.hold(id, { x: e.clientX + press.dx, y: e.clientY + press.dy, w, r: press.r });
+    const others = pick ? [] : PlayGroup.of(id).filter((each) => each !== id);
+    T.hold(id, { x: e.clientX + press.dx, y: e.clientY + press.dy, w, r: press.r }, others);
     move(e);
   }
   let target = null,
@@ -242,13 +247,21 @@ window.PlayPointer = (() => {
     const now = performance.now(),
       { time, x, y } = lastClick;
     lastClick = { time: now, x: e.clientX, y: e.clientY };
+    if (joins(id, e)) return PlayGroup.toggle(id);
     if (PlayUI.game.step === "opening" && T.zoneOf(id) === "hand") return PlayOpening.choose(id) || undefined;
     // The second click of a double one would play the next card, which has just come under it.
     if (T.zoneOf(id) === "hand" && now - time < 320 && Math.hypot(e.clientX - x, e.clientY - y) < 6) return;
     M.main(id);
   }
+  // Shift or Ctrl and a click choose one more.
+  const joins = (id, e) =>
+    (e.shiftKey || e.ctrlKey || e.metaKey) &&
+    PlayUI.game.step === "play" &&
+    ["battlefield", "hand", "stack"].includes(T.zoneOf(id));
   function tap(id, e) {
     const zone = T.zoneOf(id);
+    // With some already chosen, a tap adds another or leaves one out.
+    if (PlayGroup.size && PlayGroup.zone === zone) return PlayGroup.toggle(id);
     if (PlayUI.game.step === "opening" && zone === "hand") return PlayOpening.choose(id) || PlayBig.show(id);
     if (["library", "graveyard", "exile"].includes(zone)) return M.main(id);
     if (zone === "sideboard" && !PlayUI.game.cards[id].companion) return M.main(id);
@@ -282,8 +295,8 @@ window.PlayPointer = (() => {
     else if (PlayNote.kind() === "aim") PlayNote.close();
   }
   function aimAt(id) {
-    const who = aim;
-    if (id && id !== who && T.zoneOf(id) === "battlefield") PlayUI.act({ type: "attach", ids: [who], to: id });
+    const who = PlayGroup.of(aim);
+    if (id && !who.includes(id) && T.zoneOf(id) === "battlefield") PlayUI.act({ type: "attach", ids: who, to: id });
     setAim(null);
   }
 
@@ -307,13 +320,16 @@ window.PlayPointer = (() => {
     true,
   );
   root.addEventListener("pointerdown", (e) => {
-    spent = PlayBig.isOpen() || (PlayMenu.isOpen() && !e.target.closest(".play-menu"));
+    spent = PlayBig.isOpen() || (PlayMenu.isOpen() && !e.target.closest(".play-menu, .play-note"));
     if (spent) {
       PlayBig.close() || PlayMenu.close();
       return e.preventDefault();
     }
     const pick = e.target.closest("[data-pick]");
-    if (e.button || (e.target.closest(CONTROLS) && !(pick && e.pointerType === "mouse"))) return;
+    // The middle button only moves what was brought closer.
+    const pans = e.button === 1 && T.view.k > 1 && !e.target.closest(CONTROLS);
+    if (pans) e.preventDefault();
+    if ((e.button && !pans) || (e.target.closest(CONTROLS) && !(pick && e.pointerType === "mouse"))) return;
     if (PlayUI.isBusy()) return;
     const touch = e.pointerType !== "mouse";
     if (touch) {
@@ -321,10 +337,11 @@ window.PlayPointer = (() => {
       if (fingers.size === 2 && !press?.dragging) return startPinch();
       if (fingers.size > 1) return;
     }
-    const id = pick ? pick.dataset.pick : cardAt(e);
+    const id = pick ? pick.dataset.pick : pans ? null : cardAt(e);
     press = {
       id,
       pick,
+      pans,
       touch,
       x: e.clientX,
       y: e.clientY,
@@ -339,7 +356,21 @@ window.PlayPointer = (() => {
     }
     if (touch && press.zone === "hand" && id && PlayUI.game.step === "play" && !T.isOpen)
       press.timer = setTimeout(() => T.raise(id), 130);
+    else if (
+      touch &&
+      id &&
+      PlayUI.game.step === "play" &&
+      (press.zone === "battlefield" || (press.zone === "hand" && T.isOpen))
+    )
+      press.timer = setTimeout(choose, LONG);
   });
+  // Held still, the finger has chosen the card. It can go on and drag it, with the others.
+  function choose() {
+    const { id } = press;
+    press.chose = true;
+    if (waiting) (clearTimeout(waiting.timer), pressed(waiting.id, false), (waiting = null));
+    if (!PlayGroup.has(id)) PlayGroup.toggle(id);
+  }
   root.addEventListener("pointermove", (e) => {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, e);
     if (pinch) return movePinch();
@@ -376,7 +407,13 @@ window.PlayPointer = (() => {
       return start(e);
     }
     press.moved = true;
-    if (!press.id && T.view.k > 1) pan(e);
+    if (press.id) return;
+    if (press.touch || press.pans) return void (T.view.k > 1 && pan(e));
+    // With the mouse, from the empty cloth, a box around those to choose.
+    if (press.boxes ?? (press.boxes = PlayUI.game.step === "play" && press.zone === "battlefield" && !aim)) {
+      PlayGroup.frame(press, { x: e.clientX, y: e.clientY }, e.shiftKey || e.ctrlKey || e.metaKey);
+      root.classList.add("is-boxing");
+    }
   });
   function end(e, cancelled) {
     fingers.delete(e.pointerId);
@@ -388,23 +425,30 @@ window.PlayPointer = (() => {
     if (!press || e.pointerId !== press.pointer) return;
     clearTimeout(press.timer);
     if (press.dragging) return stop(e, cancelled);
-    const { id, pick, touch, moved, browsing, zone, time } = press,
+    const { id, pick, touch, moved, browsing, zone, time, chose, boxes, pans } = press,
       reading = browsing || (T.raised && performance.now() - time > READ);
     press = null;
+    if (boxes) unbox();
     if (touch && T.raised) T.raise(null);
-    if (cancelled || pick || moved) return;
+    if (cancelled || pick || moved || chose || pans) return;
     if (aim) return aimAt(id);
     if (touch && reading) return;
     if (id) return touch ? tap(id, e) : click(id, e);
+    if (PlayGroup.clear()) return;
     if (T.isOpen) return T.unfold(false);
     if (zone === "library") M.draw();
     else if (zone === "graveyard" || zone === "exile") PlayPiles.open(zone);
+  }
+  function unbox() {
+    PlayGroup.unframe();
+    root.classList.remove("is-boxing");
   }
   root.addEventListener("pointerup", (e) => end(e, false));
   root.addEventListener("pointercancel", (e) => end(e, true));
   root.addEventListener("pointerleave", () => !press && setHover(null));
   function cancel() {
     if (press?.dragging) stop(null, true);
+    if (press?.boxes) unbox();
     press = pinch = null;
     fingers.clear();
     setAim(null);
@@ -476,7 +520,17 @@ window.PlayPointer = (() => {
   root.addEventListener(
     "wheel",
     (e) => {
-      if (!e.ctrlKey) return;
+      const { view } = T;
+      if (!e.ctrlKey) {
+        // What was brought closer is gone through with the wheel.
+        if (view.k === 1 || PlayUI.game.step !== "play" || e.target.closest(".play-panel, .play-menu")) return;
+        e.preventDefault();
+        return zoom(view.k, 0, 0, {
+          ...view,
+          x: view.x - (e.shiftKey ? e.deltaY : e.deltaX),
+          y: view.y - (e.shiftKey ? 0 : e.deltaY),
+        });
+      }
       e.preventDefault();
       if (PlayUI.game.step === "play") zoom(T.view.k * Math.exp(-e.deltaY / 300), e.clientX, e.clientY);
     },

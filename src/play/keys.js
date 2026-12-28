@@ -12,7 +12,7 @@ window.PlayKeys = (() => {
     const id = byKeys()
       ? document.activeElement.dataset.card
       : PlayPointer.hover || document.activeElement?.dataset?.pick || null;
-    return id && T.zoneOf(id) ? id : null;
+    return id && T.zoneOf(id) ? id : PlayGroup.list()[0] || null;
   };
   const inField = (id) => T.zoneOf(id) === "battlefield";
 
@@ -34,6 +34,7 @@ window.PlayKeys = (() => {
     y: (id) => M.send(id, "library", "top"),
     z: (id) => M.send(id, "library", "bottom"),
     m: (id) => PlayCardMenu.open(id, null, true),
+    w: (id) => inField(id) && PlayGroup.toggle(id),
   };
   const TABLE = {
     d: () => M.draw(),
@@ -48,6 +49,8 @@ window.PlayKeys = (() => {
     "+": () => PlayUI.act({ type: "life", by: 1 }),
     "=": () => PlayUI.act({ type: "life", by: 1 }),
     "-": () => PlayUI.act({ type: "life", by: -1 }),
+    r: () => PlayLuck.roll(),
+    j: () => PlayLog.open(),
     "?": () => PlaySideMenus.keys(),
   };
   const boxOf = (zone) => T.boxes()[zone];
@@ -61,6 +64,8 @@ window.PlayKeys = (() => {
     ["L", t("play.key.libraryMenu")],
     ["X", t("play.tokens")],
     ["+ \u2212", t("play.life")],
+    ["R", t("play.again")],
+    ["J", t("play.log")],
     ["Ctrl Z", t("play.undo")],
     ["Ctrl Shift Z", t("play.redo")],
     ["Enter", t("play.play")],
@@ -71,6 +76,8 @@ window.PlayKeys = (() => {
     ["Shift C", t("play.key.counterOff")],
     ["A", t("play.attach")],
     ["K", t("play.clone")],
+    ["W", t("play.several")],
+    ["Ctrl A", t("play.key.all")],
     ["B", PlayWords.zone("battlefield")],
     ["H", PlayWords.zone("hand")],
     ["G", PlayWords.zone("graveyard")],
@@ -146,11 +153,16 @@ window.PlayKeys = (() => {
       e.stopImmediatePropagation();
       return e.shiftKey || /y/i.test(e.key) ? PlayUI.redo() : PlayUI.undo();
     }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && /^a$/i.test(e.key) && !typing) {
+      e.preventDefault();
+      if (PlayUI.game.step === "play" && !PlayMenu.isOpen()) PlayGroup.set(PlayUI.game.seats[0].zones.battlefield);
+      return;
+    }
     if (e.key === "Escape") {
       if (PlayPointer.isAiming()) PlayPointer.aim(null);
       else if (PlayPointer.isDragging()) PlayPointer.cancel();
-      else if (!PlayBig.close() && !PlayMenu.close() && !PlaySwap.close() && PlayPiles.isOpen()) PlayPiles.close();
-      else if (T.isOpen) T.unfold(false);
+      else if (!PlayBig.close() && !PlayMenu.close() && !PlaySwap.close() && !PlayPiles.close() && !PlayLog.close())
+        T.isOpen ? T.unfold(false) : PlayGroup.clear();
       return e.preventDefault();
     }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || PlayUI.isBusy()) return;

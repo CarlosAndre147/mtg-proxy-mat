@@ -142,6 +142,7 @@ window.PlayUI = (() => {
     T.measure();
     if (still || record.length || record.game.step === "play" || T.isCalm()) T.draw(record.game, { still: true });
     else await arrive();
+    live = true;
     PlayKeys.rove();
     root.focus({ preventScroll: true });
     if (other) PlayNote.show(t("play.otherDeck"), { button: t("play.restart"), act: restart, stay: true });
@@ -171,7 +172,9 @@ window.PlayUI = (() => {
       },
       { still: true },
     );
-    await T.shuffle();
+    // Nothing moves before the table has been painted once.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    if (mine === scene) await T.shuffle();
     if (mine !== scene) return;
     busy = false;
     T.draw(game);
@@ -189,6 +192,7 @@ window.PlayUI = (() => {
     };
     PlayPiles.close({ quiet: true });
     PlaySwap.close({ quiet: true });
+    PlayLog.close({ quiet: true });
     PlayMenu.close();
     PlayBig.close();
     back();
@@ -203,7 +207,10 @@ window.PlayUI = (() => {
     PlayBig.close();
     PlayNote.close();
     scene++;
-    busy = false;
+    busy = live = false;
+    PlayLog.close({ quiet: true });
+    PlayLuck.clear();
+    PlayGroup.clear();
     record = deck = dealt = null;
     T.clear();
     delete html.dataset.play;
@@ -229,6 +236,7 @@ window.PlayUI = (() => {
       said = (what) => told.find((each) => each.what === what);
     busy = false;
     refresh();
+    PlayLog.note(record, told, before);
     save();
     if (said("mulligan") || said("deal")) {
       busy = true;
@@ -245,6 +253,7 @@ window.PlayUI = (() => {
       T.draw(record.game, { from: how.from || fromList(told), gone: goneOf(told) });
       if (said("shuffle") || told.some((each) => each.tuck)) T.shuffle();
     }
+    PlayGroup.sync();
     PlayKeys.rove();
     PlayPiles.render();
     if (said("empty")) PlayNote.show(t("play.noMore"));
@@ -275,8 +284,10 @@ window.PlayUI = (() => {
     save();
     T.raise(null);
     T.draw(record.game);
+    PlayGroup.sync();
     PlayKeys.rove();
     PlayPiles.render();
+    PlayLog.render();
     PlayMenu.render();
   }
   const undo = () => record?.canUndo && go(record.undo);
@@ -296,13 +307,14 @@ window.PlayUI = (() => {
         .map((id) => PlayWords.nameOf(game, id))
         .join(", ");
     const text = told
-      .map(({ what, ids = [], n, to, zone }) => {
+      .map(({ what, ids = [], n, to, zone, sides, results }) => {
         if (what === "draw") return `${t("play.key.draw")}, ${names(ids)}`;
         if (what === "move" || what === "mill") return `${names(ids)}, ${PlayWords.zone(zone)}`;
         if (what === "tap") return `${names(ids)}, ${t("play.isTapped")}`;
         if (what === "untap") return `${names(ids)}, ${t("play.untap")}`;
         if (what === "turn") return t("play.turnN", { n });
         if (what === "life") return `${t("play.life")} ${to}`;
+        if (what === "roll") return PlayLuck.say(sides, results[0]);
         if (what === "create") return `${t("play.tokens")}, ${names(ids)}`;
         return "";
       })
@@ -313,14 +325,46 @@ window.PlayUI = (() => {
 
   /* ---- The numbers around the cards ---- */
 
-  const write = (el, text) => el.textContent !== String(text) && (el.textContent = text);
+  // A number that changes is felt, from the side it comes from.
+  function write(el, text) {
+    const old = el.textContent;
+    if (old === String(text)) return false;
+    el.textContent = text;
+    return old !== "" && !T.isCalm() && live;
+  }
+  let live = false; // false while a game is only being put on the table
+  let gained = null; // the life that went by in the last clicks
+  function lifeMoved(old, now) {
+    const up = now > old,
+      number = $id("play-life-now").firstChild;
+    number.animate(
+      [
+        { translate: `0 ${up ? 34 : -34}%`, opacity: 0.3 },
+        { translate: "0 0", opacity: 1 },
+      ],
+      {
+        duration: 150,
+        easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+      },
+    );
+    const sum = (gained?.isConnected ? gained.sum : 0) + now - old;
+    gained?.remove();
+    if (!sum) return;
+    gained = PlayMenu.make("span", "play-life-by", (sum > 0 ? "+" : "\u2212") + Math.abs(sum));
+    gained.sum = sum;
+    gained.setAttribute("aria-hidden", "true");
+    root.querySelector(".play-life").append(gained);
+    const mine = gained;
+    mine.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], 1400).onfinish = () => mine.remove();
+  }
   function refresh() {
     const { game } = record,
       [seat] = game.seats;
     for (const zone of ["library", "graveyard", "exile"]) {
       const n = seat.zones[zone].length,
         place = root.querySelector(`.play-place[data-zone="${zone}"]`);
-      write(place.querySelector(".play-count"), n || "");
+      const count = place.querySelector(".play-count");
+      if (write(count, n || "")) T.beat(count, 1.18);
       place.classList.toggle("is-empty", !n);
       place.lastElementChild.setAttribute("aria-label", `${PlayWords.zone(zone)}, ${n}`);
     }
@@ -342,7 +386,9 @@ window.PlayUI = (() => {
     place.classList.toggle("is-empty", !others);
     place.lastElementChild.setAttribute("aria-label", `${PlayWords.zone("sideboard")}, ${others}`);
     root.querySelector('[data-zone="command"]').classList.toggle("is-empty", !ids.length);
-    write($id("play-life-now").firstChild, seat.life);
+    const life = $id("play-life-now").firstChild,
+      had = Number(life.textContent);
+    if (write(life, seat.life)) lifeMoved(had, seat.life);
     $id("play-life-now").setAttribute("aria-label", `${t("play.life")} ${seat.life}`);
     write($id("play-turn-now"), t("play.turnN", { n: Math.max(1, game.turn) }));
     write($id("play-hand-open").lastElementChild, seat.zones.hand.length);
@@ -455,6 +501,7 @@ window.PlayUI = (() => {
   press("play-restart", restart);
   press("play-next", () => PlayMoves.turn());
   press("play-tokens", PlaySideMenus.tokens);
+  press("play-luck", PlayLuck.menu);
   press("play-more", PlaySideMenus.more);
   press("play-life-now", PlaySideMenus.life);
   press("play-turn-now", PlaySideMenus.phases);
@@ -492,7 +539,13 @@ window.PlayUI = (() => {
     clearTimeout(turning);
     turning = setTimeout(keep, 300);
   });
-  document.addEventListener("uilangchange", () => record && refresh());
+  // The places are as wide as their names.
+  document.addEventListener("uilangchange", () => {
+    if (!record) return;
+    refresh();
+    T.measure();
+    T.draw(record.game, { still: true });
+  });
 
   const it = {
     get game() {
@@ -506,6 +559,7 @@ window.PlayUI = (() => {
     act,
     undo,
     redo,
+    goTo: (n) => record && go(() => record.goTo(n)),
     restart,
     tokens: () => tokens && merge(tokens),
     findTokens,

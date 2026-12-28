@@ -81,8 +81,70 @@ window.PlaySwap = (() => {
       if (wanted.length !== list.children.length || wanted.some((el, i) => el !== list.children[i]))
         list.replaceChildren(...(wanted.length ? wanted : [make("p", "", t("play.zoneEmpty"))]));
     }
-    panel.querySelector(".play-swap-back").hidden = !Object.values(swaps).some(Boolean);
+    panel.querySelector(".play-swap-back").disabled = !Object.values(swaps).some(Boolean);
   }
+  /* The cards of both sides have one size, the largest at which all of them are seen, and
+   * the screen is shared by how many kinds each side has. Below the least they are read at,
+   * the lists scroll. */
+  const GAP = 10,
+    PAD = 16, // at the sides of each list
+    MOST = 290,
+    // What the name of each side takes with the button beside it.
+    HEADS = [400, 236];
+  const rowsOf = (n, across) => Math.max(1, Math.ceil(n / across)),
+    spanOf = (across, w) => across * (w + GAP) - GAP + PAD * 2;
+  function share(W, H, [a, b]) {
+    const least = H < 360 ? 84 : 104,
+      both = b !== undefined,
+      all = [];
+    const add = (one, two) => {
+      const across = one + two,
+        rows = Math.max(rowsOf(a, one), two && rowsOf(b, two)),
+        wide = (W - PAD * (two ? 4 : 2) - GAP * (across - (two ? 2 : 1))) / across,
+        high = (H - GAP * (rows - 1)) / rows / PlayLayout.TALL,
+        w = Math.min(MOST, wide, high);
+      if (wide < least || (two && spanOf(two, wide) < HEADS[1])) return;
+      // Of two that are as large, the one that leaves both sides equally full.
+      all.push({ w, wide: Math.min(MOST, wide), one, two, rows, uneven: two ? Math.abs(a / one - b / two) : 0 });
+    };
+    for (let one = 1; one <= Math.max(a, 3); one++)
+      if (!both) add(one, 0);
+      else for (let two = 1; two <= Math.max(b, 3); two++) add(one, two);
+    const best = (list, by) => list.reduce((x, y) => (by(y) > by(x) ? y : x));
+    const whole = all.filter(({ w }) => w >= least);
+    if (whole.length) {
+      const { w } = best(whole, (each) => each.w);
+      return best(
+        whole.filter((each) => each.w > w - 0.5),
+        (each) => -each.uneven,
+      );
+    }
+    // Not all of them are seen: small enough, and the longest list as short as it can be.
+    const long = best(all, ({ rows, uneven }) => -rows - uneven / 1000);
+    return { ...long, w: long.wide, long: true };
+  }
+  let scrolls = false;
+  function fit() {
+    if (!panel) return;
+    const lists = Object.values(columns).filter(({ box }) => box.offsetWidth),
+      H = lists[0].list.clientHeight - 28,
+      { w, one, two, rows, long } = share(
+        panel.querySelector(".play-swap-sides").clientWidth,
+        H,
+        lists.map(({ tiles }) => tiles.size),
+      ),
+      { style } = panel;
+    scrolls = !!long;
+    style.setProperty("--tile", Math.floor(w * 10) / 10 + "px");
+    style.setProperty("--sides", two ? `${spanOf(one, w)}fr ${spanOf(two, w)}fr` : "1fr");
+    // What is left of the height goes over and under them.
+    const rest = long ? 0 : (H - rows * w * PlayLayout.TALL - (rows - 1) * GAP) / 2;
+    style.setProperty("--top", Math.max(0, Math.floor(rest)) + "px");
+    lists.forEach(({ list }, i) => list.style.setProperty("--across", i ? two : one));
+    style.setProperty("--second", (lists[1]?.box.offsetWidth || 0) + "px");
+  }
+  addEventListener("resize", fit);
+
   // One copy goes to the other side, seen on its way there.
   function cross(from, zone) {
     const { kind: key } = from.dataset,
@@ -92,6 +154,9 @@ window.PlaySwap = (() => {
       picture = from.firstChild.cloneNode(true);
     swaps = { ...swaps, [key]: (swaps[key] || 0) + WAYS[zone] };
     render();
+    // They keep their size while they fit.
+    const { list } = columns[to];
+    if (list.offsetWidth && (scrolls || list.scrollHeight > list.clientHeight + 1)) fit();
     if (!from.isConnected) (columns[zone].list.children[at] || columns[zone].list.lastChild).focus?.();
     // On a phone the other side is behind its name.
     const there = columns[to].tiles.get(key).getBoundingClientRect(),
@@ -117,6 +182,7 @@ window.PlaySwap = (() => {
     panel.dataset.shows = zone;
     for (const tab of panel.querySelectorAll("[data-show]"))
       tab.setAttribute("aria-pressed", String(tab.dataset.show === zone));
+    fit();
   };
   function open() {
     if (panel || now().step !== "opening") return;
@@ -150,9 +216,10 @@ window.PlaySwap = (() => {
     both.append(column("library"), column("sideboard"));
     panel.append(head, both);
     root.append(panel);
-    show("sideboard");
+    panel.dataset.shows = "sideboard";
     render();
-    if (matchMedia("(pointer: fine)").matches) columns.sideboard.list.firstChild.focus?.({ preventScroll: true });
+    show("sideboard");
+    if (matchMedia("(pointer: fine)").matches) columns.sideboard.list.firstChild?.focus?.({ preventScroll: true });
     BackStep.opened(layer);
   }
   function close({ quiet = false } = {}) {

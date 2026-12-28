@@ -15,6 +15,7 @@
     SIZES = 14,
     GAP = 0.12, // between cards, in widths
     ROOMY = 0.42, // enough for a turned card not to touch the next
+    APART = 8, // px between two cards of the first place
     FAN = 0.17, // what shows of each card of a pile of equals
     // Over what: the mat, then the piles, the hand and what is on its way.
     OVER = { field: 100, stack: 700, piles: 1100, hand: 2000, raised: 2900, spread: 3000 };
@@ -78,15 +79,16 @@
       ? [{ piles: rows[0] }, { piles: [...rows[2], ...rows[1]], split: rows[2].length }]
       : rows.map((piles) => ({ piles }));
 
-  const heightOf = (lines, w) => lines * w * TALL + (lines - 1) * w * 0.1;
+  const RISE = 0.135, // what each one attached shows over its host, in heights
+    heightOf = (lines, w, up = 0) => (lines + up * RISE) * w * TALL + (lines - 1) * w * 0.1;
   function fits(lanes, w, field) {
     const lines = lanes.reduce((n, lane) => n + linesOf(lane.piles, roomOf(field, w)).length, 0);
-    return heightOf(lines, w) <= field.h;
+    return heightOf(lines, w, field.up) <= field.h;
   }
   // `was` is the size in use. It only grows back when there is room to spare, so that the
   // table does not breathe with every card.
   function sizeFor(lanes, field, was) {
-    const largest = Math.min(field.card, field.h / heightOf(lanes.length, 1)),
+    const largest = Math.min(field.card, field.h / heightOf(lanes.length, 1, field.up)),
       width = (i) => largest * STEP ** i,
       least = (i) => width(i) < field.least;
     let i = 0;
@@ -131,7 +133,7 @@
     });
   }
 
-  function placeField(game, field, { seat = 0, was = null } = {}) {
+  function placeField(game, box, { seat = 0, was = null } = {}) {
     const places = new Map(),
       hanging = new Map();
     for (const id of game.seats[seat].zones.battlefield) {
@@ -140,15 +142,20 @@
       if (!hanging.has(on)) hanging.set(on, []);
       hanging.get(on).push(id);
     }
-    const lanes = lanesOf(pilesOf(game, seat, hanging), field.lanes),
+    const many = (id) => (hanging.get(id) || []).reduce((n, each) => n + 1 + many(each), 0),
+      piles = pilesOf(game, seat, hanging),
+      // Over the first row there is room for what its cards carry.
+      field = { ...box, up: Math.max(0, ...(piles.find((row) => row.length)?.map(([id]) => many(id)) || [])) };
+    const lanes = lanesOf(piles, field.lanes),
       size = sizeFor(lanes, field, was),
       { w } = size,
       h = w * TALL,
-      rows = squeeze(lanes, w, field),
+      rise = field.up * RISE * h,
+      rows = squeeze(lanes, w, { ...field, h: field.h - rise }),
       lines = rows.reduce((n, row) => n + row.length, 0),
       // The lanes keep to the edges, with what is left of the height between them.
-      pitch = lines > 1 ? Math.min((field.h - h) / (lines - 1), h * 1.45) : 0,
-      top = field.y + (field.h - (pitch * (lines - 1) + h)) / 2 + h / 2;
+      pitch = lines > 1 ? Math.min((field.h - rise - h) / (lines - 1), h * 1.45) : 0,
+      top = field.y + rise + (field.h - rise - (pitch * (lines - 1) + h)) / 2 + h / 2;
     let n = 0;
     const where = [];
     rows.forEach((row, lane) =>
@@ -189,7 +196,7 @@
       const base = places.get(host);
       (hanging.get(host) || []).forEach((id, i) => {
         const card = game.cards[id],
-          up = 0.135 * (i + 1);
+          up = RISE * (i + 1);
         places.set(id, {
           x: base.x + w * 0.07 * (i + 1),
           y: base.y - h * up,
@@ -293,15 +300,20 @@
     const places = new Map(),
       n = ids.length;
     if (box.h > box.w * TALL * 1.15) {
-      const h = box.w * TALL,
-        down = n > 1 ? (box.h - h) / (n - 1) : 0;
+      const h = Math.min(box.w * TALL, (box.h - APART * (n - 1)) / n);
       ids.forEach((id, i) =>
-        places.set(id, { x: box.x + box.w / 2, y: box.y + h / 2 + down * i, w: box.w, r: 0, z: OVER.piles + i }),
+        places.set(id, {
+          x: box.x + box.w / 2,
+          y: box.y + h / 2 + (h + APART) * i,
+          w: h / TALL,
+          r: 0,
+          z: OVER.piles + i,
+        }),
       );
       return places;
     }
     const w = box.h / TALL,
-      pitch = n > 1 ? Math.min(w * 1.06, (box.w - w) / (n - 1)) : 0;
+      pitch = n > 1 ? Math.min(w + APART, (box.w - w) / (n - 1)) : 0;
     ids.forEach((id, i) =>
       places.set(id, { x: box.x + w / 2 + pitch * i, y: box.y + box.h / 2, w, r: 0, z: OVER.piles + i }),
     );

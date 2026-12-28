@@ -103,6 +103,9 @@
   min-height: 38px;
   padding-left: 10px;
 }
+.play-steps > span {
+  padding-right: 14px;
+}
 .play-steps b {
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -377,6 +380,66 @@
   }
 }
 
+/* ---- Everything that was done ---- */
+
+.play-panel.is-log {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.play-log {
+  margin: 0;
+  padding: 0 8px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  list-style: none;
+}
+.play-log-turn {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 12px 10px 5px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.play-log button {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-color: transparent;
+  background: none;
+  color: var(--ink);
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.play-log button[aria-current] {
+  box-shadow: inset 2px 0 0 var(--accent);
+  font-weight: 700;
+}
+/* Undone, and still there to do again. */
+.play-log button.is-undone {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.play-log-none {
+  padding: 12px 10px;
+}
+@media (hover: hover) {
+  .play-log button:hover {
+    background: var(--hover, rgb(127 127 127 / 0.14));
+  }
+}
+@media (pointer: coarse) {
+  .play-log button {
+    min-height: 44px;
+  }
+}
+
 /* ---- Changing cards with the sideboard ---- */
 
 .play-swap {
@@ -384,17 +447,21 @@
   z-index: 6000;
   inset: var(--bar) 0 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   box-shadow: var(--lifted);
   animation: play-rise 0.16s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
+/* The buttons are in the line of the names, each at the end of one side. */
 .play-swap header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  min-height: 60px;
-  padding: 6px 16px;
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  right: 16px;
+}
+.play-swap .play-swap-back {
+  position: absolute;
+  right: var(--second, 0px);
+  white-space: nowrap;
 }
 .play-swap header .segmented {
   display: none;
@@ -405,7 +472,7 @@
 }
 .play-swap-sides {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-columns: var(--sides, minmax(0, 1.7fr) minmax(0, 1fr));
   min-height: 0;
 }
 .play-swap-side {
@@ -417,8 +484,11 @@
   border-left: 1px solid var(--rule);
 }
 .play-swap h3 {
-  padding: 0 16px;
+  min-height: 54px;
+  padding: 17px 16px 0;
   font-size: 17px;
+  line-height: 24px;
+  white-space: nowrap;
 }
 .play-swap :is(h3, .segmented) b {
   margin-left: 8px;
@@ -436,7 +506,9 @@
 }
 .play-swap .play-list {
   grid-row: 2;
-  grid-template-columns: repeat(auto-fill, minmax(clamp(96px, 9vw, 150px), 1fr));
+  grid-template-columns: repeat(var(--across, 4), var(--tile, 120px));
+  place-content: start center;
+  padding-block: calc(12px + var(--top, 0px)) 14px;
 }
 .play-many {
   position: absolute;
@@ -460,10 +532,19 @@
 }
 /* One side at a time, behind its name. */
 @media (max-width: 699px) {
+  .play-swap {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
   .play-swap header {
+    position: static;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: 4px 12px 8px 16px;
+    gap: 8px;
+    padding: 4px 12px 10px;
+  }
+  .play-swap .play-swap-back {
+    position: static;
+    white-space: normal;
   }
   .play-swap header .segmented {
     display: flex;
@@ -473,9 +554,6 @@
   .play-swap header .segmented button {
     min-height: 44px;
   }
-  .play-swap header > button:last-child {
-    grid-column: 2;
-  }
   .play-swap-sides {
     grid-template-columns: minmax(0, 1fr);
     border-top: 1px solid var(--rule);
@@ -484,12 +562,6 @@
   .play-swap[data-shows="library"] [data-side="sideboard"],
   .play-swap[data-shows="sideboard"] [data-side="library"] {
     display: none;
-  }
-}
-@media (max-height: 500px) {
-  .play-swap header {
-    min-height: 52px;
-    padding-block: 4px;
   }
 }
 
@@ -532,10 +604,12 @@
   }
 }
 .play-note {
-  position: absolute;
-  z-index: 5900;
-  top: calc(var(--bar) + 10px);
-  left: 50%;
+  position: fixed;
+  inset: calc(var(--bar) + 10px) auto auto 50%;
+  margin: 0;
+  overflow: hidden;
+}
+.play-note:popover-open {
   display: flex;
   align-items: center;
   gap: 8px;
