@@ -108,7 +108,8 @@
     };
   // Moxfield links waiting for the exported list.
   let pendingMox = [],
-    submitting = false;
+    submitting = false,
+    lost = false; // whether some of the last import failed for want of a connection
   // The source whose example is in the empty field.
   const sources = [...$("imp-from").children];
   let source = null;
@@ -320,6 +321,7 @@
     refreshDeckBoards();
   }
   function changed() {
+    Reconnect.forget($("load-btn"));
     field.rows = Math.min(10, Math.max(2, field.value.split("\n").length));
     const found = update();
     preview(found);
@@ -376,6 +378,7 @@
     const over = $("import-dialog").open;
     WorkspaceUI.closeImport();
     let failed = [];
+    lost = false;
     try {
       const before = SessionUI.decks().length;
       // One name cannot serve several decks.
@@ -419,8 +422,11 @@
           : "";
         $("imp-error").hidden = !$("imp-error").textContent;
       }
+      // For want of a connection, the same button is pressed when it is back.
+      if (failed.length && lost) Reconnect.waits($("load-btn"));
     }
   }
+  document.addEventListener("deckimportfail", ({ detail }) => (lost ||= Reconnect.isLost(detail.error)));
 
   field.addEventListener("input", (event) => {
     $("imp-error").hidden = true;
@@ -478,7 +484,10 @@
   document.addEventListener("uilangchange", () => {
     update();
   });
-  document.addEventListener("preconselection", update);
+  document.addEventListener("preconselection", () => {
+    Reconnect.forget($("load-btn"));
+    update();
+  });
   document.addEventListener("preconresults", () => {
     update();
     if (root.PreconSearchUI?.pending()) return;

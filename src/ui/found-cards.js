@@ -160,6 +160,7 @@ window.FoundCards = (() => {
       spoken.textContent = text;
       asked = null;
       showPart(note);
+      if (Reconnect.isLost(error)) Reconnect.waits(again);
     }
 
     /* ---- Opening and closing ---- */
