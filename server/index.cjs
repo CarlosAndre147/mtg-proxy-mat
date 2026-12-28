@@ -16,6 +16,8 @@ const { server, close, db } = createApp({
   cards: { update: process.env.CARDS !== "0" },
   // Community decks: the likeliest searches are made ready in advance. DECKS=0 skips it.
   browse: { warm: process.env.DECKS !== "0" },
+  // The site opens without a connection. OFFLINE=0 takes that off everybody's browser.
+  offline: process.env.OFFLINE !== "0",
   // Without the Google keys the site works the same and offers no sign-in.
   account: {
     origin: process.env.SITE_ORIGIN,
