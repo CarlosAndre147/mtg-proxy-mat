@@ -232,7 +232,7 @@ window.CustomArtUI = (() => {
   // Below this the dots of the picture start to show on paper.
   const SOFT = 150;
   function sync() {
-    const { side, half } = work,
+    const { side } = work,
       photo = photoNow(),
       { zoom: closer = 1 } = pictured(),
       { art, fill = art, turn } = areaNow(),
@@ -269,7 +269,7 @@ window.CustomArtUI = (() => {
       if (tab.hidden && dialog.dataset.tool === tool) showTool("image");
     }
     showHalves();
-    for (const b of $("art-half").children) b.setAttribute("aria-pressed", String(Number(b.dataset.half) === half));
+    for (const b of $("art-half").children) b.setAttribute("aria-pressed", String(Number(b.dataset.half) === work.half));
     showTexts();
     // With a picture in one half only, its controls keep their place on the other.
     const beside = !photo && areas().length > 1 && work.photos.some(Boolean);
