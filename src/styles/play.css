@@ -506,10 +506,10 @@
   .play-cloth {
     --edge: 8px;
     --corner: 15px;
-    inset: calc(var(--bar) + 3px) 6px calc(var(--low) + 3px);
+    inset: calc(var(--bar) + 6px) 6px calc(var(--low) + 3px);
   }
   .play-field {
-    inset: calc(var(--bar) + 15px) 18px calc(var(--low) + 15px);
+    inset: calc(var(--bar) + 20px) 20px calc(var(--low) + 17px);
   }
   .play-place {
     bottom: calc(var(--peek) + var(--gap));
@@ -566,10 +566,10 @@
 @media (max-width: 760px) and (min-height: 501px) {
   .play {
     --peek: 88px;
-    --pile: 56px;
+    --pile: min(56px, var(--place) - 5px);
     --place: calc((100vw - 24px - var(--turns) - 18px) / 4);
     --between: 4px;
-    --turns: 98px;
+    --turns: clamp(84px, 26vw, 98px);
     --row: calc(var(--pile) * 1.397 + 28px);
     --gap: 34px;
   }
@@ -584,10 +584,10 @@
   .play-cloth {
     --edge: 5px;
     --corner: 10px;
-    inset: calc(var(--bar) + 2px) 3px calc(var(--low) + 1px);
+    inset: calc(var(--bar) + 6px) 3px calc(var(--low) + 1px);
   }
   .play-field {
-    inset: calc(var(--bar) + 10px) 11px calc(var(--low) + 8px);
+    inset: calc(var(--bar) + 16px) 12px calc(var(--low) + 11px);
   }
   .play-bar {
     gap: 0;
@@ -642,7 +642,7 @@
     --right: 92px;
     --pile: min(46px, (100vh - 190px) / 4.6);
     --place: var(--right);
-    --peek: 58px;
+    --peek: 56px;
   }
   /* Two columns at the sides, under the thumbs. */
   .play::before {
@@ -729,8 +729,8 @@
   }
   .play #play-format {
     top: 4px;
-    right: 4px;
-    width: calc(var(--right) - 8px);
+    right: 6px;
+    width: calc(var(--right) - 12px);
     height: 92px;
     font-size: 13px;
   }
@@ -767,10 +767,10 @@
   .play-cloth {
     --edge: 5px;
     --corner: 10px;
-    inset: 2px calc(var(--right) + 3px) calc(var(--peek) - 6px) calc(var(--left) + 3px);
+    inset: 3px calc(var(--right) + 3px) calc(var(--peek) + 8px) calc(var(--left) + 3px);
   }
   .play-field {
-    inset: 8px calc(var(--right) + 10px) calc(var(--peek) + 6px) calc(var(--left) + 10px);
+    inset: 13px calc(var(--right) + 13px) calc(var(--peek) + 18px) calc(var(--left) + 13px);
   }
   .play-hand {
     right: calc(var(--right) + 54px);
@@ -780,8 +780,25 @@
   }
   .play-opening {
     right: calc(var(--right) + 8px);
-    bottom: 7px;
+    bottom: 10px;
     left: calc(var(--left) + 8px);
+  }
+  .play-opening button:not(.icon-button) {
+    min-height: 44px;
+  }
+}
+/* The narrowest phones keep it in the menu. */
+@media (max-width: 359px) and (min-height: 501px) {
+  .play .play-place .play-place-name {
+    font-size: 11px;
+  }
+  .play[data-command="2"] {
+    --pile: 44px;
+    --turns: 80px;
+    --first: 84px;
+  }
+  #play-restart {
+    display: none;
   }
 }
 

@@ -115,7 +115,7 @@ window.TableSketch = (() => {
     words = given;
     rules = new Intl.PluralRules(root.lang || "en");
     if (root.dataset.view !== "table" || !root.classList.contains("has-decks")) return;
-    coming = /[#&]precon=/.test(location.hash);
+    coming = /[#&](precon|archidekt)=/.test(location.hash);
     kept = read();
     shown = !!kept || coming;
     if (shown) document.body.classList.add(coming ? "is-opening" : "is-sketched");

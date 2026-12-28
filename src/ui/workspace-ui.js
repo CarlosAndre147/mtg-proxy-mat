@@ -95,7 +95,7 @@ window.WorkspaceUI = (() => {
   addEventListener("hashchange", (e) => {
     const hash = new URL(e.newURL).hash;
     if (/^#table\b/.test(hash)) followAddress(hash);
-    else if (/[#&]precon=/.test(hash)) {
+    else if (/[#&](precon|archidekt)=/.test(hash)) {
       view = "table";
       markView();
     }
@@ -438,7 +438,7 @@ window.WorkspaceUI = (() => {
     else if (
       view === "table" &&
       location.hash !== "#table" &&
-      !/[#&](precon|share|d|library|paper|play)\b/.test(location.hash)
+      !/[#&](precon|archidekt|share|d|library|paper|play)\b/.test(location.hash)
     )
       history.replaceState(null, "", address("table"));
     wasOpening = opening;

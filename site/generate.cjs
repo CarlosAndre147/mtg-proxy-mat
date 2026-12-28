@@ -12,6 +12,7 @@ const FIGURES = require("./figures.cjs");
 const PAPER_MATH = require("./content/a4-or-a3.json");
 const preconPages = require("./precons.cjs"),
   { FIRST_SCREEN } = preconPages;
+const deckPage = require("./decks.cjs");
 
 const LANGS = Object.keys(LANGUAGES);
 const BASICS = /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
@@ -153,7 +154,7 @@ function headTags({ lang, p, title, description, md, extra = "" }) {
 
 // The table is the start page at another spot. The browser fills in how many
 // decks are on it.
-const NAV = { "/": "home", "/#table": "home.table", "/precons": "home.preconLists", "/guide": "home.guide", "/about": "home.about" };
+const NAV = { "/": "home", "/#table": "home.table", "/precons": "home.preconLists", "/decks": "home.decks", "/guide": "home.guide", "/about": "home.about" };
 const navLinks = (lang, p) =>
   Object.entries(NAV)
     .map(([to, key]) =>
@@ -508,6 +509,7 @@ function emitStartPages({ emit, html, STRINGS, decks, cover, locales, record }) 
       .replace('href="/privacy" data-i18n', `href="${url(lang, "/privacy")}" data-i18n`)
       .replace('href="/a4-or-a3"', `href="${url(lang, "/a4-or-a3")}"`)
       .replace(/href="\/precons" data-all/, `href="${url(lang, "/precons")}"`)
+      .replace(/href="\/decks" data-decks/, `href="${url(lang, "/decks")}"`)
       .replace(/[ \t]*<script defer src/, (tag) =>
         locales[lang] ? `    <script defer src="${locales[lang]}"></script>\n${tag}` : tag,
       );
@@ -598,6 +600,27 @@ function emitPreconList({ emit, decks, pages, render, record }, lang) {
     }),
   );
   record(lang, "/precons", pages.decks.map((d) => d.slug + pages.describe(lang, d).does).join());
+}
+
+// The decks people keep on Archidekt. They are not ours to publish: only this page is
+// indexed, and not one per deck or per search.
+function emitDecks({ emit, pages, render, record, finder, STRINGS }, lang) {
+  const T = TEXTS[lang];
+  const { body } = deckPage({ url, FIRST_SCREEN, ...pages, t: (l, k) => STRINGS[l][k] });
+  emit(
+    `${fileFor(lang, "/decks")}.html`,
+    render({
+      lang,
+      p: "/decks",
+      title: T.decksTitle,
+      description: T.decksDescription,
+      body: body(lang),
+      data: [breadcrumbs(lang, [[T.decksH1, "/decks"]])],
+      styles: [finder.css],
+      scripts: [finder.js],
+    }),
+  );
+  record(lang, "/decks", T.decksTitle + T.decksDescription);
 }
 
 function emitThemePages({ emit, pages, render, record }, lang) {
@@ -751,6 +774,7 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 - [A4 or A3](${SITE}/a4-or-a3.md): which sheet is cheaper for proxies, with a calculator for sheets and price
 - [Custom cards](${SITE}/custom-cards.md): putting your own picture or a new name on a card, picture sizes and how to give the deck to a friend
 - [Commander precons](${abs("en", "/precons")}): ${decks.length} preconstructed Commander decks, with what each one does, how it plays, colors, difficulty and the full list
+- [Community decks](${abs("en", "/decks")}): search the decks people keep on Archidekt by commander, colors, format, theme, card or bracket, see the list and take it to the table
 - [About, credits and privacy](${SITE}/about.md): data sources, accounts, relation to Wizards of the Coast
 - [Privacy](${SITE}/privacy.md): everything that is stored, why, for how long and how to erase it
 
@@ -776,7 +800,7 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 
 function emitCrawlerFiles({ emit }, urls) {
   // When the written texts last changed: no page is older than this.
-  const TEXT_DATE = "2026-12-27";
+  const TEXT_DATE = "2026-12-28";
   emit(
     "sitemap.xml",
     `<?xml version="1.0" encoding="UTF-8"?>
@@ -790,6 +814,7 @@ ${urls
 </urlset>
 `,
   );
+  // The page of community decks shows its first ones from there.
   // Crawlers that answer questions on someone's behalf are allowed by name.
   const bots = [
     "OAI-SearchBot", "ChatGPT-User", "GPTBot", "Claude-SearchBot", "Claude-User", "ClaudeBot",
@@ -798,7 +823,7 @@ ${urls
   ];
   emit(
     "robots.txt",
-    `User-agent: *\nDisallow: /api/\n\n${bots.map((bot) => `User-agent: ${bot}`).join("\n")}\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`,
+    `User-agent: *\nAllow: /api/decks?format=commander$\nDisallow: /api/\n\n${bots.map((bot) => `User-agent: ${bot}`).join("\n")}\nAllow: /\nAllow: /api/decks?format=commander$\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`,
   );
   emit(`${INDEXNOW}.txt`, INDEXNOW);
   // Lets the server tell what changed and ping search engines (server/indexnow.cjs).
@@ -850,7 +875,7 @@ function emitManifest({ emit }) {
     if (/\.(png|ico|svg)$/.test(file)) emit(file, fs.readFileSync(path.join(__dirname, "img", file)));
 }
 
-function generate({ root, emit, html, css, js, inline, fonts, stats, locales }) {
+function generate({ root, emit, html, css, js, inline, fonts, stats, finder, locales }) {
   const STRINGS = loadStrings(root);
   const decks = loadPrecons(root);
   const render = pageRenderer({ html, css, js, inline, fonts, STRINGS });
@@ -876,12 +901,13 @@ function generate({ root, emit, html, css, js, inline, fonts, stats, locales }) 
     t: (lang, k) => STRINGS[lang][k],
     collectors: COLLECTORS,
   });
-  const site = { root, emit, html, STRINGS, decks, pages, render, cover, stats, locales, record };
+  const site = { root, emit, html, STRINGS, decks, pages, render, cover, stats, finder, locales, record };
 
   emitStartPages(site);
   emitArticles(site);
   for (const lang of LANGS) {
     emitPreconList(site, lang);
+    emitDecks(site, lang);
     emitThemePages(site, lang);
     for (const d of pages.decks) emitDeckPage(site, lang, d);
   }

@@ -1,7 +1,8 @@
 /* GET /api/deck: recognizes the address, keeps only the identifier and builds
- * the URL. The address received is never fetched. */
+ * the URL. The address received is never fetched. A deck of Archidekt goes through the
+ * line every request to them takes (browse.cjs). */
 "use strict";
-const { ApiError, send, clientIp, createLimiter } = require("./http.cjs");
+const { ApiError, send, readCapped, clientIp, createLimiter } = require("./http.cjs");
 
 const SITES = {
   archidekt: ["archidekt.com", "www.archidekt.com"],
@@ -26,7 +27,7 @@ function recognize(input) {
   const param = (name) => url.searchParams.get(name);
   if (site === "archidekt") {
     const m = url.pathname.match(/^\/(?:api\/)?decks\/(\d{1,10})(?:\/|$)/);
-    return m && to(`/api/decks/${m[1]}/`);
+    return m && { ...to(`/api/decks/${m[1]}/`), id: m[1] };
   }
   if (site === "mtgtop8") {
     if (url.pathname === "/mtgo" && digits("d"))
@@ -51,19 +52,9 @@ function recognize(input) {
   return null;
 }
 
-async function readCapped(response, limit) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of response.body || []) {
-    size += chunk.length;
-    if (size > limit) throw new ApiError(502, "source_unavailable");
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
-
 function createDeck({
   fetch: fetcher = fetch,
+  archidekt,
   maxBytes = 8 * 1024 * 1024,
   timeoutMs = 20000,
   ttlMs = 60000,
@@ -157,7 +148,11 @@ function createDeck({
     const target = recognize(query.get("url"));
     if (!target) throw new ApiError(400, "unsupported");
     if (!limiter.take(clientIp(req))) throw new ApiError(429, "rate_limited");
-    const { body, type } = await get(target);
+    if (target.site === "archidekt" && !archidekt) throw new ApiError(503, "source_unavailable");
+    const { body, type } =
+      target.site === "archidekt"
+        ? { body: Buffer.from(JSON.stringify(await archidekt(target.id))), type: "application/json" }
+        : await get(target);
     // Third-party content on our address: opened straight in the browser, it must
     // not become a page or run scripts.
     send(

@@ -69,7 +69,7 @@ test("each page names its versions in the other languages, and they name it back
 
 test("links inside the pages lead somewhere", options, () => {
   const known = new Set(urls().map((u) => u.slice(SITE.length) || "/"));
-  for (const name of ["index", "pt", "guide", "pt/guide", "a4-or-a3", "pt/a4-or-a3", "about", "ja/about", "custom-cards", "pt/custom-cards", "ja/custom-cards", "pt/precons", "precons", "pt/precons/theme/graveyard", "ru/precons/endless-punishment", "404", "es/404"])
+  for (const name of ["index", "pt", "guide", "pt/guide", "a4-or-a3", "pt/a4-or-a3", "about", "ja/about", "custom-cards", "pt/custom-cards", "ja/custom-cards", "decks", "ja/decks", "pt/precons", "precons", "pt/precons/theme/graveyard", "ru/precons/endless-punishment", "404", "es/404"])
     for (const [, href] of page(`${name}.html`).matchAll(/<a\b[^>]*\shref="(\/[^"#]*)/g))
       assert.ok(
         known.has(href) ||
@@ -147,7 +147,7 @@ test("every page has the same header and footer, and the texts are complete", op
     assert.deepEqual(Object.keys(TEXTS[lang]).sort(), Object.keys(TEXTS.en).sort(), lang);
     const p = lang === "en" ? "" : `${lang}/`;
     const home = frame(page(p ? `${lang}.html` : "index.html"));
-    for (const name of ["guide", "a4-or-a3", "custom-cards", "about", "precons", "precons/endless-punishment", "404"]) {
+    for (const name of ["guide", "a4-or-a3", "custom-cards", "about", "decks", "precons", "precons/endless-punishment", "404"]) {
       const html = page(`${p}${name}.html`);
       assert.deepEqual(frame(html), home, `${lang} ${name}`);
       // The list count and the price calculator carry gaps for the browser to fill,
@@ -155,6 +155,28 @@ test("every page has the same header and footer, and the texts are complete", op
       const visible = html.replace(/<script[\s\S]*?<\/script>|\sdata-(?:text|math|cost)="[^"]*"/g, "");
       assert.doesNotMatch(visible, /\{\w+\}|undefined/, `${lang} ${name}`);
     }
+  }
+});
+
+test("the page of community decks has its words in every language and offers what the server takes", options, () => {
+  const { FORMATS, THEMES, COMPANIONS } = require("../server/deck-filters.cjs");
+  const script = fs.readFileSync(path.join(__dirname, "../site/decks.js"), "utf8");
+  const used = [...script.matchAll(/\bt\(\s*"([\w.]+)"/g)].map((m) => m[1]);
+  used.push(...[...script.matchAll(/"((?:decks|precons|src|main)\.\w+)"/g)].map((m) => m[1]).filter((k) => k !== "main.cards"));
+  assert.ok(used.length > 40);
+  for (const lang of Object.keys(LANGUAGES)) {
+    const at = lang === "en" ? "" : `${lang}/`,
+      html = page(`${at}decks.html`),
+      words = JSON.parse(html.match(/id="deck-words">([\s\S]*?)<\/script>/)[1]);
+    for (const key of used) assert.ok(words.text[key], `${lang} ${key}`);
+    for (const name of ["one", "other"]) assert.ok(words.text[`main.cards.${name}`] || name === "one", lang);
+    // Filters live in the address, and all of them are this one page for a search engine.
+    assert.ok(html.includes(`<link rel="canonical" href="${SITE}/${at}decks"`), lang);
+    const values = (from) => [...from.matchAll(/ value="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(values(html.match(/<select id="deck-format">.*?<\/select>/s)[0]), ["any", ...FORMATS.map((f) => f.key)]);
+    assert.deepEqual(values(html.match(/<select id="deck-companion">.*?<\/select>/s)[0]), Object.keys(COMPANIONS));
+    assert.deepEqual(values(html.match(/<div class="deck-choices">.*?<\/div>/s)[0]), Object.keys(THEMES));
+    assert.ok(page(at ? `${lang}.html` : "index.html").includes(`id="imp-find" class="imp-find" href="/${at}decks"`), lang);
   }
 });
 
@@ -233,7 +255,7 @@ test("every page carries the privacy notice, and each language has its privacy p
   let sections = 0;
   for (const lang of Object.keys(LANGUAGES)) {
     const at = lang === "en" ? "" : `${lang}/`;
-    for (const name of ["precons", "guide", "custom-cards", "about", "privacy"]) {
+    for (const name of ["precons", "decks", "guide", "custom-cards", "about", "privacy"]) {
       const html = page(`${at}${name}.html`);
       assert.equal(html.match(/data-choose="(yes|no)"/g).length, 2, `${lang} ${name}`);
       assert.match(html, /<section [^>]*id="privacy-notice"[^>]* hidden>/);

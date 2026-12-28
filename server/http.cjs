@@ -79,6 +79,18 @@ async function readJson(req, limit) {
   }
 }
 
+// The body of an answer from another site.
+async function readCapped(response, limit) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of response.body || []) {
+    size += chunk.length;
+    if (size > limit) throw new ApiError(502, "source_unavailable");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
 // The container publishes no port: requests come through the tunnel, which sets the header.
 const clientIp = (req) =>
   String(
@@ -115,6 +127,7 @@ module.exports = {
   readBytes,
   readBody,
   readJson,
+  readCapped,
   clientIp,
   createLimiter,
 };

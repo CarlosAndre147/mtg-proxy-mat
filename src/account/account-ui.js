@@ -3,7 +3,8 @@
 window.AccountUI = (() => {
   "use strict";
   const S = ProxyStorage;
-  const QUIET = 120000;
+  const QUIET = 120000,
+    BLIPS = 3; // failures in a row before a word is said: a server that restarts takes seconds
   let account = null,
     offered = false,
     asked = false,
@@ -12,6 +13,7 @@ window.AccountUI = (() => {
     running = null,
     again = false,
     last = 0,
+    misses = 0,
     split = []; // decks that became two in this pass
 
   async function request(path, options = {}) {
@@ -118,11 +120,14 @@ window.AccountUI = (() => {
     navigator.locks ? navigator.locks.request("proxy-account", work) : work();
   async function pass() {
     const id = account.id;
-    show("saving");
+    // Said until it is solved, and not taken away at each try.
+    if (state !== "offline") show("saving");
+    $("account-again").disabled = true;
     try {
       await SessionUI.flushLibrary();
       const result = await alone(() => library.sync(id));
       last = Date.now();
+      misses = 0;
       if (account?.id !== id) return;
       refusedName = result.refusedName || "";
       show(result.problem || "saved");
@@ -133,8 +138,10 @@ window.AccountUI = (() => {
       last = Date.now();
       if (error.status === 401) return signedOut(t("account.ended"));
       console.error("Account:", error);
-      show("offline");
-      later(60000);
+      if (misses++ >= BLIPS) show("offline");
+      later(Reconnect.rest(misses - 1));
+    } finally {
+      $("account-again").disabled = false;
     }
   }
   // A deck changed here and on another device is now two, and the one from here has
@@ -149,7 +156,7 @@ window.AccountUI = (() => {
   }
   function wait(ms) {
     clearTimeout(timer);
-    timer = ms == null ? null : setTimeout(sync, ms);
+    timer = ms == null ? null : setTimeout(resume, ms);
   }
   function sync() {
     wait(null);
@@ -213,10 +220,12 @@ window.AccountUI = (() => {
       // Without an answer the menu has nothing to show; asked again in a while.
       if (!account) $("account-open").hidden = true;
       asked = false;
+      wait(Reconnect.rest(misses++));
       return;
     }
     if (["#signed-in", "#sign-in-failed"].includes(arrival))
       history.replaceState(null, "", location.pathname + location.search);
+    misses = 0;
     offered = !!answer.login;
     account = answer.account || null;
     show(account ? "saving" : "");
@@ -281,10 +290,13 @@ window.AccountUI = (() => {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       // A pending save goes now: the tab may not come back.
-      if (timer != null) sync();
+      if (timer != null) resume();
     } else if (Date.now() - last > 10000) resume();
   });
-  const resume = () => (asked ? sync() : start());
+  function resume() {
+    wait(null);
+    return asked ? sync() : start();
+  }
   window.addEventListener("online", resume);
   setInterval(() => {
     if (!document.hidden && Date.now() - last >= QUIET) resume();

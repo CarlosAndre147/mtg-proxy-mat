@@ -97,3 +97,28 @@ svg.line {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Who has the system choose the colors keeps their colors, and still sees where the
+ * buttons are, which one is on, the symbols of mana and the bars of the charts. */
+@media (forced-colors: active) {
+  button,
+  a.action,
+  a.chip {
+    border: 1px solid;
+  }
+  :is(button, a):is([aria-pressed="true"], [aria-current]) {
+    outline: 2px solid Highlight;
+    outline-offset: 0;
+  }
+  .theme-toggle svg {
+    forced-color-adjust: none;
+    color: ButtonText;
+  }
+  i[data-c],
+  .curve i {
+    forced-color-adjust: none;
+  }
+  .curve i {
+    background: CanvasText;
+  }
+}

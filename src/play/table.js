@@ -71,15 +71,19 @@ window.PlayTable = (() => {
     for (const zone of [...PILES, ...FIRST]) boxes[zone] = boxOf(part(zone).querySelector(".play-spot"));
     // The whole of each place, with its name, takes a card that is dropped.
     boxes.drops = [...PILES, ...FIRST].map((zone) => [zone, boxOf(part(zone))]).filter(([, box]) => box.w);
+    // Inside the seam of the cloth, with room to breathe.
+    const cloth = root.querySelector(".play-cloth"),
+      off = parseFloat(getComputedStyle(cloth).borderTopWidth) + (how === "wide" ? 10 : 7),
+      mat = boxOf(cloth);
     // Spells on the stack are read, so they are large, to the right of the battlefield.
     const tall = Math.min(field.h * 0.62, how === "wide" ? 400 : 330),
       stack = Math.min(tall / L.TALL, field.w * 0.46);
     boxes.stack = { x: field.x, y: field.y, w: field.w - (how === "wide" ? 24 : 6), h: field.h, card: stack };
     boxes.spread = {
-      x: field.x,
-      y: field.y,
-      w: field.w,
-      h: field.h - (how === "wide" ? 0 : 6),
+      x: mat.x + off,
+      y: mat.y + off,
+      w: Math.min(mat.w - off * 2, field.w + 2 * (field.x - mat.x - off)),
+      h: mat.h - off * 2,
       most: how === "wide" ? 330 : 260,
     };
     boxes.open = {

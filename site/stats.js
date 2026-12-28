@@ -52,7 +52,7 @@
       single_card: "Imprimir carta avulsa", card_added: "Adicionar carta", card_removed: "Tirar carta",
       set_change: "Trocar a coleção", undo: "Desfazer", theme: "Trocar o tema", language: "Trocar o idioma", help: "Ajuda",
       price: "Preço da impressão", sign_in: "Entrar na conta", sign_out: "Sair da conta", account_delete: "Excluir a conta",
-      precon_filter: "Filtrar precons", a4_or_a3: "Calculadora A4 ou A3", panel_closed: "Fechar o painel do PDF",
+      precon_filter: "Filtrar precons", deck_search: "Procurar decks da comunidade", deck_opened: "Ver um deck da comunidade", a4_or_a3: "Calculadora A4 ou A3", panel_closed: "Fechar o painel do PDF",
       changed_ignored: "Ignorar o aviso de mudança",
       play: "Jogar",
     },
@@ -378,7 +378,7 @@
       list("Mais vistas", views?.rows.filter((r) => !isPrecon(r)), { name: pageName, href: pageLink, total: views?.n }),
       list("Precons mais vistos", precons.viewed, { name: pageName, href: pageLink, share: false }),
       list("Idioma das páginas", c["page.language"]?.rows, { name: language }),
-      list("Buscas de precon sem resultado", c["search.empty"]?.rows, { name: (k) => ({ home: "No início", precons: "Na lista de precons" })[k] || k, share: false }),
+      list("Buscas sem resultado", c["search.empty"]?.rows, { name: (k) => ({ home: "No início", precons: "Na lista de precons", decks: "Nos decks da comunidade" })[k] || k, share: false }),
     ]);
   }
 

@@ -18,6 +18,7 @@ function createApp({
   account: accountOptions,
   cards: cardsOptions,
   usage: usageOptions,
+  browse: browseOptions,
   moved, // { from: ["old.example"], to: "https://new.example" }
 } = {}) {
   const serveFile = createStatic({ root, dev });
@@ -36,9 +37,6 @@ function createApp({
       return null;
     }
   };
-  const deck = optional(() =>
-    require("./deck.cjs").createDeck({ fetch: fetcher, ...deckOptions }),
-  );
   const sharpness = optional(() =>
     require("./sharpness-service.cjs").createSharpness({
       db,
@@ -49,6 +47,20 @@ function createApp({
   );
   const cards = optional(() =>
     require("./cards.cjs").createCards({ dataDir, ...cardsOptions }),
+  );
+  const archidekt = optional(() =>
+    require("./archidekt.cjs").createArchidekt({ fetch: fetcher, ...browseOptions?.line }),
+  );
+  const browse = optional(() =>
+    require("./browse.cjs").createBrowse({
+      archidekt,
+      dataDir,
+      identityOf: (name) => cards?.cardNamed(name)?.color_identity,
+      ...browseOptions,
+    }),
+  );
+  const deck = optional(() =>
+    require("./deck.cjs").createDeck({ fetch: fetcher, archidekt: browse?.byLink, ...deckOptions }),
   );
   const account = optional(() =>
     require("./accounts.cjs").createAccounts({ db, fetch: fetcher, ...accountOptions }),
@@ -179,6 +191,16 @@ function createApp({
       only("GET");
       return ready(deck)(req, res, url.searchParams);
     }
+    if (path === "/api/decks") {
+      only("GET");
+      return ready(browse).list(req, res, url.searchParams);
+    }
+    if (path.startsWith("/api/decks/")) {
+      only("GET");
+      const [id, part] = path.slice("/api/decks/".length).split("/", 2);
+      if (part === "similar") return ready(browse).similar(req, res, id);
+      return ready(browse).open(req, res, path.slice("/api/decks/".length));
+    }
     if (path === "/api/sharpness") {
       only("POST");
       return ready(sharpness)(req, res);
@@ -271,6 +293,8 @@ function createApp({
       clearInterval(daily);
       sharpness?.stop();
       cards?.stop();
+      archidekt?.stop();
+      browse?.stop();
       const force = setTimeout(() => server.closeAllConnections(), 5000);
       server.close(() => {
         clearTimeout(force);
@@ -285,7 +309,7 @@ function createApp({
       server.closeIdleConnections();
     });
 
-  return { server, close, sharpness, cards, db, usage };
+  return { server, close, sharpness, cards, db, usage, browse };
 }
 
 module.exports = { createApp };
