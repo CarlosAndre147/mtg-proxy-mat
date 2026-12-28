@@ -834,6 +834,10 @@
     compose,
     find,
     signsAt,
+    insideOf,
+    discsOf,
+    onDisc,
+    paintDisc,
     coverOf,
     mend,
   };
