@@ -15,7 +15,7 @@ Puoi riaprire la carta in seguito per modificarla, oppure tornare all'originale 
 
 ## Quali carte hanno una finestra per la tua immagine
 
-Su una carta con la cornice normale, la tua immagine entra nel riquadro dell'illustrazione e il resto della carta rimane intorno. Anche le saghe, le classi, le pedine, i planeswalker con la cornice normale, le terre a tutta illustrazione, le cornici vecchie e la maggior parte delle edizioni senza bordo, con illustrazione estesa e con cornice speciale hanno quel riquadro. Puoi anche coprire tutta la carta con la tua immagine, comodo se hai già composto la carta intera.
+Su una carta con la cornice normale, la tua immagine entra nel riquadro dell'illustrazione e il resto della carta rimane intorno. Anche le saghe, le classi, le pedine, i planeswalker con la cornice normale o senza bordo, le terre a tutta illustrazione, le cornici vecchie e la maggior parte delle edizioni senza bordo, con illustrazione estesa e con cornice speciale hanno quel riquadro. Puoi anche coprire tutta la carta con la tua immagine, comodo se hai già composto la carta intera.
 
 Le battaglie, i piani dimensionali e gli intrighi non hanno ancora quel riquadro, e nemmeno i planeswalker con altre cornici e alcune cornici speciali. Lì la tua immagine copre tutta la carta. Nella maggior parte dei casi puoi anche tenere l'illustrazione e cambiare solo il nome e il testo. Quando una carta così ha anche un'edizione normale, scegli quella.
 

@@ -95,7 +95,7 @@ test("only the regular frame of the planeswalkers is one of these", () => {
   assert.deepEqual(of({ layout: "transform" }), [WalkerMolds.NAME]);
   for (const other of [
     { type_line: "Legendary Creature — Test" },
-    { border_color: "borderless" },
+    { border_color: "white" },
     { frame: "2003" },
     { frame_effects: ["showcase"] },
     { frame_effects: ["inverted"] },

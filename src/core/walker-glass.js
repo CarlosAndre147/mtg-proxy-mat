@@ -386,6 +386,7 @@
     const tears = tearsOn(light, groups, shields, parts, kind, place),
       pane = foot.glass,
       shade = new Uint8Array(WIDTH * HEIGHT),
+      solid = new Uint8Array(WIDTH * HEIGHT),
       rims = new Uint8Array(WIDTH * HEIGHT);
     // The rim of the loyalty shield, that hides a corner of the glass.
     for (let y = 800; y < 864; y++) rims.fill(255, y * WIDTH + 545, y * WIDTH + (y < 823 ? 613 : 640));
@@ -397,6 +398,7 @@
             i = (first + j) * WIDTH + x;
           pane[to] = Math.min(pane[to], 255 - parts[i]);
           shade[to] = Math.max(shade[to], parts[i + SHIELD.shade]);
+          solid[to] = Math.max(solid[to], parts[i]);
           if (parts[i]) rims[to] = 255;
         }
     });
@@ -413,6 +415,7 @@
       signs: signsOn(light, groups, rows, symbols, place),
       pane,
       shade,
+      solid,
       rims: widen(rims, WIDTH, HEIGHT, 2).map((value) => (value ? 255 : 0)),
       light: bright.map((value) => value * 255),
     };
@@ -668,5 +671,5 @@
     return { amount, colour };
   }
 
-  return { SIDE, readBox, cut };
+  return { SIDE, HIDES: { light: LIGHT, dark: DARK }, readBox, cut };
 });

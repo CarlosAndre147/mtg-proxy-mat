@@ -406,10 +406,10 @@ function paintFrame(
       return box ? {} : { ...others, ...(text !== undefined && { text }) };
     }),
     // On a frame made whole the bars that lost their letters are already clear.
-    walkerOn = (from) => mold?.walker && { ...mold.walker, again: from === scan ? {} : mold.walker.again },
+    walkerOn = (from) => mold?.walker && (from === scan ? { ...mold.walker, again: {} } : walkerFor(mold.walker, rest[face])),
     write = (words, kept, from = scan) =>
       writeWords(from, words, { entry, index: face, size, walker: walkerOn(from), ...kept });
-  const areas = halves || [frame?.art || mold?.area].filter(Boolean).map((art) => ({ art })),
+  const areas = halves || [frame?.art || mold?.area].filter(Boolean).map((art) => ({ art, soft: !frame && mold?.walker?.soft })),
     // One picture for both halves opens the two windows.
     whole = side.fit === "both" && HalfWindows.across(areas),
     opened = whole ? areas.map(() => holes[0]) : holes,
@@ -423,17 +423,17 @@ function paintFrame(
   // is left of the scan is kept as well, apart for each thing taken from it.
   const cut = hole && !frame && mold,
     // Half hidden, the printed name is written again on the clean bar.
-    walker = cut?.walker,
+    walker = walkerFor(cut?.walker, rest[face]),
     again = (cut?.title?.glass || walker?.again.name) && !rest[face]?.name,
     base = walker
-      ? (known.mended ??= mendWalker(known.scan, walker))
+      ? mendedOf(known, walker)
       : cut?.title
         ? (known.mended ??= withTitle(known.scan, cut.title))
         : known.scan,
     signs = { print, face, turned, probe, known },
     own = cut && hasOwnArtist(side, print, face) && (side.artist ? "signed" : "unsigned"),
     kept = {
-      memo: ((known.bares ??= {})[cut ? "cut " + own : panes.length ? "glass " + opened : "whole"] ??= bareScans()),
+      memo: ((known.bares ??= {})[cut ? "cut " + own + (walker?.bars || "") : panes.length ? "glass " + opened : "whole"] ??= bareScans()),
       finish(bare, glass = cut?.title?.glass) {
         if (!cut && !panes.length) return;
         const ctx = bare.getContext("2d", { willReadFrequently: true });
@@ -448,7 +448,7 @@ function paintFrame(
         ? rest.with(face, { ...rest[face], name: aliasOn(print, face) || original })
         : rest,
     worded = texts.some((words) => words && Object.keys(words).length),
-    mark = worded && JSON.stringify([cut && own, !!cut, panes.length && opened, texts]);
+    mark = worded && JSON.stringify([cut && own, !!cut, walker?.bars, panes.length && opened, texts]);
   if (worded && known.rest?.mark !== mark) {
     releaseImage(known.rest?.canvas);
     known.rest = { mark, ...write(texts, kept, base === known.scan ? scan : base) };
@@ -537,7 +537,11 @@ function paintFace(ctx, frame, photo, side, other = null) {
     ];
   ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, W, H);
-  for (const [i, area] of frame.areas.entries()) if (pictures[i]?.[0]) paintPicture(ctx, area, ...pictures[i]);
+  for (const [i, area] of frame.areas.entries())
+    if (pictures[i]?.[0]) {
+      paintPicture(ctx, area, ...pictures[i]);
+      if (area.soft) paintBehindBars(ctx, area.soft, ctx.canvas);
+    }
   ctx.drawImage(frame, 0, 0, W, H);
 }
 function paintPicture(ctx, { art, fill = art, turn }, photo, place) {
