@@ -21,6 +21,8 @@ window.DeckView = (() => {
   const plurals = new Intl.PluralRules(tag),
     together = new Intl.ListFormat(tag),
     many = (key, n) => say(WORDS[`${key}.${plurals.select(n)}`] ? `${key}.${plurals.select(n)}` : `${key}.other`, { n: number.format(n) });
+  // In the middle of a sentence; the nouns of German keep their capital.
+  const within = (text) => (tag.startsWith("de") ? text : text.toLocaleLowerCase(tag));
   const calm = matchMedia("(prefers-reduced-motion: reduce)"),
     roomy = matchMedia("(min-width: 1101px)");
   const imageUrl = (id, size, side = "front") => `https://cards.scryfall.io/${size}/${side}/${id[0]}/${id[1]}/${id}.jpg`;
@@ -613,7 +615,7 @@ window.DeckView = (() => {
 
   /* ---- Which cards ---- */
 
-  const colorName = (color) => say(`precons.${color}`).toLocaleLowerCase(tag);
+  const colorName = (color) => within(say(`precons.${color}`));
   const LABEL = {
     text: (v) => `“${v}”`,
     cost: (v) => say("costN", { n: v === "7" ? "7+" : v }),
@@ -721,7 +723,7 @@ window.DeckView = (() => {
       li.style.setProperty("--b", (others / peak).toFixed(3));
       li.querySelector("b").textContent = n || "";
       li.firstElementChild.disabled = !n;
-      li.firstElementChild.title = n ? `${say("creatures")} ${creatures}, ${say("others").toLocaleLowerCase(tag)} ${others}` : "";
+      li.firstElementChild.title = n ? `${say("creatures")} ${creatures}, ${within(say("others"))} ${others}` : "";
     });
   }
   function drawHead() {
@@ -887,7 +889,7 @@ window.DeckView = (() => {
             if (sized) row.lastChild.setAttribute("aria-label", say("legal"));
             return row;
           }
-          const open = button("", out.length === 1 ? say("out1") : say("out", { n: out.length }));
+          const open = button("", many("out", out.length));
           open.addEventListener("click", () => filter({ names: out, why: say("notIn", { format: NAMES[format] }) }, { show: true }));
           return el("li", "", name, open);
         }),
@@ -907,7 +909,7 @@ window.DeckView = (() => {
         ...dear.map((one) => el("li", "", cardButton(one, "", el("span", "card-name", one.name), el("b", "", priceText(one.fact))))),
       ),
       el("p", "deck-from", say("priceFrom", { shop: coin === "eur" ? "Cardmarket" : "TCGplayer", date: day.format(new Date(`${pricedOn}T12:00:00Z`)) })),
-      missing > 0 && el("p", "deck-from", missing === 1 ? say("noPrice1") : say("noPrice", { n: missing })),
+      missing > 0 && el("p", "deck-from", many("noPrice", missing)),
     );
   }
   function drawStats() {
