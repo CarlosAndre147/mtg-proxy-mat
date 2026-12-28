@@ -251,6 +251,7 @@
   "main.lands.noBasic": "Ohne Standardländer",
   "main.lands.none": "Keine",
   "main.noMatch": "Keine Karten gefunden.",
+  "main.addNamed": "„{name}“ zum Deck hinzufügen",
   "main.found.one": "{n} Karte gefunden",
   "main.found.other": "{n} Karten gefunden",
   "main.section.commander": "Kommandeur",

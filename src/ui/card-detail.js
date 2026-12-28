@@ -513,7 +513,8 @@ window.CardDetail = (() => {
     state.textContent = "";
     closeThumbPicker?.();
   }
-  function add(missing = null) {
+  // `typed` is a name written somewhere else, as in the search of the deck.
+  function add(missing = null, typed = "") {
     if (!SessionUI.activeDeck()) return;
     searches ||= Object.fromEntries(
       Object.entries(inputs).map(([key, input]) => {
@@ -530,12 +531,12 @@ window.CardDetail = (() => {
     setKind("card");
     for (const input of Object.values(inputs)) input.value = "";
     replaces = missing;
-    inputs.card.value = missing?.name || "";
+    inputs.card.value = missing?.name || typed;
     $("add-qty").value = String(missing?.qty || 1);
     adding.showModal();
     inputs.card.focus();
     // The wrong name is there to be corrected, with its suggestions open.
-    if (missing) inputs.card.dispatchEvent(new Event("input", { bubbles: true }));
+    if (missing || typed) inputs.card.dispatchEvent(new Event("input", { bubbles: true }));
   }
   closeOnBackdrop(adding);
   // Escape first puts the list of names away, then closes the dialog.

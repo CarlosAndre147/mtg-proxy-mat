@@ -251,6 +251,7 @@
   "main.lands.noBasic": "基本土地なし",
   "main.lands.none": "なし",
   "main.noMatch": "カードが見つかりません。",
+  "main.addNamed": "「{name}」をデッキに追加",
   "main.found.one": "{n}枚見つかりました",
   "main.found.other": "{n}枚見つかりました",
   "main.section.commander": "統率者",

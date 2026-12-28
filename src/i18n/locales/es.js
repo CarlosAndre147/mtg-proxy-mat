@@ -251,6 +251,7 @@
   "main.lands.noBasic": "Sin básicas",
   "main.lands.none": "Ninguna",
   "main.noMatch": "No se encontraron cartas.",
+  "main.addNamed": "Añadir “{name}” al mazo",
   "main.found.one": "{n} carta encontrada",
   "main.found.other": "{n} cartas encontradas",
   "main.section.commander": "Comandante",
