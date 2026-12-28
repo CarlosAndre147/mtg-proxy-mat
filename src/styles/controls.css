@@ -261,7 +261,7 @@ optgroup {
     cursor: pointer;
   }
   option:is(:hover, :focus-visible) {
-    background: light-dark(#eceef0, #43474a);
+    background: light-dark(#dcdfdb, #333a3e);
     outline: none;
   }
   option:checked {
