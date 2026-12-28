@@ -251,6 +251,7 @@
   "main.lands.noBasic": "Без базовых",
   "main.lands.none": "Никакие",
   "main.noMatch": "Карты не найдены.",
+  "main.addNamed": "Добавить «{name}» в колоду",
   "main.found.one": "Найдена {n} карта",
   "main.found.few": "Найдено {n} карты",
   "main.found.many": "Найдено {n} карт",

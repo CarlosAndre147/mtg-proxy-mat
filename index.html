@@ -911,14 +911,10 @@
               Search by name, add a card, then choose its printing below.
             </p>
           </section>
-          <p
-            id="review-empty"
-            class="review-empty"
-            hidden
-            data-i18n="main.noMatch"
-          >
-            No cards found.
-          </p>
+          <div id="review-empty" class="review-empty" hidden>
+            <p data-i18n="main.noMatch">No cards found.</p>
+            <button id="review-add" type="button"></button>
+          </div>
           <p
             id="review-result-count"
             class="sr-only"

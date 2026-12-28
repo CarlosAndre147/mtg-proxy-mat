@@ -251,6 +251,7 @@
   "main.lands.noBasic": "Sans les bases",
   "main.lands.none": "Aucun",
   "main.noMatch": "Aucune carte trouvée.",
+  "main.addNamed": "Ajouter « {name} » au deck",
   "main.found.one": "{n} carte trouvée",
   "main.found.other": "{n} cartes trouvées",
   "main.section.commander": "Commandant",

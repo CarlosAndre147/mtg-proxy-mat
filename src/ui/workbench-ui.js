@@ -169,6 +169,8 @@ window.WorkbenchUI = (() => {
     wrap.hidden = select.hidden = kinds.length < 2;
     const found = query ? count(filter(items)) : 0;
     $("review-empty").hidden = !query || !!found;
+    // A name that is not in the deck is most often a card to bring to it.
+    $("review-add").textContent = t("main.addNamed", { name: query.trim().slice(0, 60) });
     $("review-result-count").textContent = query
       ? plural("main.found", found, { n: found })
       : "";
@@ -336,6 +338,7 @@ window.WorkbenchUI = (() => {
     show(e.target.value),
   );
   $("add-card").addEventListener("click", () => window.CardDetail?.add());
+  $("review-add").addEventListener("click", () => window.CardDetail?.add(null, query.trim()));
   for (const prefix of ["missing", "print-blocked"]) {
     $(prefix + "-retry").addEventListener("click", retry);
     $(prefix + "-find").addEventListener("click", find);
