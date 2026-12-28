@@ -343,22 +343,13 @@
     field.focus();
   }
 
-  async function runJob(job) {
-    if (job.type === "precon") return SessionUI.importPrecon(job.fileName);
-    if (job.type === "link") {
-      $("deck-url").value = job.link;
-      $("deck-text").value = job.text;
-      return SessionUI.loadDeck();
-    }
+  // What each import asks of the table (askFor, session-ui.js).
+  function askOf(job) {
+    if (job.type === "precon") return { type: "precon", fileName: job.fileName };
+    if (job.type === "link") return { type: "link", url: job.link, text: job.text.trim() };
     // The list exported from Moxfield keeps the address it came from.
-    const source = pendingMox.length === 1 ? pendingMox[0] : "";
-    $("deck-url").value = "";
-    $("deck-text").value = job.text;
-    return SessionUI.loadDeck({
-      title: $("new-deck-name").value.trim() || t("workbench.pastedList"),
-      source,
-      entries: job.entries,
-    });
+    const url = pendingMox.length === 1 ? pendingMox[0] : "";
+    return { type: "list", url, text: job.text.trim(), title: job.label };
   }
   async function submit() {
     if (submitting || document.body.classList.contains("session-busy")) return;
@@ -377,21 +368,28 @@
     // The deck is seen arriving on the table, not behind the dialog.
     const over = $("import-dialog").open;
     WorkspaceUI.closeImport();
-    let failed = [];
+    const written = field.value,
+      name = $("new-deck-name");
+    // One name cannot serve several decks.
+    if (jobs.length > 1) name.value = "";
+    let failed = jobs;
     lost = false;
     try {
-      const before = SessionUI.decks().length;
-      // One name cannot serve several decks.
-      if (jobs.length > 1) $("new-deck-name").value = "";
-      if (jobs.length === 1) {
-        await runJob(jobs[0]);
-        if (SessionUI.decks().length === before) failed = jobs;
-      } else
-        failed = await SessionUI.importBatch(
-          jobs.map((job) => ({ ...job, run: () => runJob(job) })),
-        );
+      const asked = jobs.map((job) => ({ ...job, ask: askOf(job) })),
+        named = name.value,
+        run =
+          asked.length === 1
+            ? SessionUI.bring(asked[0].ask, asked[0].label).then((came) => (came ? [] : jobs))
+            : SessionUI.importBatch(asked);
+      // What was asked is written down: the field does not hold it for another visit.
+      field.value = name.value = "";
+      SessionUI.changed();
+      failed = await run;
+      if (failed.length) name.value = named;
     } finally {
       submitting = false;
+      const typed = field.value; // meanwhile
+      field.value = failed.length ? written : typed;
       // Whatever failed stays in the field or selected, ready to try again.
       root.PreconSearchUI?.keep(
         failed.filter((j) => j.type === "precon").map((j) => j.fileName),
@@ -401,13 +399,14 @@
         if (jobs.some((j) => j.type === "list" && !failed.includes(j)))
           pendingMox = [];
         const left = [
+          ...(failed.length ? [] : [typed]),
           ...failed.filter((j) => j.type === "link").map((j) => j.link),
           ...found.unsupported,
         ];
         const list = failed.find((j) => j.type === "list" || j.text);
         if (list?.text) left.push(list.text);
         // A precon name typed after picking is only a search.
-        field.value = left.join("\n");
+        field.value = left.filter(Boolean).join("\n");
       }
       $("deck-url").value = "";
       $("deck-text").value = "";
@@ -426,6 +425,12 @@
       if (failed.length && lost) Reconnect.waits($("load-btn"));
     }
   }
+  // One that went on after its page was gone may still be written in the field.
+  document.addEventListener("deckimport", ({ detail }) => {
+    if (submitting || !detail.ask) return;
+    const jobs = plan();
+    if (jobs.length === 1 && JSON.stringify(askOf(jobs[0])) === JSON.stringify(detail.ask)) setField("");
+  });
   document.addEventListener("deckimportfail", ({ detail }) => (lost ||= Reconnect.isLost(detail.error)));
 
   field.addEventListener("input", (event) => {

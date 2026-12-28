@@ -74,12 +74,13 @@ window.WorkspaceUI = (() => {
     placeImport(hasImport());
     review.scrollTop = 0;
     scrollTo(0, 0);
+    document.dispatchEvent(new CustomEvent("viewchange"));
     return true;
   }
   function followAddress(hash) {
     const next = /^#table\b/.test(hash)
       ? "table"
-      : hash.length < 2 && !window.DeckGhost?.isOpen()
+      : hash.length < 2
         ? "home"
         : null;
     if (!next || next === view) return;
@@ -90,6 +91,7 @@ window.WorkspaceUI = (() => {
     markView();
     placeImport(hasImport());
     SessionUI.refresh();
+    document.dispatchEvent(new CustomEvent("viewchange"));
   }
   addEventListener("popstate", () => followAddress(location.hash));
   addEventListener("hashchange", (e) => {
@@ -98,6 +100,7 @@ window.WorkspaceUI = (() => {
     else if (/[#&](precon|archidekt)=/.test(hash)) {
       view = "table";
       markView();
+      document.dispatchEvent(new CustomEvent("viewchange"));
     }
   });
   // The name of the site, Start and Table are links of this same page here.
@@ -109,7 +112,10 @@ window.WorkspaceUI = (() => {
     // opening its page.
     if (view === "table" && link.dataset.precon) {
       e.preventDefault();
-      return SessionUI.bringPrecon(link.dataset.precon);
+      return SessionUI.bring(
+        { type: "precon", fileName: link.dataset.precon },
+        link.querySelector("b")?.textContent,
+      );
     }
     if (view === "table" && link.id === "home-decks-all") {
       e.preventDefault();
@@ -499,7 +505,8 @@ window.WorkspaceUI = (() => {
     // A deck that arrives is looked at on the table.
     if (
       wasReady &&
-      ((opening && !wasOpening) || decks.length > (previousCount ?? 0))
+      ((opening && !wasOpening) ||
+        (decks.length > (previousCount ?? 0) && !SessionUI.isQuiet()))
     )
       go("table");
     else if (
@@ -524,7 +531,8 @@ window.WorkspaceUI = (() => {
     // stays as it was drawn from what the last visit knew.
     if (!empty || ready) {
       for (const count of document.querySelectorAll("[data-table-count]"))
-        count.textContent = decks.length + (opening ? 1 : 0) || "";
+        count.textContent =
+          decks.length + Math.max(opening ? 1 : 0, Loads.waiting(decks.map((d) => d.id))) || "";
       document.body.classList.toggle("no-decks", empty);
       $("share-session").hidden = empty;
       $("export-session").disabled = $("reset-session").disabled = empty;

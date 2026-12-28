@@ -41,6 +41,9 @@ async function loadEntries(
   targetCards = cards,
   settings = {},
 ) {
+  // Given up while it waited for an answer, it stops at the next step.
+  const track = loadTrack,
+    setStatus = (...line) => tellOf(track, ...line);
   setStatus(t("status.resolving", { n: entries.length }), 0.02);
   const uniqueNames = [
     ...new Set(entries.filter((e) => !e.card).map((e) => e.name)),
@@ -201,7 +204,7 @@ async function loadEntries(
     return null;
   });
 
-  const versionMode = $("preferred-version").value || "language";
+  const versionMode = settings.version || $("preferred-version").value || "language";
   const total = entries.length;
   let done = 0;
   let lastYield = performance.now();
@@ -283,6 +286,108 @@ async function loadEntries(
   if (targetCards.some((card) => card.customArt))
     CustomArtDecks.settle([{ cards: targetCards }]);
   return failed;
+}
+
+// The whole of a deck as its source gives it: its cards go to `cards`, the lands left
+// for later to `deferred`. What could not be loaded comes back. Runs on the table and,
+// away from it, in a worker (worker/load-worker.js).
+async function loadSource(source, options, { deferred, onEntries, onKnown }) {
+  const { language, version, lands } = options,
+    settings = { lands, version, deferred, onKnown },
+    target = cards;
+  const entries = ProxyCore.mergeEntries(source.entries).filter(
+    (e) =>
+      !(
+        (e.section === "sideboard" && !options.sideboard) ||
+        (e.section === "maybeboard" && !options.maybeboard)
+      ),
+  );
+  if (entries.length) onEntries?.(entries);
+  const stretch = (from, to) => loadTrack && Object.assign(loadTrack, { from, to });
+  stretch(0.05, options.tokens ? 0.85 : 1);
+  const failed = await loadEntries(entries, language, !!source.sortByType, target, settings);
+  if (options.tokens) {
+    stretch(0.85, 1);
+    const tokens = await collectTokenEntries([
+      ...target.map((c) => c.english),
+      ...deferred.map((e) => e.card),
+    ]);
+    if (tokens.length)
+      failed.push(...(await loadEntries(tokens, language, false, target, { version })));
+  }
+  if (!target.length && !deferred.length) throw Error(t("status.nocard"));
+  return failed;
+}
+
+// The exact editions that decks of a file or of a shared link name.
+async function fetchPortablePrints(portableDecks) {
+  const known = new Map();
+  const ids = [
+    ...new Set(
+      portableDecks.flatMap((d) =>
+        d.cards.map((c) => c.print?.id).filter(Boolean),
+      ),
+    ),
+  ];
+  const total = Math.ceil(ids.length / 75);
+  for (let i = 0; i < ids.length; i += 75) {
+    setStatus(
+      t("status.portablePrints", { n: i / 75 + 1, total }),
+      (0.3 * (i / 75)) / total,
+    );
+    const response = await fetchRetry(`${SCRYFALL}/cards/collection`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        identifiers: ids.slice(i, i + 75).map((id) => ({ id })),
+      }),
+    });
+    if (!response.ok) throw Error("Scryfall HTTP " + response.status);
+    for (const p of (await response.json()).data || []) known.set(p.id, p);
+  }
+  return known;
+}
+// The cards of one of them, each in its edition and with what was changed on it.
+async function loadPortable(portable, { lands, known, sides = [] }) {
+  const groups = new Map(),
+    loaded = [],
+    deferred = [];
+  for (const [place, c] of portable.cards.entries()) {
+    const print = known.get(c.print?.id);
+    if (!print) throw Error(t("session.networkPending"));
+    const english = await toEnglishCard(print);
+    const entry = {
+      name: c.name,
+      qty: c.qty,
+      section: c.section || "mainboard",
+      card: english,
+      print: { id: c.print.id, set: c.print.set, cn: c.print.cn },
+      exactPrint: print,
+      manual: !!c.manual,
+      printExcluded: !!c.printExcluded,
+      helper: c.helper,
+      custom: {
+        printExcluded: !!c.printExcluded,
+        overlayTexts: c.overlayTexts || null,
+        forceEnglish: !!c.forceEnglish,
+        usedMT: !!c.usedMT,
+        ...(sides[place] ? { customArt: sides[place] } : {}),
+        ...(c.back ? { back: c.back } : {}),
+        ...(c.scanSwap ? { scanSwap: c.scanSwap } : {}),
+        ...(c.scanSoft ? { scanSoft: true } : {}),
+      },
+    };
+    const lang = c.lang || "en";
+    if (!groups.has(lang)) groups.set(lang, []);
+    groups.get(lang).push(entry);
+  }
+  for (const [lang, entries] of groups) {
+    const plan = ProxyCore.planEntries(entries, new Map(), lands);
+    deferred.push(...plan.deferred.map((e) => ({ ...e, lang })));
+    const failed = await loadEntries(plan.load, lang, false, loaded);
+    if (failed.length) throw Error(t("session.networkPending"));
+  }
+  return { loaded, deferred };
 }
 
 // The editions chosen only for the back of some entries (`custom.back`, as decks
@@ -395,6 +500,7 @@ async function fetchHelperCard(name) {
 // cards reference different printings of the same token, so dedupe by
 // oracle_id — including against tokens already in the grid.
 async function collectTokenEntries(englishCards) {
+  const track = loadTrack;
   const partIds = new Set();
   const collectParts = (card) => {
     for (const part of card?.all_parts || []) {
@@ -423,7 +529,7 @@ async function collectTokenEntries(englishCards) {
 
   if (partIds.size === 0 && helpers.length === 0) return [];
 
-  setStatus(t("status.tokens", { n: partIds.size + helpers.length }), 0.02);
+  tellOf(track, t("status.tokens", { n: partIds.size + helpers.length }), 0.02);
   const tokens = [];
   const idList = [...partIds];
   for (let i = 0; i < idList.length; i += 75) {

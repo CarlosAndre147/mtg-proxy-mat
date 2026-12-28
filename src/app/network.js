@@ -49,6 +49,10 @@ async function scryfallTurn(url) {
   } while (performance.now() < scryfallPausedUntil);
 }
 
+// While a deck loads, the answers it already had are at hand (answers.js).
+const answerTo = (url, opts) =>
+  globalThis.Answers ? Answers.ask(url, opts) : fetch(url, opts);
+
 // Card data comes from our own server first: every day it takes the files
 // Scryfall publishes for bulk use (server/cards.cjs). api.scryfall.com is
 // asked only for what they lack, or for everything while the route is out.
@@ -56,7 +60,7 @@ let ownCardsOutUntil = 0;
 async function ownCards(path, body = null) {
   if (Date.now() < ownCardsOutUntil) return null;
   try {
-    const resp = await fetch(`/api/cards/${path}`, {
+    const resp = await answerTo(`/api/cards/${path}`, {
       signal: AbortSignal.timeout(15000),
       ...(body && {
         method: "POST",
@@ -159,11 +163,12 @@ async function fetchRetry(url, opts = undefined, tries = 6) {
 async function fetchDirect(url, opts = undefined, tries = 4) {
   const scryfall = String(url).startsWith("https://api.scryfall.com/");
   let lastError = null;
+  const known = scryfall && (await globalThis.Answers?.find(url, opts));
   for (let i = 0; i < tries; i++) {
     let refused = false;
     try {
-      if (scryfall) await scryfallTurn(url);
-      const resp = await fetch(url, opts);
+      if (scryfall && !known) await scryfallTurn(url);
+      const resp = known || (await answerTo(url, opts));
       if (resp.status === 429 || resp.status >= 500) {
         lastError = new Error(`HTTP ${resp.status}`);
         refused = resp.status === 429;
@@ -224,8 +229,28 @@ async function fetchWhileTyping(url, signal, opts = undefined) {
 // the bar covers the whole batch rather than restarting for each deck.
 let importBatchLabel = "",
   importBatchStep = null; // { i, n }, 1-based
+
+// The load whose progress the status line tells. Each stretch of it takes a part of
+// the bar, which never goes back. `base` is what another page did of it.
+let loadTrack = null; // { from, to, done, step(done), base }
+// A line of the load that was running when `track` was taken, which ends here if that
+// one was given up.
+function tellOf(track, ...line) {
+  if (track !== loadTrack) throw Object.assign(new Error("Cancelled"), { code: "cancelled" });
+  setStatus(...line);
+}
+function trackLoad(frac) {
+  if (!loadTrack) return frac;
+  if (frac === null) return null;
+  const { from, to, done, base = 0 } = loadTrack,
+    now = from + (to - from) * Math.min(1, frac);
+  loadTrack.done = Math.max(done, base + (1 - base) * now);
+  loadTrack.step(loadTrack.done);
+  return loadTrack.done;
+}
 // `again` is what solves an error: a button beside it runs it.
 function setStatus(text, frac = null, isError = false, again = null) {
+  if (!isError) frac = trackLoad(frac);
   $("status").classList.remove("hidden");
   $("status-again").hidden = !again;
   $("status-again").onclick = again && (() => {
@@ -320,7 +345,7 @@ const SOURCE_ERRORS = {
 async function fetchSource(url) {
   let response;
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    response = await answerTo(url, { signal: AbortSignal.timeout(30000) });
   } catch {
     throw sourceError("offline", "src.offline");
   }

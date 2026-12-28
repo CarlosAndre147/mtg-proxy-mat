@@ -214,7 +214,7 @@ window.SheetsUI = (() => {
     svg.setAttribute("aria-hidden", "true");
     const doc = sketch(svg);
     if (number === 1) PrintRuler.onSheet(doc, g);
-    SessionUI.drawPageLegend(doc, page, g, number, total);
+    drawPageLegend(doc, page, g, number, total);
     if (options.cutLines) cutMarks(doc, g);
     doc.end();
     paper.append(svg);

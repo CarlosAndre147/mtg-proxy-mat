@@ -10,6 +10,7 @@ Proxy Mat is a static site with a small API behind it. The browser does the heav
 | `src/app` | The table: loading a deck, drawing the grid, picking an edition, painting translated and custom cards |
 | `src/print` | Images, scan comparison, the PDF and its ruler |
 | `src/ui` | Panels and dialogs around the table |
+| `src/worker` | What goes on with a deck or a PDF away from the table |
 | `src/account`, `src/usage` | Sign-in and sync, statistics and the privacy choice |
 | `src/i18n` | English and Portuguese texts, and one file per other language in `locales/` |
 | `server` | The API, on `node:http` and `node:sqlite` |
@@ -54,6 +55,24 @@ The browser asks these routes first. Only what they do not know, such as a card 
 The list under the name field works the same way (`src/app/card-search.js`). The names come from Scryfall's autocomplete and are shown at once; one request to our copy then brings the cost, the type and the picture of all of them. Tokens, and names in the language of the cards, take a single search that already has everything. Only the last thing typed is asked: a search given up while it waits for its turn is never sent.
 
 The load runs in its own process with little memory and low priority. When it fails, yesterday's database stays and it tries again in 10 minutes, then 20, up to every 6 hours. With no database at all, as in the first start, the browser talks to Scryfall directly. The file takes about 265 MB, twice that during the swap, and the load does not start with less than 1 GB free. `CARDS=0` turns it off, which is also the default of `npm start`.
+
+## Decks and PDFs on their way
+
+A deck that is loading and a PDF that is being made go on when the person changes pages, closes the tab or loses the connection. Each one is written down in the browser before it starts (`src/core/loads.js`) and only leaves when its deck is saved in the session, its file is downloaded or somebody cancels it. After a week, or a day for a PDF, it is forgotten.
+
+| File | Its part |
+| --- | --- |
+| `src/core/loads.js` | The list, how far each one came, and the lock (`navigator.locks`) that lets one tab at a time work on it |
+| `src/ui/loads-runner.js` | Takes the ones nobody is working on, on every page, and starts the worker |
+| `src/worker/load-worker.js`, `page.js` | The worker. It uses the functions of the table, joined by `scripts/build.cjs`, with `page.js` in the place of the page |
+| `src/app/answers.js` | Keeps in Cache Storage what was already answered, so nothing is asked for twice. It is erased with the last load |
+| `src/ui/loads-notice.js`, `src/styles/loads.css` | The slip in the corner, the same on every page |
+
+Only the table puts a deck in the session, with the load's own id, so a deck cannot arrive twice. Away from it the worker does the part that needs the network; the table then finds every answer at hand. A deck in another language still has to be painted there, and the bar keeps half of its way for that. On the start page a finished deck is put on the table behind the page.
+
+A PDF is drawn in the worker from the start, from the sheets the table wrote down. This needs `OffscreenCanvas`, locks and IndexedDB. A browser without them asks before leaving the page, as nothing would go on with the PDF.
+
+The bundle of the notice is inline and comes right after the header, so the slip is there from the first paint and does not blink between pages. A script that the worker uses cannot read the page: what it needs from the options goes in the load.
 
 ## Scan quality
 
