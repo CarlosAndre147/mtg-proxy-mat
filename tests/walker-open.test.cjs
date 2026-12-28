@@ -171,6 +171,8 @@ test("the lines the art hides are known for some editions, in English", () => {
   assert.deepEqual(WalkerMolds.hiddenOn({ set: "blc", collector_number: "73", lang: "en" }), { name: false });
   assert.deepEqual(WalkerMolds.hiddenOn({ set: "neo", collector_number: "306", lang: "fr" }), {});
   assert.deepEqual(WalkerMolds.hiddenOn(print()), {});
+  assert.deepEqual(WalkerMolds.hiddenOn({ set: "isd", collector_number: "181" }), { name: false });
+  assert.ok(WalkerMolds.hiddenOn({ set: "isd", collector_number: "181" }, 1).spots.length);
 });
 
 for (const kind of ["short", "tall"])

@@ -16,11 +16,12 @@ const WALKER = {
   // Where a text without a cost starts.
   alone: 0.1385,
   bottom: 0.903,
-  // The loyalty it starts with, and a little lower until 2014.
+  // The loyalty it starts with, a little lower until 2014.
   loyalty: [0.8, 0.884, 1, 1],
-  oldLoyalty: [0.8, 0.8905, 1, 1],
   size: 0.0305,
 };
+// Until 2014 the box ended a little before, and a text without a cost started with the others.
+const OLD_WALKER = { ...WALKER, right: 0.9105, alone: WALKER.beside, loyalty: [0.8, 0.8905, 1, 1] };
 
 // The new groups in the places of the printed ones, or null when a translation came
 // back with something missing. The costs are on the card, so what a person wrote goes
@@ -51,11 +52,11 @@ function walkerOnScan(bitmap, printed) {
 // Takes the abilities off, and gives back what writes others beside their costs.
 function clearWalkerText(ctx, { bar, groups, middles }, { old, lang }) {
   const { width: W, height: H } = ctx.canvas,
+    { left, right, beside, alone, loyalty: shield } = old ? OLD_WALKER : WALKER,
     top = bar[1] + 0.013,
     rows = WalkerScan.rowsOf(groups, middles, top, WALKER.bottom),
-    shield = old ? WALKER.oldLoyalty : WALKER.loyalty,
     box = {
-      area: [WALKER.left, bar[1] + 0.0065, WALKER.right, old ? 0.907 : 0.9095],
+      area: [left, bar[1] + 0.0065, right, old ? 0.9055 : 0.9095],
       size: WALKER.size,
       avoid: [
         shield,
@@ -74,10 +75,10 @@ function clearWalkerText(ctx, { bar, groups, middles }, { old, lang }) {
         CardText.fit(text, "", {
           size,
           leading: LEADING,
-          left: (groups[i].cost ? WALKER.beside : WALKER.alone) * W,
+          left: (groups[i].cost ? beside : alone) * W,
           // Two full ones still stand apart.
           top: (rows[i][0] + 0.003) * H,
-          right: (WALKER.right - 0.012) * W,
+          right: (right - 0.012) * W,
           bottom: (rows[i][1] - 0.003) * H,
           avoid: [[shield[0] * W, shield[1] * H, W, H]],
           measure: pen.measure,
@@ -89,7 +90,7 @@ function clearWalkerText(ctx, { bar, groups, middles }, { old, lang }) {
     ctx.save();
     ctx.fillStyle = erased.ink;
     laid.forEach((each, i) =>
-      drawLines(ctx, each, pen, () => (groups[i].cost ? WALKER.beside : WALKER.alone) * W),
+      drawLines(ctx, each, pen, () => (groups[i].cost ? beside : alone) * W),
     );
     ctx.restore();
   };
