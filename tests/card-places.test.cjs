@@ -83,7 +83,6 @@ test("cards drawn in a way that is not known are left alone", () => {
   assert.equal(viewsOf(card({ type_line: "Dungeon", layout: "normal" }), [""]), null);
   assert.equal(viewsOf(card({ layout: "planar", type_line: "Plane — Ravnica" }), [""]), null);
   assert.equal(viewsOf(card({ layout: "host" }), [""]), null);
-  assert.equal(viewsOf(card({ promo_types: ["stepandcompleat"] }), ["Flying"]), null);
 });
 
 test("each kind says which texts can be written", () => {

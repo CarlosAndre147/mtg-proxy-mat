@@ -245,6 +245,12 @@ window.CustomArtUI = (() => {
     $("art-name-field").hidden = !places();
     // Also with nothing written, when the card already shows its own name.
     $("art-name-reset").hidden = lineIn(name) === printedName();
+    // Only for the editions with letters of their own, and once there is something to write in them.
+    $("art-letters").hidden = !places()?.lettering;
+    for (const b of $("art-letters").children) {
+      b.setAttribute("aria-pressed", String((half().lettering || "") === b.dataset.letters));
+      b.disabled = !half().name && half().text === undefined;
+    }
     // Until the scan is read nobody knows whether there is something to write.
     const known = side.fit === "card" || !!work.writes;
     const signs = side.fit !== "card" && !!work.signs,
@@ -539,6 +545,12 @@ window.CustomArtUI = (() => {
     rename("");
     name.value = printedName();
     name.focus();
+    changed(0);
+  });
+  $("art-letters").addEventListener("click", (e) => {
+    const chosen = e.target.closest("button")?.dataset.letters;
+    if (chosen === undefined) return;
+    half().lettering = chosen || undefined;
     changed(0);
   });
   // Letter by letter where the card keeps up, or else at the first pause.
