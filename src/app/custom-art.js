@@ -338,7 +338,7 @@ async function moldOnScan(scan, entry, print, side) {
     look = CardMold.edgesOf(pixels);
   let best = null;
   for (const { name, mold } of molds) {
-    const place = CardMold.find(look, mold);
+    const place = CardMold.find(look, mold, print);
     if (!CardMold.fits(place, mold, look)) continue;
     if (!(best?.place.score >= place.score)) best = { name, mold, place };
     if (mold.first) break;
@@ -349,16 +349,15 @@ async function moldOnScan(scan, entry, print, side) {
     title = covered && (await cleanTitle(entry, print, side, best, pixels));
   return { ...best, covered, title, area: CardMold.areaOf(best.mold, best.place) };
 }
-const signsIn = (text) => text?.match(/{[^}]+}/g)?.length || 0;
 // Takes the old art out of the scan. `bare` when its text box has no words left.
 function cutMold(ctx, { mold, place, walker }, { print, face, bare, glass }) {
   if (walker) return cutWalker(ctx, walker, bare);
   const { width: W, height: H } = ctx.canvas,
-    printed = print.card_faces?.[face] || print,
+    { title } = CardMolds.signsOn(print, face),
     scan = ctx.getImageData(0, 0, W, H);
   CardMold.cut(scan.data, W, H, mold, place, {
-    shapes: [...CardMolds.shapesOn(print, face), print.set],
-    signs: { title: signsIn(printed.mana_cost), box: bare ? 0 : signsIn(printed.oracle_text) },
+    shapes: [...CardMolds.shapesOn(print, face), ...CardMolds.setsOn(print)],
+    signs: bare ? { title } : CardMolds.signsOn(print, face),
     glassOf: { title: glass },
   });
   ctx.putImageData(scan, 0, 0);

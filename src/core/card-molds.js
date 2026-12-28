@@ -289,6 +289,7 @@
         (stamp === "triangle" ? "triangle" : "oval"),
       /^(transform|modal_dfc)$/.test(print.layout) && (side ? "back" : "front"),
       face.color_indicator?.length > 0 && "dot",
+      print.frame_effects?.includes("legendary") && "legendary",
       (face.colors ?? print.colors)?.length === 2 && "pair",
       print.layout === "transform" && !side && "tab",
       print.layout === "transform" &&
@@ -298,5 +299,25 @@
     ].filter(Boolean);
   }
 
-  return { MOLDS, of, shapesOn, barsOf, glassOf, SIGNS };
+  // The names its set symbol goes by. The reprints of The List have the one of the set they
+  // come from, which their numbers say: "ALA-250".
+  function setsOn({ set, collector_number: number }) {
+    return [`${set} ${number}`, set === "plst" ? number.split("-")[0].toLowerCase() : set];
+  }
+
+  // How many symbols are in its cost and in its rules, how many of these go side by side, the
+  // colours they have, and how many slashes are among the words.
+  function signsOn(print, side = 0) {
+    const face = print.card_faces?.[side] || print,
+      countOf = (text, sign) => text?.match(sign)?.length || 0;
+    return {
+      title: countOf(face.mana_cost, /{[^}]+}/g),
+      box: countOf(face.oracle_text, /{[^}]+}/g),
+      runs: (face.oracle_text?.match(/({[^}]+})+/g) || []).map((run) => run.split("{").length - 1),
+      colours: (face.oracle_text?.match(/{[^}]+}/g) || []).join("").replace(/[^WUBRG]/g, ""),
+      slashes: countOf(face.oracle_text?.replace(/{[^}]+}/g, ""), /\//g),
+    };
+  }
+
+  return { MOLDS, of, shapesOn, setsOn, signsOn, barsOf, glassOf, SIGNS };
 });

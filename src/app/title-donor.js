@@ -38,7 +38,7 @@ async function cleanTitle(entry, print, side, { mold, name, place }, pixels) {
     if (!image) continue;
     const theirs = pixelsOf(image, CardMold.WIDTH, CardMold.HEIGHT),
       look = CardMold.edgesOf(theirs),
-      there = CardMold.find(look, mold);
+      there = CardMold.find(look, mold, donor);
     if (CardMold.fits(there, mold, look) && !CardMold.isTitleCovered(theirs, there))
       return { image, dx: (place.dx - there.dx) / CardMold.WIDTH, dy: (place.dy - there.dy) / CardMold.HEIGHT };
     releaseImage(image);

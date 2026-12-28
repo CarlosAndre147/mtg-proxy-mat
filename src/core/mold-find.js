@@ -214,8 +214,9 @@
 
   // Where a mold is on a scan: { dx, dy, drop, score }. `drop` is how much lower the
   // type bar is than on the mold: cards with less text have it further down.
-  function find(look, mold) {
-    const place = findPlace(look, mold);
+  // `print` is the edition of the card, as some sets print a frame larger than others.
+  function find(look, mold, { set, collector_number: number } = {}) {
+    const place = findPlace(look, mold, mold.sizes?.[`${set} ${number}`] || mold.sizes?.[set]);
     // Every side of the window has to be there, not only most of it.
     for (const [left, top, right, bottom] of mold.sides || []) {
       const side = mold.outline.filter(({ x, y }) => x >= left && x < right && y >= top && y < bottom);
@@ -223,7 +224,7 @@
     }
     return place;
   }
-  function findPlace({ lum, edges }, mold) {
+  function findPlace({ lum, edges }, mold, size) {
     if (mold.border && isDark(lum, mold.border) === !!mold.open)
       return { score: 0, dx: 0, dy: 0, drop: 0, parts: [0, 0] };
     const points = (mold.outline ||= outlineOf(mold.mask, mold)).filter((point) => !mold.lines || !point.low);
@@ -231,14 +232,21 @@
     // The scans of one set lie alike: `hold` is how much a pixel away from the usual
     // place has to be worth, and `within` how far any of them is.
     const { hold = 0.004, within = 4 } = mold,
-      aside = Math.min(3, within);
+      aside = Math.min(3, within),
+      [sx, sy, left, top] = size || [1, 1, 0, 0],
+      // The ones that are known to be larger are also known to be there.
+      away = size ? 1 : within;
     let first = { score: -Infinity };
-    for (let dy = -within; dy <= within; dy++)
-      for (let dx = -aside; dx <= aside; dx++) {
-        const score = fit(edges, points, { dx, dy }, 3) - (Math.abs(dx) + Math.abs(dy)) * hold;
-        if (score > first.score) first = { score, dx, dy };
+    for (let y = -away; y <= away; y++)
+      for (let x = -aside; x <= aside; x++) {
+        const far = Math.abs(x) + Math.abs(y),
+          dx = left + x,
+          dy = top + y,
+          score = fit(edges, points, { dx, dy, sx, sy }, 3) - far * hold;
+        if (score > first.score) first = { score, dx, dy, sx, sy, far };
       }
-    first.score += (Math.abs(first.dx) + Math.abs(first.dy)) * (hold - 0.004);
+    first.score += first.far * (hold - 0.004);
+    first.known = !!size;
     if (mold.snug) first = snugAt(edges, points, first);
     if (!mold.lines) return { ...first, drop: 0, parts: [first.score] };
     const bar = findBar(rowsOf(lum), mold);
@@ -270,12 +278,13 @@
   }
 
   // Whether it is that mold: `accept` is the least score, or pairs of what its outline and
-  // its type bar may have at least.
+  // its type bar may have at least. A card with a size of its own was looked at by someone,
+  // and only has to be there.
   // The text box is dark glass on these, and the same frame with a light one is another.
   function fits(place, { accept, dark }, { lum }) {
     if (
       typeof accept === "number"
-        ? place.score < accept
+        ? place.score < accept * (place.known ? 0.8 : 1)
         : !accept.some((least) => least.every((value, n) => (place.parts[n] ?? 1) >= value))
     )
       return false;

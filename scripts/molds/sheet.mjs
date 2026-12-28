@@ -14,20 +14,22 @@ const PINK = [255, 0, 170],
   GAP = 8,
   COLUMNS = 4;
 
-const signsIn = (text) => text?.match(/{[^}]+}/g)?.length || 0;
-
-// A scan without its picture, as the site cuts it.
-export function cutOut({ rgb, print, side, face }, mold, place) {
-  const data = withAlpha(rgb);
-  CardMold.cut(data, WIDTH, HEIGHT, mold, place, {
-    shapes: [...CardMolds.shapesOn(print, side), print.set],
-    signs: { title: signsIn(face.mana_cost), box: signsIn(face.oracle_text) },
+// A scan without its picture, as the site cuts it: at twice the size.
+export async function cutOut({ rgb, print, side }, mold, place) {
+  const [wide, high] = [WIDTH * 2, HEIGHT * 2],
+    data = withAlpha(await image(rgb).resize(wide, high, { kernel: "mitchell" }).raw().toBuffer());
+  CardMold.cut(data, wide, high, mold, place, {
+    shapes: [...CardMolds.shapesOn(print, side), ...CardMolds.setsOn(print)],
+    signs: CardMolds.signsOn(print, side),
   });
-  const out = Buffer.alloc(WIDTH * HEIGHT * 3);
-  for (let i = 0; i < WIDTH * HEIGHT; i++)
+  const out = Buffer.alloc(wide * high * 3);
+  for (let i = 0; i < wide * high; i++)
     for (let k = 0; k < 3; k++)
       out[i * 3 + k] = Math.round((data[i * 4 + k] * data[i * 4 + 3] + PINK[k] * (255 - data[i * 4 + 3])) / 255);
-  return out;
+  return sharp(out, { raw: { width: wide, height: high, channels: 3 } })
+    .resize(WIDTH, HEIGHT)
+    .raw()
+    .toBuffer();
 }
 
 // Places along the outline as far from each other as they can be.
@@ -55,7 +57,7 @@ export async function writeSheet(file, title, cards, mold) {
         Boolean,
       ),
     ].slice(0, 8),
-    cuts = shown.map(({ scan, place }) => cutOut(scan, mold, place)),
+    cuts = await Promise.all(shown.map(({ scan, place }) => cutOut(scan, mold, place))),
     pieces = spread(mold.outline, 24),
     wide = COLUMNS * (CARD[0] + GAP) + GAP,
     layers = [],
