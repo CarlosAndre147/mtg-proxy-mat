@@ -3,9 +3,9 @@
  * where it shows through a dark bar. `plate` is the row where a second name goes, when
  * it cannot be seen on the scan. All the measures are for a card of 672 x 936. */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./molds-showcase.js"), require("./molds-full-art.js"));
-  else root.CardMolds = factory(root.ShowcaseMolds, root.FullArtMolds);
-})(globalThis, function (ShowcaseMolds, FullArtMolds) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./molds-showcase.js"), require("./molds-full-art.js"), require("./molds-walkers.js"));
+  else root.CardMolds = factory(root.ShowcaseMolds, root.FullArtMolds, root.WalkerMolds);
+})(globalThis, function (ShowcaseMolds, FullArtMolds, WalkerMolds) {
   "use strict";
 
   // What lies over the text box: the power, and the stamp of the rares.
@@ -249,7 +249,7 @@
   function of(print, side = 0) {
     if (!print) return [];
     const face = print.card_faces?.[side] || print,
-      full = FullArtMolds.of(print, face);
+      full = [...FullArtMolds.of(print, face), ...WalkerMolds.of(print, face)];
     return full.length ? full : [...usualOf(print, face), ...ShowcaseMolds.of(print)].filter(() => isUsual(print, face));
   }
   // Whether it works as most cards do: one name, one text box.

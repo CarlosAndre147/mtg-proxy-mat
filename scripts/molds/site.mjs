@@ -9,6 +9,7 @@ import { HEIGHT, SIZE, WIDTH } from "./measure.mjs";
 const require = createRequire(import.meta.url);
 export const CardMold = require("../../src/core/card-mold.js");
 export const CardMolds = require("../../src/core/card-molds.js");
+const WalkerMolds = require("../../src/core/molds-walkers.js");
 export const ShowcaseMolds = require("../../src/core/molds-showcase.js");
 const CustomArt = require("../../src/core/custom-art.js");
 
@@ -18,9 +19,10 @@ export const PICTURES = fileURLToPath(new URL("../../img/molds/", import.meta.ur
 // any other says whether it is a kind of card that molds are for.
 const [KNOWN_SET] = ShowcaseMolds.MOLDS["showcase-news"].sets;
 
-// Whether only a mold can open a window on this side.
+// Whether only a mold can open a window on this side. The planeswalkers have a way of their own.
 export const needsMold = ({ print, side }) =>
   !CustomArt.frameOf(print, side) &&
+  !CardMolds.of(print, side).includes(WalkerMolds.NAME) &&
   (CardMolds.of(print, side).length > 0 ||
     CardMolds.of({ ...print, set: KNOWN_SET, frame_effects: ["showcase"] }, side).length > 0);
 

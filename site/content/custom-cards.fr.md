@@ -15,9 +15,9 @@ Vous pouvez rouvrir la carte plus tard pour la modifier, ou revenir à l'origina
 
 ## Quelles cartes ont une fenêtre pour votre image
 
-Sur une carte au cadre classique, votre image va dans la fenêtre d'illustration et le reste de la carte reste autour. Les sagas, les classes, les jetons, les terrains pleine illustration, les anciens cadres et la plupart des éditions sans bordure, à illustration étendue ou au cadre spécial ont aussi cette fenêtre. Vous pouvez aussi couvrir toute la carte avec votre image, ce qui est pratique si vous avez déjà composé la carte entière.
+Sur une carte au cadre classique, votre image va dans la fenêtre d'illustration et le reste de la carte reste autour. Les sagas, les classes, les jetons, les planeswalkers au cadre classique, les terrains pleine illustration, les anciens cadres et la plupart des éditions sans bordure, à illustration étendue ou au cadre spécial ont aussi cette fenêtre. Vous pouvez aussi couvrir toute la carte avec votre image, ce qui est pratique si vous avez déjà composé la carte entière.
 
-Les planeswalkers, les batailles, les plans et les machinations n'ont pas encore cette fenêtre, et quelques cadres spéciaux non plus. Votre image y couvre la carte entière. Sur la plupart, vous pouvez aussi garder l'illustration et ne changer que le nom et le texte. Quand une carte de ce genre existe aussi en édition classique, choisissez celle-ci.
+Les batailles, les plans et les machinations n'ont pas encore cette fenêtre, et les planeswalkers aux autres cadres et quelques cadres spéciaux non plus. Votre image y couvre la carte entière. Sur la plupart, vous pouvez aussi garder l'illustration et ne changer que le nom et le texte. Quand une carte de ce genre existe aussi en édition classique, choisissez celle-ci.
 
 Sur une carte double, vous pouvez mettre une image dans chaque moitié ou une seule sur les deux. Chaque face d'une carte recto-verso se modifie séparément. Les éditions au lettrage particulier, comme celles de Spider-Man et de Star Trek, reçoivent le nouveau nom dans un lettrage proche, et vous pouvez choisir la police standard.
 
