@@ -22,6 +22,11 @@
     return e.target.closest?.(".card-tile") || null;
   };
 
+  // A click on a card that moves a little is a drag for the browser, and its own picture
+  // would come back as a file. Rows that change places are still dragged by theirs.
+  addEventListener("dragstart", (e) => {
+    if (e.target.localName === "img" && !e.target.closest('[draggable="true"]')) e.preventDefault();
+  });
   addEventListener("dragover", (e) => {
     if (!carriesFiles(e)) return;
     // Without this the browser would leave the page to show the file.
