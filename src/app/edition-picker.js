@@ -854,6 +854,22 @@ function makeTile(card, index) {
   return tile;
 }
 
+// The tile a card already has, brought up to date, or a new one.
+function tileFor(card, index, kept) {
+  let tile = tileOf.get(card);
+  const img = tile?.querySelector("img");
+  if (img && gridPreviewSources.has(img)) {
+    preferNormalCardPrints(card);
+    tile.classList.toggle("wide", !!card.rotated);
+    tile.dataset.cardIndex = String(index);
+    syncTile(tile, card);
+    setCardPreview(img, card, 0);
+    rewatchCardPreview(img, tile);
+  } else tile = makeTile(card, index);
+  kept.add(tile.querySelector("img"));
+  return tile;
+}
+
 // What the tile says besides the image. Runs for the whole grid after every
 // edit, so it touches the page only when something changed.
 function syncTile(tile, card) {

@@ -184,8 +184,24 @@ function watchCardPreview(img, target = img) {
   });
 }
 
-function clearGridPreviews() {
+// A tile that stays when the grid is built again is watched again, and keeps the
+// picture it shows: taken and given back, the picture would blink.
+function rewatchCardPreview(img, target = img) {
+  gridPreviewImages.add(img);
+  gridPreviewObserver?.observe(target);
+}
+// Stops watching every picture of the grid. Those in `kept` stay as they are;
+// the others give their picture back.
+function clearGridPreviews(kept = null) {
+  if (!kept) gridPreviewObserver?.disconnect();
+  for (const img of gridPreviewImages) {
+    if (kept?.has(img)) continue;
+    const state = gridPreviewSources.get(img);
+    if (state) state.visible = false;
+    dropImageSource(img);
+    gridPreviewImages.delete(img);
+  }
+}
+function pauseGridPreviews() {
   gridPreviewObserver?.disconnect();
-  for (const img of gridPreviewImages) dropImageSource(img);
-  gridPreviewImages.clear();
 }
