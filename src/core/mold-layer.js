@@ -49,9 +49,9 @@
   }
 
   // Takes a shape, given by its corners, out of a layer, or puts it in.
-  function carve(layer, W, H, corners, { dx, dy }, put = 0) {
+  function carve(layer, W, H, corners, { dx, dy, sx = 1, sy = 1 }, put = 0) {
     const scale = W / WIDTH,
-      points = corners.map(([x, y]) => [(x + dx) * scale, (y + dy) * scale]),
+      points = corners.map(([x, y]) => [(x * sx + dx) * scale, (y * sy + dy) * scale]),
       xs = points.map(([x]) => x),
       ys = points.map(([, y]) => y);
     const inside = (x, y) => {

@@ -14,14 +14,12 @@ const PINK = [255, 0, 170],
   GAP = 8,
   COLUMNS = 4;
 
-const signsIn = (text) => text?.match(/{[^}]+}/g)?.length || 0;
-
 // A scan without its picture, as the site cuts it.
-export function cutOut({ rgb, print, side, face }, mold, place) {
+export function cutOut({ rgb, print, side }, mold, place) {
   const data = withAlpha(rgb);
   CardMold.cut(data, WIDTH, HEIGHT, mold, place, {
-    shapes: [...CardMolds.shapesOn(print, side), print.set],
-    signs: { title: signsIn(face.mana_cost), box: signsIn(face.oracle_text) },
+    shapes: [...CardMolds.shapesOn(print, side), ...CardMolds.setsOn(print)],
+    signs: CardMolds.signsOn(print, side),
   });
   const out = Buffer.alloc(WIDTH * HEIGHT * 3);
   for (let i = 0; i < WIDTH * HEIGHT; i++)

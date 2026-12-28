@@ -87,7 +87,7 @@ function lookAt(scan) {
 }
 function tryOn(mold, scans) {
   return scans.map((scan) => {
-    const place = CardMold.find(lookAt(scan), mold);
+    const place = CardMold.find(lookAt(scan), mold, scan.print);
     return { scan, place, score: place.score };
   });
 }

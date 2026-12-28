@@ -5,6 +5,8 @@ const assert = require("node:assert/strict");
 const { WIDTH, HEIGHT } = require("../src/core/mold-layer.js");
 const MoldFind = require("../src/core/mold-find.js");
 const MoldGlass = require("../src/core/mold-glass.js");
+const MoldLayer = require("../src/core/mold-layer.js");
+const SetSymbols = require("../src/core/set-symbols.js");
 const MoldPane = require("../src/core/mold-pane.js");
 const MoldWipe = require("../src/core/mold-wipe.js");
 
@@ -55,6 +57,55 @@ test("finds a window on a scan that is stretched", () => {
     ["bottom", window[3] * wide.sy + wide.dy, 701],
   ])
     assert.ok(Math.abs(value - wanted) < 0.8, `${side} at ${value}`);
+});
+
+test("looks for the frame of another set in the size that set prints it", () => {
+  const { WIDTH: W } = MoldLayer,
+    mask = new Uint8Array(WIDTH * HEIGHT),
+    data = canvas(),
+    size = [1.01, 1.005, -3, 2.5],
+    [left, top, right, bottom] = [60, 100, 612, 700],
+    // Its place depends on the card, and the set says it for the ones that have none.
+    mold = { mask, accept: 0.95, sizes: { two: [1, 1, 40, 40], "two 7": size } };
+  for (let y = top; y < bottom; y++) mask.fill(255, y * W + left, y * W + right);
+  fill(data, [0, 0, WIDTH, HEIGHT], [20, 20, 20]);
+  fill(
+    data,
+    [left * 1.01 - 3, top * 1.005 + 2.5, right * 1.01 - 3, bottom * 1.005 + 2.5].map(Math.round),
+    [200, 200, 200],
+  );
+  const look = MoldFind.edgesOf(data),
+    find = (set, collector_number) => MoldFind.find(look, mold, { set, collector_number }),
+    place = find("two", "7");
+  assert.deepEqual([place.sx, place.sy, place.known], [1.01, 1.005, true]);
+  assert.ok(Math.abs(place.dx + 3) <= 1 && Math.abs(place.dy - 2.5) <= 1, `${place.dx}, ${place.dy}`);
+  assert.ok(MoldFind.fits(place, mold, look));
+  for (const other of [find("two", "8"), find("one", "7")])
+    assert.ok(other.score < place.score - 0.2 && !MoldFind.fits(other, mold, look), `score ${other.score}`);
+});
+
+test("leaves the symbol of the set on the bar", () => {
+  const sum = (sets, symbol) => {
+    const layer = new Float32Array(WIDTH * HEIGHT).fill(1);
+    SetSymbols.spare(MoldLayer.carve, layer, WIDTH, HEIGHT, sets, { symbol });
+    let left = WIDTH,
+      count = 0;
+    layer.forEach((value, i) => {
+      if (value > 0.5) return;
+      left = Math.min(left, i % WIDTH);
+      count++;
+    });
+    return { left, count };
+  };
+  const plain = sum(["mat"], [0, 0]);
+  assert.ok(plain.count > 200, `${plain.count} pixels`);
+  assert.equal(sum(["mat"]).count, 0);
+  assert.equal(sum(["khm"], [0, 0]).count, 0);
+  // What the card says goes before what its set does.
+  assert.equal(sum(["mat 7", "mat"], { "mat 7": [-9, 0], mat: [20, 0] }).left, plain.left - 9);
+  // All of them are on the type bar.
+  for (const [set, outlines] of Object.entries(SetSymbols.OUTLINES))
+    for (const [x, y] of outlines.flat()) assert.ok(x > 530 && x < 640 && y > 510 && y < 585, `${set} at ${x},${y}`);
 });
 
 test("wipes the old art out of a bar and keeps its letters", () => {
@@ -138,6 +189,45 @@ test("lays the lines of the frame again on clean glass, under the letters", () =
   // It does not go over the letters.
   const letter = 80 + 14 * 23;
   assert.ok(letter <= 402 && letter + 5 > 402 && at(data, 402, 710).every((value) => value > 235));
+});
+
+test("tells the mana among the words of a glass box, and its slashes", () => {
+  const [left, top, right, bottom] = [54, 590, 618, 860],
+    round = (data, x0, y0, colourAt) =>
+      fill(data, [x0 - 11, y0 - 11, x0 + 12, y0 + 12], (x, y) => {
+        const p = (y * WIDTH + x) * 4;
+        return colourAt(Math.hypot(x - x0, y - y0), x - x0, y - y0) || [data[p], data[p + 1], data[p + 2]];
+      }),
+    disc = (colour) => (far) => (far > 10.5 ? null : far < 4 ? [15, 15, 15] : colour);
+  const cleaned = (signs) => {
+    const data = canvas(),
+      glass = new Float32Array(WIDTH * HEIGHT),
+      art = new Float32Array(WIDTH * HEIGHT);
+    for (let y = top; y < bottom; y++) glass.fill(1, y * WIDTH + left, y * WIDTH + right);
+    for (let y = 110; y < 520; y++) art.fill(1, y * WIDTH + 60, y * WIDTH + 612);
+    fill(data, [0, 0, WIDTH, HEIGHT], (x) => [30 + 9 * Math.sin(x / 9), 30 + 9 * Math.sin(x / 9), 34]);
+    fill(data, [60, 110, 612, 520], (x, y) => [128 + 110 * Math.sin(x / 9), 128 + 90 * Math.sin(y / 15), 140]);
+    for (let x = 80; x < 440; x += 14) fill(data, [x, 640, x + 5, 662], [250, 250, 250]);
+    // Two symbols side by side, a third one of no colour that is known, and a letter C.
+    round(data, 100, 700, disc([204, 196, 193]));
+    round(data, 123, 700, disc([204, 196, 193]));
+    round(data, 146, 700, disc([110, 90, 160]));
+    round(data, 300, 700, (far, x, y) =>
+      far <= 10.5 && far > 7.5 && !(x > 4 && Math.abs(y) < 6) ? [250, 250, 250] : null,
+    );
+    // A grey slash between two letters.
+    for (const x of [200, 222]) fill(data, [x, 760, x + 4, 780], [250, 250, 250]);
+    for (let y = 760; y < 780; y++)
+      fill(data, [217 - (y - 760) / 2, y, 219 - (y - 760) / 2, y + 1].map(Math.round), [100, 100, 100]);
+    MoldGlass.clean(data, WIDTH, HEIGHT, glass, { name: "box", left, top, right, bottom, scale: 1, ...signs }, art);
+    return (x, y) => data[(y * WIDTH + x) * 4 + 3];
+  };
+  const alpha = cleaned({ signs: 4, runs: [3, 1], spoken: "", slashes: 1 });
+  for (const x of [100, 123, 146]) assert.equal(alpha(x + 7, 700), 255, `symbol at ${x}`);
+  assert.ok(alpha(300, 700) < 230, `${alpha(300, 700)} within the C`);
+  // With no slash in its rules, that is only what was left of the art.
+  const without = cleaned({ signs: 4, runs: [3, 1], spoken: "", slashes: 0 });
+  assert.ok(alpha(213, 770) > without(213, 770) + 60, `${alpha(213, 770)} and ${without(213, 770)}`);
 });
 
 test("counts the mana down the side of the Future frame", () => {

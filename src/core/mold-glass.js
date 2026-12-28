@@ -11,18 +11,24 @@
   const THROUGH = 0.42;
 
   // The colours the discs come out with on the scans.
-  const HIDDEN = [
-      [155, 185, 165],
-      [240, 232, 205],
-    ],
-    DISCS = [
-      [204, 196, 193],
-      [250, 244, 214],
-      [180, 215, 235],
-      [180, 170, 166],
-      [235, 160, 130],
-      [160, 200, 165],
-    ];
+  const HIDDEN = { G: [155, 185, 165], W: [240, 232, 205] },
+    DISCS = {
+      grey: [204, 196, 193],
+      W: [250, 244, 214],
+      U: [180, 215, 235],
+      B: [180, 170, 166],
+      R: [235, 160, 130],
+      G: [160, 200, 165],
+    };
+  // What a disc scores is how much of its edge is one colour with something darker around,
+  // at most 48 and a little. With a colour the rules do not speak of it needs UNSPOKEN, as a
+  // white letter is much like the white mana. From PLAIN on it needs no other look, and one
+  // of a colour as strong as VIVID needs less, as no letter has it. From ALIKE on it is one
+  // too when it is as large as a plain one and stands out from the glass.
+  const UNSPOKEN = 44,
+    PLAIN = 38,
+    ALIKE = 37,
+    VIVID = 60;
   // The discs of mana and of tapping: a round edge of one light colour, whatever is
   // drawn inside, with something darker around. A white ring is the letter O.
   // `covered` is how many of the 24 points of its edge the drawing may cover.
@@ -37,16 +43,29 @@
     colourAt,
     w,
     h,
-    { sizes: [least, most], covered, colours: known = DISCS, close = 26, enough = TURNS - covered },
+    { sizes: [least, most], covered, colours: known = DISCS, spoken = "WUBRG", close = 26, enough = TURNS - covered },
   ) {
     const found = [];
     const ring = (reach) => ringOf(reach, w),
       lightsOn = (steps, middle) => Array.from(steps, (step) => light[middle + step]).sort((p, q) => p - q),
       middleLight = (steps, middle) => lightsOn(steps, middle)[TURNS >> 1],
       isDark = Uint8Array.from(light, (value) => (value < 130 ? 1 : 0));
+    // How much of a disc is as light as it should be.
+    const lightOf = (middle, reach, least) => {
+      let all = 0,
+        count = 0;
+      for (let y = -reach; y <= reach; y++)
+        for (let x = -reach; x <= reach; x++) {
+          if (Math.hypot(x, y) > reach * 0.95) continue;
+          all++;
+          if (light[middle + y * w + x] > least) count++;
+        }
+      return count / all;
+    };
     for (let reach = Math.round(least); reach <= most; reach++) {
       const edge = ring(reach * 0.92),
         outside = ring(reach * 1.16),
+        insides = [ring(reach * 0.55), ring(reach * 0.7)],
         room = Math.ceil(reach * 1.16) + 1;
 
       for (let y = room; y < h - room; y += 2)
@@ -70,22 +89,117 @@
             if (light[middle + outside[n]] < usual - 25) around++;
           }
           if (same < enough || around < 17) continue;
-          // A round letter has the same glass inside as around it.
+          // A letter has nothing of its own light further in, where a disc has some around its
+          // sign, and a round one has the same glass inside as around it.
+          let filled = 0;
+          for (const steps of insides) for (const step of steps) if (light[middle + step] > usual - 45) filled++;
           const within = middleLight(ring(reach * 0.4), middle),
             beyond = middleLight(outside, middle);
-          if (beyond > 25 && Math.abs(within - beyond) < 12) continue;
+          if (filled < 6) continue;
+          const clear = usual - beyond;
+          if (beyond > 25 && Math.abs(within - beyond) < 12 && !(filled >= 20 && same + around >= 43 && clear > 70))
+            continue;
           const colours = Array.from(edge)
               .filter((step) => Math.abs(light[middle + step] - usual) < close)
               .map((step) => colourAt(middle + step)),
             [r, g, b] = [0, 1, 2].map((k) => colours.map((c) => c[k]).sort((p, q) => p - q)[colours.length >> 1]);
-          if (!known.some((c) => Math.hypot(r - c[0], g - c[1], b - c[2]) < 42)) continue;
-          const score = around + same + reach * 0.05,
-            other = found.findIndex((one) => Math.hypot(one.x - x, one.y - y) < reach);
-          if (other < 0) found.push({ x, y, reach, score });
-          else if (score > found[other].score) found[other] = { x, y, reach, score };
+          const names = Object.keys(known).filter(
+              (one) => Math.hypot(r - known[one][0], g - known[one][1], b - known[one][2]) < 42,
+            ),
+            score = around + same + reach * 0.05;
+          if (!names.length) continue;
+          if (score < UNSPOKEN && !names.some((one) => one === "grey" || spoken.includes(one))) continue;
+          const alone = score >= PLAIN || (r - b > VIVID && score > 34) || lightOf(middle, reach, usual - 45) >= 0.5;
+          const other = found.findIndex((one) => Math.hypot(one.x - x, one.y - y) < reach);
+          if (other < 0) found.push({ x, y, reach, score, alone, clear });
+          else if (score > found[other].score) found[other] = { x, y, reach, score, alone, clear };
         }
     }
-    return found.sort((one, other) => other.score - one.score);
+    // No two of them overlap, and one that is not plain has another right beside it, or is
+    // as large as one that is.
+    const kept = [];
+    for (const one of found.sort((one, other) => other.score - one.score)) {
+      const apart = kept.map((other) => Math.hypot(one.x - other.x, one.y - other.y) / other.reach),
+        beside = kept.some((other, n) => apart[n] < 2.6 && Math.abs(one.y - other.y) <= 2),
+        alike =
+          one.score > ALIKE &&
+          one.clear > 95 &&
+          kept.some(({ alone, reach }) => alone && Math.abs(one.reach - reach) <= 1);
+      if (apart.every((far) => far > 1.7) && (one.alone || beside || alike)) kept.push(one);
+    }
+    return kept;
+  }
+
+  // The symbols of one cost are side by side, and `runs` is how many each cost of the rules
+  // has: next to a run that is short, one goes where there is most of a disc.
+  function fillRuns(found, runs, signs, light, w, h) {
+    const rowsOf = () => {
+      const rows = [];
+      for (const one of [...found].sort((p, q) => p.x - q.x)) {
+        const row = rows.find((other) => {
+          const last = other[other.length - 1];
+          return Math.abs(last.y - one.y) <= 3 && one.x - last.x < last.reach * 2.7;
+        });
+        if (row) row.push(one);
+        else rows.push([one]);
+      }
+      return rows.sort((p, q) => q.length - p.length);
+    };
+    // Where the edge of a disc would be lighter than what is around it, all along.
+    const gainAt = (x, y, reach) => {
+      if (x < reach * 1.2 || x > w - reach * 1.2 || y < reach * 1.2 || y > h - reach * 1.2) return 0;
+      const edge = ringOf(reach * 0.93, w),
+        outside = ringOf(reach * 1.14, w),
+        gains = Array.from(edge, (step, n) => light[y * w + x + step] - light[y * w + x + outside[n]]);
+      return gains.filter((gain) => gain > 12).length < TURNS * 0.66 ? 0 : mean(gains);
+    };
+    const nextTo = (row) => {
+      const first = row[0],
+        last = row[row.length - 1],
+        reach = mean(row.map((one) => one.reach)),
+        pitch = row.length > 1 ? (last.x - first.x) / (row.length - 1) : reach * 2.25;
+      let best = null;
+      for (const from of [first.x - pitch, last.x + pitch])
+        for (let y = first.y - 1; y <= first.y + 1; y++)
+          for (let off = -2; off <= 2; off++) {
+            const x = Math.round(from + off),
+              gain = gainAt(x, y, reach);
+            if (gain > (best?.gain || 22)) best = { x, y, reach, gain };
+          }
+      return best;
+    };
+    // What is missing between two others needs no look: it can only be there.
+    const between = (rows, left) => {
+      for (const row of rows)
+        for (const other of rows) {
+          const last = row[row.length - 1],
+            [first] = other,
+            far = (first.x - last.x) / last.reach;
+          if (far < 4 || far > 5.6 || Math.abs(first.y - last.y) > 3) continue;
+          if (left.includes(row.length + other.length + 1))
+            return { x: Math.round((first.x + last.x) / 2), y: last.y, reach: last.reach };
+        }
+      return null;
+    };
+    while (found.length < signs) {
+      // The runs that are whole take theirs, and a short one may be any of the rest.
+      const left = [...runs],
+        short = [];
+      for (const row of rowsOf()) {
+        const whole = left.indexOf(row.length);
+        if (whole < 0) short.push(row);
+        else left.splice(whole, 1);
+      }
+      const next =
+        between(short, left) ||
+        short
+          .filter((row) => left.some((run) => run > row.length))
+          .map(nextTo)
+          .filter(Boolean)
+          .sort((p, q) => q.gain - p.gain)[0];
+      if (!next) return;
+      found.push(next);
+    }
   }
 
   // The mana on the title bar is always in the same place: discs of one size, side by
@@ -109,8 +223,9 @@
 
   // Marks the letters: the lightest thing on the glass. What shows of the old art may
   // be light too, and how light is told by how much the glass varies.
-  function inkOf(ink, light, inside, grounds, w, h, least, [highest, lowest]) {
-    const letters = [],
+  function inkOf(ink, light, inside, grounds, w, h, { scale, slashes, rows: [highest, lowest] }) {
+    const least = 2.5 * scale * scale,
+      letters = [],
       plain = [];
     for (let i = 0; i < ink.length; i += 3) {
       if (inside[i] < 0.95) continue;
@@ -148,6 +263,66 @@
       if (piece.length >= least && top > Math.min(varies * 3.4, (white - ground) * 0.88))
         for (const i of piece) ink[i] = 1;
     }
+    if (slashes) inkSlashes(ink, light, inside, grounds, w, h, { white, varies, scale, slashes });
+  }
+
+  // The slash of +1/+1 is so thin that on small letters it comes out grey. It is one
+  // when it is as tall as a letter, leans, and has a letter close by on each side.
+  function inkSlashes(ink, light, inside, grounds, w, h, { white, varies, scale, slashes }) {
+    const found = [],
+      seen = new Uint8Array(ink.length),
+      reach = Math.round(11 * scale);
+    const isGrey = (i) => {
+      const ground = grounds[Math.floor(i / w)];
+      return !ink[i] && inside[i] > 0.95 && light[i] > ground + Math.max((white - ground) * 0.24, varies * 1.5);
+    };
+    for (let start = 0; start < ink.length; start++) {
+      if (seen[start] || !isGrey(start)) continue;
+      const piece = [start];
+      let left = w,
+        right = 0,
+        low = start,
+        before = 0,
+        after = 0;
+      seen[start] = 1;
+      for (let n = 0; n < piece.length; n++) {
+        const i = piece[n],
+          x = i % w;
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        low = Math.max(low, i);
+        for (const next of [i - 1, i + 1, i - w, i + w, i + w - 1, i - w + 1])
+          if (next >= 0 && next < ink.length && !seen[next] && isGrey(next)) {
+            seen[next] = 1;
+            piece.push(next);
+          }
+      }
+      const tall = Math.floor(low / w) - Math.floor(start / w) + 1,
+        wide = right - left + 1;
+      if (tall < 11 * scale || tall > 26 * scale || wide < tall * 0.3 || wide > tall * 0.9) continue;
+      if (piece.length > tall * 3.6 * scale || (start % w) - (low % w) < wide * 0.6) continue;
+      for (const i of piece)
+        for (let step = 1; step <= reach; step++) {
+          before += ink[i - step] || 0;
+          after += ink[i + step] || 0;
+        }
+      const bend = bendOf(piece, w, tall);
+      if (before && after && bend < 1.1 * scale) found.push({ piece, bend });
+    }
+    found.sort((one, other) => one.bend - other.bend);
+    for (const { piece } of found.slice(0, slashes)) for (const i of piece) ink[i] = 1;
+  }
+
+  // How far a stroke is, at most, from the straight line between its ends.
+  function bendOf(piece, w, tall) {
+    const first = Math.floor(Math.min(...piece) / w),
+      rows = Array.from({ length: tall }, () => []);
+    for (const i of piece) rows[Math.floor(i / w) - first].push(i % w);
+    if (rows.some((row) => !row.length)) return Infinity;
+    const middles = rows.map(mean),
+      start = mean(middles.slice(0, 3)),
+      step = (mean(middles.slice(-3)) - start) / (tall - 3);
+    return Math.max(...middles.map((x, n) => Math.abs(x - start - (n - 1) * step)));
   }
 
   // The power of the other side is written in grey.
@@ -215,7 +390,14 @@
 
   // One pane: the letters stay as printed, and behind them goes glass that lets the
   // new picture through as it did the old one.
-  function cleanGlass(data, W, H, glass, { name, signs, left, top, right, bottom, scale, faint, anew, least, drawn }, art) {
+  function cleanGlass(
+    data,
+    W,
+    H,
+    glass,
+    { name, signs, runs = [], spoken, slashes = 0, left, top, right, bottom, scale, faint, anew, least, drawn },
+    art,
+  ) {
     // A strip of glass beside the box, with nothing printed on it.
     const strip = name === "left" || name === "right";
     const w = right - left,
@@ -246,16 +428,11 @@
       for (let i = 0; i < size; i++) if (inside[i] > 0.5 && light[i] > 175 && strokes[i] > 45) ink[i] = 1;
       dropBlots(ink, w, h, [2 * scale * scale, 26 * scale, 16 * scale]);
     } else if (!strip)
-      inkOf(
-        ink,
-        light,
-        inside,
-        grounds,
-        w,
-        h,
-        2.5 * scale * scale,
-        name === "box" ? [0, h] : [h / 2 - 16 * scale, h / 2 + 14 * scale],
-      );
+      inkOf(ink, light, inside, grounds, w, h, {
+        scale,
+        slashes,
+        rows: name === "box" ? [0, h] : [h / 2 - 16 * scale, h / 2 + 14 * scale],
+      });
     // No letter there has a colour: that is what is left of the art.
     if (name === "title")
       for (let i = 0; i < size; i++) {
@@ -272,7 +449,7 @@
       const p = at(i);
       return [data[p], data[p + 1], data[p + 2]];
     };
-    const discs = { sizes: [7 * scale, 14.5 * scale], covered: 9 };
+    const discs = { sizes: [8.6 * scale, 14.5 * scale], covered: 9, spoken };
     // All of them have one size on a card; a round letter is smaller.
     const alike = (list, [first] = list) =>
         list.filter((one) => Math.abs(one.reach - first.reach) <= Math.max(2, first.reach * 0.12)),
@@ -295,6 +472,7 @@
           like = !found.length || Math.abs(one.reach - found[0].reach) <= Math.max(2, found[0].reach * 0.12);
         if (apart && like && found.length < signs) found.push(one);
       }
+    if (name === "box" && found.length && found.length < signs) fillRuns(found, runs, signs, light, w, h);
     // With the art over the letters they are written again, and only the mana is kept.
     if (anew) ink.fill(0);
     for (const { x, y, reach } of found)

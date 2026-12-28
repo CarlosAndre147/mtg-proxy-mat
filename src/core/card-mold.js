@@ -11,15 +11,24 @@
       require("./mold-glass.js"),
       require("./mold-wipe.js"),
       require("./mold-pane.js"),
+      require("./set-symbols.js"),
     );
-  else root.CardMold = factory(root.MoldLayer, root.MoldFind, root.MoldGlass, root.MoldWipe, root.MoldPane);
-})(globalThis, function (MoldLayer, MoldFind, MoldGlass, MoldWipe, MoldPane) {
+  else
+    root.CardMold = factory(
+      root.MoldLayer,
+      root.MoldFind,
+      root.MoldGlass,
+      root.MoldWipe,
+      root.MoldPane,
+      root.SetSymbols,
+    );
+})(globalThis, function (MoldLayer, MoldFind, MoldGlass, MoldWipe, MoldPane, SetSymbols) {
   "use strict";
   const { WIDTH, HEIGHT, clamp, lay, carve, blur, open } = MoldLayer;
 
   // Turns the pixels of a scan into the frame alone, see-through where the art was.
   // `shapes` names what lies over the text box of this card, "power" and the stamp,
-  // and `signs` counts the mana and tap symbols of the "title" and of the "box".
+  // and `signs` is what signsOn says of its symbols (core/card-molds.js).
   function cut(data, W, H, mold, place, { shapes = [], signs = {}, glassOf = {} } = {}) {
     // Some frames have a black line around the window, which hides where the old art ends:
     // it is cut a little into the line.
@@ -27,7 +36,11 @@
       scale = W / WIDTH,
       tab = shapes.includes("tab") && mold.tab && hasTab(data, W, mold.tab, place) && mold.tab;
     if (mold.fades) paintFades(data, W, H, mold, place);
-    for (const name of shapes) if (mold.over?.[name]) carve(art, W, H, mold.over[name], place);
+    for (const name of shapes)
+      if (mold.over?.[name])
+        // One shape, or one at each end.
+        for (const corners of Array.isArray(mold.over[name][0][0]) ? mold.over[name] : [mold.over[name]])
+          carve(art, W, H, corners, place);
     if (tab) carve(art, W, H, tab.outer, place);
     const stamped = shapes.includes("oval") || shapes.includes("triangle");
     for (const pane of mold.bars || []) MoldWipe.wipe(data, W, H, pane, place, shapes.includes("power"), stamped);
@@ -36,6 +49,7 @@
         turns = shapes.includes("front") || shapes.includes("back");
       for (const name of [...shapes, turns ? "turn" : "flat"])
         if (mold.shapes?.[name]) carve(panes, W, H, mold.shapes[name], place);
+      SetSymbols.spare(carve, panes, W, H, shapes, mold);
       for (const pane of mold.painted)
         MoldPane.paint(data, W, H, panes, pane, place, { count: signs.title, signs: signs.box, shapes });
     }
@@ -49,8 +63,9 @@
       const turns = shapes.includes("front") || shapes.includes("back");
       for (const name of [...shapes, turns ? "turn" : "flat"])
         if (mold.shapes?.[name]) carve(glass, W, H, mold.shapes[name], place);
+      SetSymbols.spare(carve, glass, W, H, shapes, mold);
       for (const name of shapes)
-        if (mold.onBar?.[name]) carve(glass, W, H, mold.onBar[name], { dx: place.dx, dy: place.dy + place.drop });
+        if (mold.onBar?.[name]) carve(glass, W, H, mold.onBar[name], { ...place, dy: place.dy + place.drop });
       if (tab) carve(glass, W, H, tab.inner, place, 1);
       if (mold.rise) sinkLine(data, W, glass, mold, place);
       // The line at the foot has no glass: it is printed over the art itself.
@@ -59,8 +74,10 @@
         for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) glass[y * W + x] = art[y * W + x];
       }
       for (const [name, zone] of Object.entries(mold.zones)) {
-        const [left, top, right, bottom] = zone.map((value) => value * scale),
-          move = (name === "title" || name === "foot" ? place.dy : place.dy + place.drop) * scale;
+        // The sides leave room for the few pixels a card may be off.
+        const [left, , right] = zone.map((value) => value * scale),
+          rowOf = (y) => y * (place.sy || 1) + place.dy,
+          drop = name === "title" || name === "foot" ? 0 : place.drop;
         MoldGlass.clean(
           data,
           W,
@@ -69,12 +86,15 @@
           {
             name,
             signs: signs[name] || 0,
+            slashes: name === "box" ? signs.slashes : 0,
+            runs: signs.runs,
+            spoken: signs.colours,
             anew: glassOf[name],
             least: name === "box" ? mold.faintBox : mold.faintBars,
             left: Math.round(left),
             right: Math.round(right),
-            top: Math.round(top + move),
-            bottom: Math.round(bottom + (name === "box" ? place.dy * scale : move)),
+            top: Math.round((rowOf(zone[1]) + drop) * scale),
+            bottom: Math.round((rowOf(zone[3]) + (name === "box" ? 0 : drop)) * scale),
             scale,
             drawn,
             faint:

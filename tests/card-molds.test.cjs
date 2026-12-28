@@ -168,6 +168,42 @@ test("knows what each side has over its text box", () => {
   assert.deepEqual(CardMolds.shapesOn(edition({ power: undefined, security_stamp: "triangle" })), ["triangle"]);
 });
 
+test("knows the symbols a card has, and the set it is from", () => {
+  const print = edition({
+    mana_cost: "{2}{G}{G}",
+    oracle_text: "{T}, {1}{G}: Put a +1/+1 counter on it.\n{G/U}: It becomes 4/4.",
+  });
+  assert.deepEqual(CardMolds.signsOn(print), { title: 3, box: 4, runs: [1, 2, 1], colours: "GGU", slashes: 2 });
+  assert.deepEqual(CardMolds.signsOn(edition()), { title: 0, box: 0, runs: [], colours: "", slashes: 0 });
+  assert.deepEqual(CardMolds.shapesOn(edition({ power: undefined, frame_effects: ["legendary"] })), ["legendary"]);
+  assert.deepEqual(CardMolds.setsOn({ set: "sld", collector_number: "1275" }), ["sld 1275", "sld"]);
+  assert.deepEqual(CardMolds.setsOn({ set: "plst", collector_number: "ALA-250" }), ["plst ALA-250", "ala"]);
+});
+
+test("a size is only given for the cards that have the frame", () => {
+  const { MOLDS, of } = require("../src/core/molds-showcase.js"),
+    has = (name, set, collector_number, frame_effects = ["showcase", "inverted"]) =>
+      of({ set, collector_number, frame_effects }).includes(name);
+  for (const [name, { sizes = {} }] of Object.entries(MOLDS))
+    for (const [set, [sx, sy, dx, dy]] of Object.entries(sizes)) {
+      assert.ok(
+        [sx, sy].every((value) => Math.abs(value - 1) < 0.03),
+        `${name} ${set}`,
+      );
+      assert.ok(
+        [dx, dy].every((value) => Math.abs(value) < 12),
+        `${name} ${set}`,
+      );
+    }
+  // The bonus sheets have the frames of many sets, and The List has the numbers of these.
+  assert.deepEqual([has("showcase-neon", "mul", "14"), has("showcase-hedron", "mul", "14")], [true, false]);
+  assert.deepEqual([has("showcase-hedron", "sld", "156"), has("showcase-hedron", "sld", "159")], [true, false]);
+  assert.deepEqual(
+    [has("showcase-hedron", "plst", "ZNR-290"), has("showcase-hedron", "plst", "ZNR-291")],
+    [true, false],
+  );
+});
+
 test("picks a clean title bar by the colours of the card", () => {
   const bars = (colors, name = "borderless", more = {}) => CardMolds.barsOf(edition({ colors, ...more }), 0, name);
   assert.deepEqual(bars(["G"]), ["plain-g"]);
