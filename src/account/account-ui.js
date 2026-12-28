@@ -11,7 +11,8 @@ window.AccountUI = (() => {
     timer = null,
     running = null,
     again = false,
-    last = 0;
+    last = 0,
+    split = []; // decks that became two in this pass
 
   async function request(path, options = {}) {
     const response = await fetch("/api/account" + path, {
@@ -28,6 +29,7 @@ window.AccountUI = (() => {
     storage: S,
     newId: () => crypto.randomUUID(),
     onMoved: (move) => SessionUI.deckMoved(move),
+    onSplit: (deck) => split.push(deck),
     onRemoved: (id) => SessionUI.deckRemoved(id),
     api: {
       changes: async (since) =>
@@ -126,6 +128,7 @@ window.AccountUI = (() => {
       show(result.problem || "saved");
       // Also when nothing arrived: another tab may have received it.
       await follow();
+      tellSplit();
     } catch (error) {
       last = Date.now();
       if (error.status === 401) return signedOut(t("account.ended"));
@@ -133,6 +136,16 @@ window.AccountUI = (() => {
       show("offline");
       later(60000);
     }
+  }
+  // A deck changed here and on another device is now two, and the one from here has
+  // another name.
+  function tellSplit() {
+    const [deck, ...more] = split.splice(0);
+    if (!deck) return;
+    const text = more.length ? t("account.splitMany", { n: more.length + 1 }) : t("account.split", deck);
+    // Stays until it is read, whatever ends in the meantime.
+    setStatus(text, null, true);
+    tellWith($("status-text"), text, [["dlg.close", hideStatus]]);
   }
   function wait(ms) {
     clearTimeout(timer);

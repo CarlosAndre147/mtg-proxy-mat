@@ -427,6 +427,10 @@
   "account.refused": "Uno de tus mazos no se pudo guardar en tu cuenta.",
   "account.failed": "No se pudo entrar. Inténtalo de nuevo.",
   "account.ended": "Tu acceso caducó. Los mazos siguen en este navegador.",
+  "account.split":
+    "«{title}» también cambió en otro dispositivo. Tu versión de aquí ahora se llama «{copy}».",
+  "account.splitMany":
+    "{n} mazos también cambiaron en otro dispositivo. Tus versiones de aquí ahora llevan un número en el nombre.",
   "account.left": "Has salido. Los mazos siguen en este navegador.",
   "account.deleted": "Tu cuenta se eliminó. Los mazos siguen en este navegador.",
   "account.deleteTitle": "¿Eliminar tu cuenta?",
@@ -476,6 +480,8 @@
   "hist.in": "Entró",
   "hist.out": "Salió",
   "hist.printing": "Cambió de edición",
+  "hist.unprinted": "Salió del PDF",
+  "hist.printed": "Volvió al PDF",
   "hist.fromTo": "de {before} a {after}",
   "hist.backFromTo": "de {before} a {after} en el reverso",
   "hist.withBack": "{front} con {back} en el reverso",

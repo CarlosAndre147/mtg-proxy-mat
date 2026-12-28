@@ -317,3 +317,81 @@ test("one change is taken back alone, whatever came after it", () => {
     [["edit", 1], ["undo", 2], ["edit", 1], ["edit", 2], ["import", 0]],
   );
 });
+
+const paper = (d) => H.view(d.history).map((e) => e.out.map((c) => [c.kind, c.name, c.before, c.after]));
+
+test("a card taken out of the PDF is told, and put back it is taken back", () => {
+  const d = deck([card("Sol Ring"), card("Island", 10)]);
+  H.record(d, { at: 0 });
+  d.cards[1].printExcluded = true;
+  assert.equal(H.record(d, { at: 1 * MIN }), true);
+  assert.deepEqual(paper(d), [[["unprinted", "Island", 0, 10]], []]);
+  // The list of the deck is the same: there is no earlier point to go back to.
+  assert.deepEqual(H.view(d.history)[0].changes, []);
+  assert.deepEqual(H.listNow(d), H.listAt(d.history, d.history.events[0].id));
+  // Back within the same half hour, nothing happened.
+  d.cards[1].printExcluded = false;
+  H.record(d, { at: 2 * MIN });
+  assert.deepEqual(paper(d), [[]]);
+  // Later it is something that was done.
+  d.cards[1].printExcluded = true;
+  H.record(d, { at: 60 * MIN });
+  d.cards[1].printExcluded = false;
+  H.record(d, { at: 120 * MIN });
+  assert.deepEqual(paper(d).slice(0, 2), [[["printed", "Island", 10, 0]], [["unprinted", "Island", 0, 10]]]);
+});
+
+test("a card that arrives, leaves or changes in number while out is told by the list alone", () => {
+  const d = deck([card("Sol Ring"), card("Island", 10, "p-Island", { printExcluded: true })]);
+  H.record(d, { at: 0 });
+  d.cards.push(card("Opt", 1, "p-Opt", { printExcluded: true }));
+  d.cards[1].qty = 8;
+  H.record(d, { at: 1 * MIN });
+  assert.deepEqual(paper(d)[0], []);
+  d.cards = d.cards.slice(0, 1);
+  H.record(d, { at: 60 * MIN });
+  assert.deepEqual(paper(d)[0], []);
+});
+
+test("a history from before the PDF was told starts quietly, and joins with a new one", () => {
+  const d = deck([card("Sol Ring", 1, "p-Sol", { printExcluded: true })]);
+  H.record(d, { at: 0 });
+  delete d.history.out;
+  assert.equal(H.record(d, { at: 1 * MIN }), false);
+  d.cards[0].printExcluded = false;
+  H.record(d, { at: 2 * MIN });
+  assert.deepEqual(paper(d)[0], [["printed", "Sol Ring", 1, 0]]);
+  const other = { ...d.history, events: [...d.history.events] };
+  delete other.out;
+  assert.equal(H.merge(d.history, other).out, undefined);
+  assert.deepEqual(H.merge(other, d.history).out, {});
+});
+
+test("taking back what was done to the PDF touches only the copies of that card", () => {
+  const d = deck([card("Island", 3, "p-1"), card("Island", 2, "p-2"), card("Opt")]);
+  H.record(d, { at: 0 });
+  d.cards[1].printExcluded = true;
+  H.record(d, { at: 40 * MIN });
+  const first = H.view(d.history)[0];
+  d.cards[0].printExcluded = d.cards[2].printExcluded = true;
+  H.record(d, { at: 90 * MIN });
+  const last = H.view(d.history)[0],
+    island = last.out.find((c) => c.name === "Island");
+  assert.equal(island.canUndo, true);
+  assert.deepEqual([...H.planOut(d, last.id, island.key)], [[d.cards[0], false]]);
+  // Before the first of them the whole card was in.
+  assert.deepEqual([...H.planOut(d, first.id, island.key).keys()], d.cards.slice(0, 2));
+  assert.equal(H.planOut(d, first.id, "mainboard|Nothing"), null);
+});
+
+test("a way back that was itself taken back leaves no event", () => {
+  const d = deck([card("Sol Ring"), card("Opt")]);
+  H.record(d, { at: 0 });
+  d.cards[1].printExcluded = true;
+  H.record(d, { at: 1 * MIN });
+  for (const out of [false, true]) {
+    d.cards[1].printExcluded = out;
+    H.record(d, { at: 2 * MIN, type: "undo" });
+  }
+  assert.deepEqual(H.view(d.history).map((e) => e.type), ["edit", "import"]);
+});

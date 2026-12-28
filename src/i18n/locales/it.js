@@ -427,6 +427,10 @@
   "account.refused": "Non è stato possibile salvare uno dei tuoi mazzi nell'account.",
   "account.failed": "Accesso non riuscito. Riprova.",
   "account.ended": "Il tuo accesso è scaduto. I mazzi sono ancora in questo browser.",
+  "account.split":
+    "“{title}” è stato modificato anche su un altro dispositivo. La tua versione di qui ora si chiama “{copy}”.",
+  "account.splitMany":
+    "{n} mazzi sono stati modificati anche su un altro dispositivo. Le tue versioni di qui ora hanno un numero nel nome.",
   "account.left": "Hai fatto il logout. I mazzi sono ancora in questo browser.",
   "account.deleted": "Il tuo account è stato eliminato. I mazzi sono ancora in questo browser.",
   "account.deleteTitle": "Eliminare il tuo account?",
@@ -476,6 +480,8 @@
   "hist.in": "Aggiunte",
   "hist.out": "Tolte",
   "hist.printing": "Edizione cambiata",
+  "hist.unprinted": "Tolte dal PDF",
+  "hist.printed": "Rimesse nel PDF",
   "hist.fromTo": "da {before} a {after}",
   "hist.backFromTo": "da {before} a {after} sul retro",
   "hist.withBack": "{front} con {back} sul retro",

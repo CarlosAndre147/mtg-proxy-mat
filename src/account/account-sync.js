@@ -19,6 +19,7 @@
     api,
     newId,
     onMoved = () => {},
+    onSplit = () => {},
     onRemoved = () => {},
   }) {
     const refused = new Set();
@@ -115,6 +116,7 @@
       }
       rows.set(key, { id: key, title, sig });
       onMoved({ from: id, to: key, title, sig, was });
+      onSplit({ title: mine.title, copy: title });
       return true;
     }
     async function receive(state, change, rows, result) {
