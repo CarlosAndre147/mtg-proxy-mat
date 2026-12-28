@@ -9,7 +9,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { byDate } = require("../site/config.cjs");
-const { profile, hasBack, outline } = require("./precon-profile.cjs");
+const { profile, hasBack, typeOf, outline } = require("./precon-profile.cjs");
 const { modeOf } = require("../src/core/precon-modes.js");
 
 // The collector's edition repeats the regular list, so one page is enough.
@@ -30,7 +30,7 @@ export async function savePages({ get, base, decks, file, sets }) {
       for (let deck; (deck = pending.shift()); ) {
         const before = known[deck.fileName];
         const data =
-          !before?.profile || process.argv.includes("--refresh")
+          !before?.commanders.every((c) => c.type) || process.argv.includes("--refresh")
             ? (await get(`${base}decks/${deck.fileName}.json`)).data
             : null;
         const commanders = data
@@ -40,6 +40,10 @@ export async function savePages({ get, base, decks, file, sets }) {
                 name: c.name,
                 id: c.identifiers.scryfallId,
                 ...(hasBack(c) ? { back: 1 } : {}),
+                type: typeOf(c),
+                cost: c.manaCost || "",
+                value: c.manaValue ?? c.faceManaValue ?? 0,
+                colors: (c.colors || []).join(""),
               }))
           : before.commanders;
         pages[deck.fileName] = {

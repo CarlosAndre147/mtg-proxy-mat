@@ -179,4 +179,4 @@ function outline({ name, commander = [], mainBoard }) {
   const face = (spells.length ? spells : cards).reduce((a, b) => (worth(b) > worth(a) ? b : a));
   return { colors: colors.toLowerCase(), cover: face.identifiers.scryfallId, card: face.name };
 }
-module.exports = { profile, hasBack, outline, THEME_KEYS };
+module.exports = { profile, hasBack, typeOf, outline, THEME_KEYS };

@@ -40,8 +40,8 @@
     const mean = (list) => (list.length ? list.reduce((n, one) => n + one.value * one.qty, 0) / copies(list) : 0);
     return { spells: mean(entries.filter((one) => !isLand(one))), all: mean(entries) };
   }
-  /* For each color the deck has: the symbols its costs ask for, on how many cards, and how
-   * many cards make mana of it. Colorless only counts when a cost asks for it. */
+  /* For each color the costs ask for: how many symbols, on how many cards, and how many
+   * cards make mana of it. A land of any color also makes others, which say nothing. */
   function manaOf(entries) {
     const rows = COLORS.map((color) => ({ color, symbols: 0, cards: 0, sources: 0 }));
     for (const one of entries) {
@@ -54,7 +54,7 @@
         if (one.fact?.makes.includes(row.color)) row.sources += one.qty;
       }
     }
-    const kept = rows.filter((row) => row.symbols || (row.sources && row.color !== "c"));
+    const kept = rows.filter((row) => row.symbols);
     const sum = (key) => kept.reduce((n, row) => n + row[key], 0) || 1,
       symbols = sum("symbols"),
       sources = sum("sources");
