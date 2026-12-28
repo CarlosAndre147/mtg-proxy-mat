@@ -11,6 +11,7 @@ Proxy Mat is a static site with a small API behind it. The browser does the heav
 | `src/print` | Images, scan comparison, the PDF and its ruler |
 | `src/ui` | Panels and dialogs around the table |
 | `src/worker` | What goes on with a deck or a PDF away from the table |
+| `src/offline` | The service worker, and what keeps the site and the pictures for when there is no connection |
 | `src/account`, `src/usage` | Sign-in and sync, statistics and the privacy choice |
 | `src/i18n` | English and Portuguese texts, and one file per other language in `locales/` |
 | `server` | The API, on `node:http` and `node:sqlite` |
@@ -74,6 +75,26 @@ A PDF is drawn in the worker from the start, from the sheets the table wrote dow
 
 The bundle of the notice is inline and comes right after the header, so the slip is there from the first paint and does not blink between pages. A script that the worker uses cannot read the page: what it needs from the options goes in the load.
 
+## Without a connection
+
+Whoever has decks can open the site, the decks and make the PDF without a network. The service worker (`src/offline/worker.js`, published as `/sw.js`) only comes in when the network fails, the server answers 5xx or takes more than 4 seconds. With a connection every page comes from the network as if it was not there, so a deploy reaches people as fast as before.
+
+| File | Its part |
+| --- | --- |
+| `scripts/offline.cjs` | The list of pages to keep. The files of each one are found by reading it, and the build writes them in the worker |
+| `src/offline/worker.js` | Keeps a version and answers with it |
+| `src/offline/keep-site.js` | Registers the worker, on every page, once there is a deck on the table or in the library. Who only reads the site downloads nothing |
+| `src/offline/keep-pictures.js` | Keeps the large scans of the decks on the table and of the last ones changed, 800 at most. None is downloaded with data saving on or, where the browser tells, on mobile data |
+| `src/offline/removal.js` | Takes the worker off |
+
+To keep one more page, add its address to `PAGES` in `scripts/offline.cjs`. Fonts of cards, covers, molds and the lists of precons are kept when they are first used.
+
+A version is its pages in a cache of their own (`proxy-mat-offline-pages-<id>`) and its files in one that all versions share (`proxy-mat-offline-files`). Files have the hash of their content in the name, and the hash is checked before one is kept. A page is kept only if every file it names is of the same version. The version counts once all of it is there, so a deploy in the middle of the download leaves nothing half done: that version is given up and the new one is kept at the next page. When the network fails, the newest whole version opens. The files of an older one stay while a page made of them is open, which the worker finds out by asking the pages.
+
+The worker never touches `/api`, `/stats` or anything that is not a GET. `/sw.js` is served with `no-store`, and browsers ask for it at every page.
+
+**To take it off everybody's browser**, put `OFFLINE=0` in `/opt/proxy-mat/google.env` and run `docker compose up -d site`. `/sw.js` then answers with `removal.js`, which erases the copies and unregisters itself the next time each person opens a page. The decks are in IndexedDB and stay. It also works on a worker that answers every page with an error, because browsers look for a new one without going through the one they have. They only look after the page got an answer, though, so a worker that never answers would hold on: that is what `LIMIT` in `worker.js` prevents, and no change may take it out. Publishing an image from before the worker existed does not take it off.
+
 ## Scan quality
 
 Scryfall has several scans of the same card, and some are blurry. `server/sharpness.cjs` explains the measure and its threshold, and `scripts/calibrate-sharpness.mjs` repeats the check on real cards. An edition only gives way to another with the same artwork, frame, language and printed text, and the card remembers the original. The back of a two-sided card is measured as `<id>:back`.
@@ -134,3 +155,4 @@ The container has 256 MB of memory, a read-only file system and no published por
 | `DATA_DIR` | Folder of the databases, `/data` in the image |
 | `NOTIFY_SEARCH_ENGINES` | `1` tells IndexNow about pages that changed |
 | `CARDS` | `0` turns off the daily card database |
+| `OFFLINE` | `0` takes the service worker off the browsers that have it |
