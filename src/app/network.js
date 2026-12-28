@@ -295,6 +295,11 @@ function hideStatus() {
   if ($("import-progress")) $("import-progress").hidden = true;
 }
 
+// How far some work went is of no use once it is over. What went wrong stays.
+function endStatus() {
+  if (!$("status-text").classList.contains("error")) hideStatus();
+}
+
 // An error the screen can handle: code to decide on, message to show.
 function sourceError(code, key) {
   return Object.assign(new Error(t(key)), { code });

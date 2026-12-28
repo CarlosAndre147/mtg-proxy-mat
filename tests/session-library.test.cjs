@@ -170,8 +170,12 @@ async function open(db, hash = "") {
     cardLangPinned: false,
     deckCache: null,
     statuses: [],
-    setStatus: (text) => context.statuses.push(text),
+    setStatus: (text, frac, isError = false) => {
+      context.statuses.push(text);
+      context.wentWrong = isError;
+    },
     hideStatus() {},
+    endStatus: () => context.wentWrong || context.statuses.push(null),
     renderGrid() {},
     clearCardGrid() {},
     updateImportButton() {},
@@ -695,4 +699,18 @@ test("a precon on its way is drawn only when the scripts that draw it have run",
   await page.settle();
   assert.equal(shown[0][1].length, 61);
   assert.equal(page.ui.isReady(), true);
+});
+
+test("what tells how far some work went is gone once it ends, well or not", async () => {
+  const { page } = await sessionWith(deck("d1", "Alfa"));
+  const loads = async () => page.context.setStatus("status.images");
+  await page.ui.run(loads);
+  assert.equal(page.context.statuses.at(-1), null);
+  await assert.rejects(
+    page.ui.run(async () => {
+      await loads();
+      throw new Error("offline");
+    }),
+  );
+  assert.equal(page.context.statuses.at(-1), null);
 });
