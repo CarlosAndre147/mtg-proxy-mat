@@ -12,7 +12,7 @@
 ## How it works
 
 1. Paste a deck link, a card list or the name of a precon.
-2. Check the cards. You can change editions and quantities, or leave cards out.
+2. Check the cards. You can change editions and quantities, add a card, or choose only the ones you want to print.
 3. Download the PDF and print it at 100%, with no "fit to page".
 
 | Where your deck is | What to do |
@@ -27,14 +27,19 @@
 - Prints cards at 63 × 88 mm, or 62 × 87 mm for perfect fit sleeves. A ruler in the margin shows whether your printer shrank the page.
 - Fits nine cards on an A4 sheet and eighteen on an A3 sheet. The A4 PDF also prints whole on US Letter paper.
 - Puts several decks on the same sheets, and can print only the cards that changed since your last PDF.
-- Puts [your own picture, name and text](https://proxy-mat.carlosandrealmeida.dev/custom-cards) on a card, in the frame it was printed with. They stay in your browser, and the deck file you download carries them to someone else.
 - Swaps a blurry scan for a sharper one with the same artwork and text. You can go back to the original.
 - Handles double-faced cards, split cards, tokens and emblems.
 - Offers cards in 11 languages. If a card was never printed in the one you chose, its text is translated over the English image.
-- Keeps the history of a deck, so you can see what went in and out and return to an earlier version.
+- Keeps the history of a deck, so you can see what went in and out, take back a single change or return to an earlier version.
 - Has [178 Commander precons](https://proxy-mat.carlosandrealmeida.dev/precons), each with what it does, how it plays and the full list.
 
 Decks are saved in your browser. Signing in with Google is optional and keeps them in sync between devices.
+
+## Custom cards
+
+Put [your own picture, name and text](https://proxy-mat.carlosandrealmeida.dev/custom-cards) on a card and the frame it was printed with stays around them. It works on nearly every edition, from the 1993 frame to most showcases, and the PDF prints it like any other card. The pictures stay in your browser, and the deck file you download carries them to someone else.
+
+<img src="img/custom-cards.webp" width="640" alt="A printed card beside the same card with another picture, name and artist">
 
 ## Run it yourself
 
