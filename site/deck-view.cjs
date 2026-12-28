@@ -60,6 +60,7 @@ ${choice("group", GROUPS)}${choice("sort", ORDERS)}
 try {
   const kept = JSON.parse(localStorage.getItem("proxy-mat-list-view") || "{}");
   document.documentElement.classList.toggle("has-own-list", [kept.view || "text", kept.group || "type", kept.sort || "cost"].join() !== "text,type,cost");
+  if (${JSON.stringify(VIEWS)}.includes(kept.view)) document.getElementById("room").dataset.view = kept.view;
 } catch {}
 </script>`;
   }

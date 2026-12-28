@@ -128,7 +128,7 @@ ${FIRST_SCREEN}
 </form>
 <article class="deck" id="deck-open">
 <div class="deck-top">
-<div class="deck-art"></div>
+<div class="deck-art"><span class="slot"></span></div>
 <div class="deck-say"><nav class="crumbs"><a href="${url(lang, "/decks")}" id="deck-back">${esc(T.decksH1)}</a></nav>
 <h2 class="deck-title" id="deck-title" role="heading" aria-level="1" tabindex="-1" dir="auto"></h2>
 <p class="deck-by"><button type="button" class="tile-by" id="deck-by"></button></p>

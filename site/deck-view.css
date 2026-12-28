@@ -77,6 +77,23 @@
 #deck-from {
   min-height: 20px;
 }
+[data-deck="file"] #deck-open-word p {
+  margin-bottom: 14px;
+}
+.deck-title:empty::before {
+  content: "\a0";
+  display: block;
+  width: min(100%, 300px);
+  background: var(--slot);
+}
+/* What is under a name that has not come would move with it. */
+.deck-title:empty ~ * {
+  visibility: hidden;
+}
+/* The controls stay on the window, over the cards that go by. */
+.deck-parts :is(section, button) {
+  scroll-margin-top: 110px;
+}
 [data-deck="file"] :is(.deck-title, .deck-cmd):empty::before {
   content: "\a0";
 }
@@ -215,8 +232,13 @@
 .list-controls select {
   width: 150px;
 }
+@media (pointer: coarse) and (min-width: 761px) {
+  .list-controls select {
+    width: 176px;
+  }
+}
 .list-controls [type="search"] {
-  flex: 1 1 180px;
+  flex: 1 1 140px;
   max-width: 300px;
   min-height: 40px;
   margin-left: auto;
@@ -267,6 +289,16 @@
   stroke-width: 1.8;
   stroke-linecap: round;
 }
+.card-pane.is-lost {
+  visibility: hidden;
+}
+.room-lost {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  justify-items: start;
+  padding: 6px 0 20px;
+}
 .room-none {
   padding: 12px 0;
   color: var(--muted);
@@ -274,7 +306,7 @@
 .deck-parts {
   min-width: 0;
 }
-.has-own-list .deck-parts {
+.has-own-list .deck-parts:not(:has(.deck-lines)) {
   visibility: hidden;
 }
 /* A part under the main one, all of them with the title of a part. */
@@ -551,6 +583,9 @@
 }
 .spot > span {
   background: var(--slot);
+}
+.spot:has(.copies) .card-name {
+  padding-left: 22px;
 }
 .spot .slot img {
   position: relative;
@@ -1073,7 +1108,7 @@
 }
 .hand-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(104px, min(100% / 7 - 12px, 240px)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(72px, min(100% / 7 - 12px, 240px)), 1fr));
   gap: 12px;
   max-width: 1800px;
   margin: 18px 0 0;

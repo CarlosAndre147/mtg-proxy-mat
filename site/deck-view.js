@@ -106,8 +106,7 @@ window.DeckView = (() => {
   // Puts in each entry what is known of its card. False when some could not be asked for.
   async function learn(entries, signal) {
     const missing = [...new Map(entries.filter((one) => !known.has(keyOf(one))).map((one) => [keyOf(one), one])).values()];
-    let whole = true,
-      left = [];
+    const left = [];
     await Promise.all(
       chunks(missing, 100).map(async (some) => {
         try {
@@ -136,7 +135,6 @@ window.DeckView = (() => {
         }
       } catch (error) {
         if (signal?.aborted) throw error;
-        whole = false;
         break;
       }
     }
@@ -152,7 +150,6 @@ window.DeckView = (() => {
       one.back ??= fact.back;
       known.set(one.id, fact);
     }
-    return whole;
   }
 
   /* ---- The deck on the page ---- */
@@ -168,6 +165,7 @@ window.DeckView = (() => {
   let deck = null, // { entries, tokens, leaders, about, onFilter }
     filters = {},
     ready = false, // whether what the cards say is here
+    lost = null, // tries again, once it did not come
     openMaybe = false,
     reading = null;
   try {
@@ -180,7 +178,7 @@ window.DeckView = (() => {
   const part = (section) => deck.entries.filter((one) => one.section === section);
   const played = () => deck.entries.filter((one) => one.section === "commander" || one.section === "mainboard");
   // What is chosen, or what can be shown of this deck instead.
-  const grouping = () => (state.group === "tag" && !deck.entries.some((one) => one.tags?.length) ? "type" : state.group);
+  const grouping = () => (state.group === "tag" && deck && !deck.entries.some((one) => one.tags?.length) ? "type" : state.group);
   const needsFacts = () =>
     state.view === "rules" || state.group === "rarity" || ["rarity", "price"].includes(state.sort) || !!(filters.text || filters.makes || filters.rarity);
 
@@ -485,16 +483,21 @@ window.DeckView = (() => {
     node.append(DRAW[state.view](groups, isMain));
     return node;
   }
-  function draw({ fade = false } = {}) {
-    if (!deck) return;
+  function markView() {
     room.dataset.view = state.view;
     for (const one of form.querySelectorAll("[data-view]")) one.setAttribute("aria-pressed", String(one.dataset.view === state.view));
     form.group.value = grouping();
     form.sort.value = state.sort;
+  }
+  markView();
+  function draw({ fade = false } = {}) {
+    if (!deck) return;
+    markView();
     document.documentElement.classList.remove("has-own-list");
     // What it is ordered by has not come yet: the places wait.
     if (needsFacts() && !ready) {
-      if (!parts.querySelector(".deck-lines")) parts.replaceChildren(lines());
+      if (lost) parts.replaceChildren(trouble());
+      else if (!parts.querySelector(".deck-lines")) parts.replaceChildren(lines());
       return;
     }
     const all = deck.entries.length,
@@ -512,6 +515,16 @@ window.DeckView = (() => {
     Slots.watch(parts);
     drawFilters(shown);
     if (fade) arrive(parts);
+  }
+  // What the cards say did not come. It is asked for again by itself, or by the button.
+  function trouble() {
+    const again = button("", say("retry"));
+    again.addEventListener("click", () => {
+      again.disabled = true;
+      lost();
+    });
+    Reconnect.waits(again);
+    return el("div", "room-lost", el("p", "", say("lost")), again);
   }
   const lines = () => {
     const node = el("div", "deck-lines", ...Array.from({ length: 3 }, () => el("div", "", ...Array.from({ length: 12 }, () => el("i")))));
@@ -875,7 +888,7 @@ window.DeckView = (() => {
     drawCurve(list, cards);
     for (const node of list.querySelectorAll("button")) node.setAttribute("aria-pressed", String(filters.cost === node.dataset.cost));
     const legend = el("p", "key", el("span", "", say("creatures")), el("span", "", say("others"))),
-      waits = (title, n, make) => (ready ? make() : figure(title, places(n)));
+      waits = (title, n, make) => (ready ? make() : !lost && figure(title, places(n)));
     box.replaceChildren(
       ...[
         figure(say("precons.curve"), list, legend, el("p", "deck-from", say("average", { a: number.format(spells), b: number.format(all) }))),
@@ -885,6 +898,7 @@ window.DeckView = (() => {
         chanceFigure(),
         waits(say("formats"), 5, formatsFigure),
         waits(say("prices"), 7, priceFigure),
+        lost && trouble(),
       ].filter(Boolean),
     );
   }
@@ -1122,6 +1136,7 @@ window.DeckView = (() => {
     deck = { tokens: [], cover: "", ...next };
     filters = {};
     ready = false;
+    lost = null;
     openMaybe = false;
     hand = null;
     inPane = null;
@@ -1137,9 +1152,12 @@ window.DeckView = (() => {
       drawHead();
       if (usesPane()) look(firstToLook());
     }
-    let whole = false;
+    return complete(mine, typed);
+  }
+  // What the cards say, and the tokens they make.
+  async function complete(mine, typed) {
     try {
-      whole = await learn(deck.entries, mine.signal);
+      await learn(deck.entries, mine.signal);
       if (reading !== mine) return;
       // The tokens the cards make, unless the deck came with its own.
       if (!deck.tokens.length) {
@@ -1154,18 +1172,19 @@ window.DeckView = (() => {
       if (reading !== mine || error.name === "AbortError") return;
     }
     ready = deck.entries.some((one) => one.fact);
-    room.classList.toggle("is-short", !whole && !ready);
+    lost = ready ? null : () => complete(mine, typed);
     if (!typed) {
       for (const one of deck.entries) Object.assign(one, { type: one.type || "", cost: one.cost || "", value: one.value ?? 0, colors: one.colors ?? "" });
-      drawHead();
     }
     if (ready) drawHead();
-    if (needsFacts() && !ready) Object.assign(state, { view: "text", group: "type", sort: "cost" });
+    if (!typed && !ready) Object.assign(state, { view: "text", group: "type", sort: "cost" });
     // What is on the screen does not move: only the tokens come in at the end.
     if (!typed || needsFacts()) draw({ fade: !typed });
-    else if (deck.tokens.length && !on().length) keepPlace(() => draw());
+    if (!typed && !ready) parts.prepend(trouble());
+    if (typed && !needsFacts() && deck.tokens.length && !on().length) keepPlace(() => draw());
     inPane = null;
-    if (usesPane()) look(firstToLook());
+    pane.classList.toggle("is-lost", !typed && !ready);
+    if (usesPane() && (typed || ready)) look(firstToLook());
     if (current === "stats") drawStats();
     others?.classList.remove("is-coming");
     return deck;

@@ -1286,7 +1286,7 @@ i[data-c="wu"] {
   }
   .deck-say > .deck-ways {
     gap: 4px 12px;
-    margin: 4px 0 18px;
+    margin: 10px 0 18px;
   }
   .deck-say > .versions + .deck-ways {
     margin-top: 16px;
