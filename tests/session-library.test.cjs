@@ -688,6 +688,8 @@ test("a precon on its way is drawn only when the scripts that draw it have run",
   const page = await open(database(), "#precon=Some_Deck"),
     shown = [];
   assert.equal(page.ui.isReady(), false);
+  // Bringing the deck itself fails here, without a server.
+  Object.assign(page.context, { friendlyError: String, setStatus() {} });
   page.context.DeckGhost = { show: (...a) => shown.push(a), end() {}, row: () => null, isOpen: () => false };
   for (const run of page.context.pageListeners.DOMContentLoaded) run();
   await page.settle();
