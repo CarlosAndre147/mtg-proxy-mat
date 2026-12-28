@@ -1329,7 +1329,10 @@ i[data-c="wu"] {
     -webkit-line-clamp: 4;
   }
   .deck-say > .tags {
-    margin-top: 0;
+    margin-top: 2px;
+  }
+  .deck-say > p:not([class]) + .tags {
+    margin-top: 14px;
   }
   .deck-facts {
     order: 3;

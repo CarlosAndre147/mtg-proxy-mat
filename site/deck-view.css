@@ -243,6 +243,21 @@
   min-height: 40px;
   margin-left: auto;
 }
+/* Two rows on a tablet: how it looks and the search, then the order of things. */
+@media (min-width: 761px) and (max-width: 1100px), (pointer: coarse) and (min-width: 761px) and (max-width: 1240px) {
+  .list-controls {
+    column-gap: 14px;
+  }
+  .list-controls .segmented {
+    flex: 1 0 50%;
+  }
+  .list-controls [type="search"] {
+    flex: 1 1 30%;
+  }
+  .list-controls label {
+    order: 1;
+  }
+}
 /* Names have no size. The scale keeps its room, so nothing beside it moves. */
 .room:is([data-view="text"], [data-view="rules"]) .card-zoom {
   visibility: hidden;
@@ -1308,6 +1323,10 @@
   min-height: calc(var(--card-h) + 28px);
   padding: 12px 14px 12px 12px;
 }
+/* With no deck to show there is still the way to others of the same commander. */
+.more-decks.is-bare h2 {
+  display: none;
+}
 /* A precon says what it does, and its set in as many lines as it takes. */
 .more-decks .precon-does {
   margin: 8px 0;
@@ -1619,5 +1638,21 @@
     content: "";
     position: absolute;
     inset: 0 0 -26px;
+  }
+}
+/* The marks of the charts keep two tones, in the colors of the system. */
+@media (forced-colors: active) {
+  :is(.curve, .bars, .turns, .mana-rows button) i:not([data-c]),
+  .key span::before,
+  .room-tabs [aria-selected="true"]::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .curve i:nth-of-type(2):not([data-c]),
+  .bars.is-two i:nth-of-type(2),
+  .mana-rows .is-made i:not([data-c]),
+  .turns button:not([aria-pressed="true"]) i,
+  .key span + span::before {
+    background: GrayText;
   }
 }
