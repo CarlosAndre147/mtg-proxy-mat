@@ -89,6 +89,7 @@
   "type.Land": "Terre",
   "precons.placeholder": "Mazzo, comandante o set",
   "precons.count1": "1 mazzo",
+  "home.findDeck": "Cerca un mazzo della community",
   "home.decks": "Mazzi",
   "decksTitle": "Trova un mazzo di Magic e stampalo in proxy",
   "decksH1": "Mazzi della community",

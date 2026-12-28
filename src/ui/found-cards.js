@@ -22,9 +22,7 @@ window.FoundCards = (() => {
     return image;
   }
   const withSymbols = (text) =>
-    CardSymbols.split(text).map((piece) =>
-      piece.symbol ? symbol(piece.symbol) : piece.text,
-    );
+    CardSymbols.split(text).map((piece) => (piece.symbol ? symbol(piece.symbol) : piece.text));
   function picture(url) {
     const image = new Image();
     image.alt = "";
@@ -61,9 +59,7 @@ window.FoundCards = (() => {
       el("span", "found-card-name", row.name),
       ...(aside.hasChildNodes() ? [aside] : []),
       ...(row.type ? [el("span", "found-card-type", row.type)] : []),
-      ...(row.rules
-        ? [el("span", "found-card-rules", ...withSymbols(row.rules))]
-        : []),
+      ...(row.rules ? [el("span", "found-card-rules", ...withSymbols(row.rules))] : []),
     ];
     // Spaces for whoever hears the row; the layout does not show them.
     node.replaceChildren(scan, ...parts.flatMap((part) => [part, " "]));
@@ -148,8 +144,7 @@ window.FoundCards = (() => {
         gone.remove();
       }
       setActive(nodes.has(active) ? active : null);
-      if (last)
-        spoken.textContent = plural("imp.cards", rows.length, { n: rows.length });
+      if (last) spoken.textContent = plural("imp.cards", rows.length, { n: rows.length });
       showPart(list);
     }
     function showError(error) {
@@ -208,10 +203,7 @@ window.FoundCards = (() => {
           showPart(waiting);
           waiting.querySelectorAll(".found-card-scan").forEach(Slots.wait);
         }, Slots.SOON);
-        const late = setTimeout(
-          () => mine.abort(new DOMException("timed out", "TimeoutError")),
-          PATIENCE,
-        );
+        const late = setTimeout(() => mine.abort(new DOMException("timed out", "TimeoutError")), PATIENCE);
         let latest = null;
         try {
           await suggest(typed, {

@@ -25,6 +25,7 @@ Proxy Mat is a static site with a small API behind it. The browser does the heav
 | --- | --- |
 | `GET /api/health` | `{"ok":true}` |
 | `GET /api/deck?url=` | Reads a deck from Archidekt, MTGTop8 or CubeCobra. Only the identifier in the address is used, so the server never fetches an address somebody typed |
+| `GET /api/decks`, `GET /api/decks/<id>` | Community decks of Archidekt: a search by the filters of `server/deck-filters.cjs`, and one deck. The answer is 202 with the seconds left while the request waits for its turn |
 | `POST /api/cards/collection`, `POST /api/cards/printings`, `GET /api/cards/named` | Card data, from our copy of Scryfall |
 | `POST /api/sharpness` | Measures how sharp Scryfall scans are and remembers it |
 | `POST /api/links`, `GET /api/links/<id>` | Short links to shared decks |
@@ -33,6 +34,14 @@ Proxy Mat is a static site with a small API behind it. The browser does the heav
 | `/api/account/stats…` | The numbers of the site and the list of accounts, for its owner only ([Usage statistics](usage-statistics.md#the-page)) |
 
 Every route has a per-IP limit, and the log records neither decks nor addresses. Moxfield refuses requests from servers and that is respected: the site asks for the exported list instead.
+
+## Community decks
+
+The page `/decks` searches the public decks of Archidekt. The server asks them eight times a minute at most, for everything: searches, decks and links pasted in the import field all go through the one line of `server/archidekt.cjs`. Whoever is waiting at a screen goes first, then the next pages, then renewals, then the warming up of the usual searches in calm hours. A 429 stops the whole line for as long as they ask. The requests carry no address or header of the visitor.
+
+`server/browse.cjs` keeps the answers in `archidekt.db`: searches for 12 hours and decks for 3 days. What is past that is shown at once and renewed behind. Equal searches are one request and one entry, and the entry is named by a hash, so the file does not say what was typed. Precons, private, unlisted and empty decks never leave the server. `DECKS=0` turns the warming up off.
+
+The page itself is `site/decks.cjs` (its body), `site/decks.js` and `site/decks.css`. `src/core/archidekt-deck.js` reads a deck into the sections of the table, for the page and for the import alike.
 
 ## Cards
 

@@ -89,6 +89,7 @@
   "type.Land": "Terrains",
   "precons.placeholder": "Deck, commandant, édition",
   "precons.count1": "1 deck",
+  "home.findDeck": "Chercher un deck de la communauté",
   "home.decks": "Decks",
   "decksTitle": "Trouver un deck Magic et l'imprimer en proxies",
   "decksH1": "Decks de la communauté",

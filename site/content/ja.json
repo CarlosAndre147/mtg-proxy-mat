@@ -89,6 +89,7 @@
   "type.Land": "土地",
   "precons.placeholder": "デッキ、統率者、セット",
   "precons.count1": "1デッキ",
+  "home.findDeck": "みんなのデッキから探す",
   "home.decks": "デッキ",
   "decksTitle": "MTGのデッキを探してプロキシを印刷",
   "decksH1": "みんなのデッキ",

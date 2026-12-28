@@ -509,6 +509,7 @@ function emitStartPages({ emit, html, STRINGS, decks, cover, locales, record }) 
       .replace('href="/privacy" data-i18n', `href="${url(lang, "/privacy")}" data-i18n`)
       .replace('href="/a4-or-a3"', `href="${url(lang, "/a4-or-a3")}"`)
       .replace(/href="\/precons" data-all/, `href="${url(lang, "/precons")}"`)
+      .replace(/href="\/decks" data-decks/, `href="${url(lang, "/decks")}"`)
       .replace(/[ \t]*<script defer src/, (tag) =>
         locales[lang] ? `    <script defer src="${locales[lang]}"></script>\n${tag}` : tag,
       );

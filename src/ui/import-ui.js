@@ -280,7 +280,7 @@
       ...readout(found).map((line) => el("span", line)),
     );
     renderMoxfield(found);
-    $("imp-from").hidden =
+    $("imp-from").hidden = $("imp-find").hidden =
       found.kind !== "empty" ||
       precons().length > 0 ||
       !$("imp-moxfield").hidden;

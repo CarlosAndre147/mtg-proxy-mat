@@ -89,6 +89,7 @@
   "type.Land": "Tierras",
   "precons.placeholder": "Mazo, comandante, colección",
   "precons.count1": "1 mazo",
+  "home.findDeck": "Buscar un mazo de la comunidad",
   "home.decks": "Mazos",
   "decksTitle": "Busca un mazo de Magic e imprímelo en proxies",
   "decksH1": "Mazos de la comunidad",

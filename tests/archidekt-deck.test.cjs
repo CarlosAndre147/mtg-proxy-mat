@@ -9,7 +9,15 @@ const card = (name, categories, extra = {}) => ({
     uid: "u",
     collectorNumber: 7,
     edition: { editioncode: "C17" },
-    oracleCard: { name, types: ["Creature"], colors: ["Green"], cmc: 2, manaCost: "{1}{G}", layout: "normal", ...extra },
+    oracleCard: {
+      name,
+      types: ["Creature"],
+      colors: ["Green"],
+      cmc: 2,
+      manaCost: "{1}{G}",
+      layout: "normal",
+      ...extra,
+    },
   },
 });
 const categories = [
@@ -38,9 +46,17 @@ test("the printing, and what the front of a card says", () => {
       card("Ambush // Territory", [], {
         layout: "modal_dfc",
         manaCost: "",
-        faces: [{ types: ["Instant"], colors: ["Green"], manaCost: "{2}{G}" }, { types: ["Land"], colors: [] }],
+        faces: [
+          { types: ["Instant"], colors: ["Green"], manaCost: "{2}{G}" },
+          { types: ["Land"], colors: [] },
+        ],
       }),
-      card("Collision // Colossus", [], { layout: "split", types: ["Instant"], manaCost: "{1} // {R}", faces: [{ types: ["Instant"], colors: [] }] }),
+      card("Collision // Colossus", [], {
+        layout: "split",
+        types: ["Instant"],
+        manaCost: "{1} // {R}",
+        faces: [{ types: ["Instant"], colors: [] }],
+      }),
       { quantity: 1, card: {} },
     ],
   });

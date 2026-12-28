@@ -31,14 +31,29 @@
 
   /* ---- Filters and the address ---- */
 
-  const ORDER = ["q", "commander", "partner", "colors", "format", "theme", "companion", "card", "bracket", "author", "size", "sort"];
+  const ORDER = [
+    "q",
+    "commander",
+    "partner",
+    "colors",
+    "format",
+    "theme",
+    "companion",
+    "card",
+    "bracket",
+    "author",
+    "size",
+    "sort",
+  ];
   const text = (max) => (v) => v.normalize("NFC").replace(/\s+/g, " ").trim().slice(0, max);
   const range = (min, max) => (v) => {
     const [, a, dash, b] = /^(\d{0,4})(-?)(\d{0,4})$/.exec(v) || [];
     const from = a ? +a : min,
       to = dash ? (b ? +b : max) : from;
     if (!(a || b) || from < min || to > max || from > to) return "";
-    return from === to ? `${from}` : `${from === min && min === 1 && max > 5 ? "" : from}-${to === max && max > 5 ? "" : to}`;
+    return from === to
+      ? `${from}`
+      : `${from === min && min === 1 && max > 5 ? "" : from}-${to === max && max > 5 ? "" : to}`;
   };
   const among = (known) => (v) => (Object.hasOwn(known, v) ? v : "");
   const FIELDS = {
@@ -114,8 +129,7 @@
 
   /* ---- A deck in the list ---- */
 
-  const picture = (id, size = "small") =>
-    `https://cards.scryfall.io/${size}/front/${id[0]}/${id[1]}/${id}.jpg`;
+  const picture = (id, size = "small") => `https://cards.scryfall.io/${size}/front/${id[0]}/${id[1]}/${id}.jpg`;
   const symbols = (colors) => {
     const all = [...(colors || "c")],
       node = el("span", "pips");
@@ -335,7 +349,12 @@
       $("deck-count").textContent = "";
       $("deck-next").hidden = true;
       const code = error.code || "down";
-      say($("deck-word"), t(WHY[code]), again(() => present(filters, { upTo, cancel })), toPrecons());
+      say(
+        $("deck-word"),
+        t(WHY[code]),
+        again(() => present(filters, { upTo, cancel })),
+        toPrecons(),
+      );
     } finally {
       clearTimeout(soon);
       clearInterval(tell);
@@ -490,7 +509,8 @@
   }
   const leadRow = (one) => ({ ...knownRow(one), partners: partnersOf(one) });
   // Commanders by name, in English and in the language of the page. `only` narrows them.
-  const suggestLeads = (only, more = () => []) =>
+  const suggestLeads =
+    (only, more = () => []) =>
     async (typed, { lang, signal, show }) => {
       const named = `name:${inQuotes(typed)}`,
         rows = (found) => [...found.slice(0, 20), ...more(typed)];
@@ -612,7 +632,9 @@
     for (const label of themeLabels) {
       const input = label.firstElementChild,
         names = [label.textContent, themes[input.value][2]].map(CardSuggestions.plain);
-      label.hidden = typed ? !names.some((name) => name.includes(typed)) : !("first" in label.dataset) && !input.checked;
+      label.hidden = typed
+        ? !names.some((name) => name.includes(typed))
+        : !("first" in label.dataset) && !input.checked;
       if (!label.hidden) found++;
     }
     $("deck-theme-none").hidden = found > 0;
@@ -655,7 +677,8 @@
     format.value = filters.format || "";
     $("deck-companion").value = filters.companion || "";
     $("deck-author").value = filters.author || "";
-    for (const box of form.querySelectorAll('[name="colors"]')) box.checked = (filters.colors || "").includes(box.value);
+    for (const box of form.querySelectorAll('[name="colors"]'))
+      box.checked = (filters.colors || "").includes(box.value);
     for (const radio of form.querySelectorAll('[name="theme"]')) radio.checked = radio.value === filters.theme;
     themeFind.value = "";
     showThemes();
@@ -885,10 +908,7 @@
       symbols(colors),
       ...(leaders.length ? [el("span", "", list.format(leaders.map((one) => one.name)))] : []),
     );
-    $("deck-facts").replaceChildren(
-      ...facts(deck),
-      ...themeLinks(deck),
-    );
+    $("deck-facts").replaceChildren(...facts(deck), ...themeLinks(deck));
     $("deck-from").replaceChildren(
       el("span", "", cardsText(copies(main))),
       ...(deck.updated ? [el("span", "", dateText(deck))] : []),
@@ -930,7 +950,9 @@
     section.hidden = !main.length;
     if (main.length) DeckPage.startList(section.querySelector(".list-controls"));
     $("deck-side").hidden = !side.length;
-    $("deck-side").querySelector("ul").replaceChildren(...together(side).map(row));
+    $("deck-side")
+      .querySelector("ul")
+      .replaceChildren(...together(side).map(row));
     if (!entries.length) say($("deck-open-word"), t("decks.gone"));
   }
   async function readDeck(id, first = null) {

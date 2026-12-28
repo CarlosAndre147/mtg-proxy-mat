@@ -40,7 +40,7 @@ Você pode mudar de ideia quando quiser em Cookies, no rodapé das páginas ou n
 
 O Cloudflare fica entre você e o site. Ele recebe o seu endereço IP, conta as visitas sem cookies e pode usar um cookie próprio para barrar robôs. O nosso servidor usa o IP só na memória, para limitar pedidos repetidos, e não o grava.
 
-As imagens das cartas vêm direto do Scryfall, e os cubes vêm direto do CubeCobra, então esses sites recebem o seu IP e o que foi pedido a eles. Os dados das cartas ficam no nosso servidor, e só o que ele não tem é pedido ao Scryfall. Decks do Archidekt e do MTGTop8 são buscados pelo nosso servidor. Quando uma carta precisa de tradução, o texto dela vai para o tradutor escolhido nas opções, que pode ser o Google, a Microsoft, o MyMemory ou o Pollinations.
+As imagens das cartas vêm direto do Scryfall, e os cubes vêm direto do CubeCobra, então esses sites recebem o seu IP e o que foi pedido a eles. Os dados das cartas ficam no nosso servidor, e só o que ele não tem é pedido ao Scryfall. Decks do Archidekt e do MTGTop8 são buscados pelo nosso servidor. Na página de decks da comunidade, os nomes são procurados no Scryfall enquanto você digita, e a sua busca vai ao Archidekt pelo nosso servidor, que não repassa o seu IP nem nada sobre você e não guarda o que foi digitado. Quando uma carta precisa de tradução, o texto dela vai para o tradutor escolhido nas opções, que pode ser o Google, a Microsoft, o MyMemory ou o Pollinations.
 
 Seus dados não são vendidos nem usados para publicidade.
 

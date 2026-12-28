@@ -3,8 +3,7 @@
  * own in src/app. */
 const DECK_WORDS = JSON.parse(document.getElementById("deck-words").textContent);
 const currentLang = DECK_WORDS.lang;
-const t = (key, values = {}) =>
-  (DECK_WORDS.text[key] || key).replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
+const t = (key, values = {}) => (DECK_WORDS.text[key] || key).replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
 const pluralRules = new Intl.PluralRules(DECK_WORDS.tag);
 const plural = (base, n, values) => {
   const form = `${base}.${pluralRules.select(n)}`;
