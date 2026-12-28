@@ -75,6 +75,18 @@
       }
   }
 
+  // A window opened on every side: each pixel takes the lightest of the ones beside it.
+  function open(mask, by) {
+    let wide = mask;
+    for (let turn = 0; turn < by; turn++) {
+      const from = wide;
+      wide = from.map((value, i) =>
+        Math.max(value, from[i - 1] || 0, from[i + 1] || 0, from[i - WIDTH] || 0, from[i + WIDTH] || 0),
+      );
+    }
+    return wide;
+  }
+
   function widen(mask, W, H, by) {
     const wide = Uint8Array.from(mask);
     for (let turn = 0; turn < by; turn++) {
@@ -111,5 +123,5 @@
     return from;
   }
 
-  return { WIDTH, HEIGHT, clamp, mean, lay, carve, widen, blur };
+  return { WIDTH, HEIGHT, clamp, mean, lay, carve, open, widen, blur };
 });

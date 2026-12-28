@@ -305,13 +305,14 @@ const readGuides = () =>
     }));
 async function loadMold(name) {
   const mold = CardMolds.MOLDS[name],
-    [mask, glass, shade, guides] = await Promise.all([
+    [mask, glass, shade, drawn, guides] = await Promise.all([
       moldLayer(name),
       mold.glass && moldLayer(`glass-${mold.glass}`),
       mold.shade && moldLayer(`shade-${mold.shade}`),
+      mold.drawn && moldLayer(`drawn-${mold.drawn}`),
       mold.guides && readGuides(),
     ]);
-  return { ...mold, mask, glass, shade, guides: guides?.[mold.guides] };
+  return { ...mold, mask, glass, shade, drawn, guides: guides?.[mold.guides] };
 }
 function pixelsOf(image, width, height) {
   const canvas = document.createElement("canvas");
