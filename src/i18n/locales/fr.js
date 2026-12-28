@@ -497,6 +497,8 @@
   "art.choose": "Choisir une image",
   "art.change": "Choisir une autre image",
   "art.only": "Illustration seule",
+  "art.each": "Une par moitié",
+  "art.across": "Une sur les deux",
   "art.whole": "Carte entière",
   "art.fit": "Où va l’image",
   "art.tab.image": "Image",

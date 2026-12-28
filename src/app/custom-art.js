@@ -387,7 +387,6 @@ function paintFrame(
     known.halves = halvesOnScan(known.scan, print, turned);
   }
   const { frame, mold, halves } = known,
-    [hole] = holes,
     // Whether the words can be written with the measures of the frame.
     measured = frame && !frame.own,
     box = CustomArt.boxOf(print, face),
@@ -401,9 +400,13 @@ function paintFrame(
     }),
     write = (words, kept, from = scan) => writeWords(from, words, { entry, index: face, size, ...kept });
   const areas = halves || [frame?.art || mold?.area].filter(Boolean).map((art) => ({ art })),
-    open = areas.filter((_, i) => holes[i]),
+    // One picture for both halves opens the two windows.
+    whole = side.fit === "both" && HalfWindows.across(areas),
+    opened = whole ? areas.map(() => holes[0]) : holes,
+    [hole] = opened,
+    open = areas.filter((_, i) => opened[i]),
     panes = open.filter(({ glass }) => glass);
-  setAreas(areas);
+  setAreas(whole ? [whole] : areas);
   // Whether there is a place for the words, tried with the printed ones.
   if (probe) canvas.writes = known.writes ??= placesOnScan(write, { entry, print, face, frame: measured, box });
   // The old art goes before the new words are written, so that they stay whole. What
@@ -415,7 +418,7 @@ function paintFrame(
     signs = { print, face, turned, probe, known },
     own = cut && hasOwnArtist(side, print, face) && (side.artist ? "signed" : "unsigned"),
     kept = {
-      memo: ((known.bares ??= {})[cut ? "cut " + own : panes.length ? "glass " + holes : "whole"] ??= bareScans()),
+      memo: ((known.bares ??= {})[cut ? "cut " + own : panes.length ? "glass " + opened : "whole"] ??= bareScans()),
       finish(bare, glass = cut?.title?.glass) {
         if (!cut && !panes.length) return;
         const ctx = bare.getContext("2d", { willReadFrequently: true });
@@ -426,7 +429,7 @@ function paintFrame(
     },
     texts = again ? rest.with(face, { ...rest[face], name: aliasOn(print, face) || original }) : rest,
     worded = texts.some((words) => words && Object.keys(words).length),
-    mark = worded && JSON.stringify([cut && own, !!cut, panes.length && holes, texts]);
+    mark = worded && JSON.stringify([cut && own, !!cut, panes.length && opened, texts]);
   if (worded && known.rest?.mark !== mark) {
     releaseImage(known.rest?.canvas);
     known.rest = { mark, ...write(texts, kept, base === known.scan ? scan : base) };

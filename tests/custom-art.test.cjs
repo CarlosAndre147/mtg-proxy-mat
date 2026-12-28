@@ -52,6 +52,11 @@ test("the other half of a card may have a picture of its own", () => {
   assert.deepEqual(CustomArt.photosOf(CustomArt.clean([side({ second })])), [OTHER]);
   // A picture over the whole card leaves no place for it.
   assert.ok(!("second" in CustomArt.clean([side({ photo: PHOTO, fit: "card", second })])[0]));
+  // Nor does one picture for both halves, which takes a picture to be so.
+  const [both] = CustomArt.clean([side({ photo: PHOTO, fit: "both", second: { ...second, name: "Ice" } })]);
+  assert.equal(both.fit, "both");
+  assert.deepEqual(both.second, { name: "Ice" });
+  assert.equal(CustomArt.clean([side({ fit: "both", second })])[0].fit, "art");
   // One with words alone is kept as it always was.
   assert.deepEqual(CustomArt.clean([side({ second: { name: "Ice", photo: "../x", x: 1 } })])[0].second, { name: "Ice" });
   assert.equal(CustomArt.clean([side({ second: { name: "", x: 0.3 } })]), undefined);

@@ -139,6 +139,16 @@
     if (!kind || first === null) return [];
     return [...(first ? [{ art: first.art }] : []), ...shown(kind, print, FRAMES[kind].windows.map(inParts))];
   }
+  // The place of one picture behind both windows, which goes on under the frame between
+  // them, or null where they are not side by side.
+  function across(areas) {
+    if (areas.length !== 2 || areas.some(({ turn }) => turn)) return null;
+    const around = (key) => {
+      const [one, other] = areas.map((area) => area[key] || area.art);
+      return one.map((edge, side) => Math[side < 2 ? "min" : "max"](edge, other[side]));
+    };
+    return { art: around("art"), fill: around("fill") };
+  }
   // The same as they are on a scan, from its pixels as an upright card of WIDTH x HEIGHT, or
   // null when the lines around one of them are not there.
   function find(data, print) {
@@ -309,5 +319,5 @@
     });
   }
 
-  return { of: expected, find, hasGlass, clearGlass };
+  return { of: expected, across, find, hasGlass, clearGlass };
 });

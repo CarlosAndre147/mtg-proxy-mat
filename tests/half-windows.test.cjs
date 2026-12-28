@@ -52,6 +52,20 @@ test("the second half of an aftermath card is turned, and goes around the seal",
   assert.equal(HalfWindows.of(split({ ...AFTERMATH, security_stamp: "triangle" }))[1].keep.length, 4);
 });
 
+test("one picture goes behind both windows of a card that lies on its side", () => {
+  for (const print of [split(), split(ROOM)]) {
+    const windows = HalfWindows.of(print),
+      { art, fill } = HalfWindows.across(windows),
+      [first, second] = windows.map((window) => window.fill || window.art);
+    assert.deepEqual([art[0], art[2]], [windows[0].art[0], windows[1].art[2]]);
+    assert.deepEqual([fill[0], fill[2]], [first[0], second[2]]);
+    assert.ok(fill[1] <= first[1] && fill[3] >= second[3]);
+  }
+  assert.equal(HalfWindows.across(HalfWindows.of(split(AFTERMATH))), null);
+  assert.equal(HalfWindows.across(HalfWindows.of(split({ layout: "flip" }))), null);
+  assert.equal(HalfWindows.across([]), null);
+});
+
 test("a flip card has one window for both", () => {
   assert.equal(HalfWindows.of(split({ layout: "flip" })).length, 1);
 });
