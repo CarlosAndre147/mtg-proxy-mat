@@ -36,58 +36,64 @@
   inset: 0;
 }
 
-/* The horde: a graveyard at night. The same ground lit by the moon and by the first sun;
- * the second one shows as its library runs out. */
-[data-scene="horde"] .mz-ground {
-  background: url("/img/modes/horde-night.webp") 50% 50% / 1536px 768px;
+/* The mat of the horde. Its cloth is the person's, in the colour of dry wine: the weave is
+ * the same file without the graphite (img/modes/weave.webp), laid over the colour, so the
+ * colour is the page's and is what answers to the game. It goes from the night to the
+ * first light as the library of the horde runs out (--dawn), and darkens as its next
+ * attack gets close to the life the person has left (--threat). */
+[data-scene="horde"] {
+  --night: #47242d;
+  --day: #7a4a3c;
+  --deep: #120b0e;
+  --cloth: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--night), var(--day) calc(var(--dawn, 0) * 100%)),
+    var(--deep) calc(var(--threat, 0.25) * 46%)
+  );
 }
-@media (max-width: 760px), (max-height: 500px) {
-  [data-scene="horde"] .mz-ground {
-    background-size: 768px 384px;
-  }
+[data-scene="horde"][data-end="lost"] {
+  --cloth: color-mix(in oklab, var(--night), var(--deep) 62%);
 }
-[data-scene="horde"] .mz-ground.is-dawn {
-  background-image: url("/img/modes/horde-dawn.webp");
-  opacity: var(--dawn, 0);
-  transition: opacity 1.4s cubic-bezier(0.3, 0.7, 0.2, 1);
+.mz-ground,
+.mz-print {
+  background-color: var(--cloth);
+  transition: background-color 1.2s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
-/* Mist over the ground and under the cards, thicker the closer its next attack is to what
- * the person has left. Two sheets of it drift at different paces. */
-[data-scene="horde"] .mz-mist {
-  opacity: var(--threat, 0.25);
-  transition: opacity 0.9s cubic-bezier(0.3, 0.7, 0.2, 1);
+.mz-weave {
+  background: url("/img/modes/weave.webp") 0 0 / 256px 256px;
+  mix-blend-mode: multiply;
 }
-.mz-mist > i {
-  position: absolute;
-  inset: 0 -768px 0 0;
-  background: url("/img/modes/mist.webp") 0 100% / 768px 100%;
-  animation: mz-drift 90s linear infinite;
-  will-change: transform;
+.mz-print {
+  display: none;
 }
-.mz-mist > i + i {
-  background-position: 310px 100%;
-  animation-duration: 57s;
-  animation-direction: reverse;
-  opacity: 0.7;
+/* The first look: the cloth alone, paler where cards were slid for years. */
+[data-scene="horde"]:is(:not([data-look]), [data-look="1"]) .mz-weave {
+  background:
+    url("/img/modes/wear.webp") 0 0 / 100% 100% no-repeat,
+    url("/img/modes/weave.webp") 0 0 / 256px 256px;
+  background-blend-mode: multiply;
 }
-@keyframes mz-drift {
-  to {
-    transform: translateX(-768px);
-  }
+/* The second: a churchyard printed in one ink a little paler than the cloth, under the
+ * weave, along the far edge. */
+[data-scene="horde"][data-look="2"] .mz-print {
+  display: block;
+  background-color: color-mix(in oklab, var(--cloth), #e9d9c7 17%);
+  -webkit-mask: url("/img/modes/horde-print.svg") 50% 0 / auto 100% no-repeat;
+  mask: url("/img/modes/horde-print.svg") 50% 0 / auto 100% no-repeat;
 }
-/* The end. Won, the sun is up and the mist is gone; lost, the night closes. */
-[data-end="won"] .mz-mist {
-  opacity: 0;
-  transition-duration: 2.4s;
+/* The third: a slab of slate with the same drawing cut in it (scripts/mode-slate.py). The
+ * light of the night and of the morning is a colour over the stone. */
+[data-scene="horde"][data-look="3"] {
+  --night: #8d9fc4;
+  --day: #fff0dc;
+  --deep: #2a2c36;
 }
-[data-end="won"] .mz-ground.is-dawn {
-  transition-duration: 2.4s;
+[data-scene="horde"][data-look="3"] .mz-ground {
+  background: #1c1e21 url("/img/modes/horde-slate.webp") 50% 50% / var(--slab, cover) auto no-repeat;
 }
-[data-end="lost"] .mz-ground.is-dawn {
-  opacity: 0;
-}
-[data-end="lost"] .mz-mist {
-  opacity: 1;
+[data-scene="horde"][data-look="3"] .mz-weave {
+  background: var(--cloth);
+  transition: background-color 1.2s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
 /* ---- Its cards ---- */
@@ -170,23 +176,25 @@
   pointer-events: none;
 }
 
-/* A cut from corner to corner: this one dies. On both sides, and never by colour alone. */
+/* The one that dies carries a tab on its first corner, of the same make as the numbers of the
+ * table, with the old printer's sign for it. Nothing of the card is covered but its frame. */
 :is(.mz-card, .play-card).mz-dies::before {
-  content: "";
+  content: "\2020";
   position: absolute;
-  z-index: 2;
-  inset: 0;
-  border-radius: 4.6% / 3.3%;
-  background:
-    linear-gradient(
-      to top right,
-      transparent calc(50% - 3px / var(--s, 1)),
-      #14110a calc(50% - 3px / var(--s, 1)) calc(50% - 1.8px / var(--s, 1)),
-      #ff9d86 calc(50% - 1.8px / var(--s, 1)) calc(50% + 1.8px / var(--s, 1)),
-      #14110a calc(50% + 1.8px / var(--s, 1)) calc(50% + 3px / var(--s, 1)),
-      transparent calc(50% + 3px / var(--s, 1))
-    ),
-    rgb(10 14 16 / 0.22);
+  z-index: 3;
+  top: calc(-12px / var(--s, 1));
+  left: calc(-12px / var(--s, 1));
+  display: grid;
+  place-items: center;
+  width: calc(30px / var(--s, 1));
+  height: calc(30px / var(--s, 1));
+  border-radius: calc(2px / var(--s, 1));
+  background: #14110a;
+  color: #f4f2e6;
+  box-shadow:
+    0 0 0 calc(1px / var(--s, 1)) #f4f2e6,
+    0 calc(2px / var(--s, 1)) calc(4px / var(--s, 1)) rgb(8 12 14 / 0.5);
+  font: 700 calc(22px / var(--s, 1)) / 1 Georgia, "Times New Roman", serif;
   pointer-events: none;
 }
 /* While something is being decided, what has no part in it steps back. */
@@ -254,6 +262,9 @@
   margin-bottom: -8px;
   font-size: 13.5px;
   font-weight: 700;
+}
+.mz-stage.is-low [data-pile="graveyard"] .mz-count {
+  margin-bottom: 3px;
 }
 .play .mz-name {
   position: absolute;
@@ -337,7 +348,8 @@
   background: #2b3032 url("/img/playmat-knit.webp") 0 0 / 128px 128px;
 }
 .mz-picks [data-kind="horde"] i {
-  background: url("/img/modes/horde-night.webp") 30% 40% / 420px 210px;
+  background: #47242d url("/img/modes/weave.webp") 0 0 / 256px 256px;
+  background-blend-mode: multiply;
 }
 .mz-levels {
   display: grid;
@@ -521,17 +533,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mz-mist > i {
-    animation: none;
-  }
   .mz-card {
     transition: none !important;
   }
   .mz-result {
     animation: none;
   }
-  [data-scene="horde"] .mz-ground.is-dawn,
-  [data-scene="horde"] .mz-mist {
-    transition-duration: 0.14s;
+  .mz-ground,
+  .mz-print,
+  .mz-weave {
+    transition-duration: 0.14s !important;
   }
 }

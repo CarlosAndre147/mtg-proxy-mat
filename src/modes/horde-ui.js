@@ -370,6 +370,14 @@ window.PlayHordeUI = (() => {
     });
     if (landed.length) await landed[0];
     if (mine !== run_) return;
+    // What the blow kills carries the cut for a moment, the same one the person saw before.
+    const dead = (verdict || H.foresee(now, made)).dies.map((id) => (S.item(id) || T.item(id))?.el).filter(Boolean);
+    if (dead.length) {
+      for (const el of dead) el.classList.add("mz-dies");
+      await F.wait(260);
+      for (const el of dead) el.classList.remove("mz-dies");
+      if (mine !== run_) return;
+    }
     const result = verdict;
     verdict = null;
     act({ ...step, ...(result && { result }) });

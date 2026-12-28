@@ -215,8 +215,12 @@ window.PlayFight = (() => {
     if (left == null) return;
     const { left: x, top: y, width, height } = document.getElementById("play-life-now").getBoundingClientRect();
     ahead.textContent = "\u2192\u2009" + left;
-    ahead.style.left = x + width / 2 + "px";
-    ahead.style.top = (y > 90 ? y - 4 : y + height + 24) + "px";
+    // Over the number where there is room. In the bar of a phone, or between the two
+    // buttons of a column, there is none: it goes on the first corner of the other mat.
+    const group = document.getElementById("play-life-now").parentElement.getBoundingClientRect(),
+      far = (y <= 90 || group.height > group.width) && PlayStage.boxes()?.far;
+    ahead.style.left = (far ? Math.max(far.x + 14 + ahead.offsetWidth / 2, x + width / 2) : x + width / 2) + "px";
+    ahead.style.top = (far ? far.y + 14 + ahead.offsetHeight : y - 4) + "px";
   }
 
   const api = {

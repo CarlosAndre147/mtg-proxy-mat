@@ -49,6 +49,7 @@ window.PlayStage = (() => {
   name.setAttribute("aria-haspopup", "dialog");
   layer.append(name);
 
+  const GAP = 20; // between an attacker and its blocker, where the sign of who dies fits
   const items = new Map();
   let boxes = null,
     zones = new Map(),
@@ -87,14 +88,16 @@ window.PlayStage = (() => {
     T.measure();
     const mine = T.boxes().field,
       room = { x: far.x + pad.x, y: far.y + pad.y, w: far.w - pad.x * 2, h: far.h - pad.y * 2 },
-      named = room.h > 150 ? 22 : 0,
+      named = room.h > 150 ? 27 : 0,
       pile = between(38, Math.min(((room.h - named) / L.TALL) * 0.84, room.w * 0.125, mine.card * 0.9), 132),
-      between_ = Math.max(6, pile * 0.14),
+      between_ = Math.max(8, pile * 0.14),
+      inset = whole.w > 900 ? 0 : 4, // away from a seam that is closer here
       top = room.y + (room.h - named - pile * L.TALL) / 2,
-      library = { x: room.x + room.w - pile, y: top, w: pile, h: pile * L.TALL },
+      library = { x: room.x + room.w - pile - inset, y: top, w: pile, h: pile * L.TALL },
       graveyard = { ...library, x: library.x - pile - between_ };
     boxes = {
       far,
+      seam: parseFloat(getComputedStyle(PlayScene.el).borderTopWidth) || 0,
       whole,
       mine,
       library,
@@ -103,7 +106,7 @@ window.PlayStage = (() => {
       lane: {
         x: room.x,
         y: room.y,
-        w: graveyard.x - between_ * 1.5 - room.x,
+        w: graveyard.x - Math.max(12, between_ * 1.5) - room.x,
         h: room.h,
         lanes: 1,
         card: mine.card,
@@ -121,14 +124,16 @@ window.PlayStage = (() => {
     name.hidden = !named;
     // Under a small pile the words are longer than it, and end where it ends.
     const small = pile < 90,
-      wide = small ? Math.min(180, room.w) : pile + 40;
+      wide = small ? Math.min(180, room.w) : Math.max(pile + 40, 160);
+    layer.classList.toggle("is-low", !named);
     Object.assign(name.style, {
-      left: (small ? library.x + pile - wide : library.x - 20) + "px",
+      left:
+        (small ? library.x + pile - wide : Math.min(library.x + pile / 2 - wide / 2, room.x + room.w - wide)) + "px",
       top: library.y + library.h + 4 + "px",
       width: wide + "px",
       textAlign: small ? "right" : "",
     });
-    PlayScene.place(far, whole);
+    PlayScene.place(far, whole, mine.card);
   }
 
   const pileAt = (box, z = 60) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2, w: box.w, r: 0, z });
@@ -156,11 +161,12 @@ window.PlayStage = (() => {
     for (const [id, place] of laid.places) {
       const attacks = combat?.attackers.includes(id),
         by = attacks && (blocks[id] || []).map((each) => T.item(each)?.place).find(Boolean);
-      // An attacker comes a step forward; a blocked one goes down to whoever stopped it,
-      // and covers only the top of that card.
+      // An attacker comes a step forward; a blocked one stands right above whoever stopped
+      // it, with room between the two: both names and both sizes are what the person reads.
       if (by) {
-        const tall = by.w * L.TALL;
-        Object.assign(place, { x: by.x, y: by.y - tall / 2 - laid.h / 2 + tall * 0.2, z: 460 });
+        const tall = by.w * L.TALL,
+          least = boxes.far.y + laid.h / 2 + boxes.seam + 14; // the sign on its corner stays inside the seam
+        Object.assign(place, { x: by.x, y: Math.max(least, by.y - tall / 2 - laid.h / 2 - GAP), z: 460 });
       } else if (attacks) Object.assign(place, { y: place.y + step, z: 400 + (place.z % 50) });
       else place.z = 40 + (place.z % 50);
       add(id, "battlefield", place);
