@@ -94,18 +94,18 @@
   --printed: light-dark(#e2e4d4, #d6d8c8);
   --printed-2: light-dark(#bac7bd, #a4ada3);
   --grid-line: light-dark(rgb(241 239 220 / 0.42), rgb(241 239 220 / 0.2));
-  /* Panels, menus and dialogs. A real sheet of paper is --sheet, white in
-   * both themes. */
-  --paper: light-dark(#fafaf8, #333638);
-  --page: light-dark(#ffffff, #222527);
+  /* Panels, menus and dialogs, with the fibre of scripts/make-paper.mjs. A real
+   * sheet of paper is --sheet, white in both themes. */
+  --paper: light-dark(#e8eae6, #23282b);
+  --page: light-dark(#fbfcfa, #171b1d);
   --ink: light-dark(#1a1d21, #f0efe9);
   --ink-2: light-dark(#4d545b, #c1c2bd);
-  --rule: light-dark(#d3d7da, #54585a);
+  --rule: light-dark(#c6c9c5, #454b4f);
   --sheet: #ffffff;
-  --field: light-dark(#ffffff, #222527);
-  --field-edge: light-dark(#767e86, #969a99);
+  --field: light-dark(#fbfcfa, #171b1d);
+  --field-edge: light-dark(#6e767d, #868c8d);
   /* A place waiting for its image, and the light that crosses it. */
-  --slot: light-dark(#dce0e3, #26292b);
+  --slot: light-dark(#d3d6d2, #343a3e);
   --slot-shine: light-dark(rgb(255 255 255 / 0.6), rgb(214 224 232 / 0.13));
   --yellow: #f5c400;
   --yellow-edge: #8f7200;
@@ -118,7 +118,7 @@
     0 2px 3px light-dark(rgb(22 30 38 / 0.3), rgb(0 0 0 / 0.48)),
     0 14px 30px light-dark(rgb(22 30 38 / 0.3), rgb(0 0 0 / 0.42));
   --veil: light-dark(rgb(12 14 18 / 0.6), rgb(0 0 0 / 0.66));
-  --paper-fill: url(/img/paper.webp) 0 0 / 256px 256px var(--paper);
+  --paper-fill: url(/img/paper.webp) 0 0 / 512px 512px var(--paper);
   --grid: url(/img/mat-grid.svg?inline);
 
   /* One millimetre of the objects on the screen. */
@@ -157,12 +157,12 @@
  * light ink and a panel is dark card, with the fibre of the paper. */
 :root[data-theme="dark"] {
   --grid: url(/img/mat-grid-dark.svg?inline);
-  --paper-fill: url(/img/paper-dark.webp) 0 0 / 256px 256px var(--paper);
+  --paper-fill: url(/img/paper-dark.webp) 0 0 / 512px 512px var(--paper);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --grid: url(/img/mat-grid-dark.svg?inline);
-    --paper-fill: url(/img/paper-dark.webp) 0 0 / 256px 256px var(--paper);
+    --paper-fill: url(/img/paper-dark.webp) 0 0 / 512px 512px var(--paper);
   }
 }
 /* Browsers from before light-dark() keep the light table. */
@@ -174,14 +174,14 @@
     --printed: #e2e4d4;
     --printed-2: #bac7bd;
     --grid-line: rgb(241 239 220 / 0.42);
-    --paper: #fafaf8;
-    --page: #ffffff;
+    --paper: #e8eae6;
+    --page: #fbfcfa;
     --ink: #1a1d21;
     --ink-2: #4d545b;
-    --rule: #d3d7da;
-    --field: #ffffff;
-    --field-edge: #767e86;
-    --slot: #dce0e3;
+    --rule: #c6c9c5;
+    --field: #fbfcfa;
+    --field-edge: #6e767d;
+    --slot: #d3d6d2;
     --slot-shine: rgb(255 255 255 / 0.6);
     --cut: #a52a15;
     --contact: 0 1px 1px rgb(22 30 38 / 0.36), 0 2px 5px rgb(22 30 38 / 0.2);
@@ -208,17 +208,17 @@ dialog,
 .custom-add-panel {
   --bg: var(--page);
   --panel: var(--paper);
-  --panel-2: light-dark(#eceef0, #43474a);
-  --raised: light-dark(#dfe2e5, #515659);
+  --panel-2: light-dark(#dcdfdb, #333a3e);
+  --raised: light-dark(#cfd2ce, #41484c);
   --line: var(--rule);
-  --border: light-dark(#767e86, #9a9e9d);
+  --border: light-dark(#6e767d, #868c8d);
   --border-strong: var(--ink);
   --text: var(--ink);
   --muted: var(--ink-2);
-  --faint: light-dark(#5a6168, #b6b7b2);
+  --faint: light-dark(#525960, #b0b2ae);
   --accent: var(--ink);
   --accent-ink: var(--paper);
-  --accent-soft: light-dark(#e6e9eb, #4a4e51);
+  --accent-soft: light-dark(#d8dbd7, #394044);
   --danger: var(--cut);
   border: 0;
   border-radius: 0;
