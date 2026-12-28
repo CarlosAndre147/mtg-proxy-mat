@@ -209,12 +209,15 @@ async function open(db, hash = "") {
     addresses: [],
     navigator: {},
     listeners: {},
+    pageListeners: {},
     addEventListener(type, handler) {
       (context.listeners[type] ||= []).push(handler);
     },
     document: {
       createElement: (tag) => new El(tag),
-      addEventListener() {},
+      addEventListener(type, handler) {
+        (context.pageListeners[type] ||= []).push(handler);
+      },
       dispatchEvent() {},
       querySelectorAll: () => [],
       querySelector: () => null,
@@ -679,4 +682,15 @@ test("clearing the session clears the address, and Undo brings the decks back", 
   assert.ok(page.context.addresses.length);
   await page.undo();
   assert.equal(page.ui.decks().length, 1);
+});
+
+test("a precon on its way is drawn only when the scripts that draw it have run", async () => {
+  const page = await open(database(), "#precon=Some_Deck"),
+    shown = [];
+  assert.equal(page.ui.isReady(), false);
+  page.context.DeckGhost = { show: (...a) => shown.push(a), end() {}, row: () => null, isOpen: () => false };
+  for (const run of page.context.pageListeners.DOMContentLoaded) run();
+  await page.settle();
+  assert.equal(shown[0][1].length, 61);
+  assert.equal(page.ui.isReady(), true);
 });

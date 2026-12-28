@@ -2764,8 +2764,13 @@ window.SessionUI = (() => {
   }
   async function boot() {
     busy = true;
-    // Coming from the page of a precon, its cards are on the way.
-    if (/[#&]precon=/.test(location.hash))
+    setBusy();
+    // Coming from the page of a precon, its cards are on the way. The scripts
+    // that draw them run after this one.
+    if (/[#&]precon=/.test(location.hash)) {
+      await new Promise((ready) =>
+        document.addEventListener("DOMContentLoaded", ready, { once: true }),
+      );
       window.DeckGhost?.show("", [
         { name: "", qty: 0, section: "commander" },
         ...Array.from({ length: 60 }, () => ({
@@ -2774,7 +2779,7 @@ window.SessionUI = (() => {
           section: "mainboard",
         })),
       ]);
-    setBusy();
+    }
     try {
       const saved = await S.loadSession();
       if (saved?.value) {
