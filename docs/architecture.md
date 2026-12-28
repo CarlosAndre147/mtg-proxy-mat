@@ -41,6 +41,8 @@ The page `/decks` searches the public decks of Archidekt. The server asks them e
 
 `server/browse.cjs` keeps the answers in `archidekt.db`: searches for 12 hours, and a deck until a search shows that its author changed it, or for a week when no search shows it any more. What is past that is shown at once and renewed behind. Equal searches are one request and one entry, and the entry is named by a hash, so the file does not say what was typed. Precons, private, unlisted and empty decks never leave the server. While nobody needs the line, one request every 30 seconds gets things ready: at any hour the first screen and the lists of its decks, and between 5 and 10 UTC the usual searches and the decks at the top of them. `DECKS=0` turns this off.
 
+`/api/decks/<id>/similar` finds decks like one (`server/deck-kin.cjs`). Archidekt says how popular each card is and what it does, and the roles a deck has more of than cards in general do are its plan. The three cards that serve the plan best, without being in every deck, are searched for, together with the commander. Decks found by more than one search come first, then tags, colors, bracket and, for the decks we already have, the whole lists. That is up to five requests for a deck, behind what somebody asked for, and good for a week.
+
 The page itself is `site/decks.cjs` (its body), `site/decks.js` and `site/decks.css`. `src/core/archidekt-deck.js` reads a deck into the sections of the table, for the page and for the import alike.
 
 ## Cards

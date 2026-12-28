@@ -197,6 +197,8 @@ function createApp({
     }
     if (path.startsWith("/api/decks/")) {
       only("GET");
+      const [id, part] = path.slice("/api/decks/".length).split("/", 2);
+      if (part === "similar") return ready(browse).similar(req, res, id);
       return ready(browse).open(req, res, path.slice("/api/decks/".length));
     }
     if (path === "/api/sharpness") {
