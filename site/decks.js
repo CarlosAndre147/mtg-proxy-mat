@@ -252,9 +252,11 @@
     node.hidden = !message;
     node.replaceChildren(...(message ? [el("p", "", message), ...ways] : []));
   }
-  const again = (run) => {
+  const again = (run, code) => {
     const node = button("", t("main.tryAgain"));
     node.addEventListener("click", run);
+    // Told first and only then on the page, where it can wait.
+    if (Reconnect.isLost({ code })) queueMicrotask(() => Reconnect.waits(node));
     return node;
   };
   const toPrecons = () => Object.assign(el("a", "", t("decks.toPrecons")), { href: DECK_WORDS.precons });
@@ -363,7 +365,7 @@
       say(
         $("deck-word"),
         t(WHY[code]),
-        again(() => present(filters, { upTo, cancel })),
+        again(() => present(filters, { upTo, cancel }), code),
         toPrecons(),
       );
     } finally {
@@ -1026,7 +1028,7 @@
       $("deck-lines").hidden = true;
       $("deck-open").classList.add("is-out");
       const code = error.code || "down";
-      say($("deck-open-word"), t(WHY[code]), ...(code === "gone" ? [] : [again(() => readAgain(id))]));
+      say($("deck-open-word"), t(WHY[code]), ...(code === "gone" ? [] : [again(() => readAgain(id), code)]));
     } finally {
       clearInterval(tell);
       if (reading === mine) $("deck-open-late").hidden = true;

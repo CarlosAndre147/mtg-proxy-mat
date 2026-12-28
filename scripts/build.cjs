@@ -236,6 +236,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
           "decks.js",
           small("js", [
             "site/decks-words.js",
+            "src/app/reconnect.js",
             "src/core/card-symbols.js",
             "src/core/card-suggestions.js",
             "src/core/archidekt-deck.js",
