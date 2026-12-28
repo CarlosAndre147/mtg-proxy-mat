@@ -497,6 +497,8 @@
   "art.choose": "Bild wählen",
   "art.change": "Anderes Bild wählen",
   "art.only": "Nur das Bild",
+  "art.each": "Eins je Hälfte",
+  "art.across": "Eins für beide",
   "art.whole": "Ganze Karte",
   "art.fit": "Wo das Bild erscheint",
   "art.tab.image": "Bild",

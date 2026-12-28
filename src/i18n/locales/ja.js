@@ -497,6 +497,8 @@
   "art.choose": "画像を選ぶ",
   "art.change": "別の画像を選ぶ",
   "art.only": "イラストだけ",
+  "art.each": "半分に1枚ずつ",
+  "art.across": "両方で1枚",
   "art.whole": "カード全体",
   "art.fit": "画像を入れる場所",
   "art.tab.image": "画像",

@@ -405,6 +405,12 @@
 .art-editor :is(input, textarea, .symbol-field):focus-visible {
   outline-offset: -2px;
 }
+/* Three ways to place a picture, or two long names, on a narrow phone. */
+#art-fit,
+#art-half {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
 .art-picture {
   display: flex;
   flex-wrap: wrap;

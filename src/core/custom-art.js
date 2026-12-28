@@ -319,11 +319,11 @@
     zoom: between(zoom, 1, MAX_ZOOM, 1),
   });
   // The other half of a split card, with a picture for its own window, or the adventure of
-  // a creature. A picture over the whole card leaves no window for another.
+  // a creature. One picture for both, or over the whole card, leaves no window for another.
   function cleanSecond(from, fit) {
     if (!from || typeof from !== "object") return null;
     const { name, words, written } = cleanWords(from),
-      photo = fit === "card" ? "" : photoIn(from);
+      photo = fit === "art" ? photoIn(from) : "";
     if (!written && !photo) return null;
     return { name, ...words, ...(photo && { photo, ...placeIn(from) }) };
   }
@@ -332,7 +332,8 @@
   function cleanSide(side) {
     if (!side || typeof side !== "object") return null;
     const photo = photoIn(side),
-      fit = side.fit === "card" ? "card" : "art",
+      // In its window, across those of both halves, or over the whole card.
+      fit = side.fit === "card" || (side.fit === "both" && photo) ? side.fit : "art",
       { name, words, written } = cleanWords(side),
       // Empty is a card without a credit.
       artist = typeof side.artist === "string" ? lineOf(side.artist) : undefined,
