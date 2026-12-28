@@ -1130,7 +1130,7 @@ window.SessionUI = (() => {
   }
   // Until the decks are read the table stays as it was drawn from the last visit.
   const isWaiting = () =>
-    booting && TableSketch.isShown() && !window.DeckGhost?.isOpen();
+    booting && !!window.TableSketch?.isShown() && !window.DeckGhost?.isOpen();
   function render() {
     if (isWaiting()) return;
     sync();
