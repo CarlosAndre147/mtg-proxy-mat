@@ -69,7 +69,10 @@ function renderGrid({ notify = true } = {}) {
     focusedCard = tileCard.get(focused?.closest?.(".card-tile"));
   window.WorkbenchUI?.prepare(cards);
   window.__cards__ = cards; // exposed for debugging / testing
-  clearGridPreviews();
+  // The tiles of the cards that stay are used again, with the picture they
+  // show: made anew, every card in sight would be blank for a moment.
+  const kept = new Set();
+  pauseGridPreviews();
 
   const visible = window.WorkbenchUI ? WorkbenchUI.filter(cards) : cards;
   const grouped = window.WorkbenchUI
@@ -102,7 +105,7 @@ function renderGrid({ notify = true } = {}) {
     label.append(name, count);
     gridSections.push({ cards: list, count });
     for (const card of list) {
-      row.append(makeTile(card, index.get(card)));
+      row.append(tileFor(card, index.get(card), kept));
       gridOrder.push(card);
     }
     section.append(label, row);
@@ -119,6 +122,7 @@ function renderGrid({ notify = true } = {}) {
     last.append(makeAddTile());
   }
   grid.replaceChildren(content);
+  clearGridPreviews(kept);
   $("deck-name").textContent = deckTitle;
   $("deck-name").title = deckTitle;
   if (notify) window.SessionUI?.changed();
