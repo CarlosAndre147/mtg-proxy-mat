@@ -44,6 +44,35 @@ function archidektDeck(data) {
   return { title: data.name || t("deck.archidekt"), entries, sortByType: true };
 }
 
+// Direct entries keep the section and the exact printing of each card of the box.
+async function loadPrecon(fileName) {
+  const response = await fetch(`data/precons/${encodeURIComponent(fileName)}.json`);
+  if (response.status === 404) throw sourceError("not_found", "src.notFound");
+  if (!response.ok) throw Error(t("session.catalogFail"));
+  const precon = await response.json();
+  return {
+    title: precon.name,
+    source: precon.source || "",
+    precon: fileName,
+    entries: precon.cards.map((card) => ({
+      name: card.name,
+      qty: card.qty,
+      section: card.section || "mainboard",
+      ...(card.set
+        ? { print: { set: card.set.toLowerCase(), cn: String(card.cn || "") } }
+        : {}),
+    })),
+  };
+}
+
+// The deck behind what was asked (core/loads.js), here or in a worker.
+async function loadAsked({ type, fileName, number, url = "", text = "" }) {
+  if (type === "precon") return loadPrecon(fileName);
+  if (type === "archidekt")
+    return { ...(await loadCommunityDeck(number)), source: `https://archidekt.com/decks/${number}` };
+  return { source: url, ...(await fetchDecklist(type === "list" ? "" : url, text)) };
+}
+
 // CubeCobra hosts both cubes and the decks drafted out of them, so a
 // CubeCobra address is one or the other:
 // - a cube (/cube/overview/…, /cube/list/… and friends) comes from the

@@ -253,6 +253,13 @@
     });
     return { cards, known, decks: result };
   }
+  // Only what printed() reads of it, small enough to be written down.
+  const leftAsPaper = (left) => ({
+    decks: left.decks.map((deck) => ({
+      id: deck.id,
+      cards: deck.cards.map((card) => ({ paper: paperKey(card), qty: card.qty })),
+    })),
+  });
   // `left` is what missing() returned when the PDF was asked for. After it,
   // the deck has on paper everything it held then.
   function printed(deck, left, { at = Date.now(), sheets, only = false, cards } = {}) {
@@ -261,7 +268,7 @@
     const have = { ...deck.history.have };
     let copies = 0;
     for (const card of mine.cards) {
-      const key = paperKey(card);
+      const key = card.paper || paperKey(card);
       have[key] = (have[key] || 0) + card.qty;
       copies += card.qty;
     }
@@ -575,6 +582,7 @@
     planOut,
     record,
     missing,
+    leftAsPaper,
     printed,
     merge,
     mark,

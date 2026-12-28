@@ -291,7 +291,7 @@ async function drawPdf(pages, options, { signal, progress, onSheet }) {
         key.startsWith("rotated|") ? null : views.get(key),
       ),
     );
-    SessionUI.drawPageLegend(
+    drawPageLegend(
       doc,
       sheet.page,
       geometry,
@@ -375,10 +375,21 @@ window.PdfJob = (() => {
       only === "changed" ? left.decks : SessionUI.decks(),
       originals,
     );
-    let sheetCount = ProxyCore.buildPages(decks, options).length;
+    let pages = ProxyCore.buildPages(decks, options),
+      sheetCount = pages.length;
     if (!sheetCount) throw Error(t("session.printNoCards"));
-    const report = (phase, sheet) =>
+    const nameOf = () =>
+      SessionUI.pdfName(
+        decks.filter((deck) =>
+          pages.some((page) => page.some((slot) => slot.deckId === deck.id)),
+        ),
+        only === "changed",
+      );
+    if (!preview) keep(job, { pages, decks, options, left, only, name: nameOf() });
+    const report = (phase, sheet) => {
       emit("pdfprogress", { sheet, total: sheetCount, phase, preview });
+      if (job.load) Loads.step(job.load.id, phase === "save" ? 1 : Math.max(0, sheet - 1) / sheetCount);
+    };
     report("prepare", 0);
     const library = loadPdfLibrary();
     library.catch(() => {});
@@ -393,7 +404,7 @@ window.PdfJob = (() => {
     adoptScans(originals);
     await library;
     signal.throwIfAborted();
-    const pages = ProxyCore.buildPages(decks, options);
+    pages = ProxyCore.buildPages(decks, options);
     sheetCount = pages.length;
     const doc = await drawPdf(pages, options, {
       signal,
@@ -406,12 +417,7 @@ window.PdfJob = (() => {
     // Assembling the file holds the page for a moment; show it first.
     await new Promise((resolve) => setTimeout(resolve, 30));
     signal.throwIfAborted();
-    const name = SessionUI.pdfName(
-      decks.filter((deck) =>
-        pages.some((page) => page.some((slot) => slot.deckId === deck.id)),
-      ),
-      only === "changed",
-    );
+    const name = nameOf();
     // The program that opens it shows this instead of an address.
     doc.setProperties?.({ title: name.replace(/\.pdf$/, "") });
     const summary = ProxyCore.printingSummary(decks, options);
@@ -423,17 +429,72 @@ window.PdfJob = (() => {
     return { summary };
   }
 
+  // Written down (core/loads.js), a PDF goes on in the next page of the site when the
+  // person leaves this one (worker/load-worker.js). Not in a browser without workers
+  // that draw: there the person is asked before leaving.
+  const canGoOn = () =>
+    !!window.Loads &&
+    !!navigator.locks &&
+    typeof OffscreenCanvas === "function" &&
+    typeof indexedDB !== "undefined";
+  let lost = null; // the load of the last one, when the connection failed
+  function keep(job, { pages, decks, options, left, only, name }) {
+    if (!canGoOn()) return;
+    if (lost) Loads.end(lost);
+    lost = null;
+    job.id = crypto.randomUUID();
+    const summary = ProxyCore.printingSummary(decks, options),
+      load = Loads.add({ id: job.id, kind: "pdf", title: name.replace(/\.pdf$/, ""), n: summary.sheets, only });
+    job.load = load;
+    job.summary = summary;
+    Loads.hold(load.id, () => job.promise, { isTied: true });
+    // Each picture once, whatever the number of copies.
+    const faces = new Map(),
+      cards = new Map(),
+      face = (url) => {
+        if (url && !faces.has(url)) faces.set(url, faces.size);
+        return url ? faces.get(url) : null;
+      },
+      cardOf = (card) => {
+        if (!cards.has(card))
+          cards.set(card, { name: card.name, nativeFaces: !!card.nativeFaces, faces: card.faces.map(face) });
+        return cards.get(card);
+      };
+    const sheets = pages.map((page) =>
+      page.map((slot) => ({ ...slot, card: cardOf(slot.card), url: face(slot.url), back: face(slot.back) })),
+    );
+    Loads.keep(load.id, {
+      sheets,
+      faces: [...faces.keys()],
+      options,
+      name,
+      made: { left: DeckHistory.leftAsPaper(left), summary, only: only === "changed" },
+    }).then(
+      () => (job.isKept = true),
+      (error) => console.warn("PDF:", error),
+    );
+  }
+  addEventListener("beforeunload", (e) => {
+    if (!current || current.preview || current.isKept) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+  window.Loads?.watch((load, before) => {
+    if (!load && before && before.id === current?.id) cancel();
+  });
+
   function start({ preview = false, only = "" } = {}) {
     if (current) return current.promise;
     if (SessionUI.hasMissingSelected()) {
       emit("pdferror", { message: t("workbench.resolvePending") });
       return Promise.resolve("error");
     }
-    const job = { controller: new AbortController() };
+    const job = { controller: new AbortController(), preview };
     current = job;
     job.promise = run(job, preview, only).then(
       ({ summary, ...file }) => {
         current = null;
+        if (job.load) Loads.end(job.load.id);
         emit("pdfdone", {
           sheets: summary.sheets,
           preview,
@@ -443,11 +504,18 @@ window.PdfJob = (() => {
         });
         return "done";
       },
-      (error) => {
+      async (error) => {
+        // Leaving the page breaks its downloads, and is not a failure of the PDF.
+        if (error.network && !job.controller.signal.aborted) await sleep(400);
         current = null;
         const cancelled = job.controller.signal.aborted;
         // Whatever was still being prepared stops with the job.
         job.controller.abort();
+        if (job.load && error.network && !cancelled) {
+          lost = job.load.id;
+          Loads.told.add(lost);
+          Loads.change(lost, { state: "failed", error: { key: error.script ? "pdf.library" : "pdf.network" } });
+        } else if (job.load) Loads.end(job.load.id);
         if (cancelled) {
           emit("pdfcancel");
           return "cancel";
@@ -481,6 +549,10 @@ window.PdfJob = (() => {
     get running() {
       return !!current;
     },
+    // Whether the PDF of this load is the one being made here.
+    makes: (id) => !!current && current.id === id,
+    // The one that goes on without this page.
+    kept: () => (current?.isKept ? current : null),
   };
 })();
 

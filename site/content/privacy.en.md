@@ -4,7 +4,7 @@ This is everything the site stores, why it does, and how to erase it.
 
 ## In your browser
 
-Your decks, their history and your choices, such as language, theme and paper, are kept in the browser itself. They stay there until you delete the decks in the library or clear the site's data in the browser settings.
+Your decks, their history and your choices, such as language, theme and paper, are kept in the browser itself. They stay there until you delete the decks in the library or clear the site's data in the browser settings. A deck that is still loading and a PDF that is still being made are kept there too, so that they go on when you change pages. What nobody comes back for is erased, the deck after a week and the PDF after a day.
 
 The pictures and texts you put on cards are also kept only there. They leave the browser only inside the deck file that you download, and a picture that no deck uses is erased after 30 days.
 
