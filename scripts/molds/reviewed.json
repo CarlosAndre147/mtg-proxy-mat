@@ -1,7 +1,38 @@
 {
-  "trk showcase": "Figures go over the title bar of the Starfleet cards, and the picture is seen between the triangles of the Klingon ones",
-  "fra inverted borderless full art": "The words are printed on the picture itself",
-  "fra extendedart": "The words are printed on the picture itself",
-  "fra showcase inverted full art": "The words are printed on the picture itself",
-  "fra showcase inverted full art white border": "The words are printed on the picture itself"
+  "fra extendedart": {
+    "cards": "423 424 425 426 427 428 429 430 431",
+    "why": "The picture shows through the type bar"
+  },
+  "fra inverted borderless full art": {
+    "cards": "321 322 323 324 325 326 327 328 329 330 331 332 333 382 383 384 385 386 387 388 389 390 391 392 393 394 395 396 442 449 450 451 452 453 454 455 456 457 458 459 460 461",
+    "why": "The words are printed on the picture itself"
+  },
+  "fra showcase inverted full art": {
+    "cards": "403 404 406 407 408 409 410 411 412",
+    "why": "The words are printed on the picture itself"
+  },
+  "fra showcase inverted full art white border": {
+    "cards": "413 414 416 417 418 419 420 421 422",
+    "why": "The words are printed on the picture itself"
+  },
+  "slc borderless full art": {
+    "cards": "56 57 70 73 75 78 83 87 88 101 104 106 109 114",
+    "why": "The words are printed on the picture itself"
+  },
+  "sld borderless": {
+    "cards": "2763 2764 2765 2766 2767",
+    "why": "The words are printed on the picture itself"
+  },
+  "sld borderless full art": {
+    "cards": "2729 2730 2731 2732 2733 2754 2755 2756 2757 2758 2845 2846 2847 2848 2849 2850 2851 2883 2884 2885 2886 2887 7207",
+    "why": "The words are printed on the picture itself"
+  },
+  "trk showcase": {
+    "cards": "363 364 365 366 367 368 369 370 371 372 373 374 375 376 377 378 379 380 381 382 383 384 385 386 387 388 389 390 391 402 403 404 405 406 407 408 409 410 411 412 413 414 415 416 417 418 419 420 421 422 423 424 425 426 427 428 429 430 431 432 433 434 435 497 498 499 500 501 502 503 504 505 506 507 508 509 510 511 512 513 514 515 516 517 518 519 520 521 522 523 524 525 526 527 528 529 530 531 532 533 534 535 536 537 538 539 540 541 542 543 544 545 546 547 548 549",
+    "why": "Figures go over the title bar of the Starfleet cards, and the picture is seen between the triangles of the Klingon ones"
+  },
+  "trk showcase borderless": {
+    "cards": "550 551 552 553 554 555 556 557",
+    "why": "Too few cards for each drawing"
+  }
 }
