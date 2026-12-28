@@ -306,7 +306,10 @@
     for (const key of ["text", "flavor"])
       if (typeof from[key] === "string")
         words[key] = from[key].replace(/\r\n?/g, "\n").trim().slice(0, MAX_TEXT);
-    return { name, words, written: !!name || Object.keys(words).length > 0 };
+    const written = !!name || Object.keys(words).length > 0;
+    // Editions with letters of their own can also have the usual ones.
+    if (written && from.lettering === "standard") words.lettering = "standard";
+    return { name, words, written };
   }
 
   const photoIn = (from) => (PHOTO.test(from.photo) ? from.photo : "");

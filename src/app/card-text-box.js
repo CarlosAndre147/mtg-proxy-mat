@@ -99,8 +99,8 @@ function eraseText(ctx, W, H, box, { symbols, bar, bands, watermark, dense, ligh
 const APART = 0.014,
   LEADING = 0.98,
   OLD_LEADING = 1.03;
-function textPen(ctx, apart, lang) {
-  const family = textFont(lang);
+function textPen(ctx, apart, lang, lettering) {
+  const family = lettering ? `"${lettering.family}", ${textFont(lang)}` : textFont(lang);
   const styles = new Map();
   const use = (size, italic) => {
     ctx.font = `${italic ? "italic " : ""}400 ${size}px ${family}`;
@@ -143,9 +143,9 @@ function drawLines(ctx, laid, pen, startOf, tap) {
   }
 }
 
-function paintText(ctx, W, H, box, { rules, flavor, like, frame, erased, tap, lang }) {
+function paintText(ctx, W, H, box, { rules, flavor, like, frame, erased, tap, lang, lettering }) {
   const old = !!frame.shadow,
-    pen = textPen(ctx, old ? 0 : APART, lang),
+    pen = textPen(ctx, old || lettering ? 0 : APART, lang, lettering),
     leading = old ? OLD_LEADING : LEADING,
     [left, top, right, bottom] = box.text,
     area = {
@@ -164,6 +164,7 @@ function paintText(ctx, W, H, box, { rules, flavor, like, frame, erased, tap, la
   if (erased.pitch && like && Math.abs(long / like - 1) < 0.3)
     size = Math.min(size * 1.1, Math.max(size * 0.6, erased.pitch / leading));
   // The first cards have their short texts in the middle.
+  size *= lettering?.size || 1;
   const middle = (area.left + area.right) / 2,
     centered =
       old &&
@@ -171,7 +172,7 @@ function paintText(ctx, W, H, box, { rules, flavor, like, frame, erased, tap, la
       erased.start !== null &&
       erased.start - area.left > 0.045 * W &&
       Math.abs((erased.start + erased.end) / 2 - middle) < 0.02 * W;
-  const laid = CardText.fit(rules, flavor, { ...area, size });
+  const laid = CardText.fit(CardLettering.inLetters(rules, lettering), CardLettering.inLetters(flavor, lettering), { ...area, size });
   if (erased.rule && laid.rule) paintRule(ctx, erased, laid.rule);
   ctx.fillStyle = erased.ink;
   drawLines(

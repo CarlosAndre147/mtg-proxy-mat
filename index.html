@@ -1408,6 +1408,12 @@
                 Restore
               </button>
               <input id="art-name" type="text" maxlength="60" autocomplete="off" spellcheck="false" />
+              <div id="art-letters" class="segmented" role="group" data-i18n-aria="art.letters" hidden>
+                <button type="button" data-letters="" data-i18n="art.lettersOwn">Edition lettering</button
+                ><button type="button" data-letters="standard" data-i18n="art.lettersUsual">
+                  Standard lettering
+                </button>
+              </div>
             </div>
             <div id="art-text-field" data-part="text" class="art-field">
               <span id="art-text-label" class="art-label" data-i18n="art.text">Rules text</span>
@@ -1950,6 +1956,9 @@
     <script src="src/core/core.js"></script>
     <script src="src/core/custom-art.js"></script>
     <script src="src/core/card-scan.js"></script>
+    <script src="src/core/letter-match.js"></script>
+    <script src="src/core/card-lettering.js"></script>
+    <script src="src/core/soft-fill.js"></script>
     <script src="src/core/mold-layer.js"></script>
     <script src="src/core/mold-find.js"></script>
     <script src="src/core/mold-glass.js"></script>
@@ -1983,6 +1992,7 @@
     <script src="src/app/art-photos.js"></script>
     <script src="src/app/card-text-box.js"></script>
     <script src="src/app/walker-box.js"></script>
+    <script src="src/app/printed-words.js"></script>
     <script src="src/app/card-painter.js"></script>
     <script src="src/app/helper-cards.js"></script>
     <script src="src/app/card-credit.js"></script>

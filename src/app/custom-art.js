@@ -9,26 +9,32 @@
  * (core/custom-art.js); without the photo the card shows its printed art.
  * ---------------------------------------------------------- */
 
-const TITLE_FONT = '"Card Title", Overpass, sans-serif';
+const TITLE_FONT = '"Card Title", Overpass, sans-serif',
+  letterFont = (size, lettering) =>
+    lettering ? `${lettering.weight} ${size}px "${lettering.family}", ${TITLE_FONT}` : `700 ${size}px ${TITLE_FONT}`;
 
 // One line of the title font with capitals `cap` pixels high, squeezed a
 // little before it gets smaller when the name is long.
-function titleLine(ctx, text, cap, room) {
+// `lettering` is for the editions with letters of their own (core/card-lettering.js), as
+// `wide` as they are printed.
+function titleLine(ctx, text, cap, room, lettering) {
+  const { wide = 1 } = lettering || {},
+    font = (size) => letterFont(size, lettering);
   // Any spacing at all keeps "Th" from being drawn as a single letter.
   ctx.letterSpacing = "0.1px";
-  ctx.font = `700 100px ${TITLE_FONT}`;
+  ctx.font = font(100);
   const height = ctx.measureText("H").actualBoundingBoxAscent || 66;
   let size = (cap / height) * 100;
-  ctx.font = `700 ${size}px ${TITLE_FONT}`;
-  let width = ctx.measureText(text).width,
+  ctx.font = font(size);
+  let width = ctx.measureText(text).width * wide,
     squeeze = Math.min(1, room / width);
   if (squeeze < 0.86) {
     size *= squeeze / 0.86;
     squeeze = 0.86;
-    ctx.font = `700 ${size}px ${TITLE_FONT}`;
-    width = ctx.measureText(text).width;
+    ctx.font = font(size);
+    width = ctx.measureText(text).width * wide;
   }
-  return { size, squeeze, width: width * squeeze };
+  return { size, squeeze: squeeze * wide, width: width * squeeze };
 }
 
 // The pieces of a text with the size of each, for capitals of two sizes.
@@ -196,8 +202,9 @@ function eraseTitle(ctx, W, H, frame, { mana, printed = [], tall = false, gold =
     to: first === null ? null : x + found.right,
   };
 }
-function paintTitle(ctx, W, H, frame, name, { base, start, right, ink }) {
-  const line = titleLine(ctx, name, frame.cap * H, right - 0.02 * W - start);
+function paintTitle(ctx, W, H, frame, text, { base, start, right, ink }) {
+  const name = CardLettering.inLetters(text, frame.lettering),
+    line = titleLine(ctx, name, frame.cap * H, right - 0.02 * W - start, frame.lettering);
   ctx.save();
   ctx.translate(start, base);
   ctx.scale(line.squeeze, 1);
@@ -205,6 +212,12 @@ function paintTitle(ctx, W, H, frame, name, { base, start, right, ink }) {
   if (frame.shadow) {
     ctx.fillStyle = "rgb(0 0 0 / 0.85)";
     ctx.fillText(name, frame.shadow * W, Math.abs(frame.shadow) * W);
+  }
+  if (frame.outline) {
+    ctx.lineJoin = "round";
+    ctx.lineWidth = frame.outline.width * 2;
+    ctx.strokeStyle = frame.outline.ink;
+    ctx.strokeText(name, 0, 0);
   }
   ctx.fillStyle = frame.ink || ink;
   ctx.fillText(name, 0, 0);
@@ -222,6 +235,7 @@ function ownWords(entry, index, side) {
       said = textOn(part, source);
     words[face] = {
       ...(part.name && part.name !== source.name && { name: part.name }),
+      ...(part.lettering && { lettering: part.lettering }),
       // The flavor text is on the card once, with the first face.
       ...(said && { text: said.rules, flavor: place ? "" : said.flavor }),
     };
@@ -530,6 +544,14 @@ function nameOnSide(entry, side, full = entry.printedName || entry.name) {
 }
 const readyFont = (text) =>
   document.fonts.load(`700 40px ${TITLE_FONT}`, text).catch(() => {});
+// Those of the edition, for `text` and for what is printed.
+const readyLetters = (print, text) =>
+  Promise.all(
+    CardLettering.of(print).flatMap((lettering) => [
+      document.fonts.load(letterFont(40, lettering), CardLettering.inLetters(text, lettering)).catch(() => {}),
+      lettering.text && document.fonts.load(`40px "${lettering.text.family}"`, text + text.toUpperCase()).catch(() => {}),
+    ]),
+  );
 // The credit is in the font of the names, and on the old frames in the one of the text.
 const readyCredit = (artists) =>
   Promise.all([
@@ -578,10 +600,13 @@ async function makeSideFrame(entry, faces, native, index, side, holes, probe = f
       const printed = nameOnSide(entry, 0) + nameOnSide(entry, 1);
       await Promise.all([
         readyFont(names + printed),
+        readyLetters(print, names + printed),
         document.fonts.load(`italic 40px ${textFont(source.lang)}`, printed).catch(() => {}),
       ]);
     }
+    if (probe) await readyLetters(print, original);
     if (probe || hasOwnArtist(side, print, index)) await readyCredit(artistOf(print, index) + (side.artist || ""));
+    if (words.some((each) => each.text !== undefined)) await readyLetters(print, rules + flavor);
     if (probe || words.some((each) => each.text !== undefined)) await readyText({ rules: rules + source.rules, flavor }, source);
   }
   // A picture of the whole card needs no scan underneath.
@@ -630,11 +655,14 @@ function placesOnScan(write, { entry, print, face, frame, box }) {
     tried =
       !all &&
       fields &&
-      !!write(faces.reduce((words, i) => Object.assign(words, { [i]: { name: sources[i].name } }), []));
+      write(faces.reduce((words, i) => Object.assign(words, { [i]: { name: sources[i].name } }), []));
   return faces.map((_, i) => {
     const simple = !i && frame;
     if (!simple && !tried) return null;
-    return simple && box ? { text: true, flavor: true } : tried ? fields[i] : { text: false, flavor: false };
+    return {
+      ...(simple && box ? { text: true, flavor: true } : tried && !tried.lost ? fields[i] : { text: false, flavor: false }),
+      ...(tried?.lettered && { lettering: true }),
+    };
   });
 }
 
