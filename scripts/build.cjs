@@ -240,6 +240,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
         js: hashed(
           "deck-view.js",
           small("js", [
+            "src/app/reconnect.js",
             "src/core/card-symbols.js",
             "src/core/card-facts.js",
             "src/core/deck-math.js",

@@ -252,9 +252,11 @@
     node.hidden = !message;
     node.replaceChildren(...(message ? [el("p", "", message), ...ways] : []));
   }
-  const again = (run) => {
+  const again = (run, code) => {
     const node = button("", t("main.tryAgain"));
     node.addEventListener("click", run);
+    // Told first and only then on the page, where it can wait.
+    if (Reconnect.isLost({ code })) queueMicrotask(() => Reconnect.waits(node));
     return node;
   };
   const toPrecons = () => Object.assign(el("a", "", t("decks.toPrecons")), { href: DECK_WORDS.precons });
@@ -363,7 +365,7 @@
       say(
         $("deck-word"),
         t(WHY[code]),
-        again(() => present(filters, { upTo, cancel })),
+        again(() => present(filters, { upTo, cancel }), code),
         toPrecons(),
       );
     } finally {
@@ -867,37 +869,22 @@
         if (!seen.some((one) => one.isIntersecting)) return;
         nearing.disconnect();
         const since = performance.now();
-        let found = { decks: [], precons: [] };
+        let found = { decks: [] };
         try {
           found = await ask(`/api/decks/${id}/similar`, reading.signal);
         } catch {}
         if (opened !== id) return;
-        const files = await Promise.all((found.precons || []).map(preconOf));
-        if (opened !== id) return;
-        DeckView.more([
-          ...files.filter(Boolean),
-          ...found.decks.map((deck) => {
+        DeckView.more(
+          found.decks.map((deck) => {
             known.set(deck.id, deck);
             return tile(deck, "views", deck.why);
           }),
-        ]);
+        );
         if (performance.now() - since > Slots.SOON) arrive($("more-decks"));
       },
       { rootMargin: "500px 0px" },
     );
     nearing.observe($("more-decks"));
-  }
-  async function preconOf(file) {
-    try {
-      const { page: about } = await (await fetch(`/data/precons/${encodeURIComponent(file)}.json`)).json();
-      return DeckView.tile({
-        ...about,
-        href: DECK_WORDS.precon + (about.slug || `deck?id=${encodeURIComponent(file)}`),
-        by: about.by ? list.format(about.by) : about.kind,
-      });
-    } catch {
-      return null;
-    }
   }
   function moreLike(leaders) {
     const link = $("deck-more-like"),
@@ -986,7 +973,7 @@
       $("room").hidden = true;
       $("deck-open").classList.add("is-out");
       const code = error.code || "down";
-      say($("deck-open-word"), t(WHY[code]), ...(code === "gone" ? [] : [again(() => readAgain(id))]));
+      say($("deck-open-word"), t(WHY[code]), ...(code === "gone" ? [] : [again(() => readAgain(id), code)]));
     } finally {
       clearInterval(tell);
       if (reading === mine) $("deck-open-late").hidden = true;

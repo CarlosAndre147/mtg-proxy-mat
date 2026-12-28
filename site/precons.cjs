@@ -6,6 +6,7 @@
 const fs = require("node:fs"),
   path = require("node:path");
 const { TEXTS, LANGUAGES, fill } = require("./config.cjs");
+const { amongPrecons } = require("../server/deck-kin.cjs");
 const deckView = require("./deck-view.cjs"),
   DeckMath = require("../src/core/deck-math.js");
 
@@ -199,22 +200,24 @@ ${byYear(lang, items, 6)}
       link: `<a href="${url(lang, "/precons")}">${esc(view.say(lang, "allPrecons"))}</a>`,
       tiles: others(d).map(deckTile(lang)).join("\n"),
     });
-  // Shared themes and colors rank first.
-  function similar(d) {
-    const score = (o) =>
-      o.themes.reduce((n, k) => n + (k === d.themes[0] ? 3 : d.themes.includes(k) ? 2 : 0), 0) +
-      (o.profile.tribe && o.profile.tribe === d.profile.tribe ? 4 : 0) +
-      [...o.colors].filter((c) => d.colors.includes(c)).length -
-      [...o.colors].filter((c) => !d.colors.includes(c)).length;
-    const seen = new Set([d.commanders[0].name]);
-    return decks
-      .filter((o) => o !== d && o.code !== d.code)
-      .map((o) => [score(o), o])
-      .sort(([a], [b]) => b - a)
-      .filter(([, o]) => !seen.has(o.commanders[0].name) && seen.add(o.commanders[0].name))
-      .slice(0, OTHERS)
-      .map(([, o]) => o);
-  }
+  // The ones that share the most cards that few precons have (server/deck-kin.cjs).
+  const kin = new Map(
+    decks.map((d) => [
+      d,
+      {
+        deck: d,
+        key: d.slug,
+        code: d.code,
+        lead: d.commanders[0].name,
+        colors: d.colors,
+        themes: d.themes,
+        tribe: d.profile.tribe,
+        cards: Object.values(d.profile.list).flatMap((cards) => cards.map(([name]) => name)),
+      },
+    ]),
+  );
+  const nearest = amongPrecons([...kin.values()]);
+  const similar = (d) => nearest(kin.get(d), OTHERS).map(({ deck }) => deck);
 
   // Each card name is a button that shows the card (deck-view.js).
   const cardButton = (id, back, content, attrs = "", ids = [id]) =>

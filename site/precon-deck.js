@@ -102,7 +102,8 @@
         $("room").hidden = false;
         open(id);
       });
-      return trouble(words.down, again);
+      trouble(words.down, again);
+      return Reconnect.waits(again);
     }
     if (mine !== asked) return;
     // A Commander deck has a page of its own.

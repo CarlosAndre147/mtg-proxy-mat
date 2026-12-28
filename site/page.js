@@ -9,11 +9,14 @@
   };
   Slots.watch();
   for (const link of all(".site-footer a[hreflang]"))
-    link.addEventListener("click", () => rememberLanguage(link.hreflang));
+    link.addEventListener("click", () => {
+      rememberLanguage(link.hreflang);
+      // What is asked in the address goes along: the same deck, the same filters.
+      link.search = location.search;
+    });
   for (const select of all("select[data-languages]"))
     select.addEventListener("change", () => {
       rememberLanguage(select.value);
-      // What is asked in the address goes along: the same deck, the same filters.
       location.href = select.selectedOptions[0].dataset.href + location.search;
     });
 

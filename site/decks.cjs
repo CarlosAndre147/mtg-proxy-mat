@@ -49,7 +49,6 @@ module.exports = ({ url, FIRST_SCREEN, view, t: ui }) => {
       text: { ...shared, ...own },
       home: url(lang, "/"),
       precons: url(lang, "/precons"),
-      precon: url(lang, "/precons/"),
       formats: Object.fromEntries(FORMATS.map((f) => [f.key, [formatName(lang, f.key, f.name), f.lead ? 1 : 0, f.name]])),
       otherFormats: Object.values(OTHER_FORMATS),
       themes: Object.fromEntries(Object.entries(THEMES).map(([k, [id, name]]) => [k, [themeName(lang, k), id, name]])),

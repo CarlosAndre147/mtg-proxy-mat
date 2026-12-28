@@ -5,6 +5,7 @@
 // not. All of them open in the same page, /precons/deck?id=<file>, which reads the file of
 // the deck (site/deck-view.js).
 const { MODES, typeOf, modeOf } = require("../src/core/precon-modes.js");
+const { amongPrecons } = require("../server/deck-kin.cjs");
 const { TEXTS, LANGUAGES, fill } = require("./config.cjs");
 const WORDS = require("./content/precon-modes.json");
 
@@ -55,7 +56,13 @@ function gather({ decks, details, cards }) {
       [...same.values()].map((versions) => {
         versions.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, "en", { numeric: true }));
         const [first] = versions;
-        return { ...first, name: shortName(first.name), year: first.date.slice(0, 4), versions };
+        return {
+          ...first,
+          name: shortName(first.name),
+          year: first.date.slice(0, 4),
+          versions,
+          cards: cards(first.fileName).map((c) => c.name),
+        };
       }),
     );
   }
@@ -214,7 +221,16 @@ ${view.viewer(lang)}
   function* files() {
     const all = [...modes.values()].flat(),
       time = (deck) => Date.parse(deck.date);
-    // Of its mode if there are enough, of its colors and from about the same time.
+    // Of its mode, the ones that play most of the same cards.
+    const kin = new Map(),
+      among = new Map();
+    for (const [key, decks] of modes) {
+      for (const deck of decks)
+        kin.set(deck, { deck, code: deck.code, lead: deck.name, colors: deck.colors, themes: [], cards: deck.cards });
+      among.set(key, amongPrecons(decks.map((deck) => kin.get(deck))));
+    }
+    const alike = (deck) => among.get(deck.mode)(kin.get(deck), OTHERS).map((other) => other.deck);
+    // A mode with few decks is completed with the ones of its colors and time.
     const nearest = (deck) =>
       all
         .filter((other) => other.code !== deck.code)
@@ -232,14 +248,16 @@ ${view.viewer(lang)}
       const mode = MODES.find((one) => one.key === key),
         together = Map.groupBy(decks, (deck) => deck.code);
       for (const deck of decks) {
-        const others = [
+        const order = [
           // The box it came in, and the ones of its product.
           ...together
             .get(deck.code)
             .filter((other) => other !== deck)
             .sort((a, b) => (b.kind === deck.kind) - (a.kind === deck.kind) || byName(a, b)),
+          ...alike(deck),
           ...nearest(deck),
-        ]
+        ];
+        const others = [...new Set(order)]
           .slice(0, OTHERS)
           .map((other) => [other.fileName, other.name, other.cover, other.colors, labelOf(other)]);
         for (const [i, version] of deck.versions.entries())
