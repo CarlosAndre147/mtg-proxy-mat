@@ -519,7 +519,7 @@
 .community .deck-title {
   font-size: 30px;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 .deck-title:empty::before,

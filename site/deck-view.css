@@ -90,6 +90,27 @@
 .deck-title:empty ~ * {
   visibility: hidden;
 }
+@media (max-width: 760px) {
+  .deck-title:empty {
+    justify-self: stretch;
+  }
+  /* On a phone the name and the themes take as many lines as they need above these. */
+  .deck-top:has(.deck-title:empty) .deck-facts,
+  .deck-top:has(.deck-title:empty) ~ .room {
+    visibility: hidden;
+  }
+  /* Lines in their place, which push nothing. */
+  .deck:not(.is-out) .deck-top:has(.deck-title:empty) {
+    position: relative;
+  }
+  .deck:not(.is-out) .deck-top:has(.deck-title:empty)::after {
+    content: "";
+    position: absolute;
+    inset: 208px 0 0;
+    background: repeating-linear-gradient(var(--slot) 0 12px, transparent 12px 40px);
+    mask: linear-gradient(#000, transparent);
+  }
+}
 /* The controls stay on the window, over the cards that go by. */
 .deck-parts :is(section, button) {
   scroll-margin-top: 110px;
