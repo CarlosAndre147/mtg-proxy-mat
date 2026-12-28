@@ -242,7 +242,7 @@
     "prototype",
   ]);
 
-  // Frames of their own, close enough to be taken for one of these.
+  // Frames of their own, close enough to be taken for one of the usual ones.
   const OTHER_SETS = new Set(["mps", "mp2"]);
 
   // The molds one side of an edition may have, by name. The scan says which it is.
@@ -258,7 +258,6 @@
     return (
       print.frame === "2015" &&
       (LAYOUTS.has(print.layout || "normal") || print.layout === "prepare") &&
-      !OTHER_SETS.has(print.set) &&
       !print.textless &&
       !/\b(planeswalker|battle|room|dungeon|basic)\b/i.test(type)
     );
@@ -269,6 +268,7 @@
         effects.includes("legendary") || /\bLegendary\b/.test(face.type_line || print.type_line || "")
           ? [`${name}-crown`, name]
           : [name];
+    if (OTHER_SETS.has(print.set)) return [];
     if (print.layout === "prepare") return ["prepare"];
     if (effects.includes("extendedart")) return either("extended");
     if (print.border_color === "borderless") return [...either("borderless"), ...either("borderless-open")];
@@ -288,6 +288,7 @@
         (stamp === "triangle" ? "triangle" : "oval"),
       /^(transform|modal_dfc)$/.test(print.layout) && (side ? "back" : "front"),
       face.color_indicator?.length > 0 && "dot",
+      (face.colors ?? print.colors)?.length === 2 && "pair",
       print.layout === "transform" && !side && "tab",
       print.layout === "transform" &&
         !side &&

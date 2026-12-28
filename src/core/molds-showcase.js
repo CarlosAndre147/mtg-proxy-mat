@@ -4,13 +4,34 @@
  * - `first`, for one to be taken as soon as it fits, before others much like it;
  * - `except`, the numbers of the cards with a figure over the frame, which only their
  *   numbers tell from the others;
- * - `sides`, parts of its outline that have to be there, each on its own.
+ * - `only`, by set, the numbers of the cards that have it, for a set with many frames too
+ *   much alike ("296-340" is all of these);
+ * - `sides`, parts of its outline that have to be there, each on its own;
+ * - `wider`, how many pixels the window is cut past the outline it is found by;
+ * - `drawn`, the lines the frame has on its glass, and `ink`, the colour of them;
+ * - `panes`, for bars and boxes that are painted anew instead of cleared, and `painted`,
+ *   what each of them has (core/mold-pane.js).
  * The rest is what core/mold-find.js and core/mold-glass.js go by. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.ShowcaseMolds = factory();
 })(globalThis, function () {
   "use strict";
+  // Where the hologram of Midnight Hunt bites the box.
+  const MID_STAMP = [
+    [292, 866],
+    [292.5, 864],
+    [300, 856],
+    [309, 850.6],
+    [319, 847],
+    [328.5, 845.6],
+    [339.5, 845.3],
+    [351, 846.6],
+    [361.5, 850],
+    [371.7, 856],
+    [379.3, 863],
+    [380, 866],
+  ];
   const MOLDS = {
     "showcase-tales": {
       sets: ["wot"],
@@ -46,7 +67,11 @@
     },
     "showcase-turtles": { sets: ["tmt"], accept: 0.9 },
     "showcase-woodland": { sets: ["blb"], accept: 0.88 },
-    "showcase-viking": { sets: ["khm"], accept: 0.74 },
+    "showcase-viking": {
+      sets: ["khm", "mul"],
+      only: { mul: ["10", "26", "31", "40", "140", "140z", "156", "161", "161z"] },
+      accept: 0.74,
+    },
     "showcase-magnifier": { sets: ["mkm"], accept: 0.9 },
     "showcase-dossier": { sets: ["mkm", "sld"], accept: 0.95 },
     "showcase-vault": { sets: ["big"], accept: 0.85 },
@@ -289,16 +314,198 @@
     "showcase-adventure": { sets: ["eld"], needs: { showcase: true }, accept: 0.76 },
     "showcase-draconic": { sets: ["tdm"], needs: { showcase: true, inverted: false }, accept: 0.91 },
     "showcase-scroll": { sets: ["ltc", "ltr"], needs: { showcase: true }, accept: 0.84 },
+    "showcase-temple": { sets: ["lci"], accept: 0.86 },
+    "showcase-klingon": { sets: ["trk"], needs: { showcase: true }, accept: 0.9 },
+    "showcase-dominaria": {
+      sets: ["mul"],
+      only: {
+        mul: [
+          "5",
+          "12",
+          "19",
+          "22",
+          "24",
+          "39",
+          "55",
+          "56",
+          "58",
+          "59",
+          "135",
+          "135z",
+          "142",
+          "149",
+          "149z",
+          "152",
+          "152z",
+          "154",
+          "154z",
+          "169",
+          "169z",
+          "185",
+          "185z",
+          "186",
+          "186z",
+          "188",
+          "188z",
+          "189",
+          "189z",
+        ],
+      },
+      accept: 0.72,
+    },
+    "showcase-amonkhet": { sets: ["mp2"], accept: 0.68, except: ["17", "30", "38"] },
+    "showcase-deco": {
+      sets: ["snc"],
+      only: { snc: ["296-340", "361-405"] },
+      needs: { legendary: false },
+      // Some leave light lines of their art around the letters of the name, and in the
+      // others, dark on a dark frame, the window is found some pixels off.
+      except: ["296", "318", "321", "322", "328", "361", "363", "383", "387", "393", "396", "398", "399"],
+      accept: 0.6,
+      glass: "showcase-deco",
+      wider: 1,
+      faintBars: 215,
+      drawn: "showcase-deco",
+      ink: [52, 38, 16],
+      zones: { title: [40, 52, 632, 94], type: [40, 533, 632, 575], box: [52, 588, 622, 862] },
+      shapes: {
+        power: [
+          [528, 830.5],
+          [523, 841],
+          [520.5, 852],
+          [520.5, 863],
+          [625, 863],
+          [625, 830.5],
+        ],
+        oval: [
+          [289, 863],
+          [293, 857],
+          [303, 847.5],
+          [316, 840.5],
+          [328, 837.8],
+          [337, 837.5],
+          [346, 837.8],
+          [358, 840.5],
+          [371, 847.5],
+          [381, 857],
+          [385, 863],
+        ],
+      },
+    },
+    "showcase-deco-crown": {
+      sets: ["snc"],
+      only: { snc: ["296-340", "361-405"] },
+      needs: { legendary: true },
+      accept: 0.7,
+      glass: "showcase-deco-crown",
+      wider: 1,
+      faintBars: 215,
+      drawn: "showcase-deco",
+      ink: [52, 38, 16],
+      // The arch is above the name, and the letters are looked for halfway down the zone.
+      zones: { title: [40, 31, 632, 115], type: [40, 533, 632, 575], box: [52, 588, 622, 862] },
+      shapes: {
+        power: [
+          [528, 830.5],
+          [523, 841],
+          [520.5, 852],
+          [520.5, 863],
+          [625, 863],
+          [625, 830.5],
+        ],
+        oval: [
+          [289, 863],
+          [293, 857],
+          [303, 847.5],
+          [316, 840.5],
+          [328, 837.8],
+          [337, 837.5],
+          [346, 837.8],
+          [358, 840.5],
+          [371, 847.5],
+          [381, 857],
+          [385, 863],
+        ],
+      },
+    },
+    "showcase-daybound": {
+      sets: ["mid"],
+      needs: { showcase: true, inverted: false },
+      accept: 0.81,
+      wider: 1,
+      panes: "showcase-daybound",
+      painted: [
+        { inside: [48, 40, 630, 104], mana: [602, 70] },
+        { inside: [48, 518, 630, 586] },
+        // Under the rules, in white, is the power of the other side.
+        { inside: [44, 584, 646, 870], text: true, other: [580, 792, 622, 817], halves: [250, 400] },
+      ],
+      shapes: {
+        oval: MID_STAMP,
+        flat: [
+          [622.5, 775],
+          [646, 775],
+          [646, 835],
+          [622.5, 835],
+        ],
+      },
+    },
+    "showcase-nightbound": {
+      sets: ["mid"],
+      needs: { showcase: true, inverted: false },
+      accept: 0.76,
+      wider: 1,
+      panes: "showcase-nightbound",
+      painted: [
+        { inside: [44, 40, 630, 104], light: true },
+        { inside: [44, 518, 630, 586], light: true },
+        { inside: [44, 584, 646, 870], text: true, halves: [250, 400] },
+      ],
+    },
+    "showcase-nyx": {
+      sets: ["thb"],
+      needs: { showcase: true },
+      accept: 0.79,
+      wider: 1,
+      glass: "showcase-nyx",
+      zones: { type: [38, 529, 633, 580], box: [51, 587, 623, 862] },
+      shapes: {
+        power: [
+          [522.5, 863],
+          [522.5, 845],
+          [525, 837],
+          [530, 831.5],
+          [625, 831.5],
+          [625, 863],
+        ],
+        oval: [
+          [296, 863],
+          [308, 855],
+          [320, 850.5],
+          [336.5, 848],
+          [353, 850.5],
+          [365, 855],
+          [377, 863],
+        ],
+      },
+    },
   };
   // The scans of one set lie alike, so being far from the usual place counts against it.
   for (const mold of Object.values(MOLDS)) if (!mold.snug) mold.hold = 0.04;
+
+  const isListed = (list, number) =>
+    list.some((one) => {
+      const [first, last] = one.split("-").map(Number);
+      return one === number || (last && Number(number) >= first && Number(number) <= last);
+    });
 
   // The ones an edition may have, by name.
   function of(print) {
     const has = (effect) => !!print.frame_effects?.includes(effect);
     return Object.keys(MOLDS).filter((name) => {
-      const { sets, needs = {}, except } = MOLDS[name];
-      if (except?.includes(print.collector_number)) return false;
+      const { sets, needs = {}, except, only } = MOLDS[name],
+        number = print.collector_number;
+      if (except?.includes(number) || (only?.[print.set] && !isListed(only[print.set], number))) return false;
       return sets.includes(print.set) && Object.entries(needs).every(([effect, value]) => has(effect) === value);
     });
   }

@@ -10,17 +10,20 @@
       require("./mold-find.js"),
       require("./mold-glass.js"),
       require("./mold-wipe.js"),
+      require("./mold-pane.js"),
     );
-  else root.CardMold = factory(root.MoldLayer, root.MoldFind, root.MoldGlass, root.MoldWipe);
-})(globalThis, function (MoldLayer, MoldFind, MoldGlass, MoldWipe) {
+  else root.CardMold = factory(root.MoldLayer, root.MoldFind, root.MoldGlass, root.MoldWipe, root.MoldPane);
+})(globalThis, function (MoldLayer, MoldFind, MoldGlass, MoldWipe, MoldPane) {
   "use strict";
-  const { WIDTH, HEIGHT, clamp, lay, carve, blur } = MoldLayer;
+  const { WIDTH, HEIGHT, clamp, lay, carve, blur, open } = MoldLayer;
 
   // Turns the pixels of a scan into the frame alone, see-through where the art was.
   // `shapes` names what lies over the text box of this card, "power" and the stamp,
   // and `signs` counts the mana and tap symbols of the "title" and of the "box".
   function cut(data, W, H, mold, place, { shapes = [], signs = {}, glassOf = {} } = {}) {
-    const art = lay(mold.mask, mold, place, W, H),
+    // Some frames have a black line around the window, which hides where the old art ends:
+    // it is cut a little into the line.
+    const art = lay(open(mold.mask, mold.wider || 0), mold, place, W, H),
       scale = W / WIDTH,
       tab = shapes.includes("tab") && mold.tab && hasTab(data, W, mold.tab, place) && mold.tab;
     if (mold.fades) paintFades(data, W, H, mold, place);
@@ -28,12 +31,21 @@
     if (tab) carve(art, W, H, tab.outer, place);
     const stamped = shapes.includes("oval") || shapes.includes("triangle");
     for (const pane of mold.bars || []) MoldWipe.wipe(data, W, H, pane, place, shapes.includes("power"), stamped);
+    if (mold.panes) {
+      const panes = lay(mold.panes, mold, place, W, H),
+        turns = shapes.includes("front") || shapes.includes("back");
+      for (const name of [...shapes, turns ? "turn" : "flat"])
+        if (mold.shapes?.[name]) carve(panes, W, H, mold.shapes[name], place);
+      for (const pane of mold.painted)
+        MoldPane.paint(data, W, H, panes, pane, place, { count: signs.title, signs: signs.box, shapes });
+    }
     const pips = mold.pips ? MoldWipe.findPips(data, W, H, mold, place, signs.title) : [],
       shade = mold.shade && lay(mold.shade, mold, place, W, H);
     for (const pip of pips) MoldWipe.layPip(art, shade, W, H, pip, place);
     takeArt(data, art, shade);
     if (mold.glass) {
-      const glass = lay(mold.glass, mold, place, W, H);
+      const glass = lay(mold.glass, mold, place, W, H),
+        drawn = mold.drawn && { layer: lay(mold.drawn, mold, place, W, H), colour: mold.ink };
       const turns = shapes.includes("front") || shapes.includes("back");
       for (const name of [...shapes, turns ? "turn" : "flat"])
         if (mold.shapes?.[name]) carve(glass, W, H, mold.shapes[name], place);
@@ -64,6 +76,7 @@
             top: Math.round(top + move),
             bottom: Math.round(bottom + (name === "box" ? place.dy * scale : move)),
             scale,
+            drawn,
             faint:
               tab &&
               name === "box" &&

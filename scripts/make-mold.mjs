@@ -2,7 +2,10 @@
 //   node scripts/make-mold.mjs khm                       every frame of the set without one
 //   node scripts/make-mold.mjs khm --filter "is:showcase cn>=285"   only what a search finds
 //   node scripts/make-mold.mjs sld/1567 sld/1568 sld/1569            a list of cards
-// --name <name> names the first one, --dry writes the sheets and nothing else, and
+// --together takes the given cards as one frame, whatever their paint, and --anyway writes a
+// mold that was refused, for one whose sheet was looked at and is clean.
+// --within "x,y x,y x,y ..." is for a frame whose own drawing is taken for picture, and says
+// where the picture ends. --name <name> names the first one, --dry writes the sheets and nothing else, and
 // --report <file> also leaves what it found there, for scripts/new-frames.mjs.
 //
 // It finds which cards share a frame, compares them to tell the frame from the picture, and
@@ -46,12 +49,15 @@ const { values: options, positionals } = parseArgs({
     filter: { type: "string" },
     name: { type: "string" },
     dry: { type: "boolean" },
+    together: { type: "boolean" },
+    anyway: { type: "boolean" },
+    within: { type: "string" },
     report: { type: "string" },
   },
 });
 if (!positionals.length) {
   console.error(
-    "Usage: node scripts/make-mold.mjs <set | set/number ...> [--filter <search>] [--name <name>] [--dry] [--report <file>]",
+    'Usage: node scripts/make-mold.mjs <set | set/number ...> [--filter <search>] [--name <name>] [--together] [--anyway] [--within "x,y x,y ..."] [--dry] [--report <file>]',
   );
   process.exit(2);
 }
@@ -134,7 +140,10 @@ function judge(mold, picture, agreed, group, rivals) {
         (one) => !(one.scan.mold?.score > one.score + 0.02) && !isOfTheFrame(one, usual),
       ),
       least = leastOf(good, bad, rest),
-      kept = least ? least.kept / own.length : 0;
+      // The ones with a figure over the frame are left out by their numbers, and are nothing
+      // against the mold as long as there are enough of the others.
+      out = least?.except ? own.length - good.length - bad.filter(({ score }) => score < least.accept).length : 0,
+      kept = least && countOf(good.map(({ scan }) => scan)) >= LEAST_CARDS ? least.kept / (own.length - out) : 0;
     if (!best || kept > best.kept + 0.05)
       best = {
         mold: { ...tried, accept: least?.accept, ...(least?.except && { except: least.except }) },
@@ -167,9 +176,9 @@ const closest = (tried, where) => {
 };
 
 // What the scans of a frame say of its window, or why they say nothing.
-function measure(group, least = LEAST_CARDS) {
+function measure(group, least = options.together ? 3 : LEAST_CARDS) {
   const pictures = countOf(group);
-  if (pictures < least) return { why: `only ${pictures} different cards, and it takes ${LEAST_CARDS}` };
+  if (pictures < least) return { why: `only ${pictures} different cards, and it takes ${least}` };
   const agreed = agreeOn(group);
   if (!agreed) return { why: "the cards have no frame in common" };
   const picture = pictureOf(agreed.shares);
@@ -180,7 +189,19 @@ function measure(group, least = LEAST_CARDS) {
   const wider = maskOf(picture, agreed.lines, { faint: true });
   if (raggedness(wider) < raggedness(mask) && edgeOnLines(wider, agreed.lines) >= edgeOnLines(mask, agreed.lines))
     mask = wider;
-  return { agreed, picture, mask: offPanes(mask) };
+  return { agreed, picture, mask: offPanes(withinBounds(mask)) };
+}
+
+const bounds = options.within?.split(" ").map((point) => point.split(",").map(Number));
+function withinBounds(mask) {
+  if (!bounds) return mask;
+  // A pixel is inside when a line from it crosses the shape an odd number of times.
+  const isInside = (x, y) =>
+    bounds.reduce((inside, [ax, ay], n) => {
+      const [bx, by] = bounds.at(n - 1);
+      return ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay) ? !inside : inside;
+    }, false);
+  return mask.map((value, i) => value && (isInside((i % WIDTH) + 0.5, Math.floor(i / WIDTH) + 0.5) ? value : 0));
 }
 
 const bytesOf = (mask) => Uint8Array.from(mask, (value) => Math.round(value * 255));
@@ -305,6 +326,14 @@ async function known(group, others, measured) {
 const takenBy = ({ own, mold: { accept, except = [] } }) =>
   own.filter(({ score, scan }) => score >= accept && !except.includes(scan.print.collector_number));
 
+// The cards with a clearly worse score than the ones a mold is good for, if those are enough.
+const strangersTo = ({ own, mold: { accept } }) => {
+  const [mine, strays] = [true, false].map((is) =>
+    own.filter(({ score }) => score >= accept === is).map(({ scan }) => scan),
+  );
+  return countOf(mine) >= LEAST_CARDS ? strays : [];
+};
+
 // The sheet of a frame that is refused has the name of its first card.
 const refusedSheet = ([{ print }]) => `no-${print.set}-${print.collector_number.replace(/\W/g, "_")}`;
 
@@ -314,7 +343,11 @@ async function make(group, rivals, name, measured) {
     uneven = raggedness(mask),
     lined = edgeOnLines(mask, agreed.lines),
     glass = glassOf(measured),
-    verdict = judge(mold, picture, agreed, group, rivals);
+    first = judge(mold, picture, agreed, group, rivals),
+    // Given by hand, the numbers of the cards may tell them from the others.
+    byNumber = options.together && !(first.least?.kept === group.length),
+    verdict = byNumber ? judge(mold, picture, agreed, group, []) : first;
+  const refusal = verdict.why;
   if (looseIn(mask) > 5 || isUnderWords(mask)) verdict.why = "the words are printed on the picture itself";
   else if (glass.length) verdict.why = `the picture shows through the ${glass.join(" and the ")}`;
   if (!verdict.why && lined < ON_LINES)
@@ -323,6 +356,10 @@ async function make(group, rivals, name, measured) {
   // has the same ones. What is there by chance is not.
   if (!verdict.why && uneven > (lined > 0.95 ? 10 : 4) && !(lined > 0.95 && isSteady(group)))
     verdict.why = `the edge of the window is uneven (${uneven.toFixed(1)}), the cards are too few or too different`;
+  if (options.anyway && verdict.why && verdict.least) {
+    say(`  ${verdict.why}, and it goes in anyway`);
+    verdict.why = null;
+  }
   await writeSheet(
     `${SHEETS}${verdict.why ? refusedSheet(group) : name}.jpg`,
     `${verdict.why ? "no mold" : name}: ${verdict.why || `accept ${verdict.mold.accept}, good for ${verdict.least.kept} of ${group.length}, others up to ${Math.max(0, ...verdict.rest.map(({ score }) => score)).toFixed(2)}`}`,
@@ -331,6 +368,9 @@ async function make(group, rivals, name, measured) {
   );
   return {
     ...verdict,
+    byNumber,
+    // Some cards may be of another frame, and the rest may do without them.
+    strays: verdict.why && verdict.why === refusal && verdict.least ? strangersTo(verdict) : [],
     mask: mold.mask,
     shape: `${Math.round(lined * 100)}% of its edge is on a line, with ${uneven.toFixed(1)} of unevenness`,
   };
@@ -411,7 +451,7 @@ async function run() {
       .filter(needsMold),
     foreign = await readScans(elsewhere.filter((_, n) => n % Math.ceil(elsewhere.length / 60) === 0));
 
-  let groups = together(designsOf(chosen).map((group) => group.map((i) => chosen[i])));
+  let groups = options.together ? [chosen] : together(designsOf(chosen).map((group) => group.map((i) => chosen[i])));
   // The ones with a clear window first, as they may gather some of the others.
   const sound = groups.filter((group) => isSound(measure(group)));
   groups = [...sound, ...groups.filter((group) => !sound.includes(group))];
@@ -457,6 +497,14 @@ async function run() {
     if (made.why) {
       say(`  no mold: ${made.why}`);
       say(`  ${made.shape}`);
+      if (made.strays.length) {
+        say(`  once more without ${numbers(made.strays)}`);
+        groups.unshift(
+          group.filter((scan) => !made.strays.includes(scan)),
+          made.strays,
+        );
+        continue;
+      }
       note(group, { why: made.why, sheet: refusedSheet(group) });
       continue;
     }
@@ -469,10 +517,10 @@ async function run() {
       ),
       entry = {
         sets: [set],
-        ...(Object.keys(own).length && { needs: own }),
+        ...(made.byNumber ? { only: { [set]: numbers(good).split(" ") } } : Object.keys(own).length && { needs: own }),
         accept: made.mold.accept,
         ...(made.mold.snug && { snug: true }),
-        ...(made.mold.except && { except: made.mold.except }),
+        ...(made.mold.except && !made.byNumber && { except: made.mold.except }),
       };
     say(`  ${name}: ${JSON.stringify(entry)}`);
     say(`  ${made.shape}`);

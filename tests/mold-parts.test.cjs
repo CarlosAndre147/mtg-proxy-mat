@@ -4,6 +4,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { WIDTH, HEIGHT } = require("../src/core/mold-layer.js");
 const MoldFind = require("../src/core/mold-find.js");
+const MoldGlass = require("../src/core/mold-glass.js");
+const MoldPane = require("../src/core/mold-pane.js");
 const MoldWipe = require("../src/core/mold-wipe.js");
 
 const canvas = () => new Uint8ClampedArray(WIDTH * HEIGHT * 4).fill(255);
@@ -68,6 +70,74 @@ test("wipes the old art out of a bar and keeps its letters", () => {
   assert.deepEqual(at(data, 82, 74), [15, 15, 15]);
   // Nothing outside it is touched.
   assert.equal(at(data, 300, 120)[0], Math.round(205 + 12 * Math.sin(300 / 9)));
+});
+
+test("paints a pane anew under its letters, its mana and the power of the other side", () => {
+  const data = canvas(),
+    panes = new Float32Array(WIDTH * HEIGHT),
+    // A quarter of the art shows, half of it dark, with thin lines on it.
+    art = (x, y) => (x > 330 ? [120, 130, 120] : (x + y) % 40 < 3 ? [150, 150, 140] : [190, 195, 185]),
+    disc = (x0, y0, r, colour) => {
+      for (let y = y0 - r; y <= y0 + r; y++)
+        for (let x = x0 - r; x <= x0 + r; x++)
+          if (Math.hypot(x - x0, y - y0) <= r) fill(data, [x, y, x + 1, y + 1], colour);
+    };
+  fill(data, [50, 590, 620, 860], art);
+  for (let y = 600; y < 850; y++) panes.fill(1, y * WIDTH + 60, y * WIDTH + 610);
+  for (let x = 80; x < 500; x += 14) fill(data, [x, 640, x + 4, 660], [12, 10, 10]);
+  disc(92, 700, 12, [203, 191, 198]);
+  fill(data, [88, 692, 96, 708], [10, 10, 10]);
+  for (let x = 582; x < 604; x += 8) fill(data, [x, 800, x + 3, 814], [250, 250, 250]);
+  const pane = { inside: [50, 590, 620, 860], text: true, other: [570, 792, 610, 820] };
+  MoldPane.paint(data, WIDTH, HEIGHT, panes, pane, { dx: 0, dy: 0 }, { signs: 1, shapes: ["front"] });
+
+  // One colour all over it, letters, disc and power as they were.
+  const clear = at(data, 200, 750);
+  for (const [x, y] of [
+    [120, 620],
+    [331, 700],
+    [420, 780],
+    [560, 805],
+  ])
+    assert.deepEqual(at(data, x, y), clear, `${x},${y}`);
+  for (const x of [81, 249, 417]) assert.ok(Math.max(...at(data, x, 650)) < 30, `letter at ${x}`);
+  assert.deepEqual(at(data, 100, 696), [203, 191, 198]);
+  assert.ok(Math.min(...at(data, 583, 807)) > 235);
+  // Nothing outside it is touched.
+  assert.deepEqual(at(data, 400, 595), [120, 130, 120]);
+});
+
+test("lays the lines of the frame again on clean glass, under the letters", () => {
+  const data = canvas(),
+    glass = new Float32Array(WIDTH * HEIGHT),
+    art = new Float32Array(WIDTH * HEIGHT),
+    drawn = { layer: new Float32Array(WIDTH * HEIGHT), colour: [90, 60, 20] },
+    [left, top, right, bottom] = [54, 590, 618, 860];
+  for (let y = top; y < bottom; y++) glass.fill(1, y * WIDTH + left, y * WIDTH + right);
+  for (let y = 110; y < 520; y++) art.fill(1, y * WIDTH + 60, y * WIDTH + 612);
+  // Dark glass over a picture in waves, with a line of the frame down it and some letters.
+  fill(data, [0, 0, WIDTH, HEIGHT], (x) => [30 + 14 * Math.sin(x / 9), 30 + 14 * Math.sin(x / 9), 34]);
+  for (let y = top; y < bottom; y++) drawn.layer.fill(0.6, y * WIDTH + 400, y * WIDTH + 403);
+  fill(data, [400, top, 403, bottom], [66, 48, 25]);
+  for (let x = 80; x < 440; x += 14) fill(data, [x, 700, x + 5, 722], [250, 250, 250]);
+  fill(data, [60, 110, 612, 520], (x, y) => [128 + 110 * Math.sin(x / 9), 128 + 90 * Math.sin(y / 15), 140]);
+  MoldGlass.clean(
+    data,
+    WIDTH,
+    HEIGHT,
+    glass,
+    { name: "box", signs: 0, left, top, right, bottom, scale: 1, drawn },
+    art,
+  );
+
+  const alpha = (x, y) => data[(y * WIDTH + x) * 4 + 3];
+  // The line covers more of the new picture than the glass beside it, and has its colour.
+  assert.ok(alpha(401, 800) > alpha(380, 800) + 20, `${alpha(401, 800)} and ${alpha(380, 800)}`);
+  const [r, , b] = at(data, 401, 800);
+  assert.ok(r > b + 25, `${r} and ${b}`);
+  // It does not go over the letters.
+  const letter = 80 + 14 * 23;
+  assert.ok(letter <= 402 && letter + 5 > 402 && at(data, 402, 710).every((value) => value > 235));
 });
 
 test("counts the mana down the side of the Future frame", () => {

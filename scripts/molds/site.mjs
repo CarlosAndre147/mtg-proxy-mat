@@ -45,6 +45,8 @@ export function loadMold(name) {
           mask: await layer(name),
           glass: mold.glass && (await layer(`glass-${mold.glass}`)),
           shade: mold.shade && (await layer(`shade-${mold.shade}`)),
+          panes: mold.panes && (await layer(`panes-${mold.panes}`)),
+          drawn: mold.drawn && (await layer(`drawn-${mold.drawn}`)),
           guides: mold.guides && JSON.parse(readFileSync(`${PICTURES}guides.json`, "utf8"))[mold.guides],
         };
       })(),
