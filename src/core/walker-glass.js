@@ -342,6 +342,28 @@
     return out;
   }
 
+  // Whether the glass of this scan lets more of the art through than the one made here, so that
+  // dark art would be taken for letters.
+  function tooDark(light, pane, shade, bright, { dx, dy, sx, sy }) {
+    const letters = widen(
+      Uint8Array.from(light, (value) => (value < 95 ? 1 : 0)),
+      WIDTH,
+      HEIGHT,
+      3,
+    );
+    let all = 0,
+      dark = 0;
+    for (let y = 520; y < 860; y++)
+      for (let x = 110; x < 610; x++) {
+        const i = y * WIDTH + x,
+          at = Math.round(y * sy + dy) * WIDTH + Math.round(x * sx + dx);
+        if (pane[i] < 253 || shade[i] || letters[at]) continue;
+        all++;
+        if (light[at] < (DARK + (LIGHT - DARK) * bright[i]) * 253 - 20) dark++;
+      }
+    return dark > all * 0.04;
+  }
+
   // Everything there is on a scan of 672 x 936 under the bar, for the abilities in `text`.
   // Null when the shields are not where the costs say.
   function readBox(
@@ -378,7 +400,9 @@
           if (parts[i]) rims[to] = 255;
         }
     });
-    const rows = WalkerScan.rowsOf(groups, shields, KINDS[kind].box, 850);
+    const rows = WalkerScan.rowsOf(groups, shields, KINDS[kind].box, 850),
+      bright = lightGlass(tears, parts);
+    if (tooDark(light, pane, shade, bright, place)) return null;
     return {
       groups,
       faded,
@@ -390,7 +414,7 @@
       pane,
       shade,
       rims: widen(rims, WIDTH, HEIGHT, 2).map((value) => (value ? 255 : 0)),
-      light: lightGlass(tears, parts).map((value) => value * 255),
+      light: bright.map((value) => value * 255),
     };
   }
 
@@ -430,7 +454,10 @@
       if (pane[i] < 0.004) continue;
       const hides = DARK + (LIGHT - DARK) * bright[i],
         sign = solid[i] || 0,
-        letter = Math.max(sign, ink.amount[i] * (1 - sign)),
+        // The middle of a stroke stays as it is, as no ink is as dark all over.
+        core = clamp((ink.amount[i] - 0.8) / 0.1, 0, 1),
+        own = Math.max(sign, core),
+        letter = Math.max(sign, (ink.amount[i] + (1 - ink.amount[i]) * core) * (1 - sign)),
         // From the front: the letters, the shadow of the shields, the glass.
         shadow = shade[i],
         white = (1 - letter) * (1 - shadow) * hides,
@@ -439,7 +466,7 @@
         edge = 1 - pane[i],
         whole = edge + pane[i] * filled;
       for (let k = 0; k < 3; k++) {
-        const over = letter * (sign * data[p + k] + (1 - sign) * ink.colour[k]) + white * WHITE[k],
+        const over = letter * (own * data[p + k] + (1 - own) * ink.colour[k]) + white * WHITE[k],
           around = pane[i] > 0.996 ? 0 : (rims.get(i)?.[k] ?? data[p + k]);
         data[p + k] = (around * edge + pane[i] * over) / whole;
       }
@@ -544,6 +571,40 @@
     for (let i = 0; i < core.length; i++) if (beside[i] && inside(i) && around[i] - light[i] > 14) core[i] = 1;
   }
 
+  // Nor is any stroke as wide as a dark place of the art.
+  function dropBlots(core, light, W, H, least, scale) {
+    const by = Math.round(2.5 * scale),
+      open = (values) => values.map((value) => (value ? 0 : 1)),
+      blots = widen(open(widen(open(core), W, H, by)), W, H, by + Math.round(2 * scale));
+    for (let i = 0; i < core.length; i++) if (blots[i] && light[i] > least) core[i] = 0;
+  }
+  function dropGrains(core, light, W, least, scale) {
+    const seen = new Uint8Array(core.length);
+    for (let start = 0; start < core.length; start++) {
+      if (!core[start] || seen[start]) continue;
+      const piece = [start];
+      let darkest = light[start],
+        left = start % W,
+        right = left;
+      seen[start] = 1;
+      for (let n = 0; n < piece.length; n++)
+        for (const step of [-1, 1, -W - 1, -W, -W + 1, W - 1, W, W + 1]) {
+          const i = piece[n] + step;
+          if (!core[i] || seen[i]) continue;
+          seen[i] = 1;
+          darkest = Math.min(darkest, light[i]);
+          left = Math.min(left, i % W);
+          right = Math.max(right, i % W);
+          piece.push(i);
+        }
+      // Neither is a thin stroke, but it is long.
+      const high = Math.floor(piece.reduce((far, i) => Math.max(far, i), 0) / W) - Math.floor(start / W);
+      const long = Math.max(right - left, high) + 1;
+      if (darkest > least && (long < 7 * scale || (long < 16 * scale && piece.length > long * 2 * scale)))
+        for (const i of piece) core[i] = 0;
+    }
+  }
+
   // How much of each pixel of the glass is a letter. Behind the glass even black is a light
   // grey, so what is darker is ink, and its soft edge goes from the glass around it.
   function inkOf(data, W, H, pane, shade, bright, scale, faded) {
@@ -574,6 +635,10 @@
     const deep = dark.slice(0, Math.max(1, Math.floor(dark.length / 3))),
       colour = [0, 1, 2].map((k) => (dark.length ? middle(deep.map((i) => data[i * 4 + k])) : 25)),
       black = 0.299 * colour[0] + 0.587 * colour[1] + 0.114 * colour[2];
+    // A grain of dark art is not as dark as the ink in any of its pixels.
+    const weak = black + (DARK * 253 - black) * 0.6;
+    dropBlots(core, light, W, H, weak, scale);
+    dropGrains(core, light, W, weak, scale);
     if (faded && black > PALE)
       addPale(core, light, W, H, scale, (i) => pane[i] >= 0.5 && shade[i] < 0.05 && !border[i]);
     const near = widen(core, W, H, Math.max(1, Math.round(2.2 * scale))),
@@ -594,7 +659,11 @@
     }
     for (let i = 0; i < size; i++) {
       if (!near[i] || pane[i] < 0.5) continue;
-      amount[i] = border[i] ? 0 : clamp((around[i] - 14 - light[i]) / (around[i] - 14 - black), 0, 1);
+      if (border[i]) continue;
+      // The art behind makes the glass a little uneven, and that is no letter.
+      const apart = around[i] - light[i],
+        sure = clamp((apart - 6) / 14, 0, 1);
+      amount[i] = clamp((apart * sure) / (around[i] - black), 0, 1);
     }
     return { amount, colour };
   }
