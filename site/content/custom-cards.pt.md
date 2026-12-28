@@ -8,7 +8,7 @@ Aqui você cria uma carta de Magic personalizada com a sua própria foto no luga
 2. Abra a carta que quer mudar e escolha uma foto do seu aparelho.
 3. Arraste a imagem e aproxime até ela ficar do jeito que você quer.
 4. Se quiser, digite um nome novo. Ele entra no lugar do título, e o nome original passa para uma plaquinha logo abaixo, como nas cartas oficiais que têm um segundo nome. Onde o texto de regras cita o nome antigo, ele também muda. Dá para desligar essa plaquinha.
-5. Se quiser, edite o texto de regras ou o de ambientação. Os dois já vêm preenchidos com o que está na carta, e um botão insere os símbolos de mana e de virar. Na maioria das cartas também dá para pôr o nome de quem fez a arte no crédito do rodapé.
+5. Se quiser, edite o texto de regras ou o de ambientação. Os dois já vêm preenchidos com o que está na carta, e um botão insere os símbolos de mana e de virar. O poder e a resistência das criaturas e a lealdade inicial dos planeswalkers também mudam. Na maioria das cartas também dá para pôr o nome de quem fez a arte no crédito do rodapé.
 6. Salve e baixe o PDF.
 
 Dá para abrir a carta depois e editar de novo, ou voltar à original quando quiser.

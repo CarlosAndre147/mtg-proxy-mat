@@ -12,6 +12,8 @@ window.CustomArtUI = (() => {
     file = $("art-file"),
     name = $("art-name"),
     artist = $("art-artist"),
+    // Power and toughness, or only the first for a loyalty.
+    stats = [$("art-stat-0"), $("art-stat-1")],
     // The two texts of the box, by the name they are saved with.
     texts = {
       text: symbolField($("art-text"), { max: CustomArt.MAX_TEXT }),
@@ -36,6 +38,29 @@ window.CustomArtUI = (() => {
   // Where they can go on this scan, or nothing while that is not known.
   const places = () => (work.side.fit !== "card" && work.writes?.[work.half]) || null;
   const sourceNow = () => work.sources[work.half];
+
+  // The numbers are those of one of the halves, or of the chosen one where both have them.
+  const numbered = () => {
+    const found = (work.side.fit !== "card" && work.stats) || [];
+    return found[work.half] ? work.half : found.indexOf(true);
+  };
+  const statsSide = () => (numbered() > 0 ? (work.side.second ||= { name: "" }) : work.side);
+  const printedStats = () =>
+    CustomArt.statsOf(work.print, CardPlaces.facesOn(work.card.english, work.index)[Math.max(0, numbered())]);
+  function showStats() {
+    const { kind, text } = (numbered() >= 0 && printedStats()) || {};
+    $("art-stats-field").hidden = !kind;
+    if (!kind) return;
+    const both = kind === "power",
+      values = (statsSide().stats || text).split("/"),
+      label = t({ power: "art.stats", loyalty: "art.startLoyalty", defense: "art.defense" }[kind]);
+    $("art-stats-label").textContent = label;
+    tabs.querySelector('[data-tool="stats"]').textContent = t("art." + kind);
+    $("art-stats-reset").hidden = statsSide().stats === undefined;
+    stats[0].setAttribute("aria-label", both ? t("art.power") : label);
+    for (const [i, field] of stats.entries()) if (field !== document.activeElement) field.value = values[i] || "";
+    for (const part of [stats[1], stats[1].previousElementSibling]) part.hidden = !both;
+  }
 
   // What a field says while the person has not written on it: the printed text,
   // with the new name of the card.
@@ -102,6 +127,11 @@ window.CustomArtUI = (() => {
     name: () => 0.05,
     // On a card that lies down it runs along the side.
     artist: () => (work.card.rotated ? 0.5 : 0.955),
+    stats() {
+      const { layout } = work.print;
+      if (printedStats().kind === "defense") return 0.05;
+      return layout === "flip" ? [0.28, 0.69][numbered()] : layout === "leveler" ? 0.69 : 0.92;
+    },
     text() {
       const box = CustomArt.boxOf(work.print, work.index)?.text;
       if (box) return (box[1] + box[3]) / 2;
@@ -204,6 +234,7 @@ window.CustomArtUI = (() => {
     here.frame = frame;
     if (frame.writes) here.writes = frame.writes;
     if (frame.signs !== undefined) here.signs = frame.signs;
+    if (frame.stats) here.stats = frame.stats;
     here.frame.fit = fit;
     dialog.classList.add("art-ready");
     sync();
@@ -270,6 +301,7 @@ window.CustomArtUI = (() => {
         image: true,
         name: !!places(),
         text: !!places()?.text || !!places()?.flavor,
+        stats: numbered() >= 0,
         artist: signs,
       };
     $("art-artist-field").hidden = !signs;
@@ -281,6 +313,7 @@ window.CustomArtUI = (() => {
       if (tab.hidden && dialog.dataset.tool === tool) showTool("image");
     }
     showHalves();
+    showStats();
     for (const b of $("art-half").children) b.setAttribute("aria-pressed", String(Number(b.dataset.half) === work.half));
     showTexts();
     // With a picture in one half only, its controls keep their place on the other.
@@ -316,7 +349,7 @@ window.CustomArtUI = (() => {
     const both = areas().length > 1,
       halves = $("art-half"),
       before = $(both ? "art-fit" : "art-message");
-    halves.dataset.part = both ? "image name text" : "name text";
+    halves.dataset.part = (both ? "image name text" : "name text") + (work.stats?.every(Boolean) ? " stats" : "");
     if (halves.previousElementSibling !== before) before.after(halves);
     halves.hidden =
       work.sources.length < 2 || work.side.fit === "card" || !(both || work.writes?.every(Boolean));
@@ -601,6 +634,49 @@ window.CustomArtUI = (() => {
     changed(0);
   });
 
+  for (const [i, field] of stats.entries()) {
+    // Coming to it takes the whole number, that is written again at once.
+    let fresh = false;
+    field.addEventListener("focus", () => {
+      fresh = true;
+      field.select();
+    });
+    field.addEventListener("click", () => {
+      if (fresh) field.select();
+      fresh = false;
+    });
+    field.addEventListener("input", () => {
+      const said = CustomArt.statOf(field.value);
+      if (field.value !== said) field.value = said;
+      const { text } = printedStats(),
+        printed = text.split("/"),
+        values = printed.map((value, n) => stats[n].value || value).join("/");
+      if (values === text) delete statsSide().stats;
+      else statsSide().stats = values;
+      changed();
+    });
+    // Left empty it goes back to the printed one.
+    field.addEventListener("change", () => {
+      if (work && !field.value) field.value = printedStats().text.split("/")[i];
+    });
+  }
+  $("art-stats-reset").addEventListener("click", () => {
+    delete statsSide().stats;
+    stats[0].focus();
+    stats[0].value = printedStats().text.split("/")[0];
+    changed(0);
+  });
+  // The signs that a keyboard of numbers may not have go where the cursor is.
+  $("art-stats-signs").addEventListener("mousedown", (e) => e.preventDefault());
+  $("art-stats-signs").addEventListener("click", (e) => {
+    const sign = e.target.closest("button")?.textContent,
+      field = stats.includes(document.activeElement) ? document.activeElement : stats[0];
+    if (!sign) return;
+    field.focus();
+    field.setRangeText(sign, field.selectionStart, field.selectionEnd, "end");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
   const put = (code) => texts.text.put(code),
     more = $("art-symbols-more");
   symbolPicker($("art-symbols"), [CardSymbols.USUAL], put);
@@ -639,6 +715,7 @@ window.CustomArtUI = (() => {
       half: 0,
       writes: null,
       signs: false,
+      stats: null,
       done,
       faces: card.plainFaces || card.faces,
       native: card.plainFaces ? card.plainNative : card.nativeFaces,

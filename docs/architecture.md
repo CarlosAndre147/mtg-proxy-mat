@@ -66,6 +66,7 @@ A translated card and a custom one are the original scan with other words or ano
 | `src/core/letter-match.js`, `src/app/printed-words.js` | Find a name or a type line by drawing the same words and looking for them, on the frames whose bars do not say where they are |
 | `src/core/card-lettering.js` | The editions with letters of their own, the closest free font for each and where it goes |
 | `src/core/soft-fill.js` | Fill what is left where outlined letters were, from the colours around them |
+| `src/core/number-shapes.js`, `src/app/card-stats.js` | The figures power, toughness and loyalty are printed in, drawn from the mean of many scans, and how to find a number with them and put another in its place |
 | `src/app/card-painter.js`, `card-text-box.js`, `walker-box.js`, `card-credit.js`, `helper-cards.js` | Write the new words on the cleared scan |
 | `src/app/custom-art.js`, `art-photos.js` | Make the finished card from what the deck keeps, and store the pictures |
 | `src/ui/screens.js` | When the open card takes the whole screen of a phone, upright or lying down |

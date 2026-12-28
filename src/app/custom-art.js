@@ -430,6 +430,7 @@ function paintFrame(
         ? (known.mended ??= withTitle(known.scan, cut.title))
         : known.scan,
     signs = { print, face, turned, probe, known },
+    numbers = { entry, print, face, probe, known },
     own = cut && hasOwnArtist(side, print, face) && (side.artist ? "signed" : "unsigned"),
     kept = {
       memo: ((known.bares ??= {})[cut ? "cut " + own + (walker?.bars || "") : panes.length ? "glass " + opened : "whole"] ??= bareScans()),
@@ -470,7 +471,7 @@ function paintFrame(
       row: (mold.mold.plate + mold.place.dy) / CardMold.HEIGHT,
       plain: mold.covered,
     });
-    return canvas;
+    return numberFrame(canvas, side, numbers);
   }
   if (side.name && side.name !== original) {
     if (known.bar) ctx.putImageData(known.bar.strip, known.bar.x, known.bar.y);
@@ -524,7 +525,7 @@ function paintFrame(
       lang: source.lang,
     });
   }
-  return canvas;
+  return numberFrame(canvas, side, numbers);
 }
 // The pictures in their windows, on a canvas of any size, with the frame over them:
 // `photo` as `side` says, and `other` in the window of the other half.
@@ -713,6 +714,7 @@ async function applyCustomArt(entry, faces) {
       !photo &&
       !other &&
       !hasOwnArtist(side, print, index) &&
+      !ownStats(entry, index, side).some(Boolean) &&
       !ownWords(entry, index, side).some((words) => words && Object.keys(words).length)
     )
       continue;

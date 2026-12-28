@@ -159,7 +159,8 @@
   const OTHER_TYPES = /\b(planeswalker|battle|room|dungeon)\b/i;
   const MAX_ZOOM = 6,
     MAX_NAME = 60,
-    MAX_TEXT = 1200;
+    MAX_TEXT = 1200,
+    MAX_STAT = 5;
 
   const faceOf = (print, side) =>
     print?.card_faces?.[side] || (side ? null : print) || null;
@@ -301,6 +302,36 @@
 
   const lineOf = (text) => text.replace(/\s+/g, " ").trim().slice(0, MAX_NAME);
 
+  // One of the two numbers of a creature, or the one of a planeswalker, in the figures that
+  // core/number-shapes.js has.
+  const statOf = (text) =>
+    text
+      .replace(/x/gi, "X")
+      .replace(/[★☆⋆∗]/g, "*")
+      .replace(/[−‐‑–—]/g, "-")
+      .replace(/(^|[^0-9])0?[.,]5/g, "$1½")
+      .replace(/[.,]5/g, "½")
+      .replace(/[^0-9X*+\-½∞]/g, "")
+      .slice(0, MAX_STAT);
+  // Both of them, or "" when one is missing.
+  function statsLine(text) {
+    const parts = text.split("/").map(statOf);
+    return parts.length < 3 && parts.every(Boolean) ? parts.join("/") : "";
+  }
+  // What is printed on one side: its power and toughness, or else its loyalty or its
+  // defense, or null when it has none.
+  function statsOf(print, side = 0) {
+    const face = faceOf(print, side) || {},
+      [kind, text] =
+        face.power != null
+          ? ["power", `${face.power}/${face.toughness}`]
+          : face.loyalty != null
+            ? ["loyalty", face.loyalty]
+            : ["defense", face.defense ?? ""];
+    // Not every one can be written: there is a creature with its power squared.
+    return /²/.test(text) || !statsLine(text) ? null : { kind, text: statsLine(text) };
+  }
+
   // A name and the texts under it, as far as the person wrote them. The rules and the
   // flavor text are there only then: without anything on it a box is empty on purpose.
   function cleanWords(from) {
@@ -309,11 +340,16 @@
     for (const key of ["text", "flavor"])
       if (typeof from[key] === "string")
         words[key] = from[key].replace(/\r\n?/g, "\n").trim().slice(0, MAX_TEXT);
-    const written = !!name || Object.keys(words).length > 0;
+    let written = !!name || Object.keys(words).length > 0;
     // Editions with letters of their own can also have the usual ones.
     if (written && from.lettering === "standard") words.lettering = "standard";
     // The small plate with the original name comes with a new one, unless it was turned off.
     if (name && from.plate === false) words.plate = false;
+    const stats = typeof from.stats === "string" && statsLine(from.stats);
+    if (stats) {
+      words.stats = stats;
+      written = true;
+    }
     return { name, words, written };
   }
 
@@ -449,6 +485,9 @@
     MAX_ZOOM,
     MAX_NAME,
     MAX_TEXT,
+    MAX_STAT,
+    statOf,
+    statsOf,
     frameOf,
     windowOf,
     boxOf,

@@ -371,6 +371,11 @@
 .art-empty.art-ready .art-pick {
   display: grid;
 }
+/* The loyalty of a planeswalker is under it. */
+[data-tool="stats"] .art-pick,
+.card-dialog:has(#art-stats-field :focus) .art-pick {
+  opacity: 0;
+}
 
 .art-editor {
   display: flex;
@@ -472,6 +477,42 @@
 .art-check:has(:disabled) {
   color: var(--muted);
   cursor: not-allowed;
+}
+/* Two short ones share a line. */
+.art-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px 18px;
+  width: 100%;
+}
+.art-pair:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.art-pair > .art-field {
+  flex: 1 1 260px;
+  width: auto;
+}
+.art-pair > #art-artist-field {
+  flex-basis: 165px;
+}
+.art-stats,
+#art-stats-signs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.art-stats {
+  grid-column: 1 / -1;
+}
+.art-editor .art-stats input {
+  width: 56px;
+  padding-inline: 4px;
+  text-align: center;
+}
+.art-stats button {
+  min-width: 32px;
+  min-height: 34px;
 }
 #art-flavor {
   font-style: italic;
@@ -788,18 +829,29 @@
     padding-block: 10px;
   }
   /* A single line leaves the rest to the card. */
-  .is-typing:is([data-tool="name"], [data-tool="artist"]) .art-tools {
+  .is-typing:is([data-tool="name"], [data-tool="stats"], [data-tool="artist"]) .art-tools {
     height: auto;
     max-height: var(--half);
   }
   .art-tools > * {
     flex: none;
   }
-  .is-editing-art[data-tool="image"] .art-tools > [data-part]:not([data-part~="image"]),
-  .is-editing-art[data-tool="name"] .art-tools > [data-part]:not([data-part~="name"]),
-  .is-editing-art[data-tool="text"] .art-tools > [data-part]:not([data-part~="text"]),
-  .is-editing-art[data-tool="artist"] .art-tools > [data-part]:not([data-part~="artist"]) {
+  .is-editing-art[data-tool="image"] .art-tools [data-part]:not([data-part~="image"]),
+  .is-editing-art[data-tool="name"] .art-tools [data-part]:not([data-part~="name"]),
+  .is-editing-art[data-tool="text"] .art-tools [data-part]:not([data-part~="text"]),
+  .is-editing-art[data-tool="stats"] .art-tools [data-part]:not([data-part~="stats"]),
+  .is-editing-art[data-tool="artist"] .art-tools [data-part]:not([data-part~="artist"]) {
     display: none;
+  }
+  .art-pair {
+    display: contents !important;
+  }
+  .art-pair > .art-field:not([hidden]) {
+    flex: none;
+    width: 100%;
+  }
+  .art-stats button {
+    min-width: 44px;
   }
   .art-tools > p:empty,
   .is-editing-art:not([data-tool="image"]) #art-message:not(.error-text) {
