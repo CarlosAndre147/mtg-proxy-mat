@@ -86,7 +86,7 @@ const decks = [
     title: "Deck",
     selected: true,
     cards: [
-      card(CustomArt.clean([side({ photo: PHOTO, name: "Secret name", text: "Secret text", artist: "Secret artist" })])),
+      card(CustomArt.clean([side({ photo: PHOTO, name: "Secret name", text: "Secret text", artist: "Secret artist", stats: "77/88" })])),
       card(undefined),
       card(CustomArt.clean([side({ flavor: "Secret flavor" })])),
       card(CustomArt.clean([side({ second: { name: "Secret half", photo: HALF, x: 0.1, y: 0.2, zoom: 2 } })])),
@@ -94,9 +94,44 @@ const decks = [
   },
 ];
 
+test("a power, a toughness or a loyalty is kept as it can be written", () => {
+  const kept = (stats, own) => CustomArt.clean([side({ ...own, stats })])?.[0].stats;
+  // It is enough for a card to be the person's.
+  assert.equal(kept("5/5"), "5/5");
+  assert.equal(kept("7"), "7");
+  assert.equal(kept(" x / 1+★ "), "X/1+*");
+  assert.equal(kept("3.5/0.5"), "3½/½");
+  assert.equal(kept("−1/123456789"), "-1/12345");
+  for (const wrong of ["", "/", "5/", "1/2/3", "<b>", 5, null]) assert.equal(kept(wrong), undefined);
+  assert.ok(!("stats" in CustomArt.clean([side({ name: "DIO", stats: "/" })])[0]));
+  // Alone it asks for no other letters, and the second half has its own.
+  const [both] = CustomArt.clean([side({ stats: "2/2", lettering: "standard", second: { name: "", stats: "9/9" } })]);
+  assert.ok(!("lettering" in both));
+  assert.deepEqual(both.second, { name: "", stats: "9/9" });
+  // A picture over the whole card covers the number.
+  assert.equal(CustomArt.clean([side({ fit: "card", stats: "5/5" })]), undefined);
+  assert.notEqual(
+    CustomArt.mark({ customArt: [side({ stats: "5/5" })] }),
+    CustomArt.mark({ customArt: [side({ stats: "5/6" })] }),
+  );
+});
+
+test("the printed number is known on each side that has one", () => {
+  const { statsOf } = CustomArt;
+  assert.deepEqual(statsOf({ power: "1+*", toughness: "3.5" }), { kind: "power", text: "1+*/3½" });
+  assert.deepEqual(statsOf({ loyalty: "X" }), { kind: "loyalty", text: "X" });
+  const battle = { card_faces: [{ defense: "6" }, { power: "8", toughness: "8" }] };
+  assert.deepEqual(statsOf(battle), { kind: "defense", text: "6" });
+  assert.deepEqual(statsOf(battle, 1), { kind: "power", text: "8/8" });
+  assert.equal(statsOf({ card_faces: [{ power: "4", toughness: "3" }, {}] }, 1), null);
+  assert.equal(statsOf({}), null);
+  assert.equal(statsOf({ power: "*²", toughness: "*²" }), null);
+  assert.equal(statsOf({ power: "?", toughness: "?" }), null);
+});
+
 test("links and the account never get what the person made", () => {
   const text = JSON.stringify(core.portableSession(decks, {}));
-  assert.doesNotMatch(text, /customArt|Secret|aaaaaaaa|cccccccc/);
+  assert.doesNotMatch(text, /customArt|Secret|77.88|aaaaaaaa|cccccccc/);
 });
 
 test("a deck file takes the pictures and texts, and gives them back", async () => {

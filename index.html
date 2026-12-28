@@ -1376,6 +1376,7 @@
             <button type="button" data-tool="image" data-i18n="art.tab.image">Image</button
             ><button type="button" data-tool="name" data-i18n="art.tab.name">Name</button
             ><button type="button" data-tool="text" data-i18n="art.tab.text">Text</button
+            ><button type="button" data-tool="stats"></button
             ><button type="button" data-tool="artist" data-i18n="art.artist">Artist</button>
           </div>
           <div class="art-tools">
@@ -1477,12 +1478,31 @@
               </button>
               <textarea id="art-flavor" rows="2" maxlength="1200" spellcheck="false"></textarea>
             </div>
-            <div id="art-artist-field" data-part="artist" class="art-field">
-              <label for="art-artist" data-i18n="art.artist">Artist</label>
-              <button id="art-artist-reset" type="button" data-i18n="art.resetText" hidden>
-                Restore
-              </button>
-              <input id="art-artist" type="text" maxlength="60" autocomplete="off" spellcheck="false" />
+            <div class="art-pair">
+              <div id="art-stats-field" data-part="stats" class="art-field" role="group" aria-labelledby="art-stats-label">
+                <span id="art-stats-label" class="art-label"></span>
+                <button id="art-stats-reset" type="button" data-i18n="art.resetText" hidden>
+                  Restore
+                </button>
+                <div class="art-stats">
+                  <input id="art-stat-0" type="text" inputmode="tel" maxlength="5" autocomplete="off" spellcheck="false" />
+                  <span aria-hidden="true">/</span>
+                  <input id="art-stat-1" type="text" inputmode="tel" maxlength="5" autocomplete="off" spellcheck="false"
+                    data-i18n-aria="art.toughness" />
+                  <div id="art-stats-signs">
+                    <button type="button">*</button
+                    ><button type="button">X</button
+                    ><button type="button">½</button>
+                  </div>
+                </div>
+              </div>
+              <div id="art-artist-field" data-part="artist" class="art-field">
+                <label for="art-artist" data-i18n="art.artist">Artist</label>
+                <button id="art-artist-reset" type="button" data-i18n="art.resetText" hidden>
+                  Restore
+                </button>
+                <input id="art-artist" type="text" maxlength="60" autocomplete="off" spellcheck="false" />
+              </div>
             </div>
             <p class="art-private" data-part="image">
               <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
@@ -1982,6 +2002,7 @@
     <script src="src/core/card-scan.js"></script>
     <script src="src/core/letter-match.js"></script>
     <script src="src/core/card-lettering.js"></script>
+    <script src="src/core/number-shapes.js"></script>
     <script src="src/core/soft-fill.js"></script>
     <script src="src/core/mold-layer.js"></script>
     <script src="src/core/mold-find.js"></script>
@@ -2026,6 +2047,7 @@
     <script src="src/app/card-painter.js"></script>
     <script src="src/app/helper-cards.js"></script>
     <script src="src/app/card-credit.js"></script>
+    <script src="src/app/card-stats.js"></script>
     <script src="src/app/name-plate.js"></script>
     <script src="src/app/title-donor.js"></script>
     <script src="src/app/walker-window.js"></script>
