@@ -33,10 +33,21 @@ window.PlayPointer = (() => {
     if (up && Math.abs(x - up.x) <= up.w / 2 && y >= up.y - (up.w * PlayLayout.TALL) / 2) return T.raised;
     return null;
   }
+  function rests(el, { clientX, clientY }) {
+    const { x, y, w } = T.item(el.dataset.card)?.place || {},
+      reach = (w * PlayLayout.TALL) / 2 + 4;
+    return Math.abs(clientX - x) < reach && Math.abs(clientY - y) < reach;
+  }
   function cardAt(e) {
     const id = handCard(e.clientX, e.clientY);
     if (id) return id;
-    return document.elementFromPoint(e.clientX, e.clientY)?.closest(".play-card")?.dataset.card || null;
+    const under = document.elementFromPoint(e.clientX, e.clientY)?.closest(".play-card");
+    if (!under || rests(under, e)) return under?.dataset.card || null;
+    // One on its way to somewhere else does not hide what it is passing over.
+    const still = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .find((el) => el.matches(".play-card") && rests(el, e));
+    return (still || under).dataset.card;
   }
   const placeAt = (e) => e.target.closest?.(".play-place, .play-field, .play-hand")?.dataset.zone || null;
 
