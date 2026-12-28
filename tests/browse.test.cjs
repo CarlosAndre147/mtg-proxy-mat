@@ -609,3 +609,45 @@ test("warming asks one thing at a time, only with room, and the rest at calm hou
   browse.warmOne();
   assert.equal(asked.length, before, "visitors have taken most of the minute");
 });
+
+test("decks like one: by its commander and by the cards that say most about it", needsDb, async (t) => {
+  const role = (name, oTags, rank, categories = []) => ({
+    quantity: 1,
+    categories,
+    card: { oracleCard: { name, types: ["Creature"], edhrecRank: rank, oTags, colorIdentity: ["Black"] } },
+  });
+  const opened = (id) => ({
+    ...deck(id),
+    categories: [{ name: "Commander", isPremier: true, includedInDeck: true }],
+    deckTags: [{ tag: 33 }],
+    cards: [
+      role("Leader", [], 900, ["Commander"]),
+      ...Array.from({ length: 5 }, (_, i) => role(`Outlet ${i}`, ["sacrifice outlet-land"], 2000 + i)),
+      ...Array.from({ length: 20 }, (_, i) => role(`Staple ${i}`, [], 10 + i)),
+    ],
+  });
+  const { get, asked } = await start(t, (url) => {
+    const id = /decks\/(\d+)\/$/.exec(url.pathname)?.[1];
+    if (id) return opened(Number(id));
+    const name = url.searchParams.get("cardName"),
+      by = (n) => ({ owner: { id: n, username: `person ${n}` }, featured: "" });
+    if (!name) return pages([deck(500, by(1)), deck(501, by(2))])(url);
+    return pages([deck(600, by(3)), deck(700 + Number(name.at(-1)), by(4 + Number(name.at(-1))))])(url);
+  });
+  const { status, body } = await get("/api/decks/9/similar");
+  assert.equal(status, 200);
+  // The one with three of the cards comes first; the page never sees how it was found.
+  assert.equal(body.decks[0].id, 600);
+  assert.equal(body.decks[0].why.cards.length, 3);
+  assert.ok(body.decks.some((d) => d.id === 500 && d.why.commander));
+  const searches = asked.slice(1, 5).map(({ url }) => url.searchParams);
+  assert.equal(searches.filter((q) => q.get("commanderName") === "Leader").length, 1);
+  for (const q of searches.filter((q) => q.get("cardName"))) {
+    assert.match(q.get("cardName"), /^Outlet/);
+    assert.equal(q.get("colors"), "B");
+  }
+  assert.ok(!("kin" in (await get("/api/decks/9")).body));
+  const before = asked.length;
+  await get("/api/decks/9/similar");
+  assert.ok(asked.length - before <= 3, "only the first ones are read ahead");
+});
