@@ -29,6 +29,8 @@ const formatName = new Map([
   ...Object.entries(OTHER_FORMATS).map(([id, name]) => [Number(id), name]),
 ]);
 
+const KNOWN_TAGS = new Set(Object.values(THEMES).map(([id]) => id));
+
 /* ---------- what was asked ---------- */
 
 const refuse = () => {
@@ -62,7 +64,7 @@ const FIELDS = {
   bracket: range(1, 5),
   size: range(1, 1000),
   sort: (value) => (value === "views" || value === "updated" ? value : refuse()),
-  from: (value) => (/^\d{1,4}(-\d{1,4}){0,3}$/.test(value) ? value.split("-").map(Number) : refuse()),
+  from: (value) => (/^\d{1,4}(-\d{1,4}){0,4}$/.test(value) ? value.split("-").map(Number) : refuse()),
 };
 function readFilters(query) {
   const filters = {};
@@ -73,7 +75,6 @@ function readFilters(query) {
   if (filters.partner && !filters.commander) refuse();
   const leads = filters.commander || filters.bracket;
   if (leads && filters.format && !formatOf.get(filters.format).lead) refuse();
-  if (filters.bracket && filters.bracket[1] - filters.bracket[0] > 3) refuse();
   if (filters.author?.includes("@")) refuse();
   return filters;
 }
@@ -497,11 +498,13 @@ function createBrowse({
     let total = null;
     if (!filters.from && !within && !keep.length) {
       const firsts = lists.map((list) => store.get(pathOf(list, 1))?.value);
-      if (firsts.every(Boolean))
+      // A thousand is where they stop counting.
+      if (firsts.some((page) => page?.count >= 1000)) total = 1000;
+      else if (firsts.every(Boolean))
         total = firsts.reduce((n, page) => n + Math.max(0, page.count - (page.length - page.items.length)), 0);
     }
     return {
-      decks: decks.map(({ i, tags, ...deck }) => deck),
+      decks: decks.map(({ i, tags, ...deck }) => ({ ...deck, tags: tags.filter((id) => KNOWN_TAGS.has(id)) })),
       from: done ? null : at.join("-"),
       total,
     };

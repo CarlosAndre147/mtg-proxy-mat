@@ -159,7 +159,6 @@ test("the filters are a closed list, and equal searches are one request", needsD
     "companion=constructor",
     "bracket=6",
     "bracket=3-2",
-    "bracket=1-5",
     "bracket=",
     "size=0",
     "size=abc",

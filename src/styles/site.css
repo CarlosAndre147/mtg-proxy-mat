@@ -607,3 +607,9 @@ html[data-view="table"] .review-workspace {
     margin-inline: 14px;
   }
 }
+@media (max-width: 430px) {
+  .site-nav {
+    gap: 11px;
+    font-size: 14px;
+  }
+}

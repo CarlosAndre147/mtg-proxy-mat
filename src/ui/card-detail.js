@@ -538,7 +538,7 @@ window.CardDetail = (() => {
         input.addEventListener("cardchosen", () => $("add-submit").focus());
         return [
           key,
-          CustomCardsUI.bindSearch(input, {
+          FoundCards.bindSearch(input, {
             state,
             token: key === "token",
           }),

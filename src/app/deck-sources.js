@@ -64,6 +64,27 @@ async function loadArchidekt(url) {
   return { title: data.name || t("deck.archidekt"), entries, sortByType: true };
 }
 
+// A deck chosen on the page of community decks: the server has it at hand, and the page
+// and the table read it the same way (src/core/archidekt-deck.js).
+async function loadCommunityDeck(id) {
+  for (let tries = 0; ; tries++) {
+    const response = await fetchSource(`/api/decks/${id}`);
+    if (response.status !== 202) return archidektDeck(await sourceJson(response));
+    // Its turn at Archidekt has not come.
+    if (tries >= 20) throw sourceError("rate_limited", "src.rate");
+  }
+}
+function archidektDeck(data) {
+  const entries = ArchidektDeck.read(data).map(({ name, qty, section, print }) => ({
+    name,
+    qty,
+    section,
+    print,
+  }));
+  if (entries.length === 0) throw sourceError("empty", "err.archidektempty");
+  return { title: data.name || t("deck.archidekt"), entries, sortByType: true };
+}
+
 // CubeCobra hosts both cubes and the decks drafted out of them, so a
 // CubeCobra address is one or the other:
 // - a cube (/cube/overview/…, /cube/list/… and friends) comes from the

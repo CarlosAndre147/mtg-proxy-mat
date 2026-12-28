@@ -230,6 +230,23 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       js: hashed("page.js", js),
       inline: { slots: inline.slots + inline.passage, privacy: inline.privacy },
       fonts: Object.fromEntries([...cited].filter(([name]) => name.startsWith("fonts/"))),
+      finder: {
+        css: hashed("decks.css", small("css", ["site/decks.css"])),
+        js: hashed(
+          "decks.js",
+          small("js", [
+            "site/decks-words.js",
+            "src/core/card-symbols.js",
+            "src/core/card-suggestions.js",
+            "src/core/archidekt-deck.js",
+            "src/ui/screens.js",
+            "src/ui/field-list.js",
+            "src/app/card-search.js",
+            "src/ui/found-cards.js",
+            "site/decks.js",
+          ]),
+        ),
+      },
       stats: {
         css: hashed("stats.css", small("css", ["site/stats.css"])),
         js: hashed("stats.js", small("js", ["site/stats.js"])),

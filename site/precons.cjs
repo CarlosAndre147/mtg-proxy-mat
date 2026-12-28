@@ -321,6 +321,6 @@ ${neighbors.length ? `<section class="set"><h2>${esc(fill(T.sameSet, { set: d.se
 ${viewer(lang)}`;
   }
 
-  return { decks, themePages, themePath, index, deck, describe, theme, themeName, versionName };
+  return { decks, themePages, themePath, index, deck, describe, theme, themeName, versionName, viewer, listControls };
 };
 module.exports.FIRST_SCREEN = FIRST_SCREEN;
