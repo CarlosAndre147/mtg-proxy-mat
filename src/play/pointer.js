@@ -45,12 +45,7 @@ window.PlayPointer = (() => {
   function dropZone(x, y) {
     const boxes = T.boxes();
     if (PlayPiles.has(x, y)) return null;
-    for (const zone of ["library", "graveyard", "exile", "command"]) {
-      const el = root.querySelector(`.play-place[data-zone="${zone}"]`);
-      if (!el.offsetWidth) continue;
-      const { left, top, width, height } = el.getBoundingClientRect();
-      if (inside({ x: left, y: top, w: width, h: height }, x, y, 6)) return zone;
-    }
+    for (const [zone, box] of boxes.drops) if (inside(box, x, y, 6)) return zone;
     if (inside(boxes.hand, x, y, 4) || (y > boxes.H - 12 && x > boxes.hand.x && x < boxes.hand.x + boxes.hand.w))
       return "hand";
     if (inside(boxes.field, x, y, 12)) return "battlefield";

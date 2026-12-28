@@ -91,9 +91,12 @@ window.PlayUI = (() => {
     root.focus({ preventScroll: true });
     if (other) PlayNote.show(t("play.otherDeck"), { button: t("play.restart"), act: restart, stay: true });
     save();
-    document.dispatchEvent(new CustomEvent("deckplay"));
     // The tokens of the deck are found while the first hand is being read.
-    setTimeout(() => record && findTokens().catch(() => {}), 1200);
+    setTimeout(() => {
+      if (!record) return;
+      document.dispatchEvent(new CustomEvent("deckplay"));
+      findTokens().catch(() => {});
+    }, 1200);
   }
   // The first hand comes out of the library.
   async function arrive() {

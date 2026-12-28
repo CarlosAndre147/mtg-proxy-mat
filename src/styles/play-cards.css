@@ -9,6 +9,7 @@
   left: 0;
   width: 200px;
   aspect-ratio: 63 / 88;
+  contain: layout style;
   outline: none;
   cursor: pointer;
   -webkit-user-drag: none;

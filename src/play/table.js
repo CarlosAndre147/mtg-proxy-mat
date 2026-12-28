@@ -68,6 +68,8 @@ window.PlayTable = (() => {
       bottom: touch ? hand.y + (how === "lying" ? 24 : 14) : H - 10,
     };
     for (const zone of [...PILES, "command"]) boxes[zone] = boxOf(part(zone).querySelector(".play-spot"));
+    // The whole of each place, with its name, takes a card that is dropped.
+    boxes.drops = [...PILES, "command"].map((zone) => [zone, boxOf(part(zone))]).filter(([, box]) => box.w);
     // Spells on the stack are read, so they are large, to the right of the battlefield.
     const tall = Math.min(field.h * 0.62, how === "wide" ? 400 : 330),
       stack = Math.min(tall / L.TALL, field.w * 0.46);

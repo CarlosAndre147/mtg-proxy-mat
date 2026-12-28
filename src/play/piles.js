@@ -89,8 +89,12 @@ window.PlayPiles = (() => {
     root.classList.add("has-panel");
     render();
     if (PlayTable.boxes().how === "wide") {
-      PlayTable.setInset(panel.getBoundingClientRect().width);
-      PlayTable.draw(now());
+      const mine = panel;
+      requestAnimationFrame(() => {
+        if (panel !== mine) return;
+        PlayTable.setInset(panel.getBoundingClientRect().width);
+        PlayTable.draw(now());
+      });
     }
     // A keyboard on a phone would cover what was just opened.
     if (matchMedia("(pointer: fine)").matches) panel.querySelector("input[type=search]")?.focus();
