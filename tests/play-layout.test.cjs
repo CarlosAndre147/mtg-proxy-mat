@@ -6,7 +6,13 @@ const Cards = require("../src/play/cards.js"),
   Record = require("../src/play/record.js");
 
 function entry(name, type, qty, section = "mainboard") {
-  const english = { oracle_id: name, id: name, name, type_line: type, layout: section === "tokens" ? "token" : "normal" };
+  const english = {
+    oracle_id: name,
+    id: name,
+    name,
+    type_line: type,
+    layout: section === "tokens" ? "token" : "normal",
+  };
   return { name, qty, section, english, prints: [english], printIndex: 0 };
 }
 const DECK = {
@@ -30,21 +36,36 @@ const start = () => {
   it.do({ type: "keep" });
   return it;
 };
-const named = (it, name) => Object.values(it.game.cards).filter((card) => it.game.defs[card.def].name.startsWith(name)).map((card) => card.id);
+const named = (it, name) =>
+  Object.values(it.game.cards)
+    .filter((card) => it.game.defs[card.def].name.startsWith(name))
+    .map((card) => card.id);
 const enter = (it, ids) => it.do({ type: "move", ids, zone: "battlefield" });
 
 for (const [name, field] of Object.entries(SCREENS))
   test(`every card stays on the battlefield of a ${name}`, () => {
-    for (const [lands, beasts, rocks, soldiers] of [[1, 0, 0, 0], [5, 3, 2, 0], [12, 20, 15, 30], [40, 60, 40, 200]]) {
+    for (const [lands, beasts, rocks, soldiers] of [
+      [1, 0, 0, 0],
+      [5, 3, 2, 0],
+      [12, 20, 15, 30],
+      [40, 60, 40, 200],
+    ]) {
       const it = start();
-      enter(it, [...named(it, "Forest").slice(0, lands), ...named(it, "Beast").slice(0, beasts), ...named(it, "Rock").slice(0, rocks)]);
+      enter(it, [
+        ...named(it, "Forest").slice(0, lands),
+        ...named(it, "Beast").slice(0, beasts),
+        ...named(it, "Rock").slice(0, rocks),
+      ]);
       if (soldiers) it.do({ type: "create", key: it.game.tokens[0], n: soldiers });
       const { places, size } = Layout.placeField(it.game, field);
       assert.equal(places.size, lands + beasts + rocks + soldiers);
       assert.ok(size.w >= field.least, `${size.w}`);
       for (const { x, y, w } of places.values()) {
         assert.ok(x - w / 2 >= field.x - 1 && x + w / 2 <= field.x + field.w + 1, `${x} ${w}`);
-        assert.ok(y - (w * Layout.TALL) / 2 >= field.y - 1 && y + (w * Layout.TALL) / 2 <= field.y + field.h + 1, `${y} ${w}`);
+        assert.ok(
+          y - (w * Layout.TALL) / 2 >= field.y - 1 && y + (w * Layout.TALL) / 2 <= field.y + field.h + 1,
+          `${y} ${w}`,
+        );
       }
     }
   });
@@ -57,7 +78,8 @@ test("turning a card moves none, and the ones still to turn stay on top", () => 
   it.do({ type: "tap", ids: [lands[3]] });
   it.do({ type: "tap", ids: [named(it, "Beast")[1]] });
   const after = Layout.placeField(it.game, SCREENS.laptop).places;
-  for (const [id, place] of after) assert.deepEqual([place.x, place.y, place.w], [before.get(id).x, before.get(id).y, before.get(id).w]);
+  for (const [id, place] of after)
+    assert.deepEqual([place.x, place.y, place.w], [before.get(id).x, before.get(id).y, before.get(id).w]);
   assert.equal(after.get(lands[3]).r, 90);
   assert.ok(after.get(lands[3]).z < after.get(lands[0]).z);
 });
@@ -131,4 +153,18 @@ test("a dragged card knows its row and which one it goes before", () => {
   assert.deepEqual(Layout.dropAt(SCREENS.laptop, laid, second.x - 5, second.y), { lane: 0, before: beasts[1] });
   assert.deepEqual(Layout.dropAt(SCREENS.laptop, laid, 1200, second.y), { lane: 0, before: null });
   assert.equal(Layout.dropAt(SCREENS.laptop, laid, 600, SCREENS.laptop.y + SCREENS.laptop.h / 2).lane, 1);
+});
+
+test("a turned card at the end of a line is whole", () => {
+  for (const [name, field] of Object.entries(SCREENS))
+    for (const many of [3, 9, 24]) {
+      const it = Record.start(Cards.fromDeck(DECK), { seed: many });
+      it.do({ type: "draw", n: 60 });
+      it.do({ type: "move", ids: it.game.seats[0].zones.hand.slice(0, many), zone: "battlefield" });
+      it.do({ type: "tap", ids: it.game.seats[0].zones.battlefield });
+      for (const { x, w } of Layout.placeField(it.game, field).places.values()) {
+        const half = (w * Layout.TALL) / 2;
+        assert.ok(x - half >= field.x - 0.5 && x + half <= field.x + field.w + 0.5, `${name}, ${many}`);
+      }
+    }
 });

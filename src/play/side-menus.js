@@ -48,7 +48,8 @@ window.PlaySideMenus = (() => {
       name: t("play.life"),
       at: under(button),
       under: true,
-      focus: true,
+      // On a phone the keyboard would cover what was just opened.
+      focus: matchMedia("(pointer: fine)").matches,
       rows: () => {
         const row = document.createElement("div");
         row.className = "play-life-row";

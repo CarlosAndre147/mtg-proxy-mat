@@ -40,7 +40,12 @@
   }
   // The numbers the person wrote ("7/9", or "7" on a planeswalker), or else the printed ones.
   function numbersOf(face, written, defense) {
-    const printed = { power: number(face.power), toughness: number(face.toughness), loyalty: number(face.loyalty), defense: number(defense) };
+    const printed = {
+      power: number(face.power),
+      toughness: number(face.toughness),
+      loyalty: number(face.loyalty),
+      defense: number(defense),
+    };
     if (typeof written !== "string" || !written) return printed;
     const [first, second] = written.split("/");
     if (printed.power != null) return second ? { ...printed, power: first, toughness: second } : printed;

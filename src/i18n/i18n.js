@@ -223,10 +223,13 @@ function detectUiLang() {
   return "en";
 }
 
-// Translate everything carrying a data-i18n* attribute.
+// Translate everything carrying a data-i18n* attribute. What comes with texts of its own,
+// still on their way, keeps the words the page was written with (play-i18n.js).
 function applyI18n() {
-  const globals = { scryfall: LINK_SCRYFALL };
+  const globals = { scryfall: LINK_SCRYFALL },
+    known = (key) => (STRINGS[uiLang]?.[key] ?? STRINGS.en[key]) !== undefined;
   for (const el of document.querySelectorAll("[data-i18n]")) {
+    if (!known(el.dataset.i18n)) continue;
     let text = t(el.dataset.i18n, globals);
     // Translator options: "<name> [speed ★☆☆ / quality ★★★]"
     if (el.dataset.stars) {
@@ -239,7 +242,7 @@ function applyI18n() {
     el.innerHTML = t(el.dataset.i18nHtml, globals);
   }
   for (const el of document.querySelectorAll("[data-i18n-title]")) {
-    el.title = t(el.dataset.i18nTitle, globals);
+    if (known(el.dataset.i18nTitle)) el.title = t(el.dataset.i18nTitle, globals);
   }
   // Where the list of a select can be drawn, the note goes under the option
   // (src/styles); elsewhere it follows the text.
@@ -257,7 +260,7 @@ function applyI18n() {
     el.placeholder = t(el.dataset.i18nPlaceholder, globals);
   }
   for (const el of document.querySelectorAll("[data-i18n-aria]")) {
-    el.setAttribute("aria-label", t(el.dataset.i18nAria, globals));
+    if (known(el.dataset.i18nAria)) el.setAttribute("aria-label", t(el.dataset.i18nAria, globals));
   }
 }
 

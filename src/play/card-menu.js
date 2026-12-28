@@ -24,7 +24,7 @@ window.PlayCardMenu = (() => {
     );
     if (now().cards[id].commander && zone !== "command")
       rows.push({ text: PlayWords.zone("command"), act: () => M.send(id, "command") });
-    return [{ title: t("play.moveTo") }, ...rows];
+    return [{ rule: true }, { title: t("play.moveTo"), pairs: true }, ...rows];
   }
   function counters(id) {
     const card = now().cards[id],
@@ -47,7 +47,6 @@ window.PlayCardMenu = (() => {
       { rule: true },
       ...counters(id),
       { text: t("play.otherCounter"), stay: true, act: () => (choosing = true) },
-      { rule: true },
       ...ways(id, "battlefield"),
     ];
   }

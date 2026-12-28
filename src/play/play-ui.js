@@ -79,12 +79,11 @@ window.PlayUI = (() => {
     html.dataset.play = "";
     for (const el of partsOutside()) el.inert = true;
     $id("play-title").textContent = deck.title;
-    T.clear();
-    T.measure();
     const { other } = await deal();
     if (!deck) return;
-    size();
+    // What the last visit drew stays until the cards take its place.
     refresh();
+    T.clear();
     T.measure();
     if (still || record.length || record.game.step === "play" || T.isCalm()) T.draw(record.game, { still: true });
     else await arrive();
@@ -271,11 +270,6 @@ window.PlayUI = (() => {
     $id("play-redo").disabled = !record.canRedo;
     PlayOpening.render();
   }
-  function size() {
-    const { game } = record,
-      bosses = Object.values(game.cards).filter((card) => card.commander).length;
-    root.dataset.command = Math.min(2, bosses);
-  }
 
   /* ---- Tokens ---- */
 
@@ -341,6 +335,9 @@ window.PlayUI = (() => {
           size: innerWidth + "x" + innerHeight,
           opening: game.step === "opening",
           command: root.dataset.command,
+          bosses: seat.zones.command.length,
+          phase: game.phase,
+          back: [record.canUndo, record.canRedo],
           life: seat.life,
           turn: $id("play-turn-now").textContent,
           hand: seat.zones.hand.length,
@@ -351,7 +348,7 @@ window.PlayUI = (() => {
           },
           cards: [...T.layOut(game).values()]
             .slice(0, 200)
-            .map(({ x, y, w, r, z }) => [round(x), round(y), round(w), round(r), z]),
+            .map(({ x, y, w, r, z, zone }) => [round(x), round(y), round(w), round(r), z, zone === "library" ? 1 : 0]),
         }),
       );
     } catch {}

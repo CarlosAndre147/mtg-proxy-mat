@@ -20,7 +20,8 @@ window.PlayPiles = (() => {
 
   function idsNow() {
     const all = seat().zones[zone];
-    if (seen) return all.filter((id) => seen.includes(id));
+    // Those sent to the bottom are no longer among the first.
+    if (seen) return all.slice(0, seen.length).filter((id) => seen.includes(id));
     if (zone !== "library") return [...all].reverse();
     // Its order is not to be learned by searching: by type, then by name.
     const sort = (id) => {
@@ -51,7 +52,7 @@ window.PlayPiles = (() => {
     before = document.activeElement;
     PlayMenu.close();
     PlayTable.unfold(false);
-    panel = make("section", "play-panel paper");
+    panel = make("section", `play-panel paper${seen ? " is-look" : ""}`);
     panel.setAttribute("role", "dialog");
     const title = seen ? t("play.topCards") : PlayWords.zone(zone);
     panel.setAttribute("aria-label", title);
@@ -110,7 +111,21 @@ window.PlayPiles = (() => {
     if (card.down) face.classList.add("is-back");
     // Far down the list the pictures wait to be near.
     else near.observe(button);
-    return button;
+    if (!seen) return button;
+    // The cards from the top usually go to one of two places.
+    const both = make("div", "play-looked"),
+      send = (text, act) => {
+        const el = make("button", "", text);
+        el.type = "button";
+        el.addEventListener("click", act);
+        return el;
+      };
+    both.append(
+      button,
+      send(t("play.bottom"), () => PlayMoves.send(id, "library", "bottom")),
+      send(PlayWords.zone("graveyard"), () => PlayMoves.send(id, "graveyard")),
+    );
+    return both;
   }
   const near = new IntersectionObserver(
     (entries) => {
@@ -131,7 +146,7 @@ window.PlayPiles = (() => {
     if (seen && !ids.length) return close();
     panel.querySelector(".play-panel-count").textContent = shown.length;
     const held = document.activeElement?.dataset?.pick,
-      at = held ? [...list.children].findIndex((el) => el.dataset.pick === held) : -1;
+      at = held ? [...list.children].findIndex((el) => el.contains(document.activeElement)) : -1;
     for (const id of tiles.keys()) if (!ids.includes(id)) tiles.delete(id);
     const wanted = shown.map((id) => {
       if (!tiles.has(id)) tiles.set(id, tile(id));

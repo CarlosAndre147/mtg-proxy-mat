@@ -15,12 +15,18 @@
   play.querySelector("#play-life-now b").textContent = kept.life;
   play.querySelector("#play-turn-now").textContent = kept.turn;
   play.querySelector("#play-hand-open b").textContent = kept.hand;
-  for (const [zone, n] of Object.entries(kept.counts))
-    play.querySelector(`[data-zone="${zone}"] .play-count`).textContent = n || "";
+  for (const [zone, n] of Object.entries({ ...kept.counts, command: kept.bosses })) {
+    const place = play.querySelector(`.play-place[data-zone="${zone}"]`);
+    place.classList.toggle("is-empty", !n);
+    if (zone !== "command") place.querySelector(".play-count").textContent = n || "";
+  }
+  play.querySelector(`[data-phase="${kept.phase}"]`)?.setAttribute("aria-current", "step");
+  play.querySelector("#play-undo").disabled = !kept.back[0];
+  play.querySelector("#play-redo").disabled = !kept.back[1];
   if (kept.size !== innerWidth + "x" + innerHeight) return;
-  for (const [x, y, w, r, z] of kept.cards) {
+  for (const [x, y, w, r, z, back] of kept.cards) {
     const place = document.createElement("i");
-    place.className = "play-outline";
+    place.className = back ? "play-outline is-back" : "play-outline";
     place.style.cssText = `left:${x - w / 2}px;top:${y - w * 0.6984}px;width:${w}px;rotate:${r}deg;z-index:${z}`;
     play.querySelector(".play-stage").append(place);
   }

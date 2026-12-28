@@ -67,6 +67,10 @@
     }
     return lines;
   }
+  // A turned card is wider: the one at the end of a line keeps that room, so that it is
+  // never cut by the edge of the screen and turning it moves no other.
+  const EDGE = (TALL - 1) / 2,
+    roomOf = (field, w) => field.w / w - EDGE * 2;
   // The lanes the piles are shared among. Lying down there is height for two only: lands
   // to the left and the others to the right share the lower one.
   const lanesOf = (rows, lanes) =>
@@ -76,7 +80,7 @@
 
   const heightOf = (lines, w) => lines * w * TALL + (lines - 1) * w * 0.1;
   function fits(lanes, w, field) {
-    const lines = lanes.reduce((n, lane) => n + linesOf(lane.piles, field.w / w).length, 0);
+    const lines = lanes.reduce((n, lane) => n + linesOf(lane.piles, roomOf(field, w)).length, 0);
     return heightOf(lines, w) <= field.h;
   }
   // `was` is the size in use. It only grows back when there is room to spare, so that the
@@ -93,7 +97,7 @@
   // When not even the smallest size fits, the rows share the lines there are.
   function squeeze(lanes, w, field) {
     const most = Math.max(lanes.length, Math.floor((field.h + w * 0.1) / (w * TALL + w * 0.1))),
-      wanted = lanes.map((lane) => linesOf(lane.piles, field.w / w));
+      wanted = lanes.map((lane) => linesOf(lane.piles, roomOf(field, w)));
     const given = wanted.map((lines) => lines.length);
     while (given.reduce((a, b) => a + b, 0) > most) {
       const largest = given.indexOf(Math.max(...given));
@@ -109,7 +113,8 @@
   }
   // Puts the piles of a line one beside the other. `split` leaves the free room between
   // the first ones and the rest.
-  function placeLine(line, w, field, split) {
+  function placeLine(line, w, all, split) {
+    const field = { x: all.x + EDGE * w, w: all.w - EDGE * 2 * w };
     const widths = line.map((pile) => widthOf(pile) * w),
       sum = widths.reduce((a, b) => a + b, 0),
       free = field.w - sum,

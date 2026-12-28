@@ -77,7 +77,7 @@
   font-size: 13px;
 }
 .play-face.is-back {
-  background: url(/img/card-back.svg) center / 100% 100% var(--mat-deep);
+  background: url(/img/card-back.svg?inline) center / 100% 100% var(--mat-deep);
 }
 .play-face.is-lit::after {
   content: "";
@@ -190,6 +190,9 @@
   border-radius: 4.6% / 3.3%;
   background: var(--slot);
   box-shadow: 0 1px 2px rgb(8 18 22 / 0.5);
+}
+.play-outline.is-back {
+  background: url(/img/card-back.svg?inline) center / 100% 100% var(--mat-deep);
 }
 .play-halves {
   position: absolute;

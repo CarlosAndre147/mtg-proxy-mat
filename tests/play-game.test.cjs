@@ -39,7 +39,9 @@ const commander = entry("Chief", "Legendary Creature — Elf", { power: "3", tou
 const play = (deck = deckOf(), options, seed = 7) => Record.start(Cards.fromDeck(deck), { seed, options });
 const zone = (it, name) => it.game.seats[0].zones[name];
 const find = (it, name, where) =>
-  (where ? zone(it, where) : Object.keys(it.game.cards)).find((id) => Game.defOf(it.game, it.game.cards[id]).name === name);
+  (where ? zone(it, where) : Object.keys(it.game.cards)).find(
+    (id) => Game.defOf(it.game, it.game.cards[id]).name === name,
+  );
 const field = (it, ...names) =>
   names.map((name) => {
     const id = find(it, name, "library") || find(it, name, "hand");
@@ -50,37 +52,69 @@ const card = (it, id) => it.game.cards[id];
 
 test("a deck becomes kinds of card, with the zone each one starts in", () => {
   const { defs, list, tokens } = Cards.fromDeck(
-    deckOf([commander, entry("Out", "Instant", {}, { section: "sideboard", qty: 2 }), entry("Maybe", "Instant", {}, { section: "maybeboard" })]),
+    deckOf([
+      commander,
+      entry("Out", "Instant", {}, { section: "sideboard", qty: 2 }),
+      entry("Maybe", "Instant", {}, { section: "maybeboard" }),
+    ]),
   );
   assert.deepEqual(list.map((line) => [line.n, line.zone]).at(-2), [1, "command"]);
   assert.deepEqual(list.at(-1).zone, "sideboard");
   assert.equal(list.length, 10);
   assert.equal(tokens.length, 1);
   const two = Object.values(defs).find((def) => def.plain.startsWith("Kytheon"));
-  assert.deepEqual(two.faces.map((face) => face.name), ["Kytheon", "Gideon"]);
+  assert.deepEqual(
+    two.faces.map((face) => face.name),
+    ["Kytheon", "Gideon"],
+  );
   assert.equal(two.faces[1].art.normal, "n/Kytheon // Gideon-b");
 });
 
 test("lands left out of the PDF are still in the deck that is played", () => {
   const deck = deckOf();
-  deck.deferredEntries = [{ name: "Island", qty: 5, section: "mainboard", card: { oracle_id: "i", id: "i1", name: "Island", type_line: "Basic Land — Island", ...scan("i") } }];
+  deck.deferredEntries = [
+    {
+      name: "Island",
+      qty: 5,
+      section: "mainboard",
+      card: { oracle_id: "i", id: "i1", name: "Island", type_line: "Basic Land — Island", ...scan("i") },
+    },
+  ];
   const it = play(deck);
   assert.equal(Object.values(it.game.cards).filter((c) => it.game.defs[c.def].name === "Island").length, 5);
 });
 
 test("the names the person wrote are the ones on the table", () => {
   const own = entry("Bear", "Creature — Bear", {}, { customArt: [{ name: "Rex" }] });
-  const { defs } = Cards.fromDeck({ cards: [own, entry("Bear", "Creature — Bear")] }, { nameOf: (c) => c.customArt?.[0]?.name || c.name, mark: (c) => JSON.stringify(c.customArt || "") });
-  assert.deepEqual(Object.values(defs).map((def) => def.name).sort(), ["Bear", "Rex"]);
+  const { defs } = Cards.fromDeck(
+    { cards: [own, entry("Bear", "Creature — Bear")] },
+    { nameOf: (c) => c.customArt?.[0]?.name || c.name, mark: (c) => JSON.stringify(c.customArt || "") },
+  );
+  assert.deepEqual(
+    Object.values(defs)
+      .map((def) => def.name)
+      .sort(),
+    ["Bear", "Rex"],
+  );
 });
 
 test("the numbers the person wrote are the ones the card starts from, on each side", () => {
-  const own = (name, type, more, ...stats) => entry(name, type, more, { customArt: stats.map((text) => text && { name: "", stats: text }) }),
+  const own = (name, type, more, ...stats) =>
+      entry(name, type, more, { customArt: stats.map((text) => text && { name: "", stats: text }) }),
     face = (name, type, more) => ({ name, type_line: type, image_uris: scan(name).image_uris, ...more });
-  const two = own("Kytheon // Gideon", "Creature // Planeswalker", {
-      layout: "transform",
-      card_faces: [face("Kytheon", "Creature", { power: "2", toughness: "1" }), face("Gideon", "Planeswalker", { loyalty: "4" })],
-    }, "*/1½", "7"),
+  const two = own(
+      "Kytheon // Gideon",
+      "Creature // Planeswalker",
+      {
+        layout: "transform",
+        card_faces: [
+          face("Kytheon", "Creature", { power: "2", toughness: "1" }),
+          face("Gideon", "Planeswalker", { loyalty: "4" }),
+        ],
+      },
+      "*/1½",
+      "7",
+    ),
     { defs } = Cards.fromDeck({
       cards: [
         own("Bear", "Creature — Bear", { power: "2", toughness: "2" }, "7/9"),
@@ -137,7 +171,9 @@ test("the mulligan draws a whole hand again and is paid for when it is kept", ()
 });
 
 test("the same seed deals the same game", () => {
-  const hands = [play(deckOf(), {}, 3), play(deckOf(), {}, 3), play(deckOf(), {}, 4)].map((it) => zone(it, "hand").join());
+  const hands = [play(deckOf(), {}, 3), play(deckOf(), {}, 3), play(deckOf(), {}, 4)].map((it) =>
+    zone(it, "hand").join(),
+  );
   assert.equal(hands[0], hands[1]);
   assert.notEqual(hands[0], hands[2]);
 });
@@ -178,7 +214,10 @@ test("a turn untaps, draws and forgets what lasted until the end of the last one
   const hand = zone(it, "hand").length;
   it.do({ type: "turn" });
   assert.equal(zone(it, "hand").length, hand + 1);
-  assert.deepEqual([bear, land, sword].map((id) => card(it, id).tapped), [false, true, true]);
+  assert.deepEqual(
+    [bear, land, sword].map((id) => card(it, id).tapped),
+    [false, true, true],
+  );
   assert.equal(card(it, land).counters.stun, undefined);
   assert.deepEqual(Game.strengthOf(it.game, card(it, bear)), ["2", "2"]);
   it.do({ type: "options", set: { draw: false, untap: false } });
@@ -294,7 +333,10 @@ test("looking at the top sends each card where it was told", () => {
   const next = zone(it, "library").slice(0, 3);
   it.do({ type: "mill", n: 2 });
   it.do({ type: "mill", n: 1, zone: "exile", down: true });
-  assert.deepEqual([zone(it, "graveyard").slice(-2), zone(it, "exile"), card(it, next[2]).down], [next.slice(0, 2), [next[2]], true]);
+  assert.deepEqual(
+    [zone(it, "graveyard").slice(-2), zone(it, "exile"), card(it, next[2]).down],
+    [next.slice(0, 2), [next[2]], true],
+  );
 });
 
 test("revealing until a card that fits", () => {
@@ -353,7 +395,8 @@ test("undo goes back to the first hand and redo to the last action", () => {
 function anything(it, pick) {
   const game = it.game,
     all = Object.keys(game.cards),
-    some = () => Array.from({ length: 1 + pick(3) }, () => all[pick(all.length)]).filter((id, i, list) => list.indexOf(id) === i),
+    some = () =>
+      Array.from({ length: 1 + pick(3) }, () => all[pick(all.length)]).filter((id, i, list) => list.indexOf(id) === i),
     place = Game.ZONES[pick(Game.ZONES.length)],
     top = game.seats[0].zones.library.slice(0, 4);
   const acts = [
@@ -362,7 +405,13 @@ function anything(it, pick) {
     () => ({ type: "move", ids: some(), zone: "library", place: ["top", "bottom", pick(60)][pick(3)], tuck: !pick(3) }),
     () => ({ type: "draw", n: 1 + pick(4), from: pick(4) ? "top" : "bottom" }),
     () => ({ type: "mill", n: pick(4), zone: pick(2) ? "graveyard" : "exile" }),
-    () => ({ type: "arrange", top: top.slice(0, 1), bottom: top.slice(1, 2), graveyard: top.slice(2, 3), hand: top.slice(3) }),
+    () => ({
+      type: "arrange",
+      top: top.slice(0, 1),
+      bottom: top.slice(1, 2),
+      graveyard: top.slice(2, 3),
+      hand: top.slice(3),
+    }),
     () => ({ type: "tap", ids: some() }),
     () => ({ type: "flip", ids: some() }),
     () => ({ type: "down", ids: some() }),
@@ -398,7 +447,9 @@ test("no card is lost or made twice, whatever is done", () => {
         before = JSON.stringify(it.game);
       it.do(action);
       assert.deepEqual(Game.problems(it.game), [], JSON.stringify(action));
-      const mine = Object.values(it.game.cards).filter((c) => !c.token).map((c) => c.id);
+      const mine = Object.values(it.game.cards)
+        .filter((c) => !c.token)
+        .map((c) => c.id);
       assert.equal(mine.length, own.split(",").length, JSON.stringify(action));
       if (!(i % 7)) {
         assert.equal(JSON.stringify(it.undo()), before, JSON.stringify(action));

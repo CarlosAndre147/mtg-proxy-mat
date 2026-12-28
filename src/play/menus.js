@@ -63,15 +63,7 @@ window.PlayMenu = (() => {
   }
   const rowOf = (row) =>
     row.node ||
-    (row.rule
-      ? make("hr")
-      : row.title
-        ? make("h3", "", row.title)
-        : row.steps
-          ? steps(row.steps)
-          : "on" in row
-            ? check(row)
-            : item(row));
+    (row.title ? make("h3", "", row.title) : row.steps ? steps(row.steps) : "on" in row ? check(row) : item(row));
 
   function render() {
     if (!shown) return;
@@ -80,7 +72,15 @@ window.PlayMenu = (() => {
     const buttons = () => [...menu.querySelectorAll("button, input")],
       at = buttons().indexOf(document.activeElement);
     const list = make("div", "play-menu-rows");
-    list.append(...rows.filter(Boolean).map(rowOf));
+    // A rule starts another part. The ways to other zones go side by side.
+    let part = make("div");
+    list.append(part);
+    for (const row of rows.filter(Boolean)) {
+      if (row.rule) list.append((part = make("div")));
+      else part.append(rowOf(row));
+      if (row.pairs) part.classList.add("is-pairs");
+    }
+    for (const each of [...list.children]) if (!each.children.length) each.remove();
     menu.querySelector(".play-menu-rows")?.remove();
     menu.append(list);
     if (at >= 0) buttons()[Math.min(at, buttons().length - 1)]?.focus();
