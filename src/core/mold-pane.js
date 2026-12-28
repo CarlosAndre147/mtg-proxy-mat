@@ -25,8 +25,12 @@
   // - `light`, when its letters are lighter than it;
   // - `mana`, the middle of the last symbol of the cost, and `count` says how many there are;
   // - `text`, for the rules, with `signs` symbols among them;
+  // - `discs`, where those symbols are on each card, as [x, y, radius], for a pane so clear
+  //   that the art behind the words looks like them;
+  // - `words`, where there may be letters, for a pane with a shadow at its sides;
   // - `other`, where the power of the other side is, lighter or darker than the pane;
-  // - `halves`, where the first colour of a card of two ends and the second begins.
+  // - `halves`, where the first colour of a card of two ends and the second begins;
+  // - `falls`, when its colour goes evenly from one at the top to another at the foot.
   function paint(data, W, H, panes, pane, { dx, dy, sx = 1, sy = 1 }, { count = 0, signs = 0, shapes = [] } = {}) {
     const scale = W / WIDTH,
       column = (x) => clamp(Math.round((x * sx + dx + 0.5) * scale), 0, W),
@@ -41,12 +45,14 @@
       box = { data, spots, part, w, h, scale };
 
     const other = pane.other && shapes.includes("front") && place(pane.other),
-      isOther = (i) => {
+      words = pane.words && place(pane.words),
+      isIn = (i, [x0, y0, x1, y1]) => {
         const x = left + (i % w),
           y = top + Math.floor(i / w);
-        return other && x >= other[0] && x < other[2] && y >= other[1] && y < other[3];
+        return x >= x0 && x < x1 && y >= y0 && y < y1;
       },
-      letters = lettersOf(box, pane.light, (i) => !isOther(i)),
+      isOther = (i) => other && isIn(i, other),
+      letters = lettersOf(box, pane.light, (i) => !isOther(i) && (!words || isIn(i, words))),
       others = other ? lettersOf(box, isLighter(box, isOther), isOther) : null;
 
     // The mana stays as printed.
@@ -62,7 +68,11 @@
         if (Math.hypot(x, y) <= reach || Math.hypot(x + 1.5 * scale, y - 2 * scale) <= reach) kept[i] = 1;
       }
     }
-    if (pane.text && signs) keepDiscs(box, letters, kept, signs);
+    if (pane.discs && signs)
+      for (const [x, y, r] of shapes.flatMap((name) => pane.discs[name] || []))
+        for (let i = 0; i < size; i++)
+          if (Math.hypot((i % w) + left - column(x), Math.floor(i / w) + top - row(y)) <= r * scale) kept[i] = 1;
+    if (pane.text && signs && !pane.discs) keepDiscs(box, letters, kept, signs);
 
     const about = widen(
         letters.part.map((value, i) => (value > 0 || others?.part[i] > 0 || kept[i] ? 1 : 0)),
@@ -82,6 +92,7 @@
             for (let k = 0; k < 3; k++) clear[k].push(data[spots[i] + k]);
         return clear.map(middle);
       }),
+      fall = pane.falls && fallOf(box, about),
       stays = blur(Float32Array.from(kept), w, h, Math.max(1, Math.round(0.6 * scale)));
     for (let i = 0; i < size; i++) {
       const amount = part[i] * (1 - stays[i]),
@@ -92,11 +103,37 @@
           const p = spots[i] + k,
             ink = letters.part[i],
             more = others ? others.part[i] : 0,
-            clear = colours[0][k] * (1 - second) + colours[1][k] * second,
+            clear = fall
+              ? fall[k][0] + fall[k][1] * Math.floor(i / w)
+              : colours[0][k] * (1 - second) + colours[1][k] * second,
             value = clear * (1 - ink - more) + letters.colour[k] * ink + (others ? others.colour[k] * more : 0);
           data[p] = data[p] * (1 - amount) + value * amount;
         }
     }
+  }
+
+  // The line that goes by the middle colour of each row, as [at the top, more for each row]:
+  // what the old art did to a part of the pane is lost in the rest of it.
+  function fallOf({ data, spots, part, w, h }, about) {
+    return [0, 1, 2].map((k) => {
+      const points = [];
+      for (let y = 0; y < h; y++) {
+        const row = [];
+        for (let i = y * w; i < (y + 1) * w; i++) if (part[i] > 0.98 && !about[i]) row.push(data[spots[i] + k]);
+        if (row.length > w / 8) points.push([y, middle(row)]);
+      }
+      const count = Math.max(1, points.length),
+        y0 = points.reduce((sum, [y]) => sum + y, 0) / count,
+        c0 = points.reduce((sum, [, c]) => sum + c, 0) / count,
+        over = points.reduce((sum, [y, c]) => sum + (y - y0) * (c - c0), 0),
+        by =
+          over /
+          Math.max(
+            1,
+            points.reduce((sum, [y]) => sum + (y - y0) ** 2, 0),
+          );
+      return [c0 - by * y0, by];
+    });
   }
 
   // Whether the letters of a part of a pane are the lighter side of it.
