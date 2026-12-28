@@ -222,8 +222,9 @@ window.PlayTable = (() => {
         printed = [face.power, face.toughness].join("/");
       const own = { loyalty: 1, defense: 1 };
       for (const [kind, n] of Object.entries(card.counters)) {
-        if (own[kind]) list.push(chip("play-chip is-corner", n));
-        else if (kind === "+1/+1") list.push(chip("play-chip", "+" + n));
+        if (own[kind]) {
+          if (String(n) !== face[kind]) list.push(chip("play-chip is-corner", n));
+        } else if (kind === "+1/+1") list.push(chip("play-chip", "+" + n));
         else if (kind === "-1/-1") list.push(chip("play-chip", "\u2212" + n));
         else if (kind === "lore") list.push(chip("play-chip", ROMAN[n] || n));
         else list.push(chip("play-chip", `${PlayWords.counter(kind)} ${n}`));
@@ -233,6 +234,13 @@ window.PlayTable = (() => {
     }
     if (zone === "command" && now.seats[0].tax[item.id])
       list.push(chip("play-chip is-many", "+" + now.seats[0].tax[item.id] * 2));
+    // The card lies on its side and what is written over it does not.
+    const turned = zone === "battlefield" && Math.abs(place.r) === 90;
+    if (item.turned !== turned) {
+      if (item.turned !== undefined && list.length && !calm.matches)
+        item.marks.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], TIME.turn + 90);
+      item.marks.classList.toggle("is-turned", (item.turned = turned));
+    }
     const text = list.map((el) => el.className + el.textContent).join("|");
     if (item.marked !== text) {
       item.marked = text;

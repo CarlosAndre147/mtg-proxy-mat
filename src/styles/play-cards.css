@@ -35,6 +35,13 @@
     0 1px 2px rgb(8 18 22 / 0.5),
     0 3px 8px rgb(8 18 22 / 0.28);
 }
+/* The cut edge takes a little light, so a black border ends somewhere on a dark cloth. */
+.play-card[data-in="battlefield"] .play-face {
+  box-shadow:
+    0 0 0 calc(0.75px / var(--s, 1)) rgb(255 255 255 / 0.2),
+    0 1px 2px rgb(8 12 14 / 0.6),
+    0 4px 9px rgb(8 12 14 / 0.34);
+}
 /* Held over the table the shadow falls further away. */
 .play-card.is-held .play-face {
   box-shadow:
@@ -161,12 +168,29 @@
 .play-chip:first-child {
   margin-top: 17%;
 }
+/* Over the printed numbers and the edge, clear of the text above them. */
 .play-chip.is-corner {
   position: absolute;
-  right: 3%;
-  bottom: 2%;
+  right: calc(-4px / var(--s, 1));
+  bottom: calc(-5px / var(--s, 1));
   margin: 0;
-  font-size: 1.12em;
+  font-size: 1.08em;
+}
+/* On a card that is tapped they are read as on the others. The corner of its numbers is
+ * then the lower left one. */
+.play-marks.is-turned {
+  inset: 50% auto auto 50%;
+  width: 139.68%;
+  height: 71.59%;
+  translate: -50% -50%;
+  rotate: -90deg;
+}
+.is-turned .play-chip:first-child {
+  margin-top: 3%;
+}
+.is-turned .play-chip.is-corner {
+  right: auto;
+  left: calc(-4px / var(--s, 1));
 }
 .play-chip.is-many {
   position: absolute;

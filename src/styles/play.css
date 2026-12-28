@@ -47,6 +47,21 @@
     512px 512px;
   background-blend-mode: normal, overlay;
 }
+/* The playmat, laid over it. The seam is a picture with the corners sewn around, and until
+ * it comes the edge has its color (scripts/playmat-textures.mjs). */
+.play-cloth {
+  --edge: 11px;
+  --corner: 20px;
+  position: absolute;
+  border: var(--edge) solid #14181a;
+  border-image: url("/img/playmat-seam.webp") 80 / var(--corner) round;
+  border-radius: var(--corner);
+  background: #2b3032 url("/img/playmat-knit.webp") 0 0 / 256px 256px;
+  box-shadow:
+    0 1px 0 1px rgb(4 12 15 / 0.45),
+    0 3px 5px rgb(4 12 15 / 0.32),
+    0 8px 18px rgb(4 12 15 / 0.2);
+}
 .play::before,
 .play::after {
   content: "";
@@ -330,8 +345,11 @@
   [data-zone="exile"] {
     right: calc(var(--pad) * 2 + var(--turns));
   }
+  .play-cloth {
+    inset: calc(var(--bar) + 6px) 12px calc(var(--low) + 6px);
+  }
   .play-field {
-    inset: calc(var(--bar) + 14px) 24px calc(var(--low) + 14px);
+    inset: calc(var(--bar) + 23px) 32px calc(var(--low) + 23px);
   }
   .play-hand {
     right: calc(var(--pad) * 3.5 + var(--turns) + var(--place) * 3 + 20px);
@@ -403,8 +421,13 @@
   #play-life-now {
     font-size: 26px;
   }
+  .play-cloth {
+    --edge: 8px;
+    --corner: 15px;
+    inset: calc(var(--bar) + 3px) 6px calc(var(--low) + 3px);
+  }
   .play-field {
-    inset: calc(var(--bar) + 10px) 12px calc(var(--low) + 8px);
+    inset: calc(var(--bar) + 15px) 18px calc(var(--low) + 15px);
   }
   .play-place {
     bottom: calc(var(--peek) + var(--gap));
@@ -457,6 +480,15 @@
     --turns: 98px;
     --row: calc(var(--pile) * 1.397 + 28px);
     --gap: 34px;
+  }
+  /* Thinner here, inside what was already the margin of the cards. */
+  .play-cloth {
+    --edge: 5px;
+    --corner: 10px;
+    inset: calc(var(--bar) + 2px) 3px calc(var(--low) + 1px);
+  }
+  .play-field {
+    inset: calc(var(--bar) + 10px) 11px calc(var(--low) + 8px);
   }
   .play-bar {
     gap: 0;
@@ -607,6 +639,11 @@
   }
   [data-zone="exile"] {
     top: calc(100px + var(--each) * 2);
+  }
+  .play-cloth {
+    --edge: 5px;
+    --corner: 10px;
+    inset: 2px calc(var(--right) + 3px) calc(var(--peek) - 6px) calc(var(--left) + 3px);
   }
   .play-field {
     inset: 8px calc(var(--right) + 10px) calc(var(--peek) + 6px) calc(var(--left) + 10px);
