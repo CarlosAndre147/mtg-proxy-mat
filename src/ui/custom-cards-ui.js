@@ -32,9 +32,6 @@ window.CustomCardsUI = (() => {
     image.decoding = "async";
     image.loading = "lazy";
     image.dataset.url = url;
-    image.addEventListener("load", () => image.classList.add("is-loaded"));
-    image.addEventListener("error", () => image.classList.add("is-failed"));
-    image.src = url;
     return image;
   }
   function makeRow(id) {
@@ -48,10 +45,15 @@ window.CustomCardsUI = (() => {
   function fillRow(node, row, last) {
     const scan = node.firstChild,
       shown = scan.firstChild;
-    if (row.image && shown?.dataset.url !== row.image)
-      scan.replaceChildren(picture(row.image));
-    // Nothing else is coming for this one.
-    scan.classList.toggle("is-empty", last && !row.image);
+    if (row.image && shown?.dataset.url !== row.image) {
+      const image = picture(row.image);
+      scan.replaceChildren(image);
+      showImageSource(image, row.image);
+    } else if (!row.image) {
+      // Once all is known, nothing else is coming for this one.
+      if (last) Slots.end(scan);
+      else Slots.wait(scan);
+    }
     const aside = el("span", "found-card-aside");
     if (row.stats) aside.append(el("b", "", row.stats));
     if (row.cost) aside.append(...withSymbols(row.cost));
@@ -200,10 +202,12 @@ window.CustomCardsUI = (() => {
       input.setAttribute("aria-busy", "true");
       const mine = (request = new AbortController());
       timer = setTimeout(async () => {
-        if (!rows.length) {
+        const slow = setTimeout(() => {
+          if (rows.length || latest || request !== mine) return;
           spoken.textContent = t("workbench.searchingCards");
           showPart(waiting);
-        }
+          waiting.querySelectorAll(".found-card-scan").forEach(Slots.wait);
+        }, Slots.SOON);
         const late = setTimeout(
           () => mine.abort(new DOMException("timed out", "TimeoutError")),
           PATIENCE,
@@ -223,6 +227,7 @@ window.CustomCardsUI = (() => {
           else showError(error);
         } finally {
           clearTimeout(late);
+          clearTimeout(slow);
           if (request === mine) input.removeAttribute("aria-busy");
         }
       }, wait);

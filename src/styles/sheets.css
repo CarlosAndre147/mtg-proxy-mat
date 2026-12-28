@@ -66,8 +66,13 @@
   border-radius: 0;
   background: var(--slot);
 }
+/* The black of the corners comes once the card covers the place. */
 .pdf-slot:has(img.is-loaded) {
   background: #14110d;
+  transition: background-color 0s 0.24s;
+}
+.pdf-slot:has(img.is-instant) {
+  transition: none;
 }
 .pdf-slot:hover:not(:disabled) {
   background: var(--slot);
@@ -84,17 +89,6 @@
   width: 100%;
   height: 100%;
   border-radius: 4.8% / 3.4%;
-  opacity: 0;
-  transition: opacity 0.32s ease-out;
-}
-.pdf-slot img.is-loaded {
-  opacity: 1;
-}
-.pdf-slot img:is(.is-failed, .is-instant) {
-  transition: none;
-}
-.pdf-slot img.is-failed {
-  opacity: 0;
 }
 /* A card that reads sideways is printed standing, turned to the left. */
 .pdf-slot.turned :is(img, .find-names) {

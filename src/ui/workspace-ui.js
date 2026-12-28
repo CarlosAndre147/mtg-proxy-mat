@@ -123,7 +123,8 @@ window.WorkspaceUI = (() => {
   });
 
   // The pile of a deck: its commander, or its first card, on top.
-  const stacks = new Map();
+  const stacks = new Map(),
+    holdArt = (stack) => stack.querySelectorAll("img").forEach((img) => window.Slots?.hold(img));
   function stackOf(deck) {
     const card =
         deck.cards.find((c) => C.cardCategory(c) === "commander") ||
@@ -142,6 +143,8 @@ window.WorkspaceUI = (() => {
         el.append(img);
       } else el.append(node("b"));
       stacks.set(deck.id, (known = { url, el, home: el.cloneNode(true) }));
+      holdArt(el);
+      holdArt(known.home);
     }
     return known;
   }
@@ -207,13 +210,15 @@ window.WorkspaceUI = (() => {
     if (known?.updated === row.updated) return known.el;
     const el = node("span", null, "deck-stack");
     savedStacks.set(row.id, { updated: row.updated, el });
+    window.Slots?.wait(el);
     ProxyStorage.get("decks", row.id)
       .then((stored) => {
-        if (!stored?.deck?.cards?.length) return;
+        if (!stored?.deck?.cards?.length) return window.Slots?.end(el);
         window.CardImageRuntime?.normalizeDeck(stored.deck);
         el.append(...stackOf(stored.deck).home.cloneNode(true).childNodes);
+        holdArt(el);
       })
-      .catch(() => {});
+      .catch(() => window.Slots?.end(el));
     return el;
   }
   function showSaved(rows) {
