@@ -446,8 +446,10 @@ window.WorkspaceUI = (() => {
     previousCount = decks.length;
     $("close-import").hidden = !decks.length;
     document.body.classList.toggle("first-deck", !decks.length && opening);
-    if (opening || ready)
+    if (opening || ready) {
       document.body.classList.remove("is-booting");
+      document.body.classList.add("is-started");
+    }
     // Before the session is restored the list is always empty, and the page
     // stays as it was drawn from what the last visit knew.
     if (!empty || ready) {
@@ -789,13 +791,17 @@ window.WorkspaceUI = (() => {
     const place = () => {
       const r = button.getBoundingClientRect(),
         below = innerHeight - r.bottom > 300 || r.top < innerHeight / 2;
+      // Still closed it has no size: it is laid out for a moment, against the right
+      // edge, which is not the window's where the scrollbar has its own room.
+      Object.assign(menu.style, { display: "block", left: "auto", right: 0 });
+      const { width, right: edge } = menu.getBoundingClientRect();
+      menu.style.display = "";
       Object.assign(menu.style, {
         left: side === "left" ? Math.max(12, r.left) + "px" : "auto",
         right:
           side === "left"
             ? "auto"
-            : Math.max(12, document.documentElement.clientWidth - r.right) +
-              "px",
+            : Math.max(12, Math.min(edge - r.right, edge - width - 12)) + "px",
         top: below ? r.bottom + 6 + "px" : "auto",
         bottom: below ? "auto" : innerHeight - r.top + 6 + "px",
         maxHeight: (below ? innerHeight - r.bottom : r.top) - 18 + "px",

@@ -21,35 +21,10 @@
           document.documentElement.dataset.panel = "closed";
       } catch {}
     </script>
-    <link rel="preconnect" href="https://cards.scryfall.io" />
-    <link
-      rel="preload"
-      href="/fonts/overpass-latin.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link rel="stylesheet" href="src/styles/tokens.css" />
-    <link rel="stylesheet" href="src/styles/base.css" />
-    <link rel="stylesheet" href="src/styles/controls.css" />
-    <link rel="stylesheet" href="src/styles/dialogs.css" />
-    <link rel="stylesheet" href="src/styles/frame.css" />
-    <link rel="stylesheet" href="src/styles/decks.css" />
-    <link rel="stylesheet" href="src/styles/open-deck.css" />
-    <link rel="stylesheet" href="src/styles/sheets.css" />
-    <link rel="stylesheet" href="src/styles/history.css" />
-    <link rel="stylesheet" href="src/styles/slots.css" />
-    <link rel="stylesheet" href="src/styles/cards.css" />
-    <link rel="stylesheet" href="src/styles/versions.css" />
-    <link rel="stylesheet" href="src/styles/card-dialog.css" />
-    <link rel="stylesheet" href="src/styles/card-search.css" />
-    <link rel="stylesheet" href="src/styles/custom-art.css" />
-    <link rel="stylesheet" href="src/styles/print-panel.css" />
-    <link rel="stylesheet" href="src/styles/responsive.css" />
-    <link rel="stylesheet" href="src/styles/import.css" />
-    <link rel="stylesheet" href="src/styles/site.css" />
-    <link rel="stylesheet" href="src/styles/privacy.css" />
-    <link rel="stylesheet" href="src/styles/passage.css" />
+    <!-- Inside the page once built, and before the styles: a script after them would
+         keep the browser from reading the page until they come. -->
+    <script data-inline src="src/ui/slots.js"></script>
+    <script data-inline src="src/ui/passage.js"></script>
     <!-- The address without a language sends people to theirs. The list is
          filled by the build (site/generate.cjs). -->
     <script data-choose-language>
@@ -90,6 +65,35 @@
         root.dataset.beside = (home ? decks : saved) || 0;
       }
     </script>
+    <link rel="preconnect" href="https://cards.scryfall.io" />
+    <link
+      rel="preload"
+      href="/fonts/overpass-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="src/styles/tokens.css" />
+    <link rel="stylesheet" href="src/styles/base.css" />
+    <link rel="stylesheet" href="src/styles/controls.css" />
+    <link rel="stylesheet" href="src/styles/dialogs.css" />
+    <link rel="stylesheet" href="src/styles/frame.css" />
+    <link rel="stylesheet" href="src/styles/decks.css" />
+    <link rel="stylesheet" href="src/styles/open-deck.css" />
+    <link rel="stylesheet" href="src/styles/sheets.css" />
+    <link rel="stylesheet" href="src/styles/history.css" />
+    <link rel="stylesheet" href="src/styles/slots.css" />
+    <link rel="stylesheet" href="src/styles/cards.css" />
+    <link rel="stylesheet" href="src/styles/versions.css" />
+    <link rel="stylesheet" href="src/styles/card-dialog.css" />
+    <link rel="stylesheet" href="src/styles/card-search.css" />
+    <link rel="stylesheet" href="src/styles/custom-art.css" />
+    <link rel="stylesheet" href="src/styles/print-panel.css" />
+    <link rel="stylesheet" href="src/styles/responsive.css" />
+    <link rel="stylesheet" href="src/styles/import.css" />
+    <link rel="stylesheet" href="src/styles/site.css" />
+    <link rel="stylesheet" href="src/styles/privacy.css" />
+    <link rel="stylesheet" href="src/styles/passage.css" />
   </head>
   <body class="no-decks">
     <script>
@@ -119,6 +123,21 @@
         <button id="share-session" hidden type="button" data-i18n="workspace.share">
           Share
         </button>
+        <!-- Only the app has this menu. Before the ones every page has, it moves none. -->
+        <button
+          id="open-session-menu"
+          class="icon-button"
+          type="button"
+          popovertarget="session-tools-menu"
+          data-i18n-aria="main.menu"
+          data-i18n-title="main.menu"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.7" />
+            <circle cx="12" cy="12" r="1.7" />
+            <circle cx="19" cy="12" r="1.7" />
+          </svg>
+        </button>
         <label class="lang-pick" data-i18n-title="main.language"
           ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.5 9.5h17M3.5 14.5h17M12 3c-5.4 5-5.4 13 0 18M12 3c5.4 5 5.4 13 0 18"/></svg><span id="ui-language-code"></span
           ><select id="ui-language" data-i18n-aria="main.language"></select
@@ -135,20 +154,6 @@
           </svg>
           <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM11 2h2v3h-2zM11 19h2v3h-2zM2 11h3v2H2zM19 11h3v2h-3zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4zM16.3 17.7l1.4-1.4 2.1 2.1-1.4 1.4zM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z" />
-          </svg>
-        </button>
-        <button
-          id="open-session-menu"
-          class="icon-button"
-          type="button"
-          popovertarget="session-tools-menu"
-          data-i18n-aria="main.menu"
-          data-i18n-title="main.menu"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="5" cy="12" r="1.7" />
-            <circle cx="12" cy="12" r="1.7" />
-            <circle cx="19" cy="12" r="1.7" />
           </svg>
         </button>
         <button
@@ -576,6 +581,9 @@
             <!-- Filled by the build (site/generate.cjs). -->
             <ul id="home-precons" class="covers"></ul>
           </section>
+          <script data-first-screen>
+            Slots.watch();
+          </script>
         </div>
         <section id="deck-ghost" aria-hidden="true">
           <div class="deck-bar">
@@ -1194,6 +1202,22 @@
       </div>
     </main>
     <footer id="site-footer" class="home-only"></footer>
+    <!-- Also on the other pages of the site (site/generate.cjs). -->
+    <section id="privacy-notice" tabindex="-1" data-i18n-aria="privacy.page" hidden>
+      <p class="notice-ask">
+        <span data-i18n="privacy.text"></span>
+        <a href="/privacy" data-i18n="privacy.page">Privacy</a>
+      </p>
+      <p class="notice-signal" data-i18n="privacy.signal"></p>
+      <div class="notice-buttons notice-ask">
+        <button type="button" data-choose="no" data-i18n="privacy.refuse">Decline</button>
+        <button type="button" data-choose="yes" data-i18n="privacy.accept">Accept</button>
+      </div>
+      <div class="notice-buttons notice-signal">
+        <button type="button" data-privacy-close data-i18n="dlg.close">Close</button>
+      </div>
+    </section>
+    <script data-inline src="src/usage/privacy.js"></script>
     <dialog
       id="card-dialog"
       class="card-dialog"
@@ -1902,25 +1926,8 @@
       </form>
     </dialog>
 
-    <!-- Also on the other pages of the site (site/generate.cjs). -->
-    <section id="privacy-notice" tabindex="-1" data-i18n-aria="privacy.page" hidden>
-      <p class="notice-ask">
-        <span data-i18n="privacy.text"></span>
-        <a href="/privacy" data-i18n="privacy.page">Privacy</a>
-      </p>
-      <p class="notice-signal" data-i18n="privacy.signal"></p>
-      <div class="notice-buttons notice-ask">
-        <button type="button" data-choose="no" data-i18n="privacy.refuse">Decline</button>
-        <button type="button" data-choose="yes" data-i18n="privacy.accept">Accept</button>
-      </div>
-      <div class="notice-buttons notice-signal">
-        <button type="button" data-privacy-close data-i18n="dlg.close">Close</button>
-      </div>
-    </section>
 
     <script src="src/ui/theme.js"></script>
-    <script src="src/ui/slots.js"></script>
-    <script src="src/ui/passage.js"></script>
     <script src="src/ui/fold.js"></script>
     <script src="src/i18n/i18n.js"></script>
     <script src="src/i18n/session-i18n.js"></script>
@@ -2002,7 +2009,6 @@
     <script src="src/ui/import-ui.js"></script>
     <script src="src/ui/file-drop.js"></script>
     <script src="src/account/account-ui.js"></script>
-    <script src="src/usage/privacy.js"></script>
     <script src="src/usage/usage.js"></script>
     <script src="src/usage/usage-app.js"></script>
   </body>

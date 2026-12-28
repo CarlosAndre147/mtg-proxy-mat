@@ -174,11 +174,11 @@ window.Privacy = (() => {
     const link = e.target.closest?.("[data-privacy-choice]");
     if (link) open(link);
   });
-  // The pages carry this script, so there the notice is part of the first paint. The
-  // app is already on the screen, and it comes once that is done.
-  const painted = performance.getEntriesByName?.("first-contentful-paint").length > 0;
-  if (!choice() && !painted && document.readyState !== "complete") {
-    notice?.classList.add("is-first");
+  // The pages carry this script, so the notice is part of the first paint, or comes with
+  // the rest of a page that was drawn before it was all read.
+  if (!choice() && document.readyState === "loading") {
+    const painted = performance.getEntriesByName?.("first-contentful-paint").length > 0;
+    notice?.classList.toggle("is-first", !painted);
     open();
   } else if (!choice()) {
     const show = () =>
