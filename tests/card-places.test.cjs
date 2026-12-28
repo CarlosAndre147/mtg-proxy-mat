@@ -106,6 +106,8 @@ test("the picture goes beside the text of sagas and classes", () => {
   // Where the text hangs over a picture that is not known, only the words change.
   assert.equal(CustomArt.frameOf({ ...saga, power: "3", oracle_text: "I — Draw.\nFlying" }), null);
   assert.equal(CustomArt.frameOf({ ...saga, frame: "2003" }), null);
+  // Nothing but its set tells a Kaladesh Invention from any other card.
+  assert.equal(CustomArt.frameOf(card({ set: "mps" })), null);
 });
 
 test("the other half of a card is kept only with something on it", () => {

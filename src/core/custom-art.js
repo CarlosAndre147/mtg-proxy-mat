@@ -204,6 +204,9 @@
     if (!frame || !LAYOUTS.has(print.layout || "normal")) return null;
     if (print.border_color === "borderless" || print.full_art || print.textless)
       return null;
+    // Scryfall has the Kaladesh Inventions as any other card, and only the set tells
+    // their frame.
+    if (print.set === "mps") return null;
     if (print.frame_effects?.some((effect) => OTHER_FRAMES.has(effect)))
       return null;
     // The back of these is a map, with the name in the middle.
