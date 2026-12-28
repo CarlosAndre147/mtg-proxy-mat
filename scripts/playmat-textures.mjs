@@ -50,7 +50,8 @@ for (let y = 0; y < SIDE; y++)
       10 * (thread - 0.5) +
       12 * (large(x, y) - 0.5) +
       8 * (small(x, y) - 0.5);
-    for (const [i, ink] of GRAPHITE.entries()) knit[(y * SIDE + x) * 3 + i] = Math.round(ink * (1 + (light - 128) / 170));
+    for (const [i, ink] of GRAPHITE.entries())
+      knit[(y * SIDE + x) * 3 + i] = Math.round(ink * (1 + (light - 128) / 170));
   }
 await sharp(knit, { raw: { width: SIDE, height: SIDE, channels: 3 } })
   .webp({ quality: 94, effort: 6 })

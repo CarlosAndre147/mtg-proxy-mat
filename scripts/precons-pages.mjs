@@ -12,20 +12,16 @@ const { profile, hasBack } = require("./precon-profile.cjs");
 
 // The collector's edition repeats the regular list, so one page is enough.
 export const withPage = (decks) =>
-  decks.filter(
-    (d) => d.type === "Commander Deck" && !/ Collector's Edition$/.test(d.name),
-  );
+  decks.filter((d) => d.type === "Commander Deck" && !/ Collector's Edition$/.test(d.name));
 
 export async function savePages({ get, base, decks, file }) {
   const known = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
-  const sets = new Map(
-    (await get(`${base}SetList.json`)).data.map((s) => [s.code, s.name]),
-  );
+  const sets = new Map((await get(`${base}SetList.json`)).data.map((s) => [s.code, s.name]));
   const pages = {},
     pending = withPage(decks);
   await Promise.all(
     Array.from({ length: 8 }, async () => {
-      for (let deck; (deck = pending.shift()); ) {
+      for (let deck; (deck = pending.shift());) {
         const before = known[deck.fileName];
         const data =
           !before?.profile || process.argv.includes("--refresh")
@@ -49,13 +45,9 @@ export async function savePages({ get, base, decks, file }) {
       }
     }),
   );
-  const sorted = Object.fromEntries(
-    Object.entries(pages).sort(([a], [b]) => (a < b ? -1 : 1)),
-  );
+  const sorted = Object.fromEntries(Object.entries(pages).sort(([a], [b]) => (a < b ? -1 : 1)));
   await writeFile(file, JSON.stringify(sorted));
-  const ids = byDate(
-    withPage(decks).map((d) => ({ ...d, ...sorted[d.fileName] })),
-  ).map((d) => d.commanders[0].id);
+  const ids = byDate(withPage(decks).map((d) => ({ ...d, ...sorted[d.fileName] }))).map((d) => d.commanders[0].id);
   // The page of a deck with two commanders shows both.
   const second = withPage(decks).flatMap((d) => sorted[d.fileName].commanders.slice(1, 2).map((c) => c.id));
   await saveCovers(new URL("../data/covers", import.meta.url), [...new Set([...ids, ...second])]);
@@ -64,13 +56,10 @@ export async function savePages({ get, base, decks, file }) {
 }
 
 async function cardImage(id, size) {
-  const res = await fetch(
-    `https://cards.scryfall.io/${size}/front/${id[0]}/${id[1]}/${id}.jpg`,
-    {
-      headers: { "User-Agent": "ProxyMat/1.0", Accept: "image/*" },
-      signal: AbortSignal.timeout(20000),
-    },
-  );
+  const res = await fetch(`https://cards.scryfall.io/${size}/front/${id[0]}/${id[1]}/${id}.jpg`, {
+    headers: { "User-Agent": "ProxyMat/1.0", Accept: "image/*" },
+    signal: AbortSignal.timeout(20000),
+  });
   if (!res.ok) throw Error(`card ${id}: HTTP ${res.status}`);
   return Buffer.from(await res.arrayBuffer());
 }
@@ -82,7 +71,7 @@ async function saveCovers(dir, ids) {
     missing = ids.filter((id) => !have.includes(`${id}.webp`));
   await Promise.all(
     Array.from({ length: 6 }, async () => {
-      for (let id; (id = missing.shift()); )
+      for (let id; (id = missing.shift());)
         await writeFile(
           new URL(`${id}.webp`, dir),
           await sharp(await cardImage(id, "normal"))
@@ -92,8 +81,7 @@ async function saveCovers(dir, ids) {
         );
     }),
   );
-  for (const name of have)
-    if (!ids.includes(name.replace(/\.webp$/, ""))) await rm(new URL(name, dir));
+  for (const name of have) if (!ids.includes(name.replace(/\.webp$/, ""))) await rm(new URL(name, dir));
 }
 
 // Same measures as the PDF: A4, nine 63 × 88 mm cards edge to edge and 6 mm

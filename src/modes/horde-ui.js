@@ -267,6 +267,10 @@ window.PlayHordeUI = (() => {
                   : t("play.next");
     write(button, text);
     button.disabled = wrong || (mode === "attack" && !attack.size) || mode === "choose" || mode === "number";
+    S.spots.library.classList.toggle(
+      "is-open",
+      !!idle() && now.seats[0].zones.battlefield.some((id) => !now.cards[id].tapped && strong(id)),
+    );
     button.classList.toggle("is-running", !mode && !ended && now.horde.on && running && !paused);
   }
 
@@ -374,7 +378,7 @@ window.PlayHordeUI = (() => {
     const dead = (verdict || H.foresee(now, made)).dies.map((id) => (S.item(id) || T.item(id))?.el).filter(Boolean);
     if (dead.length) {
       for (const el of dead) el.classList.add("mz-dies");
-      await F.wait(260);
+      await F.wait(200);
       for (const el of dead) el.classList.remove("mz-dies");
       if (mine !== run_) return;
     }

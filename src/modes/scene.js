@@ -25,10 +25,8 @@ window.PlayScene = (() => {
       delete root.dataset.end;
     }
   }
-  // `card` is the width of a card of the person: a picture of a material keeps its size beside it.
-  function place(box, whole, card = 0) {
+  function place(box) {
     Object.assign(far.style, { left: box.x + "px", top: box.y + "px", width: box.w + "px", height: box.h + "px" });
-    far.style.setProperty("--slab", Math.ceil(Math.max(box.w, box.h * 6, (card / 63) * 576)) + "px");
   }
   const LOOK = "proxy-mat-horde-look";
   function look(n) {

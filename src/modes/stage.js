@@ -49,7 +49,8 @@ window.PlayStage = (() => {
   name.setAttribute("aria-haspopup", "dialog");
   layer.append(name);
 
-  const GAP = 20; // between an attacker and its blocker, where the sign of who dies fits
+  const LABEL = 150; // the room of the words under its library
+  const GAP = 8; // between an attacker and the cards of the person
   const items = new Map();
   let boxes = null,
     zones = new Map(),
@@ -88,15 +89,16 @@ window.PlayStage = (() => {
     T.measure();
     const mine = T.boxes().field,
       room = { x: far.x + pad.x, y: far.y + pad.y, w: far.w - pad.x * 2, h: far.h - pad.y * 2 },
-      named = room.h > 150 ? 27 : 0,
-      pile = between(38, Math.min(((room.h - named) / L.TALL) * 0.84, room.w * 0.125, mine.card * 0.9), 132),
+      named = room.h > 150 ? 32 : 0,
+      pile = between(38, Math.min(((room.h - named) / L.TALL) * 0.76, room.w * 0.125, mine.card * 0.9), 132),
       between_ = Math.max(8, pile * 0.14),
-      inset = whole.w > 900 ? 0 : 4, // away from a seam that is closer here
+      inset = Math.max(4, Math.min(room.w * 0.12, (LABEL - pile) / 2 - 6)), // so that its name is centred under it
       top = room.y + (room.h - named - pile * L.TALL) / 2,
       library = { x: room.x + room.w - pile - inset, y: top, w: pile, h: pile * L.TALL },
       graveyard = { ...library, x: library.x - pile - between_ };
     boxes = {
       far,
+      room,
       seam: parseFloat(getComputedStyle(PlayScene.el).borderTopWidth) || 0,
       whole,
       mine,
@@ -106,11 +108,12 @@ window.PlayStage = (() => {
       lane: {
         x: room.x,
         y: room.y,
-        w: graveyard.x - Math.max(12, between_ * 1.5) - room.x,
+        w: graveyard.x - Math.max(20, between_ * 1.5) - room.x,
         h: room.h,
         lanes: 1,
-        card: mine.card,
-        least: mine.least,
+        // Smaller than the band is tall, so that there is a step to take forward.
+        card: Math.min(mine.card, ((room.h - 4) * 0.8) / L.TALL),
+        least: Math.min(mine.least, ((room.h - 4) * 0.8) / L.TALL),
       },
       // A card that is being read, across the line between the two sides.
       big: Math.min(mine.card * 1.9, whole.w * 0.5, (whole.h * 0.6) / L.TALL, 330),
@@ -122,18 +125,13 @@ window.PlayStage = (() => {
     set(spots.library, library);
     set(spots.graveyard, graveyard);
     name.hidden = !named;
-    // Under a small pile the words are longer than it, and end where it ends.
-    const small = pile < 90,
-      wide = small ? Math.min(180, room.w) : Math.max(pile + 40, 160);
     layer.classList.toggle("is-low", !named);
     Object.assign(name.style, {
-      left:
-        (small ? library.x + pile - wide : Math.min(library.x + pile / 2 - wide / 2, room.x + room.w - wide)) + "px",
-      top: library.y + library.h + 4 + "px",
-      width: wide + "px",
-      textAlign: small ? "right" : "",
+      left: library.x + pile / 2 - LABEL / 2 + "px",
+      top: library.y + library.h + 10 + "px",
+      width: LABEL + "px",
     });
-    PlayScene.place(far, whole, mine.card);
+    PlayScene.place(far);
   }
 
   const pileAt = (box, z = 60) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2, w: box.w, r: 0, z });
@@ -146,29 +144,47 @@ window.PlayStage = (() => {
       add = (id, zone, place) => places.set(id, { ...place, zone });
     // They stand upright whatever they did: it is their size that the person reads. One
     // that is being blocked leaves the fan of its equals.
-    const cards = { ...now.cards };
+    const cards = { ...now.cards },
+      roomy = all.battlefield.length * (boxes.lane.card + 8) <= boxes.lane.w;
     for (const id of all.battlefield) {
       const card = cards[id],
         blocked = !!blocks[id]?.length;
-      if (card.tapped || blocked) cards[id] = { ...card, tapped: false, ...(blocked && { stay: true }) };
+      // While there is room each one lies by itself, to be read.
+      if (card.tapped || blocked || roomy)
+        cards[id] = { ...card, tapped: false, ...((blocked || roomy) && { stay: true }) };
     }
     const laid = L.placeField({ ...now, cards, options: { ...now.options, free: false } }, boxes.lane, {
       seat: SEAT,
       was: size,
     });
     if (keep) size = laid.size.i;
-    const step = Math.max(laid.h * 0.14, Math.min(laid.h * 0.3, boxes.mine.y + 6 - (laid.top + laid.h / 2)));
+    // They wait at the far edge of their mat and attack from the near one. None of them
+    // ever lies over a card of the person: the nearest top edge on that side is the limit.
+    const room = boxes.room,
+      rest = room.y + laid.h / 2 + 2,
+      edge = now.seats[0].zones.battlefield.reduce((top, id) => {
+        const place = T.item(id)?.place;
+        if (!place) return top;
+        const half = (Math.abs(place.r || 0) % 180 === 90 ? place.w : place.w * L.TALL) / 2;
+        return Math.min(top, place.y - half);
+      }, Infinity),
+      limit = edge - GAP - laid.h / 2,
+      front = Math.min(room.y + room.h - laid.h / 2 - 2, limit);
     for (const [id, place] of laid.places) {
       const attacks = combat?.attackers.includes(id),
         by = attacks && (blocks[id] || []).map((each) => T.item(each)?.place).find(Boolean);
-      // An attacker comes a step forward; a blocked one stands right above whoever stopped
-      // it, with room between the two: both names and both sizes are what the person reads.
-      if (by) {
-        const tall = by.w * L.TALL,
-          least = boxes.far.y + laid.h / 2 + boxes.seam + 14; // the sign on its corner stays inside the seam
-        Object.assign(place, { x: by.x, y: Math.max(least, by.y - tall / 2 - laid.h / 2 - GAP), z: 460 });
-      } else if (attacks) Object.assign(place, { y: place.y + step, z: 400 + (place.z % 50) });
-      else place.z = 40 + (place.z % 50);
+      // A blocked one stands right above whoever stopped it, with room between the two:
+      // both names and both sizes are what the person reads.
+      // It does not go over the two piles either.
+      if (by)
+        Object.assign(place, {
+          x: Math.min(by.x, boxes.graveyard.x - 8 - place.w / 2),
+          y: Math.max(rest, limit),
+          z: 460,
+        });
+      else if (attacks) Object.assign(place, { y: Math.max(rest, front), z: 400 + (place.z % 50) });
+      else place.y = rest;
+      if (!attacks) place.z = 40 + (place.z % 50);
       add(id, "battlefield", place);
     }
     all.library

@@ -63,37 +63,37 @@
   background: url("/img/modes/weave.webp") 0 0 / 256px 256px;
   mix-blend-mode: multiply;
 }
-.mz-print {
-  display: none;
-}
-/* The first look: the cloth alone, paler where cards were slid for years. */
-[data-scene="horde"]:is(:not([data-look]), [data-look="1"]) .mz-weave {
+/* The cloth is a little paler where cards were slid for years. */
+[data-scene="horde"] .mz-weave {
   background:
     url("/img/modes/wear.webp") 0 0 / 100% 100% no-repeat,
     url("/img/modes/weave.webp") 0 0 / 256px 256px;
   background-blend-mode: multiply;
 }
-/* The second: a churchyard printed in one ink a little paler than the cloth, under the
- * weave, along the far edge. */
-[data-scene="horde"][data-look="2"] .mz-print {
+/* A churchyard printed on it in one ink, darker than the cloth and under the weave. Two
+ * prints are kept while one is chosen (PlayScene.look("a")): "a" is from two etchings of
+ * 1876 and 1877 (scripts/horde-etching.mjs), "b" is drawn from a scene of our own
+ * (scripts/horde-ink/). A phone held upright has a cut of its own. */
+[data-scene="horde"] .mz-print {
+  --ink: url("/img/modes/horde-ink-b.webp");
   display: block;
-  background-color: color-mix(in oklab, var(--cloth), #e9d9c7 17%);
-  -webkit-mask: url("/img/modes/horde-print.svg") 50% 0 / auto 100% no-repeat;
-  mask: url("/img/modes/horde-print.svg") 50% 0 / auto 100% no-repeat;
+  background-color: color-mix(in oklab, var(--cloth), #060203 82%);
+  -webkit-mask: var(--ink) 50% 0 / cover no-repeat;
+  mask: var(--ink) 50% 0 / cover no-repeat;
 }
-/* The third: a slab of slate with the same drawing cut in it (scripts/mode-slate.py). The
- * light of the night and of the morning is a colour over the stone. */
-[data-scene="horde"][data-look="3"] {
-  --night: #8d9fc4;
-  --day: #fff0dc;
-  --deep: #2a2c36;
+[data-scene="horde"][data-look="a"] .mz-print {
+  --ink: url("/img/modes/horde-ink-a.webp");
 }
-[data-scene="horde"][data-look="3"] .mz-ground {
-  background: #1c1e21 url("/img/modes/horde-slate.webp") 50% 50% / var(--slab, cover) auto no-repeat;
+[data-scene="horde"][data-look="1"] .mz-print {
+  display: none;
 }
-[data-scene="horde"][data-look="3"] .mz-weave {
-  background: var(--cloth);
-  transition: background-color 1.2s cubic-bezier(0.3, 0.7, 0.2, 1);
+@media (max-width: 760px) and (min-height: 501px) {
+  [data-scene="horde"] .mz-print {
+    --ink: url("/img/modes/horde-ink-b-phone.webp");
+  }
+  [data-scene="horde"][data-look="a"] .mz-print {
+    --ink: url("/img/modes/horde-ink-a-phone.webp");
+  }
 }
 
 /* ---- Its cards ---- */
@@ -232,38 +232,36 @@
 .mz-spot::after {
   --s: 1;
 }
-/* What is left of its library is its life, as large as the person's. */
+/* How many are in each, written as on the piles of the person. */
 .mz-count {
-  padding: 0.14em 0.36em 0.02em;
+  align-self: end;
+  min-width: 26px;
+  margin-bottom: -8px;
+  padding: 1px 6px 0;
   border-radius: 2px;
-  background: #14110a;
-  color: #f4f2e6;
-  box-shadow: 0 0 0 1px #f4f2e6;
-  font-size: clamp(17px, 2.1vw, 30px);
-  font-weight: 800;
+  background: var(--mat-deep);
+  color: var(--printed);
+  font-size: 13.5px;
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  line-height: 20px;
+  text-align: center;
   white-space: nowrap;
   pointer-events: none;
-}
-/* With what it would be left with, the number grows away from the edge of the table. */
-.mz-count.is-ahead {
-  justify-self: end;
-}
-/* The horde walking over the person's side at the end. */
-.play .mz-card.is-marching {
-  z-index: 800 !important;
 }
 .mz-count:empty {
   display: none;
 }
-[data-pile="graveyard"] .mz-count {
-  align-self: end;
-  margin-bottom: -8px;
-  font-size: 13.5px;
-  font-weight: 700;
+/* In the person's turn, with a creature that may attack, its library is marked as what
+ * can be aimed at: the same dashed edge a blocker is shown. */
+.mz-spot.is-open:not(.is-target, :focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px dashed var(--printed);
+  border-radius: 5.5% / 4.2%;
+  pointer-events: none;
 }
-.mz-stage.is-low [data-pile="graveyard"] .mz-count {
+.mz-stage.is-low .mz-count {
   margin-bottom: 3px;
 }
 .play .mz-name {

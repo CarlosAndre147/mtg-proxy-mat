@@ -177,14 +177,14 @@ window.PlayFight = (() => {
     el.animate(
       [
         { transform: at(0), easing: S },
-        { transform: at(-0.1), offset: 0.3, easing: E },
-        { transform: at(1), offset: 0.52 },
-        { transform: at(1), offset: 0.6, easing: S },
+        { transform: at(-0.1), offset: 0.18, easing: E },
+        { transform: at(1), offset: 0.42 },
+        { transform: at(1), offset: 0.5, easing: S },
         { transform: at(0) },
       ],
-      { duration: F.ms(420), delay: F.ms(wait), composite: "add" },
+      { duration: F.ms(380), delay: F.ms(wait), composite: "add" },
     );
-    return F.wait(wait + 420 * 0.52);
+    return F.wait(wait + 380 * 0.42);
   }
   // What a blow took is written beside the number for a moment. How the number itself
   // answers is the table's.

@@ -77,8 +77,7 @@ export async function save(dir, references, today) {
     for (const card of deck.cards) {
       const name = ProxyCore.baseName(card.name),
         hash = PreconIndex.hash(name);
-      if (names.has(hash) && names.get(hash) !== name)
-        throw Error(`hash collision: ${names.get(hash)} and ${name}`);
+      if (names.has(hash) && names.get(hash) !== name) throw Error(`hash collision: ${names.get(hash)} and ${name}`);
       names.set(hash, name);
     }
   await mkdir(`${dir}/precons`, { recursive: true });
@@ -89,11 +88,9 @@ export async function save(dir, references, today) {
     digest.update(text);
     wanted.add(`${deck.fileName}.json`);
     const file = `${dir}/precons/${deck.fileName}.json`;
-    if ((await readFile(file, "utf8").catch(() => "")) !== text)
-      await writeFile(file, text);
+    if ((await readFile(file, "utf8").catch(() => "")) !== text) await writeFile(file, text);
   }
-  for (const file of await readdir(`${dir}/precons`))
-    if (!wanted.has(file)) await rm(`${dir}/precons/${file}`);
+  for (const file of await readdir(`${dir}/precons`)) if (!wanted.has(file)) await rm(`${dir}/precons/${file}`);
   const version = digest.digest("hex").slice(0, 16);
   const previous = await readJson(`${dir}/precons-index.json`);
   const updated = previous?.version === version ? previous.updated : today;
@@ -111,10 +108,7 @@ export async function save(dir, references, today) {
       })),
     }),
   );
-  await writeFile(
-    `${dir}/precons-signatures.json`,
-    JSON.stringify({ version, ...PreconIndex.encode(decks) }),
-  );
+  await writeFile(`${dir}/precons-signatures.json`, JSON.stringify({ version, ...PreconIndex.encode(decks) }));
 }
 
 async function update() {
@@ -128,16 +122,13 @@ async function update() {
   );
   // A broken DeckList must not wipe the catalog.
   const known = (await readJson("data/precons-index.json"))?.decks || [];
-  if (physical.length < known.length * 0.9)
-    throw Error(`DeckList returned ${physical.length} of ${known.length}`);
+  if (physical.length < known.length * 0.9) throw Error(`DeckList returned ${physical.length} of ${known.length}`);
   const references = new Map();
   for (const deck of known) {
     const saved = await readJson(`data/precons/${deck.fileName}.json`);
     if (saved) references.set(deck.fileName, saved);
   }
-  const pending = physical.filter(
-    (d) => process.argv.includes("--refresh") || !references.has(d.fileName),
-  );
+  const pending = physical.filter((d) => process.argv.includes("--refresh") || !references.has(d.fileName));
   let cursor = 0,
     done = 0,
     missing = 0;
@@ -147,8 +138,7 @@ async function update() {
       try {
         const { data } = await get(base + "decks/" + meta.fileName + ".json");
         const deck = slim(data, meta, meta.fileName);
-        if (!/^[^/\\:*?"<>|.][^/\\:*?"<>|]*$/.test(meta.fileName))
-          throw Error("file name refused");
+        if (!/^[^/\\:*?"<>|.][^/\\:*?"<>|]*$/.test(meta.fileName)) throw Error("file name refused");
         if (deck.cards.length) references.set(meta.fileName, deck);
       } catch (e) {
         missing++;
@@ -158,20 +148,14 @@ async function update() {
     }
   }
   await Promise.all(Array.from({ length: 6 }, worker));
-  await save(
-    "data",
-    references.values(),
-    new Date().toISOString().slice(0, 10),
-  );
+  await save("data", references.values(), new Date().toISOString().slice(0, 10));
   await savePages({
     get,
     base,
     decks: physical.filter((d) => references.has(d.fileName)),
     file: "data/precons-pages.json",
   });
-  console.log(
-    JSON.stringify({ decks: references.size, new: pending.length, missing }),
-  );
+  console.log(JSON.stringify({ decks: references.size, new: pending.length, missing }));
 }
 
 if (process.argv[1]?.endsWith("update-precons.mjs")) await update();
