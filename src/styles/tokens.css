@@ -88,7 +88,7 @@
   /* The device chooses between light and dark; the button in the header sets
    * data-theme (theme.js) for who wants the other one. In the dark the mat
    * and the paper dim together. */
-  color-scheme: light dark;
+  color-scheme: only light dark;
   --mat: light-dark(#1c5563, #0f2c34);
   --mat-deep: light-dark(#133a43, #0a1d22);
   --printed: light-dark(#e2e4d4, #d6d8c8);
@@ -148,10 +148,10 @@
   --shadow: var(--lifted);
 }
 :root[data-theme="light"] {
-  color-scheme: light;
+  color-scheme: only light;
 }
 :root[data-theme="dark"] {
-  color-scheme: dark;
+  color-scheme: only dark;
 }
 /* Pictures do not follow light-dark(). In the dark the grid is printed in a
  * light ink and a panel is dark card, with the fibre of the paper. */
