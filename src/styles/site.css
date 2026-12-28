@@ -113,8 +113,21 @@ html.has-import :is(.deck-sidebar, .print-panel, .print-bar, #deck-section, #dec
 .is-booting #controls {
   display: none;
 }
-.is-booting :is(.print-panel, .print-bar) > * {
+.is-booting:not(.is-sketched) :is(.print-panel, .print-bar) > * {
   opacity: 0.45;
+}
+/* The table as it was left, or with its first deck on the way: the buttons are lit
+ * before they can answer. */
+:is(.is-sketched, .first-deck) :is(#generate-btn, #bar-download, #preview-pdf):disabled {
+  opacity: 1;
+  filter: none;
+}
+.first-deck #bar-download:disabled {
+  opacity: 0.45;
+}
+:is(.is-sketched, .first-deck) :is(#generate-btn, #bar-download):disabled {
+  background: var(--yellow);
+  color: var(--yellow-ink);
 }
 html.has-import .is-booting #controls {
   display: flex;

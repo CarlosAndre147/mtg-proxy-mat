@@ -1094,6 +1094,7 @@ window.SessionUI = (() => {
     });
   }
   function updateStats() {
+    if (isWaiting()) return;
     sync();
     $("generate-btn").disabled =
       busy ||
@@ -1127,7 +1128,11 @@ window.SessionUI = (() => {
           ?.focus({ preventScroll: true });
     };
   }
+  // Until the decks are read the table stays as it was drawn from the last visit.
+  const isWaiting = () =>
+    booting && TableSketch.isShown() && !window.DeckGhost?.isOpen();
   function render() {
+    if (isWaiting()) return;
     sync();
     if (!active()) clearCardGrid();
     const list = $("session-decks"),

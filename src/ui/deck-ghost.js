@@ -1,12 +1,15 @@
-/* The place of a deck while it opens: the same bar, sections and tiles the
-   grid will have, all alike, with one light that crosses them. */
+/* The place of a deck while it opens: the sections and tiles the grid will have, all
+   alike, with one light that crosses them. The bar over them is already the one the
+   deck will use, which answers once it is open. */
 window.DeckGhost = (() => {
   "use strict";
   const PULSE = 2200, // same as in src/styles/cards.css
     BASIC = /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
-  const $ = (id) => document.getElementById(id);
+  const $ = (id) => document.getElementById(id),
+    bar = document.querySelector("#deck-section .deck-bar");
   let open = false,
     title = "",
+    total = 0,
     tiles = new Map();
 
   // How many cards fit in a row of the grid now.
@@ -46,6 +49,8 @@ window.DeckGhost = (() => {
       })),
       now = performance.now();
     cols = columns();
+    total = items.reduce((n, item) => n + item.qty, 0);
+    if (total) WorkbenchUI.expect(items);
     $("ghost-grid").replaceChildren(
       ...WorkbenchUI.groups(items).map((group) => {
         const section = document.createElement("section"),
@@ -77,9 +82,12 @@ window.DeckGhost = (() => {
     listed = false;
     title = name;
     tiles = new Map();
-    $("ghost-name").textContent = name;
+    $("deck-name").textContent = name;
     draw(entries);
     document.body.classList.add("is-opening");
+    bar.inert = true;
+    // The progress runs along its lower edge.
+    document.body.style.setProperty("--deck-bar", bar.offsetHeight + "px");
     document.querySelector(".review-workspace").scrollTop = 0;
   }
   function known(entries, cardOf) {
@@ -90,6 +98,7 @@ window.DeckGhost = (() => {
     if (!open) return;
     open = false;
     document.body.classList.remove("is-opening");
+    bar.inert = false;
     $("ghost-grid").replaceChildren();
     tiles = new Map();
   }
@@ -97,13 +106,12 @@ window.DeckGhost = (() => {
   let listed = false;
   function row() {
     if (!open || listed) return null;
-    const line = document.createElement("div"),
-      name = document.createElement("span");
-    line.className = "session-deck active is-ghost";
-    name.className = "deck-title";
-    name.textContent = title;
-    line.append(name);
-    return line;
+    return TableSketch.deckRow({
+      title,
+      count: total ? plural("main.cards", total, { n: total }) : "",
+      active: true,
+      check: t("workspace.inPdf"),
+    });
   }
   return {
     show,

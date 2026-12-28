@@ -343,13 +343,7 @@ window.WorkspaceUI = (() => {
 
   // Each step puts the cards on lines of the mat: millimetres from one card to
   // the next, and from one row to the next.
-  const ZOOM = [
-      [50, 70],
-      [70, 100],
-      [90, 120],
-      [120, 160],
-      [160, 210],
-    ],
+  const { ZOOM } = TableSketch,
     zoomer = $("card-zoom"),
     pane = document.querySelector(".review-workspace");
   function zoom(step) {
@@ -440,8 +434,7 @@ window.WorkspaceUI = (() => {
       history.replaceState(null, "", address("table"));
     wasOpening = opening;
     wasReady = ready;
-    if (previousCount != null && decks.length > previousCount)
-      placeImport(false);
+    if (decks.length > (previousCount ?? 0)) placeImport(false);
     if (!decks.length || view === "home") placeImport(true);
     previousCount = decks.length;
     $("close-import").hidden = !decks.length;
@@ -449,12 +442,13 @@ window.WorkspaceUI = (() => {
     if (opening || ready) {
       document.body.classList.remove("is-booting");
       document.body.classList.add("is-started");
+      TableSketch.end();
     }
     // Before the session is restored the list is always empty, and the page
     // stays as it was drawn from what the last visit knew.
     if (!empty || ready) {
       for (const count of document.querySelectorAll("[data-table-count]"))
-        count.textContent = decks.length || "";
+        count.textContent = decks.length + (opening ? 1 : 0) || "";
       document.body.classList.toggle("no-decks", empty);
       $("share-session").hidden = empty;
       $("export-session").disabled = $("reset-session").disabled = empty;
@@ -481,7 +475,7 @@ window.WorkspaceUI = (() => {
       (x) => x.card.faces.length > 1,
     );
     document.querySelector(".dfc-print-option").hidden = !doubleFaced;
-    $("sheet-breakdown").hidden = !selected.length;
+    $("sheet-breakdown").hidden = !selected.length && !opening;
     renderPapers(decks, settings);
     renderSheets(decks, settings);
     renderStacks(decks);
@@ -496,6 +490,41 @@ window.WorkspaceUI = (() => {
     $("bar-download").disabled = $("preview-pdf").disabled =
       $("generate-btn").disabled;
     renderBarNote();
+    if (ready) keepSoon(decks, activeId, doubleFaced);
+  }
+
+  // What the table looks like, for the next time it opens. Nothing of what is on it is
+  // kept, only how much and where.
+  let keeping = 0;
+  function keepSoon(decks, activeId, twoFaced) {
+    clearTimeout(keeping);
+    keeping = setTimeout(() => {
+      const active = decks.find((d) => d.id === activeId) || decks[0];
+      if (!active) return TableSketch.keep(null);
+      const settings = SessionUI.options(),
+        papersNow = C.printCostComparison(decks, settings, {}),
+        rows = $("session-decks").children;
+      TableSketch.keep({
+        paper: settings.paper,
+        a4: papersNow.a4.sheets,
+        a3: papersNow.a3.sheets,
+        twoFaced,
+        decks: decks.map((deck, i) => {
+          const waiting = deck.deferredEntries || [],
+            total = C.copyCounts([{ ...deck, cards: [...deck.cards, ...waiting] }]).total,
+            name = rows[i]?.querySelector(".deck-title"),
+            lines = name?.offsetHeight / parseFloat(name && getComputedStyle(name).lineHeight);
+          return {
+            n: [total, C.copyCounts([deck], settings).total],
+            lines: Math.round(lines) || 0,
+            active: deck === active,
+            off: deck.selected === false,
+          };
+        }),
+        ...WorkbenchUI.outline(active),
+        sheets: window.SheetsUI?.outline(decks),
+      });
+    }, 600);
   }
 
   /* ---- The PDF ---- */

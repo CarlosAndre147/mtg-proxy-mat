@@ -96,3 +96,13 @@ test("the page is read before the styles come, and the start is lit from the fir
   const css = fs.readFileSync(path.join(out, asset("style")), "utf8");
   assert.match(css, /body:not\(\.is-started\) #load-btn:disabled\{opacity:1/);
 });
+
+test("the table has its words in the page, in its language", options, () => {
+  const words = (name) => JSON.parse(page(name).match(/TableSketch\.open\((\{.*?\})\)/)[1]);
+  assert.equal(words("pt")["main.sheets.other"], "{n} folhas");
+  assert.equal(words("index")["main.section.commander"], "Commander");
+  assert.ok(words("ru")["main.cards.few"]);
+  for (const name of ["index", "pt", "ru", "ja", "de"])
+    for (const key of ["main.section.main", "workbench.filter.all", "workspace.inPdf", "sheets.caption"])
+      assert.ok(words(name)[key], `${name}: ${key}`);
+});

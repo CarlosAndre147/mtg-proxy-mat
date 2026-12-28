@@ -94,19 +94,28 @@ window.WorkbenchUI = (() => {
   }
   // How many cards of each kind there are and, for a kind that does not all go
   // in the PDF, how many of them do: "Lands 0/36".
-  function kindsOf(items) {
+  function kindsOf(items, { isIn = (c) => included.has(c), waiting } = {}) {
     // Lands left out when the deck was opened wait without an image.
-    const waiting = SessionUI.activeDeck()?.deferredEntries || [];
+    waiting ||= SessionUI.activeDeck()?.deferredEntries || [];
     return ["all", "deck", "lands", ...boards]
       .map((key) => {
         const here = items.filter((c) => inCategory(c, key)),
           name = t("workbench.filter." + key);
         if (key === "all")
-          return { key, shown: true, text: `${name} ${count(here)}`, label: "" };
-        const n = count(here.filter((c) => included.has(c))),
+          return {
+            key,
+            n: count(here),
+            total: count(here),
+            shown: true,
+            text: `${name} ${count(here) || ""}`.trim(),
+            label: "",
+          };
+        const n = count(here.filter(isIn)),
           total = count(here) + count(waiting.filter((c) => inCategory(c, key)));
         return {
           key,
+          n,
+          total,
           shown: here.length > 0,
           text: `${name} ${n === total ? total : `${n}/${total}`}`,
           label:
@@ -115,8 +124,23 @@ window.WorkbenchUI = (() => {
       })
       .filter((kind) => kind.shown);
   }
-  function filters(items) {
-    const kinds = kindsOf(items);
+  // A deck on its way: what the bar will offer once its cards are here.
+  function expect(items) {
+    filters(items, kindsOf(items, { isIn: (c) => !boards.includes(c.section), waiting: [] }));
+  }
+  // The open deck in numbers, for the next time the table is drawn (table-sketch.js).
+  function outline(deck) {
+    return {
+      kinds: kindsOf(deck.cards).map(({ key, n, total }) => [key, n, total]),
+      groups: groups(deck.cards).map(({ key, cards }) => [
+        key,
+        count(cards),
+        cards.length,
+        cards.filter((c) => c.rotated).length,
+      ]),
+    };
+  }
+  function filters(items, kinds = kindsOf(items)) {
     if (!kinds.some(({ key }) => key === category)) category = "all";
     const wrap = $("card-filters"),
       select = $("card-filter-select"),
@@ -406,6 +430,8 @@ window.WorkbenchUI = (() => {
     prepare,
     filter,
     groups,
+    expect,
+    outline,
     filters,
     render,
     isPrinted: (card) => included.has(card),

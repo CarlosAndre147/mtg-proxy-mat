@@ -42,7 +42,9 @@
   function hold(since) {
     const isRead =
       document.readyState !== "loading" ||
-      !!document.querySelector("[data-first-screen]") ||
+      !!document.querySelector(
+        root.dataset.view === "table" ? "[data-table-screen]" : "[data-first-screen]",
+      ) ||
       performance.now() - since > LONGEST;
     root.classList.toggle("is-held", !isRead);
     if (!isRead) requestAnimationFrame(() => hold(since));
