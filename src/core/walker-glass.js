@@ -24,23 +24,36 @@
     FLAG = 582,
     FEET_ROWS = 70;
   // How much of the art each glass hides: white at 70 and at 60 percent.
-  const LIGHT = 0.7,
-    DARK = 0.6,
-    WHITE = [253, 253, 254];
+  const HIDES = { light: 0.7, dark: 0.6 },
+    WHITE = [253, 253, 254],
+    // Until 2014 it hid less, and the light one not the same on every card.
+    HID = { light: 0.57, dark: 0.41, least: 0.54, most: 0.7 };
   // Where the colons end, in parts of the width of the card.
   const COLON = 0.1735;
   // Where the glass begins in its pictures.
   const EDGES = {
-    left: 80.72,
-    right: { short: 620.6, tall: 619.67 },
-    top: { short: 587.57, tall: 524.25 },
-    bottom: 855.75,
+    left: { short: 80.72, tall: 80.72, old: 87.9 },
+    right: { short: 620.6, tall: 619.67, old: 613.36 },
+    top: { short: 587.57, tall: 524.25, old: 599.1 },
+    bottom: { short: 855.75, tall: 855.75, old: 850.7 },
   };
+  // The rows the shield of the loyalty takes, the first where the frame is beside it, the column
+  // where it begins and the last one before the frame. From `under` its corner on it begins later.
+  const LOYAL = {
+    short: { rows: [800, 823], columns: [545, 613], under: [864, 545] },
+    tall: { rows: [800, 823], columns: [545, 613], under: [864, 545] },
+    old: { rows: [815, 829], columns: [538, 606], under: [847, 548] },
+  };
+  // How much of the soft edge of the line around the glass belongs to it.
+  const SOFT = { short: 0.8, tall: 0.8, old: 0.55 };
+  // How close to that line the letters come.
+  const MARGIN = { short: 2, tall: 2, old: 1.2 };
   const shapeOf = (cost) => (/^[+＋]/.test(cost) ? "up" : /^[0-9０-９XxＸ]/.test(cost) ? "level" : "down");
 
   // The glass of the card, with the foot that has its line on the scan. `flagged` for a card
-  // that says its other side in a corner, and `sided` for one that turns.
-  function glassOn(light, { glass, parts }, { dx, dy, sx, sy }, { flagged, sided }) {
+  // that says its other side in a corner, and `sided` for one that turns. The frame of 2003 has
+  // each of its feet in a picture of the glass, that is `alone`.
+  function glassOn(light, { glass, parts }, { dx, dy, sx, sy }, { flagged, sided, alone }) {
     const read = (x, y) => light[clamp(Math.round(y * sy + dy), 0, HEIGHT - 1) * WIDTH + Math.round(x * sx + dx)],
       strip = (own, first, put) => {
         for (let i = 0; i < FEET_ROWS * WIDTH; i++)
@@ -52,7 +65,7 @@
     for (let y = 836; y < 850; y += 2) for (let x = 562; x < 574; x += 2) black += read(x, y) < 70 ? 1 : 0;
     const loyal = black > 28 || !sided;
     let best = null;
-    for (const name of loyal ? ["stamp", "flat", ...(sided ? ["round"] : [])] : ["bare"]) {
+    for (const name of alone ? ["stamp"] : loyal ? ["stamp", "flat", ...(sided ? ["round"] : [])] : ["bare"]) {
       const own = name === "stamp" ? glass.slice() : strip(glass.slice(), FEET[name], (value) => value);
       const edges = [];
       for (let x = flagged ? 330 : 100; x < 530; x += 2) {
@@ -103,7 +116,7 @@
         // The line is just outside, and is as wide as two pixels.
         line = profile.indexOf(Math.min(...profile.slice(4, 32)), 4),
         // Its soft edge belongs to it, or it would come out thinner than printed.
-        clear = profile[line] + (open - profile[line]) * 0.8;
+        clear = profile[line] + (open - profile[line]) * SOFT[kind];
       if (open - profile[line] < 60) return null;
       for (let n = line; n < steps - 1; n++)
         if (profile[n] < clear && profile[n + 1] >= clear) {
@@ -129,7 +142,7 @@
     return {
       left: sideOf(
         rows.filter((y) => shields.every((middle) => Math.abs(y - middle) > 32)),
-        EDGES.left,
+        EDGES.left[kind],
         1,
         across,
       ),
@@ -146,8 +159,8 @@
       const more = (two - one) / (to - from);
       return [size * (1 + more), start + size * (one - from * more)];
     };
-    const [width, x] = along(sx, dx, [EDGES.left, EDGES.right[kind]], [left ?? 0, right ?? 0]),
-      [height, y] = along(sy, dy, [EDGES.top[kind], EDGES.bottom], [top ?? 0, bottom ?? 0]);
+    const [width, x] = along(sx, dx, [EDGES.left[kind], EDGES.right[kind]], [left ?? 0, right ?? 0]),
+      [height, y] = along(sy, dy, [EDGES.top[kind], EDGES.bottom[kind]], [top ?? 0, bottom ?? 0]);
     return { dx: x, dy: y, sx: width, sy: height };
   }
 
@@ -342,9 +355,33 @@
     return out;
   }
 
+  // How much the light glass hides on an old card, from how the same art looks through both,
+  // beside the edges between them.
+  function hidesOn(light, tears, bright, { dx, dy, sx, sy }) {
+    const shares = [],
+      half = (values) => values.sort((a, b) => a - b)[values.length >> 1],
+      // Neither letters nor the outlines of the art.
+      even = (values) => values[Math.floor(values.length * 0.95)] - values[Math.floor(values.length * 0.05)] < 30;
+    for (const { at } of tears)
+      for (let x = 130; x < 604; x += 4) {
+        const sides = [[], []];
+        for (let y = at - 15; y <= at + 15; y++)
+          for (let a = -3; a <= 3; a++) {
+            const share = bright[y * WIDTH + x + a],
+              own = light[Math.round(y * sy + dy) * WIDTH + Math.round((x + a) * sx + dx)];
+            if (share > 0.99) sides[0].push(own);
+            else if (share < 0.01) sides[1].push(own);
+          }
+        if (sides.some((side) => side.length < 30)) continue;
+        const [over, under] = sides.map(half);
+        if (sides.every(even) && over > 110 && under > 95 && under < 225) shares.push((253 - over) / (253 - under));
+      }
+    return shares.length < 30 ? HID : { ...HID, light: clamp(1 - (1 - HID.dark) * half(shares), HID.least, HID.most) };
+  }
+
   // Whether the glass of this scan lets more of the art through than the one made here, so that
   // dark art would be taken for letters.
-  function tooDark(light, pane, shade, bright, { dx, dy, sx, sy }) {
+  function tooDark(light, pane, shade, bright, hides, { dx, dy, sx, sy }) {
     const letters = widen(
       Uint8Array.from(light, (value) => (value < 95 ? 1 : 0)),
       WIDTH,
@@ -359,7 +396,7 @@
           at = Math.round(y * sy + dy) * WIDTH + Math.round(x * sx + dx);
         if (pane[i] < 253 || shade[i] || letters[at]) continue;
         all++;
-        if (light[at] < (DARK + (LIGHT - DARK) * bright[i]) * 253 - 20) dark++;
+        if (light[at] < (hides.dark + (hides.light - hides.dark) * bright[i]) * 253 - 20) dark++;
       }
     return dark > all * 0.04;
   }
@@ -372,14 +409,14 @@
     kind,
     { glass, parts },
     frame,
-    { flagged = false, sided = false, faded = false, symbols = {} } = {},
+    { flagged = false, sided = false, bare = false, faded = false, symbols = {} } = {},
   ) {
     const light = lightOf(data, WIDTH * HEIGHT),
       groups = WalkerScan.groupsOf(text),
       costs = groups.map((group) => group.cost).filter(Boolean),
       near = shieldsOn(light, costs, parts, kind, frame);
     if (!near?.length) return null;
-    const foot = glassOn(light, { glass, parts }, frame, { flagged, sided }),
+    const foot = glassOn(light, { glass, parts }, frame, { flagged, sided, alone: kind === "old" }),
       place = settled(frame, kind, edgesOn(light, kind, foot, frame, near)),
       shields = shieldsOn(light, costs, parts, kind, place);
     if (!shields) return null;
@@ -389,7 +426,14 @@
       solid = new Uint8Array(WIDTH * HEIGHT),
       rims = new Uint8Array(WIDTH * HEIGHT);
     // The rim of the loyalty shield, that hides a corner of the glass.
-    for (let y = 800; y < 864; y++) rims.fill(255, y * WIDTH + 545, y * WIDTH + (y < 823 ? 613 : 640));
+    const {
+      rows: [first, beside],
+      columns: [from, to],
+      under,
+    } = LOYAL[kind];
+    if (kind !== "old" || !bare)
+      for (let y = first; y < 864; y++)
+        rims.fill(255, y * WIDTH + (y < under[0] ? from : under[1]), y * WIDTH + (y < beside ? to : 640));
     shields.forEach((y, n) => {
       const first = SHIELDS[shapeOf(costs[n])];
       for (let j = 0; j < SHIELD.half * 2; j++)
@@ -403,11 +447,14 @@
         }
     });
     const rows = WalkerScan.rowsOf(groups, shields, KINDS[kind].box, 850),
-      bright = lightGlass(tears, parts);
-    if (tooDark(light, pane, shade, bright, place)) return null;
+      bright = lightGlass(tears, parts),
+      hides = kind === "old" ? hidesOn(light, tears, bright, place) : HIDES;
+    if (tooDark(light, pane, shade, bright, hides, place)) return null;
     return {
       groups,
       faded,
+      hides,
+      margin: MARGIN[kind],
       shields,
       tears,
       foot: foot.name,
@@ -430,8 +477,9 @@
       pane = lay(box.pane),
       shade = lay(box.shade),
       bright = lay(box.light),
-      scale = W / WIDTH;
-    const ink = inkOf(data, W, H, pane, shade, bright, scale, box.faded),
+      scale = W / WIDTH,
+      { light: most, dark: least } = box.hides ?? HIDES;
+    const ink = inkOf(data, W, H, pane, shade, bright, scale, box),
       shields = lay(box.rims);
     seal(data, W, H, pane, scale, shields);
     const rims = rimsOf(data, W, H, pane, Math.ceil(2 * scale), shields);
@@ -455,7 +503,7 @@
       const p = i * 4;
       if (art[i] > 0) data[p + 3] = Math.round(255 * (1 - art[i]));
       if (pane[i] < 0.004) continue;
-      const hides = DARK + (LIGHT - DARK) * bright[i],
+      const hides = least + (most - least) * bright[i],
         sign = solid[i] || 0,
         // The middle of a stroke stays as it is, as no ink is as dark all over.
         core = clamp((ink.amount[i] - 0.8) / 0.1, 0, 1),
@@ -610,8 +658,9 @@
 
   // How much of each pixel of the glass is a letter. Behind the glass even black is a light
   // grey, so what is darker is ink, and its soft edge goes from the glass around it.
-  function inkOf(data, W, H, pane, shade, bright, scale, faded) {
+  function inkOf(data, W, H, pane, shade, bright, scale, { faded, hides, margin = 2 }) {
     const size = W * H,
+      { light: most, dark: least } = hides ?? HIDES,
       light = new Float32Array(size),
       amount = new Float32Array(size),
       core = new Uint8Array(size),
@@ -620,13 +669,13 @@
         Uint8Array.from(pane, (value) => (value > 0.97 ? 0 : 1)),
         W,
         H,
-        Math.round(2 * scale),
+        Math.round(margin * scale),
       ),
       dark = [];
     for (let i = 0; i < size; i++) {
       if (pane[i] < 0.5) continue;
       light[i] = lightAt(data, i * 4) / Math.max(0.3, 1 - shade[i]);
-      const black = (DARK + (LIGHT - DARK) * bright[i]) * 253;
+      const black = (least + (most - least) * bright[i]) * 253;
       // The shadow of a shield is never just as wide as the usual one.
       if (light[i] < black - 22 - 90 * Math.min(1, shade[i] * 8) && shade[i] < 0.3 && !border[i]) {
         core[i] = 1;
@@ -639,7 +688,7 @@
       colour = [0, 1, 2].map((k) => (dark.length ? middle(deep.map((i) => data[i * 4 + k])) : 25)),
       black = 0.299 * colour[0] + 0.587 * colour[1] + 0.114 * colour[2];
     // A grain of dark art is not as dark as the ink in any of its pixels.
-    const weak = black + (DARK * 253 - black) * 0.6;
+    const weak = black + (least * 253 - black) * 0.6;
     dropBlots(core, light, W, H, weak, scale);
     dropGrains(core, light, W, weak, scale);
     if (faded && black > PALE)
@@ -671,5 +720,5 @@
     return { amount, colour };
   }
 
-  return { SIDE, HIDES: { light: LIGHT, dark: DARK }, readBox, cut };
+  return { SIDE, HIDES, readBox, cut };
 });

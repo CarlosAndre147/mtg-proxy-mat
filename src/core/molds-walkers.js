@@ -31,6 +31,9 @@
       OPEN_OTHER_PRINTS.has(`${print.set} ${print.collector_number}${side}`),
     );
 
+  // Scans of the frame of 2003 with letters too faint to be told from the art behind the glass.
+  const FAINT = new Set(["ths 209 pt", "jou 145 de"]);
+
   function of(print, face) {
     if (isOpen(print))
       return print.frame === "2015" &&
@@ -46,14 +49,17 @@
         !isOther(print, face)
         ? [NAME]
         : [];
-    return print.frame === "2015" &&
+    return /^20(15|03)$/.test(print.frame) &&
       print.border_color === "black" &&
+      // The art shows through all of this one.
+      !(print.frame === "2003" && !(face.colors || print.colors)?.length) &&
       /^(normal|transform|modal_dfc)$/.test(print.layout || "normal") &&
       /\bPlaneswalker\b/.test(face.type_line || print.type_line || "") &&
       !print.full_art &&
       !print.textless &&
       !print.frame_effects?.some((effect) => OTHER.test(effect)) &&
-      !OTHER_SETS.has(print.set)
+      !OTHER_SETS.has(print.set) &&
+      !FAINT.has(`${print.set} ${print.collector_number} ${print.lang}`)
       ? [NAME]
       : [];
   }
@@ -66,19 +72,32 @@
       true: listed(
         "2x2 333|2x2 573|2xm 333|afr 283|blc 97|bro 293|dmu 374|ecl 284|eld 272|eoe 287|fra 308|fra 309|iko 278",
         "m21 282|med GR2|med GR5|med WS7|mom 320|neo 303|neo 305|neo 306|rvr 445|sld 400|slp 55|snc 282|snc 283|spg 14",
-        "znr 283",
+        "znr 283|ddh 42",
       ),
-      false: listed("blc 73|clb 364|frc 1|med GR1|mid 278|sld 1699|tdm 382|znr 281"),
+      false: listed(
+        "blc 73|clb 364|frc 1|med GR1|mid 278|sld 1699|tdm 382|znr 281",
+        // And those of the frame of 2003.
+        "ddm 1|zen 120|gtc 13|som 94|ddi 44|dka 142|ddk 1|m14 132|roe 21|isd 181|plst ISD-181|mbs 97|m14 102|m13 97",
+        "som 135|ddf 1|dd2 34|ddh 1",
+      ),
     },
-    type: { true: listed("slp 42|sld 1184|sld 1421|sld 1421★"), false: listed("afr 283") },
+    type: { true: listed("slp 42|sld 1184|sld 1421|sld 1421★"), false: listed("afr 283|dd2 34") },
   };
-  function hiddenOn(print) {
+  // Art over the title that is as light or as dark as the bar, on a card of 672 x 936.
+  const SPOTS = {
+    "ddh 1": [[311, 58, 400, 90]],
+    "m14 132": [[208, 73, 236, 90]],
+    "isd 181:1": [[233, 74, 270, 95]],
+    "plst ISD-181:1": [[233, 74, 270, 95]],
+  };
+  function hiddenOn(print, side = 0) {
     if ((print.lang || "en") !== "en") return {};
     const id = `${print.set} ${print.collector_number}`,
       known = {};
     for (const part of ["name", "type"])
       for (const answer of [true, false]) if (HIDDEN[part][answer].has(id)) known[part] = answer;
-    return known;
+    const spots = SPOTS[side ? `${id}:${side}` : id];
+    return spots ? { ...known, spots } : known;
   }
 
   // The type line as it is printed: they are legendary since Ixalan, and the cards before it

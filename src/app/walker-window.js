@@ -34,13 +34,13 @@ const openShapes = async (kind) => {
 };
 
 // The clean frame of a card of these colours in one of its two shapes, with what goes with it.
-async function walkerFrame(kind, colours, compleated, open) {
+async function walkerFrame(kind, colours, compleated, open, side = "") {
   const { rows } = WalkerFrame.KINDS[kind],
     [mask, glass, gold, parts, shapes, veins, ...pictures] = await Promise.all([
       moldLayer(`walker-${kind}`),
-      moldLayer(`glass-walker-${kind}`),
+      moldLayer(`glass-walker-${kind}${side}`),
       moldLayer(`gold-walker-${kind}`),
-      moldLayer("walker-parts"),
+      moldLayer(kind === "old" ? "walker-parts-old" : "walker-parts"),
       open && openShapes(kind),
       compleated && colourPicture("walker-tall-veins", rows),
       ...colours.map((colour) => colourPicture(`walker-${kind}-${colour}`, rows)),
@@ -53,6 +53,7 @@ async function walkerFrame(kind, colours, compleated, open) {
       colours,
       gold,
       veins && Uint8Array.from({ length: veins.length / 4 }, (_, i) => veins[i * 4]),
+      kind,
     ),
   };
 }
@@ -119,14 +120,16 @@ async function walkerOnFrame(scan, entry, print, side) {
     translated = printNeedsOverlay(asSide(entry, side)) && entry.overlayTexts?.[side]?.type,
     type = translated || WalkerMolds.typeOn(print, side, source.about.type),
     open = WalkerMolds.isOpen(print),
+    old = print.frame === "2003",
     colours = WalkerFrame.coloursOf(print, side),
     dotted = !!side && !mana.length && !!(face.color_indicator || face.colors)?.length,
     pixels = pixelsOf(scan, WalkerScan.WIDTH, WalkerScan.HEIGHT),
     [frames, symbols, drawings] = await Promise.all([
       Promise.all(
-        [["short"], ["tall"], ...(/^Compleated\b/.test(english) ? [["tall", true]] : [])].map(([kind, compleated]) =>
-          walkerFrame(kind, colours, compleated, open),
-        ),
+        (old
+          ? [["old", false, print.layout === "transform" ? (side ? "-back" : "-front") : ""]]
+          : [["short"], ["tall"], ...(/^Compleated\b/.test(english) ? [["tall", true]] : [])]
+        ).map(([kind, compleated, turned]) => walkerFrame(kind, colours, compleated, open, turned)),
       ),
       walkerSymbols(english, WalkerGlass.SIDE, source.tap),
       walkerSymbols(cost, WalkerFrame.DRAWN),
@@ -137,21 +140,25 @@ async function walkerOnFrame(scan, entry, print, side) {
     const place = WalkerFrame.find(pixels, frame.picture, frame.kind, frame.layers);
     if (!(best?.place.score >= place.score)) best = { ...frame, place };
   }
-  const { kind, layers, picture, place } = best,
+  const { kind, layers, place } = best,
+    picture = old ? WalkerFrame.toned(pixels, best.picture, kind, layers, place) : best.picture,
     faded = print.image_status === "lowres";
-  // The thin strokes of these writings do not come out of the glass of a small scan.
-  if (place.score < (open ? WALKER_OPEN_SURE : WALKER_SURE) || (faded && source.marks.dense)) return null;
+  // The thin strokes of these writings do not come out of the glass of a small scan, nor any
+  // letter out of the one of 2003, that hides less of the art.
+  if (place.score < (open ? WALKER_OPEN_SURE : WALKER_SURE) || (faded && (old || source.marks.dense))) return null;
   const box = WalkerGlass.readBox(pixels, english, kind, layers, place, {
     flagged: print.layout === "modal_dfc",
     sided: print.layout === "transform",
+    bare: old && !!side,
     faded,
     symbols: Object.fromEntries(
       Object.entries(symbols).map(([code, data]) => [code, WalkerFrame.lightOf(data, WalkerGlass.SIDE ** 2)]),
     ),
   });
   if (!box) return null;
-  const signs = WalkerFrame.signsAt(pixels, place, print.layout),
-    starts = { name: signs.left ? 0.167 : 0.0845, type: dotted ? 0.1225 : 0.0855 },
+  const signs = WalkerFrame.signsAt(pixels, place, print.layout, kind),
+    { words, title, type: lower } = WalkerFrame.KINDS[kind],
+    starts = { name: signs.left ? words.sign : words.name, type: dotted ? words.dot : words.type },
     canvas = document.createElement("canvas"),
     ctx = canvas.getContext("2d"),
     line = type || source.about.type,
@@ -162,12 +169,13 @@ async function walkerOnFrame(scan, entry, print, side) {
       drawings,
       signs,
       dotted,
+      hidden: WalkerMolds.hiddenOn(print, side),
+      outline: best.picture,
     };
   releaseImage(canvas);
   if (open) {
     said.name.drawn = lettersDrawn(name, starts.name, 0.0258);
     said.type.drawn = lettersDrawn(line, starts.type, 0.0225);
-    said.hidden = WalkerMolds.hiddenOn(print);
     said.starts = { name: starts.name * WalkerScan.WIDTH, type: starts.type * WalkerScan.WIDTH };
   }
   const cover = open
@@ -186,7 +194,11 @@ async function walkerOnFrame(scan, entry, print, side) {
     name: WalkerMolds.NAME,
     mold: {},
     place,
-    area: open ? [0, 0, 1, 1] : [column(41), row(90), column(631), row(868)],
+    area: open
+      ? [0, 0, 1, 1]
+      : old
+        ? [column(50), row(91), column(621), row(855)]
+        : [column(41), row(90), column(631), row(868)],
     walker: {
       kind,
       picture,
@@ -200,13 +212,13 @@ async function walkerOnFrame(scan, entry, print, side) {
       words: { name, type },
       // For the words that are written on it, in parts of the card.
       places: {
-        bar: [row(bar), row(bar + 50)],
+        bar: [row(bar), row(bar + (old ? 46 : 50))],
         groups: box.groups,
         middles: box.shields.map((middle) => under(box.place, middle)),
       },
       lines: {
-        name: { base: row(69.7), start: column(starts.name * WIDTH), end: cover.rooms.name / WIDTH },
-        type: { base: row(bar + 37), start: column(starts.type * WIDTH), end: cover.rooms.type / WIDTH },
+        name: { base: row(title.base), start: column(starts.name * WIDTH), end: cover.rooms.name / WIDTH },
+        type: { base: row(bar + lower.base), start: column(starts.type * WIDTH), end: cover.rooms.type / WIDTH },
       },
       ink: `rgb(${cover.ink.join(" ")})`,
     },

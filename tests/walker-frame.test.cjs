@@ -31,13 +31,13 @@ const colour = async (name, rows) => {
 const layersOf = async (kind) => ({
   mask: await layer(`walker-${kind}`),
   glass: await layer(`glass-walker-${kind}`),
-  parts: await layer("walker-parts"),
+  parts: await layer(kind === "old" ? "walker-parts-old" : "walker-parts"),
 });
 const pixel = (data, x, y, width = WIDTH) => [...data.subarray((y * width + x) * 4, (y * width + x) * 4 + 4)];
 
 // A card in this frame: an art of two tones all over, the frame on it, the glass, and a
 // shield with its shadow at each of the `middles`.
-function draw(frame, { mask, glass, parts }, rows, { dx = 0, dy = 0, middles = [], over } = {}) {
+function draw(frame, { mask, glass, parts }, rows, { dx = 0, dy = 0, middles = [], over, hides = 0.7 } = {}) {
   const flat = new Uint8ClampedArray(WIDTH * HEIGHT * 4).fill(255),
     first = 284;
   for (let y = 0; y < HEIGHT; y++)
@@ -46,7 +46,7 @@ function draw(frame, { mask, glass, parts }, rows, { dx = 0, dy = 0, middles = [
         art = y < 865 && x > 40 && x < 632 ? 60 + 50 * Math.sin(x / 17) * Math.sin(y / 23) : 16;
       for (let k = 0; k < 3; k++) {
         const below = art + k * 12,
-          white = (glass[i] / 255) * 0.7;
+          white = (glass[i] / 255) * hides;
         let value = below * (1 - white) + 253 * white;
         // The dark line around the glass.
         if (glass[i] < 128 && y > 580 && y < 862 && x > 76 && x < 625) value = 14;
@@ -93,10 +93,14 @@ test("only the regular frame of the planeswalkers is one of these", () => {
   assert.deepEqual(of(), [WalkerMolds.NAME]);
   assert.deepEqual(of({ frame_effects: ["legendary"] }), [WalkerMolds.NAME]);
   assert.deepEqual(of({ layout: "transform" }), [WalkerMolds.NAME]);
+  assert.deepEqual(of({ frame: "2003" }), [WalkerMolds.NAME]);
   for (const other of [
     { type_line: "Legendary Creature — Test" },
     { border_color: "white" },
-    { frame: "2003" },
+    { frame: "1997" },
+    { frame: "2003", colors: [] },
+    { frame: "2003", frame_effects: ["inverted"] },
+    { frame: "2003", set: "ths", collector_number: "209", lang: "pt" },
     { frame_effects: ["showcase"] },
     { frame_effects: ["inverted"] },
     { set: "cmb1" },
@@ -125,9 +129,11 @@ test("every colour of the frame has its pictures", async () => {
   for (const [kind, { rows }] of Object.entries(WalkerFrame.KINDS)) {
     await layersOf(kind);
     await layer(`gold-walker-${kind}`);
-    for (const name of "wubrgcm") await colour(`walker-${kind}-${name}`, rows);
+    // The only one without a colour in the frame of 2003 has no window.
+    for (const name of kind === "old" ? "wubrgm" : "wubrgcm") await colour(`walker-${kind}-${name}`, rows);
   }
   await colour("walker-tall-veins", WalkerFrame.KINDS.tall.rows);
+  for (const side of ["front", "back"]) await layer(`glass-walker-old-${side}`);
 });
 
 test("a frame of two colours goes from one to the other", async () => {
@@ -144,6 +150,72 @@ test("a frame of two colours goes from one to the other", async () => {
   assert.deepEqual(WalkerFrame.coloursOf({ colors: ["U", "G"] }), ["u", "g", "m"]);
   assert.deepEqual(WalkerFrame.coloursOf({ colors: ["U", "G", "W"] }), ["m"]);
   assert.deepEqual(WalkerFrame.coloursOf({ colors: [] }), ["c"]);
+  // In the frame of 2003 they turn sooner and more slowly, and a back has no gold.
+  const old = WalkerFrame.compose({ g: plain(40), u: plain(200) }, ["g", "u"], null, null, "old");
+  assert.equal(pixel(old, 180, 300)[0], 40);
+  assert.equal(pixel(old, 450, 300)[0], 200);
+  assert.ok(Math.abs(pixel(old, 296, 300)[0] - 120) < 10);
+  const back = { frame: "2003", card_faces: [{ colors: ["G"] }, { colors: ["B", "G"] }] };
+  assert.deepEqual(WalkerFrame.coloursOf(back, 1), ["b", "g"]);
+});
+
+test("opens the window of the frame of 2003, in the colours of its scan", async () => {
+  const kind = "old",
+    { rows } = WalkerFrame.KINDS[kind],
+    layers = await layersOf(kind),
+    frame = await colour(`walker-${kind}-u`, rows),
+    // Printed stronger than most, with a head over the rim and the edge of the bar.
+    strong = frame.map((value, i) => (i % 4 === 3 ? 255 : i % 4 === 2 ? value * 1.1 + 6 : value * 0.85)),
+    data = draw(strong, layers, rows, { middles: [650, 760], over: [420, 76, 480, 140], hides: 0.57 }),
+    place = WalkerFrame.find(data, frame, kind, layers),
+    text = "0: Draw a card.\n0: Scry 2.";
+  assert.ok(place.score > 0.8, `score ${place.score}`);
+  const toned = WalkerFrame.toned(data, frame, kind, layers, place),
+    box = WalkerGlass.readBox(data, text, kind, layers, place),
+    words = { name: { end: 300, tails: [] }, type: { end: 380, tails: [] }, outline: frame };
+  // A rim, a side and the stone beside the window.
+  for (const [x, y] of [
+    [200, 89],
+    [49, 300],
+    [33, 420],
+  ])
+    pixel(toned, x, y)
+      .slice(0, 3)
+      .forEach((value, k) => {
+        const own = pixel(strong, x, y);
+        assert.ok(Math.abs(value - own[k]) < 9, `${pixel(toned, x, y)} for ${own}`);
+      });
+  assert.ok(box, "the glass is not told");
+  const cover = WalkerFrame.coverOf(data, toned, kind, layers, place, { ...words, shields: box.shields });
+  assert.deepEqual(cover.again, { name: false, type: false });
+  WalkerFrame.mend(data, WIDTH, HEIGHT, toned, kind, place, cover);
+  for (const y of [79, 83, 86, 89, 91]) {
+    const [own, clean] = [pixel(data, 450, y), pixel(strong, 450, y)];
+    own.slice(0, 3).forEach((value, k) => assert.ok(Math.abs(value - clean[k]) < 24, `row ${y}: ${own} for ${clean}`));
+  }
+  WalkerGlass.cut(data, WIDTH, HEIGHT, layers, place, box);
+  assert.equal(pixel(data, 330, 300)[3], 0);
+  // It hides less of the picture than the one of today.
+  const pane = pixel(data, 400, 640);
+  assert.ok(pane[3] > 125 && pane[3] < 165, `glass ${pane}`);
+});
+
+test("a name known to be whole stays, and art no scan tells from the bar goes", async () => {
+  const kind = "old",
+    { rows } = WalkerFrame.KINDS[kind],
+    layers = await layersOf(kind),
+    frame = await colour(`walker-${kind}-u`, rows),
+    data = draw(frame, layers, rows, { middles: [650, 760], over: [200, 60, 280, 140] }),
+    place = WalkerFrame.find(data, frame, kind, layers),
+    words = { name: { end: 300, tails: [] }, type: { end: 380, tails: [] } },
+    read = (hidden) => WalkerFrame.coverOf(data, frame, kind, layers, place, { ...words, hidden });
+  assert.equal(read({}).again.name, true);
+  const kept = read({ name: false });
+  assert.equal(kept.again.name, false);
+  assert.ok(kept.cover[66 * WIDTH + 240] < 0.05, "a letter is painted over");
+  assert.ok(kept.cover[78 * WIDTH + 240] > 0.95, "the art is still there");
+  assert.equal(read({ name: true }).again.name, true);
+  assert.ok(read({ spots: [[400, 60, 420, 70]] }).cover[65 * WIDTH + 410] > 0.95);
 });
 
 test("finds the frame, makes it whole and opens the window behind the glass", async () => {
