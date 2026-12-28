@@ -823,7 +823,7 @@ ${urls
   ];
   emit(
     "robots.txt",
-    `User-agent: *\nAllow: /api/decks$\nDisallow: /api/\n\n${bots.map((bot) => `User-agent: ${bot}`).join("\n")}\nAllow: /\nAllow: /api/decks$\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`,
+    `User-agent: *\nAllow: /api/decks?format=commander$\nDisallow: /api/\n\n${bots.map((bot) => `User-agent: ${bot}`).join("\n")}\nAllow: /\nAllow: /api/decks?format=commander$\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`,
   );
   emit(`${INDEXNOW}.txt`, INDEXNOW);
   // Lets the server tell what changed and ping search engines (server/indexnow.cjs).

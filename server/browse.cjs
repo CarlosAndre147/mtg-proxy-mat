@@ -62,7 +62,8 @@ const FIELDS = {
   format: (value) => (formatOf.has(value) ? value : refuse()),
   theme: among(THEMES),
   companion: among(COMPANIONS),
-  bracket: range(1, 5),
+  bracket: (value) =>
+    /^[1-5]{1,5}$/.test(value) && new Set(value).size === value.length ? [...value].map(Number).sort() : refuse(),
   size: range(1, 1000),
   sort: (value) => (value === "views" || value === "updated" ? value : refuse()),
   from: (value) => (/^\d{1,4}(-\d{1,4}){0,4}$/.test(value) ? value.split("-").map(Number) : refuse()),
@@ -81,7 +82,7 @@ function readFilters(query) {
 }
 
 /* The lists to read at Archidekt for some filters. More than one is put together by
- * the order of the page: a range of brackets is one list for each. `within` is a list
+ * the order of the page: each bracket is a list of its own. `within` is a list
  * where the decks also have to be, and `keep` what only the answer can tell. */
 function planOf(filters, identity) {
   const base = {
@@ -110,10 +111,7 @@ function planOf(filters, identity) {
   }
   if (filters.card || filters.partner) base.cardName = filters.card || filters.partner;
 
-  const [low, high] = filters.bracket || [];
-  const lists = low
-    ? Array.from({ length: high - low + 1 }, (_, i) => ({ ...base, edhBracket: String(low + i) }))
-    : [base];
+  const lists = filters.bracket ? filters.bracket.map((n) => ({ ...base, edhBracket: String(n) })) : [base];
   return { lists, within, keep };
 }
 const pathOf = (list, page) => {
@@ -393,7 +391,7 @@ const LIKELY = [
     .slice(0, 30)
     .map((theme) => ({ theme })),
   ...SOUGHT.map((commander) => ({ commander })),
-  ...[1, 2, 3, 4, 5].map((n) => ({ bracket: [n, n] })),
+  ...[1, 2, 3, 4, 5].map((n) => ({ bracket: [n] })),
 ];
 
 const KEPT = 30 * DAY;

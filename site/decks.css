@@ -147,6 +147,7 @@
 .deck-field > :is(label, legend) {
   display: block;
   padding: 0 0 7px;
+  color: var(--text);
   font-size: 14px;
   font-weight: 700;
 }
@@ -187,7 +188,6 @@
   margin-top: 9px;
   color: var(--muted);
 }
-/* A ruler of five: one of them, or from one to another. */
 .deck-brackets > div {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -205,9 +205,6 @@
 }
 .deck-brackets button + button {
   border-left: 1px solid var(--line);
-}
-.deck-brackets button[aria-pressed="true"]:not(.is-first) {
-  border-left-color: transparent;
 }
 .deck-brackets button:active:not(:disabled) {
   transform: none;
@@ -229,6 +226,7 @@
 }
 .deck-size > label {
   padding: 0;
+  color: var(--muted);
   font-weight: 400;
 }
 .deck-size span {
