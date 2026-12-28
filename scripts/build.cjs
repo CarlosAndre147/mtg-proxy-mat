@@ -173,6 +173,10 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     )
       emit(file, read(file));
 
+  if (fs.existsSync(path.join(root, "img/molds")))
+    for (const file of fs.readdirSync(path.join(root, "img/molds")))
+      emit(`img/molds/${file}`, read(`img/molds/${file}`));
+
   for (const file of ["precons-index.json", "precons-signatures.json"])
     emit(`data/${file}`, read(`data/${file}`));
   for (const file of fs.readdirSync(path.join(root, "data", "precons")))

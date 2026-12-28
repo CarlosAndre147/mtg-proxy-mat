@@ -154,7 +154,7 @@ function clearWalker(bitmap, places, { name, type, text }, printed, { print, sid
 // them, or null when the text has no place of its own on this scan. `printed` has the
 // words on it, and what `words` does not have stays. `memo` as in paintWords.
 function paintWalker(bitmap, words, printed, about) {
-  const { print, side = 0, mana = 0, own = false, memo } = about,
+  const { print, side = 0, mana = 0, own = false, memo, finish } = about,
     find = () => walkerOnScan(bitmap, printed.text),
     places = memo ? memo.get("places", find) : find(),
     texts = places && walkerTexts(places.groups, words.text ?? printed.text, own);
@@ -165,7 +165,11 @@ function paintWalker(bitmap, words, printed, about) {
       text: !own || words.text !== undefined,
     },
     key = JSON.stringify(changed),
-    clear = () => clearWalker(bitmap, places, changed, printed, { ...about, side, mana }),
+    clear = () => {
+      const bare = clearWalker(bitmap, places, changed, printed, { ...about, side, mana });
+      finish?.(bare.canvas);
+      return bare;
+    },
     bare = memo ? memo.get(key, clear) : clear(),
     canvas = memo ? turnedCanvas(bare.canvas, 0, bare.canvas.width, bare.canvas.height) : bare.canvas,
     ctx = canvas.getContext("2d", { willReadFrequently: true });
