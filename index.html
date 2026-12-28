@@ -181,7 +181,10 @@
       // knew. The account and the session only correct it.
       try {
         const initial = localStorage.getItem("proxy-mat-account"),
-          decks = Number(localStorage.getItem("proxy-mat-has-decks")),
+          // A precon that comes from its page already counts as one.
+          decks =
+            Number(localStorage.getItem("proxy-mat-has-decks")) +
+            /[#&]precon=/.test(location.hash),
           enter = document.querySelector('[data-account="enter"]'),
           account = document.getElementById("account-open");
         enter.hidden = !!initial;
@@ -289,6 +292,12 @@
         <button type="button" data-privacy-choice popovertarget="session-tools-menu" popovertargetaction="hide" data-i18n="privacy.choice">Cookies</button>
       </div>
     </div>
+    <!-- The table is drawn as it was left, each part as soon as it is here. The words
+         come from the build (site/generate.cjs). -->
+    <script data-inline src="src/ui/table-sketch.js"></script>
+    <script>
+      TableSketch.open({});
+    </script>
     <main class="workspace">
       <aside class="deck-sidebar" aria-label="Decks">
         <div id="session-decks"></div>
@@ -300,6 +309,9 @@
           </button>
         </div>
       </aside>
+      <script>
+        TableSketch.drawDecks();
+      </script>
       <section class="review-workspace" aria-label="Cards">
         <header class="home-only home-head">
           <h1 data-site="home.title">Print Magic proxies at real card size</h1>
@@ -585,22 +597,6 @@
             Slots.watch();
           </script>
         </div>
-        <section id="deck-ghost" aria-hidden="true">
-          <div class="deck-bar">
-            <h2 id="ghost-name" role="heading" aria-level="1"></h2>
-            <div class="segmented deck-view">
-              <button type="button" aria-pressed="true" disabled data-i18n="sheets.cards">
-                Cards</button
-              ><button type="button" disabled data-i18n="sheets.sheets">
-                Sheets</button
-              ><button type="button" disabled data-i18n="hist.tab">
-                History
-              </button>
-            </div>
-            <input class="ghost-field" disabled />
-          </div>
-          <div id="ghost-grid"></div>
-        </section>
         <section id="deck-section" class="hidden">
           <div class="deck-bar">
             <h2 id="deck-name" role="heading" aria-level="1"></h2>
@@ -974,6 +970,13 @@
             <ol id="history-events" class="history-events"></ol>
           </section>
         </section>
+        <!-- The places of a deck on its way, under the bar of the table. -->
+        <section id="deck-ghost" aria-hidden="true">
+          <div id="ghost-grid"></div>
+        </section>
+        <script>
+          TableSketch.drawCards();
+        </script>
       </section>
       <aside
         id="print-panel"
@@ -1048,7 +1051,7 @@
             ><span data-i18n="print.cutlines">Cut lines</span
             ><input type="checkbox" id="print-cutlines" checked
           /></label>
-          <label class="print-row dfc-print-option" for="print-dfc"
+          <label class="print-row dfc-print-option" hidden for="print-dfc"
             ><span data-i18n="main.bothFaces">Print both faces</span
             ><input type="checkbox" id="print-dfc" checked
           /></label>
@@ -1201,6 +1204,9 @@
         </div>
       </div>
     </main>
+    <script data-table-screen>
+      TableSketch.drawPaper();
+    </script>
     <footer id="site-footer" class="home-only"></footer>
     <!-- Also on the other pages of the site (site/generate.cjs). -->
     <section id="privacy-notice" tabindex="-1" data-i18n-aria="privacy.page" hidden>

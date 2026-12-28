@@ -436,6 +436,18 @@ function coverSource(root, emit) {
   };
 }
 
+// What the table says before its decks are read (src/ui/table-sketch.js).
+function tableWords(STRINGS, lang) {
+  const isWord = /^(main\.(section|cards|sheets)\.\w+|workbench\.filter\.\w+|workspace\.inPdf|sheets\.caption)$/;
+  return JSON.stringify(
+    Object.fromEntries(
+      Object.keys({ ...STRINGS.en, ...STRINGS[lang] })
+        .filter((key) => isWord.test(key))
+        .map((key) => [key, STRINGS[lang][key] ?? STRINGS.en[key]]),
+    ),
+  ).replaceAll("<", "\\u003c");
+}
+
 // The start page is the app itself, already in the language, with the new precons below.
 function emitStartPages({ emit, html, STRINGS, decks, cover, locales, record }) {
   for (const lang of LANGS) {
@@ -480,6 +492,7 @@ function emitStartPages({ emit, html, STRINGS, decks, cover, locales, record }) 
       )
       .replace(/[ \t]*<link\s+rel="icon"[^>]*data:[^>]*>\r?\n/, "")
       .replace(/(<ul id="home-precons"[^>]*>)\s*(<\/ul>)/, (_, a, b) => a + covers + b)
+      .replace("TableSketch.open({})", () => `TableSketch.open(${tableWords(STRINGS, lang)})`)
       // Only English, the address without a language, sends visitors to their own.
       .replace(/[ \t]*<script data-choose-language>[\s\S]*?<\/script>\r?\n/, (tag) =>
         lang === "en"

@@ -502,12 +502,6 @@
     bottom: 5px;
     left: 5px;
   }
-  body.is-opening #status {
-    top: 52px;
-  }
-  .session-deck.is-ghost {
-    display: flex;
-  }
   .notice {
     padding: 8px 8px 8px 12px;
   }

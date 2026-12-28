@@ -290,6 +290,18 @@ window.SheetsUI = (() => {
       shownDeck = active.id;
     }
   }
+  // The first sheets in numbers, for the next time the table is drawn (table-sketch.js).
+  function outline(decks) {
+    if (mode !== "sheets") return null;
+    const options = SessionUI.options(),
+      g = C.layout(options.paper, options.size),
+      pages = C.buildPages(decks, options);
+    return {
+      layout: [g.w, g.h, g.cw, g.ch, g.cols, g.marginX, g.marginY],
+      filled: pages.slice(0, 6).map((page) => page.length),
+      total: pages.length,
+    };
+  }
   const slotOf = (card) =>
     [...view.querySelectorAll(".pdf-slot")].find(
       (place) => slots.get(place)?.card === card,
@@ -382,5 +394,5 @@ window.SheetsUI = (() => {
     }
     paper.remove();
   }
-  return { render, mode: () => mode, show: setMode, sketch, picture, discard };
+  return { render, outline, mode: () => mode, show: setMode, sketch, picture, discard };
 })();
