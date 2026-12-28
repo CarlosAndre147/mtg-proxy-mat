@@ -1,5 +1,7 @@
 const { test } = require("node:test"),
-  assert = require("node:assert/strict");
+  assert = require("node:assert/strict"),
+  fs = require("node:fs"),
+  path = require("node:path");
 const { read } = require("../src/core/archidekt-deck.js");
 
 const card = (name, categories, extra = {}) => ({
@@ -64,4 +66,28 @@ test("the printing, and what the front of a card says", () => {
   assert.deepEqual([plain.type, plain.colors, plain.value, plain.back], ["Creature", "g", 2, false]);
   assert.deepEqual([two.type, two.cost, two.back], ["Instant", "{2}{G}", true]);
   assert.deepEqual([split.cost, split.colors, split.back], ["{1} // {R}", "g", false]);
+});
+
+test("a link to Archidekt brings the deck without what its author keeps out of it", async () => {
+  const data = {
+    name: "Elves",
+    categories,
+    cards: [card("Elf", ["Ramp"]), card("Cut Elf", ["Owned", "Ramp"]), card("Chief Elf", ["Commander"])],
+  };
+  const source = fs.readFileSync(path.join(__dirname, "../src/app/deck-sources.js"), "utf8");
+  const load = new Function("ArchidektDeck", "viaServer", "sourceJson", `${source}\nreturn loadArchidekt;`)(
+    { read },
+    async () => data,
+    async (value) => value,
+  );
+  const { title, entries } = await load("https://archidekt.com/decks/7/elves");
+  assert.equal(title, "Elves");
+  assert.deepEqual(
+    entries.map(({ name, section }) => [name, section]),
+    [
+      ["Elf", "mainboard"],
+      ["Cut Elf", "maybeboard"],
+      ["Chief Elf", "commander"],
+    ],
+  );
 });
