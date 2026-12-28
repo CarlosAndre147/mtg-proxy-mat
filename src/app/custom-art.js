@@ -247,7 +247,7 @@ function ownWords(entry, index, side) {
 }
 // Those words on the scan, for the cards where a window, a bar and a box are not all
 // there is: { canvas, plaques }, or null when it is drawn in a way that is not known.
-function writeWords(scan, words, { entry, index, size, memo, finish }) {
+function writeWords(scan, words, { entry, index, size, memo, finish, walker }) {
   const print = printOn(entry, index),
     card = entry.english,
     faces = card.card_faces?.length ? card.card_faces : [card],
@@ -260,7 +260,7 @@ function writeWords(scan, words, { entry, index, size, memo, finish }) {
       scan,
       words[index] || {},
       { name: sources[index].name, type: faces[index].type_line, text: sources[index].rules },
-      { ...about, mana: (faces[index].mana_cost || "").match(/{[^}]+}/g)?.length || 0 },
+      { ...about, walker, mana: (faces[index].mana_cost || "").match(/{[^}]+}/g)?.length || 0 },
     );
   return paintWords(lying ? turnedCanvas(scan, 270, size[1], size[0]) : scan, {
     ...about,
@@ -328,6 +328,7 @@ function pixelsOf(image, width, height) {
 async function moldOnScan(scan, entry, print, side) {
   const names = CardMolds.of(print, side);
   if (!names.length) return null;
+  if (names[0] === WalkerMolds.NAME) return walkerOnFrame(scan, entry, print, side);
   const molds = await Promise.all(
       names.map(async (name) => ({ name, mold: await loadMold(name) })),
     ),
@@ -348,7 +349,8 @@ async function moldOnScan(scan, entry, print, side) {
 }
 const signsIn = (text) => text?.match(/{[^}]+}/g)?.length || 0;
 // Takes the old art out of the scan. `bare` when its text box has no words left.
-function cutMold(ctx, { mold, place }, { print, face, bare, glass }) {
+function cutMold(ctx, { mold, place, walker }, { print, face, bare, glass }) {
+  if (walker) return cutWalker(ctx, walker, bare);
   const { width: W, height: H } = ctx.canvas,
     printed = print.card_faces?.[face] || print,
     scan = ctx.getImageData(0, 0, W, H);
@@ -401,7 +403,10 @@ function paintFrame(
       const { name, plate, text, ...others } = words;
       return box ? {} : { ...others, ...(text !== undefined && { text }) };
     }),
-    write = (words, kept, from = scan) => writeWords(from, words, { entry, index: face, size, ...kept });
+    // On a frame made whole the bars that lost their letters are already clear.
+    walkerOn = (from) => mold?.walker && { ...mold.walker, again: from === scan ? {} : mold.walker.again },
+    write = (words, kept, from = scan) =>
+      writeWords(from, words, { entry, index: face, size, walker: walkerOn(from), ...kept });
   const areas = halves || [frame?.art || mold?.area].filter(Boolean).map((art) => ({ art })),
     // One picture for both halves opens the two windows.
     whole = side.fit === "both" && HalfWindows.across(areas),
@@ -416,8 +421,13 @@ function paintFrame(
   // is left of the scan is kept as well, apart for each thing taken from it.
   const cut = hole && !frame && mold,
     // Half hidden, the printed name is written again on the clean bar.
-    again = cut?.title?.glass && !rest[face]?.name,
-    base = cut?.title ? (known.mended ??= withTitle(known.scan, cut.title)) : known.scan,
+    walker = cut?.walker,
+    again = (cut?.title?.glass || walker?.again.name) && !rest[face]?.name,
+    base = walker
+      ? (known.mended ??= mendWalker(known.scan, walker))
+      : cut?.title
+        ? (known.mended ??= withTitle(known.scan, cut.title))
+        : known.scan,
     signs = { print, face, turned, probe, known },
     own = cut && hasOwnArtist(side, print, face) && (side.artist ? "signed" : "unsigned"),
     kept = {
@@ -430,7 +440,11 @@ function paintFrame(
         cutMold(ctx, mold, { print, face, bare: rest[face]?.text !== undefined, glass });
       },
     },
-    texts = again ? rest.with(face, { ...rest[face], name: aliasOn(print, face) || original }) : rest,
+    texts = walker
+      ? rest.with(face, wordsAgain(walker, rest[face]))
+      : again
+        ? rest.with(face, { ...rest[face], name: aliasOn(print, face) || original })
+        : rest,
     worded = texts.some((words) => words && Object.keys(words).length),
     mark = worded && JSON.stringify([cut && own, !!cut, panes.length && opened, texts]);
   if (worded && known.rest?.mark !== mark) {
@@ -450,7 +464,7 @@ function paintFrame(
   if (!measured) {
     // The plate of a card sold under another name goes with the art, and comes back.
     const alias = cut && !side.name && aliasOn(print, face) && (print.card_faces?.[face] || print).name,
-      plates = alias ? [{ turn: 0, text: alias, top: 0.11, middle: 0.5, room: 0.8 }] : again ? [] : plaques;
+      plates = alias ? [{ turn: 0, text: alias, top: walker ? 0.0935 : 0.11, middle: 0.5, room: 0.8 }] : again ? [] : plaques;
     paintNamePlates(ctx, plates, turned, source?.lang, mold?.mold.plate && {
       row: (mold.mold.plate + mold.place.dy) / CardMold.HEIGHT,
       plain: mold.covered,
