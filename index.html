@@ -2108,7 +2108,7 @@
       <link rel="stylesheet" href="src/styles/play-cards.css" />
       <link rel="stylesheet" href="src/styles/play-panels.css" />
       <!-- Not named like its address: a browser going back would take the focus to it. -->
-      <section id="play-mat" class="play" tabindex="-1" aria-labelledby="play-title">
+      <section id="play-mat" class="play is-opening" tabindex="-1" aria-labelledby="play-title">
         <div class="play-ground" aria-hidden="true"></div>
         <div class="play-bar">
           <button id="play-leave" class="icon-button" type="button" data-i18n-aria="play.leave" data-i18n-title="play.leave">
@@ -2176,7 +2176,7 @@
           <button id="play-turn-now" type="button" aria-haspopup="dialog"></button>
           <button id="play-next" class="primary" type="button" data-i18n="play.next">Next turn</button>
         </div>
-        <div class="play-opening" hidden>
+        <div class="play-opening">
           <button id="play-options" class="icon-button" type="button" aria-haspopup="dialog" data-i18n-aria="play.options" data-i18n-title="play.options">
             <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>
           </button>

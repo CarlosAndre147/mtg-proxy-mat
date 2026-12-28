@@ -14,6 +14,7 @@ window.PlayUI = (() => {
     scene = 0,
     busy = false,
     opener = null,
+    last = null, // the deck that was on the screen the last time
     saving = 0,
     failed = false;
 
@@ -74,6 +75,12 @@ window.PlayUI = (() => {
     deck = SessionUI.activeDeck();
     if (!deck) return leave();
     opener = document.activeElement;
+    // Another deck most likely starts from its first hand.
+    if (last && last !== deck.id) {
+      root.classList.add("is-opening");
+      root.querySelector(".play-opening").hidden = false;
+    }
+    last = deck.id;
     if (!/^#play\b/.test(location.hash))
       history.pushState({ play: true }, "", location.pathname + location.search + "#play");
     html.dataset.play = "";
@@ -96,6 +103,7 @@ window.PlayUI = (() => {
       if (!record) return;
       document.dispatchEvent(new CustomEvent("deckplay"));
       findTokens().catch(() => {});
+      PlayStore.tidy().catch(() => {});
     }, 1200);
   }
   // The first hand comes out of the library.
