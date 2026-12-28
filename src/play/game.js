@@ -109,7 +109,9 @@
     const more = (card.counters["+1/+1"] || 0) - (card.counters["-1/-1"] || 0),
       sum = (base, extra) => {
         const plus = more + (extra || 0);
-        if (/^-?\d+$/.test(base)) return String(Number(base) + plus);
+        // Half a point stays half a point.
+        const [, whole, half] = /^(-?\d*)(½?)$/.exec(base) || [];
+        if (whole || half) return plus && !whole ? plus + half : String(Number(whole) + plus || (half ? "" : 0)) + half;
         return plus ? `${base}${plus > 0 ? "+" : ""}${plus}` : base;
       };
     return [sum(p, card.until?.[0]), sum(t, card.until?.[1])];

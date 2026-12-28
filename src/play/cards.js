@@ -27,19 +27,24 @@
 
   const number = (value) => (value == null || value === "" ? null : String(value));
   // The faces to turn between. A split card or an adventure has two halves on one side.
-  function facesOf(card, print, names) {
+  function facesOf(card, print, names, own) {
     const halves = card.card_faces?.length ? card.card_faces : [card],
       sides = TWO_PICTURES.has(card.layout) ? halves : [halves[0]];
     return sides.map((face, i) => ({
       name: names?.[i] || face.name,
       type: face.type_line || card.type_line || "",
       cost: face.mana_cost || (i ? "" : card.mana_cost) || "",
-      power: number(face.power),
-      toughness: number(face.toughness),
-      loyalty: number(face.loyalty),
-      defense: number(face.defense ?? (i ? null : card.defense)),
+      ...numbersOf(face, own(i)?.stats, face.defense ?? (i ? null : card.defense)),
       art: pictures((print.card_faces?.[i]?.image_uris && print.card_faces[i]) || (i ? null : print) || print),
     }));
+  }
+  // The numbers the person wrote ("7/9", or "7" on a planeswalker), or else the printed ones.
+  function numbersOf(face, written, defense) {
+    const printed = { power: number(face.power), toughness: number(face.toughness), loyalty: number(face.loyalty), defense: number(defense) };
+    if (typeof written !== "string" || !written) return printed;
+    const [first, second] = written.split("/");
+    if (printed.power != null) return second ? { ...printed, power: first, toughness: second } : printed;
+    return { ...printed, [printed.loyalty != null ? "loyalty" : "defense"]: first };
   }
   function pictures(source) {
     const uris = source?.image_uris || source?.card_faces?.[0]?.image_uris;
@@ -55,14 +60,14 @@
       shown = nameOf?.(card) || card.printedName || english.printed_name || english.name,
       halves = shown.split(" // "),
       two = TWO_PICTURES.has(english.layout) && (english.card_faces?.length || 0) > 1,
-      own = (side) => card.customArt?.[side]?.name;
+      own = (side) => card.customArt?.[side];
     return {
       key: keyOf(card, mark?.(card)),
       name: two ? halves[0] : shown,
       plain: english.name,
       cmc: english.cmc || 0,
       colors: english.color_identity || [],
-      faces: facesOf(english, print, two ? halves.map((name, i) => own(i) || name) : [shown]),
+      faces: facesOf(english, print, two ? halves.map((name, i) => own(i)?.name || name) : [shown], own),
       ...(card.rotated && { lying: true }),
       ...(isToken(english) && { token: true }),
     };
@@ -93,7 +98,7 @@
   const rowOf = (type) => (has(type, "Creature") ? 0 : has(type, "Land") ? 2 : 1);
   // What it enters with, as printed on it.
   function startsWith(face) {
-    const whole = (text) => (/^\d+$/.test(text || "") ? Number(text) : 0);
+    const whole = (text) => Number(/^\d+(?=½?$)/.exec(text || "")?.[0] || 0);
     if (has(face.type, "Planeswalker") && whole(face.loyalty)) return { loyalty: whole(face.loyalty) };
     if (has(face.type, "Battle") && whole(face.defense)) return { defense: whole(face.defense) };
     if (has(face.type, "Saga")) return { lore: 1 };

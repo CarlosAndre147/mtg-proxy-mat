@@ -74,6 +74,39 @@ test("the names the person wrote are the ones on the table", () => {
   assert.deepEqual(Object.values(defs).map((def) => def.name).sort(), ["Bear", "Rex"]);
 });
 
+test("the numbers the person wrote are the ones the card starts from, on each side", () => {
+  const own = (name, type, more, ...stats) => entry(name, type, more, { customArt: stats.map((text) => text && { name: "", stats: text }) }),
+    face = (name, type, more) => ({ name, type_line: type, image_uris: scan(name).image_uris, ...more });
+  const two = own("Kytheon // Gideon", "Creature // Planeswalker", {
+      layout: "transform",
+      card_faces: [face("Kytheon", "Creature", { power: "2", toughness: "1" }), face("Gideon", "Planeswalker", { loyalty: "4" })],
+    }, "*/1½", "7"),
+    { defs } = Cards.fromDeck({
+      cards: [
+        own("Bear", "Creature — Bear", { power: "2", toughness: "2" }, "7/9"),
+        own("Jace", "Planeswalker — Jace", { loyalty: "3" }, "X"),
+        own("Siege", "Battle — Siege", { defense: "5" }, "8"),
+        own("Cub", "Creature — Bear", { power: "1", toughness: "1" }, null),
+        two,
+      ],
+    }),
+    of = (name) => Object.values(defs).find((def) => def.plain.startsWith(name)).faces;
+  assert.deepEqual([of("Bear")[0].power, of("Bear")[0].toughness], ["7", "9"]);
+  assert.deepEqual([of("Cub")[0].power, of("Cub")[0].toughness], ["1", "1"]);
+  assert.deepEqual(Cards.startsWith(of("Jace")[0]), {}, "X is chosen by who plays");
+  assert.deepEqual(Cards.startsWith(of("Siege")[0]), { defense: 8 });
+  assert.deepEqual([of("Kytheon")[0].power, of("Kytheon")[0].toughness], ["*", "1½"]);
+  assert.deepEqual(Cards.startsWith(of("Kytheon")[1]), { loyalty: 7 });
+
+  const it = play({ cards: [two] }),
+    [id] = zone(it, "hand");
+  it.do({ type: "move", ids: [id], zone: "battlefield" });
+  it.do({ type: "count", ids: [id], kind: "+1/+1", by: 2 });
+  assert.deepEqual(Game.strengthOf(it.game, it.game.cards[id]), ["*+2", "3½"]);
+  it.do({ type: "flip", ids: [id] });
+  assert.equal(it.game.cards[id].counters.loyalty, 7);
+});
+
 test("the opening follows the kind of deck", () => {
   const it = play();
   assert.deepEqual([it.game.seats[0].life, zone(it, "hand").length, it.game.step], [20, 7, "opening"]);
