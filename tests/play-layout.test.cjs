@@ -168,3 +168,20 @@ test("a turned card at the end of a line is whole", () => {
       }
     }
 });
+
+test("what a card carries stays below the top of the cloth", () => {
+  for (const [name, field] of Object.entries(SCREENS))
+    for (const many of [1, 3]) {
+      const it = start(),
+        [host] = named(it, "Beast"),
+        rocks = named(it, "Rock").slice(0, many);
+      enter(it, [host, ...rocks]);
+      it.do({ type: "attach", ids: rocks, to: host });
+      const { places } = Layout.placeField(it.game, field);
+      for (const id of [host, ...rocks]) {
+        const { y, w } = places.get(id);
+        assert.ok(y - (w * Layout.TALL) / 2 >= field.y - 0.5, `${name}, ${many}`);
+        assert.ok(y + (w * Layout.TALL) / 2 <= field.y + field.h + 0.5, `${name}, ${many}`);
+      }
+    }
+});

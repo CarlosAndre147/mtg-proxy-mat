@@ -143,9 +143,20 @@ window.PlayKeys = (() => {
 
   /* ---- The keyboard ---- */
 
+  // While the photo of the playmat is being placed, the keys are for it.
+  function printing(e) {
+    const back = (e.ctrlKey || e.metaKey) && /^z$/i.test(e.key);
+    if (back) PlayMat.undo();
+    else if (e.key === "Escape") PlayMat.close();
+    else return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+
   function down(e) {
     if (!PlayUI.isOpen()) return;
-    const typing = e.target.matches?.('input:not([type="checkbox"]), textarea, select');
+    const typing = e.target.matches?.('input:not([type="checkbox"]):not([type="range"]), textarea, select');
+    if (PlayMat.isOpen()) return printing(e);
     if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key)) {
       if (typing) return;
       // The table has its own undo, which the game does not touch.

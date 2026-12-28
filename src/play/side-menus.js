@@ -218,6 +218,7 @@ window.PlaySideMenus = (() => {
             act: () => (el.id === "play-luck" ? PlayLuck.menu(button) : el.click()),
           })),
         now().step !== "opening" && { text: t("play.log"), key: "J", act: PlayLog.open },
+        { text: t("play.mat"), act: PlayMat.choose },
         { rule: true },
         option("untap", t("play.autoUntap")),
         option("draw", t("play.autoDraw")),

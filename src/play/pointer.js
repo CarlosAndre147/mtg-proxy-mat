@@ -7,7 +7,8 @@ window.PlayPointer = (() => {
     TWICE = 230, // ms to know whether a second tap comes
     LONG = 380, // ms of a finger still on a permanent, to choose it with others
     READ = 350, // a finger that stays longer on the hand only wanted to read the card
-    CONTROLS = "button, input, label, form, .play-panel, .play-group, .play-menu, .play-note, .play-big";
+    CONTROLS =
+      "button, input, label, form, .play-panel, .play-group, .play-menu, .play-note, .play-big, .play-print-hold, .play-print-bar";
   let press = null,
     waiting = null, // the first of two taps
     hover = null,
@@ -462,7 +463,7 @@ window.PlayPointer = (() => {
     if (e.target.closest("input")) return;
     e.preventDefault();
     if (e.pointerType && e.pointerType !== "mouse") return;
-    if (PlayUI.isBusy() || press) return;
+    if (PlayUI.isBusy() || press || PlayMat.isOpen()) return;
     const id = e.target.closest("[data-pick]")?.dataset.pick || cardAt(e),
       at = { x: e.clientX, y: e.clientY },
       zone = id ? T.zoneOf(id) : placeAt(e);
@@ -520,6 +521,7 @@ window.PlayPointer = (() => {
   root.addEventListener(
     "wheel",
     (e) => {
+      if (PlayMat.isOpen()) return;
       const { view } = T;
       if (!e.ctrlKey) {
         // What was brought closer is gone through with the wheel.

@@ -60,6 +60,7 @@
   border: var(--edge) solid #14181a;
   border-image: url("/img/playmat-seam.webp") 80 / var(--corner) round;
   border-radius: var(--corner);
+  isolation: isolate;
   background: #2b3032 url("/img/playmat-knit.webp") 0 0 / 256px 256px;
   box-shadow:
     0 1px 0 1px rgb(4 12 15 / 0.45),
@@ -189,6 +190,155 @@
 @media (min-width: 1000px) and (min-height: 501px) {
   .play-life-by {
     display: block;
+  }
+}
+
+/* ---- The person's photo on the cloth ---- */
+
+.play-print {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--corner) - var(--edge));
+}
+.play-print-hold {
+  position: absolute;
+  z-index: 3500;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+}
+.play-print-hold:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 9px;
+}
+.is-moving-print .play-print-hold {
+  cursor: grabbing;
+}
+/* The cards step back while the photo is under a finger. */
+.is-printing .play-stage > .play-card {
+  transition: opacity 0.12s linear !important;
+}
+.is-moving-print .play-stage > .play-card {
+  opacity: 0.22;
+}
+.play-print-bar {
+  position: absolute;
+  z-index: 3501;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 40px;
+  height: calc(var(--low) - 1px);
+  padding: 8px 20px;
+  color: var(--ink);
+}
+.play-print-bar .segmented {
+  gap: 20px;
+}
+.play-print-bar .segmented button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.play-print-page {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+.play-print-bar:not([data-shows="place"]) [data-page="place"],
+.play-print-bar:not([data-shows="look"]) [data-page="look"] {
+  display: none;
+}
+.play-print-slider {
+  display: grid;
+  grid-template-columns: minmax(88px, auto) minmax(120px, 230px);
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+}
+.play-print-slider input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  accent-color: var(--ink);
+}
+.play-print-buttons,
+.play-print-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.play-print-bar button:not(.icon-button, [data-tab]) {
+  min-height: 44px;
+  padding-inline: 16px;
+  white-space: nowrap;
+}
+.play .play-print-undo {
+  color: var(--ink);
+}
+.play-print-flip[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+@media (max-width: 999px) and (min-height: 501px) {
+  .play-print-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 6px 12px;
+    padding: 8px 14px;
+  }
+  .play-print-page {
+    display: grid;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    gap: 10px;
+  }
+  .play-print-end {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .play-print-page > div:first-child {
+    display: grid;
+    grid-template-columns: minmax(88px, auto) minmax(0, 1fr);
+  }
+  .play-print-slider {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .play-print-buttons button {
+    flex: 1 1 0;
+  }
+}
+@media (max-height: 500px) {
+  .play-print-bar {
+    height: auto;
+    gap: 4px 18px;
+    padding: 6px 12px;
+  }
+  .play-print-page {
+    display: grid;
+    flex: 1 1 auto;
+    gap: 2px;
+  }
+  .play-print-slider {
+    grid-template-columns: auto minmax(60px, 1fr);
+    gap: 8px;
+  }
+  .play-print-page > div:first-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .play-print-buttons button {
+    flex: 1 1 0;
   }
 }
 
@@ -329,6 +479,7 @@
   z-index: 1000;
   border: 1.5px solid var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: 0 0 0 1px rgb(8 12 14 / 0.75);
   pointer-events: none;
 }
 .play.is-boxing {
@@ -980,6 +1131,9 @@
     min-width: 24px;
     font-size: 13px;
     line-height: 18px;
+  }
+  .play-place.play-first .play-place-name {
+    font-size: 11.5px;
   }
   .play-place.play-first {
     top: 190px;

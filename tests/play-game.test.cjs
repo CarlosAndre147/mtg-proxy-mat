@@ -493,6 +493,46 @@ test("a deck with one card, or none, can be played", () => {
   }
 });
 
+test("one step of undo covers a whole group, whatever is done to it", () => {
+  const it = play();
+  it.do({ type: "keep" });
+  const [bear, sword] = field(it, "Bear", "Sword"),
+    before = zone(it, "battlefield").length,
+    at = it.at;
+  it.do({ type: "tap", ids: [bear, sword] });
+  assert.ok(card(it, bear).tapped && card(it, sword).tapped);
+  it.undo();
+  assert.ok(!card(it, bear).tapped && !card(it, sword).tapped);
+
+  const [{ ids }] = it.do({ type: "create", of: [bear, sword], n: 2 });
+  assert.deepEqual(
+    ids.map((id) => Game.defOf(it.game, card(it, id)).name),
+    ["Bear", "Sword", "Bear", "Sword"],
+  );
+  assert.ok(ids.every((id) => card(it, id).token));
+  assert.equal(it.at, at + 1);
+  it.undo();
+  assert.equal(zone(it, "battlefield").length, before);
+  // One card, as it was before there were groups.
+  assert.equal(it.do({ type: "create", of: bear })[0].ids.length, 1);
+  assert.deepEqual(Game.problems(it.game), []);
+});
+
+test("the history goes through every step, also the undone ones, and changes nothing", () => {
+  const it = play();
+  for (const type of ["keep", "draw", "turn"]) it.do({ type });
+  it.do({ type: "life", by: -3 });
+  it.undo();
+  const kept = JSON.stringify(it.save()),
+    lives = [];
+  it.each((told, after, before) => {
+    assert.ok(Array.isArray(told));
+    lives.push(after.seats[0].life - before.seats[0].life);
+  });
+  assert.deepEqual(lives, [0, 0, 0, -3]);
+  assert.equal(JSON.stringify(it.save()), kept);
+});
+
 // Runs last: a mode stays in the engine once it is there.
 test("a mode adds actions and a say after each one, all in one step to undo", () => {
   const plays = (it) => {

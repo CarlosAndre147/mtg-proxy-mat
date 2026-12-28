@@ -148,6 +148,8 @@
   inset: calc(-3px / var(--s, 1));
   border: calc(2.5px / var(--s, 1)) solid var(--accent);
   border-radius: 5.5% / 4.2%;
+  /* Its own dark edge: the photo of a playmat may be of any color. */
+  box-shadow: 0 0 0 calc(1px / var(--s, 1)) rgb(8 12 14 / 0.75);
   pointer-events: none;
 }
 @media (hover: hover) {
@@ -159,17 +161,19 @@
     inset: calc(-2px / var(--s, 1));
     border: calc(1.5px / var(--s, 1)) solid var(--printed);
     border-radius: 5.2% / 3.9%;
+    box-shadow: 0 0 0 calc(1px / var(--s, 1)) rgb(8 12 14 / 0.75);
     pointer-events: none;
   }
 }
-.is-dragging .play-card:not(.is-chosen):hover::after {
+.play-card.is-held:not(.is-chosen):hover::after {
   content: none;
 }
 .play-card.is-set-aside .play-face > * {
   filter: brightness(0.5);
 }
+/* Only these: over a full table the rest would all be looked at again as a card is taken. */
 .is-dragging,
-.is-dragging .play-card {
+.play-card.is-held {
   cursor: grabbing;
 }
 .is-aiming .play-card {
@@ -261,7 +265,8 @@
     var(--mark) 0 100% / 2px 16px,
     var(--mark) 100% 100% / 16px 2px,
     var(--mark) 100% 100% / 2px 16px,
-    linear-gradient(rgb(245 196 0 / 0.1) 0 0);
+    linear-gradient(rgb(245 196 0 / 0.1) 0 0),
+    linear-gradient(rgb(8 12 14 / 0.4) 0 0);
   background-repeat: no-repeat;
 }
 /* A game opened again: where each card will be. */

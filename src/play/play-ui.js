@@ -140,6 +140,7 @@ window.PlayUI = (() => {
     refresh();
     T.clear();
     T.measure();
+    PlayMat.show();
     if (still || record.length || record.game.step === "play" || T.isCalm()) T.draw(record.game, { still: true });
     else await arrive();
     live = true;
@@ -193,6 +194,7 @@ window.PlayUI = (() => {
     PlayPiles.close({ quiet: true });
     PlaySwap.close({ quiet: true });
     PlayLog.close({ quiet: true });
+    PlayMat.close();
     PlayMenu.close();
     PlayBig.close();
     back();
@@ -209,6 +211,7 @@ window.PlayUI = (() => {
     scene++;
     busy = live = false;
     PlayLog.close({ quiet: true });
+    PlayMat.close();
     PlayLuck.clear();
     PlayGroup.clear();
     record = deck = dealt = null;
