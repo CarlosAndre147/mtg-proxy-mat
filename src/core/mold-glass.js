@@ -38,6 +38,20 @@
       const angle = (n * 2 * Math.PI) / TURNS;
       return Math.round(Math.sin(angle) * reach) * w + Math.round(Math.cos(angle) * reach);
     });
+  // Whether something round is a letter, by its colour and by how many points are as light
+  // as its edge, from near its middle outwards. A number leaves most of its disc light. A
+  // white mana is cream, and has light all around the dark sun in its middle.
+  function isLetter(score, [r, g, b], names, [middle, inner, half, outer, edge]) {
+    const only = (name) => names.every((one) => one === name),
+      green = names.includes("G") && g - r >= 5;
+    if (middle > 2) return score < 45 && (only("W") || only("G"));
+    if (score < 48 && edge >= 23 && b - r < 20) return true;
+    if (score < 45 && outer <= 5 && !names.includes("G") && g - r < 5) return true;
+    if (!only("W")) return score < 40 && !green;
+    const cream = g - r >= 8 || (r - b >= 5 && 2 * g - r - b >= 7),
+      sun = inner >= 2 && half >= 5 && outer >= 8 && edge >= 11;
+    return score < 39.5 || (score < 48 && !cream && !sun);
+  }
   function findDiscs(
     light,
     colourAt,
@@ -66,6 +80,7 @@
       const edge = ring(reach * 0.92),
         outside = ring(reach * 1.16),
         insides = [ring(reach * 0.55), ring(reach * 0.7)],
+        inwards = [0.35, 0.55, 0.65, 0.75, 0.82].map((part) => ring(reach * part)),
         room = Math.ceil(reach * 1.16) + 1;
 
       for (let y = room; y < h - room; y += 2)
@@ -109,6 +124,8 @@
             score = around + same + reach * 0.05;
           if (!names.length) continue;
           if (score < UNSPOKEN && !names.some((one) => one === "grey" || spoken.includes(one))) continue;
+          const lit = inwards.map((steps) => steps.filter((step) => light[middle + step] > usual - 45).length);
+          if (isLetter(score, [r, g, b], names, lit)) continue;
           const alone = score >= PLAIN || (r - b > VIVID && score > 34) || lightOf(middle, reach, usual - 45) >= 0.5;
           const other = found.findIndex((one) => Math.hypot(one.x - x, one.y - y) < reach);
           if (other < 0) found.push({ x, y, reach, score, alone, clear });
@@ -223,7 +240,7 @@
 
   // Marks the letters: the lightest thing on the glass. What shows of the old art may
   // be light too, and how light is told by how much the glass varies.
-  function inkOf(ink, light, inside, grounds, w, h, { scale, slashes, rows: [highest, lowest] }) {
+  function inkOf(ink, light, inside, grounds, w, h, { scale, rows: [highest, lowest] }) {
     const least = 2.5 * scale * scale,
       letters = [],
       plain = [];
@@ -263,66 +280,63 @@
       if (piece.length >= least && top > Math.min(varies * 3.4, (white - ground) * 0.88))
         for (const i of piece) ink[i] = 1;
     }
-    if (slashes) inkSlashes(ink, light, inside, grounds, w, h, { white, varies, scale, slashes });
+    return white;
   }
 
-  // The slash of +1/+1 is so thin that on small letters it comes out grey. It is one
-  // when it is as tall as a letter, leans, and has a letter close by on each side.
-  function inkSlashes(ink, light, inside, grounds, w, h, { white, varies, scale, slashes }) {
+  // The slash of +1/+1 is so thin that on small letters it comes out grey, or in pieces. It is
+  // a straight line that leans, as tall as a letter and no taller, with one on each side.
+  function inkSlashes(ink, light, inside, grounds, w, h, { white, scale, slashes }) {
     const found = [],
-      seen = new Uint8Array(ink.length),
-      reach = Math.round(11 * scale);
-    const isGrey = (i) => {
-      const ground = grounds[Math.floor(i / w)];
-      return !ink[i] && inside[i] > 0.95 && light[i] > ground + Math.max((white - ground) * 0.24, varies * 1.5);
+      aside = Math.round(2.6 * scale),
+      reach = Math.round(12 * scale),
+      parts = Array.from({ length: 13 }, (_, n) => n / 12 - 0.5);
+    // How much lighter it is there than on both sides.
+    const over = (i) => light[i] - Math.max(light[i - aside], light[i + aside]);
+    // Whether there is some of a letter next to it, to the left (-1) or to the right (1).
+    const hasLetter = (i, way) => {
+      for (let step = aside; step <= reach; step++) if (ink[i + way * step]) return true;
+      return false;
     };
-    for (let start = 0; start < ink.length; start++) {
-      if (seen[start] || !isGrey(start)) continue;
-      const piece = [start];
-      let left = w,
-        right = 0,
-        low = start,
-        before = 0,
-        after = 0;
-      seen[start] = 1;
-      for (let n = 0; n < piece.length; n++) {
-        const i = piece[n],
-          x = i % w;
-        left = Math.min(left, x);
-        right = Math.max(right, x);
-        low = Math.max(low, i);
-        for (const next of [i - 1, i + 1, i - w, i + w, i + w - 1, i - w + 1])
-          if (next >= 0 && next < ink.length && !seen[next] && isGrey(next)) {
-            seen[next] = 1;
-            piece.push(next);
+    // One of them goes along most of it, where the other may be a minus.
+    const isAmong = (steps) =>
+      [-1, 1].some((way) => steps.filter((i) => hasLetter(i, way)).length >= steps.length * 0.75);
+    for (let y = Math.round(6 * scale); y < h - 6 * scale; y++) {
+      const need = (white - grounds[y]) * 0.13;
+      for (let x = reach; x < w - reach; x++) {
+        const middle = y * w + x;
+        if (inside[middle] < 0.95 || over(middle) < need || ink[middle - aside] || ink[middle + aside]) continue;
+        if (!hasLetter(middle, -1) || !hasLetter(middle, 1)) continue;
+        for (const lean of [0.28, 0.33, 0.38, 0.43, 0.48]) {
+          // The part that the shortest one has too says nearly always that it is none.
+          const isLine = (off) => over(Math.round(y - off * scale) * w + Math.round(x + off * scale * lean)) > need;
+          if ([-3, 3, -5.6, 5.6].filter(isLine).length < 3) continue;
+          for (let tall = 12.5 * scale; tall <= 24 * scale; tall += scale) {
+            const at = (part) => Math.round(y - part * tall) * w + Math.round(x + part * tall * lean),
+              gains = parts.map((part) => over(at(part)));
+            if (!(gains.filter((gain) => gain > need).length >= 12) || mean(gains) < need * 1.5) continue;
+            // It ends there, it is no part of a letter, and it is not all there already.
+            if ([-0.62, 0.62].some((part) => over(at(part)) > need)) continue;
+            if (parts.some((part) => ink[at(part) - aside] || ink[at(part) + aside])) continue;
+            if (!isAmong(parts.slice(2, -2).map(at))) continue;
+            const there = parts.filter((part) => ink[at(part)]).length;
+            if (there > 10) continue;
+            found.push({ x, y, tall, lean, gain: mean(gains) * tall * (16 - there) });
           }
-      }
-      const tall = Math.floor(low / w) - Math.floor(start / w) + 1,
-        wide = right - left + 1;
-      if (tall < 11 * scale || tall > 26 * scale || wide < tall * 0.3 || wide > tall * 0.9) continue;
-      if (piece.length > tall * 3.6 * scale || (start % w) - (low % w) < wide * 0.6) continue;
-      for (const i of piece)
-        for (let step = 1; step <= reach; step++) {
-          before += ink[i - step] || 0;
-          after += ink[i + step] || 0;
         }
-      const bend = bendOf(piece, w, tall);
-      if (before && after && bend < 1.1 * scale) found.push({ piece, bend });
+      }
     }
-    found.sort((one, other) => one.bend - other.bend);
-    for (const { piece } of found.slice(0, slashes)) for (const i of piece) ink[i] = 1;
-  }
-
-  // How far a stroke is, at most, from the straight line between its ends.
-  function bendOf(piece, w, tall) {
-    const first = Math.floor(Math.min(...piece) / w),
-      rows = Array.from({ length: tall }, () => []);
-    for (const i of piece) rows[Math.floor(i / w) - first].push(i % w);
-    if (rows.some((row) => !row.length)) return Infinity;
-    const middles = rows.map(mean),
-      start = mean(middles.slice(0, 3)),
-      step = (mean(middles.slice(-3)) - start) / (tall - 3);
-    return Math.max(...middles.map((x, n) => Math.abs(x - start - (n - 1) * step)));
+    // The stroke of a leaning letter may pass for one, and does no harm.
+    found.sort((one, other) => other.gain - one.gain);
+    const kept = [];
+    for (const one of found)
+      if (kept.length < slashes && kept.every(({ x, y }) => Math.hypot(one.x - x, one.y - y) > reach)) kept.push(one);
+    for (const { x, y, tall, lean } of kept)
+      for (let off = -Math.ceil(tall / 2); off <= tall / 2; off++) {
+        const i = Math.round(y - off) * w + Math.round(x + off * lean),
+          least = light[i] - over(i) * 0.6;
+        for (let step = -Math.round(1.5 * scale); step <= 1.5 * scale; step++)
+          if (light[i + step] > least) ink[i + step] = 1;
+      }
   }
 
   // The power of the other side is written in grey.
@@ -417,6 +431,7 @@
     // The letters, and around them how far each pixel is from the light of one.
     const ink = new Uint8Array(size),
       grounds = groundsOf(light, inside, w, h);
+    let white = 255;
     if (name === "foot") {
       // Over the art itself, a letter is a thin white thing: lighter than what is around.
       const wide = blur(light, w, h, Math.round(8 * scale));
@@ -428,9 +443,8 @@
       for (let i = 0; i < size; i++) if (inside[i] > 0.5 && light[i] > 175 && strokes[i] > 45) ink[i] = 1;
       dropBlots(ink, w, h, [2 * scale * scale, 26 * scale, 16 * scale]);
     } else if (!strip)
-      inkOf(ink, light, inside, grounds, w, h, {
+      white = inkOf(ink, light, inside, grounds, w, h, {
         scale,
-        slashes,
         rows: name === "box" ? [0, h] : [h / 2 - 16 * scale, h / 2 + 14 * scale],
       });
     // No letter there has a colour: that is what is left of the art.
@@ -442,6 +456,7 @@
       }
     if (faint) inkFaint(ink, light, w, [faint[0] - left, faint[1] - top, faint[2] - left, faint[3] - top]);
     if (least) dropFaint(ink, light, w, h, least);
+    if (slashes) inkSlashes(ink, light, inside, grounds, w, h, { white, scale, slashes });
     // The shiny edge along the top of a bar is above every letter and symbol.
     const shiny = name === "title" || name === "type" ? Math.round(h / 2 - 17.5 * scale) : 0;
     ink.fill(0, 0, Math.max(0, shiny) * w);

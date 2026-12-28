@@ -208,13 +208,14 @@ test("tells the mana among the words of a glass box, and its slashes", () => {
     fill(data, [0, 0, WIDTH, HEIGHT], (x) => [30 + 9 * Math.sin(x / 9), 30 + 9 * Math.sin(x / 9), 34]);
     fill(data, [60, 110, 612, 520], (x, y) => [128 + 110 * Math.sin(x / 9), 128 + 90 * Math.sin(y / 15), 140]);
     for (let x = 80; x < 440; x += 14) fill(data, [x, 640, x + 5, 662], [250, 250, 250]);
-    // Two symbols side by side, a third one of no colour that is known, and a letter C.
+    // Two symbols side by side, a third one of no colour that is known, and the letters C and O.
     round(data, 100, 700, disc([204, 196, 193]));
     round(data, 123, 700, disc([204, 196, 193]));
     round(data, 146, 700, disc([110, 90, 160]));
     round(data, 300, 700, (far, x, y) =>
       far <= 10.5 && far > 7.5 && !(x > 4 && Math.abs(y) < 6) ? [250, 250, 250] : null,
     );
+    round(data, 400, 700, (far) => (far <= 10.5 && far > 8 ? [250, 250, 250] : null));
     // A grey slash between two letters.
     for (const x of [200, 222]) fill(data, [x, 760, x + 4, 780], [250, 250, 250]);
     for (let y = 760; y < 780; y++)
@@ -224,7 +225,7 @@ test("tells the mana among the words of a glass box, and its slashes", () => {
   };
   const alpha = cleaned({ signs: 4, runs: [3, 1], spoken: "", slashes: 1 });
   for (const x of [100, 123, 146]) assert.equal(alpha(x + 7, 700), 255, `symbol at ${x}`);
-  assert.ok(alpha(300, 700) < 230, `${alpha(300, 700)} within the C`);
+  for (const x of [300, 400]) assert.ok(alpha(x, 700) < 230, `${alpha(x, 700)} within the letter at ${x}`);
   // With no slash in its rules, that is only what was left of the art.
   const without = cleaned({ signs: 4, runs: [3, 1], spoken: "", slashes: 0 });
   assert.ok(alpha(213, 770) > without(213, 770) + 60, `${alpha(213, 770)} and ${without(213, 770)}`);
