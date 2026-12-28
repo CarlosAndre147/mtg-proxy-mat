@@ -887,14 +887,14 @@ window.WorkspaceUI = (() => {
       language.value === "en" ? "/" : "/" + language.value,
     );
   });
-  // The decks go to the disk before the page changes.
+  // The decks go to the disk before the page changes, and the table stays the table.
   async function openLanguage(code, address) {
     try {
       localStorage.setItem(UI_LANG_KEY, code);
     } catch {}
     await SessionUI.flushLibrary();
     await SessionUI.flush().catch(() => {});
-    location.href = address;
+    location.href = address + (view === "table" ? "#table" : "");
   }
   for (const link of document.querySelectorAll(".site-footer a[hreflang]"))
     link.addEventListener("click", (event) => {
