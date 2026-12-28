@@ -54,6 +54,7 @@
       price: "Preço da impressão", sign_in: "Entrar na conta", sign_out: "Sair da conta", account_delete: "Excluir a conta",
       precon_filter: "Filtrar precons", a4_or_a3: "Calculadora A4 ou A3", panel_closed: "Fechar o painel do PDF",
       changed_ignored: "Ignorar o aviso de mudança",
+      play: "Jogar",
     },
   };
   const number = new Intl.NumberFormat("pt-BR"),

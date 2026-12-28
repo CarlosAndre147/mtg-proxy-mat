@@ -278,6 +278,8 @@
   "main.blocked.one": "Une carte non chargée bloque le PDF.",
   "main.blocked.other": "{n} cartes non chargées bloquent le PDF.",
   "main.addCard": "Ajouter une carte",
+  "main.play": "Jouer",
+  "main.playFailed": "La partie ne s'est pas ouverte. Vérifiez votre connexion.",
   "main.addKind": "Quoi ajouter",
   "main.kindCard": "Carte",
   "main.kindToken": "Jeton",

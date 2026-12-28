@@ -1,0 +1,691 @@
+/* ---- The table to play on ---- */
+
+/* The same mat, now with the places of the game printed on it. Everything is held to the
+ * window by a few measures that change with its shape: wide, upright (phone and tablet)
+ * and lying. The cards are over it, placed by the script (play/table.js). */
+.play {
+  --bar: 48px;
+  --pad: 16px;
+  --round: 4.6% / 3.3%;
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--mat);
+  color: var(--text);
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+.play [hidden] {
+  display: none !important;
+}
+/* The grid of the mat under the cards, and the same mat, opaque, on the edges a card may
+ * pass under. */
+.play-ground,
+.play::before,
+.play::after {
+  background-color: var(--mat);
+  background-image: url(/img/mat-grain.webp);
+  background-size: 512px 512px;
+  background-blend-mode: overlay;
+  background-attachment: fixed;
+}
+.play-ground {
+  position: absolute;
+  inset: 0;
+  background-image: var(--grid), url(/img/mat-grain.webp);
+  background-position:
+    calc(10 * var(--mm) + 1px) var(--bar),
+    0 0;
+  background-size:
+    calc(50 * var(--mm)) calc(50 * var(--mm)),
+    512px 512px;
+  background-blend-mode: normal, overlay;
+}
+.play::before,
+.play::after {
+  content: "";
+  position: absolute;
+  z-index: 1000;
+  pointer-events: none;
+}
+.play::before {
+  inset: 0 0 auto;
+  height: var(--bar);
+  box-shadow: 0 1px 0 rgb(241 239 220 / 0.18);
+}
+.play::after {
+  inset: auto 0 0;
+  height: var(--low);
+  box-shadow: 0 -1px 0 rgb(241 239 220 / 0.18);
+}
+.play button {
+  touch-action: manipulation;
+}
+
+/* ---- The bar ---- */
+
+.play-bar {
+  position: absolute;
+  z-index: 1001;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--bar);
+  padding: 0 8px 0 6px;
+  pointer-events: none;
+}
+.play-bar > * {
+  pointer-events: auto;
+}
+.play .icon-button {
+  width: 44px;
+  height: 44px;
+  color: var(--text);
+}
+.play .icon-button:disabled {
+  opacity: 0.38;
+}
+.play-bar h2 {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.play-tools {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-end;
+}
+#play-tokens {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  border-color: transparent;
+  color: var(--text);
+}
+.play .play-phases {
+  gap: 20px;
+}
+.play-phases button {
+  min-height: 44px;
+  font-size: 14.5px;
+}
+.play-phases button[aria-current] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* ---- Life ---- */
+
+.play-life {
+  position: absolute;
+  z-index: 1001;
+  display: grid;
+  align-items: center;
+}
+.play-life button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-color: transparent;
+}
+#play-life-now {
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* ---- The places printed on the mat ---- */
+
+.play-field,
+.play-hand {
+  position: absolute;
+}
+.play-place {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  width: var(--place);
+}
+.play-spot {
+  z-index: 1001;
+  width: var(--pile);
+  aspect-ratio: 63 / 88;
+  cursor: pointer;
+}
+/* The corners where a card would be cut: the place is empty. */
+.play-place.is-empty .play-spot {
+  --mark: linear-gradient(var(--printed-2) 0 0);
+  background:
+    var(--mark) 0 0 / 10px 1px,
+    var(--mark) 0 0 / 1px 10px,
+    var(--mark) 100% 0 / 10px 1px,
+    var(--mark) 100% 0 / 1px 10px,
+    var(--mark) 0 100% / 10px 1px,
+    var(--mark) 0 100% / 1px 10px,
+    var(--mark) 100% 100% / 10px 1px,
+    var(--mark) 100% 100% / 1px 10px;
+  background-repeat: no-repeat;
+}
+.play-place.is-target .play-spot {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--round);
+}
+.play-count {
+  position: absolute;
+  z-index: 1300;
+  top: calc(var(--pile) * 1.397 - 12px);
+  min-width: 26px;
+  padding: 1px 6px 0;
+  border-radius: 2px;
+  background: var(--mat-deep);
+  color: var(--printed);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  text-align: center;
+  pointer-events: none;
+}
+.play-count:empty {
+  display: none;
+}
+.play .play-place-name {
+  z-index: 1001;
+  max-width: 100%;
+  min-height: 0;
+  margin-top: 8px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .play .play-place-name:hover {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+/* The name answers for a whole finger. */
+.play-place::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -6px;
+}
+.play[data-command="0"] [data-zone="command"] {
+  display: none;
+}
+.play-hand.is-target::after {
+  content: "";
+  position: absolute;
+  z-index: 1002;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--accent);
+}
+
+/* ---- Turn ---- */
+
+.play-turns {
+  position: absolute;
+  z-index: 1001;
+  display: grid;
+  gap: 4px;
+}
+#play-turn-now {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+#play-next {
+  padding: 6px 8px;
+  line-height: 1.15;
+}
+.play.is-opening .play-turns,
+.play.is-opening .play-phases {
+  visibility: hidden;
+}
+
+/* ---- The first hand ---- */
+
+.play-opening {
+  position: absolute;
+  z-index: 3200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.play-opening button:not(.icon-button) {
+  min-width: 128px;
+  min-height: 46px;
+}
+#play-keep {
+  min-width: 190px;
+}
+
+/* ---- Wide ---- */
+
+@media (min-width: 1000px) and (min-height: 501px) {
+  .play {
+    --low: clamp(118px, 17vh, 230px);
+    --pile: calc((var(--low) - 48px) / 1.397);
+    --place: max(var(--pile), 88px);
+    --turns: clamp(150px, 12vw, 200px);
+    --mine: 144px;
+  }
+  .play-life {
+    bottom: calc((var(--low) - 48px) / 2);
+    left: var(--pad);
+    grid-template-columns: 44px 56px 44px;
+  }
+  .play-place {
+    bottom: 10px;
+  }
+  [data-zone="command"].play-place {
+    left: calc(var(--pad) * 2 + var(--mine));
+  }
+  .play[data-command="2"] [data-zone="command"] {
+    --place: calc(var(--pile) * 2 + 8px);
+  }
+  .play[data-command="2"] [data-zone="command"] .play-spot {
+    width: 100%;
+    aspect-ratio: auto;
+    height: calc(var(--pile) * 1.397);
+  }
+  [data-zone="library"] {
+    right: calc(var(--pad) * 2 + var(--turns) + var(--place) * 2 + 20px);
+  }
+  [data-zone="graveyard"] {
+    right: calc(var(--pad) * 2 + var(--turns) + var(--place) + 10px);
+  }
+  [data-zone="exile"] {
+    right: calc(var(--pad) * 2 + var(--turns));
+  }
+  .play-field {
+    inset: calc(var(--bar) + 14px) 24px calc(var(--low) + 14px);
+  }
+  .play-hand {
+    right: calc(var(--pad) * 3.5 + var(--turns) + var(--place) * 3 + 20px);
+    bottom: 0;
+    left: calc(var(--pad) * 3.5 + var(--mine) + var(--place));
+    height: calc(var(--low) - 10px);
+  }
+  .play[data-command="0"] .play-hand {
+    left: calc(var(--pad) * 2.5 + var(--mine));
+  }
+  .play[data-command="2"] .play-hand {
+    left: calc(var(--pad) * 3.5 + var(--mine) + var(--pile) * 2 + 8px);
+  }
+  .play-turns {
+    right: var(--pad);
+    bottom: calc((var(--low) - 96px) / 2);
+    width: var(--turns);
+  }
+  #play-turn-now {
+    pointer-events: none;
+  }
+  .play-opening {
+    right: 0;
+    bottom: calc((var(--low) - 46px) / 2);
+    left: 0;
+    pointer-events: none;
+  }
+  .play-opening > * {
+    pointer-events: auto;
+  }
+}
+
+/* ---- Upright: a tablet, or a phone in the hand ---- */
+
+@media (max-width: 999px) and (min-height: 501px) {
+  .play {
+    --peek: 128px;
+    --pile: 92px;
+    --place: 112px;
+    --row: calc(var(--pile) * 1.397 + 34px);
+    --gap: 30px;
+    --low: calc(var(--row) + var(--gap) + var(--peek) + 10px);
+    --turns: 176px;
+  }
+  .play-bar h2 {
+    flex: 0 1 auto;
+    margin-left: 176px;
+  }
+  .play .play-phases {
+    display: none;
+  }
+  #play-turn-now {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .play-tools {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+  #play-tokens {
+    padding-inline: 8px;
+  }
+  .play-life {
+    top: 2px;
+    left: 54px;
+    grid-template-columns: 44px 52px 44px;
+  }
+  #play-life-now {
+    font-size: 26px;
+  }
+  .play-field {
+    inset: calc(var(--bar) + 10px) 12px calc(var(--low) + 8px);
+  }
+  .play-place {
+    bottom: calc(var(--peek) + var(--gap));
+  }
+  [data-zone="command"].play-place {
+    left: 12px;
+  }
+  .play[data-command="2"] [data-zone="command"] .play-spot {
+    width: calc(var(--pile) + 10px);
+    aspect-ratio: auto;
+    height: calc(var(--pile) * 1.397);
+  }
+  [data-zone="library"] {
+    left: calc(12px + var(--place) + var(--between));
+  }
+  [data-zone="graveyard"] {
+    left: calc(12px + (var(--place) + var(--between)) * 2);
+  }
+  [data-zone="exile"] {
+    left: calc(12px + (var(--place) + var(--between)) * 3);
+  }
+  .play {
+    --between: 14px;
+  }
+  .play-turns {
+    right: 12px;
+    bottom: calc(var(--peek) + var(--gap) + 4px);
+    align-content: center;
+    width: var(--turns);
+    height: calc(var(--row) - 8px);
+  }
+  .play-hand {
+    right: 10px;
+    bottom: 0;
+    left: 10px;
+    height: var(--peek);
+  }
+  .play-opening {
+    right: 12px;
+    bottom: calc((var(--peek) + var(--gap) - 46px) / 2);
+    left: 12px;
+  }
+}
+@media (max-width: 760px) and (min-height: 501px) {
+  .play {
+    --peek: 88px;
+    --pile: 56px;
+    --place: calc((100vw - 24px - var(--turns) - 18px) / 4);
+    --between: 4px;
+    --turns: 98px;
+    --row: calc(var(--pile) * 1.397 + 28px);
+    --gap: 26px;
+  }
+  .play-bar {
+    gap: 0;
+    padding: 0 2px;
+  }
+  .play-bar h2,
+  #play-redo,
+  #play-tokens span {
+    display: none;
+  }
+  #play-tokens {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+  .play-life {
+    left: 46px;
+  }
+  .play .play-place-name {
+    margin-top: 7px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .play-count {
+    min-width: 24px;
+    font-size: 13px;
+  }
+  .play-opening {
+    gap: 8px;
+  }
+  .play-opening button:not(.icon-button) {
+    min-width: 0;
+  }
+  #play-mulligan {
+    flex: 1 1 0;
+  }
+  #play-keep {
+    flex: 1.5 1 0;
+  }
+}
+
+/* ---- Lying: a phone on its side ---- */
+
+@media (max-height: 500px) {
+  .play {
+    --bar: 0px;
+    --low: 0px;
+    --left: 60px;
+    --right: 92px;
+    --pile: min(46px, (100vh - 190px) / 4.6);
+    --place: var(--right);
+    --peek: 58px;
+  }
+  /* Two columns at the sides, under the thumbs. */
+  .play::before {
+    inset: 0 auto 0 0;
+    width: var(--left);
+    height: auto;
+    box-shadow: 1px 0 0 rgb(241 239 220 / 0.18);
+  }
+  .play::after {
+    inset: 0 0 0 auto;
+    width: var(--right);
+    height: auto;
+    box-shadow: -1px 0 0 rgb(241 239 220 / 0.18);
+  }
+  .play-bar {
+    inset: 0 auto 0 0;
+    flex-direction: column;
+    gap: 0;
+    width: var(--left);
+    height: 100%;
+    padding: 4px 0;
+  }
+  .play-tools {
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .play-bar h2,
+  .play .play-phases,
+  #play-redo,
+  #play-restart,
+  #play-tokens {
+    display: none;
+  }
+  .play-life {
+    top: 48px;
+    left: 8px;
+    justify-items: center;
+  }
+  .play-life [data-life="1"] {
+    order: -1;
+  }
+  #play-life-now {
+    min-height: 34px;
+    font-size: 24px;
+  }
+  .play-place {
+    right: 0;
+  }
+  .play-place .play-place-name {
+    margin-top: 1px;
+    font-size: 12px;
+    line-height: 14px;
+  }
+  .play-count {
+    min-width: 24px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  [data-zone="command"].play-place {
+    top: 174px;
+    right: auto;
+    left: 0;
+    width: var(--left);
+  }
+  [data-zone="command"] .play-spot {
+    width: 42px;
+  }
+  .play-turns {
+    top: 4px;
+    right: 6px;
+    gap: 0;
+    width: calc(var(--right) - 12px);
+  }
+  #play-turn-now {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  #play-next {
+    font-size: 14px;
+  }
+  .play {
+    --each: calc((100vh - 100px) / 3);
+  }
+  [data-zone="library"] {
+    top: 100px;
+  }
+  [data-zone="graveyard"] {
+    top: calc(100px + var(--each));
+  }
+  [data-zone="exile"] {
+    top: calc(100px + var(--each) * 2);
+  }
+  .play-field {
+    inset: 8px calc(var(--right) + 10px) calc(var(--peek) + 6px) calc(var(--left) + 10px);
+  }
+  .play-hand {
+    right: calc(var(--right) + 54px);
+    bottom: 0;
+    left: calc(var(--left) + 10px);
+    height: var(--peek);
+  }
+  .play-opening {
+    right: calc(var(--right) + 8px);
+    bottom: 7px;
+    left: calc(var(--left) + 8px);
+  }
+}
+
+/* The way to the whole hand, over its middle edge. */
+#play-hand-open {
+  position: absolute;
+  z-index: 3400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#play-hand-open svg {
+  transition: rotate 0.2s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.is-hand-open #play-hand-open svg {
+  rotate: 180deg;
+}
+.is-opening #play-hand-open {
+  visibility: hidden;
+}
+@media (max-width: 999px) and (min-height: 501px) {
+  #play-hand-open {
+    bottom: calc(var(--peek) - 4px);
+    left: calc(50% - 60px);
+    width: 120px;
+    height: 44px;
+    padding-top: 12px;
+  }
+}
+@media (max-height: 500px) {
+  #play-hand-open {
+    right: calc(var(--right) + 4px);
+    bottom: 4px;
+    flex-direction: column;
+    gap: 0;
+    width: 48px;
+    height: 52px;
+  }
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  #play-hand-open {
+    display: none;
+  }
+}
+/* What is under the open hand steps back. */
+.is-hand-open .play-stage::before {
+  content: "";
+  position: absolute;
+  z-index: 2990;
+  inset: 0;
+  background: rgb(6 20 25 / 0.78);
+}
+.play-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.play-stage > .play-card {
+  pointer-events: auto;
+}
+.is-hand-open .play-stage::before {
+  pointer-events: auto;
+}
+
+/* ---- With less motion ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .play-card {
+    transition: none !important;
+  }
+}

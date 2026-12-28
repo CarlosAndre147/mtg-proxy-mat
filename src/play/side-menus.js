@@ -1,0 +1,256 @@
+/* The menus that are not about a card: library, life, turn, tokens and the rest. */
+window.PlaySideMenus = (() => {
+  const M = PlayMoves,
+    root = document.getElementById("play");
+  const now = () => PlayUI.game,
+    seat = () => now().seats[0],
+    act = (action) => PlayUI.act(action);
+  const under = (el) => {
+    const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
+    return { x, y, w, h };
+  };
+
+  /* ---- Library ---- */
+
+  let many = 1;
+  function library(at, focus) {
+    many = 1;
+    const n = () => Math.min(many, seat().zones.library.length || 1);
+    PlayMenu.open({
+      name: PlayWords.zone("library"),
+      at,
+      focus,
+      rows: () => [
+        { text: t("play.search"), key: "Q", act: () => PlayPiles.open("library") },
+        { text: t("play.shuffle"), key: "S", act: M.shuffle },
+        { on: seat().topOpen, text: t("play.topOpen"), change: (on) => act({ type: "topOpen", on }) },
+        { rule: true },
+        {
+          steps: {
+            text: t("play.howMany"),
+            value: n(),
+            change: (by) => (many = Math.max(1, Math.min(seat().zones.library.length, n() + by))),
+          },
+        },
+        { text: plural("play.drawN", n(), { n: n() }), act: () => M.draw(n()) },
+        { text: plural("play.lookN", n(), { n: n() }), act: () => PlayPiles.look(n()) },
+        { text: plural("play.millN", n(), { n: n() }), act: () => act({ type: "mill", n: n() }) },
+        { text: plural("play.exileN", n(), { n: n() }), act: () => act({ type: "mill", n: n(), zone: "exile" }) },
+      ],
+    });
+  }
+
+  /* ---- Life and the counters of the player ---- */
+
+  const PLAYER = ["poison", "energy", "experience"];
+  function life(button) {
+    PlayMenu.open({
+      name: t("play.life"),
+      at: under(button),
+      under: true,
+      focus: true,
+      rows: () => {
+        const row = document.createElement("div");
+        row.className = "play-life-row";
+        for (const by of [-10, -5, 5, 10]) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = (by > 0 ? "+" : "\u2212") + Math.abs(by);
+          b.addEventListener("click", () => {
+            act({ type: "life", by });
+            PlayMenu.render();
+          });
+          row.append(b);
+        }
+        const form = document.createElement("form"),
+          field = document.createElement("input");
+        form.className = "play-own";
+        field.type = "text";
+        field.inputMode = "numeric";
+        field.value = seat().life;
+        field.ariaLabel = t("play.life");
+        form.append(field);
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          PlayMenu.close();
+        });
+        field.addEventListener("change", () => {
+          // "35", or "-7" and "+7" as in a sum.
+          const text = field.value.trim().replace("\u2212", "-");
+          if (!/^[+-]?\d{1,5}$/.test(text)) return void (field.value = seat().life);
+          act({ type: "life", ...(/^[+-]/.test(text) ? { by: Number(text) } : { to: Number(text) }) });
+          PlayMenu.render();
+        });
+        field.addEventListener("focus", () => field.select());
+        return [
+          { node: form },
+          { node: row },
+          { rule: true },
+          ...PLAYER.map((kind) => ({
+            steps: {
+              text: t("play.player." + kind),
+              value: seat().counters[kind] || 0,
+              change: (by) => act({ type: "player", kind, by }),
+            },
+          })),
+        ];
+      },
+    });
+  }
+
+  /* ---- Turn, options and what does not fit in the bar ---- */
+
+  function phases(button) {
+    PlayMenu.open({
+      name: t("play.phases"),
+      at: under(button),
+      under: true,
+      focus: true,
+      rows: () =>
+        PlayGame.PHASES.map((to) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = t("play.phase." + to);
+          if (now().phase === to) b.setAttribute("aria-current", "step");
+          b.addEventListener("click", () => {
+            PlayMenu.close();
+            act({ type: "phase", to });
+          });
+          return { node: b };
+        }),
+    });
+  }
+  const option = (key, text) => ({
+    on: !!now().options[key],
+    text,
+    change: (on) => act({ type: "options", set: { [key]: on } }),
+  });
+  function opening(button) {
+    PlayMenu.open({
+      name: t("play.options"),
+      at: under(button),
+      under: true,
+      focus: true,
+      rows: () => [
+        {
+          steps: {
+            text: t("play.handSize"),
+            value: now().options.hand,
+            change: (by) => act({ type: "options", set: { hand: Math.max(1, Math.min(20, now().options.hand + by)) } }),
+          },
+        },
+        {
+          steps: {
+            text: t("play.life"),
+            value: now().options.life,
+            less: -5,
+            more: 5,
+            change: (by) => act({ type: "options", set: { life: Math.max(5, now().options.life + by) } }),
+          },
+        },
+        option("freeMulligan", t("play.freeMulligan")),
+        option("firstDraw", t("play.firstDraw")),
+      ],
+    });
+  }
+  function more(button) {
+    const hidden = (id) => {
+      const el = document.getElementById(id);
+      return !el.offsetParent && el;
+    };
+    PlayMenu.open({
+      name: t("play.more"),
+      at: under(button),
+      under: true,
+      focus: true,
+      rows: () => [
+        ...["play-tokens", "play-redo", "play-restart"]
+          .map(hidden)
+          .filter(Boolean)
+          .map((el) => ({
+            text: el.getAttribute("aria-label") || el.textContent.trim(),
+            off: el.disabled,
+            act: () => el.click(),
+          })),
+        { rule: true },
+        option("untap", t("play.autoUntap")),
+        option("draw", t("play.autoDraw")),
+        seat().zones.sideboard.length > 0 && { rule: true },
+        seat().zones.sideboard.length > 0 && {
+          text: PlayWords.zone("sideboard"),
+          act: () => PlayPiles.open("sideboard"),
+        },
+        { rule: true },
+        { text: t("play.keys"), key: "?", act: keys },
+      ],
+    });
+  }
+
+  /* ---- Tokens ---- */
+
+  function tokens(button) {
+    let list = PlayUI.tokens();
+    const grid = PlayMenu.make("div", "play-tokens");
+    const fill = () => {
+      grid.setAttribute("aria-busy", String(!list));
+      if (!list)
+        return grid.replaceChildren(...Array.from({ length: 4 }, () => PlayMenu.make("i", "play-face is-lit")));
+      if (!list.length) return grid.replaceChildren(PlayMenu.make("p", "", t("play.noTokens")));
+      grid.replaceChildren(
+        ...list.map((def) => {
+          const b = PlayMenu.make("button", "play-pick"),
+            face = PlayMenu.make("span", "play-face");
+          b.type = "button";
+          b.setAttribute("aria-label", def.name);
+          b.append(face);
+          PlayImages.fill(face, def, 0);
+          b.addEventListener("click", () => {
+            const { left, top, width, height } = b.getBoundingClientRect();
+            PlayUI.act(
+              { type: "create", def },
+              { from: { all: { x: left + width / 2, y: top + height / 2, w: width, r: 0, z: 5000 } } },
+            );
+          });
+          return b;
+        }),
+      );
+    };
+    fill();
+    if (!list)
+      PlayUI.findTokens().then((found) => {
+        list = found;
+        if (grid.isConnected) {
+          fill();
+          PlayMenu.render();
+        }
+      });
+    const at = button?.offsetParent ? under(button) : under(root.querySelector("#play-more"));
+    PlayMenu.open({
+      name: t("play.tokens"),
+      at,
+      under: true,
+      focus: false,
+      rows: () => [{ title: t("play.tokens") }, { node: grid }],
+    });
+  }
+
+  /* ---- The list of keys ---- */
+
+  function keys() {
+    const list = PlayMenu.make("dl", "play-keys");
+    for (const [key, text] of PlayKeys.list()) {
+      const row = PlayMenu.make("div");
+      row.append(PlayMenu.make("dt", "", text), PlayMenu.make("dd"));
+      row.lastChild.append(PlayMenu.make("kbd", "", key));
+      list.append(row);
+    }
+    const { W } = PlayTable.boxes();
+    PlayMenu.open({
+      name: t("play.keys"),
+      at: { x: W / 2 - 330, y: 64 },
+      focus: false,
+      rows: () => [{ title: t("play.keys") }, { node: list }],
+    });
+  }
+  return { library, life, phases, opening, more, tokens, keys };
+})();

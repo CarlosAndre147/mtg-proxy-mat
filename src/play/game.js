@@ -310,7 +310,8 @@
         const { zones } = it.seatOf(seat);
         zones.library = it.shuffled(zones.library);
       }
-      if (moved.length) it.say("move", { ids: moved.map(({ id }) => id), from: moved[0].from, zone, place, tuck, ...how });
+      if (moved.length)
+        it.say("move", { ids: moved.map(({ id }) => id), from: moved[0].from, zone, place, tuck, ...how });
     },
     // From the top of the library to another zone.
     mill(it, { n = 1, zone = "graveyard", seat, down }) {
@@ -399,27 +400,33 @@
     },
     // One more of each kind that is already there, on cards and on the player.
     proliferate(it, { ids = [], player = false }) {
-      for (const id of battle(it, ids)) for (const kind of Object.keys(it.next.cards[id].counters)) count(it, id, kind, 1);
+      for (const id of battle(it, ids))
+        for (const kind of Object.keys(it.next.cards[id].counters)) count(it, id, kind, 1);
       const seat = it.seatOf();
-      if (player) for (const kind of Object.keys(seat.counters)) seat.counters = { ...seat.counters, [kind]: seat.counters[kind] + 1 };
+      if (player)
+        for (const kind of Object.keys(seat.counters))
+          seat.counters = { ...seat.counters, [kind]: seat.counters[kind] + 1 };
       it.say("proliferate", { ids });
     },
     double(it, { ids, kind }) {
       for (const id of battle(it, ids))
-        for (const [each, n] of Object.entries(it.next.cards[id].counters)) if (!kind || kind === each) count(it, id, each, n);
+        for (const [each, n] of Object.entries(it.next.cards[id].counters))
+          if (!kind || kind === each) count(it, id, each, n);
       it.say("double", { ids });
     },
     strength(it, { ids, pt, until }) {
       for (const id of ids) {
         const card = it.card(id);
         if (pt !== undefined) card.pt = pt && pt.map(String);
-        if (until !== undefined) card.until = until && [(card.until?.[0] || 0) + until[0], (card.until?.[1] || 0) + until[1]];
+        if (until !== undefined)
+          card.until = until && [(card.until?.[0] || 0) + until[0], (card.until?.[1] || 0) + until[1]];
       }
       it.say("strength", { ids });
     },
     copy(it, { ids, of }) {
       const from = of && it.next.cards[of];
-      for (const id of ids) Object.assign(it.card(id), { copy: from ? from.copy || from.def : null, side: from?.side || 0 });
+      for (const id of ids)
+        Object.assign(it.card(id), { copy: from ? from.copy || from.def : null, side: from?.side || 0 });
       it.say("copy", { ids, of });
     },
     // Tokens, and copies of what is on the table. `def` comes along when the deck has none.
@@ -465,7 +472,8 @@
       own.tax = { ...own.tax, [id]: Math.max(0, (own.tax[id] || 0) + by) };
     },
     mana(it, { color, by = 1 }) {
-      if (COLORS.includes(color)) it.next.mana = { ...it.next.mana, [color]: Math.max(0, (it.next.mana[color] || 0) + by) };
+      if (COLORS.includes(color))
+        it.next.mana = { ...it.next.mana, [color]: Math.max(0, (it.next.mana[color] || 0) + by) };
     },
     roll(it, { sides = 20, n = 1 }) {
       const results = Array.from({ length: n }, () => 1 + it.below(Math.max(2, sides)));

@@ -278,6 +278,8 @@
   "main.blocked.one": "Una carta non si è caricata e blocca il PDF.",
   "main.blocked.other": "{n} carte non si sono caricate e bloccano il PDF.",
   "main.addCard": "Aggiungi carta",
+  "main.play": "Gioca",
+  "main.playFailed": "La partita non si è aperta. Controlla la connessione.",
   "main.addKind": "Cosa aggiungere",
   "main.kindCard": "Carta",
   "main.kindToken": "Pedina",

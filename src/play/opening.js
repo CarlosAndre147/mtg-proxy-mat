@@ -1,0 +1,51 @@
+/* The first seven cards, before the game starts: another hand, or this one, with the
+ * cards that go to the bottom when a mulligan has to be paid. */
+window.PlayOpening = (() => {
+  const box = document.querySelector("#play .play-opening"),
+    keep = document.getElementById("play-keep"),
+    { marked } = PlayTable;
+  const now = () => PlayUI.game,
+    owed = () => PlayGame.owedOf(now().seats[0], now().options);
+
+  function render() {
+    const on = now().step === "opening";
+    box.hidden = !on;
+    document.getElementById("play").classList.toggle("is-opening", on);
+    if (!on) return marked.clear();
+    const { hand } = now().seats[0].zones;
+    for (const id of marked) if (!hand.includes(id)) marked.delete(id);
+    const n = owed(),
+      left = n - marked.size;
+    keep.disabled = left !== 0;
+    keep.textContent = left
+      ? plural("play.toBottomN", left, { n: left })
+      : n
+        ? plural("play.keepN", hand.length - n, { n: hand.length - n })
+        : t("play.keep");
+    document.getElementById("play-mulligan").disabled = !hand.length;
+  }
+  // Set apart for the bottom, or brought back.
+  function choose(id) {
+    if (!marked.delete(id)) {
+      if (marked.size >= owed()) return false;
+      marked.add(id);
+    }
+    PlayTable.item(id)?.el.classList.toggle("is-set-aside", marked.has(id));
+    render();
+    return true;
+  }
+  function mulligan() {
+    marked.clear();
+    PlayUI.act({ type: "mulligan" });
+  }
+  function take() {
+    if (keep.disabled) return;
+    const bottom = [...marked];
+    marked.clear();
+    PlayUI.act({ type: "keep", bottom });
+  }
+  document.getElementById("play-mulligan").addEventListener("click", mulligan);
+  keep.addEventListener("click", take);
+  document.getElementById("play-options").addEventListener("click", (e) => PlaySideMenus.opening(e.currentTarget));
+  return { render, choose, mulligan, take, owes: () => owed() > 0 };
+})();

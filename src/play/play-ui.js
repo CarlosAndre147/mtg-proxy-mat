@@ -1,0 +1,431 @@
+/* The game on the screen: opening and leaving it, what happens after each action, the
+ * numbers around the cards and keeping the game in this browser. */
+window.PlayUI = (() => {
+  const $id = (id) => document.getElementById(id),
+    root = $id("play"),
+    html = document.documentElement,
+    T = PlayTable,
+    KEPT = "proxy-mat-play";
+  let record = null,
+    deck = null, // the one from the table this game was dealt from
+    dealt = null, // the same, as the game needs it
+    tokens = null,
+    looking = null, // the search for tokens on its way
+    scene = 0,
+    busy = false,
+    opener = null,
+    saving = 0,
+    failed = false;
+
+  const partsOutside = () =>
+    [...document.body.children].filter(
+      (el) => el !== root && !el.matches("script, template, style, [popover], .imp-sr"),
+    );
+
+  /* ---- Coming in and going out ---- */
+
+  const kindsOf = (list) =>
+    [...list]
+      .map(({ def, n, zone }) => `${def} ${n} ${zone}`)
+      .sort()
+      .join("\n");
+  // A card with another edition, or another picture, is still that card in a game already
+  // started: the game goes on with what the table shows now.
+  function dress(saved, now) {
+    const byOracle = new Map(Object.values(now.defs).map((def) => [def.key.split(":")[0], def]));
+    const { first } = saved,
+      defs = {};
+    for (const [key, def] of Object.entries(first.defs))
+      defs[key] = now.defs[key] || byOracle.get(key.split(":")[0]) || def;
+    const dressed = (game) => game && { ...game, defs: { ...game.defs, ...defs } };
+    return { ...saved, first: dressed(first), last: dressed(saved.last) };
+  }
+  const oracles = (list) => {
+    const n = new Map();
+    for (const line of list) n.set(line.def.split(":")[0], (n.get(line.def.split(":")[0]) || 0) + line.n);
+    return [...n]
+      .map((pair) => pair.join(" "))
+      .sort()
+      .join();
+  };
+  async function deal() {
+    dealt = PlayCards.fromDeck(deck, { nameOf: CustomArt.nameOf, mark: CustomArt.mark });
+    PlayImages.use(deck);
+    tokens = null;
+    let saved = null;
+    try {
+      saved = await PlayStore.get(deck);
+    } catch (error) {
+      trouble(error);
+    }
+    const mine = deck;
+    let other = false;
+    if (saved) {
+      other = oracles(saved.first.list) !== oracles(dealt.list);
+      // Nothing was played yet: the new list is dealt instead.
+      if (!(other && saved.last.step === "opening")) record = PlayRecord.open(dress(saved, dealt));
+      tokens = saved.tokens || null;
+    }
+    record ||= PlayRecord.start(dealt);
+    return { again: !!saved && mine === deck, other: other && record.game.step === "play" };
+  }
+  async function enter({ still = false } = {}) {
+    if (record) return;
+    deck = SessionUI.activeDeck();
+    if (!deck) return leave();
+    opener = document.activeElement;
+    if (!/^#play\b/.test(location.hash))
+      history.pushState({ play: true }, "", location.pathname + location.search + "#play");
+    html.dataset.play = "";
+    for (const el of partsOutside()) el.inert = true;
+    $id("play-title").textContent = deck.title;
+    T.clear();
+    T.measure();
+    const { other } = await deal();
+    if (!deck) return;
+    size();
+    refresh();
+    T.measure();
+    if (still || record.length || record.game.step === "play" || T.isCalm()) T.draw(record.game, { still: true });
+    else await arrive();
+    PlayKeys.rove();
+    root.focus({ preventScroll: true });
+    if (other) PlayNote.show(t("play.otherDeck"), { button: t("play.restart"), act: restart, stay: true });
+    save();
+    document.dispatchEvent(new CustomEvent("deckplay"));
+    // The tokens of the deck are found while the first hand is being read.
+    setTimeout(() => record && findTokens().catch(() => {}), 1200);
+  }
+  // The first hand comes out of the library.
+  async function arrive() {
+    const { game } = record,
+      zones = game.seats[0].zones,
+      mine = ++scene;
+    busy = true;
+    T.draw(
+      {
+        ...game,
+        seats: [{ ...game.seats[0], zones: { ...zones, library: [...zones.hand, ...zones.library], hand: [] } }],
+      },
+      { still: true },
+    );
+    await T.shuffle();
+    if (mine !== scene) return;
+    busy = false;
+    T.draw(game);
+  }
+  function leave() {
+    if (html.dataset.play === undefined) return;
+    const back = () => {
+      if (history.state?.layer) return addEventListener("popstate", () => setTimeout(back), { once: true });
+      if (!/^#play\b/.test(location.hash)) return;
+      if (history.state?.play) history.back();
+      else {
+        history.replaceState(null, "", location.pathname + location.search + "#table");
+        shut();
+      }
+    };
+    PlayPiles.close({ quiet: true });
+    PlayMenu.close();
+    PlayBig.close();
+    back();
+  }
+  function shut() {
+    if (html.dataset.play === undefined) return;
+    keep();
+    PlayPointer.cancel();
+    PlayPiles.close({ quiet: true });
+    PlayMenu.close();
+    PlayBig.close();
+    PlayNote.close();
+    scene++;
+    busy = false;
+    record = deck = dealt = null;
+    T.clear();
+    delete html.dataset.play;
+    for (const el of partsOutside()) el.inert = false;
+    opener?.isConnected && opener.focus?.({ preventScroll: true });
+  }
+  addEventListener("popstate", () => {
+    if (/^#play\b/.test(location.hash)) {
+      if (!record) enter({ still: true });
+    } else shut();
+  });
+  addEventListener("hashchange", () => {
+    if (/^#play\b/.test(location.hash) && !record) enter({ still: true });
+  });
+
+  /* ---- Each action ---- */
+
+  async function act(action, how = {}) {
+    if (!record) return;
+    const before = record.game,
+      told = record.do(action),
+      mine = ++scene,
+      said = (what) => told.find((each) => each.what === what);
+    busy = false;
+    refresh();
+    save();
+    if (said("mulligan") || said("deal")) {
+      busy = true;
+      T.raise(null);
+      await T.gather(
+        said("deal") ? PlayGame.ZONES.filter((zone) => zone !== "library" && zone !== "command") : ["hand"],
+      );
+      if (mine !== scene) return;
+      await T.shuffle();
+      if (mine !== scene) return;
+      busy = false;
+      T.draw(record.game);
+    } else {
+      T.draw(record.game, { from: how.from || fromList(told), gone: goneOf(told) });
+      if (said("shuffle") || told.some((each) => each.tuck)) T.shuffle();
+    }
+    PlayKeys.rove();
+    PlayPiles.render();
+    if (said("empty")) PlayNote.show(t("play.noMore"));
+    say(told, before);
+  }
+  const goneOf = (told) => new Map(told.filter((each) => each.what === "gone").map((each) => [each.id, each.zone]));
+  // Cards seen in an open list leave from their place there.
+  function fromList(told) {
+    if (!PlayPiles.isOpen()) return null;
+    const places = new Map();
+    for (const { ids = [] } of told)
+      for (const id of ids) {
+        const place = PlayPiles.placeOf(id);
+        if (place) places.set(id, place);
+      }
+    return places;
+  }
+  function go(to) {
+    if (!record) return;
+    PlayPointer.cancel();
+    scene++;
+    busy = false;
+    to();
+    refresh();
+    save();
+    T.raise(null);
+    T.draw(record.game);
+    PlayKeys.rove();
+    PlayPiles.render();
+    PlayMenu.render();
+  }
+  const undo = () => record?.canUndo && go(record.undo);
+  const redo = () => record?.canRedo && go(record.redo);
+  function restart() {
+    const at = record.at;
+    act({ type: "restart", deck: dealt, options: record.game.options });
+    Undo.push({ text: t("play.restarted"), undo: () => record && record.at > at && go(() => record.goTo(at)) });
+  }
+  // What a screen reader hears of each action.
+  function say(told) {
+    const line = root.querySelector(".play-say"),
+      { game } = record;
+    const names = (ids) =>
+      ids
+        .filter((id) => game.cards[id])
+        .map((id) => PlayWords.nameOf(game, id))
+        .join(", ");
+    const text = told
+      .map(({ what, ids = [], n, to, zone }) => {
+        if (what === "draw") return `${t("play.key.draw")}, ${names(ids)}`;
+        if (what === "move" || what === "mill") return `${names(ids)}, ${PlayWords.zone(zone)}`;
+        if (what === "tap") return `${names(ids)}, ${t("play.isTapped")}`;
+        if (what === "untap") return `${names(ids)}, ${t("play.untap")}`;
+        if (what === "turn") return t("play.turnN", { n });
+        if (what === "life") return `${t("play.life")} ${to}`;
+        if (what === "create") return `${t("play.tokens")}, ${names(ids)}`;
+        return "";
+      })
+      .filter(Boolean)
+      .join(". ");
+    if (text) line.textContent = text;
+  }
+
+  /* ---- The numbers around the cards ---- */
+
+  const write = (el, text) => el.textContent !== String(text) && (el.textContent = text);
+  function refresh() {
+    const { game } = record,
+      [seat] = game.seats;
+    for (const zone of ["library", "graveyard", "exile"]) {
+      const n = seat.zones[zone].length,
+        place = root.querySelector(`.play-place[data-zone="${zone}"]`);
+      write(place.querySelector(".play-count"), n || "");
+      place.classList.toggle("is-empty", !n);
+      place.lastElementChild.setAttribute("aria-label", `${PlayWords.zone(zone)}, ${n}`);
+    }
+    const bosses = Object.values(game.cards).filter((card) => card.commander).length;
+    root.dataset.command = Math.min(2, Math.max(bosses, seat.zones.command.length));
+    root.querySelector('[data-zone="command"]').classList.toggle("is-empty", !seat.zones.command.length);
+    write($id("play-life-now").firstChild, seat.life);
+    $id("play-life-now").setAttribute("aria-label", `${t("play.life")} ${seat.life}`);
+    write($id("play-turn-now"), t("play.turnN", { n: Math.max(1, game.turn) }));
+    write($id("play-hand-open").lastElementChild, seat.zones.hand.length);
+    for (const button of root.querySelectorAll("[data-phase]"))
+      if (button.dataset.phase === game.phase) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    $id("play-undo").disabled = !record.canUndo;
+    $id("play-redo").disabled = !record.canRedo;
+    PlayOpening.render();
+  }
+  function size() {
+    const { game } = record,
+      bosses = Object.values(game.cards).filter((card) => card.commander).length;
+    root.dataset.command = Math.min(2, bosses);
+  }
+
+  /* ---- Tokens ---- */
+
+  const own = () => dealt.tokens.map((key) => dealt.defs[key]);
+  const merge = (found) => {
+    const seen = new Set();
+    return [...own(), ...found].filter((def) => {
+      const id = def.key.split(":")[0];
+      return !seen.has(id) && seen.add(id);
+    });
+  };
+  function findTokens() {
+    if (tokens) return Promise.resolve(merge(tokens));
+    looking ||= collectTokenEntries(
+      (deck.cards || []).filter((card) => card.section !== "tokens").map((card) => card.english),
+    )
+      .then((entries) => {
+        hideStatus();
+        looking = null;
+        if (!dealt) return [];
+        tokens = entries.map((entry) => PlayCards.define(entry));
+        save();
+        return merge(tokens);
+      })
+      .catch((error) => {
+        hideStatus();
+        looking = null;
+        console.error("Tokens:", error);
+        return dealt ? own() : [];
+      });
+    return looking;
+  }
+
+  /* ---- Keeping the game ---- */
+
+  function save() {
+    clearTimeout(saving);
+    saving = setTimeout(keep, 300);
+  }
+  function keep() {
+    clearTimeout(saving);
+    if (!record) return;
+    sketch();
+    PlayStore.put(deck, { ...record.save(), tokens }).then(() => (failed = false), trouble);
+  }
+  // The game goes on without it, and the person knows it once.
+  function trouble(error) {
+    console.error("Saving the game:", error);
+    if (failed) return;
+    failed = true;
+    if (record) PlayNote.show(t("play.notSaved"), { stay: true, kind: "save" });
+    else setTimeout(() => record && PlayNote.show(t("play.notSaved"), { stay: true, kind: "save" }), 800);
+  }
+  // Only places and numbers: what the first paint of #play draws (ui/play-sketch.js).
+  function sketch() {
+    const { game } = record,
+      [seat] = game.seats,
+      round = (n) => Math.round(n * 10) / 10;
+    try {
+      localStorage.setItem(
+        KEPT,
+        JSON.stringify({
+          size: innerWidth + "x" + innerHeight,
+          opening: game.step === "opening",
+          command: root.dataset.command,
+          life: seat.life,
+          turn: $id("play-turn-now").textContent,
+          hand: seat.zones.hand.length,
+          counts: {
+            library: seat.zones.library.length,
+            graveyard: seat.zones.graveyard.length,
+            exile: seat.zones.exile.length,
+          },
+          cards: [...T.layOut(game).values()]
+            .slice(0, 200)
+            .map(({ x, y, w, r, z }) => [round(x), round(y), round(w), round(r), z]),
+        }),
+      );
+    } catch {}
+  }
+  addEventListener("pagehide", keep);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && keep());
+
+  /* ---- The buttons ---- */
+
+  const press = (id, run) => $id(id).addEventListener("click", (e) => !busy && run(e.currentTarget));
+  press("play-leave", leave);
+  press("play-undo", undo);
+  press("play-redo", redo);
+  press("play-restart", restart);
+  press("play-next", () => PlayMoves.turn());
+  press("play-tokens", PlaySideMenus.tokens);
+  press("play-more", PlaySideMenus.more);
+  press("play-life-now", PlaySideMenus.life);
+  press("play-turn-now", PlaySideMenus.phases);
+  press("play-hand-open", () => T.unfold(!T.isOpen));
+  for (const button of root.querySelectorAll("[data-life]"))
+    button.addEventListener("click", () => act({ type: "life", by: Number(button.dataset.life) }));
+  for (const button of root.querySelectorAll("[data-phase]"))
+    button.addEventListener("click", () => act({ type: "phase", to: button.dataset.phase }));
+  for (const name of root.querySelectorAll(".play-place-name"))
+    name.addEventListener("click", () => {
+      const { zone } = name.parentElement.dataset;
+      if (busy) return;
+      if (zone === "library") PlaySideMenus.library(T.boxes().library, true);
+      else if (zone !== "command") PlayPiles.open(zone);
+    });
+  PlayImages.onMissing((n) => {
+    if (n)
+      PlayNote.show(plural("play.missing", n, { n }), {
+        button: t("main.tryAgain"),
+        act: PlayImages.retry,
+        stay: true,
+        kind: "images",
+      });
+    else if (PlayNote.kind() === "images") PlayNote.close();
+  });
+
+  let turning = 0;
+  addEventListener("resize", () => {
+    if (!record) return;
+    PlayPointer.cancel();
+    T.measure();
+    T.look({ k: 1, x: 0, y: 0 });
+    T.draw(record.game, { still: true });
+    clearTimeout(turning);
+    turning = setTimeout(keep, 300);
+  });
+  document.addEventListener("uilangchange", () => record && refresh());
+
+  const it = {
+    get game() {
+      return record.game;
+    },
+    get record() {
+      return record;
+    },
+    enter,
+    leave,
+    act,
+    undo,
+    redo,
+    restart,
+    tokens: () => tokens && merge(tokens),
+    findTokens,
+    isOpen: () => !!record,
+    isBusy: () => busy,
+  };
+  // Opened by its address: the deck comes first.
+  const wake = () => (SessionUI.isReady() ? it.enter({ still: true }) : setTimeout(wake, 16));
+  if (/^#play\b/.test(location.hash)) wake();
+  return it;
+})();

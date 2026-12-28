@@ -84,6 +84,14 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       return `<script>${inline[path.basename(src, ".js")]}</script>`;
     });
 
+  // What is only loaded when somebody opens it: each template marked so is one more
+  // set of files, and the page keeps the tags that ask for them.
+  const later = [];
+  html = html.replace(/(<template data-later="([\w-]+)">)([\s\S]*?)(<\/template>)/g, (_, open, name, inner, close) => {
+    later.push({ name, open, inner, close });
+    return `<!--later:${name}-->`;
+  });
+
   // Libraries come minified. The hashed name serves both the script tag and the
   // later loadScriptOnce("vendor/…") calls.
   const vendor = new Map();
@@ -189,6 +197,22 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     if (!LOCAL.test(src)) return tag;
     return ++seen === scripts.length ? tags.join("") : "";
   });
+
+  for (const { name, open, inner, close } of later) {
+    const files = (tag) => [...inner.matchAll(tag)].map(([, file]) => ({ name: file, code: read(file).toString("utf8") }));
+    const css = files(STYLE),
+      js = files(SCRIPT);
+    checkTypeof(js);
+    const style = esbuild.transformSync(css.map(({ code }) => code).join("\n"), { loader: "css", minifyWhitespace: true, minifySyntax: true, charset: "utf8" }).code,
+      script = esbuild.transformSync(js.map(({ code }) => code).join("\n;\n"), { loader: "js", minifyWhitespace: true, minifySyntax: true, charset: "utf8" }).code,
+      tags = [
+        `      <link rel="stylesheet" href="${hashed(`${name}.css`, withAssets(style))}">\n`,
+        `      <script defer src="${hashed(`${name}.js`, withVendor(script))}"></script>\n`,
+      ];
+    const once = (tag) => () => tag.splice(0).join("");
+    const body = inner.replace(STYLE, once([tags[0]])).replace(SCRIPT, once([tags[1]])).replace(/\n\s+/g, "\n");
+    html = html.replace(`<!--later:${name}-->`, () => open + body + close);
+  }
 
   for (const [name, result] of cited)
     html = html.replaceAll(`"/${name}"`, `"/${result}"`);

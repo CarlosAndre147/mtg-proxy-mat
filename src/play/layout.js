@@ -22,7 +22,13 @@
   /* ---- The battlefield ---- */
 
   const isPlain = (card) =>
-    !Object.keys(card.counters).length && !card.pt && !card.until && !card.note && !card.stay && !card.out && !card.turned;
+    !Object.keys(card.counters).length &&
+    !card.pt &&
+    !card.until &&
+    !card.note &&
+    !card.stay &&
+    !card.out &&
+    !card.turned;
   // Lands and tokens that are the same lie in one short fan, whether turned or not.
   function pilesOf(game, seat, hosts) {
     const rows = [[], [], []],
@@ -64,7 +70,9 @@
   // The lanes the piles are shared among. Lying down there is height for two only: lands
   // to the left and the others to the right share the lower one.
   const lanesOf = (rows, lanes) =>
-    lanes === 2 ? [{ piles: rows[0] }, { piles: [...rows[2], ...rows[1]], split: rows[2].length }] : rows.map((piles) => ({ piles }));
+    lanes === 2
+      ? [{ piles: rows[0] }, { piles: [...rows[2], ...rows[1]], split: rows[2].length }]
+      : rows.map((piles) => ({ piles }));
 
   const heightOf = (lines, w) => lines * w * TALL + (lines - 1) * w * 0.1;
   function fits(lanes, w, field) {
@@ -79,8 +87,7 @@
       least = (i) => width(i) < field.least;
     let i = 0;
     while (i < SIZES && !least(i + 1) && !fits(lanes, width(i), field)) i++;
-    if (was != null && i < was)
-      while (i < was && !least(i + 1) && !fits(lanes, width(i) * 1.1, field)) i++;
+    if (was != null && i < was) while (i < was && !least(i + 1) && !fits(lanes, width(i) * 1.1, field)) i++;
     return { i, w: width(i) };
   }
   // When not even the smallest size fits, the rows share the lines there are.
@@ -145,24 +152,26 @@
           // A lane nearer to the player lies under the one before, whose numbers stay in sight.
           over = OVER.field + (lines - n) * 60;
         n++;
-        placeLine(line, w, field, row.length === 1 && lanes[lane].split < line.length ? lanes[lane].split : 0).forEach((left, i) => {
-          const pile = line[i],
-            step = fanStep(pile.length) * w;
-          pile.forEach((id, at) => {
-            const card = game.cards[id];
-            places.set(id, {
-              x: left + w / 2 + at * step,
-              y,
-              w,
-              r: (card.tapped ? 90 : 0) + (card.turned ? 180 : 0),
-              // A turned one goes under those still to turn: a second click in the same
-              // place reaches the next.
-              z: over + (card.tapped ? 0 : 25) + Math.min(at, 24),
-              ...(pile.length > 4 && { n: at === pile.length - 1 ? pile.length : 0 }),
+        placeLine(line, w, field, row.length === 1 && lanes[lane].split < line.length ? lanes[lane].split : 0).forEach(
+          (left, i) => {
+            const pile = line[i],
+              step = fanStep(pile.length) * w;
+            pile.forEach((id, at) => {
+              const card = game.cards[id];
+              places.set(id, {
+                x: left + w / 2 + at * step,
+                y,
+                w,
+                r: (card.tapped ? 90 : 0) + (card.turned ? 180 : 0),
+                // A turned one goes under those still to turn: a second click in the same
+                // place reaches the next.
+                z: over + (card.tapped ? 0 : 25) + Math.min(at, 24),
+                ...(pile.length > 4 && { n: at === pile.length - 1 ? pile.length : 0 }),
+              });
             });
-          });
-          where.push({ lane, y, x: left, w: w + step * (pile.length - 1), pile });
-        });
+            where.push({ lane, y, x: left, w: w + step * (pile.length - 1), pile });
+          },
+        );
       }),
     );
     if (game.options.free)
@@ -242,7 +251,11 @@
     for (let rows = 1; rows <= n; rows++) {
       const across = Math.ceil(n / rows),
         gap = 0.07,
-        w = Math.min(box.most || Infinity, box.w / (across + gap * (across - 1)), box.h / (rows * TALL + gap * (rows - 1)));
+        w = Math.min(
+          box.most || Infinity,
+          box.w / (across + gap * (across - 1)),
+          box.h / (rows * TALL + gap * (rows - 1)),
+        );
       if (w > best.w + 0.5) best = { w, rows, gap: w * gap };
     }
     const { w, rows, gap } = best,
@@ -264,7 +277,9 @@
   function placePile(zone, ids, box) {
     const places = new Map(),
       top = zone === "library" ? ids.slice(0, 2).reverse() : ids.slice(-2);
-    top.forEach((id, i) => places.set(id, { x: box.x + box.w / 2, y: box.y + box.h / 2, w: box.w, r: 0, z: OVER.piles + i }));
+    top.forEach((id, i) =>
+      places.set(id, { x: box.x + box.w / 2, y: box.y + box.h / 2, w: box.w, r: 0, z: OVER.piles + i }),
+    );
     return places;
   }
   // Commanders side by side, one over the other when the place is narrow.
@@ -273,7 +288,9 @@
       w = box.h / TALL,
       n = ids.length,
       pitch = n > 1 ? Math.min(w * 1.06, (box.w - w) / (n - 1)) : 0;
-    ids.forEach((id, i) => places.set(id, { x: box.x + w / 2 + pitch * i, y: box.y + box.h / 2, w, r: 0, z: OVER.piles + i }));
+    ids.forEach((id, i) =>
+      places.set(id, { x: box.x + w / 2 + pitch * i, y: box.y + box.h / 2, w, r: 0, z: OVER.piles + i }),
+    );
     return places;
   }
   // Spells waiting to resolve, the last one on top and whole.
@@ -307,7 +324,9 @@
     // Between the lanes that have cards there may be an empty one.
     const row = Math.min(lanes - 1, Math.max(0, Math.floor(((y - field.y) / field.h) * lanes))),
       lane = near && near.away < laid.h * 0.6 ? near.lane : row,
-      line = laid.lines.filter((each) => each.lane === lane && (!near || near.lane !== lane || Math.abs(each.y - near.y) < 1)),
+      line = laid.lines.filter(
+        (each) => each.lane === lane && (!near || near.lane !== lane || Math.abs(each.y - near.y) < 1),
+      ),
       next = line.find((each) => x < each.x + each.w / 2);
     return { lane, before: next?.pile[0] || null };
   }
