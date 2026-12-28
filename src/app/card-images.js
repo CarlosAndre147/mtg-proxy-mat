@@ -147,6 +147,9 @@ const gridPreviewObserver =
             const img = gridPreviewTargets.get(entry.target) || entry.target;
             const state = gridPreviewSources.get(img);
             if (!state) continue;
+            // A grid put away for the sheets or the history is not a card that
+            // scrolled out: it keeps its pictures for when it comes back.
+            if (!entry.isIntersecting && !entry.boundingClientRect.width) continue;
             state.visible = entry.isIntersecting;
             if (state.visible) showImageSource(img, state.url);
             else dropImageSource(img);
