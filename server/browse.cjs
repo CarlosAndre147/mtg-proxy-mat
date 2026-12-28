@@ -193,21 +193,6 @@ function slimPage(data) {
   return { items, length: data.results.length, last: !data.next, count: whole(data.count) };
 }
 
-/* What the author wrote of the deck, without its formatting. It comes as the pieces of an
- * editor (Quill), some of them pictures. */
-function aboutOf(value) {
-  if (typeof value !== "string" || !value) return "";
-  let text = value;
-  try {
-    const { ops } = JSON.parse(value);
-    text = ops.map((one) => (typeof one.insert === "string" ? one.insert : "")).join("");
-  } catch {}
-  return text
-    .replace(/[^\S\n]+/g, " ")
-    .replace(/ ?\n[\s]*/g, "\n")
-    .trim()
-    .slice(0, 4000);
-}
 /* One deck, in the same shape Archidekt has and with only what is read of it, so one
  * reader (src/core/archidekt-deck.js) serves the page and the table. */
 function slimDeck(data) {
@@ -225,7 +210,6 @@ function slimDeck(data) {
     format: formatName.get(data.deckFormat) || "",
     bracket: data.edhBracket >= 1 && data.edhBracket <= 5 ? whole(data.edhBracket) : 0,
     art: artOf(data),
-    about: aboutOf(data.description),
     views: whole(data.viewCount),
     updated: Date.parse(data.updatedAt) || 0,
     hidden: !!(data.private || data.unlisted),

@@ -549,15 +549,9 @@
   min-height: 24px;
   margin: 8px 0 0;
 }
-#deck-from {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 18px;
-  min-height: 20px;
-}
 /* It could not be read: what it says takes the place of what was to come. */
 .deck.is-out .deck-facts,
-.deck.is-out:not(.is-known) :is(.deck-art, .deck-title, .deck-by, .deck-cmd, #deck-to-table, .tags, .deck-from, .deck-about) {
+.deck.is-out:not(.is-known) :is(.deck-art, .deck-title, .deck-by, .deck-cmd, #deck-to-table, .tags, .deck-from) {
   display: none;
 }
 #deck-open-late {
@@ -584,7 +578,7 @@
     min-height: 44px;
   }
   #deck-facts {
-    gap: 18px 8px;
+    gap: 14px 8px;
   }
   .community .tags a {
     position: relative;

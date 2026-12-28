@@ -358,11 +358,19 @@ window.DeckView = (() => {
   }
 
   const TRAY = 10, // around the piles of a group, as in deck-view.css
-    BETWEEN = 8, // two piles of the same group
+    BETWEEN = 10, // two piles of the same group
     APART = 14, // two groups
     SMALLEST = 88; // a card in a pile whose name can still be read
   const pile = (entries) => listOf("pile", entries);
-  function piles(groups) {
+  // Every part of the deck has its cards of the size the main one has.
+  let mainSize = Infinity;
+  function sized(node, size) {
+    mainSize = Math.min(mainSize, size);
+    node.style.setProperty("--w", Math.floor(size * 100) / 100 + "px");
+    return node;
+  }
+  function piles(groups, isMain) {
+    if (isMain) mainSize = Infinity;
     const most = across(),
       width = widthOf();
     if (grouping() === "cost" && groups.length > 1) {
@@ -377,6 +385,7 @@ window.DeckView = (() => {
           return (width - row.length * 2 * TRAY - (row.length - 1) * APART - (columns - row.length) * BETWEEN) / Math.max(columns, Math.min(most, columns + 1));
         }),
         WIDTHS[zoomer.value] * 1.45 + 60,
+        mainSize,
       );
     const node = el(
       "div",
@@ -402,12 +411,11 @@ window.DeckView = (() => {
         return line;
       }),
     );
-    node.style.setProperty("--w", Math.floor(size * 100) / 100 + "px");
-    return node;
+    return sized(node, size);
   }
   /* By cost, as a deck is laid on a table: a pile for each mana value from the left to the
-   * right, the creatures in the row above and the other spells under them. The lands and
-   * the commander stay at the sides. Null when there is no room for it. */
+   * right, the creatures in the row above and the other spells under them. The commander
+   * and the lands stay at the side. Null when there is no room for it. */
   function byCost(groups, width) {
     const costs = groups.filter((one) => one.by === "cost" && /^\d$/.test(one.key)),
       aside = groups.filter((one) => !costs.includes(one)),
@@ -418,17 +426,20 @@ window.DeckView = (() => {
         .map(([key, is]) => ({ key, columns: costs.map((group) => group.entries.filter(is)) }))
         .filter((row) => row.columns.some((column) => column.length));
     if (costs.length < 2 || zoomer.value > 2) return null;
-    const lands = aside.find((one) => one.key === "Land"),
-      tall = rows.reduce((n, row) => n + Math.max(...row.columns.map((column) => column.length)) + 7, 0),
-      trays = 1 + aside.length,
-      sizeWith = (columns) => {
-        const total = costs.length + aside.length + (lands ? columns - 1 : 0);
+    const most = Math.max(0, ...aside.map((one) => one.entries.length)),
+      // Heights in strips of a card, of which a whole one has nine.
+      tall = rows.reduce((n, row) => n + Math.max(...row.columns.map((column) => column.length)) + 10, 0),
+      sideWith = (n) => aside.reduce((sum, one) => sum + Math.ceil(one.entries.length / n) + 10, 0),
+      sizeWith = (n) => {
+        const total = costs.length + n,
+          trays = n ? 2 : 1;
         return (width - trays * 2 * TRAY - (trays - 1) * APART - (total - trays) * BETWEEN) / total;
       };
-    // On a wide window the lands take more piles before the cards get too large.
-    let columns = Math.max(1, Math.ceil((lands?.entries.length || 0) / Math.max(4, tall - 7)));
-    while (lands && sizeWith(columns) > 225 && lands.entries.length / (columns + 1) > 4) columns++;
-    const size = Math.min(sizeWith(columns), zoomer.value < 2 ? WIDTHS[zoomer.value] : 260);
+    // The side has as many piles as it takes to be no taller than the table, and more on
+    // a wide window, before the cards get too large.
+    let n = aside.length ? 1 : 0;
+    while (n && n < most && (sideWith(n) > tall || sizeWith(n) > 225) && sizeWith(n + 1) >= SMALLEST) n++;
+    const size = Math.min(sizeWith(n), zoomer.value < 2 ? WIDTHS[zoomer.value] : 260, mainSize);
     if (size < SMALLEST) return null;
     const table = el("div", "tray cost-table");
     table.style.setProperty("--n", costs.length);
@@ -437,19 +448,10 @@ window.DeckView = (() => {
       const title = el("h4", "", say(key), " ", el("small", "", String(M.copies(cells.flat()))));
       table.append(title, ...cells.map((cell) => pile(cell)));
     }
-    const side = ({ key, by, entries }, n) => {
-      const each = Math.ceil(entries.length / n),
-        tray = el("div", "tray", heading(key, by, entries), el("div", "tray-piles", ...chunks(entries, each).map(pile)));
-      tray.style.setProperty("--n", n);
-      return tray;
-    };
-    const node = el(
-      "div",
-      "deck-piles",
-      el("div", "pile-row is-full", ...aside.filter((one) => one !== lands).map((one) => side(one, 1)), table, ...(lands ? [side(lands, columns)] : [])),
-    );
-    node.style.setProperty("--w", Math.floor(size * 100) / 100 + "px");
-    return node;
+    const side = ({ key, by, entries }) =>
+      el("div", "tray", heading(key, by, entries), el("div", "tray-piles", ...chunks(entries, Math.ceil(entries.length / n)).map(pile)));
+    const node = el("div", "deck-piles is-table", table, ...(n ? [el("div", "cost-side", ...aside.map(side))] : []));
+    return sized(node, size);
   }
   const DRAW = {
     text: (groups) => written(groups, "deck-types"),
@@ -480,7 +482,7 @@ window.DeckView = (() => {
     // Tokens have no cost or color to be apart by.
     const groups = key === "tokens" ? [{ key: null, by: "", entries }] : groupsOf(entries, isMain);
     // Marked before it is drawn: its height depends on the view.
-    node.append(DRAW[state.view](groups));
+    node.append(DRAW[state.view](groups, isMain));
     return node;
   }
   function draw({ fade = false } = {}) {
@@ -1165,6 +1167,7 @@ window.DeckView = (() => {
     inPane = null;
     if (usesPane()) look(firstToLook());
     if (current === "stats") drawStats();
+    others?.classList.remove("is-coming");
     return deck;
   }
 
@@ -1214,6 +1217,8 @@ window.DeckView = (() => {
   function wait() {
     reading?.abort();
     deck = null;
+    // They come after the cards, whose number is not known yet.
+    others?.classList.add("is-coming");
     open("cards");
     pane.classList.add("is-empty");
     room.querySelector(".list-on").hidden = room.querySelector(".room-none").hidden = true;

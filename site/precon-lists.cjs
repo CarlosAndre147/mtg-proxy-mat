@@ -185,9 +185,9 @@ ${groups.slice(1).join("\n")}
 <div class="deck-say"><nav class="crumbs"><a href="${url(lang, "/precons")}" id="deck-back">${esc(TEXTS[lang]["home.preconLists"])}</a></nav>
 <h1 class="deck-title" id="deck-title"></h1>
 <p class="deck-cmd" id="deck-leads"></p>
-<p class="tags" id="deck-facts"></p>
 <fieldset class="versions" id="deck-versions" hidden><legend></legend><div></div></fieldset>
 ${view.ways(lang, `<a class="action" id="deck-to-table" rel="nofollow">${esc(TEXTS[lang].printDeck)}</a>`)}
+<p class="tags" id="deck-facts"></p>
 <p class="deck-from" id="deck-from"></p></div>
 <div class="deck-facts"><h2>${esc(TEXTS[lang]["precons.curve"])}</h2>${view.curve(lang, Array.from({ length: 8 }, () => ({ creatures: 0, others: 0 })))}<p class="deck-from" data-average></p></div>
 <div data-more-facts></div>

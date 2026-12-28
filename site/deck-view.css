@@ -74,6 +74,19 @@
 .more-decks {
   --faint-mark: light-dark(#a3abb1, #83898b);
 }
+#deck-from {
+  min-height: 20px;
+}
+[data-deck="file"] :is(.deck-title, .deck-cmd):empty::before {
+  content: "\a0";
+}
+[data-deck="file"] .tags:empty {
+  display: none;
+}
+/* There is no such deck, or it did not come. */
+[data-deck="file"].is-out .deck-top {
+  display: none;
+}
 .key {
   display: flex;
   flex-wrap: wrap;
@@ -136,24 +149,6 @@
 .deck-copy {
   min-height: 44px;
 }
-.deck-about {
-  margin-top: 14px;
-}
-.deck-about summary {
-  width: fit-content;
-  padding: 8px 0;
-  font-weight: 700;
-  cursor: pointer;
-}
-.deck-about div {
-  max-height: 340px;
-  overflow: auto;
-  overflow-wrap: anywhere;
-}
-.deck-about p + p {
-  margin-top: 8px;
-}
-
 /* ---- The three parts of the page ---- */
 
 .room {
@@ -570,6 +565,13 @@
     calc(min(var(--more), 2) * 3px - 1px) calc(min(var(--more), 2) * -3px + 1px) 0 var(--panel-2),
     calc(min(var(--more), 2) * 3px) calc(min(var(--more), 2) * -3px) 0 var(--edge);
 }
+.pile .spot .copies {
+  left: -10px;
+  min-width: 19px;
+  height: 19px;
+  padding-inline: 4px;
+  font-size: 13px;
+}
 .spot .copies {
   position: absolute;
   z-index: 1;
@@ -659,7 +661,7 @@
 }
 .tray-piles {
   display: flex;
-  gap: 8px;
+  gap: 10px;
 }
 .pile {
   --strip: calc(var(--w) * 0.155);
@@ -702,11 +704,19 @@
     box-shadow: var(--lifted);
   }
 }
+.deck-piles.is-table {
+  display: flex;
+  align-items: flex-start;
+}
+.cost-side {
+  display: grid;
+  gap: 14px;
+}
 .cost-table {
   display: grid;
   grid-template-columns: repeat(var(--n), var(--w));
   align-content: start;
-  gap: 0 8px;
+  gap: 0 10px;
 }
 .cost-table h3 {
   min-width: 0;
@@ -1233,6 +1243,9 @@
 .more-decks {
   margin: calc(18 * var(--mm)) 0 calc(8 * var(--mm));
   container-type: inline-size;
+}
+.more-decks.is-coming {
+  visibility: hidden;
 }
 .more-decks[hidden] {
   display: none;

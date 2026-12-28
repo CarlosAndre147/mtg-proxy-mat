@@ -116,7 +116,7 @@
     if (modeName) Object.assign($("deck-back"), { href: modePath, textContent: modeName });
     if (modeName) $("deck-mode").href = modePath;
     $("deck-leads").replaceChildren(...(about.colors !== undefined ? [DeckView.symbols(about.colors), el("span", "", about.set)] : []));
-    $("deck-facts").replaceChildren(...(about.kind ? [Object.assign(el("span", "", about.kind), { lang: "en" })] : []));
+    $("deck-facts").replaceChildren(...(about.kind && ![about.set, modeName].includes(about.kind) ? [Object.assign(el("span", "", about.kind), { lang: "en" })] : []));
     $("deck-from").replaceChildren(
       el("span", "", words.cards.replace("{n}", n)),
       ...(about.date ? [el("span", "", DeckView.day.format(new Date(about.date + "T12:00:00Z")))] : []),

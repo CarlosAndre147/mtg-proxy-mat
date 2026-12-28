@@ -904,6 +904,11 @@ i[data-c="wu"] {
   padding: 0;
   border: 0;
 }
+.versions div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .versions legend {
   margin-bottom: 7px;
   padding: 0;
@@ -939,6 +944,9 @@ i[data-c="wu"] {
   cursor: pointer;
 }
 .deck-from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
   margin-top: 14px;
   color: var(--muted);
   font-size: 13.5px;
@@ -1154,20 +1162,6 @@ i[data-c="wu"] {
   #precon-more {
     width: 100%;
   }
-  .deck-top {
-    display: flex;
-    flex-direction: column;
-  }
-  .deck-art {
-    margin-bottom: 22px;
-  }
-  .deck-art .slot {
-    width: 189px;
-    height: 264px;
-  }
-  .deck-art button + button {
-    margin-left: -120px;
-  }
   .deck-facts {
     width: 100%;
     max-width: none;
@@ -1281,7 +1275,7 @@ i[data-c="wu"] {
   .deck-say > * {
     order: 2;
   }
-  .deck-say > :is(.crumbs, h1, .deck-cmd) {
+  .deck-say > :is(.crumbs, h1, .deck-title, .deck-by, .deck-cmd) {
     order: 0;
   }
   .deck-say > :is(.versions, .deck-ways) {
@@ -1291,25 +1285,55 @@ i[data-c="wu"] {
     margin-top: 0;
   }
   .deck-say > .deck-ways {
-    margin: 4px 0 22px;
+    gap: 4px 12px;
+    margin: 4px 0 18px;
   }
   .deck-say > .versions + .deck-ways {
     margin-top: 16px;
   }
 }
-/* Lying down, the card stays beside the name instead of over it. */
-@media (max-height: 500px) and (min-width: 480px) and (max-width: 760px) {
+/* There the card is beside the name, and what follows takes the whole width. */
+@media (max-width: 760px) {
   .deck-top {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    column-gap: 20px;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto) 1fr;
+    column-gap: 16px;
+  }
+  .deck-art {
+    grid-area: 1 / 1 / span 5;
+    margin: 0 0 16px;
   }
   .deck-art .slot {
-    width: 146px;
-    height: 204px;
+    width: 118px;
+    height: 165px;
   }
+  .deck-art button + button {
+    margin-left: -78px;
+  }
+  .deck-say {
+    display: contents;
+  }
+  .deck-say > *,
   .deck-facts {
     grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .deck-say > :is(.crumbs, h1, .deck-title, .deck-by, .deck-cmd) {
+    grid-column: 2;
+  }
+  .deck-say > :is(h1, .deck-title) {
+    font-size: 25px;
+  }
+  .deck-say > .deck-title {
+    -webkit-line-clamp: 4;
+  }
+  .deck-say > .tags {
+    margin-top: 0;
+  }
+  .deck-facts {
+    order: 3;
+    justify-self: stretch;
   }
 }
 

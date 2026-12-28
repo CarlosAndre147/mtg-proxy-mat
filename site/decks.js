@@ -197,8 +197,10 @@
         by,
         symbols(deck.colors),
         el("span", "tags", ...facts(deck)),
-        ...(why?.cards?.length ? [DeckView.shared(why.cards)] : []),
-        el("span", "tile-themes", list.format(deck.tags.slice(0, 3).map((id) => themeOf.get(id)))),
+        // What both decks play says more than the themes their authors wrote.
+        why?.cards?.length
+          ? DeckView.shared(why.cards)
+          : el("span", "tile-themes", list.format(deck.tags.slice(0, 3).map((id) => themeOf.get(id)))),
         el(
           "small",
           "",
@@ -845,7 +847,6 @@
       box.replaceChildren(slot);
       if (deck) bare(slot, deck);
     }
-    $("deck-about").hidden = true;
     similar(id);
     $("deck-open").classList.toggle("is-known", !!deck);
     waitDeck();
@@ -884,7 +885,6 @@
       },
       { rootMargin: "500px 0px" },
     );
-    nearing.observe($("more-decks"));
   }
   function moreLike(leaders) {
     const link = $("deck-more-like"),
@@ -918,9 +918,6 @@
       ...(deck.updated ? [el("span", "", dateText(deck))] : []),
     );
     // An answer kept from before does not have it.
-    $("deck-about").hidden = !deck.about;
-    $("deck-about").open = false;
-    $("deck-about").lastElementChild.replaceChildren(...(deck.about || "").split(/\n+/).filter(Boolean).map((line) => el("p", "", line)));
     const cards = leaders.filter((one) => one.id).slice(0, 2),
       box = page.querySelector(".deck-art");
     if (cards.length) DeckView.art(box, cards);
@@ -929,6 +926,7 @@
     if (!entries.length) say($("deck-open-word"), t("decks.gone"));
     $("room").hidden = !entries.length;
     await DeckView.show({ entries, cover: deck.art });
+    if (Number(opened) === deck.id) nearing.observe($("more-decks"));
   }
   // The same card in two printings is one line.
   function together(entries) {
