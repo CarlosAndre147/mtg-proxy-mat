@@ -507,6 +507,14 @@
     );
     return response.ok ? (await response.json()).data || [] : [];
   }
+  // A card by its whole name, from our copy or, without one, from Scryfall.
+  async function cardCalled(name) {
+    const path = "named?exact=" + encodeURIComponent(name),
+      one = await ownCards(path);
+    if (one) return one;
+    const response = await fetch(`${SCRYFALL}/cards/${path}`).catch(() => null);
+    return response?.ok ? response.json() : null;
+  }
   const leadRow = (one) => ({ ...knownRow(one), partners: partnersOf(one) });
   // Commanders by name, in English and in the language of the page. `only` narrows them.
   const suggestLeads =
@@ -546,7 +554,7 @@
   const partnerList = FoundCards.bindSearch(partner, {
     suggest: async (typed, options) => {
       if (partners?.query) return suggestLeads(() => partners.query)(typed, options);
-      const only = partners?.only && (await ownCards("named?exact=" + encodeURIComponent(partners.only)));
+      const only = partners?.only && (await cardCalled(partners.only));
       options.show(only ? [leadRow(only)] : []);
     },
   });
@@ -688,7 +696,7 @@
     else if (lead?.english !== filters.commander) {
       const name = filters.commander;
       setLead({ name, english: name });
-      ownCards("named?exact=" + encodeURIComponent(name)).then((one) => {
+      cardCalled(name).then((one) => {
         if (one && lead?.english === name && !lead.image) setLead({ ...leadRow(one), name, english: name });
       });
     }
