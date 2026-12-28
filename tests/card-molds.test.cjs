@@ -204,6 +204,8 @@ test("a size is only given for the cards that have the frame", () => {
     [has("showcase-hedron", "plst", "ZNR-290"), has("showcase-hedron", "plst", "ZNR-291")],
     [true, false],
   );
+  // The numbered foils have their number stamped over the frame.
+  assert.deepEqual([has("showcase-guilds", "mul", "165"), has("showcase-guilds", "mul", "165z")], [true, false]);
 });
 
 test("picks a clean title bar by the colours of the card", () => {
