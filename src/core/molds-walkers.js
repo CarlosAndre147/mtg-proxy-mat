@@ -7,6 +7,15 @@
   "use strict";
   // The name CardMolds.of gives for them.
   const NAME = "walker";
+  // On these a dark text box hides the art, and nothing of it is over the frame: a window is all
+  // it takes, as on the other showcases. The etched ones have it in two heights, and the page of
+  // the Prosperity Post is lower than on the cards that are no planeswalkers.
+  const MOLDS = {
+    "walker-etched-short": { guides: "walker-etched-short", accept: 0.75 },
+    "walker-etched-tall": { guides: "walker-etched-tall", accept: 0.75 },
+    "walker-news": { accept: 0.9 },
+  };
+  const ETCHED = ["walker-etched-short", "walker-etched-tall"];
   // Those drawn in some other way.
   const OTHER = /^(showcase|inverted|etched|extendedart|fullart|shatteredglass)$/;
   // Playtest cards, with frames of paper.
@@ -31,10 +40,20 @@
       OPEN_OTHER_PRINTS.has(`${print.set} ${print.collector_number}${side}`),
     );
 
+  // The molds of the ones with a plain window.
+  function windowOf(print, face) {
+    if (print.frame !== "2015" || !/\bPlaneswalker\b/.test(face.type_line || print.type_line || "")) return [];
+    const effects = print.frame_effects || [];
+    if (effects.includes("etched") && effects.includes("inverted") && print.border_color === "black") return ETCHED;
+    return print.set === "otp" ? ["walker-news"] : [];
+  }
+
   // Scans of the frame of 2003 with letters too faint to be told from the art behind the glass.
   const FAINT = new Set(["ths 209 pt", "jou 145 de"]);
 
   function of(print, face) {
+    const own = windowOf(print, face);
+    if (own.length) return own;
     if (isOpen(print))
       return print.frame === "2015" &&
         /^(normal|transform|reversible_card)$/.test(print.layout || "normal") &&
@@ -110,5 +129,5 @@
     return print.released_at < "2017-09-29" && print.set !== "plst" ? english.replace(/^Legendary /, "") : english;
   }
 
-  return { NAME, of, isOpen, hiddenOn, typeOn };
+  return { NAME, MOLDS, of, isOpen, hiddenOn, typeOn };
 });

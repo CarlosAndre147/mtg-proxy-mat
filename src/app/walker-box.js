@@ -49,24 +49,42 @@ function walkerOnScan(bitmap, printed) {
   return found;
 }
 
+// The symbols among light letters, as [x, y, radius] in parts of the card. On dark glass their
+// discs are no lighter than it, so they are looked for as they are drawn.
+function symbolsOn(ctx, groups, rows) {
+  const { WIDTH, HEIGHT } = WalkerScan,
+    { SIDE, signsOn } = WalkerGlass,
+    drawings = symbolPictures(groups.map((group) => group.text).join(""), SIDE);
+  return signsOn(
+    WalkerFrame.lightOf(pixelsOf(ctx.canvas, WIDTH, HEIGHT), WIDTH * HEIGHT),
+    groups,
+    rows.map((ends) => ends.map((value) => value * HEIGHT)),
+    Object.fromEntries(Object.entries(drawings).map(([code, data]) => [code, WalkerFrame.lightOf(data, SIDE ** 2)])),
+    { dx: 0, dy: 0, sx: 1, sy: 1 },
+  ).map(({ x, y, reach }) => [(x + 0.5) / WIDTH, (y + 0.5) / HEIGHT, (reach + 1.5) / WIDTH]);
+}
+
 // Takes the abilities off, and gives back what writes others beside their costs.
-function clearWalkerText(ctx, { bar, groups, middles }, { old, lang }) {
+function clearWalkerText(ctx, { bar, groups, middles, light }, { old, lang }) {
   const { width: W, height: H } = ctx.canvas,
     { left, right, beside, alone, loyalty: shield } = old ? OLD_WALKER : WALKER,
     top = bar[1] + 0.013,
     rows = WalkerScan.rowsOf(groups, middles, top, WALKER.bottom),
     box = {
-      area: [left, bar[1] + 0.0065, right, old ? 0.9055 : 0.9095],
+      // Light letters go closer to the edge of their glass.
+      area: [left, bar[1] + (light ? 0.0085 : 0.0065), light ? 0.9285 : right, light ? 0.9145 : old ? 0.9055 : 0.9095],
       size: WALKER.size,
       avoid: [
-        shield,
+        // White as the letters, its rim is kept whole.
+        light ? [0.796, 0.873, 1, 1] : shield,
         ...middles.map((at) => [0, at - 0.031, WALKER.colon, at + 0.031]),
       ],
     };
   const erased = eraseText(ctx, W, H, box, {
-    symbols: groups.some((group) => /\{/.test(group.text)),
+    symbols: !light && groups.some((group) => /\{/.test(group.text)),
     // The art shows through the bands.
     watermark: true,
+    ...(light && { light: "sure", discs: symbolsOn(ctx, groups, rows) }),
   });
   return (ctx, texts) => {
     const pen = textPen(ctx, APART, lang);

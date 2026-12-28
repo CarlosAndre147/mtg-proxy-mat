@@ -90,9 +90,12 @@ function lettersDrawn(text, start, cap) {
 
 // The symbols of a text as they are drawn on the card, in pictures of `size` pixels.
 async function walkerSymbols(text, size, tap) {
-  const found = {};
   await preloadSymbols([{ text }], tap);
-  const canvas = document.createElement("canvas"),
+  return symbolPictures(text, size, tap);
+}
+function symbolPictures(text, size, tap) {
+  const found = {},
+    canvas = document.createElement("canvas"),
     ctx = canvas.getContext("2d", { willReadFrequently: true });
   canvas.width = canvas.height = size;
   ctx.imageSmoothingQuality = "high";
