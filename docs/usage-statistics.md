@@ -44,7 +44,7 @@ It only uses what already comes with the page request. Each item adds up on its 
 | `page.view`, `page.language` | Which precons and pages are viewed most, and in which language? |
 | `import.source` and `import.failure`, with the reason | Where do decks come from, and which source is broken? |
 | `import.precon`, `import.size` | Which precons are of interest, and how big are the decks? |
-| `search.empty` | How many precon searches find nothing? The text is not kept |
+| `search.empty` | How many searches for a precon or a community deck find nothing? The text is not kept |
 | `pdf.total` (downloaded, preview, changed cards only) | How many PDFs does the site make? |
 | `pdf.paper`, `pdf.size`, `pdf.lines`, `pdf.tokens`, `pdf.lands`, `pdf.dfc` | Which options deserve to be the default? |
 | `pdf.sheets`, `pdf.decks`, `pdf.cards`, `pdf.sharper` | How much is printed at a time, and how many cards get a better image? |

@@ -112,8 +112,7 @@
 
   // The full list as text, images or piles, in groups by type, mana value or color.
   // The choice holds for every deck.
-  const controls = document.querySelector(".list-controls");
-  if (controls) {
+  function startList(controls) {
     const VIEW_KEY = "proxy-mat-list-view",
       PILE = 12,
       section = controls.closest(".deck-list"),
@@ -221,15 +220,19 @@
         localStorage.setItem(VIEW_KEY, JSON.stringify(state));
       } catch {}
     };
-    controls.addEventListener("click", (e) => {
+    // Set, not added: the same controls serve one deck after the other.
+    controls.onclick = (e) => {
       const view = e.target.closest("button")?.dataset.view;
       if (view) choose({ view });
-    });
-    controls.addEventListener("change", (e) => choose({ [e.target.name]: e.target.value }));
-    controls.addEventListener("submit", (e) => e.preventDefault());
+    };
+    controls.onchange = (e) => choose({ [e.target.name]: e.target.value });
+    controls.onsubmit = (e) => e.preventDefault();
     // The page already comes by type and mana value.
-    if (state.view !== "text" || state.group !== "type" || state.sort !== "cost") draw();
+    if (state.view !== "text" || state.group !== "type" || state.sort !== "cost" || section.dataset.view) draw();
   }
+  // The page of community decks writes its list after this (site/decks.js).
+  window.DeckPage = { startList };
+  if (document.querySelector(".deck-types > *")) startList(document.querySelector(".list-controls"));
 
   // A deck released more than once swaps its cards, what goes to the table and
   // the date. The chosen printing stays in the address.

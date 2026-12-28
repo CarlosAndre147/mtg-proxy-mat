@@ -15,56 +15,34 @@ async function loadMoxfield() {
   throw sourceError("moxfield", "src.moxfield");
 }
 
-// Archidekt exposes the whole deck as JSON (no CORS headers for us, so it
-// goes through our server). Boards are expressed as card
-// "categories": the deck lists them with an `includedInDeck` flag, the
-// premier one is the commander category, and the built-in "Sideboard" /
-// "Maybeboard" names map to our sideboard / considering boards. Categories
-// are also used as plain tags (a user category with includedInDeck: false
-// such as "owned" sits on regular deck cards), so only the built-in
-// Maybeboard actually pulls a card out of the deck.
+// Archidekt sends no CORS headers for us, so the deck goes through our server, which
+// keeps of their JSON what is read here (src/core/archidekt-deck.js).
 async function loadArchidekt(url) {
   const m = url.match(/archidekt\.com\/(?:decks|api\/decks)\/(\d+)/i);
   if (!m) throw sourceError("id", "err.archidektid");
-  const data = await sourceJson(
-    await viaServer(`https://archidekt.com/decks/${m[1]}`),
+  return archidektDeck(
+    await sourceJson(await viaServer(`https://archidekt.com/decks/${m[1]}`)),
   );
-
-  const premier = new Set(
-    (data.categories || []).filter((c) => c.isPremier).map((c) => c.name),
-  );
-  const led = (data.cards || []).some((item) =>
-    (item.categories || []).some((n) => premier.has(n)),
-  );
-  const sectionOf = (names, joins) => {
-    if (names.some((n) => premier.has(n))) return "commander";
-    // The companion waits beside the commander, or in the sideboard without one.
-    if (joins) return led ? "commander" : "sideboard";
-    if (names.some((n) => /^maybeboard$/i.test(n))) return "maybeboard";
-    if (names.some((n) => /^sideboard$/i.test(n))) return "sideboard";
-    return "mainboard";
-  };
-
-  const entries = [];
-  for (const item of data.cards || []) {
-    const card = item.card || {};
-    const name = card.oracleCard?.name;
-    if (!name) continue;
-    // Remember the exact printing chosen on the Archidekt page
-    const set = card.edition?.editioncode;
-    const print = set
-      ? {
-          set: String(set).toLowerCase(),
-          cn: String(card.collectorNumber ?? ""),
-        }
-      : null;
-    entries.push({
-      name,
-      qty: item.quantity || 1,
-      section: sectionOf(item.categories || [], item.companion),
-      print,
-    });
+}
+// The same deck, chosen on the page of community decks: the server has it at hand.
+async function loadCommunityDeck(id) {
+  for (let tries = 0; ; tries++) {
+    const response = await fetchSource(`/api/decks/${id}`);
+    if (response.status !== 202) return archidektDeck(await sourceJson(response));
+    // Its turn at Archidekt has not come.
+    if (tries >= 20) throw sourceError("rate_limited", "src.rate");
   }
+}
+function archidektDeck(data) {
+  const cards = ArchidektDeck.read(data),
+    led = cards.some(({ section }) => section === "commander");
+  const entries = cards.map(({ name, qty, section, print, joins }) => ({
+    name,
+    qty,
+    // The companion waits beside the commander, or in the sideboard without one.
+    section: joins && section !== "commander" ? (led ? "commander" : "sideboard") : section,
+    print,
+  }));
   if (entries.length === 0) throw sourceError("empty", "err.archidektempty");
   return {
     title: data.name || t("deck.archidekt"),

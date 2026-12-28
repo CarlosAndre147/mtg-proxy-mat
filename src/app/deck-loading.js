@@ -271,7 +271,7 @@ async function loadEntries(
       });
     } catch (e) {
       console.error(`Failed to build ${entry.name}:`, e);
-      failed.push(entry);
+      failed.push(Reconnect.isLost(e) ? { ...entry, lost: true } : entry);
     }
     // Native faces now keep URLs, so local preparation needs no network
     // throttle. Yield by elapsed work to keep progress and input responsive.
@@ -524,6 +524,7 @@ function reportLoadResult() {
       1,
       true,
     );
+    if (failedEntries.some((e) => e.lost)) Reconnect.waits($("retry-btn"));
   } else if (cards.length === 0) {
     setStatus(t("status.nocard"), 1, true);
   } else {

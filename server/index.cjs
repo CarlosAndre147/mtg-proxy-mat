@@ -14,6 +14,8 @@ const { server, close, db } = createApp({
   },
   // Card data comes from a database rebuilt every day (cards.cjs). CARDS=0 skips the load.
   cards: { update: process.env.CARDS !== "0" },
+  // Community decks: the likeliest searches are made ready in advance. DECKS=0 skips it.
+  browse: { warm: process.env.DECKS !== "0" },
   // Without the Google keys the site works the same and offers no sign-in.
   account: {
     origin: process.env.SITE_ORIGIN,

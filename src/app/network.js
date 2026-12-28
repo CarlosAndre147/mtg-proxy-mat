@@ -232,6 +232,7 @@ function setStatus(text, frac = null, isError = false, again = null) {
     hideStatus();
     again();
   });
+  if (again && isLostText(text)) Reconnect.waits($("status-again"));
   const st = $("status-text");
   const line = importBatchLabel ? `${importBatchLabel} · ${text}` : text;
   st.textContent = line;
@@ -264,9 +265,13 @@ function tellWith(node, text, actions = []) {
     b.textContent = t(key, params);
     b.addEventListener("click", run);
     box.append(b);
+    if (key === "main.tryAgain" && isLostText(text)) Reconnect.waits(b);
   }
   node.append(box);
 }
+// The messages that say the connection or a server failed.
+const isLostText = (text) =>
+  ["err.net", "workbench.scryfallBusy", "src.offline", "src.unavailable", "imp.linkDown"].some((key) => text === t(key));
 // What went wrong, in words of the page: the browser's own messages are in
 // English and say nothing about what to do.
 function friendlyError(error) {
