@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { WIDTH, HEIGHT } = require("../src/core/mold-layer.js");
 const MoldFind = require("../src/core/mold-find.js");
 const MoldGlass = require("../src/core/mold-glass.js");
+const MoldPane = require("../src/core/mold-pane.js");
 const MoldWipe = require("../src/core/mold-wipe.js");
 
 const canvas = () => new Uint8ClampedArray(WIDTH * HEIGHT * 4).fill(255);
@@ -69,6 +70,41 @@ test("wipes the old art out of a bar and keeps its letters", () => {
   assert.deepEqual(at(data, 82, 74), [15, 15, 15]);
   // Nothing outside it is touched.
   assert.equal(at(data, 300, 120)[0], Math.round(205 + 12 * Math.sin(300 / 9)));
+});
+
+test("paints a pane anew under its letters, its mana and the power of the other side", () => {
+  const data = canvas(),
+    panes = new Float32Array(WIDTH * HEIGHT),
+    // A quarter of the art shows, half of it dark, with thin lines on it.
+    art = (x, y) => (x > 330 ? [120, 130, 120] : (x + y) % 40 < 3 ? [150, 150, 140] : [190, 195, 185]),
+    disc = (x0, y0, r, colour) => {
+      for (let y = y0 - r; y <= y0 + r; y++)
+        for (let x = x0 - r; x <= x0 + r; x++)
+          if (Math.hypot(x - x0, y - y0) <= r) fill(data, [x, y, x + 1, y + 1], colour);
+    };
+  fill(data, [50, 590, 620, 860], art);
+  for (let y = 600; y < 850; y++) panes.fill(1, y * WIDTH + 60, y * WIDTH + 610);
+  for (let x = 80; x < 500; x += 14) fill(data, [x, 640, x + 4, 660], [12, 10, 10]);
+  disc(92, 700, 12, [203, 191, 198]);
+  fill(data, [88, 692, 96, 708], [10, 10, 10]);
+  for (let x = 582; x < 604; x += 8) fill(data, [x, 800, x + 3, 814], [250, 250, 250]);
+  const pane = { inside: [50, 590, 620, 860], text: true, other: [570, 792, 610, 820] };
+  MoldPane.paint(data, WIDTH, HEIGHT, panes, pane, { dx: 0, dy: 0 }, { signs: 1, shapes: ["front"] });
+
+  // One colour all over it, letters, disc and power as they were.
+  const clear = at(data, 200, 750);
+  for (const [x, y] of [
+    [120, 620],
+    [331, 700],
+    [420, 780],
+    [560, 805],
+  ])
+    assert.deepEqual(at(data, x, y), clear, `${x},${y}`);
+  for (const x of [81, 249, 417]) assert.ok(Math.max(...at(data, x, 650)) < 30, `letter at ${x}`);
+  assert.deepEqual(at(data, 100, 696), [203, 191, 198]);
+  assert.ok(Math.min(...at(data, 583, 807)) > 235);
+  // Nothing outside it is touched.
+  assert.deepEqual(at(data, 400, 595), [120, 130, 120]);
 });
 
 test("lays the lines of the frame again on clean glass, under the letters", () => {
