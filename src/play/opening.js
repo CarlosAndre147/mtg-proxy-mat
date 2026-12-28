@@ -1,7 +1,7 @@
 /* The first seven cards, before the game starts: another hand, or this one, with the
  * cards that go to the bottom when a mulligan has to be paid. */
 window.PlayOpening = (() => {
-  const box = document.querySelector("#play .play-opening"),
+  const box = document.querySelector(".play .play-opening"),
     keep = document.getElementById("play-keep"),
     { marked } = PlayTable;
   const now = () => PlayUI.game,
@@ -10,7 +10,7 @@ window.PlayOpening = (() => {
   function render() {
     const on = now().step === "opening";
     box.hidden = !on;
-    document.getElementById("play").classList.toggle("is-opening", on);
+    document.getElementById("play-mat").classList.toggle("is-opening", on);
     if (!on) return marked.clear();
     const { hand } = now().seats[0].zones;
     for (const id of marked) if (!hand.includes(id)) marked.delete(id);

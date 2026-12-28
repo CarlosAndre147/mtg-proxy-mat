@@ -3,7 +3,7 @@
  * and numbers are kept, never a name (play-ui.js). */
 (() => {
   if (!("play" in document.documentElement.dataset)) return;
-  const play = document.getElementById("play");
+  const play = document.getElementById("play-mat");
   let kept = null;
   try {
     kept = JSON.parse(localStorage.getItem("proxy-mat-play"));

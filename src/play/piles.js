@@ -2,7 +2,7 @@
  * first cards of the library being looked at. On a large screen the battlefield gives
  * it room at the right; on a phone it is a sheet over the table. */
 window.PlayPiles = (() => {
-  const root = document.getElementById("play"),
+  const root = document.getElementById("play-mat"),
     { make, icon } = PlayMenu;
   const now = () => PlayUI.game,
     seat = () => now().seats[0];

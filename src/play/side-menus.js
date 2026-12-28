@@ -1,7 +1,7 @@
 /* The menus that are not about a card: library, life, turn, tokens and the rest. */
 window.PlaySideMenus = (() => {
   const M = PlayMoves,
-    root = document.getElementById("play");
+    root = document.getElementById("play-mat");
   const now = () => PlayUI.game,
     seat = () => now().seats[0],
     act = (action) => PlayUI.act(action);

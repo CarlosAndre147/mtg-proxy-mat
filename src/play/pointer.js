@@ -1,7 +1,7 @@
 /* Mouse and fingers over the table: which card is under them, what a click, one tap and
  * two taps do, and dragging a card to where it goes. */
 window.PlayPointer = (() => {
-  const root = document.getElementById("play"),
+  const root = document.getElementById("play-mat"),
     T = PlayTable,
     M = PlayMoves,
     TWICE = 230, // ms to know whether a second tap comes
@@ -480,6 +480,7 @@ window.PlayPointer = (() => {
     aim: setAim,
     aimAt,
     isAiming: () => !!aim,
+    isDragging: () => !!press?.dragging,
     justDragged: () => performance.now() - dragged < 80,
     get hover() {
       return hover;

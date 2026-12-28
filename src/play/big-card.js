@@ -1,6 +1,6 @@
 /* One card large enough to be read. */
 window.PlayBig = (() => {
-  const root = document.getElementById("play");
+  const root = document.getElementById("play-mat");
   let box = null,
     shown = null;
   const make = () => {

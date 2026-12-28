@@ -15,7 +15,7 @@ window.PlayTable = (() => {
     CROWD = 14; // more than these do not travel one by one
   const PILES = ["library", "graveyard", "exile"];
 
-  const root = document.getElementById("play"),
+  const root = document.getElementById("play-mat"),
     stage = root.querySelector(".play-stage"),
     part = (zone) => root.querySelector(`[data-zone="${zone}"]`),
     calm = matchMedia("(prefers-reduced-motion: reduce)"),
@@ -357,9 +357,9 @@ window.PlayTable = (() => {
       item.el.classList.toggle("is-set-aside", marked.has(id));
       mark(item, now, place.zone, place);
       item.el.dataset.in = place.zone;
-      if (item.held) {
-        item.place = { ...place };
-      } else if (still_ || (item.fresh && !item.travels)) {
+      // The one in the hand of the person stays where the pointer has it.
+      if (item.held) continue;
+      if (still_ || (item.fresh && !item.travels)) {
         if (soft && !still && (item.fresh || (old && Math.hypot(old.x - place.x, old.y - place.y) > 2)))
           calmMoves.push(item);
         put(item, place);

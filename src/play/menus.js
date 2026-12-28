@@ -1,7 +1,7 @@
 /* The one menu of the game. Beside what was pressed on a large screen, a sheet from the
  * edge on a phone. Its rows are made again after each choice that keeps it open. */
 window.PlayMenu = (() => {
-  const root = document.getElementById("play"),
+  const root = document.getElementById("play-mat"),
     menu = document.createElement("div");
   menu.className = "workspace-menu play-menu";
   menu.popover = "manual";
@@ -150,7 +150,7 @@ window.PlayMenu = (() => {
 
 /* A strip of paper with what the person has to know. It is always possible to close it. */
 window.PlayNote = (() => {
-  const root = document.getElementById("play"),
+  const root = document.getElementById("play-mat"),
     { make, icon } = PlayMenu;
   let strip = null,
     timer = 0;

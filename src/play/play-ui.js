@@ -2,7 +2,7 @@
  * numbers around the cards and keeping the game in this browser. */
 window.PlayUI = (() => {
   const $id = (id) => document.getElementById(id),
-    root = $id("play"),
+    root = $id("play-mat"),
     html = document.documentElement,
     T = PlayTable,
     KEPT = "proxy-mat-play";

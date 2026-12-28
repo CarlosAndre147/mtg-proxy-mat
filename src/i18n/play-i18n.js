@@ -923,6 +923,6 @@
   };
   join();
   // A page with no language of its own was written in English.
-  if (globalThis.document?.getElementById("play") && !pageLang) applyI18n();
+  if (globalThis.document?.getElementById("play-mat") && !pageLang) applyI18n();
   globalThis.document?.addEventListener("uilangchange", join);
 }

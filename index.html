@@ -2107,7 +2107,8 @@
       <link rel="stylesheet" href="src/styles/play.css" />
       <link rel="stylesheet" href="src/styles/play-cards.css" />
       <link rel="stylesheet" href="src/styles/play-panels.css" />
-      <section id="play" class="play" tabindex="-1" aria-labelledby="play-title">
+      <!-- Not named like its address: a browser going back would take the focus to it. -->
+      <section id="play-mat" class="play" tabindex="-1" aria-labelledby="play-title">
         <div class="play-ground" aria-hidden="true"></div>
         <div class="play-bar">
           <button id="play-leave" class="icon-button" type="button" data-i18n-aria="play.leave" data-i18n-title="play.leave">

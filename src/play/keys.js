@@ -3,7 +3,7 @@
 window.PlayKeys = (() => {
   const M = PlayMoves,
     T = PlayTable,
-    root = document.getElementById("play");
+    root = document.getElementById("play-mat");
   let last = null, // the card with the focus
     pressed = 0;
   const byKeys = () =>
@@ -99,13 +99,21 @@ window.PlayKeys = (() => {
     return Math.abs(one.y - two.y) > 20 ? one.y < two.y : one.x < two.x;
   };
   function step(id, dx, dy) {
-    const from = T.item(id).place;
+    const { place: own } = T.item(id),
+      { hand } = T.boxes(),
+      // A raised card of the hand is still counted from the hand.
+      from = T.zoneOf(id) === "hand" ? { x: own.x, y: Math.max(own.y, hand.y + hand.h / 2) } : own;
     let best = null;
     for (const [each, { place, held, leaving }] of T.items) {
       if (each === id || held || leaving) continue;
       const along = (place.x - from.x) * dx + (place.y - from.y) * dy,
         aside = Math.abs((place.x - from.x) * dy) + Math.abs((place.y - from.y) * dx);
-      if (along < 4 || (T.zoneOf(each) === T.zoneOf(id) && T.zoneOf(id) === "library")) continue;
+      // Up from the hand is the battlefield, never the next card of the fan.
+      if (
+        along < 4 ||
+        (T.zoneOf(each) === T.zoneOf(id) && (T.zoneOf(id) === "library" || (dy && T.zoneOf(id) === "hand")))
+      )
+        continue;
       const cost = along + aside * 2.6;
       if (!best || cost < best.cost) best = { cost, id: each };
     }
@@ -140,6 +148,7 @@ window.PlayKeys = (() => {
     }
     if (e.key === "Escape") {
       if (PlayPointer.isAiming()) PlayPointer.aim(null);
+      else if (PlayPointer.isDragging()) PlayPointer.cancel();
       else if (!PlayBig.close() && !PlayMenu.close() && PlayPiles.isOpen()) PlayPiles.close();
       else if (T.isOpen) T.unfold(false);
       return e.preventDefault();
