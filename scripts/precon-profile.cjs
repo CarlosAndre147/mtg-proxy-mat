@@ -154,12 +154,19 @@ function profile({ commander, mainBoard }) {
   };
 }
 /* What a list says of a deck with no commander: its colors and the card that stands for it,
- * the one named like the deck or else the one the box would show. */
-const RARITY = { mythic: 3, rare: 2, uncommon: 1 };
+ * the one named like the deck or else the one the box would show. A color is of the deck
+ * when it has the basic land or a fair part of the costs, not for one card to bring back
+ * from the graveyard or a hybrid cost paid with the other half. */
+const RARITY = { mythic: 3, rare: 2, uncommon: 1 },
+  BASICS = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G" };
 function outline({ name, commander = [], mainBoard }) {
   const cards = [...commander, ...mainBoard].filter((c) => (!c.side || c.side === "a") && c.identifiers?.scryfallId),
     spells = cards.filter((c) => !c.types.includes("Land")),
-    colors = [...COLOR_ORDER].filter((k) => spells.some((c) => (c.colors || []).includes(k))).join("");
+    asked = spells.flatMap((c) => Array(c.count).fill((c.manaCost || "").match(/\{[WUBRG]\}/g) || []).flat()),
+    basics = new Set(cards.map((c) => BASICS[c.name])),
+    colors = [...COLOR_ORDER]
+      .filter((k) => basics.has(k) || asked.filter((symbol) => symbol[1] === k).length > asked.length * 0.07)
+      .join("");
   const words = (text) => text.toLowerCase().match(/[a-z]{4,}/g) || [],
     named = new Set(words(name).flatMap((word) => [word, word.replace(/s$/, "")]));
   const worth = (c) =>
