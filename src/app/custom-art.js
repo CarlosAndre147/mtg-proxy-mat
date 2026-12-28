@@ -243,6 +243,28 @@ function moldLayer(name) {
     );
   return moldLayers.get(name);
 }
+// Where the lines of some frames are (core/molds-full-art.js), all in one file.
+let moldGuides = null;
+const readGuides = () =>
+  (moldGuides ||= fetch("/img/molds/guides.json")
+    .then((response) => {
+      if (!response.ok) throw new Error(`Guides of the frames: ${response.status}`);
+      return response.json();
+    })
+    .catch((error) => {
+      moldGuides = null;
+      throw error;
+    }));
+async function loadMold(name) {
+  const mold = CardMolds.MOLDS[name],
+    [mask, glass, shade, guides] = await Promise.all([
+      moldLayer(name),
+      mold.glass && moldLayer(`glass-${mold.glass}`),
+      mold.shade && moldLayer(`shade-${mold.shade}`),
+      mold.guides && readGuides(),
+    ]);
+  return { ...mold, mask, glass, shade, guides: guides?.[mold.guides] };
+}
 function pixelsOf(image, width, height) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -259,18 +281,16 @@ async function moldOnScan(scan, entry, print, side) {
   const names = CardMolds.of(print, side);
   if (!names.length) return null;
   const molds = await Promise.all(
-      names.map(async (name) => {
-        const mold = CardMolds.MOLDS[name],
-          [mask, glass] = await Promise.all([moldLayer(name), mold.glass && moldLayer(`glass-${mold.glass}`)]);
-        return { name, mold: { ...mold, mask, glass } };
-      }),
+      names.map(async (name) => ({ name, mold: await loadMold(name) })),
     ),
     pixels = pixelsOf(scan, CardMold.WIDTH, CardMold.HEIGHT),
     look = CardMold.edgesOf(pixels);
   let best = null;
   for (const { name, mold } of molds) {
     const place = CardMold.find(look, mold);
-    if (CardMold.fits(place, mold, look) && !(best?.place.score >= place.score)) best = { name, mold, place };
+    if (!CardMold.fits(place, mold, look)) continue;
+    if (!(best?.place.score >= place.score)) best = { name, mold, place };
+    if (mold.first) break;
   }
   if (!best) return null;
   const borderless = best.name.startsWith("borderless"),
@@ -285,7 +305,7 @@ function cutMold(ctx, { mold, place }, { print, face, bare, glass }) {
     printed = print.card_faces?.[face] || print,
     scan = ctx.getImageData(0, 0, W, H);
   CardMold.cut(scan.data, W, H, mold, place, {
-    shapes: CardMolds.shapesOn(print, face),
+    shapes: [...CardMolds.shapesOn(print, face), print.set],
     signs: { title: signsIn(printed.mana_cost), box: bare ? 0 : signsIn(printed.oracle_text) },
     glassOf: { title: glass },
   });
@@ -372,7 +392,10 @@ function paintFrame(
     // The plate of a card sold under another name goes with the art, and comes back.
     const alias = cut && !side.name && aliasOn(print, face) && (print.card_faces?.[face] || print).name,
       plates = alias ? [{ turn: 0, text: alias, top: 0.11, middle: 0.5, room: 0.8 }] : again ? [] : plaques;
-    paintNamePlates(ctx, plates, turned, source?.lang, mold && { row: (101.5 + mold.place.dy) / CardMold.HEIGHT, plain: mold.covered });
+    paintNamePlates(ctx, plates, turned, source?.lang, mold?.mold.plate && {
+      row: (mold.mold.plate + mold.place.dy) / CardMold.HEIGHT,
+      plain: mold.covered,
+    });
     return canvas;
   }
   if (side.name && side.name !== original) {

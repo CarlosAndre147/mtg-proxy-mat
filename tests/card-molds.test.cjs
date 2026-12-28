@@ -144,9 +144,13 @@ test("picks a clean title bar by the colours of the card", () => {
 });
 
 test("every mold and every bar has its picture", async () => {
-  for (const [name, { glass }] of Object.entries(CardMolds.MOLDS)) {
+  const known = JSON.parse(fs.readFileSync(path.join(PICTURES, "guides.json"), "utf8"));
+  for (const [name, { glass, shade, guides }] of Object.entries(CardMolds.MOLDS)) {
     await layer(name);
     if (glass) await layer(`glass-${glass}`);
+    if (shade) await layer(`shade-${shade}`);
+    if (guides)
+      for (const side of ["left", "right", "top", "bottom"]) assert.ok(known[guides]?.[side]?.length, `${name} ${side}`);
   }
   for (const kind of ["borderless", "borderless-crown"])
     for (const colors of [["W"], ["U"], ["B"], ["R"], ["G"], ["W", "U", "B"]])
