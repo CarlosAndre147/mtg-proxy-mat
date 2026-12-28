@@ -78,7 +78,6 @@
   "session.name": "Nome del nuovo mazzo (facoltativo)",
   "session.libraryEmpty": "I mazzi che aggiungi compaiono qui.",
   "session.history": "Sessioni recenti",
-  "session.historyEmpty": "Ancora nessuna sessione recente.",
   "session.check": "Riconosci precon",
   "session.noMatch": "Nessun precon di questo catalogo corrisponde. Le tue versioni sono rimaste come prima.",
   "session.exact": "Questo mazzo è il precon {name} ({code}).",
