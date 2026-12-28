@@ -36,13 +36,14 @@ window.WorkspaceUI = (() => {
   importer.before(importHome);
   function placeImport(shown) {
     const over = shown && view === "table" && SessionUI.decks().length > 0;
+    // Putting it where it already is would take the focus from the field, at every letter.
     if (over) {
-      importDialog.append(importer);
+      if (importer.parentNode !== importDialog) importDialog.append(importer);
       importer.hidden = false;
       if (!importDialog.open) importDialog.showModal();
       return;
     }
-    importHome.after(importer);
+    if (importHome.nextSibling !== importer) importHome.after(importer);
     importer.hidden = !shown;
     if (importDialog.open) importDialog.close();
   }
