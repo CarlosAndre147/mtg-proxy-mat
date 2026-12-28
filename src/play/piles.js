@@ -52,7 +52,7 @@ window.PlayPiles = (() => {
     before = document.activeElement;
     PlayMenu.close();
     PlayTable.unfold(false);
-    panel = make("section", `play-panel paper${seen ? " is-look" : ""}`);
+    panel = PlayMenu.ownClicks(make("section", `play-panel paper${seen ? " is-look" : ""}`));
     panel.setAttribute("role", "dialog");
     const title = seen ? t("play.topCards") : PlayWords.zone(zone);
     panel.setAttribute("aria-label", title);

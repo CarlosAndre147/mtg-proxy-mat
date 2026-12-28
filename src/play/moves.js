@@ -12,16 +12,24 @@ window.PlayMoves = (() => {
     PlayTable.unfold(false);
     act({ type: "move", ids: [id], zone: spell ? "stack" : "battlefield" });
   }
-  const resolve = (id) => act({ type: "move", ids: [id], zone: "graveyard" });
+  // A signature spell goes back to the command zone.
+  const resolve = (id) => act({ type: "move", ids: [id], zone: now().cards[id].commander ? "command" : "graveyard" });
+  const join = (id) => act({ type: "move", ids: [id], zone: "hand" });
+  // The sideboard is changed before a game and only looked at during it.
+  const sideboard = () => (now().step === "opening" ? PlaySwap.open() : PlayPiles.open("sideboard"));
   const tap = (id) => act({ type: "tap", ids: [id] });
   const draw = (n = 1) => act({ type: "draw", n });
   // What a click, two taps or Enter do, which depends on where the card is.
   function main(id) {
     const zone = zoneOf(id);
+    // Before the game a card is only read, and the sideboard changed.
+    if (now().step === "opening")
+      return zone === "sideboard" && !now().cards[id].companion ? sideboard() : zone !== "library" && PlayBig.show(id);
     if (zone === "battlefield") return tap(id);
     if (zone === "stack") return resolve(id);
     if (zone === "library") return draw();
     if (zone === "hand" || zone === "command") return play(id);
+    if (zone === "sideboard") return now().cards[id].companion ? join(id) : sideboard();
     PlayPiles.open(zone);
   }
   function send(id, zone, place, how) {
@@ -49,6 +57,8 @@ window.PlayMoves = (() => {
   return {
     play,
     resolve,
+    join,
+    sideboard,
     tap,
     draw,
     main,

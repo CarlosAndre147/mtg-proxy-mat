@@ -2,13 +2,14 @@
  * types, cost and numbers, and where its pictures are. The pictures the person made stay
  * with the deck and are looked up by `key` (images.js), so a saved game is small. */
 (function (root, factory) {
-  const api = factory();
-  if (typeof module === "object" && module.exports) module.exports = api;
+  const node = typeof module === "object" && module.exports;
+  const api = factory(node ? require("./formats.js") : root.PlayFormats);
+  if (node) module.exports = api;
   else root.PlayCards = api;
-})(globalThis, function () {
+})(globalThis, function (Formats) {
   "use strict";
   const TWO_PICTURES = new Set(["transform", "modal_dfc", "double_faced_token", "reversible_card", "meld"]);
-  const ZONE_OF = { commander: "command", companion: "sideboard", sideboard: "sideboard" };
+  const ZONE_OF = { commander: "command", sideboard: "sideboard" };
 
   const printOf = (card) => card.prints?.[card.printIndex] || card.english || card.card;
   const oracleOf = (card) => card?.oracle_id || card?.card_faces?.[0]?.oracle_id || card?.id || card?.name;
@@ -78,20 +79,43 @@
     };
   }
 
+  // The card that waits outside the deck (rule 702.139). A list names it among the commanders,
+  // where it is not alone, or in the sideboard.
+  const mayJoin = (entry) => {
+    const card = entry.english || entry.card;
+    return /^Companion\b/m.test(card.oracle_text || card.card_faces?.[0]?.oracle_text || "");
+  };
+  function companionOf(entries) {
+    const bosses = entries.filter((entry) => entry.section === "commander");
+    return (
+      (bosses.some((entry) => !mayJoin(entry)) && bosses.find(mayJoin)) ||
+      entries.find((entry) => entry.section === "sideboard" && mayJoin(entry))
+    );
+  }
+
   // Everything the game starts from: the kinds of card and one line for each entry.
   function fromDeck(deck, tools = {}) {
     const defs = {},
       list = [],
-      tokens = [];
+      tokens = [],
+      rarities = {};
     const entries = [...(deck.cards || []), ...(deck.deferredEntries || []).filter((entry) => entry.card)];
+    const friend = companionOf(entries);
     for (const entry of entries) {
       if (entry.section === "maybeboard") continue;
       const def = define(entry, tools);
       defs[def.key] ||= def;
       if (entry.section === "tokens" || def.token) tokens.push(def.key);
-      else list.push({ def: def.key, n: entry.qty || 1, zone: ZONE_OF[entry.section] || "library" });
+      else {
+        const n = (entry.qty || 1) - (entry === friend ? 1 : 0);
+        if (entry === friend) list.push({ def: def.key, n: 1, zone: "sideboard", companion: true });
+        if (n) list.push({ def: def.key, n, zone: ZONE_OF[entry.section] || "library" });
+        rarities[def.key] = printOf(entry)?.rarity;
+      }
     }
-    return { defs, list, tokens: [...new Set(tokens)] };
+    // What the source said it is, or what the cards say.
+    const format = Formats.ARCHIDEKT[deck.playFormat] || Formats.guess({ defs, list }, rarities);
+    return { defs, list, tokens: [...new Set(tokens)], format };
   }
 
   /* ---- Reading a kind of card ---- */

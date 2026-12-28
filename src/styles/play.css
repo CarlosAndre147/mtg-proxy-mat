@@ -130,15 +130,16 @@
   border-color: transparent;
   color: var(--text);
 }
-.play .play-phases {
+.play .play-phases,
+.play .play-formats {
   gap: 20px;
 }
-.play-phases button {
+:is(.play-phases, .play-formats) button {
   min-width: 44px;
   min-height: 44px;
   font-size: 14.5px;
 }
-.play-phases button[aria-current] {
+:is(.play-phases, .play-formats) button:is([aria-current], [aria-pressed="true"]) {
   border-bottom-color: var(--accent);
   color: var(--text);
   font-weight: 700;
@@ -222,6 +223,11 @@
 .play-count:empty {
   display: none;
 }
+/* Over the pile, which comes after the companion. */
+.play[data-command="2"] .play-first .play-count {
+  left: 75%;
+  translate: -50%;
+}
 .play .play-place-name {
   z-index: 1001;
   max-width: 100%;
@@ -245,6 +251,20 @@
     text-underline-offset: 3px;
   }
 }
+@media (max-width: 1199px) {
+  .play .play-place-name {
+    font-size: 12px;
+  }
+}
+/* On a narrow place a long name goes on under itself, and moves nothing. */
+@media (max-width: 999px), (max-height: 500px) {
+  .play .play-place .play-place-name {
+    height: 16px;
+    overflow: visible;
+    line-height: 13px;
+    white-space: normal;
+  }
+}
 /* The name answers for a whole finger. */
 .play-place::after {
   content: "";
@@ -252,7 +272,10 @@
   z-index: -1;
   inset: 0 0 -6px;
 }
-.play[data-command="0"] [data-zone="command"] {
+/* The first place is of the commander, or of the sideboard in a deck without one. */
+.play[data-command="0"] .play-first,
+.play:not([data-first="sideboard"]) .play-first[data-zone="sideboard"],
+.play[data-first="sideboard"] .play-first[data-zone="command"] {
   display: none;
 }
 .play-hand.is-target::after {
@@ -283,9 +306,28 @@
   padding: 6px 8px;
   line-height: 1.15;
 }
-.play.is-opening .play-turns,
-.play.is-opening .play-phases {
+.play.is-opening .play-turns {
   visibility: hidden;
+}
+/* Before the game, the format is where the phases will be. */
+.play.is-opening .play-phases,
+.play:not(.is-opening) .play-formats,
+.play:not(.is-opening) #play-format {
+  display: none;
+}
+/* Where the bar has no room for the six, the one chosen is where the turn will be. */
+.play #play-format {
+  position: absolute;
+  z-index: 1001;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-color: transparent;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 /* ---- The first hand ---- */
@@ -313,7 +355,7 @@
   .play {
     --low: clamp(118px, 17vh, 230px);
     --pile: calc((var(--low) - 48px) / 1.397);
-    --place: max(var(--pile), 88px);
+    --place: max(var(--pile), 94px);
     --turns: clamp(150px, 12vw, 200px);
     --mine: 144px;
   }
@@ -325,13 +367,13 @@
   .play-place {
     bottom: 10px;
   }
-  [data-zone="command"].play-place {
+  .play-place.play-first {
     left: calc(var(--pad) * 2 + var(--mine));
   }
-  .play[data-command="2"] [data-zone="command"] {
+  .play[data-command="2"] .play-first {
     --place: calc(var(--pile) * 2 + 8px);
   }
-  .play[data-command="2"] [data-zone="command"] .play-spot {
+  .play[data-command="2"] .play-first .play-spot {
     width: 100%;
     aspect-ratio: auto;
     height: calc(var(--pile) * 1.397);
@@ -362,6 +404,9 @@
   }
   .play[data-command="2"] .play-hand {
     left: calc(var(--pad) * 3.5 + var(--mine) + var(--pile) * 2 + 8px);
+  }
+  .play #play-format {
+    display: none;
   }
   .play-turns {
     right: var(--pad);
@@ -398,8 +443,16 @@
     flex: 0 1 auto;
     margin-left: 176px;
   }
-  .play .play-phases {
+  .play .play-phases,
+  .play .play-formats,
+  .play #play-options {
     display: none;
+  }
+  .play #play-format {
+    right: 12px;
+    bottom: calc(var(--peek) + var(--gap) + 4px);
+    width: var(--turns);
+    height: calc(var(--row) - 8px);
   }
   #play-turn-now {
     text-decoration: underline;
@@ -432,25 +485,35 @@
   .play-place {
     bottom: calc(var(--peek) + var(--gap));
   }
-  [data-zone="command"].play-place {
+  .play-place.play-first {
     left: 12px;
+    width: var(--first);
   }
-  .play[data-command="2"] [data-zone="command"] .play-spot {
-    width: calc(var(--pile) + 10px);
+  .play[data-command="2"] .play-first .play-spot {
+    width: 100%;
     aspect-ratio: auto;
-    height: calc(var(--pile) * 1.397);
+    height: calc((var(--first) - 4px) / 2 * 1.397);
+  }
+  .play[data-command="2"] .play-first .play-count {
+    top: calc((var(--first) - 4px) / 2 * 1.397 - 12px);
   }
   [data-zone="library"] {
-    left: calc(12px + var(--place) + var(--between));
+    left: calc(12px + var(--first) + var(--between));
   }
   [data-zone="graveyard"] {
-    left: calc(12px + (var(--place) + var(--between)) * 2);
+    left: calc(12px + var(--first) + var(--place) + var(--between) * 2);
   }
   [data-zone="exile"] {
-    left: calc(12px + (var(--place) + var(--between)) * 3);
+    left: calc(12px + var(--first) + var(--place) * 2 + var(--between) * 3);
   }
   .play {
     --between: 14px;
+    --first: var(--place);
+  }
+  /* Two cards there, side by side. */
+  .play[data-command="2"] {
+    --between: 10px;
+    --first: calc(var(--pile) * 2 + 4px);
   }
   .play-turns {
     right: 12px;
@@ -480,6 +543,13 @@
     --turns: 98px;
     --row: calc(var(--pile) * 1.397 + 28px);
     --gap: 34px;
+  }
+  .play[data-command="2"] {
+    --between: 4px;
+    --pile: 50px;
+    --turns: 86px;
+    --first: 94px;
+    --place: calc((100vw - 24px - var(--turns) - var(--first) - 14px) / 3);
   }
   /* Thinner here, inside what was already the margin of the cards. */
   .play-cloth {
@@ -572,6 +642,8 @@
   }
   .play-bar h2,
   .play .play-phases,
+  .play .play-formats,
+  .play #play-options,
   #play-redo,
   #play-restart,
   #play-tokens {
@@ -605,14 +677,33 @@
     font-size: 13px;
     line-height: 18px;
   }
-  [data-zone="command"].play-place {
+  .play-place.play-first {
     top: 184px;
     right: auto;
     left: 0;
     width: var(--left);
   }
-  [data-zone="command"] .play-spot {
+  .play-first .play-spot {
     width: 42px;
+  }
+  .play[data-command="2"] .play-first {
+    top: 180px;
+  }
+  /* One under the other. */
+  .play[data-command="2"] .play-first .play-spot {
+    aspect-ratio: auto;
+    height: min(106px, 100vh - 286px);
+  }
+  .play[data-command="2"] .play-first .play-count {
+    top: calc(min(106px, 100vh - 286px) - 19px);
+    left: 50%;
+  }
+  .play #play-format {
+    top: 4px;
+    right: 4px;
+    width: calc(var(--right) - 8px);
+    height: 92px;
+    font-size: 13px;
   }
   .play-turns {
     top: 4px;
@@ -625,8 +716,12 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
   }
+  .play-turns {
+    grid-template-columns: minmax(0, 1fr);
+  }
   #play-next {
-    font-size: 14px;
+    padding-inline: 2px;
+    font-size: 13.5px;
   }
   .play {
     --each: calc((100vh - 100px) / 3);

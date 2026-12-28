@@ -16,10 +16,21 @@ window.PlayMenu = (() => {
     if (text != null) el.textContent = text;
     return el;
   };
+  // What opened under a finger does not take the click that ends the same touch.
+  function ownClicks(el) {
+    let pressed = false;
+    el.addEventListener("pointerdown", () => (pressed = true), true);
+    el.addEventListener(
+      "click",
+      (e) => !pressed && e.detail && (e.stopImmediatePropagation(), e.preventDefault()),
+      true,
+    );
+    return el;
+  }
   const icon = (path) => `<svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="${path}" /></svg>`;
 
   // A number between its two buttons.
-  function steps({ text, value, change, less = -1, more = 1 }) {
+  function steps({ text, value, change, less = -1, more = 1, full = false }) {
     const row = make("div", "play-steps");
     row.append(make("span", "", text));
     for (const by of [less, more]) {
@@ -32,7 +43,7 @@ window.PlayMenu = (() => {
         render();
       });
       row.append(button);
-      if (by < 0) row.append(make("b", "", value));
+      if (by < 0) row.append(make("b", full ? "is-full" : "", value));
     }
     return row;
   }
@@ -121,7 +132,11 @@ window.PlayMenu = (() => {
     if (!again) menu.showPopover();
     render();
     menu.scrollTop = 0;
-    if (focus) menu.querySelector(".play-menu-rows button:not(:disabled), input")?.focus();
+    if (focus)
+      (
+        menu.querySelector(".play-menu-rows [aria-current]") ||
+        menu.querySelector(".play-menu-rows button:not(:disabled), input")
+      )?.focus();
     BackStep.opened(layer);
   }
   function close() {
@@ -145,7 +160,7 @@ window.PlayMenu = (() => {
     all[(all.indexOf(document.activeElement) + step + all.length) % all.length]?.focus();
   });
   addEventListener("resize", () => shown && close());
-  return { open, close, render, make, icon, steps, isOpen: () => !!shown, el: menu };
+  return { open, close, render, make, ownClicks, icon, steps, isOpen: () => !!shown, el: menu };
 })();
 
 /* A strip of paper with what the person has to know. It is always possible to close it. */

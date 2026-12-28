@@ -5,7 +5,7 @@ window.PlayWords = (() => {
   const SIGNS = { "+1/+1": "+1/+1", "-1/-1": "\u22121/\u22121" };
   const known = new Set(COUNTERS);
   const counter = (kind) => SIGNS[kind] || (known.has(kind) || kind === "defense" ? t("play.counter." + kind) : kind);
-  const zone = (name) => t("play.zone." + name);
+  const zone = (name) => t("play.zone." + name).replace("\u00ad", "");
   const nameOf = (game, id) => PlayGame.faceOf(game, game.cards[id]).name;
 
   function card(game, id, where) {

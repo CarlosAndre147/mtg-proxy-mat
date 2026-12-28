@@ -240,6 +240,8 @@ window.PlayPointer = (() => {
     const zone = T.zoneOf(id);
     if (PlayUI.game.step === "opening" && zone === "hand") return PlayOpening.choose(id) || PlayBig.show(id);
     if (["library", "graveyard", "exile"].includes(zone)) return M.main(id);
+    if (zone === "sideboard" && !PlayUI.game.cards[id].companion) return M.main(id);
+    if (PlayUI.game.step === "opening") return M.main(id);
     if (waiting?.id === id) {
       clearTimeout(waiting.timer);
       waiting = null;

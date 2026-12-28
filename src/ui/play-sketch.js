@@ -10,6 +10,7 @@
   } catch {}
   if (!kept) return;
   play.dataset.command = kept.command;
+  play.dataset.first = kept.first;
   play.querySelector(".play-opening").hidden = !kept.opening;
   play.classList.toggle("is-opening", !!kept.opening);
   play.querySelector("#play-life-now b").textContent = kept.life;
@@ -20,6 +21,9 @@
     place.classList.toggle("is-empty", !n);
     if (zone !== "command") place.querySelector(".play-count").textContent = n || "";
   }
+  const format = play.querySelector(`[data-format="${kept.format}"]`);
+  format?.setAttribute("aria-pressed", "true");
+  play.querySelector("#play-format span").textContent = format?.textContent || "";
   play.querySelector(`[data-phase="${kept.phase}"]`)?.setAttribute("aria-current", "step");
   play.querySelector("#play-undo").disabled = !kept.back[0];
   play.querySelector("#play-redo").disabled = !kept.back[1];

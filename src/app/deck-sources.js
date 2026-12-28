@@ -33,8 +33,13 @@ async function loadArchidekt(url) {
   const premier = new Set(
     (data.categories || []).filter((c) => c.isPremier).map((c) => c.name),
   );
-  const sectionOf = (names) => {
+  const led = (data.cards || []).some((item) =>
+    (item.categories || []).some((n) => premier.has(n)),
+  );
+  const sectionOf = (names, joins) => {
     if (names.some((n) => premier.has(n))) return "commander";
+    // The companion waits beside the commander, or in the sideboard without one.
+    if (joins) return led ? "commander" : "sideboard";
     if (names.some((n) => /^maybeboard$/i.test(n))) return "maybeboard";
     if (names.some((n) => /^sideboard$/i.test(n))) return "sideboard";
     return "mainboard";
@@ -56,12 +61,17 @@ async function loadArchidekt(url) {
     entries.push({
       name,
       qty: item.quantity || 1,
-      section: sectionOf(item.categories || []),
+      section: sectionOf(item.categories || [], item.companion),
       print,
     });
   }
   if (entries.length === 0) throw sourceError("empty", "err.archidektempty");
-  return { title: data.name || t("deck.archidekt"), entries, sortByType: true };
+  return {
+    title: data.name || t("deck.archidekt"),
+    entries,
+    sortByType: true,
+    playFormat: data.deckFormat, // read by the game (play/formats.js)
+  };
 }
 
 // CubeCobra hosts both cubes and the decks drafted out of them, so a

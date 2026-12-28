@@ -44,6 +44,9 @@ window.PlaySideMenus = (() => {
 
   const PLAYER = ["poison", "energy", "experience"];
   function life(button) {
+    // Three opponents, and one more commander than those that already did some.
+    const { damage } = seat(),
+      foes = Math.max(3, ...Object.keys(damage).map((n) => (damage[n] ? Number(n) + 1 : 0)));
     PlayMenu.open({
       name: t("play.life"),
       at: under(button),
@@ -91,12 +94,50 @@ window.PlaySideMenus = (() => {
             steps: {
               text: t("play.player." + kind),
               value: seat().counters[kind] || 0,
+              full: kind === "poison" && seat().counters.poison >= PlayFormats.POISON,
               change: (by) => act({ type: "player", kind, by }),
             },
           })),
+          ...(now().options.limit
+            ? [
+                { rule: true },
+                { title: t("play.damage") },
+                ...Array.from({ length: foes }, (_, i) => ({
+                  steps: {
+                    text: t("play.damageFrom", { n: i + 1 }),
+                    value: seat().damage[i + 1] || 0,
+                    full: seat().damage[i + 1] >= now().options.limit,
+                    change: (by) => act({ type: "damage", from: i + 1, by }),
+                  },
+                })),
+              ]
+            : []),
         ];
       },
     });
+  }
+
+  /* ---- Format ---- */
+
+  const choose = (format) => act({ type: "options", set: PlayFormats.optionsOf(format) });
+  // Beside the options where the bar has no room for the six.
+  function formats() {
+    if (document.querySelector(".play-formats").offsetParent) return [];
+    return [
+      { title: t("play.format") },
+      ...PlayFormats.NAMES.map((format) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = t("play.format." + format);
+        if (now().options.format === format) b.setAttribute("aria-current", "true");
+        b.addEventListener("click", () => {
+          PlayMenu.close();
+          choose(format);
+        });
+        return { node: b };
+      }),
+      { rule: true },
+    ];
   }
 
   /* ---- Turn, options and what does not fit in the bar ---- */
@@ -133,6 +174,7 @@ window.PlaySideMenus = (() => {
       under: true,
       focus: true,
       rows: () => [
+        ...formats(),
         {
           steps: {
             text: t("play.handSize"),
@@ -159,6 +201,8 @@ window.PlaySideMenus = (() => {
       const el = document.getElementById(id);
       return !el.offsetParent && el;
     };
+    // Of a deck with a commander it has no place of its own on the mat.
+    const aside = seat().zones.sideboard.length > 0 && PlayTable.firstPlace(now()).first === "command";
     PlayMenu.open({
       name: t("play.more"),
       at: under(button),
@@ -176,8 +220,8 @@ window.PlaySideMenus = (() => {
         { rule: true },
         option("untap", t("play.autoUntap")),
         option("draw", t("play.autoDraw")),
-        seat().zones.sideboard.length > 0 && { rule: true },
-        seat().zones.sideboard.length > 0 && {
+        aside && { rule: true },
+        aside && {
           text: PlayWords.zone("sideboard"),
           act: () => PlayPiles.open("sideboard"),
         },
@@ -253,5 +297,5 @@ window.PlaySideMenus = (() => {
       rows: () => [{ title: t("play.keys") }, { node: list }],
     });
   }
-  return { library, life, phases, opening, more, tokens, keys };
+  return { library, life, phases, opening, choose, more, tokens, keys };
 })();

@@ -69,6 +69,12 @@
         gameAt(now);
         return it.game;
       },
+      // Changes the first game, and with it everything that came after.
+      amend(change) {
+        games.length = told.length = 0;
+        games.push((first = change(first)));
+        return gameAt(now);
+      },
       undo: () => it.goTo(now - 1),
       redo: () => it.goTo(now + 1),
       toldAt: (n) => told[n] || (gameAt(n + 1), told[n]),

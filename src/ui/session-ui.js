@@ -475,6 +475,7 @@ window.SessionUI = (() => {
             t("deck.custom")
           ).slice(0, 200),
           source: source?.source || $("deck-url").value.trim(),
+          ...(source?.playFormat && { playFormat: source.playFormat }),
           originalEntries,
           cards: [],
           deferredEntries: [],
@@ -705,6 +706,7 @@ window.SessionUI = (() => {
           : H.listNow(deck);
         const plan = H.planUpdate(deck, before, after);
         if (link && link !== deck.source) deck.source = link;
+        if (found.playFormat) deck.playFormat = found.playFormat;
         if (isEmptyPlan(plan)) {
           deck.originalEntries = after;
           hideStatus();

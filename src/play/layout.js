@@ -287,11 +287,20 @@
     );
     return places;
   }
-  // Commanders side by side, one over the other when the place is narrow.
+  // Commanders side by side, one over the other when the place is narrow. In a place that is
+  // tall they go one under the other.
   function placeRow(ids, box) {
     const places = new Map(),
-      w = box.h / TALL,
-      n = ids.length,
+      n = ids.length;
+    if (box.h > box.w * TALL * 1.15) {
+      const h = box.w * TALL,
+        down = n > 1 ? (box.h - h) / (n - 1) : 0;
+      ids.forEach((id, i) =>
+        places.set(id, { x: box.x + box.w / 2, y: box.y + h / 2 + down * i, w: box.w, r: 0, z: OVER.piles + i }),
+      );
+      return places;
+    }
+    const w = box.h / TALL,
       pitch = n > 1 ? Math.min(w * 1.06, (box.w - w) / (n - 1)) : 0;
     ids.forEach((id, i) =>
       places.set(id, { x: box.x + w / 2 + pitch * i, y: box.y + box.h / 2, w, r: 0, z: OVER.piles + i }),

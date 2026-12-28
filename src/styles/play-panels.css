@@ -209,6 +209,9 @@
 .play-menu.is-sheet :is(.play-menu-rows button, .menu-row, .play-steps) {
   min-height: 46px;
 }
+.play-menu.is-sheet .is-pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .play-menu.is-sheet .play-steps {
   grid-template-columns: minmax(0, 1fr) 46px minmax(34px, auto) 46px;
 }
@@ -374,6 +377,122 @@
   }
 }
 
+/* ---- Changing cards with the sideboard ---- */
+
+.play-swap {
+  position: absolute;
+  z-index: 6000;
+  inset: var(--bar) 0 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  box-shadow: var(--lifted);
+  animation: play-rise 0.16s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.play-swap header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 60px;
+  padding: 6px 16px;
+}
+.play-swap header .segmented {
+  display: none;
+}
+.play-swap header > button {
+  min-height: 44px;
+  padding-inline: 20px;
+}
+.play-swap-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  min-height: 0;
+}
+.play-swap-side {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+.play-swap-side + .play-swap-side {
+  border-left: 1px solid var(--rule);
+}
+.play-swap h3 {
+  padding: 0 16px;
+  font-size: 17px;
+}
+.play-swap :is(h3, .segmented) b {
+  margin-left: 8px;
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.play-swap b.is-short,
+.play-steps b.is-full {
+  color: var(--danger);
+  font-weight: 800;
+}
+.play-swap .play-pick {
+  position: relative;
+}
+.play-swap .play-list {
+  grid-row: 2;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(96px, 9vw, 150px), 1fr));
+}
+.play-many {
+  position: absolute;
+  right: 5px;
+  bottom: 6px;
+  min-width: 28px;
+  padding: 2px 6px 0;
+  border-radius: 3px;
+  background: #14181a;
+  color: #f1efdc;
+  font-size: 15px;
+  text-align: center;
+}
+.play-many:empty {
+  display: none;
+}
+.play-crossing {
+  position: fixed;
+  z-index: 6100;
+  pointer-events: none;
+}
+/* One side at a time, behind its name. */
+@media (max-width: 699px) {
+  .play-swap header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 4px 12px 8px 16px;
+  }
+  .play-swap header .segmented {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 22px;
+  }
+  .play-swap header .segmented button {
+    min-height: 44px;
+  }
+  .play-swap header > button:last-child {
+    grid-column: 2;
+  }
+  .play-swap-sides {
+    grid-template-columns: minmax(0, 1fr);
+    border-top: 1px solid var(--rule);
+  }
+  .play-swap h3,
+  .play-swap[data-shows="library"] [data-side="sideboard"],
+  .play-swap[data-shows="sideboard"] [data-side="library"] {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .play-swap header {
+    min-height: 52px;
+    padding-block: 4px;
+  }
+}
+
 /* ---- One card to be read, and what the person has to know ---- */
 
 .play-big {
@@ -435,7 +554,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .play :is(.play-menu:popover-open, .play-panel, .play-big, .play-note),
+  .play :is(.play-menu:popover-open, .play-panel, .play-swap, .play-big, .play-note),
   .play-menu.play-menu:popover-open {
     animation: play-appear 0.14s linear !important;
   }

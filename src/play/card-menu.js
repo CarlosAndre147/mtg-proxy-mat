@@ -91,7 +91,9 @@ window.PlayCardMenu = (() => {
     if (choosing) return kinds(id);
     if (zone === "battlefield") return field(id);
     const flip = zone !== "library" && now().cards[id] && PlayGame.defOf(now(), now().cards[id]).faces.length > 1;
+    const { companion } = now().cards[id];
     const first = {
+      sideboard: companion && { text: t("play.join"), key: "Enter", act: () => M.join(id) },
       hand: { text: t("play.play"), key: "Enter", act: () => M.play(id) },
       command: { text: t("play.cast"), key: "Enter", act: () => M.play(id) },
       stack: { text: t("play.resolve"), key: "Enter", act: () => M.resolve(id) },
@@ -123,6 +125,7 @@ window.PlayCardMenu = (() => {
     const card = now().cards[id],
       zone = PlayTable.zoneOf(id);
     if (!card || !zone) return;
+    if (now().step === "opening") return void M.main(id);
     choosing = false;
     const item = PlayTable.item(id);
     item?.el.classList.add("is-current");

@@ -13,7 +13,8 @@ window.PlayTable = (() => {
     EACH = 55, // from one card to the next
     TOGETHER = 330, // the last one leaves at most this long after the first
     CROWD = 14; // more than these do not travel one by one
-  const PILES = ["library", "graveyard", "exile"];
+  const PILES = ["library", "graveyard", "exile"],
+    FIRST = ["command", "sideboard"]; // one of them has the first place, as the game says
 
   const root = document.getElementById("play-mat"),
     stage = root.querySelector(".play-stage"),
@@ -67,9 +68,9 @@ window.PlayTable = (() => {
       // Over the finger, or resting on the edge of the window.
       bottom: touch ? hand.y + (how === "lying" ? 24 : 14) : H - 10,
     };
-    for (const zone of [...PILES, "command"]) boxes[zone] = boxOf(part(zone).querySelector(".play-spot"));
+    for (const zone of [...PILES, ...FIRST]) boxes[zone] = boxOf(part(zone).querySelector(".play-spot"));
     // The whole of each place, with its name, takes a card that is dropped.
-    boxes.drops = [...PILES, "command"].map((zone) => [zone, boxOf(part(zone))]).filter(([, box]) => box.w);
+    boxes.drops = [...PILES, ...FIRST].map((zone) => [zone, boxOf(part(zone))]).filter(([, box]) => box.w);
     // Spells on the stack are read, so they are large, to the right of the battlefield.
     const tall = Math.min(field.h * 0.62, how === "wide" ? 400 : 330),
       stack = Math.min(tall / L.TALL, field.w * 0.46);
@@ -86,6 +87,18 @@ window.PlayTable = (() => {
       y: field.y + 8,
       h: hand.y + hand.h - field.y - (how === "lying" ? 16 : 72),
       most: 240,
+    };
+  }
+
+  function firstPlace(now) {
+    const { command, sideboard } = now.seats[0].zones,
+      led = command.length || Object.values(now.cards).some((card) => card.commander),
+      friends = sideboard.filter((id) => now.cards[id].companion),
+      others = led ? [] : sideboard.filter((id) => !now.cards[id].companion);
+    return {
+      first: led || !sideboard.length ? "command" : "sideboard",
+      ids: [...command, ...friends, ...others.slice(-1)],
+      others: others.length,
     };
   }
 
@@ -107,7 +120,11 @@ window.PlayTable = (() => {
       }
     add("battlefield", field.places);
     for (const zone of PILES) add(zone, L.placePile(zone, all[zone], boxes[zone]));
-    add("command", L.placeRow(all.command, boxes.command));
+    // The companion is beside the commander, or beside the sideboard of a deck without one.
+    const { first, ids } = firstPlace(now),
+      row = L.placeRow(ids, boxes[first]);
+    for (const [id, place] of row)
+      places.set(id, { ...place, zone: all.command.includes(id) ? "command" : "sideboard" });
     add("stack", L.placeStack(all.stack, boxes.stack));
     if (now.step === "opening") add("hand", L.placeSpread(all.hand, boxes.spread));
     else if (open) add("hand", L.placeSpread(all.hand, boxes.open));
@@ -170,6 +187,7 @@ window.PlayTable = (() => {
   const faceKey = (now, card, zone) => {
     const { library } = now.seats[0].zones;
     if (card.down || (zone === "library" && !(now.seats[0].topOpen && library[0] === card.id))) return "back";
+    if (zone === "sideboard" && !card.companion) return "back";
     return `${card.copy || card.def}/${card.side}`;
   };
   function show(item, now, zone, { flip = 0, wait = 0 } = {}) {
@@ -541,6 +559,7 @@ window.PlayTable = (() => {
     TIME,
     measure,
     layOut,
+    firstPlace,
     draw,
     raise,
     shuffle,

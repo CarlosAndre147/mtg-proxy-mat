@@ -149,12 +149,12 @@ window.PlayKeys = (() => {
     if (e.key === "Escape") {
       if (PlayPointer.isAiming()) PlayPointer.aim(null);
       else if (PlayPointer.isDragging()) PlayPointer.cancel();
-      else if (!PlayBig.close() && !PlayMenu.close() && PlayPiles.isOpen()) PlayPiles.close();
+      else if (!PlayBig.close() && !PlayMenu.close() && !PlaySwap.close() && PlayPiles.isOpen()) PlayPiles.close();
       else if (T.isOpen) T.unfold(false);
       return e.preventDefault();
     }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || PlayUI.isBusy()) return;
-    if (PlayMenu.isOpen()) return;
+    if (PlayMenu.isOpen() || PlaySwap.isOpen()) return;
     const id = current(),
       onCard = byKeys(),
       control = e.target.closest?.("button, input, a");
@@ -182,7 +182,11 @@ window.PlayKeys = (() => {
       }
       if (PlayPointer.isAiming()) return PlayPointer.aimAt(id);
       if (PlayUI.game.step === "opening")
-        return id && T.zoneOf(id) === "hand" ? void PlayOpening.choose(id) : PlayOpening.take();
+        return id && T.zoneOf(id) === "hand"
+          ? void PlayOpening.choose(id)
+          : id && T.zoneOf(id) === "sideboard" && !PlayUI.game.cards[id].companion
+            ? M.sideboard()
+            : PlayOpening.take();
       return id && after(id, () => M.main(id));
     }
     if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {

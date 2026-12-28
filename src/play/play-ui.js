@@ -10,6 +10,7 @@ window.PlayUI = (() => {
     deck = null, // the one from the table this game was dealt from
     dealt = null, // the same, as the game needs it
     tokens = null,
+    side = null, // its sideboard, when it had to be looked for
     looking = null, // the search for tokens on its way
     scene = 0,
     busy = false,
@@ -43,16 +44,61 @@ window.PlayUI = (() => {
   }
   const oracles = (list) => {
     const n = new Map();
-    for (const line of list) n.set(line.def.split(":")[0], (n.get(line.def.split(":")[0]) || 0) + line.n);
+    for (const line of list.filter(({ zone }) => zone !== "sideboard"))
+      n.set(line.def.split(":")[0], (n.get(line.def.split(":")[0]) || 0) + line.n);
     return [...n]
       .map((pair) => pair.join(" "))
       .sort()
       .join();
   };
+  // A sideboard that was left out of the pages is only a list of names in the deck. The game
+  // looks for its cards by itself, and keeps them with the saved game.
+  const namesAside = () =>
+    deck.loadedSections?.sideboard === false
+      ? (deck.originalEntries || []).filter((entry) => entry.section === "sideboard")
+      : [];
+  // How many cards the first place will have, told from the deck so that the places are
+  // right before the game is dealt.
+  function shapeFor(deck) {
+    const names = (section) => (deck.cards || []).filter((card) => card.section === section).map(({ name }) => name),
+      bosses = names("commander").length,
+      aside = [...names("sideboard"), ...namesAside().map(({ name }) => name)];
+    root.dataset.first = bosses || !aside.length ? "command" : "sideboard";
+    root.dataset.command = Math.min(
+      2,
+      bosses
+        ? bosses + aside.some((name) => JOINS.test(name))
+        : aside.length && 1 + aside.some((name) => JOINS.test(name)),
+    );
+  }
+  function addSide(found) {
+    side = found;
+    dealt = { ...dealt, defs: { ...found.defs, ...dealt.defs }, list: [...dealt.list, ...found.list] };
+  }
+  async function findSide() {
+    const names = namesAside(),
+      mine = deck;
+    if (!names.length || side) return;
+    const { found } = await resolveCards(names.map(({ name }) => name));
+    hideStatus();
+    const entries = names
+      .map((entry) => ({ ...entry, card: found.get(entry.name.toLowerCase()) }))
+      .filter((entry) => entry.card);
+    if (deck !== mine || !entries.length) return;
+    const { defs, list } = PlayCards.fromDeck({ cards: entries });
+    addSide({ key: keyOf(names), defs, list });
+    record.amend((game) => PlayGame.withSide(game, side));
+    refresh();
+    if (!busy) T.draw(record.game);
+    save();
+  }
+  // The ten that may be a companion, told by name before their text is here.
+  const JOINS = /^(Gyruda|Jegantha|Kaheera|Keruga|Lurrus|Lutri|Obosh|Umori|Yorion|Zirda)\b/;
+  const keyOf = (names) => names.map(({ qty, name }) => `${qty} ${name}`).join("\n");
   async function deal() {
     dealt = PlayCards.fromDeck(deck, { nameOf: CustomArt.nameOf, mark: CustomArt.mark });
     PlayImages.use(deck);
-    tokens = null;
+    tokens = side = null;
     let saved = null;
     try {
       saved = await PlayStore.get(deck);
@@ -61,6 +107,7 @@ window.PlayUI = (() => {
     }
     const mine = deck;
     let other = false;
+    if (saved?.side && saved.side.key === keyOf(namesAside())) addSide(saved.side);
     if (saved) {
       other = oracles(saved.first.list) !== oracles(dealt.list);
       // Nothing was played yet: the new list is dealt instead.
@@ -83,6 +130,7 @@ window.PlayUI = (() => {
     last = deck.id;
     if (!/^#play\b/.test(location.hash))
       history.pushState({ play: true }, "", location.pathname + location.search + "#play");
+    shapeFor(deck);
     html.dataset.play = "";
     for (const el of partsOutside()) el.inert = true;
     $id("play-title").textContent = deck.title;
@@ -98,6 +146,10 @@ window.PlayUI = (() => {
     root.focus({ preventScroll: true });
     if (other) PlayNote.show(t("play.otherDeck"), { button: t("play.restart"), act: restart, stay: true });
     save();
+    findSide().catch((error) => {
+      hideStatus();
+      console.error("Sideboard:", error);
+    });
     // The tokens of the deck are found while the first hand is being read.
     setTimeout(() => {
       if (!record) return;
@@ -136,6 +188,7 @@ window.PlayUI = (() => {
       }
     };
     PlayPiles.close({ quiet: true });
+    PlaySwap.close({ quiet: true });
     PlayMenu.close();
     PlayBig.close();
     back();
@@ -145,6 +198,7 @@ window.PlayUI = (() => {
     keep();
     PlayPointer.cancel();
     PlayPiles.close({ quiet: true });
+    PlaySwap.close({ quiet: true });
     PlayMenu.close();
     PlayBig.close();
     PlayNote.close();
@@ -180,7 +234,7 @@ window.PlayUI = (() => {
       busy = true;
       T.raise(null);
       await T.gather(
-        said("deal") ? PlayGame.ZONES.filter((zone) => zone !== "library" && zone !== "command") : ["hand"],
+        said("deal") ? PlayGame.ZONES.filter((zone) => !["library", "command", "sideboard"].includes(zone)) : ["hand"],
       );
       if (mine !== scene) return;
       await T.shuffle();
@@ -194,6 +248,9 @@ window.PlayUI = (() => {
     PlayKeys.rove();
     PlayPiles.render();
     if (said("empty")) PlayNote.show(t("play.noMore"));
+    // What ends a game for the rules is only said.
+    const end = said("limit");
+    if (end) PlayNote.show(t("play.limit." + end.kind, { n: end.n, who: end.from }), { stay: true, kind: "limit" });
     say(told, before);
   }
   const goneOf = (told) => new Map(told.filter((each) => each.what === "gone").map((each) => [each.id, each.zone]));
@@ -267,9 +324,24 @@ window.PlayUI = (() => {
       place.classList.toggle("is-empty", !n);
       place.lastElementChild.setAttribute("aria-label", `${PlayWords.zone(zone)}, ${n}`);
     }
-    const bosses = Object.values(game.cards).filter((card) => card.commander).length;
-    root.dataset.command = Math.min(2, Math.max(bosses, seat.zones.command.length));
-    root.querySelector('[data-zone="command"]').classList.toggle("is-empty", !seat.zones.command.length);
+    const shape = root.dataset.first + root.dataset.command,
+      bosses = Object.values(game.cards).filter((card) => card.commander).length,
+      { first, ids, others } = T.firstPlace(game),
+      friends = Object.values(game.cards).filter((card) => card.companion).length;
+    // Where one of them may come back to, the place does not close. The cards of a sideboard
+    // still being looked for have theirs already.
+    const coming = side || bosses ? [] : namesAside().map(({ name }) => JOINS.test(name)),
+      waits = first === "command" && !bosses && !friends && coming.length;
+    root.dataset.first = waits ? "sideboard" : first;
+    root.dataset.command = waits
+      ? 1 + coming.includes(true)
+      : Math.min(2, Math.max(first === "command" ? bosses + friends : 0, ids.length));
+    if (T.boxes() && shape !== root.dataset.first + root.dataset.command) T.measure();
+    const place = root.querySelector('[data-zone="sideboard"]');
+    write(place.querySelector(".play-count"), others || "");
+    place.classList.toggle("is-empty", !others);
+    place.lastElementChild.setAttribute("aria-label", `${PlayWords.zone("sideboard")}, ${others}`);
+    root.querySelector('[data-zone="command"]').classList.toggle("is-empty", !ids.length);
     write($id("play-life-now").firstChild, seat.life);
     $id("play-life-now").setAttribute("aria-label", `${t("play.life")} ${seat.life}`);
     write($id("play-turn-now"), t("play.turnN", { n: Math.max(1, game.turn) }));
@@ -324,7 +396,7 @@ window.PlayUI = (() => {
     clearTimeout(saving);
     if (!record) return;
     sketch();
-    PlayStore.put(deck, { ...record.save(), tokens }).then(() => (failed = false), trouble);
+    PlayStore.put(deck, { ...record.save(), tokens, side }).then(() => (failed = false), trouble);
   }
   // The game goes on without it, and the person knows it once.
   function trouble(error) {
@@ -346,7 +418,8 @@ window.PlayUI = (() => {
           size: innerWidth + "x" + innerHeight,
           opening: game.step === "opening",
           command: root.dataset.command,
-          bosses: seat.zones.command.length,
+          first: root.dataset.first,
+          bosses: T.firstPlace(game).ids.length,
           phase: game.phase,
           back: [record.canUndo, record.canRedo],
           life: seat.life,
@@ -356,10 +429,16 @@ window.PlayUI = (() => {
             library: seat.zones.library.length,
             graveyard: seat.zones.graveyard.length,
             exile: seat.zones.exile.length,
+            sideboard: T.firstPlace(game).others,
           },
-          cards: [...T.layOut(game).values()]
+          format: game.options.format,
+          cards: [...T.layOut(game)]
             .slice(0, 200)
-            .map(({ x, y, w, r, z, zone }) => [round(x), round(y), round(w), round(r), z, zone === "library" ? 1 : 0]),
+            .map(([id, { x, y, w, r, z, zone }]) => [
+              ...[x, y, w, r].map(round),
+              z,
+              zone === "library" || (zone === "sideboard" && !game.cards[id].companion) ? 1 : 0,
+            ]),
         }),
       );
     } catch {}
@@ -389,6 +468,7 @@ window.PlayUI = (() => {
       const { zone } = name.parentElement.dataset;
       if (busy) return;
       if (zone === "library") PlaySideMenus.library(T.boxes().library, true);
+      else if (zone === "sideboard") PlayMoves.sideboard();
       else if (zone !== "command") PlayPiles.open(zone);
     });
   PlayImages.onMissing((n) => {
