@@ -5,6 +5,7 @@ window.PlayPointer = (() => {
     T = PlayTable,
     M = PlayMoves,
     TWICE = 230, // ms to know whether a second tap comes
+    READ = 350, // a finger that stays longer on the hand only wanted to read the card
     CONTROLS = "button, input, label, form, .play-panel, .play-menu, .play-note, .play-big";
   let press = null,
     waiting = null, // the first of two taps
@@ -152,18 +153,30 @@ window.PlayPointer = (() => {
     // The point of the card that was taken stays under the pointer.
     press.dx = ((old.x - x) * w) / old.w;
     press.dy = ((old.y - y) * w) / old.w;
+    clearTimeout(press.timer);
     setHover(null);
+    T.raise(null);
     T.unfold(false);
     root.classList.add("is-dragging");
     T.hold(id, { x: e.clientX + press.dx, y: e.clientY + press.dy, w, r: press.r });
     move(e);
   }
-  let target = null;
+  let target = null,
+    halves = null;
+  // Top or bottom of the library, written beside the card in the hand and never under it.
+  function beside() {
+    const { x, w } = T.item(press.id).place,
+      { offsetWidth: own, offsetHeight: high } = halves,
+      { y, h } = T.boxes().library,
+      right = x + w / 2 + 8;
+    halves.style.translate = `${right + own > innerWidth - 4 ? x - w / 2 - 8 - own : right}px ${y + (h - high) / 2}px`;
+  }
   function move(e) {
     const { id } = press;
     T.follow(id, { x: e.clientX + press.dx, y: e.clientY + press.dy, w: press.w, r: press.r });
     const next = actionAt(id, e.clientX, e.clientY),
       key = next && [next.zone, next.key, next.host, next.half].join("|");
+    if (next?.half && halves) beside();
     if (key === press.key) return;
     press.key = key;
     show(next);
@@ -178,7 +191,8 @@ window.PlayPointer = (() => {
   function show(next) {
     target?.classList.remove("is-target");
     target = null;
-    root.querySelector(".play-halves")?.remove();
+    halves?.remove();
+    halves = null;
     if (!next) return;
     target = next.host
       ? T.item(next.host).el
@@ -187,8 +201,7 @@ window.PlayPointer = (() => {
         : root.querySelector(`[data-zone="${next.zone}"]`);
     target?.classList.add("is-target");
     if (next.half) {
-      const halves = PlayMenu.make("div", "play-halves"),
-        { x, y, w, h } = T.boxes().library;
+      halves = PlayMenu.make("div", "play-halves");
       for (const half of ["top", "bottom"]) {
         const el = PlayMenu.make(
           "span",
@@ -197,8 +210,8 @@ window.PlayPointer = (() => {
         );
         halves.append(el);
       }
-      halves.style.cssText = `left:${x + w / 2}px;top:${y}px;height:${h}px`;
       root.append(halves);
+      beside();
     }
   }
   function stop(e, cancelled) {
@@ -275,13 +288,20 @@ window.PlayPointer = (() => {
     root.classList.toggle("is-over-card", !!id);
     PlayBig.follow(id);
   }
+  // A press that only closed what was open does not also press the button under it.
+  let spent = false;
+  root.addEventListener(
+    "click",
+    (e) => {
+      if (spent && e.detail) (e.preventDefault(), e.stopPropagation());
+      spent = false;
+    },
+    true,
+  );
   root.addEventListener("pointerdown", (e) => {
-    if (PlayBig.isOpen()) {
-      PlayBig.close();
-      return e.preventDefault();
-    }
-    if (PlayMenu.isOpen() && !e.target.closest(".play-menu")) {
-      PlayMenu.close();
+    spent = PlayBig.isOpen() || (PlayMenu.isOpen() && !e.target.closest(".play-menu"));
+    if (spent) {
+      PlayBig.close() || PlayMenu.close();
       return e.preventDefault();
     }
     const pick = e.target.closest("[data-pick]");
@@ -294,14 +314,23 @@ window.PlayPointer = (() => {
       if (fingers.size > 1) return;
     }
     const id = pick ? pick.dataset.pick : cardAt(e);
-    press = { id, pick, touch, x: e.clientX, y: e.clientY, pointer: e.pointerId, zone: id ? T.zoneOf(id) : placeAt(e) };
+    press = {
+      id,
+      pick,
+      touch,
+      x: e.clientX,
+      y: e.clientY,
+      pointer: e.pointerId,
+      zone: id ? T.zoneOf(id) : placeAt(e),
+      time: performance.now(),
+    };
     if (!pick) {
       e.preventDefault();
       root.focus({ preventScroll: true });
       root.setPointerCapture(e.pointerId);
     }
     if (touch && press.zone === "hand" && id && PlayUI.game.step === "play" && !T.isOpen)
-      press.timer = setTimeout(() => ((press.browsing = true), T.raise(id)), 130);
+      press.timer = setTimeout(() => T.raise(id), 130);
   });
   root.addEventListener("pointermove", (e) => {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, e);
@@ -315,9 +344,12 @@ window.PlayPointer = (() => {
     if (press.dragging) return move(e);
     const dx = e.clientX - press.x,
       dy = e.clientY - press.y;
-    // Along the hand the finger only reads; upwards it takes the card.
+    // Along the hand the finger only reads; upwards, or aside and up, it takes the card.
     if (press.touch && press.zone === "hand" && press.id && PlayUI.game.step === "play" && !T.isOpen) {
-      if (!press.browsing && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) press.browsing = true;
+      if (!press.browsing && Math.abs(dx) > 10 && Math.abs(dx) > -dy * 1.8) {
+        clearTimeout(press.timer);
+        press.browsing = true;
+      }
       if (press.browsing) {
         const { hand } = PlayUI.game.seats[0].zones,
           box = T.boxes().hand,
@@ -348,12 +380,13 @@ window.PlayPointer = (() => {
     if (!press || e.pointerId !== press.pointer) return;
     clearTimeout(press.timer);
     if (press.dragging) return stop(e, cancelled);
-    const { id, pick, touch, moved, browsing, zone } = press;
+    const { id, pick, touch, moved, browsing, zone, time } = press,
+      reading = browsing || (T.raised && performance.now() - time > READ);
     press = null;
     if (touch && T.raised) T.raise(null);
     if (cancelled || pick || moved) return;
     if (aim) return aimAt(id);
-    if (browsing) return;
+    if (touch && reading) return;
     if (id) return touch ? tap(id, e) : click(id, e);
     if (T.isOpen) return T.unfold(false);
     if (zone === "library") M.draw();

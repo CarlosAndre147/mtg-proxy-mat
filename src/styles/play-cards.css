@@ -196,12 +196,16 @@
 }
 .play-halves {
   position: absolute;
-  z-index: 8900;
+  z-index: 9500;
+  top: 0;
+  left: 0;
   display: grid;
   grid-template-rows: 1fr 1fr;
   gap: 2px;
   min-width: 78px;
-  translate: -50% 0;
+  overflow: hidden;
+  border-radius: 4px;
+  height: 84px;
   pointer-events: none;
 }
 .play-halves span {
@@ -216,9 +220,6 @@
 .play-halves .is-on {
   background: var(--yellow);
   color: var(--yellow-ink);
-}
-.play-halves ~ .is-held {
-  opacity: 0.8;
 }
 
 /* With less motion the card fades where it is; nothing travels. */
