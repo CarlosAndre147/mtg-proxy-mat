@@ -320,6 +320,7 @@ window.SessionUI = (() => {
       return await action();
     } finally {
       busy = false;
+      endStatus();
       setBusy();
       render();
       flush().catch(() => {});
