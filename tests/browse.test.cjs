@@ -158,7 +158,8 @@ test("the filters are a closed list, and equal searches are one request", needsD
     "theme=nope",
     "companion=constructor",
     "bracket=6",
-    "bracket=3-2",
+    "bracket=2-4",
+    "bracket=22",
     "bracket=",
     "size=0",
     "size=abc",
@@ -216,25 +217,25 @@ test("each filter becomes what Archidekt understands", needsDb, async (t) => {
     { ...base, size: "60", deckTagId: "14" },
   ]);
   assert.deepEqual(
-    (await sent("bracket=2-4")).map((q) => q.edhBracket),
-    ["2", "3", "4"],
+    (await sent("bracket=52")).map((q) => q.edhBracket),
+    ["2", "5"],
   );
 });
 
-test("a range of brackets is one list in one order, with no deck twice or lost", needsDb, async (t) => {
+test("several brackets are one list in one order, with no deck twice or lost", needsDb, async (t) => {
   const decks = many(200, (id) => ({ edhBracket: (id * 7) % 5 }));
   const { get } = await start(t, (url) =>
     pages(decks.filter((d) => String(d.edhBracket) === url.searchParams.get("edhBracket")))(url),
   );
   const seen = [];
   for (let from = ""; from !== null;) {
-    const { body } = await get(`/api/decks?bracket=2-4${from && `&from=${from}`}`);
+    const { body } = await get(`/api/decks?bracket=124${from && `&from=${from}`}`);
     seen.push(...body.decks.map((d) => d.id));
     from = body.from;
   }
   assert.deepEqual(
     seen,
-    decks.filter((d) => d.edhBracket >= 2).map((d) => d.id),
+    decks.filter((d) => [1, 2, 4].includes(d.edhBracket)).map((d) => d.id),
   );
 });
 

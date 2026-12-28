@@ -45,6 +45,9 @@
     "size",
     "sort",
   ];
+  // Most of the decks are for Commander, so that is the format until another is chosen.
+  const USUAL = "commander",
+    ANY = "any";
   const text = (max) => (v) => v.normalize("NFC").replace(/\s+/g, " ").trim().slice(0, max);
   const range = (min, max) => (v) => {
     const [, a, dash, b] = /^(\d{0,4})(-?)(\d{0,4})$/.exec(v) || [];
@@ -61,20 +64,23 @@
     commander: text(150),
     partner: text(150),
     colors: (v) => (/^(c|[wubrg]{1,5})$/.test(v) ? [..."wubrgc"].filter((c) => v.includes(c)).join("") : ""),
-    format: among(formats),
+    format: (v) => (v === ANY ? v : among(formats)(v)),
     theme: among(themes),
     companion: among(companions),
     card: text(150),
-    bracket: range(1, 5),
+    // Any of the five. A link from when they were a range says "2-4".
+    bracket: (v) => [..."12345"].filter((n) => (/^\d-\d$/.test(v) ? n >= v[0] && n <= v[2] : v.includes(n))).join(""),
     author: (v) => (v.includes("@") ? "" : text(60)(v)),
     size: range(1, 1000),
     sort: (v) => (v === "updated" ? v : ""),
   };
+  const canLead = (format) => format === ANY || !!formats[format][1];
   // Leaves only what goes together: a commander asks for a format that has one.
   function tidy(filters) {
     const f = {};
+    filters = { ...filters, format: filters.format || USUAL };
     for (const name of ORDER) if (filters[name]) f[name] = filters[name];
-    if (f.format && !formats[f.format][1]) for (const name of ["commander", "partner", "bracket"]) delete f[name];
+    if (!canLead(f.format)) for (const name of ["commander", "partner", "bracket"]) delete f[name];
     if (!f.commander) delete f.partner;
     return f;
   }
@@ -85,9 +91,14 @@
     const deck = query.get("deck") || "";
     return { filters: tidy(f), deck: /^[1-9]\d{0,9}$/.test(deck) ? deck : "" };
   }
-  const queryOf = (filters) => new URLSearchParams(tidy(filters)).toString();
+  const without = (format, filters) => {
+    const f = tidy(filters);
+    if (f.format === format) delete f.format;
+    return new URLSearchParams(f);
+  };
+  const queryOf = (filters) => without(ANY, filters).toString();
   const addressOf = (filters, deck = "") => {
-    const query = new URLSearchParams(tidy(filters));
+    const query = without(USUAL, filters);
     if (deck) query.set("deck", deck);
     return location.pathname + (query.size ? "?" + query : "");
   };
@@ -156,7 +167,7 @@
     node.replaceChildren(...(deck.by ? [el("span", "", ...around("decks.by", deck.by))] : []));
     // An account named by an email address is not something to search for.
     node.disabled = !deck.author;
-    node.onclick = deck.author ? () => go({ author: deck.by }) : null;
+    node.onclick = deck.author ? () => go({ author: deck.by, format: ANY }) : null;
   }
   const facts = (deck) => [
     ...(deck.format ? [el("span", "", formatName(deck.format))] : []),
@@ -421,10 +432,11 @@
     theme: (v) => [themes[v][0]],
     companion: (v) => [t("decks.asCompanion", { name: companions[v].split(",")[0] })],
     card: (v) => around("decks.with", v),
-    bracket(v) {
-      const [a, b] = rangeOf(v);
-      return [a === b ? t("decks.bracketN", { n: a }) : t("decks.brackets", { a, b })];
-    },
+    bracket: (v) => [
+      v.length === 1
+        ? t("decks.bracketN", { n: v })
+        : t("decks.brackets", { list: new Intl.ListFormat(tag).format([...v]) }),
+    ],
     author: (v) => around("decks.by", v),
     size(v) {
       const [a, b] = rangeOf(v);
@@ -432,7 +444,9 @@
     },
   };
   function showTags(filters) {
-    const on = Object.entries(tidy(filters)).filter(([name]) => LABEL[name]),
+    const on = Object.entries(tidy(filters)).filter(
+        ([name, value]) => LABEL[name] && !(name === "format" && [USUAL, ANY].includes(value)),
+      ),
       box = $("deck-tags");
     box.hidden = !on.length;
     const nodes = on.map(([name, value]) => {
@@ -458,7 +472,8 @@
     for (const node of form.querySelectorAll("[data-sort]"))
       node.setAttribute("aria-pressed", String((filters.sort || "views") === node.dataset.sort));
     // How many are on inside the panel, on the button that opens it.
-    const inside = on.filter(([name]) => !["q", "commander", "colors", "format"].includes(name)).length,
+    const outside = ["q", ...(filters.q ? [] : ["commander"]), "colors", "format"],
+      inside = on.filter(([name]) => !outside.includes(name)).length,
       badge = $("deck-more-filters").querySelector("b");
     badge.hidden = !inside;
     badge.textContent = inside;
@@ -476,6 +491,7 @@
   /* ---- The form ---- */
 
   const who = $("deck-who"),
+    boss = $("deck-commander"),
     partner = $("deck-partner"),
     card = $("deck-card"),
     format = $("deck-format");
@@ -544,12 +560,14 @@
   const inTheName = (typed) => [
     { key: "name", name: typed, english: typed, type: t("decks.inName"), image: GLASS, byName: true },
   ];
-  const hasLead = () => !format.value || !!formats[format.value][1];
+  const hasLead = () => canLead(format.value);
   const byLead = suggestLeads(() => "is:commander", inTheName);
   const whoList = FoundCards.bindSearch(who, {
     suggest: (typed, options) => (hasLead() ? byLead(typed, options) : options.show([])),
   });
+  const bossList = FoundCards.bindSearch(boss, { suggest: suggestLeads(() => "is:commander") });
   let lead = null, // the row of the chosen commander
+    inWho = false, // the first field says it too, instead of the name of a deck
     partners = null;
   const partnerList = FoundCards.bindSearch(partner, {
     suggest: async (typed, options) => {
@@ -564,11 +582,11 @@
     return typed ? search.chosen()?.english || (other?.name === typed ? other.english : typed) : "";
   };
 
-  // The chosen commander is seen in the field, as in the list it came from.
+  // The chosen commander is seen in the first field, as in the list it came from.
   function setLead(row) {
     lead = row;
     const chosen = form.querySelector(".decks-chosen");
-    chosen.hidden = !row;
+    chosen.hidden = !row || !inWho;
     chosen.replaceChildren();
     if (row?.image) {
       const image = new Image(40, 56);
@@ -588,48 +606,57 @@
   }
   who.addEventListener("cardchosen", () => {
     const row = whoList.chosen();
+    if (!row || row.byName) return;
+    boss.value = row.name;
     partner.value = "";
-    setLead(row?.byName ? null : row);
+    inWho = true;
+    setLead(row);
   });
   who.addEventListener("input", () => {
+    if (!inWho) return;
+    boss.value = partner.value = "";
+    inWho = false;
+    setLead(null);
+  });
+  // Of the two fields, the one in the panel always has the commander; the first one has
+  // it while it is not looking for a name.
+  boss.addEventListener("cardchosen", () => {
+    const row = bossList.chosen();
+    partner.value = "";
+    if (inWho || !who.value.trim()) {
+      who.value = row.name;
+      inWho = true;
+    }
+    setLead(row);
+  });
+  boss.addEventListener("input", () => {
     if (!lead) return;
     partner.value = "";
+    if (inWho) who.value = "";
+    inWho = false;
     setLead(null);
   });
   function formatChanged() {
     const has = hasLead();
     who.placeholder = who.labels[0].textContent = t(has ? "decks.who" : "decks.name");
-    $("deck-brackets").hidden = !has;
+    $("deck-commander-field").hidden = $("deck-brackets").hidden = !has;
     if (!has) {
-      if (lead) {
-        who.value = "";
-        setLead(null);
-      }
+      if (inWho) who.value = "";
+      boss.value = "";
+      inWho = false;
+      setLead(null);
       setBracket("");
     }
     showPartner();
   }
   format.addEventListener("change", formatChanged);
 
-  // One bracket, or from one to another.
-  let bracket = "";
-  function setBracket(value) {
-    bracket = value;
-    const [a, b] = value ? rangeOf(value).map(Number) : [0, 0];
-    for (const node of $("deck-brackets").querySelectorAll("button")) {
-      node.setAttribute("aria-pressed", String(node.value >= a && node.value <= b));
-      node.classList.toggle("is-first", +node.value === a);
-      node.classList.toggle("is-last", +node.value === b);
-    }
-  }
-  $("deck-brackets").addEventListener("click", (e) => {
-    const node = e.target.closest("button");
-    if (!node) return;
-    const n = +node.value,
-      [a, b] = bracket ? rangeOf(bracket).map(Number) : [0, 0];
-    if (!a || a !== b) setBracket(`${n}`);
-    else setBracket(n === a ? "" : `${Math.min(a, n)}-${Math.max(a, n)}`);
-  });
+  const brackets = [...$("deck-brackets").querySelectorAll("button")],
+    isOn = (node) => node.getAttribute("aria-pressed") === "true";
+  const setBracket = (value) =>
+    brackets.forEach((node) => node.setAttribute("aria-pressed", String(value.includes(node.value))));
+  for (const node of brackets)
+    node.addEventListener("click", () => node.setAttribute("aria-pressed", String(!isOn(node))));
 
   // Themes: the usual ones at hand, the others by name, in this language or in English.
   const themeLabels = [...form.querySelectorAll(".deck-choices label")],
@@ -679,10 +706,12 @@
   // The form says what the filters are, also after going back.
   function fill(filters) {
     whoList.close();
-    who.value = filters.commander || filters.q || "";
+    boss.value = (lead?.english === filters.commander && lead?.name) || filters.commander || "";
+    who.value = filters.q || boss.value;
+    inWho = !filters.q && !!filters.commander;
     partner.value = filters.partner || "";
     card.value = filters.card || "";
-    format.value = filters.format || "";
+    format.value = filters.format || USUAL;
     $("deck-companion").value = filters.companion || "";
     $("deck-author").value = filters.author || "";
     for (const box of form.querySelectorAll('[name="colors"]'))
@@ -704,22 +733,24 @@
     setBracket(filters.bracket || "");
   }
   function read() {
-    const typed = who.value.trim(),
-      isLead = lead && lead.name === typed && hasLead();
+    const commander = hasLead() ? lead?.english || FIELDS.commander(boss.value) : "";
     const colors = [...form.querySelectorAll('[name="colors"]:checked')].map((box) => box.value);
     let [from, to] = sizes.map((input) => Math.min(1000, +input.value) || "");
     if (from && to && from > to) [from, to] = [to, from];
     return tidy({
-      q: isLead ? "" : FIELDS.q(typed),
-      commander: isLead ? lead.english : "",
-      partner: isLead && !$("deck-partner-field").hidden ? FIELDS.partner(nameIn(partner, partnerList)) : "",
+      q: inWho ? "" : FIELDS.q(who.value),
+      commander,
+      partner: commander && !$("deck-partner-field").hidden ? FIELDS.partner(nameIn(partner, partnerList)) : "",
       // Colorless is the lack of the others.
       colors: FIELDS.colors(colors.length > 1 ? colors.filter((c) => c !== "c").join("") : colors.join("")),
       format: format.value,
       theme: form.querySelector('[name="theme"]:checked')?.value || "",
       companion: $("deck-companion").value,
       card: FIELDS.card(nameIn(card, cardList)),
-      bracket,
+      bracket: brackets
+        .filter(isOn)
+        .map((node) => node.value)
+        .join(""),
       author: FIELDS.author($("deck-author").value),
       size: from || to ? FIELDS.size(`${from}-${to}`) : "",
       sort: shown.filters.sort || "",
@@ -732,7 +763,7 @@
   });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    for (const one of [whoList, partnerList, cardList]) one.close();
+    for (const one of [whoList, bossList, partnerList, cardList]) one.close();
     if (document.activeElement?.matches("input")) document.activeElement.blur();
     const filters = read();
     if (panel.matches(":modal")) closePanel();

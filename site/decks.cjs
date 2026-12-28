@@ -69,7 +69,7 @@ module.exports = ({ url, FIRST_SCREEN, viewer, listControls, t: ui }) => {
 // with filters in the address the page waits for decks.js to say which.
 if (/[?&]deck=\\d/.test(location.search)) document.currentScript.parentElement.classList.add("is-open");
 else if (location.search) document.documentElement.classList.add("is-filtering");
-else window.firstDecks = fetch("/api/decks");
+else window.firstDecks = fetch("/api/decks?format=commander");
 </script>
 <form class="decks-list" id="deck-form" role="search" novalidate>
 <h1>${esc(T.decksH1)}</h1>
@@ -79,8 +79,8 @@ else window.firstDecks = fetch("/api/decks");
       (c) =>
         `<label class="pip" title="${esc(T[`precons.${c}`])}"><input type="checkbox" name="colors" value="${c}" aria-label="${esc(T[`precons.${c}`])}"><i data-c="${c}" aria-hidden="true"></i></label>`,
     ).join("")}</fieldset>
-<label class="decks-format"><span class="sr-only">${esc(T["decks.format"])}</span><select id="deck-format"><option value="">${esc(T["decks.anyFormat"])}</option>${FORMATS.map(
-      (f) => `<option value="${f.key}">${esc(formatName(lang, f.key, f.name))}</option>`,
+<label class="decks-format"><span class="sr-only">${esc(T["decks.format"])}</span><select id="deck-format"><option value="any">${esc(T["decks.anyFormat"])}</option>${FORMATS.map(
+      (f) => `<option value="${f.key}"${f.key === "commander" ? " selected" : ""}>${esc(formatName(lang, f.key, f.name))}</option>`,
     ).join("")}</select></label>
 <button type="button" id="deck-more-filters" aria-expanded="false" aria-controls="deck-filters">${esc(T["precons.filters"])}<b hidden></b></button>
 <button class="action">${esc(T["decks.search"])}</button>
@@ -89,6 +89,7 @@ else window.firstDecks = fetch("/api/decks");
 <dialog class="decks-filters" id="deck-filters" aria-labelledby="deck-filters-title">
 <header><h2 id="deck-filters-title">${esc(T["precons.filters"])}</h2><button type="button" class="icon-button" id="deck-filters-close" aria-label="${esc(ui(lang, "dlg.close"))}" title="${esc(ui(lang, "dlg.close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
 <div class="decks-filters-in">
+${field("commander", search("commander"), ' id="deck-commander-field"')}
 ${field("partner", search("partner"), ' id="deck-partner-field" hidden')}
 <fieldset class="deck-field deck-themes"><legend>${esc(T["decks.theme"])}</legend>
 <input id="deck-theme-find" type="search" placeholder="${esc(T["decks.themeFind"])}" aria-label="${esc(T["decks.themeFind"])}" autocomplete="off" enterkeyhint="done">

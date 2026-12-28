@@ -4,7 +4,8 @@
 window.FoundCards = (() => {
   const FULL = 20, // names Scryfall gives at most
     WAIT = 220,
-    PATIENCE = 12000;
+    PATIENCE = 12000,
+    ROOM = 380; // px a row needs to be read
   const el = (tag, className, ...inside) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -98,13 +99,12 @@ window.FoundCards = (() => {
       request = null;
     const isOpen = () => panel.matches(":popover-open");
     const follow = followField(input, panel, { width: listWidth, close });
-    // Along the field; on a phone the field is narrow, and the list takes the
-    // width of the form.
+    // Along the field. A narrow one gives a name and its cost no room, so there
+    // the list goes past it, inside the form and the screen.
     function listWidth(field) {
+      if (field.width >= ROOM) return Math.min(field.width, 560);
       const form = input.form.getBoundingClientRect();
-      return field.width < 340
-        ? Math.min(form.right - field.left, innerWidth - field.left - 12)
-        : Math.min(field.width, 560);
+      return Math.max(field.width, Math.min(ROOM, form.right - field.left, innerWidth - field.left - 12));
     }
 
     function showPart(part) {
