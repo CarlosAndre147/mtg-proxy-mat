@@ -58,6 +58,7 @@ A translated card and a custom one are the original scan with other words or ano
 | --- | --- |
 | `src/core/custom-art.js` | Which editions have a window for a picture, where it is on each frame, and what a deck keeps about a custom card |
 | `src/core/card-places.js` | Where the names, type lines and text boxes are on sagas, split cards, battles and the other layouts |
+| `src/core/half-windows.js` | The windows of the cards with two halves on one image, one for the picture of each half, and the glass of the Rooms |
 | `src/core/card-scan.js`, `text-scan.js`, `walker-scan.js` | Find the art window, the printed letters and the loyalty costs in a scan, and take the ink out leaving the paper behind it |
 | `src/core/card-text.js`, `card-symbols.js` | Make the rules text follow a new name, break it into lines that fit and set the game symbols in it |
 | `src/app/card-painter.js`, `card-text-box.js`, `walker-box.js`, `card-credit.js`, `helper-cards.js` | Write the new words on the cleared scan |

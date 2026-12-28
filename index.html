@@ -1377,9 +1377,12 @@
               ><span data-i18n="art.zoom">Zoom</span
               ><input id="art-zoom" type="range" min="0" max="1" step="0.005"
             /></label>
-            <button id="art-choose" data-part="image" type="button">
-              Choose another image
-            </button>
+            <div class="art-picture" data-part="image">
+              <button id="art-choose" type="button">Choose another image</button
+              ><button id="art-remove" type="button" data-i18n="art.resetText" hidden>
+                Restore
+              </button>
+            </div>
             <input
               id="art-file"
               type="file"
@@ -1952,6 +1955,7 @@
     <script src="src/core/mold-glass.js"></script>
     <script src="src/core/mold-wipe.js"></script>
     <script src="src/core/card-mold.js"></script>
+    <script src="src/core/half-windows.js"></script>
     <script src="src/core/molds-showcase.js"></script>
     <script src="src/core/molds-full-art.js"></script>
     <script src="src/core/card-molds.js"></script>

@@ -309,27 +309,40 @@
     return { name, words, written: !!name || Object.keys(words).length > 0 };
   }
 
+  const photoIn = (from) => (PHOTO.test(from.photo) ? from.photo : "");
+  const placeIn = ({ x, y, zoom }) => ({
+    x: between(x, 0, 1, 0.5),
+    y: between(y, 0, 1, 0.5),
+    zoom: between(zoom, 1, MAX_ZOOM, 1),
+  });
+  // The other half of a split card, with a picture for its own window, or the adventure of
+  // a creature. A picture over the whole card leaves no window for another.
+  function cleanSecond(from, fit) {
+    if (!from || typeof from !== "object") return null;
+    const { name, words, written } = cleanWords(from),
+      photo = fit === "card" ? "" : photoIn(from);
+    if (!written && !photo) return null;
+    return { name, ...words, ...(photo && { photo, ...placeIn(from) }) };
+  }
+
   // One side as it is saved, or null when there is nothing of the person's.
   function cleanSide(side) {
     if (!side || typeof side !== "object") return null;
-    const photo = PHOTO.test(side.photo) ? side.photo : "";
-    const fit = side.fit === "card" ? "card" : "art",
+    const photo = photoIn(side),
+      fit = side.fit === "card" ? "card" : "art",
       { name, words, written } = cleanWords(side),
       // Empty is a card without a credit.
       artist = typeof side.artist === "string" ? lineOf(side.artist) : undefined,
-      // The other half of a split card, or the adventure of a creature.
-      other = side.second && typeof side.second === "object" ? cleanWords(side.second) : null;
-    if (!photo && (!(written || other?.written || artist !== undefined) || fit === "card")) return null;
+      second = cleanSecond(side.second, fit);
+    if (!photo && (!(written || second || artist !== undefined) || fit === "card")) return null;
     return {
       photo,
       fit,
-      x: between(side.x, 0, 1, 0.5),
-      y: between(side.y, 0, 1, 0.5),
-      zoom: between(side.zoom, 1, MAX_ZOOM, 1),
+      ...placeIn(side),
       name,
       ...words,
       ...(artist !== undefined && { artist }),
-      ...(other?.written && { second: { name: other.name, ...other.words } }),
+      ...(second && { second }),
     };
   }
   function clean(sides) {
@@ -339,7 +352,7 @@
     return kept.some(Boolean) ? kept : undefined;
   }
   const photosOf = (sides) =>
-    (sides || []).map((side) => side?.photo).filter(Boolean);
+    (sides || []).flatMap((side) => [side?.photo, side?.second?.photo]).filter(Boolean);
 
   // The name a card goes by on screen: the person's, when the front has one.
   const nameOf = (card) =>

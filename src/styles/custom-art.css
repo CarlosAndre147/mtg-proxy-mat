@@ -191,6 +191,10 @@
   cursor: default;
   touch-action: auto;
 }
+/* The window of the other half, which a click chooses. */
+.art-stage.over-other:not(.is-dragging) canvas {
+  cursor: pointer;
+}
 .art-stage canvas:focus-visible {
   outline: 3px solid var(--yellow);
   outline-offset: -3px;
@@ -264,6 +268,14 @@
 /* Inside, where neither the edge that scrolls nor the buttons cut it. */
 .art-editor :is(input, textarea, .symbol-field):focus-visible {
   outline-offset: -2px;
+}
+.art-picture {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.art-picture:not(:has(> :not([hidden]))) {
+  display: none;
 }
 /* A text with the way back to the printed one beside its label. */
 .art-field {
