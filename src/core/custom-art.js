@@ -309,6 +309,8 @@
     const written = !!name || Object.keys(words).length > 0;
     // Editions with letters of their own can also have the usual ones.
     if (written && from.lettering === "standard") words.lettering = "standard";
+    // The small plate with the original name comes with a new one, unless it was turned off.
+    if (name && from.plate === false) words.plate = false;
     return { name, words, written };
   }
 

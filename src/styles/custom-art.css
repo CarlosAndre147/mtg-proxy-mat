@@ -452,6 +452,21 @@
 #art-letters button {
   padding: 5px 12px;
 }
+.art-field .art-check {
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  min-height: 28px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.art-check:has(:disabled) {
+  color: var(--muted);
+  cursor: not-allowed;
+}
 #art-flavor {
   font-style: italic;
 }
@@ -598,6 +613,9 @@
   }
   #art-half button {
     min-width: 72px;
+  }
+  .art-field .art-check {
+    min-height: 40px;
   }
   .art-field :is(textarea, .symbol-field) {
     max-height: none;

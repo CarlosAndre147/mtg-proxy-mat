@@ -506,6 +506,7 @@
   "art.letters": "Police du nom",
   "art.lettersOwn": "Police de l’édition",
   "art.lettersUsual": "Police standard",
+  "art.plate": "Afficher le nom d’origine",
   "art.name": "Nom sur la carte",
   "art.text": "Texte de règles",
   "art.flavor": "Texte d'ambiance",

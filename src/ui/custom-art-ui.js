@@ -251,6 +251,8 @@ window.CustomArtUI = (() => {
       b.setAttribute("aria-pressed", String((half().lettering || "") === b.dataset.letters));
       b.disabled = !half().name && half().text === undefined;
     }
+    $("art-plate").checked = half().plate !== false;
+    $("art-plate").disabled = !half().name;
     // Until the scan is read nobody knows whether there is something to write.
     const known = side.fit === "card" || !!work.writes;
     const signs = side.fit !== "card" && !!work.signs,
@@ -551,6 +553,10 @@ window.CustomArtUI = (() => {
     const chosen = e.target.closest("button")?.dataset.letters;
     if (chosen === undefined) return;
     half().lettering = chosen || undefined;
+    changed(0);
+  });
+  $("art-plate").addEventListener("change", (e) => {
+    half().plate = e.target.checked ? undefined : false;
     changed(0);
   });
   // Letter by letter where the card keeps up, or else at the first pause.

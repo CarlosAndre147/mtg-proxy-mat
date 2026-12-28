@@ -506,6 +506,7 @@
   "art.letters": "カード名の書体",
   "art.lettersOwn": "このセットの書体",
   "art.lettersUsual": "標準の書体",
+  "art.plate": "元のカード名を表示",
   "art.name": "カードの名前",
   "art.text": "ルール文章",
   "art.flavor": "フレイバー・テキスト",
