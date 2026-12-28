@@ -215,7 +215,7 @@
 
   // One pane: the letters stay as printed, and behind them goes glass that lets the
   // new picture through as it did the old one.
-  function cleanGlass(data, W, H, glass, { name, signs, left, top, right, bottom, scale, faint, anew, least }, art) {
+  function cleanGlass(data, W, H, glass, { name, signs, left, top, right, bottom, scale, faint, anew, least, drawn }, art) {
     // A strip of glass beside the box, with nothing printed on it.
     const strip = name === "left" || name === "right";
     const w = right - left,
@@ -318,8 +318,11 @@
     // The light along its upper edge.
     const gleam = from.findIndex((x) => x >= 0) + 2.5 * scale;
     // What the glass looks like without letters: a colour for each row and column.
-    const plain = [];
-    for (let i = 0; i < size; i++) if (inside[i] > 0.95 && !near[i] && !(mark && i % w > mark[0])) plain.push(i);
+    // The lines of the frame that are drawn on it are laid again at the end.
+    const lineAt = (i) => (drawn ? drawn.layer[at(i) / 4] : 0),
+      plain = [];
+    for (let i = 0; i < size; i++)
+      if (inside[i] > 0.95 && !near[i] && !(mark && i % w > mark[0]) && lineAt(i) < 0.1) plain.push(i);
     if (plain.length < size * 0.05) return;
     const rows = [0, 1, 2].map(() => new Float32Array(h)),
       columns = [0, 1, 2].map(() => new Float32Array(w)),
@@ -449,13 +452,14 @@
         letter = best > behind + 20 && !anew ? clamp((light[i] - behind - 14) / (best - behind - 14), 0, 1) : 0;
       }
       const shadow = clamp((shade[i - shift] || 0) * 1.5, 0, 0.8),
-        behind = shadow + (1 - shadow) * (1 - through),
+        line = lineAt(i),
+        clear = through * (1 - line),
+        behind = shadow + (1 - shadow) * (1 - clear),
         solid = letter + (1 - letter) * behind,
         amount = inside[i];
       for (let k = 0; k < 3; k++) {
-        const mixed = !solid
-          ? 0
-          : (letter * kept[colour * 3 + k] + (1 - letter) * (1 - shadow) * (1 - through) * base[k]) / solid;
+        const pane = (1 - through) * (1 - line) * base[k] + (line && line * drawn.colour[k]),
+          mixed = !solid ? 0 : (letter * kept[colour * 3 + k] + (1 - letter) * (1 - shadow) * pane) / solid;
         data[p + k] = data[p + k] * (1 - amount) + mixed * amount;
       }
       data[p + 3] = Math.round(data[p + 3] * (1 - amount) + 255 * solid * amount);

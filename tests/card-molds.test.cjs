@@ -120,6 +120,42 @@ test("each edition only tries the frames it may have", () => {
     assert.deepEqual(CardMolds.of(edition({ ...borderless, ...other })), [], JSON.stringify(other));
 });
 
+test("a set with many frames alike goes by the numbers of the cards", () => {
+  const { MOLDS, of } = require("../src/core/molds-showcase.js"),
+    { sets, only, except } = MOLDS["showcase-deco"],
+    has = (collector_number, frame_effects = ["showcase"]) =>
+      of({ set: sets[0], collector_number, frame_effects }).includes("showcase-deco");
+  // The first and the last of a stretch, and the ones beside it.
+  assert.deepEqual(only.snc, ["296-340", "361-405"]);
+  assert.deepEqual(
+    ["295", "297", "340", "341", "405", "406"].map((number) => has(number)),
+    [false, true, true, false, true, false],
+  );
+  assert.equal(has(except[0]), false);
+  assert.equal(has("297", ["showcase", "legendary"]), false);
+  // Another set of the same mold has no such list.
+  const viking = (set, collector_number) => of({ set, collector_number }).includes("showcase-viking");
+  assert.deepEqual([viking("mul", "10"), viking("mul", "11"), viking("khm", "11")], [true, false, true]);
+});
+
+test("the Amonkhet Invocations have a mold and no usual frame", () => {
+  const invocation = { set: "mp2", border_color: "borderless", collector_number: "10" };
+  assert.deepEqual(CardMolds.of(edition(invocation)), ["showcase-amonkhet"]);
+  assert.deepEqual(CardMolds.of(edition({ ...invocation, collector_number: "17" })), []);
+});
+
+test("cuts the window a little into the black line around it", () => {
+  const cutWith = (wider) => {
+    const data = new Uint8ClampedArray(WIDTH * HEIGHT * 4).fill(255),
+      mask = new Uint8Array(WIDTH * HEIGHT);
+    for (let y = 200; y < 400; y++) mask.fill(255, y * WIDTH + 100, y * WIDTH + 500);
+    CardMold.cut(data, WIDTH, HEIGHT, { mask, wider }, { dx: 0, dy: 0, drop: 0 });
+    return [97, 99, 101].map((x) => data[(300 * WIDTH + x) * 4 + 3]);
+  };
+  assert.deepEqual(cutWith(), [255, 255, 0]);
+  assert.deepEqual(cutWith(1), [255, 0, 0]);
+});
+
 test("knows what each side has over its text box", () => {
   const faces = [
       { type_line: "Creature — Human", power: "1", colors: ["B"] },
@@ -145,12 +181,14 @@ test("picks a clean title bar by the colours of the card", () => {
 
 test("every mold and every bar has its picture", async () => {
   const known = JSON.parse(fs.readFileSync(path.join(PICTURES, "guides.json"), "utf8"));
-  for (const [name, { glass, shade, guides }] of Object.entries(CardMolds.MOLDS)) {
+  for (const [name, { glass, shade, drawn, guides }] of Object.entries(CardMolds.MOLDS)) {
     await layer(name);
     if (glass) await layer(`glass-${glass}`);
     if (shade) await layer(`shade-${shade}`);
+    if (drawn) await layer(`drawn-${drawn}`);
     if (guides)
-      for (const side of ["left", "right", "top", "bottom"]) assert.ok(known[guides]?.[side]?.length, `${name} ${side}`);
+      for (const side of ["left", "right", "top", "bottom"])
+        assert.ok(known[guides]?.[side]?.length, `${name} ${side}`);
   }
   for (const kind of ["borderless", "borderless-crown"])
     for (const colors of [["W"], ["U"], ["B"], ["R"], ["G"], ["W", "U", "B"]])

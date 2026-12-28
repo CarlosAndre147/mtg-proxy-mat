@@ -45,6 +45,20 @@ If something is wrong, take the entry and the picture out again. `git diff` show
 
 Some cards have all the lines of the frame and a figure in front of them. The command puts their numbers in `except`, and on those a picture still covers the whole card. When it says to look at some cards, it had nothing to compare them with: open their scans, and add to `except` the ones where something of the picture, or a crown, lies over the frame.
 
+## By hand
+
+More frames can be done with a little help, always with the sheet in sight.
+
+- `--together` takes the cards given as one frame, even with only three different pictures. When their numbers are what tells them from the others, the entry gets `only`, a list of them by set, where `"296-340"` is all of these. A bonus sheet with the frames of many sets, like `mul`, needs it.
+- `--within "x,y x,y x,y ..."` says where the picture ends, for a frame whose own drawing was taken for picture.
+- `--anyway` writes a mold that was refused, once its sheet was seen to be clean.
+- The picture in `img/molds` can be touched up in any image editor. Corners come out rounder than they are, and thin points come out short.
+- `wider: 1` cuts the window one pixel into the frame. It is for frames with a black line around the art, where a thin line of old art would stay behind on scans that lie half a pixel off.
+
+For glass, `glass-<name>.png` has white where there is glass, `zones` has the title, the type line and the text box, and `shapes` has the outline of what lies over them, like the power. Any part of the bar that is solid stays black in it. If the frame has thin lines drawn on the glass, they go in `drawn-<name>.png`, as light as each line is solid, and `ink` has their colour. `showcase-deco` has all of this.
+
+## Before publishing
+
 Give the mold a name that says what it is with `--name`, and run `npm test -- tests/card-molds.test.cjs`, which checks that every mold has its pictures.
 
 ## When it says no
@@ -64,4 +78,4 @@ Give the mold a name that says what it is with `--name`, and run `npm test -- te
 | it is only good for N of the cards | The outline is too faint on the others, or the picture goes over it |
 | the site does not find its place | The outline is too faint on the scans |
 
-These frames go into `scripts/molds/reviewed.json` with the reason and their cards, under the name `check-molds` gives them, and nobody hears of them again until they have more cards. The weekly run writes there by itself. Glass can be cleaned by `src/core/mold-glass.js`, but it takes measures of its own for each frame, as `showcase-neon` has, and the command does not make them.
+These frames go into `scripts/molds/reviewed.json` with the reason and their cards, under the name `check-molds` gives them, and nobody hears of them again until they have more cards. The weekly run writes there by itself. Glass can be cleaned by `src/core/mold-glass.js`, but it takes measures of its own for each frame, as `showcase-neon` has, and the command does not make them. The section above says which.

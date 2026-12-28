@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { WIDTH, HEIGHT } = require("../src/core/mold-layer.js");
 const MoldFind = require("../src/core/mold-find.js");
+const MoldGlass = require("../src/core/mold-glass.js");
 const MoldWipe = require("../src/core/mold-wipe.js");
 
 const canvas = () => new Uint8ClampedArray(WIDTH * HEIGHT * 4).fill(255);
@@ -68,6 +69,39 @@ test("wipes the old art out of a bar and keeps its letters", () => {
   assert.deepEqual(at(data, 82, 74), [15, 15, 15]);
   // Nothing outside it is touched.
   assert.equal(at(data, 300, 120)[0], Math.round(205 + 12 * Math.sin(300 / 9)));
+});
+
+test("lays the lines of the frame again on clean glass, under the letters", () => {
+  const data = canvas(),
+    glass = new Float32Array(WIDTH * HEIGHT),
+    art = new Float32Array(WIDTH * HEIGHT),
+    drawn = { layer: new Float32Array(WIDTH * HEIGHT), colour: [90, 60, 20] },
+    [left, top, right, bottom] = [54, 590, 618, 860];
+  for (let y = top; y < bottom; y++) glass.fill(1, y * WIDTH + left, y * WIDTH + right);
+  for (let y = 110; y < 520; y++) art.fill(1, y * WIDTH + 60, y * WIDTH + 612);
+  // Dark glass over a picture in waves, with a line of the frame down it and some letters.
+  fill(data, [0, 0, WIDTH, HEIGHT], (x) => [30 + 14 * Math.sin(x / 9), 30 + 14 * Math.sin(x / 9), 34]);
+  for (let y = top; y < bottom; y++) drawn.layer.fill(0.6, y * WIDTH + 400, y * WIDTH + 403);
+  fill(data, [400, top, 403, bottom], [66, 48, 25]);
+  for (let x = 80; x < 440; x += 14) fill(data, [x, 700, x + 5, 722], [250, 250, 250]);
+  fill(data, [60, 110, 612, 520], (x, y) => [128 + 110 * Math.sin(x / 9), 128 + 90 * Math.sin(y / 15), 140]);
+  MoldGlass.clean(
+    data,
+    WIDTH,
+    HEIGHT,
+    glass,
+    { name: "box", signs: 0, left, top, right, bottom, scale: 1, drawn },
+    art,
+  );
+
+  const alpha = (x, y) => data[(y * WIDTH + x) * 4 + 3];
+  // The line covers more of the new picture than the glass beside it, and has its colour.
+  assert.ok(alpha(401, 800) > alpha(380, 800) + 20, `${alpha(401, 800)} and ${alpha(380, 800)}`);
+  const [r, , b] = at(data, 401, 800);
+  assert.ok(r > b + 25, `${r} and ${b}`);
+  // It does not go over the letters.
+  const letter = 80 + 14 * 23;
+  assert.ok(letter <= 402 && letter + 5 > 402 && at(data, 402, 710).every((value) => value > 235));
 });
 
 test("counts the mana down the side of the Future frame", () => {
