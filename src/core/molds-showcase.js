@@ -8,13 +8,30 @@
  *   much alike ("296-340" is all of these);
  * - `sides`, parts of its outline that have to be there, each on its own;
  * - `wider`, how many pixels the window is cut past the outline it is found by;
- * - `drawn`, the lines the frame has on its glass, and `ink`, the colour of them.
+ * - `drawn`, the lines the frame has on its glass, and `ink`, the colour of them;
+ * - `panes`, for bars and boxes that are painted anew instead of cleared, and `painted`,
+ *   what each of them has (core/mold-pane.js).
  * The rest is what core/mold-find.js and core/mold-glass.js go by. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.ShowcaseMolds = factory();
 })(globalThis, function () {
   "use strict";
+  // Where the hologram of Midnight Hunt bites the box.
+  const MID_STAMP = [
+    [292, 866],
+    [292.5, 864],
+    [300, 856],
+    [309, 850.6],
+    [319, 847],
+    [328.5, 845.6],
+    [339.5, 845.3],
+    [351, 846.6],
+    [361.5, 850],
+    [371.7, 856],
+    [379.3, 863],
+    [380, 866],
+  ];
   const MOLDS = {
     "showcase-tales": {
       sets: ["wot"],
@@ -408,6 +425,67 @@
           [371, 847.5],
           [381, 857],
           [385, 863],
+        ],
+      },
+    },
+    "showcase-daybound": {
+      sets: ["mid"],
+      needs: { showcase: true, inverted: false },
+      accept: 0.81,
+      wider: 1,
+      panes: "showcase-daybound",
+      painted: [
+        { inside: [48, 40, 630, 104], mana: [602, 70] },
+        { inside: [48, 518, 630, 586] },
+        // Under the rules, in white, is the power of the other side.
+        { inside: [44, 584, 646, 870], text: true, other: [580, 792, 622, 817], halves: [250, 400] },
+      ],
+      shapes: {
+        oval: MID_STAMP,
+        flat: [
+          [622.5, 775],
+          [646, 775],
+          [646, 835],
+          [622.5, 835],
+        ],
+      },
+    },
+    "showcase-nightbound": {
+      sets: ["mid"],
+      needs: { showcase: true, inverted: false },
+      accept: 0.76,
+      wider: 1,
+      panes: "showcase-nightbound",
+      painted: [
+        { inside: [44, 40, 630, 104], light: true },
+        { inside: [44, 518, 630, 586], light: true },
+        { inside: [44, 584, 646, 870], text: true, halves: [250, 400] },
+      ],
+    },
+    "showcase-nyx": {
+      sets: ["thb"],
+      needs: { showcase: true },
+      accept: 0.79,
+      wider: 1,
+      glass: "showcase-nyx",
+      zones: { type: [38, 529, 633, 580], box: [51, 587, 623, 862] },
+      shapes: {
+        power: [
+          [522.5, 863],
+          [522.5, 845],
+          [525, 837],
+          [530, 831.5],
+          [625, 831.5],
+          [625, 863],
+        ],
+        oval: [
+          [296, 863],
+          [308, 855],
+          [320, 850.5],
+          [336.5, 848],
+          [353, 850.5],
+          [365, 855],
+          [377, 863],
         ],
       },
     },

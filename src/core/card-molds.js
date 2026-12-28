@@ -288,6 +288,7 @@
         (stamp === "triangle" ? "triangle" : "oval"),
       /^(transform|modal_dfc)$/.test(print.layout) && (side ? "back" : "front"),
       face.color_indicator?.length > 0 && "dot",
+      (face.colors ?? print.colors)?.length === 2 && "pair",
       print.layout === "transform" && !side && "tab",
       print.layout === "transform" &&
         !side &&

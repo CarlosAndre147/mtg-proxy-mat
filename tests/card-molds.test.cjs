@@ -164,6 +164,7 @@ test("knows what each side has over its text box", () => {
     print = edition({ layout: "transform", card_faces: faces, security_stamp: "oval" });
   assert.deepEqual(CardMolds.shapesOn(print, 0), ["power", "oval", "front", "tab", "tab-power"]);
   assert.deepEqual(CardMolds.shapesOn(print, 1), ["power", "back", "dot"]);
+  assert.deepEqual(CardMolds.shapesOn(edition({ power: undefined, colors: ["R", "G"] })), ["pair"]);
   assert.deepEqual(CardMolds.shapesOn(edition({ power: undefined, security_stamp: "triangle" })), ["triangle"]);
 });
 
@@ -181,11 +182,12 @@ test("picks a clean title bar by the colours of the card", () => {
 
 test("every mold and every bar has its picture", async () => {
   const known = JSON.parse(fs.readFileSync(path.join(PICTURES, "guides.json"), "utf8"));
-  for (const [name, { glass, shade, drawn, guides }] of Object.entries(CardMolds.MOLDS)) {
+  for (const [name, { glass, shade, drawn, panes, guides }] of Object.entries(CardMolds.MOLDS)) {
     await layer(name);
     if (glass) await layer(`glass-${glass}`);
     if (shade) await layer(`shade-${shade}`);
     if (drawn) await layer(`drawn-${drawn}`);
+    if (panes) await layer(`panes-${panes}`);
     if (guides)
       for (const side of ["left", "right", "top", "bottom"])
         assert.ok(known[guides]?.[side]?.length, `${name} ${side}`);
