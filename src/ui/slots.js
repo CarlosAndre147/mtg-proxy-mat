@@ -56,9 +56,9 @@ window.Slots = (() => {
     setTimeout(() => slot.classList.remove("is-arriving"), SPREAD + 300);
   }
 
-  const isInView = (el) => {
+  const isInView = (el, edge = 0) => {
     const { top, bottom, left, right } = el.getBoundingClientRect();
-    return bottom > 0 && top < innerHeight && right > 0 && left < innerWidth;
+    return bottom > edge && top < innerHeight - edge && right > 0 && left < innerWidth;
   };
   // Looks after the places that were just written. What was on the screen before this
   // script is left alone: covering it again would only make it blink.
@@ -85,8 +85,10 @@ window.Slots = (() => {
   document.addEventListener("load", arrived, true);
   document.addEventListener("error", arrived, true);
 
+  // Safari stops a fade out of the window, or at its very edge, and would finish it
+  // in sight later on.
   const settle = (img) =>
-    img.classList.toggle("is-instant", !end(img.parentElement));
+    img.classList.toggle("is-instant", !end(img.parentElement) || !isInView(img.parentElement, 8));
   // Waits for a picture that may come before its place is in the page.
   function hold(img) {
     if (isReady(img)) return void end(img.parentElement);
