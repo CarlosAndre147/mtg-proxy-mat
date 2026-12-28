@@ -4,6 +4,8 @@
  * window by a few measures that change with its shape: wide, upright (phone and tablet)
  * and lying. The cards are over it, placed by the script (play/table.js). */
 .play {
+  /* The names printed on the mat are small and lie on its grain. */
+  --name: color-mix(in srgb, var(--printed-2), var(--printed) 45%);
   --bar: 48px;
   --pad: 16px;
   --round: 4.6% / 3.3%;
@@ -135,6 +137,7 @@
   gap: 20px;
 }
 :is(.play-phases, .play-formats) button {
+  color: var(--name);
   min-width: 44px;
   min-height: 44px;
   font-size: 14.5px;
@@ -237,7 +240,7 @@
   overflow: hidden;
   border: 0;
   background: none;
-  color: var(--muted);
+  color: var(--name);
   font-size: 13px;
   font-weight: 500;
   line-height: 18px;
@@ -257,7 +260,7 @@
   }
 }
 /* On a narrow place a long name goes on under itself, and moves nothing. */
-@media (max-width: 999px), (max-height: 500px) {
+@media (max-width: 1199px), (max-height: 500px) {
   .play .play-place .play-place-name {
     height: 16px;
     overflow: visible;
@@ -355,7 +358,7 @@
   .play {
     --low: clamp(118px, 17vh, 230px);
     --pile: calc((var(--low) - 48px) / 1.397);
-    --place: max(var(--pile), 94px);
+    --place: max(var(--pile), 99px);
     --turns: clamp(150px, 12vw, 200px);
     --mine: 144px;
   }
@@ -416,14 +419,38 @@
   #play-turn-now {
     pointer-events: none;
   }
+  /* Where the hand will be, in two lines when the window is narrow. */
   .play-opening {
-    right: 0;
-    bottom: calc((var(--low) - 46px) / 2);
-    left: 0;
-    pointer-events: none;
+    right: calc(var(--pad) * 2.5 + var(--turns) + var(--place) * 3 + 20px);
+    bottom: 0;
+    left: calc(var(--pad) * 2.5 + var(--mine) + var(--first));
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 8px 12px;
+    height: var(--low);
   }
-  .play-opening > * {
-    pointer-events: auto;
+  .play {
+    --first: var(--place);
+  }
+  .play[data-command="0"] {
+    --first: 0px;
+  }
+  .play[data-command="2"] {
+    --first: calc(var(--pile) * 2 + 8px);
+  }
+}
+@media (min-width: 1000px) and (max-width: 1199px) and (min-height: 501px) {
+  .play {
+    --pad: 14px;
+    --place: max(var(--pile), 70px);
+    --turns: 132px;
+  }
+  .play .play-phases,
+  .play .play-formats {
+    gap: 12px;
+  }
+  .play-bar h2 {
+    padding-right: 10px;
   }
 }
 
