@@ -25,9 +25,11 @@ const OLD_WALKER = { ...WALKER, right: 0.9105, alone: WALKER.beside, loyalty: [0
 
 // The new groups in the places of the printed ones, or null when a translation came
 // back with something missing. The costs are on the card, so what a person wrote goes
-// beside them in order.
-function walkerTexts(groups, text, own) {
-  const translated = WalkerScan.groupsOf(text);
+// beside them (core/card-parts.js).
+function walkerTexts(groups, text, own, printed) {
+  const parts = own ? CardParts.read("walker", text, printed) : [];
+  if (parts.length === groups.length) return parts.map((part) => WalkerScan.capital(part.text));
+  const translated = WalkerScan.groupsOf(CardParts.plain(text));
   if (own) return evened(translated, groups).map((group) => group.text);
   if (translated.length !== groups.length) return null;
   return translated.every((group, i) => !group.cost === !groups[i].cost)
@@ -114,6 +116,45 @@ function clearWalkerText(ctx, { bar, groups, middles, light }, { old, lang }) {
   };
 }
 
+/* ---- What an ability costs ---- */
+
+// Where the number is in its shield, whose middle is known, in parts of the card.
+const COST = { sets: ["modern"], middle: 0.1025, half: 0.036, cap: 0.0203, fixed: true, sure: 0.82, widths: [0.85, 1.25] },
+  UNDER = 0.0105;
+
+// The number printed in each shield, as it is read in app/card-stats.js, or null where it is
+// not found for sure. `known` keeps them.
+function walkerCosts(canvas, { groups, middles }, known = []) {
+  if (known.length) return known;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true }),
+    { width: W, height: H } = canvas,
+    costs = groups.map((group) => group.cost).filter(Boolean);
+  costs.forEach((cost, i) => {
+    const place = { ...COST, base: middles[i] + UNDER },
+      found = costsWritten(cost)
+        .map((text) => findStats(ctx, W, H, place, text))
+        .reduce((best, one) => (one?.light && !(best?.score >= one.score) ? one : best), null);
+    known.push(found && readStats(ctx, W, H, found));
+  });
+  return known;
+}
+// A cost in the signs there are figures for. The first cards had a shorter minus.
+const costsWritten = (cost) => {
+  const text = cost.normalize("NFKC").replace(/\s/g, "").toUpperCase(),
+    number = text.replace(/^[^0-9X]/, "");
+  return { "+": ["+" + number], "−": ["−" + number, "-" + number] }[CardParts.signOf(cost)] || [number];
+};
+// Writes the costs that are not as printed.
+function paintCosts(ctx, printed, text, found) {
+  const own = CardParts.read("walker", text, printed).filter((part) => part.type === "cost"),
+    was = CardParts.read("walker", printed, printed).filter((part) => part.type === "cost");
+  own.forEach(({ mark }, i) => {
+    const number = found[i];
+    if (!number || mark === was[i].mark) return;
+    paintStats(ctx, number, costsWritten(mark)[number.text.startsWith("-") ? 1 : 0]);
+  });
+}
+
 // Takes a name or a type line off its bar, and gives back what writes another there. A bar
 // that is `clear` says where its line goes and in what colour (app/walker-window.js).
 function clearBar(ctx, printed, { top, base, end, cap, start }, clear) {
@@ -177,15 +218,18 @@ function clearWalker(bitmap, places, { name, type, text }, printed, { print, sid
 // them, or null when the text has no place of its own on this scan. `printed` has the
 // words on it, and what `words` does not have stays. `memo` as in paintWords.
 function paintWalker(bitmap, words, printed, about) {
-  const { print, side = 0, mana = 0, own = false, memo, finish, walker } = about,
+  const { print, side = 0, mana = 0, own = false, memo, finish, walker, costs, probe } = about,
     find = () => walkerOnScan(bitmap, printed.text) || walker?.places,
     places = memo ? memo.get("places", find) : find(),
-    texts = places && walkerTexts(places.groups, words.text ?? printed.text, own);
+    texts = places && walkerTexts(places.groups, words.text ?? printed.text, own, printed.text);
   if (!texts) return null;
+  // Another cost leaves the abilities as they were printed.
+  const written = own && words.text !== undefined,
+    reworded = written && String(texts) !== String(walkerTexts(places.groups, printed.text, own, printed.text));
   const changed = {
       name: !!words.name && (own || !aliasOn(print, side)),
       type: !!words.type,
-      text: !own || words.text !== undefined,
+      text: !own || reworded,
     },
     key = JSON.stringify(changed),
     clear = () => {
@@ -199,7 +243,9 @@ function paintWalker(bitmap, words, printed, about) {
   bare.writers.name?.(ctx, words.name);
   bare.writers.type?.(ctx, words.type);
   bare.writers.text?.(ctx, texts);
-  return { canvas, plaques: words.plate === false ? [] : bare.plaques };
+  const numbers = own && (probe || written) ? walkerCosts(bare.canvas, places, costs) : [];
+  if (written) paintCosts(ctx, printed.text, words.text, numbers);
+  return { canvas, plaques: words.plate === false ? [] : bare.plaques, costs: numbers.map(Boolean) };
 }
 function drawWalkerOverlay(bitmap, words, mana, english, about) {
   const painted = paintWalker(

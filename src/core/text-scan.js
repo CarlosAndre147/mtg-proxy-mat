@@ -319,10 +319,15 @@
             if ((X - x) ** 2 + (Y - y) ** 2 <= reach * reach && !closed[Y * W + X]) mask[Y * W + X] = 1;
       }
     }
-    const { left, right, pitch } = measures(letters, W, H, line);
+    const { left, right, pitch } = measures(letters, W, H, line),
+      words = new Uint8Array(W * H);
+    // Not a stretch of the ribbon beside them, taller than a line and thin.
+    for (const { pixels, width, height } of letters)
+      if (height < line * 1.25 || width > height * 0.2) for (const i of pixels) words[i] = 1;
     return {
       small,
       mask,
+      words,
       hat,
       strong,
       inverted,
@@ -360,8 +365,11 @@
 
   // Where each of `count` printed paragraphs is, as [top, bottom] in the box: the
   // widest gaps between lines are the ones between paragraphs. Null when there are
-  // not as many lines.
-  function paragraphs({ mask, small: { W, H } }, count) {
+  // not as many lines. They go by the letters: what looks like a symbol between two of
+  // them can be a spot of the art.
+  const paragraphs = ({ mask, words, small, pitch }, count) =>
+    (words && paragraphsIn(words, small, count, pitch)) || paragraphsIn(mask, small, count, pitch);
+  function paragraphsIn(mask, { W, H }, count, pitch) {
     const lines = [];
     for (let y = 0; y < H; y++) {
       let marks = 0;
@@ -371,12 +379,18 @@
       if (last && y - last[1] <= 2) last[1] = y;
       else lines.push([y, y]);
     }
-    // A comma or an accent by itself goes with the line next to it.
-    const tall = quantile(lines.map(([top, bottom]) => bottom - top), 0.7);
+    // A comma or an accent by itself goes with the line next to it, and one that is by
+    // no line is a bit of the frame. Lines that touch count as one very tall one.
+    const heights = lines.map(([top, bottom]) => bottom - top),
+      tall = Math.min(quantile(heights, 0.7), quantile(heights, 0.5) * 1.5, (pitch || Infinity) * 0.45);
     for (let i = 0; i < lines.length; i++) {
       if (lines[i][1] - lines[i][0] > tall * 0.4 || lines.length < 2) continue;
       const up = i ? lines[i][0] - lines[i - 1][1] : Infinity,
         down = i + 1 < lines.length ? lines[i + 1][0] - lines[i][1] : Infinity;
+      if (Math.min(up, down) > tall * 0.4) {
+        lines.splice(i--, 1);
+        continue;
+      }
       if (up <= down) lines[i - 1][1] = lines[i][1];
       else lines[i + 1][0] = lines[i][0];
       lines.splice(i--, 1);
