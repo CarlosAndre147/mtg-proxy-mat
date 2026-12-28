@@ -130,13 +130,12 @@ window.WorkspaceUI = (() => {
   const stacks = new Map(),
     holdArt = (stack) => stack.querySelectorAll("img").forEach((img) => window.Slots?.hold(img));
   function stackOf(deck) {
-    const card =
-        deck.cards.find((c) => C.cardCategory(c) === "commander") ||
-        deck.cards[0],
+    const [card] = DeckFace.leadersOf(deck),
       url = card ? cardPreviewUrl(card, 0) : "";
     let known = stacks.get(deck.id);
     if (known?.url !== url) {
       const el = node("span", null, "deck-stack");
+      el.classList.toggle("has-plate", !!card?.customArt?.[0]?.name);
       el.append(node("i"), node("i"), node("i"));
       if (card) {
         const img = new Image();
@@ -170,60 +169,128 @@ window.WorkspaceUI = (() => {
         : saved.slice(0, BESIDE).map(savedDeckSlip)),
     );
   }
-  function slip(tag, art, title, line) {
+  // `short` is said instead of the line where the slips are low.
+  function slip(tag, art, title, line, short = line) {
     const item = node("li"),
       way = node(tag),
-      about = node("span");
-    about.append(node("b", title), node("small", line));
+      about = node("span", null, "deck-about"),
+      facts = node("span", null, "deck-facts");
+    facts.append(node("small", line, "deck-line"), node("small", short, "deck-short"));
+    about.append(node("b", title), facts);
     way.append(art, about);
     item.append(way);
-    return [item, way];
+    return [item, way, about];
+  }
+  // Who leads the deck, its colors and, where there is room, what its cards cost.
+  function describe(about, deck) {
+    const names = DeckFace.namesOf(deck),
+      colors = DeckFace.colorsOf(deck),
+      curve = DeckFace.curveOf(deck),
+      title = about.querySelector("b");
+    about.querySelectorAll(".deck-lead, .deck-colors, .deck-curve").forEach((el) => el.remove());
+    if (names.length && names.join() !== title.textContent) {
+      const lead = node("span", null, "deck-lead");
+      lead.append(...names.map((name) => node("span", name)));
+      title.after(lead);
+    }
+    if (colors.length) {
+      const row = node("span", null, "deck-colors");
+      row.append(
+        ...colors.map((color) => {
+          const image = new Image();
+          image.src = CardSymbols.pictureOf(color);
+          image.alt = color;
+          image.draggable = false;
+          return image;
+        }),
+      );
+      about.querySelector(".deck-facts").prepend(row);
+    }
+    if (curve) about.append(curveOf(curve));
+  }
+  function curveOf(columns) {
+    const chart = node("span", null, "deck-curve"),
+      most = Math.max(...columns);
+    chart.ariaHidden = "true";
+    columns.forEach((n, cost) => {
+      const bar = node("i");
+      bar.style.setProperty("--part", n / most);
+      chart.append(bar, node("small", cost === DeckFace.TOP_COST ? cost + "+" : cost));
+    });
+    return chart;
   }
   function openDeckSlip(deck, settings) {
     const cards = C.copyCounts([deck], settings).total,
+      count = plural("main.cards", cards, { n: cards }),
       sheets = C.buildPages([{ ...deck, selected: true }], settings).length,
-      [item, link] = slip(
+      [item, link, about] = slip(
         "a",
         stackOf(deck).home,
         deck.title,
         t("workspace.deckLine", {
-          cards: plural("main.cards", cards, { n: cards }),
+          cards: count,
           sheets: `${sheetsText(sheets)} ${settings.paper.toUpperCase()}`,
         }),
+        count,
       );
     link.href = address("table");
     link.dataset.deck = deck.id;
+    describe(about, deck);
     return item;
   }
   function savedDeckSlip(row) {
     const cards = row.counts?.total ?? row.count,
-      [item, button] = slip(
+      known = savedStack(row),
+      [item, button, about] = slip(
         "button",
-        savedStack(row),
+        known.el,
         row.title,
         plural("main.cards", cards, { n: cards }),
       );
     button.type = "button";
+    if (known.read) describe(about, known.read);
+    else {
+      about.classList.add("is-reading");
+      known.deck.then((deck) => {
+        known.read = deck;
+        about.classList.remove("is-reading");
+        if (deck) describe(about, deck);
+      });
+    }
     button.addEventListener("click", () => SessionUI.openSavedDeck(row.id));
     return item;
   }
-  // The list of the library has no cards: the one on top is read apart.
+  // The list of the library has no cards: the deck is read apart.
   const savedStacks = new Map();
   function savedStack(row) {
-    const known = savedStacks.get(row.id);
-    if (known?.updated === row.updated) return known.el;
-    const el = node("span", null, "deck-stack");
-    savedStacks.set(row.id, { updated: row.updated, el });
+    const last = savedStacks.get(row.id);
+    if (last?.updated === row.updated) return last;
+    const el = node("span", null, "deck-stack"),
+      known = { updated: row.updated, el, deck: readSaved(row.id, el) };
+    savedStacks.set(row.id, known);
     window.Slots?.wait(el);
-    ProxyStorage.get("decks", row.id)
-      .then((stored) => {
-        if (!stored?.deck?.cards?.length) return window.Slots?.end(el);
-        window.CardImageRuntime?.normalizeDeck(stored.deck);
-        el.append(...stackOf(stored.deck).home.cloneNode(true).childNodes);
-        holdArt(el);
-      })
-      .catch(() => window.Slots?.end(el));
-    return el;
+    return known;
+  }
+  // Resolves with the deck as soon as it is read; its picture comes in its own time.
+  async function readSaved(id, el) {
+    const row = await ProxyStorage.get("decks", id).catch(() => null),
+      deck = row?.deck;
+    if (!deck?.cards?.length) {
+      window.Slots?.end(el);
+      return null;
+    }
+    window.CardImageRuntime?.normalizeDeck(deck);
+    showLeader(deck, el).catch(() => window.Slots?.end(el));
+    return deck;
+  }
+  async function showLeader(deck, el) {
+    const [lead] = DeckFace.leadersOf(deck);
+    // The record has the printed face: the picture of the person goes over it here.
+    if (lead.customArt) lead.faces = await applyCustomArt(lead, lead.faces).catch(() => lead.faces);
+    const { home } = stackOf(deck);
+    el.classList.toggle("has-plate", home.classList.contains("has-plate"));
+    el.append(...home.cloneNode(true).childNodes);
+    holdArt(el);
   }
   function showSaved(rows) {
     saved = rows;

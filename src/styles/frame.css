@@ -220,7 +220,6 @@
     calc(110 * var(--mm)) minmax(0, 1fr)
     max(316px, calc(166 * var(--mm)));
   height: calc(100dvh - var(--header));
-  border-bottom: 0;
 }
 .no-decks .workspace {
   grid-template-columns: minmax(0, 1fr);
