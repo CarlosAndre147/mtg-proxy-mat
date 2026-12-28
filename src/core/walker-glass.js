@@ -671,5 +671,5 @@
     return { amount, colour };
   }
 
-  return { SIDE, readBox, cut };
+  return { SIDE, HIDES: { light: LIGHT, dark: DARK }, readBox, cut };
 });

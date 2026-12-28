@@ -61,6 +61,7 @@ A translated card and a custom one are the original scan with other words or ano
 | `src/core/half-windows.js` | The windows of the cards with two halves on one image, one for the picture of each half, and the glass of the Rooms |
 | `src/core/card-scan.js`, `text-scan.js`, `walker-scan.js` | Find the art window, the printed letters and the loyalty costs in a scan, and take the ink out leaving the paper behind it |
 | `src/core/walker-frame.js`, `walker-glass.js`, `src/app/walker-window.js` | Open the window of a planeswalker: find its frame, make it whole where the art goes over it, and make again the glass of the abilities |
+| `src/core/walker-open.js` | The same for a planeswalker without a border, whose frame lies on the art: make all of it again, and keep only the letters, the symbols and the shields |
 | `src/core/card-text.js`, `card-symbols.js` | Make the rules text follow a new name, break it into lines that fit and set the game symbols in it |
 | `src/core/letter-match.js`, `src/app/printed-words.js` | Find a name or a type line by drawing the same words and looking for them, on the frames whose bars do not say where they are |
 | `src/core/card-lettering.js` | The editions with letters of their own, the closest free font for each and where it goes |
