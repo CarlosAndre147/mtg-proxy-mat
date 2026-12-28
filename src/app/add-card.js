@@ -5,17 +5,6 @@
  * aid — by name
  * ---------------------------------------------------------- */
 
-// The English card object for a card found through one of its localized
-// printings (Scryfall's fuzzy search also matches printed names, and then
-// returns that printing).
-async function toEnglishCard(card) {
-  if (!card || card.lang === "en") return card;
-  const resp = await fetchRetry(
-    `${SCRYFALL}/cards/named?exact=${encodeURIComponent(card.name)}`,
-  );
-  return resp.ok ? resp.json() : card;
-}
-
 // The last place of the grid: opens the dialog that adds a card or a token.
 function makeAddTile() {
   const tile = document.createElement("button");

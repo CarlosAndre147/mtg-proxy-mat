@@ -56,13 +56,20 @@
         root.dataset.view =
           precon || /^#table\b/.test(location.hash) ? "table" : "home";
         const home = root.dataset.view === "home";
-        let decks, saved;
+        let decks, saved, coming;
         try {
+          coming =
+            !home &&
+            Object.keys(localStorage).some(
+              (key) =>
+                key.startsWith("proxy-mat-load:") &&
+                /"state":"(going|ready)".*"kind":"deck"/.test(localStorage[key]),
+            );
           decks = localStorage.getItem("proxy-mat-has-decks");
           saved = localStorage.getItem("proxy-mat-has-saved");
         } catch {}
-        root.classList.toggle("has-decks", !!(decks || precon));
-        root.classList.toggle("has-import", home || !(decks || precon));
+        root.classList.toggle("has-decks", !!(decks || precon || coming));
+        root.classList.toggle("has-import", home || !(decks || precon || coming));
         root.classList.toggle("has-beside", !!(home ? decks : saved));
         root.dataset.beside = (home ? decks : saved) || 0;
       }
@@ -96,6 +103,7 @@
     <link rel="stylesheet" href="src/styles/import.css" />
     <link rel="stylesheet" href="src/styles/site.css" />
     <link rel="stylesheet" href="src/styles/privacy.css" />
+    <link rel="stylesheet" href="src/styles/loads.css" />
     <link rel="stylesheet" href="src/styles/passage.css" />
   </head>
   <body class="no-decks">
@@ -207,6 +215,43 @@
             link.setAttribute("aria-current", "page");
           else link.removeAttribute("aria-current");
     </script>
+    <!-- What is loading, on every page of the site (site/generate.cjs). The address of
+         the worker is written by the build. -->
+    <section id="loads" class="loads" data-worker="" data-i18n-aria="loads.going" hidden>
+      <ul></ul>
+      <p class="loads-said" role="status"></p>
+      <div hidden>
+        <span data-i18n="loads.going"></span>
+        <span data-i18n="loads.ready"></span>
+        <span data-i18n="loads.download"></span>
+        <span data-i18n="imp.open"></span>
+        <span data-i18n="main.tryAgain"></span>
+        <span data-i18n="main.cancel"></span>
+        <span data-i18n="dlg.close"></span>
+        <span data-i18n="err.net"></span>
+        <span data-i18n="err.unknown"></span>
+        <span data-i18n="err.url"></span>
+        <span data-i18n="err.archidektid"></span>
+        <span data-i18n="err.archidektempty"></span>
+        <span data-i18n="err.mtgtop8id"></span>
+        <span data-i18n="err.mtgtop8empty"></span>
+        <span data-i18n="err.cubecobraid"></span>
+        <span data-i18n="err.cubecobraempty"></span>
+        <span data-i18n="src.notFound"></span>
+        <span data-i18n="src.unavailable"></span>
+        <span data-i18n="src.rate"></span>
+        <span data-i18n="src.offline"></span>
+        <span data-i18n="src.moxfield"></span>
+        <span data-i18n="workbench.scryfallBusy"></span>
+        <span data-i18n="status.nocard"></span>
+        <span data-i18n="session.catalogFail"></span>
+        <span data-i18n="session.networkPending"></span>
+        <span data-i18n="pdf.network"></span>
+        <span data-i18n="pdf.library"></span>
+      </div>
+    </section>
+    <script data-inline src="src/core/loads.js"></script>
+    <script data-inline src="src/ui/loads-notice.js"></script>
     <!-- With decks on the table, the block that adds one opens in here. -->
     <dialog
       id="import-dialog"
@@ -1450,15 +1495,30 @@
               <button id="art-text-reset" type="button" data-i18n="art.resetText" hidden>
                 Restore
               </button>
-              <div
-                id="art-text"
-                class="symbol-field"
-                contenteditable="true"
-                role="textbox"
-                aria-multiline="true"
-                aria-labelledby="art-text-label"
-                spellcheck="false"
-              ></div>
+              <div id="art-parts" role="group" aria-labelledby="art-text-label">
+                <div class="text-part">
+                  <div class="part-mark" hidden></div>
+                  <div class="part-head" hidden>
+                    <div class="part-cost symbol-field" contenteditable="true" role="textbox" spellcheck="false"></div>
+                    <span class="part-fixed" aria-hidden="true"></span>
+                    <input class="part-word" type="text" maxlength="24" autocomplete="off" spellcheck="false" />
+                  </div>
+                  <div
+                    id="art-text"
+                    class="part-text symbol-field"
+                    contenteditable="true"
+                    role="textbox"
+                    aria-multiline="true"
+                    aria-labelledby="art-text-label"
+                    spellcheck="false"
+                  ></div>
+                  <button class="part-reset" type="button" hidden>
+                    <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                      <path d="M4.5 5v5h5M5 10a7.8 7.8 0 1 1-.6 4.2" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
               <div class="art-symbols">
                 <div id="art-symbols" data-i18n-aria="art.symbols"></div>
                 <button
@@ -2023,12 +2083,14 @@
     <script src="src/core/card-molds.js"></script>
     <script src="src/core/card-symbols.js"></script>
     <script src="src/core/card-suggestions.js"></script>
+    <script src="src/core/deck-face.js"></script>
     <script src="src/core/card-text.js"></script>
     <script src="src/core/text-scan.js"></script>
     <script src="src/core/walker-scan.js"></script>
     <script src="src/core/walker-frame.js"></script>
     <script src="src/core/walker-glass.js"></script>
     <script src="src/core/walker-open.js"></script>
+    <script src="src/core/card-parts.js"></script>
     <script src="src/core/card-places.js"></script>
     <script src="src/core/deck-history.js"></script>
     <script src="src/core/precon-index.js"></script>
@@ -2038,6 +2100,7 @@
     <script src="src/print/images.js"></script>
     <script src="src/app/state.js"></script>
     <script src="src/app/reconnect.js"></script>
+    <script src="src/app/answers.js"></script>
     <script src="src/app/network.js"></script>
     <script src="src/core/archidekt-deck.js"></script>
     <script src="src/app/deck-sources.js"></script>
@@ -2068,9 +2131,11 @@
     <script src="src/app/print-options.js"></script>
     <script src="src/app/controls.js"></script>
     <script src="src/print/print-ruler.js"></script>
+    <script src="src/print/page-legend.js"></script>
     <script src="src/print/pdf.js"></script>
     <script src="src/print/scan-quality.js"></script>
     <script src="src/ui/symbol-field.js"></script>
+    <script src="src/ui/part-fields.js"></script>
     <script src="src/ui/screens.js"></script>
     <script src="src/ui/custom-art-ui.js"></script>
     <script src="src/ui/back-step.js"></script>
@@ -2078,6 +2143,7 @@
     <script src="src/ui/deck-ghost.js"></script>
     <script src="src/ui/session-ui.js"></script>
     <script src="src/ui/workspace-ui.js"></script>
+    <script src="src/ui/loads-runner.js"></script>
     <script src="src/ui/field-list.js"></script>
     <script src="src/ui/collection-picker.js"></script>
     <script src="src/ui/workbench-ui.js"></script>

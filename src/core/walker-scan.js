@@ -27,15 +27,18 @@
   // The text as the card has it: one group for each cost and one for what
   // comes before the first or after the last. The options of an ability, each
   // with its bullet, stay with it.
+  const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+  // The cost a line starts with, along with what stands between them.
+  const costIn = (line) => {
+    const [lead, cost] = COST.exec(line) || [];
+    return lead ? { lead, cost } : null;
+  };
   function groupsOf(text) {
     const groups = [];
     for (const line of linesOf(text)) {
-      const cost = COST.exec(line),
+      const start = costIn(line),
         last = groups.at(-1);
-      if (cost) {
-        const text = line.replace(COST, "");
-        groups.push({ cost: cost[1], text: text.charAt(0).toUpperCase() + text.slice(1) });
-      }
+      if (start) groups.push({ cost: start.cost, text: capital(line.slice(start.lead.length)) });
       else if (last && (!last.cost || line.startsWith("•"))) last.text += "\n" + line;
       else groups.push({ cost: "", text: line });
     }
@@ -212,5 +215,5 @@
     });
   }
 
-  return { WIDTH, HEIGHT, groupsOf, isLight, find, rowsOf };
+  return { WIDTH, HEIGHT, linesOf, costIn, capital, groupsOf, isLight, find, rowsOf };
 });

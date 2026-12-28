@@ -291,12 +291,13 @@ async function pdfFixture(options, entries, { during = null } = {}) {
       options: () => options,
       decks: () => [deck],
       pdfName: (decks) => decks.map((d) => d.title || "Deck").join() + " - A4.pdf",
-      drawPageLegend() {},
     },
     ProxyCore: core,
     DeckHistory: require("../src/core/deck-history.js"),
     ...require("./helpers/no-pictures.cjs"),
     PrintRuler: { onSheet() {} },
+    drawPageLegend() {},
+    addEventListener() {},
     $: () => btn,
     prepareScan: async (url) => {
       // Finishing out of order must not change where each face lands.

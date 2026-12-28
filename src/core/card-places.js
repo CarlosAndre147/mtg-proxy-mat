@@ -4,49 +4,72 @@
  * text). All measures are fractions of the turned view, taken on several scans of
  * each kind; core/card-scan.js and core/text-scan.js find the letters themselves. */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./custom-art.js"));
-  else root.CardPlaces = factory(root.CustomArt);
-})(globalThis, function (CustomArt) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./custom-art.js"), require("./card-parts.js"));
+  else root.CardPlaces = factory(root.CustomArt, root.CardParts);
+})(globalThis, function (CustomArt, CardParts) {
   "use strict";
 
   /* ---- Texts in pieces ---- */
 
-  const linesOf = (text) =>
-    (text || "")
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean);
-  const plain = (text) => linesOf(text).map((line) => ({ text: line }));
+  const linesOf = (text) => CardParts.linesOf(CardParts.plain(text)),
+    plain = (text) => linesOf(text).map((line) => ({ text: line }));
+  // What a person wrote goes in the parts of the `printed` text (core/card-parts.js),
+  // each with as many paragraphs as it has there.
+  const partsIn = (kind, text, printed) => (printed === undefined ? [] : CardParts.read(kind, text, printed)),
+    paragraphs = (parts) =>
+      parts.flatMap(({ text, rows }) => CardParts.dealt(linesOf(text), rows)).map((line) => ({ text: line }));
 
   // "II, III — Draw a card." The numbers are pictures on the card.
   const CHAPTER = /^[IVX]+(?:\s*[,、，]\s*[IVX]+)*\s*[—–―-]\s*/;
   // Before the first chapter, the chapters, and what a creature has after them.
   function sagaPieces(text, printed) {
-    const pieces = { before: [], chapters: [], after: [] };
+    const pieces = { before: [], chapters: [], after: [] },
+      parts = partsIn("saga", text, printed),
+      of = (type) => parts.filter((part) => part.type === type);
+    if (parts.length)
+      return {
+        before: paragraphs(of("top")),
+        chapters: of("chapter").map((part) => ({ text: part.text })),
+        after: paragraphs(of("after")),
+      };
     for (const line of linesOf(text))
       if (CHAPTER.test(line)) pieces.chapters.push({ text: line.replace(CHAPTER, "") });
       // The options of a chapter.
       else if (line.startsWith("•") && pieces.chapters.length)
         pieces.chapters.at(-1).text += "\n" + line;
       else (pieces.chapters.length ? pieces.after : pieces.before).push({ text: line });
-    // Where the card has nothing under its chapters, what a person added is of the last.
-    if (printed && pieces.after.length && !sagaPieces(printed).after.length)
-      pieces.chapters.at(-1).text = [pieces.chapters.at(-1), ...pieces.after.splice(0)]
-        .map((piece) => piece.text)
-        .join("\n");
     return pieces;
   }
 
   // "{1}{G}: Level 2" is a heading, with its two ends apart.
-  const LEVEL_UP = /^((?:\{[^}]+\})+)\s*[:：]\s*([^.。:：]{1,24})$/;
-  const classPieces = (text) =>
-    linesOf(text).map((line) => {
-      const [, cost, level] = LEVEL_UP.exec(line) || [];
-      return cost ? { text: cost + ":", end: level } : { text: line };
+  const headed = (cost, level) => ({ text: cost + ":", end: level });
+  function classPieces(text, printed) {
+    const parts = partsIn("class", text, printed);
+    if (parts.length)
+      return parts.flatMap((part) => [
+        ...(part.type === "level" ? [headed(part.cost, part.word)] : []),
+        ...paragraphs([part]),
+      ]);
+    return linesOf(text).map((line) => {
+      const [, cost, level] = CardParts.LEVEL_UP.exec(line) || [];
+      return cost ? headed(cost, level) : { text: line };
     });
+  }
+  // The word before each part of a case is written along with it.
+  function casePieces(text, printed) {
+    const parts = partsIn("case", text, printed);
+    if (!parts.length) return plain(text);
+    return parts.flatMap((part) => {
+      const pieces = paragraphs([part]);
+      if (part.word) pieces[0].text = part.word + part.dash + pieces[0].text;
+      return pieces;
+    });
+  }
 
   // What a leveler says at each level: under each heading comes its strength.
-  function levelPieces(text) {
+  function levelPieces(text, printed) {
+    const parts = partsIn("leveler", text, printed);
+    if (parts.length) return parts.map((part) => ({ text: part.text, none: !part.rows }));
     const levels = [[]],
       lines = linesOf(text);
     lines.forEach((line, i) => {
@@ -59,14 +82,23 @@
 
   // "12+ | Draw a card." The number is on a disc beside the text.
   const CHARGE = /^\d+\+\s*[|｜]\s*/;
-  const stationPieces = (text) =>
-    linesOf(text).map((line) => ({
+  function stationPieces(text, printed) {
+    const parts = partsIn("station", text, printed);
+    if (parts.length)
+      return parts.flatMap((part) => paragraphs([part]).map((piece) => ({ ...piece, beside: part.type === "charge" })));
+    // What else a charge gives goes under it, clear of the disc as well.
+    const lines = linesOf(text),
+      first = lines.findIndex((line) => CHARGE.test(line));
+    return lines.map((line, i) => ({
       text: line.replace(CHARGE, ""),
-      beside: CHARGE.test(line),
+      beside: first >= 0 && i >= first,
     }));
+  }
 
   // The cost and the strength of a prototype are on the card, not in its text.
-  function prototypePieces(text) {
+  function prototypePieces(text, printed) {
+    const [own, others] = partsIn("prototype", text, printed);
+    if (own) return { first: [{ text: own.text }], rest: others ? plain(others.text) : [] };
     const [first = "", ...rest] = linesOf(text);
     return {
       first: [{ text: first.replace(/\s*(?:\{[^}]+\})+\s*[—–―-]\s*\d+\/\d+/, "") }],
@@ -139,9 +171,11 @@
   const ART_RIGHT = { middle: 0.7095, room: 0.39 };
   function saga(face, text, { start, print, printed, other }) {
     const pieces = sagaPieces(text, printed);
-    // Over a larger picture there is no room for how sagas work.
-    if (print.border_color === "borderless" && (pieces.after.length || face.power != null)) pieces.before = [];
+    if (CardParts.isBrief(print)) pieces.before = [];
     if (!pieces.chapters.length) return null;
+    // The pages of a comic have each chapter in a panel of its own, on every card elsewhere.
+    if (print.layout === "saga" && print.border_color === "borderless" && print.frame_effects?.includes("showcase"))
+      return [upright([bar("name", 0, 0.0481, { start, plaque: ART_RIGHT }), bar("type", 0, 0.8451)])];
     const chapters = { left: 0.131 };
     // Creatures have their type higher up, and more text under it.
     if (pieces.after.length || face.power != null)
@@ -181,12 +215,14 @@
           ],
           rows: true,
           text: [0.0865, 0.122, 0.488, other ? 0.794 : 0.832],
-          // The numbers of the chapters.
+          // The numbers of the chapters. What is said before them can go on beside the
+          // ribbon they hang from, as far as `ribbon`.
           avoid: [
-            [0, 0.296, 0.121, 1],
+            [0, pieces.before.length ? 0.296 : 0.115, 0.121, 1],
             // How strong the other side is.
-            [0, 0.795, 0.155, 1],
+            ...(other ? [[0, 0.795, 0.155, 1]] : []),
           ],
+          ...(pieces.before.length && { leads: pieces.before.length, ribbon: 0.084 }),
         }),
       ]),
     ];
@@ -206,16 +242,16 @@
     ];
   }
 
-  function leveler(face, text, frame) {
+  function leveler(face, text, frame, printed) {
     const old = frame === "2003",
-      rows = old ? [0.632, 0.718, 0.8066, 0.902] : [0.632, 0.7248, 0.825, 0.919],
+      rows = old ? [0.632, 0.718, 0.8066, 0.902] : [0.632, 0.7197, 0.8158, 0.91],
       start = old ? 0.0985 : 0.085,
       beside = old ? 0.247 : 0.204,
-      [first, second, third] = levelPieces(text);
+      [first, second, third] = levelPieces(text, printed);
     if (!third) return null;
     const level = (piece, row, left) =>
-      piece.text &&
-      box(0, [left - 0.009, rows[row], old ? 0.741 : 0.766, rows[row + 1]], {
+      (piece.none === undefined ? piece.text : !piece.none) &&
+      box(0, [left - 0.009, rows[row], old ? 0.7435 : 0.766, rows[row + 1]], {
         pieces: plain(piece.text),
         text: [left, rows[row] + 0.004, old ? 0.732 : 0.75, rows[row + 1] - 0.004],
         size: 0.03,
@@ -298,7 +334,7 @@
     },
   ];
 
-  function halves(card, texts, frame) {
+  function halves(card, texts, frame, printed) {
     if (texts.length !== 2 || frame === "1997") return null;
     const room = /\bRoom\b/.test(card.type_line),
       fuse = !room && card.keywords?.includes("Fuse"),
@@ -317,34 +353,41 @@
           ],
       top = room ? 0.7 : late ? 0.602 : 0.626,
       bottom = late ? 0.957 : fuse ? 0.822 : 0.896,
-      parts = [];
+      drawn = [];
     // Each half says it, and the card has it once.
     const shared = room ? /^\(/ : fuse ? /\(/ : null,
       own = texts.map((text) => linesOf(text)),
       sharedIn = (lines) => (shared && lines.length > 1 ? lines.findLastIndex((line) => shared.test(line)) : -1),
-      common = own[0][sharedIn(own[0])];
+      // What a person wrote on each, and what both share.
+      parts = shared && printed ? texts.map((text, i) => partsIn(room ? "room" : "fuse", text, printed[i])) : [],
+      common = parts[0]?.length ? parts[0][1].text : own[0][sharedIn(own[0])];
     texts.forEach((_, face) => {
       const [start, end] = sides[face];
-      parts.push(
+      drawn.push(
         wide("name", face, name, { start, end, plaque: "bar", ...(room ? {} : { height: 0.078 }) }),
         lying(face, [start - 0.009, top, end + 0.004, bottom], {
-          pieces: own[face].filter((_, i, all) => i !== sharedIn(all)).map((text) => ({ text })),
+          pieces: parts[face]?.length
+            ? plain(parts[face][0].text)
+            : own[face].filter((_, i, all) => i !== sharedIn(all)).map((text) => ({ text })),
           text: [start + 0.002, top + 0.009, end - 0.014, bottom - 0.007],
           size: 0.044,
         }),
       );
-      if (!room) parts.push(wide("type", face, type, { start, end, ...small }));
+      if (!room) drawn.push(wide("type", face, type, { start, end, ...small }));
     });
-    if (room) parts.push(wide("type", 0, type, { start: 0.103, end: 0.95, height: 0.048, base: 0.034, cap: 0.026 }));
-    if (common)
-      parts.push(
+    if (room) drawn.push(wide("type", 0, type, { start: 0.103, end: 0.95, height: 0.048, base: 0.034, cap: 0.026 }));
+    if (common !== undefined)
+      drawn.push(
         lying(0, room ? [0.098, 0.597, 0.955, 0.692] : [0.05, 0.832, 0.952, 0.885], {
           pieces: [{ text: common }],
           centered: room,
           size: 0.036,
+          shared: true,
+          // White, over the picture.
+          light: room,
         }),
       );
-    return [{ turn: 90, parts }];
+    return [{ turn: 90, parts: drawn }];
   }
 
   // Two texts side by side under the type line of a creature.
@@ -380,8 +423,8 @@
     ];
   }
 
-  function prototype(texts) {
-    const { first, rest } = prototypePieces(texts[0]);
+  function prototype(texts, printed) {
+    const { first, rest } = prototypePieces(texts[0], printed?.[0]);
     return [
       upright([
         bar("name", 0, 0.0449),
@@ -408,19 +451,20 @@
         : print.frame === "2015" &&
           // The first ones with a larger picture have it lower.
           (print.frame_effects?.includes("extendedart") ? [0.563, 0.604] : 0.563);
-  function common(face, text, print, { start, end, other }) {
+  function common(face, text, print, { start, end, other, printed }) {
     const frame = print.frame,
       line = typeLineOf(print);
     if (!line) return null;
     const basic = /\bBasic\b/.test(face.type_line || ""),
       old = frame === "2003",
-      station = /^\d+\+\s*[|｜]/m.test(text),
+      // The tables of the dice are written much the same way.
+      station = CardParts.kindOf(face) === "station" && /^\d+\+\s*[|｜]/m.test(printed ?? text),
       attraction = /\bAttraction\b/.test(face.type_line || ""),
       [left, right] = old ? [0.0885, 0.9135] : [0.0745, 0.9255],
       avoid = old ? [] : [CustomArt.sealOf(print)];
     // How strong it is once charged, and the discs with the charges.
     if (station)
-      avoid.push([0.79, 0.84, 1, 1], [0, stationPieces(text).filter((piece) => piece.beside).length > 1 ? 0.765 : 0.83, 0.116, 1]);
+      avoid.push([0.79, 0.84, 1, 1], [0, linesOf(printed ?? text).filter((line) => CHARGE.test(line)).length > 1 ? 0.765 : 0.83, 0.116, 1]);
     else if (face.power != null) avoid.push(old ? [0.765, 0.8925, 1, 1] : POWER);
     // The numbers of the dice down the right side.
     if (attraction) avoid.push([0.885, 0.6, 1, 1]);
@@ -437,7 +481,7 @@
         !basic && box(0, [left, 0.0695, right, old ? 0.901 : 0.925], {
           // From the bottom of the type bar, wherever that is.
           under: "type",
-          pieces: station ? stationPieces(text) : plain(text),
+          pieces: station ? stationPieces(text, printed) : plain(text),
           rows: station,
           // What is said once per charge has a place of its own.
           together: station,
@@ -536,20 +580,20 @@
     if (/\bSaga\b/.test(type)) return saga(face, text, { start, print, printed: printed?.[side], other });
     switch (card.layout) {
       case "split":
-        return card.keywords?.includes("Aftermath") ? aftermath(texts) : halves(card, texts, frame);
+        return card.keywords?.includes("Aftermath") ? aftermath(texts) : halves(card, texts, frame, printed);
       case "flip":
         return flip(texts, frame);
       case "adventure":
       case "prepare":
         return frame === "2015" ? paired(card, print, texts, start) : null;
       case "class":
-        return column(face, classPieces(text));
+        return column(face, classPieces(text, printed?.[side]));
       case "case":
-        return column(face, plain(text));
+        return column(face, casePieces(text, printed?.[side]));
       case "leveler":
-        return leveler(face, text, frame);
+        return leveler(face, text, frame, printed?.[side]);
       case "prototype":
-        return prototype(texts);
+        return prototype(texts, printed);
       case "normal":
       case "transform":
       case "modal_dfc":
@@ -560,6 +604,7 @@
           start,
           end,
           other,
+          printed: printed?.[side],
         });
       default:
         return TOKENS.has(card.layout) ? token(face, text, print) : null;

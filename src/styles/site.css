@@ -143,7 +143,6 @@ html[data-view="home"] .workspace {
   background:
     linear-gradient(rgb(from var(--mat) r g b / 0.6) 0 0),
     var(--grid) 0 0 / calc(50 * var(--mm)) calc(50 * var(--mm));
-  border-bottom: 1px solid var(--grid-line);
 }
 /* The page is as wide as a whole number of cards, and more of them in a wider
  * window. The field to bring a deck leads, beside the decks of who has some, and
@@ -279,19 +278,26 @@ html.has-import .imp-options {
   height: auto;
   overflow: hidden;
   background: var(--slot);
+  container-type: size;
 }
 .home-decks .deck-stack i {
   display: none;
 }
-/* Only the art shows: it takes 42% of the height of a card. */
+/* Only the art shows: it takes 42% of the height of a card and 86% of its width, and
+ * covers the place whatever its shape. */
 .home-decks .deck-stack img {
+  --width: max(116cqw, 238cqh * 63 / 88);
   inset: 0 auto auto 50%;
-  width: auto;
+  width: var(--width);
   max-width: none;
-  height: 238%;
-  aspect-ratio: 63 / 88;
+  height: calc(var(--width) * 88 / 63);
   border-radius: 0;
-  transform: translate(-50%, -11.5%);
+  transform: translate(-50%, -13%);
+}
+/* Under the name the person gave there is a plate with the original one. */
+.home-decks .deck-stack.has-plate img {
+  --width: max(116cqw, 262cqh * 63 / 88);
+  transform: translate(-50%, -16%);
 }
 .home-decks b {
   display: -webkit-box;
@@ -310,10 +316,80 @@ html.has-import .imp-options {
   text-underline-offset: 3px;
 }
 .home-decks small {
-  display: block;
-  margin-top: 3px;
   color: var(--muted);
   font-size: 13px;
+}
+.deck-about {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: 8px;
+  container-type: inline-size;
+}
+.deck-lead,
+.deck-lead > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-lead {
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.25;
+}
+.deck-lead > span + span::before {
+  content: ", ";
+}
+.home-decks .deck-short {
+  display: none;
+}
+/* Nothing is written until the deck is read, so no line moves. */
+.deck-about.is-reading {
+  visibility: hidden;
+}
+.deck-about .deck-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+}
+.deck-colors {
+  display: flex;
+  gap: 4px;
+  padding: 1px;
+}
+.deck-colors img {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px light-dark(rgb(26 29 33 / 0.28), transparent);
+}
+/* Beside the line in every slip of a list, or over it in all of them. */
+@container (max-width: 260px) {
+  .deck-colors {
+    flex-basis: 100%;
+  }
+}
+/* How many cards there are of each cost, only where a slip is tall enough to read it. */
+.deck-curve {
+  display: none;
+  grid-auto-flow: column;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-auto-columns: minmax(0, 1fr);
+  flex: 0 1 64px;
+  gap: 3px;
+  min-height: 34px;
+}
+.deck-curve i {
+  align-self: end;
+  height: max(2px, calc(100% * var(--part)));
+  background: var(--ink-2);
+}
+.deck-curve small {
+  font-size: 12px;
+  line-height: 1;
+  text-align: center;
 }
 /* Covers at the size of the card, on the grid of the mat. */
 .covers {
@@ -457,10 +533,9 @@ html.has-import .imp-options {
   .home-decks .section-head {
     align-self: end;
   }
-  /* As tall as the field when closed: opening its options leaves them be. */
+  /* The column ends where the field ends, whatever the field has inside. */
   .home-decks ul {
     grid-template-columns: minmax(0, 1fr);
-    max-height: 348px;
   }
   /* A single one takes the column, with the art over the name. */
   .home-decks li:only-child :is(a, button) {
@@ -468,8 +543,42 @@ html.has-import .imp-options {
     gap: 0;
     padding: 0;
   }
-  .home-decks li:only-child :is(a, button) > span:last-child {
+  .home-decks li:only-child .deck-about {
+    gap: 6px;
     padding: 12px 16px 14px;
+  }
+  /* Two are tall enough for the art to take almost half. */
+  .home-decks ul:has(> li:nth-child(2):last-child) :is(a, button) {
+    grid-template-columns: 42% minmax(0, 1fr);
+  }
+  .home-decks ul:has(> li:nth-child(2):last-child) .deck-about {
+    padding-block: 8px;
+  }
+  .home-decks ul:not(:has(> li:nth-child(3))) .deck-lead > span {
+    display: block;
+    &::before {
+      content: none;
+    }
+  }
+  /* Four fit beside the field with a line for each thing. */
+  .home-decks li:nth-child(4),
+  .home-decks li:has(~ li:nth-child(4)) {
+    & b {
+      -webkit-line-clamp: 1;
+    }
+    & .deck-colors {
+      flex-basis: auto;
+    }
+    & .deck-line {
+      display: none;
+    }
+    & .deck-short {
+      display: block;
+    }
+  }
+  .home-decks ul:not(:has(> li:nth-child(3))) .deck-curve {
+    display: grid;
+    margin-top: 4px;
   }
   .home-head :is(h1, h2) {
     font-size: 34px;
@@ -479,9 +588,6 @@ html.has-import .imp-options {
   html.has-import {
     --cols: 9;
     --beside: 320px;
-  }
-  .home-decks ul {
-    max-height: 309px;
   }
 }
 @media (min-width: 1500px) {

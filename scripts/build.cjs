@@ -7,6 +7,30 @@ const { createHash } = require("node:crypto");
 const { gzipSync } = require("node:zlib");
 const esbuild = require("esbuild");
 
+const WORKER = [
+  "src/worker/page.js",
+  "src/core/core.js",
+  "src/core/archidekt-deck.js",
+  "src/print/images.js",
+  "src/app/state.js",
+  "src/app/reconnect.js",
+  "src/app/answers.js",
+  "src/app/network.js",
+  "src/app/deck-sources.js",
+  "src/app/card-lookup.js",
+  "src/app/translation.js",
+  "src/app/translation-terms.js",
+  "src/app/card-translation.js",
+  "src/app/helper-cards.js",
+  "src/app/card-images.js",
+  "src/app/card-entry.js",
+  "src/app/deck-loading.js",
+  "src/print/print-ruler.js",
+  "src/print/page-legend.js",
+  "src/print/pdf.js",
+  "src/worker/load-worker.js",
+];
+
 const LOCAL = /^(?!\/\/|[a-z][a-z0-9+.-]*:|#)/i;
 const SCRIPT = /[ \t]*<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/script>\r?\n?/g;
 const STYLE =
@@ -149,6 +173,19 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     return `    <script defer src="${src}"></script>\n`;
   });
 
+  // What goes on loading away from the table: its own functions, in a worker.
+  if (fs.existsSync(path.join(root, "src/worker"))) {
+    const code = WORKER.map((name) => read(name).toString("utf8")).join("\n;\n"),
+      made = esbuild.transformSync(code, {
+        loader: "js",
+        minifyWhitespace: true,
+        minifySyntax: true,
+        charset: "utf8",
+        logLevel: "silent", // some functions take the place of others on purpose
+      }).code;
+    html = html.replace('data-worker=""', `data-worker="/${hashed("load-worker.js", withVendor(made))}"`);
+  }
+
   // Files the CSS names (fonts, textures) get hashed names, and the page follows
   // when it names the same file.
   const cited = new Map();
@@ -223,7 +260,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   // Only the real project has the search pages. Tests build fragments of it.
   if (hasPages) {
     const css = small("css", ["site/pages.css"]);
-    const js = small("js", ["src/ui/theme.js", "src/ui/fold.js", "src/usage/usage.js", "site/page.js"]);
+    const js = small("js", ["src/ui/theme.js", "src/ui/fold.js", "src/usage/usage.js", "src/app/reconnect.js", "src/ui/loads-runner.js", "site/page.js"]);
     require(path.join(root, "site", "generate.cjs")).generate({
       root,
       emit,
@@ -232,7 +269,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       // The pages wear the app's stylesheet too.
       css: [styleTag.match(/href="([^"]+)"/)[1], hashed("pages.css", withAssets(css))],
       js: hashed("page.js", js),
-      inline: { slots: inline.slots + inline.passage, privacy: inline.privacy },
+      inline: { slots: inline.slots + inline.passage, privacy: inline.privacy, loads: inline.loads + "\n" + inline["loads-notice"] },
       fonts: Object.fromEntries([...cited].filter(([name]) => name.startsWith("fonts/"))),
       // The page of a deck, from a precon or from the community.
       deckView: {
@@ -240,7 +277,6 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
         js: hashed(
           "deck-view.js",
           small("js", [
-            "src/app/reconnect.js",
             "src/core/card-symbols.js",
             "src/core/card-facts.js",
             "src/core/deck-math.js",
