@@ -7,7 +7,7 @@ Crea un proxy alter mettendo la tua immagine su una carta Magic e, se vuoi, camb
 1. Apri [Proxy Mat](/it) e aggiungi il tuo mazzo con un link o una lista di carte.
 2. Apri la carta che vuoi cambiare e scegli un'immagine dal tuo dispositivo.
 3. Trascina l'immagine e ingrandiscila finché sta come ti piace.
-4. Se vuoi, scrivi un nome nuovo. Prende il posto del titolo e il nome originale passa su una piccola targhetta subito sotto, come sulle carte ufficiali che hanno un secondo nome. Dove il testo di regole cita il vecchio nome, cambia anche quello.
+4. Se vuoi, scrivi un nome nuovo. Prende il posto del titolo e il nome originale passa su una piccola targhetta subito sotto, come sulle carte ufficiali che hanno un secondo nome. Dove il testo di regole cita il vecchio nome, cambia anche quello. La targhetta si può togliere.
 5. Se vuoi, modifica il testo di regole o quello di colore. Entrambi sono già compilati con quello che dice la carta, e un pulsante inserisce i simboli di mana e di TAP. Sulla maggior parte delle carte puoi anche scrivere chi ha fatto l'illustrazione nel credito in basso.
 6. Salva e scarica il PDF.
 
@@ -15,11 +15,11 @@ Puoi riaprire la carta in seguito per modificarla, oppure tornare all'originale 
 
 ## Quali carte hanno una finestra per la tua immagine
 
-Su una carta con la cornice normale, la tua immagine entra nel riquadro dell'illustrazione e il resto della carta rimane intorno. Anche le saghe, le classi, i casi e le cornici vecchie hanno quel riquadro. Puoi anche coprire tutta la carta con la tua immagine, comodo se hai già composto la carta intera.
+Su una carta con la cornice normale, la tua immagine entra nel riquadro dell'illustrazione e il resto della carta rimane intorno. Anche le saghe, le classi, le pedine, le terre a tutta illustrazione, le cornici vecchie e la maggior parte delle edizioni senza bordo, con illustrazione estesa e con cornice speciale hanno quel riquadro. Puoi anche coprire tutta la carta con la tua immagine, comodo se hai già composto la carta intera.
 
-I planeswalker, le carte divise, le carte flip, le pedine e la maggior parte delle edizioni senza bordo e con illustrazione estesa non hanno quel riquadro. Lì la tua immagine copre tutta la carta, oppure tieni l'illustrazione e cambi solo il nome e il testo. Alcune edizioni con un carattere particolare accettano solo un'immagine su tutta la carta. Quando una carta così ha anche un'edizione normale, scegli quella.
+I planeswalker, le battaglie, i piani dimensionali e gli intrighi non hanno ancora quel riquadro, e nemmeno alcune cornici speciali. Lì la tua immagine copre tutta la carta. Nella maggior parte dei casi puoi anche tenere l'illustrazione e cambiare solo il nome e il testo. Quando una carta così ha anche un'edizione normale, scegli quella.
 
-Ogni lato di una carta bifronte si modifica per conto suo, e lo stesso vale per le due metà di una carta divisa o di un'avventura.
+Su una carta divisa puoi usare un'immagine per ogni metà oppure una sola che le attraversa entrambe. Ogni lato di una carta bifronte si modifica per conto suo. Le edizioni con un carattere particolare, come quelle di Spider-Man e Star Trek, ricevono il nome nuovo in un carattere simile, e puoi passare al carattere standard.
 
 ## Quanto deve essere grande l'immagine
 

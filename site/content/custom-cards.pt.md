@@ -7,7 +7,7 @@ Aqui você cria uma carta de Magic personalizada com a sua própria foto no luga
 1. Abra o [Proxy Mat](/pt) e adicione o seu deck por um link ou por uma lista de cartas.
 2. Abra a carta que quer mudar e escolha uma foto do seu aparelho.
 3. Arraste a imagem e aproxime até ela ficar do jeito que você quer.
-4. Se quiser, digite um nome novo. Ele entra no lugar do título, e o nome original passa para uma plaquinha logo abaixo, como nas cartas oficiais que têm um segundo nome. Onde o texto de regras cita o nome antigo, ele também muda.
+4. Se quiser, digite um nome novo. Ele entra no lugar do título, e o nome original passa para uma plaquinha logo abaixo, como nas cartas oficiais que têm um segundo nome. Onde o texto de regras cita o nome antigo, ele também muda. Dá para desligar essa plaquinha.
 5. Se quiser, edite o texto de regras ou o de ambientação. Os dois já vêm preenchidos com o que está na carta, e um botão insere os símbolos de mana e de virar. Na maioria das cartas também dá para pôr o nome de quem fez a arte no crédito do rodapé.
 6. Salve e baixe o PDF.
 
@@ -15,11 +15,11 @@ Dá para abrir a carta depois e editar de novo, ou voltar à original quando qui
 
 ## Quais cartas têm janela para a sua imagem
 
-Numa carta de moldura comum, a sua imagem entra na janela da arte e o resto da carta continua em volta. Sagas, classes, casos e as molduras antigas também têm essa janela. Você também pode cobrir a carta inteira com a imagem, o que serve para quem já montou a carta toda por conta própria.
+Numa carta de moldura comum, a sua imagem entra na janela da arte e o resto da carta continua em volta. Sagas, classes, fichas, terrenos de arte inteira, as molduras antigas e a maioria das edições sem borda, de arte estendida e de moldura especial também têm essa janela. Você também pode cobrir a carta inteira com a imagem, o que serve para quem já montou a carta toda por conta própria.
 
-Planeswalkers, cartas divididas, cartas de virar (flip), fichas e a maioria das edições sem borda e de arte estendida não têm essa janela. Nelas a sua imagem cobre a carta inteira, ou você mantém a arte e troca só o nome e o texto. Algumas edições com letra própria só aceitam uma imagem por cima da carta toda. Quando uma carta dessas também tem uma edição comum, escolha essa.
+Planeswalkers, batalhas, planos e esquemas ainda não têm essa janela, e algumas molduras especiais também não. Nelas a sua imagem cobre a carta inteira. Na maioria também dá para manter a arte e trocar só o nome e o texto. Quando uma carta dessas também tem uma edição comum, escolha essa.
 
-Cada lado de uma carta de dupla face é editado separadamente, assim como as duas metades de uma carta dividida ou de uma aventura.
+Numa carta dividida, você pode usar uma imagem em cada metade ou uma só que passa pelas duas. Cada lado de uma carta de dupla face é editado separadamente. As edições com letra própria, como as do Homem-Aranha e de Star Trek, recebem o nome novo numa letra parecida, e você pode trocar pela letra padrão.
 
 ## De que tamanho deve ser a imagem
 

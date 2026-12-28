@@ -7,7 +7,7 @@ Mach dir einen Alter-Art-Proxy, indem du ein eigenes Bild auf eine Magic-Karte s
 1. Öffne [Proxy Mat](/de) und füge dein Deck über einen Link oder eine Kartenliste hinzu.
 2. Öffne die Karte, die du ändern willst, und wähle ein Bild von deinem Gerät.
 3. Zieh das Bild zurecht und zoome, bis es so sitzt, wie du es magst.
-4. Gib auf Wunsch einen neuen Namen ein. Er steht dann in der Titelzeile, und der ursprüngliche Name kommt auf ein kleines Schild darunter, wie bei offiziellen Karten mit einem zweiten Namen. Wo der Regeltext den alten Namen nennt, ändert er sich mit.
+4. Gib auf Wunsch einen neuen Namen ein. Er steht dann in der Titelzeile, und der ursprüngliche Name kommt auf ein kleines Schild darunter, wie bei offiziellen Karten mit einem zweiten Namen. Wo der Regeltext den alten Namen nennt, ändert er sich mit. Das Schild lässt sich abschalten.
 5. Bearbeite auf Wunsch den Regeltext oder den Anekdotentext. Beide sind schon mit dem Text der Karte ausgefüllt, und über eine Schaltfläche fügst du Mana- und Tappsymbole ein. Bei den meisten Karten kannst du auch in der Künstlerzeile unten eintragen, von wem das Bild ist.
 6. Speichere und lade das PDF herunter.
 
@@ -15,11 +15,11 @@ Du kannst die Karte später wieder öffnen und ändern oder jederzeit zum Origin
 
 ## Welche Karten ein Fenster für dein Bild haben
 
-Bei einer Karte mit normalem Rahmen kommt dein Bild in das Artwork-Fenster, und der Rest der Karte bleibt darum herum. Auch Sagas, Klassen, Fälle und die alten Rahmen haben dieses Fenster. Du kannst mit deinem Bild auch die ganze Karte bedecken, was praktisch ist, wenn du schon eine komplette Karte gestaltet hast.
+Bei einer Karte mit normalem Rahmen kommt dein Bild in das Artwork-Fenster, und der Rest der Karte bleibt darum herum. Auch Sagas, Klassen, Spielsteine, Full-Art-Länder, die alten Rahmen und die meisten Borderless-, Extended-Art- und Showcase-Ausgaben haben dieses Fenster. Du kannst mit deinem Bild auch die ganze Karte bedecken, was praktisch ist, wenn du schon eine komplette Karte gestaltet hast.
 
-Planeswalker, geteilte Karten, Flip-Karten, Spielsteine und die meisten Borderless- und Extended-Art-Ausgaben haben kein solches Fenster. Dort bedeckt dein Bild die ganze Karte, oder du behältst das Artwork und änderst nur Namen und Text. Einige Ausgaben mit eigener Schrift nehmen nur ein Bild über die ganze Karte an. Gibt es von so einer Karte auch eine normale Ausgabe, dann wähle diese.
+Planeswalker, Schlachten, Welten und Komplotte haben noch kein solches Fenster, ebenso wenig einige besondere Rahmen. Dort bedeckt dein Bild die ganze Karte. Bei den meisten kannst du auch das Artwork behalten und nur Namen und Text ändern. Gibt es von so einer Karte auch eine normale Ausgabe, dann wähle diese.
 
-Jede Seite einer doppelseitigen Karte wird einzeln bearbeitet, ebenso die beiden Hälften einer geteilten Karte oder eines Abenteuers.
+Bei einer geteilten Karte kannst du für jede Hälfte ein eigenes Bild nehmen oder eines über beide legen. Jede Seite einer doppelseitigen Karte wird einzeln bearbeitet. Ausgaben mit eigener Schrift, etwa die zu Spider-Man und Star Trek, bekommen den neuen Namen in einer ähnlichen Schrift, und du kannst auf die Standardschrift wechseln.
 
 ## Wie groß das Bild sein sollte
 
