@@ -69,6 +69,8 @@ A translated card and a custom one are the original scan with other words or ano
 | `src/ui/screens.js` | When the open card takes the whole screen of a phone, upright or lying down |
 | `src/ui/custom-art-ui.js`, `symbol-field.js`, `file-drop.js` | The editor, its text field with symbols, and dropped or pasted files |
 
+Frames drawn for a set need a mold, and [card-frames.md](card-frames.md) says how one is made.
+
 An edition with letters of its own takes the new name in a font like them, and whoever makes the card can ask for the standard one. To add an edition, put its font in `fonts/`, its `@font-face` in `src/styles/custom-art.css` and a line in `card-lettering.js`.
 
 Scans are not aligned with one another, so the measures in `custom-art.js` and `card-places.js` only say where to look, and the edges are found in the pixels of each scan. New cards work without a change here as long as they use a known frame. When the frame is unknown or the printed letters cannot be told from the background, the card stays as printed: a custom one takes a picture over the whole card, and a translated one stays in English.

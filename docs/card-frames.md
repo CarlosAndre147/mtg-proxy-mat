@@ -1,0 +1,59 @@
+# Card frames
+
+A custom card is the original scan with another picture in its window, so the site has to know where the window is. This is how it knows, and what to do when a set comes out with a frame it has never seen.
+
+## How the site finds the window
+
+1. **The usual frames** have a rectangular window. `src/core/custom-art.js` has the measures of each one, and the edges are found on the scan.
+2. **Any other frame** needs a mold: a picture of 672 x 936 in `img/molds`, white where the art is and black where the frame is. `src/core/card-molds.js` says which molds an edition may have, from what Scryfall tells about it, and `src/core/mold-find.js` looks for the outline of each one on the scan. The one with the best score is used, if it has the least that its `accept` asks for.
+3. **When none fits**, the card stays as it is and only takes a picture over all of it. A wrong mold would leave old art behind or cut into the frame, so the scores are strict.
+
+The molds are in three lists. `card-molds.js` has the extended and borderless ones, `molds-full-art.js` has tokens, full art lands and the Future frame, and `molds-showcase.js` has the frames drawn for one set.
+
+## What works on a new card by itself
+
+New cards in the usual frames, extended art, borderless with bars, tokens and full art lands need nothing, whatever their set. Neither does a new card of a showcase that has a mold, in the same set. Only a new drawing, or an old one that comes back in another set, asks for work.
+
+`npm run check-molds` lists the frames of the last 90 days without a mold and how many cards each has. It ends with 1 when there is a new one, 0 when there is none and 2 when Scryfall could not be reached, so a workflow can tell them apart.
+
+## When there is a new frame
+
+Run the command with the code of the set:
+
+```
+npm run make-mold khm
+npm run make-mold khm -- --filter "cn>=285 cn<=330"
+npm run make-mold sld/1567 sld/1568 sld/1569 sld/1570 sld/1571
+```
+
+It groups the cards by frame and compares them: what two cards share is frame, and what they do not is picture. Then it tries the mold on every card of the group, on the rest of the set and on showcases of other sets. A mold that passes is written to `img/molds` and gets its entry in `src/core/molds-showcase.js`. If the frame is one that the site already has, the set is added to that entry. Searches and scans are kept in `work/molds`, which is not in git.
+
+Look at the sheet of each one in `work/molds/sheets` before committing. The cards come with pink in place of the art, the ones with the worst scores first, and below them there are pieces of the edge, as printed and without the art. Check that:
+
+- no old art is left beside the pink, mostly in the corners and under the title;
+- the pink does not go into the lines of the frame;
+- the pink edge is as smooth as the printed one;
+- the text box and the bars have nothing of the old picture.
+
+If something is wrong, take the entry and the picture out again. `git diff` shows both. To see the sheets without writing anything else, add `--dry`.
+
+Give the mold a name that says what it is with `--name`, and run `npm test -- tests/card-molds.test.cjs`, which checks that every mold has its pictures.
+
+## When it says no
+
+| What it says | What it means |
+| --- | --- |
+| only N different cards | It takes five with different pictures. Wait for the rest of the set, or for the promos. The site can still use a mold it has, if it fits perfectly on all of them |
+| the cards have no frame in common | They look alike in outline and nothing else. Often each has its own drawing |
+| the pictures are too much alike | The art of all of them is in one colour or one pattern, and passes for frame |
+| there is no window in the middle of the card | The frame leaves the picture somewhere else, or the picture covers all of it |
+| the words are printed on the picture itself | There is nothing behind the text but the art, and a window would take the art from around each letter |
+| the picture shows through | The bars or the text box are glass, and the old art would stay behind the text |
+| the picture goes over the frame | Figures step out of the window on many cards. There is no window to change |
+| only N% of the edge of the window is on a line of the frame | The edge is where the pictures of these cards happened to end, and other cards may have more |
+| the edge of the window is uneven | Too few cards for a clean edge, or two frames that were taken for one |
+| its outline is not told from other cards | Another frame of the set has lines in the same places |
+| it is only good for N of the cards | The outline is too faint on the others, or the picture goes over it |
+| the site does not find its place | The outline is too faint on the scans |
+
+These frames go into `scripts/molds/reviewed.json` with the reason, under the name `check-molds` gives them, and the weekly check stops calling them new. Glass can be cleaned by `src/core/mold-glass.js`, but it takes measures of its own for each frame, as `showcase-neon` has, and the command does not make them.

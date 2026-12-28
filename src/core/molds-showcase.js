@@ -46,7 +46,7 @@
     "showcase-woodland": { sets: ["blb"], accept: 0.88 },
     "showcase-viking": { sets: ["khm"], accept: 0.74 },
     "showcase-magnifier": { sets: ["mkm"], accept: 0.9 },
-    "showcase-dossier": { sets: ["mkm"], accept: 0.95 },
+    "showcase-dossier": { sets: ["mkm", "sld"], accept: 0.95 },
     "showcase-vault": { sets: ["big"], accept: 0.85 },
     "showcase-academy": { sets: ["fra"], accept: 0.9 },
     "showcase-ring": {
@@ -282,6 +282,7 @@
       faintBox: 205,
     },
     "showcase-pip-boy-named": { sets: ["pip"], accept: 0.88, sides: [[100, 128, 560, 140]] },
+    "showcase-m21": { sets: ["m21"], needs: { showcase: true }, accept: 0.76 },
   };
   // The scans of one set lie alike, so being far from the usual place counts against it.
   for (const mold of Object.values(MOLDS)) if (!mold.snug) mold.hold = 0.04;
