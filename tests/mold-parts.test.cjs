@@ -158,6 +158,40 @@ test("paints a pane anew under its letters, its mana and the power of the other 
   assert.deepEqual(at(data, 400, 595), [120, 130, 120]);
 });
 
+test("a pane can go from one colour to another, and be told where its words and mana are", () => {
+  const data = canvas(),
+    panes = new Float32Array(WIDTH * HEIGHT),
+    // It gets lighter to the foot, with a patch of old art and a shadow at the left.
+    shown = (y) => Math.round(120 + (y - 600) * 0.2),
+    pane = {
+      inside: [50, 590, 620, 860],
+      words: [70, 600, 600, 850],
+      text: true,
+      falls: true,
+      discs: { "mps 1": [[92, 700, 12]] },
+    },
+    paint = (signs, shapes) => {
+      fill(data, [50, 590, 620, 860], (x, y) => (x < 63 ? [20, 20, 20] : Array(3).fill(shown(y) + (x > 480 ? 30 : 0))));
+      for (let x = 120; x < 460; x += 14) fill(data, [x, 640, x + 4, 660], [12, 10, 10]);
+      fill(data, [82, 690, 102, 710], [200, 190, 187]);
+      MoldPane.paint(data, WIDTH, HEIGHT, panes, pane, { dx: 0, dy: 0 }, { signs, shapes });
+    };
+  for (let y = 600; y < 850; y++) panes.fill(1, y * WIDTH + 60, y * WIDTH + 610);
+  paint(1, ["mps 1", "mps"]);
+  for (const y of [610, 720, 840])
+    for (const x of [61, 300, 560]) assert.ok(Math.abs(at(data, x, y)[0] - shown(y)) <= 3, `${x},${y}`);
+  assert.ok(Math.max(...at(data, 121, 650)) < 30);
+  assert.deepEqual(at(data, 92, 700), [200, 190, 187]);
+  // Another card has it elsewhere, and a box with new words has none.
+  for (const [signs, shapes] of [
+    [1, ["mps 2", "mps"]],
+    [0, ["mps 1", "mps"]],
+  ]) {
+    paint(signs, shapes);
+    assert.ok(Math.abs(at(data, 92, 700)[0] - shown(700)) <= 3);
+  }
+});
+
 test("lays the lines of the frame again on clean glass, under the letters", () => {
   const data = canvas(),
     glass = new Float32Array(WIDTH * HEIGHT),

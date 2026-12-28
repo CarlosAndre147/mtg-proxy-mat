@@ -114,7 +114,7 @@ test("each edition only tries the frames it may have", () => {
     { frame: "2003" },
     { layout: "split" },
     { textless: true },
-    { set: "mps" },
+    { set: "mps", collector_number: "12" },
     { type_line: "Legendary Planeswalker — Jace", frame_effects: ["showcase"] },
   ])
     assert.deepEqual(CardMolds.of(edition({ ...borderless, ...other })), [], JSON.stringify(other));
@@ -138,6 +138,12 @@ test("a set with many frames alike goes by the numbers of the cards", () => {
   // Another set of the same mold has no such list.
   const viking = (set, collector_number) => of({ set, collector_number }).includes("showcase-viking");
   assert.deepEqual([viking("mul", "10"), viking("mul", "11"), viking("khm", "11")], [true, false, true]);
+});
+
+test("the Kaladesh Inventions have a mold and no usual frame", () => {
+  const invention = { set: "mps", border_color: "borderless", collector_number: "54" };
+  assert.deepEqual(CardMolds.of(edition(invention)), ["showcase-inventions"]);
+  assert.deepEqual(CardMolds.of(edition({ ...invention, collector_number: "12" })), []);
 });
 
 test("the Amonkhet Invocations have a mold and no usual frame", () => {
