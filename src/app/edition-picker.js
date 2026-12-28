@@ -652,6 +652,17 @@ function mountPicker(
     paint();
     if (root === list) list.scrollTop = 0;
   });
+  // With the phone keyboard open little is left under the field: it goes to the
+  // top, so what it finds shows under it.
+  const typing = new AbortController();
+  const makeRoom = () => {
+    if (document.activeElement !== search) return;
+    if (!matchMedia("(pointer: coarse)").matches) return;
+    if (visibleArea().bottom - search.getBoundingClientRect().bottom >= 230) return;
+    search.scrollIntoView({ block: "start", behavior: "instant" });
+  };
+  search.addEventListener("focus", makeRoom);
+  window.visualViewport?.addEventListener("resize", makeRoom, { signal: typing.signal });
   // Up and down walk the rows of images; left and right belong to the open
   // card, which moves to the previous or the next one.
   list.addEventListener("keydown", (e) => {
@@ -698,6 +709,7 @@ function mountPicker(
     destroy() {
       if (closed) return;
       closed = true;
+      typing.abort();
       moreObserver?.disconnect();
       if (!moreObserver) root.removeEventListener("scroll", maybeAppend);
       imageLoader.destroy();
