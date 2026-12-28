@@ -534,7 +534,7 @@ function customStart(lang, picture) {
   return (
     `<a class="action" href="${url(lang, "/")}">${esc(T.customAction)}</a>` +
     (picture
-      ? `<figure class="before-after"><img src="/${picture}" width="1200" height="840" alt="${esc(T.customAlt)}"></figure>`
+      ? `<figure class="before-after"><img src="/${picture}" width="1200" height="810" alt="${esc(T.customAlt)}"></figure>`
       : "")
   );
 }
