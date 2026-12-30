@@ -137,4 +137,22 @@ body:not(.is-picking)
   .table-view {
     margin: 10px 8px 0;
   }
+  /* Beside the filter: the first row has the scale and the menu of the deck. */
+  .deck-bar #open-table-view {
+    order: 3;
+  }
+  .deck-bar #card-search {
+    flex-basis: max(72px, 100% - 318px);
+  }
+  .deck-bar .icon-button:focus-visible {
+    outline-offset: -3px;
+  }
+  @media (max-width: 340px) {
+    .deck-bar #open-table-view {
+      order: 0;
+    }
+    .deck-bar #card-search {
+      flex-basis: max(80px, 100% - 270px);
+    }
+  }
 }
