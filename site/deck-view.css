@@ -309,7 +309,8 @@
   font-size: 14px;
 }
 .list-controls select {
-  width: 150px;
+  width: 164px;
+  white-space: nowrap;
 }
 @media (pointer: coarse) and (min-width: 761px) {
   .list-controls select {
@@ -1837,9 +1838,25 @@
   }
 }
 @media (max-width: 359px) {
+  .list-controls {
+    column-gap: 10px;
+  }
+  .list-controls .segmented {
+    gap: 6px;
+    justify-content: space-between;
+  }
   .list-controls select {
-    padding-inline: 9px 7px;
-    font-size: 14.5px;
+    gap: 4px;
+    padding-inline: 8px 7px;
+    font-size: 14px;
+  }
+  .room-tabs {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .room-tabs button {
+    font-size: 15.5px;
+    letter-spacing: -0.01em;
   }
   .lead-say .face {
     font-size: 13.5px;

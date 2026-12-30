@@ -7,8 +7,7 @@ const WORDS = require("./content/deck-view.json");
 
 const esc = (s) =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-// A language without its texts shows them in English.
-const say = (lang, key) => WORDS[lang]?.[key] ?? WORDS.en[key];
+const say = (lang, key) => WORDS[lang][key];
 const VIEWS = ["text", "rules", "images", "piles"],
   GROUPS = ["type", "cost", "color", "rarity", "tag"],
   ORDERS = ["cost", "name", "color", "rarity", "price"];
@@ -22,7 +21,7 @@ function wordsFor(lang, { main }) {
     tag: LANGUAGES[lang].tag,
     // Cardmarket sells in Europe and TCGplayer in the Americas.
     coin: ["de", "es", "fr", "it"].includes(lang) ? "eur" : "usd",
-    text: { ...WORDS.en, ...WORDS[lang], ...shared, ...main },
+    text: { ...WORDS[lang], ...shared, ...main },
   };
 }
 
@@ -104,4 +103,3 @@ ${controls(lang)}
   return { curve, room, viewer, ways, more, say };
 };
 module.exports.wordsFor = wordsFor;
-module.exports.languages = Object.keys(WORDS);
