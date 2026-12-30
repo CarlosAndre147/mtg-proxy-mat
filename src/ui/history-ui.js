@@ -121,7 +121,7 @@ window.HistoryUI = (() => {
     img.alt = alt;
     img.decoding = "async";
     img.loading = size === "small" ? "lazy" : "eager";
-    img.addEventListener("error", () => img.remove());
+    Reconnect.hideMissing(img);
     slot.append(img);
     showImageSource(
       img,
@@ -431,5 +431,5 @@ window.HistoryUI = (() => {
   });
   document.addEventListener("deckhistorychange", redraw);
   document.addEventListener("uilangchange", redraw);
-  return { render, available: true };
+  return { render, available: true, picture, edition: number };
 })();

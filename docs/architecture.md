@@ -13,7 +13,7 @@ Proxy Mat is a static site with a small API behind it. The browser does the heav
 | `src/play`, `src/modes` | Playing a deck, and what sits on the other side of the table |
 | `src/worker` | What goes on with a deck or a PDF away from the table |
 | `src/offline` | The service worker, and what keeps the site and the pictures for when there is no connection |
-| `src/account`, `src/usage` | Sign-in and sync, statistics and the privacy choice |
+| `src/account`, `src/usage` | Sign-in, sync and the choice between two versions of a deck, statistics and the privacy choice |
 | `src/i18n` | English and Portuguese texts, and one file per other language in `locales/` |
 | `server` | The API, on `node:http` and `node:sqlite` |
 | `site` | The generator of the pages that are not the table: guide, custom cards, A4 or A3, precons, about, privacy |
@@ -162,13 +162,15 @@ To keep one more page, add its address to `PAGES` in `scripts/offline.cjs`. Font
 
 A version is its pages in a cache of their own (`proxy-mat-offline-pages-<id>`) and its files in one that all versions share (`proxy-mat-offline-files`). Files have the hash of their content in the name, and the hash is checked before one is kept. A page is kept only if every file it names is of the same version. The version counts once all of it is there, so a deploy in the middle of the download leaves nothing half done: that version is given up and the new one is kept at the next page. When the network fails, the newest whole version opens. The files of an older one stay while a page made of them is open, which the worker finds out by asking the pages.
 
-The worker never touches `/api`, `/stats` or anything that is not a GET. `/sw.js` is served with `no-store`, and browsers ask for it at every page.
+The worker never answers `/api`, `/stats` or anything that is not a GET. It only hands over what the browser had already asked for ahead of it (`preloadResponse`): left alone, the browser asks again, and a sign-in that arrives twice is refused. `/sw.js` is served with `no-store`, and browsers ask for it at every page.
 
 **To take it off everybody's browser**, put `OFFLINE=0` in `/opt/proxy-mat/google.env` and run `docker compose up -d site`. `/sw.js` then answers with `removal.js`, which erases the copies and unregisters itself the next time each person opens a page. The decks are in IndexedDB and stay. It also works on a worker that answers every page with an error, because browsers look for a new one without going through the one they have. They only look after the page got an answer, though, so a worker that never answers would hold on: that is what `LIMIT` in `worker.js` prevents, and no change may take it out. Publishing an image from before the worker existed does not take it off.
 
 ### What the page says
 
 `Reconnect.out` is empty with a connection, `net` when nothing answers, `site` when only our server is out and `scans` when only Scryfall is. The page has it in `data-out` on the root and hears of a change by `connectionchange`. A tab keeps it in `sessionStorage`, and the script in the head of every page reads it, so the next page is drawn already knowing.
+
+A browser never asks again for a picture that failed, so `Reconnect` does it for every one on the page once its server answers. Code that keeps pictures out of the page, or draws from them, does its part on `picturesback`. A picture that should say nothing when it is missing goes through `Reconnect.hideMissing`: taken out of the page, it would not be there to come back.
 
 A page looks for trouble when something fails, when the browser says the network is gone, and when somebody comes back to a page left alone for a minute. `navigator.onLine` is only a reason to look. Nothing is told in the first 6 seconds, which is more than a deploy takes, unless somebody touches what needs the network: then what is known is told at once. Nothing polls while all is well.
 
@@ -219,7 +221,22 @@ Pictures live in an IndexedDB database of their own, apart from the decks. What 
 
 ## Accounts
 
-Signing in is optional. Without it, decks stay in the browser. With it, the decks of the library are copied to the account and appear on every device; `src/account/account-sync.js` has the rules. A deck changed in two places at once becomes two decks, and an edit beats a deletion.
+Signing in is optional. Without it, decks stay in the browser. With it, the decks of the library are copied to the account and appear on every device; `src/account/account-sync.js` has the rules.
+
+Everything is saved in the browser first, so nothing changes without a connection: what was done goes up in the first pass after it is back, which `Reconnect` starts. A pass sends only the decks that differ from what the account was last known to have.
+
+| File | Its part |
+| --- | --- |
+| `src/account/account-sync.js` | One pass: what changed there, then what changed here. It runs in Node too, and `tests/offline-edits.test.cjs` has several devices, a server and a connection that fails at every point |
+| `src/core/deck-merge.js` | Puts two versions of a deck together, card by card, from the one both came from |
+| `src/account/deck-versions.js`, `versions-ui.js` | The two decks left when that is not possible, and the dialog where one is chosen |
+| `src/account/account-ui.js` | Signing in, when to start a pass, and the letter in the header with its menu |
+
+To know what each side changed, the browser keeps a print of the version the account has: the name, the options and a hash of each card, some 5 KB a deck, in `versions:<id>` of the store `state`. A card is its name, with every copy of it in any section. What one side changed goes in; what both changed the same way is one change. A card or a name changed in different ways leaves two decks, the one of the account and a copy of the one that was here, and both have everything the two did not disagree about. Without a print, as in a browser that has not synced since they began, any difference leaves two decks.
+
+The two are listed in `pairs`, in the browser that found them. The letter in the header is outlined, its menu offers the choice and nothing waits for it: both are decks like any other. The one that is not kept goes to the recent sessions, and the choice can be undone.
+
+An edit beats a deletion. What was sent without an answer coming back is written down before it goes (`tried`), so that it is not taken later for a change of another device. A deck deleted by somebody signed in is written down as well (`account-drops`), because the sign-in may end before the account hears of it. One deleted while signed out stays in the account and comes back at the next sign-in. A table that is open follows what arrives, and an edit made on it meanwhile goes through the same merge (`createLibrary` in `src/core/persistence.js`).
 
 From Google the server keeps the account identifier, the first name and the email address, when Google says it is verified. Each sign-in brings the current name and address, and deleting the account erases them. The address is for the owner to know who uses the site and to write to them: only `/stats` shows it. Sign-in needs `SITE_ORIGIN`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and `<SITE_ORIGIN>/api/account/callback` as an authorized redirect address. Without them the sign-in button does not appear.
 

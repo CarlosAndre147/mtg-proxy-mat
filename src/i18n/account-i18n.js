@@ -17,6 +17,16 @@ Object.assign(STRINGS.en, {
     "“{title}” was also changed on another device. Your version from here is now “{copy}”.",
   "account.splitMany":
     "{n} decks were also changed on another device. Your versions from here now have a number in the name.",
+  "account.compare": "Compare",
+  "account.versions": "Choose a version of “{name}”",
+  "account.versionsMany": "Choose versions of {n} decks",
+  "versions.title": "Which version of “{name}” do you want to keep?",
+  "versions.here": "On this device",
+  "versions.there": "On the other device",
+  "versions.keep": "Keep this one",
+  "versions.both": "Keep both",
+  "versions.none": "Not in the deck",
+  "versions.kept": "“{name}” now has the version you chose.",
   "account.left": "You signed out. The decks are still in this browser.",
   "account.deleted":
     "Your account was deleted. The decks are still in this browser.",
@@ -45,6 +55,16 @@ Object.assign(STRINGS.pt, {
     "“{title}” também mudou em outro aparelho. A sua versão daqui agora se chama “{copy}”.",
   "account.splitMany":
     "{n} decks também mudaram em outro aparelho. As suas versões daqui ganharam um número no nome.",
+  "account.compare": "Comparar",
+  "account.versions": "Escolher a versão de “{name}”",
+  "account.versionsMany": "Escolher as versões de {n} decks",
+  "versions.title": "Qual versão de “{name}” você quer manter?",
+  "versions.here": "Neste aparelho",
+  "versions.there": "No outro aparelho",
+  "versions.keep": "Ficar com esta",
+  "versions.both": "Ficar com as duas",
+  "versions.none": "Fora do deck",
+  "versions.kept": "“{name}” ficou com a versão que você escolheu.",
   "account.left": "Você saiu. Os decks continuam neste navegador.",
   "account.deleted":
     "Sua conta foi excluída. Os decks continuam neste navegador.",

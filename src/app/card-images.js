@@ -119,8 +119,9 @@ if (
   document.addEventListener(
     "load",
     (e) => {
-      if (e.target instanceof HTMLImageElement)
-        e.target.classList.add("is-loaded");
+      if (!(e.target instanceof HTMLImageElement)) return;
+      e.target.classList.add("is-loaded");
+      e.target.classList.remove("is-failed");
     },
     true,
   );

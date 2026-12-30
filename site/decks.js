@@ -195,7 +195,16 @@
       image.decoding = "async";
       image.alt = "";
       image.src = picture(deck.art);
-      image.addEventListener("error", () => bare(slot, deck), { once: true });
+      Reconnect.hideMissing(image);
+      image.addEventListener("error", () => {
+        bare(slot, deck);
+        slot.append(image);
+      });
+      image.addEventListener("load", () => {
+        if (!slot.classList.contains("is-bare")) return;
+        slot.classList.remove("is-bare");
+        slot.replaceChildren(image);
+      });
       slot.append(image);
     } else bare(slot, deck);
     author(by, deck);

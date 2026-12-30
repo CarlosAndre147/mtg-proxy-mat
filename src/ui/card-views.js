@@ -108,7 +108,7 @@ window.CardViews = (() => {
     image.alt = "";
     image.src = imageOf(one, size);
     // Without its picture the card keeps the name written under it.
-    image.addEventListener("error", () => image.remove());
+    Reconnect.hideMissing(image);
     slot.append(image);
     return slot;
   }
