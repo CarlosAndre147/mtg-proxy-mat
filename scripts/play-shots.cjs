@@ -143,10 +143,12 @@ const opened = (page) =>
         await first.evaluate(play, mode);
         // The table keeps a game a moment after the last action.
         await wait(1500);
+        // The deck is only being played, not on the table: the address says which one it is.
+        const deck = await first.evaluate(() => new URLSearchParams(location.hash.slice(1)).get("deck"));
         await first.close();
         for (const lang of langs.split(",")) {
           const page = await context.newPage();
-          await page.goto(`${base}${LANGUAGES[lang].prefix || "/"}#play`);
+          await page.goto(`${base}${LANGUAGES[lang].prefix || "/"}#play&deck=${deck}`);
           await opened(page);
           if (mode === "horde") await block(page, shape === "tall");
           await page.evaluate(() => PlayNote.close());
