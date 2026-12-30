@@ -22,17 +22,27 @@
   "customAlt": "A mesma carta com a arte original e com imagem e nome personalizados",
   "privacyTitle": "O que o Proxy Mat guarda e como apagar",
   "privacyDescription": "O que fica no seu navegador, o que vai para o servidor, por quanto tempo cada coisa é guardada e como apagar.",
-  "preconsTitle": "Listas dos precons de Commander para imprimir",
+  "preconsTitle": "Precons de Commander para imprimir em proxy, com as listas",
   "preconsH1": "Precons de Commander",
-  "preconsDescription": "As listas completas de {n} decks pré-construídos de Commander, de 2011 até hoje. Abra um para ver as cartas e imprimir como proxy.",
+  "preconsDescription": "As listas completas de {n} precons de Commander, os decks pré-construídos, de 2011 até hoje. Abra um para ver as cartas e imprimir em proxy num PDF.",
   "search": "Nome do deck, comandante ou coleção",
   "noPrecons": "Nenhum precon encontrado.",
-  "deckTitle": "Lista do {name} pronta para imprimir",
-  "deckDescription": "As {total} cartas do {name}, o precon de Commander de {commanders}, da coleção {set} ({year}). Veja a lista e imprima no tamanho real.",
-  "deckShortDescription": "Veja e imprima as {total} cartas do {name}.",
+  "deckTitle": [
+    "Imprimir o precon {name} de Commander em proxy (lista e PDF)",
+    "Imprimir o precon {name} em proxy, com lista e PDF",
+    "Imprimir o precon {name} em proxy",
+    "Imprimir o precon {name}"
+  ],
+  "deckDescription": [
+    "Imprima em proxy o precon {name} de Commander ({from}). A lista das {total} cartas, com {commanders} no comando, sai em PDF no tamanho real.",
+    "Imprima em proxy o precon {name} ({from}), com {commanders} no comando. Lista das {total} cartas e PDF.",
+    "Imprima em proxy o precon {name} de Commander ({from}), com a lista das {total} cartas e PDF no tamanho real.",
+    "Imprima o precon {name} em proxy, com a lista do deck e PDF no tamanho real."
+  ],
   "deckLine": "Precon de Commander da coleção {set}, lançado em {date}.",
-  "printDeck": "Imprimir este deck",
-  "sameSet": "Outros decks de {set}",
+  "printDeck": "Imprimir este precon em proxy",
+  "deckListHeading": "Lista do precon {name}",
+  "deckArtAlt": "{card}, comandante do precon {name}",
   "commander": "Comandante",
   "commanders": "Comandantes",
   "deck": "Deck",
@@ -140,6 +150,5 @@
   "decks.many": "Foram buscas demais em seguida. Tente de novo daqui a um minuto.",
   "decks.gone": "Este deck não está mais no Archidekt, ou o autor o fechou.",
   "decks.toPrecons": "Ver os precons",
-  "decks.original": "Ver no Archidekt",
-  "decks.open": "Abrir na mesa"
+  "decks.original": "Ver no Archidekt"
 }

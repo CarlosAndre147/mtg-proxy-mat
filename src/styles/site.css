@@ -348,7 +348,7 @@ html.has-import .imp-options {
 .deck-about.is-reading {
   visibility: hidden;
 }
-.deck-facts {
+.deck-about .deck-facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

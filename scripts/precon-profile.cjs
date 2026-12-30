@@ -153,4 +153,30 @@ function profile({ commander, mainBoard }) {
     highlights: pickHighlights(spells, themes, tribe),
   };
 }
-module.exports = { profile, hasBack, THEME_KEYS };
+/* What a list says of a deck with no commander: its colors and the card that stands for it,
+ * the one named like the deck or else the one the box would show. A color is of the deck
+ * when it has the basic land or a fair part of the costs, not for one card to bring back
+ * from the graveyard or a hybrid cost paid with the other half. */
+const RARITY = { mythic: 3, rare: 2, uncommon: 1 },
+  BASICS = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G" };
+function outline({ name, commander = [], mainBoard }) {
+  const cards = [...commander, ...mainBoard].filter((c) => (!c.side || c.side === "a") && c.identifiers?.scryfallId),
+    spells = cards.filter((c) => !c.types.includes("Land")),
+    asked = spells.flatMap((c) => Array(c.count).fill((c.manaCost || "").match(/\{[WUBRG]\}/g) || []).flat()),
+    basics = new Set(cards.map((c) => BASICS[c.name])),
+    colors = [...COLOR_ORDER]
+      .filter((k) => basics.has(k) || asked.filter((symbol) => symbol[1] === k).length > asked.length * 0.07)
+      .join("");
+  const words = (text) => text.toLowerCase().match(/[a-z]{4,}/g) || [],
+    named = new Set(words(name).flatMap((word) => [word, word.replace(/s$/, "")]));
+  const worth = (c) =>
+    (words(c.name).some((word) => named.has(word)) ? 4 : 0) +
+    (c.isFoil ? 2 : 0) +
+    (RARITY[c.rarity] || 0) +
+    (c.types.includes("Planeswalker") ? 2 : c.types.includes("Creature") ? 1 : 0) +
+    ((c.supertypes || []).includes("Legendary") ? 1 : 0) +
+    Math.min(c.manaValue || 0, 9) / 10;
+  const face = (spells.length ? spells : cards).reduce((a, b) => (worth(b) > worth(a) ? b : a));
+  return { colors: colors.toLowerCase(), cover: face.identifiers.scryfallId, card: face.name };
+}
+module.exports = { profile, hasBack, typeOf, outline, THEME_KEYS };
