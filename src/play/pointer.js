@@ -333,25 +333,31 @@ window.PlayPointer = (() => {
   function setAim(id) {
     aim = id;
     root.classList.toggle("is-aiming", !!id);
-    for (const [each, { el }] of T.items) el.classList.toggle("may-hold", !!id && holds(each));
+    for (const [each, { el }] of [...T.items, ...(PlayModes.items?.() || [])])
+      el.classList.toggle("may-hold", !!id && holds(each));
     PlayLinks.aim(null);
     if (id)
       PlayNote.show(t("play.attachTo"), { button: t("dlg.cancel"), act: () => setAim(null), stay: true, kind: "aim" });
     else if (PlayNote.kind() === "aim") PlayNote.close();
   }
+  // On the mat of the person, or on the one of the other side.
+  const isTheirs = (id) => PlayModes.zoneOf?.(id) === "battlefield",
+    placeOf = (id) => (T.item(id) || PlayModes.item?.(id))?.place;
   // What a card like this one is usually hung from. Any other permanent is taken as well.
   function holds(id) {
-    if (T.zoneOf(id) !== "battlefield" || PlayGroup.of(aim).includes(id)) return false;
-    const { type, enchants } = M.faceOf(aim),
-      kinds = /Fortification/.test(type) ? ["land"] : enchants || (/Equipment/.test(type) ? ["creature"] : [""]);
+    if (!(T.zoneOf(id) === "battlefield" || isTheirs(id)) || PlayGroup.of(aim).includes(id)) return false;
+    const { type, enchants, enchantsOwn } = M.faceOf(aim);
+    // An equipment only goes on a creature of who equips it.
+    if (isTheirs(id) && (!enchants || enchantsOwn)) return false;
+    const kinds = /Fortification/.test(type) ? ["land"] : enchants || (/Equipment/.test(type) ? ["creature"] : [""]);
     return kinds.some((kind) => M.faceOf(id).type.toLowerCase().includes(kind));
   }
   function seek(e) {
     const from = PlayGroup.of(aim)
-        .map((id) => ({ ...T.item(id)?.place, key: id }))
+        .map((id) => ({ ...placeOf(id), key: id }))
         .filter(({ w }) => w),
-      over = cardAt(e),
-      host = over && over !== aim && T.zoneOf(over) === "battlefield" && T.item(over).place;
+      over = e.target.closest(".mz-card")?.dataset.horde || cardAt(e),
+      host = over && over !== aim && (T.zoneOf(over) === "battlefield" || isTheirs(over)) && placeOf(over);
     PlayLinks.aim({ from, to: host ? { ...host, key: over } : { x: e.clientX, y: e.clientY } });
   }
   function aimAt(id) {

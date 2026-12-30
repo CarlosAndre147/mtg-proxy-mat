@@ -343,7 +343,7 @@ window.PlayFight = (() => {
   }
 
   root.addEventListener("pointermove", (e) => {
-    if (!it || e.pointerType !== "mouse" || PlayPointer.isDragging()) return;
+    if (!it || e.pointerType !== "mouse" || PlayPointer.isDragging() || PlayPointer.isAiming()) return;
     reach(e.clientX, e.clientY);
     const card = e.target.closest?.(".play-card, .mz-card"),
       now = card?.dataset.card || card?.dataset.horde || null;

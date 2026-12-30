@@ -81,12 +81,13 @@ test("an aura says what it enchants, and nothing else does", () => {
         aura("Glory", "Enchant creature", "Enchantment"),
       ]),
     ),
-    of = (name) => Object.values(defs).find((def) => def.plain === name || def.name === name).faces[0].enchants;
-  assert.deepEqual(of("Wings"), ["creature"]);
-  assert.deepEqual(of("Growth"), ["land"]);
-  assert.deepEqual(of("Arrest"), ["creature", "planeswalker"]);
-  assert.equal(of("Curse"), undefined);
-  assert.equal(of("Glory"), undefined);
+    of = (name) => Object.values(defs).find((def) => def.plain === name || def.name === name).faces[0];
+  assert.deepEqual(of("Wings").enchants, ["creature"]);
+  assert.equal(of("Wings").enchantsOwn, true);
+  assert.deepEqual(of("Growth").enchants, ["land"]);
+  assert.deepEqual(of("Arrest").enchants, ["creature", "planeswalker"]);
+  for (const name of ["Growth", "Arrest"]) assert.equal(of(name).enchantsOwn, undefined);
+  for (const name of ["Curse", "Glory"]) assert.equal(of(name).enchants, undefined);
 });
 
 test("lands left out of the PDF are still in the deck that is played", () => {

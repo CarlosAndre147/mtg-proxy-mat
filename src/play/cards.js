@@ -38,10 +38,12 @@
       abilities = Abilities.read(text);
     return { ...(words && { words }), ...(abilities.length && { abilities }) };
   }
-  // What an aura says it enchants, by the types that are on the cards.
+  // What an aura says it enchants, by the types that are on the cards, and whether it has to be
+  // one of the person's.
   function enchants(face) {
-    const [, what = ""] = /^Enchant ([^\n(]+)/m.exec((/\bAura\b/.test(face.type_line) && face.oracle_text) || "") || [];
-    return what.match(/\b(creature|land|artifact|enchantment|planeswalker)\b/g);
+    const [, what = ""] = /^Enchant ([^\n(]+)/m.exec((/\bAura\b/.test(face.type_line) && face.oracle_text) || "") || [],
+      kinds = what.match(/\b(creature|land|artifact|enchantment|planeswalker)\b/g);
+    return { ...(kinds && { enchants: kinds }), ...(kinds && / you control/.test(what) && { enchantsOwn: true }) };
   }
   // How it enters, when the text says so with nothing to choose or to count: "This land enters
   // tapped.", "This creature enters with two +1/+1 counters on it."
@@ -91,7 +93,7 @@
       ...numbersOf(face, own(i)?.stats, face.defense ?? (i ? null : card.defense)),
       art: pictures((print.card_faces?.[i]?.image_uris && print.card_faces[i]) || (i ? null : print) || print),
       ...wordsOf(face.oracle_text),
-      ...(enchants(face) && { enchants: enchants(face) }),
+      ...enchants(face),
       ...entryOf(face.oracle_text, face.name),
     }));
   }

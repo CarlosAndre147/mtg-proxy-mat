@@ -148,7 +148,7 @@
 
 /* ---- What tells one from the others ---- */
 
-.play-card:is(.is-current, .is-target, .is-pressed, .is-chosen, .is-set-aside, :focus-visible)::after {
+.play-card:is(.is-current, .is-pressed, .is-chosen, .is-set-aside, :focus-visible)::after {
   content: "";
   position: absolute;
   inset: calc(-3px / var(--s, 1));
