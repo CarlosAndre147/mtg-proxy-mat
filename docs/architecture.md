@@ -95,8 +95,9 @@ The deck, who it is against and the format are chosen on the same table, before 
 | File | Its part |
 | --- | --- |
 | `src/play/plan.js` | A plan: who one plays against, how hard it is, the ghost of each way of playing and the format. It is made from the last choices or from a saved game, and says which options a new game has |
-| `src/play/lobby.js` | The screen: three mats, one for each way of playing, and the choices on the slip of the chosen one, where the ghost is a line of its own. The deck is one column as wide as the button under it: its picture, and a paper whose two lines are the buttons for another deck and another format. It knows no rules and only hands a plan to `play-ui.js` |
+| `src/play/lobby.js` | The screen: three mats, one for each way of playing, and the choices on the slip of the chosen one, in one grid for all of them: a name, and a control of the same size as the others. How hard the horde is and the ghost are lists. The deck is one column as wide as the button under it: its picture, and a paper whose two lines are the buttons for another deck and another format. It knows no rules and only hands a plan to `play-ui.js` |
 | `src/core/deck-field.js` | The field that takes another deck, the same of the pages in `/play` |
+| `src/play/hint.js` | The question mark beside a name, and the slip of paper that tells what it is: on the mats and in the menu of the ghost. One popover for all of them, so that nothing cuts it |
 | `img/lobby` | What is on each mat, laid by hand with the cards and the styles of the game: `PLAYWRIGHT=… node scripts/lobby-scenes.cjs` |
 
 This screen is one step of the history and the game is the next, marked with `game` in its state. Going back from a game comes here, where it can go on, and loading the page again in the middle of one goes straight to it. A new game goes in the record of the one that was left: a `restart` has in `then` whatever puts the other side at the table, so one Undo brings the old game back whole. While the plan is still the one of the game that was left, going on is the yellow button; with something changed it is starting, and each button says which game is its own. The ghost starts at "No", and turning it on in one way of playing does not turn it on in the others. Changing the deck keeps the plan, and only takes another format when the new deck is of another.
@@ -157,7 +158,7 @@ Opponents nobody sees, who counter a spell, kill a creature or sweep the table n
 | File | Its part |
 | --- | --- |
 | `src/play/ghost.js`, `ghost-cards.js`, `ghost-odds.js` | The rules. What it does is a question kept in `ghost.asks`, and the next turn takes yes for an answer |
-| `src/modes/ghost-ui.js` | Its card on the table, what it hits, the two answers and the attack beside the life |
+| `src/modes/ghost-ui.js` | Its card on the table, what it hits, the two answers and the attack beside the life. Its first card and its first attack come with a note that says whose they are and what the buttons answer |
 | `src/modes/ghost-place.js` | Where the card lies: off its targets and over as little of the rest as there is a way to |
 | `src/modes/ghost-setup.js` | Its choices, which come with the game; the rest comes when it is turned on |
 

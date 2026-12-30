@@ -9,6 +9,8 @@ joinWords({
     "ghost.less": "Take 1 less damage",
     "ghost.more": "Take 1 more damage",
     "ghost.log.countered": "{name} was countered",
+    "ghost.first": "The ghost cast {name}. Choose {yes} to let it happen, or {no} if you have an answer.",
+    "ghost.firstAttack": "The ghost is attacking you. Lower the number if you block, then press it to take the damage.",
   },
   pt: {
     "ghost.resolve": "Resolver",
@@ -19,6 +21,8 @@ joinWords({
     "ghost.less": "Levar 1 a menos de dano",
     "ghost.more": "Levar 1 a mais de dano",
     "ghost.log.countered": "{name} foi anulada",
+    "ghost.first": "O fantasma conjurou {name}. Escolha {yes} para aceitar ou {no} se você tiver uma resposta.",
+    "ghost.firstAttack": "O fantasma está atacando você. Diminua o número se for bloquear e depois toque nele para levar o dano.",
   },
   de: {
     "ghost.resolve": "Verrechnen",
@@ -29,6 +33,8 @@ joinWords({
     "ghost.less": "1 Schadenspunkt weniger erhalten",
     "ghost.more": "1 Schadenspunkt mehr erhalten",
     "ghost.log.countered": "{name} wurde neutralisiert",
+    "ghost.first": "Der Geist hat {name} gewirkt. Wähle {yes}, um es zuzulassen, oder {no}, wenn du eine Antwort hast.",
+    "ghost.firstAttack": "Der Geist greift dich an. Verringere die Zahl, wenn du blockst, und tippe sie dann an, um den Schaden zu nehmen.",
   },
   es: {
     "ghost.resolve": "Resolver",
@@ -39,6 +45,8 @@ joinWords({
     "ghost.less": "Recibir 1 menos de daño",
     "ghost.more": "Recibir 1 más de daño",
     "ghost.log.countered": "{name} fue contrarrestada",
+    "ghost.first": "El fantasma ha lanzado {name}. Elige {yes} para aceptarlo o {no} si tienes una respuesta.",
+    "ghost.firstAttack": "El fantasma te ataca. Baja el número si vas a bloquear y después tócalo para recibir el daño.",
   },
   fr: {
     "ghost.resolve": "Résoudre",
@@ -49,6 +57,8 @@ joinWords({
     "ghost.less": "Subir 1 blessure de moins",
     "ghost.more": "Subir 1 blessure de plus",
     "ghost.log.countered": "{name} a été contrecarrée",
+    "ghost.first": "Le fantôme a lancé {name}. Choisissez {yes} pour l’accepter, ou {no} si vous avez une réponse.",
+    "ghost.firstAttack": "Le fantôme vous attaque. Baissez le nombre si vous bloquez, puis touchez-le pour subir les blessures.",
   },
   it: {
     "ghost.resolve": "Risolvi",
@@ -59,6 +69,8 @@ joinWords({
     "ghost.less": "Subisci 1 danno in meno",
     "ghost.more": "Subisci 1 danno in più",
     "ghost.log.countered": "{name} è stata neutralizzata",
+    "ghost.first": "Il fantasma ha lanciato {name}. Scegli {yes} per accettarla o {no} se hai una risposta.",
+    "ghost.firstAttack": "Il fantasma ti attacca. Abbassa il numero se blocchi, poi toccalo per subire il danno.",
   },
   ja: {
     "ghost.resolve": "解決する",
@@ -68,6 +80,8 @@ joinWords({
     "ghost.less": "受けるダメージを1点減らす",
     "ghost.more": "受けるダメージを1点増やす",
     "ghost.log.countered": "{name}は打ち消された",
+    "ghost.first": "見えない相手が{name}を唱えました。受け入れるなら「{yes}」、対応できるなら「{no}」を選んでください。",
+    "ghost.firstAttack": "見えない相手が攻撃してきました。ブロックするなら数字を減らしてください。数字を押すとダメージを受けます。",
   },
   ru: {
     "ghost.resolve": "Разрешить",
@@ -80,5 +94,7 @@ joinWords({
     "ghost.less": "Получить на 1 повреждение меньше",
     "ghost.more": "Получить на 1 повреждение больше",
     "ghost.log.countered": "Заклинание {name} отменено",
+    "ghost.first": "Призрак разыграл {name}. Нажмите «{yes}», чтобы согласиться, или «{no}», если у вас есть ответ.",
+    "ghost.firstAttack": "Призрак атакует вас. Уменьшите число, если блокируете, а затем нажмите на него, чтобы получить повреждения.",
   },
 });

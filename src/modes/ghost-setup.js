@@ -49,8 +49,7 @@ window.PlayGhostUI = (() => {
           act: () => change({ level, off }),
           needs: "site",
           stay: true,
-          kind: "ghost",
-        });
+            });
       }
       // The table was left meanwhile.
       if (PlayUI.record !== record) return;
@@ -69,13 +68,16 @@ window.PlayGhostUI = (() => {
       at: { x, y, w, h },
       under: true,
       focus: true,
+      kind: "ghost",
       rows() {
         const { levels, kinds } = parts({
           ghost: game().ghost || { level: "off", off: PlayPlan.ghosts()[PlayPlan.wayOf(game())].off },
           set: change,
           levels: ["off", ...PlayPlan.GHOSTS],
         });
-        return [{ title: t("ghost.name") }, { node: levels }, { node: kinds }];
+        const title = make("h3", "", t("ghost.name"));
+        title.append(PlayHint.mark(() => t("ghost.name"), () => t("ghost.about")));
+        return [{ node: title }, { node: levels }, { node: kinds }];
       },
     });
   }

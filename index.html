@@ -2447,21 +2447,30 @@
             <div class="pl-mat" data-kind="alone">
               <label class="pl-pick"><input id="play-against-alone" type="radio" name="play-against" value="alone" /></label>
               <div class="pl-slip paper">
-                <label class="pl-name" for="play-against-alone"><i></i><b data-i18n="play.alone">Alone</b></label>
+                <div class="pl-head">
+                  <label class="pl-name" for="play-against-alone"><b data-i18n="play.alone">Alone</b></label>
+                  <label class="pl-ring" for="play-against-alone"><i></i></label>
+                </div>
                 <div class="pl-set"></div>
               </div>
             </div>
             <div class="pl-mat" data-kind="horde">
               <label class="pl-pick"><input id="play-against-horde" type="radio" name="play-against" value="horde" /></label>
               <div class="pl-slip paper">
-                <label class="pl-name" for="play-against-horde"><i></i><b data-i18n="modes.horde">Zombie horde</b></label>
+                <div class="pl-head">
+                  <label class="pl-name" for="play-against-horde"><b data-i18n="modes.horde">Zombie horde</b></label>
+                  <label class="pl-ring" for="play-against-horde"><i></i></label>
+                </div>
                 <div class="pl-set"></div>
               </div>
             </div>
             <div class="pl-mat" data-kind="race">
               <label class="pl-pick"><input id="play-against-race" type="radio" name="play-against" value="race" /></label>
               <div class="pl-slip paper">
-                <label class="pl-name" for="play-against-race"><i></i><b data-i18n="modes.race">Race</b></label>
+                <div class="pl-head">
+                  <label class="pl-name" for="play-against-race"><b data-i18n="modes.race">Race</b></label>
+                  <label class="pl-ring" for="play-against-race"><i></i></label>
+                </div>
                 <div class="pl-set"></div>
               </div>
             </div>
@@ -2507,6 +2516,7 @@
       <script src="src/play/links.js"></script>
       <script src="src/play/moves.js"></script>
       <script src="src/play/menus.js"></script>
+      <script src="src/play/hint.js"></script>
       <script src="src/play/luck.js"></script>
       <script src="src/play/log.js"></script>
       <script src="src/play/mat.js"></script>

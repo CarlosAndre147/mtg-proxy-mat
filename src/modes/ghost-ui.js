@@ -47,6 +47,7 @@
     spot = null, // where it lies, kept while nothing asks it to move
     striking = null, // the answer that lands with the blow
     told = "",
+    noted = null, // the question the first words of it are about
     attacks = null, // the attack that is on the table
     beside = null; // and where its number is
 
@@ -344,6 +345,7 @@
     }
     paint(list, coming);
     drawAttack();
+    introduce();
     // The cards it holds come before they are needed.
     PlayImages.ahead(
       game()
@@ -502,6 +504,31 @@
     run.onfinish = run.oncancel = () => number.remove();
   }
 
+  /* ---- The first time ---- */
+
+  // Who does it and what the buttons are for is said once for a card and once for an attack,
+  // as long as nothing else is being said there.
+  function introduce() {
+    const isHere = PlayNote.kind() === "ghost-first";
+    if (noted && isHere && find(noted)) return;
+    if (isHere) PlayNote.close();
+    noted = null;
+    const met = PlayPlan.last().met || [],
+      card = !met.includes("card") && front && find(front),
+      hit = !met.includes("attack") && attacks && find(attacks),
+      each = card && card.ids.length ? card : hit;
+    if (!each || PlayNote.kind() != null) return;
+    const what = each === hit ? "attack" : "card";
+    PlayPlan.remember({ met: [...met, what] });
+    noted = each.id;
+    PlayNote.show(
+      what === "attack"
+        ? t("ghost.firstAttack")
+        : t("ghost.first", { name: each.card, yes: t("ghost.resolve"), no: t("ghost.counter") }),
+      { stay: true, kind: "ghost-first" },
+    );
+  }
+
   /* ---- Answering ---- */
 
   const partOf = (each) =>
@@ -565,6 +592,8 @@
     for (const { el } of cards.values()) el.remove();
     cards.clear();
     PlayLinks.clear("ghost");
+    if (PlayNote.kind() === "ghost-first") PlayNote.close();
+    noted = null;
     slip.hidden = attack.hidden = true;
     for (const { el } of T.items.values()) {
       el.classList.remove("gh-hit", "gh-also");

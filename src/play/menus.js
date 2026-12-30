@@ -97,14 +97,16 @@ window.PlayMenu = (() => {
   // `to` is the zone it sends the card to, `main` the one thing most of them are opened for,
   // and `page` says that it leads to another page of the menu, or back from it. `first` is the
   // one the focus starts on: what asks before losing something starts on keeping it. `now` is
-  // the one of them that is chosen.
-  function item({ text, sign, key, act, stay, off, danger, to, main, page, first, now }) {
+  // the one of them that is chosen, and `about` is told under its name.
+  function item({ text, sign, key, act, stay, off, danger, to, main, page, first, now, about }) {
     const button = make("button", danger ? "danger-text" : main ? "is-main" : "");
     button.type = "button";
     button.disabled = !!off;
     if (first) button.dataset.first = "";
     if (now) button.setAttribute("aria-current", "true");
-    button.append(named(text, sign));
+    const name = named(text, sign);
+    if (about) name.append(make("small", "", about));
+    button.append(name);
     if (to || page === "back") button.prepend(drawn(to || page));
     if (key) button.append(make("kbd", "", key));
     if (page === "on") button.append(drawn(page));
@@ -234,6 +236,13 @@ window.PlayMenu = (() => {
     menu.style.top = Math.max(edge, Math.min(top, H - h - edge)) + "px";
     PlayNote.place();
   }
+  // One that grows while it is open, with what was found in a search, goes up only as much as
+  // it has to.
+  new ResizeObserver(() => {
+    if (!shown || menu.matches(".is-sheet") || !menu.style.top) return;
+    const most = Math.max(8, PlayTable.boxes().H - menu.offsetHeight - 8);
+    if (parseFloat(menu.style.top) > most) menu.style.top = most + "px";
+  }).observe(menu);
 
   /* `rows` is a function; `card` shows that card beside them; `at` is a point or a box. */
   function open({ name, rows, card = null, at = null, under = false, focus = false, kind = "", onClose }) {
