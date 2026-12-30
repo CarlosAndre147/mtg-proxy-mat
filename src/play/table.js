@@ -743,8 +743,10 @@ window.PlayTable = (() => {
       view = next;
     },
     setInset(px) {
+      if (inset === px) return;
       inset = px;
       measure();
+      PlayModes.inset?.();
     },
   };
 })();

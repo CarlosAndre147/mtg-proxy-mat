@@ -11,7 +11,7 @@ window.PlayStage = (() => {
     HIGH = BASE * L.TALL,
     S = "cubic-bezier(0.3, 0.7, 0.2, 1)",
     E = "cubic-bezier(0.2, 0, 0.1, 1)";
-  // In ms, at the plain speed (the table of them is in docs/play-modes.md).
+  // In ms, at the plain speed.
   const TIME = {
       reveal: 260,
       big: 300,
@@ -54,7 +54,6 @@ window.PlayStage = (() => {
   const items = new Map();
   let boxes = null,
     zones = new Map(),
-    size = null,
     game = null,
     pending = null, // blocks that are being made and are not in the game yet
     on = false;
@@ -75,6 +74,7 @@ window.PlayStage = (() => {
       delete root.dataset.lanes;
       boxes = null;
       T.measure();
+      PlayMat.refit();
       return;
     }
     const whole = boxOf(cloth),
@@ -88,7 +88,7 @@ window.PlayStage = (() => {
     root.dataset.lanes = 2;
     T.measure();
     const mine = T.boxes().field,
-      room = { x: far.x + pad.x, y: far.y + pad.y, w: far.w - pad.x * 2, h: far.h - pad.y * 2 },
+      room = { x: far.x + pad.x, y: far.y + pad.y, w: mine.w, h: far.h - pad.y * 2 },
       named = room.h > 150 ? 32 : 0,
       pile = between(38, Math.min(((room.h - named) / L.TALL) * 0.76, room.w * 0.125, mine.card * 0.9), 132),
       between_ = Math.max(8, pile * 0.14),
@@ -112,10 +112,8 @@ window.PlayStage = (() => {
         y: room.y,
         w: graveyard.x - Math.max(20, between_ * 1.5) - room.x,
         h: room.h,
-        lanes: 1,
         // Smaller than the band is tall, so that there is a step to take forward.
         card: Math.min(mine.card, ((room.h - 4) * 0.8) / L.TALL),
-        least: Math.min(mine.least, ((room.h - 4) * 0.8) / L.TALL),
       },
       // A card that is being read, across the line between the two sides.
       big: Math.min(mine.card * 1.9, whole.w * 0.5, (whole.h * 0.6) / L.TALL, 330),
@@ -134,6 +132,7 @@ window.PlayStage = (() => {
       width: LABEL + "px",
     });
     PlayScene.place(far);
+    PlayMat.refit();
   }
 
   /* Its creatures. Each lies by itself, upright, in one row or two, as large as fits, and
@@ -282,7 +281,7 @@ window.PlayStage = (() => {
   }
 
   const pileAt = (box, z = 60) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2, w: box.w, r: 0, z });
-  function layOut(now, keep = false) {
+  function layOut(now) {
     const places = new Map();
     if (!boxes || !now.horde || !now.seats[SEAT]) return places;
     const all = now.seats[SEAT].zones,
@@ -435,7 +434,7 @@ window.PlayStage = (() => {
       quiet = still || soft || !before.size;
     game = now;
     zones = zonesOf(now);
-    const places = layOut(now, true),
+    const places = layOut(now),
       spot = (zone) => (boxes[zone] ? pileAt(boxes[zone]) : null);
     let nth = { reveal: 0, made: 0, mill: 0, advance: 0 };
 
@@ -582,7 +581,7 @@ window.PlayStage = (() => {
   function clear() {
     for (const item of [...items.values()]) remove(item);
     zones = new Map();
-    size = pending = ahead = null;
+    pending = ahead = null;
   }
 
   return {

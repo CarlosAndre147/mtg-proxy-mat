@@ -682,6 +682,14 @@ window.PlayHordeUI = (() => {
     return X.touch(id);
   }
   X.idle = idle;
+  const isTheirs = (ids, now) => now.cards[ids[0]]?.seat === H.HORDE;
+  PlayLog.tell({
+    attack: ({ ids }, who) => t("horde.log.attack", { who: who(ids) }),
+    // Its creatures turn to attack, which is already told.
+    tap: ({ ids }, _, now) => (isTheirs(ids, now) ? "" : undefined),
+    create: ({ ids }, who, now) => (isTheirs(ids, now) ? t("horde.log.create", { who: who(ids) }) : undefined),
+    hit: ({ n }) => (n ? plural("horde.log.hit", n, { n }) : undefined),
+  });
   Object.assign(PlayModes, {
     main: touch,
     tap: touch,
@@ -702,6 +710,12 @@ window.PlayHordeUI = (() => {
       T.draw(game(), { still: true });
       S.draw(game(), { still: true });
       foresee();
+    },
+    // A panel beside the table takes room from both mats.
+    inset() {
+      if (!here()) return;
+      S.arrange(true);
+      S.draw(game());
     },
     shut() {
       run_++;

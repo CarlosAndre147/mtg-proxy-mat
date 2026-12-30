@@ -139,8 +139,8 @@ window.PlayResult = (() => {
     if (won && first && before && turn < before) told.append(make("p", "", t("horde.newRecord", { n: before })));
     else if (won && first && !before) told.append(make("p", "", t("horde.firstWin")));
     else if (best) told.append(make("p", "", t("horde.record", { n: best })));
-    if (!won && took.n) told.append(make("p", "", t("horde.fact.took", took)));
-    if (dealt.n) told.append(make("p", "", t("horde.fact.dealt", dealt)));
+    if (!won && took.n) told.append(make("p", "", plural("horde.fact.took", took.n, took)));
+    if (dealt.n) told.append(make("p", "", plural("horde.fact.dealt", dealt.n, dealt)));
     const left = game.seats[1].zones.library.length;
     if (!won && left) told.append(make("p", "", plural("horde.fact.left", left, { n: left })));
     const buttons = make("div", "mz-result-buttons"),

@@ -121,9 +121,15 @@ window.PlayFight = (() => {
       ? {
           zone: "mode",
           key: target.key,
+          // Those chosen together go together.
           run() {
-            if (fight.at(id) != null) fight.back(id);
-            fight.send(id, target.key);
+            const ids = PlayGroup.of(id).filter((each) => inField(each) && fight.can(each) && fight.fits(each, target.key));
+            for (const each of ids) {
+              const now = it || fight; // the first one may have started an attack
+              if (now.at(each) != null) now.back(each);
+              now.send(each, target.key);
+            }
+            PlayGroup.clear();
             picked = aimed = null;
             paint();
           },
@@ -211,6 +217,8 @@ window.PlayFight = (() => {
     lost.style.left = left + width / 2 + "px";
     lost.style.top = (top > 90 ? top - 4 : top + height + 26) + "px";
     root.append(lost);
+    // The table writes what the life lost too, in the same place; one of them is enough.
+    if (el.id === "play-life-now") root.querySelector(".play-life-by")?.remove();
     const beside = el.id === "play-life-now" && (lost.classList.add("is-beside"), afterLife(lost.offsetWidth));
     if (beside) Object.assign(lost.style, { left: beside.x + "px", top: beside.y + lost.offsetHeight / 2 + "px" });
     const run = lost.animate(

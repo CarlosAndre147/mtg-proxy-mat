@@ -39,11 +39,13 @@ window.PlayLog = (() => {
     roll: ({ sides, results }) => PlayLuck.say(sides, results[0]),
     limit: ({ kind, n, from }) => t("play.limit." + kind, { n, who: from }),
   };
+  // Lines of a way of playing: each one may tell what the table would not, or tell it better.
+  // It gives nothing for what is not its own.
+  let theirs = {};
   function lineOf(told, game, last) {
     const who = (ids) => names(game, last, ids),
       parts = told
-        .filter(({ what }) => LINES[what])
-        .map((each) => LINES[each.what](each, who, game))
+        .map((each) => theirs[each.what]?.(each, who, game, last) ?? LINES[each.what]?.(each, who, game))
         .filter(Boolean),
       first = told.find(({ what }) => LINES[what]);
     return {
@@ -160,5 +162,16 @@ window.PlayLog = (() => {
     return x >= left && x <= right && y >= top && y <= bottom;
   };
   const layer = { close: () => void close(), isOpen: () => !!panel };
-  return { open, close, note, render, isOpen: () => !!panel, has };
+  return {
+    open,
+    close,
+    note,
+    render,
+    isOpen: () => !!panel,
+    has,
+    tell(lines) {
+      theirs = lines;
+      of = null;
+    },
+  };
 })();

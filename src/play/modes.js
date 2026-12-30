@@ -9,7 +9,7 @@
  *   dropEnd()                the drag is over
  *   turn()                   the yellow button: true when it was taken
  *   undo(record)             how far one undo goes, as a function, or nothing
- *   acted(told, before), went(), refresh(), entered(), resized(), shut() */
+ *   acted(told, before), went(), refresh(), entered(), resized(), inset(), shut() */
 window.PlayModes = (() => {
   const coming = new Map();
   function bring(name) {

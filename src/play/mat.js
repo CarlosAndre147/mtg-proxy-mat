@@ -550,12 +550,14 @@ window.PlayMat = (() => {
   const layer = { close: () => void close(), isOpen: () => !!bar };
   const choose = () => (set ? edit() : file.click());
 
-  addEventListener("resize", () => {
+  // The cloth has another size: the window changed, or somebody sat on the other side.
+  function refit() {
     if (!PlayUI.isOpen()) return;
     fit();
     if (bar) sync();
     if (set) draw();
-  });
+  }
+  addEventListener("resize", refit);
 
   // A picture dropped or pasted on the table is for the cloth.
   const imageIn = (list) => [...(list || [])].find(({ type }) => type.startsWith("image/"));
@@ -588,6 +590,7 @@ window.PlayMat = (() => {
 
   return {
     show,
+    refit,
     choose,
     use,
     close,
