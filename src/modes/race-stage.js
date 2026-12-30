@@ -140,11 +140,11 @@ window.PlayRaceStage = (() => {
   function draw(foes, { ahead = null, whole = null, now = null, still = false } = {}) {
     foes.forEach((foe, n) => {
       const slip = slips[n],
-        next = ahead?.[n],
+        next = foe.out ? null : ahead?.[n],
         name = t("race.foe", { n: n + 1 }),
         hurt = !!next && next.life !== foe.life,
-        // One that is out has no less than nothing: the stroke would hide the sign.
-        text = changing(foe.out ? Math.max(0, foe.life) : foe.life, next?.life),
+        // What fells an opponent leaves nothing, not less than that.
+        text = changing(foe.out ? Math.max(0, foe.life) : foe.life, next && (next.out ? Math.max(0, next.life) : next.life)),
         said = [name, `${t("play.life")} ${text}`],
         marks = [];
       const add = (kind, value, to, words) => {
