@@ -204,7 +204,8 @@ window.PlayFight = (() => {
       inside = top <= 90 || column;
     el.classList.toggle("is-inside", inside);
     el.classList.toggle("is-column", column);
-    if (inside) el.textContent = own;
+    // Between the minus and the plus there is room for two short numbers and no more.
+    if (inside && own.length < 8) el.textContent = own;
     const half = el.offsetWidth / 2;
     el.style.left = Math.max(half + 2, left + width / 2) + "px";
     el.style.top = (inside ? top + (height + el.offsetHeight) / 2 : top - 4) + "px";
@@ -238,8 +239,11 @@ window.PlayFight = (() => {
   function life(left) {
     ahead.hidden = left == null;
     if (left == null) return;
+    const now = PlayUI.game.seats[0].life;
     ahead.textContent = "\u2192\u2009" + left;
-    atLife(ahead, PlayUI.game.seats[0].life + "\u2009\u2192\u2009" + left);
+    atLife(ahead, now + "\u2009\u2192\u2009" + left);
+    // In the place of the number, the number alone already says that nothing is lost.
+    ahead.hidden = left === now && ahead.classList.contains("is-inside");
   }
 
   const api = {

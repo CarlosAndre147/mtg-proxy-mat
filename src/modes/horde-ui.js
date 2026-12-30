@@ -215,7 +215,6 @@ window.PlayHordeUI = (() => {
     if (!here()) return;
     const now = game(),
       out = H.outcome(now);
-    S.name.textContent = waking(now) > 0 ? plural("horde.wakesIn", waking(now), { n: waking(now) }) : t("horde.name");
     if (out) {
       if (ended !== out) finish(out);
       return label();
@@ -252,7 +251,9 @@ window.PlayHordeUI = (() => {
   function label() {
     if (!here()) return;
     const now = game(),
-      short = wrong(now).length > 0;
+      short = wrong(now).length > 0,
+      left = ended ? 0 : waking(now);
+    write(S.name, left > 0 ? plural("horde.wakesIn", left, { n: left }) : t("horde.name"));
     const text = ended
       ? t("horde.again")
       : mode === "block"

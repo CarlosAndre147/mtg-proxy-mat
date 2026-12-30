@@ -82,11 +82,16 @@ window.PlayResult = (() => {
     return el;
   };
   // Two lines over the same turns, each against its own start. They are told apart by the
-  // stroke and by the name at the end of each one.
-  function chart(turns) {
-    const W = 320,
-      H = 120,
-      pad = { l: 4, r: 74, t: 10, b: 18 },
+  // stroke and by the name at the end of each one, which has its room whatever the language.
+  function chart(turns, W, H) {
+    const last = turns.at(-1),
+      names = Object.fromEntries(
+        ["cards", "life"].map((kind) => [kind, `${Math.max(0, last[kind])} ${t("horde.chart." + kind)}`]),
+      ),
+      pen = document.createElement("canvas").getContext("2d");
+    pen.font = "11.5px " + getComputedStyle(box).fontFamily;
+    const wide = Math.max(...Object.values(names).map((name) => pen.measureText(name).width)),
+      pad = { l: 4, r: Math.ceil(wide) + 8, t: 10, b: 18 },
       n = turns.length,
       top = {
         life: Math.max(1, ...turns.map((turn) => turn.life)),
@@ -99,19 +104,16 @@ window.PlayResult = (() => {
       el = svg("svg", { class: "mz-result-chart", viewBox: `0 0 ${W} ${H}`, role: "img" });
     el.setAttribute("aria-label", `${t("horde.chart.life")}, ${t("horde.chart.cards")}`);
     el.append(svg("line", { class: "is-rule", x1: pad.l, x2: W - pad.r, y1: H - pad.b, y2: H - pad.b }));
-    const last = turns[n - 1];
     let ends = { life: y("life", last.life), cards: y("cards", last.cards) };
     // The two names never sit on each other.
-    if (Math.abs(ends.life - ends.cards) < 13)
+    if (Math.abs(ends.life - ends.cards) < 15)
       ends =
         ends.life < ends.cards
-          ? { life: ends.cards - 13, cards: ends.cards }
-          : { life: ends.life, cards: ends.life - 13 };
+          ? { life: ends.cards - 15, cards: ends.cards }
+          : { life: ends.life, cards: ends.life - 15 };
     for (const kind of ["cards", "life"]) {
       el.append(svg("path", { class: "is-" + kind, d: line(kind) }));
-      el.append(
-        svg("text", { x: W - pad.r + 6, y: ends[kind] + 4 }, `${Math.max(0, last[kind])} ${t("horde.chart." + kind)}`),
-      );
+      el.append(svg("text", { x: W - pad.r + 6, y: ends[kind] + 4 }, names[kind]));
     }
     el.append(
       svg("text", { x: pad.l, y: H - 4 }, "1"),
@@ -152,11 +154,12 @@ window.PlayResult = (() => {
     buttons.append(go, more);
     words.append(told, buttons);
     box.append(words);
-    if (turns.length > 1) box.append(chart(turns));
-    // On a band that is low the words go side by side, so that the person's cards stay in sight.
-    box.classList.toggle("is-low", far.h < 170);
     const narrow = far.w < 700,
       wide = narrow ? far.w - 12 : Math.min(lane.w, 620);
+    // On a band that is low the words go side by side, so that the person's cards stay in sight.
+    // Where the width is short, the turn goes beside the title and what is told goes under both.
+    box.classList.toggle("is-low", far.h < 170 && wide >= 460);
+    box.classList.toggle("is-tight", wide < (far.h < 170 ? 620 : 460));
     Object.assign(box.style, {
       left: (narrow ? far.x + 6 : lane.x) + "px",
       top: far.y + (narrow ? 6 : (far.h - Math.min(far.h - 24, 210)) / 2) + "px",
@@ -164,6 +167,11 @@ window.PlayResult = (() => {
       minHeight: narrow ? "" : Math.min(far.h - 24, 210) + "px",
     });
     root.append(box);
+    // The chart takes what the words left, and stays out where that is too little to read.
+    if (turns.length < 2 || narrow || box.classList.contains("is-low")) return;
+    const style = getComputedStyle(box),
+      room = box.clientWidth - words.offsetWidth - parseFloat(style.paddingLeft) * 2 - parseFloat(style.columnGap);
+    if (room >= 200) box.append(chart(turns, Math.round(room), 120));
   }
   function close() {
     box?.remove();

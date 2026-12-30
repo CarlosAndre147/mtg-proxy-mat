@@ -1332,5 +1332,14 @@
   join();
   // A page with no language of its own was written in English.
   if (globalThis.document?.getElementById("play-mat") && !pageLang) applyI18n();
-  globalThis.document?.addEventListener("uilangchange", join);
+  // A language that arrives after the table was written without these words: they join it
+  // before anybody writes again, and what the page wrote is written once more.
+  globalThis.document?.addEventListener(
+    "uilangchange",
+    () => {
+      join();
+      applyI18n();
+    },
+    true,
+  );
 }

@@ -124,7 +124,7 @@
       "horde.oneMore": "Noch ein Blocker fehlt",
       "horde.damage": "Schaden",
       "horde.attack": "Angreifen",
-      "horde.again": "Noch einmal spielen",
+      "horde.again": "Noch einmal",
       "horde.otherLevel": "Andere Stufe",
       "horde.pace": "Tempo",
       "horde.pace.plain": "Normal",
@@ -375,10 +375,10 @@
       "horde.pass": "Передать ход",
       "horde.continue": "Дальше",
       "horde.pause": "Пауза",
-      "horde.block": "Блокировать",
-      "horde.noBlock": "Не блокировать",
+      "horde.block": "Блок",
+      "horde.noBlock": "Без блока",
       "horde.oneMore": "Нужен ещё один",
-      "horde.damage": "Повреждения",
+      "horde.damage": "Урон",
       "horde.attack": "Атаковать",
       "horde.again": "Сыграть ещё раз",
       "horde.otherLevel": "Другой уровень",
@@ -431,5 +431,6 @@
     }
   };
   join();
-  globalThis.document?.addEventListener("uilangchange", join);
+  // Before anybody writes again in the new language.
+  globalThis.document?.addEventListener("uilangchange", join, true);
 }
