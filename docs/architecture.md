@@ -99,7 +99,20 @@ A zombie deck that plays itself.
 | `src/modes/scene.js` | The mat and its print, which get lighter as its library runs out and darker as its attack grows |
 | `src/modes/horde-setup.js`, `result.js` | Choosing the level, and how the game ended. The best turn of each deck on each level stays in the browser |
 
-The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. The backs of the cards, the person's and the horde's, are drawn by `node scripts/card-backs.mjs`. `race.js`, `ghost.js` and what they use are the rules of two other ways to play, tested and with no screen yet, so no page loads them.
+The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. The backs of the cards, the person's and the horde's, are drawn by `node scripts/card-backs.mjs`. `race.js` and what it uses are the rules of another way to play.
+
+### The ghost
+
+Opponents nobody sees, who counter a spell, kill a creature or sweep the table now and then, with real cards. It goes with any way of playing.
+
+| File | Its part |
+| --- | --- |
+| `src/play/ghost.js`, `ghost-cards.js`, `ghost-odds.js` | The rules. What it does is a question kept in `ghost.asks`, and the next turn takes yes for an answer |
+| `src/modes/ghost-ui.js` | Its card on the table, what it hits, the two answers and the attack beside the life |
+| `src/modes/ghost-place.js` | Where the card lies: off its targets and over as little of the rest as there is a way to |
+| `src/modes/ghost-setup.js` | Its rows in the sheet and the last choice, which come with `play-modes`; the rest comes when it is turned on |
+
+What the person changes in a question before answering is not in the game until they answer or go to the next turn. The card keeps away from any element with `data-keep-clear`, and on a screen held upright the attack goes under the one with `data-under-bar`.
 
 ### The pages that lead to it
 

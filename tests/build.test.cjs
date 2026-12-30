@@ -65,9 +65,19 @@ test("the horde and its cards come only when somebody asks for it", options, () 
   assert.ok(fs.readFileSync(path.join(out, js), "utf8").includes("window.PlayHordeUI"));
   for (const [, name] of outside.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))"/g)) {
     const text = fs.readFileSync(path.join(out, name), "utf8");
-    assert.ok(!text.includes("window.PlayHordeUI") && !text.includes("img/modes/"), name);
+    assert.ok(!/window\.PlayHordeUI\s*=[^=]/.test(text) && !text.includes("img/modes/"), name);
   }
   assert.equal(JSON.parse(fs.readFileSync(path.join(out, "data/horde-zombies.json"), "utf8")).length, 33);
+});
+
+test("the ghost comes only when somebody turns it on", options, () => {
+  const out = builtSite();
+  const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
+  const [template, later] = html.match(/<template data-later="play-ghost">([\s\S]*?)<\/template>/);
+  const [, js] = later.match(/<script defer src="(play-ghost\.[0-9a-f]{10}\.js)"><\/script>/),
+    [, css] = later.match(/<link rel="stylesheet" href="(play-ghost\.[0-9a-f]{10}\.css)">/);
+  assert.ok(!html.replace(template, "").includes(js) && !html.replace(template, "").includes(css));
+  assert.ok(fs.readFileSync(path.join(out, js), "utf8").includes("PlayGhostPlace"));
 });
 
 test("strictness is kept and lazy vendor addresses get the hashed name", options, () => {
