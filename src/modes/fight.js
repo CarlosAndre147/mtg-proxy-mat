@@ -188,6 +188,21 @@ window.PlayFight = (() => {
   }
   // What a blow took is written beside the number for a moment. How the number itself
   // answers is the table's.
+  // In a bar, the place right after the number of the life and its two buttons, when what
+  // comes next leaves room for something this wide.
+  function afterLife(wide) {
+    const now = document.getElementById("play-life-now"),
+      group = now.parentElement.getBoundingClientRect(),
+      box = now.getBoundingClientRect();
+    if (box.top > 90) return null;
+    let next = innerWidth;
+    for (const other of root.querySelectorAll("button")) {
+      const each = other.getBoundingClientRect();
+      if (each.width && each.top < group.bottom && each.bottom > group.top && each.left >= group.right - 1)
+        next = Math.min(next, each.left);
+    }
+    return next - group.right >= wide + 8 ? { x: group.right + 4 + wide / 2, y: box.top + box.height / 2 } : null;
+  }
   function hit(el, n) {
     const { left, top, width, height } = el.getBoundingClientRect(),
       lost = document.createElement("b");
@@ -196,6 +211,8 @@ window.PlayFight = (() => {
     lost.style.left = left + width / 2 + "px";
     lost.style.top = (top > 90 ? top - 4 : top + height + 26) + "px";
     root.append(lost);
+    const beside = el.id === "play-life-now" && (lost.classList.add("is-beside"), afterLife(lost.offsetWidth));
+    if (beside) Object.assign(lost.style, { left: beside.x + "px", top: beside.y + lost.offsetHeight / 2 + "px" });
     const run = lost.animate(
       F.isCalm()
         ? [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
@@ -215,12 +232,24 @@ window.PlayFight = (() => {
     if (left == null) return;
     const { left: x, top: y, width, height } = document.getElementById("play-life-now").getBoundingClientRect();
     ahead.textContent = "\u2192\u2009" + left;
-    // Over the number where there is room. In the bar of a phone, or between the two
-    // buttons of a column, there is none: it goes on the first corner of the other mat.
+    // Over the number where there is room. In the bar of a phone it is written right after
+    // the number and its two buttons, as the end of the same line, when what comes next in
+    // the bar leaves room; if not, and between the two buttons of a column, it goes on the
+    // first corner of the other mat.
     const group = document.getElementById("play-life-now").parentElement.getBoundingClientRect(),
-      far = (y <= 90 || group.height > group.width) && PlayStage.boxes()?.far;
-    ahead.style.left = (far ? Math.max(far.x + 14 + ahead.offsetWidth / 2, x + width / 2) : x + width / 2) + "px";
-    ahead.style.top = (far ? far.y + 14 + ahead.offsetHeight : y - 4) + "px";
+      inBar = y <= 90;
+    ahead.classList.toggle("is-beside", inBar);
+    const wide = ahead.offsetWidth,
+      tall = ahead.offsetHeight;
+    const beside = inBar && afterLife(wide);
+    if (beside) {
+      ahead.style.left = beside.x + "px";
+      ahead.style.top = beside.y + tall / 2 + "px";
+      return;
+    }
+    const far = (inBar || group.height > group.width) && PlayStage.boxes()?.far;
+    ahead.style.left = (far ? Math.max(far.x + 14 + wide / 2, x + width / 2) : x + width / 2) + "px";
+    ahead.style.top = (far ? far.y + 14 + tall : y - 4) + "px";
   }
 
   const api = {
