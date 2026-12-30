@@ -70,6 +70,8 @@ window.PlayStage = (() => {
     on = to;
     cloth.style.top = field.style.top = "";
     root.classList.toggle("has-far", on);
+    // Its two places leave the table with it.
+    layer.hidden = !on;
     if (!on) {
       delete root.dataset.lanes;
       boxes = null;
