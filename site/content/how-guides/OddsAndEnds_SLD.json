@@ -1,0 +1,17 @@
+{
+  "id": "OddsAndEnds_SLD",
+  "en": [
+    "[[Yennett, Cryptic Sovereign]] reveals the top card of your library whenever she attacks. If its mana value is odd you may cast it without paying, and if you don't cast it you draw it. The deck is about knowing what is on top before she attacks, and most of its expensive spells cost seven or nine mana.",
+    "Yennett costs five in three colors and was out by turn five in about eight of ten simulated starts. Keep three lands and, if you can, a card that arranges your library: [[Sensei's Divining Top]], [[Ponder]], [[Brainstorm]] or [[Soothsaying]]. Brainstorm also puts a seven-mana card from your hand back on top for her.",
+    "She has flying, menace and vigilance, so she attacks without tapping and is hard to block. [[Reconnaissance]] removes her from combat for no mana after the reveal, if a block would kill her. [[Vega, the Watcher]] draws a card whenever you cast a spell from anywhere other than your hand, which Yennett's free spells are.",
+    "[[Void Winnower]] stops your opponents from casting spells with even mana values, [[Toxrill, the Corrosive]] puts a slime counter on every creature you don't control at each end step, each one worth -1/-1. [[Approach of the Second Sun]] wins only when you cast it from your hand after another Approach was cast this game. Yennett can only supply the first cast.",
+    "With no way to look at the top card, each attack is a guess, and while Yennett is off the battlefield you go without her free spells."
+  ],
+  "pt": [
+    "[[Yennett, Cryptic Sovereign]] revela a carta do topo do seu grimório sempre que ataca. Se o valor de mana for ímpar você pode conjurá-la sem pagar, e se não conjurar você compra a carta. O deck gira em torno de saber o que está no topo antes de ela atacar, e a maioria das mágicas caras dele custa sete ou nove manas.",
+    "Yennett custa cinco em três cores e estava em campo até o turno cinco em cerca de oito de cada dez começos simulados. Fique com três terrenos e, se der, uma carta que arrume o grimório: [[Sensei's Divining Top]], [[Ponder]], [[Brainstorm]] ou [[Soothsaying]]. Brainstorm ainda devolve ao topo uma carta de sete manas da sua mão para ela.",
+    "Ela tem voar, ameaçar e vigilância, então ataca sem virar e é difícil de bloquear. [[Reconnaissance]] a tira do combate sem custo de mana depois da revelação, se um bloqueio fosse matá-la. [[Vega, the Watcher]] compra uma carta sempre que você conjura uma mágica de qualquer lugar que não seja a mão, e as mágicas grátis de Yennett são isso.",
+    "[[Void Winnower]] impede os oponentes de conjurar mágicas com valor de mana par, [[Toxrill, the Corrosive]] põe um marcador de gosma em cada criatura que você não controla em toda etapa final, cada um valendo -1/-1. [[Approach of the Second Sun]] só ganha quando você a conjura da mão depois de outra Approach ter sido conjurada na partida. Yennett só pode dar a primeira conjuração.",
+    "Sem um jeito de olhar a carta do topo, cada ataque é um chute, e enquanto Yennett está fora do campo você fica sem as mágicas grátis dela."
+  ]
+}

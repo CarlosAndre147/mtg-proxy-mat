@@ -14,6 +14,7 @@ const preconPages = require("./precons.cjs"),
   { FIRST_SCREEN } = preconPages;
 const preconLists = require("./precon-lists.cjs");
 const deckPage = require("./decks.cjs");
+const how = require("./how.cjs");
 const { wordsFor } = require("./deck-view.cjs");
 const { plain } = require("../src/core/deck-math.js");
 const { MODES } = require("../src/core/precon-modes.js");
@@ -722,7 +723,8 @@ function deckMarkdown(pages, d, { line, description, groups }) {
   const lists = groups
     .map(([heading, cards]) => `## ${heading}\n\n${cards.map((c) => `- ${c.qty} ${c.name} (${c.set.toUpperCase()}) ${c.cn}`).join("\n")}\n`)
     .join("\n");
-  return `# ${d.name} precon decklist\n\n${line} ${d.total} cards, led by ${commanderNames("en")(d)}. [Print it as proxies](${SITE}/#precon=${encodeURIComponent(d.fileName)}) or see it at ${abs("en", `/precons/${d.slug}`)}\n\n${also}${[description.does, description.plays].filter(Boolean).join(" ")}\n\nThemes: ${d.themes.map((k) => pages.themeName("en", k, d)).join(", ")}\n\n${lists}`;
+  const guide = how.markdown("en", d.fileName);
+  return `# ${d.name} precon decklist\n\n${line} ${d.total} cards, led by ${commanderNames("en")(d)}. [Print it as proxies](${SITE}/#precon=${encodeURIComponent(d.fileName)}) or see it at ${abs("en", `/precons/${d.slug}`)}\n\n${also}${[description.does, description.plays].filter(Boolean).join(" ")}\n\nThemes: ${d.themes.map((k) => pages.themeName("en", k, d)).join(", ")}\n\n${guide && `${guide}\n\n`}${lists}`;
 }
 
 const longDate = (lang, iso) => {

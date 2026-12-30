@@ -1,0 +1,17 @@
+{
+  "id": "KeenEngineering_FDC",
+  "en": [
+    "[[Sai, Master Thopterist]] makes a 1/1 flying Thopter whenever you cast an artifact spell, and about forty cards in the list are artifacts. The deck fills the sky with Thopters, makes them bigger and uses the number of artifacts itself as a weapon.",
+    "Sai costs three and was out by turn three in about two of three simulated starts, and by turn four almost always. He rewards casting only, so an artifact cast before him makes no Thopter, and neither does an artifact that [[Master Transmuter]] puts onto the battlefield. Keep three lands and a couple of cheap artifacts. [[Etherium Sculptor]] and [[Foundry Inspector]] make every artifact spell cost one less.",
+    "For cards, [[Vedalken Archmage]] draws one for each artifact spell you cast, and Sai trades two artifacts you can spare for a card at the cost of two mana. [[Thoughtcast]], [[Thought Monitor]] and [[Broodstar]] have affinity for artifacts, so each costs one less for every artifact you control, Thopters included.",
+    "[[Chief of the Foundry]] and [[Master of Etherium]] give your other artifact creatures +1/+1, [[Steel Overseer]] taps to put a +1/+1 counter on each of them, and [[Forsaken Monument]] gives colorless creatures +2/+2. Master of Etherium, [[Darksteel Juggernaut]] and Broodstar are each as big as the number of artifacts you control.",
+    "Your own [[Nevinyrral's Disk]] destroys every artifact, creature and enchantment, yours too. [[All Is Dust]] is kinder to you: it removes only permanents that have a color, which spares the Thopters and costs you Sai and your blue artifact creatures."
+  ],
+  "pt": [
+    "[[Sai, Master Thopterist]] cria um Tóptero 1/1 com voar sempre que você conjura uma mágica de artefato, e cerca de quarenta cartas da lista são artefatos. O deck enche o céu de Tópteros, aumenta o tamanho deles e usa o próprio número de artefatos como arma.",
+    "Sai custa três e estava em campo até o turno três em cerca de dois de cada três começos simulados, e até o turno quatro quase sempre. Ele só recompensa conjurar, então um artefato conjurado antes dele não cria Tóptero, e um artefato que [[Master Transmuter]] coloca no campo também não. Fique com três terrenos e um par de artefatos baratos. [[Etherium Sculptor]] e [[Foundry Inspector]] fazem toda mágica de artefato custar um a menos.",
+    "Para cartas, [[Vedalken Archmage]] compra uma a cada mágica de artefato que você conjura, e Sai troca dois artefatos que não fazem falta por uma carta ao custo de dois manas. [[Thoughtcast]], [[Thought Monitor]] e [[Broodstar]] têm afinidade com artefatos, então cada um custa um a menos por artefato que você controla, Tópteros inclusive.",
+    "[[Chief of the Foundry]] e [[Master of Etherium]] dão +1/+1 às suas outras criaturas artefato, [[Steel Overseer]] vira para pôr um marcador +1/+1 em cada uma delas, e [[Forsaken Monument]] dá +2/+2 às criaturas incolores. Master of Etherium, [[Darksteel Juggernaut]] e Broodstar têm cada um o tamanho do número de artefatos que você controla.",
+    "O seu próprio [[Nevinyrral's Disk]] destrói todo artefato, criatura e encantamento, os seus também. [[All Is Dust]] é mais gentil com você: remove só permanentes que têm cor, o que poupa os Tópteros e custa a você Sai e as suas criaturas artefato azuis."
+  ]
+}
