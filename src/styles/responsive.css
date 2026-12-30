@@ -281,11 +281,16 @@
     gap: 0 6px;
     margin: 0;
     padding: 4px 4px 0 12px;
+    /* A band of its own, from side to side: on the color of the mat the places to
+     * go would run into the decks right under them. The scale stays on the mat. */
+    border-bottom: 18px solid transparent;
+    background: var(--mat-deep) padding-box;
   }
   .app-actions > :not(.icon-button, .lang-pick, .account-enter) {
     display: none;
   }
   .mat-scale {
+    bottom: -17px;
     left: 6px;
   }
   .workspace,
@@ -388,6 +393,17 @@
     min-height: 56px;
     padding-inline: 14px;
     white-space: nowrap;
+  }
+  /* The name of a single deck needs the width more than the button beside it. */
+  .deck-sidebar:has(.session-deck:only-child) .sidebar-adds button {
+    width: min-content;
+    text-align: left;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .session-deck:only-child:not(.is-excluded) {
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    column-gap: 9px;
   }
   .review-workspace {
     flex: 1;
@@ -576,8 +592,9 @@
   }
   .app-header {
     gap: 14px;
-    margin: 0 10px;
-    padding-top: 4px;
+    margin: 0;
+    padding: 4px 10px 0;
+    background: var(--mat-deep);
   }
   .mat-scale {
     display: none;
