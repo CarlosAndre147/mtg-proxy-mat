@@ -107,3 +107,35 @@ test("the stitches of a thread that is still are whole", () => {
   }
   assert.equal(Thread.stitches(9, 10, 7).dash, 9);
 });
+
+test("to a mat at the side it goes along the row, in a lane of its own, and in by the side of the slip", () => {
+  const cards = [0, 1, 2, 3, 4, 5].map((i) => ({ key: "c" + i, x: 150 + i * 88, y: 85, w: 78 })),
+    slip = (n) => ({ key: String(n), x: 686, y: 78 + n * 86, w: 66, h: 81, bite: 0, lane: { n, of: 3 } }),
+    run = (from, n) => Thread.join(cards[from], slip(n), { past: cards.filter((_, i) => i !== from), across: true }),
+    points = (way) => way.cubics.flat();
+  for (const from of [0, 2, 4])
+    for (const n of [0, 1, 2]) {
+      const way = run(from, n);
+      assert.ok(points(way).every(({ y }) => y > 4), "it stays on the screen");
+      assert.ok(Math.abs(way.tip.x - (686 - 33)) < 0.01 && Math.abs(way.tip.y - slip(n).y) < 0.01, "it stops at the edge of the slip");
+      assert.equal(way.turn, 0);
+      // The part along the row passes over none of the cards.
+      const [start, end] = [way.cubics[1][0], way.cubics[1][3]];
+      assert.equal(start.y, end.y);
+      assert.ok(cards.every((card) => Math.abs(start.y - card.y) > (card.w * 88) / 63 / 2));
+    }
+  const ys = [1, 2].map((n) => run(1, n).cubics[1][0].y);
+  assert.ok(Math.abs(ys[0] - ys[1]) >= 8, "two of them do not lie on each other");
+});
+
+test("between two rows that are close the lanes share the room there is", () => {
+  const row = (y) => [0, 1, 2, 3, 4, 5, 6].map((i) => ({ key: y + "-" + i, x: 138 + i * 75, y, w: 68 })),
+    cards = [...row(60), ...row(166)],
+    ys = [0, 1, 2].map((n) => {
+      const to = { key: String(n), x: 686, y: 78 + n * 86, w: 66, h: 81, bite: 0, lane: { n, of: 3 } },
+        way = Thread.join(cards[1], to, { past: cards.filter((_, i) => i !== 1), across: true });
+      for (const each of cards) if (each !== cards[1]) assert.equal(over(way, each).length, 0, `${n} over ${each.key}`);
+      return way.cubics[1][0].y;
+    });
+  assert.ok(ys[0] < ys[1] && ys[1] < ys[2]);
+});

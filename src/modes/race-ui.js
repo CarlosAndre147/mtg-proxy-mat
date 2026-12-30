@@ -104,8 +104,6 @@ window.PlayRaceUI = (() => {
     S.draw(foesNow(), { ahead, whole, now: attack ? current : null, still });
     if (!attack) return;
     X.show({ forward: [...attack.keys()], right: S.boxes().shape === "lying" });
-    // The ones that go at somebody else are told from those that go at the one of now.
-    for (const [id, item] of T.items) item.el.classList.toggle("mr-other", attack.has(id) && attack.get(id) !== current);
   }
 
   /* ---- The attack ---- */
@@ -119,7 +117,15 @@ window.PlayRaceUI = (() => {
   }
   const can = (id) => may.has(id),
     able = (id) => ready.has(id),
-    targets = () => alive().map((n) => ({ key: String(n), el: S.slips()[n].el, box: S.boxOf(n) }));
+    // On a slip that stands at the side the numbers begin where the point of a thread would lie.
+    targets = () =>
+      alive().map((n, i, all) => ({
+        key: String(n),
+        el: S.slips()[n].el,
+        box: S.boxOf(n),
+        lane: { n: i, of: all.length },
+        bite: S.boxes().shape === "lying" ? 0 : undefined,
+      }));
   const fight = {
     can,
     able,
@@ -153,7 +159,6 @@ window.PlayRaceUI = (() => {
     if (!attack) return;
     attack = null;
     PlayUI.fight(false);
-    for (const { el } of T.items.values()) el.classList.remove("mr-other");
     X.close();
     if (PlayNote.kind() === "race-size") PlayNote.close();
     if (here()) (draw(), label());
@@ -423,6 +428,7 @@ window.PlayRaceUI = (() => {
         : [],
     main: touch,
     tap: touch,
+    aims: (id, x, y) => here() && X.aims(id, x, y),
     dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) : null),
     dropEnd: () => X.dropEnd(),
     step,

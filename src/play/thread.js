@@ -135,7 +135,7 @@
     const own = { cubics, tip: { x: tip.x, y: tip.y }, turn: Math.atan2(into.y, into.x) },
       boxes = past.map(around),
       covers = under(own, boxes);
-    return covers < FREE ? own : elsewhere(from, to, { long, bite: Math.min(over, bite), boxes, best: own, least: covers });
+    return covers < FREE ? own : (across ? beside : elsewhere)(from, to, { long, bite: Math.min(over, bite), boxes, best: own, least: covers });
   }
   // How much of a way lies over some boxes, in px.
   const FREE = 8;
@@ -173,6 +173,46 @@
           cost = under(way, boxes) * 4 + under(way, ends) * 6 + length(way);
         if (cost < price - 1) ((best = way), (price = cost));
       }
+    return best;
+  }
+  /* To a mat that lies at the side, past the rest of its row: out of the card by its foot or its
+   * head, along the row, and in by the side of what it goes at. Each of those has a `lane` of its
+   * own, { n, of }, so that two threads that go at different ones do not lie on each other, and
+   * between two rows that are close the lanes share the room there is. */
+  const LANE = { first: 7, each: 8 };
+  function beside(from, to, { long, bite, boxes, best, least }) {
+    const own = around(from),
+      way = { x: Math.sign(to.x - from.x) || 1, y: 0 },
+      end = side(to, { x: -way.x, y: 0 }),
+      tip = along(end, way, long * bite),
+      base = along(tip, way, -long),
+      row = [own, ...boxes.filter((box) => box.y < own.y + own.h - 4 && box.y + box.h > own.y + 4 && (box.x - own.x) * way.x >= 0)],
+      last = way.x > 0 ? Math.max(...row.map((box) => box.x + box.w)) : Math.min(...row.map((box) => box.x)),
+      [left, right] = [Math.min(own.x, last), Math.max(own.x + own.w, last)],
+      { n = 0, of = 1 } = to.lane || {};
+    let price = least * 4 + length(best);
+    for (const down of [1, -1]) {
+      const far = (box) => (down > 0 ? box.y + box.h : -box.y), // the side of a box that is passed last
+        edge = Math.max(...row.map(far)),
+        room = Math.min(
+          ...boxes
+            .filter((box) => !row.includes(box) && box.x < right && box.x + box.w > left && far(box) > edge)
+            .map((box) => far(box) - box.h - edge),
+        ),
+        off = Math.min(LANE.first + LANE.each * n, (Math.max(0, room) * (n + 1)) / (of + 1)),
+        y = (edge + off) * down,
+        a = side(from, { x: 0, y: down }),
+        turn = { x: a.x + way.x * Math.abs(y - a.y), y },
+        out = { x: last, y };
+      if (y < CLEAR || (out.x - turn.x) * way.x < 1 || (base.x - out.x) * way.x < CLEAR) continue;
+      const one = {
+          cubics: [curve(a, turn, a.out, way), curve(turn, out, way, way), curve(out, base, way, way)],
+          tip: { x: tip.x, y: tip.y },
+          turn: Math.atan2(0, way.x),
+        },
+        cost = under(one, boxes) * 4 + length(one);
+      if (cost < price - 1) ((best = one), (price = cost));
+    }
     return best;
   }
   // From a card to where the pointer is, or nothing while it is over the card itself.

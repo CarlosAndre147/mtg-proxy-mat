@@ -145,16 +145,31 @@
   height: 3px;
   background: linear-gradient(var(--ink) 0 0) 0 0 / var(--struck) 100% no-repeat;
 }
-/* The one the next creature goes at, and the ones it could go at. */
-.mr-foe:is(.is-now, .is-target, .is-aimed, .is-open)::after,
+/* The ones a creature could go at are basted around, and the one it goes at has the whole
+ * thread, as the cards of the horde (play-links.css). Yellow is only for the keys. */
+.mr-foe.is-open::after {
+  content: "";
+  position: absolute;
+  inset: -6.5px;
+  border: 10px solid transparent;
+  border-image: url("/img/play-stitch.svg?inline") 20 round;
+  pointer-events: none;
+}
+.mr-foe:is(.is-now, .is-target, .is-aimed)::after,
 .play .mr-foe .mr-life:focus-visible::after {
   content: "";
   position: absolute;
   inset: -4px;
-  border: 2.5px solid var(--yellow);
+  border: 3px solid var(--thread);
+  border-image: none;
   border-radius: 4px;
-  box-shadow: 0 0 0 1px rgb(8 12 14 / 0.75);
+  box-shadow:
+    0 0 0 1.2px var(--thread-edge),
+    inset 0 0 0 1.2px var(--thread-edge);
   pointer-events: none;
+}
+.play .mr-foe .mr-life:focus-visible::after {
+  border-color: var(--yellow);
 }
 .play .mr-foe button:focus-visible {
   outline-color: var(--ink);
@@ -168,9 +183,6 @@
 .mr-stage:not([hidden]) ~ .play-stage .play-card.is-current:hover::after {
   inset: calc(-3px / var(--s, 1));
   border: calc(2.5px / var(--s, 1)) solid var(--yellow);
-}
-.play-card.mr-other::after {
-  border-color: var(--printed) !important;
 }
 .play .mr-best {
   position: absolute;

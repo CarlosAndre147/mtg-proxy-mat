@@ -8,7 +8,8 @@
  * A fight is { can(id), targets() -> [{ key, el, box, aim }], fits(id, key), at(id) -> key,
  * send(id, key), back(id), ties() }. A thread ties each creature to what it was sent at
  * (play/links.js) when there is more than one thing to go at, and goes to `aim`, a box, when
- * that is only a part of what takes the creature. A fight may say by itself who is tied to whom,
+ * that is only a part of what takes the creature. `bite` and `lane` are for the thread
+ * (play/thread.js). A fight may say by itself who is tied to whom,
  * as [{ id, to }] with the place of the other one. `starts` has, for each way of
  * playing, a function that gives the same for when none is open: a drag may start one. */
 window.PlayFight = (() => {
@@ -36,9 +37,9 @@ window.PlayFight = (() => {
   const starting = () => api.starts.map((start) => start()).find(Boolean) || null;
   const inField = (id) => T.zoneOf(id) === "battlefield";
   const inside = (box, x, y) => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
-  const middle = ({ key, aim, box, bite }) => {
+  const middle = ({ key, aim, box, bite, lane }) => {
     const { x, y, w, h } = aim || box;
-    return { key, x: x + w / 2, y: y + h / 2, w, h, bite };
+    return { key, x: x + w / 2, y: y + h / 2, w, h, bite, lane };
   };
   // Where a creature is seen: one that stepped forward is a little out of its place.
   const standing = (id) => () => {
@@ -108,6 +109,7 @@ window.PlayFight = (() => {
         to,
         loose: shown.short.includes(to.key),
         soft: crossed && (kept.size ? !kept.has(to.key) : wide.size > MANY),
+        across: aside,
       })),
       { time: F.ms(PlayLinks.TIME.shift) },
     );
@@ -117,7 +119,7 @@ window.PlayFight = (() => {
     if (!it || (picked == null && aimed == null)) return void PlayLinks.aim(null);
     if (picked != null) {
       const target = under(it, picked, x, y);
-      return void PlayLinks.aim({ from: [standing(picked)()], to: target ? middle(target) : { x, y } });
+      return void PlayLinks.aim({ from: [standing(picked)()], to: target ? middle(target) : { x, y }, across: aside });
     }
     PlayLinks.aim(null);
   }
@@ -365,7 +367,7 @@ window.PlayFight = (() => {
     // With the keys the thread goes to the card that has the focus.
     const target = picked != null && it.targets().find(({ key }) => key === horde && it.fits(picked, key));
     if (target && e.target.matches(":focus-visible"))
-      PlayLinks.aim({ from: [standing(picked)()], to: middle(target) });
+      PlayLinks.aim({ from: [standing(picked)()], to: middle(target), across: aside });
   });
 
   const api = {
