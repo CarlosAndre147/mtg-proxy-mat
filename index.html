@@ -2431,6 +2431,16 @@
       <script src="src/modes/horde-ui.js"></script>
       <script src="src/modes/setup.js"></script>
     </template>
+    <!-- The opponent nobody sees, with any of the ways to play. -->
+    <template data-later="play-ghost">
+      <link rel="stylesheet" href="src/styles/play-ghost.css" />
+      <script src="src/i18n/ghost-i18n.js"></script>
+      <script src="src/play/ghost-odds.js"></script>
+      <script src="src/play/ghost-cards.js"></script>
+      <script src="src/play/ghost.js"></script>
+      <script src="src/modes/ghost-place.js"></script>
+      <script src="src/modes/ghost-ui.js"></script>
+    </template>
     <script>
       if (/^#play\b/.test(location.hash))
         document.write(document.querySelector('[data-later="play"]').innerHTML);

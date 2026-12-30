@@ -171,7 +171,7 @@ window.PlayLog = (() => {
     isOpen: () => !!panel,
     has,
     tell(lines) {
-      theirs = lines;
+      theirs = { ...theirs, ...lines };
       of = null;
     },
   };

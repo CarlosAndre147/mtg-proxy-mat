@@ -217,6 +217,7 @@ window.PlayKeys = (() => {
       return id && PlayCardMenu.open(id, null, true);
     }
     if (PlayUI.game.step === "opening") return;
+    if (!e.repeat && PlayModes.key?.(e.key.toLowerCase())) return e.preventDefault();
     const key = e.key.length === 1 ? (e.shiftKey ? e.key : e.key.toLowerCase()) : e.key,
       run = CARD[key] || CARD[key.toLowerCase()];
     if (TABLE[key]) {
