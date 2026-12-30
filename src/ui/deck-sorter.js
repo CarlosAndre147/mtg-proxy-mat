@@ -86,7 +86,10 @@ window.DeckSorter = (() => {
     const { places, from, strip, rows, row } = held,
       box = pane.getBoundingClientRect(),
       [near, far] = strip ? [box.left, box.right] : [box.top, box.bottom],
-      push = Math.min(1, Math.max(0, (near + EDGE - held.at) / EDGE)) - Math.min(1, Math.max(0, (held.at - far + EDGE) / EDGE));
+      // Only towards where the box is being taken: many are picked up by an end already.
+      into = held.at - held.begin,
+      pull = (depth) => Math.min(1, Math.max(0, depth / EDGE)),
+      push = into < -SLIP ? pull(near + EDGE - held.at) : into > SLIP ? -pull(held.at - far + EDGE) : 0;
     if (push) pane.scrollBy({ [strip ? "left" : "top"]: -push * 12, behavior: "instant" });
     const wanted = held.at - held.begin + scrolled(strip) - held.scroll,
       least = wayTo(places, from, 0),
