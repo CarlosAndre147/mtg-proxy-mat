@@ -43,6 +43,7 @@ window.PlayGroup = (() => {
     const n = chosen.size,
       field = zone === "battlefield";
     root.classList.toggle("has-group", n > 0);
+    bar.classList.toggle("is-field", field);
     bar.hidden = !n;
     if (!n) return;
     count.textContent = plural("play.chosen", n, { n });
@@ -67,9 +68,9 @@ window.PlayGroup = (() => {
     if (!what || !id) return;
     if (what === "tap") PlayMoves.tap(id);
     else if (what === "count") PlayMoves.count(id, "+1/+1", 1);
-    else if (what === "move") {
+    else if (what === "move" || what === "more") {
       const { left: x, top: y, width: w, height: h } = e.target.closest("button").getBoundingClientRect();
-      PlayCardMenu.open(id, { x, y, w, h, under: true }, e.detail === 0, true);
+      PlayCardMenu.open(id, { x, y, w, h, under: true }, e.detail === 0, what === "move");
     } else clear();
   });
   document.addEventListener("uilangchange", () => chosen.size && render());

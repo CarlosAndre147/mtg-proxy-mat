@@ -9,6 +9,7 @@ window.PlayPiles = (() => {
   let panel = null,
     zone = null,
     seen = null, // the cards that are being looked at, when they are not the whole zone
+    sought = null, // the one of them that was being looked for, shown first
     query = "",
     mix = true,
     before = null;
@@ -21,7 +22,11 @@ window.PlayPiles = (() => {
   function idsNow() {
     const all = seat().zones[zone];
     // Those sent to the bottom are no longer among the first.
-    if (seen) return all.slice(0, seen.length).filter((id) => seen.includes(id));
+    if (seen)
+      return all
+        .slice(0, seen.length)
+        .filter((id) => seen.includes(id))
+        .sort((a, b) => (b === sought) - (a === sought));
     if (zone !== "library") return [...all].reverse();
     // Its order is not to be learned by searching: by type, then by name.
     const sort = (id) => {
@@ -43,11 +48,12 @@ window.PlayPiles = (() => {
       );
   }
 
-  function open(which, { ids = null } = {}) {
+  function open(which, { ids = null, first = null } = {}) {
     if (panel) close({ quiet: true });
     PlayLog.close({ quiet: true });
     zone = which;
     seen = ids;
+    sought = first;
     query = "";
     mix = true;
     before = document.activeElement;
@@ -86,6 +92,20 @@ window.PlayPiles = (() => {
       row.append(box, make("span", "", t("play.mixAfter")));
       panel.append(row);
     }
+    if (seen) {
+      const row = make("div", "play-panel-foot is-rest");
+      for (const [text, to] of [
+        [t("play.restBottom"), "bottom"],
+        [t("play.restGraveyard"), "graveyard"],
+      ]) {
+        const button = make("button", "", text);
+        button.type = "button";
+        // What is left of them, in an order nobody knows.
+        button.addEventListener("click", () => PlayUI.act({ type: "arrange", [to]: idsNow(), mixed: true }));
+        row.append(button);
+      }
+      panel.append(row);
+    }
     root.append(panel);
     root.classList.add("has-panel");
     render();
@@ -101,7 +121,7 @@ window.PlayPiles = (() => {
     if (matchMedia("(pointer: fine)").matches) panel.querySelector("input[type=search]")?.focus();
     BackStep.opened(layer);
   }
-  const look = (n) => open("library", { ids: seat().zones.library.slice(0, n) });
+  const look = (n, first) => open("library", { ids: seat().zones.library.slice(0, n), first });
 
   const tiles = new Map();
   function tile(id) {
