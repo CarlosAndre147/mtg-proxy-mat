@@ -153,7 +153,7 @@ window.PlaySideMenus = (() => {
           const b = document.createElement("button");
           b.type = "button";
           b.textContent = t("play.phase." + to);
-          if (now().phase === to) b.setAttribute("aria-current", "step");
+          if (PlayUI.phase === to) b.setAttribute("aria-current", "step");
           b.addEventListener("click", () => {
             PlayMenu.close();
             act({ type: "phase", to });
