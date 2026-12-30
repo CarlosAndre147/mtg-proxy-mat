@@ -179,7 +179,7 @@ window.CardViews = (() => {
 
   /* ---- The four views ---- */
 
-  const listOf = (className, entries) => el("ul", className, ...entries.map(nodeOf));
+  const listOf = (className, entries) => el("ul", className, ...entries.map((one) => nodeOf(one)));
 
   // Names in columns, or the rules in a grid.
   const written = (groups, className) =>
