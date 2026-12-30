@@ -415,6 +415,8 @@ window.PlayUI = (() => {
     if (isPage) {
       await PlayStore.put({ id }, game).then(() => PlayDecks.remove(old), trouble);
       Loads.add({ id, kind: "deck", ask, title });
+      // Its last look, written on the way out, is of the deck it is from now on.
+      deck = { ...deck, id };
       return goHome("#table");
     }
     await goHome("#table");
