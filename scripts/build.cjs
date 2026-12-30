@@ -259,7 +259,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   if (fs.existsSync(path.join(root, "site", "generate.cjs"))) {
     html = html.replace('data-keeper=""', 'data-keeper="/sw.js"');
     const css = small("css", ["site/pages.css"]);
-    const js = small("js", ["src/ui/theme.js", "src/ui/fold.js", "src/usage/usage.js", "src/app/reconnect.js", "src/ui/loads-runner.js", "src/offline/keep-site.js", "site/page.js"]);
+    const js = small("js", ["src/ui/theme.js", "src/ui/fold.js", "src/usage/usage.js", "src/app/reconnect.js", "src/ui/loads-runner.js", "src/offline/limits.js", "src/offline/keep-site.js", "site/page.js"]);
     require(path.join(root, "site", "generate.cjs")).generate({
       root,
       emit,
