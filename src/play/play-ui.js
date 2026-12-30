@@ -208,7 +208,7 @@ window.PlayUI = (() => {
     // On the table the deck itself shows what is missing.
     const missing = isGuest() && record.game.step === "opening" ? deck.failedEntries || [] : [];
     if (missing.length)
-      PlayNote.show(t("status.donefailed", { n: missing.length, list: missing.map(({ name }) => name).join(", ") }), { stay: true });
+      PlayNote.show(plural("status.donefailed", missing.length, { n: missing.length, list: missing.map(({ name }) => name).join(", ") }), { stay: true });
     save();
     findSide().catch((error) => {
       hideStatus();
