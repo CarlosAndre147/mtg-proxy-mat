@@ -462,6 +462,7 @@ window.SessionUI = (() => {
     render();
   }
   function appendDeck(deck) {
+    DeckLeaders.settle(deck);
     S.sharePrints(deck);
     const title = C.uniqueDeckTitle(deck.title, decks);
     if (title !== deck.title && deck.libraryId) {
@@ -765,7 +766,7 @@ window.SessionUI = (() => {
   }
   // The picture of a deck in the notice: its commander, or its first card.
   function coverOf(entries, cardOf) {
-    const first = entries.find((e) => e.section === "commander") || entries[0],
+    const first = C.frontEntry(entries, cardOf),
       card = first && cardOf(first);
     return (card && faceImageUrls(card)[0]?.replace("/large/", "/small/")) || "";
   }
@@ -2382,7 +2383,9 @@ window.SessionUI = (() => {
     C.slimScryfallDeep(state.decks);
     decks = state.decks.map((deck) => {
       window.CardImageRuntime?.normalizeDeck(deck);
-      return initializePrint(deck, state.settings || options());
+      initializePrint(deck, state.settings || options());
+      DeckLeaders.settle(deck);
+      return deck;
     });
     S.separateDecks(decks, id);
     S.sharePrints(decks);

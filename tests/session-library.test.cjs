@@ -157,6 +157,7 @@ async function open(db, hash = "") {
     ProxyCore,
     ProxyStorage: db.api,
     DeckHistory: require("../src/core/deck-history.js"),
+    DeckLeaders: require("../src/core/deck-leaders.js"),
     ...require("./helpers/no-pictures.cjs"),
     CustomEvent: class {},
     $,
