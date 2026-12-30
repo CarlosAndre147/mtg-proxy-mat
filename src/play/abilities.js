@@ -28,6 +28,7 @@
       "hexproof",
       "shroud",
       "flashback",
+      "decayed",
     ],
     // What starts a line of keywords and does nothing in combat by itself.
     OTHERS = /^(flash|ward|prowess|convoke|delve|cascade|islandwalk|swampwalk|exalted|devoid|changeling|toxic)\b/;

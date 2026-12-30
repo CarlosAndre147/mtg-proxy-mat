@@ -94,7 +94,8 @@ A zombie deck that plays itself. Its files are in a template of their own, `play
 
 | File | Its part |
 | --- | --- |
-| `src/play/horde.js`, `horde-cards.js` | The rules. Its turn is a queue of steps kept in the game; `next` says which one comes, or what the person has to decide |
+| `src/play/horde.js` | The rules. Its turn is a queue of steps kept in the game; `next` says which one comes, or what the person has to decide |
+| `src/play/horde-cards.js` | The cards it is drawn from, what each one does when nobody plays it, and the moods |
 | `src/play/combat.js`, `abilities.js`, `keywords.js` | Who may block whom, and what a combat leads to |
 | `src/modes/horde-ui.js` | Does the steps at the pace the person chose, and stops where they decide |
 | `src/modes/stage.js` | Its cards and piles, on a mat above the person's, with what the person hung from them |
@@ -108,7 +109,13 @@ A card that asks the horde to pay does nothing, since it has all the mana it wan
 
 Its cards have the menu of the person's own cards, and what is done there are the same actions of `game.js`, so a creature that is sent to the graveyard by hand dies as in a combat and sets off what the horde does when something dies. One sent to its hand is cast again in its next main phase, as in the rules of the horde. It chooses at random, and so does the row for that.
 
-The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. The backs of the cards, the person's and the horde's, are drawn by `node scripts/card-backs.mjs`. `race.js`, `ghost.js` and what they use are the rules of two other ways to play, tested and with no screen yet, so no page loads them.
+The levels are in `LEVELS` in `horde.js`.
+
+Each game draws another horde (`gather` in `horde.js`): it is in one of nine moods, and more than half of its cards go with that one, always with the first that it casts. How many tokens it has and how soon it speeds up change a little too. The draw comes from the luck of the game, so the same seed always brings the same horde. The game keeps the kinds of card that came, and only their pictures are asked for. A game from before the moods has its own list inside of it and goes on with that.
+
+To add a card, put its line and its rule in `horde-cards.js`, run `node scripts/update-horde.mjs`, and write its test against the current Oracle text. A card is only there if the horde can do all that it says without anybody choosing for it. Then `node scripts/horde-sim.cjs 1000` plays every level with a plain deck and says how many games are lost, when, and how alike two hordes are; the numbers in `MOODS` make up for a mood that is easier or harder than the others.
+
+The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. The backs of the cards, the person's and the horde's, are drawn by `node scripts/card-backs.mjs`. `race.js`, `ghost.js` and what they use are the rules of two other ways to play, tested and with no screen yet, so no page loads them.
 
 ### The pages that lead to it
 
@@ -165,7 +172,7 @@ Whoever has decks can open the site, the decks and make the PDF without a networ
 | `src/app/reconnect.js` | Finds out what does not answer, says when it is back and tries again what failed |
 | `src/offline/limits.js` | The sign in the header and the controls that wait for the network |
 
-To keep one more page, add its address to `PAGES` in `scripts/offline.cjs`. Fonts of cards, covers, molds, the lists of precons and the horde are kept when they are first used, and so are the last 20 precons opened. Once the scans of the decks are here, the worker also keeps the molds, the fonts and the symbols, for a card to be changed without a connection.
+To keep one more page, add its address to `PAGES` in `scripts/offline.cjs`. Fonts of cards, covers, molds, the lists of precons and the horde are kept when they are first used, and so are the last 20 precons opened. Whoever has played against the horde also has the pictures of all of its cards, after the ones of the decks and if there is room. Once the scans of the decks are here, the worker also keeps the molds, the fonts and the symbols, for a card to be changed without a connection.
 
 A version is its pages in a cache of their own (`proxy-mat-offline-pages-<id>`) and its files in one that all versions share (`proxy-mat-offline-files`). Files have the hash of their content in the name, and the hash is checked before one is kept. A page is kept only if every file it names is of the same version. The version counts once all of it is there, so a deploy in the middle of the download leaves nothing half done: that version is given up and the new one is kept at the next page. When the network fails, the newest whole version opens. The files of an older one stay while a page made of them is open, which the worker finds out by asking the pages.
 

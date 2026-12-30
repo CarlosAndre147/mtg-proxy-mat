@@ -10,6 +10,8 @@ Los bloqueos los eliges tú. Antes de que se haga el daño, la mesa ya enseña q
 
 La horda no tiene vidas y nunca bloquea. Por cada punto de daño que le haces, una carta de su biblioteca va a su cementerio. Cuando la biblioteca se vacía y no le queda ninguna criatura, ganas.
 
+La horda no es siempre la misma. Puede venir llena de gigantes, o de zombis que vuelan o que vuelven del cementerio, y no lo sabes hasta que empieza a mostrar sus cartas.
+
 ## Lo que hace la web por ti
 
 Baraja y juega el mazo de la horda, aplica lo que dicen sus cartas y hace las cuentas del combate. Si una de ellas te obliga a sacrificar una criatura o a descartar una carta, tú decides cuál.
