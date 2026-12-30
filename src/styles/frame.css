@@ -202,7 +202,7 @@
   box-shadow: var(--contact);
 }
 /* Something in the account is waiting for the person. */
-#account-open:is([data-state="full"], [data-state="refused"]) #account-initial {
+#account-open:is([data-state="full"], [data-state="refused"], [data-state="versions"]) #account-initial {
   box-shadow:
     0 0 0 2px var(--danger),
     var(--contact);

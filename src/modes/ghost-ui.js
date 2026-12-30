@@ -560,8 +560,9 @@
   function turn() {
     if (!here() || game().step !== "play") return false;
     land();
-    const { horde } = game();
-    if (horde && (horde.on || window.PlayHordeUI?.state.mode || window.PlayHordeUI?.state.ended)) return false;
+    const { horde } = game(),
+      { mode, ended } = window.PlayHordeUI?.state || {};
+    if (horde && (horde.on || (mode && mode !== "attack") || ended)) return false;
     for (const each of [...asks()]) if (touched(each) && find(each.id)) send(each, true);
     return false;
   }

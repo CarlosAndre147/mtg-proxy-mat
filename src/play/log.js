@@ -24,6 +24,7 @@ window.PlayLog = (() => {
     draw: ({ ids }, who) => t("play.log.draw", { who: who(ids) }),
     tap: ({ ids }, who) => t("play.log.tap", { who: who(ids) }),
     untap: ({ ids }, who) => t("play.log.untap", { who: who(ids) }),
+    settle: ({ ids }, who) => `${t("play.settle")}, ${who(ids)}`,
     untapAll: () => t("play.key.untapAll"),
     create: ({ ids }, who) => t("play.log.create", { who: who(ids) }),
     shuffle: () => t("play.log.shuffle"),

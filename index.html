@@ -101,6 +101,7 @@
     <link rel="stylesheet" href="src/styles/open-deck.css" />
     <link rel="stylesheet" href="src/styles/sheets.css" />
     <link rel="stylesheet" href="src/styles/history.css" />
+    <link rel="stylesheet" href="src/styles/deck-versions.css" />
     <link rel="stylesheet" href="src/styles/slots.css" />
     <link rel="stylesheet" href="src/styles/cards.css" />
     <link rel="stylesheet" href="src/ui/card-views.css" />
@@ -295,6 +296,7 @@
     <div id="account-menu" class="workspace-menu" popover="auto">
       <p id="account-name" class="account-name"></p>
       <p id="account-state" class="account-state" role="status"></p>
+      <button id="account-versions" type="button" aria-haspopup="dialog" hidden></button>
       <button id="account-again" data-needs="site" type="button" data-i18n="account.again" hidden>
         Try again
       </button>
@@ -1896,6 +1898,45 @@
       </div>
     </dialog>
     <dialog
+      id="versions-dialog"
+      class="imp-dialog versions-dialog"
+      aria-labelledby="versions-title"
+      closedby="any"
+    >
+      <div class="imp-head">
+        <h2 id="versions-title"></h2>
+        <form method="dialog">
+          <button class="imp-x" data-i18n-aria="dlg.close" aria-label="Close">
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </form>
+      </div>
+      <div class="versions-sides">
+        <div>
+          <h3 id="versions-here" data-i18n="versions.here">On this device</h3>
+          <p id="versions-name-mine" hidden></p>
+        </div>
+        <div>
+          <h3 id="versions-there" data-i18n="versions.there">On the other device</h3>
+          <p id="versions-name-theirs" hidden></p>
+        </div>
+      </div>
+      <div id="versions-cards" class="versions-cards"></div>
+      <div class="versions-end">
+        <button data-version="mine" type="button" data-i18n="versions.keep" aria-describedby="versions-here">
+          Keep this one
+        </button>
+        <button data-version="theirs" type="button" data-i18n="versions.keep" aria-describedby="versions-there">
+          Keep this one
+        </button>
+        <button data-version="both" class="quiet" type="button" data-i18n="versions.both">
+          Keep both
+        </button>
+      </div>
+    </dialog>
+    <dialog
       id="account-delete-dialog"
       class="imp-dialog"
       aria-labelledby="account-delete-title"
@@ -2190,10 +2231,12 @@
     <script src="src/core/card-parts.js"></script>
     <script src="src/core/card-places.js"></script>
     <script src="src/core/deck-history.js"></script>
+    <script src="src/core/deck-merge.js"></script>
     <script src="src/core/precon-index.js"></script>
     <script src="src/core/persistence.js"></script>
     <script src="src/core/play-decks.js"></script>
     <script src="src/account/account-sync.js"></script>
+    <script src="src/account/deck-versions.js"></script>
     <script src="src/core/undo.js"></script>
     <script src="src/print/images.js"></script>
     <script src="src/app/state.js"></script>
@@ -2264,6 +2307,7 @@
     <script src="src/core/import-detect.js"></script>
     <script src="src/ui/import-ui.js"></script>
     <script src="src/ui/file-drop.js"></script>
+    <script src="src/account/versions-ui.js"></script>
     <script src="src/account/account-ui.js"></script>
     <script src="src/ui/play-door.js"></script>
     <script src="src/usage/usage.js"></script>
@@ -2357,7 +2401,10 @@
               <button type="button" data-phase="end" data-i18n-aria="play.phase.end" aria-label="End"></button>
             </div>
           </div>
-          <button id="play-next" class="primary" type="button" data-i18n="play.next">Next turn</button>
+          <div class="play-go">
+            <button id="play-pass" type="button" data-i18n="play.pass">End turn</button>
+            <button id="play-next" class="primary is-step" type="button">Combat</button>
+          </div>
         </div>
         <div class="play-opening">
           <button id="play-mulligan" type="button" data-i18n="play.mulligan">Mulligan</button>

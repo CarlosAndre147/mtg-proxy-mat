@@ -286,6 +286,15 @@ window.PlayTable = (() => {
     el.textContent = text;
     return el;
   };
+  // The swirl that the digital games made the sign of summoning sickness: a turn and a half of
+  // an even spiral, with its ink in the middle of the disc.
+  const SWIRL =
+    "M8.62 10.99C8.46 10.88 8.34 10.64 8.39 10.35C8.44 10.07 8.66 9.76 9.02 9.59C9.39 9.42 9.9 9.41 10.37 9.65C10.84 9.88 11.26 10.36 11.42 10.99C11.59 11.62 11.49 12.39 11.07 13.04C10.66 13.69 9.91 14.22 9.02 14.39C8.13 14.56 7.11 14.35 6.27 13.75C5.43 13.14 4.79 12.14 4.62 10.99C4.46 9.84 4.77 8.55 5.56 7.52C6.35 6.5 7.61 5.76 9.02 5.59C10.44 5.42 11.99 5.84 13.2 6.82C14.41 7.79 15.26 9.31 15.42 10.99";
+  const swirl = () => {
+    const el = chip("play-sick", "");
+    el.innerHTML = `<svg viewBox="0 0 20 20"><path d="${SWIRL}" /></svg>`;
+    return el;
+  };
   // A number that has just changed is felt. The next click never waits for it.
   function beat(el, from = 1.32) {
     if (!calm.matches) el.animate([{ scale: from }, { scale: 1 }], { duration: 170, easing: S });
@@ -309,6 +318,8 @@ window.PlayTable = (() => {
       }
       if (strength && strength.join("/") !== printed) list.push(chip("play-chip is-corner", strength.join("/")));
       if (place.n) list.push(chip("play-chip is-many", "\u00d7" + place.n));
+      // One that is tapped can do nothing already.
+      if (!card.tapped && !place.under && PlayGame.sick(now, item.id)) list.push(swirl());
     }
     if (zone === "command" && now.seats[0].tax[item.id])
       list.push(chip("play-chip is-many", "+" + now.seats[0].tax[item.id] * 2));

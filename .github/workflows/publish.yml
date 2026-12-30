@@ -61,5 +61,13 @@ jobs:
           image="ghcr.io/carlosandre147/proxy-mat"
           docker tag site "$image:$GITHUB_SHA"
           docker tag site "$image:latest"
-          docker push "$image:$GITHUB_SHA"
-          docker push "$image:latest"
+          # The registry loses a layer now and then ("unknown blob"); what already went is not sent again.
+          push() {
+            for wait in 5 15 0; do
+              if docker push "$1"; then return; fi
+              sleep "$wait"
+            done
+            return 1
+          }
+          push "$image:$GITHUB_SHA"
+          push "$image:latest"

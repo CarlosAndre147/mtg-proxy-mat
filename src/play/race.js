@@ -86,15 +86,16 @@
       taps: !words.has("vigilance"),
     };
   }
-  // Who can attack now: untapped creatures of the person, not the ones that just arrived,
-  // which only the person knows.
-  const ready = (game) =>
+  // Who may be sent at an opponent: the untapped creatures of the person.
+  const able = (game) =>
     game.seats[0].zones.battlefield.filter((id) => {
       const card = game.cards[id];
       if (card.tapped || card.out) return false;
       const type = card.down ? "Creature" : Game.faceOf(game, card).type;
       return Cards.has(type, "Creature") && !Keywords.on(game, id, Game).has("defender");
     });
+  // The ones that go when all of them are sent, without those that just came.
+  const ready = (game) => able(game).filter((id) => !Game.sick(game, id));
 
   const alive = (race) => race.foes.findIndex((foe) => !foe.out);
   function hit(game, n, { life = 0, poison = 0, mill = 0, from = null }) {
@@ -156,7 +157,9 @@
         next = step.game;
         told.push(...step.told);
       }
-      return { game: next, told };
+      // The combat is over with the blows, and what follows it is the second main.
+      const { game: after } = Game.apply(next, { type: "phase", to: "second" });
+      return { game: after, told };
     },
     // Out by something the numbers do not show: one opponent, or all of them.
     beat(game, { foe }) {
@@ -345,6 +348,7 @@
     mode,
     begin,
     strikeOf,
+    able,
     ready,
     runOf,
     left,

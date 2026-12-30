@@ -33,7 +33,7 @@ window.PlayLobby = (() => {
         if (!url) return card;
         const image = Object.assign(new Image(), { alt: "", draggable: false, src: url });
         image.addEventListener("load", () => image.classList.add("is-here"));
-        image.addEventListener("error", () => image.remove());
+        Reconnect.hideMissing(image);
         card.append(image);
         return card;
       }),
@@ -56,7 +56,7 @@ window.PlayLobby = (() => {
     button.type = "button";
     if (art) {
       const image = Object.assign(new Image(), { alt: "", src: art });
-      image.addEventListener("error", () => image.remove());
+      Reconnect.hideMissing(image);
       picture.append(image);
     }
     about.append(make("b", "", title), make("small", "", plural("imp.cards", count, { n: count })));

@@ -742,13 +742,51 @@
     padding-bottom: var(--marks);
   }
 }
-#play-next {
-  padding: 6px 8px;
+/* One line for the two of them: the small one passes the turn, and the yellow one takes it to its
+ * next step. Neither changes its size with its words. When there is nothing but one thing to
+ * do, the yellow one has the whole line, and the turn is still passed in the same place. */
+.play-go {
+  --gap: 8px;
+  --letter: 15px;
+  display: grid;
+  grid-template-columns: var(--pass) minmax(0, 1fr);
+  gap: var(--gap);
+}
+.play-go button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 6px;
   line-height: 1.15;
   text-wrap: balance;
   white-space: normal;
   /* In two lines it breaks between words, and no word of it is cut in two. */
   hyphens: none;
+}
+#play-pass {
+  padding-inline: 2.5px;
+  font-size: calc(var(--letter) - 2px);
+}
+#play-next {
+  padding-inline: 9px;
+  font-size: var(--letter);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+#play-pass[hidden] + #play-next {
+  grid-column: 1 / -1;
+}
+/* It goes on to what it names. */
+#play-next.is-step::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border: solid currentcolor;
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
 }
 .play.is-opening .play-turns {
   visibility: hidden;
@@ -780,7 +818,8 @@
     --low: clamp(118px, 17vh, 230px);
     --pile: calc((var(--low) - 48px) / 1.397);
     --place: max(var(--pile), 99px);
-    --turns: clamp(150px, 12vw, 200px);
+    --turns: clamp(208px, 15vw, 240px);
+    --pass: 72px;
     --mine: 144px;
   }
   .play-life {
@@ -870,7 +909,12 @@
   .play {
     --pad: 14px;
     --place: max(var(--pile), 70px);
-    --turns: 132px;
+    --turns: 190px;
+    --pass: 64px;
+  }
+  .play-go {
+    --gap: 6px;
+    --letter: 14px;
   }
   .play-bar h2 {
     padding-right: 10px;
@@ -898,7 +942,12 @@
     --row: calc(var(--pile) * 1.397 + 34px);
     --gap: 52px;
     --low: calc(var(--row) + var(--gap) + var(--peek) + 10px);
-    --turns: 176px;
+    --turns: clamp(190px, 100vw - 586px, 216px);
+    --pass: 64px;
+  }
+  .play-go {
+    --gap: 6px;
+    --letter: 14px;
   }
   .play-bar h2 {
     flex: 0 1 auto;
@@ -954,6 +1003,7 @@
   }
   /* Two cards there, side by side. */
   .play[data-command="2"] {
+    --pile: min(92px, (100vw - 590px) / 2);
     --between: 10px;
     --first: calc(var(--pile) * 2 + 8px);
   }
@@ -985,8 +1035,12 @@
     --between: 8px;
     --row: calc(var(--pile) * 1.397 + 23px);
     --gap: 58px;
-    --now: clamp(108px, 30vw, 116px);
-    --next: clamp(120px, 37vw, 176px);
+    --now: clamp(106px, 28vw, 116px);
+    --go: min(300px, 100vw - 68px - var(--now));
+    --pass: clamp(62px, 17vw, 76px);
+  }
+  .play-go {
+    --letter: clamp(14px, 3.9vw, 15px);
   }
   .play[data-command="2"] {
     --between: 8px;
@@ -1021,14 +1075,17 @@
     width: auto;
     height: 44px;
   }
+  /* Between the two there is the way to the whole hand. */
   .play-turns {
     display: flex;
     justify-content: space-between;
     pointer-events: none;
   }
-  .play-turns > button,
+  .play-go button,
   #play-turn-now {
     pointer-events: auto;
+  }
+  #play-turn-now {
     white-space: nowrap;
   }
   .play-now {
@@ -1043,8 +1100,8 @@
     font-size: 15px;
     line-height: 17px;
   }
-  #play-next {
-    width: var(--next);
+  .play-go {
+    width: var(--go);
   }
   /* Thinner here, inside what was already the margin of the cards. */
   .play-cloth {
@@ -1109,8 +1166,8 @@
     --bar: 0px;
     --low: 0px;
     --left: 60px;
-    --right: 92px;
-    --pile: min(46px, (100vh - 190px) / 4.6);
+    --right: 114px;
+    --pile: min(46px, (100vh - 213px) / 4.2);
     --place: var(--right);
     --peek: 56px;
   }
@@ -1224,23 +1281,35 @@
   .play .play-phases button {
     padding: 0 1px;
   }
-  /* The whole of the column, so that the longest word of a language fits in it. */
-  #play-next {
+  /* The whole of the column, so that the longest word of a language fits in it, and one under
+   * the other, the yellow one first. */
+  .play-go {
+    --letter: 12.5px;
+    grid-template-rows: 44px 44px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
     margin-inline: -2px;
-    padding-inline: 0;
-    font-size: 13.5px;
+  }
+  #play-next {
+    grid-row: 1;
+  }
+  #play-pass {
+    font-size: var(--letter);
+  }
+  #play-pass[hidden] + #play-next {
+    grid-row: 1 / -1;
   }
   .play {
-    --each: calc((100vh - 100px) / 3);
+    --each: calc((100vh - 146px) / 3);
   }
   [data-zone="library"] {
-    top: 100px;
+    top: 146px;
   }
   [data-zone="graveyard"] {
-    top: calc(100px + var(--each));
+    top: calc(146px + var(--each));
   }
   [data-zone="exile"] {
-    top: calc(100px + var(--each) * 2);
+    top: calc(146px + var(--each) * 2);
   }
   .play-cloth {
     --edge: 5px;
@@ -1263,6 +1332,22 @@
   }
   .play-opening button:not(.icon-button) {
     min-height: 44px;
+  }
+}
+/* No room there for the name of the phase: the marks say how far the turn is. */
+@media (max-width: 345px) and (min-height: 501px) {
+  .play {
+    --now: 62px;
+  }
+  #play-turn-now span {
+    display: none;
+  }
+  #play-turn-now b {
+    font-size: 14px;
+    line-height: 31px;
+  }
+  .play .play-phases button {
+    padding: 0 1px;
   }
 }
 
@@ -1307,8 +1392,14 @@
 @media (max-width: 760px) and (min-height: 501px) {
   #play-hand-open {
     bottom: calc(var(--peek) + 4px);
-    left: calc(12px + var(--now) + (100vw - 24px - var(--now) - var(--next) - 64px) / 2);
-    width: 64px;
+    left: calc(12px + var(--now) + (100vw - 68px - var(--now) - var(--go)) / 2);
+    flex-direction: column;
+    gap: 1px;
+    width: 44px;
+    line-height: 16px;
+  }
+  .play:not(.is-hand-open) #play-hand-open svg {
+    margin-block: -3px -5px;
   }
 }
 @media (max-height: 500px) {

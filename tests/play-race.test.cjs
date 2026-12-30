@@ -39,6 +39,8 @@ test("the opponents start with the life of the format", () => {
 test("an attack taps, adds up what is written on the creatures and is undone at once", () => {
   const it = racing();
   const [bear, twin, guard, rot, fang, fence] = field(it, "Bear", "Twin", "Guard", "Rot", "Fang", "Fence");
+  assert.deepEqual(Race.ready(it.game), [], "the ones that just came wait for the next turn");
+  it.do({ type: "turn" });
   assert.ok(!Race.ready(it.game).includes(fence) && Race.ready(it.game).includes(bear));
   it.do({ type: "count", ids: [bear], kind: "+1/+1", by: 2 });
   it.do({ type: "attack", ids: [bear, twin, guard, rot, fang] });
@@ -282,4 +284,17 @@ test("against the ghost: its attacks can win, it is said once, and it can all be
   const last = it.game.ghost.asks.find((ask) => ask.kind === "attack"),
     end = it.do({ type: "answer", id: last.id, by: 99 });
   assert.equal(end.filter((each) => each.what === "over").length, 1);
+});
+
+test("one that just came may be sent, and only sending all of them leaves it behind", () => {
+  const it = racing(),
+    [bear] = field(it, "Bear"),
+    [fence] = field(it, "Fence");
+  assert.deepEqual(Race.able(it.game), [bear], "a defender stays");
+  assert.deepEqual(Race.ready(it.game), []);
+  it.do({ type: "phase", to: "combat" });
+  it.do({ type: "attack", at: { 0: [bear] } });
+  assert.equal(it.game.phase, "second", "the combat is over with the blows");
+  assert.deepEqual(Race.able(it.game), []);
+  assert.ok(fence);
 });

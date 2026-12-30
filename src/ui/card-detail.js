@@ -157,15 +157,23 @@ window.CardDetail = (() => {
     dialog.setAttribute("aria-busy", String(working > 0));
   }
   function showError(text, again) {
+    isMissing = false;
     tellWith($("card-error"), text, again ? [["main.tryAgain", again]] : []);
     $("card-error").hidden = !text;
   }
+  let isMissing = false; // what the error says is of the picture
   image.addEventListener("error", () => {
-    if (card && image.getAttribute("src"))
-      showError(t("main.mark.failed"), () => {
-        showError("");
-        showImage();
-      });
+    if (!card || !image.getAttribute("src")) return;
+    showError(t("main.mark.failed"), () => {
+      showError("");
+      showImage();
+    });
+    isMissing = true;
+  });
+  image.addEventListener("load", () => isMissing && showError(""));
+  // The large one, or both.
+  document.addEventListener("picturesback", () => {
+    if (dialog.open && card && image.getAttribute("src") !== card.faces[side]) showImage();
   });
 
   /* ---- Editions ---- */

@@ -81,15 +81,15 @@ window.PlayRaceUI = (() => {
       stop();
       PlayRaceResult.close();
       ended = null;
-      say(t("play.next"));
-      button.disabled = false;
+      PlayUI.offer();
     }
     T.draw(game(), { still: true });
   }
-  const say = (text) => button.textContent !== text && (button.textContent = text);
+  // The yellow button walks through the turn, and an attack with somebody in it is what comes next.
   function label() {
     if (!here()) return;
-    say(ended ? t("race.again") : attack?.size ? t("race.attack") : t("play.next"));
+    if (ended) PlayUI.offer({ text: t("race.again"), alone: true });
+    else PlayUI.offer(attack?.size || striking ? { text: t("race.attack"), alone: false } : undefined);
   }
   const sent = () => {
     const at = {};
@@ -110,11 +110,19 @@ window.PlayRaceUI = (() => {
 
   /* ---- The attack ---- */
 
-  let able = new Set();
-  const can = (id) => able.has(id),
+  // Those that may go, and the ones that go when all of them are sent.
+  let may = new Set(),
+    ready = new Set();
+  function muster() {
+    may = new Set(R.able(game()));
+    ready = new Set(R.ready(game()));
+  }
+  const can = (id) => may.has(id),
+    able = (id) => ready.has(id),
     targets = () => alive().map((n) => ({ key: String(n), el: S.slips()[n].el, box: S.boxOf(n) }));
   const fight = {
     can,
+    able,
     targets,
     fits: () => true,
     at: (id) => (attack.has(id) ? String(attack.get(id)) : null),
@@ -133,7 +141,7 @@ window.PlayRaceUI = (() => {
   };
   function start(n) {
     if (attack) return;
-    able = new Set(R.ready(game()));
+    muster();
     attack = new Map();
     current = n;
     PlayUI.fight(true);
@@ -150,6 +158,14 @@ window.PlayRaceUI = (() => {
     if (PlayNote.kind() === "race-size") PlayNote.close();
     if (here()) (draw(), label());
   }
+  // In the combat itself there is still an attack to declare, and only who was sent goes back.
+  function giveUp() {
+    if (game().phase !== "combat" || !attack.size) return stop();
+    attack.clear();
+    X.paint();
+    draw();
+    label();
+  }
   // A creature with a star for its power has it written before the blow.
   function unknown(id) {
     const [power] = PlayGame.strengthOf(game(), game().cards[id]) || [];
@@ -163,9 +179,10 @@ window.PlayRaceUI = (() => {
   // Dragging a creature onto an opponent starts an attack with it.
   X.starts.push(() => {
     if (!playing() || attack) return null;
-    able = new Set(R.ready(game()));
+    muster();
     return {
       can,
+      able,
       targets,
       fits: () => true,
       at: () => null,
@@ -182,18 +199,22 @@ window.PlayRaceUI = (() => {
     return true;
   }
   // An opponent was clicked or touched: the cards that were chosen go at it, or the next ones
-  // that are touched. The same one again leaves the attack.
+  // that are touched. The same one again takes everybody that is left, and then leaves the attack.
   function aim(n) {
     if (!playing() || foesNow()[n].out) return numbers(n);
     const chosen = PlayGroup.zone === "battlefield" ? PlayGroup.list() : [];
     if (attack && !chosen.length) {
-      if (n === current) return attack.size ? undefined : stop();
-      current = n;
-      return draw();
+      const left = [...ready].filter((id) => !attack.has(id));
+      if (n !== current) return ((current = n), draw());
+      if (!left.length) return giveUp();
+      for (const id of left) fight.send(id, n);
+      return;
     }
     start(n);
-    if (!able.size) return (stop(), numbers(n));
-    const go = chosen.filter(can);
+    if (!may.size) return (stop(), numbers(n));
+    // Together, the ones that just came stay behind. Alone, one goes because it was chosen.
+    const fit = chosen.filter(can),
+      go = fit.some(able) ? fit.filter(able) : fit;
     PlayGroup.clear();
     current = n;
     for (const id of go) fight.send(id, n);
@@ -206,6 +227,7 @@ window.PlayRaceUI = (() => {
     stop();
     striking = true;
     PlayUI.fight(true);
+    label();
     let i = 0;
     const landed = Object.entries(at).flatMap(([n, ids]) => {
       const box = S.boxOf(n);
@@ -223,7 +245,7 @@ window.PlayRaceUI = (() => {
     striking = false;
     PlayUI.fight(false);
     // Something else was done on the way, and the blow has nobody to land on.
-    if (!here() || PlayUI.record !== record || record.at !== now) return;
+    if (!here() || PlayUI.record !== record || record.at !== now) return label();
     PlayUI.act({ type: "attack", at });
   }
 
@@ -307,12 +329,12 @@ window.PlayRaceUI = (() => {
     } else open();
     if (attack) {
       const field = game().seats[0].zones.battlefield;
-      able = new Set(R.ready(game()));
-      for (const id of attack.keys()) if (!field.includes(id) || !able.has(id)) attack.delete(id);
+      muster();
+      for (const id of attack.keys()) if (!field.includes(id) || !can(id)) attack.delete(id);
       if (foesNow()[current]?.out) current = alive()[0] ?? 0;
       if (PlayNote.kind() === "race-size" && ![...attack.keys()].some(unknown)) PlayNote.close();
       X.paint();
-    }
+    } else if (playing() && game().phase === "combat" && R.able(game()).length) start(alive()[0]);
     draw({ still });
     label();
   }
@@ -342,13 +364,15 @@ window.PlayRaceUI = (() => {
     "keydown",
     (e) => {
       if (e.key !== "Escape" || !attack || !here() || PlayMenu.isOpen()) return;
-      stop();
+      giveUp();
       e.stopPropagation();
     },
     true,
   );
-  function acted(told, before) {
+  function acted(told, before, action) {
     ensure();
+    // Choosing a phase is giving up the attack that was being declared.
+    if (action.type === "phase" && action.to !== "combat") stop();
     // What was left for another game was given up; the one that begins is not the same race.
     if (before.race && R.left(before) && told.some(({ what }) => what === "deal"))
       keep(PlayGame.apply(before, { type: "giveUp" }).game);
@@ -374,6 +398,13 @@ window.PlayRaceUI = (() => {
     // The end may be from another day: it is only written if the book does not have it.
     write((deck) => PlayRaceStore.get(deck)).then(() => here() && keep(game(), PlayUI.record.save()));
   }
+  // The yellow button. What is not its own is left to the steps of the turn.
+  function step() {
+    if (!here() || game().step === "opening") return false;
+    if (striking) return true;
+    if (ended) return (PlayUI.restart(), true);
+    return !!attack?.size && (strike(), true);
+  }
   PlayModes.add({
     name: "race",
     sit: ({ race }) => ({ type: "race", ...race, at: Date.now() }),
@@ -394,11 +425,11 @@ window.PlayRaceUI = (() => {
     tap: touch,
     dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) : null),
     dropEnd: () => X.dropEnd(),
+    step,
+    // The turn is passed, and an attack that was not made with it.
     turn() {
       if (!here() || game().step === "opening") return false;
-      if (striking) return true;
-      if (ended) return (PlayUI.restart(), true);
-      if (attack?.size) return (strike(), true);
+      if (ended || striking) return step();
       stop();
       return false;
     },

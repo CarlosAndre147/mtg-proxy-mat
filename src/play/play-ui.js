@@ -250,7 +250,7 @@ window.PlayUI = (() => {
     // On the table the deck itself shows what is missing.
     const missing = isGuest() && record.game.step === "opening" ? deck.failedEntries || [] : [];
     if (missing.length)
-      PlayNote.show(t("status.donefailed", { n: missing.length, list: missing.map(({ name }) => name).join(", ") }), { stay: true });
+      PlayNote.show(plural("status.donefailed", missing.length, { n: missing.length, list: missing.map(({ name }) => name).join(", ") }), { stay: true });
     save();
     findSide().catch((error) => {
       hideStatus();
@@ -611,6 +611,7 @@ window.PlayUI = (() => {
   const phaseNow = () => (fighting ? "combat" : record?.game.phase);
   function markPhases() {
     namePhase();
+    if (!PlayModes.away?.()) offer();
     // In the turn of the other side there is no phase to change.
     const away = !!PlayModes.away?.();
     for (const button of root.querySelectorAll("#play-turn-now, [data-phase]")) button.disabled = away;
@@ -622,6 +623,22 @@ window.PlayUI = (() => {
     if (fighting === on) return;
     fighting = on;
     if (record) markPhases();
+  }
+  /* What the yellow button does now. With nothing told it is the next step of the turn, by its
+   * name; after the last one it passes the turn. `alone` is when the small one beside it has
+   * nothing of its own to do: the yellow one then takes the whole line. */
+  const next = $id("play-next"),
+    pass = $id("play-pass");
+  function offer(own) {
+    const to = own ? null : PlayGame.stopAfter(phaseNow()),
+      { text, alone = !to, off = false, running = false } = own || { text: t(to ? "play.phase." + to : "play.pass") };
+    if (next.textContent !== text) next.textContent = text;
+    next.classList.toggle("is-step", !!to);
+    next.classList.toggle("is-running", running);
+    next.disabled = off;
+    // Whoever is on it with the keyboard goes on from the one that took its place.
+    if (alone && document.activeElement === pass) next.focus({ preventScroll: true });
+    pass.hidden = alone;
   }
   function namePhase(phase = phaseNow()) {
     if (phase) write($id("play-turn-now").lastElementChild, PlayModes.away?.() || t("play.phase." + phase));
@@ -696,6 +713,7 @@ window.PlayUI = (() => {
           bosses: T.firstPlace(game).ids.length,
           phase: PlayModes.away?.() ? null : game.phase,
           said: $id("play-turn-now").lastElementChild.textContent,
+          next: [next.textContent, next.className, pass.hidden],
           back: [record.canUndo, record.canRedo],
           life: seat.life,
           turn: $id("play-turn-now").firstElementChild.textContent,
@@ -727,7 +745,8 @@ window.PlayUI = (() => {
   press("play-undo", undo);
   press("play-redo", redo);
   press("play-restart", (button) => PlaySideMenus.restart(button));
-  press("play-next", () => PlayMoves.turn());
+  press("play-next", () => PlayMoves.step());
+  press("play-pass", () => PlayMoves.turn());
   press("play-tokens", PlaySideMenus.tokens);
   press("play-luck", PlayLuck.menu);
   press("play-more", PlaySideMenus.more);
@@ -803,6 +822,7 @@ window.PlayUI = (() => {
     get dealt() {
       return dealt;
     },
+    offer,
     enter,
     begin,
     resume,

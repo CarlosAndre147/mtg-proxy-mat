@@ -305,6 +305,9 @@
       events: [...events.values()].sort(byTime).slice(-MAX),
     };
   }
+  // The history of a deck put together from two: its list is not a change by itself.
+  const follow = (history, deck) =>
+    usable(history) ? { ...history, now: stateOf(deck), out: stateOf(deck, isOut) } : history;
   // The same history gives the same mark on every device.
   function mark(history) {
     if (!usable(history)) return "";
@@ -585,6 +588,7 @@
     leftAsPaper,
     printed,
     merge,
+    follow,
     mark,
     view,
     listAt,

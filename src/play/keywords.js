@@ -16,6 +16,8 @@
     ALONE = new RegExp(`^${LIST}\\.?$`),
     HOST = new RegExp(`^(?:equipped|enchanted) (?:creature|permanent) (?:.*\\band )?has ${LIST}(?: and .*)?\\.`),
     TEAM = new RegExp(`^(other )?(creatures|permanents) you control (?:.*\\band )?have ${LIST}\\.`),
+    // "Goblins you control", "Other Sliver creatures you control", "Legendary creatures you control".
+    KIN = new RegExp(`^(other )?([a-z'-]+)( creatures| permanents)? you control (?:.*\\band )?have ${LIST}\\.`),
     EACH = new RegExp(WORD.replace("|hexproof|", "|hexproof(?! from)|"), "g"),
     KINDS = new Set(PLAIN.split("|"));
   const ONE = new RegExp(`^${WORD}$`);
@@ -28,6 +30,9 @@
     if (!parts.every((part) => ONE.test(part) || part.split(" ").length <= 3)) return [];
     return parts.filter((part) => ONE.test(part)).flatMap(wordsIn);
   }
+  // A kind of card as its type line has it: "elves" is Elf, and "zombies" is Zombie.
+  const oneOf = (kind) =>
+    kind.endsWith("ves") ? [kind.slice(0, -3) + "f", kind.slice(0, -1)] : kind.endsWith("ies") ? [kind.slice(0, -1), kind.slice(0, -3) + "y"] : [kind.replace(/s$/, "")];
   const wordsIn = (text) => (text.match(EACH) || []).map((word) => word.replace(/[{}]/g, "").replace("—", " "));
 
   // Returns nothing for a card with none, so that most cards stay as small as they were.
@@ -44,13 +49,17 @@
     for (const line of lines) {
       const alone = ALONE.exec(line),
         host = HOST.exec(line),
-        team = TEAM.exec(line);
+        team = TEAM.exec(line),
+        kin = !team && KIN.exec(line);
       if (alone) add("own", wordsIn(alone[1]));
       else if (host) add("host", wordsIn(host[1]));
       else if (team) {
         add("team", wordsIn(team[3]));
         found.others = !!team[1];
         found.all = team[2] === "permanents";
+      } else if (kin) {
+        const words = wordsIn(kin[4]);
+        if (words.length) (found.kin ||= []).push({ kinds: kin[3] ? [kin[2]] : oneOf(kin[2]), others: !!kin[1], words });
       } else if (/^this spell can't be countered/.test(line)) add("own", ["uncounterable"]);
       else add("own", someOf(line));
     }
@@ -76,6 +85,8 @@
       if (from.on === id) add(words.host);
       if (words.team && !(words.others && other === id) && (words.all || /\bCreature\b/.test(face.type)))
         add(words.team);
+      for (const { kinds, others, words: given } of words.kin || [])
+        if (!(others && other === id) && kinds.some((kind) => face.type.toLowerCase().split(/[^a-z'-]+/).includes(kind))) add(given);
     }
     return all;
   }

@@ -58,7 +58,7 @@
         link.href = home + Loads.addressOf({ id: deck.id, play: mode });
         if (deck.art) {
           const image = Object.assign(new Image(), { alt: "", src: deck.art });
-          image.addEventListener("error", () => image.remove());
+          Reconnect.hideMissing(image);
           art.append(image);
         }
         about.append(

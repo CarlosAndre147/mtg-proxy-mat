@@ -63,9 +63,7 @@ window.PlayHordeUI = (() => {
       X.close();
       PlayResult.close();
       PlayUI.fight(false);
-      write(button, t("play.next"));
-      button.disabled = false;
-      button.classList.remove("is-running");
+      PlayUI.offer();
     }
     T.draw(now, { still: true });
   }
@@ -107,9 +105,14 @@ window.PlayHordeUI = (() => {
     },
   };
   const ready = (id) => H.ready(game(), id),
+    sick = (id) => PlayGame.sick(game(), id),
+    // Those that go when all of them are sent. The rest may still be, one by one.
+    able = (id) => ready(id) && !sick(id) && PlayCombat.canAttack(game(), id, H.view),
+    field = () => game().seats[0].zones.battlefield,
     foe = () => [{ key: "foe", el: S.spots.library, box: S.boxes().far }];
   const attacking = {
     can: ready,
+    able,
     targets: foe,
     fits: () => true,
     at: (id) => (attack.has(id) ? "foe" : null),
@@ -128,6 +131,7 @@ window.PlayHordeUI = (() => {
     !mode && here() && !game().horde.on && game().step === "play" && !ended
       ? {
           can: ready,
+          able,
           targets: foe,
           fits: () => true,
           at: () => null,
@@ -199,10 +203,16 @@ window.PlayHordeUI = (() => {
     }
     label();
   }
-  function declare() {
-    attack = new Set();
+  function declare(ids = []) {
+    attack = new Set(ids);
     setMode("attack");
     foresee();
+  }
+  // In the combat itself there is still an attack to declare, and only who was sent goes back.
+  function giveUp() {
+    if (game().phase === "combat" && attack.size) return declare();
+    setMode((attack = null));
+    label();
   }
   function setMode(to, ask = null) {
     const same = mode === to && JSON.stringify(asked) === JSON.stringify(ask);
@@ -258,9 +268,8 @@ window.PlayHordeUI = (() => {
       setMode("damage", { kind: "damage" });
     } else if (ask && (ask.kind === "sacrifice" || ask.kind === "discard")) setMode("choose", ask);
     else if (ask?.kind === "number") setMode("number", ask);
-    else if (!next && attack && now.step === "play") {
-      const field = now.seats[0].zones.battlefield;
-      attack = new Set([...attack].filter((id) => field.includes(id) && ready(id)));
+    else if (!next && now.step === "play" && (attack || (now.phase === "combat" && field().some(ready)))) {
+      attack = new Set([...(attack || [])].filter((id) => field().includes(id) && ready(id)));
       setMode("attack");
       foresee();
     } else setMode(null);
@@ -269,6 +278,9 @@ window.PlayHordeUI = (() => {
   }
   const waking = (now) => (now.horde.turns || now.horde.on ? 0 : now.horde.set.prep - Math.max(1, now.turn) + 1);
   const write = (el, text) => el.textContent !== text && (el.textContent = text);
+  // While the turn is the person's the yellow button walks through it, and the small one passes
+  // it. An attack with somebody in it is what comes next.
+  const isMine = () => !ended && !game().horde.on && (!mode || mode === "attack");
   function label() {
     if (!here()) return;
     PlayUI.fight(mode === "attack" || striking === run_);
@@ -276,25 +288,22 @@ window.PlayHordeUI = (() => {
       short = wrong(now).length > 0,
       left = ended ? 0 : waking(now);
     S.call(left > 0 ? plural("horde.wakesIn", left, { n: left }) : t("horde.name"));
-    const text = ended
-      ? t("horde.again")
-      : mode === "block"
-        ? t(short ? "horde.oneMore" : Object.keys(blocks).length ? "horde.block" : "horde.noBlock")
-        : mode === "damage"
-          ? t("horde.damage")
-          : mode === "attack"
-            ? t("horde.attack")
-            : mode
-              ? t("horde.continue")
-              : now.horde.on
-                ? t(paused || !running ? "horde.continue" : "horde.pause")
-                : now.step === "play" && H.pass(now).do === "wake"
-                  ? t("horde.pass")
-                  : t("play.next");
-    write(button, text);
-    button.disabled = short || (mode === "attack" && !attack.size) || mode === "choose" || mode === "number";
-    S.spots.library.classList.toggle("is-open", !!idle() && now.seats[0].zones.battlefield.some(ready));
-    button.classList.toggle("is-running", !mode && !ended && now.horde.on && running && !paused);
+    if (isMine())
+      PlayUI.offer(attack?.size || striking === run_ ? { text: t("horde.attack"), alone: false } : undefined);
+    else {
+      const going = !mode && !ended && running && !paused;
+      PlayUI.offer({
+        text: ended
+          ? t("horde.again")
+          : mode === "block"
+            ? t(short ? "horde.oneMore" : Object.keys(blocks).length ? "horde.block" : "horde.noBlock")
+            : t(mode === "damage" ? "horde.damage" : going ? "horde.pause" : "horde.continue"),
+        alone: true,
+        off: short || mode === "choose" || mode === "number",
+        running: going,
+      });
+    }
+    S.spots.library.classList.toggle("is-open", !!idle() && field().some((id) => ready(id) && !sick(id)));
   }
 
   /* ---- Its turn ---- */
@@ -482,7 +491,7 @@ window.PlayHordeUI = (() => {
     ensure();
     if (!here()) return;
     // Choosing a phase is giving up the attack that was being declared.
-    if (mode === "attack" && action.type === "phase") setMode(null);
+    if (mode === "attack" && action.type === "phase" && action.to !== "combat") setMode(null);
     const now = game(),
       said = (what) => told.find((each) => each.what === what);
     if (said("deal") || said("sit")) {
@@ -535,8 +544,14 @@ window.PlayHordeUI = (() => {
     S.draw(game(), { still: true });
     update();
   }
-  function turn() {
+  // The yellow button. What is not its own is left to the steps of the turn.
+  function step() {
     if (!here() || game().step === "opening") return false;
+    if (isMine()) {
+      if (running) return true;
+      if (!attack?.size) return false;
+      return (strikeAtIt(), true);
+    }
     if (ended) return (again(), true);
     if (mode === "block") {
       const made = blocks;
@@ -550,13 +565,18 @@ window.PlayHordeUI = (() => {
         update();
         run();
       });
-    } else if (mode === "attack") strikeAtIt();
-    else if (mode) return true;
-    else if (game().horde.on) paused || !running ? resume() : pause();
-    else if (!running) {
-      read = null;
-      act(H.pass(game()));
-    }
+    } else if (!mode) paused || !running ? resume() : pause();
+    return true;
+  }
+  // The turn is passed, and an attack that was not made with it. With nothing to pass, the
+  // yellow button is the only one there is.
+  function turn() {
+    if (!here() || game().step === "opening") return false;
+    if (!isMine()) return step();
+    if (running) return true;
+    setMode(null);
+    read = null;
+    act(H.pass(game()));
     return true;
   }
   // At the start of the person's turn, one undo goes back over all that the horde did.
@@ -577,9 +597,9 @@ window.PlayHordeUI = (() => {
       return void (X.aim(card.dataset.horde) || (card.dataset.in !== "library" && PlayBig.show(card.dataset.horde)));
     if (pile === "graveyard") return buried();
     if (pile === "library" && !game().horde.on && game().step === "play" && !ended) {
-      if (mode === "attack") setMode(((attack = null), null));
+      // Once to declare an attack, again to send everybody, and again to give it up.
+      if (mode === "attack") attack.size || !field().some(able) ? giveUp() : declare(field().filter(able));
       else if (!mode) declare();
-      label();
     }
     if (e.target === S.name) menu();
   });
@@ -665,7 +685,7 @@ window.PlayHordeUI = (() => {
     (e) => {
       if (!here()) return;
       if (e.key === "Escape") {
-        if (!X.cancel() && mode === "attack") (setMode(((attack = null), null)), label());
+        if (!X.cancel() && mode === "attack") giveUp();
         return;
       }
       const card = e.target.closest?.(".mz-card, .mz-spot"),
@@ -737,6 +757,7 @@ window.PlayHordeUI = (() => {
     tap: touch,
     dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) : null),
     dropEnd: () => X.dropEnd(),
+    step,
     turn,
     away: () => here() && game().horde.on && t("horde.name"),
     undo,

@@ -26,6 +26,9 @@
   phase.textContent = mark?.getAttribute("aria-label") || kept.said || "";
   mark?.setAttribute("aria-current", "step");
   for (const button of play.querySelectorAll("#play-turn-now, [data-phase]")) button.disabled = !mark;
+  const [next, className, alone] = kept.next || [];
+  if (next) Object.assign(play.querySelector("#play-next"), { textContent: next, className });
+  play.querySelector("#play-pass").hidden = !!alone;
   play.querySelector("#play-hand-open b").textContent = kept.hand;
   for (const [zone, n] of Object.entries({ ...kept.counts, command: kept.bosses })) {
     const place = play.querySelector(`.play-place[data-zone="${zone}"]`);
