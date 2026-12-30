@@ -59,7 +59,6 @@ window.PlayModeSetup = (() => {
     if (PlayUI.record !== record || game().turn > 1) return;
     PlayResult.remember(level);
     PlayUI.act({ type: "horde", do: "sit", deck, set: H.levelsFor(game())[level] });
-    PlayImages.ahead(Object.values(deck.defs));
   }
   const pick = (kind, text, on, act) => {
     const button = make("button");

@@ -13,7 +13,7 @@ if (!Game.act) {
 const Abilities = require("../../src/play/abilities.js"),
   Horde = require("../../src/play/horde.js"),
   Record = require("../../src/play/record.js");
-const CARDS = require("./horde-cards.json");
+const CARDS = require("../../data/horde-zombies.json");
 
 // A card of the person: entry("Bear", "Creature — Bear", "2/2", "Flying").
 function entry(name, type, pt, text = "", more = {}) {
@@ -66,6 +66,8 @@ function table({
   const game = structuredClone(it.game),
     zones = game.seats[1].zones,
     free = [...zones.library];
+  // Whatever the scene asks for, and not only what this horde came with.
+  Object.assign(game.defs, DECK.kinds);
   const take = (name) => {
     const at = free.findIndex((id) => game.defs[game.cards[id].def].plain === name);
     if (at >= 0) return free.splice(at, 1)[0];
@@ -98,7 +100,8 @@ function run(it, answers = {}, until = () => false) {
     if (!step || until(step)) return step;
     const { ask, action } = step;
     if (!ask) it.do(action);
-    else if (answers === true || answers[ask.kind] === true) it.do(action);
+    else if ((answers === true || answers[ask.kind] === true) && action) it.do(action);
+    else if (answers === true) it.do({ type: "horde", do: "answer", ids: ask.ids.slice(0, ask.n) });
     else if (answers[ask.kind]) {
       const answer = answers[ask.kind](ask);
       if (ask.kind === "block") it.do({ ...action, blocks: answer });
