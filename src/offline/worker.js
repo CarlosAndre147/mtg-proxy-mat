@@ -9,7 +9,8 @@
  * browsers of people, see "Without a connection" in docs/architecture.md. */
 "use strict";
 
-// Filled by scripts/offline.cjs: { id, files, plain, used, langs: { pt: { pages, files } } }
+// Filled by scripts/offline.cjs: { id, files, plain, used, langs: { pt: { pages, files } },
+// tools: { id, files }, moved: { "old-precon": "new-precon#printing" } }
 const BUILD = {};
 
 const NAME = "proxy-mat-offline-",
@@ -19,11 +20,16 @@ const NAME = "proxy-mat-offline-",
   STATE = `${NAME}state`,
   WHOLE = "/whole", // the note that says a version is complete
   LANGUAGES = "/languages",
+  VISITED = "/visited", // the precons opened last
+  TOOLS = "/tools", // which ones are kept
   PATIENCE = 4000, // ms given to the network when the page is kept
+  PICTURE = 2000, // the same for an icon, a scan or a piece of a card
   LOOK = 2000, // ms given to the storage of the browser: stuck, it must not hold a page
   LIMIT = 30000, // ms for any answer, after which the request goes on without this file
   ANSWER = 1500, // ms given to an open page to say which files it uses
+  MOST = 20, // precons kept
   HASHED = /\.[0-9a-f]{10}\.\w+$/,
+  PRECON = /^(?:\/[a-z]{2})?\/precons\/[\w-]+$/,
   // Kept the first time they are used, and not before.
   WHEN_USED = /^\/(?:covers|fonts|img|data)\//,
   SCANS = /^https:\/\/(?:cards|backs)\.scryfall\.io\//,
@@ -32,7 +38,7 @@ const NAME = "proxy-mat-offline-",
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   // What is kept, or nothing when the storage fails or takes too long.
   look = (search) => Promise.race([search().catch(() => null), wait(LOOK)]),
-  alone = (work) => navigator.locks.request(`${NAME}work`, work),
+  alone = (work, what = "work") => navigator.locks.request(NAME + what, work),
   note = (value) => new Response(JSON.stringify(value), { headers: { "Content-Type": "application/json" } }),
   read = async (cache, key) => (await cache.match(key))?.json();
 
@@ -77,8 +83,8 @@ function keepBehind(event, key, answer) {
 }
 // A new version may be published while this one is being kept. Its pages name other
 // files, and then this one is given up: the browser finds the new one right after.
-async function keepPage(pages, path, known) {
-  const response = await take(path, { cache: "no-cache" }),
+async function keepPage(pages, path, known, answer) {
+  const response = answer || (await take(path, { cache: "no-cache" })),
     html = await response.text(),
     named = html.match(/[\w./-]+\.[0-9a-f]{10}\.(?:js|css|woff2)\b/g) || [];
   if (!/<\/html>\s*$/.test(html) || !named.length) throw Error(`${path}: not a page of the site`);
@@ -137,6 +143,61 @@ async function versions() {
   return found.sort((a, b) => b.turn - a.turn);
 }
 
+/* ---- What is kept because the person used it, or may need it ---- */
+
+// A precon that was opened goes along with the version it belongs to.
+const keepVisited = (path, answer) =>
+  alone(async () => {
+    const state = await caches.open(STATE),
+      before = (await read(state, VISITED)) || [],
+      list = [path, ...before.filter((other) => other !== path)].slice(0, MOST),
+      [newest] = await versions();
+    await state.put(VISITED, note(list));
+    if (!newest) return;
+    for (const other of before) if (!list.includes(other)) await newest.pages.delete(other);
+    await keepPage(newest.pages, path, new Set(newest.files), answer);
+  }, "visited");
+// A new version starts without them.
+const followVisited = () =>
+  alone(async () => {
+    const state = await caches.open(STATE),
+      list = (await read(state, VISITED)) || [],
+      [newest] = await versions(),
+      gone = new Set();
+    if (!newest) return;
+    await each(
+      list,
+      async (path) => {
+        if (await newest.pages.match(path)) return;
+        const answer = await fetch(path, { cache: "no-cache" }).catch(() => null);
+        if (answer?.ok && !answer.redirected)
+          await keepPage(newest.pages, path, new Set(newest.files), answer).catch(() => {});
+        else if (answer?.redirected || answer?.status === 404) gone.add(path);
+      },
+      2,
+    );
+    if (gone.size) await state.put(VISITED, note(list.filter((path) => !gone.has(path))));
+  }, "visited");
+
+// The letters, the pieces of the frames and the symbols: any card can be changed without
+// a connection, and one changed before this file was here is drawn whole.
+const keepTools = (symbols) =>
+  alone(async () => {
+    const files = await caches.open(FILES),
+      state = await caches.open(STATE),
+      isSame = (await read(state, TOOLS)) === BUILD.tools.id;
+    await each(BUILD.used, (name) => keepFile(files, name));
+    await each(BUILD.tools.files, async (name) => {
+      const path = `/${name}`;
+      if (!isSame || !(await files.match(path))) await keepAnswer(files, path, await take(path, { cache: "no-cache" }));
+    });
+    await each(symbols, async (url) => {
+      if (SYMBOLS.test(url) && !(await files.match(url)))
+        await keepAnswer(files, url, await take(url, { credentials: "omit" }));
+    });
+    await state.put(TOOLS, note(BUILD.tools.id));
+  }, "tools");
+
 /* ---- Throwing away the old ones ---- */
 
 // The files the open pages are made of. Null when one of them does not say.
@@ -184,6 +245,9 @@ const keptPage = (path) =>
     const [newest] = await versions();
     return newest?.pages.match(cutEnd(path));
   });
+// The page is told that it came from here (app/reconnect.js).
+const fromHere = async (page, status = 200) =>
+  new Response((await page.text()).replace("<html", "<html data-kept"), { status, headers: page.headers });
 // What opens in the place of a page that is not kept, in the language of its address.
 const noPage = (path) =>
   look(async () => {
@@ -192,43 +256,78 @@ const noPage = (path) =>
     const asked = /^\/([a-z]{2})(?:\/|$)/.exec(path)?.[1] || "en",
       lang = newest.langs.includes(asked) ? asked : newest.langs[0],
       page = await newest.pages.match(lang === "en" ? "/offline" : `/${lang}/offline`);
-    return page && new Response(page.body, { status: 503, headers: page.headers });
+    return page && fromHere(page, 503);
   });
-async function openPage(event, path) {
+// Where the server would send who asks for an address in one of its other forms, or for
+// a precon that has another one now.
+function homeOf(path) {
+  const clean = cutEnd(path.replace(/(?:\/index)?(?:\.html)?$/, "")) || "/",
+    [, start, name] = /^(.*\/precons\/)([\w-]+)$/.exec(clean) || [],
+    now = name && Object.hasOwn(BUILD.moved, name) && BUILD.moved[name];
+  return now ? start + now : clean;
+}
+// What is kept for an address.
+const keptFor = (path, search) =>
+  look(async () => {
+    const home = homeOf(path),
+      page = await keptPage(home.split("#")[0]);
+    if (!page) return null;
+    if (home !== path) {
+      const to = new URL(home, location.origin);
+      to.search = search;
+      return Response.redirect(to.href, 302);
+    }
+    return fromHere(page);
+  });
+async function openPage(event, path, search) {
   const asked = (async () => (await event.preloadResponse) || fetch(event.request))().catch(() => null);
   let answer = await Promise.race([asked, wait(PATIENCE).then(() => "slow")]);
-  if (answer === "slow") answer = (await keptPage(path)) || (await asked);
-  if (answer && answer.status < 500) return answer;
-  return (await keptPage(path)) || (await noPage(path)) || answer || Response.error();
+  if (answer === "slow") {
+    const kept = await keptFor(path, search);
+    if (kept) return kept;
+    answer = await asked;
+  }
+  if (answer && answer.status < 500) {
+    if (PRECON.test(path) && answer.status === 200)
+      event.waitUntil(keepVisited(path, answer.clone()).catch(() => {}));
+    return answer;
+  }
+  return (await keptFor(path, search)) || (await noPage(path)) || answer || Response.error();
 }
 
 async function openFile(event, path) {
   const inFiles = async () => (await caches.open(FILES)).match(path),
     kept = HASHED.test(path) && (await look(inFiles));
   if (kept) return kept;
-  try {
-    const answer = await fetch(event.request);
-    if (WHEN_USED.test(path) && answer.status === 200) keepBehind(event, path, answer);
-    if (answer.status < 500) return answer;
-    throw Error(`${path}: ${answer.status}`);
-  } catch (error) {
-    const last = (await keptPage(path)) || (await look(inFiles));
-    if (last) return last;
-    throw error;
-  }
+  const last = async () => (await keptPage(path)) || (await look(inFiles)),
+    asked = (async () => {
+      const answer = await fetch(event.request);
+      if (WHEN_USED.test(path) && answer.status === 200) keepBehind(event, path, answer);
+      if (answer.status < 500) return answer;
+      throw Error(`${path}: ${answer.status}`);
+    })();
+  // Behind a network that does not answer, an icon would hold the page for as long.
+  const soon = await Promise.race([asked.catch(() => null), wait(PICTURE)]);
+  return soon || (await last()) || asked;
 }
 
-// The large scan of a saved deck also serves where a smaller one was asked for.
+// The large scan of a saved deck also serves where a smaller one was asked for. Where it is
+// not kept the one the page showed may still be with the browser: less sharp, and there.
 async function openScan(event, url) {
   const find = (key, options) => look(async () => (await caches.open(PICTURES)).match(key, options)),
     kept = await find(url.href);
   if (kept) return kept;
-  try {
-    const answer = await fetch(event.request);
-    if (answer.type === "opaque" || answer.status < 500) return answer;
-  } catch {}
-  const large = url.origin + url.pathname.replace(/^\/(?:small|normal)\//, "/large/");
-  return (await find(large, { ignoreSearch: true })) || Response.error();
+  const asked = fetch(event.request)
+      .then((answer) => (answer.type === "opaque" || answer.status < 500 ? answer : null))
+      .catch(() => null),
+    large = url.origin + url.pathname.replace(/^\/(?:small|normal)\//, "/large/"),
+    soon = await Promise.race([asked, wait(PICTURE)]),
+    found = soon || (await find(large, { ignoreSearch: true })) || (await asked);
+  if (found || !url.pathname.startsWith("/large/")) return found || Response.error();
+  const { mode, credentials } = event.request;
+  return fetch(url.href.replace("/large/", "/normal/"), { mode, credentials, cache: "force-cache" }).catch(() =>
+    Response.error(),
+  );
 }
 async function openSymbol(event, url) {
   const kept = await look(async () => (await caches.open(FILES)).match(url.href));
@@ -250,11 +349,12 @@ addEventListener("fetch", (event) => {
       const without = () => fetch(request);
       event.respondWith(Promise.race([work.catch(without), wait(LIMIT).then(without)]));
     };
-  if (SCANS.test(url.href)) return answer(openScan(event, url));
+  // Asked for only to know whether Scryfall answers (app/reconnect.js).
+  if (SCANS.test(url.href)) return request.cache === "no-store" ? undefined : answer(openScan(event, url));
   if (SYMBOLS.test(url.href)) return answer(openSymbol(event, url));
   if (url.origin !== location.origin || path.startsWith("/api/")) return;
   if (request.mode === "navigate") {
-    if (path !== "/stats" && !/\.\w+$/.test(path)) answer(openPage(event, path));
+    if (path !== "/stats" && !/\.(?!html$)\w+$/.test(path)) answer(openPage(event, path, url.search));
   } else if (HASHED.test(path) || WHEN_USED.test(path) || BUILD.plain.includes(path.slice(1)))
     answer(openFile(event, path));
 });
@@ -278,6 +378,8 @@ addEventListener("message", (event) => {
     event.waitUntil(
       alone(() => keepVersion())
         .then(() => alone(tidy))
+        .then(followVisited)
         .catch(() => {}),
     );
+  if (event.data?.type === "tools") event.waitUntil(keepTools(event.data.symbols).catch(() => {}));
 });
