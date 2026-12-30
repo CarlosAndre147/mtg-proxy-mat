@@ -7,6 +7,7 @@ window.AccountUI = (() => {
     BLIPS = 3; // failures in a row before a word is said: a server that restarts takes seconds
   let account = null,
     offered = false,
+    isAway = false, // signed in the last time, and the server has not answered yet
     asked = false,
     state = "",
     timer = null,
@@ -64,9 +65,19 @@ window.AccountUI = (() => {
     },
   });
 
+  // What the other pages know of the account without asking the server.
+  const KNOWN = "proxy-mat-account";
+  function known() {
+    try {
+      return localStorage.getItem(KNOWN);
+    } catch {
+      return null;
+    }
+  }
   let refusedName = ""; // the deck the account did not take
   function show(next = state) {
     state = next;
+    if (isAway) return tellState(known(), t("account.menu"));
     for (const node of document.querySelectorAll('[data-account="enter"]'))
       node.hidden = !offered || !!account;
     $("account-open").hidden = !account;
@@ -75,25 +86,27 @@ window.AccountUI = (() => {
     const storage = $("help-storage");
     storage.dataset.i18n = account ? "account.storage" : "footer.storage";
     storage.textContent = account ? t("account.storage") : t("footer.storage");
-    // The other pages show the account without asking the server.
+    const label = account?.name || t("account.menu"),
+      initial = [...label][0].toUpperCase();
     try {
-      if (!account) localStorage.removeItem("proxy-mat-account");
-      else
-        localStorage.setItem(
-          "proxy-mat-account",
-          [...(account.name || t("account.menu"))][0].toUpperCase(),
-        );
+      if (!account) localStorage.removeItem(KNOWN);
+      else localStorage.setItem(KNOWN, initial);
     } catch {}
     if (!account) return;
-    const label = account.name || t("account.menu");
-    $("account-initial").textContent = [...label][0].toUpperCase();
-    $("account-open").setAttribute("aria-label", label);
-    $("account-open").title = label;
-    $("account-open").dataset.state = state;
-    $("account-name").textContent = label;
     // The page of numbers, which only the owner's account opens.
     $("account-stats").hidden = !account.owner;
     if (account.owner) $("account-stats").href = "/stats";
+    tellState(initial, label);
+  }
+  function tellState(initial, label) {
+    const isAsking = VersionsUI.waiting > 0 && !["full", "refused"].includes(state);
+    $("account-open").hidden = false;
+    $("account-open").disabled = false;
+    $("account-initial").textContent = initial;
+    $("account-open").setAttribute("aria-label", label);
+    $("account-open").title = label;
+    $("account-open").dataset.state = isAsking ? "versions" : state;
+    $("account-name").textContent = label;
     // While it saves by itself there is nothing to say.
     const texts = {
       offline: t("account.offline"),
@@ -109,6 +122,7 @@ window.AccountUI = (() => {
   }
   function signedOut(text) {
     account = null;
+    isAway = false;
     wait(null);
     $("account-menu").hidePopover();
     show("");
@@ -138,7 +152,7 @@ window.AccountUI = (() => {
       last = Date.now();
       if (error.status === 401) return signedOut(t("account.ended"));
       console.error("Account:", error);
-      if (misses++ >= BLIPS) show("offline");
+      if (misses++ >= BLIPS || Limits.isOut("site")) show("offline");
       later(Reconnect.rest(misses - 1));
     } finally {
       $("account-again").disabled = false;
@@ -152,7 +166,17 @@ window.AccountUI = (() => {
     const text = more.length ? t("account.splitMany", { n: more.length + 1 }) : t("account.split", deck);
     // Stays until it is read, whatever ends in the meantime.
     setStatus(text, null, true);
-    tellWith($("status-text"), text, [["dlg.close", hideStatus]]);
+    told = text;
+    tellWith($("status-text"), text, [
+      ["account.compare", () => VersionsUI.open().catch(console.error)],
+      ["dlg.close", hideStatus],
+    ]);
+  }
+  // Opened from here or from the menu, the message has done its part.
+  let told = "";
+  function untell() {
+    if (told && $("status-text").textContent.startsWith(told)) hideStatus();
+    told = "";
   }
   function wait(ms) {
     clearTimeout(timer);
@@ -179,6 +203,7 @@ window.AccountUI = (() => {
   let following;
   async function follow() {
     clearTimeout(following);
+    await VersionsUI.refresh();
     if (!(await SessionUI.followLibrary())) following = setTimeout(follow, 1500);
   }
 
@@ -218,7 +243,10 @@ window.AccountUI = (() => {
       answer = await (await request("")).json();
     } catch {
       // Without an answer the menu has nothing to show; asked again in a while.
-      if (!account) $("account-open").hidden = true;
+      if (!account && known()) {
+        isAway = true;
+        show("offline");
+      } else if (!account) $("account-open").hidden = true;
       asked = false;
       wait(Reconnect.rest(misses++));
       return;
@@ -228,10 +256,16 @@ window.AccountUI = (() => {
     misses = 0;
     offered = !!answer.login;
     account = answer.account || null;
+    isAway = false;
+    // Nobody was signed in here before this. The address says it too, but not always.
+    const isNew = arrival === "#signed-in" || !known(),
+      isEnded = offered && !account && !!known();
     show(account ? "saving" : "");
+    // While the page was closed, or without a connection.
+    if (isEnded && !arrival.startsWith("#sign")) setStatus(t("account.ended"), null, true);
     if (arrival === "#sign-in-failed") setStatus(t("account.failed"), null, true);
     if (!account) return;
-    if (arrival === "#signed-in")
+    if (isNew)
       await alone(() => library.arrive(account.id));
     await sync();
     // First time on this device: the decks are one click away.
@@ -298,10 +332,22 @@ window.AccountUI = (() => {
     return asked ? sync() : start();
   }
   window.addEventListener("online", resume);
+  document.addEventListener("connectionchange", () => {
+    if (!Limits.isOut("site")) resume();
+    else if (account) show("offline");
+  });
+  VersionsUI.whenChanged((isOpen) => {
+    if (isOpen) untell();
+    if (account || isAway) show();
+  });
+  VersionsUI.refresh().catch((error) => console.error("Versions:", error));
   setInterval(() => {
     if (!document.hidden && Date.now() - last >= QUIET) resume();
   }, QUIET / 4);
-  document.addEventListener("uilangchange", () => offered && show());
+  document.addEventListener("uilangchange", () => (offered || isAway) && show());
   start();
-  return { changed: () => later(), link };
+  // Only a deck deleted by somebody signed in leaves the account too.
+  const dropped = (id, isGone) =>
+    library.dropped(id, isGone && !!known()).catch((error) => console.error("Account:", error));
+  return { changed: () => later(), follow, dropped, link };
 })();

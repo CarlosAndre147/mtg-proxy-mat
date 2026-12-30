@@ -431,5 +431,5 @@ window.HistoryUI = (() => {
   });
   document.addEventListener("deckhistorychange", redraw);
   document.addEventListener("uilangchange", redraw);
-  return { render, available: true };
+  return { render, available: true, picture, edition: number };
 })();

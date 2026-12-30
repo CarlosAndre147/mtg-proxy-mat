@@ -1,0 +1,121 @@
+/* ---- The two versions of a deck ---- */
+
+/* Two columns from the names to the buttons, so that each card is read across. */
+.imp-dialog.versions-dialog {
+  overflow: hidden;
+}
+.versions-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+:is(.versions-sides, .version-card, .versions-end) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 24px;
+}
+.versions-sides {
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--ink);
+}
+.versions-sides h3 {
+  font-size: 14.5px;
+}
+.versions-dialog .versions-sides p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.versions-cards {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.version-card {
+  padding: 12px 0 14px;
+}
+.version-card + .version-card {
+  border-top: 1px solid var(--line);
+}
+.version-card h4 {
+  grid-column: 1 / -1;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.version-side {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.version-copy {
+  display: flex;
+  align-items: start;
+  gap: 14px;
+  min-width: 0;
+}
+.version-copy .history-face {
+  flex: none;
+  width: 62px;
+}
+.version-words {
+  align-self: center;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.version-words span {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.versions-dialog .version-none {
+  margin: 0;
+}
+.version-side:has(.version-none) {
+  align-content: center;
+}
+.versions-end {
+  row-gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+/* The edge of the list may fall between two cards: this says that there are more. */
+.versions-end {
+  position: relative;
+  transition: box-shadow 0.15s;
+}
+.versions-end[data-more] {
+  box-shadow: 0 -12px 14px -12px rgb(0 0 0 / 0.45);
+}
+.versions-dialog .versions-end button {
+  min-height: 44px;
+}
+.versions-end button.quiet {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+@media (max-width: 480px) {
+  .versions-dialog {
+    padding-inline: 18px;
+  }
+  :is(.versions-sides, .version-card, .versions-end) {
+    column-gap: 14px;
+  }
+  .version-copy {
+    gap: 10px;
+  }
+  .version-copy .history-face {
+    width: 54px;
+  }
+}
+/* On a phone lying down the cards keep most of the height. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .imp-dialog.versions-dialog {
+    width: min(780px, calc(100vw - 24px));
+  }
+  .versions-end {
+    grid-template-columns: calc(50% - 12px) minmax(0, 1fr) auto;
+    padding-top: 10px;
+  }
+  .versions-end button.quiet {
+    grid-column: auto;
+  }
+}

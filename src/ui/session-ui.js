@@ -68,6 +68,7 @@ window.SessionUI = (() => {
       // nothing moved writes nothing: another one may have a newer session.
       if (noted || basesOf(list) !== before) persistSession();
       if (result.written || result.linked) await renderLibrary();
+      if (result.joined) window.AccountUI?.follow();
       if (result.written) window.AccountUI?.changed();
     },
   });
@@ -2187,6 +2188,32 @@ window.SessionUI = (() => {
     persistSession();
     render();
   }
+  // A record was put in the place of another (account/versions-ui.js): the deck that stood
+  // on it goes on with the other, or leaves the table when that one is there already.
+  // Returns whether one went on.
+  function deckPassed(from, to) {
+    sync();
+    const there = decks.find((d) => d.libraryId === to),
+      isActive = active()?.libraryId === from;
+    let moved = 0;
+    if (there) {
+      decks = decks.filter((d) => d.libraryId !== from);
+      if (isActive) {
+        activeId = null;
+        activate(there);
+      }
+    } else
+      for (const deck of decks)
+        if (deck.libraryId === from) {
+          deck.libraryId = to;
+          delete deck.libraryKept;
+          delete deck.libraryRemoved;
+          moved++;
+        }
+    persistSession();
+    render();
+    return moved > 0;
+  }
   async function openSavedDeck(rowId) {
     const panel = $("library-panel");
     await flushLibrary();
@@ -2228,6 +2255,7 @@ window.SessionUI = (() => {
   async function deleteSavedDeck(rowId, title) {
     await flushLibrary();
     const record = await S.get("decks", rowId);
+    await window.AccountUI?.dropped(rowId, true);
     await S.remove("decks", rowId);
     libraryNotice("");
     await renderLibrary();
@@ -2238,6 +2266,7 @@ window.SessionUI = (() => {
       undo: async () => {
         // Another device may have brought it back, with newer changes.
         await S.update("decks", rowId, (row) => (row ? null : record));
+        await window.AccountUI?.dropped(rowId, false);
         await renderLibrary();
         window.AccountUI?.changed();
       },
@@ -3154,6 +3183,7 @@ window.SessionUI = (() => {
     flushLibrary,
     followLibrary,
     deckMoved,
+    deckPassed,
     deckRemoved,
     updateStats,
     options,
