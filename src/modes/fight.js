@@ -46,11 +46,12 @@ window.PlayFight = (() => {
   const fitting = (id) => it.targets().filter((target) => it.fits(id, target.key));
 
   function paint() {
+    const going = pulled != null ? PlayGroup.of(pulled) : [picked];
     root.classList.toggle("is-fighting", !!it);
     for (const [id, { el }] of T.items) {
       const can = !!it && inField(id) && it.can(id);
       el.classList.toggle("mz-can", can);
-      el.classList.toggle("is-sent", can && ((picked ?? pulled) === id || shown.forward.includes(id)));
+      el.classList.toggle("is-sent", can && (going.includes(id) || shown.forward.includes(id)));
       // Those that may be sent at the target that was chosen first.
       el.classList.toggle("may-go", can && aimed != null && it.at(id) == null && it.fits(id, aimed));
       el.classList.toggle("mz-dies", !!it && shown.dies.includes(id));
