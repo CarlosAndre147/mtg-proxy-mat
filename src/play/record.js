@@ -77,6 +77,15 @@
       },
       undo: () => it.goTo(now - 1),
       redo: () => it.goTo(now + 1),
+      // What each action had to tell, with the games after and before it.
+      each(run) {
+        let game = first;
+        for (const action of done) {
+          const step = Game.apply(game, action);
+          run(step.told, step.game, game);
+          game = step.game;
+        }
+      },
       toldAt: (n) => told[n] || (gameAt(n + 1), told[n]),
       save: () => ({ version: VERSION, first, records: done, at: now, last: it.game }),
     };

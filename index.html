@@ -2084,6 +2084,7 @@
     <script src="src/print/scan-quality.js"></script>
     <script src="src/ui/symbol-field.js"></script>
     <script src="src/ui/screens.js"></script>
+    <script src="src/ui/art-gestures.js"></script>
     <script src="src/ui/custom-art-ui.js"></script>
     <script src="src/ui/back-step.js"></script>
     <script src="src/ui/card-detail.js"></script>
@@ -2145,6 +2146,9 @@
               <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M8 4H5v13h9v-2M10 7h9v13h-9zM14.5 11v5M12 13.5h5" /></svg
               ><span data-i18n="play.tokens">Tokens</span>
             </button>
+            <button id="play-luck" class="icon-button" type="button" aria-haspopup="dialog" data-i18n-aria="play.luck" data-i18n-title="play.luck">
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M12 2.8 20 7.400v9.200L12 21.200 4 16.600V7.400ZM12 7.500 16.500 15h-9ZM12 2.800v4.700M4 7.400l8 .1 8-.1M4 16.600 7.500 15M20 16.600 16.500 15M12 21.200 7.500 15M12 21.200 16.500 15" /></svg>
+            </button>
             <button id="play-undo" class="icon-button" type="button" disabled data-i18n-aria="play.undo" data-i18n-title="play.undo">
               <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 9h10a5.5 5.5 0 0 1 0 11H9M8 4.5 3.5 9 8 13.5" /></svg>
             </button>
@@ -2169,25 +2173,27 @@
           </button>
         </div>
         <div class="play-field" data-zone="battlefield"></div>
-        <div class="play-place play-first" data-zone="command">
-          <span class="play-spot"></span><b class="play-count"></b>
-          <button class="play-place-name" type="button" data-i18n="play.zone.command">Command</button>
-        </div>
-        <div class="play-place play-first" data-zone="sideboard">
-          <span class="play-spot"></span><b class="play-count"></b>
-          <button class="play-place-name" type="button" aria-haspopup="dialog" data-i18n="play.zone.sideboard">Sideboard</button>
-        </div>
-        <div class="play-place" data-zone="library">
-          <span class="play-spot"></span><b class="play-count"></b>
-          <button class="play-place-name" type="button" aria-haspopup="dialog" data-i18n="play.zone.library">Library</button>
-        </div>
-        <div class="play-place" data-zone="graveyard">
-          <span class="play-spot"></span><b class="play-count"></b>
-          <button class="play-place-name" type="button" aria-haspopup="dialog" data-i18n="play.zone.graveyard">Graveyard</button>
-        </div>
-        <div class="play-place" data-zone="exile">
-          <span class="play-spot"></span><b class="play-count"></b>
-          <button class="play-place-name" type="button" aria-haspopup="dialog" data-i18n="play.zone.exile">Exile</button>
+        <div class="play-places">
+          <div class="play-place play-first" data-zone="command">
+            <span class="play-spot"></span><b class="play-count"></b>
+            <button class="play-place-name" type="button" data-i18n="play.zone.command">Command</button>
+          </div>
+          <div class="play-place play-first" data-zone="sideboard">
+            <span class="play-spot"></span><b class="play-count"></b>
+            <button class="play-place-name" type="button" aria-haspopup="dialog" data-i18n="play.zone.sideboard">Sideboard</button>
+          </div>
+          <div class="play-place" data-zone="library">
+            <span class="play-spot"></span><b class="play-count"></b>
+            <button class="play-place-name" type="button" aria-haspopup="dialog" data-i18n="play.zone.library">Library</button>
+          </div>
+          <div class="play-place" data-zone="graveyard">
+            <span class="play-spot"></span><b class="play-count"></b>
+            <button class="play-place-name" type="button" aria-haspopup="dialog" data-i18n="play.zone.graveyard">Graveyard</button>
+          </div>
+          <div class="play-place" data-zone="exile">
+            <span class="play-spot"></span><b class="play-count"></b>
+            <button class="play-place-name" type="button" aria-haspopup="dialog" data-i18n="play.zone.exile">Exile</button>
+          </div>
         </div>
         <div class="play-hand" data-zone="hand"></div>
         <button id="play-hand-open" type="button" aria-expanded="false" data-i18n-aria="play.openHand">
@@ -2209,6 +2215,15 @@
           <button id="play-keep" class="primary" type="button" data-i18n="play.keep">Keep the hand</button>
         </div>
         <div class="play-stage"></div>
+        <div class="play-group" role="group" hidden data-i18n-aria="play.several">
+          <button class="icon-button" type="button" data-group="clear" data-i18n-aria="dlg.close">
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+          <b></b><span></span>
+          <button type="button" data-group="tap" data-field data-i18n="play.tap">Tap</button>
+          <button type="button" data-group="count" data-field data-i18n-aria="play.key.counter">+1/+1</button>
+          <button type="button" data-group="move" aria-haspopup="dialog" data-i18n="play.move">Move</button>
+        </div>
         <p class="play-say sr-only" role="status"></p>
       </section>
       <script data-inline src="src/ui/play-sketch.js"></script>
@@ -2226,8 +2241,12 @@
       <script src="src/play/images.js"></script>
       <script src="src/play/words.js"></script>
       <script src="src/play/table.js"></script>
+      <script src="src/play/group.js"></script>
       <script src="src/play/moves.js"></script>
       <script src="src/play/menus.js"></script>
+      <script src="src/play/luck.js"></script>
+      <script src="src/play/log.js"></script>
+      <script src="src/play/mat.js"></script>
       <script src="src/play/big-card.js"></script>
       <script src="src/play/card-menu.js"></script>
       <script src="src/play/side-menus.js"></script>

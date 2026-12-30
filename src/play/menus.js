@@ -8,7 +8,8 @@ window.PlayMenu = (() => {
   menu.setAttribute("role", "dialog");
   root.append(menu);
   let shown = null,
-    before = null;
+    before = null,
+    changed = null; // the row whose number was just changed
 
   const make = (tag, className, text) => {
     const el = document.createElement(tag);
@@ -40,11 +41,14 @@ window.PlayMenu = (() => {
       button.setAttribute("aria-label", by < 0 ? t("play.oneLess", { name: text }) : t("play.oneMore", { name: text }));
       button.addEventListener("click", () => {
         change(by);
+        changed = text;
         render();
+        changed = null;
       });
       row.append(button);
       if (by < 0) row.append(make("b", full ? "is-full" : "", value));
     }
+    if (changed === text) PlayTable.beat(row.querySelector("b"));
     return row;
   }
   function check({ text, on, change }) {
@@ -101,7 +105,7 @@ window.PlayMenu = (() => {
     const sheet = Screens.phone.matches;
     menu.classList.toggle("is-sheet", sheet);
     menu.style.cssText = "";
-    if (sheet || !shown.at) return;
+    if (sheet || !shown.at) return PlayNote.place();
     const { width: w, height: h } = menu.getBoundingClientRect(),
       { x, y, w: aw = 0, h: ah = 0 } = shown.at,
       { W, H } = PlayTable.boxes(),
@@ -113,6 +117,7 @@ window.PlayMenu = (() => {
     if (shown.under && top + h > H - edge) top = y - h - 6;
     menu.style.left = Math.max(edge, Math.min(left, W - w - edge)) + "px";
     menu.style.top = Math.max(edge, Math.min(top, H - h - edge)) + "px";
+    PlayNote.place();
   }
 
   /* `rows` is a function; `card` shows that card beside them; `at` is a point or a box. */
@@ -148,6 +153,7 @@ window.PlayMenu = (() => {
     menu.replaceChildren();
     if (inside && before?.isConnected) before.focus({ preventScroll: true });
     onClose?.();
+    PlayNote.place();
     BackStep.closed(layer);
     return true;
   }
@@ -169,6 +175,7 @@ window.PlayNote = (() => {
     { make, icon } = PlayMenu;
   let strip = null,
     timer = 0;
+  addEventListener("resize", () => place());
   function close() {
     clearTimeout(timer);
     strip?.remove();
@@ -196,8 +203,39 @@ window.PlayNote = (() => {
     shut.innerHTML = icon("M6 6l12 12M18 6L6 18");
     shut.addEventListener("click", close);
     strip.append(shut);
+    strip.popover = "manual";
     root.append(strip);
+    place();
     if (!stay) timer = setTimeout(close, 4000);
   }
-  return { show, close, kind: () => strip?.dataset.kind };
+  // At the top, or beside the menu that is open: neither hides the other.
+  function place() {
+    if (!strip) return;
+    const { el } = PlayMenu,
+      open = PlayMenu.isOpen();
+    strip.style.cssText = "";
+    if (strip.matches(":popover-open")) strip.hidePopover();
+    strip.showPopover();
+    if (!open) return;
+    const { offsetWidth: w, offsetHeight: h } = strip,
+      at = strip.getBoundingClientRect(),
+      { offsetLeft: left, offsetTop: top, offsetWidth, offsetHeight } = el,
+      menu = { left, top, right: left + offsetWidth, bottom: top + offsetHeight },
+      GAP = 12;
+    if (at.left > menu.right + GAP || at.right < menu.left - GAP || at.bottom < menu.top - GAP || at.top > menu.bottom)
+      return;
+    const right = innerWidth - menu.right - GAP * 2,
+      beside = Math.max(right, menu.left - GAP * 2);
+    strip.style.translate = "none";
+    if (beside >= Math.min(w, 230)) {
+      const wide = Math.min(w, beside);
+      strip.style.width = wide + "px";
+      strip.style.left = (beside === right ? menu.right + GAP : menu.left - GAP - wide) + "px";
+    } else {
+      strip.style.left = Math.max(12, (innerWidth - w) / 2) + "px";
+      strip.style.top =
+        (innerHeight - menu.bottom > h + GAP * 2 ? menu.bottom + GAP : Math.max(6, menu.top - h - GAP)) + "px";
+    }
+  }
+  return { show, close, place, kind: () => strip?.dataset.kind };
 })();

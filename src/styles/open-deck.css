@@ -97,6 +97,14 @@
 :root[data-play] body > :not(.play, [popover]) {
   visibility: hidden;
 }
+/* Nor is it worked on: without the bar of the browser the whole page would be laid out
+ * again just as the table comes in. It keeps its height, and with it the point it was at. */
+body > :not(.play, [popover]) {
+  contain-intrinsic-block-size: auto none;
+}
+:root[data-play] body > :not(.play, [popover]) {
+  content-visibility: hidden;
+}
 :root:not([data-play]) .play {
   display: none;
 }

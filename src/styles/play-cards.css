@@ -42,11 +42,46 @@
     0 1px 2px rgb(8 12 14 / 0.6),
     0 4px 9px rgb(8 12 14 / 0.34);
 }
-/* Held over the table the shadow falls further away. */
-.play-card.is-held .play-face {
+/* Off the table the shadow falls further away, and it closes as the card comes down. */
+.play-card:is(.is-held, .is-landing, .is-flying)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2%;
+  border-radius: 4.6% / 3.3%;
   box-shadow:
-    0 3px 5px rgb(8 18 22 / 0.4),
-    0 22px 34px rgb(8 18 22 / 0.42);
+    0 calc(5px / var(--s, 1)) calc(8px / var(--s, 1)) rgb(6 12 14 / 0.4),
+    0 calc(20px / var(--s, 1)) calc(30px / var(--s, 1)) rgb(6 12 14 / 0.5);
+  animation: play-lift 0.12s ease-out;
+}
+.play-card.is-landing::before {
+  animation: play-land var(--air) cubic-bezier(0.45, 0, 0.8, 0.7) var(--wait) both;
+}
+.play-card.is-flying::before {
+  animation: play-fly var(--air) linear var(--wait) both;
+}
+@keyframes play-lift {
+  from {
+    opacity: 0;
+    transform: translateY(-6%);
+  }
+}
+@keyframes play-land {
+  to {
+    opacity: 0;
+    transform: translateY(-9%);
+  }
+}
+@keyframes play-fly {
+  from,
+  to {
+    opacity: 0;
+    transform: translateY(-9%);
+  }
+  40% {
+    opacity: 0.9;
+    transform: none;
+  }
 }
 .play-face > img {
   position: absolute;
@@ -106,17 +141,19 @@
 
 /* ---- What tells one from the others ---- */
 
-.play-card:is(.is-current, .is-target, .is-pressed, .is-set-aside, :focus-visible)::after,
+.play-card:is(.is-current, .is-target, .is-pressed, .is-chosen, .is-set-aside, :focus-visible)::after,
 .is-aiming .play-card[data-in="battlefield"]:hover::after {
   content: "";
   position: absolute;
   inset: calc(-3px / var(--s, 1));
   border: calc(2.5px / var(--s, 1)) solid var(--accent);
   border-radius: 5.5% / 4.2%;
+  /* Its own dark edge: the photo of a playmat may be of any color. */
+  box-shadow: 0 0 0 calc(1px / var(--s, 1)) rgb(8 12 14 / 0.75);
   pointer-events: none;
 }
 @media (hover: hover) {
-  .play-card[data-in="battlefield"]:hover::after,
+  .play-card[data-in="battlefield"]:not(.is-chosen):hover::after,
   .play-card[data-in="command"]:hover::after,
   .play-card[data-in="stack"]:hover::after {
     content: "";
@@ -124,17 +161,19 @@
     inset: calc(-2px / var(--s, 1));
     border: calc(1.5px / var(--s, 1)) solid var(--printed);
     border-radius: 5.2% / 3.9%;
+    box-shadow: 0 0 0 calc(1px / var(--s, 1)) rgb(8 12 14 / 0.75);
     pointer-events: none;
   }
 }
-.is-dragging .play-card:hover::after {
+.play-card.is-held:not(.is-chosen):hover::after {
   content: none;
 }
 .play-card.is-set-aside .play-face > * {
   filter: brightness(0.5);
 }
+/* Only these: over a full table the rest would all be looked at again as a card is taken. */
 .is-dragging,
-.is-dragging .play-card {
+.play-card.is-held {
   cursor: grabbing;
 }
 .is-aiming .play-card {
@@ -199,14 +238,36 @@
   margin: 0;
 }
 
-/* The place the card in the hand would take. */
+.play-chip.is-held-many {
+  position: absolute;
+  top: calc(-9px / var(--s, 1));
+  left: calc(-9px / var(--s, 1));
+  margin: 0;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  box-shadow: none;
+  font-size: calc(15px / var(--s, 1));
+  font-weight: 700;
+}
+
+/* The place the card in the hand would take, with the corners of an empty place. */
 .play-ghost {
+  --mark: linear-gradient(var(--accent) 0 0);
   position: absolute;
   z-index: 90;
-  box-sizing: border-box;
   aspect-ratio: 63 / 88;
-  border: 2px dashed var(--accent);
-  border-radius: 4.6% / 3.3%;
+  background:
+    var(--mark) 0 0 / 16px 2px,
+    var(--mark) 0 0 / 2px 16px,
+    var(--mark) 100% 0 / 16px 2px,
+    var(--mark) 100% 0 / 2px 16px,
+    var(--mark) 0 100% / 16px 2px,
+    var(--mark) 0 100% / 2px 16px,
+    var(--mark) 100% 100% / 16px 2px,
+    var(--mark) 100% 100% / 2px 16px,
+    linear-gradient(rgb(245 196 0 / 0.1) 0 0),
+    linear-gradient(rgb(8 12 14 / 0.4) 0 0);
+  background-repeat: no-repeat;
 }
 /* A game opened again: where each card will be. */
 .play-outline {

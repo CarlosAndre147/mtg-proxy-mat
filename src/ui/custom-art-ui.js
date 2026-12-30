@@ -463,80 +463,29 @@ window.CustomArtUI = (() => {
       );
     return at >= 0 && at !== place() ? at : null;
   }
-  const pointers = new Map();
-  canvas.addEventListener("pointerdown", (e) => {
-    if (!work || e.button) return;
+  artGestures(canvas, {
+    // A press may choose the other half, which has a picture; the rest needs one here.
+    ready: (e) => !!work && (e.type === "pointerdown" || !!photoNow()),
+    view,
+    zoom: () => pictured().zoom,
+    move,
     // A picture on the other half can be dragged at once.
-    const other = pointers.size ? null : otherAt(e);
-    if (other !== null && work.photos[other]) chooseHalf(other);
-    if (!photoNow() || otherAt(e) !== null) return;
-    canvas.setPointerCapture(e.pointerId);
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    stage.classList.add("is-dragging");
+    takes(e, first) {
+      const other = first ? otherAt(e) : null;
+      if (other !== null && work.photos[other]) chooseHalf(other);
+      return !!photoNow() && otherAt(e) === null;
+    },
+    over: (e) => work && stage.classList.toggle("over-other", otherAt(e) !== null),
+    held: (on) => stage.classList.toggle("is-dragging", on),
   });
   // An empty one asks for its picture only after the finger is up, not to open the files.
   canvas.addEventListener("click", (e) => {
     const other = work && otherAt(e);
     if (other !== null) chooseHalf(other);
   });
-  canvas.addEventListener("pointermove", (e) => {
-    const from = pointers.get(e.pointerId);
-    if (!from) return void (work && stage.classList.toggle("over-other", otherAt(e) !== null));
-    const to = { x: e.clientX, y: e.clientY },
-      other = [...pointers].find(([id]) => id !== e.pointerId)?.[1];
-    pointers.set(e.pointerId, to);
-    if (!other) return move({ dx: to.x - from.x, dy: to.y - from.y });
-    // Two fingers: closer by how much they part, around the middle of them.
-    const apart = (p) => Math.hypot(p.x - other.x, p.y - other.y) || 1,
-      v = view();
-    move({
-      dx: (to.x - from.x) / 2,
-      dy: (to.y - from.y) / 2,
-      zoom: (pictured().zoom * apart(to)) / apart(from),
-      at: { x: (from.x + other.x) / 2 - v.left, y: (from.y + other.y) / 2 - v.top },
-    });
-  });
-  const release = (e) => {
-    pointers.delete(e.pointerId);
-    if (!pointers.size) stage.classList.remove("is-dragging");
-  };
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
-    canvas.addEventListener(type, release);
-  canvas.addEventListener(
-    "wheel",
-    (e) => {
-      if (!work || !photoNow()) return;
-      e.preventDefault();
-      const v = view();
-      move({
-        zoom: pictured().zoom * Math.exp(-e.deltaY / (e.deltaMode ? 20 : 600)),
-        at: { x: e.clientX - v.left, y: e.clientY - v.top },
-      });
-    },
-    { passive: false },
-  );
   zoom.addEventListener("input", () =>
     move({ zoom: CustomArt.MAX_ZOOM ** Number(zoom.value) }),
   );
-  canvas.addEventListener("keydown", (e) => {
-    if (!work) return;
-    const by = e.shiftKey ? 24 : 6,
-      closer = pictured().zoom,
-      step = {
-        ArrowLeft: { dx: -by },
-        ArrowRight: { dx: by },
-        ArrowUp: { dy: -by },
-        ArrowDown: { dy: by },
-        "+": { zoom: closer * 1.1 },
-        "=": { zoom: closer * 1.1 },
-        "-": { zoom: closer / 1.1 },
-      }[e.key];
-    if (!step || e.ctrlKey || e.metaKey || e.altKey) return;
-    e.preventDefault();
-    e.stopPropagation();
-    move(step);
-  });
-
   $("art-fit").addEventListener("click", (e) => {
     const fit = e.target.closest("button")?.dataset.fit;
     if (!fit || fit === work.side.fit) return;

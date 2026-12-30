@@ -45,6 +45,7 @@ window.PlayPiles = (() => {
 
   function open(which, { ids = null } = {}) {
     if (panel) close({ quiet: true });
+    PlayLog.close({ quiet: true });
     zone = which;
     seen = ids;
     query = "";
@@ -163,7 +164,7 @@ window.PlayPiles = (() => {
       (list.children[Math.min(at, list.children.length - 1)] || panel).focus?.();
   }
   function close({ quiet = false } = {}) {
-    if (!panel) return;
+    if (!panel) return false;
     const shuffles = zone === "library" && !seen && mix,
       inside = panel.contains(document.activeElement);
     panel.remove();

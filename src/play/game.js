@@ -478,14 +478,16 @@
       it.say("copy", { ids, of });
     },
     // Tokens, and copies of what is on the table. `def` comes along when the deck has none.
+    // `of` is one card, or a list of them.
     create(it, { def, key = def?.key, of, n = 1, zone = "battlefield", tapped = false, row = null }) {
       if (def) it.next.defs = { ...it.next.defs, [def.key]: def };
-      const from = of && it.next.cards[of],
-        kind = from ? from.copy || from.def : key,
-        { zones } = it.seatOf();
-      if (!it.next.defs[kind]) return;
-      const ids = [];
-      for (let i = 0; i < Math.min(n, 500); i++) {
+      const { zones } = it.seatOf(),
+        each = of ? [of].flat().map((id) => it.next.cards[id]) : [null],
+        ids = [];
+      for (let i = 0; i < Math.min(n * each.length, 500); i++) {
+        const from = each[i % each.length],
+          kind = from ? from.copy || from.def : key;
+        if (!it.next.defs[kind]) continue;
         const id = "t" + ++it.next.last,
           card = Object.assign(blank(id, kind, it.next.active), { token: true, tapped, row });
         if (from) card.side = from.side;
@@ -493,6 +495,7 @@
         card.counters = { ...Cards.startsWith(faceOf(it.next, card)) };
         ids.push(id);
       }
+      if (!ids.length) return;
       zones[zone] = [...zones[zone], ...ids];
       it.say("create", { ids, n: ids.length, of });
     },

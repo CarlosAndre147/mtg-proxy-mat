@@ -26,24 +26,39 @@ window.PlayCardMenu = (() => {
       rows.push({ text: PlayWords.zone("command"), act: () => M.send(id, "command") });
     return [{ rule: true }, { title: t("play.moveTo"), pairs: true }, ...rows];
   }
+  // Of several cards, the number they have or the least and the most of them.
+  function numberOf(ids, kind) {
+    const all = ids.map((id) => now().cards[id].counters[kind] || 0),
+      [least, most] = [Math.min(...all), Math.max(...all)];
+    return least === most ? least : `${least}\u2013${most}`;
+  }
   function counters(id) {
-    const card = now().cards[id],
-      kinds = Object.keys(card.counters),
+    const ids = PlayGroup.of(id),
+      kinds = [...new Set(ids.flatMap((each) => Object.keys(now().cards[each].counters)))],
       first = kinds.includes("+1/+1") ? [] : ["+1/+1"];
     return [...first, ...kinds].map((kind) => ({
-      steps: { text: PlayWords.counter(kind), value: card.counters[kind] || 0, change: (by) => M.count(id, kind, by) },
+      steps: { text: PlayWords.counter(kind), value: numberOf(ids, kind), change: (by) => M.count(id, kind, by) },
     }));
   }
   function field(id) {
-    const card = now().cards[id];
+    const card = now().cards[id],
+      ids = PlayGroup.of(id),
+      alone = ids.length === 1;
     return [
-      { text: card.tapped ? t("play.untap") : t("play.tap"), key: "T", act: () => M.tap(id) },
-      M.canFlip(id) && { text: card.down ? t("play.faceUp") : t("play.flip"), key: "F", act: () => M.flip(id) },
+      {
+        text: ids.every((each) => now().cards[each].tapped) ? t("play.untap") : t("play.tap"),
+        key: "T",
+        act: () => M.tap(id),
+      },
+      ids.some(M.canFlip) && { text: card.down ? t("play.faceUp") : t("play.flip"), key: "F", act: () => M.flip(id) },
       !card.down && { text: t("play.turnDown"), key: "V", act: () => M.down(id) },
-      card.on
-        ? { text: t("play.detach"), key: "A", act: () => PlayUI.act({ type: "attach", ids: [id], to: null }) }
-        : { text: t("play.attach"), key: "A", act: () => PlayPointer.aim(id) },
+      !alone
+        ? null
+        : card.on
+          ? { text: t("play.detach"), key: "A", act: () => PlayUI.act({ type: "attach", ids: [id], to: null }) }
+          : { text: t("play.attach"), key: "A", act: () => PlayPointer.aim(id) },
       { text: t("play.clone"), key: "K", act: () => M.clone(id) },
+      alone && { text: t("play.several"), key: "W", act: () => PlayGroup.toggle(id) },
       { rule: true },
       ...counters(id),
       { text: t("play.otherCounter"), stay: true, act: () => (choosing = true) },
@@ -121,19 +136,22 @@ window.PlayCardMenu = (() => {
       ...ways(id, zone),
     ];
   }
-  function open(id, at, focus = false) {
+  // `only` leaves just the ways to other zones.
+  function open(id, at, focus = false, only = false) {
     const card = now().cards[id],
       zone = PlayTable.zoneOf(id);
     if (!card || !zone) return;
     if (now().step === "opening") return void M.main(id);
     choosing = false;
-    const item = PlayTable.item(id);
+    const item = PlayTable.item(id),
+      many = PlayGroup.of(id).length;
     item?.el.classList.add("is-current");
     PlayMenu.open({
-      name: PlayWords.nameOf(now(), id),
-      card: { def: PlayGame.defOf(now(), card), side: card.side },
-      rows: () => rows(id, zone),
+      name: many > 1 ? plural("play.chosen", many, { n: many }) : PlayWords.nameOf(now(), id),
+      card: many > 1 ? null : { def: PlayGame.defOf(now(), card), side: card.side },
+      rows: () => (only ? (PlayTable.zoneOf(id) === zone ? ways(id, zone).slice(1) : null) : rows(id, zone)),
       at: at || boxOf(id),
+      under: !!at?.under,
       focus,
       onClose: () => item?.el.classList.remove("is-current"),
     });
