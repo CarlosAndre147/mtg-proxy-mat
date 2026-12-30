@@ -92,7 +92,9 @@ window.PlayStage = (() => {
       named = room.h > 150 ? 32 : 0,
       pile = between(38, Math.min(((room.h - named) / L.TALL) * 0.76, room.w * 0.125, mine.card * 0.9), 132),
       between_ = Math.max(8, pile * 0.14),
-      inset = Math.max(4, Math.min(room.w * 0.12, (LABEL - pile) / 2 - 6)), // so that its name is centred under it
+      narrow = whole.w <= 760,
+      // So that its name is centred under it; on a phone the name goes under the two of them.
+      inset = narrow ? 4 : Math.max(4, Math.min(room.w * 0.12, (LABEL - pile) / 2 - 6)),
       top = room.y + (room.h - named - pile * L.TALL) / 2,
       library = { x: room.x + room.w - pile - inset, y: top, w: pile, h: pile * L.TALL },
       graveyard = { ...library, x: library.x - pile - between_ };
@@ -127,11 +129,156 @@ window.PlayStage = (() => {
     name.hidden = !named;
     layer.classList.toggle("is-low", !named);
     Object.assign(name.style, {
-      left: library.x + pile / 2 - LABEL / 2 + "px",
+      left: (narrow ? (graveyard.x + library.x + pile) / 2 : library.x + pile / 2) - LABEL / 2 + "px",
       top: library.y + library.h + 10 + "px",
       width: LABEL + "px",
     });
     PlayScene.place(far);
+  }
+
+  /* Its creatures. Each lies by itself, upright, in one row or two, as large as fits, and
+   * none covers another: with more of them the cards get smaller, and below a size that
+   * can still be told apart the tokens that are the same become one pile with a count.
+   * They wait at the far edge of the mat; one that attacks comes to the near edge, and one
+   * that is blocked stands there right above whoever stopped it, inside its own seam. */
+  function row(now, ids, combat, blocks) {
+    const places = new Map(),
+      { lane, room } = boxes,
+      attackers = combat?.attackers || [],
+      gap = lane.w > 600 ? 8 : 6,
+      step = Math.max(6, Math.min(16, room.h * 0.07)),
+      least = lane.w > 600 ? 62 : 44,
+      pinOf = (id) =>
+        (attackers.includes(id) && (blocks[id] || []).map((each) => T.item(each)?.place).find(Boolean)) || null;
+    if (!ids.length) return places;
+    const alone = ids.map((id) => ({ ids: [id], attacks: attackers.includes(id), pin: pinOf(id)?.x ?? null }));
+    // Tokens that are the same in everything that shows, and that nobody stopped.
+    function together() {
+      const units = [],
+        seen = new Map();
+      for (const unit of alone) {
+        const [id] = unit.ids,
+          card = now.cards[id],
+          key =
+            unit.pin == null && PlayGame.defOf(now, card).token && !Object.keys(card.counters).length
+              ? [PlayGame.faceOf(now, card).name, PlayHorde.strengthOf(now, card)?.join("/"), unit.attacks].join("|")
+              : null;
+        if (key != null && seen.has(key)) seen.get(key).ids.push(id);
+        else {
+          const one = { ...unit, ids: [id] };
+          if (key != null) seen.set(key, one);
+          units.push(one);
+        }
+      }
+      return units;
+    }
+    // The widest card with which so many fit, and in how many rows.
+    function fit(many) {
+      let best = { w: 0, rows: 1 };
+      for (const rows of [1, 2]) {
+        const per = Math.ceil(many / rows),
+          w = Math.min(
+            lane.card,
+            (lane.w - (per - 1) * gap) / per,
+            (room.h - 4 - step - (rows - 1) * (step + 4)) / rows / L.TALL,
+          );
+        if (w > best.w + 0.5) best = { w, rows };
+      }
+      return best;
+    }
+    // One row: those that are held to a place first, the others in what is left.
+    function across(units, w, many) {
+      const left = lane.x + w / 2,
+        right = lane.x + lane.w - w / 2,
+        pitch = w + gap,
+        held = units.filter((unit) => unit.pin != null).sort((p, q) => p.pin - q.pin),
+        free = units.filter((unit) => unit.pin == null),
+        at = new Map();
+      held.forEach((unit, i) => at.set(unit, Math.max(left + i * pitch, Math.min(right, unit.pin))));
+      for (let i = 1; i < held.length; i++) at.set(held[i], Math.max(at.get(held[i]), at.get(held[i - 1]) + pitch));
+      for (let i = held.length - 1; i >= 0; i--)
+        at.set(held[i], Math.min(at.get(held[i]), i === held.length - 1 ? right : at.get(held[i + 1]) - pitch));
+      if (held.length && at.get(held[0]) < left - 0.5) return null;
+      const taken = held.map((unit) => at.get(unit));
+      for (const from of [lane.x + (lane.w - (many * w + (many - 1) * gap)) / 2 + w / 2, left]) {
+        let x = Math.max(left, from),
+          ok = true;
+        const tried = new Map();
+        for (const unit of free) {
+          for (let again = true; again;) {
+            again = false;
+            for (const pin of taken)
+              if (Math.abs(pin - x) < pitch - 0.5) {
+                x = pin + pitch;
+                again = true;
+              }
+          }
+          if (x > right + 0.5) {
+            ok = false;
+            break;
+          }
+          tried.set(unit, x);
+          x += pitch;
+        }
+        if (ok) {
+          for (const [unit, x] of tried) at.set(unit, x);
+          return at;
+        }
+      }
+      return null;
+    }
+    let units = alone,
+      { w, rows } = fit(units.length);
+    if (w < least) {
+      units = together();
+      ({ w, rows } = fit(units.length));
+    }
+    let laid = null;
+    for (let turn = 0; turn < 14 && !laid; turn++, w *= 0.93) {
+      const per = Math.ceil(units.length / rows),
+        lines = Array.from({ length: rows }, () => []);
+      // Those that are held go to the row nearest to the person; the others fill from the far one.
+      for (const unit of units) if (unit.pin != null) lines[rows - 1].push(unit);
+      let line = 0;
+      for (const unit of units) {
+        if (unit.pin != null) continue;
+        while (line < rows - 1 && lines[line].length >= per) line++;
+        lines[line].push(unit);
+      }
+      const done = lines.map((each) => across(each, w, Math.max(per, each.length)));
+      if (done.every(Boolean)) laid = { lines, done, w };
+    }
+    if (!laid) return places;
+    const tall = laid.w * L.TALL,
+      // None of them ever lies over a card of the person: the nearest top edge on that side is the limit.
+      edge = now.seats[0].zones.battlefield.reduce((top, id) => {
+        const place = T.item(id)?.place;
+        if (!place) return top;
+        return Math.min(top, place.y - (Math.abs(place.r || 0) % 180 === 90 ? place.w : place.w * L.TALL) / 2);
+      }, Infinity),
+      front = Math.min(room.y + room.h - 2 - tall / 2, edge - GAP - tall / 2);
+    let order = 0;
+    laid.lines.forEach((line, r) => {
+      const rest = room.y + 2 + tall / 2 + r * (tall + step + 4);
+      for (const unit of line) {
+        const x = laid.done[r].get(unit),
+          y = !unit.attacks ? rest : rows === 1 ? Math.max(rest, front) : rest + step,
+          z = unit.pin != null ? 460 : unit.attacks ? 400 : 40;
+        unit.ids.forEach((id, i) => {
+          const last = i === unit.ids.length - 1,
+            back = Math.min(unit.ids.length - 1 - i, 3) * 2.5;
+          places.set(id, {
+            x: x + back,
+            y,
+            w: laid.w,
+            r: 0,
+            z: z + (order++ % 50),
+            ...(last && unit.ids.length > 1 && { n: unit.ids.length }),
+          });
+        });
+      }
+    });
+    return places;
   }
 
   const pileAt = (box, z = 60) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2, w: box.w, r: 0, z });
@@ -142,51 +289,7 @@ window.PlayStage = (() => {
       combat = now.horde.combat,
       blocks = pending || combat?.blocks || {},
       add = (id, zone, place) => places.set(id, { ...place, zone });
-    // They stand upright whatever they did: it is their size that the person reads. One
-    // that is being blocked leaves the fan of its equals.
-    const cards = { ...now.cards },
-      roomy = all.battlefield.length * (boxes.lane.card + 8) <= boxes.lane.w;
-    for (const id of all.battlefield) {
-      const card = cards[id],
-        blocked = !!blocks[id]?.length;
-      // While there is room each one lies by itself, to be read.
-      if (card.tapped || blocked || roomy)
-        cards[id] = { ...card, tapped: false, ...((blocked || roomy) && { stay: true }) };
-    }
-    const laid = L.placeField({ ...now, cards, options: { ...now.options, free: false } }, boxes.lane, {
-      seat: SEAT,
-      was: size,
-    });
-    if (keep) size = laid.size.i;
-    // They wait at the far edge of their mat and attack from the near one. None of them
-    // ever lies over a card of the person: the nearest top edge on that side is the limit.
-    const room = boxes.room,
-      rest = room.y + laid.h / 2 + 2,
-      edge = now.seats[0].zones.battlefield.reduce((top, id) => {
-        const place = T.item(id)?.place;
-        if (!place) return top;
-        const half = (Math.abs(place.r || 0) % 180 === 90 ? place.w : place.w * L.TALL) / 2;
-        return Math.min(top, place.y - half);
-      }, Infinity),
-      limit = edge - GAP - laid.h / 2,
-      front = Math.min(room.y + room.h - laid.h / 2 - 2, limit);
-    for (const [id, place] of laid.places) {
-      const attacks = combat?.attackers.includes(id),
-        by = attacks && (blocks[id] || []).map((each) => T.item(each)?.place).find(Boolean);
-      // A blocked one stands right above whoever stopped it, with room between the two:
-      // both names and both sizes are what the person reads.
-      // It does not go over the two piles either.
-      if (by)
-        Object.assign(place, {
-          x: Math.min(by.x, boxes.graveyard.x - 8 - place.w / 2),
-          y: Math.max(rest, limit),
-          z: 460,
-        });
-      else if (attacks) Object.assign(place, { y: Math.max(rest, front), z: 400 + (place.z % 50) });
-      else place.y = rest;
-      if (!attacks) place.z = 40 + (place.z % 50);
-      add(id, "battlefield", place);
-    }
+    for (const [id, place] of row(now, all.battlefield, combat, blocks)) add(id, "battlefield", place);
     all.library
       .slice(0, 2)
       .reverse()
