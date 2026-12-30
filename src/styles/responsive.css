@@ -281,11 +281,16 @@
     gap: 0 6px;
     margin: 0;
     padding: 4px 4px 0 12px;
+    /* A band of its own, from side to side: on the color of the mat the places to
+     * go would run into the decks right under them. The scale stays on the mat. */
+    border-bottom: 18px solid transparent;
+    background: var(--mat-deep) padding-box;
   }
   .app-actions > :not(.icon-button, .lang-pick, .account-enter) {
     display: none;
   }
   .mat-scale {
+    bottom: -17px;
     left: 6px;
   }
   .workspace,
@@ -304,7 +309,8 @@
     display: flex;
     flex: none;
     gap: 8px;
-    padding: 8px 8px 2px;
+    margin: 0 0 -12px;
+    padding: 8px 8px 14px;
     overflow: auto hidden;
     scroll-padding-inline: 8px;
   }
@@ -320,7 +326,7 @@
   }
   .session-deck {
     flex: none;
-    grid-template-columns: 58px minmax(0, 1fr) auto;
+    grid-template-columns: 58px minmax(0, 1fr) auto auto;
     align-items: center;
     column-gap: 11px;
     width: 236px;
@@ -360,23 +366,44 @@
     margin-top: 1px;
   }
   .deck-check {
-    grid-area: 1 / 3;
+    grid-area: 1 / 4;
     justify-content: center;
     width: 44px;
     min-height: 52px;
     margin: 0;
   }
   .deck-check span,
-  .session-deck .deck-menu-trigger {
+  .session-deck:not(.active) .deck-menu-trigger {
     display: none;
   }
+  /* The open one has its menu, and room for it. */
+  .session-deck.active {
+    width: 276px;
+  }
+  .session-deck .deck-menu-trigger {
+    grid-area: 1 / 3;
+    width: 40px;
+    min-height: 52px;
+    margin: 0;
+  }
   .session-deck > input[type="text"] {
-    grid-area: 1 / 2 / 2 / 4;
+    grid-area: 1 / 2 / 2 / 5;
   }
   .sidebar-adds button {
     min-height: 56px;
     padding-inline: 14px;
     white-space: nowrap;
+  }
+  /* The name of a single deck needs the width more than the button beside it. */
+  .deck-sidebar:has(.session-deck:only-child) .sidebar-adds button {
+    width: min-content;
+    text-align: left;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .session-deck:only-child:not(.is-excluded) {
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    column-gap: 9px;
   }
   .review-workspace {
     flex: 1;
@@ -565,8 +592,9 @@
   }
   .app-header {
     gap: 14px;
-    margin: 0 10px;
-    padding-top: 4px;
+    margin: 0;
+    padding: 4px 10px 0;
+    background: var(--mat-deep);
   }
   .mat-scale {
     display: none;
@@ -577,7 +605,7 @@
   }
   .deck-sidebar {
     grid-area: 1 / 1;
-    padding: 8px 0 8px 8px;
+    padding: 8px 16px 8px 8px;
   }
   .session-deck {
     padding-bottom: 6px;
@@ -599,7 +627,7 @@
   .print-bar {
     grid-area: 2 / 1;
     margin: 0;
-    padding: 8px 0 8px 8px;
+    padding: 8px 16px 8px 8px;
     background: none;
   }
   #bar-download {
