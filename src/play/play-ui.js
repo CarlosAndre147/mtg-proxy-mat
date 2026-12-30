@@ -386,6 +386,7 @@ window.PlayUI = (() => {
     PlayMenu.close();
     PlayBig.close();
     PlayNote.close();
+    Undo.hide();
     scene++;
     busy = live = false;
     PlayLog.close({ quiet: true });
@@ -492,6 +493,8 @@ window.PlayUI = (() => {
   }
   function undo() {
     if (!record?.canUndo) return;
+    // The notice of a new game has nothing left to offer.
+    Undo.hide();
     go(PlayModes.undo?.(record) || record.undo);
   }
   const redo = () => record?.canRedo && go(record.redo);

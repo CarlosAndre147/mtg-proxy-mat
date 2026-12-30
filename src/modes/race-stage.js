@@ -38,6 +38,7 @@ window.PlayRaceStage = (() => {
   function arrange(to = on, { foes = slips.length, room = 0 } = {}) {
     on = to;
     layer.hidden = !on;
+    PlayScene.el.removeAttribute("data-under-bar");
     for (const el of [cloth, field]) el.style.top = el.style.right = "";
     T.measure();
     if (!on) {
@@ -72,6 +73,8 @@ window.PlayRaceStage = (() => {
     boxes = { shape, far, seam, band: square * 3, mine: T.boxes().field };
     PlayScene.el.style.setProperty("--square", square + "px");
     PlayScene.place(far);
+    // Under the bar of a phone, and what the ghost asks comes after it (ghost-ui.js).
+    PlayScene.el.toggleAttribute("data-under-bar", how === "upright");
     PlayMat.refit();
     place(foes);
   }
@@ -123,6 +126,8 @@ window.PlayRaceStage = (() => {
       life = make("button", "mr-life"),
       more = make("button", "mr-more icon-button");
     el.dataset.foe = n;
+    // The ghost lays its cards beside them (ghost-ui.js).
+    el.dataset.keepClear = "";
     for (const button of [life, more]) button.type = "button";
     more.setAttribute("aria-haspopup", "dialog");
     more.innerHTML = icon('<path d="M5 12h.01M12 12h.01M19 12h.01"/>');

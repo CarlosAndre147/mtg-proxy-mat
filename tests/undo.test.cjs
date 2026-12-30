@@ -62,3 +62,14 @@ test("Ctrl+Z is left alone inside text fields", () => {
   assert.equal(isTextField({ tagName: "BUTTON" }), false);
   assert.equal(isTextField(null), false);
 });
+
+test("the notice makes room, and what it offered is still there", async () => {
+  const { undo, log, timer } = setup(),
+    done = [];
+  undo.push({ text: "a", undo: () => done.push("a") });
+  undo.hide();
+  assert.equal(log.at(-1), "hide");
+  assert.equal(timer(), null);
+  await undo.run();
+  assert.deepEqual(done, ["a"]);
+});

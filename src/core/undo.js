@@ -28,6 +28,11 @@
         view.show(text);
         api.resume();
       },
+      // The notice makes room for something that matters more, and Ctrl+Z still reaches it.
+      hide() {
+        stop();
+        view.hide();
+      },
       // Held while the pointer or the focus is on the notice.
       hold: stop,
       resume() {

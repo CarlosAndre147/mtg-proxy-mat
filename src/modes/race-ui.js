@@ -136,6 +136,7 @@ window.PlayRaceUI = (() => {
     able = new Set(R.ready(game()));
     attack = new Map();
     current = n;
+    PlayUI.fight(true);
     X.open(fight);
     draw();
     label();
@@ -143,6 +144,7 @@ window.PlayRaceUI = (() => {
   function stop() {
     if (!attack) return;
     attack = null;
+    PlayUI.fight(false);
     for (const { el } of T.items.values()) el.classList.remove("mr-other");
     X.close();
     if (PlayNote.kind() === "race-size") PlayNote.close();
@@ -203,6 +205,7 @@ window.PlayRaceUI = (() => {
       { record } = PlayUI;
     stop();
     striking = true;
+    PlayUI.fight(true);
     let i = 0;
     const landed = Object.entries(at).flatMap(([n, ids]) => {
       const box = S.boxOf(n);
@@ -218,6 +221,7 @@ window.PlayRaceUI = (() => {
     });
     await landed[0];
     striking = false;
+    PlayUI.fight(false);
     // Something else was done on the way, and the blow has nobody to land on.
     if (!here() || PlayUI.record !== record || record.at !== now) return;
     PlayUI.act({ type: "attack", at });
@@ -282,6 +286,7 @@ window.PlayRaceUI = (() => {
 
   function finish(still) {
     ended = game().race.over;
+    Undo.hide();
     PlayRaceResult.show(book, game(), { still });
     tell();
   }
@@ -382,6 +387,7 @@ window.PlayRaceUI = (() => {
       here()
         ? [
             { text: t("race.all"), act: () => PlayRaceResult.list(null, book) },
+            game().step === "play" && !ended && { text: t("race.giveUp"), act: () => PlayUI.act({ type: "giveUp" }) },
           ].filter(Boolean)
         : [],
     main: touch,

@@ -195,6 +195,8 @@ window.PlayFight = (() => {
       ],
       { duration: F.ms(380), delay: F.ms(wait), composite: "add" },
     );
+    // Over the cards at its side for as long as it is out of its place.
+    el.animate([{ zIndex: 4000 }, { zIndex: 4000 }], { duration: F.ms(wait + 380) });
     return F.wait(wait + 380 * 0.42);
   }
   // Where what is told about the life goes: over its number when it lies at the foot of the
