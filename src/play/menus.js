@@ -31,9 +31,12 @@ window.PlayMenu = (() => {
   const icon = (path) => `<svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="${path}" /></svg>`;
 
   // A number between its two buttons.
-  function steps({ text, value, change, less = -1, more = 1, full = false }) {
+  function steps({ text, sign, value, change, less = -1, more = 1, full = false }) {
     const row = make("div", "play-steps");
-    row.append(make("span", "", text));
+    const name = make("span", sign ? "has-sign" : "", text);
+    // After it, so that the names begin at the same place whether they have one or not.
+    if (sign) name.append(PlaySigns.make(sign));
+    row.append(name);
     for (const by of [less, more]) {
       const button = make("button", "icon-button");
       button.type = "button";
@@ -51,7 +54,13 @@ window.PlayMenu = (() => {
     if (changed === text) PlayTable.beat(row.querySelector("b"));
     return row;
   }
-  function check({ text, on, change }) {
+  // Its sign goes before the words, where there is one.
+  function named(text, sign) {
+    const el = make("span", sign ? "has-sign" : "", text);
+    if (sign) el.prepend(PlaySigns.make(sign));
+    return el;
+  }
+  function check({ text, sign, on, change }) {
     const row = make("label", "menu-row"),
       box = make("input");
     box.type = "checkbox";
@@ -60,14 +69,14 @@ window.PlayMenu = (() => {
       change(box.checked);
       render();
     });
-    row.append(make("span", "", text), box);
+    row.append(named(text, sign), box);
     return row;
   }
-  function item({ text, key, act, stay, off, danger }) {
+  function item({ text, sign, key, act, stay, off, danger }) {
     const button = make("button", danger ? "danger-text" : "");
     button.type = "button";
     button.disabled = !!off;
-    button.append(make("span", "", text));
+    button.append(named(text, sign));
     if (key) button.append(make("kbd", "", key));
     button.addEventListener("click", () => {
       if (!stay) close();
