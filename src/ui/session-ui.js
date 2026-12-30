@@ -2927,6 +2927,11 @@ window.SessionUI = (() => {
     const precon = params.get("precon"),
       archidekt = params.get("archidekt");
     if (!precon && !/^\d{1,10}$/.test(archidekt)) return;
+    // To be played, and asked for with this page already open.
+    if (params.has("play")) {
+      const ask = precon ? { type: "precon", fileName: precon } : { type: "archidekt", number: archidekt };
+      return location.replace(Loads.addressOf(Loads.toPlay(ask, params.get("play"))));
+    }
     // Already written down as the page opened (loads-notice.js).
     const known = history.state?.load;
     history.replaceState(

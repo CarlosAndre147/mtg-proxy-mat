@@ -14,6 +14,7 @@ window.PlayUI = (() => {
     side = null, // its sideboard, when it had to be looked for
     looking = null, // the search for tokens on its way
     scene = 0,
+    visit = 0, // each time a game comes to the screen, the same deck or another
     busy = false,
     fighting = false, // an attack is being declared or struck: the marks show the combat
     opener = null,
@@ -101,10 +102,10 @@ window.PlayUI = (() => {
     dealt = PlayCards.fromDeck(deck, { nameOf: CustomArt.nameOf, mark: CustomArt.mark });
     PlayImages.use(deck);
     tokens = side = null;
-    const mine = deck,
+    const mine = visit,
       saved = await PlayStore.get(deck).catch(trouble);
     await PlayModes.ready(saved);
-    if (deck !== mine) return {};
+    if (visit !== mine) return {};
     let other = false;
     if (saved?.side && saved.side.key === keyOf(namesAside())) addSide(saved.side);
     if (saved) {
@@ -114,7 +115,7 @@ window.PlayUI = (() => {
       tokens = saved.tokens || null;
     }
     record ||= PlayRecord.start(dealt);
-    return { again: !!saved && mine === deck, other: other && record.game.step === "play" };
+    return { again: !!saved && mine === visit, other: other && record.game.step === "play" };
   }
   // The deck in the address is one of the table, or one that was asked for only to be
   // played (play-decks.js). With none in it, it is the one open on the table.
@@ -163,6 +164,7 @@ window.PlayUI = (() => {
     }
     deck = found;
     if (!deck) return leave();
+    visit++;
     opener = document.activeElement;
     // Another deck most likely starts from its first hand.
     if (last && last !== deck.id) {
@@ -179,18 +181,18 @@ window.PlayUI = (() => {
     $id("play-title").textContent = deck.title;
     nameLeave();
     if (isGuest()) PlayDecks.touch(deck.id);
-    const mine = deck;
+    const mine = visit;
     let other = false;
     try {
       ({ other } = await deal());
     } catch (error) {
-      if (deck !== mine) return;
+      if (visit !== mine) return;
       // Its way of playing did not come. The game stays as it was saved, for another time.
       console.error("Play:", error);
       leave();
       return setStatus(t("main.playFailed"), null, true, PlayDoor.open);
     }
-    if (deck !== mine) return;
+    if (visit !== mine) return;
     // What the last visit drew stays until the cards take its place.
     refresh();
     T.clear();
@@ -313,6 +315,7 @@ window.PlayUI = (() => {
     PlayLuck.clear();
     PlayGroup.clear();
     record = deck = dealt = null;
+    visit++;
     T.clear();
     delete html.dataset.play;
     for (const el of partsOutside()) el.inert = false;

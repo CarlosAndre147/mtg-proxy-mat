@@ -97,7 +97,7 @@ window.WorkspaceUI = (() => {
   addEventListener("hashchange", (e) => {
     const hash = new URL(e.newURL).hash;
     if (/^#table\b/.test(hash)) followAddress(hash);
-    else if (/[#&](precon|archidekt)=/.test(hash)) {
+    else if (/[#&](precon|archidekt)=/.test(hash) && !/[#&]play\b/.test(hash)) {
       view = "table";
       markView();
       document.dispatchEvent(new CustomEvent("viewchange"));

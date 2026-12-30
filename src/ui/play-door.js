@@ -14,6 +14,8 @@ window.PlayDoor = (() => {
   let opening = false;
 
   function bring(name) {
+    // Opened by its address the game came with the page, and a second one would run over it.
+    if (isHere(name)) return Promise.resolve();
     if (!coming.has(name))
       coming.set(
         name,
