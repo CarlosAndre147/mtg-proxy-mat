@@ -1,0 +1,140 @@
+/* ---- How the cards of the open deck are laid out (ui/table-view.js) ---- */
+
+.table-view-menu {
+  width: 300px;
+}
+.table-view-menu fieldset {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  min-width: 0;
+  margin: 0 0 6px;
+  padding: 4px 4px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.table-view-menu fieldset label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 2px 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.table-view-menu fieldset label:hover {
+  background: var(--panel-2);
+}
+.table-view-menu fieldset label:has(:checked) {
+  border-color: var(--text);
+  color: var(--text);
+  font-weight: 700;
+}
+.table-view-menu fieldset label:has(:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.table-view-menu fieldset input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.table-view-menu fieldset svg {
+  width: 26px;
+  height: 26px;
+}
+.table-view-menu .menu-row {
+  gap: 14px;
+}
+.table-view-menu .menu-row select {
+  max-width: 168px;
+}
+
+.table-view {
+  margin-top: calc(5 * var(--mm));
+}
+.table-view > * + * {
+  margin-top: 26px;
+}
+.table-view .cards button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 500;
+  text-align: left;
+}
+.table-view .cards button:active:not(:disabled) {
+  transform: none;
+}
+.table-view :is(.rule, .spot) > button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.table-view .slot img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+/* As on the tiles, a card that stays out of the PDF is dimmed. */
+.table-view .is-off > * {
+  opacity: 0.45;
+}
+.table-view .is-off .card-name {
+  text-decoration: line-through;
+}
+.table-view .is-found {
+  z-index: 5;
+}
+.table-view .is-found .slot {
+  outline: 4px solid var(--accent);
+  outline-offset: 1px;
+  translate: 0 calc(var(--w) * -0.05);
+}
+/* Names and rules have one size. */
+body:not(.is-picking)
+  #deck-section:is([data-arranged="text"], [data-arranged="rules"]):not(.off-cards)
+  .card-zoom {
+  visibility: hidden;
+}
+
+.table-peek {
+  position: fixed;
+  inset: auto;
+  width: 252px;
+  height: 352px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: var(--slot);
+  box-shadow: var(--lifted);
+  pointer-events: none;
+}
+.table-peek img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (max-width: 479px), (max-width: 700px) and (min-height: 501px) {
+  .table-view {
+    margin: 10px 8px 0;
+  }
+}

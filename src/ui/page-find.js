@@ -12,7 +12,7 @@
   };
   document.addEventListener("beforematch", (e) => {
     const layer = e.target.closest?.(".find-names"),
-      place = layer?.closest(".card-tile, .pdf-slot");
+      place = layer?.closest(".card-tile, .pdf-slot, .spot");
     if (!place || found?.layer === layer) return;
     leave();
     found = { layer, place };

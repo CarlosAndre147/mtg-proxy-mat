@@ -93,6 +93,8 @@
     <link rel="stylesheet" href="src/styles/history.css" />
     <link rel="stylesheet" href="src/styles/slots.css" />
     <link rel="stylesheet" href="src/styles/cards.css" />
+    <link rel="stylesheet" href="src/ui/card-views.css" />
+    <link rel="stylesheet" href="src/styles/table-view.css" />
     <link rel="stylesheet" href="src/styles/pick.css" />
     <link rel="stylesheet" href="src/styles/versions.css" />
     <link rel="stylesheet" href="src/styles/card-dialog.css" />
@@ -723,6 +725,20 @@
               </svg>
             </label>
             <button
+              id="open-table-view"
+              class="icon-button"
+              type="button"
+              popovertarget="table-view-menu"
+              data-i18n-aria="view.open"
+              data-i18n-title="view.open"
+            >
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                <path d="M4 7h9M18 7h2M4 17h2M11 17h9" />
+                <circle cx="15.5" cy="7" r="2.4" />
+                <circle cx="8.5" cy="17" r="2.4" />
+              </svg>
+            </button>
+            <button
               id="open-deck-menu"
               class="icon-button"
               type="button"
@@ -736,6 +752,49 @@
                 <circle cx="19" cy="12" r="1.7" />
               </svg>
             </button>
+          </div>
+          <div id="table-view-menu" class="workspace-menu table-view-menu" popover="auto">
+            <fieldset data-i18n-aria="view.open">
+              <label
+                ><input type="radio" name="table-view" value="cards" /><svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                  <path d="M4 4h6v7H4zM14 4h6v7h-6zM4 14h6v7H4zM14 14h6v7h-6z" /></svg
+                ><span data-i18n="sheets.cards">Cards</span></label
+              ><label
+                ><input type="radio" name="table-view" value="piles" /><svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                  <path d="M6 10h12v11H6zM6 10V6.5h12V10M6 6.5V3h12v3.5" /></svg
+                ><span data-i18n="view.piles">Piles</span></label
+              ><label
+                ><input type="radio" name="table-view" value="text" /><svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                  <path d="M4 6h16M4 12h16M4 18h16" /></svg
+                ><span data-i18n="view.text">List</span></label
+              ><label
+                ><input type="radio" name="table-view" value="rules" /><svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                  <path d="M4 5h6v8H4zM13.5 6H20M13.5 11.5H20M4 17h16M4 21h10" /></svg
+                ><span data-i18n="view.rules">Rules</span></label
+              >
+            </fieldset>
+            <label class="menu-row" for="table-view-by"
+              ><span data-i18n="view.group">Group by</span
+              ><select id="table-view-by">
+                <option value="" data-i18n="view.parts">Parts of the deck</option>
+                <option value="type" data-i18n="view.type">Type</option>
+                <option value="cost" data-i18n="view.cost">Mana value</option>
+                <option value="color" data-i18n="view.color">Color</option>
+                <option value="rarity" data-i18n="view.rarity">Rarity</option>
+              </select></label
+            >
+            <label class="menu-row" for="table-view-sort"
+              ><span data-i18n="view.sort">Sort by</span
+              ><select id="table-view-sort">
+                <option value="" data-i18n="view.asListed">As in the list</option>
+                <option value="name" data-i18n="view.name">Name</option>
+                <option value="cost" data-i18n="view.cost">Mana value</option>
+                <option value="type" data-i18n="view.type">Type</option>
+                <option value="color" data-i18n="view.color">Color</option>
+                <option value="rarity" data-i18n="view.rarity">Rarity</option>
+                <option value="quantity" data-i18n="view.quantity">Copies</option>
+              </select></label
+            >
           </div>
           <div id="deck-menu" class="workspace-menu deck-menu" popover="auto">
             <h3 data-i18n="workbench.deckInclusion">Print from this deck</h3>
@@ -2061,6 +2120,7 @@
     <script src="src/i18n/workspace-i18n.js"></script>
     <script src="src/i18n/images-i18n.js"></script>
     <script src="src/i18n/main-i18n.js"></script>
+    <script src="src/i18n/view-i18n.js"></script>
     <script src="src/i18n/import-i18n.js"></script>
     <script src="src/i18n/privacy-i18n.js"></script>
     <script src="src/i18n/account-i18n.js"></script>
@@ -2087,6 +2147,8 @@
     <script src="src/core/card-suggestions.js"></script>
     <script src="src/core/deck-leaders.js"></script>
     <script src="src/core/deck-face.js"></script>
+    <script src="src/core/card-facts.js"></script>
+    <script src="src/core/deck-math.js"></script>
     <script src="src/core/card-text.js"></script>
     <script src="src/core/text-scan.js"></script>
     <script src="src/core/walker-scan.js"></script>
@@ -2152,6 +2214,8 @@
     <script src="src/ui/field-list.js"></script>
     <script src="src/ui/collection-picker.js"></script>
     <script src="src/ui/workbench-ui.js"></script>
+    <script src="src/ui/card-views.js"></script>
+    <script src="src/ui/table-view.js"></script>
     <script src="src/ui/sheets-ui.js"></script>
     <script src="src/ui/page-find.js"></script>
     <script src="src/ui/history-ui.js"></script>
