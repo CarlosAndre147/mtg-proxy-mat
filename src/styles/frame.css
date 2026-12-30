@@ -1,15 +1,17 @@
 /* ---- Frame ---- */
 
-/* The margin of the mat: the name, the places to go and, on its lower edge,
- * the scale in centimetres that starts at the corner of the grid. */
+/* The name and the places to go are on a band of their own, from side to side: on the
+ * color of the mat they would run into what is right under them. Below it, on the mat,
+ * is the scale in centimetres that starts at the corner of the grid. */
 .app-header {
   position: relative;
   display: flex;
   align-items: flex-start;
   gap: 22px;
   height: var(--header);
-  margin: 0 calc(10 * var(--mm));
-  padding-top: 7px;
+  padding: 5px calc(10 * var(--mm)) 0;
+  border-bottom: 18px solid transparent;
+  background: var(--mat-deep) padding-box;
 }
 .app-brand {
   display: flex;
@@ -31,7 +33,7 @@
 }
 .mat-scale {
   position: absolute;
-  inset: auto 0 1px;
+  inset: auto calc(10 * var(--mm)) -17px;
   height: 12px;
   overflow: hidden;
   color: var(--printed-2);
