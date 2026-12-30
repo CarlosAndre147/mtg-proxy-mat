@@ -384,6 +384,18 @@ test("an icon does not wait for a network that does not answer", async () => {
   assert.equal((await it.open("/icon.svg", { mode: "no-cors" })).text, "icon 1");
 });
 
+test("a sign-in the browser asked for ahead is not asked for twice", async () => {
+  const { world, worker } = browser();
+  const it = worker();
+  await it.install();
+  for (const address of ["/api/account/callback?code=x&state=y", "/stats", "/site.zip"]) {
+    world.preload = Promise.resolve(new Response("came ahead"));
+    world.asked.length = 0;
+    assert.equal((await it.open(address)).text, "came ahead");
+    assert.deepEqual(world.asked, []);
+  }
+});
+
 test("a slow network gives way to what is kept, and every request ends", async () => {
   const { world, worker } = browser();
   const it = worker();
