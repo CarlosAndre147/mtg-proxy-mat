@@ -112,8 +112,9 @@
     });
   }
   /* From a card to the edge of another. `point` is how long the point is, `bite` how much of it
-   * lies over the card it goes at, which a place may ask for itself, and `past` the cards it goes around when it can. */
-  function join(from, to, { point: long = 12, bite = 0.6, past = [], across = false } = {}) {
+   * lies over the card it goes at, which a place may ask for itself, `past` the cards it goes
+   * around when it can and `within` the box it should not leave. */
+  function join(from, to, { point: long = 12, bite = 0.6, past = [], across = false, within } = {}) {
     const [p, q] = [around(from), around(to)],
       d = { x: to.x - from.x, y: to.y - from.y },
       apart = { x: Math.abs(d.x) - (p.w + q.w) / 2, y: Math.abs(d.y) - (p.h + q.h) / 2 },
@@ -135,44 +136,52 @@
     const own = { cubics, tip: { x: tip.x, y: tip.y }, turn: Math.atan2(into.y, into.x) },
       boxes = past.map(around),
       covers = under(own, boxes);
-    return covers < FREE ? own : (across ? beside : elsewhere)(from, to, { long, bite: Math.min(over, bite), boxes, best: own, least: covers });
+    return covers < FREE ? own : (across ? beside : elsewhere)(from, to, {
+          long,
+          bite: Math.min(over, bite),
+          boxes,
+          within,
+          best: own,
+          least: covers,
+        });
   }
   // How much of a way lies over some boxes, in px.
   const FREE = 8;
-  function under(way, boxes) {
+  function under(way, boxes, outside) {
     let sum = 0;
     if (boxes.length)
       for (const cubic of way.cubics) {
         const step = lengths(cubic)[STEPS] / STEPS;
         for (let i = 0; i < STEPS; i++) {
           const { x, y } = at(cubic, (i + 0.5) / STEPS).mid;
-          if (boxes.some((box) => x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h)) sum += step;
+          if (boxes.some((box) => x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h) === !outside) sum += step;
         }
       }
     return sum;
   }
-  // The plain way lies over other cards: any side of the two is tried, and the one that covers
-  // less is taken, or the shorter of those that cover the same.
-  function elsewhere(from, to, { long, bite, boxes, best, least }) {
+  // The plain way lies over other cards: any side of the two is tried, going far around or not,
+  // and the one that covers less is taken, or the shorter of those that cover the same.
+  function elsewhere(from, to, { long, bite, boxes, within, best, least }) {
     const ends = [around(from), around(to)];
     let price = least * 4 + length(best);
     for (const go of SIDES)
-      for (const come of SIDES) {
-        const start = side(from, go),
-          end = side(to, come),
-          into = { x: -end.out.x, y: -end.out.y },
-          tip = along(end, into, long * bite),
-          base = along(tip, into, -long),
-          a = near(start, base, 0.6),
-          by = Math.max(6, far(a, base) * 0.38),
-          way = {
-            cubics: [[a, along(a, a.out, by), along(base, into, -by), base].map(({ x, y }) => ({ x, y }))],
-            tip: { x: tip.x, y: tip.y },
-            turn: Math.atan2(into.y, into.x),
-          },
-          cost = under(way, boxes) * 4 + under(way, ends) * 6 + length(way);
-        if (cost < price - 1) ((best = way), (price = cost));
-      }
+      for (const come of SIDES)
+        for (const deep of [0.38, 0.17]) {
+          const start = side(from, go),
+            end = side(to, come),
+            into = { x: -end.out.x, y: -end.out.y },
+            tip = along(end, into, long * bite),
+            base = along(tip, into, -long),
+            a = near(start, base, 0.6),
+            by = Math.max(6, far(a, base) * deep),
+            way = {
+              cubics: [[a, along(a, a.out, by), along(base, into, -by), base].map(({ x, y }) => ({ x, y }))],
+              tip: { x: tip.x, y: tip.y },
+              turn: Math.atan2(into.y, into.x),
+            },
+            cost = under(way, boxes) * 4 + under(way, ends) * 6 + under(way, within ? [within] : [], true) * 8 + length(way);
+          if (cost < price - 1) ((best = way), (price = cost));
+        }
     return best;
   }
   /* To a mat that lies at the side, past the rest of its row: out of the card by its foot or its

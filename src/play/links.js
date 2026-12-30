@@ -207,7 +207,7 @@ window.PlayLinks = (() => {
 
   function wayOf(from, to, w, across) {
     const past = around.flatMap((list) => list()).filter(({ key }) => key !== from.key && key !== to.key);
-    return W.join(from, to, { point: headOf(w).long, past, across });
+    return W.join(from, to, { point: headOf(w).long, past, across, within: { x: 0, y: 0, w: root.clientWidth, h: root.clientHeight } });
   }
   function set(name, list, { over, time = TIME.shift, still = false } = {}) {
     if (!list.length && !groups.has(name)) return;
