@@ -6,7 +6,8 @@
  * button makes it happen.
  *
  * A fight is { can(id), targets() -> [{ key, el, box }], fits(id, key), at(id) -> key,
- * send(id, key), back(id) }. `idle` is the same for when none is open: a drag may start one. */
+ * send(id, key), back(id) }. `starts` has, for each way of playing,
+ * a function that gives the same for when none is open: a drag may start one. */
 window.PlayFight = (() => {
   const T = PlayTable,
     F = PlayFilm,
@@ -17,7 +18,8 @@ window.PlayFight = (() => {
     picked = null, // the creature waiting for where to go
     aimed = null, // or the target waiting for who comes
     lit = null,
-    shown = { dies: [], forward: [], short: [] };
+    shown = { dies: [], forward: [], short: [] },
+    aside = false; // the other side is at the right, not above
   const offsets = new Map(),
     ahead = document.createElement("b");
   ahead.className = "mz-ahead";
@@ -49,7 +51,7 @@ window.PlayFight = (() => {
     for (const [id] of offsets) if (!shown.forward.includes(id)) offset(id, 0, 0);
     for (const id of shown.forward) {
       const place = T.item(id)?.place;
-      if (place) offset(id, 0, -place.w * 0.2);
+      if (place) offset(id, aside ? place.w * 0.2 : 0, aside ? 0 : -place.w * 0.2);
     }
   }
   function open(fight) {
@@ -68,8 +70,9 @@ window.PlayFight = (() => {
   }
   // What the fight would lead to: who dies, who steps forward, the life that would be left.
   // The targets in `short` still need one more creature sent at them.
-  function show({ dies = [], forward = [], short = [], left = null } = {}) {
+  function show({ dies = [], forward = [], short = [], left = null, right = false } = {}) {
     shown = { dies, forward, short };
+    aside = right;
     life(left);
     paint();
   }
@@ -112,7 +115,7 @@ window.PlayFight = (() => {
     lit?.classList.add("is-target");
   }
   function dropAt(id, x, y) {
-    const fight = it || api.idle?.();
+    const fight = it || api.starts.map((start) => start()).find(Boolean);
     if (!fight || id == null || !inField(id) || !fight.can(id)) return void light(null);
     const target = fight
       .targets()
@@ -261,7 +264,7 @@ window.PlayFight = (() => {
     strike,
     hit,
     paint,
-    idle: null,
+    starts: [],
     isOpen: () => !!it,
     get picked() {
       return picked;

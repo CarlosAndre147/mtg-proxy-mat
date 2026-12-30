@@ -125,7 +125,7 @@ window.PlayResult = (() => {
   function show(out, { again, levels }) {
     close();
     const { turns, took, dealt, game, from } = story(),
-      level = PlayModeSetup.levelOf(game),
+      level = PlayHordeSetup.levelOf(game),
       turn = Math.max(1, game.turn),
       won = out === "won",
       { before, best, first } = count(level, from, won, turn),

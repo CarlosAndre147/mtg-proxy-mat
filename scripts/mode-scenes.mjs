@@ -4,7 +4,7 @@
 // taken from the file of that one (img/playmat-knit.webp, scripts/playmat-textures.mjs)
 // and kept without its colour: the page gives the colour, and changes it with the game.
 // Over it goes the wear of a mat that was used. What is printed on the mat of the horde is
-// made by scripts/horde-ink/ink.mjs.
+// made by scripts/horde-ink/ink.mjs; what is printed on the one of the race, here.
 import fs from "node:fs";
 import sharp from "sharp";
 
@@ -63,3 +63,32 @@ await sharp(wear, { raw: { width: WIDE, height: TALL, channels: 1 } })
   .webp({ quality: 88, effort: 6 })
   .toFile("img/modes/wear.webp");
 size("img/modes/wear.webp");
+
+/* ---- The race: three lanes between a start and a finish ---- */
+
+// What is printed on its mat, kept as the ink alone: the page gives it the colour. Both ends
+// have the same chequered band, three squares wide, and two lines part the lanes. The band
+// is a tile of two rows, and the mat is an odd number of squares high and no square is cut
+// (modes/race-stage.js), so each band is its own reflection both ways and that of the other.
+// On a phone lying down the mat stands on its side, with the same prints turned.
+const SQUARE = 16,
+  WIDE_AT = 3,
+  ROWS = 9,
+  LINE = 2, // the lines, in the same measure
+  PALE = [169, 172, 160], // the ink where the page does not colour it: the sheet of the ways
+  ink = async (file, wide, high, isInk) => {
+    const at = Buffer.alloc(wide * high * 4);
+    for (let y = 0; y < high; y++)
+      for (let x = 0; x < wide; x++) at.set([...PALE, isInk(x, y) ? 255 : 0], (y * wide + x) * 4);
+    await sharp(at, { raw: { width: wide, height: high, channels: 4 } })
+      .webp({ lossless: true, effort: 6 })
+      .toFile(file);
+    size(file);
+  },
+  band = (x, y) => (Math.floor(x / SQUARE) + Math.floor(y / SQUARE)) % 2 === 0,
+  // The middle of each line is where two of the three lanes meet.
+  lane = (_, y) => [1, 2].some((n) => Math.abs(y + 0.5 - (n * ROWS * SQUARE) / 3) < LINE / 2);
+await ink("img/modes/race-band.webp", WIDE_AT * SQUARE, 2 * SQUARE, band);
+await ink("img/modes/race-lanes.webp", SQUARE, ROWS * SQUARE, lane);
+await ink("img/modes/race-band-lying.webp", 2 * SQUARE, WIDE_AT * SQUARE, band);
+await ink("img/modes/race-lanes-lying.webp", ROWS * SQUARE, SQUARE, (x, y) => lane(y, x));

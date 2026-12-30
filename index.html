@@ -2408,20 +2408,34 @@
       <script src="src/play/keys.js"></script>
       <script src="src/play/play-ui.js"></script>
     </template>
-    <!-- Somebody on the other side of the table: only when it is chosen. -->
-    <template data-later="play-horde">
+    <!-- Somebody on the other side of the table: the sheet where it is chosen, with what the
+         ways of playing share, and one template for each of them. -->
+    <template data-later="play-modes">
       <link rel="stylesheet" href="src/styles/play-modes.css" />
       <script src="src/i18n/modes-i18n.js"></script>
+      <script src="src/modes/film.js"></script>
+      <script src="src/modes/scene.js"></script>
+      <script src="src/modes/fight.js"></script>
+      <script src="src/modes/setup.js"></script>
+    </template>
+    <template data-later="play-race">
+      <link rel="stylesheet" href="src/styles/play-race.css" />
+      <script src="src/i18n/race-i18n.js"></script>
+      <script src="src/play/race.js"></script>
+      <script src="src/play/race-store.js"></script>
+      <script src="src/modes/race-stage.js"></script>
+      <script src="src/modes/race-result.js"></script>
+      <script src="src/modes/race-ui.js"></script>
+    </template>
+    <template data-later="play-horde">
+      <script src="src/i18n/horde-i18n.js"></script>
       <script src="src/play/combat.js"></script>
       <script src="src/play/horde-cards.js"></script>
       <script src="src/play/horde.js"></script>
-      <script src="src/modes/film.js"></script>
-      <script src="src/modes/scene.js"></script>
       <script src="src/modes/stage.js"></script>
-      <script src="src/modes/fight.js"></script>
       <script src="src/modes/result.js"></script>
+      <script src="src/modes/horde-setup.js"></script>
       <script src="src/modes/horde-ui.js"></script>
-      <script src="src/modes/setup.js"></script>
     </template>
     <script>
       if (/^#play\b/.test(location.hash))

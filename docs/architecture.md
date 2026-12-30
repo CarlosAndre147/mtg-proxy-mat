@@ -82,9 +82,13 @@ The bundle of the notice is inline and comes right after the header, so the slip
 
 `src/play/game.js` is the game with no page. Every action is a function from one state to the next, and the luck comes from a seed, so a saved game is its first state and the list of actions (`record.js`). `layout.js` says where each card goes, and `table.js` moves it there with `translate`, `rotate` and `scale` only.
 
+### The ways to play against something
+
+Each one has a template of its own, `play-…`, brought when somebody chooses it or by a saved game that has one. `play-modes` comes before any of them, with the sheet where they are chosen (`src/modes/setup.js`) and what they share: the gesture to attack (`fight.js`), the time of what moves (`film.js`) and the mat on the other side (`scene.js`). `src/play/modes.js` has the few doors through which the table asks them anything, and more than one may be at the table: whoever one plays against joins with `PlayModes.add`, and the ghost, which goes with any of them, is `window.PlayGhostUI`.
+
 ### The horde
 
-A zombie deck that plays itself. Its files are in a template of their own, `play-horde`, brought when somebody opens the menu of who to play against, or by a saved game that has one. `src/play/modes.js` has the few doors through which the table asks it anything.
+A zombie deck that plays itself.
 
 | File | Its part |
 | --- | --- |
@@ -92,12 +96,24 @@ A zombie deck that plays itself. Its files are in a template of their own, `play
 | `src/play/combat.js`, `abilities.js`, `keywords.js` | Who may block whom, and what a combat leads to |
 | `src/modes/horde-ui.js` | Does the steps at the pace the person chose, and stops where they decide |
 | `src/modes/stage.js` | Its cards and piles, on a mat above the person's |
-| `src/modes/fight.js` | The one gesture to attack and to block, and what it would lead to |
-| `src/modes/film.js` | The time of what moves by itself: speed, hurrying, and going frame by frame to look at it |
 | `src/modes/scene.js` | The mat and its print, which get lighter as its library runs out and darker as its attack grows |
-| `src/modes/setup.js`, `result.js` | Choosing the level, and how the game ended. The best turn of each deck on each level stays in the browser |
+| `src/modes/horde-setup.js`, `result.js` | Choosing the level, and how the game ended. The best turn of each deck on each level stays in the browser |
 
-The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. The backs of the cards, the person's and the horde's, are drawn by `node scripts/card-backs.mjs`. `race.js`, `ghost.js` and what they use are the rules of two other ways to play, tested and with no screen yet, so no page loads them.
+The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. The backs of the cards, the person's and the horde's, are drawn by `node scripts/card-backs.mjs`. `ghost.js` and what it uses are the rules of another way to play, tested and with no screen yet, so no page loads them.
+
+### The race
+
+How many turns the deck takes to beat one to three opponents who only take damage.
+
+| File | Its part |
+| --- | --- |
+| `src/play/race.js` | The rules, and the book: the best turn, the average, the wins of each turn and what changed in the deck between two races |
+| `src/play/race-store.js` | Keeps the book of each deck in IndexedDB (`proxy-mat-races`), away from the decks, with the whole game of the best race and of the last three |
+| `src/modes/race-ui.js` | Sends the creatures at the opponents, opens their numbers, and writes each race that ends. What is undone leaves the book too |
+| `src/modes/race-stage.js` | The mat on the other side and a slip of paper for each opponent |
+| `src/modes/race-result.js` | How it ended, on the same mat, and the list of all the races of the deck |
+
+Only races of the same kind are compared: as many opponents, with as much life. One left after its first turn counts as given up. The game knows the seed it was shuffled with, so the same opening can be dealt again. What is printed on the mat is computed in `scripts/mode-scenes.mjs`, each end the reflection of the other, and the page gives it the colour. The mat has an odd number of whole squares across, so no square is cut.
 
 ### The pages that lead to it
 

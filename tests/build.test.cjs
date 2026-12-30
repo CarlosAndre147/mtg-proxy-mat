@@ -52,20 +52,25 @@ test("the game is two files of its own that the table does not load", options, (
     assert.ok(!fs.readFileSync(path.join(out, name), "utf8").includes("window.PlayTable"), name);
 });
 
-test("the horde and its cards come only when somebody asks for it", options, () => {
+test("each way of playing comes only when somebody asks for it", options, () => {
   const out = builtSite();
   const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
-  const [template, later] = html.match(/<template data-later="play-horde">([\s\S]*?)<\/template>/);
-  const [, js] = later.match(/<script defer src="(play-horde\.[0-9a-f]{10}\.js)"><\/script>/),
-    [, css] = later.match(/<link rel="stylesheet" href="(play-horde\.[0-9a-f]{10}\.css)">/);
-  const outside = html.replace(template, "");
-  assert.ok(!outside.includes(js) && !outside.includes(css) && !outside.includes("img/modes/"));
-  assert.ok(fs.readFileSync(path.join(out, js), "utf8").includes("window.PlayHordeUI"));
-  for (const [, name] of outside.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))"/g)) {
-    const text = fs.readFileSync(path.join(out, name), "utf8");
-    assert.ok(!text.includes("window.PlayHordeUI") && !text.includes("img/modes/"), name);
+  const read = (name) => fs.readFileSync(path.join(out, name), "utf8"),
+    template = (name) => html.match(new RegExp(`<template data-later="${name}">([\\s\\S]*?)</template>`))[0],
+    file = (name, end) => template(name).match(new RegExp(`(?:src|href)="(${name}\\.[0-9a-f]{10}\\.${end})"`))?.[1];
+  const marks = { "play-horde": "window.PlayHordeUI", "play-race": "window.PlayRaceUI" },
+    parts = ["play-modes", ...Object.keys(marks)];
+  assert.ok(file("play-modes", "css") && file("play-race", "css"));
+  assert.ok(!fs.readdirSync(out).some((name) => /^play-horde\..*css$/.test(name)), "a part with no style has no file for it");
+  for (const [name, mark] of Object.entries(marks)) {
+    assert.ok(read(file(name, "js")).includes(mark), name);
+    for (const other of parts) if (other !== name) assert.ok(!read(file(other, "js")).includes(mark), `${name} in ${other}`);
   }
-  assert.equal(JSON.parse(fs.readFileSync(path.join(out, "data/horde-zombies.json"), "utf8")).length, 33);
+  const outside = parts.reduce((left, name) => left.replace(template(name), ""), html);
+  assert.ok(!/play-(?:modes|horde|race)\.[0-9a-f]/.test(outside) && !outside.includes("img/modes/"));
+  for (const [, name] of outside.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))"/g))
+    for (const mark of [...Object.values(marks), "img/modes/"]) assert.ok(!read(name).includes(mark), `${mark} in ${name}`);
+  assert.equal(JSON.parse(read("data/horde-zombies.json")).length, 33);
 });
 
 test("strictness is kept and lazy vendor addresses get the hashed name", options, () => {

@@ -262,6 +262,7 @@
     Object.assign(next, { cards: {}, tokens: deck.tokens || [] });
     Object.assign(next, { options, step: "opening", turn: 0, phase: "main", active: 0, last: 0, lands: 0, spells: 0 });
     next.mana = {};
+    next.seed = next.luck; // what this one was shuffled with: the same one deals it again
     next.seats = [
       seatWith(it, { ...deck, list: swapped(deck.list, next.swaps) }, options, 0),
       ...others.map((other, i) => seatWith(it, other.deck, { ...options, ...other.options }, i + 1)),
@@ -275,7 +276,8 @@
   }
 
   const ACTIONS = {
-    restart(it, { deck, options, others }) {
+    restart(it, { deck, options, others, seed }) {
+      if (seed != null) it.next.luck = seed >>> 0;
       const now = deck || { defs: {}, list: it.next.list, tokens: it.next.tokens };
       it.next.list = now.list;
       deal(it, now, { ...(deck ? optionsFor(deck) : it.next.options), ...options }, others);
@@ -545,9 +547,10 @@
   };
 
   // What other files add to the game: actions of their own and what they do after any action,
-  // each one from a game to the next. It all goes into the same step to undo.
+  // each one from a game to the next. It all goes into the same step to undo. One marked
+  // `last` answers to what the others did, whenever its file came.
   const modes = [];
-  const extend = (mode) => void modes.push(mode);
+  const extend = (mode) => void modes.splice(mode.last ? modes.length : 0, 0, mode);
   function apply(game, record) {
     const own = modes.find((mode) => mode.actions[record.type])?.actions[record.type];
     return modes.reduce((step, mode) => mode.after(step, record, game), (own || act)(game, record));

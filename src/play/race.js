@@ -31,16 +31,15 @@
   const hasCommander = (game) => Object.values(game.cards).some((card) => card.commander);
   const limitOf = (game) => game.options.limit ?? (hasCommander(game) ? 21 : 0);
 
-  // `seed` is the luck the deck was shuffled with, when it is known. `at` is when the race was
+  // `seed` is the luck the deck was shuffled with, which the game knows. `at` is when the race was
   // chosen and `deal` how many times it was dealt since: together, the name of this one.
-  function begin(game, { foes = 1, life = game.options.life, seed = null, at = 0, deal = 1 }) {
+  function begin(game, { foes = 1, life = game.options.life, seed = game.seed ?? null, at = 0, deal = 1 }) {
     const foe = { life, poison: 0, from: {}, library: SIZE[formatOf(game)] - HANDS, out: null };
     return {
       life,
       seed,
       at,
       deal,
-
       late: game.turn > 1, // started in the middle: it can be played but not recorded
       foes: Array.from({ length: Math.max(1, Math.min(3, foes)) }, () => ({ ...foe })),
       over: null,
@@ -179,7 +178,7 @@
     if (record.type === "restart" || record.type === "swap") {
       const { foes, life, at, deal } = game.race;
       return {
-        game: { ...game, race: begin(game, { foes: foes.length, life, at, deal: deal + 1, seed: before.luck }) },
+        game: { ...game, race: begin(game, { foes: foes.length, life, at, deal: deal + 1 }) },
         told: step.told,
       };
     }

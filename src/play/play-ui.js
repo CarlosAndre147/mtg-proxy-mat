@@ -204,7 +204,7 @@ window.PlayUI = (() => {
     PlayKeys.rove();
     PlayModes.entered?.();
     root.focus({ preventScroll: true });
-    if (other) PlayNote.show(t("play.otherDeck"), { button: t("play.restart"), act: restart, stay: true });
+    if (other) PlayNote.show(t("play.otherDeck"), { button: t("play.restart"), act: () => restart(), stay: true });
     // On the table the deck itself shows what is missing.
     const missing = isGuest() && record.game.step === "opening" ? deck.failedEntries || [] : [];
     if (missing.length)
@@ -398,9 +398,10 @@ window.PlayUI = (() => {
   }
   const undo = () => record?.canUndo && go(PlayModes.undo?.(record) || record.undo);
   const redo = () => record?.canRedo && go(record.redo);
-  function restart() {
+  // `how` may have the seed of another game, and the deck in the order it had then.
+  function restart({ seed, deck: list = dealt } = {}) {
     const at = record.at;
-    act({ type: "restart", deck: dealt, options: record.game.options });
+    act({ type: "restart", deck: list, options: record.game.options, ...(seed != null && { seed }) });
     Undo.push({ text: t("play.restarted"), undo: () => record && record.at > at && go(() => record.goTo(at)) });
   }
   // What a screen reader hears of each action.
@@ -624,7 +625,7 @@ window.PlayUI = (() => {
   press("play-leave", leave);
   press("play-undo", undo);
   press("play-redo", redo);
-  press("play-restart", restart);
+  press("play-restart", () => restart());
   press("play-next", () => PlayMoves.turn());
   press("play-tokens", PlaySideMenus.tokens);
   press("play-luck", PlayLuck.menu);
@@ -697,6 +698,10 @@ window.PlayUI = (() => {
       return phaseNow();
     },
     fight,
+    // The deck as the game was dealt from it.
+    get dealt() {
+      return dealt;
+    },
     enter,
     leave,
     act,
