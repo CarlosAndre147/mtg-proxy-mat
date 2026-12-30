@@ -215,7 +215,7 @@ window.PlayUI = (() => {
         return await lay();
       }
       const { at } = older,
-        action = { type: "restart", deck: dealt, options: { ...old.options, ...options }, then },
+        action = { type: "restart", deck: dealt, options: { ...old.options, ...options }, reads: true, then },
         told = older.do(action);
       record = older;
       await lay();
@@ -501,7 +501,7 @@ window.PlayUI = (() => {
   // `how` may have the seed of another game, and the deck in the order it had then.
   function restart({ seed, deck: list = dealt } = {}) {
     const at = record.at;
-    act({ type: "restart", deck: list, options: record.game.options, ...(seed != null && { seed }) });
+    act({ type: "restart", deck: list, options: record.game.options, reads: true, ...(seed != null && { seed }) });
     offerBack(at);
   }
   const offerBack = (at) =>

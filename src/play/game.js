@@ -53,6 +53,8 @@
     counters: {},
     pt: null, // written by hand
     until: null, // until the end of the turn
+    was: null, // [what `pt` was before a number written for the turn]
+    gains: null, // { an ability it was given: whether it is only for the turn }
     note: "",
     on: null, // what it is attached to
     row: null,
@@ -171,6 +173,35 @@
   }
   // `place` in the library is "top", "bottom" or how many cards stay over it; elsewhere it
   // is the position in the zone.
+  // With its loyalty, its first chapter, and tapped or with counters when its text says so. A
+  // game that started before the text was read has every step made again as it was, so it
+  // goes on without.
+  function enter(it, card) {
+    const face = faceOf(it.next, card),
+      says = (it.next.reads && face.enters) || {};
+    card.tapped ||= !!says.tapped;
+    card.counters = { ...Cards.startsWith(face), ...says.counters };
+  }
+  // The abilities that stay, or nothing when none does.
+  function kept(gains, stays) {
+    const left = Object.entries(gains || {}).filter(([word, brief]) => stays(brief, word));
+    return left.length ? Object.fromEntries(left) : null;
+  }
+  // One of its two numbers, written (`to`) or added to (`by`), for good or for the turn. A
+  // star has nothing to count from, and what was no creature gets both of them.
+  function resize(it, card, i, { to, by, brief }) {
+    const face = faceOf(it.next, card),
+      pt = card.pt || (card.down ? ["2", "2"] : [face.power ?? "0", face.toughness ?? "0"]),
+      whole = /^-?\d+$/.test(pt[i]);
+    if (brief && (by || (whole && card.pt) || (whole && face.power != null))) {
+      const until = [...(card.until || [0, 0])];
+      until[i] += by ?? to - (Number(pt[i]) + given(card, i));
+      return void (card.until = until.some(Boolean) ? until : null);
+    }
+    if (brief) card.was ||= [card.pt];
+    const next = by == null ? to - given(card, i) : whole ? Number(pt[i]) + by : pt[i] + (by < 0 ? "" : "+") + by;
+    card.pt = pt.map((old, at) => (at === i ? String(next) : old));
+  }
   function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null }) {
     const from = take(it, id);
     if (!from) return null;
@@ -194,7 +225,7 @@
       if (from.zone !== "battlefield" || from.seat !== to) card.came = it.next.turn;
       if (from.zone !== "battlefield") {
         Object.assign(card, { down, tapped });
-        if (!down) card.counters = { ...Cards.startsWith(faceOf(it.next, card)) };
+        if (!down) enter(it, card);
         if (!down && Cards.has(faceOf(it.next, card).type, "Land")) it.next.lands++;
       }
       Object.assign(card, { row: row ?? card.row, at: at ?? card.at, on });
@@ -304,8 +335,9 @@
   }
 
   const ACTIONS = {
-    restart(it, { deck, options, others, seed }) {
+    restart(it, { deck, options, others, seed, reads }) {
       if (seed != null) it.next.luck = seed >>> 0;
+      if (reads) it.next.reads = true;
       const now = deck || { defs: {}, list: it.next.list, tokens: it.next.tokens };
       it.next.list = now.list;
       deal(it, now, { ...(deck ? optionsFor(deck) : it.next.options), ...options }, others);
@@ -355,7 +387,11 @@
         active = (next.active + 1) % next.seats.length;
       Object.assign(next, { active, turn: next.turn + (active ? 0 : 1) });
       Object.assign(next, { phase: "main", lands: 0, spells: 0, mana: {} });
-      for (const card of Object.values(next.cards)) if (card.until) it.card(card.id).until = null;
+      for (const { id, until, was, gains } of Object.values(next.cards)) {
+        if (until) it.card(id).until = null;
+        if (was) Object.assign(it.card(id), { pt: was[0], was: null });
+        if (Object.values(gains || {}).includes(true)) it.card(id).gains = kept(gains, (brief) => !brief);
+      }
       it.say("turn", { n: next.turn });
       if (next.options.untap) untap(it, next.active);
       if (next.options.draw) draw(it, 1, next.active);
@@ -445,9 +481,26 @@
       it.say(to ? "down" : "up", { ids });
     },
     set(it, { ids, turned, stay, out, note, row }) {
-      for (const id of ids)
+      // What is attached to a card goes out of phase with it.
+      const all = out == null ? ids : [...new Set(ids.flatMap((id) => [id, ...attachedTo(it.next, id).map((on) => on.id)]))];
+      for (const id of all)
         for (const [key, value] of Object.entries({ turned, stay, out, note, row }))
           if (value !== undefined) it.card(id)[key] = value;
+      it.say("set", { ids, stay, out, note });
+    },
+    // `wrote` is what the person wrote of each number: { to }, { by } or nothing to leave it.
+    resize(it, { ids, wrote, brief = false }) {
+      const sized = ids.filter((id) => strengthOf(it.next, it.next.cards[id]) || wrote.some((one) => one?.to != null));
+      for (const id of sized) wrote.forEach((one, i) => one && resize(it, it.card(id), i, { ...one, brief }));
+      if (sized.length) it.say("resize", { ids: sized });
+    },
+    // An ability that it was given, or not any more.
+    gain(it, { ids, word, on = true, brief = false }) {
+      for (const id of ids) {
+        const card = it.card(id);
+        card.gains = on ? { ...card.gains, [word]: brief } : kept(card.gains, (_, own) => own !== word);
+      }
+      it.say("gain", { ids, word, on });
     },
     // Where it was dropped, in parts of the battlefield, and over which others.
     place(it, { ids, at, row, before }) {
@@ -527,10 +580,9 @@
           kind = from ? from.copy || from.def : key;
         if (!it.next.defs[kind]) continue;
         const id = "t" + ++it.next.last,
-          card = Object.assign(blank(id, kind, it.next.active), { token: true, tapped, row, came: it.next.turn });
+          card = (it.next.cards[id] = Object.assign(blank(id, kind, it.next.active), { token: true, tapped, row, came: it.next.turn }));
         if (from) card.side = from.side;
-        it.next.cards[id] = card;
-        card.counters = { ...Cards.startsWith(faceOf(it.next, card)) };
+        enter(it, card);
         ids.push(id);
       }
       if (!ids.length) return;
@@ -603,7 +655,7 @@
   // The first game of a deck. The same seed deals the same cards.
   function start(deck, { seed = Random.seed(), options } = {}) {
     const empty = { cards: {}, seats: [], defs: {}, tokens: [], list: deck.list, luck: seed >>> 0, options: {} };
-    return apply(empty, { type: "restart", deck, options }).game;
+    return apply(empty, { type: "restart", deck, options, reads: true }).game;
   }
 
   // The same game with a sideboard that was not there when it was dealt. Its cards have

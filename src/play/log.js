@@ -38,6 +38,13 @@ window.PlayLog = (() => {
     life: ({ from, to }) => `${t("play.life")} ${from} → ${to}`,
     damage: ({ from, by }) => `${t("play.damageFrom", { n: from })}, ${by}`,
     player: ({ kind, to }) => `${t("play.player." + kind)} ${to}`,
+    resize: ({ ids }, who, game) => `${who(ids)}, ${PlayGame.strengthOf(game, game.cards[ids[0]])?.join("/") ?? ""}`,
+    gain: ({ ids, word }, who) => `${who(ids)}, ${PlayWords.ability(word)}`,
+    set: ({ ids, stay, out, note }, who) =>
+      `${who(ids)}, ${note ?? (stay ? t("play.stay") : out ? t("play.out") : t("play.back"))}`,
+    proliferate: ({ ids }, who) => `${t("play.proliferate")}, ${who(ids)}`,
+    double: ({ ids }, who) => `${t("play.double")}, ${who(ids)}`,
+    pick: ({ ids }, who) => `${t("play.randomCard")}, ${who(ids)}`,
     roll: ({ sides, results }) => PlayLuck.say(sides, results[0]),
     limit: ({ kind, n, from }) => t("play.limit." + kind, { n, who: from }),
   };

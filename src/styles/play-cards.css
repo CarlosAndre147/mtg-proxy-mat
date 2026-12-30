@@ -258,6 +258,23 @@
   right: auto;
   left: calc(-4px / var(--s, 1));
 }
+/* What the person said of it: an ability, a color, that it does not untap. */
+.play-chip.is-said {
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 600px), (max-height: 500px) {
+  .play-chip.is-said {
+    --tall: calc(17px / var(--s, 1));
+    padding-inline: 0.35em;
+    font-size: calc(11px / var(--s, 1));
+  }
+}
+/* It is there and it is not: phased out. */
+.play-card.is-out .play-face {
+  opacity: 0.35;
+}
 .play-chip.is-many {
   position: absolute;
   top: 2%;

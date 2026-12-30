@@ -367,6 +367,19 @@
   color: var(--text);
   cursor: pointer;
 }
+.play-panel-foot.is-rest {
+  flex-wrap: wrap;
+  padding-block: 8px;
+  cursor: default;
+}
+.play-panel-foot.is-rest button {
+  flex: 1 1 auto;
+}
+@media (pointer: coarse) {
+  .play-panel-foot.is-rest button {
+    min-height: 44px;
+  }
+}
 @media (max-width: 999px) and (min-height: 501px) {
   .play-panel {
     inset: auto 0 0;
@@ -638,5 +651,11 @@
   .play :is(.play-menu:popover-open, .play-panel, .play-swap, .play-big, .play-note),
   .play-menu.play-menu:popover-open {
     animation: play-appear 0.14s linear !important;
+  }
+}
+/* Where there is no room for both, the whole menu has the ways to other zones too. */
+@media (max-width: 480px) {
+  .play-group.is-field [data-group="move"] {
+    display: none;
   }
 }
