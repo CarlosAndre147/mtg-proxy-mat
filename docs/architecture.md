@@ -86,6 +86,8 @@ in `src/core/precon-modes.js` and `site/precon-lists.cjs`.
 | `src/core/card-facts.js` | What the page needs to know of each card |
 | `src/ui/card-views.{js,css}` | The four views. `CardViews.create(…).draw(container, groups, { view, zoom })` draws them in any element, with nothing of the page around it |
 
+The table uses the same views (`src/ui/table-view.js`). It groups and sorts the cards of the open deck, hands the tiles their groups in `src/app/card-grid.js` and draws the piles, the names and the rules itself. The choice of each view stays in the browser.
+
 ## What search engines read of the other modes
 
 The lists of the other modes have their own title and description in `site/content/precon-modes.json`. A deck

@@ -130,9 +130,11 @@ window.WorkbenchUI = (() => {
   }
   // The open deck in numbers, for the next time the table is drawn (table-sketch.js).
   function outline(deck) {
+    // Only the tiles have places that can be drawn ahead of the cards.
+    const shown = window.TableView?.draws() ? [] : (window.TableView || { groups }).groups(deck.cards);
     return {
       kinds: kindsOf(deck.cards).map(({ key, n, total }) => [key, n, total]),
-      groups: groups(deck.cards).map(({ key, cards }) => [
+      groups: shown.map(({ key, cards }) => [
         key,
         count(cards),
         cards.length,

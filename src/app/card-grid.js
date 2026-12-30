@@ -66,7 +66,8 @@ function renderGrid({ notify = true } = {}) {
     review = document.querySelector(".review-workspace"),
     scrollTop = review?.scrollTop,
     focused = document.activeElement,
-    focusedCard = tileCard.get(focused?.closest?.(".card-tile"));
+    focusedCard =
+      tileCard.get(focused?.closest?.(".card-tile")) || window.TableView?.cardAt(focused);
   window.WorkbenchUI?.prepare(cards);
   window.__cards__ = cards; // exposed for debugging / testing
   // The tiles of the cards that stay are used again, with the picture they
@@ -75,14 +76,15 @@ function renderGrid({ notify = true } = {}) {
   pauseGridPreviews();
 
   const visible = window.WorkbenchUI ? WorkbenchUI.filter(cards) : cards;
-  const grouped = window.WorkbenchUI
-    ? WorkbenchUI.groups(visible)
-    : [{ key: "main", cards: visible }];
+  const arranged = window.TableView || window.WorkbenchUI,
+    grouped = arranged ? arranged.groups(visible) : [{ key: "main", cards: visible }],
+    // Piles, names or rules take the place of the tiles (ui/table-view.js).
+    drawn = !!window.TableView?.draws();
   const index = new Map(cards.map((card, i) => [card, i])),
     content = document.createDocumentFragment();
   gridOrder = [];
   gridSections = [];
-  for (const group of grouped) {
+  for (const group of drawn ? [] : grouped) {
     // Each section has rows of its own under its name. Split cards take two
     // columns and come right after the first card: the next ones then fill the
     // place they may leave at a row's end.
@@ -100,7 +102,7 @@ function renderGrid({ notify = true } = {}) {
     section.className = "card-section";
     row.className = "card-grid";
     label.className = "section-label";
-    name.textContent = t("main.section." + group.key);
+    name.textContent = group.title || t("main.section." + group.key);
     count.textContent = list.reduce((sum, c) => sum + c.qty, 0);
     label.append(name, count);
     gridSections.push({ cards: list, count });
@@ -112,7 +114,7 @@ function renderGrid({ notify = true } = {}) {
     content.append(section);
   }
   // A deck made card by card has its form right above the grid.
-  if (!$("card-search")?.value && !window.SessionUI?.activeDeck()?.isCustom) {
+  if (!drawn && !$("card-search")?.value && !window.SessionUI?.activeDeck()?.isCustom) {
     let last = content.lastElementChild?.lastElementChild;
     if (!last) {
       last = document.createElement("div");
@@ -122,6 +124,10 @@ function renderGrid({ notify = true } = {}) {
     last.append(makeAddTile());
   }
   grid.replaceChildren(content);
+  if (drawn) {
+    gridOrder = grouped.flatMap((group) => group.cards);
+    TableView.draw(grouped);
+  }
   clearGridPreviews(kept);
   $("deck-name").textContent = deckTitle;
   $("deck-name").title = deckTitle;
@@ -137,6 +143,7 @@ function renderGrid({ notify = true } = {}) {
 }
 
 function focusTile(card) {
+  if (window.TableView?.draws()) return TableView.focus(card);
   const tile = tileOf.get(card);
   if (!tile?.isConnected) return false;
   tile.scrollIntoView({ block: "nearest" });
@@ -155,6 +162,7 @@ function refreshGridCounts() {
     }
     count.textContent = total;
   }
+  window.TableView?.follow();
   window.SessionUI?.changed();
 }
 
