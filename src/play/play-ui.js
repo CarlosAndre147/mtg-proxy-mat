@@ -603,7 +603,7 @@ window.PlayUI = (() => {
             exile: seat.zones.exile.length,
             sideboard: T.firstPlace(game).others,
           },
-          format: game.options.format,
+          format: t("play.format." + game.options.format),
           cards: [...T.layOut(game)]
             .slice(0, 200)
             .map(([id, { x, y, w, r, z, zone }]) => [

@@ -44,45 +44,57 @@
       .filter(({ count }) => count)
       .sort((a, b) => (b.id === activeId) - (a.id === activeId));
   }
-  const MOST = 4;
-  function list(name, decks) {
+  // Together the two lists fill one row, whatever they have: up to two decks go under the
+  // field, beside the picture, and more than that take the whole width (play.css).
+  const MOST = 4,
+    BESIDE = 2;
+  function list(name, decks, most) {
     const box = document.querySelector(`[data-kept="${name}"]`),
-      [, lines, more] = box.children;
+      [head, lines] = box.children,
+      more = head.lastElementChild;
     box.hidden = !decks.length;
+    box.style.setProperty("--decks", Math.min(decks.length, most));
     lines.replaceChildren(
       ...decks.map((deck, i) => {
         const line = document.createElement("li"),
           link = document.createElement("a"),
-          art = document.createElement("span");
-        line.hidden = i >= MOST;
+          art = document.createElement("span"),
+          about = document.createElement("span");
+        line.hidden = i >= most;
         link.href = home + Loads.addressOf({ id: deck.id, play: mode });
         if (deck.art) {
           const image = Object.assign(new Image(), { alt: "", src: deck.art });
           image.addEventListener("error", () => image.remove());
           art.append(image);
         }
-        link.append(
-          art,
+        about.append(
           Object.assign(document.createElement("b"), { textContent: deck.title }),
-          Object.assign(document.createElement("span"), { textContent: many("imp.cards", deck.count) }),
+          Object.assign(document.createElement("small"), { textContent: many("imp.cards", deck.count) }),
         );
+        link.append(art, about);
         line.append(link);
         return line;
       }),
     );
-    more.hidden = decks.length <= MOST;
-    more.textContent = say("precons.more", { n: decks.length - MOST });
+    more.hidden = decks.length <= most;
+    more.textContent = say("precons.more", { n: decks.length - most });
     more.onclick = () => {
       for (const line of lines.children) line.hidden = false;
       more.hidden = true;
-      lines.children[MOST].firstElementChild.focus();
+      box.parentElement.classList.add("is-open");
+      lines.children[most].firstElementChild.focus();
     };
   }
   async function listKept() {
-    const [mine, recent] = await Promise.all([onTable().catch(() => []), PlayDecks.list()]);
-    list("mine", mine);
-    list("recent", recent);
-    document.querySelector(".play-kept").hidden = !mine.length && !recent.length;
+    const [mine, recent] = await Promise.all([onTable().catch(() => []), PlayDecks.list()]),
+      box = document.querySelector(".play-kept"),
+      ofMine = Math.min(mine.length, Math.max(MOST / 2, MOST - recent.length));
+    list("mine", mine, ofMine);
+    list("recent", recent, MOST - ofMine);
+    box.hidden = !mine.length && !recent.length;
+    box.classList.remove("is-open");
+    box.classList.toggle("is-wide", mine.length + recent.length > BESIDE);
+    fit();
   }
   listKept();
 
@@ -164,11 +176,17 @@
     error.textContent = text;
     error.hidden = !text;
   }
+  // The field is a line shorter when there are decks between it and the end of the picture.
+  function fit() {
+    const kept = document.querySelector(".play-kept"),
+      least = kept.hidden || kept.classList.contains("is-wide") ? 3 : 2;
+    field.rows = Math.min(9, Math.max(least, field.value.split("\n").length));
+  }
   function changed() {
     stop();
     tell("");
     Reconnect.forget(go);
-    field.rows = Math.min(9, Math.max(3, field.value.split("\n").length));
+    fit();
     const { kind, name } = now();
     show();
     search(kind === "name" ? name : "");

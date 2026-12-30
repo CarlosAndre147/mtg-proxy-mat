@@ -57,8 +57,8 @@ test("a precon on these pages, and the page of each deck, open the game with it"
       assert.ok(fs.existsSync(path.join(out, `data/precons/${file}.json`)), file);
     }
   }
-  assert.match(page("pt/precons/endless-punishment.html"), /<a data-play href="\/pt#precon=EndlessPunishment_DSC&amp;play" rel="nofollow">Jogar<\/a>/);
-  for (const name of ["decks", "precons/deck"]) assert.match(page(`${name}.html`), /<a data-play rel="nofollow">Play<\/a>/, name);
+  assert.match(page("pt/precons/endless-punishment.html"), /<a class="deck-play" data-play href="\/pt#precon=EndlessPunishment_DSC&amp;play" rel="nofollow">Jogar<\/a>/);
+  for (const name of ["decks", "precons/deck"]) assert.match(page(`${name}.html`), /<a class="deck-play" data-play rel="nofollow">Play<\/a>/, name);
 });
 
 test("the page of the horde gives the levels as the rules have them", options, () => {
@@ -122,8 +122,13 @@ function start({ text = "", works = true, precons = [], recent = [] } = {}) {
     },
     location = { href: "/pt/play/horde-mode" };
   const line = () => element(),
-    kept = Object.fromEntries(["mine", "recent"].map((name) => [name, element({ children: [line(), line(), line()] })])),
-    box = element();
+    classes = new Set(),
+    box = element({
+      classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)), add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name) },
+    }),
+    kept = Object.fromEntries(
+      ["mine", "recent"].map((name) => [name, element({ style: { setProperty() {} }, parentElement: box, children: [element({ lastElementChild: line() }), line()] })]),
+    );
   const Loads = {
     toPlay: (ask, play, news) => Loads.add({ ask, play, ...news }),
     addressOf: ({ id, play }) => `#play=${play}&deck=${id}`,
@@ -188,7 +193,8 @@ test("an empty field is only lit, and the decks played before are there to choos
   const recent = Array.from({ length: 6 }, (_, i) => ({ id: "play-" + i, title: "Deck " + i, count: 100 })),
     page = start({ recent });
   await settled();
-  const [, lines, more] = page.kept.recent.children;
+  const [{ lastElementChild: more }, lines] = page.kept.recent.children;
+  assert.ok(page.box.classList.contains("is-wide"), "more than two take the whole width");
   assert.deepEqual([page.box.hidden, page.kept.mine.hidden, page.kept.recent.hidden], [false, true, false]);
   assert.equal(lines.children[1].children[0].href, "/pt#play=horde&deck=play-1");
   assert.deepEqual(lines.children.map((one) => one.hidden), [false, false, false, false, true, true]);

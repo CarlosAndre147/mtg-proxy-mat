@@ -107,41 +107,70 @@
   min-height: 48px;
   margin: 0;
 }
-/* The decks that are already in this browser, one line each. */
+/* The decks that are already in this browser: slips like those of the start page, that
+   share the row whatever their number, so that it never ends in a hole. */
 .play-kept {
-  display: grid;
-  gap: 28px;
-  max-width: 620px;
-  margin-top: 36px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 20px;
+  margin-top: 28px;
 }
 .play-kept[hidden],
 .play-kept [hidden] {
   display: none;
 }
+.play-kept section {
+  flex: var(--decks) 1 100%;
+  min-width: 0;
+}
+.play-kept header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
 .play-kept h2 {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 18px;
 }
+.play-kept header button {
+  flex: none;
+  min-height: 44px;
+  margin-block: -12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .play-kept ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--line);
   list-style: none;
+}
+.play-kept li {
+  flex: 1 1 230px;
+  min-width: 0;
 }
 .play-kept a {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) auto;
+  grid-template-columns: 92px minmax(0, 1fr);
   align-items: center;
   gap: 14px;
-  min-height: 56px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
+  height: 68px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--text);
   text-decoration: none;
 }
 .play-kept a > :first-child {
-  height: 44px;
-  background: var(--line);
+  height: 100%;
+  background: var(--slot);
 }
 .play-kept img {
   display: block;
@@ -149,20 +178,24 @@
   height: 100%;
   object-fit: cover;
 }
+.play-kept a > :last-child {
+  display: grid;
+  gap: 3px;
+  padding-right: 12px;
+}
 .play-kept b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.play-kept a > :last-child {
+.play-kept small {
   color: var(--muted);
-  font-size: 14px;
-}
-.play-kept button {
-  min-height: 44px;
-  margin-top: 8px;
+  font-size: 13px;
 }
 @media (hover: hover) {
+  .play-kept a:hover {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
   .play-kept a:hover b {
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -259,20 +292,43 @@
 
 @media (min-width: 1001px) {
   .play-top {
-    grid-template: auto auto 1fr / minmax(0, 5fr) minmax(0, 6fr);
+    grid-template: auto 1fr auto / minmax(0, 5fr) minmax(0, 6fr);
   }
   .play-top .finder-head {
     grid-area: 1 / 1;
   }
+  /* The field takes what is left, and the column ends with the picture. */
   .play-start {
+    display: flex;
     grid-area: 2 / 1;
+    flex-direction: column;
+    width: 100%;
+  }
+  .play-start textarea {
+    flex: 1 0 auto;
+    max-height: none;
   }
   .play-kept {
     grid-area: 3 / 1;
-    align-content: start;
+  }
+  .play-kept section {
+    flex-basis: 0;
+  }
+  .play-top:has(> .play-kept:not([hidden], .is-wide)) > .play-start {
+    margin-top: calc(6 * var(--mm));
+  }
+  .play-kept:not(.is-wide) {
+    margin-top: 18px;
+  }
+  .play-kept.is-wide {
+    grid-area: 4 / 1 / auto / span 2;
+  }
+  .play-kept.is-open section {
+    flex-basis: 100%;
   }
   .play-shot {
     grid-area: 1 / 2 / span 3;
+    align-self: start;
     margin-top: 6px;
   }
   /* What is only text goes in pairs. */

@@ -344,7 +344,7 @@ test("every page of the site has the notice, with the way to the table in its la
 });
 
 test("a deck asked for to be played has a game of its own and is not on its way to the table", () => {
-  const { Loads } = browser().open(),
+  const { loads: Loads } = browser().open(),
     ask = { type: "precon", fileName: "EndlessPunishment_DSC" },
     one = Loads.toPlay(ask, "horde");
   assert.equal(Loads.addressOf(one), `#play=horde&deck=${one.id}`);

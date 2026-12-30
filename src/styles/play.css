@@ -136,20 +136,6 @@
   color: var(--text);
   white-space: nowrap;
 }
-.play .play-formats {
-  gap: 20px;
-}
-.play-formats button {
-  color: var(--name);
-  min-width: 44px;
-  min-height: 44px;
-  font-size: 14.5px;
-}
-.play-formats button[aria-pressed="true"] {
-  border-bottom-color: var(--accent);
-  color: var(--text);
-  font-weight: 700;
-}
 
 /* ---- Life ---- */
 
@@ -766,12 +752,10 @@
 .play.is-opening .play-turns {
   visibility: hidden;
 }
-/* Before the game the bar has the format. */
-.play:not(.is-opening) .play-formats,
+/* Before the game the format is where the turn will be. */
 .play:not(.is-opening) #play-format {
   display: none;
 }
-/* Where the bar has no room for the six, the one chosen is where the turn will be. */
 .play #play-format {
   position: absolute;
   z-index: 1001;
@@ -862,7 +846,10 @@
     left: calc(var(--pad) * 3.5 + var(--mine) + var(--pile) * 2 + 8px);
   }
   .play #play-format {
-    display: none;
+    right: var(--pad);
+    bottom: calc((var(--low) - 72px) / 2);
+    width: var(--turns);
+    height: 72px;
   }
   .play-turns {
     right: var(--pad);
@@ -907,9 +894,6 @@
     --place: max(var(--pile), 70px);
     --turns: 132px;
   }
-  .play .play-formats {
-    gap: 12px;
-  }
   .play-bar h2 {
     padding-right: 10px;
   }
@@ -930,10 +914,6 @@
   .play-bar h2 {
     flex: 0 1 auto;
     margin-left: 176px;
-  }
-  .play .play-formats,
-  .play #play-options {
-    display: none;
   }
   .play #play-format {
     right: 12px;
@@ -1190,8 +1170,6 @@
     justify-content: flex-end;
   }
   .play-bar h2,
-  .play .play-formats,
-  .play #play-options,
   #play-redo,
   #play-restart,
   #play-tokens {
@@ -1422,4 +1400,8 @@
 /* The deck is still on its way: there is no hand to keep and no life to count yet. */
 .play.is-coming :is(.play-opening, .play-life) {
   visibility: hidden;
+}
+#play-luck .pips {
+  stroke-linecap: round;
+  stroke-width: 3.2;
 }

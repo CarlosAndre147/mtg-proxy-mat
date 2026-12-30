@@ -67,7 +67,7 @@ module.exports = ({ root, hashed, url, t, strings }) => {
 <ul class="play-found" hidden></ul>
 <div class="play-go"><button class="action" data-needs="net">${esc(T[`${mode}Action`])}</button></div>
 </form>
-<div class="play-kept" hidden>${["mine", "recent"].map((name) => `<section data-kept="${name}" hidden><h2>${esc(T[`play.${name}`])}</h2><ul></ul><button type="button" hidden></button></section>`).join("")}</div>
+<div class="play-kept" hidden>${["mine", "recent"].map((name) => `<section data-kept="${name}" hidden><header><h2>${esc(T[`play.${name}`])}</h2><button type="button" hidden></button></header><ul></ul></section>`).join("")}</div>
 <script type="application/json" id="play-words">${JSON.stringify(words(lang)).replace(/</g, "\\u003c")}</script>`;
   }
 

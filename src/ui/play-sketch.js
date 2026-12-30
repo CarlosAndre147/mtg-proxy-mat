@@ -28,9 +28,7 @@
     place.classList.toggle("is-empty", !n);
     if (zone !== "command") place.querySelector(".play-count").textContent = n || "";
   }
-  const format = play.querySelector(`[data-format="${kept.format}"]`);
-  format?.setAttribute("aria-pressed", "true");
-  play.querySelector("#play-format span").textContent = format?.textContent || "";
+  play.querySelector("#play-format span").textContent = kept.format || "";
   play.querySelector("#play-undo").disabled = !kept.back[0];
   play.querySelector("#play-redo").disabled = !kept.back[1];
   if (kept.size !== innerWidth + "x" + innerHeight) return;
