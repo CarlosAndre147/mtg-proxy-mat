@@ -287,9 +287,7 @@
       if (!target.closest) return;
       for (const [where, name] of TOOLS) if (target.closest(where)) U.tool(name);
       const edition = target.closest("#card-editions .thumb-item:not(.selected)");
-      // A group only opens; an edition is a choice.
-      if (edition && !edition.querySelector(".thumb-art-open"))
-        U.tool("edition_swap");
+      if (edition) U.tool("edition_swap");
     },
     true,
   );

@@ -47,6 +47,13 @@
 .mat-scale span:first-child {
   transform: none;
 }
+/* The number on the very corner of the mat is read whole: the margin has the room. */
+@media (min-width: 1001px) {
+  .mat-scale {
+    overflow: clip;
+    overflow-clip-margin: 12px;
+  }
+}
 .app-actions {
   display: flex;
   align-items: center;

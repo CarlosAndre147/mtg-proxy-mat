@@ -49,8 +49,19 @@ test("a keyboard makes room for the dialog, and a zoom with two fingers does not
   assert.equal(typing(400, 2), false);
 });
 
-test("the footer is reached from the cards of the table", () => {
-  const site = read("src/styles/site.css");
-  assert.doesNotMatch(site, /\[data-view="table"\] \.site-footer[^{]*\{\s*display: none/);
-  assert.match(site, /\[data-view="table"\] \.review-workspace \{\s*overscroll-behavior-y: auto;/);
+test("the table fills the window, with the header and the footer always in sight", () => {
+  const site = read("src/styles/site.css"),
+    table = site.match(/\nhtml\[data-view="table"\]:not\(\.has-import\) \{\n[\s\S]*?\n\}/)[0];
+  assert.match(table, /& body \{[^}]*flex-direction: column;\s*height: 100dvh;/);
+  assert.match(table, /& :is\(\.app-header, \.site-footer\) \{\s*flex: none;/);
+  assert.match(table, /& \.workspace \{\s*flex: 1 1 0;\s*height: auto;/);
+  assert.doesNotMatch(table, /& \.site-footer \{[^}]*display: none/);
+});
+
+test("the picture of an edition chooses it, and only its button opens the ones like it", () => {
+  const picker = read("src/app/edition-picker.js").replaceAll("\r\n", "\n"),
+    after = (from) => picker.slice(picker.indexOf(from), picker.indexOf("\n        });", picker.indexOf(from)));
+  assert.match(after('btn.addEventListener("click"'), /onPick\(i\)/);
+  assert.doesNotMatch(after('btn.addEventListener("click"'), /showGroup/);
+  assert.match(after('opener.addEventListener("click"'), /showGroup\(group\)/);
 });
