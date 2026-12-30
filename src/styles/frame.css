@@ -1,15 +1,19 @@
 /* ---- Frame ---- */
 
-/* The margin of the mat: the name, the places to go and, on its lower edge,
- * the scale in centimetres that starts at the corner of the grid. */
+/* The name and the places to go are on a band of their own, from side to side: on the
+ * color of the mat they would run into what is right under them. Below it, on the mat,
+ * is the scale in centimetres that starts at the corner of the grid. */
 .app-header {
   position: relative;
   display: flex;
   align-items: flex-start;
   gap: 22px;
   height: var(--header);
-  margin: 0 calc(10 * var(--mm));
-  padding-top: 7px;
+  padding: 9px calc(10 * var(--mm)) 0;
+  border-bottom: 18px solid transparent;
+  background: var(--band) padding-box;
+  /* The scale goes past the edge (below). */
+  overflow-x: clip;
 }
 .app-brand {
   display: flex;
@@ -29,23 +33,30 @@
   height: 22px;
   fill: currentColor;
 }
+/* Each number is in the middle of its five centimetres, and the scale has half of them
+ * more than the grid. So the last one is the last mark on the grid, and the next goes to
+ * a second line that nobody sees, instead of being cut. */
 .mat-scale {
+  --five: calc(50 * var(--mm));
   position: absolute;
-  inset: auto 0 1px;
+  inset: auto calc(10 * var(--mm) - var(--five) / 2) -17px calc(10 * var(--mm));
+  display: flex;
+  flex-wrap: wrap;
   height: 12px;
   overflow: hidden;
   color: var(--printed-2);
   font-size: 10px;
   line-height: 12px;
+  text-align: center;
   pointer-events: none;
 }
 .mat-scale span {
-  position: absolute;
-  left: calc(var(--at) * 10 * var(--mm));
-  transform: translateX(-50%);
+  flex: none;
+  width: var(--five);
 }
 .mat-scale span:first-child {
-  transform: none;
+  width: calc(var(--five) / 2);
+  text-align: left;
 }
 .app-actions {
   display: flex;

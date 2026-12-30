@@ -12,7 +12,12 @@ const FIGURES = require("./figures.cjs");
 const PAPER_MATH = require("./content/a4-or-a3.json");
 const preconPages = require("./precons.cjs"),
   { FIRST_SCREEN } = preconPages;
+const preconLists = require("./precon-lists.cjs");
 const deckPage = require("./decks.cjs");
+const how = require("./how.cjs");
+const { wordsFor } = require("./deck-view.cjs");
+const { plain } = require("../src/core/deck-math.js");
+const { MODES } = require("../src/core/precon-modes.js");
 
 const LANGS = Object.keys(LANGUAGES);
 const BASICS = /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
@@ -125,8 +130,8 @@ function headTags({ lang, p, title, description, md, extra = "" }) {
     `<link rel="alternate" hreflang="x-default" href="${abs("en", p)}">`,
     md ? `<link rel="alternate" type="text/markdown" href="${md}">` : "",
     `<meta name="robots" content="max-image-preview:large">`,
-    `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#1c5563">`,
-    `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f2c34">`,
+    `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#184753">`,
+    `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d252b">`,
     `<link rel="icon" href="/favicon.ico" sizes="32x32">`,
     `<link rel="icon" href="/icon.svg" type="image/svg+xml">`,
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`,
@@ -155,12 +160,14 @@ function headTags({ lang, p, title, description, md, extra = "" }) {
 // The table is the start page at another spot. The browser fills in how many
 // decks are on it.
 const NAV = { "/": "home", "/#table": "home.table", "/precons": "home.preconLists", "/decks": "home.decks", "/guide": "home.guide", "/about": "home.about" };
+// The other lists of precons are in the same place of the site.
+const LISTS = new Set([...MODES.map((mode) => mode.path), "/precons/all"]);
 const navLinks = (lang, p) =>
   Object.entries(NAV)
     .map(([to, key]) =>
       to === "/#table"
         ? `<a href="${url(lang, "/")}#table" data-table>${esc(TEXTS[lang][key])}<b data-table-count></b></a>`
-        : `<a href="${url(lang, to)}"${p === to ? ' aria-current="page"' : ""}>${esc(TEXTS[lang][key])}</a>`,
+        : `<a href="${url(lang, to)}"${p === to ? ' aria-current="page"' : to === "/precons" && LISTS.has(p) ? ' aria-current="true"' : ""}>${esc(TEXTS[lang][key])}</a>`,
     )
     .join("");
 const footer = (lang, p) => `<footer class="site-footer">
@@ -177,6 +184,7 @@ const footer = (lang, p) => `<footer class="site-footer">
 // on the open decks.
 function headerFrom(html, STRINGS) {
   const brand = html.match(/<a class="app-brand"[\s\S]*?<\/a\s*>/)[0];
+  const connection = html.match(/<div id="connection"[\s\S]*?<p id="connection-said"[\s\S]*?<\/p>/)[0].replace(/>\s+</g, "><");
   const scale = html.match(/<div class="mat-scale"[\s\S]*?<\/div>/)[0];
   const theme = html.match(/<button\s+class="icon-button theme-toggle"[\s\S]*?<\/button>/)[0].replace(/\s+/g, " ");
   const google = html.match(/<svg viewBox="0 0 18 18"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, " ");
@@ -187,6 +195,7 @@ function headerFrom(html, STRINGS) {
       home = url(lang, "/");
     return `<header class="app-header">
       ${brand.replace('href="#"', `href="${home}"`)}
+      ${translate(connection, lang, STRINGS)}
       <nav class="site-nav" aria-label="${NAME}">${navLinks(lang, p)}</nav>
       ${scale}
       <div class="app-actions">
@@ -195,7 +204,7 @@ function headerFrom(html, STRINGS) {
           (l) => `<option value="${l}" data-href="${url(l, p)}"${l === lang ? " selected" : ""}>${LANGUAGES[l].name}</option>`,
         ).join("")}</select></label>
         ${theme.replace(/data-i18n-aria="[^"]*" data-i18n-title="[^"]*"/, `aria-label="${t("main.theme")}" title="${t("main.theme")}"`)}
-        <button class="account-enter" type="button" popovertarget="sign-in" data-account="enter">${person}<span>${t("account.signin")}</span></button>
+        <button class="account-enter" type="button" popovertarget="sign-in" data-account="enter" data-needs="site">${person}<span>${t("account.signin")}</span></button>
         <a class="icon-button" data-account="home" href="${home}" aria-label="${t("account.menu")}" hidden><span class="account-initial"></span></a>
       </div>
     </header>
@@ -230,14 +239,20 @@ const coverItems = (decks, { cover, lang, eager = 0 }) =>
     )
     .join("");
 
-// Search results cut what does not fit. Japanese takes twice the width per letter.
-const limits = (lang) => (lang === "ja" ? { title: 33, description: 82 } : { title: 62, description: 160 });
+// Search results cut what does not fit. A Japanese letter takes twice the width of a Latin one.
+const width = (text) => text.length + (text.match(/[\u3000-\u9fff\uff00-\uffef]/g) || []).length;
+const limits = (lang) => (lang === "ja" ? { title: 66, description: 164 } : { title: 62, description: 160 });
+// Texts written from the longest to the shortest: the first that fits, filled in.
+const longestThatFits = (lang, kind, texts, values) => {
+  const filled = texts.map((text) => fill(text, values));
+  return filled.find((text) => width(text) <= limits(lang)[kind]) || filled.at(-1);
+};
+// The description of a list of one mode drops its last sentence when it is too long.
+const toFit = (lang, text) =>
+  width(text) > limits(lang).description ? text.replace(/(?<=[.。])\s*[^.。]+[.。]$/, "") : text;
 // A long title drops the site name, which search results already show above it.
 const withName = (lang, title) =>
-  `${title} | ${NAME}`.length > limits(lang).title ? title : `${title} | ${NAME}`;
-// A long description drops its last sentence, which only invites to open the page.
-const toFit = (lang, text) =>
-  text.length > limits(lang).description ? text.replace(/(?<=[.。])\s*[^.。]+[.。]$/, "") : text;
+  width(`${title} | ${NAME}`) > limits(lang).title ? title : `${title} | ${NAME}`;
 
 // The letters of the first paint. Russian needs a second file.
 function fontPreloads(html, fonts, lang) {
@@ -246,8 +261,9 @@ function fontPreloads(html, fonts, lang) {
   return cyrillic ? [latin, latin.replace(/href="[^"]*"/, `href="/${cyrillic}"`)] : [latin];
 }
 
-// Every page outside the app, around its own body. One that is not indexed has no
-// address in the menus: they lead to the start pages and mark none as the current one.
+// Every page outside the app, around its own body. One without an address has none in the
+// menus: they lead to the start pages and mark none as the current one. `after` goes
+// under the sheet, on the mat.
 // The scripts the first paint needs come inside the page, so it is drawn once and
 // waits for no other file but the styles and the font.
 function pageRenderer({ html, css, js: shared, inline, fonts, STRINGS }) {
@@ -274,7 +290,7 @@ function pageRenderer({ html, css, js: shared, inline, fonts, STRINGS }) {
       .map((tag) => tag.replace(/\s+/g, " "))
       .join("\n    ");
 
-  return ({ lang, p, title, description, body, md, data = [], extra, indexed = true, styles = [], scripts = [] }) => {
+  return ({ lang, p, title, description, body, after = "", md, data = [], extra, indexed = true, styles = [], scripts = [] }) => {
     const head = indexed
       ? headTags({ lang, p, title: withName(lang, title), description, md, extra })
       : `    <title>${esc(title)} | ${NAME}</title>\n    <meta name="robots" content="noindex">\n    <link rel="icon" href="/icon.svg" type="image/svg+xml">\n`;
@@ -286,13 +302,13 @@ function pageRenderer({ html, css, js: shared, inline, fonts, STRINGS }) {
 ${head}    ${early(lang)}\n    <script>${inline.slots}</script>\n${[...css, ...styles].map((f) => `    <link rel="stylesheet" href="/${f}">\n`).join("")}${[shared, ...scripts].map((f) => `    <script defer src="/${f}"></script>\n`).join("")}${data.map((d) => `    ${jsonLd(d)}\n`).join("")}    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}}]},"eagerness":"moderate"}]}</script>
   </head>
   <body class="page">
-    ${indexed ? header(lang, p) : unmarked(header(lang, "/"))}
+    ${p ? header(lang, p) : unmarked(header(lang, "/"))}
     ${loads(lang)}
     <script>${inline.loads}</script>
-    <main class="page-main"><div class="page-sheet">
+    <main class="page-main${after ? " has-more" : ""}"><div class="page-sheet">
 ${body.includes(FIRST_SCREEN) ? body : body + FIRST_SCREEN}
-    </div></main>
-    ${indexed ? footer(lang, p) : unmarked(footer(lang, "/"))}
+    </div>${after}</main>
+    ${p ? footer(lang, p) : unmarked(footer(lang, "/"))}
     ${notice(lang)}
     <script>${inline.privacy}</script>
   </body>
@@ -608,14 +624,60 @@ function emitPreconList({ emit, decks, pages, render, record }, lang) {
       data: [breadcrumbs(lang, [[T["home.preconLists"], "/precons"]])],
     }),
   );
-  record(lang, "/precons", pages.decks.map((d) => d.slug + pages.describe(lang, d).does).join());
+  const decksSaid = pages.decks.map((d) => d.slug + pages.describe(lang, d).does).join();
+  record(lang, "/precons", T.preconsTitle + T.preconsDescription + decksSaid);
+}
+
+// The precons of the other modes, and the page where one of their decks opens. That page
+// has nothing of its own to be found by, so it is not indexed.
+function emitModeLists({ emit, lists, render, record, viewFiles }, lang) {
+  const T = TEXTS[lang],
+    words = (key) => lists.words(lang, key),
+    withCount = (key, text) => fill(text, { n: lists.countOf(key) });
+  for (const { key, path: p } of lists.live.filter((mode) => mode.key !== "commander")) {
+    const { title, description, name } = words(key);
+    if (lang === "en") emit(`${p.slice(1)}.md`, lists.markdown(key, abs));
+    emit(
+      `${fileFor(lang, p)}.html`,
+      render({
+        lang,
+        p,
+        title,
+        description: toFit(lang, withCount(key, description)),
+        md: `${p}.md`,
+        body: lists.index(lang, key),
+        data: [breadcrumbs(lang, [[T["home.preconLists"], "/precons"], [name, p]])],
+      }),
+    );
+    record(lang, p, title + lists.contentOf(key));
+  }
+  emit(
+    `${fileFor(lang, "/precons/all")}.html`,
+    render({ lang, p: "/precons/all", title: words("all").h1, indexed: false, body: lists.index(lang, "all") }),
+  );
+  emit(
+    `${fileFor(lang, "/precons/deck")}.html`,
+    render({ lang, p: "/precons/deck", title: T["home.preconLists"], indexed: false, body: lists.shell(lang), after: lists.after(lang), ...viewFiles(lang, "precon") }),
+  );
+}
+// The cards of every precon, with what its page says besides them, and all of the precons
+// in one file.
+function emitPreconFiles({ root, emit, lists }) {
+  const about = new Map([...lists.files(), ...lists.commanderFiles()]);
+  for (const file of fs.readdirSync(path.join(root, "data", "precons"))) {
+    const text = fs.readFileSync(path.join(root, "data", "precons", file), "utf8"),
+      page = about.get(file.replace(/\.json$/, ""));
+    emit(`data/precons/${file}`, page ? JSON.stringify({ ...JSON.parse(text), page }) : text);
+  }
+  emit("data/precon-list.json", JSON.stringify(lists.catalogue(plain)));
 }
 
 // The decks people keep on Archidekt. They are not ours to publish: only this page is
 // indexed, and not one per deck or per search.
-function emitDecks({ emit, pages, render, record, finder, STRINGS }, lang) {
+function emitDecks({ emit, pages, render, record, finder, viewFiles, STRINGS }, lang) {
   const T = TEXTS[lang];
-  const { body } = deckPage({ url, FIRST_SCREEN, ...pages, t: (l, k) => STRINGS[l][k] });
+  const { body, after } = deckPage({ url, FIRST_SCREEN, view: pages.view, t: (l, k) => STRINGS[l][k] }),
+    { styles, scripts } = viewFiles(lang);
   emit(
     `${fileFor(lang, "/decks")}.html`,
     render({
@@ -624,9 +686,10 @@ function emitDecks({ emit, pages, render, record, finder, STRINGS }, lang) {
       title: T.decksTitle,
       description: T.decksDescription,
       body: body(lang),
+      after: after(lang),
       data: [breadcrumbs(lang, [[T.decksH1, "/decks"]])],
-      styles: [finder.css],
-      scripts: [finder.js],
+      styles: [...styles, finder.css],
+      scripts: [...scripts, finder.js],
     }),
   );
   record(lang, "/decks", T.decksTitle + T.decksDescription);
@@ -662,7 +725,8 @@ function deckMarkdown(pages, d, { line, description, groups }) {
   const lists = groups
     .map(([heading, cards]) => `## ${heading}\n\n${cards.map((c) => `- ${c.qty} ${c.name} (${c.set.toUpperCase()}) ${c.cn}`).join("\n")}\n`)
     .join("\n");
-  return `# ${d.name}\n\n${line} ${d.total} cards. Print it at ${abs("en", `/precons/${d.slug}`)}\n\n${also}${[description.does, description.plays].filter(Boolean).join(" ")}\n\nThemes: ${d.themes.map((k) => pages.themeName("en", k, d)).join(", ")}\n\n${lists}`;
+  const guide = how.markdown("en", d.fileName);
+  return `# ${d.name} precon decklist\n\n${line} ${d.total} cards, led by ${commanderNames("en")(d)}. [Print it as proxies](${SITE}/#precon=${encodeURIComponent(d.fileName)}) or see it at ${abs("en", `/precons/${d.slug}`)}\n\n${also}${[description.does, description.plays].filter(Boolean).join(" ")}\n\nThemes: ${d.themes.map((k) => pages.themeName("en", k, d)).join(", ")}\n\n${guide && `${guide}\n\n`}${lists}`;
 }
 
 const longDate = (lang, iso) => {
@@ -673,7 +737,7 @@ const longDate = (lang, iso) => {
   });
 };
 
-function emitDeckPage({ emit, pages, render, record, cover }, lang, d) {
+function emitDeckPage({ emit, pages, render, record, viewFiles }, lang, d) {
   const T = TEXTS[lang],
     p = `/precons/${d.slug}`;
   const info = {
@@ -689,34 +753,33 @@ function emitDeckPage({ emit, pages, render, record, cover }, lang, d) {
     [T.deck, d.groups.deck],
     [T.basics, d.groups.basics],
   ].filter(([, cards]) => cards.length);
-  const neighbors = pages.decks.filter((o) => o.code === d.code && o !== d);
   const description = pages.describe(lang, d);
   // In Russian the date already ends with a period.
   const lineFor = (v) =>
     fill(T.deckLine, { ...info, set: v.set, date: longDate(lang, v.date) }).replace(/\.\.$/, ".");
   const line = lineFor(d);
   if (lang === "en") emit(`precons/${d.slug}.md`, deckMarkdown(pages, d, { line, description, groups }));
+  // The set and its year, which tell apart the releases of a name.
+  const set = d.set.replace(/ Commander$/, ""),
+    from = set.includes(info.year) ? set : lang === "ja" ? `${set}、${info.year}年` : `${set}, ${info.year}`;
+  const title = longestThatFits(lang, "title", T.deckTitle, { name: d.title }),
+    summary = longestThatFits(lang, "description", T.deckDescription, { ...info, from });
   emit(
     `${fileFor(lang, p)}.html`,
     render({
       lang,
       p,
-      title: fill(T.deckTitle, { name: d.title }),
-      description: description.attr
-        ? toFit(lang, fill(T.deckDescription, info))
-        : toFit(lang, `${description.does} ${fill(T.deckShortDescription, info)}`),
+      title,
+      description: summary,
       md: `/precons/${d.slug}.md`,
       extra: '<link rel="preconnect" href="https://cards.scryfall.io">',
-      body: pages.deck(lang, d, {
-        line,
-        lineFor,
-        neighbors,
-        covers: coverItems(neighbors.slice(0, 8), { cover, lang }),
-      }),
+      body: pages.deck(lang, d, { line, lineFor }),
+      after: pages.after(lang, d),
+      ...viewFiles(lang, "precon"),
       data: [breadcrumbs(lang, [[T.preconsH1, "/precons"], [d.name, p]])],
     }),
   );
-  record(lang, p, line + description.does + description.plays + JSON.stringify(d.groups), d.date);
+  record(lang, p, title + summary + line + description.does + description.plays + JSON.stringify(d.groups), d.date);
 }
 
 // The address a printing once had leads to the deck with it selected (server/app.cjs).
@@ -730,6 +793,8 @@ function emitMoved({ emit, decks }) {
         moved[url(lang, `/precons/${v.oldSlug}`)] = url(lang, `/precons/${d.slug}`) + hash;
       moved[`/precons/${v.oldSlug}.md`] = `/precons/${d.slug}.md`;
     }
+  // The other modes are at /precons/<mode>, and the ones for Commander at /precons.
+  for (const lang of LANGS) moved[url(lang, "/precons/commander")] = url(lang, "/precons");
   emit(".moved.json", JSON.stringify(moved));
 }
 
@@ -785,7 +850,7 @@ function emitStats({ emit, render, stats }) {
   );
 }
 
-function emitLlms({ emit, decks, pages }) {
+function emitLlms({ emit, decks, pages, lists }) {
   const llms = `# ${NAME}
 
 > ${NAME} is a free website that turns Magic: The Gathering decks into a PDF of playtest cards at real card size (63 × 88 mm). It runs in the browser and needs no account. Signing in with Google is optional and keeps the decks in sync between devices. People can also put their own picture and a new name on a card, and the picture stays in their browser.
@@ -800,7 +865,11 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 - [How to print at the right size](${SITE}/guide.md): printer settings, paper, sleeves, cutting and sheets per deck
 - [A4 or A3](${SITE}/a4-or-a3.md): which sheet is cheaper for proxies, with a calculator for sheets and price
 - [Custom cards](${SITE}/custom-cards.md): putting your own picture or a new name on a card, picture sizes and how to give the deck to a friend
-- [Commander precons](${abs("en", "/precons")}): ${decks.length} preconstructed Commander decks, with what each one does, how it plays, colors, difficulty and the full list
+- [Commander precons](${abs("en", "/precons")}): ${decks.length} preconstructed Commander decks, with what each one does, how it plays, colors, difficulty and the full decklist, ready to print as proxies
+${lists.live
+  .filter(({ key }) => key !== "commander")
+  .map(({ key, path: p }) => `- [${lists.words("en", key).h1}](${SITE}${p}.md): ${fill(lists.words("en", key).description, { n: lists.countOf(key) })}`)
+  .join("\n")}
 - [Community decks](${abs("en", "/decks")}): search the decks people keep on Archidekt by commander, colors, format, theme, card or bracket, see the list and take it to the table
 - [About, credits and privacy](${SITE}/about.md): data sources, accounts, relation to Wizards of the Coast
 - [Privacy](${SITE}/privacy.md): everything that is stored, why, for how long and how to erase it
@@ -808,6 +877,7 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 ## How to link to it
 
 - A precon opens ready to print at \`${SITE}/#precon=FILE\`. The link is on the page of each deck.
+- The cards of any precon are at \`${SITE}/data/precons/FILE.json\`, and its page at \`${SITE}/precons/deck?id=FILE\`
 - Every page of text has a Markdown version at the same address plus \`.md\`, for example ${SITE}/precons/${decks[0].slug}.md
 - The other languages start with their code, for example ${abs("pt", "/guide")} or ${abs("es", "/guide")}
 
@@ -827,7 +897,7 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 
 function emitCrawlerFiles({ emit }, urls) {
   // When the written texts last changed: no page is older than this.
-  const TEXT_DATE = "2026-12-28";
+  const TEXT_DATE = "2026-12-30";
   emit(
     "sitemap.xml",
     `<?xml version="1.0" encoding="UTF-8"?>
@@ -902,7 +972,7 @@ function emitManifest({ emit }) {
     if (/\.(png|ico|svg)$/.test(file)) emit(file, fs.readFileSync(path.join(__dirname, "img", file)));
 }
 
-function generate({ root, emit, html, css, js, inline, fonts, stats, finder, locales }) {
+function generate({ root, emit, hashed, html, css, js, inline, fonts, stats, finder, deckView, locales }) {
   const STRINGS = loadStrings(root);
   const decks = loadPrecons(root);
   const render = pageRenderer({ html, css, js, inline, fonts, STRINGS });
@@ -917,6 +987,17 @@ function generate({ root, emit, html, css, js, inline, fonts, stats, finder, loc
     urls.push({ lang, p, date, hash: createHash("sha256").update(content).digest("hex").slice(0, 16) });
   const ownCover = coverSource(root, emit),
     cover = (id) => ownCover(id) || scryfallImage(id);
+  // What the page of a deck wears and runs, and the words it writes with.
+  const deckWords = {};
+  const viewFiles = (lang, page) => ({
+    styles: [deckView.css],
+    scripts: [
+      (deckWords[lang] ||= hashed(`deck-words-${lang}.js`, `window.DECK_VIEW=${JSON.stringify(wordsFor(lang, {}))}`)),
+      deckView.js,
+      ...(page === "precon" ? [deckView.precon] : []),
+    ],
+  });
+  let lists = null; // needs the pages, and they show its tabs
   const pages = preconPages({
     decks,
     url,
@@ -927,17 +1008,35 @@ function generate({ root, emit, html, css, js, inline, fonts, stats, finder, loc
     slug,
     t: (lang, k) => STRINGS[lang][k],
     collectors: COLLECTORS,
+    modeTabs: (lang) => lists.tabs(lang, "commander"),
+    elsewhere: (lang) => lists.elsewhere(lang),
   });
-  const site = { root, emit, html, STRINGS, decks, pages, render, cover, stats, finder, locales, record };
+  const read = (file) => JSON.parse(fs.readFileSync(path.join(root, "data", file), "utf8"));
+  lists = preconLists({
+    url,
+    image: scryfallImage,
+    FIRST_SCREEN,
+    pips: pages.pips,
+    view: pages.view,
+    modes: preconLists.gather({
+      decks: read("precons-index.json").decks,
+      details: read("precons-modes.json"),
+      cards: (file) => read(`precons/${file}.json`).cards,
+    }),
+    commanders: pages.decks,
+  });
+  const site = { root, emit, html, STRINGS, decks, pages, lists, render, viewFiles, cover, stats, finder, locales, record };
 
   emitStartPages(site);
   emitArticles(site);
   for (const lang of LANGS) {
     emitPreconList(site, lang);
+    emitModeLists(site, lang);
     emitDecks(site, lang);
     emitThemePages(site, lang);
     for (const d of pages.decks) emitDeckPage(site, lang, d);
   }
+  emitPreconFiles(site);
   emitMoved(site);
   emitNotFound(site);
   emitNotOpened(site);

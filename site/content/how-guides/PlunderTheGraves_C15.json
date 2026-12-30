@@ -1,0 +1,17 @@
+{
+  "id": "PlunderTheGraves_C15",
+  "en": [
+    "This deck wants its own creatures to die. Each death gives you an experience counter with [[Meren of Clan Nel Toth]] on the table, and at every end step of yours she returns a creature from your graveyard: to the battlefield if it costs no more than your counters, to your hand otherwise. The counters are yours, not hers, so they stay if she is removed.",
+    "Keep lands and cheap creatures that fetch a land on the way out: [[Sakura-Tribe Elder]] sacrifices itself, and [[Viridian Emissary]] has to die in combat or to a sacrifice. Play them early for the land, and remember that one that dies after Meren lands also gives a counter. [[High Market]], [[Blood Bairn]] and [[Phyrexian Plaguelord]] let you sacrifice whenever you like, and [[Skullclamp]] turns each creature with one toughness into two cards.",
+    "In the middle of the game, loop creatures that do something when they enter. [[Shriekmaw]] cast for its evoke cost kills a creature that is neither black nor an artifact, dies and gives a counter, and Meren returns it at the end of your turn, to your hand at first and to the battlefield once you have five counters. [[Eternal Witness]], [[Acidic Slime]] and [[Wood Elves]] repeat too, with something to sacrifice them to.",
+    "To finish, [[Jarad, Golgari Lich Lord]] sacrifices a big creature to take that much life from each opponent, and [[Kessig Cagebreakers]] or [[Spider Spawning]] build a board out of a full graveyard for [[Overwhelming Stampede]]. [[Butcher of Malakir]] makes every death of yours cost each opponent a creature.",
+    "What stops it is a graveyard exiled at the wrong moment, since nearly every plan above goes through it."
+  ],
+  "pt": [
+    "Este deck quer que as próprias criaturas morram. Cada morte dá um marcador de experiência com [[Meren of Clan Nel Toth]] em campo, e em toda etapa final sua ela devolve uma criatura do seu cemitério: para o campo se o custo não passar do número de marcadores, para a mão se passar. Os marcadores são seus, não dela, e continuam com você se ela for removida.",
+    "Fique com terrenos e criaturas baratas que buscam um terreno ao sair: [[Sakura-Tribe Elder]] se sacrifica sozinha, e [[Viridian Emissary]] precisa morrer em combate ou num sacrifício. Baixe cedo pelo terreno, e lembre que uma que morre depois da chegada de Meren também rende um marcador. [[High Market]], [[Blood Bairn]] e [[Phyrexian Plaguelord]] sacrificam na hora que você escolher, e [[Skullclamp]] troca cada criatura de resistência um por duas cartas.",
+    "No meio da partida, repita criaturas que fazem algo ao entrar. [[Shriekmaw]] conjurada pelo custo de evocar mata uma criatura que não seja preta nem artefato, morre e rende um marcador, e Meren a devolve no fim do seu turno, para a mão no começo e para o campo quando você tiver cinco marcadores. [[Eternal Witness]], [[Acidic Slime]] e [[Wood Elves]] também se repetem, desde que haja como sacrificá-las.",
+    "Para fechar, [[Jarad, Golgari Lich Lord]] sacrifica uma criatura grande e tira essa quantidade de vida de cada oponente, e [[Kessig Cagebreakers]] ou [[Spider Spawning]] montam uma mesa a partir do cemitério cheio para [[Overwhelming Stampede]]. [[Butcher of Malakir]] faz cada morte sua custar uma criatura a cada oponente.",
+    "O que para o deck é o cemitério exilado na hora errada, porque quase tudo acima passa por ele."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "PeaceOffering_BLC",
+  "en": [
+    "This deck hands out cards and makes friends while it grows. Whenever you cast a spell with [[Ms. Bumbleflower]] out, an opponent of your choice draws a card and one creature gets a +1/+1 counter and flying for the turn. The second time that happens in a turn, you draw two. The engine is to cast two spells in the same turn as often as you can.",
+    "Keep lands and something that makes mana early, like [[Farseek]] or [[Arcane Signet]]. Ms. Bumbleflower costs four and is out by turn four in most starts. After that, cheap spells are worth more than expensive ones, and an instant on someone else's turn starts a new count there.",
+    "Choose who draws with care. It is a gift, so give it to whoever is behind or whoever is not attacking you. Meanwhile your own draws do work: [[Psychosis Crawler]] takes one life from each opponent per card, [[Chasm Skulker]] grows with each one and [[Jolrael, Mwonvuli Recluse]] makes a Cat on the second card of every turn.",
+    "The deck can win without dealing much damage. [[Triskaidekaphile]] wins at your upkeep with exactly thirteen cards in hand, [[Twenty-Toed Toad]] wins when it attacks with twenty cards in your hand or twenty counters on it, and [[Simic Ascendancy]] wins at your upkeep once it has twenty growth counters, which the commander's counters feed. Otherwise [[Kalonian Hydra]] or whichever creature has collected the counters does it in combat, and a spell cast that turn gives it flying.",
+    "Its creatures start small, so [[Baird, Steward of Argive]] and [[Spore Frog]] are there to make attacking you a bad deal. Remember that every card you give away can be the answer to your winning piece."
+  ],
+  "pt": [
+    "Este deck distribui cartas e faz amigos enquanto cresce. Sempre que você conjura uma mágica com [[Ms. Bumbleflower]] em campo, um oponente à sua escolha compra uma carta e uma criatura ganha um marcador +1/+1 e voar até o fim do turno. Na segunda vez que isso acontece no turno, você compra duas. O motor do deck é conjurar duas mágicas no mesmo turno sempre que der.",
+    "Fique com terrenos e algo que gere mana cedo, como [[Farseek]] ou [[Arcane Signet]]. Ms. Bumbleflower custa quatro e está em campo até o turno quatro na maioria dos começos. Depois disso, mágicas baratas valem mais que as caras, e uma instantânea no turno de outro jogador abre uma contagem nova ali.",
+    "Escolha com cuidado quem compra. É um presente, então dê a quem está atrás ou a quem não está atacando você. Enquanto isso as suas próprias compras trabalham: [[Psychosis Crawler]] tira um de vida de cada oponente por carta, [[Chasm Skulker]] cresce a cada uma e [[Jolrael, Mwonvuli Recluse]] cria um Gato na segunda carta de cada turno.",
+    "O deck pode ganhar sem causar muito dano. [[Triskaidekaphile]] ganha na sua manutenção com exatamente treze cartas na mão, [[Twenty-Toed Toad]] ganha ao atacar com vinte cartas na sua mão ou vinte marcadores nele, e [[Simic Ascendancy]] ganha na sua manutenção quando tem vinte marcadores de crescimento, que os marcadores da comandante alimentam. Fora isso, [[Kalonian Hydra]] ou a criatura que juntou os marcadores resolve no combate, e uma mágica conjurada naquele turno dá voar a ela.",
+    "As criaturas começam pequenas, por isso [[Baird, Steward of Argive]] e [[Spore Frog]] estão ali para fazer de um ataque contra você um mau negócio. Lembre que cada carta dada de presente pode ser a resposta para a sua peça de vitória."
+  ]
+}

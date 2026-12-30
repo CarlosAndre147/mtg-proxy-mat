@@ -41,6 +41,21 @@ function createPickerImageLoader(root) {
       clearSource(state);
     }
   };
+  const needs = (state, what) => {
+    const choice = state.img.closest?.(".thumb-item");
+    if (choice) choice.dataset.needs = what;
+  };
+  const askAgain = () => {
+    if (Reconnect.out) return;
+    for (const state of states.values())
+      if (state.failed && state.near) {
+        state.failed = false;
+        queue.add(state);
+        window.Slots?.wait(state.img.parentElement);
+      }
+    pump();
+  };
+  document.addEventListener("connectionchange", askAgain);
   function pump() {
     if (disposed) return;
     while (active < 4 && queue.size) {
@@ -74,6 +89,7 @@ function createPickerImageLoader(root) {
           const before = state.objectURL;
           state.objectURL = URL.createObjectURL(blob);
           state.shown = state.url;
+          needs(state, "");
           // The one it takes the place of stays until then.
           if (!before) state.img.classList?.remove("is-loaded", "is-failed");
           state.img.src = state.objectURL;
@@ -82,6 +98,11 @@ function createPickerImageLoader(root) {
         } catch (error) {
           state.failed =
             error.name !== "AbortError" && !controller.signal.aborted;
+          // One whose picture is not here cannot be chosen until it can be seen.
+          if (state.failed && Reconnect.isLost(error)) {
+            needs(state, "scans");
+            Reconnect.doubtScans();
+          }
         } finally {
           state.controller = null;
           active--;
@@ -213,6 +234,7 @@ function createPickerImageLoader(root) {
       reset();
       letGo();
       if (frame) cancelAnimationFrame(frame);
+      document.removeEventListener("connectionchange", askAgain);
       root.removeEventListener("focusin", onFocus);
       if (!observer) {
         root.removeEventListener("scroll", schedule);
@@ -502,27 +524,37 @@ function mountPicker(
         );
         if (item.note && !opensGroup)
           btn.append(node("span", "thumb-caption thumb-note", item.note));
-        if (opensGroup) {
-          const opensStyles = !activeGroup && group.frames.length > 1;
-          btn.append(
-            node(
-              "span",
-              "thumb-art-open",
-              t(opensStyles ? "picker.viewStyles" : "picker.viewEditions", {
-                n: opensStyles ? group.frames.length : indices.length,
-              }),
-            ),
-          );
-        }
         btn.addEventListener("click", () => {
-          if (!opensGroup) return onPick(i);
+          // Safari leaves the focus where it was, and the list would take the
+          // person for gone and sort itself under the pointer.
+          btn.focus({ preventScroll: true });
+          onPick(i);
+        });
+        buttons.push(btn);
+        if (!opensGroup) {
+          fragment.append(btn);
+          continue;
+        }
+        // The picture is the choice; what else there is like it opens apart.
+        const cell = node("div", "thumb-group"),
+          opensStyles = !activeGroup && group.frames.length > 1,
+          opener = node(
+            "button",
+            "thumb-art-open quiet",
+            t(opensStyles ? "picker.viewStyles" : "picker.viewEditions", {
+              n: opensStyles ? group.frames.length : indices.length,
+            }),
+          );
+        opener.type = "button";
+        if (captions[0]) opener.setAttribute("aria-label", `${opener.textContent}, ${captions[0]}`);
+        opener.addEventListener("click", () => {
           // The card changes at once, to the sharpest one if known by now.
           const first = editionOfGroup(items, order(indices), selected);
           if (first !== selected && !items[first].taken) onEnter(first);
           showGroup(group);
         });
-        fragment.append(btn);
-        buttons.push(btn);
+        cell.append(btn, opener);
+        fragment.append(cell);
       }
       list.insertBefore(fragment, sentinel);
       rendered = end;
@@ -666,7 +698,8 @@ function mountPicker(
   // Up and down walk the rows of images; left and right belong to the open
   // card, which moves to the previous or the next one.
   list.addEventListener("keydown", (e) => {
-    const k = buttons.indexOf(document.activeElement);
+    const at = document.activeElement,
+      k = buttons.indexOf(at.closest(".thumb-group")?.querySelector(".thumb-item") || at);
     if (k === -1 || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
     e.preventDefault();
     const columns =
@@ -805,7 +838,7 @@ function printingChoices(card, side = 0) {
     artGroups,
     selected: inUse,
     heading: t(
-      artGroups.length === 1 ? "picker.singleArtwork" : "picker.artworks",
+      items.length === 1 ? "picker.onePrinting" : artGroups.length === 1 ? "picker.singleArtwork" : "picker.artworks",
       { arts: artGroups.length, n: items.length },
     ),
   };
@@ -819,6 +852,8 @@ function fillFindNames(layer, card, face = null) {
     names = CustomArt.namesOf(card).filter((n) => face === null || n.side === face);
   layer.className = "find-names";
   layer.setAttribute("aria-hidden", "true");
+  // The browser says which one it stops at (ui/page-find.js).
+  if ("onbeforematch" in document) layer.setAttribute("hidden", "until-found");
   layer.replaceChildren(
     ...names.map(({ text, side }, i) => {
       const name = document.createElement("span");
@@ -901,7 +936,8 @@ function syncTile(tile, card) {
   fillFindNames(findNames, card);
   qty.textContent = card.qty;
   qty.hidden = card.qty < 2;
-  markBox.replaceChildren(...marks.map(markElement));
+  // Words over the picture would cover it: the open card says this one.
+  markBox.replaceChildren(...marks.filter((mark) => mark !== "low").map(markElement));
   tile.classList.toggle("is-print-excluded", off);
   if (off) tile.dataset.off = t("main.offPdf");
   else delete tile.dataset.off;
@@ -972,6 +1008,9 @@ function addTileStepper(tile) {
     img.removeAttribute("src");
     img.src = src;
   };
+  document.addEventListener("connectionchange", () => {
+    if (!Limits.isOut("scans")) for (const tile of grid.querySelectorAll(".is-broken")) reloadTile(tile);
+  });
   window.addEventListener("online", () => {
     for (const tile of grid.querySelectorAll(".is-broken")) reloadTile(tile);
   });

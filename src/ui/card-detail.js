@@ -111,6 +111,8 @@ window.CardDetail = (() => {
       card.printExcluded ? "main.putIn" : "main.takeOut",
     );
     $("card-print").hidden = offByDeck;
+    $("card-lead").hidden = !deck || !DeckLeaders.canAsk(deck, card);
+    $("card-lead").textContent = t(DeckLeaders.leads(card) ? "main.stopLeading" : "main.lead");
     $("card-off-note").hidden = !offByDeck;
     $("card-off-note").textContent = offByDeck ? t("main.offByDeck") : "";
     face.classList.toggle("is-print-excluded", off);
@@ -121,6 +123,7 @@ window.CardDetail = (() => {
     ownBackField.lastChild.textContent = t("main.ownBack");
     if (!markingBack) ownBack.checked = !!card.backPrint;
 
+    $("card-low-note").hidden = !card.lowResScan && !card.scanSoft;
     $("card-swap").hidden = !card.scanSwap;
     if (card.scanSwap) {
       const from = card.prints.find((p) => p.id === card.scanSwap.from);
@@ -201,14 +204,16 @@ window.CardDetail = (() => {
     note.setAttribute("role", "status");
     again.type = "button";
     again.textContent = t("main.tryAgain");
+    again.dataset.needs = "net";
     again.addEventListener("click", () => mountEditions());
-    note.append(t("main.moreEditionsFailed"), " ", again);
+    note.append(Limits.isOut("net") ? Limits.words() : t("main.moreEditionsFailed"), " ", again);
     host.append(note);
+    Reconnect.waits(again);
   }
   // `at` opens it again in the step it was, and where the list was. Passing by with
   // the arrows should not ask for the editions of every card.
   function mountEditions(at = 0, wait = 0) {
-    if (card.catalogPartial) return findEditions(card, wait);
+    if (card.catalogPartial) return Limits.isOut("net") ? tellMissing() : findEditions(card, wait);
     mountPicked(at);
     sortBySharpness(card);
   }
@@ -279,7 +284,9 @@ window.CardDetail = (() => {
       return await action(here);
     } catch (error) {
       if (card === here)
-        showError(t(errorKey, { name: nameOf(here), msg: error.message }));
+        showError(
+          Reconnect.isLost(error) ? friendlyError(error) : t(errorKey, { name: nameOf(here), msg: error.message }),
+        );
     } finally {
       working--;
       if (card && dialog.open) render();
@@ -398,6 +405,13 @@ window.CardDetail = (() => {
     if (sessionBusy()) return;
     card.printExcluded = !card.printExcluded;
     refreshGridCounts();
+    render();
+  });
+  $("card-lead").addEventListener("click", () => {
+    const deck = SessionUI.activeDeck();
+    if (sessionBusy() || !deck) return;
+    DeckLeaders.choose(deck, card);
+    renderGrid();
     render();
   });
   $("card-remove").addEventListener("click", () => {
@@ -524,6 +538,8 @@ window.CardDetail = (() => {
     kind = next;
     for (const b of form.querySelectorAll("[data-kind]"))
       b.setAttribute("aria-pressed", String(b.dataset.kind === kind));
+    // The names are also in our copy; the tokens are only on Scryfall.
+    $("add-submit").dataset.needs = kind === "token" ? "scans" : "net";
     for (const [key, input] of Object.entries(inputs))
       input.closest("label").hidden = key !== kind;
     for (const s of Object.values(searches || {})) s.close();

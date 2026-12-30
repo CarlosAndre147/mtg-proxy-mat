@@ -23,6 +23,7 @@ window.PickUI = (() => {
 
   function enter(card = null) {
     if (on || !SessionUI.activeDeck() || !gridOrder.length) return false;
+    const elsewhere = window.TableView?.draws();
     on = true;
     deckId = SessionUI.activeDeck().id;
     picked = new Set();
@@ -30,6 +31,8 @@ window.PickUI = (() => {
     document.body.classList.add("is-picking");
     bar.hidden = false;
     place();
+    // The cards are chosen on the tiles, which take the place of another view.
+    if (elsewhere) renderGrid({ notify: false });
     if (card) toggle(card);
     else draw();
     return true;
@@ -44,6 +47,7 @@ window.PickUI = (() => {
     document.body.classList.remove("is-picking");
     bar.hidden = true;
     draw();
+    if (window.TableView?.draws()) renderGrid({ notify: false });
     if (inside && !(back && focusTile(back))) $("open-deck-menu").focus();
   }
   function toggle(card, range = false) {

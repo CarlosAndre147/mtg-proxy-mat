@@ -157,6 +157,8 @@ async function open(db, hash = "") {
     ProxyCore,
     ProxyStorage: db.api,
     DeckHistory: require("../src/core/deck-history.js"),
+    DeckLeaders: require("../src/core/deck-leaders.js"),
+    DeckFace: require("../src/core/deck-face.js"),
     ...require("./helpers/no-pictures.cjs"),
     CustomEvent: class {},
     $,
@@ -613,11 +615,31 @@ test("going back to a point gives the list it had, and that is one more event", 
   page.ui.changed();
   await page.settle();
   sourceOf(page, {});
+  const [edit] = page.ui.history("d1").events,
+    isBack = (kind) => edit.changes.find((c) => c.kind !== "removed" === (kind !== "removed")).key;
+  // Without a connection only what is already here can go back.
+  assert.equal(page.ui.goingBackLoads("d1", start.id), true);
+  assert.equal(page.ui.goingBackLoads("d1", edit.id, isBack("removed")), true);
+  assert.equal(page.ui.goingBackLoads("d1", edit.id, isBack("qty")), false);
   await page.ui.restoreVersion("d1", start.id);
   await page.settle();
   assert.deepEqual(inDeck(page).sort(), ["1 Island", "1 Opt", "1 Sol Ring"]);
   assert.deepEqual(page.context.loads.map((l) => [...l]), [["Opt"]]);
   assert.equal(page.ui.history("d1").events[0].type, "restore");
+});
+
+test("a print option asks for cards only when the ones it adds are not here", async () => {
+  const mine = deck("d1", "Alfa", ["A", "B"]);
+  mine.originalEntries = [{ name: "C", qty: 1, section: "sideboard" }];
+  const { page } = await sessionWith(mine);
+  const [here] = page.ui.decks();
+  here.loadedSections = { mainboard: true };
+  assert.equal(page.ui.wouldLoad(here, { sideboard: true }), true);
+  assert.equal(page.ui.wouldLoad(here, { sideboard: false }), false);
+  assert.equal(page.ui.wouldLoad(here, { maybeboard: true }), false);
+  assert.equal(page.ui.wouldLoad(here, { tokens: true }), true);
+  here.loadedSections.sideboard = here.loadedSections.tokens = true;
+  assert.equal(page.ui.wouldLoad(here, { sideboard: true, tokens: true }), false);
 });
 
 test("what is edited right after a deck arrives is already in its history", async () => {

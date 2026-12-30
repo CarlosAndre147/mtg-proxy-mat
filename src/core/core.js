@@ -13,24 +13,30 @@
       .replace(/\s+/g, " ");
   const baseName = (name) => normalize(name).split(" // ")[0];
   function parseList(text) {
-    let section = "mainboard";
+    let section = "mainboard",
+      block = 0; // where the lines after the last blank one begin, unless a title names them
     const entries = [];
-    for (const raw of text.split(/\r?\n/)) {
+    for (const raw of text.trim().split(/\r?\n/)) {
       const line = raw.trim();
+      if (!line) block = entries.length;
       if (!line || line.startsWith("//")) continue;
       if (/^(commander|commanders|companion)s?:?$/i.test(line)) {
+        block = 0;
         section = "commander";
         continue;
       }
       if (/^(deck|mainboard|maindeck|main):?$/i.test(line)) {
+        block = 0;
         section = "mainboard";
         continue;
       }
       if (/^(sideboard|side|sb):?$/i.test(line)) {
+        block = 0;
         section = "sideboard";
         continue;
       }
       if (/^(considering|maybeboard):?$/i.test(line)) {
+        block = 0;
         section = "maybeboard";
         continue;
       }
@@ -54,7 +60,29 @@
           ...(print ? { print } : {}),
         });
     }
-    return entries;
+    return withApart(entries, block);
+  }
+  // One or two cards alone after the last blank line are, in the lists of other sites, who
+  // leads the deck (core/deck-leaders.js). After the title of a sideboard they are still not
+  // part of it when it is with them that the deck has its hundred cards.
+  function withApart(entries, from) {
+    const last = entries.slice(from),
+      count = (list) => list.reduce((all, e) => all + e.qty, 0);
+    if (!from || last.length > 2 || !last.length || last.some((e) => e.qty > 1 || e.section === "commander"))
+      return entries;
+    const main = entries.slice(0, from).filter((e) => e.section !== "sideboard" && e.section !== "maybeboard"),
+      whole = count(main) + count(last) === 100;
+    return entries.map((e, i) =>
+      i < from ? e : { ...e, apart: true, ...(whole ? { section: "mainboard" } : {}) },
+    );
+  }
+  // The card a list that was only read is known by.
+  function frontEntry(entries, cardOf = () => null) {
+    const said = entries.filter((e) => e.section === "commander"),
+      from = said.length ? said : entries.filter((e) => e.apart);
+    return (
+      from.find((e) => !/\bBackground\b/.test(cardOf(e)?.type_line || "")) || from[0] || entries[0]
+    );
   }
   function mergeEntries(entries) {
     const out = new Map();
@@ -1152,6 +1180,7 @@
     baseName,
     parseList,
     mergeEntries,
+    frontEntry,
     layout,
     isLand,
     printableCards,

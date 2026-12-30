@@ -462,6 +462,7 @@ window.SessionUI = (() => {
     render();
   }
   function appendDeck(deck) {
+    DeckLeaders.settle(deck);
     S.sharePrints(deck);
     const title = C.uniqueDeckTitle(deck.title, decks);
     if (title !== deck.title && deck.libraryId) {
@@ -721,6 +722,10 @@ window.SessionUI = (() => {
         deck.failedEntries = failedEntries;
         activate(before);
         await checkpoint().catch(() => {});
+        // A pasted list has no name of its own: the one who leads it gives it.
+        DeckLeaders.settle(deck);
+        if (load?.ask.type === "list" && !options.name && deck.cards.some(DeckLeaders.leads))
+          deck.title = DeckFace.namesOf(deck).join(" + ").slice(0, 200);
         appendDeck(deck);
         activeId = deck.id;
         cards = deck.cards;
@@ -766,7 +771,7 @@ window.SessionUI = (() => {
   }
   // The picture of a deck in the notice: its commander, or its first card.
   function coverOf(entries, cardOf) {
-    const first = entries.find((e) => e.section === "commander") || entries[0],
+    const first = C.frontEntry(entries, cardOf),
       card = first && cardOf(first);
     return (card && faceImageUrls(card)[0]?.replace("/large/", "/small/")) || "";
   }
@@ -929,6 +934,12 @@ window.SessionUI = (() => {
       }
     });
   }
+  // Whether going back to an event, or taking back one change of it, asks for cards.
+  function goingBackLoads(deckId, eventId, key = "") {
+    const deck = decks.find((d) => d.id === deckId),
+      plan = deck && (key ? H.planUndo(deck, eventId, key) : H.planRestore(deck, eventId));
+    return !!plan?.load.length && !(key && swapOf(deck, plan));
+  }
   // Takes one change back and leaves the rest of the deck alone. Going back is
   // written down too, so the history never loses what happened.
   async function undoChange(deckId, eventId, key, ofPaper = false) {
@@ -974,7 +985,7 @@ window.SessionUI = (() => {
   }
   // The only copy of a card going back to an edition it already knows stays the
   // same card, with the language and the text chosen for it.
-  async function swapBack(deck, plan, { type, text, name }) {
+  function swapOf(deck, plan) {
     const [[card, left] = []] = plan.qty,
       [wanted] = plan.load;
     if (plan.qty.size !== 1 || plan.load.length !== 1) return null;
@@ -988,8 +999,14 @@ window.SessionUI = (() => {
         back &&
         [card.backPrint, ...card.prints].find((p) => p?.id === back.id);
     if (index < 0 || alike.length !== 1 || (back && !backPrint)) return null;
-    const previous = { ...card };
-    await choosePrinting(card, index, backPrint || null);
+    return { card, index, backPrint: backPrint || null };
+  }
+  async function swapBack(deck, plan, { type, text, name }) {
+    const swap = swapOf(deck, plan);
+    if (!swap) return null;
+    const { card, index, backPrint } = swap,
+      previous = { ...card };
+    await choosePrinting(card, index, backPrint);
     note([deck], { type });
     changed();
     window.Undo?.push({
@@ -1206,6 +1223,21 @@ window.SessionUI = (() => {
     sync();
     for (const d of decks.filter((d) => d.selected)) await loadDeferredDeck(d);
   }
+  // Whether printing this too asks for cards that are not here yet.
+  function wouldLoad(deck, partial) {
+    initializePrint(deck);
+    const next = effective({ ...deck, printOptions: { ...deck.printOptions, ...partial } });
+    return (
+      (deck.deferredEntries || []).some((entry) => entryIncluded(entry, next)) ||
+      ["sideboard", "maybeboard"].some(
+        (section) =>
+          partial[section] &&
+          !deck.loadedSections[section] &&
+          (deck.originalEntries || []).some((entry) => entry.section === section),
+      ) ||
+      (!!partial.tokens && !deck.loadedSections.tokens && !deck.cards.some((c) => c.section === "tokens"))
+    );
+  }
   async function configurePrint(deckId, partial) {
     return run(async () => {
       sync();
@@ -1344,8 +1376,18 @@ window.SessionUI = (() => {
   // Until the decks are read the table stays as it was drawn from the last visit.
   const isWaiting = () =>
     booting && !!window.TableSketch?.isShown() && !window.DeckGhost?.isOpen();
+  // The deck goes to the place of the other, and those between them move one place.
+  function moveDeck(deckId, placeId) {
+    const from = decks.findIndex((d) => d.id === deckId),
+      to = decks.findIndex((d) => d.id === placeId);
+    if (busy || from < 0 || to < 0 || from === to) return render();
+    sync();
+    decks.splice(to, 0, ...decks.splice(from, 1));
+    changed();
+  }
+  window.DeckSorter?.whenMoved(moveDeck);
   function render() {
-    if (isWaiting()) return;
+    if (isWaiting() || window.DeckSorter?.holds(render)) return;
     sync();
     if (!active()) clearCardGrid();
     const list = $("session-decks"),
@@ -1408,17 +1450,10 @@ window.SessionUI = (() => {
       if (printed !== total)
         meta.title = t("main.deckPrints", { included: printed, total });
       const actions = el("div", null, "deck-actions");
-      const up = button(t("session.up"), () => {
-        sync();
-        [decks[index - 1], decks[index]] = [decks[index], decks[index - 1]];
-        changed();
-      });
+      const moveBy = (by) => () => DeckSorter.slide(() => moveDeck(deck.id, decks[index + by].id));
+      const up = button(t("session.up"), moveBy(-1));
       up.disabled = busy || index === 0;
-      const down = button(t("session.down"), () => {
-        sync();
-        [decks[index + 1], decks[index]] = [decks[index], decks[index + 1]];
-        changed();
-      });
+      const down = button(t("session.down"), moveBy(1));
       down.disabled = busy || index === decks.length - 1;
       // A deck by itself has no order to change.
       up.hidden = down.hidden = decks.length < 2;
@@ -1452,45 +1487,6 @@ window.SessionUI = (() => {
       if (deck.failedEntries?.length) row.classList.add("has-missing");
       select.setAttribute("aria-pressed", String(deck.id === activeId));
       row.classList.toggle("is-excluded", !deck.selected);
-      // Drag a row to change the print order; the menu keeps Move up/down
-      // for keyboards.
-      row.draggable = !busy;
-      row.dataset.index = String(index);
-      row.addEventListener("dragstart", (e) => {
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/x-proxy-deck", String(index));
-        row.classList.add("is-dragging");
-      });
-      row.addEventListener("dragend", () => {
-        row.classList.remove("is-dragging");
-        for (const r of list.querySelectorAll(".drop-before, .drop-after"))
-          r.classList.remove("drop-before", "drop-after");
-      });
-      row.addEventListener("dragover", (e) => {
-        if (!e.dataTransfer.types.includes("text/x-proxy-deck")) return;
-        e.preventDefault();
-        const r = row.getBoundingClientRect(),
-          after = e.clientY > r.top + r.height / 2;
-        row.classList.toggle("drop-after", after);
-        row.classList.toggle("drop-before", !after);
-      });
-      row.addEventListener("dragleave", () =>
-        row.classList.remove("drop-before", "drop-after"),
-      );
-      row.addEventListener("drop", (e) => {
-        const from = Number(e.dataTransfer.getData("text/x-proxy-deck"));
-        if (!Number.isInteger(from) || busy) return;
-        e.preventDefault();
-        const after = row.classList.contains("drop-after");
-        row.classList.remove("drop-before", "drop-after");
-        let to = index + (after ? 1 : 0);
-        if (from < to) to--;
-        if (from === to) return;
-        sync();
-        const [moved] = decks.splice(from, 1);
-        decks.splice(to, 0, moved);
-        changed();
-      });
       const rename = button(t("session.renameAction"), () => {
         title.hidden = false;
         title.focus();
@@ -1510,6 +1506,12 @@ window.SessionUI = (() => {
         remove: actions.querySelector(".danger-text"),
       }))
         if (action) action.dataset.action = name;
+      // On the strip of a phone the places are to the sides.
+      actions.addEventListener("beforetoggle", () => {
+        const strip = DeckSorter.isStrip();
+        up.textContent = t(strip ? "session.left" : "session.up");
+        down.textContent = t(strip ? "session.right" : "session.down");
+      });
       actions.classList.add("workspace-menu");
       actions.setAttribute("popover", "auto");
       actions.id = "deck-actions-" + deck.id;
@@ -2384,7 +2386,9 @@ window.SessionUI = (() => {
     C.slimScryfallDeep(state.decks);
     decks = state.decks.map((deck) => {
       window.CardImageRuntime?.normalizeDeck(deck);
-      return initializePrint(deck, state.settings || options());
+      initializePrint(deck, state.settings || options());
+      DeckLeaders.settle(deck);
+      return deck;
     });
     S.separateDecks(decks, id);
     S.sharePrints(decks);
@@ -2589,7 +2593,7 @@ window.SessionUI = (() => {
     const data = C.portableSession(selected, options());
     // Signed in, the link shows the decks as they are when someone opens it.
     const live = await window.AccountUI?.link(selected, options());
-    const short = live || (await shortLink(data));
+    const short = live || (Limits.isOut("site") ? null : await shortLink(data));
     const url = new URL(location.href);
     url.search = "";
     if (short) url.hash = "d=" + short;
@@ -3120,6 +3124,8 @@ window.SessionUI = (() => {
     leaveOut,
     dropMissing,
     configurePrint,
+    wouldLoad,
+    goingBackLoads,
     history: deckHistory,
     updateDeck,
     restoreVersion,

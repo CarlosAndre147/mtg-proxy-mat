@@ -91,6 +91,8 @@
   color-scheme: only light dark;
   --mat: light-dark(#1c5563, #0f2c34);
   --mat-deep: light-dark(#133a43, #0a1d22);
+  /* The header, halfway between the two: apart from the mat without weighing on it. */
+  --band: light-dark(#184753, #0d252b);
   --printed: light-dark(#e2e4d4, #d6d8c8);
   --printed-2: light-dark(#bac7bd, #a4ada3);
   --grid-line: light-dark(rgb(241 239 220 / 0.42), rgb(241 239 220 / 0.2));
@@ -126,7 +128,7 @@
   --card-w: calc(63 * var(--mm));
   --card-h: calc(88 * var(--mm));
   --step-x: calc(70 * var(--mm));
-  --header: 60px;
+  --header: 72px;
 
   /* What a piece sits on decides these: here, the mat. */
   --bg: var(--mat);
@@ -171,6 +173,7 @@
     color-scheme: light;
     --mat: #1c5563;
     --mat-deep: #133a43;
+    --band: #184753;
     --printed: #e2e4d4;
     --printed-2: #bac7bd;
     --grid-line: rgb(241 239 220 / 0.42);
@@ -194,6 +197,7 @@
 dialog,
 .paper,
 .page-sheet,
+.more-decks .deck-tile,
 .print-panel,
 .workspace-menu,
 .notice,

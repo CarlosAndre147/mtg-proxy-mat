@@ -139,7 +139,10 @@
           }
         });
         row.act.append(again);
-        if (error?.isLost || error?.text) lost.add(again);
+        if (error?.isLost || error?.text) {
+          again.dataset.needs = "net";
+          lost.add(again);
+        }
       } else if (state === "ready" && kind === "pdf")
         row.act.append(button("load-open", word("loads.download"), () => window.LoadsRunner?.download(loads[0].id)));
       else if (state === "ready") {
@@ -187,7 +190,8 @@
   function place() {
     if (box.hidden) return;
     const bar = isTable() && document.querySelector(".print-bar")?.getBoundingClientRect(),
-      isLast = bar?.height > 0 && bar.bottom > innerHeight - 2 && bar.width > innerWidth / 2;
+      foot = document.querySelector(".site-footer")?.offsetHeight || 0,
+      isLast = bar?.height > 0 && bar.bottom > innerHeight - foot - 2 && bar.width > innerWidth / 2;
     box.style.setProperty("--over-bar", (isLast ? Math.round(innerHeight - bar.top) : 0) + "px");
     root.style.setProperty("--loads-room", box.offsetHeight + "px");
   }

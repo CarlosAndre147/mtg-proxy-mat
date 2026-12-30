@@ -1,0 +1,1499 @@
+/* The page of a deck, from a precon or from the community (site/deck-view.cjs): what it
+ * costs, its cards in four views, its numbers, a hand, and the decks under it. */
+
+/* ---- The curve ---- */
+
+.curve {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* The whole column is the button, however short its bar is. */
+.curve button {
+  display: grid;
+  grid-template-rows: 18px calc(var(--tall, 78px) + 4px) auto;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: center;
+  cursor: pointer;
+}
+.curve button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.curve button:active:not(:disabled) {
+  transform: none;
+}
+.curve i {
+  grid-area: 2 / 1;
+  align-self: end;
+  width: 100%;
+  background: var(--text);
+  transition: height 0.16s ease-out;
+}
+/* Creatures stand on the line and the other spells on them, 2 px apart. */
+.curve i:nth-of-type(1) {
+  height: calc(var(--a) * var(--tall, 78px));
+}
+.curve i:nth-of-type(2) {
+  height: max(0px, var(--b) * var(--tall, 78px) - 2px);
+  margin-bottom: calc(var(--a) * var(--tall, 78px) + 2px);
+}
+.curve i:nth-of-type(2),
+.key span + span::before,
+.bars.is-two i:nth-of-type(2) {
+  background: var(--faint-mark);
+}
+.curve b {
+  grid-area: 1 / 1 / 3;
+  align-self: end;
+  margin-bottom: calc((var(--a) + var(--b)) * var(--tall, 78px) + 2px);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.curve span {
+  grid-area: 3 / 1;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.curve button[aria-pressed="true"] span {
+  background: var(--text);
+  color: var(--panel);
+  font-weight: 700;
+}
+.deck,
+.more-decks {
+  --faint-mark: light-dark(#a3abb1, #83898b);
+}
+#deck-from {
+  min-height: 20px;
+}
+[data-deck="file"] #deck-open-word p {
+  margin-bottom: 14px;
+}
+.deck-title:empty::before {
+  content: "\a0";
+  display: block;
+  width: min(100%, 300px);
+  background: var(--slot);
+}
+/* What is under a name that has not come would move with it. */
+.deck-title:empty ~ * {
+  visibility: hidden;
+}
+@media (max-width: 760px) {
+  .deck-title:empty {
+    justify-self: stretch;
+  }
+  /* On a phone the name and the themes take as many lines as they need above these. */
+  .deck-top:has(.deck-title:empty) .deck-facts,
+  .deck-top:has(.deck-title:empty) ~ .room {
+    visibility: hidden;
+  }
+  /* Lines in their place, which push nothing. */
+  .deck:not(.is-out) .deck-top:has(.deck-title:empty) {
+    position: relative;
+  }
+  .deck:not(.is-out) .deck-top:has(.deck-title:empty)::after {
+    content: "";
+    position: absolute;
+    inset: 208px 0 0;
+    background: repeating-linear-gradient(var(--slot) 0 12px, transparent 12px 40px);
+    mask: linear-gradient(#000, transparent);
+  }
+}
+/* The controls stay on the window, over the cards that go by. */
+.deck-parts :is(section, button) {
+  scroll-margin-top: 110px;
+}
+[data-deck="file"] :is(.deck-title, .deck-cmd):empty::before {
+  content: "\a0";
+}
+[data-deck="file"] .tags:empty {
+  display: none;
+}
+/* There is no such deck, or it did not come. */
+[data-deck="file"].is-out .deck-top {
+  display: none;
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.key span::before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  background: var(--text);
+  vertical-align: -1px;
+}
+.deck-facts [data-average] {
+  min-height: 20px;
+  margin-top: 6px;
+}
+.deck-facts :is(h2, h3) {
+  font-size: 15px;
+}
+
+[data-more-facts] {
+  display: none;
+}
+[data-more-facts] h3 {
+  font-size: 15px;
+}
+/* The curve is as tall as the card beside it. A deck with nothing written about it has a
+ * smaller card, and what else there is to say of its colors in place of the text. */
+@media (min-width: 1101px) {
+  .deck-top .curve {
+    --tall: 150px;
+  }
+  #deck-open .deck-top .curve {
+    --tall: 126px;
+  }
+  #deck-open .deck-art .slot {
+    width: 189px;
+    height: 264px;
+  }
+  #deck-open .deck-art button + button {
+    margin-left: -140px;
+  }
+}
+/* Beside the cards that move a precon, which leave room at their side. */
+@media (min-width: 1200px) and (max-width: 2099px) {
+  .deck-moves {
+    display: grid;
+    grid-template: auto auto / minmax(0, 1fr) 320px;
+    column-gap: calc(22 * var(--mm));
+  }
+  .deck-moves .covers {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: 14px;
+    align-content: start;
+  }
+  .deck-moves .covers :is(.cover, .slot) {
+    width: 100%;
+    height: auto;
+  }
+  .deck-moves .covers .slot {
+    aspect-ratio: 63 / 88;
+  }
+  .deck-moves [data-more-facts] {
+    display: grid;
+    grid-area: 1 / 2 / 3;
+    align-content: start;
+  }
+  .deck-moves [data-more-facts] > :nth-child(2) {
+    display: none;
+  }
+}
+@media (min-width: 1400px) {
+  #deck-open .deck-top {
+    grid-template-columns: max-content minmax(0, 1fr) 280px 260px;
+  }
+  .deck-top [data-more-facts] {
+    display: grid;
+    gap: calc(22 * var(--mm));
+  }
+  .deck-top [data-more-facts] > :nth-child(2) {
+    display: none;
+  }
+}
+@media (min-width: 2100px) {
+  #deck-open .deck-top {
+    grid-template-columns: max-content minmax(0, 1fr) 400px minmax(0, 860px);
+  }
+  .deck-top [data-more-facts] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .deck-top [data-more-facts] > :nth-child(2) {
+    display: block;
+  }
+}
+
+/* ---- What to do with it ---- */
+
+.deck-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  margin-top: 18px;
+}
+.deck-ways .action {
+  margin: 0;
+}
+.deck-ways > a:not(.action) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.deck-copy {
+  min-height: 44px;
+}
+/* ---- The three parts of the page ---- */
+
+.room {
+  container-type: inline-size;
+  margin-top: calc(20 * var(--mm));
+}
+.room-tabs {
+  display: flex;
+  gap: 30px;
+  border-bottom: 1px solid var(--line);
+}
+.room-tabs button {
+  position: relative;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.room-tabs button:active:not(:disabled) {
+  transform: none;
+}
+.room-tabs button::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 4px;
+}
+.room-tabs [aria-selected="true"] {
+  color: var(--text);
+}
+.room-tabs [aria-selected="true"]::after {
+  background: var(--text);
+}
+@media (hover: hover) {
+  .room-tabs button:hover {
+    background: none;
+    color: var(--text);
+  }
+}
+
+/* ---- How the cards are shown ---- */
+
+.list-controls {
+  --thumb: var(--text);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 10px 0;
+}
+.list-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.list-controls select {
+  width: 164px;
+  white-space: nowrap;
+}
+@media (pointer: coarse) and (min-width: 761px) {
+  .list-controls select {
+    width: 176px;
+  }
+}
+.list-controls [type="search"] {
+  flex: 1 1 140px;
+  max-width: 300px;
+  min-height: 40px;
+  margin-left: auto;
+}
+/* Two rows on a tablet: how it looks and the search, then the order of things. */
+@media (min-width: 761px) and (max-width: 1100px), (pointer: coarse) and (min-width: 761px) and (max-width: 1240px) {
+  .list-controls {
+    column-gap: 14px;
+  }
+  .list-controls .segmented {
+    flex: 1 0 50%;
+  }
+  .list-controls [type="search"] {
+    flex: 1 1 30%;
+  }
+  .list-controls label {
+    order: 1;
+  }
+}
+/* Names have no size. The scale keeps its room, so nothing beside it moves. */
+.room:is([data-view="text"], [data-view="rules"]) .card-zoom {
+  visibility: hidden;
+}
+@media (min-width: 761px) and (min-height: 640px) {
+  .list-controls {
+    position: sticky;
+    z-index: 5;
+    top: 0;
+    margin-inline: -8px;
+    padding-inline: 8px;
+    background: var(--paper-fill);
+  }
+}
+.list-on {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+.list-on[hidden] {
+  display: none;
+}
+.list-on span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.list-on button:not(.quiet) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 4px 8px 3px 12px;
+  border: 0;
+  background: var(--panel-2);
+}
+.list-on svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.card-pane.is-lost {
+  visibility: hidden;
+}
+.room-lost {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  justify-items: start;
+  padding: 6px 0 20px;
+}
+.room-none {
+  padding: 12px 0;
+  color: var(--muted);
+}
+.deck-parts {
+  min-width: 0;
+}
+.has-own-list .deck-parts:not(:has(.deck-lines)) {
+  visibility: hidden;
+}
+/* A part under the main one, all of them with the title of a part. */
+.deck-part + .deck-part {
+  margin-top: calc(18 * var(--mm));
+  padding-top: 14px;
+  border-top: 2px solid var(--text);
+}
+.deck-part > h2 {
+  margin-bottom: 12px;
+  font-size: 20px;
+}
+.deck-list small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 400;
+}
+.folds button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+.folds small {
+  margin-left: 10px;
+}
+.folds button::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 14px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.folds [aria-expanded="true"]::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+.dear button:hover {
+  background: var(--panel-2);
+  box-shadow: -6px 0 0 var(--panel-2);
+}
+/* Names, with the card being looked at beside them. */
+@media (min-width: 1101px) {
+  .room[data-view="text"] .room-list {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    column-gap: calc(18 * var(--mm));
+  }
+}
+.card-pane {
+  display: none;
+}
+@media (min-width: 1101px) {
+  .room[data-view="text"] .card-pane {
+    position: sticky;
+    top: 72px;
+    display: block;
+    align-self: start;
+    /* The text of a card has its room before it comes: a short deck does not grow with it. */
+    min-height: min(581px, 100dvh - 86px);
+    max-height: calc(100dvh - 86px);
+    overflow: hidden auto;
+    scrollbar-width: thin;
+  }
+}
+.card-pane .slot {
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  border-radius: 4.6% / 3.3%;
+}
+.pane-say {
+  margin-top: 12px;
+}
+.pane-say h3 {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+/* The places of a list that waits for its deck. */
+.deck-lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 0 calc(18 * var(--mm));
+}
+.deck-lines i {
+  display: block;
+  height: 13px;
+  margin: 7px 0;
+  background: var(--slot);
+}
+.deck-lines i:nth-child(3n + 1) {
+  width: 74%;
+}
+.deck-lines i:nth-child(3n + 2) {
+  width: 88%;
+}
+.deck-lines i:nth-child(3n) {
+  width: 62%;
+}
+
+/* ---- Numbers ---- */
+
+.stats:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+  gap: calc(16 * var(--mm)) calc(20 * var(--mm));
+  padding-top: 22px;
+}
+.figure-box {
+  min-width: 0;
+}
+.figure-box h3 {
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+.bars,
+.mana-rows,
+.formats,
+.dear {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bars button {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14.5px;
+  text-align: left;
+}
+.bars button:active:not(:disabled),
+.mana-rows button:active:not(:disabled),
+.turns button:active:not(:disabled) {
+  transform: none;
+}
+.bars i {
+  width: calc(var(--n) * 100%);
+  height: 14px;
+  background: var(--text);
+}
+.bars b {
+  font-weight: 700;
+}
+.bars [aria-pressed="true"] span,
+.mana-rows [aria-pressed="true"] b {
+  background: var(--text);
+  box-shadow: 0 0 0 4px var(--text);
+  color: var(--panel);
+}
+@media (hover: hover) {
+  .bars button:hover,
+  .mana-rows button:hover:not(:disabled) {
+    background: var(--panel-2);
+    box-shadow: 0 0 0 6px var(--panel-2);
+  }
+}
+.mana-rows li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.mana-rows li + li {
+  margin-top: 8px;
+}
+.mana-sign {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: center / 100% no-repeat;
+  box-shadow: -0.5px 1.5px 0 rgb(20 17 14 / 0.75);
+}
+.mana-rows button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13.5px;
+  line-height: 1;
+}
+.mana-rows button:disabled {
+  opacity: 1;
+}
+.mana-rows button i {
+  flex: none;
+  width: calc(var(--n) * (100% - 92px));
+  height: 11px;
+  background: var(--text);
+}
+.mana-rows .is-made i {
+  background: var(--faint-mark);
+}
+.mana-rows b {
+  min-width: 34px;
+  text-align: left;
+}
+.mana-rows small {
+  margin: 0;
+  color: var(--muted);
+}
+.figure-box .key {
+  margin-top: 12px;
+}
+.figure-box.is-wide {
+  grid-column: 1 / -1;
+}
+.chance-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 24px;
+}
+.chance-ask .field > span:first-child {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.chance-ask select,
+.stepper button {
+  min-height: 44px;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: 44px 40px 44px;
+  align-items: center;
+  text-align: center;
+}
+.stepper button {
+  padding: 0;
+  font-size: 19px;
+}
+.stepper output {
+  font-size: 18px;
+  font-weight: 700;
+}
+.chance-says {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: end;
+  gap: 18px 34px;
+  margin-top: 18px;
+}
+.chance-now {
+  font-size: 54px;
+  font-weight: 800;
+  line-height: 1;
+}
+.turns {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+}
+.turns button {
+  display: grid;
+  grid-template-rows: 18px 82px auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.turns i {
+  grid-area: 2 / 1;
+  align-self: end;
+  height: max(1px, var(--n) * 80px);
+  background: var(--faint-mark);
+  transition: height 0.16s ease-out;
+}
+.turns b {
+  grid-area: 1 / 1 / 3;
+  align-self: end;
+  margin-bottom: calc(var(--n) * 80px + 2px);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.turns span {
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+}
+.turns [aria-pressed="true"] i {
+  background: var(--text);
+}
+.turns [aria-pressed="true"] span {
+  color: var(--text);
+  font-weight: 800;
+}
+.formats li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+.formats .is-in {
+  color: var(--text);
+  font-weight: 700;
+}
+.formats button {
+  min-height: 30px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.price-sum {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.dear {
+  margin-top: 6px;
+}
+.dear li {
+  border-top: 1px solid var(--line);
+}
+.dear button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+}
+.figure-box .deck-from {
+  margin-top: 8px;
+}
+.figure-wait i {
+  display: block;
+  height: 14px;
+  margin: 10px 0 20px;
+  background: var(--slot);
+}
+.figure-wait i:nth-child(2n) {
+  width: 62%;
+}
+.figure-wait i:nth-child(3n) {
+  width: 40%;
+}
+@media (pointer: coarse) {
+  .bars button,
+  .dear button,
+  .formats li,
+  .formats button {
+    min-height: 44px;
+  }
+  .mana-rows button {
+    min-height: 26px;
+  }
+}
+
+/* The chance takes two places and the prices what is left of the last row, so every row
+ * is whole. */
+.is-prices {
+  container: prices / inline-size;
+}
+@container (min-width: 700px) {
+  .stats {
+    --columns: 2;
+  }
+  .is-prices:nth-child(6) {
+    grid-column: span 2;
+  }
+}
+@container (min-width: 1060px) {
+  .stats {
+    --columns: 3;
+  }
+  .figure-box.is-wide,
+  .is-prices {
+    grid-column: span 2;
+  }
+  .is-prices:nth-child(6) {
+    grid-column: span 3;
+  }
+}
+@container (min-width: 1700px) {
+  .stats {
+    --columns: 4;
+  }
+  .is-prices {
+    grid-column: auto;
+  }
+  .is-prices:nth-child(6) {
+    grid-column: span 2;
+  }
+}
+@container prices (min-width: 560px) {
+  .dear {
+    columns: 2;
+    column-gap: calc(20 * var(--mm));
+  }
+  .dear li {
+    break-inside: avoid;
+  }
+}
+@container prices (min-width: 1000px) {
+  .dear {
+    columns: 3;
+  }
+}
+
+/* ---- A hand ---- */
+
+.hand:not([hidden]) {
+  padding-top: 18px;
+}
+.hand-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.hand-ways button {
+  min-height: 44px;
+}
+.hand-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  margin-left: 10px;
+}
+.hand-line span + span {
+  color: var(--muted);
+}
+.hand-cards {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 1800px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hand-cards button {
+  display: block;
+  position: relative;
+  width: 100%;
+}
+.hand-cards .slot {
+  display: block;
+  aspect-ratio: 63 / 88;
+  border-radius: 4.6% / 3.3%;
+  box-shadow: var(--contact);
+}
+.hand-cards .slot img {
+  position: relative;
+}
+.hand-cards li {
+  animation: dealt 0.2s calc(var(--i) * 26ms) ease-out backwards;
+}
+@keyframes dealt {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@container (max-width: 979px) {
+  .hand-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* On a phone, two columns of cards as they are held: of the ones above, the name and the
+ * art are seen. */
+@container (max-width: 559px) {
+  .hand-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 0;
+    padding-bottom: calc((100cqw - 12px) / 2 * 39 / 63);
+  }
+  .hand-cards li {
+    min-height: 0;
+    aspect-ratio: 63 / 49;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand-cards li {
+    animation: none;
+  }
+}
+
+/* ---- A card beside its name, and large ---- */
+
+.card-peek {
+  position: fixed;
+  inset: auto;
+  width: 252px;
+  height: 351px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: var(--slot);
+  box-shadow: var(--lifted);
+  pointer-events: none;
+}
+.card-peek .slot {
+  height: 100%;
+  border-radius: inherit;
+}
+/* Under a finger it goes to the middle of the screen, as large as it can be read. */
+.card-peek.is-held {
+  --held: min(100vw - 48px, 340px, (100dvh - 48px) * 63 / 88);
+  inset: 0;
+  width: var(--held);
+  height: calc(var(--held) * 88 / 63);
+  margin: auto;
+  border-radius: 16px;
+}
+.card-view {
+  --view-height: min(100dvh - 190px, 680px);
+  max-width: calc(100vw - 24px);
+  padding: 14px 16px;
+}
+.card-view[open] {
+  display: grid;
+  grid-template-columns: calc(var(--view-height) * 63 / 88) 330px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0 22px;
+}
+.card-view header {
+  grid-area: 1 / 2;
+}
+.card-view :is(header, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.card-view footer {
+  grid-area: 3 / 2;
+}
+.card-view header b {
+  width: 0;
+  flex: 1;
+  font-size: 19px;
+  line-height: 1.25;
+}
+.card-view-slot {
+  grid-area: 1 / 1 / 4;
+  height: var(--view-height);
+  overflow: hidden;
+  border-radius: 4.6% / 3.3%;
+  background: var(--slot);
+  touch-action: pan-y;
+}
+.card-view-say {
+  grid-area: 2 / 2;
+  padding: 6px 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.card-view-say:focus {
+  outline: none;
+}
+.card-view-say .face {
+  font-size: 16px;
+}
+.card-view .icon-button {
+  width: 44px;
+  min-height: 44px;
+}
+.card-view svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 760px) and (min-height: 501px) {
+  .card-view[open] {
+    --view-height: min(100dvh - 330px, (100vw - 56px) * 88 / 63);
+    grid-template: auto auto 150px auto / minmax(0, 1fr);
+    width: calc(100vw - 24px);
+    gap: 0;
+  }
+  .card-view > :is(header, footer, div) {
+    grid-area: auto;
+  }
+  .card-view-slot {
+    width: calc(var(--view-height) * 63 / 88);
+    margin: 8px auto;
+  }
+}
+/* On a phone lying down the card takes the height, with the rest at its side. */
+@media (max-height: 500px) {
+  .card-view[open] {
+    --view-height: calc(100dvh - 40px);
+    grid-template-columns: calc(var(--view-height) * 63 / 88) minmax(200px, 330px);
+    max-height: none;
+    padding: 12px;
+  }
+}
+
+/* ---- The other decks ---- */
+
+/* The sheet ends with the deck. What is under it is on the mat, and each of these is a
+ * small sheet with a pile of cards on it. */
+.page-main.has-more {
+  flex-direction: column;
+}
+.has-more > .page-sheet {
+  flex: none;
+  align-self: stretch;
+}
+.more-decks {
+  margin: calc(18 * var(--mm)) 0 calc(8 * var(--mm));
+  container-type: inline-size;
+}
+.more-decks.is-coming {
+  visibility: hidden;
+}
+.more-decks[hidden] {
+  display: none;
+}
+.more-decks header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin-bottom: 14px;
+}
+.more-decks h2 {
+  font-size: 25px;
+  font-weight: 800;
+}
+.more-decks header a {
+  padding: 10px 0;
+}
+.more-decks .decks-tiles {
+  gap: 14px;
+}
+.more-decks .deck-tile {
+  height: auto;
+  min-height: calc(var(--card-h) + 28px);
+  padding: 12px 14px 12px 12px;
+}
+/* With no deck to show there is still the way to others of the same commander. */
+.more-decks.is-bare h2 {
+  display: none;
+}
+/* A precon says what it does, and its set in as many lines as it takes. */
+.more-decks .precon-does {
+  margin: 8px 0;
+}
+.more-decks .deck-tile small:not(:has(span)) {
+  display: block;
+  white-space: normal;
+}
+.more-decks .deck-tile[hidden] {
+  display: none;
+}
+/* Whole rows, and not more than two screens of them. */
+@container (max-width: 639px) {
+  .more-decks .deck-tile:nth-child(n + 7) {
+    display: none;
+  }
+}
+@container (min-width: 640px) and (max-width: 1019px) {
+  .more-decks .deck-tile:nth-child(n + 9) {
+    display: none;
+  }
+}
+@container (min-width: 1020px) and (max-width: 1439px) {
+  .more-decks .deck-tile:nth-child(n + 10) {
+    display: none;
+  }
+}
+@container (min-width: 1440px) and (max-width: 2159px) {
+  .more-decks .deck-tile:nth-child(n + 9) {
+    display: none;
+  }
+}
+.tile-shared {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+.tile-shared .slot {
+  --card-w: 33px;
+  --card-h: 46px;
+  flex: none;
+  margin: 0;
+  box-shadow: none;
+}
+
+/* ---- A deck in a list ---- */
+
+/* Every place has the height of its card, whatever is written on it, so nothing moves
+   when the decks come in. */
+.decks-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--across, 1), minmax(0, 1fr));
+  gap: calc(16 * var(--mm)) 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.12s linear;
+}
+/* As many across as divide a page of 24, so its last line is whole. */
+@container (min-width: 640px) {
+  .decks-tiles {
+    --across: 2;
+  }
+}
+@container (min-width: 1020px) {
+  .decks-tiles {
+    --across: 3;
+  }
+}
+@container (min-width: 1440px) {
+  .decks-tiles {
+    --across: 4;
+  }
+}
+@container (min-width: 2160px) {
+  .decks-tiles {
+    --across: 6;
+  }
+}
+.decks-tiles.is-old {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.deck-tile {
+  --card-w: 112px;
+  --card-h: 156px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--card-w) minmax(0, 1fr);
+  gap: 14px;
+  height: calc(var(--card-h) + 8px);
+  line-height: 1.35;
+  contain-intrinsic-size: auto calc(var(--card-h) + 8px);
+}
+.deck-tile .slot {
+  width: var(--card-w);
+  height: var(--card-h);
+  margin: 2px 0 6px 2px;
+  box-shadow: var(--contact);
+}
+.slot.is-bare {
+  display: grid;
+  place-items: center;
+}
+.slot.is-bare .pips {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 76px;
+}
+.deck-tile .precon-say {
+  overflow: hidden;
+  /* Room for the outline of what has the focus. */
+  margin: -3px;
+  padding: 3px;
+}
+.deck-tile .precon-say > * {
+  flex-shrink: 0;
+}
+.deck-tile .pips i {
+  width: 18px;
+  height: 18px;
+}
+.deck-tile b {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.deck-tile b a {
+  color: var(--text);
+  text-decoration: none;
+}
+/* The whole place opens the deck, but for the name of who built it. */
+.deck-tile b a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.deck-tile b a:focus-visible {
+  outline: none;
+}
+.deck-tile:has(b a:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .deck-tile:has(b a:hover) b a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.tile-by {
+  position: relative;
+  max-width: 100%;
+  min-height: 0;
+  margin: 1px 0 4px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: left;
+}
+.tile-by > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile-by:disabled {
+  opacity: 1;
+  cursor: default;
+}
+@media (hover: hover) {
+  .tile-by:hover:not(:disabled) {
+    background: none;
+    color: var(--text);
+    text-decoration: underline;
+  }
+}
+.deck-tile .tags {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  margin-top: 5px;
+}
+.deck-tile .tags > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-tile .tags > * + * {
+  flex: none;
+}
+.tile-themes {
+  max-width: 100%;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-tile small {
+  flex-wrap: wrap;
+  display: flex;
+  gap: 9px;
+  max-width: 100%;
+  white-space: nowrap;
+  margin-top: auto;
+  padding-bottom: 3px;
+  font-size: 12.5px;
+}
+.deck-tile small span + span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 1201px) {
+  .deck-tile {
+    --card-w: 126px;
+    --card-h: 176px;
+    gap: 18px;
+  }
+  .deck-tile small {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .deck-tile .tile-by {
+    margin-bottom: 6px;
+  }
+  .deck-tile .tags,
+  .tile-themes {
+    margin-top: 7px;
+  }
+}
+/* A place that waits for its deck. */
+.is-place i {
+  width: 78%;
+  height: 15px;
+  margin-bottom: 9px;
+  background: var(--slot);
+}
+.is-place i:nth-child(2) {
+  width: 44%;
+  height: 12px;
+}
+.is-place i:nth-child(3) {
+  width: 92px;
+  height: 20px;
+}
+.is-place i:nth-child(4) {
+  width: 56%;
+  height: 20px;
+  margin-top: 3px;
+}
+@media (max-width: 760px) {
+  .decks-tiles {
+    gap: 24px;
+  }
+  .list-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+  }
+  .list-controls :is(.segmented, [type="search"]) {
+    grid-column: 1 / -1;
+    max-width: none;
+    margin: 0;
+  }
+  .list-controls label:not(.card-zoom) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .list-controls select {
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .list-controls .card-zoom svg {
+    display: block;
+    flex: none;
+  }
+  .list-controls .card-zoom {
+    grid-column: 1 / -1;
+  }
+  .list-controls .card-zoom input {
+    flex: 1;
+  }
+  .room:is([data-view="text"], [data-view="rules"]) .card-zoom {
+    display: none;
+  }
+  .hand-line {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .room-tabs {
+    gap: 22px;
+  }
+  .room-tabs button {
+    font-size: 17.5px;
+  }
+  .chance-says {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .has-more .more-decks {
+    margin-inline: 12px;
+  }
+}
+@media (pointer: coarse) {
+  .list-controls :is(button, select, input[type="search"]),
+  .list-on button:not(.quiet) {
+    min-height: 44px;
+  }
+  /* The finger has more room than what is seen, but none of the name of the deck. */
+  .deck-tile .tile-by::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 -26px;
+  }
+}
+@media (max-width: 359px) {
+  .list-controls {
+    column-gap: 10px;
+  }
+  .list-controls .segmented {
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .list-controls select {
+    gap: 4px;
+    padding-inline: 8px 7px;
+    font-size: 14px;
+  }
+  .room-tabs {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .room-tabs button {
+    font-size: 15.5px;
+    letter-spacing: -0.01em;
+  }
+  .hand-ways button {
+    padding-inline: 11px;
+  }
+}
+/* The marks of the charts keep two tones, in the colors of the system. */
+@media (forced-colors: active) {
+  :is(.curve, .bars, .turns, .mana-rows button) i:not([data-c]),
+  .key span::before,
+  .room-tabs [aria-selected="true"]::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .curve i:nth-of-type(2):not([data-c]),
+  .bars.is-two i:nth-of-type(2),
+  .mana-rows .is-made i:not([data-c]),
+  .turns button:not([aria-pressed="true"]) i,
+  .key span + span::before {
+    background: GrayText;
+  }
+}
+
+/* ---- How the deck plays ---- */
+
+.how details {
+  max-width: 68ch;
+  border-block: 1px solid var(--line);
+}
+.how summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  list-style: none;
+  cursor: pointer;
+}
+.how summary::-webkit-details-marker {
+  display: none;
+}
+.how summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.how [open]:not(.is-closing) > summary::after {
+  transform: rotate(135deg);
+}
+.how h2 {
+  font-size: 20px;
+}
+.how details > p {
+  margin-bottom: 0.85em;
+  font-size: 16.5px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.how details > .how-source {
+  margin-bottom: 18px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.how .how-card {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: inherit;
+}
+.how .how-card:hover {
+  border-bottom-color: currentColor;
+}

@@ -130,9 +130,11 @@ window.WorkbenchUI = (() => {
   }
   // The open deck in numbers, for the next time the table is drawn (table-sketch.js).
   function outline(deck) {
+    // Only the tiles have places that can be drawn ahead of the cards.
+    const shown = window.TableView?.draws() ? [] : (window.TableView || { groups }).groups(deck.cards);
     return {
       kinds: kindsOf(deck.cards).map(({ key, n, total }) => [key, n, total]),
-      groups: groups(deck.cards).map(({ key, cards }) => [
+      groups: shown.map(({ key, cards }) => [
         key,
         count(cards),
         cards.length,
@@ -185,8 +187,12 @@ window.WorkbenchUI = (() => {
       changed = [];
     if (effective.lands !== usual.lands)
       changed.push(t(effective.lands === "none" ? "session.noLands" : "session.noBasic"));
+    const waits = (choice) => Limits.isOut("net") && SessionUI.wouldLoad(active, choice);
     $("deck-print-lands").value = effective.lands;
     $("deck-print-lands").disabled = busy;
+    for (const option of $("deck-print-lands").options)
+      option.disabled = !option.selected && waits({ lands: option.value });
+    $("print-all").dataset.needs = waits({ lands: "all" }) ? "net" : "";
     for (const section of ["tokens", "sideboard", "maybeboard"]) {
       const n = Math.max(
         ofSection(all, section),
@@ -204,6 +210,7 @@ window.WorkbenchUI = (() => {
         t("workspace.category." + section) + (n ? ` ${n}` : "");
       $("deck-print-" + section).checked = effective[section];
       $("deck-print-" + section).disabled = busy;
+      $("deck-" + section + "-field").dataset.needs = !effective[section] && waits({ [section]: true }) ? "net" : "";
       if (n && effective[section] && !usual[section])
         changed.push(t("imp.tag." + section));
     }
@@ -261,10 +268,14 @@ window.WorkbenchUI = (() => {
     if (held.deck.id !== activeId) SessionUI.switchDeck(held.deck.id);
     window.CardDetail?.add(held.entry);
   }
-  window.addEventListener("online", () => {
-    autoTried = false;
-    SessionUI.updateStats();
-  });
+  for (const [target, type] of [
+    [window, "online"],
+    [document, "connectionchange"],
+  ])
+    target.addEventListener(type, () => {
+      autoTried = false;
+      SessionUI.updateStats();
+    });
   function renderNotices(decks, active, busy) {
     const failed = active.failedEntries || [];
     $("missing-notice").hidden = !failed.length;
@@ -313,7 +324,7 @@ window.WorkbenchUI = (() => {
       !!C.printableCards(decks, SessionUI.options()).length;
     $("print-blocked-skip").textContent = plural("main.without", count(held));
     // A bad moment of the network should not need a click.
-    if (!autoTried && !busy && navigator.onLine && held.some((e) => !unknown(e))) {
+    if (!autoTried && !busy && navigator.onLine && !Reconnect.out && held.some((e) => !unknown(e))) {
       autoTried = true;
       setTimeout(() => {
         if (!sessionBusy() && SessionUI.missing().length) retry();
@@ -424,6 +435,10 @@ window.WorkbenchUI = (() => {
       );
       button.disabled = !source || source.disabled;
       button.hidden = !!source?.hidden;
+      if (/^(up|down)$/.test(button.dataset.deckAction)) {
+        const strip = { up: "session.left", down: "session.right" };
+        button.textContent = t(DeckSorter.isStrip() ? strip[button.dataset.deckAction] : button.dataset.i18n);
+      }
     }
   });
 

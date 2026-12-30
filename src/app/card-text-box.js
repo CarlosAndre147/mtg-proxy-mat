@@ -47,9 +47,11 @@ function printedTextOf(entry, index) {
     },
   };
 }
+// The rules text with the new name of the card, or null where there is none in it.
+const namedText = (side, source) => (side.asPrinted ? null : CardText.follow(source, side.name));
 // What the text box says from now on, or null when it stays as printed.
 function textOn(side, source) {
-  const followed = CardText.follow(source, side.name);
+  const followed = namedText(side, source);
   if (side.text === undefined && side.flavor === undefined && followed === null) return null;
   return {
     rules: side.text ?? followed ?? source.rules,

@@ -151,7 +151,7 @@ body > :not(.play, [popover]) {
   width: 17px;
   height: 17px;
 }
-input#card-zoom {
+input:is(#card-zoom, [name="zoom"]) {
   width: 92px;
   height: 28px;
   min-height: 0;
@@ -161,7 +161,7 @@ input#card-zoom {
   appearance: none;
   cursor: pointer;
 }
-#card-zoom::-webkit-slider-runnable-track {
+:is(#card-zoom, [name="zoom"])::-webkit-slider-runnable-track {
   height: 9px;
   background:
     linear-gradient(currentColor, currentColor) 5px 4px / calc(100% - 10px) 1px
@@ -173,7 +173,7 @@ input#card-zoom {
       )
       5px 0 / calc(100% - 10px) 9px no-repeat;
 }
-#card-zoom::-moz-range-track {
+:is(#card-zoom, [name="zoom"])::-moz-range-track {
   height: 9px;
   background:
     linear-gradient(currentColor, currentColor) 5px 4px / calc(100% - 10px) 1px
@@ -185,26 +185,26 @@ input#card-zoom {
       )
       5px 0 / calc(100% - 10px) 9px no-repeat;
 }
-#card-zoom::-webkit-slider-thumb {
+:is(#card-zoom, [name="zoom"])::-webkit-slider-thumb {
   width: 11px;
   height: 19px;
   margin-top: -5px;
   border-radius: 1px;
-  background: var(--printed);
+  background: var(--thumb, var(--printed));
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
   appearance: none;
 }
-#card-zoom::-moz-range-thumb {
+:is(#card-zoom, [name="zoom"])::-moz-range-thumb {
   width: 11px;
   height: 19px;
   border: 0;
   border-radius: 1px;
-  background: var(--printed);
+  background: var(--thumb, var(--printed));
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
 }
 @media (pointer: coarse) {
   .card-zoom,
-  input#card-zoom {
+  input:is(#card-zoom, [name="zoom"]) {
     height: 44px;
   }
 }

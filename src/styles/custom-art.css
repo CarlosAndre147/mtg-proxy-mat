@@ -290,7 +290,7 @@
 
 /* While the picture is being placed, the panel has only that. */
 .is-editing-art
-  :is(.card-actions, .card-note, .card-options, .card-art, .card-editions-title),
+  :is(.card-actions, .card-lead, .card-note, .card-options, .card-art, .card-editions-title),
 .is-editing-art :is(#card-editions, #card-error, #card-flip),
 .is-editing-art :is(#card-prev, #card-next, .tile-name) {
   display: none;

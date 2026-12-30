@@ -34,11 +34,17 @@
     if (!lines.length) return found;
     const share = lines.find((line) => SHARE.test(line));
     if (share) return { ...found, kind: "share", share };
-    const rest = [];
-    for (const line of lines) {
+    const rest = [],
+      kept = []; // with the blank lines, that tell the commander apart
+    for (const line of String(text).split(/\r?\n/).map((one) => one.trim())) {
+      if (!line) {
+        if (kept.at(-1)) kept.push("");
+        continue;
+      }
       const words = line.split(/\s+/);
       if (!words.every(isUrl)) {
         rest.push(line);
+        kept.push(line);
         continue;
       }
       for (const word of words) {
@@ -53,7 +59,7 @@
       }
     }
     if (!rest.length) return { ...found, kind: "links" };
-    found.text = rest.join("\n");
+    found.text = kept.join("\n").trim();
     found.entries = C.parseList(found.text);
     found.cards = found.entries.reduce((n, e) => n + e.qty, 0);
     if (
@@ -217,6 +223,9 @@
       });
     return jobs;
   }
+  // What has to answer for that. A list only asks for its cards, which are in two places.
+  const needsFor = (found, jobs) =>
+    jobs.some((job) => job.type !== "list") || (!jobs.length && /[#&]d=/.test(found.share)) ? "site" : "net";
   function readout(found) {
     const lines = [];
     const chosen = precons();
@@ -306,6 +315,7 @@
         : jobs.length > 1
           ? t("workspace.importMany", { n: jobs.length })
           : t("workspace.importAction");
+    $("load-btn").dataset.needs = needsFor(found, jobs);
     // With nothing written yet it is lit, and takes the person to the field.
     $("load-btn").disabled =
       busy || (!jobs.length && !["share", "empty"].includes(found.kind));
@@ -352,7 +362,7 @@
     return { type: "list", url, text: job.text.trim(), title: job.label };
   }
   async function submit() {
-    if (submitting || document.body.classList.contains("session-busy")) return;
+    if (submitting || document.body.classList.contains("session-busy") || Limits.holds($("load-btn"))) return;
     const found = detectImport(field.value),
       jobs = plan(found);
     if (!jobs.length) {

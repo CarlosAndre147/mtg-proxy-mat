@@ -15,8 +15,8 @@
     LATE = 4000, // ms until the page says it is taking long
     KEPT = 12; // lists kept at hand to go back to
   const number = new Intl.NumberFormat(tag),
-    average = new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }),
     day = new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric" }),
+    ago = new Intl.RelativeTimeFormat(tag, { numeric: "auto", style: "short" }),
     list = new Intl.ListFormat(tag, { type: "conjunction" });
   const calm = matchMedia("(prefers-reduced-motion: reduce)"),
     beside = matchMedia("(min-width: 1001px) and (min-height: 501px)");
@@ -72,7 +72,7 @@
     bracket: (v) => [..."12345"].filter((n) => (/^\d-\d$/.test(v) ? n >= v[0] && n <= v[2] : v.includes(n))).join(""),
     author: (v) => (v.includes("@") ? "" : text(60)(v)),
     size: range(1, 1000),
-    sort: (v) => (v === "updated" ? v : ""),
+    sort: (v) => (v === "views" ? v : ""),
   };
   const canLead = (format) => format === ANY || !!formats[format][1];
   // Leaves only what goes together: a commander asks for a format that has one.
@@ -115,6 +115,7 @@
         response = await (first || fetch(path, { signal }));
       } catch (error) {
         if (signal.aborted) throw error;
+        Reconnect.doubt();
         throw failure("offline");
       }
       first = null;
@@ -136,6 +137,9 @@
       }
     }
   }
+  // What the header already says about the connection is not said in another way.
+  const why = (code) =>
+    Reconnect.isLost({ code }) && Limits.isOut("site") ? Limits.words() : t(WHY[code] || WHY.down);
   const WHY = { offline: "src.offline", many: "decks.many", gone: "decks.gone", down: "decks.down" };
 
   /* ---- A deck in the list ---- */
@@ -163,17 +167,25 @@
   const formatName = (name) => Object.values(formats).find((f) => f[2] === name)?.[0] || name;
   const cardsText = (n) => plural("main.cards", n, { n: number.format(n) });
   const dateText = (deck) => t("decks.changed", { date: day.format(deck.updated) });
+  // A tile has room for how long ago it was, and past a week for the day.
+  function sinceText({ updated }) {
+    const minutes = Math.max(1, Math.round((Date.now() - updated) / 60000));
+    if (minutes < 60) return ago.format(-minutes, "minute");
+    if (minutes < 24 * 60) return ago.format(-Math.round(minutes / 60), "hour");
+    return minutes < 7 * 24 * 60 ? ago.format(-Math.round(minutes / 1440), "day") : day.format(updated);
+  }
   function author(node, deck) {
     node.replaceChildren(...(deck.by ? [el("span", "", ...around("decks.by", deck.by))] : []));
     // An account named by an email address is not something to search for.
     node.disabled = !deck.author;
+    node.dataset.needs = "site";
     node.onclick = deck.author ? () => go({ author: deck.by, format: ANY }) : null;
   }
   const facts = (deck) => [
     ...(deck.format ? [el("span", "", formatName(deck.format))] : []),
     ...(deck.bracket ? [el("span", "", t("decks.bracketN", { n: deck.bracket }))] : []),
   ];
-  function tile(deck, sort) {
+  function tile(deck, sort, why) {
     const slot = el("span", "slot"),
       link = Object.assign(el("a", "", deck.name), { href: addressOf(shown.filters, deck.id), dir: "auto" }),
       by = button("tile-by");
@@ -198,7 +210,10 @@
         by,
         symbols(deck.colors),
         el("span", "tags", ...facts(deck)),
-        el("span", "tile-themes", list.format(deck.tags.slice(0, 3).map((id) => themeOf.get(id)))),
+        // What both decks play says more than the themes their authors wrote.
+        why?.cards?.length
+          ? DeckView.shared(why.cards)
+          : el("span", "tile-themes", list.format(deck.tags.slice(0, 3).map((id) => themeOf.get(id)))),
         el(
           "small",
           "",
@@ -206,8 +221,8 @@
           el(
             "span",
             "",
-            sort === "updated"
-              ? dateText(deck)
+            sort !== "views"
+              ? sinceText(deck)
               : deck.views === 1
                 ? t("decks.viewed1")
                 : t("decks.viewed", { n: number.format(deck.views) }),
@@ -215,7 +230,9 @@
         ),
       ),
     );
+    if (sort !== "views") node.querySelector("small").lastChild.title = dateText(deck);
     node.dataset.deck = deck.id;
+    link.dataset.needs = "site";
     link.addEventListener("click", (e) => {
       if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -256,12 +273,16 @@
     const node = button("", t("main.tryAgain"));
     node.addEventListener("click", run);
     // Told first and only then on the page, where it can wait.
-    if (Reconnect.isLost({ code })) queueMicrotask(() => Reconnect.waits(node));
+    if (Reconnect.isLost({ code })) {
+      node.dataset.needs = "site";
+      queueMicrotask(() => Reconnect.waits(node));
+    }
     return node;
   };
   const toPrecons = () => Object.assign(el("a", "", t("decks.toPrecons")), { href: DECK_WORDS.precons });
   const clearAll = () => {
     const node = button("", t("precons.clear"));
+    node.dataset.needs = "site";
     node.addEventListener("click", () => go({}));
     return node;
   };
@@ -364,7 +385,7 @@
       const code = error.code || "down";
       say(
         $("deck-word"),
-        t(WHY[code]),
+        why(code),
         again(() => present(filters, { upTo, cancel }), code),
         toPrecons(),
       );
@@ -411,7 +432,7 @@
       $("deck-count").textContent = countText(one);
       nodes[0]?.querySelector("a").focus({ preventScroll: true });
     } catch (error) {
-      if (shown === one) say($("deck-next-word"), t(WHY[error.code] || WHY.down));
+      if (shown === one) say($("deck-next-word"), why(error.code));
     } finally {
       clearInterval(tell);
       waiting.forEach((node) => node.remove());
@@ -457,6 +478,7 @@
       const said = name === "colors" ? what.firstChild.getAttribute("aria-label") : what.textContent;
       node.setAttribute("aria-label", t("decks.remove", { name: said }));
       node.dataset.off = name;
+      node.dataset.needs = "site";
       node.addEventListener("click", () => {
         const rest = { ...filters };
         delete rest[name];
@@ -472,7 +494,7 @@
     }
     box.replaceChildren(...nodes);
     for (const node of form.querySelectorAll("[data-sort]"))
-      node.setAttribute("aria-pressed", String((filters.sort || "views") === node.dataset.sort));
+      node.setAttribute("aria-pressed", String((filters.sort || "updated") === node.dataset.sort));
     // How many are on inside the panel, on the button that opens it.
     const outside = ["q", ...(filters.q ? [] : ["commander"]), "colors", "format"],
       inside = on.filter(([name]) => !outside.includes(name)).length,
@@ -776,7 +798,7 @@
   for (const node of form.querySelectorAll("[data-sort]"))
     node.addEventListener("click", () => {
       const { filters } = readAddress();
-      go({ ...filters, sort: node.dataset.sort === "updated" ? "updated" : "" });
+      go({ ...filters, sort: node.dataset.sort === "views" ? "views" : "" });
     });
 
   /* ---- The other filters: beside the decks, or a sheet over them ---- */
@@ -815,85 +837,12 @@
   let opened = null, // the id on the screen
     reading = null;
   const known = new Map(); // id -> what its place in the list says
-  const COST = new Set("w u b r g c 2b 2g 2r 2w bg bp br gp gu gw rg rp rw ub up ur wb wp wu".split(" "));
-  function costOf(cost) {
-    const node = el("span", "cost");
-    node.setAttribute("aria-hidden", "true");
-    for (const [, symbol] of cost.toLowerCase().matchAll(/\{([^}]+)\}/g)) {
-      const i = el("i"),
-        code = symbol.replace("/", "");
-      if (COST.has(code)) i.dataset.c = code;
-      else i.textContent = symbol.toUpperCase();
-      node.append(i);
-    }
-    return node;
-  }
-  function row(one) {
-    const label = [
-        ...(one.qty > 1 ? [el("b", "", String(one.qty)), " "] : []),
-        el("span", "card-name", one.name),
-        costOf(one.cost),
-      ],
-      node = el("li");
-    node.dataset.v = one.value;
-    if (one.colors) node.dataset.colors = one.colors;
-    if (!one.id) node.append(...label);
-    else {
-      const open = button("", ...label);
-      open.dataset.card = one.id;
-      if (one.back) open.dataset.back = "";
-      node.append(open);
-    }
-    return node;
-  }
-  const inOrder = (a, b) => a.value - b.value || a.name.localeCompare(b.name, tag);
-  // The same card in two printings is one line.
-  function together(entries) {
-    const all = new Map();
-    for (const one of entries) {
-      const same = all.get(one.name);
-      if (same) same.qty += one.qty;
-      else all.set(one.name, { ...one });
-    }
-    return [...all.values()].sort(inOrder);
-  }
-  const copies = (entries) => entries.reduce((n, one) => n + one.qty, 0);
-
-  function artOf(cards) {
-    const box = page.querySelector(".deck-art"),
-      ids = cards.map((one) => one.id);
-    if (box.dataset.ids === ids.join()) return;
-    const had = box.dataset.ids?.split(",")[0];
-    box.dataset.ids = ids.join();
-    const nodes = cards.map((one, i) => {
-      if (i === 0 && had === one.id && box.firstElementChild) {
-        const same = box.firstElementChild;
-        same.querySelector("img:last-child").alt = one.name || "";
-        if (one.back) same.dataset.back = "";
-        return same;
-      }
-      const slot = el("span", "slot"),
-        open = button("", slot);
-      const small = new Image(146, 204),
-        sharp = new Image(488, 680);
-      small.className = "slot-first";
-      small.alt = "";
-      small.src = picture(one.id);
-      sharp.alt = one.name || "";
-      sharp.src = picture(one.id, "normal");
-      slot.append(small, sharp);
-      open.dataset.card = one.id;
-      if (one.back) open.dataset.back = "";
-      return open;
-    });
-    box.replaceChildren(...nodes);
-    Slots.watch(box);
-  }
   const themeLinks = (deck) =>
     deck.tags.flatMap((id) => {
       const [key, value] = Object.entries(themes).find(([, one]) => one[1] === id) || [];
       if (!key) return [];
       const link = Object.assign(el("a", "", value[0]), { href: addressOf({ theme: key }) });
+      link.dataset.needs = "site";
       link.addEventListener("click", (e) => {
         if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault();
@@ -912,34 +861,69 @@
     $("deck-to-table").href = `${home}#archidekt=${id}`;
     $("deck-original").href = `https://archidekt.com/decks/${id}`;
     const box = page.querySelector(".deck-art");
-    if (deck?.art) artOf([{ id: deck.art }]);
+    if (deck?.art) DeckView.art(box, [{ id: deck.art }]);
     else {
       delete box.dataset.ids;
       const slot = el("span", "slot");
       box.replaceChildren(slot);
       if (deck) bare(slot, deck);
     }
-    for (const li of $("deck-curve").children) {
-      li.style.setProperty("--n", 0);
-      li.firstElementChild.textContent = "";
-    }
-    $("deck-average").textContent = "";
-    $("deck-cards").hidden = $("deck-side").hidden = true;
+    similar(id);
     $("deck-open").classList.toggle("is-known", !!deck);
     waitDeck();
   }
   // The places of the list, waiting for it.
   function waitDeck() {
     $("deck-open").classList.remove("is-out");
-    $("deck-lines").hidden = false;
+    DeckView.wait();
     $("deck-open-late").hidden = true;
     say($("deck-open-word"), "");
   }
-  function drawDeck(deck) {
-    const entries = ArchidektDeck.read(deck),
+  /* The decks like this one, asked for when they are about to be seen. Their places are
+   * there from the start, and nothing is said when there are none. */
+  let nearing = null;
+  function similar(id) {
+    nearing?.disconnect();
+    $("deck-more-like").hidden = true;
+    DeckView.more(Array.from({ length: 12 }, () => place.cloneNode(true)));
+    nearing = new IntersectionObserver(
+      async (seen) => {
+        if (!seen.some((one) => one.isIntersecting)) return;
+        nearing.disconnect();
+        const since = performance.now();
+        let found = { decks: [] };
+        try {
+          found = await ask(`/api/decks/${id}/similar`, reading.signal);
+        } catch {}
+        if (opened !== id) return;
+        DeckView.more(
+          found.decks.map((deck) => {
+            known.set(deck.id, deck);
+            return tile(deck, "views", deck.why);
+          }),
+        );
+        if (performance.now() - since > Slots.SOON) arrive($("more-decks"));
+      },
+      { rootMargin: "500px 0px" },
+    );
+  }
+  function moreLike(leaders) {
+    const link = $("deck-more-like"),
+      filters = { commander: leaders[0], ...(leaders[1] && { partner: leaders[1] }) };
+    link.hidden = !leaders.length;
+    if (!leaders.length) return;
+    link.textContent = DeckView.say("moreLike", { name: list.format(leaders) });
+    link.href = addressOf(filters);
+    link.onclick = (e) => {
+      if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      go(filters);
+    };
+  }
+  async function drawDeck(deck) {
+    const entries = together(ArchidektDeck.read(deck)),
       leaders = entries.filter((one) => one.section === "commander"),
       main = entries.filter((one) => one.section === "commander" || one.section === "mainboard"),
-      side = entries.filter((one) => one.section === "sideboard"),
       seen = known.get(deck.id);
     $("deck-title").textContent = deck.name;
     document.title = deck.name + " | Proxy Mat";
@@ -954,48 +938,29 @@
       el("span", "", cardsText(copies(main))),
       ...(deck.updated ? [el("span", "", dateText(deck))] : []),
     );
-    const cards = leaders.filter((one) => one.id).slice(0, 2);
-    if (cards.length) artOf(cards);
-    else if (deck.art) artOf([{ id: deck.art }]);
-
-    const spells = main.filter((one) => one.type !== "Land"),
-      curve = Array(8).fill(0);
-    for (const one of spells) curve[Math.min(7, Math.floor(one.value))] += one.qty;
-    const peak = Math.max(1, ...curve);
-    [...$("deck-curve").children].forEach((li, i) => {
-      li.style.setProperty("--n", (curve[i] / peak).toFixed(2));
-      li.firstElementChild.textContent = curve[i];
-    });
-    const n = copies(spells);
-    $("deck-average").textContent = n
-      ? t("precons.average", { n: average.format(spells.reduce((sum, one) => sum + one.value * one.qty, 0) / n) })
-      : "";
-
-    const section = $("deck-cards"),
-      types = [...ArchidektDeck.TYPES, ""];
-    section.querySelector(".deck-types").replaceChildren(
-      ...types.flatMap((type) => {
-        const inside = together(main.filter((one) => one.type === type));
-        if (!inside.length) return [];
-        const group = el(
-          "div",
-          "",
-          el("h3", "", type ? t(`type.${type}`) : "…", " ", el("small", "", String(copies(inside)))),
-          el("ul", "cards", ...inside.map(row)),
-        );
-        group.dataset.type = type;
-        return [group];
-      }),
-    );
-    $("deck-lines").hidden = true;
-    section.hidden = !main.length;
-    if (main.length) DeckPage.startList(section.querySelector(".list-controls"));
-    $("deck-side").hidden = !side.length;
-    $("deck-side")
-      .querySelector("ul")
-      .replaceChildren(...together(side).map(row));
+    // An answer kept from before does not have it.
+    const cards = leaders.filter((one) => one.id).slice(0, 2),
+      box = page.querySelector(".deck-art");
+    if (cards.length) DeckView.art(box, cards);
+    else if (deck.art) DeckView.art(box, [{ id: deck.art }]);
+    moreLike(leaders.map((one) => one.name));
     if (!entries.length) say($("deck-open-word"), t("decks.gone"));
+    $("room").hidden = !entries.length;
+    await DeckView.show({ entries, cover: deck.art });
+    if (Number(opened) === deck.id) nearing.observe($("more-decks"));
   }
+  // The same card in two printings is one line.
+  function together(entries) {
+    const all = new Map();
+    for (const one of entries) {
+      const key = one.section + one.name,
+        same = all.get(key);
+      if (same) same.qty += one.qty;
+      else all.set(key, { ...one });
+    }
+    return [...all.values()];
+  }
+  const copies = (entries) => entries.reduce((n, one) => n + one.qty, 0);
   async function readDeck(id, first = null) {
     reading?.abort();
     const mine = (reading = new AbortController()),
@@ -1021,14 +986,13 @@
       await turned;
       if (reading !== mine) return;
       drawDeck(deck);
-      if (performance.now() - since > Slots.SOON) arrive($("deck-cards"));
     } catch (error) {
       await turned;
       if (reading !== mine) return;
-      $("deck-lines").hidden = true;
+      $("room").hidden = true;
       $("deck-open").classList.add("is-out");
       const code = error.code || "down";
-      say($("deck-open-word"), t(WHY[code]), ...(code === "gone" ? [] : [again(() => readAgain(id), code)]));
+      say($("deck-open-word"), why(code), ...(code === "gone" ? [] : [again(() => readAgain(id), code)]));
     } finally {
       clearInterval(tell);
       if (reading === mine) $("deck-open-late").hidden = true;
@@ -1094,6 +1058,7 @@
   function showDeck(id, deck) {
     opened = id;
     page.classList.add("is-open");
+    $("room").hidden = false;
     if (panel.matches(":modal")) closePanel();
     sketch(id, deck);
   }
@@ -1113,6 +1078,8 @@
     reading = null;
     opened = null;
     page.classList.remove("is-open");
+    nearing?.disconnect();
+    $("more-decks").hidden = true;
     document.title = title;
   }
   const title = document.title;
@@ -1130,7 +1097,9 @@
     // Giving up goes back to what was there before, which is still on the screen.
     const could = shown.key !== null && shown.key !== key;
     // What was asked for shows at the beginning of the list, and so does the wait for it.
-    if (results.getBoundingClientRect().top < 0) results.scrollIntoView({ behavior: "instant" });
+    // What stays over the list (pages.css) is not where it begins.
+    if (results.getBoundingClientRect().top < parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))
+      results.scrollIntoView({ behavior: "instant" });
     return present(filters, { cancel: !could ? null : () => history.back() });
   }
   $("deck-back").addEventListener("click", (e) => {

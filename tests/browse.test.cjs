@@ -147,6 +147,19 @@ test("nothing of the visitor goes along, and only what is shown comes back", nee
   assert.doesNotMatch(url.href, /9\.9\.9\.9/);
 });
 
+test("a deck with a dirty name, or by one, is not in the lists, and the page is still whole", needsDb, async (t) => {
+  const decks = many(60, (id) =>
+    id === 2 ? { name: "Jace is fucking dead" } : id === 4 ? { owner: { id: 4, username: "caralho" } } : {},
+  );
+  const { get } = await start(t, pages(decks));
+  const { body } = await get("/api/decks");
+  assert.equal(body.decks.length, 24);
+  assert.deepEqual(
+    body.decks.slice(0, 4).map((d) => d.id),
+    [1, 3, 5, 6],
+  );
+});
+
 test("the filters are a closed list, and equal searches are one request", needsDb, async (t) => {
   const { get, asked } = await start(t, pages(many(5)));
   for (const bad of [
@@ -187,7 +200,7 @@ test("the filters are a closed list, and equal searches are one request", needsD
   const same = [
     "q=Big%20Dragons&colors=WBR",
     "colors=rbw&q=big++dragons",
-    "q=%20BIG%20DRAGONS%20&colors=bWr&sort=views",
+    "q=%20BIG%20DRAGONS%20&colors=bWr&sort=updated",
   ];
   const answers = await Promise.all(same.map((query) => get(`/api/decks?${query}`)));
   assert.ok(answers.every((a) => a.status === 200 && a.body.decks.length === 5));
@@ -203,9 +216,9 @@ test("each filter becomes what Archidekt understands", needsDb, async (t) => {
     assert.equal((await get(`/api/decks?${query}`, { ip: query })).status, 200, query);
     return asked.slice(before).map(({ url }) => Object.fromEntries(url.searchParams));
   };
-  const base = { orderBy: "-viewCount", size: "40", sizeLogic: "GTE" };
-  assert.deepEqual(await sent("format=pauper&colors=c&sort=updated"), [
-    { ...base, orderBy: "-updatedAt", deckFormat: "6", colors: "" },
+  const base = { orderBy: "-updatedAt", size: "40", sizeLogic: "GTE" };
+  assert.deepEqual(await sent("format=pauper&colors=c&sort=views"), [
+    { ...base, orderBy: "-viewCount", deckFormat: "6", colors: "" },
   ]);
   assert.deepEqual(await sent("commander=Krenko, Mob Boss&card=Sol Ring".replaceAll(" ", "%20")), [
     { ...base, commanderName: "Krenko, Mob Boss", cardName: "Sol Ring" },
@@ -584,7 +597,7 @@ test("warming asks one thing at a time, only with room, and the rest at calm hou
       const url = new URL(address);
       asked.push(url);
       if (url.pathname.includes("/v3/"))
-        return Response.json(pages(many(url.searchParams.has("deckTagId") ? 5 : 3, (id) => changes[id]))(url));
+        return Response.json(pages(many(url.searchParams.has("deckFormat") ? 3 : 5, (id) => changes[id]))(url));
       const id = Number(url.pathname.split("/")[3]);
       if (id === 5) return new Response("", { status: 404 });
       return Response.json(whole({ ...deck(id, changes[id]), cards: [] }));
@@ -603,14 +616,22 @@ test("warming asks one thing at a time, only with room, and the rest at calm hou
     }
   };
   await tick(10);
-  assert.equal(asked.length, 6, "in the afternoon only what the first screen needs");
-  assert.deepEqual(decksIn(asked), ["1", "2", "3"], "and then the decks on it");
+  assert.equal(asked.length, 9, "in the afternoon only what the first screen needs");
+  assert.deepEqual(decksIn(asked), ["1", "2", "3", "4", "5"], "and then the most viewed decks on it");
+  asked.length = 0;
+  time += 60 * 60000;
+  await tick(10);
+  assert.deepEqual(
+    asked.map((url) => url.searchParams.get("orderBy")),
+    ["-updatedAt", "-updatedAt"],
+    "an hour later only the latest ones are old",
+  );
+  asked.length = 0;
   time = Date.UTC(2026, 11, 2, 5);
   await tick(20);
-  assert.equal(asked.length, 26);
-  assert.equal(decksIn(asked).length, 3, "the usual searches go before their decks");
+  assert.equal(asked.length, 20, "the usual searches at the calm hours");
   await tick(200);
-  assert.deepEqual(decksIn(asked).slice(3), ["4", "5"], "each deck once, and what is gone is not asked again");
+  assert.deepEqual(decksIn(asked), [], "each deck once, and what is gone is not asked again");
   // The next day the lists come again, and of the decks only the one that changed.
   changes[2] = { updatedAt: new Date(time).toISOString() };
   time = Date.UTC(2026, 11, 3, 5);

@@ -8,7 +8,7 @@ const fs = require("node:fs"),
   path = require("node:path");
 const { createHash } = require("node:crypto");
 
-const PAGES = ["/", "/guide", "/a4-or-a3", "/custom-cards", "/about", "/privacy", "/precons", "/decks", "/offline"];
+const PAGES = ["/", "/guide", "/a4-or-a3", "/custom-cards", "/about", "/privacy", "/precons", "/precons/deck", "/decks", "/offline"];
 
 // Too heavy, or too rarely needed, to come along: the worker keeps these when they are used.
 const WHEN_USED = /^(?:covers|data|img\/molds|img\/custom-cards|img\/rule-30cm)\b/;
@@ -75,10 +75,22 @@ function versionOf({ out, langs, prefix }) {
   const isHashed = (name) => /\.[0-9a-f]{10}\.\w+$/.test(name),
     plain = [...files].filter((name) => !isHashed(name));
   for (const name of plain) hash.update(fs.readFileSync(path.join(out, name)));
+  // What draws a card that was changed, beside the letters.
+  const pieces = [...all].filter((name) => name.startsWith("img/molds/")).sort(),
+    ofPieces = createHash("sha256");
+  for (const name of pieces) ofPieces.update(name).update(fs.readFileSync(path.join(out, name)));
+  // The precons that had another address, by the name in it, which is the same in every
+  // language (site/generate.cjs).
+  const moved = {};
+  if (all.has(".moved.json"))
+    for (const [from, to] of Object.entries(JSON.parse(read(".moved.json"))))
+      if (/^\/precons\/[\w-]+$/.test(from)) moved[from.slice(9)] = to.slice(9);
   const build = {
     files: [...files].filter(isHashed),
     plain,
     used: [...used].filter((name) => !files.has(name)),
+    tools: { id: ofPieces.digest("hex").slice(0, 10), files: pieces },
+    moved,
     langs: Object.fromEntries(
       langs.map((lang) => [
         lang,

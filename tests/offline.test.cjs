@@ -30,6 +30,8 @@ function site(version) {
   files["/icon.svg"] = `icon ${version}`;
   for (const lang of ["", "/pt"])
     for (const name of ["", "/guide", "/offline"]) files[lang + name || "/"] = page(name || "start");
+  files["/img/molds/m15.png"] = `frame ${version}`;
+  for (let i = 0; i < 25; i++) files[`/precons/deck-${i}`] = page(`deck ${i}`);
   return {
     files,
     app: `/${app}`,
@@ -40,6 +42,8 @@ function site(version) {
       files: [style, app],
       plain: ["icon.svg"],
       used: [font],
+      tools: { id: `t${version}`, files: ["img/molds/m15.png"] },
+      moved: { "old-deck": "deck-1#collector" },
       langs: {
         en: { pages: ["/", "/guide", "/offline"], files: [] },
         pt: { pages: ["/pt", "/pt/guide", "/pt/offline"], files: [words] },
@@ -63,6 +67,7 @@ function browser() {
       stuck: false, // the storage never answers
       preload: undefined, // what the browser asked for ahead of the worker
       gone: false,
+      ofBrowser: {}, // what is in the cache the browser has of its own
     },
     urlOf = (key) => new URL(typeof key === "string" ? key : key.url, ORIGIN).href,
     bare = (url) => url.split("?")[0];
@@ -89,7 +94,9 @@ function browser() {
     keys: async () => (world.stuck ? new Promise(() => {}) : [...stores.keys()]),
     delete: async (name) => stores.delete(name),
   };
-  async function fetch(what) {
+  async function fetch(what, options = {}) {
+    if (options.cache === "force-cache" && world.ofBrowser[urlOf(what)])
+      return new Response(world.ofBrowser[urlOf(what)]);
     const url = new URL(urlOf(what)),
       name = url.pathname;
     world.asked.push(url.origin === ORIGIN ? name : url.href);
@@ -97,7 +104,7 @@ function browser() {
     await later();
     if (!world.net) throw new TypeError("Failed to fetch");
     if (!world.up) return new Response("<h1>Bad gateway</h1>", { status: 502 });
-    const text = world.answer?.(url) ?? world.site.files[name];
+    const text = (await world.answer?.(url)) ?? world.site.files[name];
     return text === undefined
       ? new Response("Not found", { status: 404 })
       : new Response(text, { headers: { "Content-Type": typeOf(name) } });
@@ -105,7 +112,7 @@ function browser() {
   // Starts a worker, as a browser does each time it needs one.
   function start(code) {
     const listeners = {},
-      queue = { last: Promise.resolve() },
+      queue = {},
       context = {
         caches, fetch, Response, Headers, URL, crypto, clearTimeout, MessageChannel, console,
         // A hundred times faster than the real one.
@@ -113,7 +120,7 @@ function browser() {
         location: new URL(ORIGIN),
         navigator: {
           locks: {
-            request: (_name, work) => (queue.last = queue.last.catch(() => {}).then(() => work({}))),
+            request: (name, work) => (queue[name] = (queue[name] || Promise.resolve()).catch(() => {}).then(() => work({}))),
           },
         },
         clients: {
@@ -141,19 +148,21 @@ function browser() {
       fire,
       install: () => fire("install"),
       settle: () => fire("message", { data: { type: "settle" } }),
+      tools: (symbols = []) => fire("message", { data: { type: "tools", symbols } }),
       // Null when the request goes on as if there was no worker.
-      async open(address, { mode = "navigate", method = "GET" } = {}) {
+      async open(address, { mode = "navigate", method = "GET", cache = "default" } = {}) {
         let answer = null;
         const waits = [];
         listeners.fetch({
-          request: { url: urlOf(address), method, mode, headers: new Headers() },
+          request: { url: urlOf(address), method, mode, cache, headers: new Headers() },
           preloadResponse: world.preload,
           respondWith: (work) => (answer = work),
           waitUntil: (work) => waits.push(work),
         });
         const response = await answer;
         await Promise.all(waits);
-        return response && { status: response.status, text: await response.text() };
+        const to = response?.headers.get("Location");
+        return response && { status: response.status, text: await response.text(), ...(to && { to }) };
       },
     };
   }
@@ -176,14 +185,14 @@ test("without a network the kept pages open, in the language of the person", asy
   await it.install();
   world.net = false;
   assert.match((await it.open("/pt/guide?q=x")).text, /guide 1/);
-  assert.match((await it.open("/pt/")).text, /start 1/);
+  assert.match((await it.open("/pt")).text, /start 1/);
   assert.match((await it.open("/")).text, /start 1/, "it sends people to the page in their language");
   assert.equal((await it.open(world.site.app, { mode: "no-cors" })).text, "version 1");
   assert.equal((await it.open("/icon.svg", { mode: "no-cors" })).text, "icon 1");
   for (const address of ["/pt/precons/any-deck", "/fr/guide", "/guide"]) {
     const answer = await it.open(address);
     assert.equal(answer.status, 503, address);
-    assert.match(answer.text, /offline 1/);
+    assert.match(answer.text, /^<html data-kept>.*offline 1/);
   }
 });
 
@@ -232,6 +241,118 @@ test("a server that is out does not hide what is kept, nor a stuck storage what 
   assert.match((await it.open("/guide")).text, /guide 1/);
   assert.equal((await it.open(world.site.app, { mode: "no-cors" })).text, "version 1");
   assert.ok(stores.size);
+});
+
+test("a page that comes from here says so, and one from the network does not", async () => {
+  const { world, worker } = browser();
+  const it = worker();
+  await it.install();
+  assert.doesNotMatch((await it.open("/guide")).text, /data-kept/);
+  world.net = false;
+  assert.match((await it.open("/guide")).text, /^<html data-kept>/);
+});
+
+test("the precons opened last open again, also after a new version, and the older ones give way", async () => {
+  const { world, worker, stores } = browser();
+  await worker().install();
+  const first = worker();
+  for (let i = 0; i < 25; i++) await first.open(`/precons/deck-${i}`);
+  world.net = false;
+  assert.match((await first.open("/precons/deck-24")).text, /deck 24 1/);
+  assert.match((await first.open("/precons/deck-5")).text, /deck 5 1/);
+  assert.equal((await first.open("/precons/deck-4")).status, 503);
+  // Published again, with one of them gone.
+  world.net = true;
+  world.site = site(2);
+  delete world.site.files["/precons/deck-5"];
+  const second = worker();
+  await second.install();
+  await second.settle();
+  world.net = false;
+  assert.match((await second.open("/precons/deck-24")).text, /deck 24 2/);
+  assert.equal((await second.open("/precons/deck-5")).status, 503);
+  const list = JSON.parse(Buffer.from(stores.get("proxy-mat-offline-state").get(`${ORIGIN}/visited`).body));
+  assert.deepEqual([list.length, list[0]], [19, "/precons/deck-24"]);
+});
+
+test("a precon of a version that is not kept yet is not mixed with this one", async () => {
+  const { world, worker, stores } = browser();
+  const it = worker();
+  await it.install();
+  world.site = site(2);
+  assert.match((await it.open("/precons/deck-1")).text, /deck 1 2/);
+  assert.ok(!stores.get("proxy-mat-offline-pages-v1").has(`${ORIGIN}/precons/deck-1`));
+});
+
+test("without a network, an old address leads where the server would send it", async () => {
+  const { world, worker, languages } = browser();
+  await languages(["pt", "en"]);
+  const it = worker();
+  await it.install();
+  await it.open("/precons/deck-1");
+  world.net = false;
+  for (const [from, to] of [
+    ["/precons/old-deck", "/precons/deck-1#collector"],
+    ["/precons/deck-1.html?q=x", "/precons/deck-1?q=x"],
+    ["/pt/guide/", "/pt/guide"],
+    ["/pt/index.html", "/pt"],
+    ["/index", "/"],
+  ])
+    assert.deepEqual(await it.open(from), { status: 302, text: "", to: ORIGIN + to }, from);
+  assert.equal((await it.open("/pt/precons/old-deck")).status, 503, "the page it leads to is not kept");
+});
+
+test("what draws a changed card is kept once, and again when it changes", async () => {
+  const { world, worker } = browser(),
+    symbol = "https://svgs.scryfall.io/card-symbols/T.svg",
+    frame = () => world.asked.filter((name) => name === "/img/molds/m15.png").length;
+  const it = worker();
+  await it.install();
+  world.answer = (url) => (url.href === symbol ? "tap" : undefined);
+  await it.tools([symbol, "https://elsewhere.example/x.svg"]);
+  await it.tools([symbol]);
+  assert.equal(frame(), 1);
+  assert.ok(!world.asked.includes("https://elsewhere.example/x.svg"));
+  world.net = false;
+  for (const [address, text] of [
+    ["/img/molds/m15.png", "frame 1"],
+    [world.site.font, "same font"],
+    [symbol, "tap"],
+  ])
+    assert.equal((await it.open(address, { mode: "cors" })).text, text);
+  world.net = true;
+  world.site = site(2);
+  const next = worker();
+  await next.install();
+  await next.tools([symbol]);
+  world.net = false;
+  assert.equal((await next.open("/img/molds/m15.png", { mode: "cors" })).text, "frame 2");
+});
+
+test("a scan does not wait for a network that does not answer, when a larger one is kept", async () => {
+  const { world, worker, stores } = browser();
+  const it = worker();
+  await it.install();
+  const scan = (size, id) => `https://cards.scryfall.io/${size}/front/a/1/${id}.jpg`;
+  stores.set(
+    "proxy-mat-offline-pictures",
+    new Map([[scan("large", "a1"), { body: Buffer.from("large scan"), headers: [["Content-Type", "image/jpeg"]] }]]),
+  );
+  let come;
+  world.answer = () => new Promise((resolve) => (come = resolve));
+  assert.equal((await it.open(scan("normal", "a1"), { mode: "no-cors" })).text, "large scan");
+  const late = it.open(scan("normal", "b2"), { mode: "no-cors" });
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  come("late scan");
+  assert.equal((await late).text, "late scan");
+});
+
+test("an icon does not wait for a network that does not answer", async () => {
+  const { world, worker } = browser();
+  const it = worker();
+  await it.install();
+  world.answer = () => new Promise(() => {});
+  assert.equal((await it.open("/icon.svg", { mode: "no-cors" })).text, "icon 1");
 });
 
 test("a slow network gives way to what is kept, and every request ends", async () => {
@@ -352,6 +473,10 @@ test("the large scan of a deck serves where a smaller one was asked for", async 
     assert.equal((await it.open(scan(size), { mode: "no-cors" })).text, "large scan", size);
   assert.equal((await it.open(scan("normal", "a1", "2"), { mode: "no-cors" })).text, "large scan");
   assert.equal((await it.open(scan("normal", "b2"), { mode: "no-cors" })).status, 0);
+  // One that is not kept may still be with the browser, in the size the page showed.
+  world.ofBrowser[scan("normal", "b2")] = "smaller";
+  assert.equal((await it.open(scan("large", "b2"), { mode: "cors" })).text, "smaller");
+  assert.equal(await it.open(scan("large"), { mode: "no-cors", cache: "no-store" }), null, "a question to Scryfall itself");
 });
 
 test("the removal erases the copies, tells the pages and takes itself away", async () => {
@@ -405,6 +530,13 @@ test("the published worker names every file its pages need", () => {
   // What the scripts load later on.
   for (const part of ["vendor/jspdf", "load-worker."])
     assert.ok(build.files.some((name) => name.startsWith(part)), part);
+  // A precon is kept when it is opened, and only if nothing it names is missing here.
+  const known = new Set([...build.files, ...build.used, ...build.langs.pt.files]);
+  for (const name of ["heavenly-inferno", "deck", "duel-decks"]) {
+    const html = fs.readFileSync(path.join(out, "pt/precons", `${name}.html`), "utf8"),
+      named = html.match(/[\w./-]+\.[0-9a-f]{10}\.(?:js|css|woff2)\b/g);
+    assert.deepEqual(named.filter((file) => !known.has(file.replace(/^\//, ""))), [], name);
+  }
   assert.ok(build.langs.ru.files.some((name) => name.startsWith("locales/ru.")));
   assert.ok(!build.langs.pt.files.some((name) => name.startsWith("locales/")));
 });

@@ -1,6 +1,7 @@
 "use strict";
 
-/* Keeps the scans of the saved decks, for them to open and print without a connection.
+/* Keeps the scans of the saved decks, for them to open and print without a connection, and
+ * asks for what draws a card that was changed (offline/worker.js).
  * The decks on the table come first and then the last ones changed, up to a limit: what
  * leaves to make room is always of the deck nobody touched for longest. */
 const KeptPictures = (() => {
@@ -11,6 +12,7 @@ const KeptPictures = (() => {
     AT_A_TIME = 2;
   let timer = 0,
     isAsked = false,
+    hasTools = false, // asked for once in each page
     limit = MOST; // less once the browser said there is no more space
 
   // How many fit. A browser short of space keeps fewer, and never the last of it.
@@ -51,7 +53,9 @@ const KeptPictures = (() => {
         const url = missing.shift();
         try {
           const response = await fetch(url, { priority: "low" });
-          if (!response.ok || !/^image\//.test(response.headers.get("Content-Type"))) throw Error(url);
+          // The worker may have answered with a smaller one.
+          if (!response.ok || response.url !== url || !/^image\//.test(response.headers.get("Content-Type")))
+            throw Error(url);
           await pictures.put(url, response);
           failures = 0;
         } catch (error) {
@@ -66,6 +70,30 @@ const KeptPictures = (() => {
     }
     await Promise.all(Array.from({ length: AT_A_TIME }, next));
     if (missing.length && PdfJob.running) soon();
+    if (hasTools || isPaid() || failures) return;
+    hasTools = true;
+    navigator.serviceWorker.controller?.postMessage({
+      type: "tools",
+      symbols: [...CardSymbols.USUAL, ...CardSymbols.GROUPS.flat()].map((code) => CardSymbols.pictureOf(code)),
+    });
+  }
+  // Whether all of these can be had while Scryfall does not answer.
+  async function areHere(urls) {
+    const pictures = await caches.open(STORE).catch(() => null),
+      left = [...urls].filter((url) => /^https:/.test(url));
+    let isAll = true;
+    async function next() {
+      while (left.length && isAll) {
+        const url = left.shift();
+        if (await pictures?.match(url)) continue;
+        // The browser may have it all the same, in another size too (worker.js).
+        const answer = await fetch(url, { signal: AbortSignal.timeout(4000) }).catch(() => null);
+        answer?.body?.cancel();
+        if (!answer?.ok) isAll = false;
+      }
+    }
+    await Promise.all(Array.from({ length: 6 }, next));
+    return isAll;
   }
   function soon() {
     isAsked = true;
@@ -87,5 +115,5 @@ const KeptPictures = (() => {
   navigator.serviceWorker?.addEventListener("controllerchange", soon);
   addEventListener("load", soon);
   addEventListener("online", soon);
-  return { soon };
+  return { soon, areHere };
 })();

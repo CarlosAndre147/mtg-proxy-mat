@@ -294,6 +294,8 @@ window.HistoryUI = (() => {
     $("history-dialog-what").textContent = detail(change);
     $("history-dialog-cards").replaceChildren(...large(change, "large"));
     $("history-dialog-undo").hidden = !change.canUndo;
+    $("history-dialog-undo").dataset.needs =
+      list.querySelector(`[data-undo-change="${CSS.escape(id)}"]`)?.dataset.needs || "";
     dialog.showModal();
   }
   function undoChange(id) {
@@ -359,7 +361,19 @@ window.HistoryUI = (() => {
     list.replaceChildren(...rows);
     for (const button of list.querySelectorAll("button:not(.history-card)"))
       button.disabled = busy;
+    markNeeds();
   }
+  // What goes back only with cards that are not here waits for them.
+  function markNeeds() {
+    if (!Limits.isOut("net") || box.hidden) return;
+    for (const button of list.querySelectorAll("[data-restore], [data-undo-change]")) {
+      const { event, change } = changes.get(button.dataset.undoChange) || { event: button.dataset.restore },
+        isOfPaper = ["unprinted", "printed"].includes(change?.kind);
+      button.dataset.needs =
+        !isOfPaper && SessionUI.goingBackLoads(deckId, event, change?.key) ? "net" : "";
+    }
+  }
+  document.addEventListener("connectionchange", markNeeds);
   const redraw = () => {
     const deck = SessionUI.activeDeck();
     if (!box.hidden && deck) render(deck);
@@ -383,7 +397,7 @@ window.HistoryUI = (() => {
         );
       else if (!done.changes.length) say(t("hist.same"));
     } catch (error) {
-      say(error.message, true);
+      say(Reconnect.isLost(error) ? friendlyError(error) : error.message, true);
       // Moxfield keeps its decks to itself: the list exported there does it.
       if (error.code === "moxfield") pasteOpen(true);
     } finally {

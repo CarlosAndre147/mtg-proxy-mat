@@ -42,7 +42,7 @@ Every route has a per-IP limit, and the log records neither decks nor addresses.
 
 The page `/decks` searches the public decks of Archidekt. The server asks them eight times a minute at most, for everything: searches, decks and links pasted in the import field all go through the one line of `server/archidekt.cjs`. Whoever is waiting at a screen goes first, then the next pages, then renewals, then the warming up. A 429 stops the whole line for as long as they ask. The requests carry no address or header of the visitor.
 
-`server/browse.cjs` keeps the answers in `archidekt.db`: searches for 12 hours, and a deck until a search shows that its author changed it, or for a week when no search shows it any more. What is past that is shown at once and renewed behind. Equal searches are one request and one entry, and the entry is named by a hash, so the file does not say what was typed. Precons, private, unlisted and empty decks never leave the server. While nobody needs the line, one request every 30 seconds gets things ready: at any hour the first screen and the lists of its decks, and between 5 and 10 UTC the usual searches and the decks at the top of them. `DECKS=0` turns this off.
+`server/browse.cjs` keeps the answers in `archidekt.db`: the most viewed decks of a search for 12 hours and the latest, which are the usual order, for one; and a deck until a search shows that its author changed it, or for a week when no search shows it any more. What is past that is shown at once and renewed behind. Equal searches are one request and one entry, and the entry is named by a hash, so the file does not say what was typed. Precons, private, unlisted and empty decks never leave the server. While nobody needs the line, one request every 30 seconds gets things ready: at any hour the first screen in both orders and its most viewed decks, and between 5 and 10 UTC the usual searches. `DECKS=0` turns this off.
 
 `/api/decks/<id>/similar` finds decks like one (`server/deck-kin.cjs`). Archidekt says how popular each card is and what it does, and the roles a deck has more of than cards in general do are its plan. The three cards that serve the plan best, without being in every deck, are searched for, together with the commander. Decks found by more than one search come first, then tags, colors, bracket and, for the decks we already have, the whole lists. That is up to five requests for a deck, behind what somebody asked for, and good for a week.
 
@@ -99,6 +99,24 @@ A zombie deck that plays itself. Its files are in a template of their own, `play
 
 The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. `race.js`, `ghost.js` and what they use are the rules of two other ways to play, tested and with no screen yet, so no page loads them.
 
+## The page of a deck
+
+A precon and a deck of the community share one page (`site/deck-view.{cjs,js,css}`). Its modes and lists of precons are
+in `src/core/precon-modes.js` and `site/precon-lists.cjs`.
+
+| File | Its part |
+| --- | --- |
+| `src/core/deck-math.js` | The numbers of a deck, the filters, and `arrange(entries, { by, sort, tag, coin, leaders })`, which groups and sorts plain card facts. `GROUPS` and `ORDERS` are the criteria |
+| `src/core/card-facts.js` | What the page needs to know of each card |
+| `src/ui/card-views.{js,css}` | The four views. `CardViews.create(…).draw(container, groups, { view, zoom })` draws them in any element, with nothing of the page around it |
+
+The table uses the same views (`src/ui/table-view.js`). It groups and sorts the cards of the open deck, hands the tiles their groups in `src/app/card-grid.js` and draws the piles, the names and the rules itself. The choice of each view stays in the browser.
+
+## What search engines read of the other modes
+
+The lists of the other modes have their own title and description in `site/content/precon-modes.json`. A deck
+without a page of its own opens at `/precons/deck?id=<file>`, which is not indexed.
+
 ## Without a connection
 
 Whoever has decks can open the site, the decks and make the PDF without a network. The service worker (`src/offline/worker.js`, published as `/sw.js`) only comes in when the network fails, the server answers 5xx or takes more than 4 seconds. With a connection every page comes from the network as if it was not there, so a deploy reaches people as fast as before.
@@ -110,14 +128,30 @@ Whoever has decks can open the site, the decks and make the PDF without a networ
 | `src/offline/keep-site.js` | Registers the worker, on every page, once there is a deck on the table or in the library. Who only reads the site downloads nothing |
 | `src/offline/keep-pictures.js` | Keeps the large scans of the decks on the table and of the last ones changed, 800 at most. None is downloaded with data saving on or, where the browser tells, on mobile data |
 | `src/offline/removal.js` | Takes the worker off |
+| `src/app/reconnect.js` | Finds out what does not answer, says when it is back and tries again what failed |
+| `src/offline/limits.js` | The sign in the header and the controls that wait for the network |
 
-To keep one more page, add its address to `PAGES` in `scripts/offline.cjs`. Fonts of cards, covers, molds, the lists of precons and the horde are kept when they are first used.
+To keep one more page, add its address to `PAGES` in `scripts/offline.cjs`. Fonts of cards, covers, molds, the lists of precons and the horde are kept when they are first used, and so are the last 20 precons opened. Once the scans of the decks are here, the worker also keeps the molds, the fonts and the symbols, for a card to be changed without a connection.
 
 A version is its pages in a cache of their own (`proxy-mat-offline-pages-<id>`) and its files in one that all versions share (`proxy-mat-offline-files`). Files have the hash of their content in the name, and the hash is checked before one is kept. A page is kept only if every file it names is of the same version. The version counts once all of it is there, so a deploy in the middle of the download leaves nothing half done: that version is given up and the new one is kept at the next page. When the network fails, the newest whole version opens. The files of an older one stay while a page made of them is open, which the worker finds out by asking the pages.
 
 The worker never touches `/api`, `/stats` or anything that is not a GET. `/sw.js` is served with `no-store`, and browsers ask for it at every page.
 
 **To take it off everybody's browser**, put `OFFLINE=0` in `/opt/proxy-mat/google.env` and run `docker compose up -d site`. `/sw.js` then answers with `removal.js`, which erases the copies and unregisters itself the next time each person opens a page. The decks are in IndexedDB and stay. It also works on a worker that answers every page with an error, because browsers look for a new one without going through the one they have. They only look after the page got an answer, though, so a worker that never answers would hold on: that is what `LIMIT` in `worker.js` prevents, and no change may take it out. Publishing an image from before the worker existed does not take it off.
+
+### What the page says
+
+`Reconnect.out` is empty with a connection, `net` when nothing answers, `site` when only our server is out and `scans` when only Scryfall is. The page has it in `data-out` on the root and hears of a change by `connectionchange`. A tab keeps it in `sessionStorage`, and the script in the head of every page reads it, so the next page is drawn already knowing.
+
+A page looks for trouble when something fails, when the browser says the network is gone, and when somebody comes back to a page left alone for a minute. `navigator.onLine` is only a reason to look. Nothing is told in the first 6 seconds, which is more than a deploy takes, unless somebody touches what needs the network: then what is known is told at once. Nothing polls while all is well.
+
+The sign lies over the name in the header and moves nothing there. It is the only place that tells the state, and a message about a failure uses its words while it is up (`whileOut` in `src/app/network.js`).
+
+A control that needs the network says so in `data-needs`, with `net`, `site` or `scans`. That is all a new one has to do: `limits.js` marks it with `data-limited` and `aria-disabled` while that is out, holds the click and frees it afterwards. `net` is for what our server and Scryfall can both answer, and it waits only when both are out. A control whose need depends on what it would do writes `data-needs` again when that changes, empty when it needs nothing. Links need nothing: the ones to pages that are not kept are found by reading the caches.
+
+## What search engines read of a precon
+
+`deckTitle` and `deckDescription` in `site/content/<lang>.json` are lists, written from the longest to the shortest. The build takes the first that fits what a search result shows (`longestThatFits` in `site/generate.cjs`), so a long name or two commanders never cuts the name. The only structured data of these pages is the breadcrumb, the one type Google documents that matches them.
 
 ## Scan quality
 

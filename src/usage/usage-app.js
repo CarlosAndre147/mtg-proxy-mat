@@ -60,9 +60,7 @@
     if (message === t("status.nocard")) return "empty";
     if (message === t("imp.linkGone")) return "not_found";
     if (message === t("imp.linkDown")) return "unavailable";
-    return /failed to fetch|networkerror|load failed/i.test(message)
-      ? "offline"
-      : "other";
+    return Reconnect.NO_ANSWER.test(message) ? "offline" : "other";
   }
   document.addEventListener("deckimportfail", ({ detail }) => {
     const { error, source, shared } = detail;
@@ -288,9 +286,7 @@
       if (!target.closest) return;
       for (const [where, name] of TOOLS) if (target.closest(where)) U.tool(name);
       const edition = target.closest("#card-editions .thumb-item:not(.selected)");
-      // A group only opens; an edition is a choice.
-      if (edition && !edition.querySelector(".thumb-art-open"))
-        U.tool("edition_swap");
+      if (edition) U.tool("edition_swap");
     },
     true,
   );

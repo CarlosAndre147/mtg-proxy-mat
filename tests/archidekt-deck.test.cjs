@@ -91,3 +91,10 @@ test("a link to Archidekt brings the deck without what its author keeps out of i
     ],
   );
 });
+
+test("the tags are the categories of the author, without the ones that say a place", () => {
+  const tags = (names) => read({ categories, cards: [card("x", names)] })[0].tags;
+  assert.deepEqual(tags(["Commander", "Ramp"]), ["Ramp"]);
+  assert.deepEqual(tags(["Sideboard", "Ramp", "Unknown"]), ["Ramp", "Unknown"]);
+  assert.deepEqual(tags([]), []);
+});

@@ -12,9 +12,12 @@
     else delete root.dataset.theme;
     const scheme = document.querySelector('meta[name="color-scheme"]');
     if (scheme) scheme.content = root.dataset.theme || "light dark";
-    // The bar of the browser takes the color of the mat.
+    // The bar of the browser takes the color of what is under it: the band of the
+    // header, or the mat on a page that has none.
     if (document.body) {
-      const mat = getComputedStyle(document.body).backgroundColor;
+      const header = document.querySelector(".app-header"),
+        band = header && getComputedStyle(header).backgroundColor,
+        mat = band && band !== "rgba(0, 0, 0, 0)" ? band : getComputedStyle(document.body).backgroundColor;
       for (const meta of document.querySelectorAll('meta[name="theme-color"]'))
         meta.content = mat;
     }

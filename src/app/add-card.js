@@ -10,6 +10,7 @@ function makeAddTile() {
   const tile = document.createElement("button");
   tile.type = "button";
   tile.className = "tile-add";
+  tile.dataset.needs = "net";
   tile.innerHTML =
     '<svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>';
   tile.append(t("main.addCard"));

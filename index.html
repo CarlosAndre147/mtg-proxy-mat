@@ -21,6 +21,12 @@
         }
         if (localStorage.getItem("proxy-mat-panel") === "closed")
           document.documentElement.dataset.panel = "closed";
+        /* Opened for want of an answer (offline/worker.js), or while Scryfall is out. */
+        const isKept = "kept" in document.documentElement.dataset,
+          before = sessionStorage.getItem("proxy-mat-out"),
+          out = isKept ? before || (navigator.onLine ? "" : "net") : before === "scans" && before;
+        if (out) document.documentElement.dataset.out = out;
+        else sessionStorage.removeItem("proxy-mat-out");
       } catch {}
     </script>
     <!-- Inside the page once built, and before the styles: a script after them would
@@ -95,6 +101,7 @@
     <link rel="stylesheet" href="src/styles/history.css" />
     <link rel="stylesheet" href="src/styles/slots.css" />
     <link rel="stylesheet" href="src/styles/cards.css" />
+    <link rel="stylesheet" href="src/ui/card-views.css" />
     <link rel="stylesheet" href="src/styles/pick.css" />
     <link rel="stylesheet" href="src/styles/versions.css" />
     <link rel="stylesheet" href="src/styles/card-dialog.css" />
@@ -102,10 +109,12 @@
     <link rel="stylesheet" href="src/styles/custom-art.css" />
     <link rel="stylesheet" href="src/styles/print-panel.css" />
     <link rel="stylesheet" href="src/styles/responsive.css" />
+    <link rel="stylesheet" href="src/styles/table-view.css" />
     <link rel="stylesheet" href="src/styles/import.css" />
     <link rel="stylesheet" href="src/styles/site.css" />
     <link rel="stylesheet" href="src/styles/privacy.css" />
     <link rel="stylesheet" href="src/styles/loads.css" />
+    <link rel="stylesheet" href="src/styles/connection.css" />
     <link rel="stylesheet" href="src/styles/passage.css" />
   </head>
   <body class="no-decks">
@@ -122,6 +131,14 @@
           /></svg
         ><span>Proxy Mat</span></a
       >
+      <!-- Without a connection, in the place of the name (offline/limits.js). -->
+      <div id="connection" class="connection">
+        <span data-out="net" data-i18n="connection.net">No internet</span>
+        <span data-out="site" data-i18n="connection.site">Site is down</span>
+        <span data-out="scans" data-i18n="connection.scans">Scryfall is down</span>
+        <span data-back hidden data-i18n="connection.back">Connected again</span>
+      </div>
+      <p id="connection-said" class="sr-only" role="status"></p>
       <nav class="site-nav" aria-label="Proxy Mat" data-site-links></nav>
       <div class="mat-scale" aria-hidden="true"><span style="--at:0">0</span><span style="--at:5">5</span><span style="--at:10">10</span><span style="--at:15">15</span><span style="--at:20">20</span><span style="--at:25">25</span><span style="--at:30">30</span><span style="--at:35">35</span><span style="--at:40">40</span><span style="--at:45">45</span><span style="--at:50">50</span><span style="--at:55">55</span><span style="--at:60">60</span><span style="--at:65">65</span><span style="--at:70">70</span><span style="--at:75">75</span><span style="--at:80">80</span><span style="--at:85">85</span><span style="--at:90">90</span><span style="--at:95">95</span><span style="--at:100">100</span><span style="--at:105">105</span><span style="--at:110">110</span><span style="--at:115">115</span><span style="--at:120">120</span><span style="--at:125">125</span><span style="--at:130">130</span><span style="--at:135">135</span><span style="--at:140">140</span><span style="--at:145">145</span></div>
       <nav class="app-actions" aria-label="Proxy Mat">
@@ -174,6 +191,7 @@
           type="button"
           popovertarget="sign-in"
           data-account="enter"
+          data-needs="site"
           hidden
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20.5c.6-4 3.6-6 7.5-6s6.9 2 7.5 6"/></svg><span data-i18n="account.signin">Sign in</span>
@@ -263,7 +281,7 @@
     ></dialog>
     <div id="sign-in" class="workspace-menu sign-in" popover="auto">
       <p data-i18n="account.why"></p>
-      <button type="button" data-sign-in>
+      <button type="button" data-sign-in data-needs="site">
         <svg viewBox="0 0 18 18" aria-hidden="true">
               <path fill="#4285f4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z" />
               <path fill="#34a853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z" />
@@ -275,7 +293,7 @@
     <div id="account-menu" class="workspace-menu" popover="auto">
       <p id="account-name" class="account-name"></p>
       <p id="account-state" class="account-state" role="status"></p>
-      <button id="account-again" type="button" data-i18n="account.again" hidden>
+      <button id="account-again" data-needs="site" type="button" data-i18n="account.again" hidden>
         Try again
       </button>
       <button
@@ -291,11 +309,11 @@
         Site numbers
       </a>
       <hr />
-      <button id="account-leave" type="button" data-i18n="account.leave">
+      <button id="account-leave" data-needs="site" type="button" data-i18n="account.leave">
         Sign out
       </button>
       <button
-        id="account-delete"
+        id="account-delete" data-needs="site"
         class="danger-text"
         type="button"
         data-i18n="account.delete"
@@ -352,7 +370,7 @@
       <aside class="deck-sidebar" aria-label="Decks">
         <div id="session-decks"></div>
         <div class="sidebar-adds">
-          <button id="open-import" class="add-deck" type="button">
+          <button id="open-import" data-needs="net" class="add-deck" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 5v14M5 12h14" /></svg
             ><span data-i18n="workspace.add">Add deck</span>
@@ -472,6 +490,7 @@
             </button>
             <button
               id="imp-custom"
+              data-needs="net"
               class="imp-quiet"
               type="button"
               data-i18n="imp.custom"
@@ -606,7 +625,7 @@
           <div class="progress-track">
             <div class="progress-bar" id="progress-bar"></div>
           </div>
-          <button id="retry-btn" class="hidden" data-i18n="btn.retry">
+          <button id="retry-btn" data-needs="net" class="hidden" data-i18n="btn.retry">
             Retry failed cards
           </button>
           <button id="status-again" type="button" data-i18n="main.tryAgain" hidden>
@@ -689,7 +708,7 @@
               data-i18n-aria="workbench.searchCards"
               autocomplete="off"
             />
-            <button id="add-card" type="button">
+            <button id="add-card" data-needs="net" type="button">
               <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
                 <path d="M5 12h14M12 5v14" /></svg
               ><span data-i18n="main.addCard">Add a card</span>
@@ -730,6 +749,20 @@
               </svg>
             </label>
             <button
+              id="open-table-view"
+              class="icon-button"
+              type="button"
+              popovertarget="table-view-menu"
+              data-i18n-aria="view.open"
+              data-i18n-title="view.open"
+            >
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                <path d="M4 7h9M18 7h2M4 17h2M11 17h9" />
+                <circle cx="15.5" cy="7" r="2.4" />
+                <circle cx="8.5" cy="17" r="2.4" />
+              </svg>
+            </button>
+            <button
               id="open-deck-menu"
               class="icon-button"
               type="button"
@@ -743,6 +776,49 @@
                 <circle cx="19" cy="12" r="1.7" />
               </svg>
             </button>
+          </div>
+          <div id="table-view-menu" class="workspace-menu table-view-menu" popover="auto">
+            <fieldset data-i18n-aria="view.open">
+              <label
+                ><input type="radio" name="table-view" value="cards" /><svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                  <path d="M4 4h6v7H4zM14 4h6v7h-6zM4 14h6v7H4zM14 14h6v7h-6z" /></svg
+                ><span data-i18n="sheets.cards">Cards</span></label
+              ><label
+                ><input type="radio" name="table-view" value="piles" /><svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                  <path d="M6 10h12v11H6zM6 10V6.5h12V10M6 6.5V3h12v3.5" /></svg
+                ><span data-i18n="view.piles">Piles</span></label
+              ><label
+                ><input type="radio" name="table-view" value="text" /><svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                  <path d="M4 6h16M4 12h16M4 18h16" /></svg
+                ><span data-i18n="view.text">List</span></label
+              ><label
+                ><input type="radio" name="table-view" value="rules" /><svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                  <path d="M4 5h6v8H4zM13.5 6H20M13.5 11.5H20M4 17h16M4 21h10" /></svg
+                ><span data-i18n="view.rules">Rules</span></label
+              >
+            </fieldset>
+            <label class="menu-row" for="table-view-by"
+              ><span data-i18n="view.group">Group by</span
+              ><select id="table-view-by">
+                <option value="" data-i18n="view.parts">Parts of the deck</option>
+                <option value="type" data-i18n="view.type">Type</option>
+                <option value="cost" data-i18n="view.cost">Mana value</option>
+                <option value="color" data-i18n="view.color">Color</option>
+                <option value="rarity" data-i18n="view.rarity">Rarity</option>
+              </select></label
+            >
+            <label class="menu-row" for="table-view-sort"
+              ><span data-i18n="view.sort">Sort by</span
+              ><select id="table-view-sort">
+                <option value="" data-i18n="view.asListed">As in the list</option>
+                <option value="name" data-i18n="view.name">Name</option>
+                <option value="cost" data-i18n="view.cost">Mana value</option>
+                <option value="type" data-i18n="view.type">Type</option>
+                <option value="color" data-i18n="view.color">Color</option>
+                <option value="rarity" data-i18n="view.rarity">Rarity</option>
+                <option value="quantity" data-i18n="view.quantity">Copies</option>
+              </select></label
+            >
           </div>
           <div id="deck-menu" class="workspace-menu deck-menu" popover="auto">
             <h3 data-i18n="workbench.deckInclusion">Print from this deck</h3>
@@ -822,7 +898,7 @@
           </div>
           <div id="missing-notice" class="notice" hidden>
             <span id="missing-text" role="status"></span
-            ><button id="missing-retry" type="button" data-i18n="main.tryAgain">
+            ><button id="missing-retry" data-needs="net" type="button" data-i18n="main.tryAgain">
               Try again
             </button>
             <button
@@ -836,14 +912,14 @@
           </div>
           <div id="english-notice" class="notice" hidden>
             <span id="english-text" role="status"></span
-            ><button id="translate-again" type="button" data-i18n="main.tryAgain">
+            ><button id="translate-again" data-needs="net" type="button" data-i18n="main.tryAgain">
               Try again
             </button>
           </div>
           <div id="deferred-notice" class="notice" hidden>
             <span id="deferred-text"></span
             ><button
-              id="load-remaining"
+              id="load-remaining" data-needs="net"
               type="button"
               data-i18n="main.tryAgain"
             >
@@ -873,7 +949,7 @@
               <h4 data-i18n="session.preconBlock">Original precon</h4>
               <p id="precon-result"></p>
               <div id="precon-candidates"></div>
-              <button id="check-precon" type="button" data-i18n="session.check">
+              <button id="check-precon" data-needs="site" type="button" data-i18n="session.check">
                 Check precon
               </button>
               <p id="catalog-info" class="field-hint"></p>
@@ -911,7 +987,7 @@
                   <option value="" data-i18n="session.chooseSet">
                     Choose a set
                   </option></select
-                ><button type="button" id="apply-set">
+                ><button type="button" id="apply-set" data-needs="net">
                   Apply to selected decks
                 </button>
               </div>
@@ -956,6 +1032,7 @@
               /></label>
               <button
                 id="custom-card-add"
+                data-needs="net"
                 class="primary"
                 type="submit"
                 data-i18n="add.btn"
@@ -974,7 +1051,7 @@
           </section>
           <div id="review-empty" class="review-empty" hidden>
             <p data-i18n="main.noMatch">No cards found.</p>
-            <button id="review-add" type="button"></button>
+            <button id="review-add" data-needs="net" type="button"></button>
           </div>
           <p
             id="review-result-count"
@@ -994,7 +1071,7 @@
             <div class="history-head">
               <a id="history-source" target="_blank" rel="noopener" hidden></a>
               <button
-                id="history-update"
+                id="history-update" data-needs="site"
                 type="button"
                 data-i18n="hist.updateLink"
                 hidden
@@ -1019,7 +1096,7 @@
                 data-i18n-placeholder="hist.pastePlaceholder"
                 data-i18n-aria="hist.updatePaste"
               ></textarea>
-              <button class="primary" type="submit" data-i18n="hist.pasteApply">
+              <button class="primary" type="submit" data-needs="net" data-i18n="hist.pasteApply">
                 Update
               </button>
             </form>
@@ -1147,7 +1224,7 @@
           <div id="print-blocked-note" class="notice print-blocked" hidden>
             <p id="print-blocked-text" role="status"></p>
             <button
-              id="print-blocked-retry"
+              id="print-blocked-retry" data-needs="net"
               type="button"
               data-i18n="main.tryAgain"
             >
@@ -1397,6 +1474,7 @@
             Remove
           </button>
         </div>
+        <button id="card-lead" class="card-lead" type="button" hidden></button>
         <div class="card-art">
           <p id="card-art-note" class="field-hint" hidden></p>
           <button
@@ -1410,6 +1488,7 @@
           </button>
         </div>
         <p id="card-off-note" class="card-note" hidden></p>
+        <p id="card-low-note" class="card-note" data-i18n="main.mark.low" hidden></p>
         <div id="card-swap" class="card-note" hidden>
           <span data-i18n="main.swapped"></span
           ><button id="card-swap-undo" type="button"></button>
@@ -1798,14 +1877,14 @@
       <div id="import-choices" class="imp-end" hidden>
         <button
           type="button"
-          id="replace-import"
+          id="replace-import" data-needs="net"
           data-i18n="session.replaceImport"
           disabled
         >
           Replace my session</button
         ><button
           type="button"
-          id="merge-import"
+          id="merge-import" data-needs="net"
           class="primary"
           data-i18n="session.merge"
           disabled
@@ -1827,7 +1906,7 @@
       <form method="dialog" class="imp-end">
         <button autofocus data-i18n="dlg.cancel">Cancel</button>
         <button
-          id="account-delete-confirm"
+          id="account-delete-confirm" data-needs="site"
           type="button"
           class="danger-text"
           data-i18n="account.delete"
@@ -2071,6 +2150,7 @@
     <script src="src/i18n/workspace-i18n.js"></script>
     <script src="src/i18n/images-i18n.js"></script>
     <script src="src/i18n/main-i18n.js"></script>
+    <script src="src/i18n/view-i18n.js"></script>
     <script src="src/i18n/import-i18n.js"></script>
     <script src="src/i18n/privacy-i18n.js"></script>
     <script src="src/i18n/account-i18n.js"></script>
@@ -2095,7 +2175,10 @@
     <script src="src/core/card-molds.js"></script>
     <script src="src/core/card-symbols.js"></script>
     <script src="src/core/card-suggestions.js"></script>
+    <script src="src/core/deck-leaders.js"></script>
     <script src="src/core/deck-face.js"></script>
+    <script src="src/core/card-facts.js"></script>
+    <script src="src/core/deck-math.js"></script>
     <script src="src/core/card-text.js"></script>
     <script src="src/core/text-scan.js"></script>
     <script src="src/core/walker-scan.js"></script>
@@ -2112,6 +2195,7 @@
     <script src="src/print/images.js"></script>
     <script src="src/app/state.js"></script>
     <script src="src/app/reconnect.js"></script>
+    <script src="src/offline/limits.js"></script>
     <script src="src/app/answers.js"></script>
     <script src="src/app/network.js"></script>
     <script src="src/core/archidekt-deck.js"></script>
@@ -2154,14 +2238,19 @@
     <script src="src/ui/back-step.js"></script>
     <script src="src/ui/card-detail.js"></script>
     <script src="src/ui/deck-ghost.js"></script>
+    <script src="src/ui/deck-sorter.js"></script>
     <script src="src/ui/session-ui.js"></script>
+    <script src="src/offline/keep-pictures.js"></script>
     <script src="src/ui/workspace-ui.js"></script>
     <script src="src/ui/loads-runner.js"></script>
     <script src="src/offline/keep-site.js"></script>
     <script src="src/ui/field-list.js"></script>
     <script src="src/ui/collection-picker.js"></script>
     <script src="src/ui/workbench-ui.js"></script>
+    <script src="src/ui/card-views.js"></script>
+    <script src="src/ui/table-view.js"></script>
     <script src="src/ui/sheets-ui.js"></script>
+    <script src="src/ui/page-find.js"></script>
     <script src="src/ui/history-ui.js"></script>
     <script src="src/ui/pick-ui.js"></script>
     <script src="src/ui/ready-ui.js"></script>
@@ -2171,7 +2260,6 @@
     <script src="src/ui/precon-search-ui.js"></script>
     <script src="src/ui/import-ui.js"></script>
     <script src="src/ui/file-drop.js"></script>
-    <script src="src/offline/keep-pictures.js"></script>
     <script src="src/account/account-ui.js"></script>
     <script src="src/ui/play-door.js"></script>
     <script src="src/usage/usage.js"></script>

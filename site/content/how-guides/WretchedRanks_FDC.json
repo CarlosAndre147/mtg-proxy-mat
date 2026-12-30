@@ -1,0 +1,17 @@
+{
+  "id": "WretchedRanks_FDC",
+  "en": [
+    "A black Zombie deck that goes wide and then turns one creature into many. [[Ghoulcaller Gisa]] taps, for one black mana, to sacrifice another creature and make a 2/2 Zombie for each point of its power. Several cards here make Zombies bigger, so one can be worth four or five tokens.",
+    "Gisa costs five and was out by turn five in more than eight of ten simulated starts. Before her, play Zombies. [[Gravecrawler]] can be cast again from the graveyard while you control a Zombie, and [[Diregraf Colossus]] makes a tapped 2/2 Zombie for each Zombie spell you cast. Keep three lands and creatures that cost one to three.",
+    "[[Cemetery Reaper]], [[Lord of the Accursed]] and [[Death Baron]] each give your other Zombies +1/+1, [[Undead Warchief]] gives your Zombies +2/+1 and [[Liliana's Mastery]] another +1/+1. [[Undead Augur]] draws you a card and costs you 1 life whenever it or another Zombie of yours dies, and [[Vengeful Dead]] takes 1 life from each opponent whenever a Zombie dies.",
+    "[[Endless Ranks of the Dead]] makes Zombies at each of your upkeeps equal to half the number you control, rounded down, and [[Army of the Damned]] makes thirteen tapped Zombies. [[Gray Merchant of Asphodel]] takes life from each opponent equal to your devotion to black, the number of black mana symbols in the costs of your permanents.",
+    "[[Noxious Ghoul]] gives every creature that is not a Zombie -1/-1 each time a Zombie enters, and Gisa is a Human, so four Zombies entering in one turn kill her too. [[Mutilate]] shrinks your creatures too."
+  ],
+  "pt": [
+    "Um deck preto de Zumbis que enche a mesa e depois transforma uma criatura em várias. [[Ghoulcaller Gisa]] vira, por um mana preto, para sacrificar outra criatura e criar um Zumbi 2/2 para cada ponto de poder dela. Várias cartas daqui aumentam os Zumbis, então um deles pode valer quatro ou cinco fichas.",
+    "Gisa custa cinco e estava em campo até o turno cinco em mais de oito de cada dez começos simulados. Antes dela, baixe Zumbis. [[Gravecrawler]] pode ser conjurado de novo do cemitério enquanto você controlar um Zumbi, e [[Diregraf Colossus]] cria um Zumbi 2/2 virado a cada mágica de Zumbi que você conjura. Fique com três terrenos e criaturas que custem de um a três.",
+    "[[Cemetery Reaper]], [[Lord of the Accursed]] e [[Death Baron]] dão cada um +1/+1 aos seus outros Zumbis, [[Undead Warchief]] dá +2/+1 aos seus Zumbis e [[Liliana's Mastery]] mais +1/+1. [[Undead Augur]] compra uma carta para você e custa 1 de vida sempre que ele ou outro Zumbi seu morre, e [[Vengeful Dead]] tira 1 de vida de cada oponente sempre que um Zumbi morre.",
+    "[[Endless Ranks of the Dead]] cria em cada manutenção sua Zumbis iguais à metade dos que você controla, arredondada para baixo, e [[Army of the Damned]] cria treze Zumbis virados. [[Gray Merchant of Asphodel]] tira de cada oponente vida igual à sua devoção ao preto, que é o número de símbolos de mana preto nos custos das suas permanentes.",
+    "[[Noxious Ghoul]] dá -1/-1 a toda criatura que não é Zumbi cada vez que um Zumbi entra, e Gisa é Humana, então quatro Zumbis entrando no mesmo turno matam ela também. [[Mutilate]] encolhe as suas criaturas também."
+  ]
+}

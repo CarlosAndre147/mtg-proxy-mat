@@ -72,8 +72,9 @@ async function ownCards(path, body = null) {
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     return ProxyCore.slimScryfall(await resp.json());
   } catch {
+    Reconnect.doubt();
     // Without a connection it is not the route that is out.
-    if (navigator.onLine !== false) ownCardsOutUntil = Date.now() + 60000;
+    if (navigator.onLine !== false && !Reconnect.out) ownCardsOutUntil = Date.now() + 60000;
     return null;
   }
 }
@@ -182,10 +183,13 @@ async function fetchDirect(url, opts = undefined, tries = 4) {
     } catch (e) {
       lastError = e;
       refused = i >= 1; // failing twice in a row is no longer a blip
+      if (scryfall) Reconnect.doubtScans();
+      else Reconnect.doubt();
     }
     // Without a connection there is nothing to wait for; the page asks again
     // by itself when it comes back.
-    if (i >= 1 && navigator.onLine === false) break;
+    if (i >= 1 && (navigator.onLine === false || Reconnect.out === "net")) break;
+    if (scryfall && Reconnect.out === "scans") break;
     if (i === tries - 1) break;
     const pause = scryfall && refused;
     const wait = pause ? SCRYFALL_PAUSE : Math.min(30000, 1000 * 2 ** i);
@@ -219,7 +223,10 @@ async function fetchWhileTyping(url, signal, opts = undefined) {
   typingTurn = turn.catch(() => {});
   await turn;
   signal.throwIfAborted();
-  const resp = await fetch(url, { ...opts, signal });
+  const resp = await fetch(url, { ...opts, signal }).catch((error) => {
+    if (!signal.aborted) Reconnect.doubtScans();
+    throw error;
+  });
   if (resp.status === 429) scryfallPausedUntil = performance.now() + SCRYFALL_PAUSE;
   if (!resp.ok && resp.status !== 404) throw new Error(`HTTP ${resp.status}`);
   return resp;
@@ -257,7 +264,10 @@ function setStatus(text, frac = null, isError = false, again = null) {
     hideStatus();
     again();
   });
-  if (again && isLostText(text)) Reconnect.waits($("status-again"));
+  const needs = again ? needsOf(text) : "";
+  $("status-again").dataset.needs = needs;
+  if (needs) Reconnect.waits($("status-again"));
+  text = whileOut(text);
   const st = $("status-text");
   const line = importBatchLabel ? `${importBatchLabel} · ${text}` : text;
   st.textContent = line;
@@ -280,7 +290,8 @@ function setStatus(text, frac = null, isError = false, again = null) {
 
 // Text followed by the buttons that solve what it tells.
 function tellWith(node, text, actions = []) {
-  node.replaceChildren(text);
+  const needs = needsOf(text);
+  node.replaceChildren(whileOut(text));
   if (!text || !actions.length) return;
   const box = document.createElement("span");
   box.className = "error-actions";
@@ -290,19 +301,30 @@ function tellWith(node, text, actions = []) {
     b.textContent = t(key, params);
     b.addEventListener("click", run);
     box.append(b);
-    if (key === "main.tryAgain" && isLostText(text)) Reconnect.waits(b);
+    if (key !== "main.tryAgain" || !needs) continue;
+    b.dataset.needs = needs;
+    Reconnect.waits(b);
   }
   node.append(box);
 }
-// The messages that say the connection or a server failed.
-const isLostText = (text) =>
-  ["err.net", "workbench.scryfallBusy", "src.offline", "src.unavailable", "imp.linkDown"].some((key) => text === t(key));
+// The messages that say the connection or a server failed, and which one (offline/limits.js).
+const LOST = {
+  "err.net": "net",
+  "workbench.scryfallBusy": "scans",
+  "src.offline": "site",
+  "src.unavailable": "site",
+  "imp.linkDown": "site",
+};
+const needsOf = (text) => LOST[Object.keys(LOST).find((key) => text === t(key))] || "";
+// Once the header says what is out, a message about it says the same and no more.
+const whileOut = (text) =>
+  typeof Limits !== "undefined" && needsOf(text) && Limits.isOut(needsOf(text)) ? Limits.words() : text;
 // What went wrong, in words of the page: the browser's own messages are in
 // English and say nothing about what to do.
 function friendlyError(error) {
   const text = String(error?.message || error);
   if (error?.name === "QuotaExceededError") return t("imp.quota");
-  if (/failed to fetch|networkerror|load failed|timed? ?out/i.test(text))
+  if (Reconnect.NO_ANSWER.test(text) || /timed? ?out/i.test(text))
     return t("err.net");
   if (/^HTTP (429|5\d\d)$/.test(text)) return t("workbench.scryfallBusy");
   if (/invalid share link|missing share data/i.test(text)) return t("err.badLink");
@@ -347,6 +369,7 @@ async function fetchSource(url) {
   try {
     response = await answerTo(url, { signal: AbortSignal.timeout(30000) });
   } catch {
+    Reconnect.doubt();
     throw sourceError("offline", "src.offline");
   }
   if (response.ok) return response;

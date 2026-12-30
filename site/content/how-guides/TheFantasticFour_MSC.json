@@ -1,0 +1,17 @@
+{
+  "id": "TheFantasticFour_MSC",
+  "en": [
+    "This deck pays you for casting a noncreature spell before combat on your own turn. If you have, then at the beginning of combat [[Invisible Woman]] makes a 0/3 Wall with defender and reach, [[Mister Fantastic]] draws a card, [[Human Torch]] gains flying, double strike and haste until end of turn, and [[The Thing]] gets four +1/+1 counters. One spell is enough for all of them.",
+    "Invisible Woman costs three and was on the battlefield by turn three in a little over 60% of simulated starts. In about one start in six a spell was stuck in hand on turn four for lack of the right color. [[Farseek]] and [[Cultivate]] help with that and count as your noncreature spell.",
+    "The combat abilities don't care about a second spell, so when the hand is short, save one for the next turn. A spell with rebound does that by itself: you may cast it again for free in your next upkeep. [[Fantastic Elasticity]] and [[Into the Time Vortex]] have it.",
+    "When you attack, you may pay one mana of each of the four colors for Invisible Woman, and a target creature can't be blocked this turn and gets +1/+0 for each creature you control, Walls included. Human Torch asks for the same payment when he attacks, and then the combat damage he deals to one opponent is also dealt to the others.",
+    "Without a noncreature spell the team does little in combat. [[Cleansing Nova]] can destroy it, and [[Clever Concealment]] can phase it out in response to a sweeper."
+  ],
+  "pt": [
+    "Este deck recompensa você por conjurar uma mágica que não seja de criatura antes do combate, no seu próprio turno. Se você fez isso, no começo do combate [[Invisible Woman]] cria uma Barreira 0/3 com defensor e alcance, [[Mister Fantastic]] compra uma carta, [[Human Torch]] ganha voar, golpe duplo e ímpeto até o fim do turno, e [[The Thing]] recebe quatro marcadores +1/+1. Uma mágica basta para todos eles.",
+    "A Mulher Invisível custa três e estava em campo até o turno três em pouco mais de 60% dos começos simulados. Em cerca de um começo em cada seis uma mágica ficou presa na mão no turno quatro por falta da cor certa. [[Farseek]] e [[Cultivate]] ajudam nisso e contam como a sua mágica que não é de criatura.",
+    "As habilidades de combate não ligam para uma segunda mágica, então, com a mão curta, guarde uma para o turno seguinte. Uma mágica com rebound faz isso sozinha: você pode conjurá-la de novo de graça na sua próxima manutenção. [[Fantastic Elasticity]] e [[Into the Time Vortex]] têm rebound.",
+    "Quando você ataca, pode pagar um mana de cada uma das quatro cores pela Mulher Invisível, e uma criatura alvo não pode ser bloqueada neste turno e recebe +1/+0 para cada criatura que você controla, contando as Barreiras. O Tocha Humana pede o mesmo pagamento quando ataca, e aí o dano de combate que ele causa a um oponente também é causado aos outros.",
+    "Sem uma mágica que não seja de criatura, o time faz pouco no combate. [[Cleansing Nova]] pode destruí-lo, e [[Clever Concealment]] pode tirá-lo de fase em resposta a uma limpeza."
+  ]
+}

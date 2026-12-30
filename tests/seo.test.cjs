@@ -13,6 +13,8 @@ try {
   if (error.code !== "MODULE_NOT_FOUND") throw error;
 }
 const { SITE, INDEXNOW, LANGUAGES, TEXTS } = require("../site/config.cjs");
+const { MODES } = require("../src/core/precon-modes.js");
+const PRECON_MODES = require("../site/content/precon-modes.json");
 const { createApp } = require("../server/app.cjs");
 const { notifySearchEngines } = require("../server/indexnow.cjs");
 const options = { skip: !out && "build dependencies not installed" };
@@ -53,6 +55,9 @@ test("every address of the sitemap opens, points to itself and has its own title
   }
 });
 
+const modePaths = MODES.map((mode) => mode.path).filter((p) => p !== "/precons");
+const isMode = (url) => modePaths.some((p) => url.endsWith(p));
+
 test("each page names its versions in the other languages, and they name it back", options, () => {
   const file = (url) => {
     const p = url.slice(SITE.length);
@@ -62,18 +67,22 @@ test("each page names its versions in the other languages, and they name it back
     [...page(file(url)).matchAll(/hreflang="([^"]+)" href="(https[^"]+)"/g)].map((m) => m.slice(1).join(" "));
   for (const url of urls()) {
     const own = alternates(url);
-    assert.equal(own.length, Object.keys(LANGUAGES).length + 1, url);
+    // The modes of the precons come out in the languages that have their texts.
+    const languages = isMode(url) ? PRECON_MODES : LANGUAGES;
+    assert.equal(own.length, Object.keys(languages).length + 1, url);
     for (const other of own) assert.deepEqual(alternates(other.split(" ")[1]), own);
   }
 });
 
 test("links inside the pages lead somewhere", options, () => {
   const known = new Set(urls().map((u) => u.slice(SITE.length) || "/"));
-  for (const name of ["index", "pt", "guide", "pt/guide", "a4-or-a3", "pt/a4-or-a3", "about", "ja/about", "custom-cards", "pt/custom-cards", "ja/custom-cards", "decks", "ja/decks", "pt/precons", "precons", "pt/precons/theme/graveyard", "ru/precons/endless-punishment", "404", "es/404"])
+  for (const name of ["index", "pt", "guide", "pt/guide", "a4-or-a3", "pt/a4-or-a3", "about", "ja/about", "custom-cards", "pt/custom-cards", "ja/custom-cards", "decks", "ja/decks", "pt/precons", "precons", "ja/precons", "pt/precons/jumpstart", "precons/set-decks", "pt/precons/all", "pt/precons/deck", "pt/precons/theme/graveyard", "ru/precons/endless-punishment", "404", "es/404"])
     for (const [, href] of page(`${name}.html`).matchAll(/<a\b[^>]*\shref="(\/[^"#]*)/g))
       assert.ok(
         known.has(href) ||
           href.startsWith("/api/account/sign-in") ||
+          // Both open, and are not for search engines.
+          /\/precons\/(all|deck(\?id=[^"]+)?)$/.test(href) ||
           // A ready-made file, such as the test sheet, has to exist.
           (href.startsWith("/files/") && fs.existsSync(path.join(out, href))),
         `${name}: ${href}`,
@@ -111,7 +120,7 @@ test("the button of a precon names a file the app can open", options, () => {
   const files = new Set(
     JSON.parse(page("data/precons-index.json")).decks.map((d) => d.fileName),
   );
-  for (const url of urls().filter((u) => /\/precons\/(?!theme\/)/.test(u))) {
+  for (const url of urls().filter((u) => /\/precons\/(?!theme\/)/.test(u) && !isMode(u))) {
     const html = page(`${url.slice(SITE.length + 1)}.html`);
     assert.ok(files.has(decodeURIComponent(html.match(/#precon=([^"]+)"/)[1])), url);
   }
@@ -272,13 +281,89 @@ test("every page carries the privacy notice, and each language has its privacy p
 
 test("every card of a list says its cost, value and colors, and the views have texts", options, () => {
   const html = page("pt/precons/endless-punishment.html");
-  assert.match(html, /<li data-v="2" data-colors="b"><button[^>]*><span class="card-name">Blood Artist<\/span><span class="cost" aria-hidden="true"><i>1<\/i><i data-c="b"><\/i><\/span></);
+  assert.match(html, /<li data-v="2" data-colors="b" data-cost="\{1\}\{B\}"><button[^>]*><span class="card-name">Blood Artist<\/span><span class="cost" aria-hidden="true"><i>1<\/i><i data-c="b"><\/i><\/span></);
   assert.match(html, /<li data-v="0"><button[^>]*><b>8<\/b> <span class="card-name">Mountain</);
   for (const lang of Object.keys(LANGUAGES)) {
-    const controls = page(`${lang === "en" ? "" : lang + "/"}precons/endless-punishment.html`).match(
-      /<form class="list-controls"[\s\S]*?<\/form>/,
-    )[0];
-    assert.equal(controls.match(/data-view=/g).length, 3);
-    assert.doesNotMatch(controls, /undefined|list\./, lang);
+    const at = lang === "en" ? "" : lang + "/";
+    for (const name of ["precons/endless-punishment", "precons/deck", "decks"]) {
+      const room = page(`${at}${name}.html`).match(/<section[^>]* id="room"[\s\S]*?<\/section>/)[0];
+      assert.equal(room.match(/<(?!section)[^>]* data-view=/g).length, 4, `${lang} ${name}`);
+      assert.doesNotMatch(room, />undefined<|"undefined"|list\./, lang);
+    }
   }
+});
+
+test("every precon of a mode is in its list and opens, whatever its page", options, async () => {
+  const files = JSON.parse(page("data/precons-index.json")).decks.map((d) => d.fileName),
+    catalogue = JSON.parse(page("data/precon-list.json"));
+  assert.deepEqual(Object.keys(catalogue), MODES.map((mode) => mode.key));
+  let decks = 0;
+  for (const { key, path: address } of MODES) {
+    const html = page(`${address.slice(1)}.html`);
+    decks += catalogue[key].length;
+    for (const [to, name] of catalogue[key]) {
+      assert.ok(html.includes(`href="/precons/${to}"`), `${key}: ${name}`);
+      if (to.startsWith("deck?id=")) assert.ok(files.includes(decodeURIComponent(to.slice(8))), to);
+    }
+    // One address for each mode, in the page as it comes, and the one of the page marked.
+    for (const mode of MODES) assert.ok(html.includes(`href="${mode.path}" data-mode="${mode.key}"`), key);
+    assert.match(html, new RegExp(`data-mode="${key}" aria-current="page"`));
+  }
+  assert.match(page("precons.html"), new RegExp(`data-mode="all"[^>]*>.*?<small>${decks.toLocaleString("en-US")}</small>`));
+  for (const name of ["precons/all", "precons/deck"]) assert.match(page(`${name}.html`), /noindex/);
+  // What the page of a deck without its own reads.
+  const { page: about } = JSON.parse(page("data/precons/AboveTheClouds2_JMP.json"));
+  assert.equal(about.name, "Above the Clouds");
+  assert.equal(about.versions[about.version].id, "AboveTheClouds2_JMP");
+  assert.equal(about.others.length, 12);
+  assert.equal(new Set(about.others.map(([file]) => file)).size, 12);
+  assert.equal(JSON.parse(page("data/precons/EndlessPunishment_DSC.json")).page.slug, "endless-punishment");
+});
+
+test("a precon page says in each language what people type to print it", options, () => {
+  // The word for the deck and the one for printing it.
+  const words = {
+    en: ["precon", /Print/], pt: ["precon", /Imprimir/], es: ["precon", /Imprimir/], de: ["Precon", /drucken/],
+    fr: ["précon", /Imprimer/], it: ["precon", /Stampare/], ru: ["прекон", /Распечатать/], ja: [null, /印刷/],
+  };
+  const slugs = urls()
+    .flatMap((u) => u.match(new RegExp(`^${SITE}/precons/([^/]+)$`))?.[1] || [])
+    // The lists of the other modes are beside the decks.
+    .filter((slug) => !MODES.some((mode) => mode.path === `/precons/${slug}`));
+  assert.ok(slugs.length > 150);
+  for (const [lang, [noun, print]] of Object.entries(words))
+    for (const slug of slugs) {
+      const html = page(`${lang === "en" ? "" : `${lang}/`}precons/${slug}.html`),
+        title = html.match(/<title>([^<]+)</)[1],
+        description = html.match(/<meta name="description" content="([^"]+)"/)[1],
+        name = html.match(/<h1>([^<]+)</)[1];
+      assert.ok(title.includes(name), `${lang} ${slug}: ${title}`);
+      assert.match(title, print, `${lang} ${slug}: ${title}`);
+      if (noun) assert.ok(title.includes(noun), `${lang} ${slug}: ${title}`);
+      assert.ok(description.includes(name) && description.includes("PDF"), `${lang} ${slug}: ${description}`);
+      // What the deck is comes under its name, and the button that prints it follows.
+      assert.match(html, /<\/h1>\n<p class="deck-from deck-line">[^<]*(precon|Precon|Précon|Прекон|構築済みデッキ)/, `${lang} ${slug}`);
+      assert.match(html, /<a class="action" href="[^"]*#precon=/, `${lang} ${slug}`);
+      assert.doesNotMatch(html, /\{(name|from|total|commanders|card)\}/, `${lang} ${slug}`);
+    }
+});
+
+test("the texts of a precon with two commanders, and of a name too long for its title", options, () => {
+  const read = (name) => {
+    const html = page(`${name}.html`);
+    return {
+      html,
+      title: html.match(/<title>([^<]+)</)[1],
+      description: html.match(/<meta name="description" content="([^"]+)"/)[1],
+    };
+  };
+  const two = read("pt/precons/timey-wimey");
+  assert.match(two.title, /^Imprimir o precon Timey-Wimey .*em proxy/);
+  assert.match(two.description, /Doctor Who, 2023.*The Tenth Doctor e Rose Tyler/);
+  assert.match(two.html, /alt="Rose Tyler, comandante do precon Timey-Wimey"/);
+  assert.match(two.html, /data-name="Rose Tyler"/);
+  assert.match(two.html, /<h2 class="list-title">Lista do precon Timey-Wimey<\/h2>/);
+  const long = read("precons/angels-theyre-just-like-us-but-cooler-and-with-wings");
+  assert.match(long.title, /^Print the Angels: .* precon$/);
+  assert.match(page("precons/timey-wimey.md"), /^# Timey-Wimey precon decklist\n[\s\S]*\]\(https:[^)]*\/#precon=TimeyWimey_WHO\)/);
 });

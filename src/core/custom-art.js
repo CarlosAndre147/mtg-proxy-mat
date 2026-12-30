@@ -345,6 +345,8 @@
     if (written && from.lettering === "standard") words.lettering = "standard";
     // The small plate with the original name comes with a new one, unless it was turned off.
     if (name && from.plate === false) words.plate = false;
+    // The rules text takes the new name, unless it was asked to stay as printed.
+    if (name && from.asPrinted === true && words.text === undefined) words.asPrinted = true;
     const stats = typeof from.stats === "string" && statsLine(from.stats);
     if (stats) {
       words.stats = stats;
