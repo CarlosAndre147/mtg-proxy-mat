@@ -138,6 +138,17 @@ async function keepVersion({ isArriving = false } = {}) {
   );
 }
 
+// What the page used before this file could see it asked for: on a first visit somebody may
+// be playing by the time the worker is here.
+const keepUsed = async (paths) => {
+  const files = await caches.open(FILES),
+    known = new Set(BUILD.used);
+  await each(
+    paths.map((path) => path.slice(1)).filter((name) => known.has(name)),
+    (name) => keepFile(files, name).catch(() => {}),
+  );
+};
+
 // The whole versions there are, the newest first.
 async function versions() {
   const found = [];
@@ -386,6 +397,7 @@ addEventListener("message", (event) => {
   if (event.data?.type === "settle")
     event.waitUntil(
       alone(() => keepVersion())
+        .then(() => keepUsed(event.data.used || []))
         .then(() => alone(tidy))
         .then(followVisited)
         .catch(() => {}),
