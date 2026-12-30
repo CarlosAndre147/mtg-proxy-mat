@@ -23,19 +23,21 @@ window.PlayCardMenu = (() => {
         to !== zone && !(to === "battlefield" && (theirs || zone === "hand" || zone === "command" || zone === "stack")),
     ).map(([to, key]) => ({
       text: PlayWords.zone(to),
+      to,
       key: keyOf(key),
       act: () => M.send(id, to),
     }));
     rows.push(
-      { text: t("play.toTop"), key: keyOf("Y"), act: () => M.send(id, "library", "top") },
-      { text: t("play.toBottom"), key: keyOf("Z"), act: () => M.send(id, "library", "bottom") },
+      { text: t("play.toTop"), to: "top", key: keyOf("Y"), act: () => M.send(id, "library", "top") },
+      { text: t("play.toBottom"), to: "bottom", key: keyOf("Z"), act: () => M.send(id, "library", "bottom") },
       {
         text: t("play.shuffleIn"),
+        to: "shuffle",
         act: () => PlayUI.act({ type: "move", ids: PlayGroup.of(id), zone: "library", tuck: true }),
       },
     );
     if (now().cards[id].commander && zone !== "command")
-      rows.push({ text: PlayWords.zone("command"), act: () => M.send(id, "command") });
+      rows.push({ text: PlayWords.zone("command"), to: "command", act: () => M.send(id, "command") });
     return [{ rule: true }, { title: t("play.moveTo"), pairs: true }, ...rows];
   }
   // Of several cards, the number they have or the least and the most of them.
@@ -87,11 +89,11 @@ window.PlayCardMenu = (() => {
           }),
       },
       goes("more", t("play.more")),
+      ...ways(id, "battlefield"),
       { rule: true },
       ...counters(id),
       goes("kinds", t("play.otherCounter")),
       ...(sized(ids) ? [{ rule: true }, ...size(id), goes("gives", t("play.give"))] : []),
-      ...ways(id, "battlefield"),
     ];
   }
   /* Power and toughness as they are to be seen, or a sum such as +3, which is what several
@@ -142,8 +144,8 @@ window.PlayCardMenu = (() => {
   const turnOnly = () => ({ on: brief, text: t("play.brief"), change: (on) => (brief = on) });
   let page = null, // what the menu shows in the place of the rest
     brief = true; // whether what is written is only for this turn
-  const back = () => ({ text: t("play.back"), stay: true, act: () => (page = null) });
-  const goes = (name, text) => ({ text, stay: true, act: () => (page = name) });
+  const back = () => ({ text: t("play.back"), page: "back", stay: true, act: () => (page = null) });
+  const goes = (name, text) => ({ text, page: "on", stay: true, act: () => (page = name) });
 
   // The abilities it was given, by a card or by a word of who plays.
   function gives(id) {
@@ -242,16 +244,17 @@ window.PlayCardMenu = (() => {
     const flip = zone !== "library" && now().cards[id] && PlayGame.defOf(now(), now().cards[id]).faces.length > 1;
     const { companion } = now().cards[id];
     const first = {
-      sideboard: companion && { text: t("play.join"), key: "Enter", act: () => M.join(id) },
-      hand: { text: t("play.play"), key: "Enter", act: () => M.play(id) },
-      command: { text: t("play.cast"), key: "Enter", act: () => M.play(id) },
-      stack: { text: t("play.resolve"), key: "Enter", act: () => M.resolve(id) },
+      sideboard: companion && { main: true, text: t("play.join"), key: "Enter", act: () => M.join(id) },
+      hand: { main: true, text: t("play.play"), key: "Enter", act: () => M.play(id) },
+      command: { main: true, text: t("play.cast"), key: "Enter", act: () => M.play(id) },
+      stack: { main: true, text: t("play.resolve"), key: "Enter", act: () => M.resolve(id) },
     }[zone];
     return [
       first,
       zone === "hand" &&
         PlayCards.isSpell(M.faceOf(id).type) && {
           text: PlayWords.zone("battlefield"),
+          to: "battlefield",
           key: "B",
           act: () => M.send(id, "battlefield"),
         },

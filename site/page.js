@@ -136,6 +136,10 @@ addEventListener("pagehide", () => {
 
   // The precon list. The filters stay in the address, to survive going back from a
   // deck, changing theme or mode, or sharing the link.
+  // How tall the kinds of precon are, which stay over the list (site/pages.css).
+  const kinds = document.querySelector(".modes");
+  if (kinds)
+    new ResizeObserver(() => document.documentElement.style.setProperty("--modes", kinds.offsetHeight + "px")).observe(kinds);
   const form = document.getElementById("precon-form");
   if (!form) return;
   const BATCH = Number(form.dataset.batch) || 24,

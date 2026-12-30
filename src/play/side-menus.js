@@ -31,7 +31,7 @@ window.PlaySideMenus = (() => {
     if (ids.length) PlayPiles.look(ids.length, found ? ids.at(-1) : null);
   }
   const kinds = () => [
-    { text: t("play.back"), stay: true, act: () => (until = false) },
+    { text: t("play.back"), page: "back", stay: true, act: () => (until = false) },
     { rule: true },
     { title: t("play.until") },
     ...Object.entries(KINDS).map(([kind, fits]) => ({ text: t("play.until." + kind), act: () => find(fits) })),
@@ -69,7 +69,7 @@ window.PlaySideMenus = (() => {
         { text: plural("play.lookN", n(), { n: n() }), act: () => PlayPiles.look(n()) },
         { text: plural("play.millN", n(), { n: n() }), act: () => act({ type: "mill", n: n() }) },
         { text: plural("play.exileN", n(), { n: n() }), act: () => act({ type: "mill", n: n(), zone: "exile" }) },
-        { text: t("play.until"), stay: true, act: () => (until = true) },
+        { text: t("play.until"), page: "on", stay: true, act: () => (until = true) },
       ],
     });
   }
