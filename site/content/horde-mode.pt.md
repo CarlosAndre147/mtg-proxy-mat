@@ -10,6 +10,8 @@ Quem escolhe os bloqueios é você. Antes de o dano acontecer, a mesa já mostra
 
 A horda não tem pontos de vida e nunca bloqueia. Cada ponto de dano que você causa nela põe uma carta do grimório dela no cemitério. Quando o grimório acaba e não sobra nenhuma criatura, você vence.
 
+As cartas da horda mudam de uma partida para outra. Pode vir uma cheia de gigantes, ou de zumbis que voam ou que voltam do cemitério, e você só descobre quando ela começa a virar as cartas.
+
 ## O que o site faz por você
 
 Ele embaralha e joga o deck da horda, aplica o que as cartas dela dizem e faz a conta do combate. Quando uma delas manda você sacrificar uma criatura ou descartar uma carta, quem escolhe qual é você.

@@ -19,8 +19,7 @@ test("the build keeps every script of index.html, hashed and deferred", options,
   const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
   const tags = [...html.matchAll(/<script\b[^>]*\bsrc=[^>]*>/g)].map((m) => m[0]);
   assert.ok(tags.length);
-  for (const tag of tags)
-    assert.match(tag, /^<script defer src="[^"]+\.[0-9a-f]{10}\.js">$/);
+  for (const tag of tags) assert.match(tag, /^<script defer src="[^"]+\.[0-9a-f]{10}\.js">$/);
   for (const [, name] of html.matchAll(/(?:src|href)="([^":]+\.(?:js|css))"/g)) {
     const data = fs.readFileSync(path.join(out, name));
     assert.deepEqual(gunzipSync(fs.readFileSync(path.join(out, `${name}.gz`))), data);
@@ -29,11 +28,8 @@ test("the build keeps every script of index.html, hashed and deferred", options,
   assert.ok(fs.existsSync(path.join(out, "data/precons-signatures.json")));
   assert.ok(fs.existsSync(path.join(out, "data/precons-index.json")));
   // Identifiers survive: the worker and the globals depend on them.
-  const code = tags
-    .map((tag) => fs.readFileSync(path.join(out, tag.match(/src="([^"]+)"/)[1])))
-    .join("\n");
-  for (const name of ["ProxyCore", "PreconIndex", "loadDecklist", "SessionUI"])
-    assert.ok(code.includes(name), name);
+  const code = tags.map((tag) => fs.readFileSync(path.join(out, tag.match(/src="([^"]+)"/)[1]))).join("\n");
+  for (const name of ["ProxyCore", "PreconIndex", "loadDecklist", "SessionUI"]) assert.ok(code.includes(name), name);
 });
 
 test("the game is two files of its own that the table does not load", options, () => {
@@ -71,7 +67,7 @@ test("each way of playing comes only when somebody asks for it", options, () => 
   assert.ok(!/play-(?:modes|horde|race)\.[0-9a-f]/.test(outside) && !outside.includes("img/modes/"));
   for (const [, name] of outside.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))"/g))
     for (const mark of [...Object.values(marks), "img/modes/"]) assert.ok(!read(name).includes(mark), `${mark} in ${name}`);
-  assert.equal(JSON.parse(read("data/horde-zombies.json")).length, 33);
+  assert.equal(JSON.parse(read("data/horde-zombies.json")).length, 188);
 });
 
 test("the ghost comes only when somebody turns it on", options, () => {
@@ -133,6 +129,9 @@ test("the test sheet comes ready in each paper, the same in every build", option
     const text = data.toString("latin1");
     assert.match(text, /\/PrintScaling \/None/, "it prints at the same scale as the decks");
     const [, w, h] = /MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(text);
-    assert.deepEqual([w, h].map((v) => Math.round(v)), box.split(" ").map((v) => Math.round(v)));
+    assert.deepEqual(
+      [w, h].map((v) => Math.round(v)),
+      box.split(" ").map((v) => Math.round(v)),
+    );
   }
 });

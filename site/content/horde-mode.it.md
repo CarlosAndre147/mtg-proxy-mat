@@ -10,6 +10,8 @@ I blocchi li scegli tu. Prima che venga inflitto il danno, il tavolo mostra già
 
 L'orda non ha punti vita e non blocca mai. Per ogni danno che le infliggi, una carta del suo grimorio finisce nel cimitero. Quando il grimorio è vuoto e non le resta nessuna creatura, hai vinto.
 
+L'orda non è sempre la stessa. Può essere piena di giganti, oppure di zombie che volano o che tornano dal cimitero, e lo scopri solo quando comincia a rivelare le carte.
+
 ## Che cosa fa il sito per te
 
 Mescola e gioca il mazzo dell'orda, applica quello che dicono le sue carte e fa i conti del combattimento. Se una di queste ti fa sacrificare una creatura o scartare una carta, scegli tu quale.

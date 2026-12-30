@@ -88,6 +88,16 @@
     min-height: 44px;
   }
 }
+.play-menu .has-sign {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.play-menu .has-sign .play-sign {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
 /* A number between its two buttons. */
 .play-steps {
   display: grid;

@@ -10,6 +10,8 @@ You choose the blocks. Before the damage happens, the table already shows which 
 
 The horde has no life total and never blocks. Each point of damage you deal to it puts one card from its library into its graveyard. When the library is empty and no creature of its own is left, you win.
 
+The horde isn't the same every time. One game it's mostly giants, another it's zombies that fly or keep coming back from the graveyard, and you only find out once the cards start turning over.
+
 ## What the site does for you
 
 It shuffles and plays the horde's deck, applies what its cards say and does the combat math. When one of them makes you sacrifice a creature or discard a card, you pick which.

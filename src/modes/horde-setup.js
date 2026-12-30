@@ -28,7 +28,6 @@ window.PlayHordeSetup = (() => {
   // What puts it at the table, against a deck with these lines.
   async function sit({ level }, lines) {
     const deck = await ready();
-    PlayImages.ahead(Object.values(deck.defs));
     return { type: "horde", do: "sit", deck, set: PlayPlan.levelsFor(lines)[level] };
   }
   return { sit };
