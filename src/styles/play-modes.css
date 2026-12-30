@@ -182,8 +182,10 @@
   left: calc(var(--sign) * 0.12);
   display: grid;
   place-items: center;
+  box-sizing: border-box;
   width: var(--sign);
   height: var(--sign);
+  padding-top: calc(var(--sign) * 0.09); /* the sign stands above the middle of its line */
   border-radius: calc(2px / var(--s, 1));
   background: #14110a;
   color: #f4f2e6;
@@ -299,6 +301,7 @@
 }
 .mz-lost {
   z-index: 1401;
+  text-indent: -0.03em; /* the sign has more air before it than the digit has after */
   background: #a52a15;
   color: #fff;
   box-shadow: 0 0 0 1px #14110a;
@@ -516,7 +519,7 @@
   margin-top: 10px;
 }
 .play .mz-result-buttons button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 4px 14px;
 }
 .play .mz-result-buttons button:not(.primary) {

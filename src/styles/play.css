@@ -173,6 +173,12 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
+@supports (text-box: trim-both cap alphabetic) {
+  #play-life-now b {
+    display: block;
+    text-box: trim-both cap alphabetic;
+  }
+}
 
 /* What the last clicks gave or took, for a moment. */
 .play-life-by {

@@ -196,7 +196,7 @@
   pointer-events: none;
 }
 .play-chip {
-  --tall: 1.49em;
+  --tall: calc(19px / var(--s, 1));
   display: block;
   width: max-content;
   max-width: 92%;
@@ -229,8 +229,18 @@
   position: absolute;
   right: calc(-4px / var(--s, 1));
   bottom: calc(-5px / var(--s, 1));
+  --tall: calc(20px / var(--s, 1));
   margin: 0;
-  font-size: 1.08em;
+  font-size: calc(14px / var(--s, 1));
+}
+/* The bar between the two goes lower than the digits. It is what both of them weigh together
+ * that is in the middle. */
+@supports (text-box: trim-both cap alphabetic) {
+  .play-chip.is-corner {
+    --lift: calc(0.7px / var(--s, 1));
+    padding-top: calc((var(--tall) - 1cap) / 2 - var(--lift));
+    padding-bottom: calc((var(--tall) - 1cap) / 2 + var(--lift));
+  }
 }
 /* On a card that is tapped they are read as on the others. The corner of its numbers is
  * then the lower left one. */
