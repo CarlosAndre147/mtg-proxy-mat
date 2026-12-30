@@ -286,6 +286,11 @@
   background: #a52a15;
   color: #fff;
 }
+.play .gh-attack[data-how="lying"] .gh-much {
+  min-width: 48px;
+  padding: 0 7px 0 4px;
+  gap: 3px;
+}
 .gh-much::before {
   content: "";
   position: absolute;

@@ -488,3 +488,17 @@ test("the answer lies off its target, inside the table", () => {
   const small = Place.find({ area: { x: 5, y: 5, w: 60, h: 60 }, w: 104, h: 145, near: { x: 0, y: 0, w: 60, h: 60 } });
   assert.deepEqual(small, { x: 5, y: 5 });
 });
+
+test("the number of an attack goes near the life, and over no card", () => {
+  const area = { x: 6, y: 6, w: 378, h: 600 },
+    want = { x: 40, y: 52 },
+    size = { w: 150, h: 44 },
+    row = [0, 1, 2, 3].map((i) => ({ x: 20 + i * 88, y: 60, w: 74, h: 103 })),
+    free = Place.aside({ area, want, ...size });
+  assert.deepEqual([free.x, free.y, free.clear], [40, 52, true], "where it is wanted, with nothing there");
+  const at = Place.aside({ area, want, ...size, others: row });
+  assert.ok(at.clear && row.every((box) => !Place.shared(box, { ...at, ...size })));
+  assert.ok(at.y < 200, "and no farther than it has to be");
+  const full = Place.aside({ area: { x: 0, y: 0, w: 100, h: 60 }, want, ...size, others: [{ x: 0, y: 0, w: 100, h: 60 }] });
+  assert.deepEqual([full.x, full.y, full.clear], [0, 16, false], "there is always one");
+});

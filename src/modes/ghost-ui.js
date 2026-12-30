@@ -48,7 +48,8 @@
     spot = null, // where it lies, kept while nothing asks it to move
     striking = null, // the answer that lands with the blow
     told = "",
-    attacks = null; // the attack that is on the table
+    attacks = null, // the attack that is on the table
+    beside = null; // and where its number is
 
   const game = () => PlayUI.game,
     here = () => PlayUI.isOpen() && !!game().ghost && !PlayPlan.isOver(game()),
@@ -401,7 +402,7 @@
     const each = asks().findLast((one) => one.kind === "attack");
     if (!each) {
       attack.hidden = true;
-      attacks = null;
+      attacks = beside = null;
       return;
     }
     const n = byOf(each),
@@ -429,17 +430,14 @@
     // Over the life at the foot of a wide table, under it in the bar, beside it in a column.
     let x = life.x + (life.w - w) / 2,
       y = life.y - h - 6;
-    if (how === "upright") {
-      y = life.y + life.h + 6;
-      const row = root.querySelector("[data-under-bar]");
-      if (row?.offsetWidth) y = Math.max(y, row.getBoundingClientRect().bottom + 6);
-    }
+    if (how === "upright") y = life.y + life.h + 6;
     if (how === "lying") {
       x = life.x + life.w + 8;
       y = life.y + (life.h - h) / 2;
     }
-    attack.style.left = Math.round(Math.max(6, x)) + "px";
-    attack.style.top = Math.round(Math.max(6, y)) + "px";
+    const { x: left, y: top } = stand(each, { x, y }, w, h);
+    attack.style.left = Math.round(left) + "px";
+    attack.style.top = Math.round(top) + "px";
     if (came) {
       say.textContent = `${t("ghost.attack", { n })}.`;
       if (calm()) appear(attack);
@@ -449,6 +447,32 @@
           easing: S,
         });
     }
+  }
+  // As near to that as there is a place with no card and no button under it. It stays there
+  // until something comes to lie under it.
+  function stand({ id }, want, w, h) {
+    const sizes = [id, innerWidth, innerHeight, w, h, want.x, want.y].map((n) => (n.toFixed ? Math.round(n) : n)).join(),
+      boxesOf = (what) => [...root.querySelectorAll(what)].filter((el) => el.checkVisibility()).map(boxOf),
+      others = boxesOf(".mz-card, [data-keep-clear], [data-under-bar], .play-bar, .play-life, .play-turns, .play-tools, .play-log");
+    for (const [key, { place }] of T.items)
+      if (place && ["battlefield", "stack", "hand"].includes(T.zoneOf(key))) others.push(P.around(place));
+    if (front) {
+      others.push(P.around(cards.get(front).place));
+      others.push({ x: slip.offsetLeft, y: slip.offsetTop, w: slip.offsetWidth, h: slip.offsetHeight });
+    }
+    if (beside?.sizes !== sizes || others.some((box) => P.shared(box, { ...beside, w, h })))
+      beside = {
+        sizes,
+        ...P.aside({
+          area: { x: 6, y: 6, w: innerWidth - 12, h: innerHeight - 12 },
+          w,
+          h,
+          want,
+          others,
+          light: boxesOf(".play-place, .mz-spot, .mz-name"),
+        }),
+      };
+    return beside;
   }
   function parry(by) {
     const each = find(attacks);

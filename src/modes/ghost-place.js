@@ -57,6 +57,38 @@
     return { x: best.x, y: best.y };
   }
 
+  /* A place for something small of w by h that is in the way of nothing: `want`, or the
+   * nearest one with nothing under it. `others` are not to be covered, and `light` only when
+   * there is no other way. */
+  function aside({ area, w, h, want, others = [], light = [] }) {
+    const STEP = 6,
+      across = Math.max(0, area.w - w),
+      down = Math.max(0, area.h - h),
+      inside = ({ x, y }) => ({
+        x: Math.min(area.x + across, Math.max(area.x, x)),
+        y: Math.min(area.y + down, Math.max(area.y, y)),
+        w,
+        h,
+      }),
+      near = others.map((box) => grown(box, 4)),
+      over = (box, list) => list.reduce((sum, one) => sum + shared(box, one), 0) / (w * h),
+      far = Math.hypot(area.w, area.h),
+      costOf = (box) =>
+        over(box, near) * 12 + over(box, light) * 2 + (Math.hypot(box.x - want.x, box.y - want.y) / far) * 3;
+    let best = inside(want),
+      cost = costOf(best);
+    for (let i = 0; i <= Math.ceil(across / STEP); i++)
+      for (let j = 0; j <= Math.ceil(down / STEP); j++) {
+        const box = inside({ x: area.x + i * STEP, y: area.y + j * STEP }),
+          own = (Math.hypot(box.x - want.x, box.y - want.y) / far) * 3;
+        // The way alone is already too much.
+        if (own >= cost) continue;
+        const all = costOf(box);
+        if (all < cost - 1e-6) [best, cost] = [box, all];
+      }
+    return { x: best.x, y: best.y, clear: !over(best, others) };
+  }
+
   // Where the line from the middle of the answer ends: a little inside the edge of the target.
   // Nothing when they are already side by side.
   function trace(from, to) {
@@ -79,5 +111,5 @@
       gap = Math.max(10, apart(around(from), around(to)) + 6);
     return { x: (dx / far) * gap, y: (dy / far) * gap };
   }
-  return { find, trace, reach, around, shared, whole };
+  return { find, aside, trace, reach, around, shared, whole };
 });
