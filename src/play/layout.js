@@ -60,7 +60,8 @@
       const face = Game.faceOf(game, card),
         row = card.row ?? (card.down ? 0 : Cards.rowOf(face.type)),
         alike = (card.token || row === 2) && isPlain(card) && !hosts.has(id);
-      const key = alike && [row, card.copy || card.def, card.side, card.down].join();
+      // The ones that just came lie apart until they are as the others.
+      const key = alike && [row, card.copy || card.def, card.side, card.down, Game.sick(game, id)].join();
       if (key && known.has(key)) known.get(key).push(id);
       else {
         const pile = [id];
@@ -201,6 +202,8 @@
                 // place reaches the next.
                 z: over + (card.tapped ? 0 : 25) + Math.min(at, 24),
                 ...(pile.length > 4 && { n: at === pile.length - 1 ? pile.length : 0 }),
+                // What is told of all of them is written on the one that is seen whole.
+                ...(pile.slice(at + 1).some((other) => !game.cards[other].tapped) && { under: true }),
               });
             });
             where.push({ lane, y, x: left, w: w + step * (pile.length - 1), pile });

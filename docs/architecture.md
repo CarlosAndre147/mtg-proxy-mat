@@ -82,6 +82,8 @@ The bundle of the notice is inline and comes right after the header, so the slip
 
 `src/play/game.js` is the game with no page. Every action is a function from one state to the next, and the luck comes from a seed, so a saved game is its first state and the list of actions (`record.js`). `layout.js` says where each card goes, and `table.js` moves it there with `translate`, `rotate` and `scale` only.
 
+Each card keeps the turn in which it came under the control of who has it (`came`), and `sick` in `game.js` tells from it who has summoning sickness: a creature that came this turn and has no haste that the table knows of. The sign on the card is all it does. Whoever is sent to attack alone goes, and only sending everybody leaves the sick ones behind.
+
 ### The horde
 
 A zombie deck that plays itself. Its files are in a template of their own, `play-horde`, brought when somebody opens the menu of who to play against, or by a saved game that has one. `src/play/modes.js` has the few doors through which the table asks it anything.

@@ -13,10 +13,11 @@
     node ? require("./random.js") : root.PlayRandom,
     node ? require("./cards.js") : root.PlayCards,
     node ? require("./formats.js") : root.PlayFormats,
+    node ? require("./keywords.js") : root.PlayKeywords,
   );
   if (node) module.exports = api;
   else root.PlayGame = api;
-})(globalThis, function (Random, Cards, Formats) {
+})(globalThis, function (Random, Cards, Formats, Keywords) {
   "use strict";
   const ZONES = ["library", "hand", "battlefield", "graveyard", "exile", "command", "stack", "sideboard"],
     PHASES = ["upkeep", "draw", "main", "combat", "second", "end"],
@@ -54,6 +55,7 @@
     row: null,
     at: null, // where it was dropped, in parts of the battlefield
     copy: null,
+    came: null, // the turn in which it came under the control of who has it
   });
   // What stays with a card when it leaves the battlefield.
   const KEPT = ["id", "def", "seat", "token", "commander", "companion"];
@@ -120,6 +122,25 @@
     };
     return [sum(p, 0), sum(t, 1)];
   }
+  // One bestowed, or an equipment that was a creature, is none while it hangs from another. A
+  // land that somebody gave a size to is one.
+  function isCreature(game, card) {
+    const face = faceOf(game, card);
+    return !card.on && (card.down || Cards.has(face.type, "Creature") || (!!card.pt && face.power == null));
+  }
+  /* Summoning sickness, rule 302.6: it has not been with the person since their turn began. The
+   * turns are counted by the person's, so one that came this turn stays so in the turn of the
+   * other side too. It is only told and never forbids: something that is not here may give it
+   * haste. A game saved before this was written down has nobody sick. */
+  function sick(game, id) {
+    const card = game.cards[id];
+    return (
+      card.came === game.turn &&
+      isCreature(game, card) &&
+      game.seats[0].zones.battlefield.includes(id) &&
+      !Keywords.on(game, id, { faceOf }).has("haste")
+    );
+  }
   const owedOf = (seat, options) =>
     Math.min(seat.zones.hand.length, Math.max(0, seat.mulligans - (options.freeMulligan ? 1 : 0)));
   // The cards from the top until one that fits, which comes last. All of them if none does.
@@ -164,6 +185,7 @@
       for (const key of Object.keys(card)) if (!KEPT.includes(key)) card[key] = fresh[key];
     }
     if (zone === "battlefield") {
+      if (from.zone !== "battlefield" || from.seat !== to) card.came = it.next.turn;
       if (from.zone !== "battlefield") {
         Object.assign(card, { down, tapped });
         if (!down) card.counters = { ...Cards.startsWith(faceOf(it.next, card)) };
@@ -492,7 +514,7 @@
           kind = from ? from.copy || from.def : key;
         if (!it.next.defs[kind]) continue;
         const id = "t" + ++it.next.last,
-          card = Object.assign(blank(id, kind, it.next.active), { token: true, tapped, row });
+          card = Object.assign(blank(id, kind, it.next.active), { token: true, tapped, row, came: it.next.turn });
         if (from) card.side = from.side;
         it.next.cards[id] = card;
         card.counters = { ...Cards.startsWith(faceOf(it.next, card)) };
@@ -621,6 +643,7 @@
     defOf,
     faceOf,
     strengthOf,
+    sick,
     attachedTo,
     owedOf,
     untilFound,
