@@ -332,8 +332,8 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
         ),
       },
       play: {
-        css: hashed("play-pages.css", small("css", ["site/play.css"])),
-        js: hashed("play-pages.js", small("js", ["src/core/core.js", "src/core/import-detect.js", "site/play.js"])),
+        css: hashed("start-play.css", small("css", ["site/play.css"])),
+        js: hashed("start-play.js", small("js", ["src/core/core.js", "src/core/import-detect.js", "site/play.js"])),
       },
       stats: {
         css: hashed("stats.css", small("css", ["site/stats.css"])),

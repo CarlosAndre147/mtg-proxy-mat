@@ -204,12 +204,10 @@
     changed();
     field.focus();
   });
-  // Back from the table with the button of the browser: the page is as it was left.
-  addEventListener("pageshow", (event) => {
-    if (!event.persisted) return;
-    unwatch = load = null;
-    show();
-  });
+  // Who goes to another page before the deck comes has given up on it.
+  addEventListener("pagehide", () => load && stop());
+  // Back with the button of the browser, the page is as it was left.
+  addEventListener("pageshow", (event) => event.persisted && show());
   // Text the browser kept from another visit.
   if (field.value) changed();
 })();

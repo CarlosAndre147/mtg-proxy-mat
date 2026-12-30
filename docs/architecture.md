@@ -99,6 +99,27 @@ A zombie deck that plays itself. Its files are in a template of their own, `play
 
 The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. `race.js`, `ghost.js` and what they use are the rules of two other ways to play, tested and with no screen yet, so no page loads them.
 
+### The pages that lead to it
+
+`/play/horde-mode` and `/play/solo-playtest` are for who looks for a way to play and has not been to the table yet. Each one opens on a field that takes a deck, and under it says how that game is played.
+
+| File | Its part |
+| --- | --- |
+| `site/play.cjs` | The pages. `WAYS` has their addresses, and the numbers of the levels come from `LEVELS` |
+| `site/content/horde-mode.<lang>.md`, `solo-playtest.<lang>.md` | What there is to read, one file per language |
+| `site/play.js` | Reads the field as the table does (`src/core/import-detect.js`) and asks for the deck behind the page. What is wrong is told beside the field, and the table only opens once the deck is known to be there |
+| `img/play` | The game as it is, for a computer (`wide`) and a phone (`tall`) in each language |
+
+A load with `play` (`src/core/loads.js`) opens the game when its deck lands on the table, beside the ones already there. `play-door.js` does it, for ten minutes: after that the deck only waits on the table. The same can be asked for in the address, and that is what "Play" does on the page of a deck.
+
+| Address | What it does |
+| --- | --- |
+| `/#precon=FILE&play`, `/#archidekt=ID&play` | Brings that deck and opens the game with it |
+| `…&play=horde` | The same, against the horde, at the level of the last time or the normal one |
+| `/#play=horde` | The open deck of the table against the horde |
+
+A new way to play gets a page with a line in `WAYS`, its texts, and its address in `PAGES` of `scripts/offline.cjs`.
+
 ## The page of a deck
 
 A precon and a deck of the community share one page (`site/deck-view.{cjs,js,css}`). Its modes and lists of precons are
