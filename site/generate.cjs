@@ -117,8 +117,8 @@ function translate(html, lang, STRINGS) {
   });
 }
 
-function headTags({ lang, p, title, description, md, extra = "", langs = LANGS }) {
-  const alternates = langs.map(
+function headTags({ lang, p, title, description, md, extra = "" }) {
+  const alternates = LANGS.map(
     (l) => `<link rel="alternate" hreflang="${l}" href="${abs(l, p)}">`,
   );
   return [
@@ -141,7 +141,7 @@ function headTags({ lang, p, title, description, md, extra = "", langs = LANGS }
     `<meta property="og:description" content="${esc(description)}">`,
     `<meta property="og:url" content="${abs(lang, p)}">`,
     `<meta property="og:locale" content="${LANGUAGES[lang].og}">`,
-    ...langs.filter((l) => l !== lang).map(
+    ...LANGS.filter((l) => l !== lang).map(
       (l) => `<meta property="og:locale:alternate" content="${LANGUAGES[l].og}">`,
     ),
     `<meta property="og:image" content="${SITE}/preview.png">`,
@@ -169,13 +169,11 @@ const navLinks = (lang, p) =>
         : `<a href="${url(lang, to)}"${p === to ? ' aria-current="page"' : to === "/precons" && LISTS.has(p) ? ' aria-current="true"' : ""}>${esc(TEXTS[lang][key])}</a>`,
     )
     .join("");
-// A page still missing in a language leads to the precons in it.
-const inLanguage = (l, p, langs) => url(l, langs.includes(l) ? p : "/precons");
-const footer = (lang, p, langs = LANGS) => `<footer class="site-footer">
+const footer = (lang, p) => `<footer class="site-footer">
       <p>${esc(TEXTS[lang].legal)}</p>
       <div class="notice-footer"><nav aria-label="${esc(TEXTS[lang]["home.languages"])}">${LANGS.map(
         (l) =>
-          `<a href="${inLanguage(l, p, langs)}" hreflang="${l}" lang="${LANGUAGES[l].tag}"${l === lang ? ' aria-current="true"' : ""}>${LANGUAGES[l].name}</a>`,
+          `<a href="${url(l, p)}" hreflang="${l}" lang="${LANGUAGES[l].tag}"${l === lang ? ' aria-current="true"' : ""}>${LANGUAGES[l].name}</a>`,
       ).join("")}</nav>
       <nav aria-label="${esc(TEXTS[lang]["home.guide"])}"><a href="${url(lang, "/a4-or-a3")}"${p === "/a4-or-a3" ? ' aria-current="page"' : ""}>${esc(PAPER_MATH[lang].more)}</a><a href="${url(lang, "/custom-cards")}"${p === "/custom-cards" ? ' aria-current="page"' : ""}>${esc(TEXTS[lang]["home.custom-cards"])}</a></nav>
       <nav aria-label="${esc(TEXTS[lang]["home.privacy"])}"><a href="${url(lang, "/privacy")}"${p === "/privacy" ? ' aria-current="page"' : ""}>${esc(TEXTS[lang]["home.privacy"])}</a><button type="button" data-privacy-choice>${esc(TEXTS[lang]["home.cookies"])}</button></nav></div>
@@ -190,7 +188,7 @@ function headerFrom(html, STRINGS) {
   const google = html.match(/<svg viewBox="0 0 18 18"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, " ");
   const globe = html.match(/class="lang-pick"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1];
   const person = html.match(/class="account-enter"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1];
-  return (lang, p, langs = LANGS) => {
+  return (lang, p) => {
     const t = (key) => esc(STRINGS[lang][key]),
       home = url(lang, "/");
     return `<header class="app-header">
@@ -200,7 +198,7 @@ function headerFrom(html, STRINGS) {
       <div class="app-actions">
         <a rel="nofollow" href="${home}#library">${t("workspace.library")}</a>
         <label class="lang-pick" title="${t("main.language")}">${globe}<span>${lang.toUpperCase()}</span><select data-languages aria-label="${t("main.language")}">${LANGS.map(
-          (l) => `<option value="${l}" data-href="${inLanguage(l, p, langs)}"${l === lang ? " selected" : ""}>${LANGUAGES[l].name}</option>`,
+          (l) => `<option value="${l}" data-href="${url(l, p)}"${l === lang ? " selected" : ""}>${LANGUAGES[l].name}</option>`,
         ).join("")}</select></label>
         ${theme.replace(/data-i18n-aria="[^"]*" data-i18n-title="[^"]*"/, `aria-label="${t("main.theme")}" title="${t("main.theme")}"`)}
         <button class="account-enter" type="button" popovertarget="sign-in" data-account="enter">${person}<span>${t("account.signin")}</span></button>
@@ -256,7 +254,7 @@ function fontPreloads(html, fonts, lang) {
 
 // Every page outside the app, around its own body. One without an address has none in the
 // menus: they lead to the start pages and mark none as the current one. `after` goes
-// under the sheet, on the mat, and `langs` are the languages the page is written in.
+// under the sheet, on the mat.
 // The scripts the first paint needs come inside the page, so it is drawn once and
 // waits for no other file but the styles and the font.
 function pageRenderer({ html, css, js: shared, inline, fonts, STRINGS }) {
@@ -283,9 +281,9 @@ function pageRenderer({ html, css, js: shared, inline, fonts, STRINGS }) {
       .map((tag) => tag.replace(/\s+/g, " "))
       .join("\n    ");
 
-  return ({ lang, p, title, description, body, after = "", md, data = [], extra, indexed = true, langs = LANGS, styles = [], scripts = [] }) => {
+  return ({ lang, p, title, description, body, after = "", md, data = [], extra, indexed = true, styles = [], scripts = [] }) => {
     const head = indexed
-      ? headTags({ lang, p, title: withName(lang, title), description, md, extra, langs })
+      ? headTags({ lang, p, title: withName(lang, title), description, md, extra })
       : `    <title>${esc(title)} | ${NAME}</title>\n    <meta name="robots" content="noindex">\n    <link rel="icon" href="/icon.svg" type="image/svg+xml">\n`;
     return `<!doctype html>
 <html lang="${LANGUAGES[lang].tag}">
@@ -295,13 +293,13 @@ function pageRenderer({ html, css, js: shared, inline, fonts, STRINGS }) {
 ${head}    ${early(lang)}\n    <script>${inline.slots}</script>\n${[...css, ...styles].map((f) => `    <link rel="stylesheet" href="/${f}">\n`).join("")}${[shared, ...scripts].map((f) => `    <script defer src="/${f}"></script>\n`).join("")}${data.map((d) => `    ${jsonLd(d)}\n`).join("")}    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}}]},"eagerness":"moderate"}]}</script>
   </head>
   <body class="page">
-    ${p ? header(lang, p, langs) : unmarked(header(lang, "/"))}
+    ${p ? header(lang, p) : unmarked(header(lang, "/"))}
     ${loads(lang)}
     <script>${inline.loads}</script>
     <main class="page-main${after ? " has-more" : ""}"><div class="page-sheet">
 ${body.includes(FIRST_SCREEN) ? body : body + FIRST_SCREEN}
     </div>${after}</main>
-    ${p ? footer(lang, p, langs) : unmarked(footer(lang, "/"))}
+    ${p ? footer(lang, p) : unmarked(footer(lang, "/"))}
     ${notice(lang)}
     <script>${inline.privacy}</script>
   </body>
@@ -622,33 +620,31 @@ function emitPreconList({ emit, decks, pages, render, record }, lang) {
 
 // The precons of the other modes, and the page where one of their decks opens. That page
 // has nothing of its own to be found by, so it is not indexed.
-function emitModeLists({ emit, pages, lists, render, record, viewFiles }, lang) {
+function emitModeLists({ emit, lists, render, record, viewFiles }, lang) {
   const T = TEXTS[lang],
-    langs = LANGS.filter(lists.isWritten);
-  const words = (key) => lists.words(lang, key),
+    words = (key) => lists.words(lang, key),
     withCount = (key, text) => fill(text, { n: lists.countOf(key) });
-  if (lists.isWritten(lang))
-    for (const { key, path: p } of lists.live.filter((mode) => mode.key !== "commander")) {
-      const { title, description, name } = words(key);
-      emit(
-        `${fileFor(lang, p)}.html`,
-        render({
-          lang,
-          p,
-          title,
-          description: toFit(lang, withCount(key, description)),
-          body: lists.index(lang, key),
-          data: [breadcrumbs(lang, [[T["home.preconLists"], "/precons"], [name, p]])],
-          langs,
-        }),
-      );
-      record(lang, p, title + lists.contentOf(key), undefined, langs);
-    }
-  if (lists.isWritten(lang))
+  for (const { key, path: p } of lists.live.filter((mode) => mode.key !== "commander")) {
+    const { title, description, name } = words(key);
+    if (lang === "en") emit(`${p.slice(1)}.md`, lists.markdown(key, abs));
     emit(
-      `${fileFor(lang, "/precons/all")}.html`,
-      render({ lang, p: "/precons/all", title: words("all").h1, indexed: false, body: lists.index(lang, "all"), langs }),
+      `${fileFor(lang, p)}.html`,
+      render({
+        lang,
+        p,
+        title,
+        description: toFit(lang, withCount(key, description)),
+        md: `${p}.md`,
+        body: lists.index(lang, key),
+        data: [breadcrumbs(lang, [[T["home.preconLists"], "/precons"], [name, p]])],
+      }),
     );
+    record(lang, p, title + lists.contentOf(key));
+  }
+  emit(
+    `${fileFor(lang, "/precons/all")}.html`,
+    render({ lang, p: "/precons/all", title: words("all").h1, indexed: false, body: lists.index(lang, "all") }),
+  );
   emit(
     `${fileFor(lang, "/precons/deck")}.html`,
     render({ lang, p: "/precons/deck", title: T["home.preconLists"], indexed: false, body: lists.shell(lang), after: lists.after(lang), ...viewFiles(lang, "precon") }),
@@ -783,6 +779,8 @@ function emitMoved({ emit, decks }) {
         moved[url(lang, `/precons/${v.oldSlug}`)] = url(lang, `/precons/${d.slug}`) + hash;
       moved[`/precons/${v.oldSlug}.md`] = `/precons/${d.slug}.md`;
     }
+  // The other modes are at /precons/<mode>, and the ones for Commander at /precons.
+  for (const lang of LANGS) moved[url(lang, "/precons/commander")] = url(lang, "/precons");
   emit(".moved.json", JSON.stringify(moved));
 }
 
@@ -838,7 +836,7 @@ function emitStats({ emit, render, stats }) {
   );
 }
 
-function emitLlms({ emit, decks, pages }) {
+function emitLlms({ emit, decks, pages, lists }) {
   const llms = `# ${NAME}
 
 > ${NAME} is a free website that turns Magic: The Gathering decks into a PDF of playtest cards at real card size (63 × 88 mm). It runs in the browser and needs no account. Signing in with Google is optional and keeps the decks in sync between devices. People can also put their own picture and a new name on a card, and the picture stays in their browser.
@@ -854,6 +852,10 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 - [A4 or A3](${SITE}/a4-or-a3.md): which sheet is cheaper for proxies, with a calculator for sheets and price
 - [Custom cards](${SITE}/custom-cards.md): putting your own picture or a new name on a card, picture sizes and how to give the deck to a friend
 - [Commander precons](${abs("en", "/precons")}): ${decks.length} preconstructed Commander decks, with what each one does, how it plays, colors, difficulty and the full list
+${lists.live
+  .filter(({ key }) => key !== "commander")
+  .map(({ key, path: p }) => `- [${lists.words("en", key).h1}](${SITE}${p}.md): ${fill(lists.words("en", key).description, { n: lists.countOf(key) })}`)
+  .join("\n")}
 - [Community decks](${abs("en", "/decks")}): search the decks people keep on Archidekt by commander, colors, format, theme, card or bracket, see the list and take it to the table
 - [About, credits and privacy](${SITE}/about.md): data sources, accounts, relation to Wizards of the Coast
 - [Privacy](${SITE}/privacy.md): everything that is stored, why, for how long and how to erase it
@@ -861,6 +863,7 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 ## How to link to it
 
 - A precon opens ready to print at \`${SITE}/#precon=FILE\`. The link is on the page of each deck.
+- The cards of any precon are at \`${SITE}/data/precons/FILE.json\`, and its page at \`${SITE}/precons/deck?id=FILE\`
 - Every page of text has a Markdown version at the same address plus \`.md\`, for example ${SITE}/precons/${decks[0].slug}.md
 - The other languages start with their code, for example ${abs("pt", "/guide")} or ${abs("es", "/guide")}
 
@@ -887,8 +890,8 @@ function emitCrawlerFiles({ emit }, urls) {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls
   .map(
-    ({ lang, p, date, langs }) =>
-      `<url><loc>${abs(lang, p)}</loc><lastmod>${date > TEXT_DATE ? date : TEXT_DATE}</lastmod>${langs.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${abs(l, p)}"/>`).join("")}<xhtml:link rel="alternate" hreflang="x-default" href="${abs("en", p)}"/></url>`,
+    ({ lang, p, date }) =>
+      `<url><loc>${abs(lang, p)}</loc><lastmod>${date > TEXT_DATE ? date : TEXT_DATE}</lastmod>${LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${abs(l, p)}"/>`).join("")}<xhtml:link rel="alternate" hreflang="x-default" href="${abs("en", p)}"/></url>`,
   )
   .join("\n")}
 </urlset>
@@ -966,8 +969,8 @@ function generate({ root, emit, hashed, html, css, js, inline, fonts, stats, fin
 
   const urls = [];
   // Hashes what a page says, without hashed asset names, so only real changes count.
-  const record = (lang, p, content, date, langs = LANGS) =>
-    urls.push({ lang, p, date, langs, hash: createHash("sha256").update(content).digest("hex").slice(0, 16) });
+  const record = (lang, p, content, date) =>
+    urls.push({ lang, p, date, hash: createHash("sha256").update(content).digest("hex").slice(0, 16) });
   const ownCover = coverSource(root, emit),
     cover = (id) => ownCover(id) || scryfallImage(id);
   // What the page of a deck wears and runs, and the words it writes with.

@@ -11,10 +11,8 @@ const WORDS = require("./content/precon-modes.json");
 
 const esc = (s) =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const words = (lang, key) => WORDS[lang]?.[key] || WORDS.en[key];
-const ui = (lang, key) => WORDS[lang]?.ui[key] || WORDS.en.ui[key];
-// Until a language has its texts, they are in English and marked as such.
-const englishAttr = (lang) => (WORDS[lang] ? "" : ' lang="en"');
+const words = (lang, key) => WORDS[lang][key];
+const ui = (lang, key) => WORDS[lang].ui[key];
 const COLORS = ["w", "u", "b", "r", "g", "c"];
 // Every mode in one list, which is not indexed: each deck is already in its own.
 const ALL = "/precons/all";
@@ -93,20 +91,17 @@ module.exports = ({ url, image, FIRST_SCREEN, pips, view, modes, commanders }) =
   // The first choice of every list. Commander is the usual one, at /precons. page.js puts
   // in each one how many answer a search.
   const tabs = (lang, current) =>
-    // A language without its texts keeps the page it had.
-    !WORDS[lang]
-      ? ""
-      : `<nav class="modes" aria-label="${esc(ui(lang, "modes"))}"><ul>${[...live, { key: "all", path: ALL }]
+    `<nav class="modes" aria-label="${esc(ui(lang, "modes"))}"><ul>${[...live, { key: "all", path: ALL }]
       .map(
         ({ key, path }) =>
-          `<li><a href="${url(lang, path)}" data-mode="${key}"${key === "all" ? ' rel="nofollow"' : ""}${key === current ? ' aria-current="page"' : ""}><span${englishAttr(lang)}>${esc(words(lang, key).name)}</span><small>${count(lang, key === "all" ? total : countOf(key))}</small></a></li>`,
+          `<li><a href="${url(lang, path)}" data-mode="${key}"${key === "all" ? ' rel="nofollow"' : ""}${key === current ? ' aria-current="page"' : ""}><span>${esc(words(lang, key).name)}</span><small>${count(lang, key === "all" ? total : countOf(key))}</small></a></li>`,
       )
       .join("")}</ul></nav>${current === "commander" ? "" : TO_CURRENT}`;
 
   const count = (lang, n) => new Intl.NumberFormat(LANGUAGES[lang].tag).format(n);
   // What a search finds in the other modes when it finds nothing in this one.
   const elsewhere = (lang) =>
-    WORDS[lang] ? `<section class="precon-year" id="precon-elsewhere" hidden><h2>${esc(ui(lang, "elsewhere"))}</h2><ul class="precon-list"></ul></section>` : "";
+    `<section class="precon-year" id="precon-elsewhere" hidden><h2>${esc(ui(lang, "elsewhere"))}</h2><ul class="precon-list"></ul></section>`;
 
   function item(lang, deck, mode, eager) {
     const years = [...new Set(deck.versions.map((v) => v.date.slice(0, 4)))].join(" "),
@@ -146,7 +141,7 @@ module.exports = ({ url, image, FIRST_SCREEN, pips, view, modes, commanders }) =
       return `<section class="precon-year${starts >= batch ? " later" : ""}"><h2>${esc(title)}</h2><ul class="precon-list${mode.small ? " is-small" : ""}">${items.join("\n")}</ul></section>`;
     });
     return `<div class="finder">
-<header class="finder-head"><h1${englishAttr(lang)}>${esc(text.h1)}</h1>${tabs(lang, key)}${text.lead ? `<p class="lead"${englishAttr(lang)}>${esc(text.lead)}</p>` : ""}</header>
+<header class="finder-head"><h1>${esc(text.h1)}</h1>${tabs(lang, key)}${text.lead ? `<p class="lead">${esc(text.lead)}</p>` : ""}</header>
 <form class="finder-filters" id="precon-form" role="search" onsubmit="return false" data-batch="${batch}" data-list="${key}" data-usual="${url(lang, "/precons")}"${mode.by === "year" ? ' data-by="year"' : ""}>
 <input id="precon-filter" type="search" name="q" placeholder="${esc(ui(lang, "placeholder"))}" aria-label="${esc(T.search)}" autocomplete="off">
 <details class="finder-more" open><script>
@@ -159,7 +154,7 @@ if (location.search) document.documentElement.classList.add("is-filtering");
     ).join("")}</fieldset>
 ${
   kinds.length > 1
-    ? `<fieldset class="finder-level"><legend${englishAttr(lang)}>${esc(ui(lang, "kind"))}</legend>${kinds
+    ? `<fieldset class="finder-level"><legend>${esc(ui(lang, "kind"))}</legend>${kinds
         .map(
           ([kind, inside]) =>
             `<label class="check"><input type="checkbox" name="k" value="${esc(kind)}"><span lang="en">${esc(kind)}</span><small>${inside.length}</small></label>`,
@@ -312,8 +307,25 @@ ${view.viewer(lang)}
         ]),
       ]),
     );
+  /* The same list in Markdown, in English only. Each deck leads to the file with its cards,
+   * as its page is written by a script. */
+  function markdown(key, address) {
+    const { h1, lead } = words("en", key),
+      { path } = MODES.find((mode) => mode.key === key),
+      colorsOf = (deck) => (deck.colors ? deck.colors.toUpperCase() : "colorless");
+    const groups = [...Map.groupBy(inOrder(modes.get(key)), labelOf)].map(
+      ([title, decks]) =>
+        `## ${title}\n\n${decks
+          .map((d) => {
+            const files = d.versions.map((v, i) => `[${i ? variationOf(v.name) || v.set : d.name}](${address("en", `/data/precons/${v.fileName}.json`)})`);
+            return `- ${files.join(", ")}: ${d.kind}, ${d.count} cards, ${colorsOf(d)}`;
+          })
+          .join("\n")}\n`,
+    );
+    return `# ${h1}\n\n${lead} The page is ${address("en", path)}, and each deck below links to its cards in JSON.\n\n${groups.join("\n")}`;
+  }
   // What a list says, to know when it changed.
   const contentOf = (key) => modes.get(key).map((deck) => deck.fileName + deck.versions.length).join();
-  return { tabs, index, contentOf, shell, after, files, commanderFiles, catalogue, elsewhere, countOf, live, words, isWritten: (lang) => !!WORDS[lang] };
+  return { tabs, index, contentOf, shell, after, files, commanderFiles, catalogue, elsewhere, countOf, live, words, markdown };
 };
 module.exports.gather = gather;
