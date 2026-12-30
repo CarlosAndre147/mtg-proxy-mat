@@ -249,6 +249,11 @@ test("cards enter with what is printed on them, and leave clean", () => {
   assert.deepEqual(Game.strengthOf(it.game, card(it, goyf)), ["*+1", "1+*+1"]);
   it.do({ type: "strength", ids: [goyf], pt: [6, 7] });
   assert.deepEqual(Game.strengthOf(it.game, card(it, goyf)), ["7", "8"]);
+  // Written as it is seen on the table, with what the counters already give.
+  it.do({ type: "strength", ids: [goyf], size: [3, 4] });
+  assert.deepEqual(Game.strengthOf(it.game, card(it, goyf)), ["3", "4"]);
+  it.do({ type: "count", ids: [goyf], kind: "+1/+1", by: 1 });
+  assert.deepEqual(Game.strengthOf(it.game, card(it, goyf)), ["4", "5"]);
 });
 
 test("two faces, and the face chosen in the hand", () => {

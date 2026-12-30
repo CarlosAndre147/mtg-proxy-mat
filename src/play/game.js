@@ -105,19 +105,20 @@
   const faceOf = (game, card) => Cards.faceOf(defOf(game, card), card.side);
   const attachedTo = (game, id) => Object.values(game.cards).filter((card) => card.on === id);
   // The power and toughness to show, counting what is on the card. A star stays a star.
+  // What counters and what lasts for the turn give to its power (0) or its toughness (1).
+  const given = (card, i) => (card.counters["+1/+1"] || 0) - (card.counters["-1/-1"] || 0) + (card.until?.[i] || 0);
   function strengthOf(game, card) {
     const face = faceOf(game, card),
       [p, t] = card.pt || (card.down ? ["2", "2"] : [face.power, face.toughness]);
     if (p == null || t == null) return null;
-    const more = (card.counters["+1/+1"] || 0) - (card.counters["-1/-1"] || 0),
-      sum = (base, extra) => {
-        const plus = more + (extra || 0);
-        // Half a point stays half a point.
-        const [, whole, half] = /^(-?\d*)(½?)$/.exec(base) || [];
-        if (whole || half) return plus && !whole ? plus + half : String(Number(whole) + plus || (half ? "" : 0)) + half;
-        return plus ? `${base}${plus > 0 ? "+" : ""}${plus}` : base;
-      };
-    return [sum(p, card.until?.[0]), sum(t, card.until?.[1])];
+    const sum = (base, i) => {
+      const plus = given(card, i);
+      // Half a point stays half a point.
+      const [, whole, half] = /^(-?\d*)(½?)$/.exec(base) || [];
+      if (whole || half) return plus && !whole ? plus + half : String(Number(whole) + plus || (half ? "" : 0)) + half;
+      return plus ? `${base}${plus > 0 ? "+" : ""}${plus}` : base;
+    };
+    return [sum(p, 0), sum(t, 1)];
   }
   const owedOf = (seat, options) =>
     Math.min(seat.zones.hand.length, Math.max(0, seat.mulligans - (options.freeMulligan ? 1 : 0)));
@@ -462,9 +463,11 @@
           if (!kind || kind === each) count(it, id, each, n);
       it.say("double", { ids });
     },
-    strength(it, { ids, pt, until }) {
+    // `pt` is what it would have printed, and `size` what is to be seen on the table.
+    strength(it, { ids, pt, size, until }) {
       for (const id of ids) {
         const card = it.card(id);
+        if (size) card.pt = size.map((n, i) => String(n - given(card, i)));
         if (pt !== undefined) card.pt = pt && pt.map(String);
         if (until !== undefined)
           card.until = until && [(card.until?.[0] || 0) + until[0], (card.until?.[1] || 0) + until[1]];

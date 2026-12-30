@@ -133,6 +133,18 @@
   width: auto;
   border: 1.5px solid var(--border);
 }
+.play-size {
+  align-items: center;
+}
+.play .play-size input {
+  flex: 0 1 64px;
+  width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.play .play-size button {
+  margin-left: auto;
+}
 .play-life-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

@@ -472,6 +472,10 @@
   box-shadow: var(--lifted);
   animation: mz-laid 0.42s cubic-bezier(0.3, 0.7, 0.2, 1) 0.9s backwards;
 }
+/* On the paper the yellow of the table would not be seen. */
+.play .mz-result button:focus-visible {
+  outline-color: var(--ink);
+}
 @keyframes mz-laid {
   from {
     opacity: 0;

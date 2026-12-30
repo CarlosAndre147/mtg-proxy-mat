@@ -114,6 +114,7 @@ window.PlayHordeUI = (() => {
     send(id) {
       attack.add(id);
       foresee();
+      if (PlayCombat.force(game(), [id], H.view).unknown.length) askSize(id);
     },
     back(id) {
       attack.delete(id);
@@ -161,6 +162,20 @@ window.PlayHordeUI = (() => {
     back() {},
   };
 
+  // A creature with a star for its power or toughness has them written before the blows.
+  const measuring = {
+    can: (id) => asked.unknown.some((each) => each.id === id),
+    targets: () => [],
+    fits: () => false,
+    at: () => null,
+    send: askSize,
+    back() {},
+  };
+  function askSize(id) {
+    PlayNote.show(t("horde.ask.number", { name: PlayWords.nameOf(game(), id) }), { stay: true, kind: "horde" });
+    PlayCardMenu.openSize(id);
+  }
+
   // Blocks that do not stand yet: one with menace is only stopped by two.
   const wrong = (now) => (mode === "block" ? PlayCombat.wrongBlocks(now, blocks, H.view) : []);
   // Shows where what was chosen leads, before anything is done.
@@ -175,7 +190,8 @@ window.PlayHordeUI = (() => {
     } else if (mode === "damage") {
       X.show({ dies: verdict.dies, left: me.life - verdict.life + verdict.gain });
     } else if (mode === "attack") {
-      const n = PlayCombat.force(now, [...attack], H.view).n;
+      const { n, unknown } = PlayCombat.force(now, [...attack], H.view);
+      if (!unknown.length && PlayNote.kind() === "horde") PlayNote.close();
       S.foresee(attack.size ? theirs(now).library.length - n : null);
       X.show({ forward: [...attack] });
     }
@@ -203,9 +219,8 @@ window.PlayHordeUI = (() => {
     if (to === "block" || to === "damage") foresee();
     if (to === "choose") PlayNote.show(t("horde.ask." + ask.kind, { name: ask.name }), { stay: true, kind: "horde" });
     else if (to === "number") {
-      const [{ id }] = ask.unknown;
-      PlayNote.show(t("horde.ask.number", { name: PlayWords.nameOf(game(), id) }), { stay: true, kind: "horde" });
-      if (T.item(id)) PlayCardMenu.open(id);
+      X.open(measuring);
+      askSize(ask.unknown[0].id);
     } else if (PlayNote.kind() === "horde") PlayNote.close();
   }
   const stopsAt = (ask) => prefs.pace === "step" || paused || ask.result.doubts.length > 0;
@@ -689,6 +704,7 @@ window.PlayHordeUI = (() => {
   function touch(id) {
     if (!here()) return false;
     if (mode === "choose" && asked.ids.includes(id)) return (act({ do: "answer", ids: [id] }), true);
+    if (mode === "number" && measuring.can(id)) return (askSize(id), true);
     return X.touch(id);
   }
   X.idle = idle;
