@@ -1,6 +1,6 @@
 # Play Magic against a zombie horde
 
-The horde is a deck of zombies that plays by itself. Paste your deck, keep a hand, and you have a few turns to set up before it wakes.
+The horde is a deck of zombies that plays by itself. Paste your deck, keep a hand, and you have a few turns to set up before it wakes. Players know it as Horde Magic or Zombie Horde.
 
 ## How the horde plays
 

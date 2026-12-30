@@ -1,6 +1,6 @@
 # Jouez à Magic contre une horde de zombies
 
-La horde est un deck de zombies qui joue tout seul. Collez votre deck, gardez une main, et vous avez quelques tours pour vous préparer avant son réveil.
+La horde est un deck de zombies qui joue tout seul. Collez votre deck, gardez une main, et vous avez quelques tours pour vous préparer avant son réveil. Beaucoup connaissent ce mode sous le nom de Horde Magic ou Zombie Horde.
 
 ## Comment joue la horde
 
