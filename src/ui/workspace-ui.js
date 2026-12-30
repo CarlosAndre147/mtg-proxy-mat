@@ -940,7 +940,7 @@ window.WorkspaceUI = (() => {
       const { width, right: edge } = menu.getBoundingClientRect();
       menu.style.display = "";
       Object.assign(menu.style, {
-        left: side === "left" ? Math.max(12, r.left) + "px" : "auto",
+        left: side === "left" ? Math.max(12, Math.min(r.left, edge - width - 12)) + "px" : "auto",
         right:
           side === "left"
             ? "auto"

@@ -3,6 +3,7 @@
  * blocks whoever goes over for 30 seconds, which importing a few decks already did.
  *   POST /api/cards/collection   { identifiers }                like /cards/collection
  *   POST /api/cards/printings    { ids, lang, nonfoil, limit }  printings by oracle id
+ *   POST /api/cards/facts        { cards }                      rules, price and formats
  *   GET  /api/cards/named        ?exact= or ?fuzzy=             like /cards/named
  * What this database does not know is reported as such, and the browser asks Scryfall.
  * cards.db can be rebuilt, so it is a file of its own, outside the daily backup. */
@@ -18,7 +19,11 @@ const {
   clientIp,
   createLimiter,
 } = require("./http.cjs");
-const { nameKey, bytesOf, FORMAT, NEXT, UNCHANGED } = require("./cards-loader.cjs");
+const { nameKey, bytesOf, FORMAT, NEXT, UNCHANGED } = require("./cards-loader.cjs"),
+  CardFacts = require("../src/core/card-facts.js");
+
+// The one before has no prices nor formats and still answers until it is built again.
+const READABLE = new Set([FORMAT, "1"]);
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -59,13 +64,16 @@ function createCards({
     try {
       const { DatabaseSync } = require("node:sqlite");
       db = new DatabaseSync(target, { readOnly: true });
-      const format = db
-        .prepare("SELECT value FROM meta WHERE key = 'format'")
-        .get()?.value;
-      if (format !== FORMAT) throw new Error("old format");
-      const fields = "block, line, set_code, number, released";
+      const meta = db.prepare("SELECT value FROM meta WHERE key = ?"),
+        format = meta.get("format")?.value;
+      if (!READABLE.has(format)) throw new Error("old format");
+      const isWhole = format === FORMAT,
+        fields = `block, line, set_code, number, released${isWhole ? ", oracle, usd, eur" : ""}`;
       return {
         db,
+        isWhole,
+        date: meta.get("version")?.value.slice(0, 10) || "",
+        legal: isWhole && db.prepare("SELECT formats FROM legal WHERE oracle = ?"),
         id: db.prepare(`SELECT ${fields} FROM cards WHERE id = ?`),
         number: db.prepare(
           `SELECT ${fields}, lang FROM cards WHERE set_code = ? AND number = ?`,
@@ -164,7 +172,7 @@ function createCards({
   store = open(file);
   if (store) {
     const age = Date.now() - fs.statSync(file).mtimeMs;
-    schedule(Math.max(firstLoadDelay, 24 * HOUR - age));
+    schedule(store.isWhole ? Math.max(firstLoadDelay, 24 * HOUR - age) : firstLoadDelay);
   } else schedule(firstLoadDelay);
 
   /* ---------- the answers ---------- */
@@ -305,6 +313,28 @@ function createCards({
     await respond(req, res, body);
   }
 
+  /* The cards of a deck, for its page: only what is shown of each, in the order they were
+   * asked for, with null for one that is not here. */
+  async function facts(req, res) {
+    guard(req);
+    const wanted = (await readJson(req, 32768))?.cards;
+    if (!Array.isArray(wanted) || !wanted.length || wanted.length > 120) throw new ApiError(400, "unsupported");
+    const body = query((s) => {
+      const read = reader(s);
+      return {
+        date: s.isWhole ? s.date : "",
+        cards: wanted.map((identifier) => {
+          const row = findByIdentifier(s, identifier);
+          if (!row) return null;
+          const { usd = null, eur = null, oracle } = row,
+            legal = (oracle && s.isWhole && s.legal.get(oracle)?.formats) || "";
+          return CardFacts.of(JSON.parse(read(row)), { usd, eur, legal });
+        }),
+      };
+    });
+    await respond(req, res, Buffer.from(JSON.stringify(body)));
+  }
+
   async function printings(req, res) {
     guard(req);
     const request = (await readJson(req, 8192)) || {};
@@ -381,6 +411,7 @@ function createCards({
 
   return {
     collection,
+    facts,
     printings,
     named,
     cardNamed,

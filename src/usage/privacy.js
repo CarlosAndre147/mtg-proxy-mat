@@ -95,12 +95,13 @@ window.Privacy = (() => {
   // It steps aside while it would lie over what the page is for.
   const MAIN = "#import-field, #load-btn, .page-main .action";
   let watcher = null;
-  // On the table of a phone it sits on the bar with the download, which is the last
-  // thing in the window until the page is taken to its footer. Then it goes to the edge.
+  // On the table of a phone it sits on the bar with the download, which has only the
+  // footer under it.
   const bar = notice && document.querySelector(".print-bar");
   function sitOnBar() {
     const at = bar?.getBoundingClientRect(),
-      last = at?.height > 0 && at.bottom > innerHeight - 2;
+      foot = document.querySelector(".site-footer")?.offsetHeight || 0,
+      last = at?.height > 0 && at.bottom > innerHeight - foot - 2;
     notice.style.setProperty("--on-bar", (last ? Math.round(innerHeight - at.top) : 0) + "px");
   }
   function keepClear() {

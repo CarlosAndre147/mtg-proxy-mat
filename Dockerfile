@@ -10,7 +10,7 @@ WORKDIR /app
 ENV NODE_ENV=production DATA_DIR=/data
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./
-COPY --from=build /app/src/core/core.js /app/src/core/archidekt-deck.js ./src/core/
+COPY --from=build /app/src/core/core.js /app/src/core/archidekt-deck.js /app/src/core/card-facts.js ./src/core/
 COPY --from=build /app/server ./server
 COPY --from=build /app/public ./public
 # A named volume takes the owner of this folder when it is created.

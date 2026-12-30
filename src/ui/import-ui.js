@@ -34,11 +34,17 @@
     if (!lines.length) return found;
     const share = lines.find((line) => SHARE.test(line));
     if (share) return { ...found, kind: "share", share };
-    const rest = [];
-    for (const line of lines) {
+    const rest = [],
+      kept = []; // with the blank lines, that tell the commander apart
+    for (const line of String(text).split(/\r?\n/).map((one) => one.trim())) {
+      if (!line) {
+        if (kept.at(-1)) kept.push("");
+        continue;
+      }
       const words = line.split(/\s+/);
       if (!words.every(isUrl)) {
         rest.push(line);
+        kept.push(line);
         continue;
       }
       for (const word of words) {
@@ -53,7 +59,7 @@
       }
     }
     if (!rest.length) return { ...found, kind: "links" };
-    found.text = rest.join("\n");
+    found.text = kept.join("\n").trim();
     found.entries = C.parseList(found.text);
     found.cards = found.entries.reduce((n, e) => n + e.qty, 0);
     if (

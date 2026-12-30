@@ -37,6 +37,7 @@ const card = (oracle, name, extra = {}) => ({
   nonfoil: true,
   foil: false,
   prices: { usd: "1" },
+  legalities: { standard: "legal", pioneer: "legal", modern: "legal" },
   image_uris: { small: "s", normal: "n", large: "l", png: "p" },
   ...extra,
 });
@@ -168,6 +169,32 @@ test("collection answers by id, name, face and set with number, already slimmed"
   assert.deepEqual(r.data[0], core.slimScryfall(structuredClone(s.foil)));
   assert.equal(r.data[0].prices, undefined);
   assert.equal(r.data[0].image_uris.png, undefined);
+});
+
+test("the facts of a deck come in the order asked, with the price of each printing", needsDb, async (t) => {
+  const s = await ready(t);
+  const ask = async (...cards) => (await s.post("facts", { cards })).json();
+  const { cards, date } = await ask({ id: s.en.id }, { name: "Tomorrow's Card" }, { set: "clu", collector_number: "141" }, { name: "Delver of Secrets" });
+  assert.equal(date, "v1");
+  assert.equal(cards[1], null);
+  assert.deepEqual([cards[0].id, cards[0].usd, cards[0].eur], [s.en.id, 100, null]);
+  assert.equal(cards[2].id, s.newest.id);
+  assert.match(cards[2].legal, /^l+n*$/);
+  assert.equal(cards[3].back, true);
+  assert.equal((await s.post("facts", { cards: Array(121).fill({ name: "Blood" }) })).status, 400);
+  assert.equal((await s.post("facts", { cards: [{ name: "Blood" }] }, { "sec-fetch-site": "cross-site" })).status, 403);
+});
+
+test("a database from before the prices answers until the new one is there", needsDb, async (t) => {
+  const s = await ready(t);
+  await s.app.close();
+  const { DatabaseSync } = require("node:sqlite"),
+    db = new DatabaseSync(path.join(s.dir, "cards.db"));
+  db.exec("ALTER TABLE cards DROP COLUMN usd; ALTER TABLE cards DROP COLUMN eur; DROP TABLE legal; UPDATE meta SET value = '1' WHERE key = 'format'");
+  db.close();
+  const old = await serve(t, s.dir),
+    { cards, date } = await (await old.post("facts", { cards: [{ id: s.en.id }] })).json();
+  assert.deepEqual([date, cards[0].name, cards[0].usd, cards[0].legal], ["", "Lightning Bolt", null, ""]);
 });
 
 test("unknown cards come back as not found, a language never printed as nonexistent", needsDb, async (t) => {

@@ -273,6 +273,23 @@ body.is-opening #status {
 :is(.card-tile.wide, .pdf-slot.turned) .find-names .on-second {
   left: 55.5%;
 }
+/* The card where the search of the browser stopped. The mat goes dark around it for a
+ * moment, and the line stays until the person does something else. */
+:is(.card-tile, .pdf-slot).is-found {
+  z-index: 1;
+  outline: 4px solid var(--yellow);
+  outline-offset: 3px;
+  animation: found 1.8s ease-out;
+}
+@keyframes found {
+  0%,
+  45% {
+    box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0);
+  }
+}
 /* Without an image the name is already written there. */
 .tile-open:has(> img.is-failed) .find-names .is-shown {
   visibility: hidden;
@@ -307,8 +324,7 @@ body.is-opening #status {
   align-items: end;
   gap: 3px;
 }
-/* The number of copies has the other corner, and its place is kept on the cards that
- * have none: a slip with words then breaks the same way on every card of the grid. */
+/* The number of copies has the other corner. */
 .card-marks {
   right: 36px;
 }

@@ -433,6 +433,10 @@ window.WorkbenchUI = (() => {
       );
       button.disabled = !source || source.disabled;
       button.hidden = !!source?.hidden;
+      if (/^(up|down)$/.test(button.dataset.deckAction)) {
+        const strip = { up: "session.left", down: "session.right" };
+        button.textContent = t(DeckSorter.isStrip() ? strip[button.dataset.deckAction] : button.dataset.i18n);
+      }
     }
   });
 

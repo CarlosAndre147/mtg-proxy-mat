@@ -190,7 +190,8 @@
   function place() {
     if (box.hidden) return;
     const bar = isTable() && document.querySelector(".print-bar")?.getBoundingClientRect(),
-      isLast = bar?.height > 0 && bar.bottom > innerHeight - 2 && bar.width > innerWidth / 2;
+      foot = document.querySelector(".site-footer")?.offsetHeight || 0,
+      isLast = bar?.height > 0 && bar.bottom > innerHeight - foot - 2 && bar.width > innerWidth / 2;
     box.style.setProperty("--over-bar", (isLast ? Math.round(innerHeight - bar.top) : 0) + "px");
     root.style.setProperty("--loads-room", box.offsetHeight + "px");
   }

@@ -71,7 +71,7 @@ summary {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-[hidden],
+[hidden]:not([hidden="until-found"]),
 .hidden {
   display: none !important;
 }

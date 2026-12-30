@@ -75,6 +75,22 @@ A PDF is drawn in the worker from the start, from the sheets the table wrote dow
 
 The bundle of the notice is inline and comes right after the header, so the slip is there from the first paint and does not blink between pages. A script that the worker uses cannot read the page: what it needs from the options goes in the load.
 
+## The page of a deck
+
+A precon and a deck of the community share one page (`site/deck-view.{cjs,js,css}`). Its modes and lists of precons are
+in `src/core/precon-modes.js` and `site/precon-lists.cjs`.
+
+| File | Its part |
+| --- | --- |
+| `src/core/deck-math.js` | The numbers of a deck, the filters, and `arrange(entries, { by, sort, tag, coin, leaders })`, which groups and sorts plain card facts. `GROUPS` and `ORDERS` are the criteria |
+| `src/core/card-facts.js` | What the page needs to know of each card |
+| `src/ui/card-views.{js,css}` | The four views. `CardViews.create(…).draw(container, groups, { view, zoom })` draws them in any element, with nothing of the page around it |
+
+## What search engines read of the other modes
+
+The lists of the other modes have their own title and description in `site/content/precon-modes.json`. A deck
+without a page of its own opens at `/precons/deck?id=<file>`, which is not indexed.
+
 ## Without a connection
 
 Whoever has decks can open the site, the decks and make the PDF without a network. The service worker (`src/offline/worker.js`, published as `/sw.js`) only comes in when the network fails, the server answers 5xx or takes more than 4 seconds. With a connection every page comes from the network as if it was not there, so a deploy reaches people as fast as before.
@@ -106,6 +122,10 @@ A page looks for trouble when something fails, when the browser says the network
 The sign lies over the name in the header and moves nothing there. It is the only place that tells the state, and a message about a failure uses its words while it is up (`whileOut` in `src/app/network.js`).
 
 A control that needs the network says so in `data-needs`, with `net`, `site` or `scans`. That is all a new one has to do: `limits.js` marks it with `data-limited` and `aria-disabled` while that is out, holds the click and frees it afterwards. `net` is for what our server and Scryfall can both answer, and it waits only when both are out. A control whose need depends on what it would do writes `data-needs` again when that changes, empty when it needs nothing. Links need nothing: the ones to pages that are not kept are found by reading the caches.
+
+## What search engines read of a precon
+
+`deckTitle` and `deckDescription` in `site/content/<lang>.json` are lists, written from the longest to the shortest. The build takes the first that fits what a search result shows (`longestThatFits` in `site/generate.cjs`), so a long name or two commanders never cuts the name. The only structured data of these pages is the breadcrumb, the one type Google documents that matches them.
 
 ## Scan quality
 

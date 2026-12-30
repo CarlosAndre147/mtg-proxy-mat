@@ -8,10 +8,11 @@ const fs = require("node:fs"),
   path = require("node:path"),
   zlib = require("node:zlib"),
   { Readable, pipeline } = require("node:stream");
-const { slimScryfall } = require("../src/core/core.js");
+const { slimScryfall } = require("../src/core/core.js"),
+  { legalOf, pricesOf } = require("../src/core/card-facts.js");
 
 // Changes when the shape of what is stored changes: the old database is rebuilt.
-const FORMAT = "1",
+const FORMAT = "2",
   NEXT = "cards-next.db",
   UNCHANGED = 3;
 const API = "https://api.scryfall.com",
@@ -50,13 +51,15 @@ const SCHEMA = `
   PRAGMA cache_size = -8000;
   CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
   CREATE TABLE blocks (n INTEGER PRIMARY KEY, body BLOB NOT NULL);
-  -- paper: exists in print. nonfoil: exists without foil.
+  -- paper: exists in print. nonfoil: exists without foil. usd, eur: the price in cents.
   CREATE TABLE cards (
     id BLOB NOT NULL, oracle BLOB, lang TEXT NOT NULL, set_code TEXT NOT NULL,
     number TEXT NOT NULL, released TEXT NOT NULL, paper INTEGER NOT NULL,
     nonfoil INTEGER NOT NULL, standard INTEGER NOT NULL, block INTEGER NOT NULL,
-    line INTEGER NOT NULL
+    line INTEGER NOT NULL, usd INTEGER, eur INTEGER
   );
+  -- A letter for each format of card-facts.js.
+  CREATE TABLE legal (oracle BLOB PRIMARY KEY, formats TEXT NOT NULL) WITHOUT ROWID;
   -- kind: 0 full name, 1 name of one face, 2 name printed in another language.
   -- extra: 1 joke card, 2 token, emblem and the like.
   CREATE TABLE names (
@@ -116,7 +119,7 @@ function readMeta(file) {
 function createBlockWriter(db) {
   const insertBlock = db.prepare("INSERT INTO blocks (n, body) VALUES (?, ?)"),
     insertCard = db.prepare(
-      "INSERT INTO cards VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO cards VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     );
   let blocks = 0,
     current = null;
@@ -127,7 +130,7 @@ function createBlockWriter(db) {
       n,
       zlib.zstdCompressSync(group.map((c) => c.json).join("\n")),
     );
-    group.forEach((c, line) => insertCard.run(...c.values, n, line));
+    group.forEach((c, line) => insertCard.run(...c.values, n, line, c.usd, c.eur));
   };
   // English goes first, being the most requested.
   const flush = () => {
@@ -207,16 +210,20 @@ async function loadCards({
     const writer = createBlockWriter(db),
       insertName = db.prepare(
         "INSERT OR IGNORE INTO names VALUES (?, ?, ?, ?, ?)",
-      );
+      ),
+      insertLegal = db.prepare("INSERT OR IGNORE INTO legal VALUES (?, ?)");
     let cards = 0;
     const languages = new Map();
 
     for await (const card of readLines(fetcher, all.jsonl_download_uri, source)) {
       if (card.object !== "card") continue;
+      const prices = pricesOf(card.prices),
+        legal = legalOf(card.legalities);
       slimScryfall(card);
       const oracle = card.oracle_id ? bytesOf(card.oracle_id) : null;
       writer.add(card.oracle_id || card.id, card.lang, {
         json: JSON.stringify(card),
+        ...prices,
         values: [
           bytesOf(card.id),
           oracle,
@@ -230,6 +237,7 @@ async function loadCards({
         ],
       });
       if (oracle) insertNames(insertName, card, oracle, standard.has(card.id));
+      if (oracle && standard.has(card.id)) insertLegal.run(oracle, legal);
       cards++;
       languages.set(card.lang, (languages.get(card.lang) || 0) + 1);
     }
