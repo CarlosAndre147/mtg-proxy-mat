@@ -133,8 +133,7 @@ function headTags({ lang, p, title, description, md, extra = "" }) {
     `<meta name="robots" content="max-image-preview:large">`,
     `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#184753">`,
     `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d252b">`,
-    `<link rel="icon" href="/favicon.ico" sizes="32x32">`,
-    `<link rel="icon" href="/icon.svg" type="image/svg+xml">`,
+    `<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">`,
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`,
     `<link rel="manifest" href="/site.webmanifest">`,
     `<meta property="og:type" content="website">`,
@@ -1016,6 +1015,7 @@ function emitManifest({ emit }) {
       icons: [
         { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
         { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+        { src: "/icon-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
     }),
   );
