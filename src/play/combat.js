@@ -66,6 +66,11 @@
     return false;
   }
 
+  // The card that keeps it from attacking, whoever has that card.
+  function keeperOf(game, id, view = plainView) {
+    const words = view.words(game, id);
+    return Keywords.keeper(game, id, Game, (word) => words.includes(word));
+  }
   function canAttack(game, id, view = plainView) {
     const card = game.cards[id],
       { fights, face, words } = reader(game, view)(id);
@@ -75,7 +80,8 @@
       !card.tapped &&
       !card.out &&
       !words.has("defender") &&
-      !words.has("can't attack")
+      !words.has("can't attack") &&
+      !keeperOf(game, id, view)
     );
   }
   // Any permanent with power and toughness can stop another: the person knows whether the
@@ -231,5 +237,5 @@
     return out;
   }
 
-  return { plainView, canAttack, canBlock, blockersOf, wrongBlocks, predict, force, guarded, reader };
+  return { plainView, keeperOf, canAttack, canBlock, blockersOf, wrongBlocks, predict, force, guarded, reader };
 });

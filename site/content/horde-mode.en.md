@@ -30,7 +30,7 @@ You choose the level before the game starts, on the same screen as the format. T
 
 ## Which deck to bring
 
-Any deck works. A Commander deck starts at 40 life and gets a bigger horde, and a 60-card deck starts at 20. You want creatures that can block early, and one card that destroys all creatures can save a lost game. Discard does nothing here, since the horde has no hand to lose, and neither does making it pay mana.
+Any deck works. A Commander deck starts at 40 life and gets a bigger horde, and a 60-card deck starts at 20. You want creatures that can block early, and one card that destroys all creatures can save a lost game. Discard does nothing here, since the horde has no hand to lose, and neither does making it pay mana. A card that simply stops its creatures from attacking works, though.
 
 If you don't have a list yet, start with a [Commander precon](/precons) or a [community deck](/decks).
 

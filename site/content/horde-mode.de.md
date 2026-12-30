@@ -30,7 +30,7 @@ Die Stufe wählst du vor dem Spiel, auf derselben Seite wie das Format. Die Seit
 
 ## Welches Deck passt
 
-Jedes. Ein Commander-Deck startet mit 40 Lebenspunkten und bekommt eine größere Horde, ein Deck mit 60 Karten startet mit 20. Gut sind Kreaturen, die früh blocken können, und eine Karte, die alle Kreaturen zerstört, rettet manche verlorene Partie. Abwerfen bringt hier nichts, weil die Horde keine Hand hat, und Mana muss sie auch nie bezahlen.
+Jedes. Ein Commander-Deck startet mit 40 Lebenspunkten und bekommt eine größere Horde, ein Deck mit 60 Karten startet mit 20. Gut sind Kreaturen, die früh blocken können, und eine Karte, die alle Kreaturen zerstört, rettet manche verlorene Partie. Abwerfen bringt hier nichts, weil die Horde keine Hand hat, und Mana muss sie auch nie bezahlen. Karten, die ihre Kreaturen ganz am Angreifen hindern, wirken dagegen.
 
 Wenn du noch keine Liste hast, nimm einen [Commander-Precon](/de/precons) oder ein [Deck aus der Community](/de/decks).
 

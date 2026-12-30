@@ -27,10 +27,12 @@ const SIGNS = {
   shroud: "ability-shroud",
   stay: "ability-cannot-untap",
   sick: "ability-summoning-sickness",
+  kept: "ability-detain",
   charge: "counter-charge",
   time: "counter-time",
   stun: "counter-stun",
   shield: "counter-shield",
+  finality: "counter-finality",
 };
 const escaped = (text) => text.replace(/[-]/g, "\\$&"),
   glyphs = new Map([...font.matchAll(/<glyph unicode="&#x([0-9a-f]+);"[^>]*?\sd="([^"]*)"/g)].map(([, code, d]) => [code, d]));

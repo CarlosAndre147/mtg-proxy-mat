@@ -183,7 +183,7 @@ window.PlayHordeUI = (() => {
   }
 
   // Blocks that do not stand yet: one with menace is only stopped by two.
-  const wrong = (now) => (mode === "block" ? PlayCombat.wrongBlocks(now, blocks, H.view) : []);
+  const wrong = (now) => (mode === "block" ? PlayCombat.wrongBlocks(now, H.standing(now, blocks), H.view) : []);
   // Shows where what was chosen leads, before anything is done.
   function foresee() {
     const now = game(),
@@ -254,14 +254,7 @@ window.PlayHordeUI = (() => {
     const next = H.next(now),
       ask = next?.ask;
     if (ask?.kind === "block") {
-      // Blocks made by who is no longer there are forgotten.
-      const still = (id) => now.seats[0].zones.battlefield.includes(id);
-      blocks = Object.fromEntries(
-        Object.entries(blocks)
-          .filter(([id]) => ask.attackers.includes(id))
-          .map(([id, by]) => [id, by.filter(still)])
-          .filter(([, by]) => by.length),
-      );
+      blocks = H.standing(now, blocks);
       setMode("block", ask);
     } else if (ask?.kind === "damage" && (mode === "damage" || stopsAt(ask))) {
       verdict ||= ask.result;
@@ -511,6 +504,8 @@ window.PlayHordeUI = (() => {
     S.draw(now, { from: from ? { ...from, z: 30 } : null, gone: gone(told) });
     const lost = before.seats[0].life - now.seats[0].life;
     if (lost > 0 && before.horde) X.hit(lost);
+    // Who dies was told before the person changed the table.
+    if (!own) verdict = null;
     const hit = said("hit");
     if (hit?.n && !F.isCalm())
       S.spots.library.animate([{ translate: "0 0" }, { translate: "0 -7px", offset: 0.3 }, { translate: "0 0" }], {
@@ -596,7 +591,7 @@ window.PlayHordeUI = (() => {
     const card = e.target.closest(".mz-card"),
       pile = e.target.closest(".mz-spot")?.dataset.pile;
     if (card)
-      return void (X.aim(card.dataset.horde) || (card.dataset.in !== "library" && PlayBig.show(card.dataset.horde)));
+      return void (X.aim(card.dataset.horde) || PlayTheirs.tap(card, e) || (card.dataset.in !== "library" && PlayBig.show(card.dataset.horde)));
     if (pile === "graveyard") return buried();
     if (pile === "library" && !game().horde.on && game().step === "play" && !ended) {
       // Once to declare an attack, again to send everybody, and again to give it up.
@@ -614,7 +609,10 @@ window.PlayHordeUI = (() => {
       one.setAttribute("aria-label", PlayWords.nameOf(now, id));
       one.append(PlayMenu.make("span", "play-face"));
       PlayImages.fill(one.firstChild, PlayGame.defOf(now, now.cards[id]), 0);
-      one.addEventListener("click", () => (PlayMenu.close(), PlayBig.show(id)));
+      one.addEventListener("click", () => {
+        const { left: x, top: y, width: w, height: h } = one.getBoundingClientRect();
+        PlayTheirs.open(id, { x, y, w, h });
+      });
       list.append(one);
     }
     const { left: x, top: y, width: w, height: h } = S.spots.graveyard.getBoundingClientRect();
@@ -622,7 +620,14 @@ window.PlayHordeUI = (() => {
       name: `${t("horde.name")}, ${PlayWords.zone("graveyard")}`,
       at: { x, y, w, h },
       under: true,
-      rows: () => [{ title: PlayWords.zone("graveyard") }, { node: list }],
+      rows: () => [
+        { title: PlayWords.zone("graveyard") },
+        { node: list },
+        list.firstChild && {
+          text: t("horde.exileAll"),
+          act: () => PlayUI.act({ type: "move", ids: theirs().graveyard, zone: "exile" }),
+        },
+      ],
     });
   }
   let many = 1;
@@ -645,6 +650,8 @@ window.PlayHordeUI = (() => {
       under: true,
       focus: true,
       rows: () => [
+        ...PlayTheirs.several(),
+        { rule: true },
         { title: t("horde.pace") },
         ...["plain", "fast", "step"].map((name) => {
           const row = PlayMenu.make("button", "", "");
@@ -741,9 +748,17 @@ window.PlayHordeUI = (() => {
   PlayLog.tell({
     attack: ({ ids }, who, now) => (now.horde ? t("horde.log.attack", { who: who(ids) }) : undefined),
     // Its creatures turn to attack, which is already told.
-    tap: ({ ids }, _, now) => (isTheirs(ids, now) ? "" : undefined),
+    tap: ({ ids }, _, now) => (isTheirs(ids, now) && now.horde?.tired?.includes(ids[0]) ? "" : undefined),
+    // From one side to the other, and not from a library or a hand.
+    move: ({ ids, from, zone, seat }, who, now) =>
+      zone !== "battlefield" || !isTheirs(ids, now) || (seat && from !== "battlefield")
+        ? undefined
+        : `${t(seat ? "horde.give" : "horde.take")}, ${who(ids)}`,
+    pick: ({ ids }, who, now) => (isTheirs(ids, now) ? `${t("horde.any")}, ${who(ids)}` : undefined),
     create: ({ ids }, who, now) => (isTheirs(ids, now) ? t("horde.log.create", { who: who(ids) }) : undefined),
     hit: ({ n }) => (n ? plural("horde.log.hit", n, { n }) : undefined),
+    hold: ({ ids }, who) => `${t("horde.hold")}, ${who(ids)}`,
+    free: ({ ids }, who) => `${t("horde.free")}, ${who(ids)}`,
   });
   PlayModes.add({
     name: "horde",
@@ -757,7 +772,7 @@ window.PlayHordeUI = (() => {
     more: () => (here() && S.name.hidden ? [{ text: S.name.textContent, act: menu }] : []),
     main: touch,
     tap: touch,
-    dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) : null),
+    dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) || PlayTheirs.dropAt(id, x, y) : null),
     dropEnd: () => X.dropEnd(),
     step,
     turn,
