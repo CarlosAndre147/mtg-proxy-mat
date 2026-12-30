@@ -1519,7 +1519,7 @@ i[data-c="wu"] {
     top: 0;
     /* The scale is on the mat: with the page passing under it, it takes the mat along. */
     background:
-      linear-gradient(var(--mat-deep) 0 0) padding-box,
+      linear-gradient(var(--band) 0 0) padding-box,
       url(/img/mat-grain.webp) 0 0 / 512px 512px border-box,
       var(--mat);
     background-blend-mode: normal, overlay, normal;
