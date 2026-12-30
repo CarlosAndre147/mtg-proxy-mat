@@ -11,7 +11,9 @@
  *   null              nothing to do: it is the person's turn, or the game is over
  *
  * The horde has all the mana it wants, no life and no hands: damage to it takes cards from
- * its library, everything it has attacks if it can, and it never blocks. */
+ * its library, everything it has attacks if it can, and it never blocks. A card that asks it to
+ * pay does nothing, and one that keeps a creature from attacking with no cost keeps it: what the
+ * text says for sure is read (keywords.js), and the rest the person says, by `hold`. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
   const api = factory(
@@ -144,12 +146,14 @@
     return /^-?\d+$/.test(text) ? Number(text) : null;
   };
   const isCreature = (game, id) => Cards.has(oneOf(game, id).type, "Creature");
+  // The card that keeps it from attacking, or its own id when it was the person who said so.
+  const keptBy = (game, id) => (game.horde.held.includes(id) ? id : Combat.keeperOf(game, id, view));
   // The ones that attack when it is time to.
   const attackersOf = (game) =>
     hordeOf(game).zones.battlefield.filter((id) => !game.horde.held.includes(id) && Combat.canAttack(game, id, view));
   // What would come if it attacked with all it has, for the person to see beforehand.
   function threatOf(game) {
-    const ids = hordeOf(game).zones.battlefield.filter((id) => isCreature(game, id) && !game.horde.held.includes(id));
+    const ids = hordeOf(game).zones.battlefield.filter((id) => isCreature(game, id) && !game.cards[id].out && !keptBy(game, id));
     return { creatures: ids.length, ...Combat.force(game, ids, view) };
   }
 
@@ -381,7 +385,8 @@
       const ids = attackersOf(it.game);
       if (!ids.length) return;
       it.do({ type: "tap", ids: ids.filter((id) => !can(it.game, id, "vigilance")), on: true });
-      it.horde({ combat: { attackers: ids, blocks: {} } });
+      // Those that the attack itself tapped, for the table to tell them from the others.
+      it.horde({ combat: { attackers: ids, blocks: {} }, tired: ids });
       it.first({ do: "block" }, { do: "damage" });
       it.first(...own(it.game, "attacks", ids));
       it.say("attack", { ids });
@@ -437,8 +442,11 @@
       sit(it, deck, { ...levelsFor(it.game).normal, ...set }, mood);
     },
     leave(it) {
-      const cards = Object.fromEntries(Object.entries(it.game.cards).filter(([, card]) => card.seat !== HORDE));
-      it.put({ cards, horde: null, seats: [it.game.seats[PERSON]] });
+      const cards = Object.fromEntries(Object.entries(it.game.cards).filter(([, card]) => card.seat !== HORDE)),
+        person = it.game.seats[PERSON],
+        // What the person took from it goes with it.
+        battlefield = person.zones.battlefield.filter((id) => cards[id]);
+      it.put({ cards, horde: null, seats: [{ ...person, zones: { ...person.zones, battlefield } }] });
       for (const { id, on } of Object.values(cards))
         if (on && !cards[on]) it.do({ type: "attach", ids: [id], to: null });
     },
@@ -490,7 +498,8 @@
       // The combat is over with the blows, and what follows it is the second main.
       if (attack) it.do({ type: "phase", to: "second" });
     },
-    // Creatures that something keeps from attacking.
+    // Creatures that the person says cannot attack, or can again. One that was attacking leaves
+    // the combat; a card that only came then is too late for that, as its text is.
     hold(it, { ids, on = true }) {
       const { held, combat } = it.game.horde,
         rest = held.filter((id) => !ids.includes(id));
@@ -498,6 +507,7 @@
         held: on ? [...rest, ...ids] : rest,
         combat: on && combat ? { ...combat, attackers: combat.attackers.filter((id) => !ids.includes(id)) } : combat,
       });
+      it.say(on ? "hold" : "free", { ids });
     },
   };
 
@@ -755,14 +765,20 @@
       if (seats[HORDE].zones.graveyard.includes(horde.again)) it.move([horde.again], "exile");
       it.horde({ again: null });
     }
+    // One that left is not kept any more, even if it comes back.
+    const were = hordeOf(before)?.zones.battlefield || [],
+      held = horde.held.filter((id) => it.here(id, HORDE) || !were.includes(id));
+    if (held.length < horde.held.length) it.horde({ held });
     if (horde.combat) {
       const { combat } = it.game.horde,
-        still = (id) => it.here(id);
-      if (!combat.attackers.every(still) || !Object.values(combat.blocks).flat().every(still))
+        still = (id) => it.here(id),
+        // One that changed sides is not attacking any more.
+        attacks = (id) => it.here(id, HORDE);
+      if (!combat.attackers.every(attacks) || !Object.values(combat.blocks).flat().every(still))
         it.horde({
           combat: {
-            attackers: combat.attackers.filter(still),
-            blocks: Object.fromEntries(Object.entries(combat.blocks).filter(([id]) => still(id))),
+            attackers: combat.attackers.filter(attacks),
+            blocks: Object.fromEntries(Object.entries(combat.blocks).filter(([id]) => attacks(id))),
           },
         });
     }
@@ -817,6 +833,17 @@
 
   /* ---- What the page asks ---- */
 
+  // The blocks being made, without the attackers and the blockers that left meanwhile.
+  function standing(game, blocks) {
+    const attackers = game.horde.combat?.attackers || [],
+      [own, its] = game.seats.map(({ zones }) => zones.battlefield);
+    return Object.fromEntries(
+      Object.entries(blocks)
+        .filter(([id]) => attackers.includes(id) && its.includes(id))
+        .map(([id, by]) => [id, by.filter((each) => own.includes(each))])
+        .filter(([, by]) => by.length),
+    );
+  }
   const act = (step) => ({ type: "horde", ...step });
   const blockersOf = (game) =>
     Combat.blockersOf(game, game.horde.combat.attackers, game.seats[PERSON].zones.battlefield, view);
@@ -925,7 +952,9 @@
     foresee,
     blockersOf,
     strengthOf,
+    standing,
     threatOf,
+    keptBy,
     turnStart,
     view,
     // What the engine is given: actions of its own, and what it does after any action.

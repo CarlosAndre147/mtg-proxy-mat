@@ -8,6 +8,10 @@
  *   dropAt(id, x, y)         where a dragged card would go: { key, run } or nothing
  *   dropEnd()                the drag is over
  *   more()                   rows for the menu of the table
+ *   zoneOf(id)               where a card of the other side lies, or nothing for any other
+ *   item(id), items()        that card as it is drawn, and all of them
+ *   strengthOf(game, card)   its size, with what the others give to it
+ *   cardRows(id, zone, parts), cardMore(id)   the rows of its menu, and of the page with more
  *   step()                   the yellow button: true when it was taken
  *   turn()                   the small one beside it, which passes the turn: the same
  *   away()                   whose turn it is, while it is not the person's: the phases wait

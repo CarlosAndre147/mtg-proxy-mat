@@ -81,7 +81,7 @@ window.PlayMenu = (() => {
     button.addEventListener("click", () => {
       if (!stay) close();
       act();
-      if (stay) render();
+      if (stay) render(true);
     });
     return button;
   }
@@ -89,7 +89,8 @@ window.PlayMenu = (() => {
     row.node ||
     (row.title ? make("h3", "", row.title) : row.steps ? steps(row.steps) : "on" in row ? check(row) : item(row));
 
-  function render() {
+  // `turned` is for another page, which starts from its top.
+  function render(turned = false) {
     if (!shown) return;
     const rows = shown.rows();
     if (!rows) return close();
@@ -107,7 +108,8 @@ window.PlayMenu = (() => {
     for (const each of [...list.children]) if (!each.children.length) each.remove();
     menu.querySelector(".play-menu-rows")?.remove();
     menu.append(list);
-    if (at >= 0) buttons()[Math.min(at, buttons().length - 1)]?.focus();
+    if (at >= 0) buttons()[turned ? 0 : Math.min(at, buttons().length - 1)]?.focus({ preventScroll: turned });
+    if (turned) menu.scrollTop = 0;
     place();
   }
   function place() {

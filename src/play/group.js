@@ -1,4 +1,4 @@
-/* Several cards chosen at once. They are always of one zone, and what is done to one of
+/* Several cards chosen at once. They are always of one zone of one side, and what is done to one of
  * them is done to all, as a single action to undo. */
 window.PlayGroup = (() => {
   const T = PlayTable,
@@ -9,20 +9,26 @@ window.PlayGroup = (() => {
   let zone = null;
   const now = () => PlayUI.game;
 
+  // Those of the other side lie in a place of their own.
+  const THEIRS = "theirs",
+    placeOf = (id) => T.zoneOf(id) || (PlayModes.zoneOf?.(id) === "battlefield" ? THEIRS : null);
   // In the order they have in their zone.
-  const list = () => (chosen.size ? now().seats[0].zones[zone].filter((id) => chosen.has(id)) : []);
+  const list = () => {
+    const from = zone === THEIRS ? now().seats[1]?.zones.battlefield : now().seats[0].zones[zone];
+    return chosen.size ? (from || []).filter((id) => chosen.has(id)) : [];
+  };
   // The cards an action on this one is for.
   const of = (id) => (chosen.has(id) ? list() : [id]);
 
   function set(ids) {
     chosen.clear();
-    const first = ids.find((id) => T.zoneOf(id));
-    zone = first ? T.zoneOf(first) : null;
-    for (const id of ids) if (T.zoneOf(id) === zone) chosen.add(id);
+    const first = ids.find(placeOf);
+    zone = first ? placeOf(first) : null;
+    for (const id of ids) if (placeOf(id) === zone) chosen.add(id);
     render();
   }
   function toggle(id) {
-    if (T.zoneOf(id) !== zone) return set([id]);
+    if (placeOf(id) !== zone) return set([id]);
     if (!chosen.delete(id)) chosen.add(id);
     render();
   }
@@ -34,14 +40,14 @@ window.PlayGroup = (() => {
   }
   // Those that went to another zone are no longer among them.
   function sync() {
-    if (chosen.size) for (const id of chosen) if (T.zoneOf(id) !== zone) chosen.delete(id);
+    if (chosen.size) for (const id of chosen) if (placeOf(id) !== zone) chosen.delete(id);
     render();
   }
   function render() {
-    for (const [id, item] of T.items)
+    for (const [id, item] of [...T.items, ...(PlayModes.items?.() || [])])
       if (!!item.chosen !== chosen.has(id)) item.el.classList.toggle("is-chosen", (item.chosen = chosen.has(id)));
     const n = chosen.size,
-      field = zone === "battlefield";
+      field = zone === "battlefield" || zone === THEIRS;
     root.classList.toggle("has-group", n > 0);
     bar.classList.toggle("is-field", field);
     bar.hidden = !n;
@@ -57,7 +63,7 @@ window.PlayGroup = (() => {
   // What they have together, which is what is asked before an attack.
   function strength() {
     const all = list()
-      .map((id) => PlayGame.strengthOf(now(), now().cards[id]))
+      .map((id) => (PlayModes.strengthOf || PlayGame.strengthOf)(now(), now().cards[id]))
       .filter((pt) => pt && pt.every((n) => Number.isFinite(Number(n))));
     return all.length ? [0, 1].map((i) => all.reduce((n, pt) => n + Number(pt[i]), 0)) : [];
   }
@@ -117,6 +123,8 @@ window.PlayGroup = (() => {
     frame,
     unframe,
     has: (id) => chosen.has(id),
+    // Whether a touch on this card of the other side is to choose it with the others.
+    takes: (id) => chosen.size > 0 && zone === THEIRS && placeOf(id) === THEIRS,
     get zone() {
       return zone;
     },
