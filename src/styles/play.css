@@ -878,6 +878,17 @@
     gap: 8px 12px;
     height: var(--low);
   }
+  /* One line each, at the foot of the window: a name longer than its pile goes out to
+   * both sides of it, into the room between the places. */
+  .play-place {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .play .play-place .play-place-name {
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+    hyphens: manual;
+  }
   .play {
     --first: var(--place);
   }
