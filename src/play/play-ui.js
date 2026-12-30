@@ -588,6 +588,10 @@ window.PlayUI = (() => {
     get record() {
       return record;
     },
+    // The deck of this game: `id`, `libraryId`, `title` and `cards`.
+    get deck() {
+      return deck;
+    },
     // The deck as the game was dealt from it.
     get dealt() {
       return dealt;
