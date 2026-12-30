@@ -207,6 +207,12 @@
   .play-top {
     grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 6fr);
   }
+  .play-top .finder-head {
+    grid-area: 1 / 1;
+  }
+  .play-start {
+    grid-area: 2 / 1;
+  }
   .play-shot {
     grid-area: 1 / 2 / span 2;
     margin-top: 6px;

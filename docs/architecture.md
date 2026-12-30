@@ -118,6 +118,8 @@ A load with `play` (`src/core/loads.js`) opens the game when its deck lands on t
 | `…&play=horde` | The same, against the horde, at the level of the last time or the normal one |
 | `/#play=horde` | The open deck of the table against the horde |
 
+The pictures are made by `PLAYWRIGHT=… node scripts/play-shots.cjs`, which plays the same game every time and photographs it in each language. Run it when the table changes its looks.
+
 A new way to play gets a page with a line in `WAYS`, its texts, and its address in `PAGES` of `scripts/offline.cjs`.
 
 ## The page of a deck
