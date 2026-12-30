@@ -1140,12 +1140,15 @@
     min-width: 0;
     padding-inline: 8px;
   }
+  /* Never narrower than its word. Where the row is short of room, keeping gives it up. */
+  #play-mode {
+    flex: none;
+  }
   #play-mulligan {
-    flex: 1 1 0;
+    flex: 1 0 auto;
   }
   #play-keep {
-    flex: none;
-    width: 58%;
+    flex: 0 1 58%;
   }
 }
 
