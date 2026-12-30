@@ -55,16 +55,17 @@ test("no card comes more often than it may, and the Zombies are drawn by two peo
       }
 });
 
-test("the one that copies what enters never meets a legend", () => {
-  let met = 0;
-  for (const seed of seeds(150)) {
+test("the one that copies what enters never meets a legend, nor the one that fills the graves who leaves them", () => {
+  const met = { Necroduality: 0, "Open the Graves": 0 },
+    typeOf = (name) => CARDS.find((card) => card.name === name).type_line;
+  for (const seed of seeds(200)) {
     const names = namesOf(sat(seed, { set: Horde.LEVELS.plain.original, mood: "swarm" }));
-    if (!names.includes("Necroduality")) continue;
-    met++;
-    const legends = names.filter((name) => /^Legendary/.test(CARDS.find((card) => card.name === name).type_line));
-    assert.deepEqual(legends, []);
+    for (const name of Object.keys(met)) if (names.includes(name)) met[name]++;
+    if (names.includes("Necroduality")) assert.ok(!names.some((name) => /^Legendary/.test(typeOf(name))));
+    if (names.includes("Open the Graves"))
+      assert.ok(!names.includes("Gravecrawler") && !names.includes("Risen Executioner"));
   }
-  assert.ok(met > 5);
+  assert.ok(met.Necroduality > 5 && met["Open the Graves"] > 5, JSON.stringify(met));
 });
 
 test("a game started again is in another mood", () => {

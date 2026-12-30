@@ -300,9 +300,10 @@
           if (one) it.enter([one.id]);
         },
         // The counters it enters with, but for a number that the engine reads in its text and puts
-        // by itself. A game that started before it did has them from here.
+        // by itself. A game that started before it did has them from here, and one with the
+        // horde of before the moods has to go on as it went, or its steps cannot be made again.
         plusOf(id) {
-          const read = now.reads && Game.faceOf(now, now.cards[id]).enters?.counters?.[PLUS];
+          const read = now.reads && now.horde.deck.kinds && Game.faceOf(now, now.cards[id]).enters?.counters?.[PLUS];
           return (ruleOf(now, id)?.counters?.(it.look) || 0) - (read || 0);
         },
         marks(id, plus, rule) {
@@ -517,7 +518,15 @@
       push = deck.moods[mood],
       fits = ({ moods }) => moods.includes(mood),
       token = ({ def }) => deck.kinds[def].token,
-      isLegend = ({ def }) => /^Legendary/.test(deck.kinds[def].faces[0].type),
+      plain = ({ def }) => deck.kinds[def].plain,
+      /* Two that are never in the same horde, and which one stays out is drawn. One copies what
+       * enters, and there cannot be two of the same legend. The other leaves a Zombie for each
+       * that dies, and with one that is cast again as long as there is a Zombie it never ends. */
+      isOut = [
+        [(line) => plain(line) === "Necroduality", ({ def }) => /^Legendary/.test(deck.kinds[def].faces[0].type)],
+        [(line) => plain(line) === "Open the Graves", (line) => !!RULES[plain(line)]?.rises],
+      ].map((pair) => it.random(pair)),
+      pool = deck.list.filter((line) => !isOut.some((out) => out(line))),
       chosen = [],
       // So many of these lines, no more than there may be of each, the ones of its mood first.
       take = (lines, many, { most = Infinity } = {}) => {
@@ -526,8 +535,8 @@
         chosen.push(...taken);
         return taken.length;
       },
-      light = deck.list.filter(({ weight }) => weight <= Math.min(2, set.weight)),
-      heavy = deck.list.filter(({ weight }) => weight > 2),
+      light = pool.filter(({ weight }) => weight <= Math.min(2, set.weight)),
+      heavy = pool.filter(({ weight }) => weight > 2),
       cards = light.filter((line) => !token(line)),
       kinds = light.filter((line) => token(line) && line.moods.some(Boolean)),
       zombies = it.some(
@@ -544,12 +553,6 @@
         from = near.length && it.random([0, 1, 2]) ? near : some.length ? some : left;
       if (from.length) chosen.push(it.random(from));
     }
-    // One copies what enters, and there cannot be two of the same legend.
-    if (chosen.some((line) => deck.kinds[line.def].plain === "Necroduality"))
-      for (const [i, line] of chosen.entries())
-        if (isLegend(line))
-          chosen[i] =
-            heavy.find((one) => fits(one) && !token(one) && !isLegend(one) && !chosen.includes(one)) || heavy[0];
 
     const share = set.share + push + LEAN.share * (it.random([0, 1, 2, 3, 4]) / 2 - 1),
       many = Math.max(0, Math.round(set.cards * (1 - share)) - chosen.filter((line) => !token(line)).length),
