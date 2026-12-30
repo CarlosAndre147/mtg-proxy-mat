@@ -8,6 +8,8 @@ I tuoi mazzi, la loro cronologia e le tue scelte, come la lingua, il tema e la c
 
 Anche le immagini e i testi che metti sulle carte restano solo lì. Escono dal browser soltanto dentro il file del mazzo che scarichi, e un'immagine che nessun mazzo usa viene cancellata dopo 30 giorni.
 
+Se hai dei mazzi, il browser tiene anche una copia delle pagine del sito e delle immagini delle carte dei tuoi mazzi più recenti, così il sito si apre senza connessione. Ne tiene al massimo 800, e un'immagine viene cancellata quando nessuno di quei mazzi usa più la carta.
+
 ## Link da condividere
 
 Quando crei un link, una copia dei mazzi va sul nostro server, e chi ha il link può aprirlo. La copia viene cancellata 180 giorni dopo l'ultima volta che qualcuno apre il link. Se hai effettuato l'accesso, il link mostra il mazzo com'è nel tuo account e smette di funzionare quando il mazzo o l'account viene eliminato.

@@ -8,6 +8,8 @@ Tus mazos, su historial y tus preferencias, como el idioma, el tema y el papel, 
 
 Las imágenes y los textos que pones en las cartas también se guardan solo ahí. Salen del navegador únicamente dentro del archivo del mazo que descargas, y una imagen que ningún mazo usa se borra a los 30 días.
 
+Si tienes mazos, el navegador también guarda una copia de las páginas del sitio y de las imágenes de las cartas de tus mazos más recientes, para que el sitio se abra sin conexión. Guarda hasta 800 imágenes y borra cada una cuando ninguno de esos mazos usa ya la carta.
+
 ## Enlaces para compartir
 
 Cuando creas un enlace, una copia de los mazos va a nuestro servidor, y quien tenga el enlace puede abrirlo. La copia se borra 180 días después de la última vez que alguien abre el enlace. Si has iniciado sesión, el enlace muestra el mazo tal como está en tu cuenta y deja de funcionar cuando se elimina el mazo o la cuenta.

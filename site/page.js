@@ -20,6 +20,20 @@
       location.href = select.selectedOptions[0].dataset.href + location.search;
     });
 
+  // In the place of a page that did not open: it opens by itself once the site answers.
+  const again = document.querySelector("[data-again]");
+  if (again) {
+    // A page that is broken while the rest of the site works would open for ever.
+    const TRIED = "proxy-mat-opened-again",
+      REST = 60000,
+      since = Date.now() - Number(sessionStorage.getItem(TRIED));
+    again.addEventListener("click", (e) => {
+      if (!e.isTrusted) sessionStorage.setItem(TRIED, Date.now());
+      location.reload();
+    });
+    setTimeout(() => Reconnect.waits(again), since < REST ? REST : 0);
+  }
+
   // A4 or A3: sheets and price of each. The prices are the ones saved on the table.
   const calculator = document.querySelector("[data-math]");
   if (calculator) {

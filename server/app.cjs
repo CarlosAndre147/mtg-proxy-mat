@@ -20,8 +20,9 @@ function createApp({
   usage: usageOptions,
   browse: browseOptions,
   moved, // { from: ["old.example"], to: "https://new.example" }
+  offline = true, // false takes the service worker off the browsers that have it
 } = {}) {
-  const serveFile = createStatic({ root, dev });
+  const serveFile = createStatic({ root, dev, offline });
   const db = openDatabase(dataDir);
   // Pages that now live at another address (site/generate.cjs).
   let redirects = {};

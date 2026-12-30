@@ -8,6 +8,8 @@ Vos decks, leur historique et vos choix, comme la langue, le thème et le papier
 
 Les images et les textes que vous mettez sur les cartes sont eux aussi gardés uniquement là. Ils ne quittent le navigateur que dans le fichier du deck que vous téléchargez, et une image qu'aucun deck n'utilise est effacée au bout de 30 jours.
 
+Si vous avez des decks, le navigateur garde aussi une copie des pages du site et des images des cartes de vos decks les plus récents, pour que le site s'ouvre sans connexion. Il en garde 800 au plus, et une image est effacée quand aucun de ces decks n'utilise plus la carte.
+
 ## Liens de partage
 
 Quand vous créez un lien, une copie des decks va sur notre serveur, et toute personne qui a le lien peut l'ouvrir. La copie est supprimée 180 jours après la dernière ouverture du lien. Si vous êtes connecté, le lien montre le deck tel qu'il est dans votre compte et cesse de fonctionner quand le deck ou le compte est supprimé.

@@ -802,6 +802,24 @@ function emitNotFound({ emit, render }) {
   }
 }
 
+// What the service worker opens in the place of a page that is not in the browser when the
+// network fails (src/offline/worker.js). It tries again by itself (page.js).
+function emitNotOpened({ emit, render, STRINGS }) {
+  for (const lang of LANGS) {
+    const T = TEXTS[lang];
+    emit(
+      `${fileFor(lang, "/offline")}.html`,
+      render({
+        lang,
+        p: "",
+        title: T.notOpened,
+        indexed: false,
+        body: `<h1>${esc(T.notOpened)}</h1><button class="action" type="button" data-again>${esc(STRINGS[lang]["main.tryAgain"])}</button>`,
+      }),
+    );
+  }
+}
+
 // The numbers of the site, only for its owner. A hidden file, which the server gives to
 // nobody else (server/stats.cjs). In Portuguese, the owner's language.
 function emitStats({ emit, render, stats }) {
@@ -1004,6 +1022,7 @@ function generate({ root, emit, hashed, html, css, js, inline, fonts, stats, fin
   emitPreconFiles(site);
   emitMoved(site);
   emitNotFound(site);
+  emitNotOpened(site);
   emitStats(site);
   emitLlms(site);
   emitCrawlerFiles(site, urls);
