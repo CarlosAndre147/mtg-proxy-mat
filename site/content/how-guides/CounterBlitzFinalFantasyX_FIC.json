@@ -1,0 +1,17 @@
+{
+  "id": "CounterBlitzFinalFantasyX_FIC",
+  "en": [
+    "A deck of counters that moves them around as much as it makes them. [[Tidus, Yuna's Guardian]] can move one counter between your creatures at the start of your combat. Once a turn, when creatures of yours with counters hit a player, you may draw a card and proliferate, which adds another counter of each kind already there.",
+    "Tidus needs green, white and blue, so keep lands that cover them or a ramp spell like [[Three Visits]] or [[Farseek]]. Before the commander you want a body that already brings a counter. [[Duskshell Crawler]] puts one on a creature when it enters, [[Scholar of New Horizons]] arrives with one, and [[Gyre Sage]] or [[Incubation Druid]] turn counters into mana.",
+    "The counter multipliers are what make it snowball. [[Hardened Scales]] adds one, [[Maester Seymour]] puts counters equal to his power on another creature each combat, and [[Inexorable Tide]] proliferates on every spell you cast. [[Inspiring Call]] draws a card for each creature with a +1/+1 counter and makes them indestructible for the turn, so it can also save the board.",
+    "You win by attacking. [[Chocobo Knights]] gives your creatures with counters double strike, [[Sphere Grid]] grows whatever connects, and [[Rikku, Resourceful Guardian]] makes a creature that just received a counter unblockable by your opponents' creatures. [[Sin, Unending Cataclysm]] can gather counters from the whole table and enter with twice that many.",
+    "[[Damning Verdict]] is the sweeper built for you, destroying only creatures without counters. [[Farewell]] is not, since exiling creatures or enchantments takes your work too. Opposing removal aimed at your one big creature also costs you everything stacked on it."
+  ],
+  "pt": [
+    "Um deck de marcadores que os muda de lugar tanto quanto os cria. [[Tidus, Yuna's Guardian]] pode mover um marcador entre as suas criaturas no começo do seu combate. Uma vez por turno, quando criaturas suas com marcadores acertam um jogador, você pode comprar uma carta e proliferar, o que soma mais um marcador de cada tipo que já esteja lá.",
+    "Tidus pede verde, branco e azul, então fique com terrenos que deem as três ou com uma aceleração como [[Three Visits]] ou [[Farseek]]. Antes do comandante você quer um corpo que já traga marcador. [[Duskshell Crawler]] põe um numa criatura ao entrar, [[Scholar of New Horizons]] chega com um, e [[Gyre Sage]] ou [[Incubation Druid]] transformam marcadores em mana.",
+    "Os multiplicadores fazem a coisa crescer sozinha. [[Hardened Scales]] soma um, [[Maester Seymour]] põe em outra criatura marcadores iguais ao poder dele a cada combate, e [[Inexorable Tide]] prolifera a cada mágica que você conjura. [[Inspiring Call]] compra uma carta por criatura com marcador +1/+1 e as deixa indestrutíveis no turno, então também salva a mesa.",
+    "A vitória é no ataque. [[Chocobo Knights]] dá golpe duplo às criaturas com marcadores, [[Sphere Grid]] aumenta quem acerta, e [[Rikku, Resourceful Guardian]] faz a criatura que acabou de receber um marcador não poder ser bloqueada pelas criaturas dos oponentes. [[Sin, Unending Cataclysm]] junta marcadores da mesa inteira e entra com o dobro.",
+    "[[Damning Verdict]] é a limpeza feita para você, porque só destrói criaturas sem marcadores. [[Farewell]] não é, já que exilar criaturas ou encantamentos leva o seu trabalho também. Uma remoção na sua única criatura grande também leva tudo o que estava empilhado nela."
+  ]
+}
