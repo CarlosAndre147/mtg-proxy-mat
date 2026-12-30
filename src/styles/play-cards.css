@@ -122,6 +122,13 @@
 .play-face.is-back {
   background: url(/img/card-back.svg?inline) center / 100% 100% var(--mat-deep);
 }
+/* In a pile the threads of the whole one would be a blur. */
+.play-card[data-in="library"] .play-face.is-back {
+  background-image: url(/img/card-back-small.svg?inline);
+}
+.mz-stage .play-face.is-back {
+  background-image: url(/img/horde-back-small.svg?inline);
+}
 .play-face.is-lit::after {
   content: "";
   position: absolute;
@@ -288,7 +295,7 @@
   box-shadow: 0 1px 2px rgb(8 18 22 / 0.5);
 }
 .play-outline.is-back {
-  background: url(/img/card-back.svg?inline) center / 100% 100% var(--mat-deep);
+  background: url(/img/card-back-small.svg?inline) center / 100% 100% var(--mat-deep);
 }
 .play-halves {
   position: absolute;
