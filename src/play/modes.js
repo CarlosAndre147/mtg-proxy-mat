@@ -5,6 +5,7 @@
  * closed and the table is what it was.
  *
  *   main(id), tap(id)        a card was clicked or touched: true when it was taken
+ *   aims(id, x, y)           a dragged card stays there and only points: true when it does
  *   dropAt(id, x, y)         where a dragged card would go: { key, run } or nothing
  *   dropEnd()                the drag is over
  *   more()                   rows for the menu of the table

@@ -132,26 +132,18 @@
     0 3px 5px rgb(8 18 22 / 0.4),
     0 22px 34px rgb(8 18 22 / 0.42);
 }
-.mz-card:is(.is-target, .is-aimed, .is-current, .is-chosen, :focus-visible)::after,
-.mz-spot:is(.is-target, :focus-visible)::after {
+.mz-card:is(.is-current, .is-chosen, :focus-visible)::after,
+.mz-spot:focus-visible::after {
   content: "";
   position: absolute;
   inset: calc(-3px / var(--s, 1));
   border: calc(2.5px / var(--s, 1)) solid var(--accent);
-  border-radius: 5.5% / 4.2%;
-  pointer-events: none;
-}
-/* The ones the creature that was picked may go at. */
-.mz-card.is-open:not(.is-target, .is-aimed)::after {
-  content: "";
-  position: absolute;
-  inset: calc(-3px / var(--s, 1));
-  border: calc(2px / var(--s, 1)) dashed var(--printed);
+  border-image: none;
   border-radius: 5.5% / 4.2%;
   pointer-events: none;
 }
 @media (hover: hover) {
-  .mz-card:not([data-in="library"], .is-target, .is-aimed, .is-open):hover::after {
+  .mz-card:not([data-in="library"], .is-target, .is-aimed, .is-open, .is-short):hover::after {
     content: "";
     position: absolute;
     inset: calc(-2px / var(--s, 1));
@@ -219,6 +211,10 @@
   background: none;
   cursor: pointer;
 }
+/* What is written on its library goes over the place beside it. */
+.mz-spot[data-pile="library"] {
+  z-index: 71;
+}
 .mz-spot.is-empty {
   --mark: linear-gradient(var(--printed-2) 0 0);
   background:
@@ -260,16 +256,6 @@
 .mz-count:empty {
   display: none;
 }
-/* In the person's turn, with a creature that may attack, its library is marked as what
- * can be aimed at: the same dashed edge a blocker is shown. */
-.mz-spot.is-open:not(.is-target, :focus-visible)::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border: 2px dashed var(--printed);
-  border-radius: 5.5% / 4.2%;
-  pointer-events: none;
-}
 /* On a small pile it leaves the five colours in sight. */
 .mz-stage.is-low .mz-count {
   --tall: 18px;
@@ -297,6 +283,10 @@
     position: absolute;
     inset: -8px -6px -20px;
   }
+}
+/* The thread of one that attacks comes up to the number through these words. */
+.mz-spot.is-target ~ .mz-name {
+  opacity: 0;
 }
 .mz-name[hidden] {
   display: none;

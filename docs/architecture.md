@@ -88,6 +88,8 @@ A turn untaps and draws by itself and then has three stops, `STOPS` in `game.js`
 
 Each card keeps the turn in which it came under the control of who has it (`came`), and `sick` in `game.js` tells from it who has summoning sickness: a creature that came this turn and has no haste that the table knows of. The sign on the card is all it does. Whoever is sent to attack alone goes, and only sending everybody leaves the sick ones behind.
 
+What ties one card to another is a thread, of the same make as the seam of the mat. `thread.js` has the sums, with no page: where it leaves one card, where it passes between the others and where its point ends. `links.js` draws all of them, whoever asks, with `set` for the ones that stay and `aim` for the one that follows the pointer. In `play-links.css` basted stitches are what is not decided or not enough yet, and a whole cord or a whole frame is what is. The frame around a card is the same thread, in `img/play-stitch.svg`. Yellow stays with the button and with the focus of the keys.
+
 ### The horde
 
 A zombie deck that plays itself. Its files are in a template of their own, `play-horde`, brought when somebody opens the menu of who to play against, or by a saved game that has one. `src/play/modes.js` has the few doors through which the table asks it anything.
@@ -100,7 +102,7 @@ A zombie deck that plays itself. Its files are in a template of their own, `play
 | `src/modes/horde-ui.js` | Does the steps at the pace the person chose, and stops where they decide |
 | `src/modes/stage.js` | Its cards and piles, on a mat above the person's, with what the person hung from them |
 | `src/modes/theirs.js` | What the person does to its cards by hand: the rows of their menu, choosing several of them, dropping an aura on one |
-| `src/modes/fight.js` | The one gesture to attack and to block, and what it would lead to |
+| `src/modes/fight.js` | The one gesture to attack and to block, the threads of who goes at whom, and what it would lead to |
 | `src/modes/film.js` | The time of what moves by itself: speed, hurrying, and going frame by frame to look at it |
 | `src/modes/scene.js` | The mat and its print, which get lighter as its library runs out and darker as its attack grows |
 | `src/modes/setup.js`, `result.js` | Choosing the level, and how the game ended. The best turn of each deck on each level stays in the browser |

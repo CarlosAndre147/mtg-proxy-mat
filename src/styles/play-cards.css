@@ -148,8 +148,7 @@
 
 /* ---- What tells one from the others ---- */
 
-.play-card:is(.is-current, .is-target, .is-pressed, .is-chosen, .is-set-aside, :focus-visible)::after,
-.is-aiming .play-card[data-in="battlefield"]:hover::after {
+.play-card:is(.is-current, .is-pressed, .is-chosen, .is-set-aside, :focus-visible)::after {
   content: "";
   position: absolute;
   inset: calc(-3px / var(--s, 1));
@@ -230,6 +229,7 @@
   right: calc(-4px / var(--s, 1));
   bottom: calc(-5px / var(--s, 1));
   --tall: calc(20px / var(--s, 1));
+  max-width: none;
   margin: 0;
   font-size: calc(14px / var(--s, 1));
 }

@@ -81,14 +81,23 @@ window.PlayHordeUI = (() => {
 
   /* ---- What the person is deciding ---- */
 
+  // Who stops whom, for the threads between them.
+  // On a small card the point stops before the number that hangs from its corner.
+  const biteOf = ({ place, marks }) => (place.w < 90 && marks.querySelector(".is-corner") ? -0.5 : undefined);
+  const tied = (made) =>
+    Object.entries(made).flatMap(([key, by]) => {
+      const item = S.item(key);
+      return item ? by.map((id) => ({ id, to: { ...item.place, key, bite: biteOf(item) } })) : [];
+    });
   const blocking = {
     can: (id) => asked.attackers.some((attacker) => asked.can[attacker]?.includes(id)),
     targets: () =>
       asked.attackers.flatMap((id) => {
         const item = S.item(id);
-        return item ? [{ key: id, el: item.el, box: boxOf(item.place), rank: blocks[id]?.length ? 1 : 0 }] : [];
+        return item ? [{ key: id, el: item.el, box: boxOf(item.place), bite: biteOf(item), rank: blocks[id]?.length ? 1 : 0 }] : [];
       }),
     fits: (id, key) => !!asked.can[key]?.includes(id),
+    ties: () => tied(blocks),
     at: (id) => Object.keys(blocks).find((attacker) => blocks[attacker].includes(id)) ?? null,
     send(id, key) {
       blocks = { ...blocks, [key]: [...(blocks[key] || []), id] };
@@ -109,7 +118,11 @@ window.PlayHordeUI = (() => {
     // Those that go when all of them are sent. The rest may still be, one by one.
     able = (id) => ready(id) && !sick(id) && PlayCombat.canAttack(game(), id, H.view),
     field = () => game().seats[0].zones.battlefield,
-    foe = () => [{ key: "foe", el: S.spots.library, box: S.boxes().far }];
+    // Its library is its life: the thread goes to the number that hangs from it.
+    foe = () => {
+      const { far, library } = S.boxes();
+      return [{ key: "foe", el: S.spots.library, box: far, aim: { ...library, h: library.h + 8 }, bite: 0.1 }];
+    };
   const attacking = {
     can: ready,
     able,
@@ -144,6 +157,7 @@ window.PlayHordeUI = (() => {
   // The person says who dies: touching one that fights changes it.
   const judging = {
     can: (id) => fighters().includes(id),
+    ties: () => tied(game().horde.combat?.blocks || {}),
     targets: () => [],
     fits: () => false,
     at: (id) => (verdict.dies.includes(id) ? "dies" : null),
@@ -765,6 +779,7 @@ window.PlayHordeUI = (() => {
     more: () => (here() && S.name.hidden ? [{ text: S.name.textContent, act: menu }] : []),
     main: touch,
     tap: touch,
+    aims: (id, x, y) => here() && X.aims(id, x, y),
     dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) || PlayTheirs.dropAt(id, x, y) : null),
     dropEnd: () => X.dropEnd(),
     step,
@@ -784,12 +799,14 @@ window.PlayHordeUI = (() => {
       T.draw(game(), { still: true });
       S.draw(game(), { still: true });
       foresee();
+      PlayLinks.follow();
     },
     // A panel beside the table takes room from both mats.
     inset() {
       if (!here()) return;
       S.arrange(true);
       S.draw(game());
+      X.paint();
     },
     shut() {
       run_++;
