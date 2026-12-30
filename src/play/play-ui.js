@@ -130,6 +130,7 @@ window.PlayUI = (() => {
       history.pushState({ play: true }, "", location.pathname + location.search + "#play");
     shapeFor(deck);
     html.dataset.play = "";
+    holdGridPreviews(true);
     for (const el of partsOutside()) el.inert = true;
     $id("play-title").textContent = deck.title;
     const mine = deck;
@@ -175,6 +176,8 @@ window.PlayUI = (() => {
       zones = game.seats[0].zones,
       mine = ++scene;
     busy = true;
+    // The hand starts in the library here, and is still what is seen first.
+    T.askForHand(game);
     T.draw(
       {
         ...game,
@@ -224,6 +227,7 @@ window.PlayUI = (() => {
     busy = live = false;
     PlayLog.close({ quiet: true });
     PlayModes.shut?.();
+    holdGridPreviews(false);
     PlayMat.close();
     PlayLuck.clear();
     PlayGroup.clear();

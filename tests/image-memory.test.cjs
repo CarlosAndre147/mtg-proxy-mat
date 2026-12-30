@@ -224,6 +224,42 @@ test("offscreen previews release src and restore the current DFC side at normal 
   assert.equal(disconnected, 1);
 });
 
+test("while the game covers the grid its pictures give way, and come back after it", () => {
+  let notify;
+  const ctx = runtime({
+    IntersectionObserver: class {
+      constructor(fn) {
+        notify = fn;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  });
+  const tile = () => ({
+      dataset: {},
+      addEventListener() {},
+      removeAttribute(key) {
+        delete this[key];
+      },
+    }),
+    card = fixture({ nativeFaces: true, prints: [{ image_uris: { normal: "front-normal" } }] }),
+    [coming, here, later] = [tile(), tile(), tile()];
+  for (const img of [coming, here]) {
+    ctx.setCardPreview(img, card, 0);
+    ctx.watchCardPreview(img);
+    notify([{ target: img, isIntersecting: true }]);
+  }
+  here.complete = true;
+  ctx.holdGridPreviews(true);
+  assert.deepEqual([coming.src, here.src], [undefined, "front-normal"]);
+  ctx.setCardPreview(later, card, 0);
+  ctx.watchCardPreview(later);
+  notify([{ target: later, isIntersecting: true }]);
+  assert.equal(later.src, undefined);
+  ctx.holdGridPreviews(false);
+  assert.deepEqual([coming.src, later.src], ["front-normal", "front-normal"]);
+});
+
 test("JPEG preparation preserves quality and releases canvas backing storage", () => {
   const start = imagesSource.indexOf("function releaseImage("),
     end = imagesSource.indexOf(
