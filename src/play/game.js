@@ -171,15 +171,27 @@
     const at = place === "top" ? 0 : place === "bottom" || place == null ? list.length : place;
     return [...list.slice(0, at), id, ...list.slice(at)];
   }
+  // Whether the seat controls as many of those as it says, besides the card itself.
+  function meets(game, seat, id, { least = 0, most = Infinity, what }) {
+    const n = game.seats[seat].zones.battlefield.filter((other) => {
+      const card = game.cards[other];
+      if (other === id || card.down || card.out) return false;
+      const { type } = faceOf(game, card);
+      return what.some((kind) => kind.split(" ").every((word) => Cards.has(type, word)));
+    }).length;
+    return n >= least && n <= most;
+  }
   // `place` in the library is "top", "bottom" or how many cards stay over it; elsewhere it
   // is the position in the zone.
   // With its loyalty, its first chapter, and tapped or with counters when its text says so. A
   // game that started before the text was read has every step made again as it was, so it
   // goes on without.
-  function enter(it, card) {
+  // The first games to read the text (`reads` true) did not count what a land asks for.
+  function enter(it, card, seat) {
     const face = faceOf(it.next, card),
-      says = (it.next.reads && face.enters) || {};
-    card.tapped ||= !!says.tapped;
+      says = (it.next.reads && face.enters) || {},
+      late = it.next.reads >= 2 && says.unless && !meets(it.next, seat, card.id, says.unless);
+    card.tapped ||= !!(says.tapped || late);
     card.counters = { ...Cards.startsWith(face), ...says.counters };
   }
   // The abilities that stay, or nothing when none does.
@@ -225,7 +237,7 @@
       if (from.zone !== "battlefield" || from.seat !== to) card.came = it.next.turn;
       if (from.zone !== "battlefield") {
         Object.assign(card, { down, tapped });
-        if (!down) enter(it, card);
+        if (!down) enter(it, card, to);
         if (!down && Cards.has(faceOf(it.next, card).type, "Land")) it.next.lands++;
       }
       Object.assign(card, { row: row ?? card.row, at: at ?? card.at, on });
@@ -335,7 +347,7 @@
 
   const ACTIONS = {
     restart(it, { deck, options, others, reads }) {
-      if (reads) it.next.reads = true;
+      if (reads) it.next.reads = reads;
       const now = deck || { defs: {}, list: it.next.list, tokens: it.next.tokens };
       it.next.list = now.list;
       deal(it, now, { ...(deck ? optionsFor(deck) : it.next.options), ...options }, others);
@@ -580,7 +592,7 @@
         const id = "t" + ++it.next.last,
           card = (it.next.cards[id] = Object.assign(blank(id, kind, it.next.active), { token: true, tapped, row, came: it.next.turn }));
         if (from) card.side = from.side;
-        enter(it, card);
+        enter(it, card, it.next.active);
         ids.push(id);
       }
       if (!ids.length) return;
@@ -647,7 +659,7 @@
   // The first game of a deck. The same seed deals the same cards.
   function start(deck, { seed = Random.seed(), options } = {}) {
     const empty = { cards: {}, seats: [], defs: {}, tokens: [], list: deck.list, luck: seed >>> 0, options: {} };
-    return apply(empty, { type: "restart", deck, options, reads: true }).game;
+    return apply(empty, { type: "restart", deck, options, reads: 2 }).game;
   }
 
   // The same game with a sideboard that was not there when it was dealt. Its cards have

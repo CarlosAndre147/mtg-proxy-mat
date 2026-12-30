@@ -609,6 +609,45 @@ test("a card enters tapped and with its counters when the text leaves nothing to
   assert.deepEqual([copy.token, copy.tapped, copy.counters], [true, true, { charge: 2 }]);
 });
 
+test("a land counts what the person controls to know whether it enters tapped", () => {
+  const text = (name, type, oracle_text) => entry(name, type, { oracle_text }),
+    it = play(
+      deckOf([
+        text("Fast", "Land", "This land enters tapped unless you control two or fewer other lands."),
+        text("Slow", "Land", "This land enters tapped unless you control two or more other lands."),
+        text("Check", "Land", "This land enters tapped unless you control a Plains or an Island."),
+        text("Den", "Land", "If you control two or more other lands, this land enters tapped."),
+        text("Battle", "Land — Plains Island", "({T}: Add {W} or {U}.)\nThis land enters tapped unless you control two or more basic lands."),
+        text("Hall", "Land", "This land enters tapped unless you control a legendary green creature."),
+        text("Early", "Land", "This land enters tapped unless a player has 13 or less life."),
+      ]),
+    ),
+    saved = it.save();
+  it.do({ type: "keep" });
+  const enters = (name) => {
+    const [id] = field(it, name),
+      { tapped } = card(it, id);
+    return tapped;
+  };
+  assert.deepEqual(["Slow", "Fast", "Check"].map(enters), [true, false, true]);
+  // Three lands are out: the same ones would enter the other way around, and it does not count itself.
+  assert.deepEqual(["Den", "Battle"].map(enters), [true, true]);
+  // What it cannot count is left to the person.
+  assert.deepEqual(["Hall", "Early"].map(enters), [false, false]);
+  const again = (name) => {
+    const id = zone(it, "battlefield").find((one) => Game.defOf(it.game, card(it, one)).name === name);
+    it.do({ type: "move", ids: [id], zone: "hand" });
+    it.do({ type: "move", ids: [id], zone: "battlefield" });
+    return card(it, id).tapped;
+  };
+  // Battle is a Plains, and there are more than two others now.
+  assert.deepEqual(["Slow", "Fast", "Check"].map(again), [false, true, false]);
+  // A game that began before the lands were counted goes on without it.
+  const old = Record.open({ ...saved, first: { ...saved.first, reads: true } });
+  old.do({ type: "keep" });
+  assert.equal(card(old, field(old, "Slow")[0]).tapped, false);
+});
+
 test("a game from before the texts were read goes on as it was", () => {
   const it = play(deckOf([entry("Marsh", "Land", { oracle_text: "This land enters tapped." })])),
     saved = it.save(),
