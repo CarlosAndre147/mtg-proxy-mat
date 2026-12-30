@@ -67,7 +67,9 @@ window.CustomArtUI = (() => {
   const usual = (key) =>
     key === "flavor"
       ? sourceNow().flavor
-      : CardText.follow(sourceNow(), half().name) ?? sourceNow().rules;
+      : namedText(half(), sourceNow()) ?? sourceNow().rules;
+  // Whether the new name could be in the printed text.
+  const canFollow = () => CardText.follow(sourceNow(), half().name) !== null;
   // The parts its text has on the card, and which of them can be written there.
   function shapeNow() {
     const { print, card, index } = work,
@@ -86,18 +88,22 @@ window.CustomArtUI = (() => {
     for (const [key, field] of Object.entries(texts)) {
       const own = half()[key];
       $(`art-${key}-field`).hidden = !shown?.[key];
-      $(`art-${key}-reset`).hidden = own === undefined;
+      $(`art-${key}-reset`).hidden = own === undefined && !(key === "text" && canFollow());
       // Writing it again would send the cursor to the end.
       if (key === "text") field.show(own ?? usual(key), usual(key));
       else if (field !== document.activeElement) field.value = own ?? usual(key);
     }
+    // As printed, it can still take the new name.
+    const again = half().text === undefined && half().asPrinted && canFollow();
+    $("art-text-reset").dataset.i18n = again ? "art.nameInText" : "art.resetText";
+    $("art-text-reset").textContent = t($("art-text-reset").dataset.i18n);
   }
   // The text follows the name also after the person changed other words of it.
   function rename(next) {
     const words = half(),
       source = sourceNow(),
       before = words.name ? CardText.shortOf(words.name) : "";
-    if (words.text !== undefined)
+    if (words.text !== undefined && !words.asPrinted)
       words.text = CardText.rename(
         words.text,
         before || source.name,
@@ -630,7 +636,13 @@ window.CustomArtUI = (() => {
       changed(220);
     });
     $(`art-${key}-reset`).addEventListener("click", () => {
-      delete half()[key];
+      const words = half();
+      if (key === "text") {
+        // Back to what the card says, and from there to the same with its new name.
+        if (canFollow() && (words.text !== undefined || !words.asPrinted)) words.asPrinted = true;
+        else delete words.asPrinted;
+      }
+      delete words[key];
       if (key === "text") field.show(usual(key), usual(key), true);
       else field.value = usual(key);
       field.focus();
