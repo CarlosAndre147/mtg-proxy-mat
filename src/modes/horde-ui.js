@@ -594,7 +594,7 @@ window.PlayHordeUI = (() => {
     const card = e.target.closest(".mz-card"),
       pile = e.target.closest(".mz-spot")?.dataset.pile;
     if (card)
-      return void (X.aim(card.dataset.horde) || (card.dataset.in !== "library" && PlayBig.show(card.dataset.horde)));
+      return void (X.aim(card.dataset.horde) || PlayTheirs.tap(card, e) || (card.dataset.in !== "library" && PlayBig.show(card.dataset.horde)));
     if (pile === "graveyard") return buried();
     if (pile === "library" && !game().horde.on && game().step === "play" && !ended) {
       // Once to declare an attack, again to send everybody, and again to give it up.
@@ -742,13 +742,15 @@ window.PlayHordeUI = (() => {
     tap: ({ ids }, _, now) => (isTheirs(ids, now) ? "" : undefined),
     create: ({ ids }, who, now) => (isTheirs(ids, now) ? t("horde.log.create", { who: who(ids) }) : undefined),
     hit: ({ n }) => (n ? plural("horde.log.hit", n, { n }) : undefined),
+    hold: ({ ids }, who) => `${t("horde.hold")}, ${who(ids)}`,
+    free: ({ ids }, who) => `${t("horde.free")}, ${who(ids)}`,
   });
   Object.assign(PlayModes, {
     // On a low table there is no room for its name, and its menu is opened from the other one.
     more: () => (here() && S.name.hidden ? [{ text: S.name.textContent, act: menu }] : []),
     main: touch,
     tap: touch,
-    dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) : null),
+    dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) || PlayTheirs.dropAt(id, x, y) : null),
     dropEnd: () => X.dropEnd(),
     step,
     turn,

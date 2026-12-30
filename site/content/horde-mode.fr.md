@@ -28,7 +28,7 @@ Vous pouvez changer de niveau devant votre main de départ, avant de la garder. 
 
 ## Quel deck prendre
 
-N'importe lequel. Un deck Commander commence à 40 points de vie et affronte une horde plus grande, un deck de 60 cartes commence à 20. Prévoyez des créatures capables de bloquer tôt, et sachez qu'une carte qui détruit toutes les créatures peut sauver une partie perdue. La défausse ne sert à rien ici, puisque la horde n'a pas de main, et lui faire payer du mana non plus.
+N'importe lequel. Un deck Commander commence à 40 points de vie et affronte une horde plus grande, un deck de 60 cartes commence à 20. Prévoyez des créatures capables de bloquer tôt, et sachez qu'une carte qui détruit toutes les créatures peut sauver une partie perdue. La défausse ne sert à rien ici, puisque la horde n'a pas de main, et lui faire payer du mana non plus. En revanche, une carte qui empêche tout simplement ses créatures d'attaquer fonctionne.
 
 Si vous n'avez pas encore de liste, prenez un [précon Commander](/fr/precons) ou un [deck de la communauté](/fr/decks).
 

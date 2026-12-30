@@ -28,7 +28,7 @@ Puoi cambiare livello davanti alla mano iniziale, prima di tenerla. Il sito rico
 
 ## Che mazzo portare
 
-Va bene qualsiasi mazzo. Uno da Commander parte da 40 punti vita e affronta un'orda più grande, uno da 60 carte parte da 20. Servono creature che possano bloccare presto, e una carta che distrugge tutte le creature può salvare una partita persa. Far scartare qui è inutile, perché l'orda non ha una mano, e lo stesso vale per chi le chiede di pagare mana.
+Va bene qualsiasi mazzo. Uno da Commander parte da 40 punti vita e affronta un'orda più grande, uno da 60 carte parte da 20. Servono creature che possano bloccare presto, e una carta che distrugge tutte le creature può salvare una partita persa. Far scartare qui è inutile, perché l'orda non ha una mano, e lo stesso vale per chi le chiede di pagare mana. Funziona invece una carta che impedisce del tutto alle sue creature di attaccare.
 
 Se non hai ancora una lista, comincia da un [precon di Commander](/it/precons) o da un [mazzo della comunità](/it/decks).
 

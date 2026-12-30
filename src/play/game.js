@@ -656,6 +656,7 @@
     faceOf,
     strengthOf,
     stopAfter,
+    isCreature,
     sick,
     attachedTo,
     owedOf,

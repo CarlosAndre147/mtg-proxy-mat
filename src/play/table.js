@@ -24,7 +24,8 @@ window.PlayTable = (() => {
     wide = matchMedia("(min-width: 1000px) and (min-height: 501px)"),
     lying = matchMedia("(max-height: 500px)");
   const items = new Map(); // id -> what is on the screen for that card
-  let zones = new Map(), // id -> the zone it was in
+  let left = new Map(), // where the cards that the last drawing took off the table were
+    zones = new Map(), // id -> the zone it was in
     boxes = null,
     laid = null, // the battlefield as it was last placed
     size = null,
@@ -371,6 +372,7 @@ window.PlayTable = (() => {
       soft = calm.matches;
     if (raised && !now.seats[0].zones.hand.includes(raised)) raised = null;
     game = now;
+    left = new Map();
     zones = zonesOf(now);
     askForHand(now);
     const places = layOut(now, { keep: true }),
@@ -387,7 +389,8 @@ window.PlayTable = (() => {
       }
       if (old === zone) continue;
       if (places.has(id)) movers.push(id);
-      else if (!still_ && old && movers.length + leavers.length < CROWD) leavers.push(id);
+      // One that went to hang from a card of the other side is drawn there.
+      else if (!still_ && old && zone !== "battlefield" && movers.length + leavers.length < CROWD) leavers.push(id);
     }
     // The cards of the hand leave in the order they were drawn, the others as they come.
     const order = { hand: now.seats[0].zones.hand };
@@ -425,7 +428,7 @@ window.PlayTable = (() => {
       const { id } = item;
       if (places.has(id) || leavers.includes(id)) continue;
       const to = !zones.has(id) && gone?.get(id);
-      if (!to || still_) remove(item);
+      if (!to || still_) (left.set(id, item.place), remove(item));
       else if (!item.leaving) {
         item.leaving = true;
         item.el.inert = true;
@@ -740,6 +743,7 @@ window.PlayTable = (() => {
     laid: () => laid,
     item: (id) => items.get(id),
     zoneOf: (id) => zones.get(id),
+    leftFrom: (id) => left.get(id),
     get raised() {
       return raised;
     },

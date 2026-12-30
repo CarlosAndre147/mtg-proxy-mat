@@ -60,6 +60,12 @@ window.PlayStage = (() => {
 
   /* ---- The places ---- */
 
+  // What the person hung from one of its cards, and what hangs from that. It lies here, with
+  // its name over the card that carries it, as on the person's own mat.
+  function hungFrom(now, id) {
+    const mine = now.seats[0].zones.battlefield.filter((each) => now.cards[each].on === id);
+    return mine.flatMap((each) => [each, ...hungFrom(now, each)]);
+  }
   const boxOf = (el) => {
     const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
     return { x, y, w, h };
@@ -157,6 +163,8 @@ window.PlayStage = (() => {
       // The step forward of those that attack. Two rows have less to spare.
       stepOf = (rows) => Math.max(6, Math.min(16, room.h * (rows > 1 ? 0.045 : 0.07))),
       least = lane.w > 600 ? 62 : 44,
+      // Over each row there is room for what its cards carry, in heights of a card.
+      rise = L.RISE * Math.max(0, ...ids.map((id) => hungFrom(now, id).length)),
       pinOf = (id) =>
         (attackers.includes(id) && (blocks[id] || []).map((each) => T.item(each)?.place).find(Boolean)) || null;
     if (!ids.length) return places;
@@ -169,8 +177,13 @@ window.PlayStage = (() => {
         const [id] = unit.ids,
           card = now.cards[id],
           key =
-            unit.pin == null && PlayGame.defOf(now, card).token && !Object.keys(card.counters).length
-              ? [PlayGame.faceOf(now, card).name, PlayHorde.strengthOf(now, card)?.join("/"), unit.attacks].join("|")
+            unit.pin == null && PlayGame.defOf(now, card).token && !Object.keys(card.counters).length && !hungFrom(now, id).length
+              ? [
+                  PlayGame.faceOf(now, card).name,
+                  PlayHorde.strengthOf(now, card)?.join("/"),
+                  unit.attacks,
+                  !!PlayHorde.keptBy(now, id),
+                ].join("|")
               : null;
         if (key != null && seen.has(key)) seen.get(key).ids.push(id);
         else {
@@ -190,7 +203,7 @@ window.PlayStage = (() => {
           w = Math.min(
             lane.card,
             (lane.w - (per - 1) * gap) / per,
-            (room.h - 4 - step - (rows - 1) * (step + 4)) / rows / L.TALL,
+            (room.h - 4 - step - (rows - 1) * (step + 4)) / rows / L.TALL / (1 + rise),
           );
         if (w > best.w + 0.5) best = { w, rows };
       }
@@ -302,7 +315,8 @@ window.PlayStage = (() => {
       front = Math.min(room.y + room.h - 2 - tall / 2, edge - GAP - tall / 2);
     let order = 0;
     laid.lines.forEach((line, r) => {
-      const rest = room.y + 2 + tall / 2 + r * (tall + step + 4);
+      const high = tall * (1 + rise),
+        rest = room.y + 2 + high - tall / 2 + r * (high + step + 4);
       for (const unit of line) {
         const x = laid.done[r].get(unit),
           y = !unit.attacks ? rest : rows === 1 ? Math.max(rest, front) : rest + step,
@@ -316,7 +330,7 @@ window.PlayStage = (() => {
             w: laid.w,
             r: 0,
             z: z + (order++ % 50),
-            ...(last && unit.ids.length > 1 && { n: unit.ids.length }),
+            ...(last ? unit.ids.length > 1 && { n: unit.ids.length } : { under: true }),
           });
         });
       }
@@ -332,7 +346,17 @@ window.PlayStage = (() => {
       combat = now.horde.combat,
       blocks = pending || combat?.blocks || {},
       add = (id, zone, place) => places.set(id, { ...place, zone });
-    for (const [id, place] of row(now, all.battlefield, combat, blocks)) add(id, "battlefield", place);
+    for (const [id, place] of row(now, all.battlefield, combat, blocks)) {
+      add(id, "battlefield", place);
+      hungFrom(now, id).forEach((each, i) =>
+        add(each, "battlefield", {
+          ...place,
+          x: place.x + place.w * 0.05 * (i + 1),
+          y: place.y - place.w * L.TALL * L.RISE * (i + 1),
+          z: place.z - 1 - i,
+        }),
+      );
+    }
     all.library
       .slice(0, 2)
       .reverse()
@@ -435,6 +459,14 @@ window.PlayStage = (() => {
     };
   }
   const chip = (className, text) => Object.assign(make("span", className), { textContent: text });
+  // A padlock for what cannot attack, on the disc that the spiral of who just came has.
+  const lock = () => {
+    const el = chip("mz-kept", "");
+    el.innerHTML =
+      '<svg viewBox="0 0 20 20"><path d="M6.9 9.65V7.85a3.1 3.1 0 0 1 6.2 0v1.8" />' +
+      '<rect x="5" y="9.45" width="10" height="6.8" rx="1.1" /></svg>';
+    return el;
+  };
   function mark(item, now, place) {
     const card = now.cards[item.id],
       list = [];
@@ -450,7 +482,12 @@ window.PlayStage = (() => {
       if (strength && strength.join("/") !== [face.power, face.toughness].join("/"))
         list.push(chip("play-chip is-corner", strength.join("/")));
       if (place.n) list.push(chip("play-chip is-many", "\u00d7" + place.n));
-      item.el.setAttribute("aria-label", [face.name, strength?.join("/")].filter(Boolean).join(", "));
+      const kept = card.seat === SEAT && PlayGame.isCreature(now, card) && PlayHorde.keptBy(now, item.id);
+      if (kept && !place.under) list.push(lock());
+      item.el.setAttribute(
+        "aria-label",
+        [face.name, strength?.join("/"), kept && t("horde.isKept")].filter(Boolean).join(", "),
+      );
     } else if (place.zone !== "library") item.el.setAttribute("aria-label", PlayWords.nameOf(now, item.id));
     const text = list.map((el) => el.className + el.textContent).join("|");
     if (item.marked !== text) {
@@ -464,6 +501,8 @@ window.PlayStage = (() => {
   const zonesOf = (now) => {
     const map = new Map();
     for (const [zone, ids] of Object.entries(now.seats[SEAT]?.zones || {})) for (const id of ids) map.set(id, zone);
+    for (const id of now.seats[SEAT]?.zones.battlefield || [])
+      for (const each of hungFrom(now, id)) map.set(each, "battlefield");
     return map;
   };
   const faceOf = (now, id, zone) => {
@@ -530,7 +569,7 @@ window.PlayStage = (() => {
         isNew = !item;
       if (isNew) {
         item = create(id);
-        const start = !quiet && (old && boxes[old] ? spot(old) : !old ? from || spot("library") : null);
+        const start = !quiet && (old && boxes[old] ? spot(old) : old ? null : T.leftFrom(id) || (now.cards[id].seat === SEAT && (from || spot("library"))));
         if (start) {
           put(item, { ...start, w: Math.min(start.w, place.w) });
           show(item, now, old === "library" ? "back" : faceOf(now, id, place.zone));

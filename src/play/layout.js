@@ -385,6 +385,7 @@
 
   return {
     TALL,
+    RISE,
     OVER,
     snug,
     placeField,

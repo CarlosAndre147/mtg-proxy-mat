@@ -28,7 +28,7 @@ Puedes cambiar de nivel en la mano inicial, antes de quedártela. La web recuerd
 
 ## Qué mazo llevar
 
-Vale cualquiera. Un mazo de Commander empieza con 40 vidas y se enfrenta a una horda mayor, y uno de 60 cartas empieza con 20. Vienen bien las criaturas que puedan bloquear pronto, y una carta que destruya todas las criaturas puede salvar una partida perdida. El descarte aquí no sirve, porque la horda no tiene mano, y obligarla a pagar maná tampoco.
+Vale cualquiera. Un mazo de Commander empieza con 40 vidas y se enfrenta a una horda mayor, y uno de 60 cartas empieza con 20. Vienen bien las criaturas que puedan bloquear pronto, y una carta que destruya todas las criaturas puede salvar una partida perdida. El descarte aquí no sirve, porque la horda no tiene mano, y obligarla a pagar maná tampoco. En cambio, una carta que simplemente impide atacar a sus criaturas sí funciona.
 
 Si todavía no tienes una lista, empieza con un [precon de Commander](/es/precons) o con un [mazo de la comunidad](/es/decks).
 
