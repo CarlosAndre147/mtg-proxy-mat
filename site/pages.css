@@ -1368,6 +1368,20 @@ i[data-c="wu"] {
   }
 }
 
+/* A short phone gives the name more room, so the button stays on the first screen. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .deck-art .slot {
+    width: 96px;
+    height: 134px;
+  }
+  .deck-art button + button {
+    margin-left: -62px;
+  }
+  .deck-say > :is(h1, .deck-title) {
+    font-size: 22px;
+  }
+}
+
 /* The modes of the precons: the first choice of the list. */
 .modes ul {
   display: flex;
