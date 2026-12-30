@@ -74,7 +74,9 @@
           open(one.id);
         });
         const year = one.set?.includes(one.year) ? "" : one.year;
-        return el("label", "", input, one.n || [one.set, year].filter(Boolean).join(", "));
+        const label = el("label", "", input, one.n || [one.set, year].filter(Boolean).join(", "));
+        if (i !== version) label.dataset.needs = "site";
+        return label;
       }),
     );
   }
@@ -95,14 +97,16 @@
       file = await response.json();
     } catch {
       if (mine !== asked) return;
+      Reconnect.doubt();
       const again = DeckView.button("", words.retry);
+      again.dataset.needs = "site";
       again.addEventListener("click", () => {
         page.classList.remove("is-out");
         $("deck-open-word").hidden = true;
         $("room").hidden = false;
         open(id);
       });
-      trouble(words.down, again);
+      trouble(Limits.isOut("site") ? Limits.words() : words.down, again);
       return Reconnect.waits(again);
     }
     if (mine !== asked) return;

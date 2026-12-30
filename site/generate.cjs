@@ -184,6 +184,7 @@ const footer = (lang, p) => `<footer class="site-footer">
 // on the open decks.
 function headerFrom(html, STRINGS) {
   const brand = html.match(/<a class="app-brand"[\s\S]*?<\/a\s*>/)[0];
+  const connection = html.match(/<div id="connection"[\s\S]*?<p id="connection-said"[\s\S]*?<\/p>/)[0].replace(/>\s+</g, "><");
   const scale = html.match(/<div class="mat-scale"[\s\S]*?<\/div>/)[0];
   const theme = html.match(/<button\s+class="icon-button theme-toggle"[\s\S]*?<\/button>/)[0].replace(/\s+/g, " ");
   const google = html.match(/<svg viewBox="0 0 18 18"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, " ");
@@ -194,6 +195,7 @@ function headerFrom(html, STRINGS) {
       home = url(lang, "/");
     return `<header class="app-header">
       ${brand.replace('href="#"', `href="${home}"`)}
+      ${translate(connection, lang, STRINGS)}
       <nav class="site-nav" aria-label="${NAME}">${navLinks(lang, p)}</nav>
       ${scale}
       <div class="app-actions">
@@ -202,7 +204,7 @@ function headerFrom(html, STRINGS) {
           (l) => `<option value="${l}" data-href="${url(l, p)}"${l === lang ? " selected" : ""}>${LANGUAGES[l].name}</option>`,
         ).join("")}</select></label>
         ${theme.replace(/data-i18n-aria="[^"]*" data-i18n-title="[^"]*"/, `aria-label="${t("main.theme")}" title="${t("main.theme")}"`)}
-        <button class="account-enter" type="button" popovertarget="sign-in" data-account="enter">${person}<span>${t("account.signin")}</span></button>
+        <button class="account-enter" type="button" popovertarget="sign-in" data-account="enter" data-needs="site">${person}<span>${t("account.signin")}</span></button>
         <a class="icon-button" data-account="home" href="${home}" aria-label="${t("account.menu")}" hidden><span class="account-initial"></span></a>
       </div>
     </header>

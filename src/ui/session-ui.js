@@ -932,6 +932,12 @@ window.SessionUI = (() => {
       }
     });
   }
+  // Whether going back to an event, or taking back one change of it, asks for cards.
+  function goingBackLoads(deckId, eventId, key = "") {
+    const deck = decks.find((d) => d.id === deckId),
+      plan = deck && (key ? H.planUndo(deck, eventId, key) : H.planRestore(deck, eventId));
+    return !!plan?.load.length && !(key && swapOf(deck, plan));
+  }
   // Takes one change back and leaves the rest of the deck alone. Going back is
   // written down too, so the history never loses what happened.
   async function undoChange(deckId, eventId, key, ofPaper = false) {
@@ -977,7 +983,7 @@ window.SessionUI = (() => {
   }
   // The only copy of a card going back to an edition it already knows stays the
   // same card, with the language and the text chosen for it.
-  async function swapBack(deck, plan, { type, text, name }) {
+  function swapOf(deck, plan) {
     const [[card, left] = []] = plan.qty,
       [wanted] = plan.load;
     if (plan.qty.size !== 1 || plan.load.length !== 1) return null;
@@ -991,8 +997,14 @@ window.SessionUI = (() => {
         back &&
         [card.backPrint, ...card.prints].find((p) => p?.id === back.id);
     if (index < 0 || alike.length !== 1 || (back && !backPrint)) return null;
-    const previous = { ...card };
-    await choosePrinting(card, index, backPrint || null);
+    return { card, index, backPrint: backPrint || null };
+  }
+  async function swapBack(deck, plan, { type, text, name }) {
+    const swap = swapOf(deck, plan);
+    if (!swap) return null;
+    const { card, index, backPrint } = swap,
+      previous = { ...card };
+    await choosePrinting(card, index, backPrint);
     note([deck], { type });
     changed();
     window.Undo?.push({
@@ -1208,6 +1220,21 @@ window.SessionUI = (() => {
   async function ensureDeferred() {
     sync();
     for (const d of decks.filter((d) => d.selected)) await loadDeferredDeck(d);
+  }
+  // Whether printing this too asks for cards that are not here yet.
+  function wouldLoad(deck, partial) {
+    initializePrint(deck);
+    const next = effective({ ...deck, printOptions: { ...deck.printOptions, ...partial } });
+    return (
+      (deck.deferredEntries || []).some((entry) => entryIncluded(entry, next)) ||
+      ["sideboard", "maybeboard"].some(
+        (section) =>
+          partial[section] &&
+          !deck.loadedSections[section] &&
+          (deck.originalEntries || []).some((entry) => entry.section === section),
+      ) ||
+      (!!partial.tokens && !deck.loadedSections.tokens && !deck.cards.some((c) => c.section === "tokens"))
+    );
   }
   async function configurePrint(deckId, partial) {
     return run(async () => {
@@ -2564,7 +2591,7 @@ window.SessionUI = (() => {
     const data = C.portableSession(selected, options());
     // Signed in, the link shows the decks as they are when someone opens it.
     const live = await window.AccountUI?.link(selected, options());
-    const short = live || (await shortLink(data));
+    const short = live || (Limits.isOut("site") ? null : await shortLink(data));
     const url = new URL(location.href);
     url.search = "";
     if (short) url.hash = "d=" + short;
@@ -3095,6 +3122,8 @@ window.SessionUI = (() => {
     leaveOut,
     dropMissing,
     configurePrint,
+    wouldLoad,
+    goingBackLoads,
     history: deckHistory,
     updateDeck,
     restoreVersion,

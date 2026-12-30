@@ -41,6 +41,21 @@ function createPickerImageLoader(root) {
       clearSource(state);
     }
   };
+  const needs = (state, what) => {
+    const choice = state.img.closest?.(".thumb-item");
+    if (choice) choice.dataset.needs = what;
+  };
+  const askAgain = () => {
+    if (Reconnect.out) return;
+    for (const state of states.values())
+      if (state.failed && state.near) {
+        state.failed = false;
+        queue.add(state);
+        window.Slots?.wait(state.img.parentElement);
+      }
+    pump();
+  };
+  document.addEventListener("connectionchange", askAgain);
   function pump() {
     if (disposed) return;
     while (active < 4 && queue.size) {
@@ -74,6 +89,7 @@ function createPickerImageLoader(root) {
           const before = state.objectURL;
           state.objectURL = URL.createObjectURL(blob);
           state.shown = state.url;
+          needs(state, "");
           // The one it takes the place of stays until then.
           if (!before) state.img.classList?.remove("is-loaded", "is-failed");
           state.img.src = state.objectURL;
@@ -82,6 +98,11 @@ function createPickerImageLoader(root) {
         } catch (error) {
           state.failed =
             error.name !== "AbortError" && !controller.signal.aborted;
+          // One whose picture is not here cannot be chosen until it can be seen.
+          if (state.failed && Reconnect.isLost(error)) {
+            needs(state, "scans");
+            Reconnect.doubtScans();
+          }
         } finally {
           state.controller = null;
           active--;
@@ -213,6 +234,7 @@ function createPickerImageLoader(root) {
       reset();
       letGo();
       if (frame) cancelAnimationFrame(frame);
+      document.removeEventListener("connectionchange", askAgain);
       root.removeEventListener("focusin", onFocus);
       if (!observer) {
         root.removeEventListener("scroll", schedule);
@@ -986,6 +1008,9 @@ function addTileStepper(tile) {
     img.removeAttribute("src");
     img.src = src;
   };
+  document.addEventListener("connectionchange", () => {
+    if (!Limits.isOut("scans")) for (const tile of grid.querySelectorAll(".is-broken")) reloadTile(tile);
+  });
   window.addEventListener("online", () => {
     for (const tile of grid.querySelectorAll(".is-broken")) reloadTile(tile);
   });

@@ -10,14 +10,16 @@ const SOURCE = fs.readFileSync(path.join(__dirname, "../src/offline/keep-picture
   deckOf = (name, n) => ({ cards: Array.from({ length: n }, (_, i) => ({ prints: [{}], url: `${name}${i}` })) });
 
 // Runs the keeper once over a table and a library, and says what stays.
-async function keep({ table = [], library = {}, kept = [], quota, connection, room = Infinity } = {}) {
+async function keep({ table = [], library = {}, kept = [], quota, connection, room = Infinity, smaller } = {}) {
   const pictures = new Set(kept),
     listeners = {},
-    asked = [];
+    asked = [],
+    tools = [];
   let finish;
   const over = new Promise((resolve) => (finish = resolve));
   vm.runInNewContext(SOURCE, {
     CARD_BACK_URL: "back",
+    CardSymbols: { USUAL: ["T"], GROUPS: [["W/U"]], pictureOf: (code) => code },
     cardImageUrls: (card) => [card.url],
     PdfJob: { running: false },
     SessionUI: { ready: Promise.resolve(), decks: () => table },
@@ -27,7 +29,7 @@ async function keep({ table = [], library = {}, kept = [], quota, connection, ro
     },
     navigator: {
       connection,
-      serviceWorker: { controller: {}, addEventListener() {} },
+      serviceWorker: { controller: { postMessage: (message) => tools.push(message) }, addEventListener() {} },
       storage: { estimate: async () => quota || {} },
       locks: { request: async (_name, _options, work) => finish(await work({})) },
     },
@@ -43,7 +45,7 @@ async function keep({ table = [], library = {}, kept = [], quota, connection, ro
     },
     fetch: async (url) => {
       asked.push(url);
-      return { ok: true, headers: new Map([["Content-Type", "image/jpeg"]]) };
+      return { ok: true, url: smaller || url, headers: new Map([["Content-Type", "image/jpeg"]]) };
     },
     document: { addEventListener() {} },
     addEventListener: (type, then) => (listeners[type] = then),
@@ -53,7 +55,7 @@ async function keep({ table = [], library = {}, kept = [], quota, connection, ro
   });
   listeners.load();
   await over;
-  return { pictures: [...pictures].sort(), asked };
+  return { pictures: [...pictures].sort(), asked, tools };
 }
 
 test("the decks on the table and the last ones changed are kept, and what no deck uses goes", async () => {

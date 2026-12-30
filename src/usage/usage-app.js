@@ -60,9 +60,7 @@
     if (message === t("status.nocard")) return "empty";
     if (message === t("imp.linkGone")) return "not_found";
     if (message === t("imp.linkDown")) return "unavailable";
-    return /failed to fetch|networkerror|load failed/i.test(message)
-      ? "offline"
-      : "other";
+    return Reconnect.NO_ANSWER.test(message) ? "offline" : "other";
   }
   document.addEventListener("deckimportfail", ({ detail }) => {
     const { error, source, shared } = detail;

@@ -187,8 +187,12 @@ window.WorkbenchUI = (() => {
       changed = [];
     if (effective.lands !== usual.lands)
       changed.push(t(effective.lands === "none" ? "session.noLands" : "session.noBasic"));
+    const waits = (choice) => Limits.isOut("net") && SessionUI.wouldLoad(active, choice);
     $("deck-print-lands").value = effective.lands;
     $("deck-print-lands").disabled = busy;
+    for (const option of $("deck-print-lands").options)
+      option.disabled = !option.selected && waits({ lands: option.value });
+    $("print-all").dataset.needs = waits({ lands: "all" }) ? "net" : "";
     for (const section of ["tokens", "sideboard", "maybeboard"]) {
       const n = Math.max(
         ofSection(all, section),
@@ -206,6 +210,7 @@ window.WorkbenchUI = (() => {
         t("workspace.category." + section) + (n ? ` ${n}` : "");
       $("deck-print-" + section).checked = effective[section];
       $("deck-print-" + section).disabled = busy;
+      $("deck-" + section + "-field").dataset.needs = !effective[section] && waits({ [section]: true }) ? "net" : "";
       if (n && effective[section] && !usual[section])
         changed.push(t("imp.tag." + section));
     }
@@ -263,10 +268,14 @@ window.WorkbenchUI = (() => {
     if (held.deck.id !== activeId) SessionUI.switchDeck(held.deck.id);
     window.CardDetail?.add(held.entry);
   }
-  window.addEventListener("online", () => {
-    autoTried = false;
-    SessionUI.updateStats();
-  });
+  for (const [target, type] of [
+    [window, "online"],
+    [document, "connectionchange"],
+  ])
+    target.addEventListener(type, () => {
+      autoTried = false;
+      SessionUI.updateStats();
+    });
   function renderNotices(decks, active, busy) {
     const failed = active.failedEntries || [];
     $("missing-notice").hidden = !failed.length;
@@ -315,7 +324,7 @@ window.WorkbenchUI = (() => {
       !!C.printableCards(decks, SessionUI.options()).length;
     $("print-blocked-skip").textContent = plural("main.without", count(held));
     // A bad moment of the network should not need a click.
-    if (!autoTried && !busy && navigator.onLine && held.some((e) => !unknown(e))) {
+    if (!autoTried && !busy && navigator.onLine && !Reconnect.out && held.some((e) => !unknown(e))) {
       autoTried = true;
       setTimeout(() => {
         if (!sessionBusy() && SessionUI.missing().length) retry();

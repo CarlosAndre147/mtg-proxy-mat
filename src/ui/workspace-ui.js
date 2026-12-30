@@ -496,6 +496,7 @@ window.WorkspaceUI = (() => {
   /* ---- Everything that follows an edit ---- */
 
   function render(decks, activeId, busy) {
+    if (Limits.isOut("scans")) lookForPictures();
     const settings = SessionUI.options(),
       selected = decks.filter((d) => d.selected !== false);
     // A deck on its way already has its place on the screen.
@@ -737,6 +738,23 @@ window.WorkspaceUI = (() => {
       if ($("pdf-result").textContent === text) showResult("");
     }, 4000);
   });
+  // Without Scryfall only what has all its pictures here can be printed. Known before the
+  // button is touched, and only looked for while it matters and what is printed changes.
+  let lookedFor = "";
+  async function lookForPictures() {
+    const isOut = Limits.isOut("scans"),
+      urls = isOut
+        ? C.printableCards(SessionUI.decks(), SessionUI.options()).flatMap(({ card }) => card.faces || [])
+        : [],
+      now = Reconnect.out + urls.join();
+    if (now === lookedFor) return;
+    lookedFor = now;
+    const lacks = isOut && !(await KeptPictures.areHere(new Set(urls)));
+    if (now !== lookedFor) return;
+    for (const button of [...starters, $("changed-download")]) button.dataset.needs = lacks ? "scans" : "";
+  }
+  document.addEventListener("connectionchange", lookForPictures);
+  if (Reconnect.out) queueMicrotask(() => SessionUI.ready.then(lookForPictures));
   function startPdf(preview) {
     if (!PdfJob.running) PdfJob.start({ preview });
   }

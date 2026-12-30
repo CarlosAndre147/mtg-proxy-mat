@@ -1,0 +1,103 @@
+/* ---- Without a connection ---- */
+
+/* The sign lies over the name in the header, so nothing there moves. It is in every page
+ * and only the one for what is out is seen (app/reconnect.js). */
+.connection {
+  display: none;
+  position: absolute;
+  align-items: center;
+  max-width: 102px;
+  min-height: 34px; /* of two lines, for one to be in the middle of the name too */
+  margin: 1px 0 0 30px;
+  padding: 2px 8px;
+  background: var(--paper-fill);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+  box-shadow: var(--contact);
+}
+:root[data-out] .connection {
+  display: flex;
+}
+:root[data-out] .app-brand span {
+  visibility: hidden;
+}
+.connection [data-out] {
+  display: none;
+}
+:root[data-out="net"] .connection [data-out="net"],
+:root[data-out="site"] .connection [data-out="site"],
+:root[data-out="scans"] .connection [data-out="scans"] {
+  display: inline;
+}
+
+/* What needs what is out. It keeps the focus, to say why it does nothing. */
+[data-limited] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* One inside another fades once. */
+[data-limited] [data-limited] {
+  opacity: 1;
+}
+:is(button.primary, .action)[data-limited] {
+  opacity: 1;
+  background: light-dark(#d9d2a8, #5a5438);
+  color: light-dark(#57533d, #c9c3a2);
+  box-shadow: none;
+}
+.connection-slip {
+  position: fixed;
+  inset: auto;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 5px 10px;
+  border: 0;
+  background: var(--paper-fill);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  box-shadow: var(--lifted);
+  pointer-events: none;
+}
+.connection-slip:popover-open {
+  animation: connection-slip 0.12s ease-out;
+}
+@keyframes connection-slip {
+  from {
+    opacity: 0;
+  }
+}
+/* The smallest phones on their side have no name to lie over. There it takes the end of
+ * the links, which slide. */
+@media (max-height: 500px) and (min-width: 480px) and (max-width: 760px) {
+  .connection {
+    position: static;
+    flex: none;
+    order: 1;
+    max-width: 88px;
+    margin-left: 0;
+    font-size: 12px;
+  }
+  .app-actions {
+    order: 2;
+  }
+}
+/* On a narrow phone the menu starts where the name ends. */
+@media (max-width: 389px) {
+  .connection {
+    max-width: 90px;
+    font-size: 12px;
+  }
+}
+/* The narrowest ones have no name to lie over: there it takes the place of the logo. */
+@media (max-width: 359px) {
+  .connection {
+    margin-left: 0;
+  }
+  :root[data-out] .app-brand svg {
+    visibility: hidden;
+  }
+}

@@ -104,14 +104,26 @@ Whoever has decks can open the site, the decks and make the PDF without a networ
 | `src/offline/keep-site.js` | Registers the worker, on every page, once there is a deck on the table or in the library. Who only reads the site downloads nothing |
 | `src/offline/keep-pictures.js` | Keeps the large scans of the decks on the table and of the last ones changed, 800 at most. None is downloaded with data saving on or, where the browser tells, on mobile data |
 | `src/offline/removal.js` | Takes the worker off |
+| `src/app/reconnect.js` | Finds out what does not answer, says when it is back and tries again what failed |
+| `src/offline/limits.js` | The sign in the header and the controls that wait for the network |
 
-To keep one more page, add its address to `PAGES` in `scripts/offline.cjs`. Fonts of cards, covers, molds and the lists of precons are kept when they are first used.
+To keep one more page, add its address to `PAGES` in `scripts/offline.cjs`. Fonts of cards, covers, molds and the lists of precons are kept when they are first used, and so are the last 20 precons opened. Once the scans of the decks are here, the worker also keeps the molds, the fonts and the symbols, for a card to be changed without a connection.
 
 A version is its pages in a cache of their own (`proxy-mat-offline-pages-<id>`) and its files in one that all versions share (`proxy-mat-offline-files`). Files have the hash of their content in the name, and the hash is checked before one is kept. A page is kept only if every file it names is of the same version. The version counts once all of it is there, so a deploy in the middle of the download leaves nothing half done: that version is given up and the new one is kept at the next page. When the network fails, the newest whole version opens. The files of an older one stay while a page made of them is open, which the worker finds out by asking the pages.
 
 The worker never touches `/api`, `/stats` or anything that is not a GET. `/sw.js` is served with `no-store`, and browsers ask for it at every page.
 
 **To take it off everybody's browser**, put `OFFLINE=0` in `/opt/proxy-mat/google.env` and run `docker compose up -d site`. `/sw.js` then answers with `removal.js`, which erases the copies and unregisters itself the next time each person opens a page. The decks are in IndexedDB and stay. It also works on a worker that answers every page with an error, because browsers look for a new one without going through the one they have. They only look after the page got an answer, though, so a worker that never answers would hold on: that is what `LIMIT` in `worker.js` prevents, and no change may take it out. Publishing an image from before the worker existed does not take it off.
+
+### What the page says
+
+`Reconnect.out` is empty with a connection, `net` when nothing answers, `site` when only our server is out and `scans` when only Scryfall is. The page has it in `data-out` on the root and hears of a change by `connectionchange`. A tab keeps it in `sessionStorage`, and the script in the head of every page reads it, so the next page is drawn already knowing.
+
+A page looks for trouble when something fails, when the browser says the network is gone, and when somebody comes back to a page left alone for a minute. `navigator.onLine` is only a reason to look. Nothing is told in the first 6 seconds, which is more than a deploy takes, unless somebody touches what needs the network: then what is known is told at once. Nothing polls while all is well.
+
+The sign lies over the name in the header and moves nothing there. It is the only place that tells the state, and a message about a failure uses its words while it is up (`whileOut` in `src/app/network.js`).
+
+A control that needs the network says so in `data-needs`, with `net`, `site` or `scans`. That is all a new one has to do: `limits.js` marks it with `data-limited` and `aria-disabled` while that is out, holds the click and frees it afterwards. `net` is for what our server and Scryfall can both answer, and it waits only when both are out. A control whose need depends on what it would do writes `data-needs` again when that changes, empty when it needs nothing. Links need nothing: the ones to pages that are not kept are found by reading the caches.
 
 ## What search engines read of a precon
 

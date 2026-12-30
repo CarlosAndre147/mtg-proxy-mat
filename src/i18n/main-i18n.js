@@ -1,5 +1,9 @@
 /* Texts of the main screen: header, deck bar, grid, open card and PDF panel. */
 Object.assign(STRINGS.en, {
+  "connection.net": "No internet",
+  "connection.site": "Site is down",
+  "connection.scans": "Scryfall is down",
+  "connection.back": "Connected again",
   "main.menu": "Menu",
   "main.language": "Interface language",
   "main.theme": "Light or dark theme",
@@ -214,6 +218,10 @@ Object.assign(STRINGS.en, {
   "account.deleteFailed": "Your account wasn't deleted because the site didn't answer. Try again.",
 });
 Object.assign(STRINGS.pt, {
+  "connection.net": "Sem internet",
+  "connection.site": "Site fora do ar",
+  "connection.scans": "Scryfall fora do ar",
+  "connection.back": "A conexão voltou",
   "main.menu": "Menu",
   "main.language": "Idioma do site",
   "main.theme": "Tema claro ou escuro",
