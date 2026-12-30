@@ -523,6 +523,13 @@ test("the published worker names every file its pages need", () => {
   // What the scripts load later on.
   for (const part of ["vendor/jspdf", "load-worker."])
     assert.ok(build.files.some((name) => name.startsWith(part)), part);
+  // A precon is kept when it is opened, and only if nothing it names is missing here.
+  const known = new Set([...build.files, ...build.used, ...build.langs.pt.files]);
+  for (const name of ["heavenly-inferno", "deck", "duel-decks"]) {
+    const html = fs.readFileSync(path.join(out, "pt/precons", `${name}.html`), "utf8"),
+      named = html.match(/[\w./-]+\.[0-9a-f]{10}\.(?:js|css|woff2)\b/g);
+    assert.deepEqual(named.filter((file) => !known.has(file.replace(/^\//, ""))), [], name);
+  }
   assert.ok(build.langs.ru.files.some((name) => name.startsWith("locales/ru.")));
   assert.ok(!build.langs.pt.files.some((name) => name.startsWith("locales/")));
 });

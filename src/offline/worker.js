@@ -279,6 +279,8 @@ const keptFor = (path, search) =>
     }
     return fromHere(page);
   });
+// One of the pages every version has.
+const isOfAll = (path) => Object.values(BUILD.langs).some(({ pages }) => pages.includes(path));
 async function openPage(event, path, search) {
   const asked = (async () => (await event.preloadResponse) || fetch(event.request))().catch(() => null);
   let answer = await Promise.race([asked, wait(PATIENCE).then(() => "slow")]);
@@ -288,7 +290,7 @@ async function openPage(event, path, search) {
     answer = await asked;
   }
   if (answer && answer.status < 500) {
-    if (PRECON.test(path) && answer.status === 200)
+    if (PRECON.test(path) && answer.status === 200 && !isOfAll(path))
       event.waitUntil(keepVisited(path, answer.clone()).catch(() => {}));
     return answer;
   }

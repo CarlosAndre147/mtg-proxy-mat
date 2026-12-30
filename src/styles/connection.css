@@ -85,12 +85,17 @@
     order: 2;
   }
 }
-/* Nor in the narrowest ones, where it takes the place of the logo. */
-@media (max-width: 359px) {
+/* On a narrow phone the menu starts where the name ends. */
+@media (max-width: 389px) {
   .connection {
     max-width: 90px;
-    margin-left: 0;
     font-size: 12px;
+  }
+}
+/* The narrowest ones have no name to lie over: there it takes the place of the logo. */
+@media (max-width: 359px) {
+  .connection {
+    margin-left: 0;
   }
   :root[data-out] .app-brand svg {
     visibility: hidden;
