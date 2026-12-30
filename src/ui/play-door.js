@@ -70,16 +70,26 @@ window.PlayDoor = (() => {
   }
   document.addEventListener("connectionchange", tellNeeds);
 
-  async function open() {
+  // Against the horde, at the level of the last time. A game against it that was left there
+  // goes on, and one already going without it starts over, which Undo takes back.
+  async function sit() {
+    await bring("play-horde");
+    if (!PlayUI.isOpen() || PlayUI.game.horde) return;
+    if (PlayUI.game.step !== "opening") PlayUI.restart();
+    await PlayModeSetup.choose(PlayResult.lastLevel() || "normal");
+  }
+  // It is also what a button does, and then what comes says nothing of a way of playing.
+  async function open({ mode } = {}) {
     if (opening) return;
     opening = true;
     try {
       if (!window.PlayUI) await bring("play");
       hideStatus();
-      PlayUI.enter();
+      await PlayUI.enter();
+      if (mode === "horde") await sit();
     } catch (error) {
       console.error("Play:", error);
-      setStatus(t("main.playFailed"), null, true, open);
+      setStatus(t("main.playFailed"), null, true, () => open({ mode }));
     } finally {
       opening = false;
     }
@@ -92,5 +102,37 @@ window.PlayDoor = (() => {
       button.addEventListener(type, () => window.PlayUI || bring("play").catch(() => {}), { once: true });
   }
   opens("play", buttons);
+
+  /* ---- From a page that asks for the game ---- */
+
+  // A deck written down with the way to play it (core/loads.js) opens the game as soon as it
+  // is on the table, in front of who waited for it.
+  const SOON = 10 * 60e3,
+    asked = (load) => load?.play && Date.now() - load.at < SOON;
+  async function start({ id, failedEntries: missing = [] }, mode) {
+    if (SessionUI.activeDeck()?.id !== id || document.documentElement.dataset.view !== "table") return;
+    await open({ mode });
+    if (missing.length && window.PlayUI?.isOpen())
+      PlayNote.show(t("status.donefailed", { n: missing.length, list: missing.map(({ name }) => name).join(", ") }), { stay: true });
+  }
+  document.addEventListener("deckimport", ({ detail }) => {
+    const [deck] = detail.decks,
+      load = Loads.get(deck.id);
+    if (!asked(load) || !deck.cards.length || SessionUI.isQuiet()) return;
+    document.addEventListener("sessionfree", () => setTimeout(() => start(deck, load.play)), { once: true });
+  });
+  if (Loads.list().some(asked)) bring("play").catch(() => {});
+
+  // With the deck already on the table the address says it: #play=horde.
+  function sitByAddress() {
+    if (!/^#play=horde\b/.test(location.hash)) return;
+    if (!window.PlayUI?.isOpen() || PlayUI.isBusy()) return void setTimeout(sitByAddress, 50);
+    history.replaceState(history.state, "", location.pathname + location.search + "#play");
+    sit().catch((error) => {
+      console.error("Play:", error);
+      PlayNote.show(t("main.playFailed"));
+    });
+  }
+  sitByAddress();
   return { open, bring, opens };
 })();
