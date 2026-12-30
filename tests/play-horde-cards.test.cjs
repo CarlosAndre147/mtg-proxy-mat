@@ -696,8 +696,13 @@ for (const [name, n] of [
   ["Vedalken Ghoul", 4],
 ])
   card(name, () => {
-    const blocked = fights(name, { mine: [bear("Wall", "0/9")] });
-    run(blocked);
+    const blocked = wakes({ field: [name], mine: [bear("Wall", "0/9")], only: true });
+    upTo(blocked);
+    const blocks = { [blocked.ids.field[0]]: blocked.ids.mine };
+    assert.equal(Horde.foresee(blocked.game, blocks).life, n, "it is told before they block");
+    act(blocked, { do: "block", blocks });
+    const { ask } = run(blocked);
+    assert.equal(ask.result.life, 0, "and not counted twice");
     assert.equal(life(blocked), 20 - n);
     const free = fights(name, { blocked: false });
     run(free);

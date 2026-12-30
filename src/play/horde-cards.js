@@ -19,6 +19,7 @@
  *   seen { enters, dies, leaves, cast, anyCast, theirCast, wasted }     when others do, and
  *                             `wasted` is a card put in the graveyard of the person:
  *                             { who, does }, with `n` its own power if `power` is there
+ *   afflict                   the life that blocking it costs, to be told beforehand
  *   answered(it, ids, kind)   after the person chose
  * Events that come together arrive once, with how many they were in `n`. */
 (function (root, factory) {
@@ -42,7 +43,7 @@
     another = (one, own) => creature(one) && one.mine && one.id !== own,
     kin = (one, own) => zombie(one) && one.mine && one.id !== own;
   const dying = (does, more) => ({ seen: { dies: { who: itself, does, ...more } } }),
-    afflict = (n) => ({ blocked: (it) => it.drain(n) }),
+    afflict = (n) => ({ afflict: n, blocked: (it) => it.drain(n) }),
     tokens = (...words) => ({ who: (one) => zombie(one) && one.token, words }),
     lord = (pt, words) => ({ gives: { who: zombie, pt, ...(words && { words }) } }),
     grave = (look) => look.buried().filter(creature),

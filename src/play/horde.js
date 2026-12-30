@@ -826,12 +826,15 @@
       here = (id) => game.seats.some(({ zones }) => zones.battlefield.includes(id)),
       made = Object.entries(blocks || combat.blocks).filter(([, by]) => by.length);
     // One that was blocked stays blocked when nobody that blocked it is still there.
-    return Combat.predict(
-      game,
-      combat.attackers,
-      Object.fromEntries(made.map(([id, by]) => [id, by.filter(here)])),
-      view,
-    );
+    const out = Combat.predict(
+        game,
+        combat.attackers,
+        Object.fromEntries(made.map(([id, by]) => [id, by.filter(here)])),
+        view,
+      ),
+      // What blocking them costs is lost before the damage, and counts until it is.
+      cost = game.horde.queue[0]?.do === "block" ? made.map(([id]) => ruleOf(game, id)?.afflict || 0) : [];
+    return { ...out, life: cost.reduce((sum, n) => sum + n, out.life) };
   }
   function next(game) {
     if (!game.horde || game.step === "opening" || outcome(game)) return null;
