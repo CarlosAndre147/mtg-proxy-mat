@@ -228,8 +228,9 @@
 .mz-spot::after {
   --s: 1;
 }
-/* How many are in each, written as on the piles of the person. */
+/* How many are in each, written as on the piles of the person, over any edge drawn around. */
 .mz-count {
+  z-index: 1;
   align-self: end;
   min-width: 26px;
   margin-bottom: -8px;
@@ -246,7 +247,6 @@
 }
 /* With what it would be left with, the number grows away from the edge of the mat. */
 .mz-count.is-ahead {
-  z-index: 1;
   justify-self: end;
 }
 .mz-count:empty {
