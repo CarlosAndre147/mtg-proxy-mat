@@ -46,6 +46,7 @@
     !Object.keys(card.counters).length &&
     !card.pt &&
     !card.until &&
+    !card.gains &&
     !card.note &&
     !card.stay &&
     !card.out &&

@@ -608,3 +608,53 @@ test("a card enters tapped and with its counters when the text leaves nothing to
   const copy = card(it, zone(it, "battlefield").at(-1));
   assert.deepEqual([copy.token, copy.tapped, copy.counters], [true, true, { charge: 2 }]);
 });
+
+test("a game from before the texts were read goes on as it was", () => {
+  const it = play(deckOf([entry("Marsh", "Land", { oracle_text: "This land enters tapped." })])),
+    saved = it.save(),
+    old = Record.open({ ...saved, first: { ...saved.first, reads: undefined } });
+  old.do({ type: "keep" });
+  assert.equal(card(old, field(old, "Marsh")[0]).tapped, false);
+});
+
+test("a size may be for the turn or for good, written or added to", () => {
+  const it = play();
+  it.do({ type: "keep" });
+  const [bear, goyf, forest] = field(it, "Bear", "Goyf", "Forest"),
+    size = (id) => Game.strengthOf(it.game, card(it, id))?.join("/"),
+    write = (ids, wrote, brief) => it.do({ type: "resize", ids: [ids].flat(), wrote, brief });
+  write(bear, [{ by: 3 }, { by: 3 }], true);
+  it.do({ type: "count", ids: [bear], kind: "+1/+1", by: 1 });
+  assert.equal(size(bear), "6/6");
+  write(bear, [{ to: 1 }, null], true);
+  assert.equal(size(bear), "1/6");
+  // A land that is a creature for the turn, and a star that got a number.
+  write(forest, [{ to: 3 }, { to: 3 }], true);
+  write(goyf, [{ to: 4 }, { to: 5 }], true);
+  write([forest, goyf], [{ by: 1 }, { by: 1 }], true);
+  assert.deepEqual([size(forest), size(goyf)], ["4/4", "5/6"]);
+  it.do({ type: "turn" });
+  assert.deepEqual([size(bear), size(forest), size(goyf)], ["3/3", undefined, "*/1+*"]);
+  assert.equal(card(it, forest).pt, null);
+  // For good it stays, and what has no size is not given one by a sum.
+  write([bear, forest], [{ by: 2 }, null]);
+  write(goyf, [{ to: 4 }, { to: 5 }]);
+  it.do({ type: "turn" });
+  assert.deepEqual([size(bear), size(forest), size(goyf)], ["5/3", undefined, "4/5"]);
+});
+
+test("an ability it was given counts, and goes with the turn when it was for the turn", () => {
+  const it = play();
+  it.do({ type: "keep" });
+  const [bear] = field(it, "Bear"),
+    words = () => [...require("../src/play/keywords.js").on(it.game, bear, Game)];
+  assert.equal(Game.sick(it.game, bear), true);
+  it.do({ type: "gain", ids: [bear], word: "haste", brief: true });
+  it.do({ type: "gain", ids: [bear], word: "flying" });
+  assert.equal(Game.sick(it.game, bear), false);
+  assert.deepEqual(words(), ["haste", "flying"]);
+  it.do({ type: "turn" });
+  assert.deepEqual(words(), ["flying"]);
+  it.do({ type: "gain", ids: [bear], word: "flying", on: false });
+  assert.equal(card(it, bear).gains, null);
+});
