@@ -90,10 +90,10 @@ ${controls(lang)}
 <footer><button class="icon-button" type="button" data-step="-1" ${label(ui(lang, "main.previousCard"))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-turn>${esc(ui(lang, "main.flip"))}</button><button class="icon-button" type="button" data-step="1" ${label(ui(lang, "main.nextCard"))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></footer>
 </dialog>`;
 
-  /* What can be done with a deck. The table where it is played goes in `data-play`, empty
-   * until there is one. */
-  const ways = (lang, action, more = "") =>
-    `<p class="deck-ways">${action}<span data-play hidden></span><button type="button" class="deck-copy" data-copy data-done="${esc(say(lang, "copied"))}"><span>${esc(say(lang, "copy"))}</span></button>${more}</p>`;
+  /* What can be done with a deck. `play` is the address that opens the game with it, which
+   * the pages filled by a script write later. */
+  const ways = (lang, action, { more = "", play = "" } = {}) =>
+    `<p class="deck-ways">${action}<a data-play${play && ` href="${esc(play)}"`} rel="nofollow">${esc(ui(lang, "main.play"))}</a><button type="button" class="deck-copy" data-copy data-done="${esc(say(lang, "copied"))}"><span>${esc(say(lang, "copy"))}</span></button>${more}</p>`;
 
   /* The other decks, on the mat under the sheet of this one, so that nobody takes them for
    * cards of it. Twelve of them fill every row, whatever fits in one (deck-view.css). */

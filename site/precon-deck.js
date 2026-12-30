@@ -37,6 +37,7 @@
       }
     }
     page.querySelector(".deck-say .action").href = href;
+    page.querySelector("[data-play]").href = `${href}&play`;
     page.querySelector(".deck-say .deck-from").textContent = line;
     showList(n);
   };
@@ -126,6 +127,7 @@
       ...(about.date ? [el("span", "", DeckView.day.format(new Date(about.date + "T12:00:00Z")))] : []),
     );
     $("deck-to-table").href = `${words.home}#precon=${encodeURIComponent(id)}`;
+    page.querySelector("[data-play]").href = `${$("deck-to-table").href}&play`;
     versions(about);
     if (about.cover) DeckView.art(page.querySelector(".deck-art"), [{ id: about.cover }]);
     DeckView.more((about.others || []).map(tile));

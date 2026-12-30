@@ -859,6 +859,7 @@
     $("deck-facts").replaceChildren(...(deck ? [...facts(deck), ...themeLinks(deck)] : []));
     $("deck-from").textContent = deck?.size ? cardsText(deck.size) : "";
     $("deck-to-table").href = `${home}#archidekt=${id}`;
+    page.querySelector("[data-play]").href = `${home}#archidekt=${id}&play`;
     $("deck-original").href = `https://archidekt.com/decks/${id}`;
     const box = page.querySelector(".deck-art");
     if (deck?.art) DeckView.art(box, [{ id: deck.art }]);

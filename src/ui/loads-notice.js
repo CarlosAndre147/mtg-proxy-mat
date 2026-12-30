@@ -27,9 +27,12 @@
     } catch {}
     const isPrecon = type === "precon";
     if (isPrecon || /^\d{1,10}$/.test(name)) {
+      // Asked for from a "Play", the game opens with it (play-door.js).
+      const [play, mode] = /[#&]play\b(?:=(\w+))?/.exec(location.hash) || [];
       const { id } = Loads.add({
         kind: "deck",
         ask: isPrecon ? { type, fileName: name } : { type, number: name },
+        ...(play && { play: mode || "solo" }),
       });
       history.replaceState({ load: id }, "", location.href);
     }
