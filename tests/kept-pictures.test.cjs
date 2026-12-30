@@ -10,7 +10,7 @@ const SOURCE = fs.readFileSync(path.join(__dirname, "../src/offline/keep-picture
   deckOf = (name, n) => ({ cards: Array.from({ length: n }, (_, i) => ({ prints: [{}], url: `${name}${i}` })) });
 
 // Runs the keeper once over a table and a library, and says what stays.
-async function keep({ table = [], library = {}, kept = [], quota, connection, room = Infinity, smaller } = {}) {
+async function keep({ table = [], library = {}, kept = [], quota, connection, room = Infinity, smaller, horde } = {}) {
   const pictures = new Set(kept),
     listeners = {},
     asked = [],
@@ -22,6 +22,7 @@ async function keep({ table = [], library = {}, kept = [], quota, connection, ro
     CardSymbols: { USUAL: ["T"], GROUPS: [["W/U"]], pictureOf: (code) => code },
     cardImageUrls: (card) => [card.url],
     PdfJob: { running: false },
+    localStorage: { getItem: () => (horde ? JSON.stringify(horde) : null) },
     SessionUI: { ready: Promise.resolve(), decks: () => table },
     ProxyStorage: {
       list: async () => Object.entries(library).map(([id, { updated }]) => ({ id, updated })),
@@ -76,6 +77,19 @@ test("past the limit, the decks nobody touched for longest are left out", async 
   assert.equal(pictures.length, 800);
   assert.ok(!pictures.some((url) => url.startsWith("d0-")));
   assert.ok(pictures.includes("d8-99"));
+});
+
+test("the cards of the horde are kept after the decks, for who has played against it", async () => {
+  const horde = [{ id: "ab1" }, { id: "cd2" }],
+    { pictures } = await keep({ table: [deckOf("table", 1)], horde });
+  assert.deepEqual(pictures, [
+    "back",
+    "https://cards.scryfall.io/normal/front/a/b/ab1.jpg",
+    "https://cards.scryfall.io/normal/front/c/d/cd2.jpg",
+    "table0",
+  ]);
+  const full = await keep({ table: [deckOf("table", 900)], horde });
+  assert.ok(!full.pictures.some((url) => url.startsWith("https")), "the decks have the room to themselves");
 });
 
 test("a browser short of space keeps fewer, and one that is full gives some back", async () => {

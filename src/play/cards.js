@@ -46,17 +46,37 @@
   // How it enters, when the text says so with nothing to choose or to count: "This land enters
   // tapped.", "This creature enters with two +1/+1 counters on it."
   const NUMBERS = ["", "a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  const countOf = (word) => NUMBERS.indexOf(word === "an" || word === "one" ? "a" : word);
+  // "a Plains or an Island", "basic lands": the words that have to be in a line of types. What
+  // asks for more than that, like a color, is not read.
+  function kindsOf(said) {
+    const kinds = said.split(" or ").map((kind) => kind.replace(/^(an?|other) /, ""));
+    if (!kinds.every((kind) => /^((basic|legendary|snow) )?[a-z]+$/i.test(kind))) return null;
+    return kinds.map((kind) => (/Plains$/.test(kind) ? kind : kind.replace(/s$/, "")).replace(/\b[a-z]/g, (letter) => letter.toUpperCase()));
+  }
+  // What the person has to control for it not to enter tapped, which the table can count.
+  function unlessOf(sentence) {
+    const [, who, many, side, said] = /^(.+?) enters tapped unless you control (\w+) (?:or (more|fewer) )?(.+)\.\s*$/.exec(sentence) || [],
+      [, from, others, whose] = /^If you control (\w+) or more (.+), (.+?) enters tapped\.\s*$/.exec(sentence) || [],
+      n = countOf(many || from),
+      what = n > 0 && kindsOf(said || others);
+    if (!what) return null;
+    return { who: who || whose, unless: { ...(from ? { most: n - 1 } : side === "fewer" ? { most: n } : { least: n }), what } };
+  }
   function entryOf(text, name) {
     if (!/\benters\b/.test(text || "")) return {};
     const own = [name, name.split(",")[0]],
       enters = {};
     for (const sentence of text.replace(/\([^)]*\)/g, "").split(/\n|(?<=\.)\s+/)) {
       const [, who, how] = /^(.+?) enters (tapped\b.*|with .*)\.\s*$/.exec(sentence) || [];
-      if (!who || !(/^This [A-Z]?[a-z]+$/.test(who) || own.includes(who))) continue;
+      const itself = (words) => /^This [A-Z]?[a-z]+$/i.test(words) || own.includes(words),
+        asked = unlessOf(sentence);
+      if (asked && itself(asked.who)) enters.unless = asked.unless;
+      if (!who || !itself(who)) continue;
       if (/\b(unless|if|equal|where|for each|as|attacking)\b/.test(how)) continue;
       if (how.startsWith("tapped")) enters.tapped = true;
       const [, many, kind] = /\bwith (\w+) (\S+(?: strike)?) counters? on (?:it|him|her|them)$/.exec(how) || [],
-        n = NUMBERS.indexOf(many === "an" || many === "one" ? "a" : many);
+        n = countOf(many);
       if (n > 0) enters.counters = { [kind]: n };
     }
     return Object.keys(enters).length ? { enters } : {};

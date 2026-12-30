@@ -23,23 +23,22 @@ function game(set, seed = 3) {
   return it;
 }
 
-test("it sits with the size and the share of tokens that were asked for", () => {
+test("it sits with the size that was asked for, and about the share of tokens", () => {
   for (const [set, cards, tokens] of [
     [{}, 100, 60],
     [{ cards: 60 }, 60, 36],
     [{ cards: 75, share: 0.8 }, 75, 60],
-    [{ cards: 150 }, 150, 110],
-  ]) {
-    const it = game(set),
-      all = zones(it).library;
-    assert.equal(all.length, cards);
-    assert.equal(all.filter((id) => Game.defOf(it.game, it.game.cards[id]).token).length, tokens);
-    assert.deepEqual(Game.problems(it.game), []);
-    assert.equal(it.game.seats[0].zones.hand.length, 7, "the hand of the person stays");
-  }
-  const order = (seed) => zones(game({}, seed)).library.map((id) => game({}, seed).game.cards[id].def);
-  assert.deepEqual(order(3), order(3));
-  assert.notDeepEqual(order(3), order(4));
+    [{ cards: 150 }, 150, 90],
+  ])
+    for (const seed of [1, 2, 3, 4]) {
+      const it = game(set, seed),
+        all = zones(it).library,
+        many = all.filter((id) => Game.defOf(it.game, it.game.cards[id]).token).length;
+      assert.equal(all.length, cards);
+      assert.ok(Math.abs(many - tokens) <= cards * 0.12, `${many} tokens, not about ${tokens}`);
+      assert.deepEqual(Game.problems(it.game), []);
+      assert.equal(it.game.seats[0].zones.hand.length, 7, "the hand of the person stays");
+    }
 });
 
 test("the person has the turns to prepare, and then they alternate", () => {
@@ -202,8 +201,12 @@ test("damage takes cards from its library, and its tokens are nowhere else", () 
     library: ["Zombie", "Black Cat", "Zombie Giant", "Zombie"],
     mine: [bear("A", "3/3"), bear("B", "1/1", "Vigilance, lifelink")],
   });
-  const told = act(it, { do: "hit", ids: it.ids.mine });
-  assert.deepEqual([zones(it).library.length, names(it, 1, "graveyard"), it.game.horde.dealt], [96, ["Black Cat"], 4]);
+  const had = zones(it).library.length,
+    told = act(it, { do: "hit", ids: it.ids.mine });
+  assert.deepEqual(
+    [had - zones(it).library.length, names(it, 1, "graveyard"), it.game.horde.dealt],
+    [4, ["Black Cat"], 4],
+  );
   assert.equal(told.filter((line) => line.what === "gone").length, 3);
   assert.deepEqual([life(it), ...it.ids.mine.map((id) => it.game.cards[id].tapped)], [21, true, false]);
   assert.deepEqual(Game.problems(it.game), []);

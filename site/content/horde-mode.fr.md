@@ -10,6 +10,8 @@ C'est vous qui choisissez les blocages. Avant que les blessures soient infligée
 
 La horde n'a pas de points de vie et ne bloque jamais. Chaque blessure que vous lui infligez envoie une carte de sa bibliothèque au cimetière. Quand sa bibliothèque est vide et qu'il ne lui reste aucune créature, vous avez gagné.
 
+La horde n'est pas la même d'une partie à l'autre. Elle peut être pleine de géants, ou de zombies qui volent ou qui reviennent du cimetière, et vous ne le découvrez que lorsqu'elle commence à révéler ses cartes.
+
 ## Ce que le site fait pour vous
 
 Il mélange et joue le deck de la horde, applique ce que disent ses cartes et calcule le combat. Si l'une d'elles vous fait sacrifier une créature ou défausser une carte, c'est vous qui choisissez laquelle.

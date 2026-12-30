@@ -515,6 +515,8 @@ window.PlayHordeUI = (() => {
       PlayResult.close();
       S.clear();
       S.draw(now, { still: true });
+      // Each game has other cards, and only those are asked for.
+      PlayImages.ahead(H.kindsOf(now));
       return update();
     }
     // What a card makes leaves from that card.

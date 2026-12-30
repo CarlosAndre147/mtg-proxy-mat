@@ -21,6 +21,16 @@ const KeptPictures = (() => {
     if (!quota) return limit;
     return Math.max(0, Math.min(limit, kept + Math.floor((quota * 0.5 - usage) / SIZE)));
   }
+  // The cards of the horde, for who has played against it: every game brings others of them.
+  function ofHorde() {
+    try {
+      return JSON.parse(localStorage.getItem("proxy-mat-horde-cards")).map(
+        ({ id }) => `https://cards.scryfall.io/normal/front/${id[0]}/${id[1]}/${id}.jpg`,
+      );
+    } catch {
+      return [];
+    }
+  }
   async function wanted(most) {
     const urls = new Set([CARD_BACK_URL]),
       add = (deck) => {
@@ -34,6 +44,7 @@ const KeptPictures = (() => {
       if (urls.size >= most) break;
       add((await ProxyStorage.get("decks", id))?.deck);
     }
+    for (const url of ofHorde()) urls.add(url);
     return [...urls].slice(0, most);
   }
   // Data that is paid for is not spent on what the person may never need.
