@@ -760,6 +760,8 @@
   line-height: 1.15;
   text-wrap: balance;
   white-space: normal;
+  /* In two lines it breaks between words, and no word of it is cut in two. */
+  hyphens: none;
 }
 .play.is-opening .play-turns {
   visibility: hidden;
@@ -1278,8 +1280,10 @@
   .play .play-phases button {
     padding: 0 1px;
   }
+  /* The whole of the column, so that the longest word of a language fits in it. */
   #play-next {
-    padding-inline: 2px;
+    margin-inline: -2px;
+    padding-inline: 0;
     font-size: 13.5px;
   }
   .play {
