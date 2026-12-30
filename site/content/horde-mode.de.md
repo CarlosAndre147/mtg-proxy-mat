@@ -10,6 +10,8 @@ Wer blockt, entscheidest du. Noch bevor der Schaden zugefügt wird, siehst du au
 
 Die Horde hat keine Lebenspunkte und blockt nie. Für jeden Schadenspunkt, den du ihr zufügst, wandert eine Karte aus ihrer Bibliothek auf den Friedhof. Ist die Bibliothek leer und keine ihrer Kreaturen mehr da, hast du gewonnen.
 
+Die Horde ist nicht jedes Mal dieselbe. Mal besteht sie vor allem aus Riesen, mal aus Zombies, die fliegen oder aus dem Friedhof zurückkommen, und das merkst du erst, wenn sie ihre Karten aufdeckt.
+
 ## Was die Seite übernimmt
 
 Sie mischt und spielt das Deck der Horde, führt aus, was auf deren Karten steht, und rechnet den Kampf durch. Musst du deswegen eine Kreatur opfern oder eine Karte abwerfen, suchst du selbst aus, welche.
