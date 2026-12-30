@@ -492,6 +492,11 @@
       it.say("double", { ids });
     },
     // `pt` is what it would have printed, and `size` what is to be seen on the table.
+    // The person says it is not sick any more: something that is not here gave it haste.
+    settle(it, { ids }) {
+      for (const id of ids) if (it.next.cards[id]) it.card(id).came = null;
+      it.say("settle", { ids });
+    },
     strength(it, { ids, pt, size, until }) {
       for (const id of ids) {
         const card = it.card(id);
