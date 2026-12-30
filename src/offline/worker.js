@@ -25,7 +25,7 @@ const NAME = "proxy-mat-offline-",
   ANSWER = 1500, // ms given to an open page to say which files it uses
   HASHED = /\.[0-9a-f]{10}\.\w+$/,
   // Kept the first time they are used, and not before.
-  WHEN_USED = /^\/(?:covers|fonts|img|data)\//,
+  WHEN_USED = /^\/(?:(?:covers|fonts|img|data)\/|play-\w+\.)/,
   SCANS = /^https:\/\/(?:cards|backs)\.scryfall\.io\//,
   SYMBOLS = /^https:\/\/svgs\.scryfall\.io\/card-symbols\//;
 

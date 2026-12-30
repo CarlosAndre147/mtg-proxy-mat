@@ -395,6 +395,13 @@ test("the published worker names every file its pages need", () => {
         if (!/\.md$/.test(name)) assert.ok(known.has(name) || whenUsed.test(name), `${lang} ${address}: ${name}`);
     }
   }
+  // A way of playing is kept once somebody has played it, with its pictures, and not before.
+  const ofModes = (name) => /^(?:play-\w+\.|img\/modes\/)/.test(name);
+  assert.ok(!build.files.some(ofModes));
+  for (const [, name] of fs
+    .readFileSync(path.join(out, build.used.find((name) => /^play-horde\..*css$/.test(name))), "utf8")
+    .matchAll(/url\(\/(img\/modes\/[^)]+)\)/g))
+    assert.ok(build.used.includes(name), name);
   // What the scripts load later on.
   for (const part of ["vendor/jspdf", "load-worker."])
     assert.ok(build.files.some((name) => name.startsWith(part)), part);

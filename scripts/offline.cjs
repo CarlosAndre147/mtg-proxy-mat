@@ -12,6 +12,8 @@ const PAGES = ["/", "/guide", "/a4-or-a3", "/custom-cards", "/about", "/privacy"
 
 // Too heavy, or too rarely needed, to come along: the worker keeps these when they are used.
 const WHEN_USED = /^(?:covers|data|img\/molds|img\/custom-cards|img\/rule-30cm)\b/;
+// A way of playing, with its pictures: kept once somebody has played it.
+const WHEN_PLAYED = /^(?:play-\w+\.|img\/modes\/)/;
 // The letters of cards are named by the styles, and only a few cards need each one. A font
 // that the page itself names is one of the interface.
 const isLettering = (name, from) => name.startsWith("fonts/") && !from.endsWith(".html");
@@ -36,6 +38,12 @@ function versionOf({ out, langs, prefix }) {
         for (const [, name] of read(from).matchAll(/["'`(=,\s]\/?([\w-][\w./-]*\.\w+)/g)) {
           if (!all.has(name) || found.has(name) || /\.(?:html|md|pdf|xml|txt|json)$/.test(name)) continue;
           if (WHEN_USED.test(name) || localeOf(name)) continue;
+          if (WHEN_PLAYED.test(name)) {
+            if (used.has(name)) continue;
+            used.add(name);
+            if (/\.css$/.test(name)) look(name);
+            continue;
+          }
           if (isLettering(name, from)) {
             used.add(name);
             continue;

@@ -269,7 +269,10 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     for (const file of fs.readdirSync(path.join(root, "img/molds")))
       emit(`img/molds/${file}`, read(`img/molds/${file}`));
 
-  for (const file of ["precons-index.json", "precons-signatures.json", "horde-zombies.json"])
+  // The cards of the horde go with the page that can bring it to the table.
+  const lists = ["precons-index.json", "precons-signatures.json"];
+  if (later.some(({ name }) => name === "play-horde")) lists.push("horde-zombies.json");
+  for (const file of lists)
     emit(`data/${file}`, read(`data/${file}`));
   for (const file of fs.readdirSync(path.join(root, "data", "precons")))
     emit(`data/precons/${file}`, read(`data/precons/${file}`));
