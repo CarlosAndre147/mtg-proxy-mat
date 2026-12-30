@@ -112,6 +112,27 @@ test("haste spares it, printed or given by a counter, an equipment or another ca
   assert.ok(!sick(it, id));
 });
 
+test("haste given to one kind of creature spares only that kind", () => {
+  const goblin = (name, text) => entry(name, "Creature — Goblin Warrior", "2/2", text),
+    it = game(
+      goblin("Scout"),
+      entry("Mystic", "Creature — Elf Druid", "1/1"),
+      bear(),
+      goblin("Chieftain", "Haste\nOther Goblin creatures you control get +1/+1 and have haste."),
+      goblin("Warchief", "Goblin spells you cast cost {1} less to cast.\nGoblins you control have haste."),
+      entry("Horn", "Artifact", null, "Elves you control have haste."),
+    ),
+    [scout, elf, other] = enter(it, "Scout", "Mystic", "Bear"),
+    all = () => [scout, elf, other].map((id) => sick(it, id));
+  assert.deepEqual(all(), [true, true, true]);
+  const [chief] = enter(it, "Chieftain");
+  assert.deepEqual(all(), [false, true, true]);
+  move(it, chief, "graveyard");
+  assert.deepEqual(all(), [true, true, true]);
+  enter(it, "Warchief", "Horn");
+  assert.deepEqual(all(), [false, false, true]);
+});
+
 test("one that hangs from another is no creature then", () => {
   const it = game(bear(), entry("Hopeful", "Enchantment Creature — Spirit", "1/1"));
   const [host, spirit] = enter(it, "Bear", "Hopeful");
