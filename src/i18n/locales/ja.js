@@ -133,6 +133,7 @@
   "src.offline": "サーバーに接続できませんでした。通信状況を確認するか、リストを貼り付けてください。",
   "picker.artworks": "イラスト{arts}種類、全{n}版",
   "picker.singleArtwork": "イラスト1種類、全{n}版",
+  "picker.onePrinting": "イラスト1種類、全1版",
   "picker.frames": "このイラストの仕様{n}種類、全{editions}版",
   "picker.singleFrame": "このイラストの仕様1種類、全{editions}版",
   "picker.frameBack": "仕様の一覧に戻る",

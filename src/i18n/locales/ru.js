@@ -133,6 +133,7 @@
   "src.offline": "Не удалось связаться с сервером. Проверьте соединение или вставьте список.",
   "picker.artworks": "Артов: {arts}, изданий: {n}",
   "picker.singleArtwork": "1 арт, изданий: {n}",
+  "picker.onePrinting": "1 арт, 1 издание",
   "picker.frames": "Стилей этого арта: {n}, изданий: {editions}",
   "picker.singleFrame": "1 стиль этого арта, изданий: {editions}",
   "picker.frameBack": "Назад к стилям",

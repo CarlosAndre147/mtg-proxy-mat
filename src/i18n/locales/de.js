@@ -133,6 +133,7 @@
   "src.offline": "Der Server ist nicht erreichbar. Prüf deine Verbindung oder füg die Liste ein.",
   "picker.artworks": "{arts} Artworks in {n} Editionen",
   "picker.singleArtwork": "1 Artwork in {n} Editionen",
+  "picker.onePrinting": "1 Artwork in 1 Edition",
   "picker.frames": "{n} Stile dieses Artworks in {editions} Editionen",
   "picker.singleFrame": "1 Stil dieses Artworks in {editions} Editionen",
   "picker.frameBack": "Zurück zu den Stilen",

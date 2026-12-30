@@ -133,6 +133,7 @@
   "src.offline": "No pudimos conectar con el servidor. Revisa tu conexión o pega la lista.",
   "picker.artworks": "{arts} ilustraciones en {n} ediciones",
   "picker.singleArtwork": "1 ilustración en {n} ediciones",
+  "picker.onePrinting": "1 ilustración en 1 edición",
   "picker.frames": "{n} estilos de esta ilustración en {editions} ediciones",
   "picker.singleFrame": "1 estilo de esta ilustración en {editions} ediciones",
   "picker.frameBack": "Volver a los estilos",

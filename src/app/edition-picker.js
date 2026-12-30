@@ -816,7 +816,7 @@ function printingChoices(card, side = 0) {
     artGroups,
     selected: inUse,
     heading: t(
-      artGroups.length === 1 ? "picker.singleArtwork" : "picker.artworks",
+      items.length === 1 ? "picker.onePrinting" : artGroups.length === 1 ? "picker.singleArtwork" : "picker.artworks",
       { arts: artGroups.length, n: items.length },
     ),
   };
