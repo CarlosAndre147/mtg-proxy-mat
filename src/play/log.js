@@ -31,8 +31,9 @@ window.PlayLog = (() => {
     mill: ({ ids, zone }, who) => `${who(ids)} → ${PlayWords.zone(zone)}`,
     gone: ({ id, zone }, who) => `${who([id])} → ${PlayWords.zone(zone)}`,
     attach: ({ ids, to }, who) => `${who(ids)} → ${who([to])}`,
-    count: ({ ids, kind }, who, game) =>
-      `${who(ids)}, ${PlayWords.counter(kind)} ×${game.cards[ids[0]]?.counters[kind] || 0}`,
+    // A card that the counters killed is already without them, so the ones it got are told.
+    count: ({ ids, kind, by }, who, game) =>
+      `${who(ids)}, ${PlayWords.counter(kind)} ×${game.cards[ids[0]]?.counters[kind] || Math.max(0, by)}`,
     life: ({ from, to }) => `${t("play.life")} ${from} → ${to}`,
     damage: ({ from, by }) => `${t("play.damageFrom", { n: from })}, ${by}`,
     player: ({ kind, to }) => `${t("play.player." + kind)} ${to}`,
