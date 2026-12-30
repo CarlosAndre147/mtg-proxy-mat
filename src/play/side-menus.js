@@ -120,9 +120,7 @@ window.PlaySideMenus = (() => {
   /* ---- Format ---- */
 
   const choose = (format) => act({ type: "options", set: PlayFormats.optionsOf(format) });
-  // Beside the options where the bar has no room for the six.
   function formats() {
-    if (document.querySelector(".play-formats").offsetParent) return [];
     return [
       { title: t("play.format") },
       ...PlayFormats.NAMES.map((format) => {
@@ -153,7 +151,7 @@ window.PlaySideMenus = (() => {
           const b = document.createElement("button");
           b.type = "button";
           b.textContent = t("play.phase." + to);
-          if (now().phase === to) b.setAttribute("aria-current", "step");
+          if (PlayUI.phase === to) b.setAttribute("aria-current", "step");
           b.addEventListener("click", () => {
             PlayMenu.close();
             act({ type: "phase", to });
@@ -219,7 +217,8 @@ window.PlaySideMenus = (() => {
           })),
         now().step !== "opening" && { text: t("play.log"), key: "J", act: PlayLog.open },
         ...(PlayModes.more?.() || []),
-        { text: t("play.mat"), act: PlayMat.choose },
+        { text: t("play.changeMat"), act: PlayMat.choose },
+        PlayUI.isGuest() && { text: t("play.toTable"), act: PlayUI.toTable },
         { rule: true },
         option("untap", t("play.autoUntap")),
         option("draw", t("play.autoDraw")),
@@ -300,5 +299,5 @@ window.PlaySideMenus = (() => {
       rows: () => [{ title: t("play.keys") }, { node: list }],
     });
   }
-  return { library, life, phases, opening, choose, more, tokens, keys };
+  return { library, life, phases, opening, more, tokens, keys };
 })();

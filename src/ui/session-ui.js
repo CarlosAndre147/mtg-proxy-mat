@@ -488,9 +488,10 @@ window.SessionUI = (() => {
 
   /* What is asked is written down first (core/loads.js) and belongs to nobody: this page
      works on it while it is here, and any other page of the site goes on from there. */
-  function askFor(ask, title = "") {
+  function askFor(ask, title = "", id = crypto.randomUUID()) {
     const name = ask.type === "precon" ? "" : $("new-deck-name").value.trim();
     return Loads.add({
+      id,
       kind: "deck",
       ask,
       options: { ...choices(), name },
@@ -555,16 +556,17 @@ window.SessionUI = (() => {
   // from the page the person is on; anything else was told here.
   function gaveUp(load, error) {
     if (!Loads.get(load.id)) return;
-    if (!Reconnect.isLost(error)) return Loads.end(load.id);
-    Loads.told.add(load.id);
+    // The game that waits for it tells the person (play-ui.js).
+    if (!Reconnect.isLost(error) && !load.play) return Loads.end(load.id);
+    if (!load.play) Loads.told.add(load.id);
     Loads.change(load.id, { state: "failed", error: { text: friendlyError(error) } });
   }
   // Asked for by the person.
-  async function bring(ask, title) {
+  async function bring(ask, title, id) {
     const text = JSON.stringify(ask);
     // A second click while the same deck is coming brings nothing else.
     if (Loads.list().some((l) => l.state !== "failed" && JSON.stringify(l.ask) === text)) return false;
-    return carry(askFor(ask, title));
+    return carry(askFor(ask, title, id));
   }
   // The loads nobody is working on, in the order they were asked for. On the start page
   // only what already came is put on the table; the rest is loaded behind the page
@@ -635,7 +637,7 @@ window.SessionUI = (() => {
       view = () => document.documentElement.dataset.view,
       from = view(),
       // Who went to the start page meanwhile stays there.
-      isAside = () => isQuiet || (from === "table" && view() === "home");
+      isAside = () => isQuiet || !!load?.play || (from === "table" && view() === "home");
     let source = null;
     const failed = (error) => {
       if (error.code === "cancelled") return hideStatus();
@@ -644,7 +646,8 @@ window.SessionUI = (() => {
           detail: { error, source: { precon: load?.ask.fileName, source: source?.source || url || addressOf(load?.ask) } },
         }),
       );
-      if (error.code === "moxfield") {
+      if (load?.play) hideStatus();
+      else if (error.code === "moxfield") {
         hideStatus();
         window.ImportUI?.moxfield(url);
       } else reportError(error, load && (() => bringAgain(load)));
@@ -678,7 +681,8 @@ window.SessionUI = (() => {
           return false;
         }
         const originalEntries = source ? C.mergeEntries(source.entries) : [];
-        const options = load?.options || { ...choices(), name: $("new-deck-name").value.trim() };
+        const chosen = load?.options || { ...choices(), name: $("new-deck-name").value.trim() },
+          options = load?.play ? Loads.forGame(chosen) : chosen;
         const { language, lands, tokens, sideboard, maybeboard } = options;
         const deck = {
           id: load?.id || id(),
@@ -722,11 +726,16 @@ window.SessionUI = (() => {
         deck.cards = cards;
         deck.failedEntries = failedEntries;
         activate(before);
-        await checkpoint().catch(() => {});
+        if (!load?.play) await checkpoint().catch(() => {});
         // A pasted list has no name of its own: the one who leads it gives it.
         DeckLeaders.settle(deck);
         if (load?.ask.type === "list" && !options.name && deck.cards.some(DeckLeaders.leads))
           deck.title = DeckFace.namesOf(deck).join(" + ").slice(0, 200);
+        // Only to be played: the table stays as it was.
+        if (load?.play) {
+          await PlayDecks.put(S.snapshot(deck, new Map()), load.ask);
+          return true;
+        }
         appendDeck(deck);
         activeId = deck.id;
         cards = deck.cards;
@@ -2947,6 +2956,11 @@ window.SessionUI = (() => {
     const precon = params.get("precon"),
       archidekt = params.get("archidekt");
     if (!precon && !/^\d{1,10}$/.test(archidekt)) return;
+    // To be played, and asked for with this page already open.
+    if (params.has("play")) {
+      const ask = precon ? { type: "precon", fileName: precon } : { type: "archidekt", number: archidekt };
+      return location.replace(Loads.addressOf(Loads.toPlay(ask, params.get("play"))));
+    }
     // Already written down as the page opened (loads-notice.js).
     const known = history.state?.load;
     history.replaceState(

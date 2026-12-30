@@ -4,7 +4,6 @@ window.PlayOpening = (() => {
   const box = document.querySelector(".play .play-opening"),
     keep = document.getElementById("play-keep"),
     chosen = document.getElementById("play-format"),
-    formats = document.querySelectorAll(".play-formats [data-format]"),
     { marked } = PlayTable;
   const now = () => PlayUI.game,
     owed = () => PlayGame.owedOf(now().seats[0], now().options);
@@ -26,7 +25,6 @@ window.PlayOpening = (() => {
         : t("play.keep");
     document.getElementById("play-mulligan").disabled = !hand.length;
     const { format } = now().options;
-    for (const button of formats) button.setAttribute("aria-pressed", String(button.dataset.format === format));
     chosen.lastElementChild.textContent = t("play.format." + format);
     chosen.setAttribute("aria-label", `${t("play.format")}, ${chosen.textContent.trim()}`);
   }
@@ -52,8 +50,6 @@ window.PlayOpening = (() => {
   }
   document.getElementById("play-mulligan").addEventListener("click", mulligan);
   keep.addEventListener("click", take);
-  for (const button of [chosen, document.getElementById("play-options")])
-    button.addEventListener("click", () => PlaySideMenus.opening(button));
-  for (const button of formats) button.addEventListener("click", () => PlaySideMenus.choose(button.dataset.format));
+  chosen.addEventListener("click", () => PlaySideMenus.opening(chosen));
   return { render, choose, mulligan, take, owes: () => owed() > 0 };
 })();

@@ -342,3 +342,17 @@ test("every page of the site has the notice, with the way to the table in its la
     assert.ok(html.indexOf("window.Loads") < html.indexOf("<main"), name);
   }
 });
+
+test("a deck asked for to be played has a game of its own and is not on its way to the table", () => {
+  const { loads: Loads } = browser().open(),
+    ask = { type: "precon", fileName: "EndlessPunishment_DSC" },
+    one = Loads.toPlay(ask, "horde");
+  assert.equal(Loads.addressOf(one), `#play=horde&deck=${one.id}`);
+  assert.equal(Loads.toPlay({ ...ask }).id, one.id, "asked again, it is the same game");
+  assert.equal(Loads.addressOf(Loads.get(one.id)), `#play&deck=${one.id}`);
+  assert.notEqual(Loads.toPlay({ type: "list", text: "1 Sol Ring" }).id, Loads.toPlay({ type: "list", text: "2 Sol Ring" }).id);
+  assert.equal(Loads.waiting(), 0);
+  Loads.add({ kind: "deck", ask });
+  assert.equal(Loads.waiting(), 1, "the same precon to be printed is another thing");
+  assert.equal(Loads.forGame({ lands: "none", tokens: true }).lands, "all");
+});

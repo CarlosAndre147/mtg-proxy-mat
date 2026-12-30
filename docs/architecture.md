@@ -110,7 +110,7 @@ The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `
 | `site/play.js` | Reads the field as the table does (`src/core/import-detect.js`) and asks for the deck behind the page. What is wrong is told beside the field, and the table only opens once the deck is known to be there |
 | `img/play` | The game as it is, for a computer (`wide`) and a phone (`tall`) in each language |
 
-A load with `play` (`src/core/loads.js`) opens the game when its deck lands on the table, beside the ones already there. `play-door.js` does it, for ten minutes: after that the deck only waits on the table. The same can be asked for in the address, and that is what "Play" does on the page of a deck.
+A load with `play` (`src/core/loads.js`) is a deck asked for only to be played. It never goes to the table, which is what is going to be printed: `src/core/play-decks.js` keeps the last twelve in a base of their own, each named after what was asked, so the same precon or list goes on with the same game. `play-ui.js` waits for the one in the address, and the menu of the game sends it to the table. The addresses below are turned into `#play&deck=ID`, which also takes the ID of a deck of the table.
 
 | Address | What it does |
 | --- | --- |
@@ -239,6 +239,8 @@ From Google the server keeps the account identifier, the first name and the emai
 What is counted, for how long and why is in [usage-statistics.md](usage-statistics.md).
 
 ## Publishing
+
+The suite runs three times on the way: before each push (`.githooks/pre-push`, once Git is told of it with `git config core.hooksPath .githooks`), in the pull request, and again on `main`.
 
 Each push to `main` runs the tests, builds the image and stores it in GHCR. The server looks for a new image every 2 minutes and swaps it; if the new one does not come up healthy, the previous one returns. `update-precons.yml` refreshes the precon catalog every Monday.
 

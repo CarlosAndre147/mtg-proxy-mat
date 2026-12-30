@@ -85,21 +85,27 @@ window.PlayImages = (() => {
   }
   addEventListener("online", retry);
 
-  // The next cards of the library come before they are drawn.
-  function ahead(defs) {
+  // Asks for pictures before there is a place for them.
+  function keep(defs, priority) {
     for (const def of defs) {
       const url = urlOf(def);
       if (!url || kept.has(url)) continue;
       const img = new Image();
+      img.fetchPriority = priority;
       img.src = url;
       kept.set(url, img);
       if (kept.size > 60) kept.delete(kept.keys().next().value);
     }
   }
+  // The hand comes before any other picture.
+  const first = (defs) => keep(defs, "high"),
+    // The next cards of the library come before they are drawn.
+    ahead = (defs) => keep(defs, "low");
   return {
     use,
     fill,
     urlOf,
+    first,
     ahead,
     retry,
     onMissing(listener) {

@@ -57,8 +57,8 @@ test("a precon on these pages, and the page of each deck, open the game with it"
       assert.ok(fs.existsSync(path.join(out, `data/precons/${file}.json`)), file);
     }
   }
-  assert.match(page("pt/precons/endless-punishment.html"), /<a data-play href="\/pt#precon=EndlessPunishment_DSC&amp;play" rel="nofollow">Jogar<\/a>/);
-  for (const name of ["decks", "precons/deck"]) assert.match(page(`${name}.html`), /<a data-play rel="nofollow">Play<\/a>/, name);
+  assert.match(page("pt/precons/endless-punishment.html"), /<a class="deck-play" data-play href="\/pt#precon=EndlessPunishment_DSC&amp;play" rel="nofollow">Jogar<\/a>/);
+  for (const name of ["decks", "precons/deck"]) assert.match(page(`${name}.html`), /<a class="deck-play" data-play rel="nofollow">Play<\/a>/, name);
 });
 
 test("the page of the horde gives the levels as the rules have them", options, () => {
@@ -84,7 +84,7 @@ test("what the pages say they are is what they are", options, () => {
 
 /* ---- What is written in the field ---- */
 
-function start({ text = "", works = true, precons = [], hasDecks = false } = {}) {
+function start({ text = "", works = true, precons = [], recent = [] } = {}) {
   const element = (extra = {}) => ({
     hidden: true,
     textContent: "",
@@ -99,6 +99,9 @@ function start({ text = "", works = true, precons = [], hasDecks = false } = {})
     replaceChildren(...parts) {
       this.children = parts;
     },
+    get firstElementChild() {
+      return this.children[0];
+    },
     querySelector(what) {
       return what === "button" ? (this.children[0]?.children[0] ?? null) : null;
     },
@@ -110,7 +113,7 @@ function start({ text = "", works = true, precons = [], hasDecks = false } = {})
   const world = { focused: null, waits: false, watchers: [], loads: new Map(), listeners: {} },
     field = element({ value: text }),
     go = element({ hidden: false }),
-    parts = Object.fromEntries(["error", "read", "mox", "count", "found", "mine"].map((name) => [name, element()]));
+    parts = Object.fromEntries(["error", "read", "mox", "count", "found"].map((name) => [name, element()]));
   parts.mox.lastElementChild = element();
   const form = element({ dataset: { mode: "horde", home: "/pt" }, querySelector: (what) => (what === ".action" ? go : parts[what.slice(6)]) }),
     words = {
@@ -118,7 +121,17 @@ function start({ text = "", works = true, precons = [], hasDecks = false } = {})
       "imp.listCards.other": "{n} in the list", "imp.ignored.one": "1 left out", "imp.unsupportedOnly": "not read", "workbench.preconSearchEmpty": "no precon", "workbench.pastedList": "pasted",
     },
     location = { href: "/pt/play/horde-mode" };
+  const line = () => element(),
+    classes = new Set(),
+    box = element({
+      classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)), add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name) },
+    }),
+    kept = Object.fromEntries(
+      ["mine", "recent"].map((name) => [name, element({ style: { setProperty() {} }, parentElement: box, children: [element({ lastElementChild: line() }), line()] })]),
+    );
   const Loads = {
+    toPlay: (ask, play, news) => Loads.add({ ask, play, ...news }),
+    addressOf: ({ id, play }) => `#play=${play}&deck=${id}`,
     add(load) {
       const made = { id: `load-${world.loads.size + 1}`, state: "going", ...load };
       world.loads.set(made.id, made);
@@ -128,6 +141,7 @@ function start({ text = "", works = true, precons = [], hasDecks = false } = {})
       const load = { ...world.loads.get(id), ...news };
       world.loads.set(id, load);
       for (const watch of [...world.watchers]) watch(load);
+      return load;
     },
     end: (id) => world.loads.delete(id),
     watch(then) {
@@ -141,13 +155,18 @@ function start({ text = "", works = true, precons = [], hasDecks = false } = {})
     CSS: { escape: (value) => value },
     Worker: works ? class {} : undefined,
     navigator: { locks: {} },
-    localStorage: { getItem: () => (hasDecks ? "2" : null) },
+    localStorage: { getItem: () => null },
+    PlayDecks: { list: async () => recent },
+    Image: class {
+      addEventListener() {}
+    },
     fetch: async () => ({ ok: true, json: async () => ({ decks: precons }) }),
     addEventListener: (type, then) => (world.listeners[type] = then),
     document: {
       getElementById: (id) =>
         ({ "play-start": form, "play-deck": field, "play-words": { textContent: JSON.stringify({ tag: "en", text: words }) }, loads: { dataset: { worker: "/w.js" } } })[id],
-      querySelector: (what) => (what.includes('"src.notFound"') ? { textContent: "not found" } : what.includes('"err.net"') ? { textContent: "no net" } : null),
+      querySelector: (what) =>
+        what === ".play-kept" ? box : what.startsWith("[data-kept") ? kept[/"(\w+)"/.exec(what)[1]] : (what.includes('"src.notFound"') ? { textContent: "not found" } : what.includes('"err.net"') ? { textContent: "no net" } : null),
       createElement: () => element(),
     },
   };
@@ -163,25 +182,34 @@ function start({ text = "", works = true, precons = [], hasDecks = false } = {})
     field.on.input();
     await settled();
   };
-  return { world, parts, field, go, location, submit, type, Loads };
+  return { world, parts, field, go, location, submit, type, Loads, kept, box };
 }
 
-test("an empty field is only lit, and who has decks is offered them", async () => {
-  const { world, field, parts, submit } = start();
+test("an empty field is only lit, and the decks played before are there to choose", async () => {
+  const { world, field, submit, box } = start();
   assert.equal(await submit(), undefined);
   assert.equal(world.focused, field);
-  assert.equal(parts.mine.hidden, true);
-  assert.equal(start({ hasDecks: true }).parts.mine.hidden, false);
+  assert.equal(box.hidden, true);
+  const recent = Array.from({ length: 6 }, (_, i) => ({ id: "play-" + i, title: "Deck " + i, count: 100 })),
+    page = start({ recent });
+  await settled();
+  const [{ lastElementChild: more }, lines] = page.kept.recent.children;
+  assert.ok(page.box.classList.contains("is-wide"), "more than two take the whole width");
+  assert.deepEqual([page.box.hidden, page.kept.mine.hidden, page.kept.recent.hidden], [false, true, false]);
+  assert.equal(lines.children[1].children[0].href, "/pt#play=horde&deck=play-1");
+  assert.deepEqual(lines.children.map((one) => one.hidden), [false, false, false, false, true, true]);
+  more.onclick();
+  assert.ok(lines.children.every((one) => !one.hidden) && more.hidden);
 });
 
-test("a list goes to the table with its way of playing once a card of it is found", async () => {
+test("a list goes to its game, and not to the table, once a card of it is found", async () => {
   const { world, go, location, submit, Loads } = start({ text: "1 Sol Ring\n20 Swamp\nForest" }),
     load = await submit();
   assert.deepEqual([load.ask.type, load.ask.text, load.ask.title, load.play, load.isSeen], ["list", "1 Sol Ring\n20 Swamp\nForest", "pasted", "horde", true]);
   assert.equal(go.disabled, true);
   assert.equal(location.href, "/pt/play/horde-mode", "nothing is known of it yet");
   Loads.change(load.id, { art: "x.jpg" });
-  assert.equal(location.href, "/pt#table");
+  assert.equal(location.href, `/pt#play=horde&deck=${load.id}`);
   assert.equal(world.loads.get(load.id).isSeen, false, "from there it shows as any other deck");
 });
 
@@ -247,7 +275,7 @@ test("the name of a precon finds it, and only one with that name is played at on
 test("without a worker the table brings the deck, and who leaves gives up on it", async () => {
   const alone = start({ text: "1 Sol Ring", works: false });
   await alone.submit();
-  assert.equal(alone.location.href, "/pt#table");
+  assert.equal(alone.location.href, "/pt#play=horde&deck=load-1");
   const { world, submit } = start({ text: "1 Sol Ring" });
   await submit();
   world.listeners.pagehide();

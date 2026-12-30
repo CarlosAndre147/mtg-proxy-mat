@@ -27,14 +27,11 @@
     } catch {}
     const isPrecon = type === "precon";
     if (isPrecon || /^\d{1,10}$/.test(name)) {
-      // Asked for from a "Play", the game opens with it (play-door.js).
-      const [play, mode] = /[#&]play\b(?:=(\w+))?/.exec(location.hash) || [];
-      const { id } = Loads.add({
-        kind: "deck",
-        ask: isPrecon ? { type, fileName: name } : { type, number: name },
-        ...(play && { play: mode || "solo" }),
-      });
-      history.replaceState({ load: id }, "", location.href);
+      const ask = isPrecon ? { type, fileName: name } : { type, number: name },
+        [play, mode] = /[#&]play\b(?:=(\w+))?/.exec(location.hash) || [];
+      // From a "Play" it goes to its game (play-ui.js), and the table does not hear of it.
+      if (play) history.replaceState(null, "", location.pathname + location.search + Loads.addressOf(Loads.toPlay(ask, mode)));
+      else history.replaceState({ load: Loads.add({ kind: "deck", ask }).id }, "", location.href);
     }
   }
 
@@ -150,9 +147,13 @@
         row.act.append(button("load-open", word("loads.download"), () => window.LoadsRunner?.download(loads[0].id)));
       else if (state === "ready") {
         const open = node("a", "load-open", word("imp.open"));
-        open.href = table();
-        // On the table itself the deck is there already, and opens.
-        open.dataset.deck = loads[0].id;
+        // One that was asked for to be played opens its game.
+        if (loads[0].play) open.href = table().replace("#table", Loads.addressOf(loads[0]));
+        else {
+          open.href = table();
+          // On the table itself the deck is there already, and opens.
+          open.dataset.deck = loads[0].id;
+        }
         row.act.append(open);
       }
     }

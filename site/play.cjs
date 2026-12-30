@@ -32,7 +32,7 @@ function levels(lang, t) {
 
 // What the script says, with the words the table already has for the same things.
 const SAID =
-  /^(imp\.(placeholder|moxPlaceholder|moxText|moxOpen|unsupported|unsupportedOnly|asCards|(cards|listCards|links|ignored)\.\w+|linksAndCards)|workbench\.(preconSearchEmpty|pastedList)|status\.(loadingdeck|nocard)|err\.unknown)$/;
+  /^(precons\.more|imp\.(placeholder|moxPlaceholder|moxText|moxOpen|unsupported|unsupportedOnly|asCards|(cards|listCards|links|ignored)\.\w+|linksAndCards)|workbench\.(preconSearchEmpty|pastedList)|status\.(loadingdeck|nocard)|err\.unknown)$/;
 
 module.exports = ({ root, hashed, url, t, strings }) => {
   const words = (lang) => {
@@ -65,8 +65,9 @@ module.exports = ({ root, hashed, url, t, strings }) => {
 <div class="play-mox" hidden><p>${esc(t(lang, "imp.moxText"))}</p><a target="_blank" rel="noopener">${esc(t(lang, "imp.moxOpen"))}</a></div>
 <button type="button" class="play-count" hidden>${esc(t(lang, "imp.asCards"))}</button>
 <ul class="play-found" hidden></ul>
-<div class="play-go"><button class="action" data-needs="net">${esc(T[`${mode}Action`])}</button><a class="play-mine" href="${home}#play${mode === "solo" ? "" : `=${mode}`}" rel="nofollow" hidden>${esc(T["play.mine"])}</a></div>
+<div class="play-go"><button class="action" data-needs="net">${esc(T[`${mode}Action`])}</button></div>
 </form>
+<div class="play-kept" hidden>${["mine", "recent"].map((name) => `<section data-kept="${name}" hidden><header><h2>${esc(T[`play.${name}`])}</h2><button type="button" hidden></button></header><ul></ul></section>`).join("")}</div>
 <script type="application/json" id="play-words">${JSON.stringify(words(lang)).replace(/</g, "\\u003c")}</script>`;
   }
 

@@ -5,8 +5,9 @@
  *   npm test
  *   npm test -- tests/seo.test.cjs
  *
- * The site is built once, and only when a test reads it (tests/built-site.cjs). That copy
- * and everything the tests write go in one folder, removed at the end whatever happens. */
+ * The site is built once, and only when a test reads it (tests/built-site.cjs). The tests
+ * that do not read it run meanwhile, and what the others say comes after them. That copy and
+ * everything the tests write go in one folder, removed at the end whatever happens. */
 
 const fs = require("node:fs"),
   os = require("node:os"),
@@ -35,13 +36,18 @@ function removeOld() {
   }
 }
 
-const run = (args, env) =>
+const children = new Set();
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => children.forEach((child) => child.kill(signal)));
+// `later` takes what it writes, instead of the terminal.
+const run = (args, env, later) =>
   new Promise((done, failed) => {
-    const child = spawn(process.execPath, args, { cwd: root, env, stdio: "inherit" });
-    for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => child.kill(signal));
+    const child = spawn(process.execPath, args, { cwd: root, env, stdio: later ? ["ignore", "pipe", "pipe"] : "inherit" });
+    children.add(child);
+    if (later) for (const stream of [child.stdout, child.stderr]) stream.on("data", (text) => later.push(text));
     child.on("error", failed);
-    child.on("close", (code) => done(code ?? 1));
+    child.on("close", (code) => (children.delete(child), done(code ?? 1)));
   });
+const BUILD = "const [, root, out] = process.argv; require(root + '/scripts/build.cjs').build({ root, out })";
 
 async function main(args) {
   const flags = args.filter((arg) => arg.startsWith("-")),
@@ -52,21 +58,24 @@ async function main(args) {
           .readdirSync(path.join(root, "tests"))
           .filter((name) => name.endsWith(".test.cjs"))
           .map((name) => `tests/${name}`),
-    readsSite = files.some((file) => fs.readFileSync(path.resolve(root, file), "utf8").includes("./built-site.cjs"));
+    readsSite = (file) => fs.readFileSync(path.resolve(root, file), "utf8").includes("./built-site.cjs"),
+    ofSite = files.filter(readsSite),
+    others = files.filter((file) => !readsSite(file)),
+    // Half of a computer somebody is using, and all of one that is only for this.
+    limit = process.env.CI ? [] : [`--test-concurrency=${Math.max(1, os.availableParallelism() >> 1)}`];
   removeOld();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), PREFIX)),
     temp = path.join(dir, "temp"),
     site = path.join(dir, "site");
   try {
     fs.mkdirSync(temp);
-    if (readsSite) require("./build.cjs").build({ root, out: site });
-    return await run(["--test", ...flags, ...files], {
-      ...process.env,
-      TMPDIR: temp,
-      TEMP: temp,
-      TMP: temp,
-      ...(readsSite && { BUILT_SITE: site }),
-    });
+    const env = { ...process.env, TMPDIR: temp, TEMP: temp, TMP: temp },
+      said = others.length ? [] : null,
+      test = (list, more, later) => run(["--test", ...limit, ...flags, ...list], { ...env, ...more }, later);
+    const onSite = async () => (await run(["-e", BUILD, root, site], env, said)) || (await test(ofSite, { BUILT_SITE: site }, said));
+    const codes = await Promise.all([others.length ? test(others) : 0, ofSite.length ? onSite() : 0]);
+    if (said?.length) process.stdout.write(Buffer.concat(said));
+    return Math.max(...codes);
   } finally {
     remove(dir);
   }

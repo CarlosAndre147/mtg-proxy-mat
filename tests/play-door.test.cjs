@@ -12,10 +12,10 @@ const root = path.join(__dirname, ".."),
   FILES = { play: ["/play.js", "/play.css"], "play-horde": ["/play-horde.js"] },
   settled = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-function page({ kept = [], up = true } = {}) {
+function page({ kept = [], up = true, isHere = false } = {}) {
   const listeners = {},
     said = [],
-    world = { up, kept: new Set(kept), entered: 0 },
+    world = { up, kept: new Set(kept), entered: 0, asked: 0 },
     door = { dataset: { needs: "site" }, on: {}, addEventListener: (type, then) => (door.on[type] = then) };
   // The tags of a part answer as soon as they are in the page.
   const partOf = (name) => {
@@ -26,8 +26,9 @@ function page({ kept = [], up = true } = {}) {
     caches: { match: async (url) => (world.kept.has(url) ? {} : undefined) },
     Loads: { list: () => [], get: () => null },
     location: { hash: "" },
+    addEventListener() {},
     Reconnect: { doubt: () => (world.doubted = true) },
-    PlayUI: undefined,
+    PlayUI: isHere ? { enter() {} } : undefined,
     hideStatus() {},
     setStatus: (...line) => said.push(line),
     t: (key) => key,
@@ -39,6 +40,7 @@ function page({ kept = [], up = true } = {}) {
       importNode: (part) => part,
       body: {
         append: (part) =>
+          ++world.asked &&
           setTimeout(() => {
             for (const file of part.files) world.up ? file.onload() : file.onerror();
             if (world.up) context.PlayUI = { enter: () => world.entered++ };
@@ -83,4 +85,13 @@ test("what failed says which server it waits for, and is tried again when that i
   assert.match(network, /"main\.playFailed": "site"/);
   for (const [tag] of html.matchAll(/<button[^>]*(?:data-play-open|id="play-mode")[^>]*>/g))
     assert.match(tag, /data-needs="site"/, tag);
+});
+
+test("a game that came with the page is not brought a second time", async () => {
+  const { world, api } = page();
+  await api.bring("play");
+  const again = page({ up: false, isHere: true });
+  await again.api.bring("play");
+  assert.equal(again.world.asked, 0);
+  assert.equal(world.asked, 1);
 });

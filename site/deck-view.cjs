@@ -93,7 +93,7 @@ ${controls(lang)}
   /* What can be done with a deck. `play` is the address that opens the game with it, which
    * the pages filled by a script write later. */
   const ways = (lang, action, { more = "", play = "" } = {}) =>
-    `<p class="deck-ways">${action}<a data-play${play && ` href="${esc(play)}"`} rel="nofollow">${esc(ui(lang, "main.play"))}</a><button type="button" class="deck-copy" data-copy data-done="${esc(say(lang, "copied"))}"><span>${esc(say(lang, "copy"))}</span></button>${more}</p>`;
+    `<p class="deck-ways">${action}<a class="deck-play" data-play${play && ` href="${esc(play)}"`} rel="nofollow">${esc(ui(lang, "main.play"))}</a><button type="button" class="deck-copy" data-copy data-done="${esc(say(lang, "copied"))}"><span>${esc(say(lang, "copy"))}</span></button>${more}</p>`;
 
   /* The other decks, on the mat under the sheet of this one, so that nobody takes them for
    * cards of it. Twelve of them fill every row, whatever fits in one (deck-view.css). */

@@ -136,20 +136,6 @@
   color: var(--text);
   white-space: nowrap;
 }
-.play .play-formats {
-  gap: 20px;
-}
-.play-formats button {
-  color: var(--name);
-  min-width: 44px;
-  min-height: 44px;
-  font-size: 14.5px;
-}
-.play-formats button[aria-pressed="true"] {
-  border-bottom-color: var(--accent);
-  color: var(--text);
-  font-weight: 700;
-}
 
 /* ---- Life ---- */
 
@@ -760,16 +746,16 @@
   line-height: 1.15;
   text-wrap: balance;
   white-space: normal;
+  /* In two lines it breaks between words, and no word of it is cut in two. */
+  hyphens: none;
 }
 .play.is-opening .play-turns {
   visibility: hidden;
 }
-/* Before the game the bar has the format. */
-.play:not(.is-opening) .play-formats,
+/* Before the game the format is where the turn will be. */
 .play:not(.is-opening) #play-format {
   display: none;
 }
-/* Where the bar has no room for the six, the one chosen is where the turn will be. */
 .play #play-format {
   position: absolute;
   z-index: 1001;
@@ -860,7 +846,10 @@
     left: calc(var(--pad) * 3.5 + var(--mine) + var(--pile) * 2 + 8px);
   }
   .play #play-format {
-    display: none;
+    right: var(--pad);
+    bottom: calc((var(--low) - 72px) / 2);
+    width: var(--turns);
+    height: 72px;
   }
   .play-turns {
     right: var(--pad);
@@ -878,6 +867,17 @@
     gap: 8px 12px;
     height: var(--low);
   }
+  /* One line each, at the foot of the window: a name longer than its pile goes out to
+   * both sides of it, into the room between the places. */
+  .play-place {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .play .play-place .play-place-name {
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+    hyphens: manual;
+  }
   .play {
     --first: var(--place);
   }
@@ -893,9 +893,6 @@
     --pad: 14px;
     --place: max(var(--pile), 70px);
     --turns: 132px;
-  }
-  .play .play-formats {
-    gap: 12px;
   }
   .play-bar h2 {
     padding-right: 10px;
@@ -917,10 +914,6 @@
   .play-bar h2 {
     flex: 0 1 auto;
     margin-left: 176px;
-  }
-  .play .play-formats,
-  .play #play-options {
-    display: none;
   }
   .play #play-format {
     right: 12px;
@@ -1127,12 +1120,15 @@
     min-width: 0;
     padding-inline: 8px;
   }
+  /* Never narrower than its word. Where the row is short of room, keeping gives it up. */
+  #play-mode {
+    flex: none;
+  }
   #play-mulligan {
-    flex: 1 1 0;
+    flex: 1 0 auto;
   }
   #play-keep {
-    flex: none;
-    width: 58%;
+    flex: 0 1 58%;
   }
 }
 
@@ -1174,8 +1170,6 @@
     justify-content: flex-end;
   }
   .play-bar h2,
-  .play .play-formats,
-  .play #play-options,
   #play-redo,
   #play-restart,
   #play-tokens {
@@ -1267,8 +1261,10 @@
   .play .play-phases button {
     padding: 0 1px;
   }
+  /* The whole of the column, so that the longest word of a language fits in it. */
   #play-next {
-    padding-inline: 2px;
+    margin-inline: -2px;
+    padding-inline: 0;
     font-size: 13.5px;
   }
   .play {
@@ -1399,4 +1395,13 @@
   .play-card {
     transition: none !important;
   }
+}
+
+/* The deck is still on its way: there is no hand to keep and no life to count yet. */
+.play.is-coming :is(.play-opening, .play-life) {
+  visibility: hidden;
+}
+#play-luck .pips {
+  stroke-linecap: round;
+  stroke-width: 3.2;
 }
