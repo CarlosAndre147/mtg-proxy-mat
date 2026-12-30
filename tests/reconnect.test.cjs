@@ -110,7 +110,12 @@ test("what keeps failing with the server up rests longer each time", async () =>
 
 test("only a lost connection or a server in trouble is worth trying again", () => {
   const { Reconnect } = page();
-  for (const error of [{ code: "offline" }, { message: "HTTP 502" }, { message: "Failed to fetch" }])
+  for (const error of [
+    { code: "offline" },
+    { message: "HTTP 502" },
+    { message: "Failed to fetch" },
+    { message: "Response served by service worker is an error" },
+  ])
     assert.equal(Reconnect.isLost(error), true);
   for (const error of [{ code: "not_found" }, { message: "HTTP 404" }, { message: "Bad list" }])
     assert.equal(Reconnect.isLost(error), false);

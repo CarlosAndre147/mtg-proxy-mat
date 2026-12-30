@@ -15,6 +15,8 @@ const Reconnect = (() => {
     CALM = 120000, // ms with no failure for the rests to start over
     TELL = 6000, // ms out before the page says so
     GLANCE = 60000, // ms an answer is good for
+    // How each browser says that nothing came. Behind the service worker Safari says it in another way.
+    NO_ANSWER = /failed to fetch|networkerror|load failed|service worker is an error|respondwith/i,
     KEPT = "proxy-mat-out", // of this tab: the next page opens already knowing
     SCRYFALL = [
       "https://cards.scryfall.io/small/front/b/d/bd8fa327-dd41-4737-8f19-2cf5eb1f7cdd.jpg",
@@ -45,9 +47,9 @@ const Reconnect = (() => {
   // found, or is wrong, does not get better by asking again.
   function isLost(error) {
     if (["offline", "down", "many", "source_unavailable", "rate_limited"].includes(error?.code)) return true;
+    const text = String(error?.message || error);
     return (
-      error?.name === "TimeoutError" ||
-      /failed to fetch|networkerror|load failed|timed? ?out|^HTTP (429|5\d\d)$/i.test(String(error?.message || error))
+      error?.name === "TimeoutError" || NO_ANSWER.test(text) || /timed? ?out|^HTTP (429|5\d\d)$/i.test(text)
     );
   }
   const ask = (url, options) =>
@@ -163,6 +165,7 @@ const Reconnect = (() => {
     plan(0);
   }
   return {
+    NO_ANSWER,
     waits,
     forget,
     isLost,

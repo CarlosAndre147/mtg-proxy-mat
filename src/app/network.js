@@ -324,7 +324,7 @@ const whileOut = (text) =>
 function friendlyError(error) {
   const text = String(error?.message || error);
   if (error?.name === "QuotaExceededError") return t("imp.quota");
-  if (/failed to fetch|networkerror|load failed|timed? ?out/i.test(text))
+  if (Reconnect.NO_ANSWER.test(text) || /timed? ?out/i.test(text))
     return t("err.net");
   if (/^HTTP (429|5\d\d)$/.test(text)) return t("workbench.scryfallBusy");
   if (/invalid share link|missing share data/i.test(text)) return t("err.badLink");

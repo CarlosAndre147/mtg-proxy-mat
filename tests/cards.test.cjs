@@ -328,6 +328,7 @@ function browser(fetcher, { now = 0 } = {}) {
     ProxyCore: core,
     URL,
     navigator: { onLine: true },
+    Reconnect: { out: "", doubt() {}, doubtScans() {} },
     AbortSignal: { timeout: () => undefined },
     Date: { now: () => clock.now },
     performance: { now: () => clock.now },
