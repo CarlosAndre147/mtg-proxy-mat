@@ -84,12 +84,14 @@ function readFilters(query) {
   return filters;
 }
 
+// The usual order, and how an address says it.
+const LATEST = "-updatedAt";
 /* The lists to read at Archidekt for some filters. More than one is put together by
  * the order of the page: each bracket is a list of its own. `within` is a list
  * where the decks also have to be, and `keep` what only the answer can tell. */
 function planOf(filters, identity) {
   const base = {
-    orderBy: filters.sort === "updated" ? "-updatedAt" : "-viewCount",
+    orderBy: filters.sort === "views" ? "-viewCount" : LATEST,
     size: String(filters.size?.[0] || SMALLEST),
     sizeLogic: "GTE",
   };
@@ -435,7 +437,7 @@ const SOUGHT = [
   "Wilhelt, the Rotcleaver",
   "Sephiroth, Fabled SOLDIER",
 ];
-const FIRST = [{}, { sort: "updated" }, { format: "commander" }];
+const FIRST = [{ format: "commander" }, { format: "commander", sort: "views" }, {}, { sort: "views" }];
 const LIKELY = [
   ...FORMATS.filter((f) => f.key !== "commander").map((f) => ({ format: f.key })),
   ...["w", "u", "b", "r", "g", "c", ...PAIRS, "wubrg"].map((colors) => ({ colors })),
@@ -455,6 +457,7 @@ function createBrowse({
   identityOf = () => null, // the colors of a card, when we have the cards
   now = Date.now,
   searchFor = 12 * HOUR,
+  latestFor = HOUR, // the latest decks are others soon
   unseenFor = 7 * DAY, // how long a deck is trusted with no search showing it
   editingFor = 10 * MINUTE, // somebody changing a deck does not make us ask at every change
   holdMs = 8000,
@@ -527,7 +530,8 @@ function createBrowse({
     }
   }
 
-  const freshSearch = (kept) => now() - kept.at < searchFor;
+  const goodFor = (address) => (address.includes(LATEST) ? latestFor : searchFor),
+    freshSearch = (address) => (kept) => now() - kept.at < goodFor(address);
   /* A deck is good until a search shows that it changed. One that no search shows any
    * more may have been closed, so it is looked at again after some days. */
   function freshDeck({ value, at }) {
@@ -545,13 +549,13 @@ function createBrowse({
     );
     const at = filters.from || lists.map(() => 0);
     if (at.length !== lists.length) refuse();
-    const field = filters.sort === "updated" ? "updated" : "views",
+    const field = filters.sort === "views" ? "views" : "updated",
       decks = [],
       turn = filters.from ? "more" : "screen";
     const known = new Map();
     const read = (list, page) => {
       const address = pathOf(list, page);
-      if (!known.has(address)) known.set(address, answer(address, slimPage, { fresh: freshSearch, turn, visit }));
+      if (!known.has(address)) known.set(address, answer(address, slimPage, { fresh: freshSearch(address), turn, visit }));
       return known.get(address);
     };
     let budget = 4; // pages of theirs beyond the first of each list
@@ -767,43 +771,39 @@ function createBrowse({
     }
   }
 
-  /* Slowly, with most of the minute left for visitors, and at the hours when there are
-   * fewer of them. What the first screen needs does not wait for those hours. */
+  /* Slowly, with most of the minute left for visitors. The usual searches wait for the
+   * hours when there are fewer of them; what the first screen needs does not. */
   function warmOne() {
     if (archidekt.room() < 5) return;
     const hour = new Date(now()).getUTCHours(),
       calm = hour >= calmHours[0] && hour < calmHours[1];
     const addresses = (all) => all.flatMap((filters) => planOf(filters).lists.map((one) => pathOf(one, 1)));
     // A little before the end, so that nobody meets an old one.
-    const due = (address) => store.age(address) > searchFor * (calm ? 0.6 : 1);
-    const next = addresses(FIRST).find(due) || (calm && addresses(LIKELY).find(due));
+    const due = (good) => (address) => store.age(address) > good(address) * (calm ? 0.6 : 1);
+    // The usual searches come once a night: who opens one has it renewed.
+    const next = addresses(FIRST).find(due(goodFor)) || (calm && addresses(LIKELY).find(due(() => searchFor)));
     if (next) return void renew(next, slimPage, "warm").leave();
-    const id = nextDeck(calm);
+    const id = nextDeck();
     if (id) renew(deckPath(id), slimDeck, "warm").leave();
   }
-  /* The decks those searches show, the first screen before all and then the first of
-   * each search, the second of each... The latest ones are left out: they are others in
-   * a few hours. A deck is tried once each time the line is made again. */
+  /* The decks that the most viewed lists of the first screen show, the first of each and
+   * then the second. The latest ones are left out: they are others in an hour. A deck is
+   * tried once each time the line is made again. */
   let toWarm = [],
     madeAt = -Infinity;
-  function nextDeck(calm) {
+  function nextDeck() {
     if (now() - madeAt >= HOUR) {
       madeAt = now();
-      const shownBy = (all) =>
-        all
-          .flatMap((filters) => planOf(filters).lists)
-          .map((one) => store.get(pathOf(one, 1))?.value.items.slice(0, PAGE) || []);
-      const inTurns = (pages) =>
-        Array.from({ length: PAGE }, (_, i) => pages.flatMap((page) => page[i]?.id || [])).flat();
-      const first = new Set(inTurns(shownBy(FIRST.filter((filters) => filters.sort !== "updated"))));
-      toWarm = [...new Set([...first, ...inTurns(shownBy(LIKELY))])].map((id) => ({ id, first: first.has(id) }));
+      const lists = FIRST.filter((filters) => filters.sort === "views")
+        .flatMap((filters) => planOf(filters).lists)
+        .map((one) => store.get(pathOf(one, 1))?.value.items.slice(0, PAGE) || []);
+      toWarm = [...new Set(Array.from({ length: PAGE }, (_, i) => lists.flatMap((items) => items[i]?.id || [])).flat())];
     }
-    const i = toWarm.findIndex(({ id, first }) => {
-      if (!first && !calm) return false;
+    const i = toWarm.findIndex((id) => {
       const { listed = 0, have = 0, since = 0 } = store.deck(id) || {};
       return !since || listed > have || now() - since > KEPT - 5 * DAY;
     });
-    return i < 0 ? null : toWarm.splice(i, 1)[0].id;
+    return i < 0 ? null : toWarm.splice(i, 1)[0];
   }
   const timers = [setInterval(() => store.purge(), DAY)];
   if (warm) timers.push(setInterval(warmOne, warmEvery));
