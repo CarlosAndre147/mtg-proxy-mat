@@ -149,7 +149,7 @@ function browser() {
     return {
       fire,
       install: () => fire("install"),
-      settle: () => fire("message", { data: { type: "settle" } }),
+      settle: (used) => fire("message", { data: { type: "settle", used } }),
       tools: (symbols = []) => fire("message", { data: { type: "tools", symbols } }),
       // Null when the request goes on as if there was no worker.
       async open(address, { mode = "navigate", method = "GET", cache = "default" } = {}) {
@@ -346,6 +346,16 @@ test("a way of playing goes on opening after a new version, for who has played i
     if (isPlayed) assert.equal((await open(next)).text, "rules 2");
     else await assert.rejects(open(next));
   }
+});
+
+test("what was used before the worker was here is kept as soon as it is", async () => {
+  const { world, worker, stores } = browser(),
+    it = worker();
+  await it.install();
+  await it.settle([world.site.played, "/precons-list.json", "/api/account", world.site.app]);
+  world.net = false;
+  assert.equal((await it.open(world.site.played, { mode: "no-cors" })).text, "rules 1");
+  assert.ok(![...stores.get("proxy-mat-offline-files").keys()].some((url) => /list|api/.test(url)));
 });
 
 test("a scan does not wait for a network that does not answer, when a larger one is kept", async () => {

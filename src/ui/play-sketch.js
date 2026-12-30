@@ -14,7 +14,12 @@
   play.querySelector(".play-opening").hidden = !kept.opening;
   play.classList.toggle("is-opening", !!kept.opening);
   play.querySelector("#play-life-now b").textContent = String(kept.life).replace("-", "\u2212");
-  play.querySelector("#play-turn-now").textContent = kept.turn;
+  const [turn, phase] = play.querySelector("#play-turn-now").children,
+    mark = play.querySelector(`[data-phase="${kept.phase}"]`);
+  turn.textContent = kept.turn;
+  phase.textContent = mark?.getAttribute("aria-label") || kept.said || "";
+  mark?.setAttribute("aria-current", "step");
+  for (const button of play.querySelectorAll("#play-turn-now, [data-phase]")) button.disabled = !mark;
   play.querySelector("#play-hand-open b").textContent = kept.hand;
   for (const [zone, n] of Object.entries({ ...kept.counts, command: kept.bosses })) {
     const place = play.querySelector(`.play-place[data-zone="${zone}"]`);
@@ -24,7 +29,6 @@
   const format = play.querySelector(`[data-format="${kept.format}"]`);
   format?.setAttribute("aria-pressed", "true");
   play.querySelector("#play-format span").textContent = format?.textContent || "";
-  play.querySelector(`[data-phase="${kept.phase}"]`)?.setAttribute("aria-current", "step");
   play.querySelector("#play-undo").disabled = !kept.back[0];
   play.querySelector("#play-redo").disabled = !kept.back[1];
   if (kept.size !== innerWidth + "x" + innerHeight) return;

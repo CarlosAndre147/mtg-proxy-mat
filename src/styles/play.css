@@ -136,17 +136,16 @@
   color: var(--text);
   white-space: nowrap;
 }
-.play .play-phases,
 .play .play-formats {
   gap: 20px;
 }
-:is(.play-phases, .play-formats) button {
+.play-formats button {
   color: var(--name);
   min-width: 44px;
   min-height: 44px;
   font-size: 14.5px;
 }
-:is(.play-phases, .play-formats) button:is([aria-current], [aria-pressed="true"]) {
+.play-formats button[aria-pressed="true"] {
   border-bottom-color: var(--accent);
   color: var(--text);
   font-weight: 700;
@@ -351,7 +350,7 @@
 
 /* ---- Several cards chosen ---- */
 
-/* It takes the place of the phases on a wide screen, of the turn on an upright one and of
+/* It lies in the bar on a wide screen, and takes the place of the turn on an upright one and of
  * the hand on a phone lying down: what is under it is not used meanwhile. */
 .play-group {
   position: absolute;
@@ -384,9 +383,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.play.has-group .play-phases {
-  visibility: hidden;
-}
 .play.is-dragging .play-group {
   pointer-events: none;
 }
@@ -395,6 +391,10 @@
     top: 2px;
     left: 50%;
     translate: -50%;
+  }
+  /* A long name ends before it, in the language with the longest words. */
+  .play.has-group .play-bar h2 {
+    max-width: calc(50% - 290px);
   }
 }
 @media (max-width: 999px) and (min-height: 501px) {
@@ -680,12 +680,80 @@
   display: grid;
   gap: 4px;
 }
+/* The turn, the phase it is in and a mark for each of the six, over the button that ends it. */
+.play-now {
+  --marks: 24px;
+}
 #play-turn-now {
-  min-height: 44px;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  min-height: 0;
   padding: 0;
   border: 0;
-  font-size: 16px;
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+#play-turn-now b {
   font-weight: 700;
+  font-size: 16px;
+  line-height: 20px;
+}
+#play-turn-now span {
+  color: var(--name);
+}
+.play-phases {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+.play .play-phases button {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  height: var(--marks);
+  padding: 0 2px;
+  border: 0;
+  background: none;
+}
+:is(#play-turn-now, .play-phases button):disabled {
+  opacity: 1;
+  cursor: default;
+}
+.play-phases button::before {
+  content: "";
+  height: 4px;
+  background: var(--text);
+  opacity: 0.26;
+  transition:
+    scale 0.16s ease-out,
+    opacity 0.16s ease-out;
+}
+/* The ones already gone by, which in the turn of the other side are all of them. */
+.play-phases button:is(:has(~ [aria-current]), :disabled)::before {
+  opacity: 0.72;
+}
+.play-phases button[aria-current]::before {
+  background: var(--accent);
+  opacity: 1;
+  scale: 1 1.75;
+}
+@media (hover: hover) {
+  .play-phases button:not([aria-current]):hover::before {
+    opacity: 1;
+  }
+}
+/* Too narrow for a finger to choose one: there the whole of it opens the menu of the phases. */
+@media (max-width: 999px), (max-height: 500px), (pointer: coarse) {
+  .play-phases {
+    pointer-events: none;
+  }
+  /* It lies under the marks itself: a finger on what a ::after adds may be sent elsewhere. */
+  #play-turn-now {
+    margin-bottom: calc(-1 * var(--marks));
+    padding-bottom: var(--marks);
+  }
 }
 #play-next {
   padding: 6px 8px;
@@ -696,8 +764,7 @@
 .play.is-opening .play-turns {
   visibility: hidden;
 }
-/* Before the game, the format is where the phases will be. */
-.play.is-opening .play-phases,
+/* Before the game the bar has the format. */
 .play:not(.is-opening) .play-formats,
 .play:not(.is-opening) #play-format {
   display: none;
@@ -797,11 +864,9 @@
   }
   .play-turns {
     right: var(--pad);
-    bottom: calc((var(--low) - 96px) / 2);
+    bottom: calc((var(--low) - 110px) / 2);
+    gap: 0;
     width: var(--turns);
-  }
-  #play-turn-now {
-    pointer-events: none;
   }
   /* Where the hand will be, in two lines when the window is narrow. */
   .play-opening {
@@ -829,7 +894,6 @@
     --place: max(var(--pile), 70px);
     --turns: 132px;
   }
-  .play .play-phases,
   .play .play-formats {
     gap: 12px;
   }
@@ -854,7 +918,6 @@
     flex: 0 1 auto;
     margin-left: 176px;
   }
-  .play .play-phases,
   .play .play-formats,
   .play #play-options {
     display: none;
@@ -864,11 +927,6 @@
     bottom: calc(var(--peek) + var(--gap) + 4px);
     width: var(--turns);
     height: calc(var(--row) - 8px);
-  }
-  #play-turn-now {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
   }
   .play-tools {
     flex: 0 0 auto;
@@ -951,8 +1009,8 @@
     --between: 8px;
     --row: calc(var(--pile) * 1.397 + 23px);
     --gap: 58px;
-    --now: 84px;
-    --next: clamp(132px, 37vw, 176px);
+    --now: clamp(108px, 30vw, 116px);
+    --next: clamp(120px, 37vw, 176px);
   }
   .play[data-command="2"] {
     --between: 8px;
@@ -993,12 +1051,22 @@
     justify-content: space-between;
     pointer-events: none;
   }
-  .play-turns button {
+  .play-turns > button,
+  #play-turn-now {
     pointer-events: auto;
     white-space: nowrap;
   }
-  #play-turn-now {
+  .play-now {
+    --marks: 13px;
     width: var(--now);
+  }
+  #play-turn-now {
+    font-size: 12px;
+    line-height: 14px;
+  }
+  #play-turn-now b {
+    font-size: 15px;
+    line-height: 17px;
   }
   #play-next {
     width: var(--next);
@@ -1106,7 +1174,6 @@
     justify-content: flex-end;
   }
   .play-bar h2,
-  .play .play-phases,
   .play .play-formats,
   .play #play-options,
   #play-redo,
@@ -1179,13 +1246,26 @@
     gap: 0;
     width: calc(var(--right) - 12px);
   }
-  #play-turn-now {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
-  }
   .play-turns {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* No room for its name: the marks say how far the turn is. */
+  .play-now {
+    --marks: 16px;
+    height: 44px;
+  }
+  #play-turn-now {
+    margin-bottom: calc(-4px - var(--marks));
+    padding: 4px 0 calc(4px + var(--marks));
+  }
+  #play-turn-now span {
+    display: none;
+  }
+  #play-turn-now b {
+    font-size: 15px;
+  }
+  .play .play-phases button {
+    padding: 0 1px;
   }
   #play-next {
     padding-inline: 2px;
