@@ -147,6 +147,19 @@ test("nothing of the visitor goes along, and only what is shown comes back", nee
   assert.doesNotMatch(url.href, /9\.9\.9\.9/);
 });
 
+test("a deck with a dirty name, or by one, is not in the lists, and the page is still whole", needsDb, async (t) => {
+  const decks = many(60, (id) =>
+    id === 2 ? { name: "Jace is fucking dead" } : id === 4 ? { owner: { id: 4, username: "caralho" } } : {},
+  );
+  const { get } = await start(t, pages(decks));
+  const { body } = await get("/api/decks");
+  assert.equal(body.decks.length, 24);
+  assert.deepEqual(
+    body.decks.slice(0, 4).map((d) => d.id),
+    [1, 3, 5, 6],
+  );
+});
+
 test("the filters are a closed list, and equal searches are one request", needsDb, async (t) => {
   const { get, asked } = await start(t, pages(many(5)));
   for (const bad of [
