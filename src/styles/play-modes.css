@@ -171,15 +171,15 @@
 }
 
 /* The one that dies carries a tab on its lower corner, of the same make as the numbers of the
- * table, with the old printer's sign for it. Its name and its size stay in sight, and so
- * does the seam of the mat, wherever the card lies. */
+ * table, with the old printer's sign for it, wholly inside the card so that nobody takes it
+ * for the neighbour's. Its name and its size stay in sight, and so does the seam of the mat. */
 :is(.mz-card, .play-card).mz-dies::before {
   --sign: min(calc(30px / var(--s, 1)), 56px);
   content: "\2020";
   position: absolute;
   z-index: 3;
-  bottom: 0;
-  left: calc(var(--sign) * -0.4);
+  bottom: calc(var(--sign) * 0.12);
+  left: calc(var(--sign) * 0.12);
   display: grid;
   place-items: center;
   width: var(--sign);
