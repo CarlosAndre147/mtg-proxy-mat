@@ -84,13 +84,19 @@
   position: absolute;
   top: -9px;
   right: -9px;
+  display: grid;
+  place-items: center;
   min-width: 20px;
-  padding: 1px 5px 0;
+  height: 20px;
+  padding: 0 5px;
   border-radius: 10px;
   background: var(--text);
   color: var(--panel);
   font-size: 13px;
-  line-height: 19px;
+  line-height: 1;
+}
+#deck-more-filters b[hidden] {
+  display: none;
 }
 #deck-more-filters[aria-expanded="true"] {
   background: var(--panel-2);
