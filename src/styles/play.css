@@ -713,6 +713,10 @@
   border: 0;
   background: none;
 }
+:is(#play-turn-now, .play-phases button):disabled {
+  opacity: 1;
+  cursor: default;
+}
 .play-phases button::before {
   content: "";
   height: 4px;
@@ -722,8 +726,8 @@
     scale 0.16s ease-out,
     opacity 0.16s ease-out;
 }
-/* The ones already gone by. */
-.play-phases button:has(~ [aria-current])::before {
+/* The ones already gone by, which in the turn of the other side are all of them. */
+.play-phases button:is(:has(~ [aria-current]), :disabled)::before {
   opacity: 0.72;
 }
 .play-phases button[aria-current]::before {

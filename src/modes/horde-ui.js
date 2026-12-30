@@ -724,6 +724,7 @@ window.PlayHordeUI = (() => {
     dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) : null),
     dropEnd: () => X.dropEnd(),
     turn,
+    away: () => here() && game().horde.on && t("horde.name"),
     undo,
     acted,
     went,

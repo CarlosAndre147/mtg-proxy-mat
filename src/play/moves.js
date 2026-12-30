@@ -55,6 +55,7 @@ window.PlayMoves = (() => {
   const shuffle = () => act({ type: "shuffle" });
   const turn = () => PlayModes.turn?.() || act({ type: "turn" });
   function phase(by) {
+    if (PlayModes.away?.()) return;
     const { PHASES } = PlayGame,
       next = PHASES.indexOf(now().phase) + by;
     if (next >= PHASES.length) return turn();

@@ -410,8 +410,11 @@ window.PlayUI = (() => {
     write($id("play-turn-now").firstElementChild, t("play.turnN", { n: Math.max(1, game.turn) }));
     namePhase();
     write($id("play-hand-open").lastElementChild, seat.zones.hand.length);
+    // In the turn of the other side there is no phase to change.
+    const away = !!PlayModes.away?.();
+    for (const button of root.querySelectorAll("#play-turn-now, [data-phase]")) button.disabled = away;
     for (const button of root.querySelectorAll("[data-phase]"))
-      if (button.dataset.phase === game.phase) button.setAttribute("aria-current", "step");
+      if (button.dataset.phase === game.phase && !away) button.setAttribute("aria-current", "step");
       else button.removeAttribute("aria-current");
     $id("play-undo").disabled = !record.canUndo;
     $id("play-redo").disabled = !record.canRedo;
@@ -420,7 +423,7 @@ window.PlayUI = (() => {
   }
 
   function namePhase(phase = record?.game.phase) {
-    if (phase) write($id("play-turn-now").lastElementChild, t("play.phase." + phase));
+    if (phase) write($id("play-turn-now").lastElementChild, PlayModes.away?.() || t("play.phase." + phase));
   }
 
   /* ---- Tokens ---- */
@@ -489,7 +492,8 @@ window.PlayUI = (() => {
           command: root.dataset.command,
           first: root.dataset.first,
           bosses: T.firstPlace(game).ids.length,
-          phase: game.phase,
+          phase: PlayModes.away?.() ? null : game.phase,
+          said: $id("play-turn-now").lastElementChild.textContent,
           back: [record.canUndo, record.canRedo],
           life: seat.life,
           turn: $id("play-turn-now").firstElementChild.textContent,
