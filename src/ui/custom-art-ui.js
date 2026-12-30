@@ -16,7 +16,7 @@ window.CustomArtUI = (() => {
     stats = [$("art-stat-0"), $("art-stat-1")],
     // The two texts of the box, by the name they are saved with.
     texts = {
-      text: symbolField($("art-text"), { max: CustomArt.MAX_TEXT }),
+      text: partFields($("art-parts"), { max: CustomArt.MAX_TEXT }),
       flavor: $("art-flavor"),
     },
     zoom = $("art-zoom"),
@@ -68,14 +68,28 @@ window.CustomArtUI = (() => {
     key === "flavor"
       ? sourceNow().flavor
       : CardText.follow(sourceNow(), half().name) ?? sourceNow().rules;
+  // The parts its text has on the card, and which of them can be written there.
+  function shapeNow() {
+    const { print, card, index } = work,
+      side = CardPlaces.facesOn(card.english, index)[work.half];
+    return {
+      kind: CardParts.kindOf(card.english, side),
+      printed: sourceNow().rules,
+      side: work.half,
+      print: { border_color: print.border_color, frame_effects: print.frame_effects },
+      costs: places()?.costs,
+    };
+  }
   function showTexts() {
     const shown = places();
+    texts.text.shape(shapeNow());
     for (const [key, field] of Object.entries(texts)) {
       const own = half()[key];
       $(`art-${key}-field`).hidden = !shown?.[key];
       $(`art-${key}-reset`).hidden = own === undefined;
       // Writing it again would send the cursor to the end.
-      if (!(field.active?.() ?? field === document.activeElement)) field.value = own ?? usual(key);
+      if (key === "text") field.show(own ?? usual(key), usual(key));
+      else if (field !== document.activeElement) field.value = own ?? usual(key);
     }
   }
   // The text follows the name also after the person changed other words of it.
@@ -135,6 +149,8 @@ window.CustomArtUI = (() => {
     text() {
       const box = CustomArt.boxOf(work.print, work.index)?.text;
       if (box) return (box[1] + box[3]) / 2;
+      const { middle } = texts.text;
+      if (middle && !work.card.rotated) return middle;
       // Lower on the halves of a split card and under a planeswalker.
       return work.card.rotated || /Planeswalker/.test(sourceNow().about.type) ? 0.78 : 0.5;
     },
@@ -247,7 +263,7 @@ window.CustomArtUI = (() => {
       ahead = { ...side, ...(side.second && { second: { ...side.second } }) },
       words = work.half ? (ahead.second ||= { name: "" }) : ahead;
     if (!places() || (key === "text" && !places().text) || words[key]) return;
-    words[key] = key === "text" ? usual(key) + " " : printedName() + ".";
+    words[key] = key === "text" ? usual(key).replace(/\n|$/, " .$&") : printedName() + ".";
     sideFrame(card, faces, native, index, ahead, holes()).then(releaseImage, console.error);
   }
   // With a picture the old art comes off as well, so it is another start.
@@ -256,7 +272,7 @@ window.CustomArtUI = (() => {
     for (const key of ["name", "text"]) idle(() => work === here && getReady(key));
   }
   form.addEventListener("focusin", (e) => {
-    const key = { "art-name": "name", "art-text": "text" }[e.target.id];
+    const key = e.target === name ? "name" : e.target.closest("#art-parts") && "text";
     if (key) idle(() => work && getReady(key));
   });
   function tell(text, wrong = false) {
@@ -555,15 +571,17 @@ window.CustomArtUI = (() => {
     typing = setTimeout(() => work && makeFrame(), took < 40 ? 0 : wait);
   }
   for (const [key, field] of Object.entries(texts)) {
-    $(`art-${key}`).addEventListener("input", () => {
-      const written = field.value.trim() === usual(key).trim() ? undefined : field.value;
+    (key === "text" ? $("art-parts") : field).addEventListener("input", () => {
+      const same = field.isUsual?.(usual(key)) ?? field.value.trim() === usual(key).trim(),
+        written = same ? undefined : field.value;
       if (written === undefined) delete half()[key];
       else half()[key] = written;
       changed(220);
     });
     $(`art-${key}-reset`).addEventListener("click", () => {
       delete half()[key];
-      field.value = usual(key);
+      if (key === "text") field.show(usual(key), usual(key), true);
+      else field.value = usual(key);
       field.focus();
       changed(0);
     });

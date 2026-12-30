@@ -7,7 +7,9 @@ const ProxyCore = require("../src/core/core.js");
 const Storage = require("../src/core/persistence.js");
 const { createUndo } = require("../src/core/undo.js");
 
-const source = fs.readFileSync(require.resolve("../src/ui/session-ui.js"), "utf8");
+const source = ["core/loads", "app/answers", "ui/session-ui"]
+  .map((name) => fs.readFileSync(require.resolve(`../src/${name}.js`), "utf8"))
+  .join("\n;\n");
 
 class El {
   constructor(tag = "div", text = "") {
@@ -226,6 +228,7 @@ async function open(db, hash = "") {
       querySelectorAll: () => [],
       querySelector: () => null,
       body: new El(),
+      documentElement: Object.assign(new El("html"), { dataset: { view: "table" } }),
     },
   };
   context.window = context;
@@ -713,4 +716,68 @@ test("what tells how far some work went is gone once it ends, well or not", asyn
     }),
   );
   assert.equal(page.context.statuses.at(-1), null);
+});
+
+// A load that another page of the site brought to the end, or halfway (core/loads.js).
+async function arriving(db, load = {}) {
+  const page = await open(db);
+  page.$("version-tools").hidden = true;
+  Object.assign(page.context, {
+    loadAsked: async () => ({ title: "Elves", source: "", entries: [{ name: "Elf", qty: 4, section: "mainboard" }] }),
+    loadSource: async () => {
+      page.context.cards.push(card("Elf"));
+      return [];
+    },
+    faceImageUrls: () => [],
+    fetch: async () => Response.json({ sets: [], decks: [] }),
+    reportLoadResult() {},
+    Reconnect: { isLost: () => false, waits() {} },
+    friendlyError: String,
+    // It is no precon.
+    PreconIndex: { decode: () => [], candidates: () => [] },
+    loadTrack: null,
+  });
+  const { id } = page.context.Loads.add({
+    kind: "deck",
+    state: "ready",
+    ask: { type: "list", text: "4 Elf" },
+    options: { language: "en", lands: "all", tokens: false, sideboard: true, maybeboard: false, name: "" },
+    ...load,
+  });
+  for (let i = 0; i < 5; i++) await page.settle();
+  return { page, id };
+}
+
+test("a deck that another page loaded is put on the table once, and is over", async () => {
+  const db = database(),
+    { page, id } = await arriving(db);
+  assert.equal(page.ui.decks().map((d) => `${d.id} ${d.title}`).join(), `${id} Elves`);
+  assert.equal(page.context.Loads.list().length, 0);
+  assert.equal(saved(db).length, 1);
+});
+
+test("one that reached the session before the page was closed is not brought again", async () => {
+  const db = database(),
+    { page, id } = await arriving(db);
+  await page.leave();
+  const { page: again } = await arriving(db, { id });
+  assert.equal(again.ui.decks().length, 1);
+  assert.equal(again.context.Loads.list().length, 0);
+});
+
+test("with no connection it stays written down, to be asked again", async () => {
+  const db = database(),
+    page = await open(db);
+  Object.assign(page.context, {
+    loadAsked: async () => Promise.reject(new TypeError("Failed to fetch")),
+    Reconnect: { isLost: () => true, waits() {} },
+    sleep: async () => {},
+    friendlyError: () => "offline",
+    loadTrack: null,
+  });
+  page.context.Loads.add({ kind: "deck", ask: { type: "list", text: "4 Elf" }, options: {} });
+  await page.settle();
+  const [load] = page.context.Loads.list();
+  assert.equal(load.state, "failed");
+  assert.equal(page.ui.decks().length, 0);
 });

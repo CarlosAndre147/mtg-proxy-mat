@@ -85,6 +85,8 @@ function table(cards = [], more = {}) {
     drawTranslated: (url, { print, side }) =>
       `data:translated ${url} as ${print.collector_number} side ${side}`,
     updateCardTile() {},
+    loadTrack: null,
+    tellOf() {},
     renderGrid() {},
     sleep: () => new Promise((resolve) => setTimeout(resolve, 1)),
     cards,

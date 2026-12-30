@@ -5,7 +5,9 @@
 function symbolField(field, { max }) {
   let tap = "now",
     last = null; // where the cursor was, for the picker
-  const active = () => document.activeElement === field;
+  const active = () => document.activeElement === field,
+    // It may depend on what is written elsewhere.
+    most = () => (typeof max === "function" ? max() : max);
 
   /* ---- From text to what is shown, and back ---- */
 
@@ -44,7 +46,7 @@ function symbolField(field, { max }) {
 
   // The browser's own insertion is what Ctrl+Z knows how to take back.
   function insert(text) {
-    const room = max - value().length + String(getSelection()).length,
+    const room = most() - value().length + String(getSelection()).length,
       holder = document.createElement("div");
     holder.append(shown(text.replace(/\r\n?/g, "\n").slice(0, Math.max(0, room))));
     if (holder.innerHTML) document.execCommand("insertHTML", false, holder.innerHTML);
@@ -70,7 +72,7 @@ function symbolField(field, { max }) {
       const text = e.dataTransfer?.getData("text/plain");
       e.preventDefault();
       if (text) insert(text);
-    } else if (type === "insertText" && getSelection().isCollapsed && value().length >= max)
+    } else if (type === "insertText" && getSelection().isCollapsed && value().length >= most())
       e.preventDefault();
   });
   field.addEventListener("input", (e) => {
@@ -105,9 +107,16 @@ function symbolField(field, { max }) {
     },
     active,
     focus: () => field.focus(),
+    // Another text in the place of this one, that Ctrl+Z takes back.
+    write(text) {
+      field.focus({ preventScroll: true });
+      getSelection().selectAllChildren(field);
+      if (text) insert(text);
+      else document.execCommand("delete");
+    },
     // Puts a symbol where the cursor is, or was.
     put(code) {
-      if (value().length + code.length + 2 > max) return;
+      if (value().length + code.length + 2 > most()) return;
       if (!active()) {
         const selection = getSelection(),
           range = last || document.createRange();

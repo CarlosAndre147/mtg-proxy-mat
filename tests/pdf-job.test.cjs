@@ -51,7 +51,6 @@ function page({
       hasMissingSelected: () => missing,
       options: () => ({ paper: "a4", size: "card", dfc: "both", ...options }),
       decks: () => [deck],
-      drawPageLegend() {},
       pdfName: (decks, only) =>
         `${decks.map((d) => d.title).join()}${only ? " changed" : ""}.pdf`,
       pdfMade: (left, summary, only) => made.push({ left, summary, only }),
@@ -60,6 +59,8 @@ function page({
     DeckHistory: require("../src/core/deck-history.js"),
     ...require("./helpers/no-pictures.cjs"),
     PrintRuler: { onSheet: () => rulers.push(1) },
+    drawPageLegend() {},
+    addEventListener() {},
     $: () => node,
     prepareScan: prepare,
     scanWorkers: () => ({ size: 1 }),

@@ -19,10 +19,31 @@ window.SessionUI = (() => {
     write: async ({ token, value }) => {
       await S.saveSession(value);
       savedRevision = token;
+      signSession();
       // A deck the library could not take is not reported as saved.
       if (savedRevision === revision)
         $("save-state").textContent = libraryProblem || t("session.saved");
     },
+  });
+  // Which page wrote the session last. A table that the browser kept and brings back
+  // with its Back button may be older than that, and then it opens again.
+  const SIGNED = "proxy-mat-session-by",
+    readSigned = () => {
+      try {
+        return localStorage.getItem(SIGNED);
+      } catch {
+        return null;
+      }
+    };
+  let signed = readSigned();
+  function signSession() {
+    signed = crypto.randomUUID();
+    try {
+      localStorage.setItem(SIGNED, signed);
+    } catch {}
+  }
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted && readSigned() !== signed) location.reload();
   });
   // Every deck with cards keeps a record in the library.
   const library = S.createLibrary(S);
@@ -325,6 +346,7 @@ window.SessionUI = (() => {
       render();
       flush().catch(() => {});
       saveToLibrary();
+      document.dispatchEvent(new CustomEvent("sessionfree"));
     }
   }
   // Load full version catalogs for cards imported with only their exact
@@ -364,25 +386,24 @@ window.SessionUI = (() => {
   // an interrupted batch keeps the decks already done; a failure does not
   // stop the rest. Returns the jobs that added no deck.
   async function importBatch(jobs) {
-    const failed = [];
+    const failed = [],
+      // All of them are written down now: leaving halfway loses none.
+      loads = jobs.map((job) => askFor(job.ask, job.label));
     let added = 0;
     try {
-      for (const [index, job] of jobs.entries()) {
-        importBatchLabel = t("status.batch", {
-          i: index + 1,
-          n: jobs.length,
-          name: job.label,
-        });
-        importBatchStep = { i: index + 1, n: jobs.length };
-        const before = decks.length;
-        try {
-          await job.run();
-        } catch (error) {
-          console.error(error);
-        }
-        if (decks.length > before) added++;
+      const runs = jobs.map((job, index) =>
+        carry(loads[index], false, () => {
+          importBatchLabel = t("status.batch", {
+            i: index + 1,
+            n: jobs.length,
+            name: job.label,
+          });
+          importBatchStep = { i: index + 1, n: jobs.length };
+        }),
+      );
+      for (const [index, job] of jobs.entries())
+        if (await runs[index]) added++;
         else failed.push(job);
-      }
     } finally {
       importBatchLabel = "";
       importBatchStep = null;
@@ -452,29 +473,215 @@ window.SessionUI = (() => {
   }
   const BASIC_NAME =
     /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
-  async function loadDeck(preparedSource = null) {
+  // How decks are being imported, as the options say now.
+  const choices = () => ({
+    language: $("language").value,
+    version: $("preferred-version").value || "language",
+    translator: $("translator").value,
+    lands: $("print-lands").value,
+    tokens: $("include-tokens").value === "yes",
+    sideboard: $("include-sideboard").value !== "no",
+    maybeboard: $("include-maybeboard").value !== "no",
+  });
+
+  /* What is asked is written down first (core/loads.js) and belongs to nobody: this page
+     works on it while it is here, and any other page of the site goes on from there. */
+  function askFor(ask, title = "") {
+    const name = ask.type === "precon" ? "" : $("new-deck-name").value.trim();
+    return Loads.add({
+      kind: "deck",
+      ask,
+      options: { ...choices(), name },
+      title: name || title || ask.title || "",
+    });
+  }
+  const idle = () =>
+    new Promise((free) => {
+      if (!busy) return free();
+      document.addEventListener("sessionfree", () => idle().then(free), { once: true });
+    });
+  // Whether the deck that arrives leaves the person where they are.
+  let quiet = false;
+  // Loads it here, after the ones that came before. True once its deck is saved.
+  let turn = Promise.resolve();
+  async function carry(load, isQuiet = false, onStart = null) {
+    let done = false;
+    const work = async () => {
+      if (!Loads.get(load.id)) return;
+      onStart?.();
+      const asked = load.ask.type === "portable" ? loadPortableAsk : loadDeck;
+      if (decks.some((deck) => deck.id === load.id)) done = true;
+      else done = await Answers.during(() => asked(load, isQuiet));
+      if (!done) return;
+      await flush().catch(() => {});
+      Loads.end(load.id, "landed");
+    };
+    const inTurn = () => (turn = turn.then(work).catch((error) => console.error(error)));
+    await Loads.hold(load.id, inTurn, { isTied: true });
+    return done;
+  }
+  // Leaving a page breaks what it was asking for, which looks like a lost connection:
+  // that is only believed if the page is still here a moment later.
+  const isStillHere = (error) => (Reconnect.isLost(error) ? sleep(400) : null);
+  // Follows the load on the bar; gives it up when somebody no longer wants it.
+  function track(load) {
+    const { done = 0, state } = Loads.get(load.id) || {};
+    loadTrack = {
+      from: 0,
+      to: 0.05,
+      done,
+      base: state === "ready" ? Math.min(done, 0.95) : 0,
+      step: (done) => Loads.step(load.id, done),
+    };
+    let stop;
+    const unwanted = new Promise((_, reject) => {
+      stop = Loads.watch((now, before) => {
+        if (!now && before?.id === load.id)
+          reject(Object.assign(new Error("Cancelled"), { code: "cancelled" }));
+      });
+    });
+    unwanted.catch(() => {});
+    return {
+      race: (work) => Promise.race([work, unwanted]),
+      stop() {
+        loadTrack = null;
+        stop();
+      },
+    };
+  }
+  // It did not come. For want of a connection it stays written down, and is asked again
+  // from the page the person is on; anything else was told here.
+  function gaveUp(load, error) {
+    if (!Loads.get(load.id)) return;
+    if (!Reconnect.isLost(error)) return Loads.end(load.id);
+    Loads.told.add(load.id);
+    Loads.change(load.id, { state: "failed", error: { text: friendlyError(error) } });
+  }
+  // Asked for by the person.
+  async function bring(ask, title) {
+    const text = JSON.stringify(ask);
+    // A second click while the same deck is coming brings nothing else.
+    if (Loads.list().some((l) => l.state !== "failed" && JSON.stringify(l.ask) === text)) return false;
+    return carry(askFor(ask, title));
+  }
+  // The loads nobody is working on, in the order they were asked for. On the start page
+  // only what already came is put on the table; the rest is loaded behind the page
+  // (loads-runner.js).
+  let isCarrying = false;
+  // The PDFs that another page finished are on paper: the history of their decks says so.
+  function takePrinted() {
+    for (const { id, kind, state, isGiven, isMarked } of Loads.list())
+      if (kind === "pdf" && (state === "saved" || isGiven) && !(state !== "saved" && isMarked))
+        Loads.hold(id, async () => {
+          const { made } = (!isMarked && (await Loads.file(id).catch(() => null))) || {};
+          if (made) pdfMade(made.left, made.summary, made.only);
+          await flush().catch(() => {});
+          if (state === "saved") Loads.end(id);
+          else Loads.change(id, { isMarked: true });
+        });
+  }
+  async function carryOn() {
+    if (booting || document.hidden) return;
+    takePrinted();
+    if (isCarrying || busy) return;
+    isCarrying = true;
+    try {
+      const tried = new Set();
+      for (;;) {
+        const here = document.documentElement.dataset.view === "table",
+          load = Loads.list().find(
+            (l) =>
+              l.kind === "deck" &&
+              !tried.has(l.id) &&
+              !Loads.isHeld(l.id) &&
+              Loads.isForHere(l.id) &&
+              (l.state === "ready" || (here && l.state === "going")),
+          );
+        if (!load) return;
+        tried.add(load.id);
+        await carry(load, !here);
+        const left = Loads.get(load.id);
+        if (left && left.state !== "failed") Loads.whenFree(load.id, carryOn);
+      }
+    } finally {
+      isCarrying = false;
+      // The place held for one that another tab is bringing.
+      if (!Loads.list().some((l) => Loads.isHeld(l.id))) {
+        window.DeckGhost?.end();
+        render();
+      }
+    }
+  }
+  Loads.watch((load, before) => {
+    if (load && load.state === before?.state) return;
+    if (!booting) render();
+    setTimeout(carryOn);
+  });
+  for (const type of ["sessionfree", "viewchange", "loadfree"])
+    document.addEventListener(type, () => setTimeout(carryOn));
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) Loads.waitNoMore();
+    else carryOn();
+  });
+  addEventListener("focus", () => carryOn());
+
+  const addressOf = (ask) => (ask?.number ? `https://archidekt.com/decks/${ask.number}` : "");
+  // Without a load it is the deck with nothing in it, where cards go one by one.
+  async function loadDeck(load = null, isQuiet = false) {
+    const { url = "", text = "" } = load?.ask || {},
+      following = load && track(load),
+      view = () => document.documentElement.dataset.view,
+      from = view(),
+      // Who went to the start page meanwhile stays there.
+      isAside = () => isQuiet || (from === "table" && view() === "home");
+    let source = null;
+    const failed = (error) => {
+      if (error.code === "cancelled") return hideStatus();
+      document.dispatchEvent(
+        new CustomEvent("deckimportfail", {
+          detail: { error, source: { precon: load?.ask.fileName, source: source?.source || url || addressOf(load?.ask) } },
+        }),
+      );
+      if (error.code === "moxfield") {
+        hideStatus();
+        window.ImportUI?.moxfield(url);
+      } else reportError(error, load && (() => bringAgain(load)));
+      if (load) gaveUp(load, error);
+    };
+    if (load)
+      try {
+        setStatus(t("status.loadingdeck"), 0.02);
+        // What was already read to show its boards is not asked for again.
+        const known = deckCache?.key === `${url}\u0000${text}` ? deckCache.promise : null;
+        source = await following.race(
+          known ? known.then((deck) => ({ source: url, ...deck })) : loadAsked(load.ask),
+        );
+        deckCache = null;
+        if (busy) await idle();
+      } catch (error) {
+        following.stop();
+        await isStillHere(error);
+        window.DeckGhost?.end();
+        render();
+        failed(error);
+        return false;
+      }
     return run(async () => {
       const before = active();
       sync();
       let added = false;
       try {
-        setStatus(t("status.loadingdeck"), 0.02);
-        const source = preparedSource || (await loadDecklist());
-        deckCache = null;
         if (!source && !(await askEmptyDeck())) {
           hideStatus();
-          return;
+          return false;
         }
         const originalEntries = source ? C.mergeEntries(source.entries) : [];
-        const language = $("language").value;
+        const options = load?.options || { ...choices(), name: $("new-deck-name").value.trim() };
+        const { language, lands, tokens, sideboard, maybeboard } = options;
         const deck = {
-          id: id(),
-          title: (
-            $("new-deck-name").value.trim() ||
-            source?.title ||
-            t("deck.custom")
-          ).slice(0, 200),
-          source: source?.source || $("deck-url").value.trim(),
+          id: load?.id || id(),
+          title: (options.name || load?.ask.title || source?.title || t("deck.custom")).slice(0, 200),
+          source: source?.source || url,
           ...(source?.playFormat && { playFormat: source.playFormat }),
           originalEntries,
           cards: [],
@@ -482,66 +689,36 @@ window.SessionUI = (() => {
           selected: true,
           failedEntries: [],
           lang: language,
-          printOptions: {
-            lands: $("print-lands").value,
-            tokens: $("include-tokens").value === "yes",
-            sideboard: $("include-sideboard").value !== "no",
-            maybeboard: $("include-maybeboard").value !== "no",
-          },
-          loadedSections: {
-            sideboard: $("include-sideboard").value !== "no",
-            maybeboard: $("include-maybeboard").value !== "no",
-            tokens: $("include-tokens").value === "yes",
-          },
+          printOptions: { lands, tokens, sideboard, maybeboard },
+          loadedSections: { sideboard, maybeboard, tokens },
         };
+        if (load) Loads.change(load.id, { title: deck.title });
         activeId = null;
         cards = [];
         failedEntries = [];
         deckTitle = deck.title;
         currentLang = language;
-        const entries = originalEntries.filter(
-          (e) =>
-            !(
-              $("include-sideboard").value === "no" && e.section === "sideboard"
-            ) &&
-            !(
-              $("include-maybeboard").value === "no" &&
-              e.section === "maybeboard"
-            ),
-        );
-        if (entries.length) {
-          window.DeckGhost?.show(
-            deck.title,
-            deck.printOptions.lands === "all"
-              ? entries
-              : entries.filter((e) => !BASIC_NAME.test(e.name)),
+        if (source)
+          failedEntries = await following.race(
+            loadSource(source, options, {
+              deferred: deck.deferredEntries,
+              onEntries: (entries) => {
+                if (isAside()) return;
+                window.DeckGhost?.show(
+                  deck.title,
+                  lands === "all" ? entries : entries.filter((e) => !BASIC_NAME.test(e.name)),
+                );
+                render();
+              },
+              onKnown: (known, cardOf) => {
+                window.DeckGhost?.known(known, cardOf);
+                Loads.change(load.id, { art: coverOf(known, cardOf) });
+              },
+            }),
           );
-          render();
-        }
-        failedEntries = await loadEntries(
-          entries,
-          language,
-          !!source?.sortByType,
-          cards,
-          {
-            lands: deck.printOptions.lands,
-            deferred: deck.deferredEntries,
-            onKnown: (known, cardOf) =>
-              window.DeckGhost?.known(known, cardOf),
-          },
-        );
-        if ($("include-tokens").value === "yes") {
-          const tokens = await collectTokenEntries([
-            ...cards.map((c) => c.english),
-            ...deck.deferredEntries.map((e) => e.card),
-          ]);
-          if (tokens.length)
-            failedEntries.push(...(await loadEntries(tokens, language)));
-        }
+        following?.stop();
         deck.cards = cards;
         deck.failedEntries = failedEntries;
-        if (source && !cards.length && !deck.deferredEntries.length)
-          throw Error(t("status.nocard"));
         activate(before);
         await checkpoint().catch(() => {});
         appendDeck(deck);
@@ -552,6 +729,7 @@ window.SessionUI = (() => {
         currentLang = language;
         emptyDeck = true;
         added = true;
+        quiet = isAside();
         window.DeckGhost?.listed();
         requestPersistence();
         await identify(deck, true);
@@ -561,26 +739,36 @@ window.SessionUI = (() => {
         window.DeckGhost?.end();
         renderGrid();
         reportLoadResult();
-        $("deck-url").value = "";
-        $("deck-text").value = "";
-        $("new-deck-name").value = "";
-        deckCache = null;
-        refreshDeckBoards();
+        if (!load) $("new-deck-name").value = "";
         changed();
         // A precon keeps the printings of the box; links and lists may get a
         // sharper image of the same card, in the background.
         if (source && !source.precon) improveScans(deck);
-        document.dispatchEvent(new CustomEvent("deckimport", { detail: { decks: [deck], source } }));
+        document.dispatchEvent(new CustomEvent("deckimport", { detail: { decks: [deck], source, ask: load?.ask } }));
+        return true;
       } catch (error) {
-        document.dispatchEvent(new CustomEvent("deckimportfail", { detail: { error, source: preparedSource } }));
+        await isStillHere(error);
         window.DeckGhost?.end();
         if (!added) activate(before);
-        if (error.code === "moxfield") {
-          hideStatus();
-          window.ImportUI?.moxfield($("deck-url").value.trim());
-        } else reportError(error);
+        failed(error);
+        return added;
+      } finally {
+        following?.stop();
+        quiet = false;
       }
     });
+  }
+  // The try again of a load: the same one while it is written down, or it is asked anew.
+  function bringAgain({ id: known, ask, title }) {
+    if (busy) return;
+    const load = Loads.change(known, { state: "going", error: null }) || askFor(ask, title);
+    return carry(load);
+  }
+  // The picture of a deck in the notice: its commander, or its first card.
+  function coverOf(entries, cardOf) {
+    const first = entries.find((e) => e.section === "commander") || entries[0],
+      card = first && cardOf(first);
+    return (card && faceImageUrls(card)[0]?.replace("/large/", "/small/")) || "";
   }
   function improveScans(deck) {
     window.ScanQuality?.improve(deck, {
@@ -1463,52 +1651,6 @@ window.SessionUI = (() => {
         type: deck.type,
         count: deck.count,
       }));
-  }
-  async function importPrecon(fileName) {
-    if (busy) throw Error(t("session.busy"));
-    const data = await getCatalog();
-    const reference = await loadReference(
-      data.decks.find((deck) => deck.fileName === fileName),
-    );
-    if (!reference) throw Error(t("session.noMatch"));
-    if (busy) throw Error(t("session.busy"));
-    const entries = reference.cards.map((card) => ({
-      name: card.name,
-      qty: card.qty,
-      section: card.section || "mainboard",
-      ...(card.set
-        ? { print: { set: card.set.toLowerCase(), cn: String(card.cn || "") } }
-        : {}),
-    }));
-    const headers = {
-      commander: "Commander",
-      mainboard: "Deck",
-      sideboard: "Sideboard",
-      maybeboard: "Maybeboard",
-    };
-    const lines = [];
-    let section;
-    for (const entry of entries) {
-      if (entry.section !== section) {
-        section = entry.section;
-        lines.push(headers[section] || "Deck");
-      }
-      lines.push(
-        `${entry.qty} ${entry.name}${entry.print ? ` (${entry.print.set}) ${entry.print.cn}` : ""}`,
-      );
-    }
-    $("deck-text").value = lines.join("\n");
-    $("new-deck-name").value = reference.name;
-    $("deck-url").value = "";
-    deckCache = null;
-    // Direct source entries retain section and exact printing identities; import
-    // defaults and the existing automatic precon matching still run normally.
-    return loadDeck({
-      title: reference.name,
-      source: reference.source || "",
-      entries,
-      precon: fileName,
-    });
   }
   async function identify(deck, automatic = false) {
     try {
@@ -2474,60 +2616,17 @@ window.SessionUI = (() => {
   }
   // Exact printings of every deck in a shared link or backup, fetched in one
   // batched pass (75 per request) before the decks are built.
-  async function fetchPortablePrints(portableDecks) {
-    const known = new Map();
-    const ids = [
-      ...new Set(
-        portableDecks.flatMap((d) =>
-          d.cards.map((c) => c.print?.id).filter(Boolean),
-        ),
-      ),
-    ];
-    const total = Math.ceil(ids.length / 75);
-    for (let i = 0; i < ids.length; i += 75) {
-      setStatus(
-        t("status.portablePrints", { n: i / 75 + 1, total }),
-        (0.3 * (i / 75)) / Math.max(1, total),
-      );
-      const response = await fetchRetry(`${SCRYFALL}/cards/collection`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          identifiers: ids.slice(i, i + 75).map((id) => ({ id })),
-        }),
-      });
-      if (!response.ok) throw Error("Scryfall HTTP " + response.status);
-      for (const p of (await response.json()).data || []) known.set(p.id, p);
-    }
-    return known;
-  }
   async function hydrate(
     portable,
+    deckId = id(),
     destination = options(),
     known = null,
     sides = [],
   ) {
-    const selected = new Map();
-    const ids = [
-      ...new Set(portable.cards.map((c) => c.print?.id).filter(Boolean)),
-    ].filter((id) => {
-      const print = known?.get(id);
-      if (print) selected.set(id, print);
-      return !print;
-    });
-    for (let i = 0; i < ids.length; i += 75) {
-      const response = await fetchRetry(`${SCRYFALL}/cards/collection`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          identifiers: ids.slice(i, i + 75).map((id) => ({ id })),
-        }),
-      });
-      if (!response.ok) throw Error("Scryfall HTTP " + response.status);
-      for (const p of (await response.json()).data || []) selected.set(p.id, p);
-    }
+    const has = (c) => !c.print?.id || known?.has(c.print.id),
+      prints = portable.cards.every(has) ? known || new Map() : await fetchPortablePrints([portable]);
     const deck = {
-      id: id(),
+      id: deckId,
       title: portable.title,
       source: portable.source || "",
       selected: portable.selected !== false,
@@ -2555,45 +2654,12 @@ window.SessionUI = (() => {
       )
         deck.loadedSections[section] = true;
     destination = effective(deck, destination);
-    const loaded = [],
-      deferredFromCards = [];
     {
-      const groups = new Map();
-      for (const [place, c] of portable.cards.entries()) {
-        const print = selected.get(c.print?.id);
-        if (!print) throw Error(t("session.networkPending"));
-        const english = await toEnglishCard(print);
-        const entry = {
-          name: c.name,
-          qty: c.qty,
-          section: c.section || "mainboard",
-          card: english,
-          print: { id: c.print.id, set: c.print.set, cn: c.print.cn },
-          exactPrint: print,
-          manual: !!c.manual,
-          printExcluded: !!c.printExcluded,
-          helper: c.helper,
-          custom: {
-            printExcluded: !!c.printExcluded,
-            overlayTexts: c.overlayTexts || null,
-            forceEnglish: !!c.forceEnglish,
-            usedMT: !!c.usedMT,
-            ...(sides[place] ? { customArt: sides[place] } : {}),
-            ...(c.back ? { back: c.back } : {}),
-            ...(c.scanSwap ? { scanSwap: c.scanSwap } : {}),
-            ...(c.scanSoft ? { scanSoft: true } : {}),
-          },
-        };
-        const lang = c.lang || "en";
-        if (!groups.has(lang)) groups.set(lang, []);
-        groups.get(lang).push(entry);
-      }
-      for (const [lang, entries] of groups) {
-        const plan = C.planEntries(entries, new Map(), destination.lands);
-        deferredFromCards.push(...plan.deferred.map((e) => ({ ...e, lang })));
-        const failed = await loadEntries(plan.load, lang, false, loaded);
-        if (failed.length) throw Error(t("session.networkPending"));
-      }
+      const { loaded, deferred: deferredFromCards } = await loadPortable(portable, {
+        lands: destination.lands,
+        known: prints,
+        sides,
+      });
       deck.cards = loaded;
       if (
         deck.cards.length !==
@@ -2623,162 +2689,140 @@ window.SessionUI = (() => {
       return deck;
     }
   }
+  // The decks of a file or of a shared link, once the person says to keep them.
   async function importPending(replace = false) {
     if (!pendingImport) return;
     const data = C.validatePortable(pendingImport),
-      art = pendingArt;
-    return run(async () => {
-      if (art) await CustomArtDecks.keepPhotos(art.photos);
-      const imported = [],
-        failed = [];
-      const destination = replace
-        ? { ...options(), ...data.settings }
-        : options();
-      // One deck that cannot load does not hold back the others; whatever
-      // fails stays in the dialog, ready to try again.
-      let known = null;
-      try {
-        known = await fetchPortablePrints(data.decks);
-      } catch (error) {
-        console.error(error);
-      }
-      try {
-        for (const [index, d] of data.decks.entries()) {
-          importBatchLabel = t("status.batch", {
-            i: index + 1,
-            n: data.decks.length,
-            name: d.title,
-          });
-          importBatchStep = { i: index + 1, n: data.decks.length };
-          try {
-            imported.push(
-              await hydrate(
-                d,
-                { ...destination, ...data.settings },
-                known,
-                art?.sides[index],
-              ),
-            );
-          } catch (error) {
-            console.error(error);
-            failed.push({ deck: d, error, sides: art?.sides[index] });
-          }
-        }
-      } finally {
-        importBatchLabel = "";
-        importBatchStep = null;
-      }
-      if (!imported.length) {
-        hideStatus();
-        throw failed[0]?.error || Error(t("session.networkPending"));
-      }
-      await checkpoint();
-      sync();
-      if (replace) {
-        activeId = null;
-        decks = [];
-        applyOptions(data.settings);
-      }
-      for (const deck of imported) {
-        if (pendingShared) deck.ownCopy = true;
-        appendDeck(deck);
-      }
-      requestPersistence();
-      document.dispatchEvent(new CustomEvent("deckimport", { detail: { decks: imported, shared: pendingShared } }));
-      activate(imported[0] || active());
-      changed();
-      hideStatus();
-      history.replaceState(
-        null,
-        "",
-        location.pathname + location.search,
-      );
-      if (failed.length) {
-        showImport(
-          { ...data, decks: failed.map((f) => f.deck) },
-          pendingShared,
-          art && { photos: art.photos, sides: failed.map((f) => f.sides) },
-        );
-        $("import-message").textContent = t("workbench.importPartial", {
-          ok: imported.length,
-          n: data.decks.length,
-          reason: friendlyError(failed[0].error),
-        });
-        // The session already holds the imported decks; add the rest to it.
-        $("replace-import").disabled = true;
-        return;
-      }
-      $("session-import-dialog").close();
-      clearImport();
+      file = { data, art: pendingArt },
+      titles = data.decks.map((d) => d.title);
+    const load = Loads.add({
+      kind: "deck",
+      ask: { type: "portable", replace, shared: pendingShared, titles },
+      title: decksName(data.decks),
+      n: titles.length,
     });
+    files.set(load.id, file);
+    // Without room for a copy they still open here.
+    await Loads.keep(load.id, file).catch((error) => console.warn("Load:", error));
+    await carry(load);
+    files.delete(load.id);
   }
-  // "Failed to fetch" is what a browser reports when Scryfall turns requests
-  // away for coming too fast; say that instead.
-  function drawPageLegend(doc, page, g, number, total) {
-    // ASCII labels avoid jsPDF standard fonts corrupting accented deck names.
-    const ascii = (text) =>
-      String(text)
-        .normalize("NFKD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^\x20-\x7e]/g, "?");
-    const rows = [];
-    let previous;
-    page.forEach((slot, i) => {
-      const position = (slot.position ?? i) + 1;
-      if (slot.deckId === previous?.id) previous.end = position;
-      else {
-        previous = {
-          id: slot.deckId,
-          n: slot.deckNumber,
-          title: slot.deckTitle,
-          start: position,
-          end: position,
-        };
-        rows.push(previous);
+  const files = new Map();
+  // The number of each deck comes from the one of the load, so none comes twice.
+  const deckIdOf = (load, index) =>
+    index ? load.id.slice(0, -4) + (parseInt(load.id.slice(-4), 16) ^ index).toString(16).padStart(4, "0") : load.id;
+  async function loadPortableAsk(load, isQuiet = false) {
+    const { replace, shared } = load.ask,
+      dialog = $("session-import-dialog"),
+      following = track(load);
+    if (busy) await idle();
+    return run(async () => {
+      try {
+        const file = files.get(load.id) || (await Loads.file(load.id));
+        if (!file) throw Error(t("err.gone"));
+        const { data, art } = file;
+        if (art) await CustomArtDecks.keepPhotos(art.photos);
+        const imported = [],
+          failed = [];
+        const destination = replace
+          ? { ...options(), ...data.settings }
+          : options();
+        // One deck that cannot load does not hold back the others; whatever
+        // fails stays in the dialog, ready to try again.
+        let known = null;
+        try {
+          known = await following.race(fetchPortablePrints(data.decks));
+        } catch (error) {
+          if (error.code === "cancelled") throw error;
+          console.error(error);
+        }
+        try {
+          for (const [index, d] of data.decks.entries()) {
+            const part = { i: index + 1, n: data.decks.length };
+            importBatchLabel = t("status.batch", { ...part, name: d.title });
+            loadTrack.from = 0.1 + (0.9 * index) / part.n;
+            loadTrack.to = 0.1 + (0.9 * part.i) / part.n;
+            try {
+              imported.push(
+                await following.race(
+                  hydrate(
+                    d,
+                    deckIdOf(load, index),
+                    { ...destination, ...data.settings },
+                    known,
+                    art?.sides[index],
+                  ),
+                ),
+              );
+            } catch (error) {
+              if (error.code === "cancelled") throw error;
+              console.error(error);
+              failed.push({ deck: d, error, sides: art?.sides[index] });
+            }
+          }
+        } finally {
+          importBatchLabel = "";
+        }
+        following.stop();
+        if (!imported.length) {
+          hideStatus();
+          throw failed[0]?.error || Error(t("session.networkPending"));
+        }
+        window.DeckGhost?.end();
+        await checkpoint();
+        sync();
+        if (replace) {
+          activeId = null;
+          decks = [];
+          applyOptions(data.settings);
+        }
+        for (const deck of imported) {
+          if (shared) deck.ownCopy = true;
+          appendDeck(deck);
+        }
+        quiet = isQuiet;
+        requestPersistence();
+        document.dispatchEvent(new CustomEvent("deckimport", { detail: { decks: imported, shared: !!shared } }));
+        activate(imported[0] || active());
+        changed();
+        hideStatus();
+        if (SHARED.test(location.hash))
+          history.replaceState(null, "", location.pathname + location.search);
+        if (failed.length) {
+          showImport(
+            { ...data, decks: failed.map((f) => f.deck) },
+            shared,
+            art && { photos: art.photos, sides: failed.map((f) => f.sides) },
+          );
+          $("import-message").textContent = t("workbench.importPartial", {
+            ok: imported.length,
+            n: data.decks.length,
+            reason: friendlyError(failed[0].error),
+          });
+          // The session already holds the imported decks; add the rest to it.
+          $("replace-import").disabled = true;
+          if (!dialog.open) dialog.showModal();
+        } else if (dialog.open) {
+          dialog.close();
+          clearImport();
+        }
+        return true;
+      } catch (error) {
+        await isStillHere(error);
+        window.DeckGhost?.end();
+        if (error.code === "cancelled") {
+          hideStatus();
+          return false;
+        }
+        console.error(error);
+        gaveUp(load, error);
+        if (dialog.open) $("import-message").textContent = friendlyError(error);
+        else reportError(error, Loads.get(load.id) ? () => bringAgain(load) : null);
+        return false;
+      } finally {
+        following.stop();
+        quiet = false;
       }
-    });
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(6);
-    doc.setTextColor(65);
-    doc.text(`Proxy Mat | ${number}/${total}`, g.marginX, 3.5);
-    // Right-hand mini grid maps each physical position to its numbered deck.
-    const cell = Math.min(2.1, (g.marginY - 3) / g.rows),
-      mapW = g.cols * cell,
-      mapX = g.w - g.marginX - mapW;
-    const legendWidth = mapX - g.marginX - 3;
-    const names = rows.map(
-      (r) =>
-        `${r.n} ${ascii(r.title).slice(0, 42)}: ${r.start}${r.end !== r.start ? "-" + r.end : ""}`,
-    );
-    const available = Math.max(1, Math.floor((g.marginY - 8) / 2.2));
-    let lines = doc.splitTextToSize(names.join(" | "), legendWidth);
-    if (lines.length > available)
-      lines = doc.splitTextToSize(
-        rows
-          .map(
-            (r) => `${r.n} ${ascii(r.title).slice(0, 12)}: ${r.start}-${r.end}`,
-          )
-          .join(" | "),
-        legendWidth,
-      );
-    if (lines.length > available)
-      lines = doc.splitTextToSize(
-        rows.map((r) => `${r.n}: ${r.start}-${r.end}`).join(" | "),
-        legendWidth,
-      );
-    lines
-      .slice(0, available)
-      .forEach((line, i) => doc.text(line, g.marginX, 6 + i * 2.2));
-    doc.setFontSize(4.5);
-    doc.setDrawColor(160);
-    doc.setLineWidth(0.08);
-    page.forEach((slot, i) => {
-      const x = mapX + (i % g.cols) * cell,
-        y = 2 + Math.floor(i / g.cols) * cell;
-      doc.rect(x, y, cell, cell);
-      doc.text(String(slot.deckNumber), x + cell / 2, y + 1.5, {
-        align: "center",
-      });
     });
   }
   // The session that did not open goes to the recent ones before a new one is
@@ -2797,12 +2841,16 @@ window.SessionUI = (() => {
       console.error("Unread session:", error);
     }
   }
+  // Whether this opens with a deck on its way to the table.
+  const isBringing = () =>
+    /[#&](precon|archidekt)=/.test(location.hash) ||
+    (document.documentElement.dataset.view === "table" && Loads.waiting() > 0);
   async function boot() {
     busy = true;
     setBusy();
     // Coming from the page of a precon, its cards are on the way. The scripts
     // that draw them run after this one.
-    if (/[#&](precon|archidekt)=/.test(location.hash)) {
+    if (isBringing()) {
       await new Promise((ready) =>
         document.addEventListener("DOMContentLoaded", ready, { once: true }),
       );
@@ -2838,6 +2886,8 @@ window.SessionUI = (() => {
     await renderLibrary();
     saveToLibrary();
     openHashLink();
+    carryOn();
+
     CustomArtDecks.tidySoon(decks);
   }
   function openHashLink() {
@@ -2864,39 +2914,15 @@ window.SessionUI = (() => {
     const precon = params.get("precon"),
       archidekt = params.get("archidekt");
     if (!precon && !/^\d{1,10}$/.test(archidekt)) return;
+    // Already written down as the page opened (loads-notice.js).
+    const known = history.state?.load;
     history.replaceState(
         null,
         "",
         location.pathname + location.search,
       );
-    if (precon) bringPrecon(precon);
-    else bringCommunityDeck(archidekt);
-  }
-  // A precon chosen by its cover, here or on another page.
-  function bringPrecon(fileName) {
-    return importPrecon(fileName).catch((error) => {
-      window.DeckGhost?.end();
-      render();
-      reportError(error, () => bringPrecon(fileName));
-    });
-  }
-  // A deck chosen on the page of community decks (site/decks.js).
-  async function bringCommunityDeck(number) {
-    const source = `https://archidekt.com/decks/${number}`;
-    try {
-      if (busy) throw Error(t("session.busy"));
-      setStatus(t("status.loadingdeck"), 0.02);
-      const deck = await loadCommunityDeck(number);
-      if (busy) throw Error(t("session.busy"));
-      await loadDeck({ ...deck, source });
-    } catch (error) {
-      document.dispatchEvent(
-        new CustomEvent("deckimportfail", { detail: { error, source: { source } } }),
-      );
-      window.DeckGhost?.end();
-      render();
-      reportError(error, () => bringCommunityDeck(number));
-    }
+    if (!known) bring(precon ? { type: "precon", fileName: precon } : { type: "archidekt", number: archidekt });
+    else carryOn();
   }
   window.addEventListener("hashchange", openHashLink);
   const startShare = () =>
@@ -3077,9 +3103,9 @@ window.SessionUI = (() => {
     loadDeck,
     importBatch,
     searchPrecons,
-    importPrecon,
-    // A second click while the first deck is coming brings nothing else.
-    bringPrecon: (fileName) => busy || bringPrecon(fileName),
+    bring,
+    // Whether the deck that just arrived leaves the person on the start page.
+    isQuiet: () => quiet,
     openSavedDeck: (rowId) => busy || openSavedDeck(rowId).catch(reportError),
     createCustomDeck,
     hasMissingSelected: () => {
@@ -3129,7 +3155,6 @@ window.SessionUI = (() => {
       sync();
       return decks;
     },
-    drawPageLegend,
     isSaved: () => savedRevision === revision,
     ready: null,
     run,

@@ -4,9 +4,11 @@ Qui c'è tutto quello che il sito conserva, perché lo fa e come cancellarlo.
 
 ## Nel tuo browser
 
-I tuoi mazzi, la loro cronologia e le tue scelte, come la lingua, il tema e la carta, restano nel browser stesso. Ci rimangono finché non elimini i mazzi dalla libreria o non cancelli i dati del sito nelle impostazioni del browser.
+I tuoi mazzi, la loro cronologia e le tue scelte, come la lingua, il tema e la carta, restano nel browser stesso. Ci rimangono finché non elimini i mazzi dalla libreria o non cancelli i dati del sito nelle impostazioni del browser. Anche un mazzo che si sta ancora caricando e un PDF che si sta ancora creando restano lì, così continuano quando cambi pagina. Se nessuno torna a prenderli, il mazzo viene cancellato dopo una settimana e il PDF dopo un giorno.
 
 Anche le immagini e i testi che metti sulle carte restano solo lì. Escono dal browser soltanto dentro il file del mazzo che scarichi, e un'immagine che nessun mazzo usa viene cancellata dopo 30 giorni.
+
+Se hai dei mazzi, il browser tiene anche una copia delle pagine del sito e delle immagini delle carte dei tuoi mazzi più recenti, così il sito si apre senza connessione. Ne tiene al massimo 800, e un'immagine viene cancellata quando nessuno di quei mazzi usa più la carta.
 
 ## Link da condividere
 

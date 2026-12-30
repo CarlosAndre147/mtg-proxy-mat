@@ -24,6 +24,8 @@ test("cards with an exact edition import without catalog searches and load it la
   const context = vm.createContext({
     ProxyCore: core,
     setStatus() {},
+    loadTrack: null,
+    tellOf() {},
     t: (key) => key,
     $: () => ({ value: "source" }),
     console,
@@ -78,6 +80,8 @@ test("preparing a deck yields for the UI without per-card delays or changed prin
   const context = vm.createContext({
     ProxyCore: core,
     setStatus() {},
+    loadTrack: null,
+    tellOf() {},
     t: (key) => key,
     $: () => ({ value: "source" }),
     console,
@@ -130,6 +134,8 @@ test("the person's own pictures go on after the deck is open", async () => {
   const context = vm.createContext({
     ProxyCore: core,
     setStatus() {},
+    loadTrack: null,
+    tellOf() {},
     t: (key) => key,
     $: () => ({ value: "source" }),
     console,

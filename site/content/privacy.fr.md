@@ -4,9 +4,11 @@ Voici tout ce que le site conserve, pourquoi il le fait et comment l'effacer.
 
 ## Dans votre navigateur
 
-Vos decks, leur historique et vos choix, comme la langue, le thème et le papier, sont gardés dans le navigateur lui-même. Ils y restent jusqu'à ce que vous supprimiez les decks dans la bibliothèque ou que vous effaciez les données du site dans les réglages du navigateur.
+Vos decks, leur historique et vos choix, comme la langue, le thème et le papier, sont gardés dans le navigateur lui-même. Ils y restent jusqu'à ce que vous supprimiez les decks dans la bibliothèque ou que vous effaciez les données du site dans les réglages du navigateur. Un deck en cours de chargement et un PDF en cours de création y sont aussi conservés, pour continuer quand vous changez de page. Si personne ne revient les chercher, le deck est effacé au bout d'une semaine et le PDF au bout d'un jour.
 
 Les images et les textes que vous mettez sur les cartes sont eux aussi gardés uniquement là. Ils ne quittent le navigateur que dans le fichier du deck que vous téléchargez, et une image qu'aucun deck n'utilise est effacée au bout de 30 jours.
+
+Si vous avez des decks, le navigateur garde aussi une copie des pages du site et des images des cartes de vos decks les plus récents, pour que le site s'ouvre sans connexion. Il en garde 800 au plus, et une image est effacée quand aucun de ces decks n'utilise plus la carte.
 
 ## Liens de partage
 

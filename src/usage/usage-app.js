@@ -191,13 +191,13 @@
     if (detail.phase === "prepare") job = prepare();
     else if (job) job.phase = detail.phase;
   });
-  document.addEventListener("pdfdone", ({ detail }) => {
-    if (!job) return;
+  // What is told of a PDF that is ready.
+  function made(detail) {
     // Of what is on the sheets, which may be only the cards that changed.
     const decks = detail.summary.decks.filter((d) => d.cards);
     const { settings } = job,
       whole = !detail.preview && detail.only !== "changed";
-    U.add("pdf", {
+    const events = [["pdf", {
       preview: !!detail.preview,
       scope: detail.only === "changed" ? "changed" : "all",
       paper: settings.paper,
@@ -212,12 +212,16 @@
       sharper: job.sharper,
       took: Math.round(performance.now() - job.at),
       since: Math.min(86400, Math.round(performance.now() / 1000)),
-    });
-    if (whole) {
-      for (const deck of job.outlines) if (deck.cards) U.add("deck", deck);
-      for (const id of job.ids) counted.add(id);
-      if (job.rows.length) U.cards(job.rows);
-    }
+    }]];
+    if (whole) for (const deck of job.outlines) if (deck.cards) events.push(["deck", deck]);
+    return { events, cards: whole ? job.rows : [], ids: whole ? job.ids : [] };
+  }
+  document.addEventListener("pdfdone", ({ detail }) => {
+    if (!job) return;
+    const { events, cards, ids } = made(detail);
+    for (const event of events) U.add(...event);
+    for (const id of ids) counted.add(id);
+    if (cards.length) U.cards(cards);
     job = null;
   });
   const WHY = {
@@ -235,7 +239,12 @@
     job = null;
   });
   document.addEventListener("usageleave", () => {
-    if (job) U.add("pdf_end", { how: "left", at: job.phase });
+    const going = job && PdfJob.kept();
+    // Finished by another page, which tells it then (loads-runner.js).
+    if (going) {
+      const { summary, load } = going;
+      Loads.change(load.id, { usage: made({ summary, sheets: summary.sheets, only: load.only }) });
+    } else if (job) U.add("pdf_end", { how: "left", at: job.phase });
     job = null;
   });
 

@@ -93,6 +93,8 @@ test("each kind says which texts can be written", () => {
     { text: true, flavor: false },
   ]);
   assert.equal(fields(card({ layout: "planar" }), [""]), null);
+  const comic = { layout: "saga", type_line: "Enchantment — Saga", border_color: "borderless", frame_effects: ["showcase"] };
+  assert.deepEqual(fields(card(comic), ["I — Draw."]), [{ text: false, flavor: false }]);
 });
 
 test("the picture goes beside the text of sagas and classes", () => {
@@ -141,6 +143,25 @@ test("printed paragraphs are told apart by the wider gaps", () => {
     [52, 70],
   ]);
   assert.equal(TextScan.paragraphs(found, 6), null);
+});
+
+test("a short line by itself is a paragraph, and a scrap of the frame is not", () => {
+  const W = 20,
+    H = 90,
+    mask = new Uint8Array(W * H),
+    row = (top, tall) => {
+      for (let y = top; y < top + tall; y++) mask.fill(1, y * W + 2, y * W + 15);
+    };
+  // Three lines that touch, a scrap between two paragraphs, a heading and one more.
+  row(2, 30);
+  row(38, 2);
+  row(46, 9);
+  row(64, 22);
+  assert.deepEqual(TextScan.paragraphs({ mask, small: { W, H }, pitch: 24 }, 3), [
+    [4, 62],
+    [92, 108],
+    [128, 170],
+  ]);
 });
 
 test("the pages of an adventure follow the book it is drawn on", () => {

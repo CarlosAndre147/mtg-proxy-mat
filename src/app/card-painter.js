@@ -325,6 +325,67 @@ function dividerIn({ data, width }, left, right, top, bottom) {
   return best.y;
 }
 
+// Rows of the scan as they were, which have none of the text: the thin rules between
+// paragraphs and the edge of the frame look like more of it.
+function putBack(ctx, before, { y, strip }, places) {
+  const pad = Math.round(0.003 * before.height);
+  places.slice(1).forEach(([next], i) => {
+    const from = Math.round(y + places[i][1]) + pad,
+      to = Math.round(y + next) - pad;
+    if (from < to && to < y + strip.height) ctx.putImageData(before, 0, 0, 0, from, before.width, to - from);
+  });
+}
+
+// The strip with the cost of a level, from the scan: as it was, and with the words taken
+// out. It has a shading of its own, which goes on along each row from its empty part.
+function levelStrip(before, { x, y, found }, [top, bottom]) {
+  const { width: W, height: H } = before,
+    { W: across } = found.small,
+    said = [],
+    from = Math.round(y + top) - Math.round(0.003 * H),
+    rows = Math.round(y + bottom) + Math.round(0.005 * H) - from,
+    pad = Math.round(0.007 * W),
+    end = x + across * 2;
+  for (let i = 0; i < across; i++)
+    for (let j = top / 2; j <= bottom / 2; j++)
+      if (found.words[j * across + i]) {
+        said.push(x + i * 2);
+        break;
+      }
+  const gap = said.slice(1).reduce((most, at, i) => (at - said[i] > most[1] - most[0] ? [said[i], at] : most), [0, 0]),
+    // The strip has a notch in the middle.
+    middle = (x + end) / 2,
+    notch = 0.03 * W,
+    left = [gap[0] + pad, Math.min(gap[1] - pad, middle - notch)],
+    right = [Math.max(gap[0] + pad, middle + notch), gap[1] - pad];
+  if (!said.length || left[1] - left[0] < pad || right[1] - right[0] < pad) return null;
+  const part = () => new ImageData(before.data.slice(from * W * 4, (from + rows) * W * 4), W, rows),
+    was = part(),
+    clean = part(),
+    // Back and forth over the empty part, so that it has no seams.
+    over = (first, last, [a, b], edge) => {
+      const span = b - a - 1;
+      for (let at = first; at < last; at++) {
+        const step = Math.abs(at - edge) % (span * 2),
+          near = step > span ? span * 2 - step : step,
+          source = Math.round(edge === a ? a + near : b - 1 - near);
+        for (let j = 0; j < rows; j++) {
+          const i = (j * W + at) * 4,
+            k = (j * W + source) * 4;
+          for (let c = 0; c < 3; c++) clean.data[i + c] = was.data[k + c];
+        }
+      }
+    };
+  over(x, Math.round(left[0]), left.map(Math.round), Math.round(left[0]));
+  over(Math.round(right[1]), Math.min(said.at(-1) + pad, W), right.map(Math.round), Math.round(right[1]));
+  return {
+    // Which of them the words that go there need.
+    put: (ctx, usual) => ctx.putImageData(usual ? was : clean, 0, from, x, 0, end - x, rows),
+    right: said.at(-1) + 2,
+    wide: said.at(-1) + 2 - gap[1],
+  };
+}
+
 // The name an English edition has instead of the one of the card, if any.
 function aliasOn(print, side) {
   const face = print.card_faces?.[side],
@@ -349,15 +410,35 @@ function evened(pieces, printed) {
   }));
 }
 
+// On a saga with much to say before its chapters the first numeral stands lower, and the
+// last lines go on beside the ribbon.
+function lowerNumbers(box, bottom) {
+  if (!box.leads) return null;
+  const [[left, top, right, end], ...others] = box.avoid;
+  if (bottom < top) return null;
+  return { ...box, avoid: [[left, top, box.ribbon, end], [left, bottom + 0.006, right, end], ...others] };
+}
+
 // Takes the printed text out of a box, and gives back what writes other `pieces` in it.
 // Null when it stays as it was.
 function clearBoxOf(ctx, box, pieces, printed, { lang, watermark, light, own, lettering }) {
   const { width: W, height: H } = ctx.canvas,
     symbols = printed.some((piece) => /\{/.test(piece.text + (piece.end || ""))),
     before = box.rows ? ctx.getImageData(0, 0, W, H) : null,
-    erased = eraseText(ctx, W, H, box, { symbols, bar: !box.rows, watermark, light }),
-    // Some editions of the same card have the text in the middle and others do not.
-    centered = box.centered || (box.either && erased.start !== null && erased.start - box.text[0] * W > 0.02 * W),
+    marks = { symbols, bar: !box.rows, watermark, light },
+    [left, top, right, bottom] = box.text,
+    placesIn = (from) =>
+      box.rows ? TextScan.paragraphs(from.found, printed.length) : [[top * H - from.y, bottom * H - from.y]];
+  let erased = eraseText(ctx, W, H, box, marks),
+    places = placesIn(erased);
+  const lower = box.rows && places && lowerNumbers(box, (erased.y + places[box.leads - 1]?.[1]) / H);
+  if (lower) {
+    ctx.putImageData(before, 0, 0);
+    erased = eraseText(ctx, W, H, lower, marks);
+    places = placesIn(erased);
+  }
+  // Some editions of the same card have the text in the middle and others do not.
+  const centered = box.centered || (box.either && erased.start !== null && erased.start - box.text[0] * W > 0.02 * W),
     fitted = (some) => (own ? evened(some, printed) : some),
     whole = (some) => some.map((piece) => piece.text).join("\n");
   if (!box.rows && !centered)
@@ -374,8 +455,6 @@ function clearBoxOf(ctx, box, pieces, printed, { lang, watermark, light, own, le
         lettering: asked === "standard" ? undefined : lettering,
       });
     };
-  const [left, top, right, bottom] = box.text;
-  let places = box.rows ? TextScan.paragraphs(erased.found, printed.length) : [[top * H - erased.y, bottom * H - erased.y]];
   // Without a place for each one the printed text says more than a guess.
   if (!places || fitted(pieces).length !== printed.length) {
     if (before) ctx.putImageData(before, 0, 0);
@@ -403,6 +482,8 @@ function clearBoxOf(ctx, box, pieces, printed, { lang, watermark, light, own, le
       ),
     );
   limits.push(bottom * H);
+  if (box.rows) putBack(ctx, before, erased, places);
+  const strips = usual.map((_, i) => (printed[i]?.end && erased.found.words ? levelStrip(before, erased, places[i]) : null));
   const long = printed.reduce((sum, piece) => sum + piece.text.length, 0) > 60,
     largest = Math.min((box.size * H) / LEADING, erased.pitch && long ? (erased.pitch * 1.06) / LEADING : Infinity);
   return (ctx, pieces) => {
@@ -424,9 +505,20 @@ function clearBoxOf(ctx, box, pieces, printed, { lang, watermark, light, own, le
     // A heading has a strip of its own and does not make the rest smaller.
     const size = Math.min(...lay(largest).map((laid, i) => (texts[i].end ? largest : laid.size))),
       all = lay(size * 1.0001);
+    // It also has the size it was printed in.
+    strips.forEach((strip, i) => {
+      if (!strip || !texts[i].end) return;
+      ctx.font = `700 100px ${textFont(lang)}`;
+      const own = (strip.wide / ctx.measureText(printed[i].end).width) * 100;
+      all[i] = lay(Math.min(Math.max(own, size * 0.8), largest * 1.1))[i];
+    });
     ctx.save();
     ctx.fillStyle = erased.ink;
     all.forEach((laid, i) => {
+      const strip = strips[i],
+        same = strip && texts[i].text === printed[i].text && texts[i].end === printed[i].end;
+      strip?.put(ctx, same);
+      if (same) return;
       // In the middle of where it was printed, as far as there is room.
       if (box.rows) {
         const middle = erased.y + (places[i][0] + places[i][1]) / 2,
@@ -438,7 +530,7 @@ function clearBoxOf(ctx, box, pieces, printed, { lang, watermark, light, own, le
       const { end } = texts[i];
       if (end && laid.lines.length) {
         ctx.font = `700 ${laid.size}px ${textFont(lang)}`;
-        ctx.fillText(end, right * W - ctx.measureText(end).width, laid.lines[0].y + laid.pitch * 0.74);
+        ctx.fillText(end, (strip?.right || right * W) - ctx.measureText(end).width, laid.lines[0].y + laid.pitch * 0.74);
       }
     });
     ctx.restore();
@@ -452,6 +544,13 @@ function placesFor(card, print, side, printed, said, own) {
     views = places && CardPlaces.viewsOf(card, print, side, said, own ? printed : undefined),
     same = views?.every((view, v) => view.parts.length === places[v].parts.length);
   if (!places || (!same && !own)) return null;
+  // What both halves say stays as it is until somebody writes another.
+  if (same && own)
+    views.forEach((view, v) =>
+      view.parts.forEach((part, p) => {
+        if (part.shared) part.kept = part.pieces[0].text === places[v].parts[p].pieces[0].text;
+      }),
+    );
   if (same) return { places, views };
   const written = new Set();
   return {
@@ -549,7 +648,7 @@ function clearWords(bitmap, { card, print, side, texts, lang, lying, printed, ow
         // On a basic land with a large picture the name says it all.
         if (part.what === "type" && print.full_art && /^Basic /.test(face.type_line)) continue;
         return null;
-      } else if ((own ? words.text !== undefined : words.text) && !(adrift && part.under === "type")) {
+      } else if ((own ? words.text !== undefined && !part.kept : words.text) && !(adrift && part.under === "type")) {
         const { left } = letters?.text || {};
         if (left) {
           part.area = part.area.with(0, left);
@@ -561,7 +660,7 @@ function clearWords(bitmap, { card, print, side, texts, lang, lying, printed, ow
             own,
             lettering: own && letters?.text,
             watermark: !!(face.watermark || print.watermark || print.promo_types?.includes("fnm")),
-            light: effects.includes("inverted") || letters?.text?.light,
+            light: effects.includes("inverted") || letters?.text?.light || part.light,
           }),
         );
       }

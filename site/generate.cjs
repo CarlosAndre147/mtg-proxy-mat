@@ -257,6 +257,13 @@ function pageRenderer({ html, css, js: shared, inline, fonts, STRINGS }) {
   const noticeHtml = html.match(/<section id="privacy-notice"[\s\S]*?<\/section>/)[0];
   const notice = (lang) =>
     translate(noticeHtml, lang, STRINGS).replace('href="/privacy"', `href="${url(lang, "/privacy")}"`);
+  // And the slip with what is loading, which knows here where the table is.
+  const loadsHtml = html.match(/<section id="loads"[\s\S]*?<\/section>/)[0];
+  const loads = (lang) =>
+    translate(loadsHtml, lang, STRINGS)
+      .replace('id="loads"', `id="loads" data-home="${url(lang, "/")}"`)
+      .replace(/ data-i18n-aria="[^"]*"/, "")
+      .replace(/>\s+</g, "><");
   // Fonts and the light or dark choice load with the styles, as on the start page.
   const early = (lang) =>
     [
@@ -280,6 +287,8 @@ ${head}    ${early(lang)}\n    <script>${inline.slots}</script>\n${[...css, ...s
   </head>
   <body class="page">
     ${indexed ? header(lang, p) : unmarked(header(lang, "/"))}
+    ${loads(lang)}
+    <script>${inline.loads}</script>
     <main class="page-main"><div class="page-sheet">
 ${body.includes(FIRST_SCREEN) ? body : body + FIRST_SCREEN}
     </div></main>
@@ -740,6 +749,24 @@ function emitNotFound({ emit, render }) {
   }
 }
 
+// What the service worker opens in the place of a page that is not in the browser when the
+// network fails (src/offline/worker.js). It tries again by itself (page.js).
+function emitNotOpened({ emit, render, STRINGS }) {
+  for (const lang of LANGS) {
+    const T = TEXTS[lang];
+    emit(
+      `${fileFor(lang, "/offline")}.html`,
+      render({
+        lang,
+        p: "",
+        title: T.notOpened,
+        indexed: false,
+        body: `<h1>${esc(T.notOpened)}</h1><button class="action" type="button" data-again>${esc(STRINGS[lang]["main.tryAgain"])}</button>`,
+      }),
+    );
+  }
+}
+
 // The numbers of the site, only for its owner. A hidden file, which the server gives to
 // nobody else (server/stats.cjs). In Portuguese, the owner's language.
 function emitStats({ emit, render, stats }) {
@@ -913,6 +940,7 @@ function generate({ root, emit, html, css, js, inline, fonts, stats, finder, loc
   }
   emitMoved(site);
   emitNotFound(site);
+  emitNotOpened(site);
   emitStats(site);
   emitLlms(site);
   emitCrawlerFiles(site, urls);

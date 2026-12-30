@@ -371,9 +371,10 @@
 .art-empty.art-ready .art-pick {
   display: grid;
 }
-/* The loyalty of a planeswalker is under it. */
+/* The loyalty and the abilities of a planeswalker are under it. */
 [data-tool="stats"] .art-pick,
-.card-dialog:has(#art-stats-field :focus) .art-pick {
+[data-tool="text"]:has([data-kind="walker"]) .art-pick,
+.card-dialog:has(:is(#art-stats-field, [data-kind="walker"]) :focus) .art-pick {
   opacity: 0;
 }
 
@@ -547,9 +548,194 @@
   border-radius: 50%;
   background: light-dark(transparent, #cac5c0);
 }
+/* A field for each part the frame has, beside the sign it has there. */
+#art-parts {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.text-part {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 8px;
+}
+.art-field .part-text {
+  grid-column: 1 / -1;
+}
+.in-parts .part-text {
+  min-height: 40px;
+  max-height: none;
+  /* What the row of symbols covers. */
+  scroll-margin-bottom: 40px;
+  padding-right: 40px;
+  overflow: hidden;
+  resize: none;
+}
+.part-mark:not([hidden]) ~ .part-text {
+  grid-column: 2;
+}
+.part-mark {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 3px;
+  width: 44px;
+  padding-top: 4px;
+  /* As on the card, in both themes and with any colors. */
+  color-scheme: light;
+  forced-color-adjust: none;
+}
+.part-mark span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  font: 700 15px / 1 "Card Text", serif;
+}
+.part-mark svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--paper);
+  stroke: var(--field-edge);
+  stroke-width: 1.6;
+}
+.part-mark :is(span, input) {
+  isolation: isolate;
+}
+.part-mark .part-numeral {
+  width: 30px;
+  height: 32px;
+}
+.part-numeral svg {
+  z-index: -1;
+  stroke: var(--yellow-edge);
+}
+.part-mark .part-shield {
+  width: 44px;
+  height: 32px;
+}
+.part-shield svg {
+  fill: var(--ink);
+  stroke: var(--rule);
+}
+.part-mark .part-band {
+  width: 44px;
+  height: 32px;
+  padding-right: 8px;
+  font-size: 14px;
+}
+.part-mark .part-charge {
+  width: 36px;
+  height: 36px;
+  color: var(--paper);
+}
+.part-charge svg {
+  fill: var(--ink);
+  stroke: var(--rule);
+}
+.part-mark :is(.part-band, .part-charge) svg {
+  z-index: -1;
+}
+.art-editor .part-shield input {
+  position: relative;
+  grid-column: auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--paper);
+  font: 700 17px / 1 "Card Text", serif;
+  text-align: center;
+  opacity: 1;
+}
+.part-shield:has(input:enabled):hover svg {
+  stroke: var(--field-edge);
+}
+.art-editor .part-shield input:focus-visible {
+  outline: none;
+}
+.part-shield:has(input:focus-visible) svg {
+  stroke: var(--yellow);
+  stroke-width: 2.6;
+}
+/* The strip over a part, with its two ends apart as on the card. */
+.part-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.art-field .part-head .part-cost {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 64px;
+  min-height: 34px;
+  padding-block: 5px;
+  overflow: hidden;
+  resize: none;
+  white-space: nowrap;
+}
+.art-editor .part-head .part-word {
+  flex: 0 1 auto;
+  width: 132px;
+  min-height: 34px;
+  padding-block: 4px;
+  font-weight: 700;
+}
+.part-cost:not([hidden]) ~ .part-word {
+  text-align: right;
+}
+.part-fixed {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.part-fixed .symbol {
+  width: 20px;
+  height: 20px;
+}
+.part-fixed b {
+  margin-left: 6px;
+  font: 700 17px / 1 "Card Text", serif;
+}
+.art-field .part-reset {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.art-field .part-reset[hidden] {
+  display: none;
+}
+.part-reset svg {
+  width: 18px;
+  height: 18px;
+}
 .art-symbols,
 #art-symbols-all {
   grid-column: 1 / -1;
+}
+/* With many fields it stays in sight under the one being written. */
+:where(.in-parts) ~ .art-symbols {
+  position: sticky;
+  z-index: 1;
+  bottom: 62px;
+  background: var(--paper-fill);
 }
 .art-symbols {
   display: grid;
@@ -680,6 +866,22 @@
     background: var(--paper-fill);
     scrollbar-width: none;
     touch-action: pan-x;
+  }
+  .art-field .part-head .part-cost,
+  .art-editor .part-head .part-word {
+    min-height: 40px;
+  }
+  .art-field .part-head .part-cost {
+    padding-block: 8px;
+  }
+  .art-editor .part-shield input {
+    height: 44px;
+    margin-block: -6px;
+  }
+  .art-field .part-reset {
+    width: 40px;
+    right: 0;
+    bottom: 0;
   }
   .art-symbols button {
     flex: 0 0 44px;
