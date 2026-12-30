@@ -721,6 +721,10 @@ window.SessionUI = (() => {
         deck.failedEntries = failedEntries;
         activate(before);
         await checkpoint().catch(() => {});
+        // A pasted list has no name of its own: the one who leads it gives it.
+        DeckLeaders.settle(deck);
+        if (load?.ask.type === "list" && !options.name && deck.cards.some(DeckLeaders.leads))
+          deck.title = DeckFace.namesOf(deck).join(" + ").slice(0, 200);
         appendDeck(deck);
         activeId = deck.id;
         cards = deck.cards;
