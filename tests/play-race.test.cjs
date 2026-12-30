@@ -126,6 +126,7 @@ test("dealt again it is another race, with the same rules", () => {
   it.do({ type: "restart" });
   assert.deepEqual([lives(it), race(it).over, race(it).deal], [[25, 25], null, 2]);
   assert.equal(Race.left(it.game), false);
+  assert.equal(race(it).seed, it.game.seed, "it can be dealt again");
   it.do({ type: "race", foes: 0 });
   assert.equal(it.game.race, null);
   it.do({ type: "hit", life: 3 });
