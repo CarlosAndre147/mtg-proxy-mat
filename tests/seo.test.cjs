@@ -309,7 +309,7 @@ test("every precon of a mode is in its list and opens, whatever its page", optio
     for (const mode of MODES) assert.ok(html.includes(`href="${mode.path}" data-mode="${mode.key}"`), key);
     assert.match(html, new RegExp(`data-mode="${key}" aria-current="page"`));
   }
-  assert.match(page("precons.html"), new RegExp(`data-mode="all"[^>]*>.*?<small>${decks}</small>`));
+  assert.match(page("precons.html"), new RegExp(`data-mode="all"[^>]*>.*?<small>${decks.toLocaleString("en-US")}</small>`));
   for (const name of ["precons/all", "precons/deck"]) assert.match(page(`${name}.html`), /noindex/);
   // What the page of a deck without its own reads.
   const { page: about } = JSON.parse(page("data/precons/AboveTheClouds2_JMP.json"));
