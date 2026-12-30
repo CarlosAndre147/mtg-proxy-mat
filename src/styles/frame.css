@@ -9,9 +9,11 @@
   align-items: flex-start;
   gap: 22px;
   height: var(--header);
-  padding: 5px calc(10 * var(--mm)) 0;
+  padding: 9px calc(10 * var(--mm)) 0;
   border-bottom: 18px solid transparent;
-  background: var(--mat-deep) padding-box;
+  background: var(--band) padding-box;
+  /* The scale goes past the edge (below). */
+  overflow-x: clip;
 }
 .app-brand {
   display: flex;
@@ -31,30 +33,30 @@
   height: 22px;
   fill: currentColor;
 }
+/* Each number is in the middle of its five centimetres, and the scale has half of them
+ * more than the grid. So the last one is the last mark on the grid, and the next goes to
+ * a second line that nobody sees, instead of being cut. */
 .mat-scale {
+  --five: calc(50 * var(--mm));
   position: absolute;
-  inset: auto calc(10 * var(--mm)) -17px;
+  inset: auto calc(10 * var(--mm) - var(--five) / 2) -17px calc(10 * var(--mm));
+  display: flex;
+  flex-wrap: wrap;
   height: 12px;
   overflow: hidden;
   color: var(--printed-2);
   font-size: 10px;
   line-height: 12px;
+  text-align: center;
   pointer-events: none;
 }
 .mat-scale span {
-  position: absolute;
-  left: calc(var(--at) * 10 * var(--mm));
-  transform: translateX(-50%);
+  flex: none;
+  width: var(--five);
 }
 .mat-scale span:first-child {
-  transform: none;
-}
-/* The number on the very corner of the mat is read whole: the margin has the room. */
-@media (min-width: 1001px) {
-  .mat-scale {
-    overflow: clip;
-    overflow-clip-margin: 12px;
-  }
+  width: calc(var(--five) / 2);
+  text-align: left;
 }
 .app-actions {
   display: flex;
