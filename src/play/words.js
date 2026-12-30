@@ -15,20 +15,21 @@ window.PlayWords = (() => {
   const number = (n) => String(n).replace("-", "\u2212");
   const nameOf = (game, id) => PlayGame.faceOf(game, game.cards[id]).name;
 
+  // What the person said of a card, in the order it is written over it.
+  const said = (it) =>
+    [it.note, ...Object.keys(it.gains || {}).map(ability), it.stay && t("play.stay"), it.out && t("play.out")].filter(Boolean);
+
   function card(game, id, where) {
     const it = game.cards[id];
     if (where === "library" && !game.seats[0].topOpen) return zone("library");
-    const said = [it.down ? t("play.faceDown") : nameOf(game, id), zone(where)];
-    if (it.tapped) said.push(t("play.isTapped"));
-    if (where === "battlefield" && PlayGame.sick(game, id)) said.push(t("play.isSick"));
+    const words = [it.down ? t("play.faceDown") : nameOf(game, id), zone(where)];
+    if (it.tapped) words.push(t("play.isTapped"));
+    if (where === "battlefield" && PlayGame.sick(game, id)) words.push(t("play.isSick"));
     const strength = where === "battlefield" && PlayGame.strengthOf(game, it);
-    if (strength) said.push(strength.join("/"));
-    if (it.note) said.push(it.note);
-    for (const word of Object.keys(it.gains || {})) said.push(ability(word));
-    if (it.stay) said.push(t("play.stay"));
-    if (it.out) said.push(t("play.out"));
-    for (const [kind, n] of Object.entries(it.counters)) said.push(`${counter(kind)} ${n}`);
-    return said.join(", ");
+    if (strength) words.push(strength.join("/"));
+    words.push(...said(it));
+    for (const [kind, n] of Object.entries(it.counters)) words.push(`${counter(kind)} ${n}`);
+    return words.join(", ");
   }
-  return { COUNTERS, GIVEN, ability, counter, zone, number, nameOf, card };
+  return { COUNTERS, GIVEN, ability, said, counter, zone, number, nameOf, card };
 })();

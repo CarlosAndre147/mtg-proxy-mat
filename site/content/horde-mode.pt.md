@@ -30,7 +30,7 @@ Dá para trocar de nível na mão inicial, antes de ficar com ela. O site lembra
 
 ## Que deck levar
 
-Serve qualquer um. Um deck de Commander começa com 40 de vida e enfrenta uma horda maior, e um deck de 60 cartas começa com 20. Ajuda ter criaturas que bloqueiem desde cedo, e uma carta que destrua todas as criaturas pode salvar uma partida perdida. Descarte não faz nada aqui, porque a horda não tem mão, e obrigá-la a pagar mana também não.
+Serve qualquer um. Um deck de Commander começa com 40 de vida e enfrenta uma horda maior, e um deck de 60 cartas começa com 20. Ajuda ter criaturas que bloqueiem desde cedo, e uma carta que destrua todas as criaturas pode salvar uma partida perdida. Descarte não faz nada aqui, porque a horda não tem mão, e obrigá-la a pagar mana também não. Já uma carta que simplesmente impede as criaturas dela de atacar funciona.
 
 Se você ainda não tem uma lista, comece por um [precon de Commander](/pt/precons) ou por um [deck da comunidade](/pt/decks).
 

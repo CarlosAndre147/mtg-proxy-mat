@@ -182,7 +182,7 @@
 .play-card.is-held {
   cursor: grabbing;
 }
-.is-aiming .play-card {
+.is-aiming :is(.play-card, .mz-card) {
   cursor: crosshair;
 }
 
@@ -305,7 +305,7 @@
   }
 }
 /* It is there and it is not: phased out. */
-.play-card.is-out .play-face {
+:is(.play-card, .mz-card).is-out .play-face {
   opacity: 0.35;
 }
 .play-chip.is-many {

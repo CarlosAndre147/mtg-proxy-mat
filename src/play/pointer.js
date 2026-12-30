@@ -242,7 +242,7 @@ window.PlayPointer = (() => {
     halves = null;
     if (!next) return;
     target = next.host
-      ? T.item(next.host).el
+      ? next.el || T.item(next.host).el
       : next.zone === "battlefield"
         ? null
         : root.querySelector(`[data-zone="${next.zone}"]`);
@@ -356,7 +356,7 @@ window.PlayPointer = (() => {
   }
   function aimAt(id) {
     const who = PlayGroup.of(aim);
-    if (id && !who.includes(id) && T.zoneOf(id) === "battlefield") PlayUI.act({ type: "attach", ids: who, to: id });
+    if (id && !who.includes(id) && PlayGame.whereIs(PlayUI.game, id)?.zone === "battlefield") PlayUI.act({ type: "attach", ids: who, to: id });
     setAim(null);
   }
 

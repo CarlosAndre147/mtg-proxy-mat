@@ -132,7 +132,8 @@
     0 3px 5px rgb(8 18 22 / 0.4),
     0 22px 34px rgb(8 18 22 / 0.42);
 }
-:is(.mz-card, .mz-spot):focus-visible::after {
+.mz-card:is(.is-current, .is-chosen, :focus-visible)::after,
+.mz-spot:focus-visible::after {
   content: "";
   position: absolute;
   inset: calc(-3px / var(--s, 1));
@@ -154,6 +155,11 @@
 .mz-card[data-in="library"],
 .mz-card[data-in="graveyard"] {
   pointer-events: none;
+}
+
+/* It cannot attack. The sign that it dies goes in the same corner, and says more. */
+.mz-dies .mz-kept {
+  display: none;
 }
 
 /* The horde walking over the person's side at the end: over the cards there, never under. */
