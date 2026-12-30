@@ -5,19 +5,25 @@
  * can be sent where, keeps what was sent, and shows what it would lead to before the yellow
  * button makes it happen.
  *
- * A fight is { can(id), targets() -> [{ key, el, box }], fits(id, key), at(id) -> key,
- * send(id, key), back(id) }. `starts` has, for each way of playing,
- * a function that gives the same for when none is open: a drag may start one. */
+ * A fight is { can(id), targets() -> [{ key, el, box, aim }], fits(id, key), at(id) -> key,
+ * send(id, key), back(id), ties() }. A thread ties each creature to what it was sent at
+ * (play/links.js) when there is more than one thing to go at, and goes to `aim`, a box, when
+ * that is only a part of what takes the creature. A fight may say by itself who is tied to whom,
+ * as [{ id, to }] with the place of the other one. `starts` has, for each way of
+ * playing, a function that gives the same for when none is open: a drag may start one. */
 window.PlayFight = (() => {
   const T = PlayTable,
     F = PlayFilm,
     root = document.getElementById("play-mat"),
     S = "cubic-bezier(0.3, 0.7, 0.2, 1)",
     E = "cubic-bezier(0.2, 0, 0.1, 1)";
+  const AHEAD = 0.2; // of its width, that one that attacks steps forward
   let it = null,
     picked = null, // the creature waiting for where to go
+    pulled = null, // the one that is being dragged, with its thread
     aimed = null, // or the target waiting for who comes
     lit = null,
+    seen = null, // the card that is looked at: its threads come before the others
     shown = { dies: [], forward: [], short: [] },
     aside = false; // the other side is at the right, not above
   const offsets = new Map(),
@@ -27,32 +33,93 @@ window.PlayFight = (() => {
   root.append(ahead);
 
   const { number } = PlayWords;
+  const starting = () => api.starts.map((start) => start()).find(Boolean) || null;
   const inField = (id) => T.zoneOf(id) === "battlefield";
   const inside = (box, x, y) => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
+  const middle = ({ key, aim, box, bite }) => {
+    const { x, y, w, h } = aim || box;
+    return { key, x: x + w / 2, y: y + h / 2, w, h, bite };
+  };
+  // Where a creature is seen: one that stepped forward is a little out of its place.
+  const standing = (id) => () => {
+    const place = T.item(id)?.place,
+      by = place && shown.forward.includes(id) ? place.w * AHEAD : 0;
+    return place && { ...place, key: id, x: place.x + (aside ? by : 0), y: place.y - (aside ? 0 : by) };
+  };
   const fitting = (id) => it.targets().filter((target) => it.fits(id, target.key));
 
   function paint() {
+    const going = pulled != null ? PlayGroup.of(pulled) : [picked];
     root.classList.toggle("is-fighting", !!it);
     for (const [id, { el }] of T.items) {
       const can = !!it && inField(id) && it.can(id);
       el.classList.toggle("mz-can", can);
-      el.classList.toggle("is-current", can && (picked === id || shown.forward.includes(id)));
+      el.classList.toggle("is-sent", can && (going.includes(id) || shown.forward.includes(id)));
+      // Those that may be sent at the target that was chosen first.
+      el.classList.toggle("may-go", can && aimed != null && it.at(id) == null && it.fits(id, aimed));
       el.classList.toggle("mz-dies", !!it && shown.dies.includes(id));
       el.setAttribute("aria-pressed", String(can && it.at(id) != null));
       if (!it) el.removeAttribute("aria-pressed");
     }
-    const open = it && picked != null ? fitting(picked).map((target) => target.key) : [];
+    const who = picked ?? pulled,
+      open = it && who != null ? fitting(who).map((target) => target.key) : [];
     for (const target of it?.targets() || []) {
       target.el?.classList.toggle("is-open", open.includes(target.key));
-      target.el?.classList.toggle("is-aimed", aimed === target.key || shown.short.includes(target.key));
+      target.el?.classList.toggle("is-aimed", aimed === target.key);
+      target.el?.classList.toggle("is-short", shown.short.includes(target.key));
     }
     for (const el of root.querySelectorAll(".mz-card"))
       el.classList.toggle("mz-dies", shown.dies.includes(el.dataset.horde));
     for (const [id] of offsets) if (!shown.forward.includes(id)) offset(id, 0, 0);
     for (const id of shown.forward) {
       const place = T.item(id)?.place;
-      if (place) offset(id, aside ? place.w * 0.2 : 0, aside ? 0 : -place.w * 0.2);
+      if (place) offset(id, aside ? place.w * AHEAD : 0, aside ? 0 : -place.w * AHEAD);
     }
+    tie();
+  }
+  function tied() {
+    if (it?.ties) return it.ties();
+    const targets = it?.targets() || [];
+    if (targets.length < 2) return [];
+    return [...T.items.keys()].flatMap((id) => {
+      const key = inField(id) ? it.at(id) : null,
+        target = key != null && targets.find((each) => each.key === key);
+      return target ? [{ id, to: middle(target) }] : [];
+    });
+  }
+  // Threads that lie over others are read one card at a time: the one that is looked at keeps
+  // its own, and the rest step back.
+  const MANY = 3;
+  function tie() {
+    const list = tied(),
+      kept = new Set(list.filter(({ id, to }) => id === seen || to.key === seen).map(({ to }) => to.key)),
+      wide = new Map();
+    for (const { id, to } of list) {
+      const x = T.item(id)?.place?.x ?? to.x,
+        [left, right] = wide.get(to.key) || [to.x, to.x];
+      wide.set(to.key, [Math.min(left, x), Math.max(right, x)]);
+    }
+    const spans = [...wide.values()].sort((a, b) => a[0] - b[0]),
+      crossed = spans.some(([left], i) => i && left < Math.max(...spans.slice(0, i).map(([, right]) => right)) - 4);
+    PlayLinks.set(
+      "fight",
+      list.map(({ id, to }) => ({
+        from: standing(id),
+        to,
+        loose: shown.short.includes(to.key),
+        soft: crossed && (kept.size ? !kept.has(to.key) : wide.size > MANY),
+      })),
+      { time: F.ms(PlayLinks.TIME.shift) },
+    );
+  }
+  // The thread in the hand of the person: from who was picked, or to what waits for somebody.
+  function reach(x, y) {
+    if (!it || (picked == null && aimed == null)) return void PlayLinks.aim(null);
+    if (picked != null) {
+      const target = under(it, picked, x, y);
+      return void PlayLinks.aim({ from: [standing(picked)()], to: target ? middle(target) : { x, y } });
+    }
+    PlayLinks.aim(null);
   }
   function open(fight) {
     it = fight;
@@ -62,8 +129,9 @@ window.PlayFight = (() => {
   }
   function close() {
     if (!it) return;
-    for (const target of it.targets()) target.el?.classList.remove("is-open", "is-aimed");
-    it = picked = aimed = null;
+    for (const target of it.targets()) target.el?.classList.remove("is-open", "is-aimed", "is-short");
+    PlayLinks.aim(null);
+    it = picked = pulled = aimed = null;
     shown = { dies: [], forward: [], short: [] };
     life(null);
     paint();
@@ -82,6 +150,8 @@ window.PlayFight = (() => {
   // A creature of the person was clicked or touched.
   function touch(id) {
     if (!it || !inField(id) || !it.can(id)) return false;
+    seen = id;
+    PlayLinks.aim(null);
     if (it.at(id) != null) it.back(id);
     else if (aimed != null && it.fits(id, aimed)) it.send(id, aimed);
     else {
@@ -96,6 +166,7 @@ window.PlayFight = (() => {
   // What it may go at was clicked or touched.
   function aim(key) {
     if (!it) return false;
+    PlayLinks.aim(null);
     if (picked != null && it.fits(picked, key)) {
       it.send(picked, key);
       picked = null;
@@ -114,18 +185,37 @@ window.PlayFight = (() => {
     lit = el;
     lit?.classList.add("is-target");
   }
-  function dropAt(id, x, y) {
-    const fight = it || api.starts.map((start) => start()).find(Boolean);
-    if (!fight || id == null || !inField(id) || !fight.can(id)) return void light(null);
-    const target = fight
+  const under = (fight, id, x, y) =>
+    fight
       .targets()
       .filter((each) => each.box && inside(each.box, x, y) && fight.fits(id, each.key))
       .sort((a, b) => (a.rank || 0) - (b.rank || 0))[0];
+  // Whether a creature that is dragged stays where it is and sends a thread. With a fight open
+  // that is what the drag is for; without one, only once it is over what may be attacked.
+  function aims(id, x, y) {
+    if (id == null || !inField(id)) return pull(null);
+    if (it) return pull(it.can(id) && it.targets().length ? id : null);
+    const fight = starting();
+    return !!fight && fight.can(id) && !!under(fight, id, x, y);
+  }
+  // Those it may go at are shown for as long as it is held.
+  function pull(id) {
+    if (pulled !== id) {
+      pulled = id;
+      if (it) (id != null && (picked = aimed = null), paint());
+    }
+    return id != null;
+  }
+  function dropAt(id, x, y) {
+    const fight = it || starting();
+    if (!fight || id == null || !inField(id) || !fight.can(id)) return void light(null);
+    const target = under(fight, id, x, y);
     light(target?.el || null);
     return target
       ? {
           zone: "mode",
           key: target.key,
+          to: middle(target),
           // Those chosen together go together.
           run() {
             const all = PlayGroup.of(id).filter((each) => inField(each) && fight.can(each) && fight.fits(each, target.key)),
@@ -147,6 +237,7 @@ window.PlayFight = (() => {
   function cancel() {
     if (picked == null && aimed == null) return false;
     picked = aimed = null;
+    PlayLinks.aim(null);
     paint();
     return true;
   }
@@ -257,14 +348,35 @@ window.PlayFight = (() => {
     ahead.hidden = left === now && ahead.classList.contains("is-inside");
   }
 
+  root.addEventListener("pointermove", (e) => {
+    if (!it || e.pointerType !== "mouse" || PlayPointer.isDragging() || PlayPointer.isAiming()) return;
+    reach(e.clientX, e.clientY);
+    const card = e.target.closest?.(".play-card, .mz-card"),
+      now = card?.dataset.card || card?.dataset.horde || null;
+    if (now === seen) return;
+    seen = now;
+    tie();
+  });
+  root.addEventListener("focusin", (e) => {
+    const { card, horde } = e.target.dataset;
+    if (!it || !(card || horde)) return;
+    seen = card || horde;
+    tie();
+    // With the keys the thread goes to the card that has the focus.
+    const target = picked != null && it.targets().find(({ key }) => key === horde && it.fits(picked, key));
+    if (target && e.target.matches(":focus-visible"))
+      PlayLinks.aim({ from: [standing(picked)()], to: middle(target) });
+  });
+
   const api = {
     open,
     close,
     show,
     touch,
     aim,
+    aims,
     dropAt,
-    dropEnd: () => light(null),
+    dropEnd: () => (light(null), pull(null)),
     cancel,
     strike,
     hit,

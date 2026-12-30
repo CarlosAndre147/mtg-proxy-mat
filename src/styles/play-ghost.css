@@ -3,7 +3,6 @@
 /* Its card comes over the table, leaning against what it points at. Nothing is laid between
  * the person and the rest of the cards. */
 .gh-layer {
-  --hit: #d5341b;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -53,40 +52,15 @@
   }
 }
 
-/* From the card to the one it points at, ending on it. */
-.gh-trace {
-  z-index: 1440;
-  height: 4px;
-  margin-top: -2px;
-  border-radius: 2px;
-  background: var(--hit);
-  box-shadow: 0 0 0 1px #14110a;
-  transform-origin: 0 50%;
-}
-.gh-trace::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: -6px;
-  width: 12px;
-  height: 12px;
-  margin-top: -6px;
-  border-radius: 50%;
-  background: var(--hit);
-  box-shadow: 0 0 0 1px #14110a;
-}
-.gh-trace {
-  rotate: 0deg;
-}
-
 /* ---- What is hit ---- */
 
-/* Thicker than the yellow of a card that was chosen, and never the same shape. */
+/* Of the color of the thread that comes to it (play-links.css), and never the shape of the yellow
+ * of a card that was chosen. */
 .play .play-stage .play-card.gh-hit.gh-hit::after {
   content: "";
   position: absolute;
-  inset: calc(-4px / var(--s, 1));
-  border: calc(4px / var(--s, 1)) solid #d5341b;
+  inset: calc(-3px / var(--s, 1));
+  border: calc(3px / var(--s, 1)) solid #e0523a;
   border-radius: 5.7% / 4.3%;
   box-shadow:
     0 0 0 calc(1px / var(--s, 1)) #14110a,

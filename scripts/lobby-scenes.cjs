@@ -27,11 +27,13 @@ const root = path.join(__dirname, ".."),
 const deck = JSON.parse(fs.readFileSync(path.join(root, "data/precons/CallingAllAngels_FDC.json"), "utf8")),
   zombies = JSON.parse(fs.readFileSync(path.join(root, "data/horde-zombies.json"), "utf8")),
   GhostCards = require("../src/play/ghost-cards.js"),
+  Thread = require("../src/play/thread.js"),
   pictures = new Map();
 for (const { name, set, cn } of deck.cards) pictures.set(name, `https://api.scryfall.com/cards/${set}/${cn}?format=image&amp;version=large`);
 const answer = GhostCards.LIST.find(({ name }) => name === "Swords to Plowshares");
 pictures.set("answer", `https://api.scryfall.com/cards/${answer.id}?format=image&amp;version=large`);
-for (const { name, image_uris } of zombies) pictures.set(name, image_uris.large);
+for (const { name, id } of zombies)
+  if (!pictures.has(name)) pictures.set(name, `https://api.scryfall.com/cards/${id}?format=image&amp;version=large`);
 
 const card = (name, x, y, w, turn = 0) => {
   if (!pictures.has(name)) throw Error(`No picture of ${name}`);
@@ -46,14 +48,18 @@ const fan = (names, x, y, w, step) =>
       return card(name, x + from * step - w / 2, y + from * from * w * 0.03, w, from * 5);
     })
     .join("");
-// What the ghost points at, its card and the line between them, as in styles/play-ghost.css.
+// What the ghost points at, its card and the thread between them, as play/links.js draws it.
 function hit(name, x, y, w, [ax, ay]) {
   const tall = (w * 88) / 63,
-    [fromX, fromY] = [ax + w / 2, ay + tall / 2],
-    side = Math.sign(fromX - x - w / 2),
-    [toX, toY] = [x + w / 2 + side * (w / 2 - 16), y + tall / 2],
-    line = `left:${fromX}px;top:${fromY}px;width:${Math.hypot(toX - fromX, toY - fromY)}px;rotate:${(Math.atan2(toY - fromY, toX - fromX) * 180) / Math.PI}deg`;
-  return `${card(name, x, y, w)}<i class="hit" style="left:${x - 4}px;top:${y - 4}px;width:${w + 8}px;height:${tall + 8}px"></i><i class="gh-trace" style="position:absolute;${line}"></i>${card("answer", ax, ay, w, 7)}`;
+    middle = (left, top) => ({ x: left + w / 2, y: top + tall / 2, w }),
+    thick = w * 0.036,
+    [long, half] = [thick * 3.5, thick * 1.9],
+    way = Thread.join({ ...middle(ax, ay), r: 7 }, middle(x, y), { point: long }),
+    d = Thread.write(way),
+    [start] = way.cubics[0],
+    head = `d="M0 0L${-long} ${-half}V${half}Z" transform="translate(${way.tip.x} ${way.tip.y}) rotate(${(way.turn * 180) / Math.PI})"`,
+    knot = (className, r) => `<circle class="${className} is-full" cx="${start.x}" cy="${start.y}" r="${r}"/>`;
+  return `${card(name, x, y, w)}<i class="hit" style="left:${x - 4}px;top:${y - 4}px;width:${w + 8}px;height:${tall + 8}px"></i>${card("answer", ax, ay, w, 7)}<svg class="play-links is-foe"><path class="play-link-edge" d="${d}" stroke-width="${thick + 2.6}"/>${knot("play-link-edge", thick * 0.95 + 1.3)}<path class="play-link-edge is-full is-head" ${head}/><path class="play-link-thread" d="${d}" stroke-width="${thick}"/><path class="play-link-twist" d="${d}" stroke-width="${thick}" stroke-dasharray="${thick * 0.24} ${thick * 0.46}"/>${knot("play-link-thread", thick * 0.95)}<path class="play-link-thread is-full is-head" ${head}/></svg>`;
 }
 // A mat on the other side, of which only the near edge is in the picture.
 const far = (scene, height, inside) =>
@@ -131,8 +137,7 @@ const page = (scene, shape) => {
   .far{position:absolute;inset:0 -22px auto;box-sizing:border-box;overflow:hidden;border:22px solid #14181a;border-top:0;border-image:url(/img/playmat-seam.webp) 80/22px round;background:#1c1f1c;box-shadow:0 2px 3px rgb(4 12 15/.6),0 10px 20px rgb(4 12 15/.45);--dawn:.35;--threat:.3}
   .far>*{position:absolute;inset:0}
   .card{position:absolute;aspect-ratio:63/88;border-radius:4.6%/3.3%;box-shadow:0 0 0 1px rgb(255 255 255/.16),0 2px 4px rgb(8 12 14/.6),0 8px 18px rgb(8 12 14/.4)}
-  .gh-trace{--hit:#d5341b;height:7px!important;margin-top:-3.5px!important}
-  .hit{position:absolute;box-sizing:border-box;border:5px solid #d5341b;border-radius:5.7%/4.3%;box-shadow:0 0 0 1px #14110a,inset 0 0 0 1px #14110a}
+  .hit{position:absolute;box-sizing:border-box;border:5px solid #e0523a;border-radius:5.7%/4.3%;box-shadow:0 0 0 1px #14110a,inset 0 0 0 1px #14110a}
   .mr-foe{display:grid;grid-template-columns:1fr;place-items:center;background:var(--paper-fill);color:var(--ink);font:800 ${shape === "tall" ? 48 : 50}px Overpass}
   .mr-foe b{font-size:inherit!important;line-height:1;text-box:trim-both cap alphabetic}
   </style></head><body><div class="table play">${SCENES[scene][shape]}</div></body></html>`;
@@ -157,7 +162,7 @@ async function keepAnswers(context) {
 (async () => {
   for (const folder of [OUT, KEPT]) fs.mkdirSync(folder, { recursive: true });
   const base = "http://table.localhost",
-    styles = ["tokens", "play-modes", "play-race", "play-ghost"]
+    styles = ["tokens", "play-modes", "play-race", "play-links"]
       .map((name) => fs.readFileSync(path.join(root, `src/styles/${name}.css`), "utf8"))
       .join("\n"),
     browser = await chromium.launch({ channel: process.env.CHANNEL || "chrome" });

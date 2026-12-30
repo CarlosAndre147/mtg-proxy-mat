@@ -19,11 +19,10 @@
     S = "cubic-bezier(0.3, 0.7, 0.2, 1)",
     E = "cubic-bezier(0.2, 0, 0.1, 1)",
     // In ms.
-    TIME = { come: 260, trace: 120, lit: 120, hit: 100, back: 120, shift: 220, leave: 200, fade: 140, fall: 220 },
+    TIME = { come: 260, lit: 120, hit: 100, back: 120, shift: 220, leave: 200, fade: 140, fall: 220 },
     LEAN = 6; // degrees
 
   const layer = make("div", "gh-layer"),
-    line = make("i", "gh-trace"),
     slip = make("div", "gh-slip paper"),
     what = make("div", "gh-what"),
     yes = make("button", "gh-yes"),
@@ -38,8 +37,8 @@
   attack.setAttribute("role", "group");
   say.setAttribute("role", "status");
   slip.append(what, yes, no);
-  line.hidden = slip.hidden = attack.hidden = true;
-  layer.append(line, slip, attack, say);
+  slip.hidden = attack.hidden = true;
+  layer.append(slip, attack, say);
   root.querySelector(".play-stage").after(layer);
 
   const cards = new Map(), // id of the question -> its card on the table
@@ -275,7 +274,7 @@
         go(other, { ...place, y: place.y - (i + 1) * tip, x: place.x - (i + 1) * 3, r: place.r - (i + 1) * 1.5 });
         other.el.style.zIndex = 1449 - i;
       });
-    draft(place, one, coming);
+    tie(place, one && { ...one, key: ids[0] });
     slip.style.opacity = "";
     if (coming) appear(slip, TIME.come - 40);
     return coming;
@@ -296,19 +295,9 @@
       fill: "backwards",
     });
   }
-  // The line that says which one it is.
-  function draft(from, to, coming) {
-    const way = to && P.trace(from, to);
-    line.hidden = !way;
-    if (!way) return;
-    line.style.cssText = `left:${way.x}px;top:${way.y}px;width:${way.length}px;rotate:${way.angle}deg`;
-    if (!coming) return;
-    if (calm()) return appear(line);
-    line.animate(
-      [{ clipPath: "inset(-12px 100% -12px -4px)" }, { clipPath: "inset(-12px -12px -12px -4px)" }],
-      { duration: TIME.trace, delay: TIME.come, easing: S, fill: "backwards" },
-    );
-  }
+  // The thread that says which one it is.
+  const tie = (from, to) =>
+    PlayLinks.set("ghost", to ? [{ from: { ...from, key: "ghost:" + front }, to, foe: true }] : [], { over: 1440 });
 
   /* ---- What is on the table ---- */
 
@@ -334,7 +323,7 @@
     const each = front && find(front);
     let coming = false;
     if (!front) {
-      line.hidden = true;
+      PlayLinks.clear("ghost");
       spot = null;
       told = "";
     } else {
@@ -575,7 +564,8 @@
     edits.clear();
     for (const { el } of cards.values()) el.remove();
     cards.clear();
-    line.hidden = slip.hidden = attack.hidden = true;
+    PlayLinks.clear("ghost");
+    slip.hidden = attack.hidden = true;
     for (const { el } of T.items.values()) {
       el.classList.remove("gh-hit", "gh-also");
       if (el.dataset.ghost != null) el.removeAttribute("aria-pressed");

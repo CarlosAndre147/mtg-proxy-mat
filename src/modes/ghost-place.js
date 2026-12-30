@@ -89,20 +89,6 @@
     return { x: best.x, y: best.y, clear: !over(best, others) };
   }
 
-  // Where the line from the middle of the answer ends: a little inside the edge of the target.
-  // Nothing when they are already side by side.
-  function trace(from, to) {
-    const own = around(from),
-      box = around(to),
-      dx = to.x - from.x,
-      dy = to.y - from.y,
-      far = Math.hypot(dx, dy),
-      // How much of the way is inside a box, from its middle.
-      inside = (one) => Math.min(one.w / 2 / Math.abs(dx || 1e-6), one.h / 2 / Math.abs(dy || 1e-6), 1),
-      length = far * (1 - inside(box)) + 9;
-    if (length - far * inside(own) < 16) return null;
-    return { x: from.x, y: from.y, length, angle: (Math.atan2(dy, dx) * 180) / Math.PI };
-  }
   // How far the answer goes to touch its target.
   function reach(from, to) {
     const dx = to.x - from.x,
@@ -111,5 +97,5 @@
       gap = Math.max(10, apart(around(from), around(to)) + 6);
     return { x: (dx / far) * gap, y: (dy / far) * gap };
   }
-  return { find, aside, trace, reach, around, shared, whole };
+  return { find, aside, reach, around, shared, whole };
 });

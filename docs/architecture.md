@@ -105,6 +105,8 @@ This screen is one step of the history and the game is the next, marked with `ga
 
 Each one has a template of its own, `play-…`, brought when somebody chooses it or by a saved game that has one. `play-modes` comes before any of them, with what they share: the gesture to attack (`fight.js`), the time of what moves (`film.js`) and the mat on the other side (`scene.js`). `src/play/modes.js` has the few doors through which the table asks them anything, and more than one may be at the table: whoever one plays against joins with `PlayModes.add`, and the ghost, which goes with any of them, is `window.PlayGhostUI`.
 
+What ties one card to another is a thread, of the same make as the seam of the mat. `thread.js` has the sums, with no page: where it leaves one card, where it passes between the others and where its point ends. `links.js` draws all of them, whoever asks, with `set` for the ones that stay and `aim` for the one that follows the pointer. In `play-links.css` basted stitches are what is not decided or not enough yet, and a whole cord or a whole frame is what is. The frame around a card is the same thread, in `img/play-stitch.svg`. Yellow stays with the button and with the focus of the keys.
+
 ### The horde
 
 A zombie deck that plays itself.
@@ -117,7 +119,7 @@ A zombie deck that plays itself.
 | `src/modes/horde-ui.js` | Does the steps at the pace the person chose, and stops where they decide |
 | `src/modes/stage.js` | Its cards and piles, on a mat above the person's, with what the person hung from them |
 | `src/modes/theirs.js` | What the person does to its cards by hand: the rows of their menu, choosing several of them, dropping an aura on one |
-| `src/modes/fight.js` | The one gesture to attack and to block, and what it would lead to |
+| `src/modes/fight.js` | The one gesture to attack and to block, the threads of who goes at whom, and what it would lead to |
 | `src/modes/film.js` | The time of what moves by itself: speed, hurrying, and going frame by frame to look at it |
 | `src/modes/scene.js` | The mat and its print, which get lighter as its library runs out and darker as its attack grows |
 | `src/modes/horde-setup.js`, `result.js` | Sitting down with its cards, and how the game ended. The best turn of each deck on each level stays in the browser |

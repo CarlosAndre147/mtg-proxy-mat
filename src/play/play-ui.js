@@ -457,6 +457,7 @@ window.PlayUI = (() => {
     busy = live = false;
     PlayLog.close({ quiet: true });
     PlayModes.shut?.();
+    PlayLinks.shut();
     PlayMat.close();
     PlayLuck.clear();
     PlayGroup.clear();

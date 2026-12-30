@@ -165,10 +165,14 @@ window.PlayStage = (() => {
       least = lane.w > 600 ? 62 : 44,
       // Over each row there is room for what its cards carry, in heights of a card.
       rise = L.RISE * Math.max(0, ...ids.map((id) => hungFrom(now, id).length)),
-      pinOf = (id) =>
-        (attackers.includes(id) && (blocks[id] || []).map((each) => T.item(each)?.place).find(Boolean)) || null;
+      // Over the middle of those that stop it.
+      pinOf = (id) => {
+        const by = attackers.includes(id) ? (blocks[id] || []).map((each) => T.item(each)?.place?.x) : [],
+          at = by.filter((x) => x != null);
+        return at.length ? (Math.min(...at) + Math.max(...at)) / 2 : null;
+      };
     if (!ids.length) return places;
-    const alone = ids.map((id) => ({ ids: [id], attacks: attackers.includes(id), pin: pinOf(id)?.x ?? null }));
+    const alone = ids.map((id) => ({ ids: [id], attacks: attackers.includes(id), pin: pinOf(id) }));
     // Tokens that are the same in everything that shows, and that nobody stopped.
     function together() {
       const units = [],
@@ -323,7 +327,8 @@ window.PlayStage = (() => {
         rest = room.y + 2 + high - tall / 2 + r * (high + step + 4);
       for (const unit of line) {
         const x = laid.done[r].get(unit),
-          y = !unit.attacks ? rest : rows === 1 ? Math.max(rest, front) : rest + step,
+          near = r === laid.lines.length - 1 && unit.pin != null,
+          y = !unit.attacks ? rest : rows === 1 || near ? Math.max(rest, front) : rest + step,
           z = unit.pin != null ? 460 : unit.attacks ? 400 : 40;
         unit.ids.forEach((id, i) => {
           const last = i === unit.ids.length - 1,

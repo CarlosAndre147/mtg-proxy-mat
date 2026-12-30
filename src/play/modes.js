@@ -7,6 +7,7 @@
  *
  *   main(id), tap(id)        a card was clicked or touched: true when it was taken
  *   key(name)                a key was pressed: true when it was taken
+ *   aims(id, x, y)           a dragged card stays there and only points: true when it does
  *   dropAt(id, x, y)         where a dragged card would go: { key, run } or nothing
  *   dropEnd()                the drag is over
  *   more()                   rows for the menu of the table
@@ -63,7 +64,7 @@ window.PlayModes = (() => {
     },
     more: () => ways().flatMap((way) => way.more?.() || []),
   };
-  for (const door of ["main", "tap", "key", "dropAt", "step", "turn", "away", "undo"])
+  for (const door of ["main", "tap", "key", "aims", "dropAt", "step", "turn", "away", "undo"])
     it[door] = (...about) => {
       for (const way of ways()) {
         const taken = way[door]?.(...about);
