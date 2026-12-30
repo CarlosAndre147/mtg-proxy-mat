@@ -128,6 +128,7 @@ test("dealt again it is another race, with the same rules", () => {
   it.do({ type: "restart" });
   assert.deepEqual([lives(it), race(it).over, race(it).deal], [[25, 25], null, 2]);
   assert.equal(Race.left(it.game), false);
+  assert.equal(race(it).seed, it.game.seed, "it can be dealt again");
   it.do({ type: "race", foes: 0 });
   assert.equal(it.game.race, null);
   it.do({ type: "hit", life: 3 });
@@ -283,4 +284,17 @@ test("against the ghost: its attacks can win, it is said once, and it can all be
   const last = it.game.ghost.asks.find((ask) => ask.kind === "attack"),
     end = it.do({ type: "answer", id: last.id, by: 99 });
   assert.equal(end.filter((each) => each.what === "over").length, 1);
+});
+
+test("one that just came may be sent, and only sending all of them leaves it behind", () => {
+  const it = racing(),
+    [bear] = field(it, "Bear"),
+    [fence] = field(it, "Fence");
+  assert.deepEqual(Race.able(it.game), [bear], "a defender stays");
+  assert.deepEqual(Race.ready(it.game), []);
+  it.do({ type: "phase", to: "combat" });
+  it.do({ type: "attack", at: { 0: [bear] } });
+  assert.equal(it.game.phase, "second", "the combat is over with the blows");
+  assert.deepEqual(Race.able(it.game), []);
+  assert.ok(fence);
 });

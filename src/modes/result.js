@@ -43,14 +43,6 @@ window.PlayResult = (() => {
     }
     return { before: mine.best, best: mine.best, first: false };
   }
-  const remember = (level) => {
-    const kept = all();
-    (kept[deckKey()] ||= {}).level = level;
-    try {
-      localStorage.setItem(KEPT, JSON.stringify(kept));
-    } catch {}
-  };
-  const lastLevel = () => all()[deckKey()]?.level || null;
 
   // The game told again: the two lives at the end of each turn, and the hardest blows.
   function story() {
@@ -62,7 +54,7 @@ window.PlayResult = (() => {
       from = 0;
     for (let i = 0; i < at; i++) {
       const step = PlayGame.apply(game, records[i]);
-      if (records[i].type === "restart" || records[i].do === "sit") from = i;
+      if (records[i].type === "restart") from = i;
       for (const line of step.told) {
         if (line.what === "combat" && line.life > took.n) Object.assign(took, { n: line.life, turn: game.turn });
         if (line.what === "hit" && line.n > dealt.n) Object.assign(dealt, { n: line.n, turn: game.turn });
@@ -125,7 +117,7 @@ window.PlayResult = (() => {
   function show(out, { again, levels }) {
     close();
     const { turns, took, dealt, game, from } = story(),
-      level = PlayModeSetup.levelOf(game),
+      level = PlayPlan.levelOf(game) || "own",
       turn = Math.max(1, game.turn),
       won = out === "won",
       { before, best, first } = count(level, from, won, turn),
@@ -177,5 +169,5 @@ window.PlayResult = (() => {
     box?.remove();
     box = null;
   }
-  return { show, close, bestOf, remember, lastLevel, isOpen: () => !!box };
+  return { show, close, bestOf, isOpen: () => !!box };
 })();

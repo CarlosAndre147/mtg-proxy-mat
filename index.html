@@ -58,7 +58,8 @@
     <script>
       {
         const root = document.documentElement,
-          play = /[#&]play\b/.test(location.hash),
+          // Its own address has it open (site/generate.cjs).
+          play = root.dataset.page === "play" || /[#&]play\b/.test(location.hash),
           precon = !play && /[#&](precon|archidekt)=/.test(location.hash);
         root.dataset.view =
           precon || play || /^#table\b/.test(location.hash) ? "table" : "home";
@@ -80,6 +81,10 @@
         } catch {}
         root.classList.toggle("has-decks", !!(decks || precon || coming));
         root.classList.toggle("has-import", home || !(decks || precon || coming));
+        // Who has no deck chooses one there, and that place is ready from the first paint.
+        try {
+          root.classList.toggle("no-play-deck", play && !/\bdeck=/.test(location.hash) && !decks && !saved && !localStorage.getItem("proxy-mat-play"));
+        } catch {}
         root.classList.toggle("has-beside", !!(home ? decks : saved));
         root.dataset.beside = (home ? decks : saved) || 0;
       }
@@ -236,7 +241,7 @@
         for (const count of document.querySelectorAll("[data-table-count]"))
           count.textContent = decks || "";
       } catch {}
-      if (document.documentElement.dataset.view === "table")
+      if (document.documentElement.dataset.view === "table" && !document.documentElement.dataset.page)
         for (const link of document.querySelectorAll(".site-nav a"))
           if (link.hasAttribute("data-table"))
             link.setAttribute("aria-current", "page");
@@ -2289,6 +2294,7 @@
     <script src="src/ui/card-detail.js"></script>
     <script src="src/ui/deck-ghost.js"></script>
     <script src="src/ui/deck-sorter.js"></script>
+    <script src="src/ui/precon-face.js"></script>
     <script src="src/ui/session-ui.js"></script>
     <script src="src/offline/keep-pictures.js"></script>
     <script src="src/ui/workspace-ui.js"></script>
@@ -2325,8 +2331,10 @@
       <link rel="stylesheet" href="src/styles/play-cards.css" />
       <link rel="stylesheet" href="src/styles/play-links.css" />
       <link rel="stylesheet" href="src/styles/play-panels.css" />
+      <link rel="stylesheet" href="src/styles/deck-field.css" />
+      <link rel="stylesheet" href="src/styles/play-lobby.css" />
       <!-- Not named like its address: a browser going back would take the focus to it. -->
-      <section id="play-mat" class="play is-opening" tabindex="-1" aria-labelledby="play-title">
+      <section id="play-mat" class="play is-lobby" tabindex="-1" aria-labelledby="play-title">
         <div class="play-ground" aria-hidden="true"></div>
         <div class="play-cloth" aria-hidden="true"></div>
         <div class="play-bar">
@@ -2348,8 +2356,8 @@
             <button id="play-redo" class="icon-button" type="button" disabled data-i18n-aria="play.redo" data-i18n-title="play.redo">
               <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M20 9H10a5.5 5.5 0 0 0 0 11h5M16 4.5 20.5 9 16 13.5" /></svg>
             </button>
-            <button id="play-restart" class="icon-button" type="button" data-i18n-aria="play.restart" data-i18n-title="play.restart">
-              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M19.5 12A7.5 7.5 0 1 1 17 6.4L19.5 9M19.5 4v5h-5" /></svg>
+            <button id="play-restart" type="button" aria-haspopup="dialog" data-i18n-title="play.restart">
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M19.5 12A7.5 7.5 0 1 1 17 6.4L19.5 9M19.5 4v5h-5" /></svg><span data-i18n="play.restart">Restart</span>
             </button>
             <button id="play-more" class="icon-button" type="button" aria-haspopup="dialog" data-i18n-aria="play.more" data-i18n-title="play.more">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
@@ -2409,15 +2417,74 @@
             <button id="play-next" class="primary is-step" type="button">Combat</button>
           </div>
         </div>
-        <button id="play-format" type="button" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg><span></span>
-        </button>
         <div class="play-opening">
-          <button id="play-mode" data-needs="site" type="button" aria-haspopup="dialog"><span data-i18n="play.alone">Alone</span></button>
           <button id="play-mulligan" type="button" data-i18n="play.mulligan">Mulligan</button>
           <button id="play-keep" class="primary" type="button" data-i18n="play.keep">Keep the hand</button>
         </div>
         <div class="play-stage"></div>
+        <!-- The table before a game (src/play/lobby.js): the mats to choose from, the deck and the
+             ghost. It is here from the first paint, and the rest of the table waits under it. -->
+        <div class="play-lobby">
+          <div class="pl-table">
+            <div class="pl-deck">
+              <div class="pl-cards" aria-hidden="true"><i></i></div>
+              <div class="pl-sheet paper">
+                <!-- With no deck to play, the place of its name has the ways to bring one. -->
+                <div class="pl-none">
+                  <h2 class="pl-title" role="heading" aria-level="1" data-site="play.heading">Play with your deck</h2>
+                  <p data-site="play.text">Play alone, against a horde of Zombies, or in a race to win in as few turns as you can.</p>
+                  <form class="pl-ask deck-field" novalidate>
+                    <textarea rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-aria="imp.fieldLabel" data-i18n-placeholder="imp.placeholder"></textarea>
+                    <p class="play-error" role="alert" hidden></p>
+                    <p class="play-read" role="status"></p>
+                    <div class="play-mox" hidden><p data-i18n="imp.moxText"></p><a target="_blank" rel="noopener" data-i18n="imp.moxOpen"></a></div>
+                    <button type="button" class="play-count" hidden data-i18n="imp.asCards"></button>
+                    <section class="play-found imp-results" hidden></section>
+                    <button class="action" data-needs="net" data-i18n="lobby.use">Use this deck</button>
+                  </form>
+                </div>
+                <button class="pl-change" type="button" disabled aria-haspopup="dialog" data-i18n-aria="lobby.deck"><b class="pl-deck-name"></b><svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg></button>
+                <button class="pl-format" type="button" disabled aria-haspopup="dialog"><span><b></b><small></small></span><svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg></button>
+              </div>
+            </div>
+            <div class="pl-mats" role="radiogroup" data-i18n-aria="modes.against">
+            <div class="pl-mat" data-kind="alone">
+              <label class="pl-pick"><input id="play-against-alone" type="radio" name="play-against" value="alone" /></label>
+              <div class="pl-slip paper">
+                <div class="pl-head">
+                  <label class="pl-name" for="play-against-alone"><b data-i18n="play.alone">Alone</b></label>
+                  <label class="pl-ring" for="play-against-alone"><i></i></label>
+                </div>
+                <div class="pl-set"></div>
+              </div>
+            </div>
+            <div class="pl-mat" data-kind="horde">
+              <label class="pl-pick"><input id="play-against-horde" type="radio" name="play-against" value="horde" /></label>
+              <div class="pl-slip paper">
+                <div class="pl-head">
+                  <label class="pl-name" for="play-against-horde"><b data-i18n="modes.horde">Zombie horde</b></label>
+                  <label class="pl-ring" for="play-against-horde"><i></i></label>
+                </div>
+                <div class="pl-set"></div>
+              </div>
+            </div>
+            <div class="pl-mat" data-kind="race">
+              <label class="pl-pick"><input id="play-against-race" type="radio" name="play-against" value="race" /></label>
+              <div class="pl-slip paper">
+                <div class="pl-head">
+                  <label class="pl-name" for="play-against-race"><b data-i18n="modes.race">Race</b></label>
+                  <label class="pl-ring" for="play-against-race"><i></i></label>
+                </div>
+                <div class="pl-set"></div>
+              </div>
+            </div>
+            </div>
+            <div class="pl-go">
+              <button id="play-start" class="primary" type="button" disabled data-i18n="lobby.start">Start</button>
+              <button id="play-resume" type="button" hidden></button>
+            </div>
+          </div>
+        </div>
         <div class="play-group" role="group" hidden data-i18n-aria="play.several">
           <button class="icon-button" type="button" data-group="clear" data-i18n-aria="dlg.close">
             <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -2432,8 +2499,10 @@
       </section>
       <script data-inline src="src/ui/play-sketch.js"></script>
       <script src="src/i18n/play-i18n.js"></script>
+      <script src="src/i18n/modes-i18n.js"></script>
       <script src="src/play/random.js"></script>
       <script src="src/play/formats.js"></script>
+      <script src="src/play/plan.js"></script>
       <script src="src/play/keywords.js"></script>
       <script src="src/play/abilities.js"></script>
       <script src="src/play/cards.js"></script>
@@ -2451,6 +2520,7 @@
       <script src="src/play/links.js"></script>
       <script src="src/play/moves.js"></script>
       <script src="src/play/menus.js"></script>
+      <script src="src/play/hint.js"></script>
       <script src="src/play/luck.js"></script>
       <script src="src/play/log.js"></script>
       <script src="src/play/mat.js"></script>
@@ -2460,25 +2530,50 @@
       <script src="src/play/piles.js"></script>
       <script src="src/play/swap.js"></script>
       <script src="src/play/opening.js"></script>
+      <script src="src/modes/ghost-setup.js"></script>
+      <script src="src/core/deck-field.js"></script>
+      <script src="src/play/lobby.js"></script>
       <script src="src/play/pointer.js"></script>
       <script src="src/play/keys.js"></script>
       <script src="src/play/play-ui.js"></script>
     </template>
-    <!-- Somebody on the other side of the table: only when it is chosen. -->
-    <template data-later="play-horde">
+    <!-- Somebody on the other side of the table: what the ways of playing share, and one
+         template for each of them. -->
+    <template data-later="play-modes">
       <link rel="stylesheet" href="src/styles/play-modes.css" />
-      <script src="src/i18n/modes-i18n.js"></script>
+      <script src="src/modes/film.js"></script>
+      <script src="src/modes/scene.js"></script>
+      <script src="src/modes/fight.js"></script>
+    </template>
+    <template data-later="play-race">
+      <link rel="stylesheet" href="src/styles/play-race.css" />
+      <script src="src/i18n/race-i18n.js"></script>
+      <script src="src/play/race.js"></script>
+      <script src="src/play/race-store.js"></script>
+      <script src="src/modes/race-stage.js"></script>
+      <script src="src/modes/race-result.js"></script>
+      <script src="src/modes/race-ui.js"></script>
+    </template>
+    <template data-later="play-horde">
+      <script src="src/i18n/horde-i18n.js"></script>
       <script src="src/play/combat.js"></script>
       <script src="src/play/horde-cards.js"></script>
       <script src="src/play/horde.js"></script>
-      <script src="src/modes/film.js"></script>
-      <script src="src/modes/scene.js"></script>
       <script src="src/modes/stage.js"></script>
-      <script src="src/modes/fight.js"></script>
       <script src="src/modes/result.js"></script>
+      <script src="src/modes/horde-setup.js"></script>
       <script src="src/modes/theirs.js"></script>
       <script src="src/modes/horde-ui.js"></script>
-      <script src="src/modes/setup.js"></script>
+    </template>
+    <!-- The opponent nobody sees, with any of the ways to play. -->
+    <template data-later="play-ghost">
+      <link rel="stylesheet" href="src/styles/play-ghost.css" />
+      <script src="src/i18n/ghost-i18n.js"></script>
+      <script src="src/play/ghost-odds.js"></script>
+      <script src="src/play/ghost-cards.js"></script>
+      <script src="src/play/ghost.js"></script>
+      <script src="src/modes/ghost-place.js"></script>
+      <script src="src/modes/ghost-ui.js"></script>
     </template>
     <script>
       if (/^#play\b/.test(location.hash))

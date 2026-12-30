@@ -16,6 +16,7 @@ const {
   } = require("./helpers/play-modes.cjs"),
   Odds = require("../src/play/ghost-odds.js"),
   Pool = require("../src/play/ghost-cards.js"),
+  Place = require("../src/modes/ghost-place.js"),
   Random = require("../src/play/random.js");
 
 const lands = (qty) => entry("Forest", "Basic Land — Forest", {}, { qty });
@@ -456,4 +457,48 @@ test("its luck does not follow that of the deck", () => {
     assert.notEqual(luck, it.game.ghost.luck);
     [, luck] = Random.next(luck);
   }
+});
+
+test("a card touched in a question goes out and comes back, or takes the place of another", () => {
+  const it = playing();
+  const [a, b, c, wall, land] = field(it, "Bear", "Bear", "Bear", "Wall", "Forest");
+  const sweep = { kind: "wipe", card: "Wrath of God", ids: [a, b], safe: { [wall]: "indestructible" } };
+  assert.deepEqual(Ghost.choices(it.game, sweep).sort(), [a, b, wall].sort(), "what it left alone can be put in");
+  assert.deepEqual(Ghost.touched(sweep, [a, b], a), [b]);
+  assert.deepEqual(Ghost.touched(sweep, [b], a), [b, a]);
+  const edict = { kind: "spot", card: "Diabolic Edict", ids: [a], among: "battlefield" },
+    may = Ghost.choices(it.game, edict);
+  assert.ok([a, b, c, wall].every((id) => may.includes(id)) && !may.includes(land), "any creature, and no land");
+  assert.deepEqual(Ghost.touched(edict, [a], c), [c], "one is given up all the same");
+  assert.deepEqual(Ghost.touched(edict, [c], c), [c]);
+});
+
+test("the answer lies off its target, inside the table", () => {
+  const area = { x: 0, y: 0, w: 380, h: 420 };
+  for (const near of [
+    { x: 10, y: 10, w: 90, h: 126 },
+    { x: 145, y: 147, w: 90, h: 126 },
+    { x: 280, y: 280, w: 90, h: 126 },
+  ]) {
+    const box = { ...Place.find({ area, w: 104, h: 145, near, targets: [near] }), w: 104, h: 145 };
+    assert.equal(Place.shared(box, near), 0);
+    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.w <= area.w && box.y + box.h <= area.h);
+  }
+  // With no room at all it is still on the table.
+  const small = Place.find({ area: { x: 5, y: 5, w: 60, h: 60 }, w: 104, h: 145, near: { x: 0, y: 0, w: 60, h: 60 } });
+  assert.deepEqual(small, { x: 5, y: 5 });
+});
+
+test("the number of an attack goes near the life, and over no card", () => {
+  const area = { x: 6, y: 6, w: 378, h: 600 },
+    want = { x: 40, y: 52 },
+    size = { w: 150, h: 44 },
+    row = [0, 1, 2, 3].map((i) => ({ x: 20 + i * 88, y: 60, w: 74, h: 103 })),
+    free = Place.aside({ area, want, ...size });
+  assert.deepEqual([free.x, free.y, free.clear], [40, 52, true], "where it is wanted, with nothing there");
+  const at = Place.aside({ area, want, ...size, others: row });
+  assert.ok(at.clear && row.every((box) => !Place.shared(box, { ...at, ...size })));
+  assert.ok(at.y < 200, "and no farther than it has to be");
+  const full = Place.aside({ area: { x: 0, y: 0, w: 100, h: 60 }, want, ...size, others: [{ x: 0, y: 0, w: 100, h: 60 }] });
+  assert.deepEqual([full.x, full.y, full.clear], [0, 16, false], "there is always one");
 });

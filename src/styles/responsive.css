@@ -699,6 +699,18 @@
     display: block;
   }
 }
+/* A tablet held upright: only English and Portuguese have tabs that fit beside the name. */
+@media (min-width: 761px) and (max-width: 900px) {
+  :root:not(:lang(en), :lang(pt)) .app-brand .brand-name {
+    display: none;
+  }
+  :root:not(:lang(en), :lang(pt)) .app-brand .brand-mark {
+    display: block;
+  }
+  .site-nav:lang(ja) {
+    gap: 8px;
+  }
+}
 /* A finger, whatever the size of the screen. Sixteen pixels in the fields, or
  * the iPhone and the iPad zoom the page when one gets focus. */
 @media (pointer: coarse) {

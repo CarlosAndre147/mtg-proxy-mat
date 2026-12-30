@@ -40,7 +40,7 @@ function loadScriptOnce(url) {
     );
   return loadedScripts.get(url);
 }
-const loadPdfLibrary = () => loadScriptOnce("vendor/jspdf.umd.min.js");
+const loadPdfLibrary = () => loadScriptOnce("/vendor/jspdf.umd.min.js");
 
 // Rotate a landscape face (split card) back to portrait for printing.
 async function rotateToPortrait(dataUrl) {

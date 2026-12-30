@@ -101,12 +101,12 @@ window.Loads = (() => {
   }
   function toPlay(ask, mode, news = {}) {
     const id = nameToPlay(ask),
-      play = mode || "solo";
+      play = mode || true; // with nothing said of who to play against
     if (loads.has(id)) return change(id, { state: "going", error: null, ...news, play });
     return add({ id, kind: "deck", ask, ...news, play });
   }
   // Where it is played. On the page of the table, the game with this deck.
-  const addressOf = ({ id, play }) => `#play${play && play !== "solo" ? "=" + play : ""}&deck=${id}`;
+  const addressOf = ({ id, play }) => `#play${typeof play === "string" ? "=" + play : ""}&deck=${id}`;
   // A game has the whole deck, whatever is left out of the paper.
   const forGame = (options) => ({ ...options, name: "", lands: "all", tokens: false, sideboard: true, maybeboard: false });
 

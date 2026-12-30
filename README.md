@@ -1,6 +1,6 @@
-# Proxy Mat: print MTG proxies at real card size
+# Proxy Mat: print MTG proxies and play the deck in the browser
 
-**Paste a Magic: The Gathering deck and get a PDF of playtest cards at 63 × 88 mm, ready to print and cut.** It is free, has no ads and works without an account.
+**Paste a Magic: The Gathering deck and get a PDF of playtest cards at 63 × 88 mm, ready to print and cut.** You can also play that deck right there, alone, against a horde of Zombies or in a race. It is free, has no ads and works without an account.
 
 **[Open the site](https://proxy-mat.carlosandrealmeida.dev/)** or read the guide on [how to print proxies at home](https://proxy-mat.carlosandrealmeida.dev/guide).
 
@@ -32,9 +32,25 @@
 - Offers cards in 11 languages. If a card was never printed in the one you chose, its text is translated over the English image.
 - Keeps the history of a deck, so you can see what went in and out, take back a single change or return to an earlier version.
 - Searches the [community decks](https://proxy-mat.carlosandrealmeida.dev/decks) of Archidekt by commander, colors, format, theme or bracket, and opens one on the table.
-- Has [178 Commander precons](https://proxy-mat.carlosandrealmeida.dev/precons), each with what it does, how it plays and the full list.
+- Has [178 Commander precons](https://proxy-mat.carlosandrealmeida.dev/precons), each with what it does, how it plays and the full list. The decks of other formats are there too, and the search by name shows the main card and the colors of each one.
+- Shows a deck as a grid, in piles, by name or with the rules of each card, grouped and sorted the way you want.
+- Opens without a connection once you have been there, with the decks and pictures the browser kept.
 
 Decks are saved in your browser. Signing in with Google is optional and keeps them in sync between devices.
+
+## Play the deck
+
+The [Play](https://proxy-mat.carlosandrealmeida.dev/play) tab takes a deck link, a list or a precon and puts it on a playmat. You choose who is on the other side before any card is dealt:
+
+- [Alone](https://proxy-mat.carlosandrealmeida.dev/play/solo-playtest), to see how the deck draws and what it does turn by turn.
+- Against a [horde of Zombies](https://proxy-mat.carlosandrealmeida.dev/play/horde-mode) that plays itself and attacks every turn, a different one in each game.
+- In a race, to find out how many turns the deck takes to beat opponents who only take damage.
+
+Any of them can have a ghost, an opponent you do not see who now and then counters a spell, removes a creature or clears the table. It shows what it is about to do, and you may refuse.
+
+<img src="img/play/horde-en-wide.webp" width="640" alt="A game against the horde: a row of Zombies attacks and two creatures block, each tied to its attacker by a line">
+
+There is no referee. The table untaps, draws, counts the damage and does what a card leaves no doubt about, and the menu of each card does the rest by hand. A game stays in the browser, so you can close the page and go on later.
 
 ## Custom cards
 
@@ -63,7 +79,7 @@ This project started from [MtG Proxy Printer](https://github.com/BastienPasdelou
 
 Card data and images come from [Scryfall](https://scryfall.com), and precon lists from [MTGJSON](https://mtgjson.com).
 
-The fonts are Overpass on the site, and [Alegreya](https://github.com/huertatipografica/Alegreya) and [STIX Two Text](https://github.com/stipub/stixfonts) on the cards. The editions with letters of their own use the closest free ones: [Cabin](https://github.com/impallari/Cabin), [Comic Relief](https://github.com/loudifier/Comic-Relief), [Luckiest Guy](https://fonts.google.com/specimen/Luckiest+Guy), [Share Tech Mono](https://fonts.google.com/specimen/Share+Tech+Mono), [Barlow Semi Condensed](https://github.com/jpt/barlow), [Smooch Sans](https://github.com/googlefonts/smooch-sans), [Bebas Neue](https://github.com/dharmatype/Bebas-Neue) and [Sancreek](https://github.com/googlefonts/sancreek). They are under the SIL Open Font License, except Luckiest Guy, which is under the Apache License, and the license texts are in `fonts/`.
+The fonts are Overpass on the site, and [Alegreya](https://github.com/huertatipografica/Alegreya) and [STIX Two Text](https://github.com/stipub/stixfonts) on the cards. The editions with letters of their own use the closest free ones: [Cabin](https://github.com/impallari/Cabin), [Comic Relief](https://github.com/loudifier/Comic-Relief), [Luckiest Guy](https://fonts.google.com/specimen/Luckiest+Guy), [Share Tech Mono](https://fonts.google.com/specimen/Share+Tech+Mono), [Barlow Semi Condensed](https://github.com/jpt/barlow), [Smooch Sans](https://github.com/googlefonts/smooch-sans), [Bebas Neue](https://github.com/dharmatype/Bebas-Neue) and [Sancreek](https://github.com/googlefonts/sancreek). The name of the site is drawn with Barlow. They are under the SIL Open Font License, except Luckiest Guy, which is under the Apache License, and the license texts are in `fonts/`.
 
 The signs of abilities and counters in the game come from the [Mana](https://github.com/andrewgioia/mana) font by Andrew Gioia. The symbols belong to Wizards of the Coast.
 

@@ -8,7 +8,7 @@ const fs = require("node:fs"),
   path = require("node:path");
 const { createHash } = require("node:crypto");
 
-const PAGES = ["/", "/guide", "/a4-or-a3", "/custom-cards", "/play/horde-mode", "/play/solo-playtest", "/about", "/privacy", "/precons", "/precons/deck", "/decks", "/offline"];
+const PAGES = ["/", "/guide", "/a4-or-a3", "/custom-cards", "/play", "/play/horde-mode", "/play/solo-playtest", "/about", "/privacy", "/precons", "/precons/deck", "/decks", "/offline"];
 
 // Too heavy, or too rarely needed, to come along: the worker keeps these when they are used.
 const WHEN_USED = /^(?:covers|data|img\/molds|img\/custom-cards|img\/play|img\/rule-30cm)\b/;

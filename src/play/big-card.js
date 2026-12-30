@@ -13,14 +13,16 @@ window.PlayBig = (() => {
     const game = PlayUI.game,
       card = game.cards[id];
     if (!card || (PlayTable.zoneOf(id) === "library" && !game.seats[0].topOpen)) return;
+    read(id, PlayGame.defOf(game, card), card.side, PlayTable.item(id)?.place);
+  }
+  // Any card, of the game or not. `at` is where it is, and it is shown away from there.
+  function read(key, def, side = 0, at = null) {
     if (!box) make();
-    if (shown === id) return;
-    shown = id;
-    PlayImages.fill(box.firstChild, PlayGame.defOf(game, card), card.side, true);
+    if (shown === key) return;
+    shown = key;
+    PlayImages.fill(box.firstChild, def, side, true);
     box.setAttribute("role", "img");
-    box.setAttribute("aria-label", PlayWords.nameOf(game, id));
-    // Away from the card it shows.
-    const at = PlayTable.item(id)?.place;
+    box.setAttribute("aria-label", def.faces[side].name);
     box.classList.toggle("is-right", !!at && at.x < innerWidth / 2);
   }
   function close() {
@@ -32,5 +34,5 @@ window.PlayBig = (() => {
   }
   const layer = { close: () => void close(), isOpen: () => !!box };
   // While it is open, it shows whatever the mouse passes over.
-  return { show, close, isOpen: () => !!box, follow: (id) => box && id && show(id) };
+  return { show, read, close, isOpen: () => !!box, follow: (id) => box && id && show(id) };
 })();

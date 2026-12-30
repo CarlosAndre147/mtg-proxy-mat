@@ -19,13 +19,13 @@
 // `tag` is the BCP-47 code put on <html lang>.
 const UI_LANGS = [
   { code: "en", name: "English", tag: "en" },
-  { code: "es", name: "Español", tag: "es", file: "src/i18n/locales/es.js" },
-  { code: "de", name: "Deutsch", tag: "de", file: "src/i18n/locales/de.js" },
-  { code: "ja", name: "日本語", tag: "ja", file: "src/i18n/locales/ja.js" },
-  { code: "fr", name: "Français", tag: "fr", file: "src/i18n/locales/fr.js" },
+  { code: "es", name: "Español", tag: "es", file: "/src/i18n/locales/es.js" },
+  { code: "de", name: "Deutsch", tag: "de", file: "/src/i18n/locales/de.js" },
+  { code: "ja", name: "日本語", tag: "ja", file: "/src/i18n/locales/ja.js" },
+  { code: "fr", name: "Français", tag: "fr", file: "/src/i18n/locales/fr.js" },
   { code: "pt", name: "Português", tag: "pt-BR" },
-  { code: "ru", name: "Русский", tag: "ru", file: "src/i18n/locales/ru.js" },
-  { code: "it", name: "Italiano", tag: "it", file: "src/i18n/locales/it.js" },
+  { code: "ru", name: "Русский", tag: "ru", file: "/src/i18n/locales/ru.js" },
+  { code: "it", name: "Italiano", tag: "it", file: "/src/i18n/locales/it.js" },
 ];
 
 // Link markup injected into strings that mention Scryfall ({scryfall}).

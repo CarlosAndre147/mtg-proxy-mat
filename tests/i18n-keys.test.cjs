@@ -21,7 +21,7 @@ function strings() {
   const tables = scripts.filter((name) => /-i18n\.js$/.test(name)),
     // The words of the game, and of the ways to play it, come later than the page and join
     // what is already there.
-    late = ["src/i18n/play-i18n.js", "src/i18n/modes-i18n.js"];
+    late = ["play", "modes", "horde", "race", "ghost"].map((name) => `src/i18n/${name}-i18n.js`);
   for (const file of tables.filter((name) => !late.includes(name)))
     vm.runInContext(read(file), context);
   for (const { file } of context.UI_LANGS)

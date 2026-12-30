@@ -26,7 +26,7 @@ There is one player per game. Two people can share a screen, but there are no on
 
 On Easy the giants and the strongest cards stay out. On the first three levels the horde turns over a single card at the start and more as the game goes on. “For a group” is the horde as it was invented, 100 cards with nothing holding it back, and it is very hard to beat alone.
 
-You can change the level on your first hand, before you keep it. The site remembers the earliest turn each deck won on each level.
+You choose the level before the game starts, on the same screen as the format. The site remembers the earliest turn each deck won on each level.
 
 ## Which deck to bring
 

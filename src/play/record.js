@@ -92,7 +92,9 @@
     it.goTo(at);
     return it;
   }
-  const start = (deck, options) => record(Game.start(deck, options));
+  // `then` has what is done to the first game before anybody sees it, which is not undone.
+  const start = (deck, options, then = []) =>
+    record(then.reduce((game, action) => Game.apply(game, action).game, Game.start(deck, options)));
   // Returns null for something that is not a game.
   function open(saved) {
     try {

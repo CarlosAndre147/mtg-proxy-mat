@@ -13,6 +13,16 @@ window.PlayDoor = (() => {
     doors = [];
   let opening = false;
 
+  /* Where the game is: at #play in the page of the table, or at an address of its own, /play,
+   * which is the same page with nothing but the game (site/generate.cjs). From there, going
+   * to the table is going to another page. */
+  const { page, home: start } = document.documentElement.dataset,
+    isPage = page === "play",
+    isAsked = () => isPage || /^#play\b/.test(location.hash),
+    home = () => (isPage ? start : location.pathname),
+    // With a deck of the table, or of the ones that were only played.
+    addressOf = (id) => location.pathname + location.search + (isPage ? (id ? "#deck=" + id : "") : "#play" + (id ? "&deck=" + id : ""));
+
   function bring(name) {
     // Opened by its address the game came with the page, and a second one would run over it.
     if (isHere(name)) return Promise.resolve();
@@ -72,60 +82,38 @@ window.PlayDoor = (() => {
   }
   document.addEventListener("connectionchange", tellNeeds);
 
-  // Against the horde, at the level of the last time. A game against it that was left there
-  // goes on, and one already going without it starts over, which Undo takes back.
-  async function sit() {
-    await bring("play-horde");
-    if (!PlayUI.isOpen() || PlayUI.game.horde) return;
-    if (PlayUI.game.step !== "opening") PlayUI.restart();
-    await PlayModeSetup.choose(PlayResult.lastLevel() || "normal");
-  }
-  // It is also what a button does, and then what comes says nothing of a way of playing.
-  async function open({ mode } = {}) {
+  // The table before a game. A button says nothing of who to play against.
+  async function open() {
     if (opening) return;
     opening = true;
     try {
       if (!window.PlayUI) await bring("play");
       hideStatus();
       await PlayUI.enter();
-      if (mode === "horde") await sit();
     } catch (error) {
       console.error("Play:", error);
-      setStatus(t("main.playFailed"), null, true, () => open({ mode }));
+      setStatus(t("main.playFailed"), null, true, open);
     } finally {
       opening = false;
     }
   }
   const buttons = document.querySelectorAll("[data-play-open]");
   for (const button of buttons) {
-    button.addEventListener("click", open);
+    button.addEventListener("click", () => open());
     // Who points at the button is about to press it.
     for (const type of ["pointerenter", "pointerdown", "focus"])
       button.addEventListener(type, () => window.PlayUI || bring("play").catch(() => {}), { once: true });
   }
   opens("play", buttons);
 
-  /* ---- From a page that asks for the game ---- */
-
-  // The address says how to play and with what: #play=horde&deck=ID, or the open deck of the
-  // table without one. The deck itself is looked for by the game (play-ui.js).
-  function sitByAddress() {
-    if (!/^#play=horde\b/.test(location.hash)) return;
-    if (!window.PlayUI?.isOpen() || PlayUI.isBusy()) return void setTimeout(sitByAddress, 50);
-    history.replaceState(history.state, "", location.pathname + location.search + location.hash.replace(/^#play=\w+/, "#play"));
-    sit().catch((error) => {
-      console.error("Play:", error);
-      PlayNote.show(t("main.playFailed"));
-    });
-  }
-  sitByAddress();
-  // The address may also come later, from a link on this same page.
+  // The address says it too, with the deck and who to play against: #play=horde&deck=ID, or the
+  // open deck of the table without one. The game reads it (play-ui.js) once it is here.
   addEventListener("hashchange", () => {
-    if (!/^#play\b/.test(location.hash)) return;
-    bring("play").then(sitByAddress, (error) => {
+    if (!isAsked()) return;
+    bring("play").catch((error) => {
       console.error("Play:", error);
       setStatus(t("main.playFailed"));
     });
   });
-  return { open, bring, opens };
+  return { open, bring, opens, isPage, isAsked, home, addressOf };
 })();

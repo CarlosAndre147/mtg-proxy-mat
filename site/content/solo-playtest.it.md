@@ -6,7 +6,7 @@ Incolla il tuo mazzo, pesca sette carte e gioca senza nessuno di fronte. I gioca
 
 Le tue carte stanno su un tappetino, con il grimorio, il cimitero, l'esilio e la zona di comando al loro posto. Le trascini o le tocchi, con il mouse o con il dito. Passando il turno si STAPpano i permanenti e si pesca una carta.
 
-Il sito riconosce il formato dalla lista. Un mazzo Commander parte da 40 punti vita con il primo mulligan gratis, uno da 60 carte parte da 20. Davanti alla mano iniziale puoi scegliere anche Brawl, Oathbreaker, Pauper Commander o Limited.
+Il sito riconosce il formato dalla lista. Un mazzo Commander parte da 40 punti vita con il primo mulligan gratis, uno da 60 carte parte da 20. Prima di iniziare puoi scegliere anche Brawl, Oathbreaker, Pauper Commander o Limited.
 
 Le pedine che crea il tuo mazzo sono già pronte. Hai anche segnalini, dadi, una moneta e la tassa del comandante, e puoi far entrare carte dalla sideboard.
 
@@ -16,9 +16,11 @@ Gioca i primi cinque o sei turni e ricomincia, più volte di fila. Vedi presto q
 
 Non ti dice come regge il mazzo quando qualcuno attacca. Per quello c'è l'[orda di zombie](/it/play/horde-mode), che attacca ogni turno e gioca da sola.
 
+Per sapere se è veloce, scegli la corsa e guarda in quanti turni il mazzo batte fino a tre avversari che subiscono soltanto danni. In ogni modalità puoi giocare anche con un fantasma, che ogni tanto neutralizza una magia, rimuove una creatura o ripulisce il tavolo, sempre con carte di Magic che esistono davvero.
+
 ## Che cosa resta a te
 
-Non c'è un arbitro. Decidi tu che cosa puoi pagare e quando succede ogni abilità, come faresti con le carte di carta. Non ci sono nemmeno un avversario o partite online.
+Non c'è un arbitro. Decidi tu che cosa puoi pagare e quando succede ogni abilità, come faresti con le carte di carta. Non ci sono nemmeno partite online.
 
 Sbagliare non costa niente, perché ogni azione si può annullare, fino a tornare alla prima mano.
 

@@ -54,7 +54,7 @@ function archidektDeck(data) {
 
 // Direct entries keep the section and the exact printing of each card of the box.
 async function loadPrecon(fileName) {
-  const response = await fetch(`data/precons/${encodeURIComponent(fileName)}.json`);
+  const response = await fetch(`/data/precons/${encodeURIComponent(fileName)}.json`);
   if (response.status === 404) throw sourceError("not_found", "src.notFound");
   if (!response.ok) throw Error(t("session.catalogFail"));
   const precon = await response.json();

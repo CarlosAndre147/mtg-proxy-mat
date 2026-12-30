@@ -22,7 +22,9 @@ window.BackStep = (() => {
       history.go(layers.length - at);
       return;
     }
-    for (let n = at; n < layers.length;) history.pushState({ layer: ++n }, "");
+    // A step inside a game still says so (play/play-ui.js).
+    const { game } = history.state || {};
+    for (let n = at; n < layers.length;) history.pushState({ layer: ++n, ...(game && { game }) }, "");
   }
   function arrived() {
     clearTimeout(late);

@@ -34,6 +34,7 @@ function page({ kept = [], up = true, isHere = false } = {}) {
     t: (key) => key,
     console: { error() {} },
     document: {
+      documentElement: { dataset: {} },
       addEventListener: (type, then) => (listeners[type] = then),
       querySelector: (selector) => ({ content: partOf(/"([\w-]+)"/.exec(selector)[1]) }),
       querySelectorAll: () => [door],
@@ -83,7 +84,7 @@ test("what failed says which server it waits for, and is tried again when that i
   const network = fs.readFileSync(path.join(root, "src/app/network.js"), "utf8"),
     html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.match(network, /"main\.playFailed": "site"/);
-  for (const [tag] of html.matchAll(/<button[^>]*(?:data-play-open|id="play-mode")[^>]*>/g))
+  for (const [tag] of html.matchAll(/<button[^>]*data-play-open[^>]*>/g))
     assert.match(tag, /data-needs="site"/, tag);
 });
 

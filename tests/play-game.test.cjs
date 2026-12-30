@@ -198,6 +198,19 @@ test("the same seed deals the same game", () => {
   assert.notEqual(hands[0], hands[2]);
 });
 
+test("a game knows its seed, and starting again with it deals the same opening", () => {
+  const it = play(deckOf(), {}, 3),
+    hand = zone(it, "hand").join(),
+    { seed } = it.game;
+  it.do({ type: "mulligan" });
+  assert.equal(it.game.seed, seed, "a mulligan is of the same game");
+  it.do({ type: "restart" });
+  assert.notEqual(it.game.seed, seed);
+  assert.notEqual(zone(it, "hand").join(), hand);
+  it.do({ type: "restart", seed });
+  assert.deepEqual([it.game.seed, zone(it, "hand").join()], [seed, hand]);
+});
+
 test("a shuffle puts every card anywhere", () => {
   let luck = 1,
     mixed;

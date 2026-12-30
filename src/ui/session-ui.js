@@ -1592,7 +1592,7 @@ window.SessionUI = (() => {
   };
   async function getCatalog() {
     if (!catalogPromise)
-      catalogPromise = fetchCatalog("data/precons-index.json")
+      catalogPromise = fetchCatalog("/data/precons-index.json")
         .then((data) => {
           catalog = data;
           return data;
@@ -1610,7 +1610,7 @@ window.SessionUI = (() => {
       referenceLoads.set(
         entry,
         fetchCatalog(
-          `data/precons/${encodeURIComponent(entry.fileName)}.json`,
+          `/data/precons/${encodeURIComponent(entry.fileName)}.json`,
         )
           .then((deck) => Object.assign(entry, deck))
           .finally(() => referenceLoads.delete(entry)),
@@ -1632,7 +1632,7 @@ window.SessionUI = (() => {
   let signaturePromise;
   async function getSignatures() {
     if (!signaturePromise)
-      signaturePromise = fetchCatalog("data/precons-signatures.json")
+      signaturePromise = fetchCatalog("/data/precons-signatures.json")
         .then(PreconIndex.decode)
         .catch((error) => {
           signaturePromise = null;
@@ -1647,24 +1647,10 @@ window.SessionUI = (() => {
       .toLowerCase()
       .trim()
       .replace(/\s+/g, " ");
-  // The card, the colors, the set and the mode of each precon. Without them the search goes on by name.
-  let faces = null;
-  const getFaces = () =>
-    (faces ||= fetchCatalog("data/precons-faces.json").then(
-      ({ sets, modes, faces }) =>
-        (fileName) => {
-          const [cover, by, colors, set, mode] = faces[fileName] || [];
-          return cover ? { cover, by, colors, set: sets[set], mode: (modes[uiLang] || modes.en)[mode] } : {};
-        },
-      () => {
-        faces = null;
-        return () => ({});
-      },
-    ));
   async function searchPrecons(query) {
     const normalized = preconQuery(query);
     if (normalized.length < 2) return [];
-    const [data, faceOf] = await Promise.all([getCatalog(), getFaces()]);
+    const [data, faceOf] = await Promise.all([getCatalog(), PreconFace.all()]);
     return data.decks
       .filter((deck) =>
         preconQuery(`${deck.name} ${deck.code}`).includes(normalized),
@@ -1676,7 +1662,7 @@ window.SessionUI = (() => {
         code: deck.code,
         type: deck.type,
         count: deck.count,
-        ...faceOf(deck.fileName),
+        ...faceOf(deck.fileName, uiLang),
       }));
   }
   async function identify(deck, automatic = false) {
@@ -2153,12 +2139,24 @@ window.SessionUI = (() => {
   }
   // A stored record in the place of the deck that held an older state of it,
   // or at the end of the session.
-  function placeRecord(rowId, stored, open) {
-    const at = open ? decks.indexOf(open) : -1;
-    if (at >= 0) decks.splice(at, 1);
+  function readRecord(stored) {
     C.slimScryfallDeep(stored.deck);
     const deck = initializePrint(stored.deck, stored.settings || options());
     window.CardImageRuntime?.normalizeDeck(deck);
+    return deck;
+  }
+  // One of the library to be played: it stays there, and nothing goes to the table.
+  async function savedDeck(rowId) {
+    const stored = rowId && (await S.get("decks", rowId).catch(() => null));
+    if (!stored?.deck) return null;
+    const deck = Object.assign(readRecord(stored), { id: rowId, libraryId: rowId, title: stored.title || stored.deck.title });
+    await CustomArtDecks.settle([deck]);
+    return deck;
+  }
+  function placeRecord(rowId, stored, open) {
+    const at = open ? decks.indexOf(open) : -1;
+    if (at >= 0) decks.splice(at, 1);
+    const deck = readRecord(stored);
     deck.id = at >= 0 ? open.id : id();
     deck.libraryId = rowId;
     delete deck.libraryTitle;
@@ -3170,6 +3168,9 @@ window.SessionUI = (() => {
     bring,
     // Whether the deck that just arrived leaves the person on the start page.
     isQuiet: () => quiet,
+    savedDeck,
+    // What the library says of its decks, from the last one that changed.
+    saved: () => S.list("decks").then((rows) => rows.sort((a, b) => b.updated - a.updated), () => []),
     openSavedDeck: (rowId) => busy || openSavedDeck(rowId).catch(reportError),
     createCustomDeck,
     hasMissingSelected: () => {

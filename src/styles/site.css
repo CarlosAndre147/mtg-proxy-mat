@@ -71,6 +71,9 @@ html {
   }
 }
 @media (max-width: 960px) {
+  .site-nav {
+    gap: 13px;
+  }
   .app-actions button.account-enter {
     justify-content: center;
     width: 40px;

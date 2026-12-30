@@ -123,7 +123,7 @@
   .play-menu .play-menu-rows button kbd {
     display: none;
   }
-  .play .play-menu :is(.play-menu-rows button, .menu-row, .play-steps) {
+  .play .play-menu :is(.play-menu-rows button, .menu-row) {
     min-height: 44px;
   }
   .play .play-tally {
@@ -223,7 +223,9 @@
   grid-template-columns: repeat(4, 1fr);
   padding: 0 4px;
 }
-.play-life-row button {
+.play .play-life-row button {
+  justify-content: center;
+  min-height: 44px;
   text-align: center;
 }
 .play-tokens {

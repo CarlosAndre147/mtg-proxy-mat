@@ -9,8 +9,8 @@
  * send(id, key), back(id), ties() }. A thread ties each creature to what it was sent at
  * (play/links.js) when there is more than one thing to go at, and goes to `aim`, a box, when
  * that is only a part of what takes the creature. A fight may say by itself who is tied to whom,
- * as [{ id, to }] with the place of the other one. `idle` is the same for when none is open: a
- * drag may start one. */
+ * as [{ id, to }] with the place of the other one. `starts` has, for each way of
+ * playing, a function that gives the same for when none is open: a drag may start one. */
 window.PlayFight = (() => {
   const T = PlayTable,
     F = PlayFilm,
@@ -24,7 +24,8 @@ window.PlayFight = (() => {
     aimed = null, // or the target waiting for who comes
     lit = null,
     seen = null, // the card that is looked at: its threads come before the others
-    shown = { dies: [], forward: [], short: [] };
+    shown = { dies: [], forward: [], short: [] },
+    aside = false; // the other side is at the right, not above
   const offsets = new Map(),
     ahead = document.createElement("b");
   ahead.className = "mz-ahead";
@@ -32,6 +33,7 @@ window.PlayFight = (() => {
   root.append(ahead);
 
   const { number } = PlayWords;
+  const starting = () => api.starts.map((start) => start()).find(Boolean) || null;
   const inField = (id) => T.zoneOf(id) === "battlefield";
   const inside = (box, x, y) => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
   const middle = ({ key, aim, box, bite }) => {
@@ -40,8 +42,9 @@ window.PlayFight = (() => {
   };
   // Where a creature is seen: one that stepped forward is a little out of its place.
   const standing = (id) => () => {
-    const place = T.item(id)?.place;
-    return place && { ...place, key: id, y: place.y - (shown.forward.includes(id) ? place.w * AHEAD : 0) };
+    const place = T.item(id)?.place,
+      by = place && shown.forward.includes(id) ? place.w * AHEAD : 0;
+    return place && { ...place, key: id, x: place.x + (aside ? by : 0), y: place.y - (aside ? 0 : by) };
   };
   const fitting = (id) => it.targets().filter((target) => it.fits(id, target.key));
 
@@ -70,7 +73,7 @@ window.PlayFight = (() => {
     for (const [id] of offsets) if (!shown.forward.includes(id)) offset(id, 0, 0);
     for (const id of shown.forward) {
       const place = T.item(id)?.place;
-      if (place) offset(id, 0, -place.w * AHEAD);
+      if (place) offset(id, aside ? place.w * AHEAD : 0, aside ? 0 : -place.w * AHEAD);
     }
     tie();
   }
@@ -135,8 +138,9 @@ window.PlayFight = (() => {
   }
   // What the fight would lead to: who dies, who steps forward, the life that would be left.
   // The targets in `short` still need one more creature sent at them.
-  function show({ dies = [], forward = [], short = [], left = null } = {}) {
+  function show({ dies = [], forward = [], short = [], left = null, right = false } = {}) {
     shown = { dies, forward, short };
+    aside = right;
     life(left);
     paint();
   }
@@ -191,7 +195,7 @@ window.PlayFight = (() => {
   function aims(id, x, y) {
     if (id == null || !inField(id)) return pull(null);
     if (it) return pull(it.can(id) && it.targets().length ? id : null);
-    const fight = api.idle?.();
+    const fight = starting();
     return !!fight && fight.can(id) && !!under(fight, id, x, y);
   }
   // Those it may go at are shown for as long as it is held.
@@ -203,7 +207,7 @@ window.PlayFight = (() => {
     return id != null;
   }
   function dropAt(id, x, y) {
-    const fight = it || api.idle?.();
+    const fight = it || starting();
     if (!fight || id == null || !inField(id) || !fight.can(id)) return void light(null);
     const target = under(fight, id, x, y);
     light(target?.el || null);
@@ -285,6 +289,8 @@ window.PlayFight = (() => {
       ],
       { duration: F.ms(380), delay: F.ms(wait), composite: "add" },
     );
+    // Over the cards at its side for as long as it is out of its place.
+    el.animate([{ zIndex: 4000 }, { zIndex: 4000 }], { duration: F.ms(wait + 380) });
     return F.wait(wait + 380 * 0.42);
   }
   // Where what is told about the life goes: over its number when it lies at the foot of the
@@ -375,7 +381,7 @@ window.PlayFight = (() => {
     strike,
     hit,
     paint,
-    idle: null,
+    starts: [],
     isOpen: () => !!it,
     get picked() {
       return picked;

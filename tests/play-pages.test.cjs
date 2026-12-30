@@ -48,6 +48,28 @@ test("each way to play has its page in every language, with its field and its pi
     }
 });
 
+test("the table before a game has an address of its own in every language", options, () => {
+  const sitemap = page("sitemap.xml");
+  for (const lang of langs) {
+    const { prefix } = LANGUAGES[lang],
+      html = page(`${at(lang)}play.html`),
+      text = TEXTS[lang];
+    assert.ok(sitemap.includes(`<loc>${SITE}${prefix}/play</loc>`), lang);
+    assert.ok(html.includes(`data-page="play" data-home="${prefix || "/"}"`), lang);
+    assert.match(html, new RegExp(`<h1 class="pl-title">${text["play.heading"]}</h1>`), lang);
+    assert.ok(!html.includes(text["home.title"]), `${lang}: the start page is not repeated`);
+    // Nothing is asked for beside the page, which in most languages is inside a folder.
+    for (const [all, name] of html.matchAll(/\b(?:src|href)="([^"]*)"/g)) assert.match(name, /^(?:\/|https?:|#|$)/, `${lang}: ${all}`);
+    // The game is in the page, and what each way of playing needs still waits.
+    assert.ok(!html.includes('data-later="play"') && html.includes('data-later="play-horde"'), lang);
+    const marked = (from) => [...from.matchAll(/<a href="([^"]+)" aria-current="(\w+)">/g)].slice(0, 1).map((m) => m.slice(1))[0];
+    assert.deepEqual(marked(html.match(/<nav class="site-nav".*?<\/nav>/)[0]), [`${prefix}/play`, "page"], lang);
+    for (const { path: p } of WAYS)
+      assert.deepEqual(marked(page(`${at(lang)}${p.slice(1)}.html`).match(/<nav class="site-nav".*?<\/nav>/)[0]), [`${prefix}/play`, "true"], lang + p);
+    assert.ok(page(`${at(lang)}play.md`).includes(`${prefix}/play/horde-mode`), lang);
+  }
+});
+
 test("a precon on these pages, and the page of each deck, open the game with it", options, () => {
   for (const { path: p, mode } of WAYS) {
     const tiles = [...page(`pt${p}.html`).matchAll(/href="\/pt#precon=(\w+)&amp;play=(\w+)" rel="nofollow"/g)];
@@ -105,6 +127,7 @@ function start({ text = "", works = true, precons = [], recent = [] } = {}) {
     querySelector(what) {
       return what === "button" ? (this.children[0]?.children[0] ?? null) : null;
     },
+    classList: { toggle() {} },
     focus() {
       world.focused = this;
     },
@@ -115,7 +138,7 @@ function start({ text = "", works = true, precons = [], recent = [] } = {}) {
     go = element({ hidden: false }),
     parts = Object.fromEntries(["error", "read", "mox", "count", "found"].map((name) => [name, element()]));
   parts.mox.lastElementChild = element();
-  const form = element({ dataset: { mode: "horde", home: "/pt" }, querySelector: (what) => (what === ".action" ? go : parts[what.slice(6)]) }),
+  const form = element({ dataset: { mode: "horde", home: "/pt" }, querySelector: (what) => ({ ".action": go, textarea: field })[what] || parts[what.slice(6)] }),
     words = {
       one: "one deck", "status.nocard": "no card", "status.loadingdeck": "loading", "err.unknown": "failed", "imp.cards.other": "{n} cards",
       "imp.listCards.other": "{n} in the list", "imp.ignored.one": "1 left out", "imp.unsupportedOnly": "not read", "workbench.preconSearchEmpty": "no precon", "workbench.pastedList": "pasted",
@@ -160,18 +183,20 @@ function start({ text = "", works = true, precons = [], recent = [] } = {}) {
     Image: class {
       addEventListener() {}
     },
-    fetch: async () => ({ ok: true, json: async () => ({ decks: precons }) }),
+    fetch: async () => ({ ok: true, json: async () => ({ decks: precons, sets: ["Duskmourn"], modes: { en: ["Commander"] }, faces: { EndlessPunishment_DSC: ["abc", "Valgavoth", "br", 0, 0] } }) }),
     addEventListener: (type, then) => (world.listeners[type] = then),
     document: {
       getElementById: (id) =>
         ({ "play-start": form, "play-deck": field, "play-words": { textContent: JSON.stringify({ tag: "en", text: words }) }, loads: { dataset: { worker: "/w.js" } } })[id],
       querySelector: (what) =>
         what === ".play-kept" ? box : what.startsWith("[data-kept") ? kept[/"(\w+)"/.exec(what)[1]] : (what.includes('"src.notFound"') ? { textContent: "not found" } : what.includes('"err.net"') ? { textContent: "no net" } : null),
-      createElement: () => element(),
+      createElement: () => element({ classList: { toggle() {} } }),
+      documentElement: { lang: "en" },
     },
   };
   context.window = context;
-  vm.runInNewContext(fs.readFileSync(path.join(root, "site/play.js"), "utf8"), context);
+  vm.createContext(context);
+  for (const name of ["src/core/card-symbols.js", "src/ui/precon-face.js", "src/core/deck-field.js", "site/play.js"]) vm.runInContext(fs.readFileSync(path.join(root, name), "utf8"), context);
   const submit = async () => {
     form.on.submit({ preventDefault() {} });
     await settled();
@@ -261,7 +286,11 @@ test("the name of a precon finds it, and only one with that name is played at on
   await type("endless");
   assert.equal(parts.found.children.length, 2);
   assert.equal(await submit(), undefined, "two of them: the person says which");
-  parts.found.children[1].children[0].on.click();
+  const [, who, from, mode, signs] = parts.found.children[0].children;
+  assert.deepEqual([...who.children, ...from.children, mode].map((one) => one.textContent), ["Endless Punishment", "Valgavoth", "Duskmourn", "100 cards", "Commander"]);
+  assert.equal(signs.children.length, 2);
+  assert.equal(parts.found.children[1].children[2].children[0].textContent, "XXX", "one that nothing more is known of is still there");
+  parts.found.children[1].on.click();
   assert.equal(field.value, "Endless March");
   assert.deepEqual({ ...(await submit()).ask }, { type: "precon", fileName: "EndlessMarch_XXX" });
   await type("Púnishment");

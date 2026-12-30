@@ -484,7 +484,7 @@ window.PlayHordeUI = (() => {
         );
       });
     }
-    PlayResult.show(out, { again, levels: () => PlayModeSetup.open(button, true) });
+    PlayResult.show(out, { again, levels: PlayUI.leave });
   }
   function again() {
     PlayResult.close();
@@ -757,10 +757,10 @@ window.PlayHordeUI = (() => {
     if (mode === "number" && measuring.can(id)) return (askSize(id), true);
     return X.touch(id);
   }
-  X.idle = idle;
+  X.starts.push(idle);
   const isTheirs = (ids, now) => now.cards[ids[0]]?.seat === H.HORDE;
   PlayLog.tell({
-    attack: ({ ids }, who) => t("horde.log.attack", { who: who(ids) }),
+    attack: ({ ids }, who, now) => (now.horde ? t("horde.log.attack", { who: who(ids) }) : undefined),
     // Its creatures turn to attack, which is already told.
     tap: ({ ids }, _, now) => (isTheirs(ids, now) && now.horde?.tired?.includes(ids[0]) ? "" : undefined),
     // From one side to the other, and not from a library or a hand.
@@ -774,7 +774,14 @@ window.PlayHordeUI = (() => {
     hold: ({ ids }, who) => `${t("horde.hold")}, ${who(ids)}`,
     free: ({ ids }, who) => `${t("horde.free")}, ${who(ids)}`,
   });
-  Object.assign(PlayModes, {
+  PlayModes.add({
+    name: "horde",
+    sit: PlayHordeSetup.sit,
+    leave: { type: "horde", do: "leave" },
+    async best({ level }) {
+      const turn = PlayResult.bestOf(level);
+      return turn ? t("horde.record", { n: turn }) : "";
+    },
     // On a low table there is no room for its name, and its menu is opened from the other one.
     more: () => (here() && S.name.hidden ? [{ text: S.name.textContent, act: menu }] : []),
     main: touch,
@@ -790,7 +797,6 @@ window.PlayHordeUI = (() => {
     went,
     entered,
     refresh() {
-      write(document.querySelector("#play-mode span"), t(here() ? "horde.name" : "play.alone"));
       if (here()) label();
     },
     resized() {

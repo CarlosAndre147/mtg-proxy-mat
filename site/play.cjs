@@ -57,14 +57,14 @@ module.exports = ({ root, hashed, url, t, strings }) => {
   function start(lang, mode) {
     const T = TEXTS[lang],
       home = url(lang, "/");
-    return `<form class="play-start" id="play-start" data-mode="${mode}" data-home="${home}" action="${home}" novalidate>
+    return `<form class="play-start deck-field" id="play-start" data-mode="${mode}" data-home="${home}" action="${home}" novalidate>
 <label class="sr-only" for="play-deck">${esc(t(lang, "imp.fieldLabel"))}</label>
 <textarea id="play-deck" class="imp-field" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t(lang, "imp.placeholder"))}"></textarea>
 <p class="play-error" role="alert" hidden></p>
 <p class="play-read" role="status"></p>
 <div class="play-mox" hidden><p>${esc(t(lang, "imp.moxText"))}</p><a target="_blank" rel="noopener">${esc(t(lang, "imp.moxOpen"))}</a></div>
 <button type="button" class="play-count" hidden>${esc(t(lang, "imp.asCards"))}</button>
-<ul class="play-found" hidden></ul>
+<section class="play-found imp-results" hidden></section>
 <div class="play-go"><button class="action" data-needs="net">${esc(T[`${mode}Action`])}</button></div>
 </form>
 <div class="play-kept" hidden>${["mine", "recent"].map((name) => `<section data-kept="${name}" hidden><header><h2>${esc(T[`play.${name}`])}</h2><button type="button" hidden></button></header><ul></ul></section>`).join("")}</div>

@@ -565,7 +565,7 @@ test("the published worker names every file its pages need", () => {
   const ofModes = (name) => /^(?:play-\w+\.|img\/modes\/)/.test(name);
   assert.ok(!build.files.some(ofModes) && !build.tools.letters.some(ofModes));
   for (const [, name] of fs
-    .readFileSync(path.join(out, build.used.find((name) => /^play-horde\..*css$/.test(name))), "utf8")
+    .readFileSync(path.join(out, build.used.find((name) => /^play-modes\..*css$/.test(name))), "utf8")
     .matchAll(/url\(\/(img\/modes\/[^)]+)\)/g))
     assert.ok(build.used.includes(name), name);
   assert.deepEqual(

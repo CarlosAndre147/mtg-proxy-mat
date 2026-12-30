@@ -26,7 +26,7 @@ La partita è per una persona sola. Potete stare in due davanti allo stesso sche
 
 A Facile restano fuori i giganti e le carte più forti. Nei primi tre livelli l'orda comincia rivelando una sola carta e ne rivela di più man mano che la partita va avanti. «In gruppo» è l'orda com'è stata inventata, con 100 carte e niente che la freni, e da soli è difficilissimo batterla.
 
-Puoi cambiare livello davanti alla mano iniziale, prima di tenerla. Il sito ricorda il turno più veloce in cui ogni mazzo ha vinto a ogni livello.
+Il livello si sceglie prima della partita, nella stessa schermata del formato. Il sito ricorda il turno più veloce in cui ogni mazzo ha vinto a ogni livello.
 
 ## Che mazzo portare
 

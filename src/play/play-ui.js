@@ -18,8 +18,11 @@ window.PlayUI = (() => {
     busy = false,
     fighting = false, // an attack is being declared or struck: the marks show the combat
     opener = null,
-    last = null, // the deck that was on the screen the last time
+    saved = null, // the game of this deck, as it was left
+    starting = false,
     saving = 0,
+    kept = null, // what was chosen before the deck was changed, and which one it was
+    leaving = false, // on the way out of a game, whose step in the history goes first
     failed = false;
 
   const partsOutside = () =>
@@ -60,20 +63,6 @@ window.PlayUI = (() => {
     deck.loadedSections?.sideboard === false
       ? (deck.originalEntries || []).filter((entry) => entry.section === "sideboard")
       : [];
-  // How many cards the first place will have, told from the deck so that the places are
-  // right before the game is dealt.
-  function shapeFor(deck) {
-    const names = (section) => (deck.cards || []).filter((card) => card.section === section).map(({ name }) => name),
-      bosses = names("commander").length,
-      aside = [...names("sideboard"), ...namesAside().map(({ name }) => name)];
-    root.dataset.first = bosses || !aside.length ? "command" : "sideboard";
-    root.dataset.command = Math.min(
-      2,
-      bosses
-        ? bosses + aside.some((name) => JOINS.test(name))
-        : aside.length && 1 + aside.some((name) => JOINS.test(name)),
-    );
-  }
   function addSide(found) {
     side = found;
     dealt = { ...dealt, defs: { ...found.defs, ...dealt.defs }, list: [...dealt.list, ...found.list] };
@@ -98,113 +87,212 @@ window.PlayUI = (() => {
   // The ten that may be a companion, told by name before their text is here.
   const JOINS = /^(Gyruda|Jegantha|Kaheera|Keruga|Lurrus|Lutri|Obosh|Umori|Yorion|Zirda)\b/;
   const keyOf = (names) => names.map(({ qty, name }) => `${qty} ${name}`).join("\n");
-  async function deal() {
-    dealt = PlayCards.fromDeck(deck, { nameOf: CustomArt.nameOf, mark: CustomArt.mark });
-    PlayImages.use(deck);
-    tokens = side = null;
-    const mine = visit,
-      saved = await PlayStore.get(deck).catch(trouble);
-    await PlayModes.ready(saved);
-    if (visit !== mine) return {};
-    let other = false;
-    if (saved?.side && saved.side.key === keyOf(namesAside())) addSide(saved.side);
-    if (saved) {
-      other = oracles(saved.first.list) !== oracles(dealt.list);
-      // Nothing was played yet: the new list is dealt instead.
-      if (!(other && saved.last.step === "opening")) record = PlayRecord.open(dress(saved, dealt));
-      tokens = saved.tokens || null;
-    }
-    record ||= PlayRecord.start(dealt);
-    return { again: !!saved && mine === visit, other: other && record.game.step === "play" };
+  // What this deck left when it was last played, if it can be read.
+  function openSaved() {
+    if (!saved) return null;
+    if (saved.side && !side && saved.side.key === keyOf(namesAside())) addSide(saved.side);
+    const found = PlayRecord.open(dress(saved, dealt));
+    if (found) tokens = saved.tokens || null;
+    else saved = null;
+    return found;
   }
   // The deck in the address is one of the table, or one that was asked for only to be
   // played (play-decks.js). With none in it, it is the one open on the table.
-  const asked = () => /^#play\b/.test(location.hash) && new URLSearchParams(location.hash.slice(1)).get("deck");
+  const { isPage, isAsked, addressOf } = PlayDoor;
+  const asked = () => isAsked() && new URLSearchParams(location.hash.slice(1)).get("deck");
   const ofTable = (id) => SessionUI.decks().find((one) => one.id === id);
-  // Its cards are on the way: their places are already there, and only leaving works.
-  async function waitFor(id) {
-    coming = true;
-    root.classList.add("is-coming");
-    holdGridPreviews(true);
+  // The address may also say who to play against: #play=horde&deck=ID. It is told once.
+  function wanted() {
+    const [, way] = /^#play=(\w+)/.exec(location.hash) || [];
+    if (!way) return null;
+    history.replaceState(history.state, "", addressOf(asked()));
+    return way === "solo" ? "alone" : [...PlayPlan.AGAINST, "ghost"].includes(way) ? way : null;
+  }
+  // The table before a game is one step of the history and the game is the next, so going
+  // back from a game is going to where the next one is chosen. BackStep keeps the mark.
+  const inGame = () => !!history.state?.game;
+  // What was just closed takes its own step back first.
+  const steady = () =>
+    new Promise((done) => {
+      const look = () => (history.state?.layer ? setTimeout(look, 16) : done());
+      look();
+    });
+  function appear() {
     html.dataset.play = "";
+    holdGridPreviews(true);
     for (const el of partsOutside()) el.inert = true;
-    $id("play-title").textContent = Loads.get(id)?.title || "";
-    nameLeave();
-    root.classList.add("is-opening");
-    root.querySelector(".play-opening").hidden = false;
-    T.clear();
-    T.measure();
-    const blank = { name: "", type_line: "Basic Land", layout: "normal" },
-      { game } = PlayRecord.start(PlayCards.fromDeck({ cards: [{ name: "", qty: 60, section: "mainboard", english: blank }] }));
-    for (const [, { x, y, w, r, z, zone }] of T.layOut(game)) {
-      if (zone !== "hand") continue;
-      const place = PlayMenu.make("i", "play-outline");
-      place.style.cssText = `left:${x - w / 2}px;top:${y - w * 0.6984}px;width:${w}px;rotate:${r}deg;z-index:${z}`;
-      root.querySelector(".play-stage").append(place);
-    }
+  }
+  root.addEventListener("click", (e) => coming && !PlayLobby.isOpen() && !e.target.closest("#play-leave") && e.stopPropagation(), true);
+
+  // At its own address nobody said with which deck: the one played last, wherever it is by now,
+  // or else the one open on the table, the last one of the library or of those only played.
+  async function lastDeck() {
+    let last = {};
     try {
-      return await PlayDecks.bring(id);
-    } finally {
+      last = JSON.parse(localStorage.getItem(KEPT)) || last;
+    } catch {}
+    const isLast = ({ id, libraryId }) => id === last.deck || (!!libraryId && libraryId === last.library),
+      hasCards = (one) => one && PlayDecks.face(one).count > 0 && one,
+      onTable = SessionUI.decks().find(isLast) || (await PlayDecks.get(last.deck));
+    return (
+      onTable ||
+      (last.library && (await SessionUI.savedDeck(last.library))) ||
+      hasCards(SessionUI.activeDeck()) ||
+      SessionUI.decks().find(hasCards) ||
+      (await SessionUI.savedDeck((await SessionUI.saved())[0]?.id)) ||
+      (await PlayDecks.get((await PlayDecks.list())[0]?.id))
+    );
+  }
+  // There is none: the same table, with the place of the deck empty and the ways to bring one.
+  function choose(against, error) {
+    coming = false;
+    if (asked()) history.replaceState(history.state, "", addressOf());
+    appear();
+    nameLeave();
+    PlayLobby.empty({ against, kept });
+    kept = null;
+    if (!error) return;
+    PlayTable.measure();
+    PlayNote.show(error.text || t(error.key || "err.unknown"), { stay: true });
+  }
+
+  // With `against`, somebody asked for that way of playing.
+  async function enter({ against = wanted() } = {}) {
+    if (deck || coming) return;
+    const id = asked();
+    let found = id && ofTable(id);
+    if (!id && isPage) {
+      coming = true;
+      found = await lastDeck().catch((error) => console.error("Play:", error));
+      coming = false;
+      // Another one was asked for in the meantime.
+      if (asked()) return enter({ against });
+    } else if (!id) found = SessionUI.activeDeck();
+    opener ||= document.activeElement;
+    if (id && !found) {
+      coming = true;
+      appear();
+      $id("play-title").textContent = Loads.get(id)?.title || "";
+      nameLeave();
+      if (inGame()) root.classList.add("is-coming");
+      else PlayLobby.wait(id, against, kept);
+      found =
+        (await PlayDecks.bring(id).catch((error) => error && console.error("Play:", error))) || (await SessionUI.savedDeck(id));
       coming = false;
       root.classList.remove("is-coming");
-    }
-  }
-  root.addEventListener("click", (e) => coming && !e.target.closest("#play-leave") && e.stopPropagation(), true);
-  async function enter({ still = false } = {}) {
-    if (record || coming) return;
-    const id = asked();
-    let found = id ? ofTable(id) : SessionUI.activeDeck();
-    if (id && !found) {
-      found = await waitFor(id).catch((error) => error && console.error("Play:", error));
       // It was left before the cards came, or another one was asked for.
       if (html.dataset.play === undefined) return;
-      if (asked() !== id) return enter({ still });
+      if (asked() !== id) return enter();
+      // The one that was here comes back when the new one does not.
+      if (!found && kept?.id) return refuse(id);
       // What went wrong is told on the start page, with a way to try again (loads-notice.js).
-      if (!found) return goHome();
+      if (!found && !isPage) return goHome();
+      if (!found) {
+        const { error = {} } = Loads.get(id) || {};
+        if (Loads.get(id)) Loads.end(id);
+        return choose(against, error || {});
+      }
     }
+    if (!found) return choose(against);
     deck = found;
-    if (!deck) return leave();
-    visit++;
-    opener = document.activeElement;
-    // Another deck most likely starts from its first hand.
-    if (last && last !== deck.id) {
-      root.classList.add("is-opening");
-      root.querySelector(".play-opening").hidden = false;
-    }
-    last = deck.id;
-    if (!/^#play\b/.test(location.hash))
-      history.pushState({ play: true }, "", location.pathname + location.search + "#play");
-    shapeFor(deck);
-    html.dataset.play = "";
-    holdGridPreviews(true);
-    for (const el of partsOutside()) el.inert = true;
+    const mine = ++visit;
+    if (!isAsked()) history.pushState({ play: true }, "", addressOf());
+    appear();
     $id("play-title").textContent = deck.title;
     nameLeave();
     if (isGuest()) PlayDecks.touch(deck.id);
+    dealt = PlayCards.fromDeck(deck, { nameOf: CustomArt.nameOf, mark: CustomArt.mark });
+    PlayImages.use(deck);
+    tokens = side = saved = null;
+    const old = await PlayStore.get(deck).catch(trouble);
+    if (visit !== mine) return;
+    saved = old || null;
+    // Loaded again in the middle of a game.
+    if (inGame()) return resume();
+    PlayLobby.open({ deck, dealt, saved, against: against || (PlayLobby.isOpen() && wanted()), kept });
+    kept = null;
+    if (!root.contains(document.activeElement)) root.focus({ preventScroll: true });
+  }
+  // The game that was left goes on.
+  async function resume() {
     const mine = visit;
-    let other = false;
+    if (starting) return;
+    starting = true;
     try {
-      ({ other } = await deal());
+      await PlayModes.ready(saved);
+      if (visit !== mine) return;
+      const found = openSaved();
+      if (!found) return lobby();
+      const other = oracles(saved.first.list) !== oracles(dealt.list);
+      record = found;
+      await lay({ still: true });
+      if (other && record?.game.step === "play")
+        PlayNote.show(t("play.otherDeck"), { button: t("play.restart"), act: () => PlaySideMenus.restart(), stay: true });
     } catch (error) {
       if (visit !== mine) return;
       // Its way of playing did not come. The game stays as it was saved, for another time.
       console.error("Play:", error);
-      leave();
-      return setStatus(t("main.playFailed"), null, true, PlayDoor.open);
+      if (inGame()) (Reconnect.doubt(), history.back());
+      else lobby();
+      PlayTable.measure();
+      PlayNote.show(t("main.playFailed"), { button: t("main.tryAgain"), act: resume, needs: "site", stay: true });
+    } finally {
+      starting = false;
     }
+  }
+  // Another game, as the plan says. It comes after the one that was left, in the same record,
+  // so Undo brings that one back.
+  async function begin(plan) {
+    const mine = visit;
+    if (starting) return;
+    starting = true;
+    try {
+      await PlayModes.ready(saved);
+      if (visit !== mine) return;
+      const older = saved && (saved.last.step === "play" || saved.records?.length) ? openSaved() : null,
+        old = older?.game,
+        then = await PlayModes.steps(plan, old, dealt);
+      if (visit !== mine) return;
+      PlayPlan.keep(plan);
+      const options = PlayPlan.optionsOf(plan);
+      if (!older) {
+        record = PlayRecord.start(dealt, options, then);
+        return await lay();
+      }
+      const { at } = older,
+        action = { type: "restart", deck: dealt, options: { ...old.options, ...options }, reads: 2, then },
+        told = older.do(action);
+      record = older;
+      await lay();
+      if (record !== older) return;
+      PlayModes.acted?.(told, old, action);
+      if (old.step === "play") offerBack(at);
+    } finally {
+      starting = false;
+    }
+  }
+  // The cards take the table.
+  async function lay({ still = false } = {}) {
+    const mine = visit;
+    await steady();
     if (visit !== mine) return;
-    // What the last visit drew stays until the cards take its place.
+    PlayLobby.close();
+    // With its deck in the address, a game opened again is the same one.
+    if (!inGame()) history.pushState({ play: true, game: true }, "", isPage ? addressOf(deck.id) : location.href);
+    // From here on, going back is leaving this game.
+    starting = false;
+    nameLeave();
     refresh();
     T.clear();
     T.measure();
     PlayMat.show();
-    if (still || record.length || record.game.step === "play" || T.isCalm()) T.draw(record.game, { still: true });
+    PlayModes.entered?.();
+    if (still || T.isCalm()) T.draw(record.game, { still: true });
     else await arrive();
+    if (visit !== mine || !record) return;
     live = true;
     PlayKeys.rove();
-    PlayModes.entered?.();
     root.focus({ preventScroll: true });
-    if (other) PlayNote.show(t("play.otherDeck"), { button: t("play.restart"), act: restart, stay: true });
     // On the table the deck itself shows what is missing.
     const missing = isGuest() && record.game.step === "opening" ? deck.failedEntries || [] : [];
     if (missing.length)
@@ -221,6 +309,37 @@ window.PlayUI = (() => {
       findTokens().catch(() => {});
       PlayStore.tidy().catch(() => {});
     }, 1200);
+  }
+  // Back to where a game is chosen, with the one that was being played kept.
+  function lobby() {
+    if (record) {
+      keep();
+      saved = { ...record.save(), tokens, side };
+      putAway();
+      record = null;
+    }
+    nameLeave();
+    PlayLobby.open({ deck, dealt, saved, against: wanted() });
+    root.focus({ preventScroll: true });
+  }
+  // Another deck, chosen before the game.
+  async function change(id) {
+    await steady();
+    if (!PlayLobby.isOpen() || id === deck?.id) return;
+    kept = { ...PlayLobby.chosen(), id: deck?.id };
+    // A deck of the table was opened from it, and going back is still going there.
+    history.replaceState(history.state, "", addressOf(id));
+    follow();
+  }
+  function refuse(id) {
+    const { error } = Loads.get(id) || {};
+    if (Loads.get(id)) Loads.end(id);
+    history.replaceState(history.state, "", addressOf(kept.id));
+    kept = { ...kept, id: null };
+    enter().then(() => {
+      PlayTable.measure();
+      PlayNote.show(error?.text || t(error?.key || "err.unknown"), { stay: true });
+    });
   }
   // The first hand comes out of the library.
   async function arrive() {
@@ -251,29 +370,56 @@ window.PlayUI = (() => {
   // Opened from a page of the site, which leaves a word in this tab (site/page.js), leaving
   // the game goes back to it.
   try {
-    if (sessionStorage.getItem("proxy-mat-from") && /^#play\b/.test(location.hash) && !history.state?.play && history.length > 1)
+    // Where the browser tells which page was before, a word left by an older one is no word.
+    const { activation } = window.navigation || {};
+    if (sessionStorage.getItem("proxy-mat-from") && (!activation || activation.from) && isAsked() && !history.state?.play && history.length > 1)
       history.replaceState({ ...history.state, cameFrom: true }, "", location.href);
     sessionStorage.removeItem("proxy-mat-from");
   } catch {}
   // The arrow says where it goes.
   function nameLeave() {
-    const key = history.state?.cameFrom || coming || isGuest() ? "play.back" : "play.leave",
+    const key = isPage || inGame() || history.state?.cameFrom || coming || isGuest() ? "play.back" : "play.leave",
       button = $id("play-leave");
     button.dataset.i18nAria = button.dataset.i18nTitle = key;
     button.title = button.ariaLabel = t(key);
   }
-  function goHome(view = "") {
+  async function goHome(view = "") {
+    // The step of the game goes first, and what comes next takes the place of the one before it.
+    if (inGame()) {
+      leaving = true;
+      history.back();
+      await new Promise((done) => addEventListener("popstate", done, { once: true }));
+      leaving = false;
+    }
+    if (isPage) return location.replace(PlayDoor.home() + view);
     history.replaceState(null, "", location.pathname + location.search + view);
     dispatchEvent(new PopStateEvent("popstate"));
   }
   // Its cards go to the table as if they had been asked for there, and the game with them.
   async function toTable() {
     const old = deck.id,
+      isSaved = deck.libraryId === old,
       { ask, title } = (await PlayDecks.about(old)) || {};
-    if (!ask || deck?.id !== old) return;
+    if ((!ask && !isSaved) || deck?.id !== old) return;
     const id = crypto.randomUUID(),
       game = { ...record.save(), tokens, side };
-    goHome("#table");
+    // One of the library keeps its game wherever it is.
+    if (isSaved) {
+      keep();
+      if (!isPage) await goHome("#table");
+      await SessionUI.openSavedDeck(old);
+      if (isPage) await SessionUI.flush().then(() => goHome("#table"), trouble);
+      return;
+    }
+    // The page of the table brings it, and finds the game it has.
+    if (isPage) {
+      await PlayStore.put({ id }, game).then(() => PlayDecks.remove(old), trouble);
+      Loads.add({ id, kind: "deck", ask, title });
+      // Its last look, written on the way out, is of the deck it is from now on.
+      deck = { ...deck, id };
+      return goHome("#table");
+    }
+    await goHome("#table");
     if (!(await SessionUI.bring(ask, title, id))) return;
     await PlayStore.put({ id }, game).then(() => PlayDecks.remove(old), trouble);
   }
@@ -281,9 +427,9 @@ window.PlayUI = (() => {
     if (html.dataset.play === undefined) return;
     const back = () => {
       if (history.state?.layer) return addEventListener("popstate", () => setTimeout(back), { once: true });
-      if (!/^#play\b/.test(location.hash)) return;
+      if (!isAsked()) return;
       if (history.state?.play || history.state?.cameFrom) history.back();
-      else if (coming || isGuest()) goHome();
+      else if (isPage || coming || isGuest()) goHome();
       else {
         history.replaceState(null, "", location.pathname + location.search + "#table");
         shut();
@@ -294,42 +440,58 @@ window.PlayUI = (() => {
     PlayLog.close({ quiet: true });
     PlayMat.close();
     PlayMenu.close();
+    PlayNote.close();
     PlayBig.close();
     back();
   }
-  function shut() {
-    if (html.dataset.play === undefined) return;
-    keep();
+  // Whatever is over the table goes, and the cards.
+  function putAway() {
     PlayPointer.cancel();
     PlayPiles.close({ quiet: true });
     PlaySwap.close({ quiet: true });
     PlayMenu.close();
     PlayBig.close();
     PlayNote.close();
+    Undo.hide();
     scene++;
     busy = live = false;
     PlayLog.close({ quiet: true });
     PlayModes.shut?.();
     PlayLinks.shut();
-    holdGridPreviews(false);
     PlayMat.close();
     PlayLuck.clear();
     PlayGroup.clear();
-    record = deck = dealt = null;
-    visit++;
     T.clear();
+  }
+  function shut() {
+    if (html.dataset.play === undefined) return;
+    keep();
+    putAway();
+    PlayLobby.close();
+    holdGridPreviews(false);
+    record = deck = dealt = saved = null;
+    if (!isAsked()) kept = null;
+    visit++;
     delete html.dataset.play;
     for (const el of partsOutside()) el.inert = false;
     opener?.isConnected && opener.focus?.({ preventScroll: true });
+    opener = null;
   }
-  // The address changed: another game, the same one, or none.
+  // The address changed: another deck, the game or the table before it, or neither.
   function follow() {
-    if (!/^#play\b/.test(location.hash)) return shut();
-    if (record && asked() && asked() !== deck.id) shut();
-    if (!record) enter({ still: true });
+    if (leaving) return;
+    if (!isAsked()) return shut();
+    if (deck && asked() && asked() !== deck.id) shut();
+    // Closing a list over it is not asking again.
+    if (!deck) return PlayLobby.isEmpty() && !asked() ? undefined : enter();
+    if (history.state?.layer || starting) return;
+    if (record && !inGame()) return lobby();
+    if (!record && inGame()) return saved ? resume() : history.back();
+    const against = wanted();
+    if (against) PlayLobby.choose(against);
   }
   addEventListener("popstate", follow);
-  addEventListener("hashchange", () => /^#play\b/.test(location.hash) && follow());
+  addEventListener("hashchange", () => isAsked() && follow());
 
   /* ---- Each action ---- */
 
@@ -397,13 +559,21 @@ window.PlayUI = (() => {
     PlayMenu.render();
     PlayModes.went?.();
   }
-  const undo = () => record?.canUndo && go(PlayModes.undo?.(record) || record.undo);
-  const redo = () => record?.canRedo && go(record.redo);
-  function restart() {
-    const at = record.at;
-    act({ type: "restart", deck: dealt, options: record.game.options, reads: true });
-    Undo.push({ text: t("play.restarted"), undo: () => record && record.at > at && go(() => record.goTo(at)) });
+  function undo() {
+    if (!record?.canUndo) return;
+    // The notice of a new game has nothing left to offer.
+    Undo.hide();
+    go(PlayModes.undo?.(record) || record.undo);
   }
+  const redo = () => record?.canRedo && go(record.redo);
+  // `how` may have the seed of another game, and the deck in the order it had then.
+  function restart({ seed, deck: list = dealt } = {}) {
+    const at = record.at;
+    act({ type: "restart", deck: list, options: record.game.options, reads: 2, ...(seed != null && { seed }) });
+    offerBack(at);
+  }
+  const offerBack = (at) =>
+    Undo.push({ text: t("play.restarted"), undo: () => record && record.at > at && go(() => record.goTo(at)) });
   // What a screen reader hears of each action.
   function say(told) {
     const line = root.querySelector(".play-say"),
@@ -604,6 +774,7 @@ window.PlayUI = (() => {
         KEPT,
         JSON.stringify({
           deck: deck.id,
+          library: deck.libraryId,
           size: innerWidth + "x" + innerHeight,
           opening: game.step === "opening",
           command: root.dataset.command,
@@ -622,7 +793,6 @@ window.PlayUI = (() => {
             exile: seat.zones.exile.length,
             sideboard: T.firstPlace(game).others,
           },
-          format: t("play.format." + game.options.format),
           cards: [...T.layOut(game)]
             .slice(0, 200)
             .map(([id, { x, y, w, r, z, zone }]) => [
@@ -643,7 +813,7 @@ window.PlayUI = (() => {
   press("play-leave", leave);
   press("play-undo", undo);
   press("play-redo", redo);
-  press("play-restart", restart);
+  press("play-restart", (button) => PlaySideMenus.restart(button));
   press("play-next", () => PlayMoves.step());
   press("play-pass", () => PlayMoves.turn());
   press("play-tokens", PlaySideMenus.tokens);
@@ -693,7 +863,7 @@ window.PlayUI = (() => {
   });
   // The places are as wide as their names.
   document.addEventListener("uilangchange", () => {
-    if (!record) return;
+    if (!record) return PlayLobby.paint();
     refresh();
     T.measure();
     T.draw(record.game, { still: true });
@@ -717,8 +887,15 @@ window.PlayUI = (() => {
       return phaseNow();
     },
     fight,
+    // The deck as the game was dealt from it.
+    get dealt() {
+      return dealt;
+    },
     offer,
     enter,
+    begin,
+    resume,
+    change,
     leave,
     act,
     undo,
@@ -731,7 +908,7 @@ window.PlayUI = (() => {
     isBusy: () => busy,
   };
   // Opened by its address: the deck comes first.
-  const wake = () => (SessionUI.isReady() ? it.enter({ still: true }) : setTimeout(wake, 16));
-  if (/^#play\b/.test(location.hash)) wake();
+  const wake = () => (SessionUI.isReady() ? it.enter() : setTimeout(wake, 16));
+  if (isAsked()) wake();
   return it;
 })();

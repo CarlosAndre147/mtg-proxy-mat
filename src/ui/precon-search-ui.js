@@ -20,35 +20,7 @@ window.PreconSearchUI = (() => {
     if (className) node.className = className;
     return node;
   };
-  // The art of who leads it, the names, where it came from, how it is played and its colors.
-  function faceOf({ name, by, set, code, cover, colors, count, mode }) {
-    const art = el("span", null, "imp-art"),
-      who = el("span", null, "imp-who"),
-      from = el("span", null, "imp-came"),
-      signs = el("span", null, "deck-colors");
-    if (cover) {
-      const image = new Image(146, 204);
-      image.alt = "";
-      image.decoding = "async";
-      image.src = `https://cards.scryfall.io/small/front/${cover[0]}/${cover[1]}/${cover}.jpg`;
-      art.append(image);
-    }
-    who.append(el("strong", name));
-    if (by && by !== name) who.append(el("span", by));
-    from.append(el("span", set || code), el("span", plural("imp.cards", count, { n: count })));
-    if (colors != null)
-      for (const color of (colors || "c").toUpperCase()) {
-        const image = new Image(16, 16);
-        image.src = CardSymbols.pictureOf(color);
-        image.alt = color;
-        signs.append(image);
-      }
-    return [art, who, from, el("span", mode, "imp-mode"), signs];
-  }
-  const tellMore = () =>
-    results.classList.toggle("has-more", results.scrollHeight - results.scrollTop - results.clientHeight > 12);
-  results.addEventListener("scroll", tellMore, { passive: true });
-  addEventListener("resize", tellMore);
+  const tellMore = PreconFace.follow(results);
   function sync() {
     for (const button of results.querySelectorAll("button"))
       button.setAttribute(
@@ -104,11 +76,9 @@ window.PreconSearchUI = (() => {
         found = items;
         pending = false;
         for (const item of items) {
-          const b = el("button");
-          b.type = "button";
+          const b = PreconFace.row(item, plural("imp.cards", item.count, { n: item.count }));
           b.dataset.key = item.fileName;
           b.setAttribute("aria-pressed", String(selected.has(item.fileName)));
-          b.append(...faceOf(item));
           b.addEventListener("click", () => toggle(item));
           results.append(b);
         }

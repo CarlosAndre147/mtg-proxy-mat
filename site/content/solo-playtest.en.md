@@ -6,7 +6,7 @@ Paste your deck, draw seven cards and play it with nobody on the other side. Pla
 
 Your cards lie on a playmat, with the library, the graveyard, exile and the command zone in their places. You drag cards or tap them, with a mouse or a finger. Passing the turn untaps your permanents and draws a card.
 
-The site recognizes the format from the list. A Commander deck starts at 40 life with a free first mulligan, and a 60-card deck starts at 20. You can also pick Brawl, Oathbreaker, Pauper Commander or Limited on your first hand.
+The site recognizes the format from the list. A Commander deck starts at 40 life with a free first mulligan, and a 60-card deck starts at 20. You can also pick Brawl, Oathbreaker, Pauper Commander or Limited before the game starts.
 
 The tokens your deck makes are already there to be created. You also get counters, dice, a coin and the commander tax, and you can bring cards in from the sideboard.
 
@@ -16,9 +16,11 @@ Play the first five or six turns and start again, several times in a row. You so
 
 It won't tell you how the deck holds up when somebody attacks it. For that there is the [zombie horde](/play/horde-mode), which attacks every turn and plays by itself.
 
+To see how fast the deck is, choose the race and count the turns it takes to beat up to three opponents who only take damage. In any way of playing you can also bring in a ghost, which now and then counters a spell, removes a creature or wipes the board, always with real Magic cards.
+
 ## What is up to you
 
-There is no referee. You decide what you can pay for and when each ability happens, as you would with paper cards. There is no opponent either, and no online matches.
+There is no referee. You decide what you can pay for and when each ability happens, as you would with paper cards. There are no online matches either.
 
 A wrong move costs nothing, because every action can be undone, back to the first hand.
 

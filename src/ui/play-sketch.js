@@ -1,9 +1,13 @@
 /* A game opened again by its address: until the decks are read, the places have the
  * numbers they had and the cards their outline, exactly where they will be. Only places
- * and numbers are kept, never a name (play-ui.js). */
+ * and numbers are kept, never a name (play-ui.js). Before a game there is nothing to draw:
+ * that table is already in the page. */
 (() => {
   if (!("play" in document.documentElement.dataset)) return;
+  if (!history.state?.game) return;
   const play = document.getElementById("play-mat");
+  play.classList.remove("is-lobby");
+  play.querySelector(".play-lobby").hidden = true;
   let kept = null;
   try {
     kept = JSON.parse(localStorage.getItem("proxy-mat-play"));
@@ -31,7 +35,6 @@
     place.classList.toggle("is-empty", !n);
     if (zone !== "command") place.querySelector(".play-count").textContent = n || "";
   }
-  play.querySelector("#play-format span").textContent = kept.format || "";
   play.querySelector("#play-undo").disabled = !kept.back[0];
   play.querySelector("#play-redo").disabled = !kept.back[1];
   if (kept.size !== innerWidth + "x" + innerHeight) return;

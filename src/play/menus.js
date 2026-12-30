@@ -5,6 +5,7 @@ window.PlayMenu = (() => {
     menu = document.createElement("div");
   menu.className = "workspace-menu play-menu";
   menu.popover = "manual";
+  menu.tabIndex = -1;
   menu.setAttribute("role", "dialog");
   root.append(menu);
   let shown = null,
@@ -62,7 +63,7 @@ window.PlayMenu = (() => {
       const button = make("button", "icon-button");
       button.type = "button";
       button.innerHTML = icon(by < 0 ? "M5 12h14" : "M5 12h14M12 5v14");
-      button.setAttribute("aria-label", by < 0 ? t("play.oneLess", { name: text }) : t("play.oneMore", { name: text }));
+      button.setAttribute("aria-label", t(by < 0 ? "play.oneLess" : "play.oneMore", { name: text }));
       button.addEventListener("click", () => {
         change(by);
         changed = text;
@@ -94,21 +95,43 @@ window.PlayMenu = (() => {
     return row;
   }
   // `to` is the zone it sends the card to, `main` the one thing most of them are opened for,
-  // and `page` says that it leads to another page of the menu, or back from it.
-  function item({ text, sign, key, act, stay, off, danger, to, main, page }) {
+  // and `page` says that it leads to another page of the menu, or back from it. `first` is the
+  // one the focus starts on: what asks before losing something starts on keeping it. `now` is
+  // the one of them that is chosen, and `about` is told under its name.
+  function item({ text, sign, key, act, stay, off, danger, to, main, page, first, now, about }) {
     const button = make("button", danger ? "danger-text" : main ? "is-main" : "");
     button.type = "button";
     button.disabled = !!off;
-    button.append(named(text, sign));
+    if (first) button.dataset.first = "";
+    if (now) button.setAttribute("aria-current", "true");
+    const name = named(text, sign);
+    if (about) name.append(make("small", "", about));
+    button.append(name);
     if (to || page === "back") button.prepend(drawn(to || page));
     if (key) button.append(make("kbd", "", key));
     if (page === "on") button.append(drawn(page));
     button.addEventListener("click", () => {
       if (!stay) close();
       act();
-      if (stay) render(true);
+      // Choosing one of a list is not going to another page.
+      if (stay) render(now == null);
     });
     return button;
+  }
+  // One of a few, side by side. `change` takes the one that was chosen.
+  function choice({ name, label, options, value, change }) {
+    const box = make("div", "play-choice");
+    box.setAttribute("role", "radiogroup");
+    box.setAttribute("aria-label", label);
+    for (const each of options) {
+      const line = make("label"),
+        input = make("input");
+      Object.assign(input, { type: "radio", name, value: each.value, checked: each.value === value });
+      input.addEventListener("change", () => change(each.value));
+      line.append(input, make("span", "", each.text));
+      box.append(line);
+    }
+    return box;
   }
   const rowOf = (row) =>
     row.node ||
@@ -205,7 +228,7 @@ window.PlayMenu = (() => {
       { W, H } = PlayTable.boxes(),
       edge = 8;
     // To the side of what was pressed, or under it, and inside the window.
-    let left = shown.under ? x + aw - w : x + aw + 6,
+    let left = shown.under ? (aw ? x + aw - w : x) : x + aw + 6,
       top = shown.under ? y + ah + 6 : y;
     if (left + w > W - edge) left = shown.under ? W - w - edge : x - w - 6;
     if (shown.under && top + h > H - edge) top = y - h - 6;
@@ -213,14 +236,22 @@ window.PlayMenu = (() => {
     menu.style.top = Math.max(edge, Math.min(top, H - h - edge)) + "px";
     PlayNote.place();
   }
+  // One that grows while it is open, with what was found in a search, goes up only as much as
+  // it has to.
+  new ResizeObserver(() => {
+    if (!shown || menu.matches(".is-sheet") || !menu.style.top) return;
+    const most = Math.max(8, PlayTable.boxes().H - menu.offsetHeight - 8);
+    if (parseFloat(menu.style.top) > most) menu.style.top = most + "px";
+  }).observe(menu);
 
   /* `rows` is a function; `card` shows that card beside them; `at` is a point or a box. */
-  function open({ name, rows, card = null, at = null, under = false, focus = false, onClose }) {
+  function open({ name, rows, card = null, at = null, under = false, focus = false, kind = "", onClose }) {
     const again = !!shown;
     if (again) shown.onClose?.();
     else before = document.activeElement;
     shown = { rows, at, under, onClose };
     menu.setAttribute("aria-label", name);
+    menu.dataset.kind = kind;
     menu.replaceChildren();
     menu.classList.toggle("has-card", !!card);
     if (card) {
@@ -234,7 +265,7 @@ window.PlayMenu = (() => {
     tellRest();
     if (focus)
       (
-        menu.querySelector(".play-menu-rows [aria-current]") ||
+        menu.querySelector(".play-menu-rows :is([aria-current], [data-first], input[type=radio]:checked)") ||
         menu.querySelector(".play-menu-rows button:not(:disabled), input")
       )?.focus();
     BackStep.opened(layer);
@@ -255,13 +286,14 @@ window.PlayMenu = (() => {
   const layer = { close: () => void close(), isOpen: () => !!shown };
   menu.addEventListener("keydown", (e) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (!step || e.target.matches("input:not([type=checkbox])")) return;
+    if (!step || e.target.matches("textarea, input:not([type=checkbox])")) return;
     e.preventDefault();
     const all = [...menu.querySelectorAll("button:not(:disabled), input")];
     all[(all.indexOf(document.activeElement) + step + all.length) % all.length]?.focus();
   });
-  addEventListener("resize", () => shown && close());
-  return { open, close, render, make, ownClicks, icon, steps, isOpen: () => !!shown, el: menu };
+  // The keyboard of a phone may take a part of the window, and what is written stays.
+  addEventListener("resize", () => shown && (menu.querySelector("textarea:focus, input:not([type=checkbox], [type=radio]):focus") ? place() : close()));
+  return { open, close, render, make, ownClicks, icon, steps, choice, isOpen: () => !!shown, el: menu };
 })();
 
 /* A strip of paper with what the person has to know. It is always possible to close it. */

@@ -159,15 +159,19 @@ function headTags({ lang, p, title, description, md, extra = "" }) {
 
 // The table is the start page at another spot. The browser fills in how many
 // decks are on it.
-const NAV = { "/": "home", "/#table": "home.table", "/precons": "home.preconLists", "/decks": "home.decks", "/guide": "home.guide", "/about": "home.about" };
-// The other lists of precons are in the same place of the site.
-const LISTS = new Set([...MODES.map((mode) => mode.path), "/precons/all"]);
+const NAV = { "/": "home", "/#table": "home.table", "/play": "home.play", "/precons": "home.preconLists", "/decks": "home.decks", "/guide": "home.guide", "/about": "home.about" };
+// The other lists of precons are in the same place of the site, and so are the pages of the
+// ways to play.
+const PLACE = Object.fromEntries([
+  ...[...MODES.map((mode) => mode.path), "/precons/all"].map((p) => [p, "/precons"]),
+  ...playPages.WAYS.map((way) => [way.path, "/play"]),
+]);
 const navLinks = (lang, p) =>
   Object.entries(NAV)
     .map(([to, key]) =>
       to === "/#table"
         ? `<a href="${url(lang, "/")}#table" data-table>${esc(TEXTS[lang][key])}<b data-table-count></b></a>`
-        : `<a href="${url(lang, to)}"${p === to ? ' aria-current="page"' : to === "/precons" && LISTS.has(p) ? ' aria-current="true"' : ""}>${esc(TEXTS[lang][key])}</a>`,
+        : `<a href="${url(lang, to)}"${p === to ? ' aria-current="page"' : to === PLACE[p] ? ' aria-current="true"' : ""}>${esc(TEXTS[lang][key])}</a>`,
     )
     .join("");
 const footer = (lang, p) => `<footer class="site-footer">
@@ -477,6 +481,31 @@ function tableWords(STRINGS, lang) {
 }
 
 // The start page is the app itself, already in the language, with the new precons below.
+// The page of the app at one of its addresses, in one language.
+const appPage = (html, { STRINGS, locales }, lang, { p, title, description, md, data }) =>
+  translate(html, lang, STRINGS)
+    .replace(/<html\b[^>]*>/, `<html lang="${LANGUAGES[lang].tag}" data-page-lang="${lang}">`)
+    .replace(/[ \t]*<title>[^<]*<\/title>\r?\n/, () => headTags({ lang, p, title, description, md, extra: jsonLd(data) }))
+    .replace(/[ \t]*<link\s+rel="icon"[^>]*data:[^>]*>\r?\n/, "")
+    .replace("TableSketch.open({})", () => `TableSketch.open(${tableWords(STRINGS, lang)})`)
+    // Only English, the address without a language, sends visitors to their own.
+    .replace(/[ \t]*<script data-choose-language>[\s\S]*?<\/script>\r?\n/, (tag) =>
+      lang === "en" && p === "/"
+        ? tag.replace(" data-choose-language", "").replace("[]", JSON.stringify(LANGS.slice(1)))
+        : "",
+    )
+    .replace(/(<(nav|div)\b[^>]*data-site-links[^>]*>)\s*(<\/\2>)/g, (_, a, _t, b) =>
+      a.replace(" data-site-links", "") + navLinks(lang, p) + b,
+    )
+    .replace(/<footer id="site-footer"[^>]*><\/footer>/, footer(lang, p).replace("<footer ", "<footer data-home "))
+    .replace('href="/privacy" data-i18n', `href="${url(lang, "/privacy")}" data-i18n`)
+    .replace('href="/a4-or-a3"', `href="${url(lang, "/a4-or-a3")}"`)
+    .replace(/href="\/precons" data-all/, `href="${url(lang, "/precons")}"`)
+    .replace(/href="\/decks" data-decks/, `href="${url(lang, "/decks")}"`)
+    .replace(/[ \t]*<script defer src/, (tag) =>
+      locales[lang] ? `    <script defer src="${locales[lang]}"></script>\n${tag}` : tag,
+    );
+
 function emitStartPages({ emit, html, STRINGS, decks, cover, locales, record }) {
   for (const lang of LANGS) {
     const T = TEXTS[lang];
@@ -515,31 +544,8 @@ function emitStartPages({ emit, html, STRINGS, decks, cover, locales, record }) 
       ],
     };
     const title = `${T.homeTitle} | ${NAME}`;
-    const startPage = translate(html, lang, STRINGS)
-      .replace(/<html\b[^>]*>/, `<html lang="${LANGUAGES[lang].tag}" data-page-lang="${lang}">`)
-      .replace(/[ \t]*<title>[^<]*<\/title>\r?\n/, () =>
-        headTags({ lang, p: "/", title, description: T.homeDescription, md: "/index.md", extra: jsonLd(data) }),
-      )
-      .replace(/[ \t]*<link\s+rel="icon"[^>]*data:[^>]*>\r?\n/, "")
-      .replace(/(<ul id="home-precons"[^>]*>)\s*(<\/ul>)/, (_, a, b) => a + covers + b)
-      .replace("TableSketch.open({})", () => `TableSketch.open(${tableWords(STRINGS, lang)})`)
-      // Only English, the address without a language, sends visitors to their own.
-      .replace(/[ \t]*<script data-choose-language>[\s\S]*?<\/script>\r?\n/, (tag) =>
-        lang === "en"
-          ? tag.replace(" data-choose-language", "").replace("[]", JSON.stringify(LANGS.slice(1)))
-          : "",
-      )
-      .replace(/(<(nav|div)\b[^>]*data-site-links[^>]*>)\s*(<\/\2>)/g, (_, a, _t, b) =>
-        a.replace(" data-site-links", "") + navLinks(lang, "/") + b,
-      )
-      .replace(/<footer id="site-footer"[^>]*><\/footer>/, footer(lang, "/").replace("<footer ", '<footer data-home '))
-      .replace('href="/privacy" data-i18n', `href="${url(lang, "/privacy")}" data-i18n`)
-      .replace('href="/a4-or-a3"', `href="${url(lang, "/a4-or-a3")}"`)
-      .replace(/href="\/precons" data-all/, `href="${url(lang, "/precons")}"`)
-      .replace(/href="\/decks" data-decks/, `href="${url(lang, "/decks")}"`)
-      .replace(/[ \t]*<script defer src/, (tag) =>
-        locales[lang] ? `    <script defer src="${locales[lang]}"></script>\n${tag}` : tag,
-      );
+    const startPage = appPage(html, { STRINGS, locales }, lang, { p: "/", title, description: T.homeDescription, md: "/index.md", data })
+      .replace(/(<ul id="home-precons"[^>]*>)\s*(<\/ul>)/, (_, a, b) => a + covers + b);
     emit(`${fileFor(lang, "/")}.html`, startPage);
     record(lang, "/", title + T.homeDescription + newest);
   }
@@ -620,6 +626,64 @@ function emitArticles({ root, emit, STRINGS, render, record }) {
 }
 
 // The ways to play, each on a page that takes a deck and opens the game with it.
+// The table before a game, at an address of its own: the page of the app with that table
+// already open (src/ui/play-door.js) and nothing of the start page to be read behind it.
+function emitPlayDoor({ emit, html, STRINGS, locales, record }) {
+  const p = "/play",
+    // A name of a file is not beside this page in every language.
+    fromRoot = (page) => page.replace(/\b(src|href|data-worker)="(?=[\w-]+(?:\/[\w-]+)*\.[\w.]+")/g, '$1="/'),
+    take = (page, what, put) => {
+      if (!what.test(page)) throw Error(`The page at /play has no ${what}`);
+      return page.replace(what, put);
+    };
+  for (const lang of LANGS) {
+    const T = TEXTS[lang],
+      home = url(lang, "/"),
+      links = playPages.WAYS.map((way) => `- [${T[`home.${way.mode}`]}](${url(lang, way.path)})`),
+      md = `# ${T["play.heading"]}\n\n${T["play.text"]}\n\n${links.join("\n")}\n`,
+      data = {
+        "@context": "https://schema.org",
+        "@graph": [
+          breadcrumbs(lang, [[T["home.play"], p]]),
+          {
+            "@type": "WebApplication",
+            name: T["play.heading"],
+            url: abs(lang, p),
+            description: T.playDescription,
+            inLanguage: LANGUAGES[lang].tag,
+            applicationCategory: "GameApplication",
+            operatingSystem: "Any",
+            browserRequirements: "Requires JavaScript",
+            isAccessibleForFree: true,
+            offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+            image: `${SITE}/preview.png`,
+            isPartOf: { "@id": `${SITE}/#site` },
+          },
+        ],
+      };
+    let page = appPage(html, { STRINGS, locales }, lang, {
+      p,
+      title: withName(lang, T.playTitle),
+      description: T.playDescription,
+      md: `${url(lang, p)}.md`,
+      data,
+    });
+    page = take(page, /<html /, `<html data-page="play" data-home="${home}" `);
+    page = take(page, / id="loads"/, `$& data-home="${home}"`);
+    page = take(page, /(class="app-brand"[^>]*?)href="#"/, `$1href="${home}"`);
+    page = take(page, /<header class="home-only home-head">[\s\S]*?<\/header>\s*/, "");
+    // The game is part of the page, and not something to be brought to it.
+    page = take(page, /<template data-later="play">([\s\S]*?)<\/template>\s*/, "$1");
+    page = take(page, /<script>\s*if \(\/\^#play\\b[\s\S]*?<\/script>\s*/, "");
+    page = take(page, /<h2( class="pl-title"[^>]*?) role="heading" aria-level="1"([^>]*>[^<]*)<\/h2>/, "<h1$1$2</h1>");
+    // Before a game the places of the site are beside the arrow.
+    page = take(page, /<h2 id="play-title">/, `<nav class="site-nav" aria-label="${NAME}">${navLinks(lang, p)}</nav>$&`);
+    emit(`${fileFor(lang, p)}.html`, fromRoot(page));
+    emit(`${fileFor(lang, p)}.md`, absoluteLinks(md));
+    record(lang, p, T.playTitle + T.playDescription + md);
+  }
+}
+
 function emitPlayPages({ root, emit, hashed, STRINGS, decks, cover, render, record, play }) {
   const pages = playPages({ root, hashed, url, t: (lang, key) => STRINGS[lang][key], strings: (lang) => STRINGS[lang] });
   for (const way of playPages.WAYS)
@@ -649,7 +713,7 @@ function emitPlayPages({ root, emit, hashed, STRINGS, decks, cover, render, reco
           description: T[`${mode}Description`],
           md: `${url(lang, p)}.md`,
           body: pages.body(lang, way, { opening, covers, firstScreen: FIRST_SCREEN, sections: parts.map((part, i) => topicSection(part, anchors[i])).join("\n") }),
-          data: [breadcrumbs(lang, [[T[`home.${mode}`], p]]), pages.data(lang, way)],
+          data: [breadcrumbs(lang, [[T["home.play"], "/play"], [T[`home.${mode}`], p]]), pages.data(lang, way)],
           styles: [play.css],
           scripts: [play.js],
         }),
@@ -918,6 +982,7 @@ ${lists.live
   .map(({ key, path: p }) => `- [${lists.words("en", key).h1}](${SITE}${p}.md): ${fill(lists.words("en", key).description, { n: lists.countOf(key) })}`)
   .join("\n")}
 - [Community decks](${abs("en", "/decks")}): search the decks people keep on Archidekt by commander, colors, format, theme, card or bracket, see the list and take it to the table
+- [Play](${abs("en", "/play")}): the table before a game, where a deck is chosen and played alone, against a horde of Zombies or in a race, with or without a ghost opponent who answers now and then
 - [Zombie horde](${SITE}/play/horde-mode.md): playing Magic alone against a horde of Zombies that plays itself, with your own deck, in the browser
 - [Playtest a deck](${SITE}/play/solo-playtest.md): trying a Commander or 60-card deck alone in the browser, with opening hands, mulligans, tokens and undo
 - [About, credits and privacy](${SITE}/about.md): data sources, accounts, relation to Wizards of the Coast
@@ -926,7 +991,7 @@ ${lists.live
 ## How to link to it
 
 - A precon opens ready to print at \`${SITE}/#precon=FILE\`. The link is on the page of each deck.
-- The same address with \`&play=solo\` or \`&play=horde\` at the end opens the game with that precon.
+- The same address with \`&play=solo\`, \`&play=ghost\`, \`&play=horde\` or \`&play=race\` at the end opens the table before a game with that precon, with that way of playing already chosen.
 - The cards of any precon are at \`${SITE}/data/precons/FILE.json\`, and its page at \`${SITE}/precons/deck?id=FILE\`
 - Every page of text has a Markdown version at the same address plus \`.md\`, for example ${SITE}/precons/${decks[0].slug}.md
 - The other languages start with their code, for example ${abs("pt", "/guide")} or ${abs("es", "/guide")}
@@ -1079,6 +1144,7 @@ function generate({ root, emit, hashed, html, css, js, inline, fonts, stats, fin
   const site = { root, emit, html, STRINGS, decks, pages, lists, render, viewFiles, cover, stats, finder, play, hashed, locales, record };
 
   emitStartPages(site);
+  emitPlayDoor(site);
   emitArticles(site);
   emitPlayPages(site);
   for (const lang of LANGS) {

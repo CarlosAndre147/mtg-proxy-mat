@@ -1,6 +1,6 @@
 # Informazioni su Proxy Mat
 
-Proxy Mat trasforma i mazzi di Magic in un PDF con le carte a grandezza reale. È nato da un gruppo di amici che stampano i mazzi insieme, è gratis e non ha pubblicità.
+Proxy Mat trasforma i mazzi di Magic in un PDF con le carte a grandezza reale. Puoi anche [giocarci](/it/play) direttamente nel browser. È nato da un gruppo di amici che stampano i mazzi insieme, è gratis e non ha pubblicità.
 
 ## Da dove arriva tutto
 

@@ -151,27 +151,6 @@ window.PlaySideMenus = (() => {
     });
   }
 
-  /* ---- Format ---- */
-
-  const choose = (format) => act({ type: "options", set: PlayFormats.optionsOf(format) });
-  function formats() {
-    return [
-      { title: t("play.format") },
-      ...PlayFormats.NAMES.map((format) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = t("play.format." + format);
-        if (now().options.format === format) b.setAttribute("aria-current", "true");
-        b.addEventListener("click", () => {
-          PlayMenu.close();
-          choose(format);
-        });
-        return { node: b };
-      }),
-      { rule: true },
-    ];
-  }
-
   /* ---- Turn, options and what does not fit in the bar ---- */
 
   function phases(button) {
@@ -199,32 +178,21 @@ window.PlaySideMenus = (() => {
     text,
     change: (on) => act({ type: "options", set: { [key]: on } }),
   });
-  function opening(button) {
+  // A game that is being played is not dealt again without asking. Undo still brings it back.
+  function restart(button) {
+    const { game } = PlayUI;
+    if (game.step !== "play" || PlayPlan.isOver(game)) return PlayUI.restart();
     PlayMenu.open({
-      name: t("play.options"),
-      at: under(button),
+      name: t("play.restart"),
+      at: under(button?.offsetParent ? button : document.getElementById("play-more")),
       under: true,
       focus: true,
       rows: () => [
-        ...formats(),
-        {
-          steps: {
-            text: t("play.handSize"),
-            value: now().options.hand,
-            change: (by) => act({ type: "options", set: { hand: Math.max(1, Math.min(20, now().options.hand + by)) } }),
-          },
-        },
-        {
-          steps: {
-            text: t("play.life"),
-            value: now().options.life,
-            less: -5,
-            more: 5,
-            change: (by) => act({ type: "options", set: { life: Math.max(5, now().options.life + by) } }),
-          },
-        },
-        option("freeMulligan", t("play.freeMulligan")),
-        option("firstDraw", t("play.firstDraw")),
+        { title: t("play.restart.ask") },
+        { text: t("play.restart.deal"), act: () => PlayUI.restart() },
+        { text: t("play.setUp"), act: PlayUI.leave },
+        { rule: true },
+        { text: t("play.restart.keep"), first: true, act() {} },
       ],
     });
   }
@@ -247,8 +215,10 @@ window.PlaySideMenus = (() => {
           .map((el) => ({
             text: el.getAttribute("aria-label") || el.textContent.trim(),
             off: el.disabled,
-            act: () => (el.id === "play-luck" ? PlayLuck.menu(button) : el.click()),
+            act: () =>
+              el.id === "play-luck" ? PlayLuck.menu(button) : el.id === "play-restart" ? restart(button) : el.click(),
           })),
+        { text: t("play.setUp"), act: PlayUI.leave },
         now().step !== "opening" && { text: t("play.log"), key: "J", act: PlayLog.open },
         ...(PlayModes.more?.() || []),
         { text: t("play.changeMat"), act: PlayMat.choose },
@@ -333,5 +303,5 @@ window.PlaySideMenus = (() => {
       rows: () => [{ title: t("play.keys") }, { node: list }],
     });
   }
-  return { library, life, phases, opening, more, tokens, keys };
+  return { library, life, phases, restart, more, tokens, keys };
 })();

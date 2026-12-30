@@ -189,8 +189,8 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   const withVendor = (code) => {
     for (const [name, result] of vendor)
       code = code.replace(
-        new RegExp(`(["'\`])(?:\\./)?${name.replace(/\./g, "\\.")}\\1`, "g"),
-        `$1${result}$1`,
+        new RegExp(`(["'\`])(?:\\./|(/))?${name.replace(/\./g, "\\.")}\\1`, "g"),
+        (_, quote, root = "") => quote + root + result + quote,
       );
     return code;
   };
@@ -290,7 +290,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     const style = esbuild.transformSync(css.map(({ code }) => code).join("\n"), { loader: "css", minifyWhitespace: true, minifySyntax: true, charset: "utf8" }).code,
       script = esbuild.transformSync(js.map(({ code }) => code).join("\n;\n"), { loader: "js", minifyWhitespace: true, minifySyntax: true, charset: "utf8" }).code,
       tags = [
-        `      <link rel="stylesheet" href="${hashed(`${name}.css`, withAssets(style))}">\n`,
+        css.length ? `      <link rel="stylesheet" href="${hashed(`${name}.css`, withAssets(style))}">\n` : "",
         `      <script defer src="${hashed(`${name}.js`, withVendor(script))}"></script>\n`,
       ];
     const once = (tag) => () => tag.splice(0).join("");
@@ -379,8 +379,8 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
         ),
       },
       play: {
-        css: hashed("start-play.css", small("css", ["site/play.css"])),
-        js: hashed("start-play.js", small("js", ["src/core/core.js", "src/core/import-detect.js", "src/core/play-decks.js", "site/play.js"])),
+        css: hashed("start-play.css", small("css", ["src/styles/deck-field.css", "site/play.css"])),
+        js: hashed("start-play.js", small("js", ["src/core/core.js", "src/core/import-detect.js", "src/core/play-decks.js", "src/core/card-symbols.js", "src/ui/precon-face.js", "src/core/deck-field.js", "site/play.js"])),
       },
       stats: {
         css: hashed("stats.css", small("css", ["site/stats.css"])),
