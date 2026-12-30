@@ -97,7 +97,7 @@ A zombie deck that plays itself. Its files are in a template of their own, `play
 | `src/modes/scene.js` | The mat and its print, which get lighter as its library runs out and darker as its attack grows |
 | `src/modes/setup.js`, `result.js` | Choosing the level, and how the game ended. The best turn of each deck on each level stays in the browser |
 
-The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. `race.js`, `ghost.js` and what they use are the rules of two other ways to play, tested and with no screen yet, so no page loads them.
+The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. The backs of the cards, the person's and the horde's, are drawn by `node scripts/card-backs.mjs`. `race.js`, `ghost.js` and what they use are the rules of two other ways to play, tested and with no screen yet, so no page loads them.
 
 ## The page of a deck
 
