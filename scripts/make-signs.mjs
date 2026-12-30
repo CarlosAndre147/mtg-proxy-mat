@@ -68,16 +68,36 @@ function pointsOf(d) {
   }
   return points;
 }
+// The smallest circle with all the points in it (Welzl): the disc a sign sits in is round, so this
+// is what has to be in its middle. The middle of the box leaves a pointed drawing to one side.
+function circleOf(points) {
+  const far = ([x, y, r], [a, b]) => Math.hypot(a - x, b - y) > r + 1e-7,
+    two = ([a, b], [c, d]) => [(a + c) / 2, (b + d) / 2, Math.hypot(a - c, b - d) / 2];
+  const three = ([a, b], [c, d], [e, f]) => {
+    const w = 2 * (a * (d - f) + c * (f - b) + e * (b - d));
+    if (!w) return null;
+    const [p, q, s] = [a * a + b * b, c * c + d * d, e * e + f * f],
+      x = (p * (d - f) + q * (f - b) + s * (b - d)) / w,
+      y = (p * (e - c) + q * (a - e) + s * (c - a)) / w;
+    return [x, y, Math.hypot(a - x, b - y)];
+  };
+  let circle = [...points[0], 0];
+  points.forEach((p, i) => {
+    if (!far(circle, p)) return;
+    circle = [...p, 0];
+    for (let j = 0; j < i; j++) {
+      if (!far(circle, points[j])) continue;
+      circle = two(p, points[j]);
+      for (let k = 0; k < j; k++) if (far(circle, points[k])) circle = three(p, points[j], points[k]) || circle;
+    }
+  });
+  return circle;
+}
 const lines = Object.entries(SIGNS).map(([name, className]) => {
   const code = new RegExp(`\\.ms-${escaped(className)}(?::|,|\\s)[^}]*?content: ?"\\\\([0-9a-f]+)"`).exec(css)?.[1],
     d = glyphs.get(code);
   if (!d) throw Error("No " + className);
-  const points = pointsOf(d),
-    [xs, ys] = [0, 1].map((i) => points.map((point) => point[i])),
-    // In the middle of the circle that goes around all of it.
-    mid = [xs, ys].map((all) => (Math.min(...all) + Math.max(...all)) / 2),
-    reach = Math.max(...points.map(([x, y]) => Math.hypot(x - mid[0], y - mid[1])));
-  return `  ${JSON.stringify(name)}: [${[mid[0], mid[1], reach].map((n) => Math.round(n * 10) / 10).join(", ")}, ${JSON.stringify(d.trim())}],`;
+  return `  ${JSON.stringify(name)}: [${circleOf(pointsOf(d)).map((n) => Math.round(n * 10) / 10).join(", ")}, ${JSON.stringify(d.trim())}],`;
 });
 fs.writeFileSync(
   "src/play/signs.js",

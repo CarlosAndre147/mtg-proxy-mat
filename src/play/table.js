@@ -306,6 +306,17 @@ window.PlayTable = (() => {
     row.append(...signs);
     return row;
   }
+  // The ones with a corner of their own stay there. The rest share the picture of the card, with
+  // the counters over it and the signs at its foot.
+  function shared(list) {
+    const free = list.filter((el) => !/is-corner|is-many|play-sick/.test(el.className));
+    if (!free.length) return list;
+    const over = chip("play-over", ""),
+      counts = chip("play-counts", "");
+    counts.append(...free.filter((el) => el.className !== "play-signs"));
+    over.append(counts, ...free.filter((el) => el.className === "play-signs"));
+    return [over, ...list.filter((el) => !free.includes(el))];
+  }
   const keyOf = (el) =>
     el.className + el.textContent + [...el.querySelectorAll("[data-sign]")].map(({ dataset }) => dataset.sign).join();
   // A number that has just changed is felt. The next click never waits for it.
@@ -349,10 +360,10 @@ window.PlayTable = (() => {
     item.el.classList.toggle("is-out", zone === "battlefield" && !!card.out);
     const text = list.map(keyOf).join("|");
     if (item.marked !== text) {
-      const old = new Set([...item.marks.children].map(keyOf)),
+      const old = new Set(item.marked && [...item.marks.querySelectorAll(".play-chip, .play-signs, .play-sick")].map(keyOf)),
         here = item.marked !== undefined && item.el.dataset.in === zone;
       item.marked = text;
-      item.marks.replaceChildren(...list);
+      item.marks.replaceChildren(...shared(list));
       if (here) for (const el of list) if (!old.has(keyOf(el))) beat(el);
     }
     const label = PlayWords.card(now, item.id, zone);
