@@ -99,7 +99,21 @@ A zombie deck that plays itself.
 | `src/modes/scene.js` | The mat and its print, which get lighter as its library runs out and darker as its attack grows |
 | `src/modes/horde-setup.js`, `result.js` | Choosing the level, and how the game ended. The best turn of each deck on each level stays in the browser |
 
-The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. The backs of the cards, the person's and the horde's, are drawn by `node scripts/card-backs.mjs`. `race.js`, `ghost.js` and what they use are the rules of two other ways to play, tested and with no screen yet, so no page loads them.
+The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. The backs of the cards, the person's and the horde's, are drawn by `node scripts/card-backs.mjs`. `ghost.js` and what it uses are the rules of another way to play, tested and with no screen yet, so no page loads them.
+
+### The race
+
+How many turns the deck takes to beat one to three opponents who only take damage.
+
+| File | Its part |
+| --- | --- |
+| `src/play/race.js` | The rules, and the book: the best turn, the average, the wins of each turn and what changed in the deck between two races |
+| `src/play/race-store.js` | Keeps the book of each deck in IndexedDB (`proxy-mat-races`), away from the decks, with the whole game of the best race and of the last three |
+| `src/modes/race-ui.js` | Sends the creatures at the opponents, opens their numbers, and writes each race that ends. What is undone leaves the book too |
+| `src/modes/race-stage.js` | The mat on the other side and a slip of paper for each opponent |
+| `src/modes/race-result.js` | How it ended, on the same mat, and the list of all the races of the deck |
+
+Only races of the same kind are compared: as many opponents, with as much life. One left after its first turn counts as given up. The game knows the seed it was shuffled with, so the same opening can be dealt again. What is printed on the mat is computed in `scripts/mode-scenes.mjs`, each end the reflection of the other, and the page gives it the colour. The mat has an odd number of whole squares across, so no square is cut.
 
 ### The pages that lead to it
 

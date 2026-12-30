@@ -368,13 +368,13 @@
 
 .mz-picks {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   padding: 6px 4px 8px;
 }
 .play .play-menu .mz-picks button {
   display: grid;
-  grid-template-rows: auto auto;
+  grid-template: auto 1fr / 100%;
   justify-items: start;
   gap: 6px;
   height: auto;
@@ -398,6 +398,13 @@
 .mz-picks [data-kind="horde"] i {
   background: #47242d url("/img/modes/weave.webp") 0 0 / 256px 256px;
   background-blend-mode: multiply;
+}
+.mz-picks [data-kind="race"] i {
+  --band: 18px;
+  background:
+    url("/img/modes/race-band.webp") 0 0 / var(--band) auto repeat-y,
+    url("/img/modes/race-band.webp") 100% 0 / var(--band) auto repeat-y,
+    #2b3032 url("/img/playmat-knit.webp") 0 0 / 128px 128px;
 }
 .mz-levels {
   display: grid;

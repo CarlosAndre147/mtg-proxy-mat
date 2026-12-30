@@ -4,7 +4,7 @@
  * there, and what can be changed about it comes under it. */
 window.PlayModeSetup = (() => {
   const { make } = PlayMenu,
-    AGAINST = ["alone", "horde"];
+    AGAINST = ["alone", "race", "horde"];
 
   async function choose(name) {
     const { record } = PlayUI;

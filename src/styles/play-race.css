@@ -1,0 +1,462 @@
+/* ---- A race against opponents who only take damage ---- */
+
+/* The mat on the other side, in the smooth graphite of the person's and with the same weave.
+ * What is printed on it is a start, three lanes and a finish, in one pale ink under the
+ * weave (img/modes/race-*.webp, scripts/mode-scenes.mjs). --square is set by race-stage.js,
+ * in whole pixels. */
+[data-scene="race"] {
+  --cloth: #3b4245;
+}
+[data-scene="race"] .mz-print {
+  --band: calc(var(--square) * 3);
+  --lane: calc(100% - var(--band) * 2);
+  background-color: color-mix(in oklab, var(--cloth), #f1efdc 62%);
+  -webkit-mask:
+    url("/img/modes/race-band.webp") 0 0 / var(--band) auto repeat-y,
+    url("/img/modes/race-band.webp") 100% 0 / var(--band) auto repeat-y,
+    url("/img/modes/race-lanes.webp") 50% 50% / var(--square) 100% repeat-x;
+  mask:
+    url("/img/modes/race-band.webp") 0 0 / var(--band) auto repeat-y,
+    url("/img/modes/race-band.webp") 100% 0 / var(--band) auto repeat-y,
+    url("/img/modes/race-lanes.webp") 50% 50% / var(--square) 100% repeat-x;
+}
+[data-scene="race"] .mz-far[data-shape="lying"] .mz-print {
+  -webkit-mask:
+    url("/img/modes/race-band-lying.webp") 0 0 / auto var(--band) repeat-x,
+    url("/img/modes/race-band-lying.webp") 0 100% / auto var(--band) repeat-x,
+    url("/img/modes/race-lanes-lying.webp") 50% 50% / 100% var(--square) repeat-y;
+  mask:
+    url("/img/modes/race-band-lying.webp") 0 0 / auto var(--band) repeat-x,
+    url("/img/modes/race-band-lying.webp") 0 100% / auto var(--band) repeat-x,
+    url("/img/modes/race-lanes-lying.webp") 50% 50% / 100% var(--square) repeat-y;
+}
+
+.mr-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mr-stage > * {
+  pointer-events: auto;
+}
+
+/* ---- The opponents ---- */
+
+.mr-foe {
+  position: absolute;
+  z-index: 70;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  box-shadow:
+    0 1px 2px rgb(8 12 14 / 0.55),
+    0 4px 9px rgb(8 12 14 / 0.3);
+}
+.play .mr-foe button {
+  min-width: 0;
+  min-height: 44px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+}
+.play .mr-life {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+}
+.mr-life b {
+  --struck: 100%;
+  position: relative;
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+@supports (text-box: trim-both cap alphabetic) {
+  .mr-life b,
+  .mr-marks em {
+    text-box: trim-both cap alphabetic;
+  }
+}
+/* What an attack would leave takes the whole slip while it is being chosen. */
+.mr-foe.is-ahead .mr-life {
+  grid-column: 1 / -1;
+}
+.mr-foe.is-ahead .mr-more {
+  display: none;
+}
+.mr-foe.is-ahead b {
+  font-size: 23px;
+}
+.play .mr-more {
+  width: 44px;
+  border-left: 1px solid var(--rule);
+}
+.mr-more svg {
+  stroke-width: 2.6;
+}
+.mr-marks {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.mr-marks:empty {
+  display: none;
+}
+.mr-marks i {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-style: normal;
+}
+.mr-marks em {
+  display: block;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.mr-marks svg {
+  width: 14px;
+  height: 14px;
+}
+/* Out of the game: a stroke through its number, and the turn it fell under it. */
+@property --struck {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+.mr-foe.is-out b {
+  color: var(--ink-2);
+}
+.mr-foe.is-out b::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 1.5px);
+  left: -6px;
+  width: calc((100% + 12px) * 1);
+  height: 3px;
+  background: linear-gradient(var(--ink) 0 0) 0 0 / var(--struck) 100% no-repeat;
+}
+/* The one the next creature goes at, and the ones it could go at. */
+.mr-foe:is(.is-now, .is-target, .is-aimed, .is-open)::after,
+.play .mr-foe .mr-life:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 2.5px solid var(--yellow);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgb(8 12 14 / 0.75);
+  pointer-events: none;
+}
+.play .mr-foe button:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -4px;
+}
+@media (hover: hover) {
+  .play .mr-foe button:hover {
+    background: var(--hover, rgb(127 127 127 / 0.14));
+  }
+}
+.mr-stage:not([hidden]) ~ .play-stage .play-card.is-current:hover::after {
+  inset: calc(-3px / var(--s, 1));
+  border: calc(2.5px / var(--s, 1)) solid var(--yellow);
+}
+.play-card.mr-other::after {
+  border-color: var(--printed) !important;
+}
+.play .mr-best {
+  position: absolute;
+  z-index: 70;
+  max-width: none;
+  margin: 0;
+  translate: 0 -50%;
+  color: #d9dccb;
+}
+@media (pointer: coarse) {
+  .mr-best::after {
+    content: "";
+    position: absolute;
+    inset: -14px -8px;
+  }
+}
+.mr-stage[data-shape="phone"] :is(.mr-life b) {
+  font-size: 25px;
+}
+.mr-stage[data-shape="phone"] .is-ahead b {
+  font-size: 18px;
+}
+.mr-stage[data-shape="phone"] .mr-life {
+  gap: 6px;
+}
+.mr-stage[data-shape="phone"] .mr-foe {
+  grid-template-columns: minmax(0, 1fr) 34px;
+}
+.mr-stage[data-shape="phone"] .mr-more {
+  position: relative;
+  width: 34px;
+}
+.mr-stage[data-shape="phone"] .mr-more::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -10px;
+}
+.mr-stage[data-shape="phone"] .mr-marks {
+  gap: 6px;
+  font-size: 12px;
+}
+.mr-stage[data-shape="phone"] .mr-marks svg {
+  width: 12px;
+  height: 12px;
+}
+/* Three marks take the whole width of the slip, under its button. */
+.mr-stage[data-shape="phone"] .mr-foe:has(.mr-marks i:nth-child(3)) {
+  .mr-life {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  .mr-life b {
+    margin-right: 34px;
+  }
+  .mr-more {
+    z-index: 1;
+    grid-area: 1 / 2;
+    height: 26px;
+    min-height: 0;
+    border-left: 0;
+  }
+  .mr-more::after {
+    inset: 0 0 -26px -10px;
+  }
+}
+/* On its side: the number over the button of its numbers. */
+.mr-stage[data-shape="lying"] .mr-foe {
+  grid-template: minmax(44px, 1fr) 44px / minmax(0, 1fr);
+}
+.mr-stage[data-shape="lying"] .mr-more {
+  width: 100%;
+  border-top: 1px solid var(--rule);
+  border-left: 0;
+}
+.mr-stage[data-shape="lying"] .mr-life b {
+  font-size: 23px;
+}
+.mr-stage[data-shape="lying"] .is-ahead b {
+  font-size: 16px;
+}
+.mr-stage[data-shape="lying"] .mr-marks {
+  gap: 4px;
+  font-size: 12px;
+}
+.mr-stage[data-shape="lying"] .mr-marks svg {
+  width: 11px;
+  height: 11px;
+}
+.mr-stage[data-shape="lying"] .is-ahead .mr-life {
+  grid-row: 1 / -1;
+}
+/* Three marks go in two rows, and what the button gives up it still answers for. */
+.mr-stage[data-shape="lying"] .mr-foe:has(.mr-marks i:nth-child(3)) {
+  grid-template-rows: minmax(44px, 1fr) 32px;
+  .mr-marks {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 5px;
+  }
+  .mr-life {
+    gap: 6px;
+  }
+  .mr-more {
+    position: relative;
+    height: 32px;
+    min-height: 0;
+  }
+  .mr-more::after {
+    content: "";
+    position: absolute;
+    inset: -12px 0 0;
+  }
+}
+.mr-stage:has(.mr-result) :is(.mr-foe, .mr-best) {
+  visibility: hidden;
+}
+
+/* ---- How it ended ---- */
+
+.mr-result {
+  position: absolute;
+  z-index: 72;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 28px;
+  padding: 10px 18px;
+  box-shadow: var(--lifted);
+}
+.mr-result[data-shape="tablet"] {
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+}
+.mr-result[data-shape="tablet"] .mr-chart {
+  justify-self: center;
+}
+.mr-result[data-shape="tablet"] .mr-buttons {
+  flex-direction: column;
+}
+/* Dark paper on dark cloth is told by its edge. */
+.mr-foe,
+.mr-result {
+  outline: 1px solid light-dark(transparent, rgb(255 255 255 / 0.2));
+  outline-offset: -1px;
+}
+.mr-result h3 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.15;
+}
+.mr-told {
+  margin-top: 5px;
+  color: var(--ink-2);
+}
+.mr-told p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.mr-buttons {
+  display: flex;
+  grid-column: 3;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.play .mr-buttons button {
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1.5px solid var(--field-edge);
+  color: var(--ink);
+}
+.play .mr-result button:focus-visible {
+  outline-color: var(--ink);
+}
+.mr-chart {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+}
+.mr-chart path {
+  fill: var(--ink-2);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.mr-chart .is-now path {
+  fill: var(--yellow);
+  stroke: var(--ink);
+  stroke-width: 1.25;
+}
+.mr-chart line {
+  stroke: var(--rule);
+}
+.mr-chart text {
+  fill: var(--ink-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+.mr-chart .is-now text {
+  fill: var(--ink);
+  font-weight: 800;
+}
+.mr-result:is([data-shape="phone"], [data-shape="lying"]) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 12px;
+}
+.mr-result:is([data-shape="phone"], [data-shape="lying"]) h3 {
+  font-size: 19px;
+}
+.mr-result:is([data-shape="phone"], [data-shape="lying"]) .mr-buttons {
+  grid-column: 1;
+}
+.mr-result:is([data-shape="phone"], [data-shape="lying"]) .mr-buttons button {
+  flex: 1 1 auto;
+  padding-inline: 8px;
+}
+.mr-result[data-shape="lying"] .mr-buttons button {
+  flex-basis: 100%;
+}
+.mr-result[data-shape="phone"] .mr-told {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.mr-result:is([data-shape="phone"], [data-shape="lying"]) .mr-chart {
+  justify-self: center;
+}
+
+/* ---- All the races of a deck ---- */
+
+.mr-races {
+  box-sizing: border-box;
+  width: 320px;
+  max-width: 100%;
+  padding: 0 10px 8px;
+}
+.is-sheet .mr-races {
+  width: auto;
+}
+.mr-races section + section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.mr-races h4 {
+  margin: 0;
+  font-size: 15px;
+}
+.mr-races p {
+  margin: 3px 0 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.mr-races .mr-chart {
+  margin-top: 8px;
+}
+.mr-races ol {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mr-races li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 14.5px;
+}
+.mr-races li b {
+  font-weight: 500;
+}
+.mr-races .is-best b {
+  font-weight: 800;
+}
+.mr-races time {
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.mr-races .mr-changed {
+  display: grid;
+  gap: 2px;
+  justify-content: start;
+  color: var(--ink-2);
+  font-size: 13px;
+}
