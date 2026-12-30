@@ -92,8 +92,12 @@
   object-fit: cover;
 }
 /* As on the tiles, a card that stays out of the PDF is dimmed. */
-.table-view .is-off > * {
+.table-view .is-off:not(.spot) > * {
   opacity: 0.45;
+}
+/* In a pile it stays solid, or the card under it would show through. */
+.table-view .spot.is-off .slot img {
+  filter: grayscale(0.7) brightness(0.45);
 }
 .table-view .is-off .card-name {
   text-decoration: line-through;
@@ -146,6 +150,12 @@ body:not(.is-picking)
   }
   .deck-bar .icon-button:focus-visible {
     outline-offset: -3px;
+  }
+  /* The longest words for the three tabs still leave the menu in their row. */
+  @media (max-width: 430px) {
+    .deck-bar .card-zoom svg {
+      display: none;
+    }
   }
   @media (max-width: 340px) {
     .deck-bar #open-table-view {
