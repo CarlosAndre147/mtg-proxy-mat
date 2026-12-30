@@ -44,6 +44,10 @@ window.PlayTable = (() => {
   };
   const between = (low, value, high) => Math.max(low, Math.min(value, high));
   function measure() {
+    // The size the style gives a pile, taken to the nearest one in whole pixels.
+    root.style.removeProperty("--pile");
+    const pile = part("library").querySelector(".play-spot").getBoundingClientRect().width;
+    if (pile) root.style.setProperty("--pile", L.snug(pile) + "px");
     const how = shape(),
       { width: W, height: H } = root.getBoundingClientRect(),
       field = boxOf(part("battlefield")),

@@ -11,34 +11,7 @@
  *   undo(record)             how far one undo goes, as a function, or nothing
  *   acted(told, before), went(), refresh(), entered(), resized(), inset(), shut() */
 window.PlayModes = (() => {
-  const coming = new Map();
-  function bring(name) {
-    if (!coming.has(name))
-      coming.set(
-        name,
-        new Promise((resolve, reject) => {
-          const template = document.querySelector(`[data-later="play-${name}"]`),
-            parts = document.importNode(template.content, true),
-            files = [...parts.querySelectorAll("script[src], link")];
-          const waits = files.map(
-            (file) =>
-              new Promise((done, fail) => {
-                file.onload = done;
-                file.onerror = () => fail(Error(file.src || file.href));
-                if (file.src) file.async = false; // in the order they come
-              }),
-          );
-          const added = [...parts.children];
-          document.body.append(parts);
-          Promise.all(waits).then(resolve, (error) => {
-            coming.delete(name);
-            for (const el of added) el.remove();
-            reject(error);
-          });
-        }),
-      );
-    return coming.get(name);
-  }
+  const bring = (name) => PlayDoor.bring("play-" + name);
   const it = {
     bring,
     // What a saved game needs before its records are played again.
@@ -49,14 +22,17 @@ window.PlayModes = (() => {
   };
   // Who is on the other side, chosen with the first hand on the table.
   const button = document.getElementById("play-mode");
-  button.addEventListener("click", () =>
+  function choose() {
     bring("horde").then(
-      () => PlayModeSetup.open(button),
+      // Whoever kept the hand meanwhile is already playing.
+      () => PlayUI.isOpen() && PlayUI.game.step === "opening" && PlayModeSetup.open(button),
       (error) => {
         console.error("Modes:", error);
-        PlayNote.show(t("main.playFailed"));
+        PlayNote.show(t("main.playFailed"), { button: t("main.tryAgain"), act: choose, needs: "site", stay: true });
       },
-    ),
-  );
+    );
+  }
+  button.addEventListener("click", choose);
+  PlayDoor.opens("play-horde", [button]);
   return it;
 })();

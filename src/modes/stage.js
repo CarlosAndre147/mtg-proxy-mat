@@ -92,14 +92,14 @@ window.PlayStage = (() => {
     const mine = T.boxes().field,
       room = { x: far.x + pad.x, y: far.y + pad.y, w: mine.w, h: far.h - pad.y * 2 },
       named = room.h > 150 ? 32 : 0,
-      pile = between(38, Math.min(((room.h - named) / L.TALL) * 0.76, room.w * 0.125, mine.card * 0.9), 132),
+      pile = L.snug(between(38, Math.min(((room.h - named) / L.TALL) * 0.76, room.w * 0.125, mine.card * 0.9), 132)),
       between_ = Math.max(8, pile * 0.14),
       narrow = whole.w <= 760,
       // So that its name is centred under it; on a phone the name goes under the two of them.
       inset = narrow ? 4 : Math.max(4, Math.min(room.w * 0.12, (LABEL - pile) / 2 - 6)),
-      top = room.y + (room.h - named - pile * L.TALL) / 2,
-      library = { x: room.x + room.w - pile - inset, y: top, w: pile, h: pile * L.TALL },
-      graveyard = { ...library, x: library.x - pile - between_ };
+      top = Math.round(room.y + (room.h - named - pile * L.TALL) / 2),
+      library = { x: Math.round(room.x + room.w - pile - inset), y: top, w: pile, h: pile * L.TALL },
+      graveyard = { ...library, x: Math.round(library.x - pile - between_) };
     boxes = {
       far,
       room,

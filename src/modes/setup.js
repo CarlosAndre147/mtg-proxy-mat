@@ -41,12 +41,22 @@ window.PlayModeSetup = (() => {
   }
   async function choose(level) {
     if (!level) return void (game().horde && PlayUI.act({ type: "horde", do: "leave" }));
+    const { record } = PlayUI;
     try {
       await ready();
     } catch (error) {
       console.error("Horde:", error);
-      return PlayNote.show(t("horde.noCards"), { button: t("main.tryAgain"), act: () => choose(level) });
+      Reconnect.doubt();
+      return PlayNote.show(t("horde.noCards"), {
+        button: t("main.tryAgain"),
+        act: () => choose(level),
+        needs: "site",
+        stay: true,
+        kind: "horde-cards",
+      });
     }
+    // The table was left, or the game is already under way with nobody on the other side.
+    if (PlayUI.record !== record || game().turn > 1) return;
     PlayResult.remember(level);
     PlayUI.act({ type: "horde", do: "sit", deck, set: H.levelsFor(game())[level] });
     PlayImages.ahead(Object.values(deck.defs));

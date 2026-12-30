@@ -20,6 +20,26 @@
     // Over what: the mat, then the piles, the hand and what is on its way.
     OVER = { field: 100, stack: 700, piles: 1100, hand: 2000, raised: 2900, spread: 3000 };
 
+  /* ---- Whole pixels ---- */
+
+  // The largest width up to this one that is a whole number and makes the height one too, to
+  // a tenth of a pixel. What is drawn on a card is then as even on the screen as on paper.
+  function snug(width) {
+    const from = Math.floor(width + 0.01);
+    for (let w = from; w > from - 6 && w > 20; w--) if (Math.abs(w * TALL - Math.round(w * TALL)) < 0.12) return w;
+    return width;
+  }
+  // The edges of a card that is straight, on the pixels nearest to where it was.
+  function settle(place) {
+    if (place.r % 90) return place;
+    const flat = place.r % 180 !== 0,
+      w = flat ? place.w * TALL : place.w,
+      h = flat ? place.w : place.w * TALL;
+    place.x = Math.round(place.x - w / 2) + Math.round(w) / 2;
+    place.y = Math.round(place.y - h / 2) + Math.round(h) / 2;
+    return place;
+  }
+
   /* ---- The battlefield ---- */
 
   const isPlain = (card) =>
@@ -91,7 +111,7 @@
   // table does not breathe with every card.
   function sizeFor(lanes, field, was) {
     const largest = Math.min(field.card, field.h / heightOf(lanes.length, 1, field.up)),
-      width = (i) => largest * STEP ** i,
+      width = (i) => snug(largest * STEP ** i),
       least = (i) => width(i) < field.least;
     let i = 0;
     while (i < SIZES && !least(i + 1) && !fits(lanes, width(i), field)) i++;
@@ -210,6 +230,7 @@
       });
     };
     for (const id of [...places.keys()]) hang(id, 0);
+    for (const place of places.values()) settle(place);
     return { places, size, lines: where, h, top, pitch };
   }
 
@@ -292,7 +313,7 @@
     const places = new Map(),
       top = zone === "library" ? ids.slice(0, 2).reverse() : ids.slice(-2);
     top.forEach((id, i) =>
-      places.set(id, { x: box.x + box.w / 2, y: box.y + box.h / 2, w: box.w, r: 0, z: OVER.piles + i }),
+      places.set(id, settle({ x: box.x + box.w / 2, y: box.y + box.h / 2, w: box.w, r: 0, z: OVER.piles + i })),
     );
     return places;
   }
@@ -362,6 +383,7 @@
   return {
     TALL,
     OVER,
+    snug,
     placeField,
     placeHand,
     handAt,
