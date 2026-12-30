@@ -3,14 +3,28 @@
 // precon-profile.cjs: colors, curve, themes and the list by type).
 // data/precons-modes.json: what the lists of the other modes show of each deck.
 // data/covers/: each precon's commander cards, at the size it is shown.
-// data/sheet.webp: an A4 sheet with nine precons, for the picture that shared
-// links show (site/img/preview.html).
+// data/sheet.webp: an A4 sheet with nine well-known cards, for the picture that
+// shared links show (site/img/preview.html).
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { byDate } = require("../site/config.cjs");
 const { profile, hasBack, typeOf, outline } = require("./precon-profile.cjs");
 const { modeOf } = require("../src/core/precon-modes.js");
+
+// The cards of the sheet, row by row. They are chosen by hand: the ones people know
+// Magic by, in a recent printing. Black Lotus only has the old one.
+const SHEET = [
+  "b8c5e74c-96e7-4a1f-93b7-14d776fe4b2d", // Serra Angel, Foundations
+  "77c6fa74-5543-42ac-9ead-0e890b188e99", // Lightning Bolt, Ravnica: Clue Edition
+  "9ca8c7a0-d7c5-414f-8ca9-80e3daf49a5e", // Birds of Paradise, Ravnica Remastered
+  "c8817585-0d32-4d56-9142-0d29512e86a9", // Jace, the Mind Sculptor, Double Masters
+  "b0faa7f2-b547-42c4-a810-839da50dadfe", // Black Lotus, Alpha
+  "f76d1d4f-4911-46cd-8adb-af4b5eba48bb", // Shivan Dragon, 30th Anniversary History Promos
+  "16a5f644-771f-4c31-a595-0881003e7676", // Liliana of the Veil, Pro Tour Promos
+  "2c358d75-01ad-4487-8104-425124b96aae", // Counterspell, Modern Horizons 2
+  "870ec754-a76c-40ea-9b81-81b3dca1f62c", // Sol Ring, Secrets of Strixhaven Commander
+];
 
 // The collector's edition repeats the regular list, so one page is enough.
 export const withPage = (decks) =>
@@ -65,7 +79,7 @@ export async function savePages({ get, base, decks, file, sets }) {
   // The page of a deck with two commanders shows both.
   const second = withPage(decks).flatMap((d) => sorted[d.fileName].commanders.slice(1, 2).map((c) => c.id));
   await saveCovers(new URL("../data/covers", import.meta.url), [...new Set([...ids, ...second])]);
-  await saveSheet(new URL("../data/", import.meta.url), [...new Set(ids)].slice(6, 15));
+  await saveSheet(new URL("../data/", import.meta.url));
   return Object.keys(sorted).length;
 }
 
@@ -128,7 +142,7 @@ async function saveCovers(dir, ids) {
 
 // Same measures as the PDF: A4, nine 63 × 88 mm cards edge to edge and 6 mm
 // cut marks around them.
-async function saveSheet(dir, ids) {
+export async function saveSheet(dir, ids = SHEET) {
   const which = new URL("sheet.json", dir);
   if ((await readFile(which, "utf8").catch(() => "")) === JSON.stringify(ids)) return;
   const { default: sharp } = await import("sharp");

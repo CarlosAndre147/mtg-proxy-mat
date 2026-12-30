@@ -6,9 +6,9 @@
   display: none;
   position: absolute;
   align-items: center;
-  max-width: 102px;
+  max-width: 122px;
   min-height: 34px; /* of two lines, for one to be in the middle of the name too */
-  margin: 1px 0 0 30px;
+  margin: 1px 0 0 -2px;
   padding: 2px 8px;
   background: var(--paper-fill);
   color: var(--ink);
@@ -20,7 +20,7 @@
 :root[data-out] .connection {
   display: flex;
 }
-:root[data-out] .app-brand span {
+:root[data-out] .brand-name {
   visibility: hidden;
 }
 .connection [data-out] {
