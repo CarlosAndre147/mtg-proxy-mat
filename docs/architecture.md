@@ -82,6 +82,8 @@ The bundle of the notice is inline and comes right after the header, so the slip
 
 `src/play/game.js` is the game with no page. Every action is a function from one state to the next, and the luck comes from a seed, so a saved game is its first state and the list of actions (`record.js`). `layout.js` says where each card goes, and `table.js` moves it there with `translate`, `rotate` and `scale` only.
 
+A turn untaps and draws by itself and then has three stops, `STOPS` in `game.js`: the main phase, the combat and the second main. The yellow button names the next one and goes there, and after the last it passes the turn, which the small button beside it does from anywhere. `offer` in `play-ui.js` writes both, and a way to play may ask it for a button of its own. Upkeep, draw and end are chosen on the marks or in their menu.
+
 Each card keeps the turn in which it came under the control of who has it (`came`), and `sick` in `game.js` tells from it who has summoning sickness: a creature that came this turn and has no haste that the table knows of. The sign on the card is all it does. Whoever is sent to attack alone goes, and only sending everybody leaves the sick ones behind.
 
 ### The horde

@@ -73,7 +73,7 @@ async function play(mode) {
   await move([zones().command[0]], "battlefield");
   const last = mode === "horde" ? 8 : 5;
   for (let i = 0; i < 30 && !(PlayUI.game.turn >= last && (mode === "solo" || PlayUI.game.horde.combat)); i++) {
-    document.querySelector("#play-next").click();
+    document.querySelector("#play-pass:not([hidden]), #play-pass[hidden] + #play-next").click();
     await calm();
   }
   if (mode === "solo") {

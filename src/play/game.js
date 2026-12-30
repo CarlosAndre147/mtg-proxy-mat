@@ -21,6 +21,9 @@
   "use strict";
   const ZONES = ["library", "hand", "battlefield", "graveyard", "exile", "command", "stack", "sideboard"],
     PHASES = ["upkeep", "draw", "main", "combat", "second", "end"],
+    // Where a turn stops by itself. It untaps and draws before the first of them, and what
+    // happens at the end belongs to a few cards: any of the six can still be chosen.
+    STOPS = ["main", "combat", "second"],
     COLORS = ["W", "U", "B", "R", "G", "C"],
     MOST = 10000;
 
@@ -122,6 +125,9 @@
     };
     return [sum(p, 0), sum(t, 1)];
   }
+  // The stop after a phase, or nothing when what comes next is the next turn.
+  const stopAfter = (phase) => STOPS.find((stop) => PHASES.indexOf(stop) > PHASES.indexOf(phase)) || null;
+
   // One bestowed, or an equipment that was a creature, is none while it hangs from another. A
   // land that somebody gave a size to is one.
   function isCreature(game, card) {
@@ -629,6 +635,7 @@
   return {
     ZONES,
     PHASES,
+    STOPS,
     COLORS,
     ACTIONS: Object.keys(ACTIONS),
     optionsFor,
@@ -643,6 +650,7 @@
     defOf,
     faceOf,
     strengthOf,
+    stopAfter,
     sick,
     attachedTo,
     owedOf,

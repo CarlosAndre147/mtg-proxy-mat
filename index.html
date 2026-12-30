@@ -2355,7 +2355,10 @@
               <button type="button" data-phase="end" data-i18n-aria="play.phase.end" aria-label="End"></button>
             </div>
           </div>
-          <button id="play-next" class="primary" type="button" data-i18n="play.next">Next turn</button>
+          <div class="play-go">
+            <button id="play-pass" type="button" data-i18n="play.pass">End turn</button>
+            <button id="play-next" class="primary is-step" type="button">Combat</button>
+          </div>
         </div>
         <button id="play-format" type="button" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg><span></span>
