@@ -122,6 +122,13 @@
 .play-face.is-back {
   background: url(/img/card-back.svg?inline) center / 100% 100% var(--mat-deep);
 }
+/* In a pile the threads of the whole one would be a blur. */
+.play-card[data-in="library"] .play-face.is-back {
+  background-image: url(/img/card-back-small.svg?inline);
+}
+.mz-stage .play-face.is-back {
+  background-image: url(/img/horde-back-small.svg?inline);
+}
 .play-face.is-lit::after {
   content: "";
   position: absolute;
@@ -189,20 +196,30 @@
   pointer-events: none;
 }
 .play-chip {
+  --tall: calc(19px / var(--s, 1));
   display: block;
   width: max-content;
   max-width: 92%;
   margin: 0 0 0.2em 4%;
-  padding: 0.12em 0.45em 0.02em;
+  padding: 0 0.45em;
   overflow: hidden;
   border-radius: 0.15em;
   background: #14110a;
   color: #f4f2e6;
   box-shadow: 0 0 0 calc(1px / var(--s, 1)) #f4f2e6;
   font-variant-numeric: tabular-nums;
-  line-height: 1.35;
+  line-height: var(--tall);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* In the middle of its piece by the height of the digit, and not by the line of the font,
+ * which leaves it low. Without support the line does it. */
+@supports (text-box: trim-both cap alphabetic) {
+  .play-chip,
+  .play-count {
+    padding-block: calc((var(--tall) - 1cap) / 2);
+    text-box: trim-both cap alphabetic;
+  }
 }
 .play-chip:first-child {
   margin-top: 17%;
@@ -212,8 +229,18 @@
   position: absolute;
   right: calc(-4px / var(--s, 1));
   bottom: calc(-5px / var(--s, 1));
+  --tall: calc(20px / var(--s, 1));
   margin: 0;
-  font-size: 1.08em;
+  font-size: calc(14px / var(--s, 1));
+}
+/* The bar between the two goes lower than the digits. It is what both of them weigh together
+ * that is in the middle. */
+@supports (text-box: trim-both cap alphabetic) {
+  .play-chip.is-corner {
+    --lift: calc(0.7px / var(--s, 1));
+    padding-top: calc((var(--tall) - 1cap) / 2 - var(--lift));
+    padding-bottom: calc((var(--tall) - 1cap) / 2 + var(--lift));
+  }
 }
 /* On a card that is tapped they are read as on the others. The corner of its numbers is
  * then the lower left one. */
@@ -278,7 +305,7 @@
   box-shadow: 0 1px 2px rgb(8 18 22 / 0.5);
 }
 .play-outline.is-back {
-  background: url(/img/card-back.svg?inline) center / 100% 100% var(--mat-deep);
+  background: url(/img/card-back-small.svg?inline) center / 100% 100% var(--mat-deep);
 }
 .play-halves {
   position: absolute;

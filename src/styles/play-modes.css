@@ -182,8 +182,10 @@
   left: calc(var(--sign) * 0.12);
   display: grid;
   place-items: center;
+  box-sizing: border-box;
   width: var(--sign);
   height: var(--sign);
+  padding-top: calc(var(--sign) * 0.09); /* the sign stands above the middle of its line */
   border-radius: calc(2px / var(--s, 1));
   background: #14110a;
   color: #f4f2e6;
@@ -230,17 +232,18 @@
 }
 /* How many are in each, written as on the piles of the person, over any edge drawn around. */
 .mz-count {
+  --tall: 21px;
   z-index: 1;
   align-self: end;
   min-width: 26px;
   margin-bottom: -8px;
-  padding: 1px 6px 0;
+  padding: 0 6px;
   border-radius: 2px;
   background: var(--mat-deep);
   color: var(--printed);
   font-size: 13.5px;
   font-variant-numeric: tabular-nums;
-  line-height: 20px;
+  line-height: var(--tall);
   text-align: center;
   white-space: nowrap;
   pointer-events: none;
@@ -262,15 +265,33 @@
   border-radius: 5.5% / 4.2%;
   pointer-events: none;
 }
+/* On a small pile it leaves the five colours in sight. */
 .mz-stage.is-low .mz-count {
-  margin-bottom: 3px;
+  --tall: 18px;
+  margin-bottom: -7px;
+  font-size: 13px;
 }
 .play .mz-name {
   position: absolute;
   z-index: 70;
+  max-width: none;
   margin: 0;
+  overflow: visible;
   text-align: center;
   color: #d9dccb;
+}
+/* A small pile and the words under it answer for a whole finger. */
+@media (pointer: coarse) {
+  .mz-spot::before {
+    content: "";
+    position: absolute;
+    inset: 0 -4px;
+  }
+  .mz-name::after {
+    content: "";
+    position: absolute;
+    inset: -8px -6px -20px;
+  }
 }
 .mz-name[hidden] {
   display: none;
@@ -280,10 +301,11 @@
 
 .mz-ahead,
 .mz-lost {
+  --tall: 1.5em;
   position: absolute;
   z-index: 1400;
   translate: -50% -100%;
-  padding: 0.1em 0.45em 0;
+  padding: 0 0.45em;
   border-radius: 2px;
   background: #14110a;
   color: #f4f2e6;
@@ -291,12 +313,13 @@
   font-size: 17px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  line-height: 1.4;
+  line-height: var(--tall);
   white-space: nowrap;
   pointer-events: none;
 }
 .mz-lost {
   z-index: 1401;
+  text-indent: -0.03em; /* the sign has more air before it than the digit has after */
   background: #a52a15;
   color: #fff;
   box-shadow: 0 0 0 1px #14110a;
@@ -305,18 +328,27 @@
 /* In the place of the number, over it. */
 .mz-ahead.is-inside,
 .mz-lost.is-inside {
+  --tall: 28px;
   min-width: 52px;
   box-sizing: border-box;
-  padding: 0 0.25em;
+  padding-inline: 0.25em;
   font-size: 15px;
-  line-height: 28px;
   text-align: center;
 }
 .mz-ahead.is-column,
 .mz-lost.is-column {
   min-width: 44px;
-  padding: 0 2px;
+  padding-inline: 2px;
   font-size: 13.5px;
+}
+/* The same as the numbers on the cards (play-cards.css). */
+@supports (text-box: trim-both cap alphabetic) {
+  .mz-count,
+  .mz-ahead,
+  .mz-lost {
+    padding-block: calc((var(--tall) - 1cap) / 2);
+    text-box: trim-both cap alphabetic;
+  }
 }
 .mz-ahead[hidden],
 .is-fighting .play-life-by {
@@ -440,6 +472,10 @@
   box-shadow: var(--lifted);
   animation: mz-laid 0.42s cubic-bezier(0.3, 0.7, 0.2, 1) 0.9s backwards;
 }
+/* On the paper the yellow of the table would not be seen. */
+.play .mz-result button:focus-visible {
+  outline-color: var(--ink);
+}
 @keyframes mz-laid {
   from {
     opacity: 0;
@@ -505,7 +541,7 @@
   margin-top: 10px;
 }
 .play .mz-result-buttons button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 4px 14px;
 }
 .play .mz-result-buttons button:not(.primary) {
@@ -522,6 +558,10 @@
   }
   .mz-result h3 {
     font-size: 18px;
+  }
+  /* The slip lies over the two piles, and nothing of them is left showing under it. */
+  .play:has(.mz-result) .mz-stage :is(.mz-spot, .mz-name, [data-in="library"], [data-in="graveyard"]) {
+    visibility: hidden;
   }
 }
 .mz-result.is-low > div {

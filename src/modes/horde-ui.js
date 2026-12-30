@@ -104,16 +104,17 @@ window.PlayHordeUI = (() => {
       foresee();
     },
   };
-  const strong = (id) => !!H.view.strength(game(), id),
+  const ready = (id) => H.ready(game(), id),
     foe = () => [{ key: "foe", el: S.spots.library, box: S.boxes().far }];
   const attacking = {
-    can: strong,
+    can: ready,
     targets: foe,
     fits: () => true,
     at: (id) => (attack.has(id) ? "foe" : null),
     send(id) {
       attack.add(id);
       foresee();
+      if (PlayCombat.force(game(), [id], H.view).unknown.length) askSize(id);
     },
     back(id) {
       attack.delete(id);
@@ -124,7 +125,7 @@ window.PlayHordeUI = (() => {
   const idle = () =>
     !mode && here() && !game().horde.on && game().step === "play" && !ended
       ? {
-          can: strong,
+          can: ready,
           targets: foe,
           fits: () => true,
           at: () => null,
@@ -161,6 +162,20 @@ window.PlayHordeUI = (() => {
     back() {},
   };
 
+  // A creature with a star for its power or toughness has them written before the blows.
+  const measuring = {
+    can: (id) => asked.unknown.some((each) => each.id === id),
+    targets: () => [],
+    fits: () => false,
+    at: () => null,
+    send: askSize,
+    back() {},
+  };
+  function askSize(id) {
+    PlayNote.show(t("horde.ask.number", { name: PlayWords.nameOf(game(), id) }), { stay: true, kind: "horde" });
+    PlayCardMenu.openSize(id);
+  }
+
   // Blocks that do not stand yet: one with menace is only stopped by two.
   const wrong = (now) => (mode === "block" ? PlayCombat.wrongBlocks(now, blocks, H.view) : []);
   // Shows where what was chosen leads, before anything is done.
@@ -175,7 +190,8 @@ window.PlayHordeUI = (() => {
     } else if (mode === "damage") {
       X.show({ dies: verdict.dies, left: me.life - verdict.life + verdict.gain });
     } else if (mode === "attack") {
-      const n = PlayCombat.force(now, [...attack], H.view).n;
+      const { n, unknown } = PlayCombat.force(now, [...attack], H.view);
+      if (!unknown.length && PlayNote.kind() === "horde") PlayNote.close();
       S.foresee(attack.size ? theirs(now).library.length - n : null);
       X.show({ forward: [...attack] });
     }
@@ -203,9 +219,8 @@ window.PlayHordeUI = (() => {
     if (to === "block" || to === "damage") foresee();
     if (to === "choose") PlayNote.show(t("horde.ask." + ask.kind, { name: ask.name }), { stay: true, kind: "horde" });
     else if (to === "number") {
-      const [{ id }] = ask.unknown;
-      PlayNote.show(t("horde.ask.number", { name: PlayWords.nameOf(game(), id) }), { stay: true, kind: "horde" });
-      if (T.item(id)) PlayCardMenu.open(id);
+      X.open(measuring);
+      askSize(ask.unknown[0].id);
     } else if (PlayNote.kind() === "horde") PlayNote.close();
   }
   const stopsAt = (ask) => prefs.pace === "step" || paused || ask.result.doubts.length > 0;
@@ -241,8 +256,12 @@ window.PlayHordeUI = (() => {
       setMode("damage", { kind: "damage" });
     } else if (ask && (ask.kind === "sacrifice" || ask.kind === "discard")) setMode("choose", ask);
     else if (ask?.kind === "number") setMode("number", ask);
-    else if (!next && attack && now.step === "play") setMode("attack");
-    else setMode(null);
+    else if (!next && attack && now.step === "play") {
+      const field = now.seats[0].zones.battlefield;
+      attack = new Set([...attack].filter((id) => field.includes(id) && ready(id)));
+      setMode("attack");
+      foresee();
+    } else setMode(null);
     if (mode !== "damage") verdict = null;
     label();
   }
@@ -253,7 +272,7 @@ window.PlayHordeUI = (() => {
     const now = game(),
       short = wrong(now).length > 0,
       left = ended ? 0 : waking(now);
-    write(S.name, left > 0 ? plural("horde.wakesIn", left, { n: left }) : t("horde.name"));
+    S.call(left > 0 ? plural("horde.wakesIn", left, { n: left }) : t("horde.name"));
     const text = ended
       ? t("horde.again")
       : mode === "block"
@@ -271,10 +290,7 @@ window.PlayHordeUI = (() => {
                   : t("play.next");
     write(button, text);
     button.disabled = short || (mode === "attack" && !attack.size) || mode === "choose" || mode === "number";
-    S.spots.library.classList.toggle(
-      "is-open",
-      !!idle() && now.seats[0].zones.battlefield.some((id) => !now.cards[id].tapped && strong(id)),
-    );
+    S.spots.library.classList.toggle("is-open", !!idle() && now.seats[0].zones.battlefield.some(ready));
     button.classList.toggle("is-running", !mode && !ended && now.horde.on && running && !paused);
   }
 
@@ -582,7 +598,12 @@ window.PlayHordeUI = (() => {
   }
   let many = 1;
   function menu() {
-    const { left: x, top: y, width: w, height: h } = S.name.getBoundingClientRect(),
+    const {
+        left: x,
+        top: y,
+        width: w,
+        height: h,
+      } = (S.name.hidden ? document.getElementById("play-more") : S.name).getBoundingClientRect(),
       pace = (name) => ({
         text: t("horde.pace." + name),
         stay: true,
@@ -683,6 +704,7 @@ window.PlayHordeUI = (() => {
   function touch(id) {
     if (!here()) return false;
     if (mode === "choose" && asked.ids.includes(id)) return (act({ do: "answer", ids: [id] }), true);
+    if (mode === "number" && measuring.can(id)) return (askSize(id), true);
     return X.touch(id);
   }
   X.idle = idle;
@@ -695,6 +717,8 @@ window.PlayHordeUI = (() => {
     hit: ({ n }) => (n ? plural("horde.log.hit", n, { n }) : undefined),
   });
   Object.assign(PlayModes, {
+    // On a low table there is no room for its name, and its menu is opened from the other one.
+    more: () => (here() && S.name.hidden ? [{ text: S.name.textContent, act: menu }] : []),
     main: touch,
     tap: touch,
     dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) : null),

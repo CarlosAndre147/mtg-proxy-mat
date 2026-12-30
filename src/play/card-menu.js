@@ -62,8 +62,42 @@ window.PlayCardMenu = (() => {
       { rule: true },
       ...counters(id),
       { text: t("play.otherCounter"), stay: true, act: () => (choosing = true) },
+      ...(alone && PlayGame.strengthOf(now(), card) ? [{ rule: true }, ...size(id)] : []),
       ...ways(id, "battlefield"),
     ];
+  }
+  // Its power and toughness, written as they are to be seen. A star and an X have no number
+  // until the person gives them one.
+  function size(id, done) {
+    const form = document.createElement("form"),
+      seen = PlayGame.strengthOf(now(), now().cards[id]),
+      fields = ["art.power", "art.toughness"].map((name, i) => {
+        const field = document.createElement("input");
+        field.type = "text";
+        field.inputMode = "numeric";
+        field.maxLength = 5;
+        field.ariaLabel = t(name);
+        field.placeholder = seen[i];
+        field.value = /^-?\d+$/.test(seen[i]) ? seen[i] : "";
+        field.addEventListener("focus", () => field.select());
+        return field;
+      }),
+      save = document.createElement("button"),
+      bar = document.createElement("span");
+    form.className = "play-own play-size";
+    bar.textContent = "/";
+    save.textContent = t("play.swapDone");
+    form.append(fields[0], bar, fields[1], save);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const wrote = fields.map((field) => field.value.trim().replace("\u2212", "-")),
+        short = wrote.findIndex((text) => !/^-?\d+$/.test(text));
+      if (short >= 0) return fields[short].focus();
+      done?.();
+      PlayUI.act({ type: "strength", ids: [id], size: wrote.map(Number) });
+      PlayMenu.render();
+    });
+    return [{ title: t("art.stats") }, { node: form }];
   }
   let choosing = false;
   function kinds(id) {
@@ -156,11 +190,26 @@ window.PlayCardMenu = (() => {
       onClose: () => item?.el.classList.remove("is-current"),
     });
   }
+  // Only the place to write its power and toughness.
+  function openSize(id) {
+    const item = PlayTable.item(id),
+      card = now().cards[id];
+    if (!item || !PlayGame.strengthOf(now(), card)) return;
+    item.el.classList.add("is-current");
+    PlayMenu.open({
+      name: `${PlayWords.nameOf(now(), id)}, ${t("art.stats")}`,
+      card: { def: PlayGame.defOf(now(), card), side: card.side },
+      rows: () => (PlayTable.zoneOf(id) === "battlefield" ? size(id, PlayMenu.close) : null),
+      at: boxOf(id),
+      onClose: () => item.el.classList.remove("is-current"),
+    });
+    PlayMenu.el.querySelector(".play-size input")?.focus();
+  }
   function boxOf(id) {
     const el = PlayTable.item(id)?.el;
     if (!el) return { x: innerWidth / 2, y: innerHeight / 3 };
     const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
     return { x, y, w, h };
   }
-  return { open };
+  return { open, openSize };
 })();

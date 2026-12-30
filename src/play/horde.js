@@ -394,7 +394,8 @@
       it.say("answer", { ids, kind: step.kind });
     },
     // Damage to it, from the creatures that attacked or from anything else.
-    hit(it, { ids = [], n }) {
+    hit(it, { ids: sent = [], n }) {
+      const ids = sent.filter((id) => ready(it.game, id));
       const force = Combat.force(it.game, ids, view),
         many = Math.max(0, n ?? force.n),
         tired = ids.filter((id) => !can(it.game, id, "vigilance"));
@@ -679,6 +680,9 @@
     const { horde } = game;
     return horde && !horde.on && game.turn >= horde.set.prep && !outcome(game) ? act({ do: "wake" }) : { type: "turn" };
   }
+  // A creature of the person that can be sent at it. One that is tapped has already attacked,
+  // or was used for something else.
+  const ready = (game, id) => !game.cards[id].tapped && !!view.strength(game, id);
   // Where in the record its last turn started, to go back over all of it.
   function turnStart(record) {
     for (let n = record.at - 1; n >= 0; n--) if (record.toldAt(n).some((line) => line.what === "wake")) return n;
@@ -711,6 +715,7 @@
     deckOf,
     next,
     pass,
+    ready,
     outcome,
     foresee,
     blockersOf,

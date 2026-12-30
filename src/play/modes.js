@@ -7,6 +7,7 @@
  *   main(id), tap(id)        a card was clicked or touched: true when it was taken
  *   dropAt(id, x, y)         where a dragged card would go: { key, run } or nothing
  *   dropEnd()                the drag is over
+ *   more()                   rows for the menu of the table
  *   turn()                   the yellow button: true when it was taken
  *   undo(record)             how far one undo goes, as a function, or nothing
  *   acted(told, before), went(), refresh(), entered(), resized(), inset(), shut() */

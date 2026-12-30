@@ -404,8 +404,8 @@ window.PlayUI = (() => {
     place.lastElementChild.setAttribute("aria-label", `${PlayWords.zone("sideboard")}, ${others}`);
     root.querySelector('[data-zone="command"]').classList.toggle("is-empty", !ids.length);
     const life = $id("play-life-now").firstChild,
-      had = Number(life.textContent);
-    if (write(life, seat.life)) lifeMoved(had, seat.life);
+      had = Number(life.textContent.replace("\u2212", "-"));
+    if (write(life, PlayWords.number(seat.life))) lifeMoved(had, seat.life);
     $id("play-life-now").setAttribute("aria-label", `${t("play.life")} ${seat.life}`);
     write($id("play-turn-now"), t("play.turnN", { n: Math.max(1, game.turn) }));
     write($id("play-hand-open").lastElementChild, seat.zones.hand.length);

@@ -219,6 +219,19 @@ test("damage takes cards from its library, and its tokens are nowhere else", () 
   assert.deepEqual(names(back, 1, "battlefield"), ["Vengeful Dead"]);
 });
 
+test("a creature that is tapped does not attack again", () => {
+  const it = table({ library: ["Zombie"], mine: [bear("A", "3/3"), entry("Rock", "Artifact")] }),
+    [bearId, rock] = it.ids.mine;
+  assert.deepEqual([Horde.ready(it.game, bearId), Horde.ready(it.game, rock)], [true, false]);
+  act(it, { do: "hit", ids: [bearId] });
+  const left = zones(it).library.length;
+  assert.equal(Horde.ready(it.game, bearId), false);
+  act(it, { do: "hit", ids: [bearId] });
+  assert.equal(zones(it).library.length, left);
+  it.do({ type: "tap", ids: [bearId], on: false });
+  assert.equal(Horde.ready(it.game, bearId), true);
+});
+
 test("the person wins when nothing is left of it, and loses without life or with ten poison", () => {
   const it = table({ field: ["Maalfeld Twins", "Liliana's Mastery"], library: ["Zombie"], only: true });
   act(it, { do: "hit", n: 1 });
