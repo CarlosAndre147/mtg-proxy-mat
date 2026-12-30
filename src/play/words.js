@@ -6,6 +6,8 @@ window.PlayWords = (() => {
   const known = new Set(COUNTERS);
   const counter = (kind) => SIGNS[kind] || (known.has(kind) || kind === "defense" ? t("play.counter." + kind) : kind);
   const zone = (name) => t("play.zone." + name).replace("\u00ad", "");
+  // Under zero it has the sign of the numbers, and not the hyphen of the words.
+  const number = (n) => String(n).replace("-", "\u2212");
   const nameOf = (game, id) => PlayGame.faceOf(game, game.cards[id]).name;
 
   function card(game, id, where) {
@@ -18,5 +20,5 @@ window.PlayWords = (() => {
     for (const [kind, n] of Object.entries(it.counters)) said.push(`${counter(kind)} ${n}`);
     return said.join(", ");
   }
-  return { COUNTERS, counter, zone, nameOf, card };
+  return { COUNTERS, counter, zone, number, nameOf, card };
 })();

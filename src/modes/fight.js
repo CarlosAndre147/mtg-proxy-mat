@@ -24,6 +24,7 @@ window.PlayFight = (() => {
   ahead.hidden = true;
   root.append(ahead);
 
+  const { number } = PlayWords;
   const inField = (id) => T.zoneOf(id) === "battlefield";
   const inside = (box, x, y) => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
   const fitting = (id) => it.targets().filter((target) => it.fits(id, target.key));
@@ -239,9 +240,11 @@ window.PlayFight = (() => {
   function life(left) {
     ahead.hidden = left == null;
     if (left == null) return;
+    // It is told where the last blow was, which has had its moment.
+    root.querySelector(".mz-lost")?.remove();
     const now = PlayUI.game.seats[0].life;
-    ahead.textContent = "\u2192\u2009" + left;
-    atLife(ahead, now + "\u2009\u2192\u2009" + left);
+    ahead.textContent = "\u2192\u2009" + number(left);
+    atLife(ahead, number(now) + "\u2009\u2192\u2009" + number(left));
     // In the place of the number, the number alone already says that nothing is lost.
     ahead.hidden = left === now && ahead.classList.contains("is-inside");
   }

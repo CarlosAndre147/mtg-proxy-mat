@@ -13,7 +13,7 @@
   play.dataset.first = kept.first;
   play.querySelector(".play-opening").hidden = !kept.opening;
   play.classList.toggle("is-opening", !!kept.opening);
-  play.querySelector("#play-life-now b").textContent = kept.life;
+  play.querySelector("#play-life-now b").textContent = String(kept.life).replace("-", "\u2212");
   play.querySelector("#play-turn-now").textContent = kept.turn;
   play.querySelector("#play-hand-open b").textContent = kept.hand;
   for (const [zone, n] of Object.entries({ ...kept.counts, command: kept.bosses })) {
