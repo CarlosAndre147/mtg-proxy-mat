@@ -345,6 +345,9 @@ window.PlayTable = (() => {
         else if (kind === "lore") list.push(chip("play-chip", ROMAN[n] || n));
         else list.push(counted(kind, n));
       }
+      // A copy has nothing printed that tells it from what it copies.
+      if (card.token && !PlayGame.defOf(now, card).token) list.push(chip("play-chip is-said", t("play.isToken")));
+      else if (card.copy) list.push(chip("play-chip is-said", t("play.isCopy")));
       if (card.note) list.push(chip("play-chip is-said", card.note));
       const signs = !place.under && signsOf(now, card, face);
       if (signs) list.push(signs);

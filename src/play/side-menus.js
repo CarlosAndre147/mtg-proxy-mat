@@ -250,13 +250,67 @@ window.PlaySideMenus = (() => {
 
   /* ---- Tokens ---- */
 
+  // Tokens and cards with the typed name. A card comes to the table as a token that is a copy
+  // of it, which an instant or a sorcery cannot be.
+  async function anyCard(typed, { lang, signal, show }) {
+    let named = [],
+      cards = [];
+    const put = () => show([...named, ...cards]);
+    await Promise.all([
+      tokenRows(typed, lang, signal).then((rows) => {
+        named = rows.slice(0, 12);
+        if (named.length && !signal.aborted) put();
+      }),
+      suggestCards(typed, {
+        lang,
+        signal,
+        show: (rows) => {
+          cards = rows.filter(({ key }) => !PlayCards.isSpell(resolvedNames.get(key)?.type_line || ""));
+          if (cards.length) put();
+        },
+      }),
+    ]);
+    signal.throwIfAborted();
+    put();
+  }
+  // The field is made once, as the list of names under it stays with it.
+  let finder = null;
+  function findAny(take) {
+    if (!finder) {
+      const form = PlayMenu.make("form", "play-own play-find"),
+        label = PlayMenu.make("label", "sr-only"),
+        field = PlayMenu.make("input");
+      field.type = "text";
+      field.id = label.htmlFor = "play-find-token";
+      field.autocomplete = "off";
+      field.spellcheck = false;
+      field.enterKeyHint = "search";
+      form.append(label, field);
+      const names = FoundCards.bindSearch(field, { suggest: anyCard, host: form, eager: true });
+      finder = { form, label, field, names, take };
+      form.addEventListener("submit", (e) => (e.preventDefault(), names.open()));
+      field.addEventListener("cardchosen", async () => {
+        const row = names.chosen(),
+          { left, top, width } = field.getBoundingClientRect(),
+          card = row.card || resolvedNames.get(row.key) || (await fetchHelperCard(row.english));
+        if (!card) return PlayNote.show(t("err.notfound"), { kind: "find" });
+        field.value = "";
+        finder.take(PlayCards.define({ card }), { x: left + width / 2, y: top, w: 96, r: 0, z: 5000 });
+      });
+    }
+    finder.take = take;
+    finder.field.value = "";
+    finder.label.textContent = finder.field.placeholder = t("play.findToken");
+    return finder;
+  }
   // All of the deck, or with `of` the ones that card makes. A single one needs no choosing.
   function tokens(button, of) {
     const sift = (all) => (of && all ? PlayUI.madeBy(of, all) : all);
     let list = sift(PlayUI.tokens());
     const box = of && PlayTable.item(of)?.place;
     if (of && list?.length === 1) return void PlayUI.act({ type: "create", def: list[0] }, { from: { all: box } });
-    const grid = PlayMenu.make("div", "play-tokens");
+    const grid = PlayMenu.make("div", "play-tokens"),
+      make = (def, all) => PlayUI.act({ type: "create", def }, { from: { all } });
     const fill = () => {
       grid.setAttribute("aria-busy", String(!list));
       if (!list)
@@ -272,10 +326,7 @@ window.PlaySideMenus = (() => {
           PlayImages.fill(face, def, 0);
           b.addEventListener("click", () => {
             const { left, top, width, height } = b.getBoundingClientRect();
-            PlayUI.act(
-              { type: "create", def },
-              { from: { all: { x: left + width / 2, y: top + height / 2, w: width, r: 0, z: 5000 } } },
-            );
+            make(def, { x: left + width / 2, y: top + height / 2, w: width, r: 0, z: 5000 });
           });
           return b;
         }),
@@ -290,6 +341,15 @@ window.PlaySideMenus = (() => {
           PlayMenu.render();
         }
       });
+    const any =
+      !of &&
+      findAny(async (def, from) => {
+        make(def, from);
+        await PlayUI.findTokens();
+        PlayUI.keepToken(def);
+        list = PlayUI.tokens();
+        if (grid.isConnected) fill();
+      });
     const at = box
       ? { x: box.x + box.w / 2, y: box.y - (box.w * PlayLayout.TALL) / 2 }
       : button?.offsetParent ? under(button) : under(root.querySelector("#play-more"));
@@ -298,7 +358,8 @@ window.PlaySideMenus = (() => {
       at,
       under: !box,
       focus: false,
-      rows: () => [{ title: t("play.tokens") }, { node: grid }],
+      rows: () => [{ title: t("play.tokens") }, any && { node: any.form }, { node: grid }],
+      onClose: () => any && any.names.close(),
     });
   }
 

@@ -31,6 +31,8 @@ window.PlayWords = (() => {
     const it = game.cards[id];
     if (where === "library" && !game.seats[0].topOpen) return zone("library");
     const words = [it.down ? t("play.faceDown") : nameOf(game, id), zone(where)];
+    if (where === "battlefield" && it.token && !PlayGame.defOf(game, it).token) words.push(t("play.isToken"));
+    else if (where === "battlefield" && it.copy) words.push(t("play.isCopy"));
     if (it.tapped) words.push(t("play.isTapped"));
     if (where === "battlefield" && PlayGame.sick(game, id)) words.push(t("play.isSick"));
     const strength = where === "battlefield" && PlayGame.strengthOf(game, it);

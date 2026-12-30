@@ -772,6 +772,11 @@ window.PlayUI = (() => {
     return looking;
   }
 
+  // One that was looked for by its name stays with the others of this game.
+  function keepToken(def) {
+    tokens = [def, ...(tokens || [])];
+    save();
+  }
   // The ones a single card makes, which the deck has beside its name.
   function partsOf(id) {
     const def = PlayGame.defOf(record.game, record.game.cards[id]),
@@ -950,6 +955,7 @@ window.PlayUI = (() => {
     restart,
     tokens: () => tokens && merge(tokens),
     findTokens,
+    keepToken,
     makesTokens: (id) => partsOf(id).length > 0,
     madeBy,
     isOpen: () => !!record,
