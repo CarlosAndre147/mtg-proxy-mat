@@ -210,6 +210,10 @@ function createApp({
       only("POST");
       return ready(cards).collection(req, res);
     }
+    if (path === "/api/cards/facts") {
+      only("POST");
+      return ready(cards).facts(req, res);
+    }
     if (path === "/api/cards/printings") {
       only("POST");
       return ready(cards).printings(req, res);

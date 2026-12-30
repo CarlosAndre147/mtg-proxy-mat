@@ -1,0 +1,466 @@
+/* The four views of src/ui/card-views.js. Everything is held to .card-views, the element they
+ * are drawn in, and asks of the page only the colors of the theme and --mm. The symbols of
+ * mana drawn by data-c come from the styles of the site. */
+.card-views h3 {
+  font-size: 15.5px;
+}
+.card-views h3 i {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 11px;
+  background: #cac5c0;
+  color: #0d0f0f;
+  font-size: 14px;
+  font-style: normal;
+  vertical-align: 1px;
+}
+:where(.card-views, .card-view-say, .pane-say) .cost {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: auto;
+}
+/* :where, so that the symbols of the game win over the plain disc. */
+:where(.card-views, .card-view-say, .pane-say) :where(.cost, .face p) i {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: center / 100% no-repeat;
+  background-color: #cac5c0;
+  color: #0d0f0f;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.card-views h3 small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 400;
+}
+/* Everything is as high as a whole number of rows, so the rows of two columns meet. */
+:where(.card-views) .deck-types {
+  --row: 27px;
+  columns: 250px;
+  column-gap: calc(18 * var(--mm));
+}
+:where(.card-views) .deck-types h3 {
+  height: var(--row);
+  overflow: hidden;
+  line-height: var(--row);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  break-after: avoid;
+}
+:where(.card-views) .deck-types > div + div {
+  margin-top: var(--row);
+}
+:where(.card-views) .cards {
+  margin: 0;
+  padding: 0;
+  font-size: 14.5px;
+  list-style: none;
+}
+:where(.card-views) .deck-types .cards li {
+  height: var(--row);
+  border-top: 1px solid var(--line);
+  break-inside: avoid;
+}
+:where(.card-views) .deck-types .cards li > * {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 1px 0 0;
+}
+:where(.card-views) .deck-types .card-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.card-views) .cards b {
+  font-weight: 700;
+}
+:where(.card-views) .deck-types .cards button:hover {
+  background: var(--panel-2);
+  box-shadow: -6px 0 0 var(--panel-2);
+}
+@media (pointer: coarse), (max-width: 760px) {
+  :where(.card-views) .deck-types {
+    --row: 44px;
+  }
+  :where(.card-views) .deck-types h3 {
+    padding-top: 12px;
+    line-height: 32px;
+  }
+  :where(.card-views) .deck-types > div + div {
+    margin-top: 0;
+  }
+  :where(.card-views) .deck-types .card-name {
+    line-height: 1.2;
+    white-space: normal;
+  }
+}
+
+/* What each card says. */
+:where(.card-views) .deck-rules {
+  columns: 380px;
+  column-gap: calc(18 * var(--mm));
+}
+/* Lines of 21 px: the title, what is around a card and its picture take whole ones, and
+ * deck-view.js closes the height of each card on one. */
+:where(.card-views) .deck-rules h3 {
+  line-height: 21px;
+  break-after: avoid;
+}
+:where(.card-views) .deck-rules > div + div {
+  margin-top: 21px;
+}
+:where(.card-views) .rule {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  break-inside: avoid;
+}
+:where(.card-views) .rule > * {
+  align-self: start;
+}
+:where(.card-views) .rule .slot {
+  display: block;
+  width: 90px;
+  height: 126px;
+  border-radius: 4.6% / 3.3%;
+}
+:where(.card-views) .rule h4 {
+  display: flex;
+  gap: 6px;
+  font-size: 15.5px;
+  line-height: 21px;
+}
+:where(.card-views, .card-view-say, .pane-say) .face-type,
+:where(.card-views, .card-view-say, .pane-say) .face h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+:where(.card-views, .card-view-say, .pane-say) .face-type {
+  color: var(--muted);
+}
+:where(.card-views, .card-view-say, .pane-say) .face-type b {
+  color: var(--text);
+  white-space: nowrap;
+}
+:where(.card-views, .card-view-say, .pane-say) .face {
+  font-size: 14.5px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+:where(.card-views, .card-view-say, .pane-say) .face + .face {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+:where(.card-views, .card-view-say, .pane-say) .face h4 {
+  font-size: inherit;
+}
+:where(.card-views, .card-view-say, .pane-say) .face p {
+  margin-top: 5px;
+}
+:where(.card-views, .card-view-say, .pane-say) .face em {
+  color: var(--muted);
+}
+:where(.card-views, .card-view-say, .pane-say) .face p i {
+  margin: -3px 1px 0;
+  vertical-align: middle;
+}
+:where(.card-views, .card-view-say, .pane-say) .face-cost .cost {
+  margin: 0 0 4px;
+}
+:where(.card-views, .card-view-say, .pane-say) .face-from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---- The cards themselves ---- */
+
+:where(.card-views) .spot {
+  position: relative;
+  width: var(--w);
+}
+:where(.card-views) .spot > * {
+  display: block;
+  width: 100%;
+}
+:where(.card-views) .spot .slot,
+:where(.card-views) .spot > span {
+  display: block;
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  border-radius: 4.6% / 3.3%;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+/* While its picture does not come, or when there is none, a card says its name. */
+:is(:where(.card-views) .spot, .hand-cards) .card-name {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  padding: 6% 8% 0;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+:is(:where(.card-views) .spot, .hand-cards) .slot:not(.is-waiting):has(img) + .card-name {
+  opacity: 0;
+}
+:where(.card-views) .spot > span {
+  background: var(--slot);
+}
+:where(.card-views) .spot .slot img {
+  position: relative;
+}
+/* More copies are the edges of the cards behind it, over its top. Their number stands on
+ * them, or beside a card of a pile: never on the card, whose name begins at its corner. */
+:where(.card-views) .spread .spot[style*="--more"] .slot {
+  --edge: light-dark(#5d656b, #0c0d0e);
+  box-shadow:
+    0 -2px 0 var(--panel-2),
+    0 calc(min(var(--more), 1) * -3px) 0 var(--edge),
+    0 calc(min(var(--more), 2) * -3px + 1px) 0 var(--panel-2),
+    0 calc(min(var(--more), 2) * -3px) 0 var(--edge);
+}
+:where(.card-views) .pile .spot .copies {
+  top: calc(var(--strip) * 0.12);
+  right: calc(100% + 2px);
+  left: auto;
+  min-width: 19px;
+  height: min(19px, var(--strip) - 1px);
+  padding-inline: 3px;
+  font-size: min(13px, var(--strip) * 0.76);
+}
+:where(.card-views) .spot .copies {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 1px);
+  left: 0;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 1px 6px 0;
+  border-radius: 11px;
+  background: var(--text);
+  color: var(--panel);
+  font-size: 14px;
+  line-height: 1;
+}
+:where(.card-views) .deck-spread {
+  display: grid;
+  gap: 26px;
+}
+:where(.card-views) .spread-row {
+  display: flex;
+  gap: 12px;
+}
+:where(.card-views) .spread-row > div {
+  width: calc(var(--n) * var(--w) + (var(--n) - 1) * 12px);
+}
+:where(.card-views) .is-large .spread {
+  grid-template-columns: 1fr;
+}
+:where(.card-views) .is-large .spot {
+  width: auto;
+}
+:where(.card-views) .spread-row.is-rest {
+  margin-top: -12px;
+}
+:where(.card-views) .spread-row h3 {
+  margin-bottom: 10px;
+  padding-bottom: 5px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.card-views) .spread {
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--w));
+  gap: 14px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:where(.card-views) .spread-row:has(.copies) .spread {
+  row-gap: 32px;
+  padding-top: 16px;
+}
+@media (hover: hover) {
+  :where(.card-views) .spread .slot {
+    transition: translate 0.14s ease-out;
+  }
+  :where(.card-views) .spread button:hover .slot {
+    translate: 0 -3px;
+  }
+}
+
+/* Each group is a tray with its piles, so what is of a group is never told by a gap. */
+:where(.card-views) .deck-piles {
+  display: grid;
+  gap: 14px;
+}
+:where(.card-views) .pile-row {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+}
+:where(.card-views) .tray {
+  padding: 10px;
+  background: var(--panel-2);
+}
+:where(.card-views) .pile-row.is-full .tray {
+  flex: var(--n) 0 auto;
+}
+:where(.card-views) .tray h3 {
+  display: flex;
+  align-items: center;
+  margin-bottom: 9px;
+  white-space: nowrap;
+  /* As wide as its piles, never wider. */
+  width: 0;
+  min-width: 100%;
+}
+/* A long name gives way, never how many there are. */
+:where(.card-views) .tray h3 span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(.card-views) .tray-piles {
+  display: flex;
+  gap: 10px;
+}
+/* As COUNT in deck-view.js. */
+:where(.card-views) .tray.has-copies {
+  padding-left: 24px;
+}
+:where(.card-views) .has-copies .tray-piles {
+  gap: 24px;
+}
+:where(.card-views) .pile-row .lead-tray {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+:where(.card-views) .lead-say {
+  flex: 1;
+  min-width: 0;
+}
+:where(.card-views) .pile {
+  --strip: calc(var(--w) * 0.158);
+  width: var(--w);
+  margin: 0;
+  padding: 0 0 calc(var(--w) * 88 / 63 - var(--strip));
+  list-style: none;
+}
+:where(.card-views) .pile > li {
+  height: var(--strip);
+}
+:where(.card-views) .pile > li > * {
+  height: 100%;
+}
+/* The mouse is over a card while it is over what is seen of it, so going down a pile
+ * lifts one after the other. */
+:where(.card-views) .pile .slot {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+  transition: translate 0.12s ease-out;
+}
+:where(.card-views) .pile > li:last-child .slot,
+:where(.card-views) .pile > .is-up .slot {
+  pointer-events: auto;
+}
+:where(.card-views) .pile > li:is(.is-up, :focus-within) {
+  z-index: 3;
+}
+:where(.card-views) .pile > li:is(.is-up, :focus-within) .slot {
+  translate: 0 calc(var(--w) * -0.05);
+  box-shadow: var(--lifted);
+}
+@media (hover: hover) {
+  :where(.card-views) .pile > li:hover {
+    z-index: 4;
+  }
+  :where(.card-views) .pile > li:hover .slot {
+    translate: 0 calc(var(--w) * -0.05);
+    box-shadow: var(--lifted);
+  }
+}
+:where(.card-views) .deck-piles.is-table {
+  display: flex;
+  align-items: flex-start;
+}
+:where(.card-views) .cost-side {
+  display: grid;
+  gap: 14px;
+}
+:where(.card-views) .cost-table {
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--w));
+  align-content: start;
+  gap: 0 10px;
+}
+:where(.card-views) .cost-table.has-copies {
+  column-gap: 24px;
+}
+:where(.card-views) .cost-table h3 {
+  min-width: 0;
+  width: auto;
+}
+:where(.card-views) .cost-table h4 {
+  grid-column: 1 / -1;
+  margin: 2px 0 7px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+:where(.card-views) .cost-table .pile + h4 {
+  margin-top: 16px;
+}
+
+/* A held finger shows the card, not the menu of the text. */
+:where(.card-views) .deck-types .cards button {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+@media (max-width: 760px) {
+  :where(.card-views) .pile-row {
+    align-items: start;
+  }
+  /* The piles touch both sides of their tray. */
+  :where(.card-views) .tray-piles {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 359px) {
+  :where(.card-views) .lead-say .face {
+    font-size: 13.5px;
+    line-height: 18px;
+  }
+}

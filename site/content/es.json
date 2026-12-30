@@ -22,17 +22,27 @@
   "customAlt": "La misma carta con su ilustración original y con imagen y nombre propios",
   "privacyTitle": "Qué guarda Proxy Mat y cómo borrarlo",
   "privacyDescription": "Qué se queda en tu navegador, qué va al servidor, cuánto tiempo se guarda cada cosa y cómo borrarla.",
-  "preconsTitle": "Listas de precons de Commander para imprimir",
+  "preconsTitle": "Precons de Commander para imprimir en proxies, con sus listas",
   "preconsH1": "Precons de Commander",
-  "preconsDescription": "Las listas completas de {n} mazos preconstruidos de Commander, desde 2011 hasta hoy. Abre uno para ver sus cartas e imprimirlo en proxies.",
+  "preconsDescription": "Las listas completas de {n} precons de Commander, los mazos preconstruidos, desde 2011 hasta hoy. Abre uno para verlo e imprimirlo en proxies en PDF.",
   "search": "Nombre del mazo, comandante o colección",
   "noPrecons": "No se encontró ningún precon.",
-  "deckTitle": "Lista de cartas de {name} para imprimir",
-  "deckDescription": "Las {total} cartas de {name}, el precon de Commander de {commanders}, de {set} ({year}). Mira la lista e imprímela a tamaño real.",
-  "deckShortDescription": "Mira e imprime las {total} cartas de {name}.",
+  "deckTitle": [
+    "Imprimir el precon {name} de Commander en proxy (lista y PDF)",
+    "Imprimir el precon {name} en proxies, con lista y PDF",
+    "Imprimir el precon {name} en proxies",
+    "Imprimir el precon {name}"
+  ],
+  "deckDescription": [
+    "Imprime en proxies el precon {name} de Commander ({from}). La lista de las {total} cartas, con {commanders} al mando, sale en PDF a tamaño real.",
+    "Imprime en proxies el precon {name} ({from}), con {commanders} al mando. Lista de {total} cartas y PDF.",
+    "Imprime en proxies el precon {name} de Commander ({from}), con la lista de las {total} cartas y PDF a tamaño real.",
+    "Imprime el precon {name} en proxies, con la lista del mazo y PDF a tamaño real."
+  ],
   "deckLine": "Precon de Commander de {set}, a la venta desde el {date}.",
-  "printDeck": "Imprimir este mazo",
-  "sameSet": "Otros mazos de {set}",
+  "printDeck": "Imprimir este precon en proxies",
+  "deckListHeading": "Lista del precon {name}",
+  "deckArtAlt": "{card}, comandante del precon {name}",
   "commander": "Comandante",
   "commanders": "Comandantes",
   "deck": "Mazo",
@@ -140,6 +150,5 @@
   "decks.many": "Han sido muchas búsquedas seguidas. Prueba otra vez en un minuto.",
   "decks.gone": "Este mazo ya no está en Archidekt, o su autor lo cerró.",
   "decks.toPrecons": "Ver los precons",
-  "decks.original": "Ver en Archidekt",
-  "decks.open": "Abrir en la mesa"
+  "decks.original": "Ver en Archidekt"
 }

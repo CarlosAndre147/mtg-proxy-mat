@@ -1,5 +1,5 @@
 // The pages work without this. It opens the price calculator, the language picker
-// and the precon search.
+// and the precon search. The page of a deck has its own (deck-view.js).
 (() => {
   const all = (s) => document.querySelectorAll(s);
   const rememberLanguage = (lang) => {
@@ -9,11 +9,15 @@
   };
   Slots.watch();
   for (const link of all(".site-footer a[hreflang]"))
-    link.addEventListener("click", () => rememberLanguage(link.hreflang));
+    link.addEventListener("click", () => {
+      rememberLanguage(link.hreflang);
+      // What is asked in the address goes along: the same deck, the same filters.
+      link.search = location.search;
+    });
   for (const select of all("select[data-languages]"))
     select.addEventListener("change", () => {
       rememberLanguage(select.value);
-      location.href = select.selectedOptions[0].dataset.href;
+      location.href = select.selectedOptions[0].dataset.href + location.search;
     });
 
   // In the place of a page that did not open: it opens by itself once the site answers.
@@ -124,269 +128,12 @@
     update();
   }
 
-  // The full list as text, images or piles, in groups by type, mana value or color.
-  // The choice holds for every deck.
-  function startList(controls) {
-    const VIEW_KEY = "proxy-mat-list-view",
-      PILE = 12,
-      section = controls.closest(".deck-list"),
-      box = section.querySelector(".deck-types"),
-      names = JSON.parse(controls.dataset.names),
-      tag = document.documentElement.lang;
-    const types = [...box.children].map((group) => ({
-      key: group.dataset.type,
-      title: group.querySelector("h3").firstChild.data.trim(),
-    }));
-    const cards = [...box.querySelectorAll("li")].map((li) => {
-      const colors = li.dataset.colors || "";
-      return {
-        li,
-        button: li.querySelector("[data-card]"),
-        copies: Number(li.querySelector("b")?.textContent) || 1,
-        name: li.querySelector(".card-name").textContent,
-        type: li.closest("[data-type]").dataset.type,
-        value: Number(li.dataset.v),
-        color: colors.length > 1 ? "multi" : colors || "c",
-      };
-    });
-    const land = types.find((t) => t.key === "Land");
-    const GROUPS = {
-      type: { list: types, of: (c) => c.type },
-      cost: {
-        list: Array.from({ length: 8 }, (_, n) => ({ key: n, title: n === 7 ? "7+" : String(n) })),
-        of: (c) => Math.min(7, Math.floor(c.value)),
-      },
-      color: {
-        list: ["w", "u", "b", "r", "g", "multi", "c"].map((key) => ({ key, title: names[key] })),
-        of: (c) => c.color,
-      },
-    };
-    const state = { view: "text", group: "type", sort: "cost" };
-    try {
-      const saved = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
-      if (controls.querySelector(`[data-view="${saved.view}"]`)) state.view = saved.view;
-      if (GROUPS[saved.group]) state.group = saved.group;
-      if (saved.sort === "name") state.sort = "name";
-    } catch {}
-    const byName = (a, b) => a.name.localeCompare(b.name, tag);
-    const draw = () => {
-      const { list, of } = GROUPS[state.group],
-        order = state.sort === "name" ? byName : (a, b) => a.value - b.value || byName(a, b),
-        // Lands have no cost, so they stay together whatever the group is.
-        groups = state.group === "type" || !land ? list : [...list, land],
-        keyOf = (c) => (c.type === "Land" ? "Land" : of(c));
-      for (const button of controls.querySelectorAll("[data-view]"))
-        button.setAttribute("aria-pressed", String(button.dataset.view === state.view));
-      controls.group.value = state.group;
-      controls.sort.value = state.sort;
-      section.dataset.view = state.view;
-      if (state.view !== "text")
-        for (const { button } of cards)
-          if (button && !button.querySelector("img")) {
-            const img = new Image(488, 680),
-              slot = document.createElement("span"),
-              id = button.dataset.card;
-            img.loading = "lazy";
-            img.decoding = "async";
-            img.alt = "";
-            img.src = `https://cards.scryfall.io/normal/front/${id[0]}/${id[1]}/${id}.jpg`;
-            // Without its image the card keeps the name written on it.
-            img.addEventListener("error", () => img.remove());
-            slot.className = "slot";
-            slot.append(img);
-            button.append(slot);
-          }
-      box.replaceChildren(
-        ...groups.flatMap(({ key, title }) => {
-          const inside = cards.filter((c) => keyOf(c) === key).sort(order);
-          if (!inside.length) return [];
-          const group = document.createElement("div"),
-            head = document.createElement("h3"),
-            total = document.createElement("small"),
-            piles = state.view === "piles" ? Math.ceil(inside.length / PILE) : 1,
-            size = Math.ceil(inside.length / piles);
-          total.textContent = inside.reduce((n, c) => n + c.copies, 0);
-          // A mana value alone is a number: it is drawn as the symbol of the game.
-          if (state.group === "cost" && key !== "Land") {
-            const value = document.createElement("i");
-            value.textContent = title;
-            head.append(value);
-          } else head.append(title);
-          head.append(" ", total);
-          group.append(head);
-          for (let i = 0; i < piles; i++) {
-            const ul = document.createElement("ul");
-            ul.className = "cards";
-            ul.append(...inside.slice(i * size, (i + 1) * size).map((c) => c.li));
-            group.append(ul);
-          }
-          return group;
-        }),
-      );
-      Slots.watch(box);
-      box.style.setProperty("--groups", box.children.length);
-      box.style.setProperty("--piles", box.querySelectorAll("ul").length);
-    };
-    const choose = (change) => {
-      Object.assign(state, change);
-      draw();
-      try {
-        localStorage.setItem(VIEW_KEY, JSON.stringify(state));
-      } catch {}
-    };
-    // Set, not added: the same controls serve one deck after the other.
-    controls.onclick = (e) => {
-      const view = e.target.closest("button")?.dataset.view;
-      if (view) choose({ view });
-    };
-    controls.onchange = (e) => choose({ [e.target.name]: e.target.value });
-    controls.onsubmit = (e) => e.preventDefault();
-    // The page already comes by type and mana value.
-    if (state.view !== "text" || state.group !== "type" || state.sort !== "cost" || section.dataset.view) draw();
-  }
-  // The page of community decks writes its list after this (site/decks.js).
-  window.DeckPage = { startList };
-  if (document.querySelector(".deck-types > *")) startList(document.querySelector(".list-controls"));
-
-  // A deck released more than once swaps its cards, what goes to the table and
-  // the date. The chosen printing stays in the address.
-  const versions = [...all('.versions input')];
-  if (versions.length) {
-    const showVersion = (n) => {
-      const { href, line } = versions[n].dataset;
-      versions[n].checked = true;
-      // The small copy is of the first printing.
-      if (n) document.querySelector(".slot-first")?.remove();
-      for (const el of all("[data-cards]")) {
-        const id = el.dataset.cards.split(" ")[n];
-        el.dataset.card = id;
-        for (const img of el.querySelectorAll('img[src*="/front/"]')) {
-          const src = img.src.replace(/\/.\/.\/[0-9a-f-]{36}/, `/${id[0]}/${id[1]}/${id}`);
-          if (src !== img.src) Slots.change(img, src);
-        }
-      }
-      document.querySelector(".deck-say .action").href = href;
-      document.querySelector(".deck-say .deck-from").textContent = line;
-    };
-    const fromHash = () => Math.max(0, versions.findIndex((v) => "#" + v.value === location.hash));
-    for (const [n, v] of versions.entries())
-      v.addEventListener("change", () => {
-        history.replaceState(history.state, "", n ? "#" + v.value : location.pathname + location.search);
-        showVersion(n);
-      });
-    addEventListener("hashchange", () => showVersion(fromHash()));
-    if (fromHash() || !versions[0].checked) showVersion(fromHash());
-  }
-
-  // Each card name on the page shows the card: beside it on mouse over, and large
-  // on a click or tap.
-  const viewer = document.getElementById("card-view");
-  if (viewer) {
-    const cardName = (el) => {
-      const named = el.querySelector(".card-name") || el.querySelector("img:last-child");
-      return named.alt || named.textContent;
-    };
-    const imageUrl = (id, size, side = "front") =>
-      `https://cards.scryfall.io/${size}/${side}/${id[0]}/${id[1]}/${id}.jpg`;
-
-    const peek = document.createElement("div"),
-      peekSlot = document.createElement("div");
-    peek.className = "card-peek";
-    peek.popover = "manual";
-    peekSlot.className = "slot";
-    peek.append(peekSlot);
-    viewer.before(peek);
-    let hovered = null;
-    const hidePeek = () => {
-      hovered = null;
-      if (peek.matches(":popover-open")) peek.hidePopover();
-    };
-    document.addEventListener("pointerover", (e) => {
-      const el = e.pointerType === "mouse" && e.target.closest?.(".deck-list:not([data-view=images]) .cards [data-card]");
-      if (el === hovered) return;
-      if (!el) return hidePeek();
-      hovered = el;
-      // Beside another name it is another card, so the last one does not wait there.
-      peekSlot.replaceChildren();
-      Slots.show(peekSlot, imageUrl(el.dataset.card, "normal"));
-      peek.showPopover();
-      const r = el.getBoundingClientRect(),
-        { offsetWidth: w, offsetHeight: h } = peek,
-        right = r.right + 14;
-      peek.style.left =
-        (right + w + 8 <= document.documentElement.clientWidth ? right : Math.max(8, r.left - w - 20)) + "px";
-      peek.style.top =
-        Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + "px";
-    });
-    document.addEventListener("scroll", hidePeek, { passive: true });
-    document.documentElement.addEventListener("pointerleave", hidePeek);
-
-    const slot = viewer.querySelector(".card-view-slot"),
-      flip = viewer.querySelector("[data-turn]");
-    let queue = [],
-      current = 0,
-      flipped = false;
-    const show = () => {
-      const el = queue[current];
-      Slots.show(slot, imageUrl(el.dataset.card, "large", flipped ? "back" : "front"), {
-        alt: cardName(el),
-        first: flipped ? null : el.querySelector(".slot img:last-child"),
-      });
-      document.getElementById("card-view-name").textContent = cardName(el);
-      flip.hidden = !("back" in el.dataset);
-      for (const b of viewer.querySelectorAll("[data-step]"))
-        b.style.visibility = queue.length > 1 ? "" : "hidden";
-      for (const d of [1, -1])
-        new Image().src = imageUrl(queue.at((current + d) % queue.length).dataset.card, "large");
-    };
-    const step = (d) => {
-      current = (current + d + queue.length) % queue.length;
-      flipped = false;
-      show();
-    };
-    document.addEventListener("click", (e) => {
-      const el = e.target.closest("[data-card]");
-      if (!el) return;
-      hidePeek();
-      queue = [...el.closest("section, .deck-art").querySelectorAll("[data-card]")];
-      current = queue.indexOf(el);
-      flipped = false;
-      slot.replaceChildren();
-      show();
-      viewer.showModal();
-    });
-    for (const b of viewer.querySelectorAll("[data-step]"))
-      b.addEventListener("click", () => step(Number(b.dataset.step)));
-    flip.addEventListener("click", () => {
-      flipped = !flipped;
-      show();
-    });
-    viewer.addEventListener("keydown", (e) => {
-      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (d) step(d);
-    });
-    // A click outside closes it, also in browsers without closedby.
-    viewer.addEventListener("click", (e) => {
-      const r = viewer.getBoundingClientRect();
-      if (e.target === viewer && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right))
-        viewer.close();
-    });
-    let touchX = null;
-    slot.addEventListener("pointerdown", (e) => (touchX = e.pointerType === "mouse" ? null : e.clientX));
-    slot.addEventListener("pointerup", (e) => {
-      const d = touchX === null ? 0 : e.clientX - touchX;
-      touchX = null;
-      if (Math.abs(d) > 40) step(d < 0 ? 1 : -1);
-    });
-    // On close, the page stays on the card where the visitor stopped.
-    viewer.addEventListener("close", () => queue[current]?.focus());
-  }
-
   // The precon list. The filters stay in the address, to survive going back from a
-  // deck, changing theme or sharing the link.
+  // deck, changing theme or mode, or sharing the link.
   const form = document.getElementById("precon-form");
   if (!form) return;
-  const BATCH = 24;
+  const BATCH = Number(form.dataset.batch) || 24,
+    { list: here, usual } = form.dataset;
   const $ = (id) => document.getElementById(id);
   const plain = (s) =>
     s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/['’]/g, "").toLowerCase();
@@ -396,7 +143,11 @@
     ...li.dataset,
   }));
   const more = $("precon-more"),
-    count = $("precon-count");
+    count = $("precon-count"),
+    results = form.parentElement.querySelector(".finder-results"),
+    modes = [...all("[data-mode]")],
+    elsewhere = $("precon-elsewhere");
+  const number = new Intl.NumberFormat(document.documentElement.lang);
   let limit = BATCH;
   const readFilters = () => {
     const data = new FormData(form);
@@ -404,34 +155,154 @@
       q: (data.get("q") || "").trim(),
       c: data.getAll("c").join(""),
       n: data.getAll("n").join(""),
+      k: data.getAll("k"),
       a: data.get("a") || "",
     };
   };
-  function applyFilters() {
-    const f = readFilters(),
-      terms = plain(f.q).split(/\s+/).filter(Boolean);
+  const wordsOf = (f) => plain(f.q).split(/\s+/).filter(Boolean);
+
+  /* ---- Every precon, for the search that looks at the other modes ---- */
+
+  let catalogue = null, // mode -> its decks
+    asking = null;
+  function askCatalogue() {
+    asking ||= fetch("/data/precon-list.json")
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
+      .then((found) => {
+        catalogue = Object.fromEntries(
+          Object.entries(found).map(([mode, decks]) => [
+            mode,
+            decks.map(([to, name, cover, colors, by, set, date, text]) => ({ mode, to, name, cover, colors, by, set, date, text })),
+          ]),
+        );
+        applyFilters();
+      })
+      .catch(() => (asking = null)); // the next letter asks again
+  }
+  const answers = (deck, f, terms) =>
+    [...f.c].every((color) => (deck.colors || "c").includes(color)) &&
+    (!f.a || deck.text.includes(f.a)) &&
+    terms.every((t) => deck.text.includes(t));
+  const el = (name, className, ...inside) => {
+    const node = document.createElement(name);
+    if (className) node.className = className;
+    node.append(...inside);
+    return node;
+  };
+  // The same tile the lists come with (site/precon-lists.cjs).
+  function tile(deck) {
+    const image = new Image(146, 204),
+      pips = el("span", "pips");
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.alt = "";
+    image.src = `https://cards.scryfall.io/small/front/${deck.cover[0]}/${deck.cover[1]}/${deck.cover}.jpg`;
+    for (const c of deck.colors || "c") {
+      const sign = el("i");
+      sign.dataset.c = c;
+      pips.append(sign);
+    }
+    const link = el(
+      "a",
+      "",
+      el("picture", "slot", image),
+      el("span", "precon-say", el("b", "", deck.name), el("span", "precon-cmd", deck.by), pips, el("small", "", deck.set)),
+    );
+    link.href = `${modes[0].pathname}/${deck.to}`;
+    return el("li", "", link);
+  }
+
+  /* ---- What is on the screen ---- */
+
+  function showItems(f, terms) {
     let found = 0;
-    for (const { li, text, c, n, a } of items) {
+    for (const { li, text, c, n, k, a } of items) {
       const matches =
         [...f.c].every((color) => c.includes(color)) &&
         (!f.n || (n && f.n.includes(n))) &&
+        (!f.k.length || f.k.includes(k)) &&
         (!f.a || a.split(" ").includes(f.a)) &&
         terms.every((t) => text.includes(t));
-      li.classList.remove("later");
       li.hidden = !matches || ++found > limit;
     }
-    for (const year of all(".precon-year")) year.hidden = !year.querySelector("li:not([hidden])");
-    form.parentElement.classList.toggle("one-year", !!f.a);
-    count.textContent =
-      found === 1 ? count.dataset.one : count.dataset.text.replace("{n}", found);
-    $("precon-none").hidden = found > 0;
-    more.hidden = found <= limit;
-    more.textContent = more.dataset.text.replace("{n}", Math.min(BATCH, found - limit));
-    const query = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString(),
-      search = query ? "?" + query : "";
-    $("precon-clear").hidden = !query;
+    for (const later of all(".finder-results .later")) later.classList.remove("later");
+    for (const year of all(".precon-year:not(#precon-elsewhere)")) year.hidden = !year.querySelector("li:not([hidden])");
+    return found;
+  }
+  // With every mode in one list, what is shown is written as it is asked for.
+  let drawn = "";
+  function showAll(f, terms) {
+    if (!catalogue) {
+      if (limit > BATCH || f.q || f.c || f.a) askCatalogue();
+      return null;
+    }
+    const found = Object.values(catalogue)
+        .flat()
+        .filter((deck) => answers(deck, f, terms))
+        .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
+      key = [limit, f.q, f.c, f.a].join("|");
+    if (key === drawn) return found.length;
+    drawn = key;
+    for (const year of all(".precon-year:not(#precon-elsewhere)")) year.remove();
+    for (const [year, decks] of Map.groupBy(found.slice(0, limit), (deck) => deck.date.slice(0, 4)))
+      more.before(el("section", "precon-year", el("h2", "", year), el("ul", "precon-list", ...decks.map(tile))));
+    Slots.watch(results);
+    return found.length;
+  }
+  function applyFilters() {
+    const f = readFilters(),
+      terms = wordsOf(f),
+      asked = Object.entries(f).flatMap(([name, v]) => (Array.isArray(v) ? v.map((one) => [name, one]) : v ? [[name, v]] : [])),
+      query = new URLSearchParams(asked).toString(),
+      search = query ? "?" + query : "",
+      found = here === "all" ? showAll(f, terms) : showItems(f, terms);
+    form.parentElement.classList.toggle("one-year", !!f.a && form.dataset.by === "year");
+    if (found !== null) {
+      count.textContent = found === 1 ? count.dataset.one : count.dataset.text.replace("{n}", number.format(found));
+      more.hidden = found <= limit;
+      more.textContent = more.dataset.text.replace("{n}", Math.min(BATCH, found - limit));
+    }
+    // Without a filter the tab above already says how many there are.
+    count.parentElement.hidden = !query;
     history.replaceState(history.state, "", location.pathname + search);
     for (const link of all("[data-theme-link]")) link.search = search;
+    const others = acrossModes(f, terms);
+    $("precon-none").hidden = found !== 0 || others.length > 0;
+    if (!elsewhere) return;
+    elsewhere.hidden = found !== 0 || !others.length;
+    if (elsewhere.hidden) return;
+    elsewhere.lastElementChild.replaceChildren(...others.slice(0, 12).map(tile));
+    Slots.watch(elsewhere);
+  }
+  /* A search in one mode says how many decks of the others answer it, and goes along to
+   * them. What only one mode has, like its kinds of product, stays in it. Returns those
+   * the others have. */
+  function acrossModes(f, terms) {
+    if (!modes.length) return [];
+    const { q, c, a } = f,
+      search = new URLSearchParams(Object.entries({ q, c, a }).filter(([, v]) => v)).toString(),
+      asks = !!search;
+    for (const link of modes) link.search = search;
+    if (asks && !catalogue) askCatalogue();
+    const others = [];
+    let sum = 0;
+    for (const link of modes) {
+      const n = link.querySelector("small");
+      n.dataset.all ??= n.textContent;
+      if (!asks || !catalogue) {
+        n.textContent = n.dataset.all;
+        link.classList.remove("is-empty");
+        continue;
+      }
+      const { mode } = link.dataset,
+        inMode = mode === "all" ? null : catalogue[mode].filter((deck) => answers(deck, f, terms));
+      if (inMode && mode !== here) others.push(...inMode);
+      sum += inMode?.length || 0;
+      const many = inMode ? inMode.length : sum;
+      n.textContent = number.format(many);
+      link.classList.toggle("is-empty", !many);
+    }
+    return here === "all" ? [] : others;
   }
   function fillFromAddress() {
     const params = new URLSearchParams(location.search);
@@ -439,6 +310,8 @@
     for (const name of ["c", "n"])
       for (const box of form.querySelectorAll(`[name="${name}"]`))
         box.checked = (params.get(name) || "").includes(box.value);
+    for (const box of form.querySelectorAll('[name="k"]')) box.checked = params.getAll("k").includes(box.value);
+    if (!form.a) return;
     form.a.value = params.get("a") || "";
     if (form.a.selectedIndex < 0) form.a.value = "";
   }
@@ -448,16 +321,19 @@
   };
   form.addEventListener("input", changed);
   $("precon-clear").addEventListener("click", () => {
+    // What is usual is every Commander deck.
+    if (usual) return void (location.href = usual);
     history.replaceState(history.state, "", location.pathname);
     fillFromAddress();
     changed();
     form.q.focus();
   });
+  const onScreen = () => [...all(".finder-results .precon-list > li:not([hidden])")];
   more.addEventListener("click", () => {
-    const firstNew = items.filter(({ li }) => !li.hidden).length;
+    const firstNew = onScreen().length;
     limit += BATCH;
     applyFilters();
-    items.filter(({ li }) => !li.hidden)[firstNew]?.li.firstElementChild.focus({ preventScroll: true });
+    onScreen()[firstNew]?.firstElementChild.focus({ preventScroll: true });
   });
   // Going back from a deck keeps as many as were showing.
   try {

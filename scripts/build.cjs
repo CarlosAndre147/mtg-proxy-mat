@@ -247,8 +247,11 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
 
   for (const file of ["precons-index.json", "precons-signatures.json"])
     emit(`data/${file}`, read(`data/${file}`));
-  for (const file of fs.readdirSync(path.join(root, "data", "precons")))
-    emit(`data/precons/${file}`, read(`data/precons/${file}`));
+  // The site writes these with what the page of each deck says (site/generate.cjs).
+  const hasPages = fs.existsSync(path.join(root, "site", "generate.cjs"));
+  if (!hasPages)
+    for (const file of fs.readdirSync(path.join(root, "data", "precons")))
+      emit(`data/precons/${file}`, read(`data/precons/${file}`));
 
   // The test sheet ships ready: it works without JavaScript and in every
   // language, since it only has numbers.
@@ -256,26 +259,41 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     for (const [name, data] of testSheets(root)) emit(`files/test-sheet-${name}.pdf`, data);
 
   // Only the real project has the search pages. Tests build fragments of it.
-  if (fs.existsSync(path.join(root, "site", "generate.cjs"))) {
+  if (hasPages) {
     html = html.replace('data-keeper=""', 'data-keeper="/sw.js"');
     const css = small("css", ["site/pages.css"]);
     const js = small("js", ["src/ui/theme.js", "src/ui/fold.js", "src/usage/usage.js", "src/app/reconnect.js", "src/ui/loads-runner.js", "src/offline/keep-site.js", "site/page.js"]);
     require(path.join(root, "site", "generate.cjs")).generate({
       root,
       emit,
+      hashed,
       html,
       // The pages wear the app's stylesheet too.
       css: [styleTag.match(/href="([^"]+)"/)[1], hashed("pages.css", withAssets(css))],
       js: hashed("page.js", js),
       inline: { slots: inline.slots + inline.passage, privacy: inline.privacy, loads: inline.loads + "\n" + inline["loads-notice"] },
       fonts: Object.fromEntries([...cited].filter(([name]) => name.startsWith("fonts/"))),
+      // The page of a deck, from a precon or from the community.
+      deckView: {
+        css: hashed("deck-view.css", withAssets(small("css", ["src/ui/card-views.css", "site/deck-view.css"]))),
+        js: hashed(
+          "deck-view.js",
+          small("js", [
+            "src/core/card-symbols.js",
+            "src/core/card-facts.js",
+            "src/core/deck-math.js",
+            "src/ui/card-views.js",
+            "site/deck-view.js",
+          ]),
+        ),
+        precon: hashed("precon-deck.js", small("js", ["site/precon-deck.js"])),
+      },
       finder: {
         css: hashed("decks.css", small("css", ["site/decks.css"])),
         js: hashed(
           "decks.js",
           small("js", [
             "site/decks-words.js",
-            "src/core/card-symbols.js",
             "src/core/card-suggestions.js",
             "src/core/archidekt-deck.js",
             "src/ui/screens.js",
