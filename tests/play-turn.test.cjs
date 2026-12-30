@@ -39,3 +39,13 @@ test("in the turn of the horde the key of the phases does nothing", () => {
     assert.deepEqual(did, []);
   }
 });
+
+// A mark is narrower than a finger: under one the button of the turn answers for all of them,
+// with its own box. What a ::after added to it took the press and lost the click.
+test("a finger on the marks of the phases opens their menu", () => {
+  const css = fs.readFileSync(path.join(__dirname, "../src/styles/play.css"), "utf8"),
+    touch = css.match(/@media ([^{]+) \{\s*\.play-phases \{\s*pointer-events: none;[^@]+/);
+  assert.match(touch[1], /\(pointer: coarse\)/);
+  assert.match(touch[0], /#play-turn-now \{[^}]*padding-bottom: var\(--marks\)/);
+  assert.doesNotMatch(css, /#play-turn-now::(after|before)/);
+});
