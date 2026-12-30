@@ -331,6 +331,7 @@ window.PlayPointer = (() => {
       PlayBig.close() || PlayMenu.close();
       return e.preventDefault();
     }
+    if (!PlayUI.isOpen()) return;
     const pick = e.target.closest("[data-pick]");
     // The middle button only moves what was brought closer.
     const pans = e.button === 1 && T.view.k > 1 && !e.target.closest(CONTROLS);
@@ -468,7 +469,7 @@ window.PlayPointer = (() => {
     if (e.target.closest("input")) return;
     e.preventDefault();
     if (e.pointerType && e.pointerType !== "mouse") return;
-    if (PlayUI.isBusy() || press || PlayMat.isOpen()) return;
+    if (!PlayUI.isOpen() || PlayUI.isBusy() || press || PlayMat.isOpen()) return;
     const id = e.target.closest("[data-pick]")?.dataset.pick || cardAt(e),
       at = { x: e.clientX, y: e.clientY },
       zone = id ? T.zoneOf(id) : placeAt(e);
@@ -526,7 +527,7 @@ window.PlayPointer = (() => {
   root.addEventListener(
     "wheel",
     (e) => {
-      if (PlayMat.isOpen()) return;
+      if (PlayMat.isOpen() || !PlayUI.isOpen()) return;
       const { view } = T;
       if (!e.ctrlKey) {
         // What was brought closer is gone through with the wheel.

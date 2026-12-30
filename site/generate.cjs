@@ -927,7 +927,7 @@ ${lists.live
 ## How to link to it
 
 - A precon opens ready to print at \`${SITE}/#precon=FILE\`. The link is on the page of each deck.
-- The same address with \`&play=solo\` or \`&play=horde\` at the end opens the game with that precon.
+- The same address with \`&play=solo\`, \`&play=ghost\`, \`&play=horde\` or \`&play=race\` at the end opens the table before a game with that precon, with that way of playing already chosen.
 - The cards of any precon are at \`${SITE}/data/precons/FILE.json\`, and its page at \`${SITE}/precons/deck?id=FILE\`
 - Every page of text has a Markdown version at the same address plus \`.md\`, for example ${SITE}/precons/${decks[0].slug}.md
 - The other languages start with their code, for example ${abs("pt", "/guide")} or ${abs("es", "/guide")}

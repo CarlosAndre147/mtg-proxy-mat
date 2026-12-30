@@ -21,41 +21,19 @@
     node ? require("./abilities.js") : root.PlayAbilities,
     node ? require("./combat.js") : root.PlayCombat,
     node ? require("./horde-cards.js") : root.PlayHordeCards,
+    node ? require("./plan.js") : root.PlayPlan,
   );
   if (node) module.exports = api;
   else root.PlayHorde = api;
-})(globalThis, function (Game, Cards, Random, Abilities, Combat, List) {
+})(globalThis, function (Game, Cards, Random, Abilities, Combat, List, Plan) {
   "use strict";
   const { RULES, HORDES } = List;
   const PERSON = 0,
     HORDE = 1,
     PLUS = "+1/+1";
 
-  /* What makes it harder:
-   *   prep     turns of the person before its first one
-   *   cards    how many it has, and `share`, how many of them are tokens
-   *   plays    how many cards that are not tokens it plays in a turn
-   *   grow     in its first turns it reveals one card at most, after this many two, then
-   *            three; 0 for no limit, which is the rule it was invented with
-   *   weight   1 for creatures that one creature can stop, 2 for larger ones too
-   *   bosses   how many of the heaviest cards, and `calm`, how many cards come before them
-   * With a commander there are 40 lives and more cards to draw, and it can be stronger. */
-  const ORIGINAL = { prep: 3, cards: 100, share: 0.6, plays: 1, grow: 0, weight: 2, bosses: 17, calm: 0 },
-    LEVELS = {
-      commander: {
-        easy: { ...ORIGINAL, prep: 4, cards: 40, grow: 4, weight: 1, bosses: 0 },
-        normal: { ...ORIGINAL, prep: 4, cards: 60, grow: 4, bosses: 3, calm: 30 },
-        hard: { ...ORIGINAL, cards: 70, grow: 3, bosses: 5, calm: 25 },
-        original: ORIGINAL,
-      },
-      plain: {
-        easy: { ...ORIGINAL, prep: 5, cards: 30, grow: 5, weight: 1, bosses: 0 },
-        normal: { ...ORIGINAL, prep: 4, cards: 30, grow: 5, bosses: 1, calm: 15 },
-        hard: { ...ORIGINAL, cards: 40, grow: 4, bosses: 2, calm: 20 },
-        original: ORIGINAL,
-      },
-    };
-  const levelsFor = (game) => LEVELS[game.list.some((line) => line.zone === "command") ? "commander" : "plain"];
+  // How hard it is, chosen before the game.
+  const { LEVELS, levelsFor } = Plan;
 
   /* ---- Reading ---- */
 

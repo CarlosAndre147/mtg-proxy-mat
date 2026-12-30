@@ -10,7 +10,6 @@ window.PlayRaceUI = (() => {
     T = PlayTable,
     root = document.getElementById("play-mat"),
     button = document.getElementById("play-next"),
-    KEPT = "proxy-mat-race",
     { make } = PlayMenu;
   let attack = null, // creature -> the opponent it is sent at, while an attack is chosen
     current = 0, // the opponent the next creature goes at
@@ -279,50 +278,6 @@ window.PlayRaceUI = (() => {
     else aim(n);
   });
 
-  /* ---- Choosing it ---- */
-
-  const all = () => {
-    try {
-      return JSON.parse(localStorage.getItem(KEPT)) || {};
-    } catch {
-      return {};
-    }
-  };
-  const deckKey = () => PlayUI.deck.libraryId || PlayUI.deck.id;
-  // As it was the last time with this deck in this format; at first, the opponents there
-  // would be at such a table.
-  function usual() {
-    const { format, life, limit } = game().options,
-      last = all()[deckKey()]?.[format];
-    return last || { foes: limit || format === "oathbreaker" ? 3 : 1, life };
-  }
-  function sit({ foes, life } = usual()) {
-    PlayUI.act({ type: "race", foes, life, at: Date.now() });
-  }
-  function change(by) {
-    const { race, options } = game(),
-      next = { foes: race.foes.length, life: race.life, ...by },
-      kept = all(),
-      id = deckKey();
-    next.foes = Math.max(1, Math.min(3, next.foes));
-    next.life = Math.max(5, Math.min(995, next.life));
-    if (next.foes === race.foes.length && next.life === race.life) return;
-    (kept[id] ||= {})[options.format] = next;
-    try {
-      localStorage.setItem(KEPT, JSON.stringify(kept));
-    } catch {}
-    sit(next);
-  }
-  function rows() {
-    const { race } = game(),
-      best = book && R.read(book, kindNow()).best;
-    return [
-      { steps: { text: t("race.foes"), value: race.foes.length, change: (by) => change({ foes: race.foes.length + by }) } },
-      { steps: { text: t("race.life"), value: race.life, less: -5, more: 5, change: (by) => change({ life: race.life + by }) } },
-      best && { node: make("p", "mz-best", t("race.record", { n: best.turn })) },
-    ];
-  }
-
   /* ---- The end ---- */
 
   function finish(still) {
@@ -394,8 +349,6 @@ window.PlayRaceUI = (() => {
       keep(PlayGame.apply(before, { type: "giveUp" }).game);
     if (!here()) return;
     const now = game();
-    // Another format has other opponents.
-    if (now.step === "opening" && before.race && before.options.format !== now.options.format) return sit();
     for (const { what, foe } of told) if (what === "attack" || what === "hit") S.give(foe);
     keep(now, PlayUI.record.save());
     update();
@@ -418,11 +371,19 @@ window.PlayRaceUI = (() => {
   }
   PlayModes.add({
     name: "race",
-    title: () => here() && t("modes.race"),
-    rows,
-    sit: () => sit(),
-    leave: () => PlayUI.act({ type: "race", foes: 0 }),
-    more: () => (here() ? [{ text: t("race.all"), act: () => PlayRaceResult.list(null, book) }] : []),
+    sit: ({ race }) => ({ type: "race", ...race, at: Date.now() }),
+    leave: { type: "race", foes: 0 },
+    async best(plan) {
+      const kept = await PlayRaceStore.get(PlayUI.deck),
+        { best } = R.read(kept, R.kindOf({ ...plan.race, ghost: PlayPlan.ghostOf(plan) }));
+      return best ? t("race.record", { n: best.turn }) : "";
+    },
+    more: () =>
+      here()
+        ? [
+            { text: t("race.all"), act: () => PlayRaceResult.list(null, book) },
+          ].filter(Boolean)
+        : [],
     main: touch,
     tap: touch,
     dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) : null),

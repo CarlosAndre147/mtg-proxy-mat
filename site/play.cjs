@@ -57,7 +57,7 @@ module.exports = ({ root, hashed, url, t, strings }) => {
   function start(lang, mode) {
     const T = TEXTS[lang],
       home = url(lang, "/");
-    return `<form class="play-start" id="play-start" data-mode="${mode}" data-home="${home}" action="${home}" novalidate>
+    return `<form class="play-start deck-field" id="play-start" data-mode="${mode}" data-home="${home}" action="${home}" novalidate>
 <label class="sr-only" for="play-deck">${esc(t(lang, "imp.fieldLabel"))}</label>
 <textarea id="play-deck" class="imp-field" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t(lang, "imp.placeholder"))}"></textarea>
 <p class="play-error" role="alert" hidden></p>

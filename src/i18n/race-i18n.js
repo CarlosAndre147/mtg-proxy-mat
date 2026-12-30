@@ -2,8 +2,6 @@
 joinWords({
   en: {
     "race.foe": "Opponent {n}",
-    "race.foes": "Opponents",
-    "race.life": "Life of each one",
     "race.numbers": "Numbers of opponent {n}",
     "race.library": "Cards in library",
     "race.attack": "Attack",
@@ -35,8 +33,6 @@ joinWords({
   },
   pt: {
     "race.foe": "Oponente {n}",
-    "race.foes": "Oponentes",
-    "race.life": "Vida de cada um",
     "race.numbers": "Números do oponente {n}",
     "race.library": "Cartas no grimório",
     "race.attack": "Atacar",
@@ -68,8 +64,6 @@ joinWords({
   },
   de: {
     "race.foe": "Gegner {n}",
-    "race.foes": "Gegner",
-    "race.life": "Lebenspunkte je Gegner",
     "race.numbers": "Werte von Gegner {n}",
     "race.library": "Karten in der Bibliothek",
     "race.attack": "Angreifen",
@@ -101,8 +95,6 @@ joinWords({
   },
   es: {
     "race.foe": "Oponente {n}",
-    "race.foes": "Oponentes",
-    "race.life": "Vidas de cada uno",
     "race.numbers": "Números del oponente {n}",
     "race.library": "Cartas en la biblioteca",
     "race.attack": "Atacar",
@@ -134,8 +126,6 @@ joinWords({
   },
   fr: {
     "race.foe": "Adversaire {n}",
-    "race.foes": "Adversaires",
-    "race.life": "Points de vie de chacun",
     "race.numbers": "Compteurs de l’adversaire {n}",
     "race.library": "Cartes dans la bibliothèque",
     "race.attack": "Attaquer",
@@ -167,8 +157,6 @@ joinWords({
   },
   it: {
     "race.foe": "Avversario {n}",
-    "race.foes": "Avversari",
-    "race.life": "Punti vita di ciascuno",
     "race.numbers": "Numeri dell’avversario {n}",
     "race.library": "Carte nel grimorio",
     "race.attack": "Attacca",
@@ -200,8 +188,6 @@ joinWords({
   },
   ja: {
     "race.foe": "対戦相手{n}",
-    "race.foes": "対戦相手の人数",
-    "race.life": "それぞれのライフ",
     "race.numbers": "対戦相手{n}の数値",
     "race.library": "ライブラリーの枚数",
     "race.attack": "攻撃",
@@ -230,8 +216,6 @@ joinWords({
   },
   ru: {
     "race.foe": "Оппонент {n}",
-    "race.foes": "Оппоненты",
-    "race.life": "Жизни у каждого",
     "race.numbers": "Счётчики оппонента {n}",
     "race.library": "Карт в библиотеке",
     "race.attack": "Атаковать",

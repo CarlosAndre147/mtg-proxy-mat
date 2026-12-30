@@ -552,8 +552,13 @@
   const modes = [];
   const extend = (mode) => void modes.splice(mode.last ? modes.length : 0, 0, mode);
   function apply(game, record) {
-    const own = modes.find((mode) => mode.actions[record.type])?.actions[record.type];
-    return modes.reduce((step, mode) => mode.after(step, record, game), (own || act)(game, record));
+    const own = modes.find((mode) => mode.actions[record.type])?.actions[record.type],
+      step = modes.reduce((step, mode) => mode.after(step, record, game), (own || act)(game, record));
+    // What comes along with it is the same step to undo: another game, and who it is against.
+    return (record.then || []).reduce((step, next) => {
+      const { game, told } = apply(step.game, next);
+      return { game, told: [...step.told, ...told] };
+    }, step);
   }
   function act(game, record) {
     const run = ACTIONS[record.type];

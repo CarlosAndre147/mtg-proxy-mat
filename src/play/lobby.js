@@ -1,0 +1,426 @@
+/* The table before a game: the deck, who it is against and the format, with
+ * nothing dealt yet. Each way of playing is the mat it is played on. What is chosen is a
+ * plan (plan.js); the page of the game does the rest (play-ui.js). */
+window.PlayLobby = (() => {
+  const P = PlayPlan,
+    { make, steps } = PlayMenu,
+    root = document.getElementById("play-mat"),
+    box = root.querySelector(".play-lobby"),
+    part = (name) => box.querySelector(".pl-" + name),
+    [cards, name, change, format, mats] = ["cards", "deck-name", "change", "format", "mats"].map(part),
+    start = document.getElementById("play-start"),
+    resume = document.getElementById("play-resume");
+  let on = false,
+    busy = false, // a game is about to begin
+    deck = null, // null while it is on its way
+    lines = null, // its list, as the game has it
+    plan = null,
+    came = "", // the plan before anybody touched it
+    left = null, // the game that was left, when it can go on
+    unwatch = null;
+
+  /* ---- The deck ---- */
+
+  const show = (el, text) => el.textContent !== text && (el.textContent = text);
+  // Its back is there until the picture comes, and stays if it never does.
+  function face(urls) {
+    const key = urls.join();
+    if (cards.dataset.key === key) return;
+    cards.dataset.key = key;
+    cards.replaceChildren(
+      ...(urls.length ? urls : [""]).map((url) => {
+        const card = make("i");
+        if (!url) return card;
+        const image = Object.assign(new Image(), { alt: "", draggable: false, src: url });
+        image.addEventListener("load", () => image.classList.add("is-here"));
+        image.addEventListener("error", () => image.remove());
+        card.append(image);
+        return card;
+      }),
+    );
+  }
+  const pictureOf = (card) => (cardPreviewUrl(card, 0) || "").replace("cards.scryfall.io/normal/", "cards.scryfall.io/large/");
+  // The others there are to play with: those of the table, and those played a while ago.
+  async function others() {
+    const here = SessionUI.decks(),
+      played = await PlayDecks.list();
+    return {
+      mine: here.map(PlayDecks.face).filter(({ id, count }) => count && id !== deck?.id),
+      recent: played.filter(({ id }) => id !== deck?.id && !here.some((one) => one.id === id)),
+    };
+  }
+  function rowOf({ id, title, count, art }) {
+    const button = make("button", "pl-other"),
+      picture = make("i"),
+      about = make("span");
+    button.type = "button";
+    if (art) {
+      const image = Object.assign(new Image(), { alt: "", src: art });
+      image.addEventListener("error", () => image.remove());
+      picture.append(image);
+    }
+    about.append(make("b", "", title), make("small", "", plural("imp.cards", count, { n: count })));
+    button.append(picture, about);
+    button.addEventListener("click", () => {
+      PlayMenu.close();
+      PlayUI.change(id);
+    });
+    return { node: button };
+  }
+  // A new one is asked for in the same field as on the pages of the ways to play.
+  let asked = null;
+  function fieldOf() {
+    const form = make("form", "pl-ask deck-field");
+    form.noValidate = true;
+    form.innerHTML = `<textarea rows="2" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+<p class="play-error" role="alert" hidden></p><p class="play-read" role="status"></p>
+<div class="play-mox" hidden><p></p><a target="_blank" rel="noopener"></a></div>
+<button type="button" class="play-count" hidden></button><ul class="play-found" hidden></ul>
+<button class="action" data-needs="net"></button>`;
+    const field = form.querySelector("textarea"),
+      write = (at, key) => (form.querySelector(at).textContent = t(key));
+    field.ariaLabel = t("imp.fieldLabel");
+    field.placeholder = t("imp.placeholder");
+    write(".play-mox p", "imp.moxText");
+    write(".play-mox a", "imp.moxOpen");
+    write(".play-count", "imp.asCards");
+    write(".action", "lobby.use");
+    asked = DeckField(form, {
+      say: (key, values) => t(key === "one" ? "lobby.single" : key, values),
+      many: (key, n) => plural(key, n, { n }),
+      word: (key) => (key && t(key) !== key ? t(key) : ""),
+      mode: () => "",
+      home: () => location.pathname,
+      least: () => 2,
+      found(id) {
+        PlayMenu.close();
+        PlayUI.change(id);
+      },
+    });
+    return form;
+  }
+  async function openDecks() {
+    const now = deck,
+      { mine, recent } = await others();
+    if (!on || deck !== now) return;
+    const field = fieldOf(),
+      gone = asked;
+    menu(change, t("lobby.deck"), () => [
+      { node: field },
+      { rule: true },
+      mine.length && { title: t("lobby.mine") },
+      ...mine.map(rowOf),
+      mine.length && recent.length && { rule: true },
+      recent.length && { title: t("lobby.recent") },
+      ...recent.map(rowOf),
+    ], {
+      kind: "decks",
+      // From the side of the deck, however wide the button is.
+      at: { ...boxOf(change), x: boxOf(cards).x, w: 0 },
+      onClose: () => gone.isAsking() && gone.stop(),
+    });
+    // Under a finger the keyboard only comes when the field is touched.
+    if (matchMedia("(hover: hover)").matches) field.querySelector("textarea").focus();
+    else PlayMenu.el.focus();
+  }
+
+  /* ---- Its choices ---- */
+
+  const boxOf = (el) => {
+    const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
+    return { x, y, w, h };
+  };
+  function menu(from, title, rows, more = {}) {
+    // The menu keeps inside the table, which was not measured with nothing on it.
+    PlayTable.measure();
+    PlayMenu.open({ name: title, at: boxOf(from), under: true, focus: true, rows, ...more });
+  }
+  function set(more) {
+    plan = { ...plan, ...more };
+    paint();
+  }
+  const option = (key, value) => set({ options: { ...plan.options, [key]: value } });
+  function openFormat() {
+    const check = (key, text) => ({ on: plan.options[key], text, change: (value) => option(key, value) });
+    menu(format, t("play.options"), () => [
+      { title: t("play.format") },
+      ...PlayFormats.NAMES.map((each) => {
+        const button = make("button", "", t("play.format." + each));
+        button.type = "button";
+        if (plan.options.format === each) button.setAttribute("aria-current", "true");
+        button.addEventListener("click", () => {
+          plan = P.inFormat(plan, each);
+          paint();
+          PlayMenu.render();
+        });
+        return { node: button };
+      }),
+      { rule: true },
+      {
+        steps: {
+          text: t("play.handSize"),
+          value: plan.options.hand,
+          change: (by) => option("hand", Math.max(1, Math.min(20, plan.options.hand + by))),
+        },
+      },
+      {
+        steps: {
+          text: t("play.life"),
+          value: plan.options.life,
+          less: -5,
+          more: 5,
+          change: (by) => option("life", Math.max(5, plan.options.life + by)),
+        },
+      },
+      check("freeMulligan", t("play.freeMulligan")),
+      check("firstDraw", t("play.firstDraw")),
+    ]);
+  }
+  // What is written again keeps the focus where it was.
+  function fill(place, ...nodes) {
+    const all = () => [...place.querySelectorAll("button, input")],
+      at = all().indexOf(document.activeElement);
+    place.replaceChildren(...nodes.filter(Boolean));
+    if (at >= 0) all()[at]?.focus({ preventScroll: true });
+  }
+  const setOf = (kind) => mats.querySelector(`[data-kind="${kind}"] .pl-set`);
+  function group(...rows) {
+    const box = make("div", "pl-steps");
+    box.append(...rows);
+    return box;
+  }
+  let told = {}; // how this deck did, by what was asked about it
+  // The line under the choices of a mat: the record, or what there is to say without one.
+  function say(kind, other = "") {
+    const line = make("p", other && "is-hint", other),
+      write = (text) => text && ((line.textContent = text), (line.className = ""));
+    if (!deck || plan.against !== kind) return line;
+    const key = JSON.stringify([kind, deck.id, plan.level, plan.race, plan.ghost]);
+    if (key in told) write(told[key]);
+    else
+      PlayModes.bring(kind)
+        .then(() => PlayModes.way(kind).best(plan))
+        .then(
+          (text) => {
+            told[key] = text;
+            if (line.isConnected) write(text);
+          },
+          () => {},
+        );
+    return line;
+  }
+  // The ghost goes along with a horde or a race, and only how hard it is is chosen there.
+  function company() {
+    const levels = ["off", ...P.GHOSTS],
+      at = plan.ghost.on ? levels.indexOf(plan.ghost.level) : 0,
+      nameOf = (i) => levels[i] && t(i ? "ghost.level." + levels[i] : "lobby.without");
+    return steps({
+      text: t("lobby.with"),
+      value: nameOf(at),
+      names: [at - 1, at + 1].map((i) => nameOf(i) && `${t("lobby.with")}, ${nameOf(i)}`),
+      change: (by) => ghost(at + by ? { on: true, level: levels[at + by] } : { on: false }),
+    });
+  }
+  function ghost(more) {
+    set({ ghost: { ...plan.ghost, ...more } });
+    if (P.ghostOf(plan)) PlayModes.bring("ghost").catch(() => {});
+  }
+  function paintMats() {
+    for (const input of mats.querySelectorAll('[name="play-against"]')) input.checked = input.value === plan.against;
+    const { levels, kinds } = PlayGhostUI.parts({ ghost: plan.ghost, set: ghost });
+    fill(setOf("ghost"), levels, kinds);
+    const level = P.levelsFor(lines || { list: [{ zone: "command" }] })[plan.level];
+    fill(
+      setOf("horde"),
+      PlayMenu.choice({
+        name: "play-level",
+        label: t("modes.horde"),
+        value: plan.level,
+        options: Object.keys(P.LEVELS.plain).map((value) => ({ value, text: t("horde.level." + value) })),
+        change: (value) => set({ level: value }),
+      }),
+      make("p", "", t("horde.levelN", level)),
+      say("horde"),
+      group(company()),
+    );
+    const { foes, life } = plan.race,
+      race = (more) => set({ race: { ...plan.race, ...more } });
+    const numbers = group(
+      steps({ text: t("race.foes"), value: foes, change: (by) => race({ foes: Math.max(1, Math.min(P.FOES, foes + by)) }) }),
+      steps({
+        text: t("race.life"),
+        value: life,
+        less: -5,
+        more: 5,
+        change: (by) => race({ life: Math.max(5, Math.min(995, life + by)) }),
+      }),
+      company(),
+    );
+    fill(setOf("race"), numbers, say("race", t("lobby.race")));
+  }
+
+  /* ---- To the game ---- */
+
+  function paintGo() {
+    const mayGoOn = !!left && !!plan,
+      // Who changed something means another game.
+      goesOn = mayGoOn && JSON.stringify(plan) === came;
+    resume.hidden = !mayGoOn;
+    if (mayGoOn) show(resume, t("lobby.goOn", { n: left.turn }));
+    show(start, t(mayGoOn ? "lobby.another" : "lobby.start"));
+    start.classList.toggle("primary", !goesOn);
+    resume.classList.toggle("primary", goesOn);
+    start.disabled = resume.disabled = !deck || busy;
+    start.classList.toggle("is-waiting", !deck);
+  }
+  async function begin() {
+    if (!deck || busy) return;
+    const chosen = plan;
+    busy = true;
+    paintGo();
+    try {
+      await PlayUI.begin(chosen);
+    } catch (error) {
+      console.error("Play:", error);
+      if (!on) return;
+      Reconnect.doubt();
+      PlayTable.measure();
+      PlayNote.show(t(error.key || "main.playFailed"), { button: t("main.tryAgain"), act: begin, needs: "site", stay: true });
+    } finally {
+      busy = false;
+      if (on) paintGo();
+    }
+  }
+  function goOn() {
+    if (!deck || busy) return;
+    PlayUI.resume();
+  }
+  start.addEventListener("click", () => {
+    if (!left) return begin();
+    menu(start, t("lobby.drop", { n: left.turn }), () => [
+      { title: t("lobby.drop", { n: left.turn }) },
+      { text: t("lobby.another"), act: begin },
+      { text: t("dlg.cancel"), first: true, act() {} },
+    ]);
+  });
+  resume.addEventListener("click", goOn);
+  change.addEventListener("click", openDecks);
+  format.addEventListener("click", openFormat);
+  mats.addEventListener("change", (e) => {
+    if (e.target.name === "play-against") set({ against: e.target.value });
+  });
+  // Whoever points at a mat is about to choose it.
+  for (const mat of mats.children)
+    mat.addEventListener(
+      "pointerenter",
+      () => mat.dataset.kind !== "alone" && PlayModes.bring(mat.dataset.kind).catch(() => {}),
+      { once: true },
+    );
+  root.addEventListener("keydown", (e) => {
+    if (!on || PlayMenu.el.contains(e.target)) return;
+    if (e.key === "Enter" && !e.target.closest("button, a")) {
+      e.preventDefault();
+      (resume.classList.contains("primary") && !resume.hidden ? resume : start).click();
+    }
+  });
+  addEventListener(
+    "keydown",
+    (e) => {
+      if (!on || e.key !== "Escape") return;
+      if (PlayMenu.close()) (e.preventDefault(), e.stopImmediatePropagation());
+    },
+    true,
+  );
+
+  /* ---- Coming and going ---- */
+
+  function paint() {
+    if (!on) return;
+    if (plan) {
+      paintMats();
+      const { options } = plan;
+      show(format.firstElementChild, t("play.format." + options.format));
+      // The line breaks between the two and not inside one of them.
+      const numbers = plural("lobby.numbers", options.hand, { n: options.hand, life: options.life });
+      show(format.lastElementChild, numbers.replace(/(?<!,) /g, "\u00a0"));
+    }
+    paintGo();
+  }
+  function appear() {
+    on = true;
+    box.hidden = false;
+    root.classList.add("is-lobby");
+  }
+  // The deck is on its way: what is known of it is already here, and the rest waits.
+  function wait(id, against, kept) {
+    appear();
+    deck = left = lines = null;
+    plan = kept?.plan || P.fresh(PlayFormats.optionsOf("commander"));
+    if (against) plan.against = against;
+    came = "";
+    change.disabled = format.disabled = true;
+    const look = (load) => {
+      if (load?.id !== id) return;
+      show(name, load.title || "");
+      const art = load.art || "";
+      if (art) face([art.replace(/\/(small|normal|art_crop)\//, "/large/")]);
+      start.style.setProperty("--done", load.done || 0);
+    };
+    face([]);
+    show(name, "");
+    PlayDecks.about(id).then((about) => about && !deck && on && show(name, name.textContent || about.title), () => {});
+    unwatch?.();
+    unwatch = Loads.watch(look);
+    look(Loads.get(id));
+    paint();
+  }
+  // The deck is here. `saved` is its game, if there is one, `against` what was asked for and
+  // `kept` what was already chosen with another deck.
+  function open({ deck: now, dealt, saved, against, kept }) {
+    unwatch?.();
+    unwatch = null;
+    // What was chosen while it was coming is not lost.
+    const early = on && !deck && plan;
+    appear();
+    deck = now;
+    change.disabled = format.disabled = false;
+    lines = dealt;
+    told = {};
+    const last = saved?.last,
+      playing = last?.step === "play";
+    left = playing && !P.isOver(last) ? last : null;
+    plan = last ? P.of(last) : P.fresh(PlayGame.optionsFor(dealt));
+    came = JSON.stringify(plan);
+    // What was chosen stays, and only a deck of another format brings its own.
+    if (kept && !left) {
+      const own = PlayGame.optionsFor(dealt);
+      plan = kept.format === own.format ? kept.plan : P.inFormat(kept.plan, own.format);
+      came = "";
+    } else if (early && !last) plan = { ...plan, against: early.against, level: early.level, ghost: early.ghost };
+    if (against) plan = { ...plan, against };
+    show(name, deck.title);
+    face(DeckFace.leadersOf(deck).slice(0, 2).map(pictureOf).filter(Boolean));
+    paint();
+  }
+  function close() {
+    on = false;
+    deck = left = null;
+    unwatch?.();
+    unwatch = null;
+    box.hidden = true;
+    root.classList.remove("is-lobby");
+  }
+  return {
+    // For the next deck.
+    chosen: () => plan && deck && { plan, format: PlayGame.optionsFor(lines).format },
+    open,
+    wait,
+    close,
+    paint,
+    choose: (against) => plan && set({ against }),
+    isOpen: () => on,
+    get plan() {
+      return plan;
+    },
+  };
+})();

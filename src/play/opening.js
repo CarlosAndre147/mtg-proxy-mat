@@ -3,7 +3,6 @@
 window.PlayOpening = (() => {
   const box = document.querySelector(".play .play-opening"),
     keep = document.getElementById("play-keep"),
-    chosen = document.getElementById("play-format"),
     { marked } = PlayTable;
   const now = () => PlayUI.game,
     owed = () => PlayGame.owedOf(now().seats[0], now().options);
@@ -24,9 +23,6 @@ window.PlayOpening = (() => {
         ? plural("play.keepN", hand.length - n, { n: hand.length - n })
         : t("play.keep");
     document.getElementById("play-mulligan").disabled = !hand.length;
-    const { format } = now().options;
-    chosen.lastElementChild.textContent = t("play.format." + format);
-    chosen.setAttribute("aria-label", `${t("play.format")}, ${chosen.textContent.trim()}`);
   }
   // Set apart for the bottom, or brought back.
   function choose(id) {
@@ -50,6 +46,5 @@ window.PlayOpening = (() => {
   }
   document.getElementById("play-mulligan").addEventListener("click", mulligan);
   keep.addEventListener("click", take);
-  chosen.addEventListener("click", () => PlaySideMenus.opening(chosen));
   return { render, choose, mulligan, take, owes: () => owed() > 0 };
 })();

@@ -43,7 +43,7 @@ window.PlayDecks = (() => {
     return act(turn.objectStore("about"), turn.objectStore("decks"));
   }
 
-  const about = (id) => (here.has(id) ? here.get(id).about : both("readonly", (rows) => wait(rows.get(id))).catch(() => null));
+  const about = async (id) => (here.has(id) ? here.get(id).about : both("readonly", (rows) => wait(rows.get(id))).catch(() => null));
   const list = () =>
     both("readonly", (rows) => wait(rows.getAll())).then(
       (rows) => rows.sort((a, b) => b.when - a.when),

@@ -115,7 +115,7 @@ function start({ text = "", works = true, precons = [], recent = [] } = {}) {
     go = element({ hidden: false }),
     parts = Object.fromEntries(["error", "read", "mox", "count", "found"].map((name) => [name, element()]));
   parts.mox.lastElementChild = element();
-  const form = element({ dataset: { mode: "horde", home: "/pt" }, querySelector: (what) => (what === ".action" ? go : parts[what.slice(6)]) }),
+  const form = element({ dataset: { mode: "horde", home: "/pt" }, querySelector: (what) => ({ ".action": go, textarea: field })[what] || parts[what.slice(6)] }),
     words = {
       one: "one deck", "status.nocard": "no card", "status.loadingdeck": "loading", "err.unknown": "failed", "imp.cards.other": "{n} cards",
       "imp.listCards.other": "{n} in the list", "imp.ignored.one": "1 left out", "imp.unsupportedOnly": "not read", "workbench.preconSearchEmpty": "no precon", "workbench.pastedList": "pasted",
@@ -171,7 +171,8 @@ function start({ text = "", works = true, precons = [], recent = [] } = {}) {
     },
   };
   context.window = context;
-  vm.runInNewContext(fs.readFileSync(path.join(root, "site/play.js"), "utf8"), context);
+  vm.createContext(context);
+  for (const name of ["src/core/deck-field.js", "site/play.js"]) vm.runInContext(fs.readFileSync(path.join(root, name), "utf8"), context);
   const submit = async () => {
     form.on.submit({ preventDefault() {} });
     await settled();

@@ -78,13 +78,26 @@ The bundle of the notice is inline and comes right after the header, so the slip
 
 ## Playing
 
-`#play` opens a table to play the open deck. It has no referee: the site does what nobody wants to do by hand and the person does the rest. Its files are in `<template data-later="play">` at the end of `index.html` and only come when somebody opens it.
+`#play` opens a table to play the open deck, first with nothing on it but what there is to choose. It has no referee: the site does what nobody wants to do by hand and the person does the rest. Its files are in `<template data-later="play">` at the end of `index.html` and only come when somebody opens it.
 
 `src/play/game.js` is the game with no page. Every action is a function from one state to the next, and the luck comes from a seed, so a saved game is its first state and the list of actions (`record.js`). `layout.js` says where each card goes, and `table.js` moves it there with `translate`, `rotate` and `scale` only.
 
+### Before a game
+
+The deck, who it is against and the format are chosen on the same table, before any card is dealt. Every address of a game arrives here.
+
+| File | Its part |
+| --- | --- |
+| `src/play/plan.js` | A plan: who one plays against, how hard it is, the ghost and the format. It is made from the last choices or from a saved game, and says which options a new game has |
+| `src/play/lobby.js` | The screen: four mats, one for each way of playing, and the choices on the slip of the chosen one. It knows no rules and only hands a plan to `play-ui.js` |
+| `src/core/deck-field.js` | The field that takes another deck, the same of the pages in `/play` |
+| `img/lobby` | What is on each mat, laid by hand with the cards and the styles of the game: `PLAYWRIGHT=… node scripts/lobby-scenes.cjs` |
+
+This screen is one step of the history and the game is the next, marked with `game` in its state. Going back from a game comes here, where it can go on, and loading the page again in the middle of one goes straight to it. A new game goes in the record of the one that was left: a `restart` has in `then` whatever puts the other side at the table, so one Undo brings the old game back whole. Changing the deck keeps the plan, and only takes another format when the new deck is of another.
+
 ### The ways to play against something
 
-Each one has a template of its own, `play-…`, brought when somebody chooses it or by a saved game that has one. `play-modes` comes before any of them, with the sheet where they are chosen (`src/modes/setup.js`) and what they share: the gesture to attack (`fight.js`), the time of what moves (`film.js`) and the mat on the other side (`scene.js`). `src/play/modes.js` has the few doors through which the table asks them anything, and more than one may be at the table: whoever one plays against joins with `PlayModes.add`, and the ghost, which goes with any of them, is `window.PlayGhostUI`.
+Each one has a template of its own, `play-…`, brought when somebody chooses it or by a saved game that has one. `play-modes` comes before any of them, with what they share: the gesture to attack (`fight.js`), the time of what moves (`film.js`) and the mat on the other side (`scene.js`). `src/play/modes.js` has the few doors through which the table asks them anything, and more than one may be at the table: whoever one plays against joins with `PlayModes.add`, and the ghost, which goes with any of them, is `window.PlayGhostUI`.
 
 ### The horde
 
@@ -97,9 +110,9 @@ A zombie deck that plays itself.
 | `src/modes/horde-ui.js` | Does the steps at the pace the person chose, and stops where they decide |
 | `src/modes/stage.js` | Its cards and piles, on a mat above the person's |
 | `src/modes/scene.js` | The mat and its print, which get lighter as its library runs out and darker as its attack grows |
-| `src/modes/horde-setup.js`, `result.js` | Choosing the level, and how the game ended. The best turn of each deck on each level stays in the browser |
+| `src/modes/horde-setup.js`, `result.js` | Sitting down with its cards, and how the game ended. The best turn of each deck on each level stays in the browser |
 
-The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. The backs of the cards, the person's and the horde's, are drawn by `node scripts/card-backs.mjs`.
+The levels are in `LEVELS` in `plan.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. The backs of the cards, the person's and the horde's, are drawn by `node scripts/card-backs.mjs`.
 
 ### The race
 
@@ -124,7 +137,7 @@ Opponents nobody sees, who counter a spell, kill a creature or sweep the table n
 | `src/play/ghost.js`, `ghost-cards.js`, `ghost-odds.js` | The rules. What it does is a question kept in `ghost.asks`, and the next turn takes yes for an answer |
 | `src/modes/ghost-ui.js` | Its card on the table, what it hits, the two answers and the attack beside the life |
 | `src/modes/ghost-place.js` | Where the card lies: off its targets and over as little of the rest as there is a way to |
-| `src/modes/ghost-setup.js` | Its rows in the sheet and the last choice, which come with `play-modes`; the rest comes when it is turned on |
+| `src/modes/ghost-setup.js` | Its choices, which come with the game; the rest comes when it is turned on |
 
 What the person changes in a question before answering is not in the game until they answer or go to the next turn. The card keeps away from any element with `data-keep-clear`, and on a screen held upright the attack goes under the one with `data-under-bar`.
 
@@ -136,16 +149,17 @@ What the person changes in a question before answering is not in the game until 
 | --- | --- |
 | `site/play.cjs` | The pages. `WAYS` has their addresses, and the numbers of the levels come from `LEVELS` |
 | `site/content/horde-mode.<lang>.md`, `solo-playtest.<lang>.md` | What there is to read, one file per language |
-| `site/play.js` | Reads the field as the table does (`src/core/import-detect.js`) and asks for the deck behind the page. What is wrong is told beside the field, and the table only opens once the deck is known to be there |
+| `src/core/deck-field.js` | Reads the field as the table does (`src/core/import-detect.js`) and asks for the deck behind the page. What is wrong is told beside the field, and the game only opens once the deck is known to be there |
+| `site/play.js` | That field on these pages, and the decks this browser already has |
 | `img/play` | The game as it is, for a computer (`wide`) and a phone (`tall`) in each language |
 
 A load with `play` (`src/core/loads.js`) is a deck asked for only to be played. It never goes to the table, which is what is going to be printed: `src/core/play-decks.js` keeps the last twelve in a base of their own, each named after what was asked, so the same precon or list goes on with the same game. `play-ui.js` waits for the one in the address, and the menu of the game sends it to the table. The addresses below are turned into `#play&deck=ID`, which also takes the ID of a deck of the table.
 
 | Address | What it does |
 | --- | --- |
-| `/#precon=FILE&play`, `/#archidekt=ID&play` | Brings that deck and opens the game with it |
-| `…&play=horde` | The same, against the horde, at the level of the last time or the normal one |
-| `/#play=horde` | The open deck of the table against the horde |
+| `/#precon=FILE&play`, `/#archidekt=ID&play` | Brings that deck to the table before a game |
+| `…&play=horde` | The same, with the horde chosen, at the level of the last time or the normal one. It may also be `solo`, `ghost` or `race` |
+| `/#play=horde` | The open deck of the table, with the horde chosen |
 
 The pictures are made by `PLAYWRIGHT=… node scripts/play-shots.cjs`, which plays the same game every time and photographs it in each language. Run it when the table changes its looks.
 

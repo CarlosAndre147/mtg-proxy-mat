@@ -127,7 +127,8 @@
   align-items: center;
   justify-content: flex-end;
 }
-#play-tokens {
+#play-tokens,
+#play-restart {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -752,23 +753,6 @@
 .play.is-opening .play-turns {
   visibility: hidden;
 }
-/* Before the game the format is where the turn will be. */
-.play:not(.is-opening) #play-format {
-  display: none;
-}
-.play #play-format {
-  position: absolute;
-  z-index: 1001;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-color: transparent;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.2;
-}
 
 /* ---- The first hand ---- */
 
@@ -845,12 +829,6 @@
   .play[data-command="2"] .play-hand {
     left: calc(var(--pad) * 3.5 + var(--mine) + var(--pile) * 2 + 8px);
   }
-  .play #play-format {
-    right: var(--pad);
-    bottom: calc((var(--low) - 72px) / 2);
-    width: var(--turns);
-    height: 72px;
-  }
   .play-turns {
     right: var(--pad);
     bottom: calc((var(--low) - 110px) / 2);
@@ -898,6 +876,17 @@
     padding-right: 10px;
   }
 }
+/* The name of what starts over goes first when the bar is short of room. */
+@media (max-width: 1199px) {
+  #play-restart {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+  #play-restart span {
+    display: none;
+  }
+}
 
 /* ---- Upright: a tablet, or a phone in the hand ---- */
 
@@ -914,12 +903,6 @@
   .play-bar h2 {
     flex: 0 1 auto;
     margin-left: 176px;
-  }
-  .play #play-format {
-    right: 12px;
-    bottom: calc(var(--peek) + var(--gap) + 4px);
-    width: var(--turns);
-    height: calc(var(--row) - 8px);
   }
   .play-tools {
     flex: 0 0 auto;
@@ -1031,8 +1014,7 @@
   .play[data-command="2"] .play-first .play-count {
     left: calc(50% + var(--pile) / 2 + 4px);
   }
-  .play-turns,
-  .play #play-format {
+  .play-turns {
     right: 12px;
     bottom: calc(var(--peek) + 4px);
     left: 12px;
@@ -1064,16 +1046,6 @@
   #play-next {
     width: var(--next);
   }
-  .play #play-format {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin-inline: auto;
-    width: max-content;
-    min-width: 160px;
-    font-size: 15px;
-  }
   /* Thinner here, inside what was already the margin of the cards. */
   .play-cloth {
     --edge: 5px;
@@ -1089,6 +1061,7 @@
   }
   .play-bar h2,
   #play-redo,
+  #play-restart,
   #play-tokens span {
     display: none;
   }
@@ -1121,9 +1094,6 @@
     padding-inline: 8px;
   }
   /* Never narrower than its word. Where the row is short of room, keeping gives it up. */
-  #play-mode {
-    flex: none;
-  }
   #play-mulligan {
     flex: 1 0 auto;
   }
@@ -1227,13 +1197,6 @@
     top: calc(min(132px, 100vh - 296px) - 19px);
     left: 50%;
   }
-  .play #play-format {
-    top: 4px;
-    right: 6px;
-    width: calc(var(--right) - 12px);
-    height: 88px;
-    font-size: 13px;
-  }
   .play-turns {
     top: 4px;
     right: 6px;
@@ -1300,12 +1263,6 @@
   }
   .play-opening button:not(.icon-button) {
     min-height: 44px;
-  }
-}
-/* The narrowest phones keep it in the menu. */
-@media (max-width: 359px) and (min-height: 501px) {
-  #play-restart {
-    display: none;
   }
 }
 

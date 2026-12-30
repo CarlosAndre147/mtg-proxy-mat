@@ -468,7 +468,7 @@ window.PlayHordeUI = (() => {
         );
       });
     }
-    PlayResult.show(out, { again, levels: () => PlayModeSetup.open(button, true) });
+    PlayResult.show(out, { again, levels: PlayUI.leave });
   }
   function again() {
     PlayResult.close();
@@ -725,10 +725,12 @@ window.PlayHordeUI = (() => {
   });
   PlayModes.add({
     name: "horde",
-    title: () => here() && t("horde.name"),
-    rows: PlayHordeSetup.rows,
-    sit: () => PlayHordeSetup.choose(),
-    leave: () => act({ do: "leave" }),
+    sit: PlayHordeSetup.sit,
+    leave: { type: "horde", do: "leave" },
+    async best({ level }) {
+      const turn = PlayResult.bestOf(level);
+      return turn ? t("horde.record", { n: turn }) : "";
+    },
     // On a low table there is no room for its name, and its menu is opened from the other one.
     more: () => (here() && S.name.hidden ? [{ text: S.name.textContent, act: menu }] : []),
     main: touch,

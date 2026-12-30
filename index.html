@@ -2276,8 +2276,10 @@
       <link rel="stylesheet" href="src/styles/play.css" />
       <link rel="stylesheet" href="src/styles/play-cards.css" />
       <link rel="stylesheet" href="src/styles/play-panels.css" />
+      <link rel="stylesheet" href="src/styles/deck-field.css" />
+      <link rel="stylesheet" href="src/styles/play-lobby.css" />
       <!-- Not named like its address: a browser going back would take the focus to it. -->
-      <section id="play-mat" class="play is-opening" tabindex="-1" aria-labelledby="play-title">
+      <section id="play-mat" class="play is-lobby" tabindex="-1" aria-labelledby="play-title">
         <div class="play-ground" aria-hidden="true"></div>
         <div class="play-cloth" aria-hidden="true"></div>
         <div class="play-bar">
@@ -2299,8 +2301,8 @@
             <button id="play-redo" class="icon-button" type="button" disabled data-i18n-aria="play.redo" data-i18n-title="play.redo">
               <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M20 9H10a5.5 5.5 0 0 0 0 11h5M16 4.5 20.5 9 16 13.5" /></svg>
             </button>
-            <button id="play-restart" class="icon-button" type="button" data-i18n-aria="play.restart" data-i18n-title="play.restart">
-              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M19.5 12A7.5 7.5 0 1 1 17 6.4L19.5 9M19.5 4v5h-5" /></svg>
+            <button id="play-restart" type="button" aria-haspopup="dialog" data-i18n-title="play.restart">
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M19.5 12A7.5 7.5 0 1 1 17 6.4L19.5 9M19.5 4v5h-5" /></svg><span data-i18n="play.restart">Restart</span>
             </button>
             <button id="play-more" class="icon-button" type="button" aria-haspopup="dialog" data-i18n-aria="play.more" data-i18n-title="play.more">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
@@ -2357,15 +2359,58 @@
           </div>
           <button id="play-next" class="primary" type="button" data-i18n="play.next">Next turn</button>
         </div>
-        <button id="play-format" type="button" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg><span></span>
-        </button>
         <div class="play-opening">
-          <button id="play-mode" data-needs="site" type="button" aria-haspopup="dialog"><span data-i18n="play.alone">Alone</span></button>
           <button id="play-mulligan" type="button" data-i18n="play.mulligan">Mulligan</button>
           <button id="play-keep" class="primary" type="button" data-i18n="play.keep">Keep the hand</button>
         </div>
         <div class="play-stage"></div>
+        <!-- The table before a game (src/play/lobby.js): the mats to choose from, the deck and the
+             ghost. It is here from the first paint, and the rest of the table waits under it. -->
+        <div class="play-lobby">
+          <div class="pl-table">
+            <div class="pl-deck">
+              <div class="pl-cards" aria-hidden="true"><i></i></div>
+              <div class="pl-about">
+                <p class="pl-deck-name"></p>
+                <button class="pl-change" type="button" disabled aria-haspopup="dialog" data-i18n="lobby.deck">Change deck</button>
+              </div>
+              <button class="pl-format" type="button" disabled aria-haspopup="dialog"><b></b><span></span></button>
+            </div>
+            <div class="pl-mats" role="radiogroup" data-i18n-aria="modes.against">
+            <div class="pl-mat" data-kind="alone">
+              <label class="pl-pick"><input id="play-against-alone" type="radio" name="play-against" value="alone" /></label>
+              <div class="pl-slip paper">
+                <label class="pl-name" for="play-against-alone"><i></i><b data-i18n="play.alone">Alone</b></label>
+              </div>
+            </div>
+            <div class="pl-mat" data-kind="ghost">
+              <label class="pl-pick"><input id="play-against-ghost" type="radio" name="play-against" value="ghost" /></label>
+              <div class="pl-slip paper">
+                <label class="pl-name" for="play-against-ghost"><i></i><b data-i18n="ghost.name">Ghost opponent</b></label>
+                <div class="pl-set"></div>
+              </div>
+            </div>
+            <div class="pl-mat" data-kind="horde">
+              <label class="pl-pick"><input id="play-against-horde" type="radio" name="play-against" value="horde" /></label>
+              <div class="pl-slip paper">
+                <label class="pl-name" for="play-against-horde"><i></i><b data-i18n="modes.horde">Zombie horde</b></label>
+                <div class="pl-set"></div>
+              </div>
+            </div>
+            <div class="pl-mat" data-kind="race">
+              <label class="pl-pick"><input id="play-against-race" type="radio" name="play-against" value="race" /></label>
+              <div class="pl-slip paper">
+                <label class="pl-name" for="play-against-race"><i></i><b data-i18n="modes.race">Race</b></label>
+                <div class="pl-set"></div>
+              </div>
+            </div>
+            </div>
+            <div class="pl-go">
+              <button id="play-start" class="primary" type="button" disabled data-i18n="lobby.start">Start</button>
+              <button id="play-resume" type="button" hidden></button>
+            </div>
+          </div>
+        </div>
         <div class="play-group" role="group" hidden data-i18n-aria="play.several">
           <button class="icon-button" type="button" data-group="clear" data-i18n-aria="dlg.close">
             <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -2379,8 +2424,10 @@
       </section>
       <script data-inline src="src/ui/play-sketch.js"></script>
       <script src="src/i18n/play-i18n.js"></script>
+      <script src="src/i18n/modes-i18n.js"></script>
       <script src="src/play/random.js"></script>
       <script src="src/play/formats.js"></script>
+      <script src="src/play/plan.js"></script>
       <script src="src/play/keywords.js"></script>
       <script src="src/play/abilities.js"></script>
       <script src="src/play/cards.js"></script>
@@ -2404,22 +2451,20 @@
       <script src="src/play/piles.js"></script>
       <script src="src/play/swap.js"></script>
       <script src="src/play/opening.js"></script>
+      <script src="src/modes/ghost-setup.js"></script>
+      <script src="src/core/deck-field.js"></script>
+      <script src="src/play/lobby.js"></script>
       <script src="src/play/pointer.js"></script>
       <script src="src/play/keys.js"></script>
       <script src="src/play/play-ui.js"></script>
     </template>
-    <!-- Somebody on the other side of the table: the sheet where it is chosen, with what the
-         ways of playing share, and one template for each of them. -->
+    <!-- Somebody on the other side of the table: what the ways of playing share, and one
+         template for each of them. -->
     <template data-later="play-modes">
       <link rel="stylesheet" href="src/styles/play-modes.css" />
-      <link rel="stylesheet" href="src/styles/play-ghost-rows.css" />
-      <script src="src/i18n/modes-i18n.js"></script>
-      <script src="src/i18n/ghost-i18n.js"></script>
       <script src="src/modes/film.js"></script>
       <script src="src/modes/scene.js"></script>
       <script src="src/modes/fight.js"></script>
-      <script src="src/modes/ghost-setup.js"></script>
-      <script src="src/modes/setup.js"></script>
     </template>
     <template data-later="play-race">
       <link rel="stylesheet" href="src/styles/play-race.css" />
@@ -2443,6 +2488,7 @@
     <!-- The opponent nobody sees, with any of the ways to play. -->
     <template data-later="play-ghost">
       <link rel="stylesheet" href="src/styles/play-ghost.css" />
+      <script src="src/i18n/ghost-i18n.js"></script>
       <script src="src/play/ghost-odds.js"></script>
       <script src="src/play/ghost-cards.js"></script>
       <script src="src/play/ghost.js"></script>

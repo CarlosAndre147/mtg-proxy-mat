@@ -1,11 +1,9 @@
-/* The ghost in the sheet of who to play against (setup.js): off, or how hard it is, and which
- * answers it may have. It is here before anybody chooses it; the rules, the cards and what is
- * seen on the table come when it is turned on, and add their doors to this same object
- * (ghost-ui.js). */
+/* The choices of the ghost: how hard it is and which answers it may have. They are
+ * on the table before a game (play/lobby.js) and in its menu during one. The rules, the cards
+ * and what is seen on the table come when it is turned on, and add their doors to this same
+ * object (ghost-ui.js). */
 window.PlayGhostUI = (() => {
-  const { make, icon } = PlayMenu,
-    KEPT = "proxy-mat-ghost",
-    LEVELS = ["off", "easy", "normal", "hard"],
+  const { make, choice } = PlayMenu,
     icons = {
       spot: "M18 12a6 6 0 1 1-12 0a6 6 0 1 1 12 0M12 3v5M12 16v5M3 12h5M16 12h5",
       wipe: "M3.5 8h4v8h-4zM10 8h4v8h-4zM16.5 8h4v8h-4zM4 20.5L20 3.5",
@@ -16,80 +14,72 @@ window.PlayGhostUI = (() => {
     },
     game = () => PlayUI.game;
 
-  // The last choice, which is where it starts the next time.
-  const kept = () => {
-    try {
-      return JSON.parse(localStorage.getItem(KEPT)) || {};
-    } catch {
-      return {};
-    }
-  };
-  function remember(more) {
-    try {
-      localStorage.setItem(KEPT, JSON.stringify({ ...kept(), ...more }));
-    } catch {}
-  }
-  async function choose(level = kept().level || "normal") {
-    const { ghost } = game(),
-      { record } = PlayUI;
-    if (level === (ghost?.level || "off")) return;
-    if (level === "off") return void PlayUI.act({ type: "ghost", level: null });
-    try {
-      await PlayModes.bring("ghost");
-    } catch (error) {
-      console.error("Ghost:", error);
-      return PlayNote.show(t("main.playFailed"), {
-        button: t("main.tryAgain"),
-        act: () => choose(level).then(PlayMenu.render),
-        needs: "site",
-        stay: true,
-        kind: "ghost",
-      });
-    }
-    // The table was left meanwhile.
-    if (PlayUI.record !== record) return;
-    remember({ level });
-    PlayUI.act({ type: "ghost", level, off: game().ghost?.off || kept().off || [] });
-  }
-  function toggle(kind) {
-    const { off } = game().ghost,
-      next = off.includes(kind) ? off.filter((each) => each !== kind) : [...off, kind];
-    remember({ off: next });
-    PlayUI.act({ type: "ghost", off: next });
-  }
-  function rows() {
-    const { ghost } = game(),
-      levels = make("div", "gh-levels"),
+  // `ghost` has the level, or "off", and the kinds that are left out; `set` takes a new one.
+  function parts({ ghost: { level, off }, set, levels: list = PlayPlan.GHOSTS }) {
+    const levels = choice({
+        name: "play-ghost",
+        label: t("ghost.name"),
+        value: level,
+        options: list.map((value) => ({ value, text: t("ghost.level." + value) })),
+        change: (value) => set({ level: value }),
+      }),
       kinds = make("div", "gh-kinds");
-    for (const level of LEVELS) {
-      const button = make("button", "", t("ghost.level." + level));
-      button.type = "button";
-      button.setAttribute("aria-pressed", String((ghost?.level || "off") === level));
-      button.addEventListener("click", () => choose(level).then(PlayMenu.render));
-      levels.append(button);
+    for (const kind of Object.keys(icons)) {
+      const line = make("label"),
+        box = make("input");
+      Object.assign(box, { type: "checkbox", disabled: level === "off", checked: level !== "off" && !off.includes(kind) });
+      box.addEventListener("change", () => set({ off: box.checked ? off.filter((each) => each !== kind) : [...off, kind] }));
+      line.append(box, make("span", "", t("ghost.kind." + kind)));
+      kinds.append(line);
     }
-    if (ghost)
-      for (const kind of Object.keys(icons)) {
-        const button = make("button");
-        button.type = "button";
-        button.setAttribute("aria-pressed", String(!ghost.off.includes(kind)));
-        button.innerHTML = icon(icons[kind]);
-        button.append(make("span", "", t("ghost.kind." + kind)));
-        button.addEventListener("click", () => (toggle(kind), PlayMenu.render()));
-        kinds.append(button);
-      }
-    return [{ title: t("ghost.name") }, { node: levels }, ...(ghost ? [{ node: kinds }] : [])];
+    return { levels, kinds };
   }
-  // In the middle of a game, from the menu of the table.
-  function menu() {
+  // In the middle of a game.
+  async function change({ level = game().ghost?.level, off }) {
+    const { record } = PlayUI,
+      last = PlayPlan.last().ghost || {};
+    if (level === "off") PlayUI.act({ type: "ghost", level: null });
+    else {
+      try {
+        await PlayModes.bring("ghost");
+      } catch (error) {
+        console.error("Ghost:", error);
+        return PlayNote.show(t("main.playFailed"), {
+          button: t("main.tryAgain"),
+          act: () => change({ level, off }),
+          needs: "site",
+          stay: true,
+          kind: "ghost",
+        });
+      }
+      // The table was left meanwhile.
+      if (PlayUI.record !== record) return;
+      PlayUI.act({ type: "ghost", level, off: off || game().ghost?.off || last.off || [] });
+    }
+    const { ghost, horde, race } = game();
+    PlayPlan.remember({ ghost: { ...last, ...((horde || race) && { on: !!ghost }), ...(ghost && { level: ghost.level, off: ghost.off }) } });
+    PlayMenu.render();
+  }
+  function open() {
     const { left: x, top: y, width: w, height: h } = document.getElementById("play-more").getBoundingClientRect();
-    PlayMenu.open({ name: t("ghost.name"), at: { x, y, w, h }, under: true, focus: true, rows });
+    PlayMenu.open({
+      name: t("ghost.name"),
+      at: { x, y, w, h },
+      under: true,
+      focus: true,
+      rows() {
+        const { levels, kinds } = parts({
+          ghost: game().ghost || { level: "off", off: PlayPlan.last().ghost?.off || [] },
+          set: change,
+          levels: ["off", ...PlayPlan.GHOSTS],
+        });
+        return [{ title: t("ghost.name") }, { node: levels }, { node: kinds }];
+      },
+    });
   }
   return {
     icons,
-    rows,
-    choose,
-    title: () => game().ghost && t("ghost.short"),
-    more: () => (game().ghost && game().step === "play" ? [{ text: t("ghost.name"), act: menu }] : []),
+    parts,
+    more: () => (game().step === "play" ? [{ text: t("ghost.name"), act: open }] : []),
   };
 })();
