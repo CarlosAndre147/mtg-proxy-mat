@@ -38,6 +38,11 @@
       abilities = Abilities.read(text);
     return { ...(words && { words }), ...(abilities.length && { abilities }) };
   }
+  // What an aura says it enchants, by the types that are on the cards.
+  function enchants(face) {
+    const [, what = ""] = /^Enchant ([^\n(]+)/m.exec((/\bAura\b/.test(face.type_line) && face.oracle_text) || "") || [];
+    return what.match(/\b(creature|land|artifact|enchantment|planeswalker)\b/g);
+  }
   function facesOf(card, print, names, own) {
     const halves = card.card_faces?.length ? card.card_faces : [card],
       sides = TWO_PICTURES.has(card.layout) ? halves : [halves[0]];
@@ -48,6 +53,7 @@
       ...numbersOf(face, own(i)?.stats, face.defense ?? (i ? null : card.defense)),
       art: pictures((print.card_faces?.[i]?.image_uris && print.card_faces[i]) || (i ? null : print) || print),
       ...wordsOf(face.oracle_text),
+      ...(enchants(face) && { enchants: enchants(face) }),
     }));
   }
   // The numbers the person wrote ("7/9", or "7" on a planeswalker), or else the printed ones.

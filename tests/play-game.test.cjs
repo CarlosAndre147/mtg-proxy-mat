@@ -70,6 +70,25 @@ test("a deck becomes kinds of card, with the zone each one starts in", () => {
   assert.equal(two.faces[1].art.normal, "n/Kytheon // Gideon-b");
 });
 
+test("an aura says what it enchants, and nothing else does", () => {
+  const aura = (name, oracle_text, type = "Enchantment — Aura") => entry(name, type, { oracle_text }),
+    { defs } = Cards.fromDeck(
+      deckOf([
+        aura("Wings", "Flash\nEnchant creature you control\nEnchanted creature has flying."),
+        aura("Growth", "Enchant land (Target a land as you cast this.)\nWhenever a creature dies, draw a card."),
+        aura("Arrest", "Enchant creature or planeswalker\nIt can't attack."),
+        aura("Curse", "Enchant player\nThat creature's player loses 1 life."),
+        aura("Glory", "Enchant creature", "Enchantment"),
+      ]),
+    ),
+    of = (name) => Object.values(defs).find((def) => def.plain === name || def.name === name).faces[0].enchants;
+  assert.deepEqual(of("Wings"), ["creature"]);
+  assert.deepEqual(of("Growth"), ["land"]);
+  assert.deepEqual(of("Arrest"), ["creature", "planeswalker"]);
+  assert.equal(of("Curse"), undefined);
+  assert.equal(of("Glory"), undefined);
+});
+
 test("lands left out of the PDF are still in the deck that is played", () => {
   const deck = deckOf();
   deck.deferredEntries = [

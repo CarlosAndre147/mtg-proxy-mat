@@ -148,8 +148,7 @@ window.PlayPointer = (() => {
   /* ---- Dragging ---- */
 
   function start(e) {
-    const { id, x, y, pick } = press,
-      boxes = T.boxes();
+    const { id, pick } = press;
     if (waiting) (clearTimeout(waiting.timer), (waiting = null));
     let item = T.item(id);
     if (pick) {
@@ -157,23 +156,44 @@ window.PlayPointer = (() => {
       item = T.bring(id, { x: left + width / 2, y: top + height / 2, w: width, r: 0, z: 9000 });
     }
     if (!item) return void (press = null);
-    const old = item.place,
-      field = (T.laid()?.size.w || boxes.field.card) * T.view.k,
-      w = Math.max(T.zoneOf(id) === "battlefield" && !pick ? old.w : 0, field, press.touch ? 92 : 84) * 1.07;
     press.dragging = true;
-    press.w = w;
-    press.r = T.zoneOf(id) === "battlefield" && !pick ? old.r : 0;
-    // The point of the card that was taken stays under the pointer.
-    press.dx = ((old.x - x) * w) / old.w;
-    press.dy = ((old.y - y) * w) / old.w;
+    press.item = item;
     clearTimeout(press.timer);
     setHover(null);
     T.raise(null);
     T.unfold(false);
     root.classList.add("is-dragging");
+    aiming(e) || take(e);
+    move(e);
+  }
+  // What is sent at something stays where it is, and a thread goes from it to the pointer.
+  function aiming({ clientX: x, clientY: y }) {
+    const { id, pick } = press;
+    return !pick && !PILES.includes(dropZone(x, y)) && !!PlayModes.aims?.(id, x, y);
+  }
+  const PILES = ["library", "graveyard", "exile", "command", "sideboard", "hand"];
+  // The card comes to the hand.
+  function take(e) {
+    const { id, x, y, pick, item } = press,
+      boxes = T.boxes();
+    const old = item.place,
+      field = (T.laid()?.size.w || boxes.field.card) * T.view.k,
+      w = Math.max(T.zoneOf(id) === "battlefield" && !pick ? old.w : 0, field, press.touch ? 92 : 84) * 1.07;
+    press.held = true;
+    press.w = w;
+    press.r = T.zoneOf(id) === "battlefield" && !pick ? old.r : 0;
+    // The point of the card that was taken stays under the pointer.
+    press.dx = ((old.x - x) * w) / old.w;
+    press.dy = ((old.y - y) * w) / old.w;
     const others = pick ? [] : PlayGroup.of(id).filter((each) => each !== id);
     T.hold(id, { x: e.clientX + press.dx, y: e.clientY + press.dy, w, r: press.r }, others);
-    move(e);
+  }
+  // And back to its place, when it turns out that it only points.
+  function leave() {
+    press.held = false;
+    T.endPreview();
+    T.release(press.id);
+    T.draw(PlayUI.game);
   }
   let target = null,
     halves = null;
@@ -186,7 +206,20 @@ window.PlayPointer = (() => {
     halves.style.translate = `${right + own > innerWidth - 4 ? x - w / 2 - 8 - own : right}px ${y + (h - high) / 2}px`;
   }
   function move(e) {
-    const { id } = press;
+    const { id } = press,
+      aims = aiming(e);
+    if (aims) {
+      if (press.held) leave();
+      const next = PlayModes.dropAt?.(id, e.clientX, e.clientY),
+        from = PlayGroup.of(id).map((each) => ({ ...T.item(each).place, key: each }));
+      press.key = null;
+      show(null);
+      return PlayLinks.aim({ from, to: next?.to || { x: e.clientX, y: e.clientY } });
+    }
+    if (!press.held) {
+      PlayLinks.aim(null);
+      take(e);
+    }
     T.follow(id, { x: e.clientX + press.dx, y: e.clientY + press.dy, w: press.w, r: press.r });
     const next = actionAt(id, e.clientX, e.clientY),
       key = next && [next.zone, next.key, next.host, next.half].join("|");
@@ -229,18 +262,22 @@ window.PlayPointer = (() => {
     }
   }
   function stop(e, cancelled) {
-    const { id } = press,
-      drop = !cancelled && actionAt(id, e.clientX, e.clientY);
+    const { id, held } = press,
+      points = !held && !cancelled && aiming(e),
+      drop = cancelled ? null : points ? PlayModes.dropAt?.(id, e.clientX, e.clientY) : actionAt(id, e.clientX, e.clientY);
     press = null;
     dragged = performance.now();
     show(null);
     root.classList.remove("is-dragging");
-    T.endPreview();
-    T.release(id);
+    PlayLinks.aim(null);
+    if (held) {
+      T.endPreview();
+      T.release(id);
+    }
     PlayModes.dropEnd?.();
     if (drop?.run) return void (T.draw(PlayUI.game), drop.run());
     if (drop?.action) PlayUI.act(drop.action);
-    else T.draw(PlayUI.game);
+    else if (held) T.draw(PlayUI.game);
   }
 
   /* ---- Clicks and taps ---- */
@@ -296,9 +333,26 @@ window.PlayPointer = (() => {
   function setAim(id) {
     aim = id;
     root.classList.toggle("is-aiming", !!id);
+    for (const [each, { el }] of T.items) el.classList.toggle("may-hold", !!id && holds(each));
+    PlayLinks.aim(null);
     if (id)
       PlayNote.show(t("play.attachTo"), { button: t("dlg.cancel"), act: () => setAim(null), stay: true, kind: "aim" });
     else if (PlayNote.kind() === "aim") PlayNote.close();
+  }
+  // What a card like this one is usually hung from. Any other permanent is taken as well.
+  function holds(id) {
+    if (T.zoneOf(id) !== "battlefield" || PlayGroup.of(aim).includes(id)) return false;
+    const { type, enchants } = M.faceOf(aim),
+      kinds = /Fortification/.test(type) ? ["land"] : enchants || (/Equipment/.test(type) ? ["creature"] : [""]);
+    return kinds.some((kind) => M.faceOf(id).type.toLowerCase().includes(kind));
+  }
+  function seek(e) {
+    const from = PlayGroup.of(aim)
+        .map((id) => ({ ...T.item(id)?.place, key: id }))
+        .filter(({ w }) => w),
+      over = cardAt(e),
+      host = over && over !== aim && T.zoneOf(over) === "battlefield" && T.item(over).place;
+    PlayLinks.aim({ from, to: host ? { ...host, key: over } : { x: e.clientX, y: e.clientY } });
   }
   function aimAt(id) {
     const who = PlayGroup.of(aim);
@@ -381,6 +435,7 @@ window.PlayPointer = (() => {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, e);
     if (pinch) return movePinch();
     if (!press) {
+      if (e.pointerType === "mouse" && aim) seek(e);
       if (e.pointerType === "mouse")
         setHover(e.target.closest(CONTROLS) ? e.target.closest("[data-pick]")?.dataset.pick || null : cardAt(e));
       return;
@@ -490,6 +545,7 @@ window.PlayPointer = (() => {
       y: limit(cy - ((cy - from.y) * to) / from.k, field.h),
     });
     T.draw(PlayUI.game, { still: true });
+    PlayLinks.follow();
   }
   function pan(e) {
     const { view } = T,
@@ -502,6 +558,7 @@ window.PlayPointer = (() => {
       y: limit(from.y + e.clientY - press.y, field.h),
     });
     T.draw(PlayUI.game, { still: true });
+    PlayLinks.follow();
   }
   const spread = () => {
     const [a, b] = [...fingers.values()];
