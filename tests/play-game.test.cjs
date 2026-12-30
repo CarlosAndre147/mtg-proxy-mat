@@ -658,3 +658,16 @@ test("an ability it was given counts, and goes with the turn when it was for the
   it.do({ type: "gain", ids: [bear], word: "flying", on: false });
   assert.equal(card(it, bear).gains, null);
 });
+
+test("what is attached goes out of phase with its card, and both come back as the turn begins", () => {
+  const it = play();
+  it.do({ type: "keep" });
+  const [bear, sword] = field(it, "Bear", "Sword"),
+    out = () => [card(it, bear).out, card(it, sword).out];
+  it.do({ type: "attach", ids: [sword], to: bear });
+  it.do({ type: "set", ids: [bear], out: true });
+  assert.deepEqual(out(), [true, true]);
+  it.do({ type: "turn" });
+  assert.deepEqual(out(), [false, false]);
+  assert.equal(card(it, sword).on, bear);
+});

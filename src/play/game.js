@@ -479,7 +479,9 @@
       it.say(to ? "down" : "up", { ids });
     },
     set(it, { ids, turned, stay, out, note, row }) {
-      for (const id of ids)
+      // What is attached to a card goes out of phase with it.
+      const all = out == null ? ids : [...new Set(ids.flatMap((id) => [id, ...attachedTo(it.next, id).map((on) => on.id)]))];
+      for (const id of all)
         for (const [key, value] of Object.entries({ turned, stay, out, note, row }))
           if (value !== undefined) it.card(id)[key] = value;
       it.say("set", { ids, stay, out, note });
