@@ -15,11 +15,13 @@
   color: #0d0f0f;
   font-size: 14px;
   font-style: normal;
+  line-height: 1;
   vertical-align: 1px;
 }
 :where(.card-views, .card-view-say, .pane-say) .cost {
   display: flex;
   flex: none;
+  align-items: flex-start;
   gap: 2px;
   margin-left: auto;
 }
@@ -39,6 +41,33 @@
   line-height: 1;
 }
 
+/* A number is in the middle of its disc by its own height, and not by the line of the font,
+ * which has more room on one side and is rounded to whole pixels. A new disc with a number
+ * goes in this rule, and scripts/check-centering.cjs measures all of them. */
+@supports (text-box: trim-both cap alphabetic) {
+  .card-views h3 i,
+  :where(.card-views, .card-view-say, .pane-say) :where(.cost, .face p) i:not(:empty),
+  .card-views .spot .copies,
+  #deck-more-filters b:not([hidden]) {
+    --disc: 16px;
+    display: inline-block;
+    height: auto;
+    padding-block: calc((var(--disc) - 1cap) / 2);
+    line-height: 1;
+    text-align: center;
+    text-box: trim-both cap alphabetic;
+  }
+  .card-views h3 i,
+  .card-views .spot .copies {
+    --disc: 22px;
+  }
+  .card-views .pile .spot .copies {
+    --disc: min(19px, var(--strip) - 1px);
+  }
+  #deck-more-filters b:not([hidden]) {
+    --disc: 20px;
+  }
+}
 .card-views h3 small {
   margin-left: 4px;
   color: var(--muted);
@@ -266,7 +295,7 @@
   place-items: center;
   min-width: 22px;
   height: 22px;
-  padding: 1px 6px 0;
+  padding: 0 6px;
   border-radius: 11px;
   background: var(--text);
   color: var(--panel);
