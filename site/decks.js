@@ -16,6 +16,7 @@
     KEPT = 12; // lists kept at hand to go back to
   const number = new Intl.NumberFormat(tag),
     day = new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric" }),
+    ago = new Intl.RelativeTimeFormat(tag, { numeric: "auto", style: "short" }),
     list = new Intl.ListFormat(tag, { type: "conjunction" });
   const calm = matchMedia("(prefers-reduced-motion: reduce)"),
     beside = matchMedia("(min-width: 1001px) and (min-height: 501px)");
@@ -162,6 +163,13 @@
   const formatName = (name) => Object.values(formats).find((f) => f[2] === name)?.[0] || name;
   const cardsText = (n) => plural("main.cards", n, { n: number.format(n) });
   const dateText = (deck) => t("decks.changed", { date: day.format(deck.updated) });
+  // A tile has room for how long ago it was, and past a week for the day.
+  function sinceText({ updated }) {
+    const minutes = Math.max(1, Math.round((Date.now() - updated) / 60000));
+    if (minutes < 60) return ago.format(-minutes, "minute");
+    if (minutes < 24 * 60) return ago.format(-Math.round(minutes / 60), "hour");
+    return minutes < 7 * 24 * 60 ? ago.format(-Math.round(minutes / 1440), "day") : day.format(updated);
+  }
   function author(node, deck) {
     node.replaceChildren(...(deck.by ? [el("span", "", ...around("decks.by", deck.by))] : []));
     // An account named by an email address is not something to search for.
@@ -209,7 +217,7 @@
             "span",
             "",
             sort !== "views"
-              ? dateText(deck)
+              ? sinceText(deck)
               : deck.views === 1
                 ? t("decks.viewed1")
                 : t("decks.viewed", { n: number.format(deck.views) }),
@@ -217,6 +225,7 @@
         ),
       ),
     );
+    if (sort !== "views") node.querySelector("small").lastChild.title = dateText(deck);
     node.dataset.deck = deck.id;
     link.addEventListener("click", (e) => {
       if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
