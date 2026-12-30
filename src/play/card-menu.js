@@ -50,6 +50,10 @@ window.PlayCardMenu = (() => {
         key: "T",
         act: () => M.tap(id),
       },
+      ids.some((each) => PlayGame.sick(now(), each)) && {
+        text: t("play.settle"),
+        act: () => PlayUI.act({ type: "settle", ids: ids.filter((each) => PlayGame.sick(now(), each)) }),
+      },
       ids.some(M.canFlip) && { text: card.down ? t("play.faceUp") : t("play.flip"), key: "F", act: () => M.flip(id) },
       !card.down && { text: t("play.turnDown"), key: "V", act: () => M.down(id) },
       !alone

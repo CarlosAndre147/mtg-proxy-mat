@@ -133,6 +133,19 @@ test("haste given to one kind of creature spares only that kind", () => {
   assert.deepEqual(all(), [false, false, true]);
 });
 
+test("the person says when one is not sick any more, and Undo takes it back", () => {
+  const it = game(bear(), bear("Twin")),
+    [id, twin] = enter(it, "Bear", "Twin");
+  it.do({ type: "settle", ids: [id] });
+  assert.deepEqual([sick(it, id), sick(it, twin)], [false, true]);
+  it.undo();
+  assert.ok(sick(it, id));
+  it.redo();
+  move(it, id, "hand");
+  move(it, id, "battlefield");
+  assert.ok(sick(it, id), "it came again");
+});
+
 test("one that hangs from another is no creature then", () => {
   const it = game(bear(), entry("Hopeful", "Enchantment Creature — Spirit", "1/1"));
   const [host, spirit] = enter(it, "Bear", "Hopeful");
