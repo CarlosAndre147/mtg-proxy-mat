@@ -41,7 +41,7 @@ window.PlayCardMenu = (() => {
       kinds = [...new Set(ids.flatMap((each) => Object.keys(now().cards[each].counters)))],
       first = kinds.includes("+1/+1") ? [] : ["+1/+1"];
     return [...first, ...kinds].map((kind) => ({
-      steps: { text: PlayWords.counter(kind), value: numberOf(ids, kind), change: (by) => M.count(id, kind, by) },
+      steps: { text: PlayWords.counter(kind), sign: PlaySigns.known(kind), value: numberOf(ids, kind), change: (by) => M.count(id, kind, by) },
     }));
   }
   function field(id) {
@@ -131,6 +131,7 @@ window.PlayCardMenu = (() => {
       ...PlayWords.GIVEN.map((word) => ({
         on: ids.every((each) => word in (now().cards[each].gains || {})),
         text: PlayWords.ability(word),
+        sign: word,
         change: (on) => PlayUI.act({ type: "gain", ids, word, on, brief }),
       })),
     ];
@@ -144,8 +145,8 @@ window.PlayCardMenu = (() => {
     return [
       back(),
       { rule: true },
-      { on: cards.every((card) => card.stay), text: t("play.stay"), change: (stay) => set({ stay }) },
-      { on: cards.every((card) => card.out), text: t("play.out"), change: (out) => set({ out }) },
+      { on: cards.every((card) => card.stay), text: t("play.stay"), sign: "stay", change: (stay) => set({ stay }) },
+      { on: cards.every((card) => card.out), text: t("play.out"), sign: "out", change: (out) => set({ out }) },
       counted && { text: t("play.proliferate"), act: () => PlayUI.act({ type: "proliferate", ids }) },
       counted && { text: t("play.double"), act: () => PlayUI.act({ type: "double", ids }) },
       { rule: true },
