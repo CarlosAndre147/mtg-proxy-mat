@@ -149,14 +149,14 @@ test("the start page arrives translated, in the language of the address", option
 
 test("every page has the same header and footer, and the texts are complete", options, () => {
   const frame = (html) => [
-    html.match(/<nav class="site-nav"[^>]*>(.*?)<\/nav>/s)[1].replace(/ aria-current="page"/g, ""),
+    html.match(/<nav class="site-nav"[^>]*>(.*?)<\/nav>/s)[1].replace(/ aria-current="\w+"/g, ""),
     html.match(/<footer[^>]*>\s*(<p>.*?<\/p>)/s)[1],
   ];
   for (const lang of Object.keys(LANGUAGES)) {
     assert.deepEqual(Object.keys(TEXTS[lang]).sort(), Object.keys(TEXTS.en).sort(), lang);
     const p = lang === "en" ? "" : `${lang}/`;
     const home = frame(page(p ? `${lang}.html` : "index.html"));
-    for (const name of ["guide", "a4-or-a3", "custom-cards", "play/horde-mode", "about", "decks", "precons", "precons/endless-punishment", "404"]) {
+    for (const name of ["guide", "a4-or-a3", "custom-cards", "play", "play/horde-mode", "about", "decks", "precons", "precons/endless-punishment", "404"]) {
       const html = page(`${p}${name}.html`);
       assert.deepEqual(frame(html), home, `${lang} ${name}`);
       // The list count and the price calculator carry gaps for the browser to fill,
@@ -264,7 +264,7 @@ test("every page carries the privacy notice, and each language has its privacy p
   let sections = 0;
   for (const lang of Object.keys(LANGUAGES)) {
     const at = lang === "en" ? "" : `${lang}/`;
-    for (const name of ["precons", "decks", "guide", "custom-cards", "play/horde-mode", "play/solo-playtest", "about", "privacy"]) {
+    for (const name of ["precons", "decks", "guide", "custom-cards", "play", "play/horde-mode", "play/solo-playtest", "about", "privacy"]) {
       const html = page(`${at}${name}.html`);
       assert.equal(html.match(/data-choose="(yes|no)"/g).length, 2, `${lang} ${name}`);
       assert.match(html, /<section [^>]*id="privacy-notice"[^>]* hidden>/);

@@ -48,6 +48,28 @@ test("each way to play has its page in every language, with its field and its pi
     }
 });
 
+test("the table before a game has an address of its own in every language", options, () => {
+  const sitemap = page("sitemap.xml");
+  for (const lang of langs) {
+    const { prefix } = LANGUAGES[lang],
+      html = page(`${at(lang)}play.html`),
+      text = TEXTS[lang];
+    assert.ok(sitemap.includes(`<loc>${SITE}${prefix}/play</loc>`), lang);
+    assert.ok(html.includes(`data-page="play" data-home="${prefix || "/"}"`), lang);
+    assert.match(html, new RegExp(`<h1 class="pl-title">${text["play.heading"]}</h1>`), lang);
+    assert.ok(!html.includes(text["home.title"]), `${lang}: the start page is not repeated`);
+    // Nothing is asked for beside the page, which in most languages is inside a folder.
+    for (const [all, name] of html.matchAll(/\b(?:src|href)="([^"]*)"/g)) assert.match(name, /^(?:\/|https?:|#|$)/, `${lang}: ${all}`);
+    // The game is in the page, and what each way of playing needs still waits.
+    assert.ok(!html.includes('data-later="play"') && html.includes('data-later="play-horde"'), lang);
+    const marked = (from) => [...from.matchAll(/<a href="([^"]+)" aria-current="(\w+)">/g)].slice(0, 1).map((m) => m.slice(1))[0];
+    assert.deepEqual(marked(html.match(/<nav class="site-nav".*?<\/nav>/)[0]), [`${prefix}/play`, "page"], lang);
+    for (const { path: p } of WAYS)
+      assert.deepEqual(marked(page(`${at(lang)}${p.slice(1)}.html`).match(/<nav class="site-nav".*?<\/nav>/)[0]), [`${prefix}/play`, "true"], lang + p);
+    assert.ok(page(`${at(lang)}play.md`).includes(`${prefix}/play/horde-mode`), lang);
+  }
+});
+
 test("a precon on these pages, and the page of each deck, open the game with it", options, () => {
   for (const { path: p, mode } of WAYS) {
     const tiles = [...page(`pt${p}.html`).matchAll(/href="\/pt#precon=(\w+)&amp;play=(\w+)" rel="nofollow"/g)];

@@ -58,7 +58,8 @@
     <script>
       {
         const root = document.documentElement,
-          play = /[#&]play\b/.test(location.hash),
+          // Its own address has it open (site/generate.cjs).
+          play = root.dataset.page === "play" || /[#&]play\b/.test(location.hash),
           precon = !play && /[#&](precon|archidekt)=/.test(location.hash);
         root.dataset.view =
           precon || play || /^#table\b/.test(location.hash) ? "table" : "home";
@@ -80,6 +81,10 @@
         } catch {}
         root.classList.toggle("has-decks", !!(decks || precon || coming));
         root.classList.toggle("has-import", home || !(decks || precon || coming));
+        // Who has no deck chooses one there, and that place is ready from the first paint.
+        try {
+          root.classList.toggle("no-play-deck", play && !/\bdeck=/.test(location.hash) && !decks && !saved && !localStorage.getItem("proxy-mat-play"));
+        } catch {}
         root.classList.toggle("has-beside", !!(home ? decks : saved));
         root.dataset.beside = (home ? decks : saved) || 0;
       }
@@ -232,7 +237,7 @@
         for (const count of document.querySelectorAll("[data-table-count]"))
           count.textContent = decks || "";
       } catch {}
-      if (document.documentElement.dataset.view === "table")
+      if (document.documentElement.dataset.view === "table" && !document.documentElement.dataset.page)
         for (const link of document.querySelectorAll(".site-nav a"))
           if (link.hasAttribute("data-table"))
             link.setAttribute("aria-current", "page");
@@ -2418,6 +2423,20 @@
             <div class="pl-deck">
               <div class="pl-cards" aria-hidden="true"><i></i></div>
               <div class="pl-sheet paper">
+                <!-- With no deck to play, the place of its name has the ways to bring one. -->
+                <div class="pl-none">
+                  <h2 class="pl-title" role="heading" aria-level="1" data-site="play.heading">Play with your deck</h2>
+                  <p data-site="play.text">Play alone, against a horde of Zombies, or in a race to win in as few turns as you can.</p>
+                  <form class="pl-ask deck-field" novalidate>
+                    <textarea rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-aria="imp.fieldLabel" data-i18n-placeholder="imp.placeholder"></textarea>
+                    <p class="play-error" role="alert" hidden></p>
+                    <p class="play-read" role="status"></p>
+                    <div class="play-mox" hidden><p data-i18n="imp.moxText"></p><a target="_blank" rel="noopener" data-i18n="imp.moxOpen"></a></div>
+                    <button type="button" class="play-count" hidden data-i18n="imp.asCards"></button>
+                    <ul class="play-found" hidden></ul>
+                    <button class="action" data-needs="net" data-i18n="lobby.use">Use this deck</button>
+                  </form>
+                </div>
                 <button class="pl-change" type="button" disabled aria-haspopup="dialog" data-i18n-aria="lobby.deck"><b class="pl-deck-name"></b><svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg></button>
                 <button class="pl-format" type="button" disabled aria-haspopup="dialog"><span><b></b><small></small></span><svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg></button>
               </div>

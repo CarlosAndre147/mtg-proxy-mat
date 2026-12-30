@@ -13,6 +13,16 @@ window.PlayDoor = (() => {
     doors = [];
   let opening = false;
 
+  /* Where the game is: at #play in the page of the table, or at an address of its own, /play,
+   * which is the same page with nothing but the game (site/generate.cjs). From there, going
+   * to the table is going to another page. */
+  const { page, home: start } = document.documentElement.dataset,
+    isPage = page === "play",
+    isAsked = () => isPage || /^#play\b/.test(location.hash),
+    home = () => (isPage ? start : location.pathname),
+    // With a deck of the table, or of the ones that were only played.
+    addressOf = (id) => location.pathname + location.search + (isPage ? (id ? "#deck=" + id : "") : "#play" + (id ? "&deck=" + id : ""));
+
   function bring(name) {
     // Opened by its address the game came with the page, and a second one would run over it.
     if (isHere(name)) return Promise.resolve();
@@ -99,11 +109,11 @@ window.PlayDoor = (() => {
   // The address says it too, with the deck and who to play against: #play=horde&deck=ID, or the
   // open deck of the table without one. The game reads it (play-ui.js) once it is here.
   addEventListener("hashchange", () => {
-    if (!/^#play\b/.test(location.hash)) return;
+    if (!isAsked()) return;
     bring("play").catch((error) => {
       console.error("Play:", error);
       setStatus(t("main.playFailed"));
     });
   });
-  return { open, bring, opens };
+  return { open, bring, opens, isPage, isAsked, home, addressOf };
 })();

@@ -34,6 +34,7 @@ function page({ kept = [], up = true, isHere = false } = {}) {
     t: (key) => key,
     console: { error() {} },
     document: {
+      documentElement: { dataset: {} },
       addEventListener: (type, then) => (listeners[type] = then),
       querySelector: (selector) => ({ content: partOf(/"([\w-]+)"/.exec(selector)[1]) }),
       querySelectorAll: () => [door],

@@ -143,8 +143,8 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   const withVendor = (code) => {
     for (const [name, result] of vendor)
       code = code.replace(
-        new RegExp(`(["'\`])(?:\\./)?${name.replace(/\./g, "\\.")}\\1`, "g"),
-        `$1${result}$1`,
+        new RegExp(`(["'\`])(?:\\./|(/))?${name.replace(/\./g, "\\.")}\\1`, "g"),
+        (_, quote, root = "") => quote + root + result + quote,
       );
     return code;
   };

@@ -56,6 +56,8 @@ window.WorkspaceUI = (() => {
   function markView() {
     root.dataset.view = view;
     root.classList.toggle("has-import", hasImport());
+    // At the address of the game that is the place the menu marks.
+    if (root.dataset.page) return;
     for (const link of document.querySelectorAll(".site-nav a, .menu-nav a")) {
       const table = link.hasAttribute("data-table"),
         home = !table && link.pathname === location.pathname;
@@ -67,7 +69,7 @@ window.WorkspaceUI = (() => {
   // Going from one to the other by hand leaves a step behind, so the back
   // button of the browser returns to where the person was.
   function go(next) {
-    if (next === view) return false;
+    if (next === view || root.dataset.page) return false;
     view = next;
     history.pushState(null, "", address(view));
     markView();
@@ -121,6 +123,11 @@ window.WorkspaceUI = (() => {
       e.preventDefault();
       return openLibrary();
     }
+    // The game that is opened there comes back here when it is left (src/play/play-ui.js).
+    if (/^\/(?:[a-z]{2}\/)?play$/.test(link.pathname))
+      try {
+        sessionStorage.setItem("proxy-mat-from", location.pathname);
+      } catch {}
     if (link.origin !== location.origin || link.pathname !== location.pathname)
       return;
     const next = link.hash === "#table" ? "table" : !link.hash ? "home" : null;
@@ -518,6 +525,7 @@ window.WorkspaceUI = (() => {
     else if (
       view === "table" &&
       location.hash !== "#table" &&
+      !root.dataset.page &&
       !/[#&](precon|archidekt|share|d|library|paper|play)\b/.test(location.hash)
     )
       history.replaceState(null, "", address("table"));

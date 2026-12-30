@@ -14,6 +14,20 @@
 .play.is-lobby::after {
   visibility: hidden;
 }
+/* At its own address the places of the site are beside the arrow (site/generate.cjs), and
+ * they leave with the first hand. */
+.play-bar .site-nav {
+  flex: 1 1 0;
+  order: 0;
+  margin: 0 0 0 8px;
+}
+.play:not(.is-lobby) .play-bar .site-nav,
+.play.is-lobby .site-nav ~ * {
+  display: none;
+}
+.play-bar .site-nav a {
+  height: 44px;
+}
 .play-lobby {
   position: absolute;
   inset: var(--bar) 0 0;
@@ -119,7 +133,7 @@
   box-shadow: var(--contact);
   color: var(--ink);
 }
-.play .pl-sheet button {
+.play .pl-sheet > button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 20px;
   align-items: center;
@@ -138,19 +152,19 @@
   border-radius: 0 0 3px 3px;
 }
 @media (hover: hover) {
-  .play .pl-sheet button:hover:not(:disabled) {
+  .play .pl-sheet > button:hover:not(:disabled) {
     background: color-mix(in srgb, var(--ink) 7%, transparent);
   }
 }
-.play .pl-sheet button:focus-visible {
+.play .pl-sheet > button:focus-visible {
   outline: 2.5px solid var(--ink);
   outline-offset: -4px;
 }
 /* Its deck is on the way. What is known of it is already to be read. */
-.play .pl-sheet button:disabled {
+.play .pl-sheet > button:disabled {
   opacity: 1;
 }
-.play .pl-sheet button:disabled svg,
+.play .pl-sheet > button:disabled svg,
 .pl-format:disabled span {
   visibility: hidden;
 }
@@ -181,6 +195,67 @@
   font-size: 14px;
   font-weight: 500;
   line-height: 1.2;
+}
+
+/* ---- With no deck ---- */
+
+/* Its place on the table is empty, and the paper under it takes one. */
+.pl-none {
+  display: none;
+}
+.no-play-deck {
+  & .pl-sheet > button {
+    display: none;
+  }
+  & .pl-none {
+    display: grid;
+    align-content: start;
+    min-height: 0;
+    padding: 16px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  & .pl-sheet {
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  & .pl-deck {
+    grid-template-rows: minmax(0, 1fr) minmax(0, max-content);
+  }
+  & .pl-cards {
+    aspect-ratio: auto;
+  }
+  & .play .pl-table .pl-cards i {
+    border: 2px dashed color-mix(in srgb, var(--printed) 55%, transparent);
+    border-radius: 10px;
+    background: none;
+    box-shadow: none;
+  }
+}
+.pl-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.pl-none > p {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.play .pl-none .pl-ask {
+  margin-top: 14px;
+  padding: 0;
+}
+/* In a narrow column what it takes is said in three lines. */
+@media (min-width: 1000px) {
+  .pl-none textarea {
+    min-height: calc(3 * 1.4em + 26px);
+  }
 }
 
 /* ---- The mats ---- */
@@ -623,7 +698,7 @@
   user-select: text;
   -webkit-user-select: text;
 }
-.play .play-menu .pl-ask .action {
+.play .pl-ask .action {
   justify-content: center;
   width: auto;
   min-height: 46px;
@@ -633,7 +708,7 @@
   color: var(--paper);
   box-shadow: none;
 }
-.play .play-menu .pl-ask .play-count {
+.play .pl-ask .play-count {
   justify-self: start;
   width: auto;
   border: 1.5px solid var(--border);
@@ -767,6 +842,9 @@
     margin: 6px;
     padding-inline: 11px;
   }
+  .no-play-deck .pl-table {
+    grid-template-rows: auto auto var(--high);
+  }
 }
 
 /* A phone in the hand: one mat under the other, and only the chosen one is open. Together
@@ -799,9 +877,18 @@
   .pl-sheet {
     grid-area: auto;
   }
-  .play .pl-sheet button {
+  .play .pl-sheet > button {
     min-height: 58px;
     padding: 6px 10px 6px 14px;
+  }
+  .no-play-deck .pl-table {
+    grid-template-rows: auto;
+  }
+  .no-play-deck .pl-cards {
+    display: none;
+  }
+  .no-play-deck .pl-deck {
+    grid-template: auto / minmax(0, 1fr);
   }
   .pl-deck-name {
     font-size: 20px;
@@ -942,7 +1029,40 @@
   .pl-sheet {
     grid-area: auto;
   }
-  .play .pl-sheet button {
+  /* What there is to write in takes the whole column, a little wider. */
+  .play-bar .site-nav,
+  .no-play-deck .pl-cards {
+    display: none;
+  }
+  .no-play-deck .pl-table {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+  .no-play-deck .pl-deck {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .no-play-deck .pl-none {
+    padding: 12px;
+  }
+  .pl-title {
+    font-size: 18px;
+  }
+  .pl-none > p {
+    font-size: 13px;
+  }
+  /* The field has all the height there is. */
+  .no-play-deck .pl-none {
+    align-content: stretch;
+    grid-template-rows: auto auto minmax(max-content, 1fr);
+  }
+  .play .pl-none .pl-ask {
+    display: flex;
+    flex-direction: column;
+    margin-top: 10px;
+  }
+  .pl-none textarea {
+    flex: 1 0 auto;
+  }
+  .play .pl-sheet > button {
     grid-template-columns: minmax(0, 1fr) 18px;
     gap: 6px;
     min-height: 44px;

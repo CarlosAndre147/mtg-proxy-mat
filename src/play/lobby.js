@@ -8,9 +8,11 @@ window.PlayLobby = (() => {
     box = root.querySelector(".play-lobby"),
     part = (name) => box.querySelector(".pl-" + name),
     [cards, name, change, format, mats] = ["cards", "deck-name", "change", "format", "mats"].map(part),
+    none = part("none"),
     start = document.getElementById("play-start"),
     resume = document.getElementById("play-resume");
   let on = false,
+    bare = false, // there is no deck, and one is asked for in its place
     busy = false, // a game is about to begin
     deck = null, // null while it is on its way
     lines = null, // its list, as the game has it
@@ -56,12 +58,16 @@ window.PlayLobby = (() => {
     change.setAttribute("aria-label", [t("lobby.deck"), title].filter(Boolean).join(", "));
     change.title = t("lobby.deck");
   }
-  // The others there are to play with: those of the table, and those played a while ago.
+  // The others there are to play with: those of the table, those of the library that are not
+  // on it, and those played a while ago.
   async function others() {
     const here = SessionUI.decks(),
-      played = await PlayDecks.list();
+      [played, saved] = await Promise.all([PlayDecks.list(), SessionUI.saved()]);
     return {
       mine: here.map(PlayDecks.face).filter(({ id, count }) => count && id !== deck?.id),
+      library: saved
+        .filter(({ id }) => id !== deck?.id && !here.some((one) => one.libraryId === id))
+        .map(({ id, title, count, counts }) => ({ id, title, count: counts ? counts.total : count })),
       recent: played.filter(({ id }) => id !== deck?.id && !here.some((one) => one.id === id)),
     };
   }
@@ -83,55 +89,50 @@ window.PlayLobby = (() => {
     });
     return { node: button };
   }
-  // A new one is asked for in the same field as on the pages of the ways to play.
-  let asked = null;
-  function fieldOf() {
-    const form = make("form", "pl-ask deck-field");
-    form.noValidate = true;
-    form.innerHTML = `<textarea rows="2" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-<p class="play-error" role="alert" hidden></p><p class="play-read" role="status"></p>
-<div class="play-mox" hidden><p></p><a target="_blank" rel="noopener"></a></div>
-<button type="button" class="play-count" hidden></button><ul class="play-found" hidden></ul>
-<button class="action" data-needs="net"></button>`;
-    const field = form.querySelector("textarea"),
-      write = (at, key) => (form.querySelector(at).textContent = t(key));
+  // A new one is asked for in the same field as on the pages of the ways to play. With no deck
+  // it is on the paper, and to change the deck another one opens over the table.
+  const pristine = none.querySelector("form").cloneNode(true),
+    fieldOf = (form) =>
+      DeckField(form, {
+        say: (key, values) => t(key === "one" ? "lobby.single" : key, values),
+        many: (key, n) => plural(key, n, { n }),
+        word: (key) => (key && t(key) !== key ? t(key) : ""),
+        mode: () => "",
+        home: () => PlayDoor.home(),
+        least: () => 2,
+        found(id) {
+          PlayMenu.close();
+          PlayUI.change(id);
+        },
+      });
+  const onPaper = fieldOf(none.querySelector("form"));
+  function anotherField() {
+    const form = pristine.cloneNode(true),
+      field = form.querySelector("textarea");
+    for (const el of form.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
     field.ariaLabel = t("imp.fieldLabel");
     field.placeholder = t("imp.placeholder");
-    write(".play-mox p", "imp.moxText");
-    write(".play-mox a", "imp.moxOpen");
-    write(".play-count", "imp.asCards");
-    write(".action", "lobby.use");
-    asked = DeckField(form, {
-      say: (key, values) => t(key === "one" ? "lobby.single" : key, values),
-      many: (key, n) => plural(key, n, { n }),
-      word: (key) => (key && t(key) !== key ? t(key) : ""),
-      mode: () => "",
-      home: () => location.pathname,
-      least: () => 2,
-      found(id) {
-        PlayMenu.close();
-        PlayUI.change(id);
-      },
-    });
-    return form;
+    return [form, fieldOf(form)];
   }
   async function openDecks() {
     const now = deck,
-      { mine, recent } = await others();
+      { mine, library, recent } = await others();
     if (!on || deck !== now) return;
-    const field = fieldOf(),
-      gone = asked;
+    const [field, asked] = anotherField();
     menu(change, t("lobby.deck"), () => [
       { node: field },
       { rule: true },
       mine.length && { title: t("lobby.mine") },
       ...mine.map(rowOf),
-      mine.length && recent.length && { rule: true },
+      mine.length && library.length && { rule: true },
+      library.length && { title: t("workspace.library") },
+      ...library.map(rowOf),
+      mine.length + library.length && recent.length && { rule: true },
       recent.length && { title: t("lobby.recent") },
       ...recent.map(rowOf),
     ], {
       kind: "decks",
-      onClose: () => gone.isAsking() && gone.stop(),
+      onClose: () => asked.isAsking() && asked.stop(),
     });
     // Under a finger the keyboard only comes when the field is touched.
     if (matchMedia("(hover: hover)").matches) field.querySelector("textarea").focus();
@@ -302,7 +303,7 @@ window.PlayLobby = (() => {
     start.classList.toggle("primary", !goesOn);
     resume.classList.toggle("primary", goesOn);
     start.disabled = resume.disabled = !deck || busy;
-    start.classList.toggle("is-waiting", !deck);
+    start.classList.toggle("is-waiting", !deck && !bare);
   }
   async function begin() {
     if (!deck || busy) return;
@@ -349,7 +350,7 @@ window.PlayLobby = (() => {
     );
   root.addEventListener("keydown", (e) => {
     if (!on || PlayMenu.el.contains(e.target)) return;
-    if (e.key === "Enter" && !e.target.closest("button, a")) {
+    if (e.key === "Enter" && !e.target.closest("button, a, textarea")) {
       e.preventDefault();
       (resume.classList.contains("primary") && !resume.hidden ? resume : start).click();
     }
@@ -379,16 +380,29 @@ window.PlayLobby = (() => {
     }
     paintGo();
   }
-  function appear() {
+  function appear(isBare = false) {
     on = true;
+    bare = isBare;
+    document.documentElement.classList.toggle("no-play-deck", bare);
     box.hidden = false;
     root.classList.add("is-lobby");
+  }
+  // There is no deck yet. The rest can be chosen before it comes.
+  function empty({ against, kept }) {
+    appear(true);
+    unwatch?.();
+    unwatch = deck = left = came = lines = null;
+    plan = kept?.plan || P.fresh(PlayGame.optionsFor({ format: "commander" }));
+    if (against) plan = P.toward(plan, against);
+    call("");
+    face([]);
+    paint();
   }
   // The deck is on its way: what is known of it is already here, and the rest waits.
   function wait(id, against, kept) {
     appear();
     deck = left = came = lines = null;
-    plan = kept?.plan || P.fresh(PlayFormats.optionsOf("commander"));
+    plan = kept?.plan || P.fresh(PlayGame.optionsFor({ format: "commander" }));
     if (against) plan = P.toward(plan, against);
     change.disabled = format.disabled = true;
     const look = (load) => {
@@ -434,6 +448,7 @@ window.PlayLobby = (() => {
   }
   function close() {
     on = false;
+    if (onPaper.isAsking()) onPaper.stop();
     deck = left = came = null;
     unwatch?.();
     unwatch = null;
@@ -442,8 +457,10 @@ window.PlayLobby = (() => {
   }
   return {
     // For the next deck.
-    chosen: () => plan && deck && { plan, format: PlayGame.optionsFor(lines).format },
+    chosen: () => plan && { plan, format: lines ? PlayGame.optionsFor(lines).format : "commander" },
     open,
+    empty,
+    isEmpty: () => on && bare,
     wait,
     close,
     paint,

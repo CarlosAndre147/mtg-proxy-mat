@@ -382,7 +382,7 @@ window.PlayPointer = (() => {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, e);
     if (pinch) return movePinch();
     if (!press) {
-      if (e.pointerType === "mouse")
+      if (e.pointerType === "mouse" && PlayUI.isOpen())
         setHover(e.target.closest(CONTROLS) ? e.target.closest("[data-pick]")?.dataset.pick || null : cardAt(e));
       return;
     }
@@ -466,7 +466,7 @@ window.PlayPointer = (() => {
     }
   }
   root.addEventListener("contextmenu", (e) => {
-    if (e.target.closest("input")) return;
+    if (e.target.closest("input, textarea, a")) return;
     e.preventDefault();
     if (e.pointerType && e.pointerType !== "mouse") return;
     if (!PlayUI.isOpen() || PlayUI.isBusy() || press || PlayMat.isOpen()) return;

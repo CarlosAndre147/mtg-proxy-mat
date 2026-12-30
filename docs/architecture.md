@@ -161,6 +161,12 @@ Opponents nobody sees, who counter a spell, kill a creature or sweep the table n
 
 What the person changes in a question before answering is not in the game until they answer or go to the next turn. The card keeps away from any element with `data-keep-clear`, and on a screen held upright the attack goes under the one with `data-under-bar`.
 
+### Its own address
+
+`/play` is the tab of the site, and it opens on the table before a game. The page is the one of the app with the game already in it and without what the start page says (`emitPlayDoor` in `site/generate.cjs`), so nothing there may be named beside the page: a file is asked for from the root. `data-page` and `data-home` in its `<html>` say where it is, and `src/ui/play-door.js` makes the addresses, which there are `/play#deck=ID`.
+
+With no deck in the address it takes the one that was played last, then the one open on the table, the last one of the library, and the last of those only played (`lastDeck` in `play-ui.js`). One of the library is played without going to the table. With none at all, the paper of the deck has the field that takes one. Going from there to the table, or leaving when no page of the site came before it, opens another page.
+
 ### The pages that lead to it
 
 `/play/horde-mode` and `/play/solo-playtest` are for who looks for a way to play and has not been to the table yet. Each one opens on a field that takes a deck, and under it says how that game is played.

@@ -98,13 +98,14 @@ window.PlayUI = (() => {
   }
   // The deck in the address is one of the table, or one that was asked for only to be
   // played (play-decks.js). With none in it, it is the one open on the table.
-  const asked = () => /^#play\b/.test(location.hash) && new URLSearchParams(location.hash.slice(1)).get("deck");
+  const { isPage, isAsked, addressOf } = PlayDoor;
+  const asked = () => isAsked() && new URLSearchParams(location.hash.slice(1)).get("deck");
   const ofTable = (id) => SessionUI.decks().find((one) => one.id === id);
   // The address may also say who to play against: #play=horde&deck=ID. It is told once.
   function wanted() {
     const [, way] = /^#play=(\w+)/.exec(location.hash) || [];
     if (!way) return null;
-    history.replaceState(history.state, "", location.pathname + location.search + location.hash.replace(/^#play=\w+/, "#play"));
+    history.replaceState(history.state, "", addressOf(asked()));
     return way === "solo" ? "alone" : [...PlayPlan.AGAINST, "ghost"].includes(way) ? way : null;
   }
   // The table before a game is one step of the history and the game is the next, so going
@@ -123,11 +124,50 @@ window.PlayUI = (() => {
   }
   root.addEventListener("click", (e) => coming && !PlayLobby.isOpen() && !e.target.closest("#play-leave") && e.stopPropagation(), true);
 
+  // At its own address nobody said with which deck: the one played last, wherever it is by now,
+  // or else the one open on the table, the last one of the library or of those only played.
+  async function lastDeck() {
+    let last = {};
+    try {
+      last = JSON.parse(localStorage.getItem(KEPT)) || last;
+    } catch {}
+    const isLast = ({ id, libraryId }) => id === last.deck || (!!libraryId && libraryId === last.library),
+      hasCards = (one) => one && PlayDecks.face(one).count > 0 && one,
+      onTable = SessionUI.decks().find(isLast) || (await PlayDecks.get(last.deck));
+    return (
+      onTable ||
+      (last.library && (await SessionUI.savedDeck(last.library))) ||
+      hasCards(SessionUI.activeDeck()) ||
+      SessionUI.decks().find(hasCards) ||
+      (await SessionUI.savedDeck((await SessionUI.saved())[0]?.id)) ||
+      (await PlayDecks.get((await PlayDecks.list())[0]?.id))
+    );
+  }
+  // There is none: the same table, with the place of the deck empty and the ways to bring one.
+  function choose(against, error) {
+    coming = false;
+    if (asked()) history.replaceState(history.state, "", addressOf());
+    appear();
+    nameLeave();
+    PlayLobby.empty({ against, kept });
+    kept = null;
+    if (!error) return;
+    PlayTable.measure();
+    PlayNote.show(error.text || t(error.key || "err.unknown"), { stay: true });
+  }
+
   // With `against`, somebody asked for that way of playing.
   async function enter({ against = wanted() } = {}) {
     if (deck || coming) return;
     const id = asked();
-    let found = id ? ofTable(id) : SessionUI.activeDeck();
+    let found = id && ofTable(id);
+    if (!id && isPage) {
+      coming = true;
+      found = await lastDeck().catch((error) => console.error("Play:", error));
+      coming = false;
+      // Another one was asked for in the meantime.
+      if (asked()) return enter({ against });
+    } else if (!id) found = SessionUI.activeDeck();
     opener ||= document.activeElement;
     if (id && !found) {
       coming = true;
@@ -136,7 +176,8 @@ window.PlayUI = (() => {
       nameLeave();
       if (inGame()) root.classList.add("is-coming");
       else PlayLobby.wait(id, against, kept);
-      found = await PlayDecks.bring(id).catch((error) => error && console.error("Play:", error));
+      found =
+        (await PlayDecks.bring(id).catch((error) => error && console.error("Play:", error))) || (await SessionUI.savedDeck(id));
       coming = false;
       root.classList.remove("is-coming");
       // It was left before the cards came, or another one was asked for.
@@ -145,13 +186,17 @@ window.PlayUI = (() => {
       // The one that was here comes back when the new one does not.
       if (!found && kept?.id) return refuse(id);
       // What went wrong is told on the start page, with a way to try again (loads-notice.js).
-      if (!found) return goHome();
+      if (!found && !isPage) return goHome();
+      if (!found) {
+        const { error = {} } = Loads.get(id) || {};
+        if (Loads.get(id)) Loads.end(id);
+        return choose(against, error || {});
+      }
     }
+    if (!found) return choose(against);
     deck = found;
-    if (!deck) return leave();
     const mine = ++visit;
-    if (!/^#play\b/.test(location.hash))
-      history.pushState({ play: true }, "", location.pathname + location.search + "#play");
+    if (!isAsked()) history.pushState({ play: true }, "", addressOf());
     appear();
     $id("play-title").textContent = deck.title;
     nameLeave();
@@ -232,7 +277,8 @@ window.PlayUI = (() => {
     await steady();
     if (visit !== mine) return;
     PlayLobby.close();
-    if (!inGame()) history.pushState({ play: true, game: true }, "", location.href);
+    // With its deck in the address, a game opened again is the same one.
+    if (!inGame()) history.pushState({ play: true, game: true }, "", isPage ? addressOf(deck.id) : location.href);
     // From here on, going back is leaving this game.
     starting = false;
     nameLeave();
@@ -279,16 +325,16 @@ window.PlayUI = (() => {
   // Another deck, chosen before the game.
   async function change(id) {
     await steady();
-    if (!PlayLobby.isOpen() || !deck || id === deck.id) return;
-    kept = { ...PlayLobby.chosen(), id: deck.id };
+    if (!PlayLobby.isOpen() || id === deck?.id) return;
+    kept = { ...PlayLobby.chosen(), id: deck?.id };
     // A deck of the table was opened from it, and going back is still going there.
-    history.replaceState(history.state, "", `${location.pathname}${location.search}#play&deck=${id}`);
+    history.replaceState(history.state, "", addressOf(id));
     follow();
   }
   function refuse(id) {
     const { error } = Loads.get(id) || {};
     if (Loads.get(id)) Loads.end(id);
-    history.replaceState(history.state, "", `${location.pathname}${location.search}#play&deck=${kept.id}`);
+    history.replaceState(history.state, "", addressOf(kept.id));
     kept = { ...kept, id: null };
     enter().then(() => {
       PlayTable.measure();
@@ -324,13 +370,15 @@ window.PlayUI = (() => {
   // Opened from a page of the site, which leaves a word in this tab (site/page.js), leaving
   // the game goes back to it.
   try {
-    if (sessionStorage.getItem("proxy-mat-from") && /^#play\b/.test(location.hash) && !history.state?.play && history.length > 1)
+    // Where the browser tells which page was before, a word left by an older one is no word.
+    const { activation } = window.navigation || {};
+    if (sessionStorage.getItem("proxy-mat-from") && (!activation || activation.from) && isAsked() && !history.state?.play && history.length > 1)
       history.replaceState({ ...history.state, cameFrom: true }, "", location.href);
     sessionStorage.removeItem("proxy-mat-from");
   } catch {}
   // The arrow says where it goes.
   function nameLeave() {
-    const key = inGame() || history.state?.cameFrom || coming || isGuest() ? "play.back" : "play.leave",
+    const key = isPage || inGame() || history.state?.cameFrom || coming || isGuest() ? "play.back" : "play.leave",
       button = $id("play-leave");
     button.dataset.i18nAria = button.dataset.i18nTitle = key;
     button.title = button.ariaLabel = t(key);
@@ -343,16 +391,32 @@ window.PlayUI = (() => {
       await new Promise((done) => addEventListener("popstate", done, { once: true }));
       leaving = false;
     }
+    if (isPage) return location.replace(PlayDoor.home() + view);
     history.replaceState(null, "", location.pathname + location.search + view);
     dispatchEvent(new PopStateEvent("popstate"));
   }
   // Its cards go to the table as if they had been asked for there, and the game with them.
   async function toTable() {
     const old = deck.id,
+      isSaved = deck.libraryId === old,
       { ask, title } = (await PlayDecks.about(old)) || {};
-    if (!ask || deck?.id !== old) return;
+    if ((!ask && !isSaved) || deck?.id !== old) return;
     const id = crypto.randomUUID(),
       game = { ...record.save(), tokens, side };
+    // One of the library keeps its game wherever it is.
+    if (isSaved) {
+      keep();
+      if (!isPage) await goHome("#table");
+      await SessionUI.openSavedDeck(old);
+      if (isPage) await SessionUI.flush().then(() => goHome("#table"), trouble);
+      return;
+    }
+    // The page of the table brings it, and finds the game it has.
+    if (isPage) {
+      await PlayStore.put({ id }, game).then(() => PlayDecks.remove(old), trouble);
+      Loads.add({ id, kind: "deck", ask, title });
+      return goHome("#table");
+    }
     await goHome("#table");
     if (!(await SessionUI.bring(ask, title, id))) return;
     await PlayStore.put({ id }, game).then(() => PlayDecks.remove(old), trouble);
@@ -361,9 +425,9 @@ window.PlayUI = (() => {
     if (html.dataset.play === undefined) return;
     const back = () => {
       if (history.state?.layer) return addEventListener("popstate", () => setTimeout(back), { once: true });
-      if (!/^#play\b/.test(location.hash)) return;
+      if (!isAsked()) return;
       if (history.state?.play || history.state?.cameFrom) history.back();
-      else if (coming || isGuest()) goHome();
+      else if (isPage || coming || isGuest()) goHome();
       else {
         history.replaceState(null, "", location.pathname + location.search + "#table");
         shut();
@@ -403,7 +467,7 @@ window.PlayUI = (() => {
     PlayLobby.close();
     holdGridPreviews(false);
     record = deck = dealt = saved = null;
-    if (!/^#play\b/.test(location.hash)) kept = null;
+    if (!isAsked()) kept = null;
     visit++;
     delete html.dataset.play;
     for (const el of partsOutside()) el.inert = false;
@@ -413,9 +477,10 @@ window.PlayUI = (() => {
   // The address changed: another deck, the game or the table before it, or neither.
   function follow() {
     if (leaving) return;
-    if (!/^#play\b/.test(location.hash)) return shut();
+    if (!isAsked()) return shut();
     if (deck && asked() && asked() !== deck.id) shut();
-    if (!deck) return enter();
+    // Closing a list over it is not asking again.
+    if (!deck) return PlayLobby.isEmpty() && !asked() ? undefined : enter();
     if (history.state?.layer || starting) return;
     if (record && !inGame()) return lobby();
     if (!record && inGame()) return saved ? resume() : history.back();
@@ -423,7 +488,7 @@ window.PlayUI = (() => {
     if (against) PlayLobby.choose(against);
   }
   addEventListener("popstate", follow);
-  addEventListener("hashchange", () => /^#play\b/.test(location.hash) && follow());
+  addEventListener("hashchange", () => isAsked() && follow());
 
   /* ---- Each action ---- */
 
@@ -706,6 +771,7 @@ window.PlayUI = (() => {
         KEPT,
         JSON.stringify({
           deck: deck.id,
+          library: deck.libraryId,
           size: innerWidth + "x" + innerHeight,
           opening: game.step === "opening",
           command: root.dataset.command,
@@ -840,6 +906,6 @@ window.PlayUI = (() => {
   };
   // Opened by its address: the deck comes first.
   const wake = () => (SessionUI.isReady() ? it.enter() : setTimeout(wake, 16));
-  if (/^#play\b/.test(location.hash)) wake();
+  if (isAsked()) wake();
   return it;
 })();
