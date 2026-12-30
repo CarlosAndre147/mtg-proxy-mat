@@ -18,6 +18,14 @@
   };
   const hasDecks = () => Number(read("proxy-mat-has-decks")) > 0 || Number(read("proxy-mat-has-saved")) > 0;
 
+  // The files this page asked for while there was no worker to see them go by.
+  const used = new Set();
+  new PerformanceObserver((list) => {
+    if (workers.controller) return;
+    for (const { name } of list.getEntries())
+      if (name.startsWith(location.origin)) used.add(new URL(name).pathname);
+  }).observe({ type: "resource", buffered: true });
+
   // The last two languages the person used, the current one first.
   async function chooseLanguage() {
     const lang = /^\/([a-z]{2})(?:\/|$)/.exec(location.pathname)?.[1] || "en",
@@ -37,7 +45,8 @@
     }
     await chooseLanguage();
     if (!registration) await workers.register(address, { updateViaCache: "none" });
-    (await workers.ready).active.postMessage({ type: "settle" });
+    (await workers.ready).active.postMessage({ type: "settle", used: [...used] });
+    used.clear();
   }
   let timer = 0;
   const soon = () => {

@@ -34,14 +34,22 @@ async function loadCommunityDeck(id) {
   }
 }
 function archidektDeck(data) {
-  const entries = ArchidektDeck.read(data).map(({ name, qty, section, print }) => ({
+  const cards = ArchidektDeck.read(data),
+    led = cards.some(({ section }) => section === "commander");
+  const entries = cards.map(({ name, qty, section, print, joins }) => ({
     name,
     qty,
-    section,
+    // The companion waits beside the commander, or in the sideboard without one.
+    section: joins && section !== "commander" ? (led ? "commander" : "sideboard") : section,
     print,
   }));
   if (entries.length === 0) throw sourceError("empty", "err.archidektempty");
-  return { title: data.name || t("deck.archidekt"), entries, sortByType: true };
+  return {
+    title: data.name || t("deck.archidekt"),
+    entries,
+    sortByType: true,
+    playFormat: data.deckFormat, // read by the game (play/formats.js)
+  };
 }
 
 // Direct entries keep the section and the exact printing of each card of the box.

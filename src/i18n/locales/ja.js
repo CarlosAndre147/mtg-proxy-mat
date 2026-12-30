@@ -285,6 +285,8 @@
   "main.blocked.one": "{n}枚のカードが読み込めず、PDFを作成できません。",
   "main.blocked.other": "{n}枚のカードが読み込めず、PDFを作成できません。",
   "main.addCard": "カードを追加",
+  "main.play": "プレイ",
+  "main.playFailed": "ゲームを開けませんでした。接続を確認してください。",
   "main.addKind": "追加するもの",
   "main.kindCard": "カード",
   "main.kindToken": "トークン",

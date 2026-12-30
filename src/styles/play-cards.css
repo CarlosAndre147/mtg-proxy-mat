@@ -1,0 +1,346 @@
+/* ---- The cards on the table ---- */
+
+/* Every card is drawn at one width and brought to its size by `scale`, so the browser only
+ * moves what is already painted. `--s` is that scale: what is written over the card keeps
+ * its size on the screen. */
+.play-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200px;
+  aspect-ratio: 63 / 88;
+  contain: layout style;
+  outline: none;
+  cursor: pointer;
+  -webkit-user-drag: none;
+}
+.play-turned {
+  width: 100%;
+  height: 100%;
+}
+.play-face {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  overflow: hidden;
+  overflow: clip;
+  border-radius: 4.6% / 3.3%;
+  background: var(--slot);
+  color: var(--ink-2);
+}
+.play-card .play-face {
+  height: 100%;
+  box-shadow:
+    0 1px 2px rgb(8 18 22 / 0.5),
+    0 3px 8px rgb(8 18 22 / 0.28);
+}
+/* The cut edge takes a little light, so a black border ends somewhere on a dark cloth. */
+.play-card[data-in="battlefield"] .play-face {
+  box-shadow:
+    0 0 0 calc(0.75px / var(--s, 1)) rgb(255 255 255 / 0.2),
+    0 1px 2px rgb(8 12 14 / 0.6),
+    0 4px 9px rgb(8 12 14 / 0.34);
+}
+/* Off the table the shadow falls further away, and it closes as the card comes down. */
+.play-card:is(.is-held, .is-landing, .is-flying)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2%;
+  border-radius: 4.6% / 3.3%;
+  box-shadow:
+    0 calc(5px / var(--s, 1)) calc(8px / var(--s, 1)) rgb(6 12 14 / 0.4),
+    0 calc(20px / var(--s, 1)) calc(30px / var(--s, 1)) rgb(6 12 14 / 0.5);
+  animation: play-lift 0.12s ease-out;
+}
+.play-card.is-landing::before {
+  animation: play-land var(--air) cubic-bezier(0.45, 0, 0.8, 0.7) var(--wait) both;
+}
+.play-card.is-flying::before {
+  animation: play-fly var(--air) linear var(--wait) both;
+}
+@keyframes play-lift {
+  from {
+    opacity: 0;
+    transform: translateY(-6%);
+  }
+}
+@keyframes play-land {
+  to {
+    opacity: 0;
+    transform: translateY(-9%);
+  }
+}
+@keyframes play-fly {
+  from,
+  to {
+    opacity: 0;
+    transform: translateY(-9%);
+  }
+  40% {
+    opacity: 0.9;
+    transform: none;
+  }
+}
+.play-face > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.18s ease-out;
+}
+.play-face > img.is-loaded {
+  opacity: 1;
+}
+.play-face > img.is-instant {
+  transition: none;
+}
+/* The two halves of a card printed sideways were painted as they are read. */
+.play-face > img.is-lying {
+  inset: 50% auto auto 50%;
+  width: 139.68%;
+  height: 71.59%;
+  translate: -50% -50%;
+  rotate: 90deg;
+}
+/* Its name holds the place until the picture comes. */
+.play-name {
+  position: absolute;
+  inset: 5% 7% auto;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.play-pick .play-name,
+.play-menu-card .play-name {
+  font-size: 13px;
+}
+.play-face.is-back {
+  background: url(/img/card-back.svg?inline) center / 100% 100% var(--mat-deep);
+}
+/* In a pile the threads of the whole one would be a blur. */
+.play-card[data-in="library"] .play-face.is-back {
+  background-image: url(/img/card-back-small.svg?inline);
+}
+.mz-stage .play-face.is-back {
+  background-image: url(/img/horde-back-small.svg?inline);
+}
+.play-face.is-lit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 15%, var(--slot-shine) 50%, transparent 85%);
+  animation: play-cross 2.2s cubic-bezier(0.4, 0.1, 0.6, 0.9) infinite;
+}
+@keyframes play-cross {
+  from {
+    transform: translateX(-100%);
+  }
+  60%,
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* ---- What tells one from the others ---- */
+
+.play-card:is(.is-current, .is-target, .is-pressed, .is-chosen, .is-set-aside, :focus-visible)::after,
+.is-aiming .play-card[data-in="battlefield"]:hover::after {
+  content: "";
+  position: absolute;
+  inset: calc(-3px / var(--s, 1));
+  border: calc(2.5px / var(--s, 1)) solid var(--accent);
+  border-radius: 5.5% / 4.2%;
+  /* Its own dark edge: the photo of a playmat may be of any color. */
+  box-shadow: 0 0 0 calc(1px / var(--s, 1)) rgb(8 12 14 / 0.75);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .play-card[data-in="battlefield"]:not(.is-chosen):hover::after,
+  .play-card[data-in="command"]:hover::after,
+  .play-card[data-in="stack"]:hover::after {
+    content: "";
+    position: absolute;
+    inset: calc(-2px / var(--s, 1));
+    border: calc(1.5px / var(--s, 1)) solid var(--printed);
+    border-radius: 5.2% / 3.9%;
+    box-shadow: 0 0 0 calc(1px / var(--s, 1)) rgb(8 12 14 / 0.75);
+    pointer-events: none;
+  }
+}
+.play-card.is-held:not(.is-chosen):hover::after {
+  content: none;
+}
+.play-card.is-set-aside .play-face > * {
+  filter: brightness(0.5);
+}
+/* Only these: over a full table the rest would all be looked at again as a card is taken. */
+.is-dragging,
+.play-card.is-held {
+  cursor: grabbing;
+}
+.is-aiming .play-card {
+  cursor: crosshair;
+}
+
+/* Numbers over the card, in the paper of the panels. They do not shrink with it. */
+.play-marks {
+  position: absolute;
+  inset: 0;
+  font-size: calc(13px / var(--s, 1));
+  font-weight: 700;
+  pointer-events: none;
+}
+.play-chip {
+  --tall: calc(19px / var(--s, 1));
+  display: block;
+  width: max-content;
+  max-width: 92%;
+  margin: 0 0 0.2em 4%;
+  padding: 0 0.45em;
+  overflow: hidden;
+  border-radius: 0.15em;
+  background: #14110a;
+  color: #f4f2e6;
+  box-shadow: 0 0 0 calc(1px / var(--s, 1)) #f4f2e6;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--tall);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* In the middle of its piece by the height of the digit, and not by the line of the font,
+ * which leaves it low. Without support the line does it. */
+@supports (text-box: trim-both cap alphabetic) {
+  .play-chip,
+  .play-count {
+    padding-block: calc((var(--tall) - 1cap) / 2);
+    text-box: trim-both cap alphabetic;
+  }
+}
+.play-chip:first-child {
+  margin-top: 17%;
+}
+/* Over the printed numbers and the edge, clear of the text above them. */
+.play-chip.is-corner {
+  position: absolute;
+  right: calc(-4px / var(--s, 1));
+  bottom: calc(-5px / var(--s, 1));
+  --tall: calc(20px / var(--s, 1));
+  margin: 0;
+  font-size: calc(14px / var(--s, 1));
+}
+/* The bar between the two goes lower than the digits. It is what both of them weigh together
+ * that is in the middle. */
+@supports (text-box: trim-both cap alphabetic) {
+  .play-chip.is-corner {
+    --lift: calc(0.7px / var(--s, 1));
+    padding-top: calc((var(--tall) - 1cap) / 2 - var(--lift));
+    padding-bottom: calc((var(--tall) - 1cap) / 2 + var(--lift));
+  }
+}
+/* On a card that is tapped they are read as on the others. The corner of its numbers is
+ * then the lower left one. */
+.play-marks.is-turned {
+  inset: 50% auto auto 50%;
+  width: 139.68%;
+  height: 71.59%;
+  translate: -50% -50%;
+  rotate: -90deg;
+}
+.is-turned .play-chip:first-child {
+  margin-top: 3%;
+}
+.is-turned .play-chip.is-corner {
+  right: auto;
+  left: calc(-4px / var(--s, 1));
+}
+.play-chip.is-many {
+  position: absolute;
+  top: 2%;
+  right: 3%;
+  margin: 0;
+}
+
+.play-chip.is-held-many {
+  position: absolute;
+  top: calc(-9px / var(--s, 1));
+  left: calc(-9px / var(--s, 1));
+  margin: 0;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  box-shadow: none;
+  font-size: calc(15px / var(--s, 1));
+  font-weight: 700;
+}
+
+/* The place the card in the hand would take, with the corners of an empty place. */
+.play-ghost {
+  --mark: linear-gradient(var(--accent) 0 0);
+  position: absolute;
+  z-index: 90;
+  aspect-ratio: 63 / 88;
+  background:
+    var(--mark) 0 0 / 16px 2px,
+    var(--mark) 0 0 / 2px 16px,
+    var(--mark) 100% 0 / 16px 2px,
+    var(--mark) 100% 0 / 2px 16px,
+    var(--mark) 0 100% / 16px 2px,
+    var(--mark) 0 100% / 2px 16px,
+    var(--mark) 100% 100% / 16px 2px,
+    var(--mark) 100% 100% / 2px 16px,
+    linear-gradient(rgb(245 196 0 / 0.1) 0 0),
+    linear-gradient(rgb(8 12 14 / 0.4) 0 0);
+  background-repeat: no-repeat;
+}
+/* A game opened again: where each card will be. */
+.play-outline {
+  position: absolute;
+  aspect-ratio: 63 / 88;
+  border-radius: 4.6% / 3.3%;
+  background: var(--slot);
+  box-shadow: 0 1px 2px rgb(8 18 22 / 0.5);
+}
+.play-outline.is-back {
+  background: url(/img/card-back-small.svg?inline) center / 100% 100% var(--mat-deep);
+}
+.play-halves {
+  position: absolute;
+  z-index: 9500;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 2px;
+  min-width: 78px;
+  overflow: hidden;
+  border-radius: 4px;
+  height: 84px;
+  pointer-events: none;
+}
+.play-halves span {
+  display: grid;
+  place-items: center;
+  padding: 0 8px;
+  background: rgb(10 24 29 / 0.86);
+  color: var(--printed);
+  font-size: 13px;
+  font-weight: 600;
+}
+.play-halves .is-on {
+  background: var(--yellow);
+  color: var(--yellow-ink);
+}
+
+/* With less motion the card fades where it is; nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  .play-face > img:not(.is-instant) {
+    transition: opacity 0.14s linear !important;
+  }
+  .play-face.is-lit::after {
+    display: none;
+  }
+}

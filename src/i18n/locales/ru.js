@@ -299,6 +299,8 @@
   "main.blocked.many": "{n} карт не загрузились и задерживают PDF.",
   "main.blocked.other": "{n} карты не загрузились и задерживают PDF.",
   "main.addCard": "Добавить карту",
+  "main.play": "Играть",
+  "main.playFailed": "Не удалось открыть партию. Проверьте соединение.",
   "main.addKind": "Что добавить",
   "main.kindCard": "Карта",
   "main.kindToken": "Фишка",

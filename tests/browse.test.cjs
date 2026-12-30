@@ -407,7 +407,7 @@ test("crooked and giant answers are an unavailable source", needsDb, async (t) =
   );
 });
 
-const whole = (extra = {}) => ({
+const whole = (extra = {}, more = []) => ({
   id: 7,
   name: "Seven",
   owner: { username: "someone" },
@@ -437,6 +437,7 @@ const whole = (extra = {}) => ({
       },
     },
     { quantity: 1, categories: ["Cut"], card: { oracleCard: {} } },
+    ...more,
   ],
   ...extra,
 });
@@ -461,6 +462,18 @@ test("a deck is asked once for the page and for the table", needsDb, async (t) =
   assert.equal(asked.length, 2);
   for (const bad of ["0", "7a", "-1", "12345678901", "..%2f", ""])
     assert.equal((await get(`/api/decks/${bad}`)).status, 400, bad);
+});
+
+test("what the game reads of a deck comes along: its format and its companion", needsDb, async (t) => {
+  const cat = { quantity: 1, categories: [], companion: true, card: { oracleCard: { name: "Kaheera, the Orphanguard" } } },
+    { get } = await start(t, () => whole({ deckFormat: 14 }, [cat]));
+  const { body } = await get("/api/decks/7");
+  assert.equal(body.deckFormat, 14);
+  assert.deepEqual(
+    body.cards.map((card) => !!card.companion),
+    [false, true],
+  );
+  assert.equal(require("../src/core/archidekt-deck.js").read(body)[1].joins, true);
 });
 
 test("a kept deck is asked for again when a search shows that it changed, not before", needsDb, async (t) => {

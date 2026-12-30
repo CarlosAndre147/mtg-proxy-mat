@@ -283,6 +283,7 @@ async function runWorker(load) {
         const { lang } = JSON.parse(opts.body);
         return Response.json({ data: lang === "en" ? [elf("en")] : [], missing: [] });
       }
+      if (/No.{1,3}Such/.test(url)) return new Response("", { status: 404 });
       if (/api\/cards/.test(url)) return Response.json({ data: [elf("en")], not_found: [], has_more: false });
       if (/pollinations/.test(url)) return Response.json({ choices: [{ message: { content: "Elfos" } }] });
       if (/magicthegathering/.test(url)) return Response.json({ cards: [] });
@@ -304,6 +305,14 @@ test("the worker brings what the table needs of a list", async () => {
   assert.equal(said.find((m) => m.art).art, "https://cards.scryfall.io/small/en.jpg");
   assert.equal(said.filter((m) => m.type === "step").at(-1).done, 1);
   assert.ok(!asked.some((url) => /pollinations/.test(url)));
+});
+
+test("a list that opens with a card nobody knows still shows one of the others", async () => {
+  const { said } = await runWorker({ ask: { type: "list", text: "1 No Such Card\n4 Llanowar Elves" }, options: { ...AS_USUAL, language: "en" } });
+  assert.equal(said.at(-1).type, "ready");
+  assert.equal(said.find((m) => m.art).art, "https://cards.scryfall.io/small/en.jpg");
+  const { said: none } = await runWorker({ ask: { type: "list", text: "1 No Such Card" }, options: { ...AS_USUAL, language: "en" } });
+  assert.ok(!none.some((m) => m.art), "and one with no card at all has no picture");
 });
 
 test("in another language it brings the words and the scan too, and leaves the painting", async () => {

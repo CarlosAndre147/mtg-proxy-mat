@@ -76,7 +76,7 @@ test("each page names its versions in the other languages, and they name it back
 
 test("links inside the pages lead somewhere", options, () => {
   const known = new Set(urls().map((u) => u.slice(SITE.length) || "/"));
-  for (const name of ["index", "pt", "guide", "pt/guide", "a4-or-a3", "pt/a4-or-a3", "about", "ja/about", "custom-cards", "pt/custom-cards", "ja/custom-cards", "decks", "ja/decks", "pt/precons", "precons", "ja/precons", "pt/precons/jumpstart", "precons/set-decks", "pt/precons/all", "pt/precons/deck", "pt/precons/theme/graveyard", "ru/precons/endless-punishment", "404", "es/404"])
+  for (const name of ["index", "pt", "guide", "pt/guide", "a4-or-a3", "pt/a4-or-a3", "about", "ja/about", "custom-cards", "pt/custom-cards", "ja/custom-cards", "play/horde-mode", "ja/play/horde-mode", "de/play/solo-playtest", "decks", "ja/decks", "pt/precons", "precons", "ja/precons", "pt/precons/jumpstart", "precons/set-decks", "pt/precons/all", "pt/precons/deck", "pt/precons/theme/graveyard", "ru/precons/endless-punishment", "404", "es/404"])
     for (const [, href] of page(`${name}.html`).matchAll(/<a\b[^>]*\shref="(\/[^"#]*)/g))
       assert.ok(
         known.has(href) ||
@@ -156,7 +156,7 @@ test("every page has the same header and footer, and the texts are complete", op
     assert.deepEqual(Object.keys(TEXTS[lang]).sort(), Object.keys(TEXTS.en).sort(), lang);
     const p = lang === "en" ? "" : `${lang}/`;
     const home = frame(page(p ? `${lang}.html` : "index.html"));
-    for (const name of ["guide", "a4-or-a3", "custom-cards", "about", "decks", "precons", "precons/endless-punishment", "404"]) {
+    for (const name of ["guide", "a4-or-a3", "custom-cards", "play/horde-mode", "about", "decks", "precons", "precons/endless-punishment", "404"]) {
       const html = page(`${p}${name}.html`);
       assert.deepEqual(frame(html), home, `${lang} ${name}`);
       // The list count and the price calculator carry gaps for the browser to fill,
@@ -264,7 +264,7 @@ test("every page carries the privacy notice, and each language has its privacy p
   let sections = 0;
   for (const lang of Object.keys(LANGUAGES)) {
     const at = lang === "en" ? "" : `${lang}/`;
-    for (const name of ["precons", "decks", "guide", "custom-cards", "about", "privacy"]) {
+    for (const name of ["precons", "decks", "guide", "custom-cards", "play/horde-mode", "play/solo-playtest", "about", "privacy"]) {
       const html = page(`${at}${name}.html`);
       assert.equal(html.match(/data-choose="(yes|no)"/g).length, 2, `${lang} ${name}`);
       assert.match(html, /<section [^>]*id="privacy-notice"[^>]* hidden>/);

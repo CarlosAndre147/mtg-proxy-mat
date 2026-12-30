@@ -56,9 +56,9 @@ const ArtPhotos = (() => {
   const encode = (canvas, type) =>
     new Promise((resolve) => canvas.toBlob(resolve, type, 0.88));
 
-  // Keeps a picture and returns its id. It is written again at a printable
-  // size, which also leaves out where and when a photo was taken.
-  async function add(file) {
+  // A picture written again at a printable size, which also leaves out where and when a
+  // photo was taken. `whole` fills what is see-through, for a card.
+  async function shrink(file, longest = LONG_SIDE, whole = true) {
     const refused = (key) => Object.assign(Error(t(key)), { shown: true });
     if (file.size > MAX_FILE) throw refused("art.tooBig");
     let image;
@@ -67,7 +67,7 @@ const ArtPhotos = (() => {
     } catch {
       throw refused("art.unreadable");
     }
-    const scale = Math.min(1, LONG_SIDE / Math.max(image.width, image.height)),
+    const scale = Math.min(1, longest / Math.max(image.width, image.height)),
       canvas = document.createElement("canvas");
     let blob;
     try {
@@ -75,7 +75,7 @@ const ArtPhotos = (() => {
       canvas.height = Math.max(1, Math.round(image.height * scale));
       const ctx = canvas.getContext("2d");
       ctx.imageSmoothingQuality = "high";
-      if (!/jpe?g/.test(file.type)) {
+      if (whole && !/jpe?g/.test(file.type)) {
         // Ready-made cards often come with see-through corners, and they are
         // printed square: their own border shows there.
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -96,8 +96,10 @@ const ArtPhotos = (() => {
       releaseImage(canvas);
     }
     if (!blob) throw refused("art.unreadable");
-    return store(blob);
+    return blob;
   }
+  // Keeps a picture and returns its id.
+  const add = async (file) => store(await shrink(file));
   async function store(blob) {
     const id = await digest(blob);
     await transact("readwrite", (s) => s.put({ id, blob, used: Date.now() }));
@@ -136,5 +138,5 @@ const ArtPhotos = (() => {
       };
     });
   }
-  return { add, store, get, bitmap, prune };
+  return { add, shrink, store, get, bitmap, prune };
 })();

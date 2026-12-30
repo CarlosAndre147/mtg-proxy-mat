@@ -1,0 +1,83 @@
+/* The keywords printed on a card that change what can be done to it or how it attacks:
+ * its own, the ones it gives to what it is attached to and the ones it gives to the rest of
+ * the table. Only what is always so: "until end of turn", "as long as" and abilities with a
+ * cost are left to the person. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.PlayKeywords = api;
+})(globalThis, function () {
+  "use strict";
+  const PLAIN =
+    "deathtouch|defender|double strike|fear|first strike|flash|flying|haste|hexproof|horsemanship|indestructible|" +
+    "infect|intimidate|lifelink|menace|reach|shadow|shroud|skulk|trample|vigilance|wither";
+  const WORD = `(?:${PLAIN}|toxic \\d+|ward ?(?:\\{[^,;. ]+|—[^,;.]+)|(?:protection|hexproof) from [a-z ]+(?:, (?:and )?from [a-z]+)*)`,
+    LIST = `(${WORD}(?:(?:, and |,? and |[,;] )${WORD})*)`,
+    ALONE = new RegExp(`^${LIST}\\.?$`),
+    HOST = new RegExp(`^(?:equipped|enchanted) (?:creature|permanent) (?:.*\\band )?has ${LIST}(?: and .*)?\\.`),
+    TEAM = new RegExp(`^(other )?(creatures|permanents) you control (?:.*\\band )?have ${LIST}\\.`),
+    EACH = new RegExp(WORD.replace("|hexproof|", "|hexproof(?! from)|"), "g"),
+    KINDS = new Set(PLAIN.split("|"));
+  const ONE = new RegExp(`^${WORD}$`);
+  // A line of abilities with one that is not known here ("Flying, prowess"): the known ones
+  // still count. Every part has to be short, as the name of an ability is, so that a
+  // sentence with a comma is not taken for a list.
+  function someOf(line) {
+    const parts = line.replace(/\.$/, "").split(/(?:, and |,? and |[,;] )/);
+    if (parts.length < 2 || line.replace(/\.$/, "").includes(".")) return [];
+    if (!parts.every((part) => ONE.test(part) || part.split(" ").length <= 3)) return [];
+    return parts.filter((part) => ONE.test(part)).flatMap(wordsIn);
+  }
+  const wordsIn = (text) => (text.match(EACH) || []).map((word) => word.replace(/[{}]/g, "").replace("—", " "));
+
+  // Returns nothing for a card with none, so that most cards stay as small as they were.
+  function read(text) {
+    if (!text) return null;
+    const found = {},
+      add = (where, words) => words.length && (found[where] = [...(found[where] || []), ...words]);
+    const lines = text
+      .toLowerCase()
+      .replace(/\([^)]*\)/g, "")
+      .replace(/"[^"]*"/g, "")
+      .split("\n")
+      .map((line) => line.trim());
+    for (const line of lines) {
+      const alone = ALONE.exec(line),
+        host = HOST.exec(line),
+        team = TEAM.exec(line);
+      if (alone) add("own", wordsIn(alone[1]));
+      else if (host) add("host", wordsIn(host[1]));
+      else if (team) {
+        add("team", wordsIn(team[3]));
+        found.others = !!team[1];
+        found.all = team[2] === "permanents";
+      } else if (/^this spell can't be countered/.test(line)) add("own", ["uncounterable"]);
+      else add("own", someOf(line));
+    }
+    return Object.keys(found).length ? found : null;
+  }
+
+  // Every keyword a card on the table has now: a set, with "ward 2" and the like whole.
+  function on(game, id, { faceOf }) {
+    const card = game.cards[id],
+      all = new Set();
+    if (!card) return all;
+    const add = (words) => words?.forEach((word) => all.add(word)),
+      face = faceOf(game, card);
+    if (!card.down) add(face.words?.own);
+    // A counter with the name of a keyword gives it.
+    for (const kind of Object.keys(card.counters)) if (KINDS.has(kind.toLowerCase())) all.add(kind.toLowerCase());
+    const seat = game.seats.find(({ zones }) => zones.battlefield.includes(id));
+    for (const other of seat?.zones.battlefield || []) {
+      const from = game.cards[other];
+      if (from.down || from.out) continue;
+      const { words } = faceOf(game, from);
+      if (!words) continue;
+      if (from.on === id) add(words.host);
+      if (words.team && !(words.others && other === id) && (words.all || /\bCreature\b/.test(face.type)))
+        add(words.team);
+    }
+    return all;
+  }
+  return { read, on };
+});

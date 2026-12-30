@@ -1,0 +1,647 @@
+/* ---- Menus, lists and notices of the game ---- */
+
+.play-menu {
+  z-index: 1;
+  padding: 0;
+  overflow: hidden;
+}
+.play-menu:popover-open {
+  display: flex;
+  max-height: calc(100dvh - 16px);
+  animation: play-rise 0.14s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+@keyframes play-rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.play-menu-rows {
+  flex: 1 1 auto;
+  min-width: 232px;
+  padding: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+.play-menu-card {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  width: clamp(200px, 19vw, 300px);
+  aspect-ratio: 63 / 88;
+  margin: 10px 4px 10px 10px;
+  overflow: hidden;
+  border-radius: 4.6% / 3.3%;
+  background: var(--slot);
+}
+.play-menu-card > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.play-menu-card > img.is-lying {
+  inset: 50% auto auto 50%;
+  width: 139.68%;
+  height: 71.59%;
+  translate: -50% -50%;
+  rotate: 90deg;
+}
+.play-menu-rows button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.play-menu-rows button[aria-current] {
+  font-weight: 700;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.play-menu-rows > div + div {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--rule);
+}
+.play-menu-rows > .is-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(max-content, 1fr));
+  column-gap: 4px;
+}
+.is-pairs > h3 {
+  grid-column: 1 / -1;
+}
+.play kbd {
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+}
+@media (pointer: coarse) {
+  .play-menu .play-menu-rows button kbd {
+    display: none;
+  }
+  .play .play-menu :is(.play-menu-rows button, .menu-row, .play-steps) {
+    min-height: 44px;
+  }
+  .play .play-menu .play-steps {
+    grid-template-columns: minmax(0, 1fr) 44px minmax(34px, auto) 44px;
+  }
+  .play .play-menu .play-steps .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+  .play :is(.play-own input, .play-panel > input, .play-note button) {
+    min-height: 44px;
+  }
+}
+/* A number between its two buttons. */
+.play-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38px minmax(34px, auto) 38px;
+  align-items: center;
+  min-height: 38px;
+  padding-left: 10px;
+}
+.play-steps > span {
+  padding-right: 14px;
+}
+.play-steps b {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.play .play-steps .icon-button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+}
+.play-own {
+  display: flex;
+  gap: 8px;
+  padding: 6px 10px;
+}
+.play-own input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.play-own button {
+  width: auto;
+  border: 1.5px solid var(--border);
+}
+.play-size {
+  align-items: center;
+}
+.play .play-size input {
+  flex: 0 1 64px;
+  width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.play .play-size button {
+  margin-left: auto;
+}
+.play-life-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 0 4px;
+}
+.play-life-row button {
+  text-align: center;
+}
+.play-tokens {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+  width: min(420px, 100vw - 44px);
+  padding: 4px 10px 10px;
+}
+.play-tokens p {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 6px 0;
+}
+.play .play-pick {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4.6% / 3.3%;
+  background: none;
+}
+@media (hover: hover) {
+  .play .play-pick:hover:not(:disabled) {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+    background: none;
+  }
+}
+.play-pick .play-face {
+  box-shadow: var(--contact);
+}
+.play-keys {
+  margin: 0;
+  padding: 2px 10px 8px;
+  columns: 2;
+  column-gap: 36px;
+  width: min(660px, 100vw - 40px);
+}
+.play-keys div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  break-inside: avoid;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.play-keys dd {
+  flex: none;
+  margin: 0;
+}
+.play-keys kbd {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* A sheet from the edge, on a phone. */
+.play-menu.is-sheet {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+}
+.play-menu.is-sheet:popover-open {
+  max-height: 78dvh;
+  animation: play-sheet 0.22s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.play-menu.is-sheet::backdrop {
+  background: rgb(6 20 25 / 0.5);
+}
+.play-menu.is-sheet :is(.play-menu-rows button, .menu-row, .play-steps) {
+  min-height: 46px;
+}
+.play-menu.is-sheet .is-pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.play-menu.is-sheet .play-steps {
+  grid-template-columns: minmax(0, 1fr) 46px minmax(34px, auto) 46px;
+}
+.play-menu.is-sheet .play-steps .icon-button {
+  width: 46px;
+  height: 46px;
+}
+.play-menu.is-sheet .play-menu-card {
+  width: 41vw;
+}
+/* The card with what is done to it beside, and the rest under both. */
+@media (min-height: 501px) {
+  .play-menu.is-sheet.has-card {
+    overflow: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  .play-menu.is-sheet.has-card .play-menu-card {
+    position: absolute;
+  }
+  .play-menu.is-sheet.has-card .play-menu-rows {
+    align-self: flex-start;
+    overflow: visible;
+  }
+  .play-menu.is-sheet.has-card .play-menu-rows > div:first-child {
+    min-height: calc(41vw * 1.397 + 10px);
+    margin-left: calc(41vw + 8px);
+  }
+}
+.play-menu.is-sheet .play-tokens {
+  width: 100%;
+}
+.play-menu.is-sheet .play-keys {
+  columns: 1;
+  width: 100%;
+}
+@keyframes play-sheet {
+  from {
+    translate: 0 100%;
+  }
+}
+@media (max-height: 500px) {
+  .play-menu.is-sheet {
+    inset: 0 0 0 auto;
+    width: max-content;
+    min-width: 300px;
+    max-width: 88vw;
+  }
+  .play-menu.is-sheet:popover-open {
+    height: 100dvh;
+    max-height: none;
+    animation-name: play-side;
+  }
+  .play-menu.is-sheet .play-menu-card {
+    width: min(38vw, (100dvh - 20px) / 1.397);
+  }
+  .play-menu.is-sheet .play-tokens {
+    width: min(460px, 80vw);
+  }
+  @keyframes play-side {
+    from {
+      translate: 100% 0;
+    }
+  }
+}
+
+/* ---- The cards of a zone ---- */
+
+.play-panel {
+  position: absolute;
+  z-index: 6000;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  align-content: start;
+  inset: var(--bar) 0 var(--low) auto;
+  width: clamp(320px, 27vw, 560px);
+  box-shadow: var(--lifted);
+  animation: play-rise 0.16s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.play-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 0 16px;
+}
+.play-panel-head h3 {
+  font-size: 17px;
+}
+.play-panel-count {
+  flex: 1;
+  color: var(--muted);
+  font-weight: 500;
+}
+.play-panel > input {
+  min-height: 40px;
+  margin: 4px 16px 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.play-list {
+  display: grid;
+  grid-row: 3;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 10px;
+  padding: 14px 16px 18px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+.play-list p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+}
+.is-look .play-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 28vw), 1fr));
+}
+.play-looked button:not(.play-pick) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 4px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .play-looked button:not(.play-pick) {
+    min-height: 44px;
+  }
+}
+.play-panel-foot {
+  display: flex;
+  grid-row: 4;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-top: 1px solid var(--rule);
+  color: var(--text);
+  cursor: pointer;
+}
+@media (max-width: 999px) and (min-height: 501px) {
+  .play-panel {
+    inset: auto 0 0;
+    width: auto;
+    height: min(78dvh, 860px);
+    animation: play-sheet 0.22s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .play-panel.is-look {
+    height: auto;
+    max-height: 78dvh;
+  }
+}
+@media (max-height: 500px) {
+  .play-panel {
+    inset: 0 0 0 auto;
+    width: min(62vw, 520px);
+    animation: play-side 0.22s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+}
+
+/* ---- Everything that was done ---- */
+
+.play-panel.is-log {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.play-log {
+  margin: 0;
+  padding: 0 8px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  list-style: none;
+}
+.play-log-turn {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 12px 10px 5px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.play-log button {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-color: transparent;
+  background: none;
+  color: var(--ink);
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.play-log button[aria-current] {
+  box-shadow: inset 2px 0 0 var(--accent);
+  font-weight: 700;
+}
+/* Undone, and still there to do again. */
+.play-log button.is-undone {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.play-log-none {
+  padding: 12px 10px;
+}
+@media (hover: hover) {
+  .play-log button:hover {
+    background: var(--hover, rgb(127 127 127 / 0.14));
+  }
+}
+@media (pointer: coarse) {
+  .play-log button {
+    min-height: 44px;
+  }
+}
+
+/* ---- Changing cards with the sideboard ---- */
+
+.play-swap {
+  position: absolute;
+  z-index: 6000;
+  inset: var(--bar) 0 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  box-shadow: var(--lifted);
+  animation: play-rise 0.16s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+/* The buttons are in the line of the names, each at the end of one side. */
+.play-swap header {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  right: 16px;
+}
+.play-swap .play-swap-back {
+  position: absolute;
+  right: var(--second, 0px);
+  white-space: nowrap;
+}
+.play-swap header .segmented {
+  display: none;
+}
+.play-swap header > button {
+  min-height: 44px;
+  padding-inline: 20px;
+}
+.play-swap-sides {
+  display: grid;
+  grid-template-columns: var(--sides, minmax(0, 1.7fr) minmax(0, 1fr));
+  min-height: 0;
+}
+.play-swap-side {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+.play-swap-side + .play-swap-side {
+  border-left: 1px solid var(--rule);
+}
+.play-swap h3 {
+  min-height: 54px;
+  padding: 17px 16px 0;
+  font-size: 17px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+.play-swap :is(h3, .segmented) b {
+  margin-left: 8px;
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.play-swap b.is-short,
+.play-steps b.is-full {
+  color: var(--danger);
+  font-weight: 800;
+}
+.play-swap .play-pick {
+  position: relative;
+}
+.play-swap .play-list {
+  grid-row: 2;
+  grid-template-columns: repeat(var(--across, 4), var(--tile, 120px));
+  place-content: start center;
+  padding-block: calc(12px + var(--top, 0px)) 14px;
+}
+.play-many {
+  position: absolute;
+  right: 5px;
+  bottom: 6px;
+  min-width: 28px;
+  padding: 2px 6px 0;
+  border-radius: 3px;
+  background: #14181a;
+  color: #f1efdc;
+  font-size: 15px;
+  text-align: center;
+}
+.play-many:empty {
+  display: none;
+}
+.play-crossing {
+  position: fixed;
+  z-index: 6100;
+  pointer-events: none;
+}
+/* One side at a time, behind its name. */
+@media (max-width: 699px) {
+  .play-swap {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .play-swap header {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 4px 12px 10px;
+  }
+  .play-swap .play-swap-back {
+    position: static;
+    white-space: normal;
+  }
+  .play-swap header .segmented {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 22px;
+  }
+  .play-swap header .segmented button {
+    min-height: 44px;
+  }
+  .play-swap-sides {
+    grid-template-columns: minmax(0, 1fr);
+    border-top: 1px solid var(--rule);
+  }
+  .play-swap h3,
+  .play-swap[data-shows="library"] [data-side="sideboard"],
+  .play-swap[data-shows="sideboard"] [data-side="library"] {
+    display: none;
+  }
+}
+
+/* ---- One card to be read, and what the person has to know ---- */
+
+.play-big {
+  position: absolute;
+  z-index: 9500;
+  top: 50%;
+  left: 4%;
+  pointer-events: none;
+  translate: 0 -50%;
+  animation: play-appear 0.12s ease-out;
+}
+.play-big.is-right {
+  right: 4%;
+  left: auto;
+}
+.play-big .play-menu-card {
+  width: min(400px, 40vw, (100dvh - 60px) / 1.397);
+  margin: 0;
+  box-shadow: var(--lifted);
+}
+@media (max-width: 999px), (max-height: 500px) {
+  .play-big {
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgb(6 20 25 / 0.7);
+    pointer-events: auto;
+    translate: none;
+  }
+  .play-big .play-menu-card {
+    width: min(88vw, 460px, (100dvh - 24px) / 1.397);
+  }
+}
+@keyframes play-appear {
+  from {
+    opacity: 0;
+  }
+}
+.play-note {
+  position: fixed;
+  inset: calc(var(--bar) + 10px) auto auto 50%;
+  margin: 0;
+  overflow: hidden;
+}
+.play-note:popover-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 24px));
+  padding: 4px 4px 4px 16px;
+  box-shadow: var(--lifted);
+  translate: -50% 0;
+  animation: play-appear 0.14s ease-out;
+}
+.play-note span {
+  padding: 6px 0;
+}
+.play-note button:not(.icon-button) {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play :is(.play-menu:popover-open, .play-panel, .play-swap, .play-big, .play-note),
+  .play-menu.play-menu:popover-open {
+    animation: play-appear 0.14s linear !important;
+  }
+}

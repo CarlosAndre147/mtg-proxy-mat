@@ -18,10 +18,15 @@ function strings() {
       "\nthis.STRINGS = STRINGS; this.UI_LANGS = UI_LANGS;",
     context,
   );
-  for (const file of scripts.filter((name) => /-i18n\.js$/.test(name)))
+  const tables = scripts.filter((name) => /-i18n\.js$/.test(name)),
+    // The words of the game, and of the ways to play it, come later than the page and join
+    // what is already there.
+    late = ["src/i18n/play-i18n.js", "src/i18n/modes-i18n.js"];
+  for (const file of tables.filter((name) => !late.includes(name)))
     vm.runInContext(read(file), context);
   for (const { file } of context.UI_LANGS)
     if (file) vm.runInContext(read(file), context);
+  for (const file of late) vm.runInContext(read(file), context);
   return {
     langs: context.UI_LANGS,
     tables: { ...context.STRINGS, ...context.LOCALES },

@@ -32,13 +32,9 @@ const measure = async (card) => {
 };
 
 for (const set of [...SUSPECT, ...GOOD]) {
-  const { data } = await api(
-    `cards/search?unique=prints&order=set&q=${encodeURIComponent(`e:${set} game:paper`)}`,
-  );
+  const { data } = await api(`cards/search?unique=prints&order=set&q=${encodeURIComponent(`e:${set} game:paper`)}`);
   let soft = 0;
-  for (let i = 0; i < SAMPLE; i++)
-    soft += (await measure(data[Math.floor((i * data.length) / SAMPLE)]))
-      .soft;
+  for (let i = 0; i < SAMPLE; i++) soft += (await measure(data[Math.floor((i * data.length) / SAMPLE)])).soft;
   console.log(set, `${soft}/${SAMPLE} soft`);
 }
 

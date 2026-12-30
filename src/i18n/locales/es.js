@@ -285,6 +285,8 @@
   "main.blocked.one": "Una carta no se cargó y está frenando el PDF.",
   "main.blocked.other": "{n} cartas no se cargaron y están frenando el PDF.",
   "main.addCard": "Añadir carta",
+  "main.play": "Jugar",
+  "main.playFailed": "No se pudo abrir la partida. Revisa la conexión.",
   "main.addKind": "Qué añadir",
   "main.kindCard": "Carta",
   "main.kindToken": "Ficha",

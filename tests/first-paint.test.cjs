@@ -17,7 +17,7 @@ try {
 }
 const options = { skip: !out && "build dependencies not installed" };
 const page = (name) => fs.readFileSync(path.join(out, `${name}.html`), "utf8");
-const PAGES = ["guide", "about", "privacy", "a4-or-a3", "custom-cards", "precons", "precons/theme/graveyard", "precons/heavenly-inferno", "precons/endless-punishment"];
+const PAGES = ["guide", "about", "privacy", "a4-or-a3", "custom-cards", "play/horde-mode", "play/solo-playtest", "precons", "precons/theme/graveyard", "precons/heavenly-inferno", "precons/endless-punishment"];
 const asset = (kind) => fs.readdirSync(out).find((f) => new RegExp(`^${kind}\\.[0-9a-f]{10}\\.css$`).test(f));
 
 test("every picture has its size, and the ones of cards their place", options, () => {

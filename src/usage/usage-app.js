@@ -259,6 +259,7 @@
     ["#changed-download", "changed_only"],
     ["#changed-ignore", "changed_ignored"],
     ["#print-panel:not(.is-open) #close-print-panel", "panel_closed"],
+    ["[data-play-open]", "play"],
     ["#test-sheet-link", "test_sheet"],
     ["#ready-again", "download_again"],
     ['[data-deck-view="sheets"]', "sheets"],

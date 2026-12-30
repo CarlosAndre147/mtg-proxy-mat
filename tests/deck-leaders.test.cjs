@@ -3,7 +3,7 @@ const test = require("node:test"),
   Core = require("../src/core/core.js"),
   DeckFace = require("../src/core/deck-face.js"),
   DeckLeaders = require("../src/core/deck-leaders.js"),
-  { detectImport } = require("../src/ui/import-ui.js");
+  { detectImport } = require("../src/core/import-detect.js");
 
 const RULES = {
   "Wyll, Blade of Frontiers": ["Legendary Creature — Human Warlock", "R", "Whenever you roll one or more dice, put a +1/+1 counter on Wyll.\nChoose a Background (You can have a Background as a second commander.)"],

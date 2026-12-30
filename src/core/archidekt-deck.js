@@ -11,7 +11,8 @@
   const PLACES = /^(commander|maybeboard|sideboard)$/i;
   const TWO_SIDED = /^(transform|modal_dfc|reversible_card|double_faced)/;
 
-  // [{ name, qty, section, print, id, type, cost, value, colors, back, tags }]
+  // [{ name, qty, section, print, id, type, cost, value, colors, back, tags, joins }], where
+  // the last one is only on the companion
   function read(data) {
     const categories = new Map((data.categories || []).map((c) => [c.name, c])),
       out = (name) => categories.get(name)?.includedInDeck === false;
@@ -43,6 +44,7 @@
         value: Number(oracle.cmc) || 0,
         colors: (front.colors?.length ? front.colors : oracle.colors || []).map((c) => COLORS[c] || "").join(""),
         back,
+        ...(item.companion && { joins: true }),
         // The categories its author made. Those that only say where a card is are not among them.
         tags: (item.categories || []).filter((name) => name && !categories.get(name)?.isPremier && !PLACES.test(name)),
       });

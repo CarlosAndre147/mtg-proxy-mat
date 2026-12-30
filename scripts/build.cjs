@@ -109,6 +109,14 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       return `<script>${inline[path.basename(src, ".js")]}</script>`;
     });
 
+  // What is only loaded when somebody opens it: each template marked so is one more
+  // set of files, and the page keeps the tags that ask for them.
+  const later = [];
+  html = html.replace(/(<template data-later="([\w-]+)">)([\s\S]*?)(<\/template>)/g, (_, open, name, inner, close) => {
+    later.push({ name, open, inner, close });
+    return `<!--later:${name}-->`;
+  });
+
   // Libraries come minified. The hashed name serves both the script tag and the
   // later loadScriptOnce("vendor/…") calls.
   const vendor = new Map();
@@ -228,6 +236,22 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     return ++seen === scripts.length ? tags.join("") : "";
   });
 
+  for (const { name, open, inner, close } of later) {
+    const files = (tag) => [...inner.matchAll(tag)].map(([, file]) => ({ name: file, code: read(file).toString("utf8") }));
+    const css = files(STYLE),
+      js = files(SCRIPT);
+    checkTypeof(js);
+    const style = esbuild.transformSync(css.map(({ code }) => code).join("\n"), { loader: "css", minifyWhitespace: true, minifySyntax: true, charset: "utf8" }).code,
+      script = esbuild.transformSync(js.map(({ code }) => code).join("\n;\n"), { loader: "js", minifyWhitespace: true, minifySyntax: true, charset: "utf8" }).code,
+      tags = [
+        `      <link rel="stylesheet" href="${hashed(`${name}.css`, withAssets(style))}">\n`,
+        `      <script defer src="${hashed(`${name}.js`, withVendor(script))}"></script>\n`,
+      ];
+    const once = (tag) => () => tag.splice(0).join("");
+    const body = inner.replace(STYLE, once([tags[0]])).replace(SCRIPT, once([tags[1]])).replace(/\n\s+/g, "\n");
+    html = html.replace(`<!--later:${name}-->`, () => open + body + close);
+  }
+
   for (const [name, result] of cited)
     html = html.replaceAll(`"/${name}"`, `"/${result}"`);
 
@@ -245,7 +269,10 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     for (const file of fs.readdirSync(path.join(root, "img/molds")))
       emit(`img/molds/${file}`, read(`img/molds/${file}`));
 
-  for (const file of ["precons-index.json", "precons-signatures.json"])
+  // The cards of the horde go with the page that can bring it to the table.
+  const lists = ["precons-index.json", "precons-signatures.json"];
+  if (later.some(({ name }) => name === "play-horde")) lists.push("horde-zombies.json");
+  for (const file of lists)
     emit(`data/${file}`, read(`data/${file}`));
   // The site writes these with what the page of each deck says (site/generate.cjs).
   const hasPages = fs.existsSync(path.join(root, "site", "generate.cjs"));
@@ -303,6 +330,10 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
             "site/decks.js",
           ]),
         ),
+      },
+      play: {
+        css: hashed("start-play.css", small("css", ["site/play.css"])),
+        js: hashed("start-play.js", small("js", ["src/core/core.js", "src/core/import-detect.js", "site/play.js"])),
       },
       stats: {
         css: hashed("stats.css", small("css", ["site/stats.css"])),

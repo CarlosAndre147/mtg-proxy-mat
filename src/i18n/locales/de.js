@@ -285,6 +285,8 @@
   "main.blocked.one": "Eine Karte wurde nicht geladen und hält das PDF auf.",
   "main.blocked.other": "{n} Karten wurden nicht geladen und halten das PDF auf.",
   "main.addCard": "Karte hinzufügen",
+  "main.play": "Spielen",
+  "main.playFailed": "Die Partie konnte nicht geöffnet werden. Prüfe deine Verbindung.",
   "main.addKind": "Was hinzufügen",
   "main.kindCard": "Karte",
   "main.kindToken": "Spielstein",

@@ -25,6 +25,7 @@ function site(version) {
     style = put("style.css", "same in both"),
     font = put("fonts/letters.woff2", "same font"),
     app = put("app1.js", `version ${version}`),
+    played = put("play-horde.js", `rules ${version}`),
     words = put("locales/pt.js", `texts ${version}`),
     page = (text) => `<html><link href="/${style}"><script src="/${app}"></script>${text} ${version}</html>\n`;
   files["/icon.svg"] = `icon ${version}`;
@@ -37,12 +38,13 @@ function site(version) {
     app: `/${app}`,
     style: `/${style}`,
     font: `/${font}`,
+    played: `/${played}`,
     build: {
       id: `v${version}`,
       files: [style, app],
       plain: ["icon.svg"],
-      used: [font],
-      tools: { id: `t${version}`, files: ["img/molds/m15.png"] },
+      used: [font, played],
+      tools: { id: `t${version}`, letters: [font], files: ["img/molds/m15.png"] },
       moved: { "old-deck": "deck-1#collector" },
       langs: {
         en: { pages: ["/", "/guide", "/offline"], files: [] },
@@ -147,7 +149,7 @@ function browser() {
     return {
       fire,
       install: () => fire("install"),
-      settle: () => fire("message", { data: { type: "settle" } }),
+      settle: (used) => fire("message", { data: { type: "settle", used } }),
       tools: (symbols = []) => fire("message", { data: { type: "tools", symbols } }),
       // Null when the request goes on as if there was no worker.
       async open(address, { mode = "navigate", method = "GET", cache = "default" } = {}) {
@@ -313,6 +315,7 @@ test("what draws a changed card is kept once, and again when it changes", async 
   await it.tools([symbol]);
   assert.equal(frame(), 1);
   assert.ok(!world.asked.includes("https://elsewhere.example/x.svg"));
+  assert.ok(!world.asked.includes(world.site.played), "a way of playing waits until somebody plays it");
   world.net = false;
   for (const [address, text] of [
     ["/img/molds/m15.png", "frame 1"],
@@ -327,6 +330,32 @@ test("what draws a changed card is kept once, and again when it changes", async 
   await next.tools([symbol]);
   world.net = false;
   assert.equal((await next.open("/img/molds/m15.png", { mode: "cors" })).text, "frame 2");
+});
+
+test("a way of playing goes on opening after a new version, for who has played it", async () => {
+  for (const isPlayed of [true, false]) {
+    const { world, worker } = browser(),
+      open = (it) => it.open(world.site.played, { mode: "no-cors" });
+    const it = worker();
+    await it.install();
+    if (isPlayed) await open(it);
+    world.site = site(2);
+    const next = worker();
+    await next.install();
+    world.net = false;
+    if (isPlayed) assert.equal((await open(next)).text, "rules 2");
+    else await assert.rejects(open(next));
+  }
+});
+
+test("what was used before the worker was here is kept as soon as it is", async () => {
+  const { world, worker, stores } = browser(),
+    it = worker();
+  await it.install();
+  await it.settle([world.site.played, "/precons-list.json", "/api/account", world.site.app]);
+  world.net = false;
+  assert.equal((await it.open(world.site.played, { mode: "no-cors" })).text, "rules 1");
+  assert.ok(![...stores.get("proxy-mat-offline-files").keys()].some((url) => /list|api/.test(url)));
 });
 
 test("a scan does not wait for a network that does not answer, when a larger one is kept", async () => {
@@ -503,7 +532,7 @@ const fileOf = (address) => (address === "/" ? "index.html" : `${address.slice(1
 test("the published worker names every file its pages need", () => {
   const out = builtSite(),
     build = buildOf(out),
-    whenUsed = /^(?:covers|data|img\/(?:molds|custom-cards|rule-30cm))\b/;
+    whenUsed = /^(?:covers|data|img\/(?:molds|custom-cards|play|rule-30cm))\b/;
   assert.equal(Object.keys(build.langs).length, 8);
   const sitemap = fs.readFileSync(path.join(out, "sitemap.xml"), "utf8");
   assert.doesNotMatch(sitemap, /\/offline</);
@@ -520,6 +549,13 @@ test("the published worker names every file its pages need", () => {
         if (!/\.md$/.test(name)) assert.ok(known.has(name) || whenUsed.test(name), `${lang} ${address}: ${name}`);
     }
   }
+  // A way of playing is kept once somebody has played it, with its pictures, and not before.
+  const ofModes = (name) => /^(?:play-\w+\.|img\/modes\/)/.test(name);
+  assert.ok(!build.files.some(ofModes) && !build.tools.letters.some(ofModes));
+  for (const [, name] of fs
+    .readFileSync(path.join(out, build.used.find((name) => /^play-horde\..*css$/.test(name))), "utf8")
+    .matchAll(/url\(\/(img\/modes\/[^)]+)\)/g))
+    assert.ok(build.used.includes(name), name);
   // What the scripts load later on.
   for (const part of ["vendor/jspdf", "load-worker."])
     assert.ok(build.files.some((name) => name.startsWith(part)), part);

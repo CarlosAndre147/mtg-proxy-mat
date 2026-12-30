@@ -213,6 +213,7 @@ function slimDeck(data) {
     name: clean(data.name, 200),
     ...authorOf(data.owner),
     format: formatName.get(data.deckFormat) || "",
+    deckFormat: whole(data.deckFormat), // for the game (src/play/formats.js)
     bracket: data.edhBracket >= 1 && data.edhBracket <= 5 ? whole(data.edhBracket) : 0,
     art: artOf(data),
     views: whole(data.viewCount),
@@ -231,6 +232,7 @@ function slimDeck(data) {
       return {
         quantity: Math.min(10000, whole(item.quantity)) || 1,
         categories: (Array.isArray(item.categories) ? item.categories : []).slice(0, 20).map((c) => clean(c, 100)),
+        ...(item.companion && { companion: true }),
         card: {
           uid: UUID.exec(card.uid || "")?.[0].toLowerCase() || "",
           collectorNumber: clean(card.collectorNumber, 20),

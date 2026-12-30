@@ -4,7 +4,7 @@ const {
   detectImport,
   asCardLines,
   withoutLine,
-} = require("../src/ui/import-ui.js");
+} = require("../src/core/import-detect.js");
 
 test("one or several deck links, with or without the scheme", () => {
   const one = detectImport("archidekt.com/decks/123/name");

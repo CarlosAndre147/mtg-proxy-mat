@@ -1,0 +1,628 @@
+/* The game with no page: what is where, and what each action does to it.
+ *
+ * A game is one plain object that can be saved as it is. An action is a record such as
+ * { type: "draw", n: 2 }, and `apply` returns a new game without touching the old one, so
+ * undoing is only going back to it (record.js). There is no referee: any card can go
+ * anywhere. What an action follows from the rules is only what nobody wants to do by hand.
+ *
+ * Every seat has its zones. In the library the first card is the top one; in the others
+ * the last one is the newest. */
+(function (root, factory) {
+  const node = typeof module === "object" && module.exports;
+  const api = factory(
+    node ? require("./random.js") : root.PlayRandom,
+    node ? require("./cards.js") : root.PlayCards,
+    node ? require("./formats.js") : root.PlayFormats,
+  );
+  if (node) module.exports = api;
+  else root.PlayGame = api;
+})(globalThis, function (Random, Cards, Formats) {
+  "use strict";
+  const ZONES = ["library", "hand", "battlefield", "graveyard", "exile", "command", "stack", "sideboard"],
+    PHASES = ["upkeep", "draw", "main", "combat", "second", "end"],
+    COLORS = ["W", "U", "B", "R", "G", "C"],
+    MOST = 10000;
+
+  const OPTIONS = {
+    format: "constructed", // formats.js says what each one changes
+    life: 20,
+    hand: 7,
+    freeMulligan: false, // the first one costs no card
+    firstDraw: false, // whether turn one draws
+    limit: 0, // damage of one commander that is the end
+    untap: true, // what the next turn does by itself
+    draw: true,
+    free: false, // cards stay where they were dropped, out of the rows
+  };
+  const optionsFor = (deck) => ({ ...OPTIONS, ...Formats.optionsOf(deck.format || Formats.guess(deck)) });
+
+  const blank = (id, def, seat) => ({
+    id,
+    def,
+    seat, // whose card it is
+    side: 0,
+    down: false,
+    tapped: false,
+    turned: false, // upside down
+    stay: false, // does not untap
+    out: false, // phased out
+    counters: {},
+    pt: null, // written by hand
+    until: null, // until the end of the turn
+    note: "",
+    on: null, // what it is attached to
+    row: null,
+    at: null, // where it was dropped, in parts of the battlefield
+    copy: null,
+  });
+  // What stays with a card when it leaves the battlefield.
+  const KEPT = ["id", "def", "seat", "token", "commander", "companion"];
+
+  /* ---- The next game, written over the old one ---- */
+
+  function draft(game) {
+    const own = new Set(),
+      next = {
+        ...game,
+        cards: { ...game.cards },
+        seats: game.seats.map((seat) => ({ ...seat, zones: { ...seat.zones } })),
+      },
+      told = [];
+    const it = {
+      next,
+      told,
+      say: (what, about = {}) => told.push({ what, ...about }),
+      card(id) {
+        if (!own.has(id)) {
+          own.add(id);
+          next.cards[id] = { ...next.cards[id] };
+        }
+        return next.cards[id];
+      },
+      seatOf: (n = next.active) => next.seats[n],
+      shuffled(list) {
+        const [mixed, state] = Random.shuffle(list, next.luck);
+        next.luck = state;
+        return mixed;
+      },
+      below(limit) {
+        const [n, state] = Random.below(limit, next.luck);
+        next.luck = state;
+        return n;
+      },
+    };
+    return it;
+  }
+
+  /* ---- Reading a game ---- */
+
+  function whereIs(game, id) {
+    for (const [seat, { zones }] of game.seats.entries())
+      for (const zone of ZONES) if (zones[zone].includes(id)) return { seat, zone };
+    return null;
+  }
+  const defOf = (game, card) => game.defs[card.copy || card.def];
+  const faceOf = (game, card) => Cards.faceOf(defOf(game, card), card.side);
+  const attachedTo = (game, id) => Object.values(game.cards).filter((card) => card.on === id);
+  // The power and toughness to show, counting what is on the card. A star stays a star.
+  // What counters and what lasts for the turn give to its power (0) or its toughness (1).
+  const given = (card, i) => (card.counters["+1/+1"] || 0) - (card.counters["-1/-1"] || 0) + (card.until?.[i] || 0);
+  function strengthOf(game, card) {
+    const face = faceOf(game, card),
+      [p, t] = card.pt || (card.down ? ["2", "2"] : [face.power, face.toughness]);
+    if (p == null || t == null) return null;
+    const sum = (base, i) => {
+      const plus = given(card, i);
+      // Half a point stays half a point.
+      const [, whole, half] = /^(-?\d*)(½?)$/.exec(base) || [];
+      if (whole || half) return plus && !whole ? plus + half : String(Number(whole) + plus || (half ? "" : 0)) + half;
+      return plus ? `${base}${plus > 0 ? "+" : ""}${plus}` : base;
+    };
+    return [sum(p, 0), sum(t, 1)];
+  }
+  const owedOf = (seat, options) =>
+    Math.min(seat.zones.hand.length, Math.max(0, seat.mulligans - (options.freeMulligan ? 1 : 0)));
+  // The cards from the top until one that fits, which comes last. All of them if none does.
+  function untilFound(game, seat, fits) {
+    const { library } = game.seats[seat].zones,
+      at = library.findIndex((id) => fits(game.defs[game.cards[id].def]));
+    return { ids: library.slice(0, at < 0 ? library.length : at + 1), found: at >= 0 };
+  }
+
+  /* ---- Moving ---- */
+
+  function take(it, id) {
+    const from = whereIs(it.next, id);
+    if (!from) return null;
+    const { zones } = it.next.seats[from.seat];
+    zones[from.zone] = zones[from.zone].filter((other) => other !== id);
+    return from;
+  }
+  function insert(list, id, place) {
+    const at = place === "top" ? 0 : place === "bottom" || place == null ? list.length : place;
+    return [...list.slice(0, at), id, ...list.slice(at)];
+  }
+  // `place` in the library is "top", "bottom" or how many cards stay over it; elsewhere it
+  // is the position in the zone.
+  function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null }) {
+    const from = take(it, id);
+    if (!from) return null;
+    const card = it.card(id),
+      left = from.zone === "battlefield" && zone !== "battlefield";
+    if (left) for (const other of attachedTo(it.next, id)) it.card(other.id).on = null;
+    // A token out of the battlefield is no longer anywhere.
+    if (left && card.token) {
+      delete it.next.cards[id];
+      it.say("gone", { id, zone, seat: from.seat });
+      return from;
+    }
+    const to = seat ?? (zone === "battlefield" || zone === "stack" ? it.next.active : card.seat),
+      { zones } = it.next.seats[to];
+    // On its way in, a card keeps the face it was turned to.
+    if (from.zone !== zone && zone !== "stack" && zone !== "battlefield") {
+      const fresh = blank(id, card.def, card.seat);
+      for (const key of Object.keys(card)) if (!KEPT.includes(key)) card[key] = fresh[key];
+    }
+    if (zone === "battlefield") {
+      if (from.zone !== "battlefield") {
+        Object.assign(card, { down, tapped });
+        if (!down) card.counters = { ...Cards.startsWith(faceOf(it.next, card)) };
+        if (!down && Cards.has(faceOf(it.next, card).type, "Land")) it.next.lands++;
+      }
+      Object.assign(card, { row: row ?? card.row, at: at ?? card.at, on });
+    } else if (zone === "exile" || zone === "stack") card.down = down;
+    if (from.zone === "command" && (zone === "battlefield" || zone === "stack") && card.commander) {
+      const own = it.next.seats[card.seat];
+      own.tax = { ...own.tax, [id]: (own.tax[id] || 0) + 1 };
+    }
+    if (zone === "stack" || (zone === "battlefield" && from.zone !== "battlefield" && from.zone !== "stack"))
+      if (!Cards.has(faceOf(it.next, card).type, "Land")) it.next.spells++;
+    zones[zone] = insert(zones[zone], id, place ?? (zone === "library" ? "top" : null));
+    return from;
+  }
+  function draw(it, n, seat, from = "top") {
+    const { zones } = it.seatOf(seat),
+      many = Math.min(n, zones.library.length),
+      ids = from === "bottom" ? zones.library.slice(-many || Infinity).reverse() : zones.library.slice(0, many);
+    zones.library = zones.library.filter((id) => !ids.includes(id));
+    zones.hand = [...zones.hand, ...ids];
+    if (many) it.say("draw", { ids, n: many });
+    if (many < n) it.say("empty", {});
+    return ids;
+  }
+  function untap(it, seat, { all = false } = {}) {
+    const ids = [];
+    for (const id of it.seatOf(seat).zones.battlefield) {
+      const now = it.next.cards[id];
+      if (now.out && !all) {
+        it.card(id).out = false;
+        continue;
+      }
+      if (!now.tapped || (now.stay && !all)) continue;
+      const card = it.card(id);
+      // A stun counter goes instead.
+      if (card.counters.stun && !all) count(it, id, "stun", -1);
+      else {
+        card.tapped = false;
+        ids.push(id);
+      }
+    }
+    return ids;
+  }
+  function count(it, id, kind, by, to = null) {
+    const card = it.card(id),
+      n = Math.max(0, Math.min(MOST, to ?? (card.counters[kind] || 0) + by)),
+      { [kind]: _, ...rest } = card.counters;
+    card.counters = n ? { ...card.counters, [kind]: n } : rest;
+  }
+
+  // The number that ends a game was just reached. It is only said: the game goes on.
+  function reach(it, kind, old = 0, now, limit, about = {}) {
+    if (limit && old < limit && now >= limit) it.say("limit", { kind, n: limit, ...about });
+  }
+
+  /* ---- The actions ---- */
+
+  // The lines of a deck after some copies changed places with the sideboard. `swaps` has, for
+  // each kind of card, how many came into the deck; less than zero, how many left it.
+  function swapped(list, swaps = {}) {
+    const next = list.map((line) => ({ ...line }));
+    for (const [def, by] of Object.entries(swaps)) {
+      const [from, to] = by > 0 ? ["sideboard", "library"] : ["library", "sideboard"];
+      let left = Math.abs(by);
+      for (const line of next.filter((each) => each.def === def && each.zone === from && !each.companion)) {
+        const n = Math.min(line.n, left);
+        line.n -= n;
+        left -= n;
+        if (n) next.push({ def, n, zone: to });
+      }
+    }
+    return next.filter((line) => line.n);
+  }
+  // The cards of a deck, each in its place, for whoever sits at `n`.
+  function seatWith(it, deck, options, n) {
+    const { next } = it,
+      zones = Object.fromEntries(ZONES.map((zone) => [zone, []]));
+    next.defs = { ...next.defs, ...deck.defs };
+    for (const line of deck.list)
+      for (let i = 0; i < line.n; i++) {
+        const id = "c" + ++next.last,
+          card = (next.cards[id] = blank(id, line.def, n));
+        if (line.zone === "command") card.commander = true;
+        if (line.companion) card.companion = true;
+        zones[line.zone].push(id);
+      }
+    zones.library = it.shuffled(zones.library);
+    return { life: options.life, counters: {}, damage: {}, tax: {}, mulligans: 0, topOpen: false, zones };
+  }
+  // A new game from the lines of a deck, up to the first seven cards. `others` are more
+  // seats, each one { deck, options }; the first is always the person's.
+  function deal(it, deck, options, others = []) {
+    const { next } = it;
+    Object.assign(next, { cards: {}, tokens: deck.tokens || [] });
+    Object.assign(next, { options, step: "opening", turn: 0, phase: "main", active: 0, last: 0, lands: 0, spells: 0 });
+    next.mana = {};
+    next.seats = [
+      seatWith(it, { ...deck, list: swapped(deck.list, next.swaps) }, options, 0),
+      ...others.map((other, i) => seatWith(it, other.deck, { ...options, ...other.options }, i + 1)),
+    ];
+    next.seats.forEach((_, n) => draw(it, others[n - 1]?.options?.hand ?? options.hand, n));
+    it.told.length = 0;
+    it.say("deal", { n: next.seats[0].zones.hand.length });
+  }
+  function battle(it, ids) {
+    return ids.filter((id) => whereIs(it.next, id)?.zone === "battlefield");
+  }
+
+  const ACTIONS = {
+    restart(it, { deck, options, others }) {
+      const now = deck || { defs: {}, list: it.next.list, tokens: it.next.tokens };
+      it.next.list = now.list;
+      deal(it, now, { ...(deck ? optionsFor(deck) : it.next.options), ...options }, others);
+    },
+    // Another game with some cards changed for others of the sideboard. The list of the
+    // deck stays as it was.
+    swap(it, { swaps }) {
+      it.next.swaps = Object.fromEntries(Object.entries(swaps).filter(([, n]) => n));
+      deal(it, { defs: {}, list: it.next.list, tokens: it.next.tokens }, it.next.options);
+    },
+    options(it, { set }) {
+      const old = it.next.options;
+      it.next.options = { ...old, ...set };
+      const seat = it.next.seats[0];
+      if (it.next.step === "opening") {
+        // The hand on the table follows the size that was chosen.
+        if (set.life != null) seat.life = set.life;
+        if (set.hand != null && set.hand !== old.hand) {
+          seat.zones.library = [...seat.zones.hand, ...seat.zones.library];
+          seat.zones.hand = [];
+          draw(it, set.hand, 0);
+          it.told.length = 0;
+        }
+      }
+    },
+    mulligan(it) {
+      const seat = it.next.seats[it.next.active];
+      seat.zones.library = it.shuffled([...seat.zones.hand, ...seat.zones.library]);
+      seat.zones.hand = [];
+      seat.mulligans++;
+      draw(it, it.next.options.hand, it.next.active);
+      it.told.length = 0;
+      it.say("mulligan", { n: seat.mulligans });
+    },
+    keep(it, { bottom = [] }) {
+      const seat = it.next.seats[it.next.active],
+        chosen = bottom.filter((id) => seat.zones.hand.includes(id));
+      seat.zones.hand = seat.zones.hand.filter((id) => !chosen.includes(id));
+      seat.zones.library = [...seat.zones.library, ...chosen];
+      Object.assign(it.next, { step: "play", turn: 1, phase: "main" });
+      it.say("keep", { n: seat.zones.hand.length });
+      if (it.next.options.firstDraw) draw(it, 1, it.next.active);
+    },
+    // The next seat plays; the turns are counted by the first one.
+    turn(it) {
+      const { next } = it,
+        active = (next.active + 1) % next.seats.length;
+      Object.assign(next, { active, turn: next.turn + (active ? 0 : 1) });
+      Object.assign(next, { phase: "main", lands: 0, spells: 0, mana: {} });
+      for (const card of Object.values(next.cards)) if (card.until) it.card(card.id).until = null;
+      it.say("turn", { n: next.turn });
+      if (next.options.untap) untap(it, next.active);
+      if (next.options.draw) draw(it, 1, next.active);
+    },
+    phase(it, { to }) {
+      if (!PHASES.includes(to)) return;
+      it.next.phase = to;
+      it.next.mana = {};
+    },
+
+    draw: (it, { n = 1, seat, from }) => void draw(it, n, seat, from),
+    shuffle(it, { seat }) {
+      const { zones } = it.seatOf(seat);
+      zones.library = it.shuffled(zones.library);
+      it.say("shuffle");
+    },
+    // To any zone. `tuck` shuffles the library afterwards.
+    move(it, { ids, zone, seat, place, tuck, ...how }) {
+      const moved = [];
+      // On top of the library, the first of the list ends on top.
+      const order = zone === "library" && (place ?? "top") !== "bottom" ? [...ids].reverse() : ids;
+      let at = place;
+      for (const id of order) {
+        const from = put(it, id, { zone, seat, place: at, ...how });
+        if (from) moved.push({ id, from: from.zone });
+        if (typeof at === "number" && zone !== "library") at++;
+      }
+      if (tuck) {
+        const { zones } = it.seatOf(seat);
+        zones.library = it.shuffled(zones.library);
+      }
+      if (moved.length)
+        it.say("move", { ids: moved.map(({ id }) => id), from: moved[0].from, zone, place, tuck, ...how });
+    },
+    // From the top of the library to another zone.
+    mill(it, { n = 1, zone = "graveyard", seat, down }) {
+      const ids = it.seatOf(seat).zones.library.slice(0, n);
+      for (const id of ids) put(it, id, { zone, down });
+      if (ids.length) it.say("mill", { ids, n: ids.length, zone });
+    },
+    // The cards that were looked at, each to where it was sent. What is not named stays.
+    arrange(it, { top = [], bottom = [], mixed = false, seat, ...others }) {
+      const { zones } = it.seatOf(seat),
+        there = (list) => list.filter((id) => zones.library.includes(id)),
+        under = mixed ? it.shuffled(there(bottom)) : there(bottom),
+        over = there(top);
+      zones.library = [...over, ...zones.library.filter((id) => !over.includes(id) && !under.includes(id)), ...under];
+      for (const zone of ZONES) for (const id of (zone !== "library" && others[zone]) || []) put(it, id, { zone });
+      it.say("arrange", { top: over.length, bottom: under.length, graveyard: others.graveyard?.length || 0 });
+    },
+    // The order of a zone, as the person left it.
+    order(it, { zone, ids, seat }) {
+      const { zones } = it.seatOf(seat);
+      if (ids.length === zones[zone].length && ids.every((id) => zones[zone].includes(id))) zones[zone] = [...ids];
+    },
+    topOpen(it, { on, seat }) {
+      it.seatOf(seat).topOpen = !!on;
+    },
+
+    tap(it, { ids, on }) {
+      const here = battle(it, ids),
+        to = on ?? here.some((id) => !it.next.cards[id].tapped);
+      for (const id of here) it.card(id).tapped = to;
+      if (here.length) it.say(to ? "tap" : "untap", { ids: here });
+    },
+    untap(it, { seat }) {
+      const ids = untap(it, seat, { all: true });
+      if (ids.length) it.say("untapAll", { n: ids.length });
+    },
+    flip(it, { ids }) {
+      for (const id of ids) {
+        const { faces } = defOf(it.next, it.next.cards[id]),
+          card = it.card(id);
+        if (card.down) card.down = false;
+        else if (faces.length > 1) {
+          card.side = (card.side + 1) % faces.length;
+          // A card that turns into a planeswalker comes with its loyalty.
+          if (whereIs(it.next, id)?.zone === "battlefield")
+            card.counters = { ...Cards.startsWith(faceOf(it.next, card)), ...card.counters };
+        }
+      }
+      it.say("flip", { ids });
+    },
+    down(it, { ids, on }) {
+      const to = on ?? ids.some((id) => !it.next.cards[id].down);
+      for (const id of ids) it.card(id).down = to;
+      it.say(to ? "down" : "up", { ids });
+    },
+    set(it, { ids, turned, stay, out, note, row }) {
+      for (const id of ids)
+        for (const [key, value] of Object.entries({ turned, stay, out, note, row }))
+          if (value !== undefined) it.card(id)[key] = value;
+    },
+    // Where it was dropped, in parts of the battlefield, and over which others.
+    place(it, { ids, at, row, before }) {
+      const { zones } = it.seatOf();
+      const here = battle(it, ids);
+      for (const id of here) {
+        const card = it.card(id);
+        if (at) card.at = at[id] || null;
+        if (row !== undefined) card.row = row;
+        card.on = null;
+      }
+      const rest = zones.battlefield.filter((id) => !here.includes(id)),
+        to = before && rest.includes(before) ? rest.indexOf(before) : rest.length;
+      zones.battlefield = [...rest.slice(0, to), ...here, ...rest.slice(to)];
+    },
+    attach(it, { ids, to }) {
+      // Not to itself, nor to something that hangs from it.
+      const hangs = (id, from) => id === from || (it.next.cards[id]?.on ? hangs(it.next.cards[id].on, from) : false);
+      const host = to && whereIs(it.next, to)?.zone === "battlefield" ? to : null;
+      const here = battle(it, ids).filter((id) => !host || !hangs(host, id));
+      for (const id of here) it.card(id).on = host;
+      if (here.length) it.say(host ? "attach" : "detach", { ids: here, to: host });
+    },
+    count(it, { ids, kind, by = 1, to = null }) {
+      for (const id of ids) if (it.next.cards[id]) count(it, id, kind, by, to);
+      it.say("count", { ids, kind, by, to });
+    },
+    // One more of each kind that is already there, on cards and on the player.
+    proliferate(it, { ids = [], player = false }) {
+      for (const id of battle(it, ids))
+        for (const kind of Object.keys(it.next.cards[id].counters)) count(it, id, kind, 1);
+      const seat = it.seatOf();
+      if (player) {
+        const { poison } = seat.counters;
+        if (poison) reach(it, "poison", poison, poison + 1, Formats.POISON);
+        seat.counters = Object.fromEntries(Object.entries(seat.counters).map(([kind, n]) => [kind, n && n + 1]));
+      }
+      it.say("proliferate", { ids });
+    },
+    double(it, { ids, kind }) {
+      for (const id of battle(it, ids))
+        for (const [each, n] of Object.entries(it.next.cards[id].counters))
+          if (!kind || kind === each) count(it, id, each, n);
+      it.say("double", { ids });
+    },
+    // `pt` is what it would have printed, and `size` what is to be seen on the table.
+    strength(it, { ids, pt, size, until }) {
+      for (const id of ids) {
+        const card = it.card(id);
+        if (size) card.pt = size.map((n, i) => String(n - given(card, i)));
+        if (pt !== undefined) card.pt = pt && pt.map(String);
+        if (until !== undefined)
+          card.until = until && [(card.until?.[0] || 0) + until[0], (card.until?.[1] || 0) + until[1]];
+      }
+      it.say("strength", { ids });
+    },
+    copy(it, { ids, of }) {
+      const from = of && it.next.cards[of];
+      for (const id of ids)
+        Object.assign(it.card(id), { copy: from ? from.copy || from.def : null, side: from?.side || 0 });
+      it.say("copy", { ids, of });
+    },
+    // Tokens, and copies of what is on the table. `def` comes along when the deck has none.
+    // `of` is one card, or a list of them.
+    create(it, { def, key = def?.key, of, n = 1, zone = "battlefield", tapped = false, row = null }) {
+      if (def) it.next.defs = { ...it.next.defs, [def.key]: def };
+      const { zones } = it.seatOf(),
+        each = of ? [of].flat().map((id) => it.next.cards[id]) : [null],
+        ids = [];
+      for (let i = 0; i < Math.min(n * each.length, 500); i++) {
+        const from = each[i % each.length],
+          kind = from ? from.copy || from.def : key;
+        if (!it.next.defs[kind]) continue;
+        const id = "t" + ++it.next.last,
+          card = Object.assign(blank(id, kind, it.next.active), { token: true, tapped, row });
+        if (from) card.side = from.side;
+        it.next.cards[id] = card;
+        card.counters = { ...Cards.startsWith(faceOf(it.next, card)) };
+        ids.push(id);
+      }
+      if (!ids.length) return;
+      zones[zone] = [...zones[zone], ...ids];
+      it.say("create", { ids, n: ids.length, of });
+    },
+
+    life(it, { by = 0, to = null, seat }) {
+      const own = it.seatOf(seat),
+        old = own.life;
+      own.life = Math.max(-MOST, Math.min(MOST, to ?? old + by));
+      if (own.life !== old) it.say("life", { from: old, to: own.life });
+    },
+    player(it, { kind, by = 0, to = null, seat }) {
+      const own = it.seatOf(seat),
+        n = Math.max(0, Math.min(MOST, to ?? (own.counters[kind] || 0) + by));
+      if (kind === "poison") reach(it, "poison", own.counters.poison, n, Formats.POISON);
+      own.counters = { ...own.counters, [kind]: n };
+      it.say("player", { kind, to: n });
+    },
+    damage(it, { from, by = 1, seat }) {
+      const own = it.seatOf(seat),
+        old = own.damage[from] || 0,
+        n = Math.max(0, Math.min(MOST, old + by));
+      own.damage = { ...own.damage, [from]: n };
+      own.life -= n - old;
+      it.say("damage", { from, by: n - old });
+      reach(it, "damage", old, n, it.next.options.limit, { from });
+    },
+    tax(it, { id, by }) {
+      const own = it.seatOf();
+      own.tax = { ...own.tax, [id]: Math.max(0, (own.tax[id] || 0) + by) };
+    },
+    mana(it, { color, by = 1 }) {
+      if (COLORS.includes(color))
+        it.next.mana = { ...it.next.mana, [color]: Math.max(0, (it.next.mana[color] || 0) + by) };
+    },
+    roll(it, { sides = 20, n = 1 }) {
+      const results = Array.from({ length: n }, () => 1 + it.below(Math.max(2, sides)));
+      it.next.rolled = { sides, results };
+      it.say("roll", { sides, results });
+    },
+    pick(it, { seat }) {
+      const { hand } = it.seatOf(seat).zones;
+      if (hand.length) it.say("pick", { ids: [hand[it.below(hand.length)]] });
+    },
+  };
+
+  // What other files add to the game: actions of their own and what they do after any action,
+  // each one from a game to the next. It all goes into the same step to undo.
+  const modes = [];
+  const extend = (mode) => void modes.push(mode);
+  function apply(game, record) {
+    const own = modes.find((mode) => mode.actions[record.type])?.actions[record.type];
+    return modes.reduce((step, mode) => mode.after(step, record, game), (own || act)(game, record));
+  }
+  function act(game, record) {
+    const run = ACTIONS[record.type];
+    if (!run) throw Error("Unknown action: " + record.type);
+    const it = draft(game);
+    run(it, record);
+    return { game: it.next, told: it.told };
+  }
+  // The first game of a deck. The same seed deals the same cards.
+  function start(deck, { seed = Random.seed(), options } = {}) {
+    const empty = { cards: {}, seats: [], defs: {}, tokens: [], list: deck.list, luck: seed >>> 0, options: {} };
+    return apply(empty, { type: "restart", deck, options }).game;
+  }
+
+  // The same game with a sideboard that was not there when it was dealt. Its cards have
+  // numbers of their own, so whatever was done before is still the same.
+  function withSide(game, { defs, list }) {
+    const cards = { ...game.cards },
+      ids = [];
+    for (const { def, n, companion } of list)
+      for (let i = 0; i < n; i++) {
+        const id = "s" + (ids.length + 1);
+        cards[id] = Object.assign(blank(id, def, 0), companion && { companion });
+        ids.push(id);
+      }
+    const [seat, ...others] = game.seats;
+    return {
+      ...game,
+      cards,
+      defs: { ...game.defs, ...defs },
+      list: [...game.list, ...list],
+      seats: [{ ...seat, zones: { ...seat.zones, sideboard: [...seat.zones.sideboard, ...ids] } }, ...others],
+    };
+  }
+
+  // What must hold whatever is done; used by the tests.
+  function problems(game) {
+    const wrong = [],
+      seen = new Map();
+    for (const seat of game.seats)
+      for (const zone of ZONES)
+        for (const id of seat.zones[zone]) {
+          if (seen.has(id)) wrong.push(`${id} is in two places`);
+          seen.set(id, zone);
+          const card = game.cards[id];
+          if (!card) wrong.push(`${id} is in ${zone} and not among the cards`);
+          else if (card.token && zone !== "battlefield") wrong.push(`the token ${id} is in ${zone}`);
+          else if (card.on && !game.cards[card.on]) wrong.push(`${id} hangs from nothing`);
+        }
+    for (const id of Object.keys(game.cards)) if (!seen.has(id)) wrong.push(`${id} is nowhere`);
+    return wrong;
+  }
+
+  return {
+    ZONES,
+    PHASES,
+    COLORS,
+    ACTIONS: Object.keys(ACTIONS),
+    optionsFor,
+    swapped,
+    start,
+    act,
+    apply,
+    extend,
+    withSide,
+    problems,
+    whereIs,
+    defOf,
+    faceOf,
+    strengthOf,
+    attachedTo,
+    owedOf,
+    untilFound,
+  };
+});

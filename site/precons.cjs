@@ -319,7 +319,7 @@ ${
         .join("")}</fieldset><noscript><style>.versions{display:none}</style></noscript>`
     : ""
 }
-${view.ways(lang, `<a class="action" href="${printUrl(d)}">${T.printDeck}</a>`)}</div>
+${view.ways(lang, `<a class="action" href="${printUrl(d)}">${T.printDeck}</a>`, { play: `${printUrl(d)}&play` })}</div>
 <div class="deck-facts">${d.level ? `<h2>${esc(T["precons.level"])}</h2><p class="level" data-n="${d.level}">${esc(T[`precons.level${d.level}`])}<span aria-hidden="true"><i></i><i></i><i></i></span></p>` : ""}
 <h2>${esc(T["precons.curve"])}</h2>
 ${view.curve(lang, DeckMath.curve([...entries, ...leaders]))}

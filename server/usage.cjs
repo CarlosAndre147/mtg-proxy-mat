@@ -77,6 +77,7 @@ const TOOLS = [
   "sheets", "card_opened", "edition_swap", "sharpness_undone", "translation", "text_edited", "single_card",
   "card_added", "card_removed", "set_change", "undo", "theme", "language", "help", "price",
   "sign_in", "sign_out", "account_delete", "precon_filter", "deck_search", "deck_opened", "a4_or_a3", "panel_closed", "changed_ignored",
+  "play",
 ];
 const ERRORS = [
   "Error", "TypeError", "ReferenceError", "RangeError", "SyntaxError", "URIError", "AbortError",

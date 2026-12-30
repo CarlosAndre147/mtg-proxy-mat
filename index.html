@@ -60,7 +60,9 @@
         const root = document.documentElement,
           precon = /[#&](precon|archidekt)=/.test(location.hash);
         root.dataset.view =
-          precon || /^#table\b/.test(location.hash) ? "table" : "home";
+          precon || /^#(table|play)\b/.test(location.hash) ? "table" : "home";
+        // The game covers everything, also what is being read before it.
+        if (/^#play\b/.test(location.hash)) root.dataset.play = "";
         const home = root.dataset.view === "home";
         let decks, saved, coming;
         try {
@@ -711,6 +713,11 @@
                 <path d="M5 12h14M12 5v14" /></svg
               ><span data-i18n="main.addCard">Add a card</span>
             </button>
+            <button class="play-open" type="button" data-needs="site" data-play-open>
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                <path d="M7 4.5v15l12-7.5z" /></svg
+              ><span data-i18n="main.play">Play</span>
+            </button>
             <div
               id="card-filters"
               class="segmented card-filters"
@@ -1311,6 +1318,11 @@
             <path d="M19 6l-6 6 6 6M12 6l-6 6 6 6" />
           </svg>
           <span id="bar-paper"></span><b id="bar-sheets"></b>
+        </button>
+        <button class="play-open" type="button" data-needs="site" data-play-open>
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+            <path d="M7 4.5v15l12-7.5z" /></svg
+          ><span data-i18n="main.play">Play</span>
         </button>
         <button
           id="bar-download"
@@ -2221,6 +2233,7 @@
     <script src="src/ui/symbol-field.js"></script>
     <script src="src/ui/part-fields.js"></script>
     <script src="src/ui/screens.js"></script>
+    <script src="src/ui/art-gestures.js"></script>
     <script src="src/ui/custom-art-ui.js"></script>
     <script src="src/ui/back-step.js"></script>
     <script src="src/ui/card-detail.js"></script>
@@ -2245,10 +2258,182 @@
     <script src="src/ui/found-cards.js"></script>
     <script src="src/ui/custom-cards-ui.js"></script>
     <script src="src/ui/precon-search-ui.js"></script>
+    <script src="src/core/import-detect.js"></script>
     <script src="src/ui/import-ui.js"></script>
     <script src="src/ui/file-drop.js"></script>
     <script src="src/account/account-ui.js"></script>
+    <script src="src/ui/play-door.js"></script>
     <script src="src/usage/usage.js"></script>
     <script src="src/usage/usage-app.js"></script>
+    <!-- The table to play on is not part of the first load. It is taken out of here when
+         somebody opens it (src/ui/play-door.js), and written in its place right away for
+         who comes by its address. The build makes one file of its styles and one of its
+         scripts. -->
+    <template data-later="play">
+      <link rel="stylesheet" href="src/styles/play.css" />
+      <link rel="stylesheet" href="src/styles/play-cards.css" />
+      <link rel="stylesheet" href="src/styles/play-panels.css" />
+      <!-- Not named like its address: a browser going back would take the focus to it. -->
+      <section id="play-mat" class="play is-opening" tabindex="-1" aria-labelledby="play-title">
+        <div class="play-ground" aria-hidden="true"></div>
+        <div class="play-cloth" aria-hidden="true"></div>
+        <div class="play-bar">
+          <button id="play-leave" class="icon-button" type="button" data-i18n-aria="play.leave" data-i18n-title="play.leave">
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>
+          </button>
+          <h2 id="play-title"></h2>
+          <div class="play-formats segmented" role="group" data-i18n-aria="play.format">
+            <button type="button" data-format="commander" data-i18n="play.format.commander">Commander</button>
+            <button type="button" data-format="brawl" data-i18n="play.format.brawl">Brawl</button>
+            <button type="button" data-format="oathbreaker" data-i18n="play.format.oathbreaker">Oathbreaker</button>
+            <button type="button" data-format="pauper" data-i18n="play.format.pauper">Pauper Commander</button>
+            <button type="button" data-format="constructed" data-i18n="play.format.constructed">Constructed</button>
+            <button type="button" data-format="limited" data-i18n="play.format.limited">Limited</button>
+          </div>
+          <div class="play-tools">
+            <button id="play-tokens" type="button" aria-haspopup="dialog" data-i18n-title="play.tokens">
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M8 4H5v13h9v-2M10 7h9v13h-9zM14.5 11v5M12 13.5h5" /></svg
+              ><span data-i18n="play.tokens">Tokens</span>
+            </button>
+            <button id="play-luck" class="icon-button" type="button" aria-haspopup="dialog" data-i18n-aria="play.luck" data-i18n-title="play.luck">
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M12 2.8 20 7.400v9.200L12 21.200 4 16.600V7.400ZM12 7.500 16.500 15h-9ZM12 2.800v4.700M4 7.400l8 .1 8-.1M4 16.600 7.500 15M20 16.600 16.500 15M12 21.200 7.500 15M12 21.200 16.500 15" /></svg>
+            </button>
+            <button id="play-undo" class="icon-button" type="button" disabled data-i18n-aria="play.undo" data-i18n-title="play.undo">
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 9h10a5.5 5.5 0 0 1 0 11H9M8 4.5 3.5 9 8 13.5" /></svg>
+            </button>
+            <button id="play-redo" class="icon-button" type="button" disabled data-i18n-aria="play.redo" data-i18n-title="play.redo">
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M20 9H10a5.5 5.5 0 0 0 0 11h5M16 4.5 20.5 9 16 13.5" /></svg>
+            </button>
+            <button id="play-restart" class="icon-button" type="button" data-i18n-aria="play.restart" data-i18n-title="play.restart">
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M19.5 12A7.5 7.5 0 1 1 17 6.4L19.5 9M19.5 4v5h-5" /></svg>
+            </button>
+            <button id="play-more" class="icon-button" type="button" aria-haspopup="dialog" data-i18n-aria="play.more" data-i18n-title="play.more">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="play-life" role="group" data-i18n-aria="play.life">
+          <button type="button" data-life="-1" data-i18n-aria="play.lifeLess">
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M5 12h14" /></svg>
+          </button>
+          <button id="play-life-now" type="button" aria-haspopup="dialog"><b></b></button>
+          <button type="button" data-life="1" data-i18n-aria="play.lifeMore">
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+          </button>
+        </div>
+        <div class="play-field" data-zone="battlefield"></div>
+        <div class="play-places">
+          <div class="play-place play-first" data-zone="command">
+            <span class="play-spot"></span><b class="play-count"></b>
+            <button class="play-place-name" type="button" data-i18n="play.zone.command">Command</button>
+          </div>
+          <div class="play-place play-first" data-zone="sideboard">
+            <span class="play-spot"></span><b class="play-count"></b>
+            <button class="play-place-name" type="button" aria-haspopup="dialog" data-i18n="play.zone.sideboard">Sideboard</button>
+          </div>
+          <div class="play-place" data-zone="library">
+            <span class="play-spot"></span><b class="play-count"></b>
+            <button class="play-place-name" type="button" aria-haspopup="dialog" data-i18n="play.zone.library">Library</button>
+          </div>
+          <div class="play-place" data-zone="graveyard">
+            <span class="play-spot"></span><b class="play-count"></b>
+            <button class="play-place-name" type="button" aria-haspopup="dialog" data-i18n="play.zone.graveyard">Graveyard</button>
+          </div>
+          <div class="play-place" data-zone="exile">
+            <span class="play-spot"></span><b class="play-count"></b>
+            <button class="play-place-name" type="button" aria-haspopup="dialog" data-i18n="play.zone.exile">Exile</button>
+          </div>
+        </div>
+        <div class="play-hand" data-zone="hand"></div>
+        <button id="play-hand-open" type="button" aria-expanded="false" data-i18n-aria="play.openHand">
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg><b></b>
+        </button>
+        <div class="play-turns">
+          <div class="play-now">
+            <button id="play-turn-now" type="button" aria-haspopup="dialog"><b></b> <span></span></button>
+            <div class="play-phases" role="group" data-i18n-aria="play.phases">
+              <button type="button" data-phase="upkeep" data-i18n-aria="play.phase.upkeep" aria-label="Upkeep"></button>
+              <button type="button" data-phase="draw" data-i18n-aria="play.phase.draw" aria-label="Draw"></button>
+              <button type="button" data-phase="main" data-i18n-aria="play.phase.main" aria-label="Main"></button>
+              <button type="button" data-phase="combat" data-i18n-aria="play.phase.combat" aria-label="Combat"></button>
+              <button type="button" data-phase="second" data-i18n-aria="play.phase.second" aria-label="Second main"></button>
+              <button type="button" data-phase="end" data-i18n-aria="play.phase.end" aria-label="End"></button>
+            </div>
+          </div>
+          <button id="play-next" class="primary" type="button" data-i18n="play.next">Next turn</button>
+        </div>
+        <button id="play-format" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg><span></span>
+        </button>
+        <div class="play-opening">
+          <button id="play-mode" data-needs="site" type="button" aria-haspopup="dialog"><span data-i18n="play.alone">Alone</span></button>
+          <button id="play-options" class="icon-button" type="button" aria-haspopup="dialog" data-i18n-aria="play.options" data-i18n-title="play.options">
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>
+          </button>
+          <button id="play-mulligan" type="button" data-i18n="play.mulligan">Mulligan</button>
+          <button id="play-keep" class="primary" type="button" data-i18n="play.keep">Keep the hand</button>
+        </div>
+        <div class="play-stage"></div>
+        <div class="play-group" role="group" hidden data-i18n-aria="play.several">
+          <button class="icon-button" type="button" data-group="clear" data-i18n-aria="dlg.close">
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+          <b></b><span></span>
+          <button type="button" data-group="tap" data-field data-i18n="play.tap">Tap</button>
+          <button type="button" data-group="count" data-field data-i18n-aria="play.key.counter">+1/+1</button>
+          <button type="button" data-group="move" aria-haspopup="dialog" data-i18n="play.move">Move</button>
+        </div>
+        <p class="play-say sr-only" role="status"></p>
+      </section>
+      <script data-inline src="src/ui/play-sketch.js"></script>
+      <script src="src/i18n/play-i18n.js"></script>
+      <script src="src/play/random.js"></script>
+      <script src="src/play/formats.js"></script>
+      <script src="src/play/keywords.js"></script>
+      <script src="src/play/abilities.js"></script>
+      <script src="src/play/cards.js"></script>
+      <script src="src/play/game.js"></script>
+      <script src="src/play/record.js"></script>
+      <script src="src/play/layout.js"></script>
+      <script src="src/play/store.js"></script>
+      <script src="src/play/modes.js"></script>
+      <script src="src/play/images.js"></script>
+      <script src="src/play/words.js"></script>
+      <script src="src/play/table.js"></script>
+      <script src="src/play/group.js"></script>
+      <script src="src/play/moves.js"></script>
+      <script src="src/play/menus.js"></script>
+      <script src="src/play/luck.js"></script>
+      <script src="src/play/log.js"></script>
+      <script src="src/play/mat.js"></script>
+      <script src="src/play/big-card.js"></script>
+      <script src="src/play/card-menu.js"></script>
+      <script src="src/play/side-menus.js"></script>
+      <script src="src/play/piles.js"></script>
+      <script src="src/play/swap.js"></script>
+      <script src="src/play/opening.js"></script>
+      <script src="src/play/pointer.js"></script>
+      <script src="src/play/keys.js"></script>
+      <script src="src/play/play-ui.js"></script>
+    </template>
+    <!-- Somebody on the other side of the table: only when it is chosen. -->
+    <template data-later="play-horde">
+      <link rel="stylesheet" href="src/styles/play-modes.css" />
+      <script src="src/i18n/modes-i18n.js"></script>
+      <script src="src/play/combat.js"></script>
+      <script src="src/play/horde-cards.js"></script>
+      <script src="src/play/horde.js"></script>
+      <script src="src/modes/film.js"></script>
+      <script src="src/modes/scene.js"></script>
+      <script src="src/modes/stage.js"></script>
+      <script src="src/modes/fight.js"></script>
+      <script src="src/modes/result.js"></script>
+      <script src="src/modes/horde-ui.js"></script>
+      <script src="src/modes/setup.js"></script>
+    </template>
+    <script>
+      if (/^#play\b/.test(location.hash))
+        document.write(document.querySelector('[data-later="play"]').innerHTML);
+    </script>
   </body>
 </html>

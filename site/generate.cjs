@@ -18,6 +18,7 @@ const how = require("./how.cjs");
 const { wordsFor } = require("./deck-view.cjs");
 const { plain } = require("../src/core/deck-math.js");
 const { MODES } = require("../src/core/precon-modes.js");
+const playPages = require("./play.cjs");
 
 const LANGS = Object.keys(LANGUAGES);
 const BASICS = /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/;
@@ -176,7 +177,9 @@ const footer = (lang, p) => `<footer class="site-footer">
         (l) =>
           `<a href="${url(l, p)}" hreflang="${l}" lang="${LANGUAGES[l].tag}"${l === lang ? ' aria-current="true"' : ""}>${LANGUAGES[l].name}</a>`,
       ).join("")}</nav>
-      <nav aria-label="${esc(TEXTS[lang]["home.guide"])}"><a href="${url(lang, "/a4-or-a3")}"${p === "/a4-or-a3" ? ' aria-current="page"' : ""}>${esc(PAPER_MATH[lang].more)}</a><a href="${url(lang, "/custom-cards")}"${p === "/custom-cards" ? ' aria-current="page"' : ""}>${esc(TEXTS[lang]["home.custom-cards"])}</a></nav>
+      <nav aria-label="${esc(TEXTS[lang]["home.guide"])}"><a href="${url(lang, "/a4-or-a3")}"${p === "/a4-or-a3" ? ' aria-current="page"' : ""}>${esc(PAPER_MATH[lang].more)}</a><a href="${url(lang, "/custom-cards")}"${p === "/custom-cards" ? ' aria-current="page"' : ""}>${esc(TEXTS[lang]["home.custom-cards"])}</a>${playPages.WAYS.map(
+        (way) => `<a href="${url(lang, way.path)}"${p === way.path ? ' aria-current="page"' : ""}>${esc(TEXTS[lang][`home.${way.mode}`])}</a>`,
+      ).join("")}</nav>
       <nav aria-label="${esc(TEXTS[lang]["home.privacy"])}"><a href="${url(lang, "/privacy")}"${p === "/privacy" ? ' aria-current="page"' : ""}>${esc(TEXTS[lang]["home.privacy"])}</a><button type="button" data-privacy-choice>${esc(TEXTS[lang]["home.cookies"])}</button></nav></div>
     </footer>`;
 
@@ -566,12 +569,20 @@ function customStart(lang, picture) {
   );
 }
 
+const headingShape = (md) => [...md.matchAll(/^(##+) /gm)].map((m) => m[1]).join();
+// The opening of an article and its topics, with the anchors of the English headings, the
+// same in every language.
+function articleParts(md, english) {
+  const anchors = [...english.matchAll(/^## (.*)/gm)].map((m) => slug(m[1])),
+    [opening, ...parts] = marked.parse(md).split(/(?=<h2>)/);
+  return { anchors, parts, opening: opening.replace("<p>", '<p class="lead">') };
+}
+
 // Guide, about, A4 or A3, custom cards and privacy, from Markdown.
 function emitArticles({ root, emit, STRINGS, render, record }) {
   let picture = "img/custom-cards.webp";
   if (fs.existsSync(path.join(root, picture))) emit(picture, fs.readFileSync(path.join(root, picture)));
   else picture = "";
-  const headingShape = (md) => [...md.matchAll(/^(##+) /gm)].map((m) => m[1]).join();
   for (const name of ["guide", "about", "a4-or-a3", "custom-cards", "privacy"])
     for (const lang of LANGS) {
       const T = articleTexts(name, lang),
@@ -580,9 +591,7 @@ function emitArticles({ root, emit, STRINGS, render, record }) {
         // A translation that has not caught up with the text gives way to English.
         upToDate = headingShape(readContent(name, lang)) === headingShape(english),
         md = upToDate ? readContent(name, lang) : english;
-      // Anchors come from the English headings, the same in every language.
-      const anchors = [...english.matchAll(/^## (.*)/gm)].map((m) => slug(m[1]));
-      const [opening, ...parts] = marked.parse(md).split(/(?=<h2>)/);
+      const { anchors, parts, opening } = articleParts(md, english);
       const headings = parts.map((part) => part.match(/<h2>([\s\S]*?)<\/h2>/)[1]);
       const sections = parts.map((part, i) => topicSection(part, anchors[i]) + (i === 1 ? FIRST_SCREEN : "")).join("\n");
       const toc =
@@ -603,8 +612,47 @@ function emitArticles({ root, emit, STRINGS, render, record }) {
           title: T[`${name}Title`],
           description: T[`${name}Description`],
           md: `${url(lang, p)}.md`,
-          body: `<article class="${name === "privacy" ? "about" : name === "custom-cards" ? "about custom-cards" : name}"${upToDate ? "" : ' lang="en"'}>\n<header class="finder-head">${opening.replace("<!-- math -->", "").replace("<p>", '<p class="lead">')}</header>${after}\n${toc}<div class="topics">\n${sections}</div></article>`,
+          body: `<article class="${name === "privacy" ? "about" : name === "custom-cards" ? "about custom-cards" : name}"${upToDate ? "" : ' lang="en"'}>\n<header class="finder-head">${opening.replace("<!-- math -->", "")}</header>${after}\n${toc}<div class="topics">\n${sections}</div></article>`,
           data: [breadcrumbs(lang, [[T[`home.${name}`], p]])],
+        }),
+      );
+      record(lang, p, md);
+    }
+}
+
+// The ways to play, each on a page that takes a deck and opens the game with it.
+function emitPlayPages({ root, emit, hashed, STRINGS, decks, cover, render, record, play }) {
+  const pages = playPages({ root, hashed, url, t: (lang, key) => STRINGS[lang][key], strings: (lang) => STRINGS[lang] });
+  for (const way of playPages.WAYS)
+    for (const lang of LANGS) {
+      const T = TEXTS[lang],
+        { name, path: p, mode } = way,
+        read = (l) => readContent(name, l).replace("<!-- levels -->", () => pages.levels(l)),
+        md = read(lang),
+        { anchors, parts, opening } = articleParts(md, read("en")),
+        newest = decks.slice(0, playPages.COVERS),
+        // A cover here opens the game with its deck, and its page is one of the list.
+        covers = newest.reduce(
+          (list, d) =>
+            list.replace(
+              `href="${url(lang, `/precons/${d.slug}`)}"`,
+              () => `href="${url(lang, "/")}#precon=${encodeURIComponent(d.fileName)}&amp;play=${mode}" rel="nofollow"`,
+            ),
+          coverItems(newest, { cover, lang }),
+        );
+      emit(`${fileFor(lang, p)}.md`, absoluteLinks(md));
+      emit(
+        `${fileFor(lang, p)}.html`,
+        render({
+          lang,
+          p,
+          title: T[`${mode}Title`],
+          description: T[`${mode}Description`],
+          md: `${url(lang, p)}.md`,
+          body: pages.body(lang, way, { opening, covers, firstScreen: FIRST_SCREEN, sections: parts.map((part, i) => topicSection(part, anchors[i])).join("\n") }),
+          data: [breadcrumbs(lang, [[T[`home.${mode}`], p]]), pages.data(lang, way)],
+          styles: [play.css],
+          scripts: [play.js],
         }),
       );
       record(lang, p, md);
@@ -871,25 +919,28 @@ ${lists.live
   .map(({ key, path: p }) => `- [${lists.words("en", key).h1}](${SITE}${p}.md): ${fill(lists.words("en", key).description, { n: lists.countOf(key) })}`)
   .join("\n")}
 - [Community decks](${abs("en", "/decks")}): search the decks people keep on Archidekt by commander, colors, format, theme, card or bracket, see the list and take it to the table
+- [Zombie horde](${SITE}/play/horde-mode.md): playing Magic alone against a horde of Zombies that plays itself, with your own deck, in the browser
+- [Playtest a deck](${SITE}/play/solo-playtest.md): trying a Commander or 60-card deck alone in the browser, with opening hands, mulligans, tokens and undo
 - [About, credits and privacy](${SITE}/about.md): data sources, accounts, relation to Wizards of the Coast
 - [Privacy](${SITE}/privacy.md): everything that is stored, why, for how long and how to erase it
 
 ## How to link to it
 
 - A precon opens ready to print at \`${SITE}/#precon=FILE\`. The link is on the page of each deck.
+- The same address with \`&play=solo\` or \`&play=horde\` at the end opens the game with that precon.
 - The cards of any precon are at \`${SITE}/data/precons/FILE.json\`, and its page at \`${SITE}/precons/deck?id=FILE\`
 - Every page of text has a Markdown version at the same address plus \`.md\`, for example ${SITE}/precons/${decks[0].slug}.md
 - The other languages start with their code, for example ${abs("pt", "/guide")} or ${abs("es", "/guide")}
 
 ## Optional
 
-- [Full text](${SITE}/llms-full.txt): the guide, A4 or A3, custom cards, the about page and the index of every Commander precon
+- [Full text](${SITE}/llms-full.txt): the guide, A4 or A3, custom cards, the horde, playtesting, the about page and the index of every Commander precon
 `;
   emit("llms.txt", llms);
   emit("index.md", llms);
   emit(
     "llms-full.txt",
-    `${llms}\n${["guide", "a4-or-a3", "custom-cards", "about", "privacy"].map((n) => absoluteLinks(readContent(n, "en"))).join("\n")}\n# Commander precons\n\n${pages.decks
+    `${llms}\n${["guide", "a4-or-a3", "custom-cards", "horde-mode", "solo-playtest", "about", "privacy"].map((n) => absoluteLinks(readContent(n, "en"))).join("\n")}\n# Commander precons\n\n${pages.decks
       .map((d) => `- [${d.name}](${SITE}/precons/${d.slug}.md): ${d.set}, ${d.date}, ${d.commanders.map((c) => c.name).join(" and ")}. ${pages.describe("en", d).does}`)
       .join("\n")}\n`,
   );
@@ -972,7 +1023,7 @@ function emitManifest({ emit }) {
     if (/\.(png|ico|svg)$/.test(file)) emit(file, fs.readFileSync(path.join(__dirname, "img", file)));
 }
 
-function generate({ root, emit, hashed, html, css, js, inline, fonts, stats, finder, deckView, locales }) {
+function generate({ root, emit, hashed, html, css, js, inline, fonts, stats, finder, deckView, play, locales }) {
   const STRINGS = loadStrings(root);
   const decks = loadPrecons(root);
   const render = pageRenderer({ html, css, js, inline, fonts, STRINGS });
@@ -1025,10 +1076,11 @@ function generate({ root, emit, hashed, html, css, js, inline, fonts, stats, fin
     }),
     commanders: pages.decks,
   });
-  const site = { root, emit, html, STRINGS, decks, pages, lists, render, viewFiles, cover, stats, finder, locales, record };
+  const site = { root, emit, html, STRINGS, decks, pages, lists, render, viewFiles, cover, stats, finder, play, hashed, locales, record };
 
   emitStartPages(site);
   emitArticles(site);
+  emitPlayPages(site);
   for (const lang of LANGS) {
     emitPreconList(site, lang);
     emitModeLists(site, lang);

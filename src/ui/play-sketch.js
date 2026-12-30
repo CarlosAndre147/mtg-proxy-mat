@@ -1,0 +1,41 @@
+/* A game opened again by its address: until the decks are read, the places have the
+ * numbers they had and the cards their outline, exactly where they will be. Only places
+ * and numbers are kept, never a name (play-ui.js). */
+(() => {
+  if (!("play" in document.documentElement.dataset)) return;
+  const play = document.getElementById("play-mat");
+  let kept = null;
+  try {
+    kept = JSON.parse(localStorage.getItem("proxy-mat-play"));
+  } catch {}
+  if (!kept) return;
+  play.dataset.command = kept.command;
+  play.dataset.first = kept.first;
+  play.querySelector(".play-opening").hidden = !kept.opening;
+  play.classList.toggle("is-opening", !!kept.opening);
+  play.querySelector("#play-life-now b").textContent = String(kept.life).replace("-", "\u2212");
+  const [turn, phase] = play.querySelector("#play-turn-now").children,
+    mark = play.querySelector(`[data-phase="${kept.phase}"]`);
+  turn.textContent = kept.turn;
+  phase.textContent = mark?.getAttribute("aria-label") || kept.said || "";
+  mark?.setAttribute("aria-current", "step");
+  for (const button of play.querySelectorAll("#play-turn-now, [data-phase]")) button.disabled = !mark;
+  play.querySelector("#play-hand-open b").textContent = kept.hand;
+  for (const [zone, n] of Object.entries({ ...kept.counts, command: kept.bosses })) {
+    const place = play.querySelector(`.play-place[data-zone="${zone}"]`);
+    place.classList.toggle("is-empty", !n);
+    if (zone !== "command") place.querySelector(".play-count").textContent = n || "";
+  }
+  const format = play.querySelector(`[data-format="${kept.format}"]`);
+  format?.setAttribute("aria-pressed", "true");
+  play.querySelector("#play-format span").textContent = format?.textContent || "";
+  play.querySelector("#play-undo").disabled = !kept.back[0];
+  play.querySelector("#play-redo").disabled = !kept.back[1];
+  if (kept.size !== innerWidth + "x" + innerHeight) return;
+  for (const [x, y, w, r, z, back] of kept.cards) {
+    const place = document.createElement("i");
+    place.className = back ? "play-outline is-back" : "play-outline";
+    place.style.cssText = `left:${x - w / 2}px;top:${y - w * 0.6984}px;width:${w}px;rotate:${r}deg;z-index:${z}`;
+    play.querySelector(".play-stage").append(place);
+  }
+})();

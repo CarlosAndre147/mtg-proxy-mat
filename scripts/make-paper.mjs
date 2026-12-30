@@ -23,7 +23,12 @@ function fibres(seed, strength) {
       const left = Math.floor(x),
         top = Math.floor(y),
         ink = tone * Math.sin((Math.PI * (i + 0.5)) / length); // thin ends
-      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      for (const [dx, dy] of [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1],
+      ]) {
         const part = Math.abs(1 - dx - (x - left)) * Math.abs(1 - dy - (y - top));
         tones[((top + dy + SIZE) % SIZE) * SIZE + ((left + dx + SIZE) % SIZE)] += ink * part;
       }

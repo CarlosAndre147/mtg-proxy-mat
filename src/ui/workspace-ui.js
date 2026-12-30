@@ -513,7 +513,7 @@ window.WorkspaceUI = (() => {
     else if (
       view === "table" &&
       location.hash !== "#table" &&
-      !/[#&](precon|archidekt|share|d|library|paper)\b/.test(location.hash)
+      !/[#&](precon|archidekt|share|d|library|paper|play)\b/.test(location.hash)
     )
       history.replaceState(null, "", address("table"));
     wasOpening = opening;

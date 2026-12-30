@@ -56,15 +56,18 @@
     if (needsFile && !file) return Loads.end(id);
     if (!isMine(Loads.get(id) || {})) return;
     const worker = new Worker(address);
-    let pdf = null;
+    let pdf = null,
+      hasAnswered = false;
     await new Promise((done) => {
       current.stop = done;
       worker.onerror = (e) => {
         e.preventDefault();
-        Loads.change(id, { state: "failed", error: { key: "err.unknown" } });
+        // One that never said a word did not come from the network.
+        Loads.change(id, { state: "failed", error: hasAnswered ? { key: "err.unknown" } : { key: "err.net", isLost: true } });
         done();
       };
       worker.onmessage = async ({ data: { type, ...news } }) => {
+        hasAnswered = true;
         if (type === "step") Loads.step(id, news.done);
         else if (type === "about") {
           const { title } = Loads.get(id) || {};

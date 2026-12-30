@@ -68,7 +68,8 @@ async function loadDeck({ ask, options, done }, file) {
       deferred: [],
       onKnown(entries, cardOf) {
         const first = ProxyCore.frontEntry(entries, cardOf),
-          card = first && cardOf(first);
+          // Without it, any other one: a deck with no picture has no card at all.
+          card = (first && cardOf(first)) || entries.map(cardOf).find(Boolean);
         if (card) tell("about", { art: faceImageUrls(card)[0]?.replace("/large/", "/small/") });
       },
     });
