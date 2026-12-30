@@ -1653,3 +1653,26 @@ i[data-c="wu"] {
     grid-column: 1 / -1;
   }
 }
+/* On a short upright phone the cards get smaller, so the button stays in sight under the
+ * longest names. */
+@media (max-width: 760px) and (min-height: 501px) and (max-height: 700px) {
+  .deck-art {
+    margin-bottom: 12px;
+  }
+  .deck-art .slot {
+    width: 115px;
+    height: 161px;
+  }
+  .deck-art button + button {
+    margin-left: -73px;
+  }
+  /* The printings say what they are. */
+  .versions legend {
+    position: absolute;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .deck-say > .versions + .action {
+    margin-top: 8px;
+  }
+}
