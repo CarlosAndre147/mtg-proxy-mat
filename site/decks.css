@@ -122,6 +122,9 @@
   position: relative;
   min-width: 0;
   container-type: inline-size;
+  /* What is on comes in over the list, which gives way: held in place, the list would push
+     it under the search. */
+  overflow-anchor: none;
 }
 .decks-filters > header {
   display: flex;
@@ -616,7 +619,11 @@
     display: contents;
   }
   .decks-who {
+    position: sticky;
+    z-index: 2;
+    top: 10px;
     margin-top: 2px;
+    box-shadow: 0 0 0 10px var(--panel);
   }
   .decks-who,
   .decks-bar .finder-colors {

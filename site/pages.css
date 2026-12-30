@@ -1531,8 +1531,7 @@ i[data-c="wu"] {
   :root:has(.finder-filters, .community:not(.is-open)) {
     --bar: 54px;
   }
-  #precon-filter,
-  .decks-who {
+  #precon-filter {
     position: sticky;
     z-index: 2;
     top: 10px;
