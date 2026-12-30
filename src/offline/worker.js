@@ -372,10 +372,15 @@ addEventListener("fetch", (event) => {
   // Asked for only to know whether Scryfall answers (app/reconnect.js).
   if (SCANS.test(url.href)) return request.cache === "no-store" ? undefined : answer(openScan(event, url));
   if (SYMBOLS.test(url.href)) return answer(openSymbol(event, url));
-  if (url.origin !== location.origin || path.startsWith("/api/")) return;
+  if (url.origin !== location.origin) return;
   if (request.mode === "navigate") {
-    if (path !== "/stats" && !/\.(?!html$)\w+$/.test(path)) answer(openPage(event, path, url.search));
-  } else if (HASHED.test(path) || WHEN_USED.test(path) || BUILD.plain.includes(path.slice(1)))
+    if (!/^\/(api\/|stats$)|\.(?!html$)\w+$/.test(path)) answer(openPage(event, path, url.search));
+    // The browser has already asked for it, ahead of this. Left alone it would ask again,
+    // and a sign-in that arrives twice is refused the second time.
+    else if (event.preloadResponse)
+      event.respondWith(Promise.resolve(event.preloadResponse).then((asked) => asked || fetch(request)));
+  } else if (path.startsWith("/api/")) return;
+  else if (HASHED.test(path) || WHEN_USED.test(path) || BUILD.plain.includes(path.slice(1)))
     answer(openFile(event, path));
 });
 
