@@ -128,13 +128,20 @@ window.PlayStage = (() => {
     set(spots.graveyard, graveyard);
     name.hidden = !named;
     layer.classList.toggle("is-low", !named);
-    Object.assign(name.style, {
-      left: (narrow ? (graveyard.x + library.x + pile) / 2 : library.x + pile / 2) - LABEL / 2 + "px",
-      top: library.y + library.h + 10 + "px",
-      width: LABEL + "px",
-    });
+    name.style.top = library.y + library.h + 10 + "px";
+    boxes.under = narrow ? (graveyard.x + library.x + pile) / 2 : library.x + pile / 2;
+    call(name.textContent);
     PlayScene.place(far);
     PlayMat.refit();
+  }
+
+  // The words under its library, in the middle of it as long as they end before the seam.
+  function call(text) {
+    if (name.textContent !== text) name.textContent = text;
+    if (!boxes || name.hidden) return;
+    const half = name.offsetWidth / 2,
+      { far, seam, under } = boxes;
+    name.style.left = Math.min(under, far.x + far.w - seam - 6 - half) - half + "px";
   }
 
   /* Its creatures. Each lies by itself, upright, in one row or two, as large as fits, and
@@ -634,6 +641,7 @@ window.PlayStage = (() => {
     items,
     spots,
     name,
+    call,
     layer,
     line,
     item: (id) => items.get(id),

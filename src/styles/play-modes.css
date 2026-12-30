@@ -271,9 +271,19 @@
 .play .mz-name {
   position: absolute;
   z-index: 70;
+  max-width: none;
   margin: 0;
+  overflow: visible;
   text-align: center;
   color: #d9dccb;
+}
+/* The words answer for a whole finger, away from the pile above them. */
+@media (pointer: coarse) {
+  .mz-name::after {
+    content: "";
+    position: absolute;
+    inset: -8px -6px -20px;
+  }
 }
 .mz-name[hidden] {
   display: none;

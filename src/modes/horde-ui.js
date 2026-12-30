@@ -257,7 +257,7 @@ window.PlayHordeUI = (() => {
     const now = game(),
       short = wrong(now).length > 0,
       left = ended ? 0 : waking(now);
-    write(S.name, left > 0 ? plural("horde.wakesIn", left, { n: left }) : t("horde.name"));
+    S.call(left > 0 ? plural("horde.wakesIn", left, { n: left }) : t("horde.name"));
     const text = ended
       ? t("horde.again")
       : mode === "block"
@@ -583,7 +583,12 @@ window.PlayHordeUI = (() => {
   }
   let many = 1;
   function menu() {
-    const { left: x, top: y, width: w, height: h } = S.name.getBoundingClientRect(),
+    const {
+        left: x,
+        top: y,
+        width: w,
+        height: h,
+      } = (S.name.hidden ? document.getElementById("play-more") : S.name).getBoundingClientRect(),
       pace = (name) => ({
         text: t("horde.pace." + name),
         stay: true,
@@ -696,6 +701,8 @@ window.PlayHordeUI = (() => {
     hit: ({ n }) => (n ? plural("horde.log.hit", n, { n }) : undefined),
   });
   Object.assign(PlayModes, {
+    // On a low table there is no room for its name, and its menu is opened from the other one.
+    more: () => (here() && S.name.hidden ? [{ text: S.name.textContent, act: menu }] : []),
     main: touch,
     tap: touch,
     dropAt: (id, x, y) => (here() ? X.dropAt(id, x, y) : null),
