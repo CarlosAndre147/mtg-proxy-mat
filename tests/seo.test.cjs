@@ -319,3 +319,51 @@ test("every precon of a mode is in its list and opens, whatever its page", optio
   assert.equal(new Set(about.others.map(([file]) => file)).size, 12);
   assert.equal(JSON.parse(page("data/precons/EndlessPunishment_DSC.json")).page.slug, "endless-punishment");
 });
+
+test("a precon page says in each language what people type to print it", options, () => {
+  // The word for the deck and the one for printing it.
+  const words = {
+    en: ["precon", /Print/], pt: ["precon", /Imprimir/], es: ["precon", /Imprimir/], de: ["Precon", /drucken/],
+    fr: ["précon", /Imprimer/], it: ["precon", /Stampare/], ru: ["прекон", /Распечатать/], ja: [null, /印刷/],
+  };
+  const slugs = urls()
+    .flatMap((u) => u.match(new RegExp(`^${SITE}/precons/([^/]+)$`))?.[1] || [])
+    // The lists of the other modes are beside the decks.
+    .filter((slug) => !MODES.some((mode) => mode.path === `/precons/${slug}`));
+  assert.ok(slugs.length > 150);
+  for (const [lang, [noun, print]] of Object.entries(words))
+    for (const slug of slugs) {
+      const html = page(`${lang === "en" ? "" : `${lang}/`}precons/${slug}.html`),
+        title = html.match(/<title>([^<]+)</)[1],
+        description = html.match(/<meta name="description" content="([^"]+)"/)[1],
+        name = html.match(/<h1>([^<]+)</)[1];
+      assert.ok(title.includes(name), `${lang} ${slug}: ${title}`);
+      assert.match(title, print, `${lang} ${slug}: ${title}`);
+      if (noun) assert.ok(title.includes(noun), `${lang} ${slug}: ${title}`);
+      assert.ok(description.includes(name) && description.includes("PDF"), `${lang} ${slug}: ${description}`);
+      // What the deck is comes under its name, and the button that prints it follows.
+      assert.match(html, /<\/h1>\n<p class="deck-from deck-line">[^<]*(precon|Precon|Précon|Прекон|構築済みデッキ)/, `${lang} ${slug}`);
+      assert.match(html, /<a class="action" href="[^"]*#precon=/, `${lang} ${slug}`);
+      assert.doesNotMatch(html, /\{(name|from|total|commanders|card)\}/, `${lang} ${slug}`);
+    }
+});
+
+test("the texts of a precon with two commanders, and of a name too long for its title", options, () => {
+  const read = (name) => {
+    const html = page(`${name}.html`);
+    return {
+      html,
+      title: html.match(/<title>([^<]+)</)[1],
+      description: html.match(/<meta name="description" content="([^"]+)"/)[1],
+    };
+  };
+  const two = read("pt/precons/timey-wimey");
+  assert.match(two.title, /^Imprimir o precon Timey-Wimey .*em proxy/);
+  assert.match(two.description, /Doctor Who, 2023.*The Tenth Doctor e Rose Tyler/);
+  assert.match(two.html, /alt="Rose Tyler, comandante do precon Timey-Wimey"/);
+  assert.match(two.html, /data-name="Rose Tyler"/);
+  assert.match(two.html, /<h2 class="list-title">Lista do precon Timey-Wimey<\/h2>/);
+  const long = read("precons/angels-theyre-just-like-us-but-cooler-and-with-wings");
+  assert.match(long.title, /^Print the Angels: .* precon$/);
+  assert.match(page("precons/timey-wimey.md"), /^# Timey-Wimey precon decklist\n[\s\S]*\]\(https:[^)]*\/#precon=TimeyWimey_WHO\)/);
+});

@@ -888,6 +888,13 @@ i[data-c="wu"] {
   margin-left: calc(-90 * var(--mm));
   translate: 0 calc(12 * var(--mm));
 }
+.deck-line {
+  margin: 2px 0 0;
+}
+.list-title {
+  margin-top: calc(22 * var(--mm));
+  font-size: 20px;
+}
 .deck-cmd {
   display: flex;
   flex-wrap: wrap;
@@ -1296,7 +1303,7 @@ i[data-c="wu"] {
   .deck-say > * {
     order: 2;
   }
-  .deck-say > :is(.crumbs, h1, .deck-title, .deck-by, .deck-cmd) {
+  .deck-say > :is(.crumbs, h1, .deck-title, .deck-line, .deck-by, .deck-cmd) {
     order: 0;
   }
   .deck-say > :is(.versions, .deck-ways) {
@@ -1318,11 +1325,11 @@ i[data-c="wu"] {
   .deck-top {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: repeat(4, auto) 1fr;
+    grid-template-rows: repeat(5, auto) 1fr;
     column-gap: 16px;
   }
   .deck-art {
-    grid-area: 1 / 1 / span 5;
+    grid-area: 1 / 1 / span 6;
     margin: 0 0 16px;
   }
   .deck-art .slot {
@@ -1340,7 +1347,7 @@ i[data-c="wu"] {
     grid-column: 1 / -1;
     justify-self: start;
   }
-  .deck-say > :is(.crumbs, h1, .deck-title, .deck-by, .deck-cmd) {
+  .deck-say > :is(.crumbs, h1, .deck-title, .deck-line, .deck-by, .deck-cmd) {
     grid-column: 2;
   }
   .deck-say > :is(h1, .deck-title) {

@@ -1066,7 +1066,7 @@ window.DeckView = (() => {
     if (one) return one;
     // A card outside the list, as those at the top of the page.
     const named = node.querySelector(".card-name") || node.querySelector("img:last-of-type");
-    return { id: node.dataset.card, name: named?.alt || named?.textContent || "", back: "back" in node.dataset, fact: known.get(node.dataset.card) };
+    return { id: node.dataset.card, name: node.dataset.name || named?.alt || named?.textContent || "", back: "back" in node.dataset, fact: known.get(node.dataset.card) };
   };
   const steps = [...viewer.querySelectorAll("[data-step]")];
   function show() {

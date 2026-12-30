@@ -95,6 +95,10 @@ The worker never touches `/api`, `/stats` or anything that is not a GET. `/sw.js
 
 **To take it off everybody's browser**, put `OFFLINE=0` in `/opt/proxy-mat/google.env` and run `docker compose up -d site`. `/sw.js` then answers with `removal.js`, which erases the copies and unregisters itself the next time each person opens a page. The decks are in IndexedDB and stay. It also works on a worker that answers every page with an error, because browsers look for a new one without going through the one they have. They only look after the page got an answer, though, so a worker that never answers would hold on: that is what `LIMIT` in `worker.js` prevents, and no change may take it out. Publishing an image from before the worker existed does not take it off.
 
+## What search engines read of a precon
+
+`deckTitle` and `deckDescription` in `site/content/<lang>.json` are lists, written from the longest to the shortest. The build takes the first that fits what a search result shows (`longestThatFits` in `site/generate.cjs`), so a long name or two commanders never cuts the name. The only structured data of these pages is the breadcrumb, the one type Google documents that matches them.
+
 ## Scan quality
 
 Scryfall has several scans of the same card, and some are blurry. `server/sharpness.cjs` explains the measure and its threshold, and `scripts/calibrate-sharpness.mjs` repeats the check on real cards. An edition only gives way to another with the same artwork, frame, language and printed text, and the card remembers the original. The back of a two-sided card is measured as `<id>:back`.
