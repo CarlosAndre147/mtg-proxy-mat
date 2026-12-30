@@ -3,10 +3,11 @@
   const api = factory(
     node ? require("./core.js") : root.ProxyCore,
     node ? require("./deck-history.js") : root.DeckHistory,
+    node ? require("./deck-merge.js") : root.DeckMerge,
   );
   if (node) module.exports = api;
   else root.ProxyStorage = api;
-})(globalThis, function (core, History) {
+})(globalThis, function (core, History, Merge) {
   "use strict";
   const MAX_BYTES = 4000000,
     MAX_LINK = 24000;
@@ -328,6 +329,26 @@
       return "unreadable";
     }
   }
+  // The record of a deck that was put together from two (deck-merge.js).
+  const recordOf = (row, deck) => ({
+    ...row,
+    title: deck.title,
+    updated: Date.now(),
+    sig: deckSignature(deck),
+    base: deckSignature(deck, true),
+    ...(History.mark(deck.history) ? { hist: History.mark(deck.history) } : {}),
+    deck,
+  });
+  // The key of the deck that keeps the other version. The same version gives the same
+  // key, so a page closed in the middle does not make two of them.
+  const versionId = (id, sig) =>
+    id.slice(0, 36) +
+    "-" +
+    hashText(id + sig)
+      .split("-")
+      .slice(1)
+      .map((n) => Number(n).toString(36))
+      .join("");
   // Same cards, printings and choices, whatever else each version stores.
   function sameContent(stored, deck) {
     try {
@@ -420,6 +441,7 @@
     return unchanged(open) ? "refresh" : "separate";
   }
   function createLibrary(storage, max = LIBRARY_MAX, newId = newCatalogKey) {
+    const trail = Merge.createTrail(storage);
     const record = (deck, key, signature, settings) => ({
       id: key,
       title: libraryName(deck),
@@ -494,6 +516,46 @@
       result.written++;
       result.linked++;
     }
+    // The record went on while this deck was changed from an older state of it, as when
+    // the account brings a change with the deck open. What does not touch the same card
+    // goes into the record, and the deck then follows it.
+    async function join(deck, decks, settings, result) {
+      const id = deck.libraryId,
+        base = await trail.find(id, deck.librarySig),
+        row = base && (await storage.get("decks", id));
+      if (!row?.deck) return add(deck, decks, settings, result);
+      const mine = libraryDeck({ ...deck, title: libraryName(deck) }),
+        signature = deckSignature(deck),
+        found = rowSignature(row);
+      let joined;
+      try {
+        joined = Merge.merge(base, mine, row.deck);
+      } catch (error) {
+        console.error("Library:", error);
+        return add(deck, decks, settings, result);
+      }
+      const put = (key, sig, version) =>
+        storage.update("decks", key, (now) =>
+          now && rowSignature(now) === sig ? recordOf(now, version) : null,
+        );
+      if (joined.isOne) {
+        await trail.stand(id, signature, mine);
+        // Changed again meanwhile: the next pass compares it as it is then.
+        if (await put(id, found, joined.mine)) setBase(deck, signature);
+        result.written++;
+        result.joined = true;
+        return;
+      }
+      await add(deck, decks, settings, result);
+      if (deck.libraryId === id) return;
+      result.joined = true;
+      const copy = deck.libraryId,
+        sig = deck.librarySig;
+      await trail.stand(copy, sig, mine);
+      await Merge.addPair(storage, { original: id, copy, name: row.title, at: Date.now() });
+      await put(copy, sig, { ...joined.mine, title: deck.title, libraryId: copy });
+      await put(id, found, joined.theirs);
+    }
     return {
       // Whether the library already holds what this deck is now.
       isCurrent: (deck, rows) =>
@@ -520,7 +582,7 @@
       // Deleted on another device: the next edit made here brings it back.
       removed: (deck) => (deck.libraryRemoved = true),
       // The record a deck stands on went on under another key and name.
-      moved(deck, { to, title, sig, was }) {
+      moved(deck, { to, title, sig, was, isJoined }) {
         const followed = deck.librarySig === was,
           untouched = unchanged(deck);
         deck.libraryId = to;
@@ -530,8 +592,10 @@
           delete deck.libraryTitle;
           delete deck.sessionTitle;
         }
-        // An edit not yet in the library still counts as one.
-        setBase(deck, sig, untouched ? deckSignature(deck) : sig);
+        // An edit not yet in the library still counts as one. A record that holds more
+        // than this deck is one to follow.
+        const base = isJoined ? was : sig;
+        setBase(deck, base, untouched ? deckSignature(deck) : base);
       },
       opened(deck, rowSig) {
         setBase(deck, rowSig, deckSignature(deck));
@@ -600,7 +664,7 @@
             setBase(deck, deck.librarySig ?? "", signature);
             deck.libraryKept = true;
           } else if (verdict === "diverged")
-            await add(deck, decks, settings, result);
+            await join(deck, decks, settings, result);
           else {
             setBase(deck, signature);
             if (verdict === "write") {
@@ -1028,6 +1092,8 @@
     createLibrary,
     libraryDeck,
     deckSignature,
+    recordOf,
+    versionId,
     rowSignature,
     sameDeck,
     mergeSessions,

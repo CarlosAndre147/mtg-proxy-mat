@@ -1,17 +1,20 @@
 /* Keeps the library of this browser and the decks of the account the same.
-   Every rule here ends with no edit lost: a deck changed on both sides becomes
-   two decks, and an edit wins over a deletion. */
+   Every rule here ends with no edit lost: a deck changed on both sides is put
+   together (core/deck-merge.js), or becomes two decks when both changed the same
+   card, and an edit wins over a deletion. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
   const api = factory(
     node ? require("../core/core.js") : root.ProxyCore,
     node ? require("../core/deck-history.js") : root.DeckHistory,
+    node ? require("../core/deck-merge.js") : root.DeckMerge,
   );
   if (node) module.exports = api;
   else root.AccountSync = api;
-})(globalThis, function (core, History) {
+})(globalThis, function (core, History, Merge) {
   "use strict";
-  const STATE = "account";
+  const STATE = "account",
+    DROPS = "account-drops"; // decks deleted here that the account may not know of yet
   // `api` talks to the server: changes(since), read(id), write(id, base, record)
   // and remove(id, base). A refused request throws an error with its `status`.
   function createAccountSync({
@@ -22,7 +25,8 @@
     onSplit = () => {},
     onRemoved = () => {},
   }) {
-    const refused = new Set();
+    const refused = new Set(),
+      trail = Merge.createTrail(storage);
     // What this browser last agreed on with the account, deck by deck. A deck
     // that belongs to another account is left alone.
     async function load(account) {
@@ -42,22 +46,62 @@
         base: (id) => (mine(id) ? state.decks[id] : null),
         foreign: (id) => !!state.decks[id] && !mine(id),
         ids: () => Object.keys(state.decks).filter(mine),
-        agree(id, rev, sig, hist) {
-          state.decks[id] = { account, rev, sig, ...(hist ? { hist } : {}) };
+        // `deck` is what the account has now, kept to tell what each side changes from
+        // here on. Without it at hand, `complete` finds it later.
+        async agree(id, rev, sig, hist, deck) {
+          const isKept = !!deck && (await trail.stand(id, sig, deck));
+          state.decks[id] = {
+            account,
+            rev,
+            sig,
+            ...(hist ? { hist } : {}),
+            ...(isKept ? { isKept } : {}),
+          };
           return storage.put("state", state);
         },
-        forget(id) {
+        async forget(id) {
           delete state.decks[id];
-          return storage.put("state", state);
+          await storage.put("state", state);
+          await trail.clear(id);
+          await markDropped(id, null);
         },
-        reset() {
-          for (const id of Object.keys(state.decks).filter(mine))
+        async reset() {
+          for (const id of Object.keys(state.decks).filter(mine)) {
             delete state.decks[id];
+            await trail.clear(id);
+          }
           delete state.since[account];
           return storage.put("state", state);
         },
-        save: () => storage.put("state", state),
+        save: () => {
+          state.who = account;
+          return storage.put("state", state);
+        },
+        // Decks in step since before their versions were kept.
+        async complete() {
+          let found = 0;
+          const rows = await library();
+          for (const id of Object.keys(state.decks).filter(mine)) {
+            const known = state.decks[id];
+            if (known.isKept || !known.sig || rows.get(id)?.sig !== known.sig) continue;
+            const row = await storage.get("decks", id);
+            if (row?.deck && storage.rowSignature(row) === known.sig)
+              known.isKept = await trail.stand(id, known.sig, row.deck);
+            if (known.isKept) found++;
+          }
+          if (found) await storage.put("state", state);
+        },
       };
+    }
+    // Says that a deck was deleted while signed in to that account, or takes it back.
+    async function markDropped(id, account) {
+      const now = (await storage.get("state", DROPS))?.decks || {};
+      if ((now[id] || null) === account) return;
+      await storage.update("state", DROPS, (row) => {
+        const decks = { ...row?.decks, [id]: account };
+        if (!account) delete decks[id];
+        return { id: DROPS, decks };
+      });
     }
     async function library() {
       const rows = new Map();
@@ -78,7 +122,7 @@
         }
         return withHistory(record, row?.deck?.history);
       });
-      if (!kept) await state.agree(id, rev, record.sig, record.hist);
+      if (!kept) await state.agree(id, rev, record.sig, record.hist, record.deck);
       return !kept;
     }
     // Histories never compete: what each side saw is joined.
@@ -91,32 +135,67 @@
         deck: { ...record.deck, history },
       };
     }
-    // Both sides changed: the account keeps the deck and this browser's version
-    // goes on beside it, under a name of its own.
-    async function separate(state, id, remote, rows) {
+    // Both sides changed. What can be put together stays one deck, and goes up from here.
+    async function join(state, id, remote, rows) {
       const mine = await storage.get("decks", id);
+      if (!mine) return false;
+      const base = await trail.find(id, state.base(id)?.sig);
+      let joined = null;
+      try {
+        if (base) joined = Merge.merge(base, mine.deck, remote.record.deck);
+      } catch (error) {
+        console.error("Account:", error);
+      }
+      if (!joined?.isOne) return separate(state, id, remote, rows, mine, joined);
       const was = storage.rowSignature(mine);
-      const key = newId();
-      const title = core.uniqueDeckTitle(mine.title, [...rows.values()]);
-      const deck = { ...mine.deck, title, libraryId: key };
+      // Before it leaves the library: an open deck may still be standing on it.
+      await trail.stand(id, was, mine.deck);
+      if (!(await replace(id, was, joined.mine))) return false;
+      await state.agree(id, remote.rev, remote.record.sig, remote.record.hist, remote.record.deck);
+      return true;
+    }
+    const replace = (id, was, deck) =>
+      storage.update("decks", id, (row) =>
+        row && storage.rowSignature(row) === was ? storage.recordOf(row, deck) : null,
+      );
+    // The account keeps the deck and this browser's version goes on beside it, under a
+    // name of its own, until somebody chooses (account/deck-versions.js).
+    async function separate(state, id, remote, rows, mine, joined) {
+      const was = storage.rowSignature(mine);
+      let key = storage.versionId(id, was);
+      const before = await storage.get("decks", key);
+      const others = [...rows.values()].filter((row) => ![id, key].includes(row.id));
+      const title = core.uniqueDeckTitle((joined?.mine || mine.deck).title || mine.title, [
+        ...others,
+        joined?.theirs || remote.record,
+      ]);
+      const deck = { ...(joined?.mine || mine.deck), title };
       delete deck.libraryTitle;
       delete deck.sessionTitle;
       const sig = storage.deckSignature(deck);
-      await storage.put("decks", {
-        ...mine,
-        id: key,
-        title,
-        deck,
-        sig,
-        base: storage.deckSignature(deck, true),
+      // The same version was set apart before, and that deck has changed since.
+      if (before && storage.rowSignature(before) !== sig) key = newId();
+      deck.libraryId = key;
+      await trail.stand(key, was, mine.deck);
+      await storage.put("decks", { ...storage.recordOf(mine, deck), id: key });
+      await Merge.addPair(storage, {
+        original: id,
+        copy: key,
+        name: (joined?.theirs || remote.record).title,
+        at: Date.now(),
       });
-      if (!(await accept(state, id, remote, was))) {
-        await storage.remove("decks", key);
+      const isTaken = joined
+        ? await replace(id, was, joined.theirs)
+        : await accept(state, id, remote, was);
+      if (!isTaken) {
+        if (!before) await storage.remove("decks", key);
         return false;
       }
+      if (joined)
+        await state.agree(id, remote.rev, remote.record.sig, remote.record.hist, remote.record.deck);
       rows.set(key, { id: key, title, sig });
-      onMoved({ from: id, to: key, title, sig, was });
-      onSplit({ title: mine.title, copy: title });
+      onMoved({ from: id, to: key, title, sig, was, isJoined: !!joined });
+      onSplit({ title: (joined?.theirs || remote.record).title, copy: title });
       return true;
     }
     async function receive(state, change, rows, result) {
@@ -125,9 +204,12 @@
         row = rows.get(id);
       if (base?.rev === rev || state.foreign(id)) return;
       const edited = !!row && row.sig !== base?.sig;
+      // What went from here and never had an answer is not a change of another device.
+      const own = await trail.tried(id, change.deleted ? "" : change.sig);
       if (change.deleted) {
-        // Edited here after being deleted there: it goes back up.
-        if (edited) return base && state.agree(id, rev, "");
+        // Edited here after being deleted there, or brought back after being deleted
+        // here: it goes back up.
+        if (edited || (row && own)) return base && state.agree(id, rev, "");
         if (row && !(await storage.removeIf("decks", id, (r) => storage.rowSignature(r) === row.sig)))
           return;
         if (row) {
@@ -143,6 +225,9 @@
         (!change.hist || change.hist === row.hist)
       )
         return state.agree(id, rev, row.sig, change.hist);
+      const isOwn = !!own && (!!row || !!base);
+      if (isOwn && (!row || (change.hist || "") === (own.hist || "")))
+        return state.agree(id, rev, change.sig, change.hist);
       let remote;
       try {
         remote = await api.read(id);
@@ -151,17 +236,18 @@
         if (error.status === 404) return;
         throw error;
       }
-      if (row && row.sig === remote.record.sig) {
+      // Here too when it is ours and another device made a PDF of it since.
+      if (row && (row.sig === remote.record.sig || (isOwn && remote.record.sig === change.sig))) {
         await storage.update("decks", id, (here) => {
           if (!here) return null;
           const joined = withHistory(here, remote.record.deck?.history);
           return joined.hist === here.hist ? null : joined;
         });
         if (remote.record.hist !== row.hist) result.received++;
-        return state.agree(id, remote.rev, row.sig, remote.record.hist);
+        return state.agree(id, remote.rev, remote.record.sig, remote.record.hist, remote.record.deck);
       }
       if (edited) {
-        if (await separate(state, id, remote, rows)) result.received++;
+        if (await join(state, id, remote, rows)) result.received++;
         return;
       }
       // The same deck imported on each side is one deck.
@@ -205,8 +291,10 @@
         if (!record) continue;
         record.sig = storage.rowSignature(record);
         try {
+          if (record.sig !== base?.sig)
+            await trail.tries(row.id, record.sig, record.deck, record.hist);
           const { rev } = await api.write(row.id, base?.rev || 0, record);
-          await state.agree(row.id, rev, record.sig, record.hist);
+          await state.agree(row.id, rev, record.sig, record.hist, record.deck);
           result.sent++;
         } catch (error) {
           if (error.status === 409) again = true;
@@ -221,6 +309,7 @@
       for (const id of state.ids()) {
         if (rows.has(id)) continue;
         try {
+          await trail.tries(id, "");
           await api.remove(id, state.base(id).rev);
           await state.forget(id);
           result.sent++;
@@ -258,16 +347,26 @@
           // Something refused had changed there: compare everything again.
           since = 0;
         }
+        await state.complete();
         return result;
       },
       // Right after signing in: a deck missing here was not deleted from the
-      // account, it was cleared from this browser while nobody was signed in.
+      // account, it was cleared from this browser while nobody was signed in. One
+      // deleted before the sign-in ended was meant for the account too.
       async arrive(account) {
         const state = await load(account);
         const rows = await library();
-        for (const id of state.ids()) if (!rows.has(id)) await state.forget(id);
+        const dropped = (await storage.get("state", DROPS))?.decks || {};
+        for (const id of state.ids())
+          if (!rows.has(id) && dropped[id] !== account) await state.forget(id);
         state.advance(0);
         await state.save();
+      },
+      // Somebody signed in deleted this deck, or brought it back.
+      async dropped(id, isGone) {
+        const state = await storage.get("state", STATE),
+          account = state?.decks?.[id]?.account;
+        await markDropped(id, isGone && account && account === state.who ? account : null);
       },
       // Whether the account holds these decks exactly as they are here.
       async holds(account, decks) {

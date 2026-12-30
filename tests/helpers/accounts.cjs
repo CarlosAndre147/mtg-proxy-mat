@@ -127,7 +127,7 @@ function record(id, title, qty = 1) {
 
 // The storage of a browser.
 function memory() {
-  const stores = { decks: new Map(), state: new Map() };
+  const stores = { decks: new Map(), state: new Map(), history: new Map() };
   const clone = (v) => (v === undefined ? v : structuredClone(v));
   return {
     ...Storage,
