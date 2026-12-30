@@ -185,7 +185,7 @@ window.AccountUI = (() => {
   // A link to the decks as they are in the account, or null when one of them is
   // not there exactly as it is on screen.
   async function link(decks, settings) {
-    if (!account) return null;
+    if (!account || Limits.isOut("site")) return null;
     try {
       await sync();
       const ids = decks.map((d) => d.libraryId);

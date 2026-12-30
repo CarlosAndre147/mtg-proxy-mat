@@ -155,6 +155,7 @@ window.FoundCards = (() => {
         input.focus({ preventScroll: true });
         search(0);
       });
+      if (Reconnect.isLost(error)) again.dataset.needs = "scans";
       const text = friendlyError(error);
       note.replaceChildren(el("p", "", text), again);
       spoken.textContent = text;
@@ -187,7 +188,8 @@ window.FoundCards = (() => {
       const typed = input.value.trim(),
         lang = currentLang,
         question = `${lang}|${typed}`;
-      if (typed.length < 2) return close();
+      // The sign in the header has said why nothing is offered.
+      if (typed.length < 2 || Limits.isOut("scans")) return close();
       if (question === asked) return;
       giveUp();
       asked = question;
@@ -242,6 +244,10 @@ window.FoundCards = (() => {
       input.setAttribute("aria-activedescendant", node.id);
     }
 
+    document.addEventListener("connectionchange", () => {
+      if (Limits.isOut("scans")) close();
+      else if (document.activeElement === input && !isOpen() && !picked) search(0);
+    });
     input.addEventListener("input", () => {
       picked = null;
       if (state) state.textContent = "";

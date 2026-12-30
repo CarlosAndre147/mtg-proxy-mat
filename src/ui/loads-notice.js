@@ -139,7 +139,10 @@
           }
         });
         row.act.append(again);
-        if (error?.isLost || error?.text) lost.add(again);
+        if (error?.isLost || error?.text) {
+          again.dataset.needs = "net";
+          lost.add(again);
+        }
       } else if (state === "ready" && kind === "pdf")
         row.act.append(button("load-open", word("loads.download"), () => window.LoadsRunner?.download(loads[0].id)));
       else if (state === "ready") {

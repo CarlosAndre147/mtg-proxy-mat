@@ -217,6 +217,9 @@
       });
     return jobs;
   }
+  // What has to answer for that. A list only asks for its cards, which are in two places.
+  const needsFor = (found, jobs) =>
+    jobs.some((job) => job.type !== "list") || (!jobs.length && /[#&]d=/.test(found.share)) ? "site" : "net";
   function readout(found) {
     const lines = [];
     const chosen = precons();
@@ -306,6 +309,7 @@
         : jobs.length > 1
           ? t("workspace.importMany", { n: jobs.length })
           : t("workspace.importAction");
+    $("load-btn").dataset.needs = needsFor(found, jobs);
     // With nothing written yet it is lit, and takes the person to the field.
     $("load-btn").disabled =
       busy || (!jobs.length && !["share", "empty"].includes(found.kind));
@@ -352,7 +356,7 @@
     return { type: "list", url, text: job.text.trim(), title: job.label };
   }
   async function submit() {
-    if (submitting || document.body.classList.contains("session-busy")) return;
+    if (submitting || document.body.classList.contains("session-busy") || Limits.holds($("load-btn"))) return;
     const found = detectImport(field.value),
       jobs = plan(found);
     if (!jobs.length) {

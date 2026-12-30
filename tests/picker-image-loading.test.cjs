@@ -9,12 +9,27 @@ function setup() {
   assert.ok(start >= 0, "explicit picker image loader exists");
   const requests = [],
     revoked = [];
+  const connection = {
+    out: "",
+    listeners: new Set(),
+    isLost: (error) => /Failed to fetch/.test(error.message),
+    doubtScans() {},
+    tell(out) {
+      this.out = out;
+      for (const then of this.listeners) then();
+    },
+  };
   let notify,
     nextURL = 0;
   const root = { addEventListener() {}, removeEventListener() {} };
   const context = vm.createContext({
     AbortController,
     window: { addEventListener() {}, removeEventListener() {} },
+    document: {
+      addEventListener: (_type, then) => connection.listeners.add(then),
+      removeEventListener: (_type, then) => connection.listeners.delete(then),
+    },
+    Reconnect: connection,
     IntersectionObserver: class {
       constructor(fn, options) {
         notify = fn;
@@ -29,7 +44,7 @@ function setup() {
     },
     fetch: (url, { signal }) =>
       new Promise((resolve, reject) => {
-        const request = { url, signal, resolve };
+        const request = { url, signal, resolve, reject };
         requests.push(request);
         signal.addEventListener(
           "abort",
@@ -54,7 +69,7 @@ function setup() {
     notify([{ target: img, isIntersecting: value }]);
   const finish = (i) =>
     requests[i].resolve({ ok: true, blob: async () => ({}) });
-  return { loader, requests, revoked, image, visible, finish };
+  return { loader, requests, revoked, image, visible, finish, connection };
 }
 test("picker only fetches near-visible images with at most four pending requests", async () => {
   const s = setup(),
@@ -112,6 +127,26 @@ test("failed previews do not retry forever and can retry after reentering view",
   assert.equal(s.requests.length, 2);
   s.loader.destroy();
   await turn();
+});
+test("a picture that did not come for want of a connection holds its edition until it is back", async () => {
+  const s = setup(),
+    img = s.image(),
+    choice = { dataset: {} };
+  img.closest = () => choice;
+  s.loader.watch(img, "scan");
+  s.visible(img, true);
+  s.requests[0].reject(new TypeError("Failed to fetch"));
+  await turn();
+  assert.equal(choice.dataset.needs, "scans");
+  s.connection.tell("net");
+  assert.equal(s.requests.length, 1);
+  s.connection.tell("");
+  assert.equal(s.requests.length, 2);
+  s.finish(1);
+  await turn();
+  assert.equal(choice.dataset.needs, "");
+  s.loader.destroy();
+  assert.equal(s.connection.listeners.size, 0);
 });
 test("a list drawn again keeps the pictures it already had", async () => {
   const s = setup(),

@@ -115,6 +115,7 @@
         response = await (first || fetch(path, { signal }));
       } catch (error) {
         if (signal.aborted) throw error;
+        Reconnect.doubt();
         throw failure("offline");
       }
       first = null;
@@ -136,6 +137,9 @@
       }
     }
   }
+  // What the header already says about the connection is not said in another way.
+  const why = (code) =>
+    Reconnect.isLost({ code }) && Limits.isOut("site") ? Limits.words() : t(WHY[code] || WHY.down);
   const WHY = { offline: "src.offline", many: "decks.many", gone: "decks.gone", down: "decks.down" };
 
   /* ---- A deck in the list ---- */
@@ -167,6 +171,7 @@
     node.replaceChildren(...(deck.by ? [el("span", "", ...around("decks.by", deck.by))] : []));
     // An account named by an email address is not something to search for.
     node.disabled = !deck.author;
+    node.dataset.needs = "site";
     node.onclick = deck.author ? () => go({ author: deck.by, format: ANY }) : null;
   }
   const facts = (deck) => [
@@ -216,6 +221,7 @@
       ),
     );
     node.dataset.deck = deck.id;
+    link.dataset.needs = "site";
     link.addEventListener("click", (e) => {
       if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -256,12 +262,16 @@
     const node = button("", t("main.tryAgain"));
     node.addEventListener("click", run);
     // Told first and only then on the page, where it can wait.
-    if (Reconnect.isLost({ code })) queueMicrotask(() => Reconnect.waits(node));
+    if (Reconnect.isLost({ code })) {
+      node.dataset.needs = "site";
+      queueMicrotask(() => Reconnect.waits(node));
+    }
     return node;
   };
   const toPrecons = () => Object.assign(el("a", "", t("decks.toPrecons")), { href: DECK_WORDS.precons });
   const clearAll = () => {
     const node = button("", t("precons.clear"));
+    node.dataset.needs = "site";
     node.addEventListener("click", () => go({}));
     return node;
   };
@@ -364,7 +374,7 @@
       const code = error.code || "down";
       say(
         $("deck-word"),
-        t(WHY[code]),
+        why(code),
         again(() => present(filters, { upTo, cancel }), code),
         toPrecons(),
       );
@@ -411,7 +421,7 @@
       $("deck-count").textContent = countText(one);
       nodes[0]?.querySelector("a").focus({ preventScroll: true });
     } catch (error) {
-      if (shown === one) say($("deck-next-word"), t(WHY[error.code] || WHY.down));
+      if (shown === one) say($("deck-next-word"), why(error.code));
     } finally {
       clearInterval(tell);
       waiting.forEach((node) => node.remove());
@@ -457,6 +467,7 @@
       const said = name === "colors" ? what.firstChild.getAttribute("aria-label") : what.textContent;
       node.setAttribute("aria-label", t("decks.remove", { name: said }));
       node.dataset.off = name;
+      node.dataset.needs = "site";
       node.addEventListener("click", () => {
         const rest = { ...filters };
         delete rest[name];
@@ -894,6 +905,7 @@
       const [key, value] = Object.entries(themes).find(([, one]) => one[1] === id) || [];
       if (!key) return [];
       const link = Object.assign(el("a", "", value[0]), { href: addressOf({ theme: key }) });
+      link.dataset.needs = "site";
       link.addEventListener("click", (e) => {
         if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault();
@@ -1028,7 +1040,7 @@
       $("deck-lines").hidden = true;
       $("deck-open").classList.add("is-out");
       const code = error.code || "down";
-      say($("deck-open-word"), t(WHY[code]), ...(code === "gone" ? [] : [again(() => readAgain(id), code)]));
+      say($("deck-open-word"), why(code), ...(code === "gone" ? [] : [again(() => readAgain(id), code)]));
     } finally {
       clearInterval(tell);
       if (reading === mine) $("deck-open-late").hidden = true;

@@ -201,14 +201,16 @@ window.CardDetail = (() => {
     note.setAttribute("role", "status");
     again.type = "button";
     again.textContent = t("main.tryAgain");
+    again.dataset.needs = "net";
     again.addEventListener("click", () => mountEditions());
-    note.append(t("main.moreEditionsFailed"), " ", again);
+    note.append(Limits.isOut("net") ? Limits.words() : t("main.moreEditionsFailed"), " ", again);
     host.append(note);
+    Reconnect.waits(again);
   }
   // `at` opens it again in the step it was, and where the list was. Passing by with
   // the arrows should not ask for the editions of every card.
   function mountEditions(at = 0, wait = 0) {
-    if (card.catalogPartial) return findEditions(card, wait);
+    if (card.catalogPartial) return Limits.isOut("net") ? tellMissing() : findEditions(card, wait);
     mountPicked(at);
     sortBySharpness(card);
   }
@@ -279,7 +281,9 @@ window.CardDetail = (() => {
       return await action(here);
     } catch (error) {
       if (card === here)
-        showError(t(errorKey, { name: nameOf(here), msg: error.message }));
+        showError(
+          Reconnect.isLost(error) ? friendlyError(error) : t(errorKey, { name: nameOf(here), msg: error.message }),
+        );
     } finally {
       working--;
       if (card && dialog.open) render();
@@ -524,6 +528,8 @@ window.CardDetail = (() => {
     kind = next;
     for (const b of form.querySelectorAll("[data-kind]"))
       b.setAttribute("aria-pressed", String(b.dataset.kind === kind));
+    // The names are also in our copy; the tokens are only on Scryfall.
+    $("add-submit").dataset.needs = kind === "token" ? "scans" : "net";
     for (const [key, input] of Object.entries(inputs))
       input.closest("label").hidden = key !== kind;
     for (const s of Object.values(searches || {})) s.close();

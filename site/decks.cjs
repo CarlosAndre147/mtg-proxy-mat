@@ -83,7 +83,7 @@ else window.firstDecks = fetch("/api/decks?format=commander");
       (f) => `<option value="${f.key}"${f.key === "commander" ? " selected" : ""}>${esc(formatName(lang, f.key, f.name))}</option>`,
     ).join("")}</select></label>
 <button type="button" id="deck-more-filters" aria-expanded="false" aria-controls="deck-filters">${esc(T["precons.filters"])}<b hidden></b></button>
-<button class="action">${esc(T["decks.search"])}</button>
+<button class="action" data-needs="site">${esc(T["decks.search"])}</button>
 </div>
 <div class="decks-body">
 <dialog class="decks-filters" id="deck-filters" aria-labelledby="deck-filters-title">
@@ -112,17 +112,17 @@ ${field(
 ${field("author", search("author").replace('maxlength="150"', 'maxlength="60"'))}
 <fieldset class="deck-field deck-size"><legend>${esc(T["decks.size"])}</legend><label><span>${esc(T["decks.sizeFrom"])}</span><input id="deck-size-from" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label><label><span>${esc(T["decks.sizeTo"])}</span><input id="deck-size-to" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label></fieldset>
 </div>
-<footer><button type="button" class="quiet" data-clear>${esc(T["precons.clear"])}</button><button class="action">${esc(T["decks.show"])}</button></footer>
+<footer><button type="button" class="quiet" data-clear>${esc(T["precons.clear"])}</button><button class="action" data-needs="site">${esc(T["decks.show"])}</button></footer>
 </dialog>
 <div class="decks-results">
 <div class="decks-on" id="deck-tags" hidden></div>
-<div class="decks-head" id="deck-head"><b id="deck-count" role="status"></b><div class="segmented" role="group" aria-label="${esc(T["decks.sort"])}"><button type="button" data-sort="views" aria-pressed="true">${esc(T["decks.views"])}</button><button type="button" data-sort="updated" aria-pressed="false">${esc(T["decks.updated"])}</button></div></div>
+<div class="decks-head" id="deck-head"><b id="deck-count" role="status"></b><div class="segmented" role="group" aria-label="${esc(T["decks.sort"])}"><button type="button" data-sort="views" data-needs="site" aria-pressed="true">${esc(T["decks.views"])}</button><button type="button" data-sort="updated" data-needs="site" aria-pressed="false">${esc(T["decks.updated"])}</button></div></div>
 <div class="decks-late" id="deck-late" role="status" hidden><p></p><button type="button">${esc(T["decks.cancel"])}</button></div>
 <div class="decks-word" id="deck-word" role="status" hidden></div>
 <ul class="decks-tiles" id="deck-tiles">${Array(PLACES).fill(place).join("")}</ul>
 ${FIRST_SCREEN}
 <div class="decks-word" id="deck-next-word" role="status" hidden></div>
-<button type="button" id="deck-next" hidden>${esc(T["precons.more"].replace("{n}", PLACES))}</button>
+<button type="button" id="deck-next" data-needs="site" hidden>${esc(T["precons.more"].replace("{n}", PLACES))}</button>
 </div>
 </div>
 </form>
