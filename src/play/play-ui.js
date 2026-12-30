@@ -99,14 +99,10 @@ window.PlayUI = (() => {
     dealt = PlayCards.fromDeck(deck, { nameOf: CustomArt.nameOf, mark: CustomArt.mark });
     PlayImages.use(deck);
     tokens = side = null;
-    let saved = null;
-    try {
-      saved = await PlayStore.get(deck);
-      await PlayModes.ready(saved);
-    } catch (error) {
-      trouble(error);
-    }
-    const mine = deck;
+    const mine = deck,
+      saved = await PlayStore.get(deck).catch(trouble);
+    await PlayModes.ready(saved);
+    if (deck !== mine) return {};
     let other = false;
     if (saved?.side && saved.side.key === keyOf(namesAside())) addSide(saved.side);
     if (saved) {
@@ -135,8 +131,18 @@ window.PlayUI = (() => {
     html.dataset.play = "";
     for (const el of partsOutside()) el.inert = true;
     $id("play-title").textContent = deck.title;
-    const { other } = await deal();
-    if (!deck) return;
+    const mine = deck;
+    let other = false;
+    try {
+      ({ other } = await deal());
+    } catch (error) {
+      if (deck !== mine) return;
+      // Its way of playing did not come. The game stays as it was saved, for another time.
+      console.error("Play:", error);
+      leave();
+      return setStatus(t("main.playFailed"), null, true, PlayDoor.open);
+    }
+    if (deck !== mine) return;
     // What the last visit drew stays until the cards take its place.
     refresh();
     T.clear();
@@ -535,6 +541,7 @@ window.PlayUI = (() => {
       PlayNote.show(plural("play.missing", n, { n }), {
         button: t("main.tryAgain"),
         act: PlayImages.retry,
+        needs: Limits.isOut("scans") ? "scans" : "",
         stay: true,
         kind: "images",
       });

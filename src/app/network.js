@@ -314,6 +314,7 @@ const LOST = {
   "src.offline": "site",
   "src.unavailable": "site",
   "imp.linkDown": "site",
+  "main.playFailed": "site",
 };
 const needsOf = (text) => LOST[Object.keys(LOST).find((key) => text === t(key))] || "";
 // Once the header says what is out, a message about it says the same and no more.

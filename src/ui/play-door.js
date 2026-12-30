@@ -1,40 +1,80 @@
 /* The way into the game. Its page, styles and scripts are only taken out of the template
  * at the end of index.html when somebody is about to play, so the table does not wait
- * for them. By the address (#play) they are already in the page. */
+ * for them, and the same goes for each way of playing. By the address (#play) the game is
+ * already in the page. */
 window.PlayDoor = (() => {
   // Looked for when it is needed: served from the source, this file runs before the template is read.
-  const later = () => document.querySelector('[data-later="play"]');
-  let coming = null,
-    opening = false;
+  const partOf = (name) => {
+    const parts = document.importNode(document.querySelector(`[data-later="${name}"]`).content, true);
+    return { parts, files: [...parts.querySelectorAll("script[src], link")] };
+  };
+  const coming = new Map(),
+    here = new Set(),
+    doors = [];
+  let opening = false;
 
-  function bring() {
-    if (window.PlayUI) return Promise.resolve();
-    coming ||= new Promise((resolve, reject) => {
-      const parts = document.importNode(later().content, true),
-        files = [...parts.querySelectorAll("script[src], link")];
-      const waits = files.map(
-        (file) =>
-          new Promise((done, fail) => {
-            file.onload = done;
-            file.onerror = () => fail(Error(file.src || file.href));
-            if (file.src) file.async = false; // in the order they come
-          }),
+  function bring(name) {
+    if (!coming.has(name))
+      coming.set(
+        name,
+        new Promise((resolve, reject) => {
+          const { parts, files } = partOf(name);
+          const waits = files.map(
+            (file) =>
+              new Promise((done, fail) => {
+                file.onload = done;
+                file.onerror = () => fail(Error(file.src || file.href));
+                if (file.src) file.async = false; // in the order they come
+              }),
+          );
+          const added = [...parts.children];
+          document.body.append(parts);
+          Promise.all(waits).then(
+            () => {
+              here.add(name);
+              tellNeeds();
+              resolve();
+            },
+            (error) => {
+              coming.delete(name);
+              for (const el of added) el.remove();
+              Reconnect.doubt();
+              reject(error);
+            },
+          );
+        }),
       );
-      const added = [...parts.children];
-      document.body.append(parts);
-      Promise.all(waits).then(resolve, (error) => {
-        coming = null;
-        for (const el of added) el.remove();
-        reject(error);
-      });
-    });
-    return coming;
+    return coming.get(name);
   }
+
+  // What opens a part needs the site while its files are neither here nor kept in the
+  // browser (offline/limits.js).
+  const isHere = (name) => here.has(name) || (name === "play" && !!window.PlayUI);
+  async function isKept(name) {
+    try {
+      const found = await Promise.all(partOf(name).files.map(({ src, href }) => caches.match(src || href)));
+      return found.every(Boolean);
+    } catch {
+      return false;
+    }
+  }
+  async function tellNeeds() {
+    for (const { name, buttons } of doors) {
+      const needs = isHere(name) || (await isKept(name)) ? "" : "site";
+      for (const button of buttons) button.dataset.needs = needs;
+    }
+  }
+  function opens(name, buttons) {
+    doors.push({ name, buttons });
+    tellNeeds();
+  }
+  document.addEventListener("connectionchange", tellNeeds);
+
   async function open() {
     if (opening) return;
     opening = true;
     try {
-      await bring();
+      if (!window.PlayUI) await bring("play");
       hideStatus();
       PlayUI.enter();
     } catch (error) {
@@ -44,11 +84,13 @@ window.PlayDoor = (() => {
       opening = false;
     }
   }
-  for (const button of document.querySelectorAll("[data-play-open]")) {
+  const buttons = document.querySelectorAll("[data-play-open]");
+  for (const button of buttons) {
     button.addEventListener("click", open);
     // Who points at the button is about to press it.
     for (const type of ["pointerenter", "pointerdown", "focus"])
-      button.addEventListener(type, () => bring().catch(() => {}), { once: true });
+      button.addEventListener(type, () => window.PlayUI || bring("play").catch(() => {}), { once: true });
   }
-  return { open };
+  opens("play", buttons);
+  return { open, bring, opens };
 })();

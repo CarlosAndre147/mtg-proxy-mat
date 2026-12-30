@@ -181,7 +181,7 @@ window.PlayNote = (() => {
     strip?.remove();
     strip = null;
   }
-  function show(text, { button, act, stay = false, kind = "" } = {}) {
+  function show(text, { button, act, needs = "", stay = false, kind = "" } = {}) {
     if (strip && strip.dataset.kind === kind && strip.firstChild.textContent === text && stay) return;
     close();
     strip = make("div", "play-note paper");
@@ -196,6 +196,9 @@ window.PlayNote = (() => {
         act();
       });
       strip.append(go);
+      // What waits for a server is tried again by itself while the strip is there.
+      go.dataset.needs = needs;
+      if (needs) Reconnect.waits(go);
     }
     const shut = make("button", "icon-button");
     shut.type = "button";
