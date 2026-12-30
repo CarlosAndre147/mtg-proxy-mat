@@ -891,7 +891,7 @@ i[data-c="wu"] {
 .deck-line {
   margin: 2px 0 0;
 }
-.list-title {
+.deck .list-title {
   margin-top: calc(22 * var(--mm));
   font-size: 20px;
 }
@@ -1313,7 +1313,7 @@ i[data-c="wu"] {
     margin-top: 0;
   }
   .deck-say > .deck-ways {
-    gap: 4px 12px;
+    gap: 10px 12px;
     margin: 10px 0 18px;
   }
   .deck-say > .versions + .deck-ways {
