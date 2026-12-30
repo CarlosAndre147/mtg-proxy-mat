@@ -21,7 +21,9 @@ const isLettering = (name, from) => name.startsWith("fonts/") && !from.endsWith(
 function versionOf({ out, langs, prefix }) {
   const all = new Set(
       fs.readdirSync(out, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile())
+        // The packed copies are the server's to send, and never an address: a download
+        // manager takes one for a file that somebody wants to save.
+        .filter((entry) => entry.isFile() && !entry.name.endsWith(".gz"))
         .map((entry) => path.relative(out, path.join(entry.parentPath, entry.name)).replaceAll("\\", "/")),
     ),
     texts = new Map(),
