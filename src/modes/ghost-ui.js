@@ -344,7 +344,7 @@
       what.lastChild.textContent = ids.length === 1 || !ids.every((id) => T.item(id)) ? listed(ids) : "";
       slip.setAttribute("aria-label", each.card);
       yes.textContent = t("ghost.resolve");
-      no.textContent = t("ghost.failed");
+      no.textContent = t("ghost.counter");
       // It looked at the hand and found nothing: there is only one thing to say.
       no.hidden = nothing;
       coming = placeAll(list);
@@ -414,10 +414,13 @@
     if (!came && old !== String(n)) T.beat(number, 1.18);
     less.disabled = n < 1;
     attack.setAttribute("aria-label", t("ghost.attack", { n }));
-    much.setAttribute("aria-label", `${t("ghost.attack", { n })}. ${t("ghost.resolve")}`);
-    much.title = t("ghost.resolve");
-    less.setAttribute("aria-label", t("ghost.less"));
-    more.setAttribute("aria-label", t("ghost.more"));
+    // What each one does, and not only what it is: the number is what gets through.
+    much.title = plural("ghost.take", n, { n });
+    much.setAttribute("aria-label", much.title);
+    for (const [button, key] of [[less, "ghost.less"], [more, "ghost.more"]]) {
+      button.title = t(key);
+      button.setAttribute("aria-label", button.title);
+    }
     const life = boxOf(root.querySelector(".play-life")),
       how = T.boxes().how,
       w = attack.offsetWidth,
@@ -591,7 +594,7 @@
     answer({ id, kind, ok, by }, who, now, last) {
       const { card } = last?.ghost?.asks.find((each) => each.id === id) || {};
       if (kind === "attack") return t("ghost.attack", { n: ok ? by : 0 });
-      return ok || !card ? card : t("ghost.log.failed", { name: card });
+      return ok || !card ? card : t("ghost.log.countered", { name: card });
     },
   });
 
@@ -610,7 +613,7 @@
       if (!here()) return;
       if (game().step === "opening") return clear();
       yes.textContent = t("ghost.resolve");
-      no.textContent = t("ghost.failed");
+      no.textContent = t("ghost.counter");
     },
     resized: () => here() && ((spot = null), draw()),
     inset: () => here() && draw(),
