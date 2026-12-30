@@ -185,3 +185,32 @@ test("what a card carries stays below the top of the cloth", () => {
       }
     }
 });
+test("straight cards and piles lie on whole pixels", () => {
+  const whole = (value, what) => assert.ok(Math.abs(value - Math.round(value)) < 0.13, `${what} ${value}`);
+  const edges = ({ x, y, w, r }, what) => {
+    const across = r % 180 ? w * Layout.TALL : w,
+      tall = r % 180 ? w : w * Layout.TALL;
+    whole(x - across / 2, what + " left");
+    whole(x + across / 2, what + " right");
+    whole(y - tall / 2, what + " top");
+    whole(y + tall / 2, what + " bottom");
+  };
+  for (const width of [46, 56, 75.16, 91.4, 98.7, 105.3, 153, 231.9]) {
+    const w = Layout.snug(width);
+    assert.ok(w <= width && w > width - 7, `${width} gives ${w}`);
+    whole(w * Layout.TALL, "height of " + w);
+  }
+  const it = start(),
+    beasts = named(it, "Beast").slice(0, 9);
+  enter(it, beasts);
+  it.do({ type: "tap", ids: beasts.slice(0, 3) });
+  for (const [name, field] of Object.entries(SCREENS))
+    for (const place of Layout.placeField(it.game, field).places.values()) edges(place, name);
+  const pile = Layout.placePile("library", it.game.seats[0].zones.library, {
+    x: 10.4,
+    y: 7.6,
+    w: 73,
+    h: 73 * Layout.TALL,
+  });
+  for (const place of pile.values()) edges(place, "pile");
+});
