@@ -707,7 +707,7 @@ window.PlayHordeUI = (() => {
     if (mode === "number" && measuring.can(id)) return (askSize(id), true);
     return X.touch(id);
   }
-  X.idle = idle;
+  X.starts.push(idle);
   const isTheirs = (ids, now) => now.cards[ids[0]]?.seat === H.HORDE;
   PlayLog.tell({
     attack: ({ ids }, who, now) => (now.horde ? t("horde.log.attack", { who: who(ids) }) : undefined),
