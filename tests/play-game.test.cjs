@@ -743,3 +743,70 @@ test("what is attached goes out of phase with its card, and both come back as th
   assert.deepEqual(out(), [false, false]);
   assert.equal(card(it, sword).on, bear);
 });
+
+test("what a card makes is read from its text, and what is paid for is not guessed", () => {
+  const { defs } = Cards.fromDeck(
+      deckOf([
+        entry("Taiga", "Land — Mountain Forest", { oracle_text: "({T}: Add {R} or {G}.)" }),
+        entry("Ring", "Artifact", { oracle_text: "{T}: Add {C}{C}." }),
+        entry("Birds", "Creature — Bird", { oracle_text: "Flying\n{T}: Add one mana of any color." }),
+        entry("Tower", "Land", { oracle_text: "{T}: Add one mana of any color in your commander's color identity." }),
+        entry("Triome", "Land", { oracle_text: "{T}: Add {W}, {U}, or {B}." }),
+        entry("Pain", "Land", { oracle_text: "{T}: Add {C}.\n{T}: Add {R} or {W}. This land deals 1 damage to you." }),
+        entry("Signet", "Artifact", { oracle_text: "{1}, {T}: Add {U}{B}." }),
+        entry("Cradle", "Land", { oracle_text: "{T}: Add {G} for each creature you control." }),
+      ]),
+    ),
+    of = (name) => Object.values(defs).find((def) => def.name === name).faces[0].makes;
+  assert.deepEqual(of("Forest"), ["G"]);
+  assert.deepEqual(of("Taiga"), ["R", "G"]);
+  assert.deepEqual(of("Ring"), ["CC"]);
+  assert.deepEqual(of("Birds"), ["W", "U", "B", "R", "G"]);
+  assert.deepEqual(of("Tower"), ["id"]);
+  assert.deepEqual(of("Triome"), ["W", "U", "B"]);
+  assert.deepEqual(of("Pain"), ["C", "R", "W"]);
+  for (const name of ["Signet", "Cradle", "Bear"]) assert.equal(of(name), undefined, name);
+});
+
+test("mana comes with the tap, is undone with it and goes away with the step", () => {
+  const it = play(),
+    lands = [...zone(it, "hand"), ...zone(it, "library")]
+      .filter((id) => it.game.defs[it.game.cards[id].def].name === "Forest")
+      .slice(0, 3);
+  it.do({ type: "keep" });
+  it.do({ type: "move", ids: lands, zone: "battlefield" });
+  it.do({ type: "tapFor", ids: lands, mana: "G" });
+  assert.equal(it.game.mana.G, 3);
+  assert.ok(lands.every((id) => it.game.cards[id].tapped));
+  // What is already tapped makes nothing more.
+  it.do({ type: "tapFor", ids: lands, mana: "G" });
+  assert.equal(it.game.mana.G, 3);
+  it.do({ type: "mana", color: "G", by: -1 });
+  assert.equal(it.game.mana.G, 2);
+  for (let i = 0; i < 3; i++) it.undo();
+  assert.ok(!it.game.mana.G && lands.every((id) => !it.game.cards[id].tapped));
+  it.redo();
+  it.do({ type: "phase", to: "combat" });
+  assert.ok(!it.game.mana.G);
+});
+
+test("a card goes to the place counted from the top of the library", () => {
+  const it = play(),
+    [id] = zone(it, "hand"),
+    above = zone(it, "library").slice(0, 2);
+  it.do({ type: "move", ids: [id], zone: "library", place: 2 });
+  assert.deepEqual(zone(it, "library").slice(0, 3), [...above, id]);
+});
+
+test("a card becomes a copy of another and goes back to being itself", () => {
+  const it = play(),
+    all = [...zone(it, "hand"), ...zone(it, "library")],
+    named = (name) => all.find((id) => it.game.defs[it.game.cards[id].def].name === name),
+    [bear, goyf] = [named("Bear"), named("Goyf")],
+    seen = () => Game.defOf(it.game, it.game.cards[bear]).name;
+  it.do({ type: "move", ids: [bear, goyf], zone: "battlefield" });
+  it.do({ type: "copy", ids: [bear], of: goyf });
+  assert.equal(seen(), "Goyf");
+  it.do({ type: "copy", ids: [bear] });
+  assert.equal(seen(), "Bear");
+});

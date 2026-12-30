@@ -326,6 +326,11 @@
     zones.library = it.shuffled(zones.library);
     return { life: options.life, counters: {}, damage: {}, tax: {}, mulligans: 0, topOpen: false, zones };
   }
+  // What was made and not spent yet. It goes away with each step of the turn.
+  function addMana(it, color, by) {
+    if (COLORS.includes(color))
+      it.next.mana = { ...it.next.mana, [color]: Math.max(0, Math.min(MOST, (it.next.mana?.[color] || 0) + by)) };
+  }
   // A new game from the lines of a deck, up to the first seven cards. `others` are more
   // seats, each one { deck, options }; the first is always the person's.
   function deal(it, deck, options, others = []) {
@@ -472,6 +477,16 @@
         to = on ?? here.some((id) => !it.next.cards[id].tapped);
       for (const id of here) it.card(id).tapped = to;
       if (here.length) it.say(to ? "tap" : "untap", { ids: here });
+    },
+    // Tapped for what they make, each of them: one thing to undo.
+    tapFor(it, { ids, mana }) {
+      const up = battle(it, ids).filter((id) => !it.next.cards[id].tapped);
+      if (!up.length) return;
+      for (const id of up) {
+        it.card(id).tapped = true;
+        for (const color of mana) addMana(it, color, 1);
+      }
+      it.say("tap", { ids: up });
     },
     untap(it, { seat }) {
       const ids = untap(it, seat, { all: true });
@@ -633,8 +648,7 @@
       own.tax = { ...own.tax, [id]: Math.max(0, (own.tax[id] || 0) + by) };
     },
     mana(it, { color, by = 1 }) {
-      if (COLORS.includes(color))
-        it.next.mana = { ...it.next.mana, [color]: Math.max(0, (it.next.mana[color] || 0) + by) };
+      addMana(it, color, by);
     },
     roll(it, { sides = 20, n = 1 }) {
       const results = Array.from({ length: n }, () => 1 + it.below(Math.max(2, sides)));

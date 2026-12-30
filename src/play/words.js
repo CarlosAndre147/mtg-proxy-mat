@@ -13,6 +13,14 @@ window.PlayWords = (() => {
   const zone = (name) => t("play.zone." + name).replace("\u00ad", "");
   // Under zero it has the sign of the numbers, and not the hyphen of the words.
   const number = (n) => String(n).replace("-", "\u2212");
+  // A color of mana by its name, and as the symbol of the cards.
+  const color = (letter) => t("view.color." + letter.toLowerCase());
+  function pip(letter) {
+    const el = document.createElement("i");
+    el.className = "play-pip";
+    el.dataset.mana = letter;
+    return el;
+  }
   const nameOf = (game, id) => PlayGame.faceOf(game, game.cards[id]).name;
 
   // What the person said of a card, in the order it is written over it.
@@ -31,5 +39,5 @@ window.PlayWords = (() => {
     for (const [kind, n] of Object.entries(it.counters)) words.push(`${counter(kind)} ${n}`);
     return words.join(", ");
   }
-  return { COUNTERS, GIVEN, ability, said, counter, zone, number, nameOf, card };
+  return { COUNTERS, GIVEN, ability, said, counter, zone, number, color, pip, nameOf, card };
 })();

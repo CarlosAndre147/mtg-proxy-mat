@@ -13,6 +13,7 @@ window.PlayPointer = (() => {
     waiting = null, // the first of two taps
     hover = null,
     aim = null, // the card that is looking for what to hang from
+    seeks = "attach", // or for what to copy
     dragged = 0,
     lastClick = { time: 0, x: 0, y: 0 };
   const fingers = new Map();
@@ -329,15 +330,21 @@ window.PlayPointer = (() => {
       }, TWICE),
     };
   }
-  // The next card chosen is what this one hangs from.
-  function setAim(id) {
+  // The next card chosen is what this one hangs from, or with `copy` what it becomes.
+  function setAim(id, what = "attach") {
     aim = id;
+    seeks = what;
     root.classList.toggle("is-aiming", !!id);
     for (const [each, { el }] of [...T.items, ...(PlayModes.items?.() || [])])
       el.classList.toggle("may-hold", !!id && holds(each));
     PlayLinks.aim(null);
     if (id)
-      PlayNote.show(t("play.attachTo"), { button: t("dlg.cancel"), act: () => setAim(null), stay: true, kind: "aim" });
+      PlayNote.show(t(what === "copy" ? "play.becomeWhat" : "play.attachTo"), {
+        button: t("dlg.cancel"),
+        act: () => setAim(null),
+        stay: true,
+        kind: "aim",
+      });
     else if (PlayNote.kind() === "aim") PlayNote.close();
   }
   // On the mat of the person, or on the one of the other side.
@@ -347,6 +354,11 @@ window.PlayPointer = (() => {
   function holds(id) {
     if (!(T.zoneOf(id) === "battlefield" || isTheirs(id)) || PlayGroup.of(aim).includes(id)) return false;
     const { type, enchants, enchantsOwn } = M.faceOf(aim);
+    // Most of them copy one of their own kind.
+    if (seeks === "copy") {
+      const own = ["Creature", "Artifact", "Enchantment", "Land", "Planeswalker"].filter((kind) => PlayCards.has(type, kind));
+      return own.some((kind) => PlayCards.has(M.faceOf(id).type, kind));
+    }
     // An equipment only goes on a creature of who equips it.
     if (isTheirs(id) && (!enchants || enchantsOwn)) return false;
     const kinds = /Fortification/.test(type) ? ["land"] : enchants || (/Equipment/.test(type) ? ["creature"] : [""]);
@@ -362,7 +374,8 @@ window.PlayPointer = (() => {
   }
   function aimAt(id) {
     const who = PlayGroup.of(aim);
-    if (id && !who.includes(id) && PlayGame.whereIs(PlayUI.game, id)?.zone === "battlefield") PlayUI.act({ type: "attach", ids: who, to: id });
+    if (id && !who.includes(id) && PlayGame.whereIs(PlayUI.game, id)?.zone === "battlefield")
+      PlayUI.act(seeks === "copy" ? { type: "copy", ids: who, of: id } : { type: "attach", ids: who, to: id });
     setAim(null);
   }
 

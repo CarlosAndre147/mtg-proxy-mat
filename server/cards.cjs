@@ -90,7 +90,9 @@ function createCards({
         ),
         block: db.prepare("SELECT body FROM blocks WHERE n = ?"),
       };
-    } catch {
+    } catch (error) {
+      // The one in use may not be there yet, or be an old one. A new one always has to open.
+      if (target === nextFile) console.error(`new card database does not open (${error.code || error.message})`);
       db?.close();
       return null;
     }

@@ -26,6 +26,7 @@ window.PlayLog = (() => {
     untap: ({ ids }, who) => t("play.log.untap", { who: who(ids) }),
     settle: ({ ids }, who) => `${t("play.settle")}, ${who(ids)}`,
     untapAll: () => t("play.key.untapAll"),
+    copy: ({ ids, of }, who, { cards, defs }) => (of ? `${defs[cards[ids[0]]?.def]?.name || who(ids)} → ${who([of])}` : `${t("play.unbecome")}, ${who(ids)}`),
     create: ({ ids }, who) => t("play.log.create", { who: who(ids) }),
     shuffle: () => t("play.log.shuffle"),
     move: ({ ids, zone }, who) => `${who(ids)} → ${PlayWords.zone(zone)}`,

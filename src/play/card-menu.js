@@ -30,6 +30,7 @@ window.PlayCardMenu = (() => {
     rows.push(
       { text: t("play.toTop"), to: "top", key: keyOf("Y"), act: () => M.send(id, "library", "top") },
       { text: t("play.toBottom"), to: "bottom", key: keyOf("Z"), act: () => M.send(id, "library", "bottom") },
+      { text: t("play.toNth"), to: "nth", page: "on", stay: true, act: () => ((page = "nth"), (nth = 2)) },
       {
         text: t("play.shuffleIn"),
         to: "shuffle",
@@ -39,6 +40,36 @@ window.PlayCardMenu = (() => {
     if (now().cards[id].commander && zone !== "command")
       rows.push({ text: PlayWords.zone("command"), to: "command", act: () => M.send(id, "command") });
     return [{ rule: true }, { title: t("play.moveTo"), pairs: true }, ...rows];
+  }
+  // A place counted from the top of the library: "third from the top".
+  let nth = 2;
+  function counted(id) {
+    const ids = PlayGroup.of(id),
+      { library } = now().seats[now().cards[id].seat].zones,
+      most = library.filter((each) => !ids.includes(each)).length + 1;
+    nth = Math.min(nth, most);
+    return [
+      back(),
+      { steps: { text: t("play.fromTop"), value: nth, change: (by) => (nth = Math.max(1, Math.min(most, nth + by))) } },
+      { main: true, text: t("play.putThere"), act: () => M.send(id, "library", nth - 1) },
+    ];
+  }
+  // The mana it can be tapped for: one button for each way.
+  function made(id, ids) {
+    const makes = ids.some((each) => now().cards[each].tapped) ? [] : M.makes(ids);
+    if (!makes.length) return null;
+    const row = PlayMenu.make("div", "play-makes"),
+      name = PlayMenu.make("span", "", t("play.tapFor"));
+    row.append(name);
+    for (const mana of makes) {
+      const button = PlayMenu.make("button", "icon-button");
+      button.type = "button";
+      button.ariaLabel = `${name.textContent}: ${[...mana].map(PlayWords.color).join(", ")}`;
+      button.append(...[...mana].map(PlayWords.pip));
+      button.addEventListener("click", () => (PlayMenu.close(), M.tapFor(id, mana)));
+      row.append(button);
+    }
+    return { node: row };
   }
   // Of several cards, the number they have or the least and the most of them.
   function numberOf(ids, kind) {
@@ -63,8 +94,9 @@ window.PlayCardMenu = (() => {
       {
         text: ids.every((each) => now().cards[each].tapped) ? t("play.untap") : t("play.tap"),
         key: "T",
-        act: () => M.tap(id),
+        act: () => PlayUI.act({ type: "tap", ids }),
       },
+      made(id, ids),
       ids.some((each) => PlayGame.sick(now(), each)) && {
         text: t("play.settle"),
         act: () => PlayUI.act({ type: "settle", ids: ids.filter((each) => PlayGame.sick(now(), each)) }),
@@ -167,15 +199,23 @@ window.PlayCardMenu = (() => {
     const ids = PlayGroup.of(id),
       cards = ids.map((each) => now().cards[each]),
       set = (what) => PlayUI.act({ type: "set", ids, ...what }),
-      counted = cards.some((card) => Object.keys(card.counters).length);
+      marked = cards.some((card) => Object.keys(card.counters).length);
     return [
       back(),
       { rule: true },
-      ...(isTheirs(id) ? PlayModes.cardMore(id) : []),
+      ...(isTheirs(id)
+        ? PlayModes.cardMore(id)
+        : [
+            { text: t("play.become"), act: () => PlayPointer.aim(id, "copy") },
+            cards.some((card) => card.copy) && {
+              text: t("play.unbecome"),
+              act: () => PlayUI.act({ type: "copy", ids: ids.filter((each) => now().cards[each].copy) }),
+            },
+          ]),
       { on: cards.every((card) => card.stay), text: t("play.stay"), sign: "stay", change: (stay) => set({ stay }) },
       { on: cards.every((card) => card.out), text: t("play.out"), sign: "out", change: (out) => set({ out }) },
-      counted && { text: t("play.proliferate"), act: () => PlayUI.act({ type: "proliferate", ids }) },
-      counted && { text: t("play.double"), act: () => PlayUI.act({ type: "double", ids }) },
+      marked && { text: t("play.proliferate"), act: () => PlayUI.act({ type: "proliferate", ids }) },
+      marked && { text: t("play.double"), act: () => PlayUI.act({ type: "double", ids }) },
       { rule: true },
       { title: t("play.note") },
       { node: note(ids) },
@@ -238,7 +278,7 @@ window.PlayCardMenu = (() => {
     const zone = zoneOf(id);
     // It left while the menu was open: the menu goes with it.
     if (!zone || zone !== seen) return null;
-    if (page) return { kinds, gives, more }[page](id);
+    if (page) return { kinds, gives, more, nth: counted }[page](id);
     if (isTheirs(id)) return PlayModes.cardRows(id, zone, { ways, counters, size, sized, goes });
     if (zone === "battlefield") return field(id);
     const flip = zone !== "library" && now().cards[id] && PlayGame.defOf(now(), now().cards[id]).faces.length > 1;
@@ -287,7 +327,7 @@ window.PlayCardMenu = (() => {
     PlayMenu.open({
       name: many > 1 ? plural("play.chosen", many, { n: many }) : PlayWords.nameOf(now(), id),
       card: many > 1 ? null : { def: PlayGame.defOf(now(), card), side: card.side },
-      rows: () => (only ? (zoneOf(id) === zone ? ways(id, zone).slice(1) : null) : rows(id, zone)),
+      rows: () => (only && !page ? (zoneOf(id) === zone ? ways(id, zone).slice(1) : null) : rows(id, zone)),
       at: at || boxOf(id),
       under: !!at?.under,
       focus,
