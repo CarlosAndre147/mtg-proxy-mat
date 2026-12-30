@@ -556,6 +556,10 @@ test("the published worker names every file its pages need", () => {
     .readFileSync(path.join(out, build.used.find((name) => /^play-horde\..*css$/.test(name))), "utf8")
     .matchAll(/url\(\/(img\/modes\/[^)]+)\)/g))
     assert.ok(build.used.includes(name), name);
+  assert.deepEqual(
+    [...build.files, ...build.plain, ...build.used, ...build.tools.files].filter((name) => name.endsWith(".gz")),
+    [],
+  );
   // What the scripts load later on.
   for (const part of ["vendor/jspdf", "load-worker."])
     assert.ok(build.files.some((name) => name.startsWith(part)), part);
