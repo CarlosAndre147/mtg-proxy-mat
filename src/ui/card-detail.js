@@ -121,6 +121,7 @@ window.CardDetail = (() => {
     ownBackField.lastChild.textContent = t("main.ownBack");
     if (!markingBack) ownBack.checked = !!card.backPrint;
 
+    $("card-low-note").hidden = !card.lowResScan && !card.scanSoft;
     $("card-swap").hidden = !card.scanSwap;
     if (card.scanSwap) {
       const from = card.prints.find((p) => p.id === card.scanSwap.from);
