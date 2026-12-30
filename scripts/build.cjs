@@ -77,6 +77,52 @@ function testSheets(root) {
   });
 }
 
+// What the search by name shows of each precon besides its name: its commander or the card that
+// stands for it, its colors, the set it came with and what it is for: the format, the way it is
+// played, or the product when it is only that. It is a file of its own, asked for by who
+// searches, since the index is also read to know which precon a deck is.
+const JAPANESE = { Standard: "スタンダード", Pioneer: "パイオニア", Modern: "モダン", Brawl: "ブロール" };
+function facesOf(root) {
+  const json = (name) => JSON.parse(fs.readFileSync(path.join(root, "data", name), "utf8")),
+    { typeOf, modeOf } = require(path.join(root, "src/core/precon-modes.js")),
+    words = JSON.parse(fs.readFileSync(path.join(root, "site/content/precon-modes.json"), "utf8")),
+    { decks } = json("precons-index.json"),
+    pages = json("precons-pages.json"),
+    others = json("precons-modes.json"),
+    fileOf = new Map(decks.map(({ name, code, fileName }) => [`${name} ${code}`, fileName])),
+    sets = [],
+    kinds = [],
+    faces = {},
+    // Those of a shelf with several products, or of none, go by the name on the box.
+    kindOf = (deck) => {
+      const mode = modeOf(deck),
+        type = typeOf(deck);
+      if (mode === "constructed") return /Pioneer|Modern|Brawl/.exec(type)?.[0] || "Standard";
+      return !mode || ["sets", "starter", "special"].includes(mode) ? type : mode;
+    };
+  for (const deck of decks) {
+    const { name, code, fileName } = deck;
+    // The collector's edition is the same list, so it goes by the usual one.
+    const page = pages[fileName] || pages[fileOf.get(`${name.replace(/ Collector's Edition$/, "")} ${code}`)],
+      { cover, card, colors, set } = page
+        ? {
+            cover: page.commanders[0].id,
+            card: page.commanders.map((one) => one.name.split(" // ")[0]).join(", "),
+            colors: page.profile.colors.toLowerCase(),
+            set: page.set,
+          }
+        : others[fileName];
+    const kind = kindOf(deck);
+    if (!sets.includes(set)) sets.push(set);
+    if (!kinds.includes(kind)) kinds.push(kind);
+    faces[fileName] = [cover, card, colors, sets.indexOf(set), kinds.indexOf(kind)];
+  }
+  const modes = Object.fromEntries(
+    Object.entries(words).map(([lang, by]) => [lang, kinds.map((kind) => by[kind]?.name || (lang === "ja" && JAPANESE[kind]) || kind)]),
+  );
+  return JSON.stringify({ sets, modes, faces });
+}
+
 function build({ root = path.resolve(__dirname, ".."), out } = {}) {
   out ||= path.join(root, "public");
   const read = (name) => fs.readFileSync(path.join(root, name));
@@ -287,6 +333,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
 
   // Only the real project has the search pages. Tests build fragments of it.
   if (hasPages) {
+    emit("data/precons-faces.json", facesOf(root));
     html = html.replace('data-keeper=""', 'data-keeper="/sw.js"');
     const css = small("css", ["site/pages.css"]);
     const js = small("js", ["src/ui/theme.js", "src/ui/fold.js", "src/usage/usage.js", "src/app/reconnect.js", "src/ui/loads-runner.js", "src/offline/limits.js", "src/offline/keep-site.js", "site/page.js"]);

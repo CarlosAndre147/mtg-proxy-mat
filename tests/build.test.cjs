@@ -101,6 +101,21 @@ test("strictness is kept and lazy vendor addresses get the hashed name", options
   assert.throws(() => builder.build({ root, out }), /typeof later/);
 });
 
+test("the search by name has the card, the colors and what each precon is for", options, () => {
+  const out = builtSite(),
+    { decks } = JSON.parse(fs.readFileSync(path.join(out, "data/precons-index.json"), "utf8")),
+    { sets, modes, faces } = JSON.parse(fs.readFileSync(path.join(out, "data/precons-faces.json"), "utf8")),
+    kindOf = (name, lang = "en") => modes[lang][faces[decks.find((deck) => deck.name === name).fileName][4]];
+  for (const { fileName } of decks) {
+    const [cover, card, colors, set, kind] = faces[fileName] || [];
+    assert.match(cover || "", /^[0-9a-f-]{36}$/, fileName);
+    assert.match(colors, /^[wubrg]*c?$/, fileName);
+    assert.ok(card && sets[set] && modes.en[kind], fileName);
+  }
+  assert.equal(kindOf("Endless Punishment", "ja"), "統率者戦");
+  assert.equal(kindOf("Endless March"), "Theme Deck");
+});
+
 test("the test sheet comes ready in each paper, the same in every build", options, () => {
   const out = builtSite(),
     again = new Map(builder.testSheets(project));
