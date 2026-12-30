@@ -10,6 +10,7 @@
 .play .play-menu .gh-kinds button {
   display: grid;
   place-items: center;
+  justify-content: center;
   width: auto;
   height: auto;
   min-width: 0;
@@ -47,4 +48,21 @@
 .play .play-menu .gh-kinds button[aria-pressed="false"] {
   border-style: dashed;
   color: var(--ink-2);
+}
+/* A phone on its side has the height of a finger for each row and no more. */
+@media (max-height: 500px) {
+  .play .play-menu .gh-kinds button {
+    grid-template-rows: 20px auto;
+    gap: 1px;
+    padding: 3px 3px 5px;
+    font-size: 12px;
+  }
+  .gh-kinds svg {
+    width: 20px;
+    height: 20px;
+  }
+  .gh-kinds {
+    gap: 4px;
+    padding-bottom: 4px;
+  }
 }

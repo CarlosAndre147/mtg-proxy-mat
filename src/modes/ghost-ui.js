@@ -11,6 +11,7 @@
     Pool = PlayGhostCards,
     P = PlayGhostPlace,
     T = PlayTable,
+    F = PlayFilm,
     { make, icon } = PlayMenu,
     root = document.getElementById("play-mat"),
     BASE = T.BASE,
@@ -151,7 +152,7 @@
         { translate: at(place.x + by.x, place.y + by.y), offset: TIME.hit / (TIME.hit + TIME.back), easing: S },
         { translate: at(item.place.x, item.place.y) },
       ],
-      TIME.hit + TIME.back,
+      F.ms(TIME.hit + TIME.back),
     );
   }
 
@@ -499,12 +500,12 @@
     if (!ok || !item || !chosen(each).length || calm()) return send(each, ok);
     // The game answers when the card lands.
     strike(item);
-    striking = { each, timer: setTimeout(land, TIME.hit) };
+    const mine = (striking = { each });
+    F.wait(TIME.hit).then(() => striking === mine && land());
   }
   function land() {
     if (!striking) return;
-    const { each, timer } = striking;
-    clearTimeout(timer);
+    const { each } = striking;
     striking = null;
     if (PlayUI.isOpen() && find(each.id)) send(each, true);
   }
@@ -538,7 +539,6 @@
     draw();
   }
   function clear() {
-    if (striking) clearTimeout(striking.timer);
     striking = front = spot = attacks = null;
     told = "";
     edits.clear();
@@ -553,7 +553,7 @@
   }
   // Back or forward in the game, nothing that was on its way lands.
   function went() {
-    if (striking) (clearTimeout(striking.timer), (striking = null));
+    striking = null;
     here() ? draw() : clear();
   }
   // What was changed in a question goes with the turn that answers it.
