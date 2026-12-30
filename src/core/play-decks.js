@@ -53,12 +53,22 @@ window.PlayDecks = (() => {
     if (here.has(id)) return here.get(id).deck;
     return (await both("readonly", (_, decks) => wait(decks.get(id))).catch(() => null))?.deck || null;
   }
-  async function put(deck, { ask, art = "" }) {
-    const count = [...deck.cards, ...(deck.deferredEntries || [])].reduce(
-        (n, { qty, section }) => n + (["sideboard", "maybeboard", "tokens"].includes(section) ? 0 : qty || 1),
-        0,
-      ),
-      row = { id: deck.id, title: deck.title, count, art, ask, when: Date.now() };
+  // What a line about a deck shows: how many cards it is played with, and the art of its
+  // commander or of its first card.
+  function face({ id, title, cards = [], deferredEntries = [] }) {
+    const all = [...cards, ...deferredEntries].filter(({ section }) => !["sideboard", "maybeboard", "tokens"].includes(section)),
+      first = all.find(({ section }) => section === "commander") || all[0],
+      print = first?.prints?.[first.printIndex] || first?.english || first?.card,
+      uris = print?.image_uris || print?.card_faces?.[0]?.image_uris;
+    return {
+      id,
+      title,
+      count: all.reduce((n, { qty }) => n + (qty || 1), 0),
+      art: (uris?.large || uris?.normal || "").replace(/\/(normal|large)\//, "/art_crop/"),
+    };
+  }
+  async function put(deck, ask) {
+    const row = { ...face(deck), ask, when: Date.now() };
     here.set(deck.id, { about: row, deck });
     try {
       await both("readwrite", (rows, decks) => {
@@ -118,5 +128,5 @@ window.PlayDecks = (() => {
       stop();
     }
   }
-  return { put, get, about, list, remove, touch, bring };
+  return { face, put, get, about, list, remove, touch, bring };
 })();

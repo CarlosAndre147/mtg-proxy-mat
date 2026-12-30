@@ -110,7 +110,7 @@ The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `
 | `site/play.js` | Reads the field as the table does (`src/core/import-detect.js`) and asks for the deck behind the page. What is wrong is told beside the field, and the table only opens once the deck is known to be there |
 | `img/play` | The game as it is, for a computer (`wide`) and a phone (`tall`) in each language |
 
-A load with `play` (`src/core/loads.js`) opens the game when its deck lands on the table, beside the ones already there. `play-door.js` does it, for ten minutes: after that the deck only waits on the table. The same can be asked for in the address, and that is what "Play" does on the page of a deck.
+A load with `play` (`src/core/loads.js`) is a deck asked for only to be played. It never goes to the table, which is what is going to be printed: `src/core/play-decks.js` keeps the last twelve in a base of their own, each named after what was asked, so the same precon or list goes on with the same game. `play-ui.js` waits for the one in the address, and the menu of the game sends it to the table. The addresses below are turned into `#play&deck=ID`, which also takes the ID of a deck of the table.
 
 | Address | What it does |
 | --- | --- |

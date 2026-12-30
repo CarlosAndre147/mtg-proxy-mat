@@ -732,7 +732,7 @@ window.SessionUI = (() => {
           deck.title = DeckFace.namesOf(deck).join(" + ").slice(0, 200);
         // Only to be played: the table stays as it was.
         if (load?.play) {
-          await PlayDecks.put(S.snapshot(deck, new Map()), { ask: load.ask, art: Loads.get(load.id)?.art });
+          await PlayDecks.put(S.snapshot(deck, new Map()), load.ask);
           return true;
         }
         appendDeck(deck);

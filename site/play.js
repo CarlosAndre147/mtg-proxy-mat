@@ -40,13 +40,7 @@
     });
     const { decks = [], activeId } = saved || {};
     return decks
-      .map(({ id, title, cards = [], deferredEntries = [] }) => {
-        const all = [...cards, ...deferredEntries].filter(({ section }) => !["sideboard", "maybeboard", "tokens"].includes(section)),
-          first = all.find(({ section }) => section === "commander") || all[0],
-          print = first?.prints?.[first.printIndex] || first?.english || first?.card,
-          face = print?.image_uris || print?.card_faces?.[0]?.image_uris;
-        return { id, title, count: all.reduce((n, { qty }) => n + (qty || 1), 0), art: face?.large || face?.normal || "" };
-      })
+      .map(PlayDecks.face)
       .filter(({ count }) => count)
       .sort((a, b) => (b.id === activeId) - (a.id === activeId));
   }
@@ -63,7 +57,7 @@
         line.hidden = i >= MOST;
         link.href = home + Loads.addressOf({ id: deck.id, play: mode });
         if (deck.art) {
-          const image = Object.assign(new Image(), { alt: "", src: deck.art.replace(/\/(small|normal|large)\//, "/art_crop/") });
+          const image = Object.assign(new Image(), { alt: "", src: deck.art });
           image.addEventListener("error", () => image.remove());
           art.append(image);
         }
