@@ -86,6 +86,9 @@ window.PlayCardMenu = (() => {
       steps: { text: PlayWords.counter(kind), sign: PlaySigns.known(kind), value: numberOf(ids, kind), change: (by) => M.count(id, kind, by) },
     }));
   }
+  const token = (id) =>
+    !now().cards[id].down &&
+    PlayUI.makesTokens(id) && { text: t("play.makeToken"), act: () => PlaySideMenus.tokens(null, id) };
   function field(id) {
     const card = now().cards[id],
       ids = PlayGroup.of(id),
@@ -109,6 +112,7 @@ window.PlayCardMenu = (() => {
           ? { text: t("play.detach"), key: "A", act: () => PlayUI.act({ type: "attach", ids: [id], to: null }) }
           : { text: t("play.attach"), key: "A", act: () => PlayPointer.aim(id) },
       { text: t("play.clone"), key: "K", act: () => M.clone(id) },
+      alone && token(id),
       alone && { text: t("play.several"), key: "W", act: () => PlayGroup.toggle(id) },
       card.seat !== 0 && {
         text: t("horde.give"),
@@ -310,6 +314,10 @@ window.PlayCardMenu = (() => {
           change: (by) => PlayUI.act({ type: "tax", id, by }),
         },
       },
+      ["hand", "command", "stack", "graveyard", "exile"].includes(zone) &&
+        !PlayCards.isSpell(M.faceOf(id).type) && { text: t("play.clone"), act: () => M.clone(id) },
+      // A spell makes them when it resolves, and some cards from the graveyard.
+      ["stack", "graveyard"].includes(zone) && token(id),
       ...ways(id, zone),
     ];
   }
