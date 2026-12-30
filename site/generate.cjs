@@ -14,6 +14,7 @@ const preconPages = require("./precons.cjs"),
   { FIRST_SCREEN } = preconPages;
 const preconLists = require("./precon-lists.cjs");
 const deckPage = require("./decks.cjs");
+const how = require("./how.cjs");
 const { wordsFor } = require("./deck-view.cjs");
 const { plain } = require("../src/core/deck-math.js");
 const { MODES } = require("../src/core/precon-modes.js");
@@ -129,8 +130,8 @@ function headTags({ lang, p, title, description, md, extra = "" }) {
     `<link rel="alternate" hreflang="x-default" href="${abs("en", p)}">`,
     md ? `<link rel="alternate" type="text/markdown" href="${md}">` : "",
     `<meta name="robots" content="max-image-preview:large">`,
-    `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#133a43">`,
-    `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a1d22">`,
+    `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#184753">`,
+    `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d252b">`,
     `<link rel="icon" href="/favicon.ico" sizes="32x32">`,
     `<link rel="icon" href="/icon.svg" type="image/svg+xml">`,
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`,
@@ -724,7 +725,8 @@ function deckMarkdown(pages, d, { line, description, groups }) {
   const lists = groups
     .map(([heading, cards]) => `## ${heading}\n\n${cards.map((c) => `- ${c.qty} ${c.name} (${c.set.toUpperCase()}) ${c.cn}`).join("\n")}\n`)
     .join("\n");
-  return `# ${d.name} precon decklist\n\n${line} ${d.total} cards, led by ${commanderNames("en")(d)}. [Print it as proxies](${SITE}/#precon=${encodeURIComponent(d.fileName)}) or see it at ${abs("en", `/precons/${d.slug}`)}\n\n${also}${[description.does, description.plays].filter(Boolean).join(" ")}\n\nThemes: ${d.themes.map((k) => pages.themeName("en", k, d)).join(", ")}\n\n${lists}`;
+  const guide = how.markdown("en", d.fileName);
+  return `# ${d.name} precon decklist\n\n${line} ${d.total} cards, led by ${commanderNames("en")(d)}. [Print it as proxies](${SITE}/#precon=${encodeURIComponent(d.fileName)}) or see it at ${abs("en", `/precons/${d.slug}`)}\n\n${also}${[description.does, description.plays].filter(Boolean).join(" ")}\n\nThemes: ${d.themes.map((k) => pages.themeName("en", k, d)).join(", ")}\n\n${guide && `${guide}\n\n`}${lists}`;
 }
 
 const longDate = (lang, iso) => {

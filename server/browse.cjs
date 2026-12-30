@@ -14,7 +14,8 @@ const path = require("node:path"),
 const { ApiError, sendJson, clientIp, createLimiter } = require("./http.cjs");
 const { FORMATS, OTHER_FORMATS, THEMES, COMPANIONS } = require("./deck-filters.cjs"),
   ArchidektDeck = require("../src/core/archidekt-deck.js"),
-  DeckKin = require("./deck-kin.cjs");
+  DeckKin = require("./deck-kin.cjs"),
+  { isRude } = require("./rude.cjs");
 
 const MINUTE = 60000,
   HOUR = 60 * MINUTE,
@@ -136,6 +137,8 @@ const clean = (value, max) =>
     .trim()
     .slice(0, max)
     .replace(/[\ud800-\udbff]$/, "");
+// For the lists: a deck opened by its address is shown as its author named it.
+const isFit = (deck) => !isRude(deck.name) && !isRude(deck.by);
 const whole = (value) => (Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0);
 const colorsOf = (counts) =>
   [..."WUBRG"]
@@ -601,7 +604,7 @@ function createBrowse({
           break;
         }
         const deck = heads[best];
-        if (keep.every((test) => test(deck)) && (!within || (await isWithin(deck)))) decks.push(deck);
+        if (isFit(deck) && keep.every((test) => test(deck)) && (!within || (await isWithin(deck)))) decks.push(deck);
         at[best] += deck.i - (at[best] % SOURCE_PAGE) + 1;
         heads[best] = await next(best);
       }
@@ -718,7 +721,7 @@ function createBrowse({
         if (late) throw late.reason;
         if (answers.length && !answers.some(({ value }) => value)) throw new ApiError(502, "source_unavailable");
         return answers.flatMap(({ value }, i) =>
-          value ? [{ why: wanted[i][0], items: value.items, count: value.count }] : [],
+          value ? [{ why: wanted[i][0], items: value.items.filter(isFit), count: value.count }] : [],
         );
       };
       const lists = await read(searches);

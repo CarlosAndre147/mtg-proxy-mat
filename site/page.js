@@ -318,6 +318,11 @@
   const changed = () => {
     limit = BATCH;
     applyFilters();
+    // The search is at hand from anywhere in the list, and what it finds is at the start.
+    // On a phone the results lend their places to the page and have no box of their own.
+    const start = [results, ...results.children].find((e) => e.getClientRects().length);
+    if (start?.getBoundingClientRect().top < parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))
+      start.scrollIntoView({ behavior: "instant" });
   };
   form.addEventListener("input", changed);
   $("precon-clear").addEventListener("click", () => {

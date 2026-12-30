@@ -84,13 +84,19 @@
   position: absolute;
   top: -9px;
   right: -9px;
+  display: grid;
+  place-items: center;
   min-width: 20px;
-  padding: 1px 5px 0;
+  height: 20px;
+  padding: 0 5px;
   border-radius: 10px;
   background: var(--text);
   color: var(--panel);
   font-size: 13px;
-  line-height: 19px;
+  line-height: 1;
+}
+#deck-more-filters b[hidden] {
+  display: none;
 }
 #deck-more-filters[aria-expanded="true"] {
   background: var(--panel-2);
@@ -116,6 +122,9 @@
   position: relative;
   min-width: 0;
   container-type: inline-size;
+  /* What is on comes in over the list, which gives way: held in place, the list would push
+     it under the search. */
+  overflow-anchor: none;
 }
 .decks-filters > header {
   display: flex;
@@ -592,15 +601,33 @@
   }
 }
 @media (max-width: 760px) {
-  .decks-bar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+  /* The bar lends its places to the page, so the search can stay when the rest goes. */
+  .decks-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
-    margin-top: 12px;
+  }
+  .decks-list > :not(.decks-bar) {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  .decks-format {
+    flex: 1 1 0;
+  }
+  .decks-bar {
+    display: contents;
+  }
+  .decks-who {
+    position: sticky;
+    z-index: 2;
+    top: 10px;
+    margin-top: 2px;
+    box-shadow: 0 0 0 10px var(--panel);
   }
   .decks-who,
   .decks-bar .finder-colors {
-    grid-column: 1 / -1;
+    flex: 0 0 100%;
     max-width: none;
   }
   .decks-bar .finder-colors {
@@ -615,7 +642,7 @@
     padding-inline: 14px;
   }
   .decks-body {
-    margin-top: 12px;
+    margin-top: 2px;
   }
   #deck-next {
     width: 100%;
@@ -632,5 +659,50 @@
     min-height: 48px;
     gap: 0 12px;
     line-height: 24px;
+  }
+}
+/* The bar goes with the header, and the filters beside the decks have a scroll of their
+   own under it (pages.css says what else stays). */
+@media (min-width: 761px) and (min-height: 501px) {
+  :root:has(.community:not(.is-open)) {
+    --bar: 68px;
+  }
+  .decks-bar {
+    position: sticky;
+    z-index: 3;
+    top: var(--kept);
+    margin: 6px -10px 0;
+    padding: 10px;
+    background: var(--panel);
+  }
+  .decks-body {
+    margin-top: 10px;
+  }
+  .decks-filters[open]:not(:modal) {
+    position: sticky;
+    top: calc(var(--kept) + var(--bar));
+    max-height: calc(100dvh - var(--kept) - var(--bar));
+    overflow: hidden auto;
+    scrollbar-width: thin;
+  }
+}
+/* In one line down to where the filters open beside the decks; narrower, in two. */
+@media (min-width: 761px) and (max-width: 1240px) and (min-height: 501px) {
+  .decks-bar {
+    gap: 12px 10px;
+  }
+  .decks-who {
+    flex-basis: 190px;
+  }
+  .decks-bar .pip {
+    width: 37px;
+  }
+  .decks-format {
+    flex-basis: 150px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1000px) and (min-height: 501px) {
+  :root:has(.community:not(.is-open)) {
+    --bar: 120px;
   }
 }

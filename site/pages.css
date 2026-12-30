@@ -1487,3 +1487,54 @@ i[data-c="wu"] {
     5px 5px 0 var(--panel),
     6px 6px 0 var(--edge);
 }
+
+/* ---- The search in sight ---- */
+
+/* The two pages to look through keep in the window what narrows them, however far down
+   the list goes. The header stays too, where there is height for both. */
+:root:has(.finder-filters, .community:not(.is-open)) {
+  --kept: 0px;
+  --bar: 0px;
+  scroll-padding-top: calc(var(--kept) + var(--bar) + 14px);
+}
+@media (min-width: 761px) {
+  .finder-filters {
+    position: sticky;
+    top: calc(var(--kept) + 14px);
+    max-height: calc(100dvh - var(--kept) - 28px);
+    /* The marks of a chosen color and of the focus are drawn outside what they mark. */
+    margin: -7px;
+    padding: 7px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+  }
+}
+@media (min-width: 761px) and (min-height: 501px) {
+  :root:has(.finder-filters, .community:not(.is-open)) {
+    --kept: var(--header);
+  }
+  .page:has(.finder-filters, .community:not(.is-open)) .app-header {
+    position: sticky;
+    z-index: 4;
+    top: 0;
+    /* The scale is on the mat: with the page passing under it, it takes the mat along. */
+    background:
+      linear-gradient(var(--band) 0 0) padding-box,
+      url(/img/mat-grain.webp) 0 0 / 512px 512px border-box,
+      var(--mat);
+    background-blend-mode: normal, overlay, normal;
+  }
+}
+/* A phone has the height for the search alone. The paper goes around it, for the decks
+   to pass under. */
+@media (max-width: 760px) {
+  :root:has(.finder-filters, .community:not(.is-open)) {
+    --bar: 54px;
+  }
+  #precon-filter {
+    position: sticky;
+    z-index: 2;
+    top: 10px;
+    box-shadow: 0 0 0 10px var(--panel);
+  }
+}
