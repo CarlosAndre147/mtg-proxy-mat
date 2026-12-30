@@ -6,6 +6,7 @@
  * what it was.
  *
  *   main(id), tap(id)        a card was clicked or touched: true when it was taken
+ *   key(name)                a key was pressed: true when it was taken
  *   dropAt(id, x, y)         where a dragged card would go: { key, run } or nothing
  *   dropEnd()                the drag is over
  *   more()                   rows for the menu of the table
@@ -54,7 +55,7 @@ window.PlayModes = (() => {
       for (const way of ways()) way.refresh?.();
     },
   };
-  for (const door of ["main", "tap", "dropAt", "turn", "away", "undo"])
+  for (const door of ["main", "tap", "key", "dropAt", "turn", "away", "undo"])
     it[door] = (...about) => {
       for (const way of ways()) {
         const taken = way[door]?.(...about);

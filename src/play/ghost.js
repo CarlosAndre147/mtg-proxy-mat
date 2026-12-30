@@ -336,6 +336,23 @@
   /* ---- What comes of it ---- */
 
   const PLACE = { counter: ["stack", "battlefield"], hand: ["hand"], hate: ["graveyard"] };
+  // The ones of a question that are still where it reaches them.
+  const reached = (game, each, ids = each.ids) =>
+    ids.filter((id) => (PLACE[each.kind] || ["battlefield"]).includes(Game.whereIs(game, id)?.zone));
+  // What the person may touch to change a question: all it could hit in a sweeper, and in a
+  // sacrifice or a discard of theirs, whatever they may give up instead.
+  function choices(game, each) {
+    const card = Pool.find(each.card),
+      { battlefield, hand } = mine(game);
+    if (each.among === "hand") return [...hand];
+    if (each.among) return battlefield.filter((id) => !game.cards[id].out && suits(game, id, card));
+    return reached(game, each, [...each.ids, ...Object.keys(each.safe || {})]);
+  }
+  // The same answer with one card touched: out or in again, or in the place of another.
+  function touched(each, ids, id) {
+    if (!each.among) return ids.includes(id) ? ids.filter((one) => one !== id) : [...ids, id];
+    return ids.includes(id) ? ids : [...ids.slice(ids.length < each.ids.length ? 0 : 1), id];
+  }
   const TO = { exile: "exile", bounce: "hand", tuck: "library" };
 
   // The answer to a question: `ids`, when only some of the cards, or others, are hit.
@@ -348,8 +365,7 @@
       if (by) step.do({ type: "life", by: -by });
       return;
     }
-    const places = PLACE[each.kind] || ["battlefield"],
-      here = ids.filter((id) => places.includes(Game.whereIs(step.game, id)?.zone));
+    const here = reached(step.game, each, ids);
     say({ ids: here });
     // A shield counter goes instead of the card.
     const shielded = card.does === "destroy" ? here.filter((id) => step.game.cards[id].counters.shield) : [];
@@ -442,5 +458,5 @@
 
   const mode = { actions, after, last: true };
   Game.extend?.(mode);
-  return { KINDS: [...KINDS, "attack"], LEVELS, mode, threat, saved, begin };
+  return { KINDS: [...KINDS, "attack"], LEVELS, mode, threat, saved, begin, reached, choices, touched };
 });

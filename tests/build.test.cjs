@@ -66,11 +66,22 @@ test("each way of playing comes only when somebody asks for it", options, () => 
     assert.ok(read(file(name, "js")).includes(mark), name);
     for (const other of parts) if (other !== name) assert.ok(!read(file(other, "js")).includes(mark), `${name} in ${other}`);
   }
-  const outside = parts.reduce((left, name) => left.replace(template(name), ""), html);
+  // The ghost has a test of its own.
+  const outside = [...parts, "play-ghost"].reduce((left, name) => left.replace(template(name), ""), html);
   assert.ok(!/play-(?:modes|horde|race)\.[0-9a-f]/.test(outside) && !outside.includes("img/modes/"));
   for (const [, name] of outside.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))"/g))
     for (const mark of [...Object.values(marks), "img/modes/"]) assert.ok(!read(name).includes(mark), `${mark} in ${name}`);
   assert.equal(JSON.parse(read("data/horde-zombies.json")).length, 33);
+});
+
+test("the ghost comes only when somebody turns it on", options, () => {
+  const out = builtSite();
+  const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
+  const [template, later] = html.match(/<template data-later="play-ghost">([\s\S]*?)<\/template>/);
+  const [, js] = later.match(/<script defer src="(play-ghost\.[0-9a-f]{10}\.js)"><\/script>/),
+    [, css] = later.match(/<link rel="stylesheet" href="(play-ghost\.[0-9a-f]{10}\.css)">/);
+  assert.ok(!html.replace(template, "").includes(js) && !html.replace(template, "").includes(css));
+  assert.ok(fs.readFileSync(path.join(out, js), "utf8").includes("PlayGhostPlace"));
 });
 
 test("strictness is kept and lazy vendor addresses get the hashed name", options, () => {

@@ -1,0 +1,329 @@
+/* ---- The opponent nobody sees ---- */
+
+/* Its card comes over the table, leaning against what it points at. Nothing is laid between
+ * the person and the rest of the cards. */
+.gh-layer {
+  --hit: #d5341b;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gh-layer > * {
+  position: absolute;
+}
+.play .gh-card {
+  top: 0;
+  left: 0;
+  display: block;
+  width: 200px;
+  min-height: 0;
+  aspect-ratio: 63 / 88;
+  padding: 0;
+  border: 0;
+  border-radius: 4.6% / 3.3%;
+  background: none;
+  outline: none;
+  pointer-events: auto;
+  transform: none;
+}
+.gh-card .play-face {
+  height: 100%;
+  box-shadow:
+    0 0 0 calc(0.75px / var(--s, 1)) rgb(255 255 255 / 0.24),
+    0 3px 5px rgb(8 12 14 / 0.5),
+    0 16px 26px rgb(8 12 14 / 0.46);
+}
+.gh-card.is-leaving {
+  z-index: 1460 !important;
+  pointer-events: none;
+}
+.gh-card:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: calc(-3px / var(--s, 1));
+  border: calc(2.5px / var(--s, 1)) solid var(--accent);
+  border-radius: 5.5% / 4.2%;
+}
+/* On a phone the card is small, and a finger may fall a little beside it. */
+@media (pointer: coarse) {
+  .gh-card::before {
+    content: "";
+    position: absolute;
+    inset: calc(-6px / var(--s, 1));
+  }
+}
+
+/* From the card to the one it points at, ending on it. */
+.gh-trace {
+  z-index: 1440;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--hit);
+  box-shadow: 0 0 0 1px #14110a;
+  transform-origin: 0 50%;
+}
+.gh-trace::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--hit);
+  box-shadow: 0 0 0 1px #14110a;
+}
+.gh-trace {
+  rotate: 0deg;
+}
+
+/* ---- What is hit ---- */
+
+/* Thicker than the yellow of a card that was chosen, and never the same shape. */
+.play .play-stage .play-card.gh-hit.gh-hit::after {
+  content: "";
+  position: absolute;
+  inset: calc(-4px / var(--s, 1));
+  border: calc(4px / var(--s, 1)) solid #d5341b;
+  border-radius: 5.7% / 4.3%;
+  box-shadow:
+    0 0 0 calc(1px / var(--s, 1)) #14110a,
+    inset 0 0 0 calc(1px / var(--s, 1)) #14110a;
+  pointer-events: none;
+  animation: gh-lit 0.08s linear var(--gh-wait, 0ms) backwards;
+}
+.play .play-stage .play-card.gh-hit.gh-hit:focus-visible::after {
+  box-shadow:
+    0 0 0 calc(2.5px / var(--s, 1)) var(--accent),
+    inset 0 0 0 calc(1px / var(--s, 1)) #14110a;
+}
+/* What a question that is behind points at. */
+.play .play-stage .play-card.gh-hit.gh-also::after {
+  border-width: calc(2px / var(--s, 1));
+  inset: calc(-2px / var(--s, 1));
+}
+/* In the fan of the hand only the upper edge of a card shows. */
+.play .play-card.gh-hit[data-in="hand"]:not(.is-held) {
+  transform: translateY(-9%);
+}
+@keyframes gh-lit {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- The two answers ---- */
+
+.gh-slip {
+  z-index: 1445;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 3px;
+  background: var(--paper-fill);
+  color: var(--ink);
+  box-shadow: var(--lifted);
+  pointer-events: auto;
+}
+.play .gh-slip button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--field-edge);
+  border-radius: 3px;
+  background: none;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.play .gh-slip .gh-yes {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+.play :is(.gh-slip, .gh-attack) button:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .play .gh-slip .gh-no:hover {
+    border-color: var(--ink);
+    background: var(--field);
+  }
+  .play .gh-slip .gh-yes:hover {
+    background: color-mix(in srgb, var(--ink), var(--paper) 16%);
+  }
+}
+.gh-what {
+  flex: 1 1 100%;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 2px 4px 0;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.gh-what b,
+.gh-what span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+.gh-what span {
+  color: var(--ink-2);
+}
+.gh-what span:empty {
+  display: none;
+}
+.gh-slip[data-how="beside"] .gh-what {
+  width: 0; /* as wide as the buttons ask, and no more */
+}
+/* A phone held upright: one strip over the places, with the card standing out of it. */
+.gh-slip[data-how="strip"] {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, auto);
+  gap: 6px 10px;
+  padding: 7px 7px 7px var(--card);
+}
+.gh-slip[data-how="strip"] .gh-what {
+  grid-row: 1 / 3;
+  padding: 0;
+}
+.play .gh-slip[data-how="strip"] button {
+  min-height: 48px;
+  max-width: 132px;
+}
+@media (max-width: 380px) {
+  .gh-slip[data-how="strip"] {
+    column-gap: 8px;
+  }
+  .gh-slip[data-how="strip"] .gh-what {
+    font-size: 13px;
+  }
+  .play .gh-slip[data-how="strip"] button {
+    padding-inline: 7px;
+  }
+}
+.gh-slip[data-how="strip"] .gh-yes:has(+ [hidden]) {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+@media (min-width: 761px) and (max-width: 999px) {
+  .play .gh-slip button {
+    min-height: 48px;
+  }
+}
+/* On its side, in the column of the thumb, over the graveyard and the exile. */
+.gh-slip[data-how="lying"] {
+  top: calc(100px + var(--each) + 1px);
+  right: 3px;
+  bottom: 3px;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  width: calc(var(--right) - 6px);
+  padding: 5px;
+}
+.gh-slip[data-how="lying"] .gh-what {
+  flex: none;
+  align-content: start;
+  gap: 2px;
+  padding: 1px 2px 0;
+  font-size: 12px;
+}
+.gh-slip[data-how="lying"] .gh-what b {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.gh-slip[data-how="lying"] .gh-what span {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.play .gh-slip[data-how="lying"] button {
+  flex: 1 1 44px;
+  padding: 2px 3px;
+  font-size: 12.5px;
+}
+
+/* ---- An attack ---- */
+
+.gh-attack {
+  z-index: 1445;
+  display: grid;
+  grid-template-columns: 44px auto 44px;
+  align-items: center;
+  border-radius: 3px;
+  background: var(--paper-fill);
+  color: var(--ink);
+  box-shadow: var(--lifted);
+  pointer-events: auto;
+}
+.play .gh-attack .icon-button {
+  color: var(--ink);
+}
+.play .gh-attack .gh-much {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 62px;
+  height: 36px;
+  min-height: 0;
+  padding: 0 9px 0 6px;
+  border: 0;
+  border-radius: 3px;
+  background: #a52a15;
+  color: #fff;
+}
+.gh-much::before {
+  content: "";
+  position: absolute;
+  inset: 0 44px;
+}
+.gh-much svg {
+  width: 20px;
+  height: 20px;
+}
+.gh-much b,
+.gh-falls {
+  display: block;
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.gh-falls {
+  z-index: 1461;
+  padding: 5px 8px;
+  border-radius: 3px;
+  background: #a52a15;
+  color: #fff;
+}
+@supports (text-box: trim-both cap alphabetic) {
+  .gh-much b,
+  .gh-falls {
+    text-box: trim-both cap alphabetic;
+  }
+}
+@media (hover: hover) {
+  .play .gh-attack .gh-much:hover {
+    background: #8f2210;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play .play-stage .play-card.gh-hit.gh-hit::after {
+    animation-duration: 0.14s;
+  }
+}

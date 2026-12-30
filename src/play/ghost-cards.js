@@ -38,7 +38,7 @@
     { name: "Lightning Bolt", id: "7673784e-db4b-43a1-8d55-1bb9fc1e284f", cost: "{R}", mana: 1, colors: "R", type: "Instant", kind: "spot", does: "damage", hits: "cw", n: 3, in: "cobpsl" },
     { name: "Abrade", id: "1add1757-c1f8-448a-b279-c6940fb7ad5f", cost: "{1}{R}", mana: 2, colors: "R", type: "Instant", kind: "spot", does: "destroy", hits: "a", in: "cobpsl" },
     { name: "Vandalblast", id: "71067239-d46f-4201-a91c-6aa4c41fa8b1", cost: "{R}", mana: 1, colors: "R", type: "Sorcery", kind: "spot", does: "destroy", hits: "a", in: "copsl" },
-    { name: "Fiery Annihilation", id: "54fe00aa-d284-48f9-b5a2-1bd4c5fa8e58", cost: "{2}{R}", mana: 3, colors: "R", type: "Instant", kind: "spot", does: "damage", hits: "c", n: 5, in: "cobsl" },
+    { name: "Fiery Annihilation", id: "54fe00aa-d284-48f9-b5a2-1bd4c5fa8e58", cost: "{2}{R}", mana: 3, colors: "R", type: "Instant", kind: "spot", does: "damage", hits: "c", n: 5, away: true, in: "cobsl" },
     { name: "Beast Within", id: "400b43aa-c1d2-4435-b863-061f43889422", cost: "{2}{G}", mana: 3, colors: "G", type: "Instant", kind: "spot", does: "destroy", hits: "caewl", in: "cobsl" },
     { name: "Nature's Claim", id: "d24b6640-ef2f-4c92-beb3-afdf78f9c2d5", cost: "{G}", mana: 1, colors: "G", type: "Instant", kind: "spot", does: "destroy", hits: "ae", in: "cobpsl" },
     { name: "Krosan Grip", id: "d3571dee-7b90-4c0c-abc7-59b515ffa129", cost: "{2}{G}", mana: 3, colors: "G", type: "Instant", kind: "spot", does: "destroy", hits: "ae", in: "cobsl" },

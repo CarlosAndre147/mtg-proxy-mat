@@ -2412,10 +2412,13 @@
          ways of playing share, and one template for each of them. -->
     <template data-later="play-modes">
       <link rel="stylesheet" href="src/styles/play-modes.css" />
+      <link rel="stylesheet" href="src/styles/play-ghost-rows.css" />
       <script src="src/i18n/modes-i18n.js"></script>
+      <script src="src/i18n/ghost-i18n.js"></script>
       <script src="src/modes/film.js"></script>
       <script src="src/modes/scene.js"></script>
       <script src="src/modes/fight.js"></script>
+      <script src="src/modes/ghost-setup.js"></script>
       <script src="src/modes/setup.js"></script>
     </template>
     <template data-later="play-race">
@@ -2436,6 +2439,15 @@
       <script src="src/modes/result.js"></script>
       <script src="src/modes/horde-setup.js"></script>
       <script src="src/modes/horde-ui.js"></script>
+    </template>
+    <!-- The opponent nobody sees, with any of the ways to play. -->
+    <template data-later="play-ghost">
+      <link rel="stylesheet" href="src/styles/play-ghost.css" />
+      <script src="src/play/ghost-odds.js"></script>
+      <script src="src/play/ghost-cards.js"></script>
+      <script src="src/play/ghost.js"></script>
+      <script src="src/modes/ghost-place.js"></script>
+      <script src="src/modes/ghost-ui.js"></script>
     </template>
     <script>
       if (/^#play\b/.test(location.hash))
