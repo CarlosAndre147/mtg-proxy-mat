@@ -73,7 +73,7 @@ try {
 <div class="room-part" id="room-cards" role="tabpanel" aria-labelledby="room-tab-cards">
 ${controls(lang)}
 <div class="list-on" hidden><b role="status"></b><span></span></div>
-<div class="room-list"><aside class="card-pane"></aside><div class="deck-parts">${list || `<div class="deck-lines" aria-hidden="true">${`<div>${"<i></i>".repeat(12)}</div>`.repeat(3)}</div>`}</div></div>
+<div class="room-list"><aside class="card-pane"></aside><div class="deck-parts card-views">${list || `<div class="deck-lines" aria-hidden="true">${`<div>${"<i></i>".repeat(12)}</div>`.repeat(3)}</div>`}</div></div>
 <p class="room-none" hidden>${esc(say(lang, "none"))}</p>
 </div>
 <div class="room-part stats" id="room-stats" role="tabpanel" aria-labelledby="room-tab-stats" hidden></div>

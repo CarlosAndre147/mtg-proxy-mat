@@ -1,6 +1,8 @@
 /* The numbers of a deck and the order its cards are shown in, for the page of any deck.
  * An entry is { name, qty, section, type, cost, value, colors, tags, fact }, where `fact`
- * is what card-facts.js says of the card and may still be on its way. */
+ * is what card-facts.js says of the card and may still be on its way. To be grouped and put
+ * in order an entry may instead be plain: `typeLine` for `type`, and `rarity` and `price`
+ * (in cents) of its own. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(require("./card-facts.js"));
   else root.DeckMath = factory(root.CardFacts);
@@ -12,8 +14,11 @@
     TOP_COST = 7; // the last group of costs is this one and above
 
   const copies = (entries) => entries.reduce((n, one) => n + one.qty, 0);
-  const isLand = (one) => one.type === "Land";
-  const stepOf = (one) => Math.min(TOP_COST, Math.floor(one.value));
+  const kindOf = (one) => one.type || typeOf(one.typeLine);
+  const rarityOf = (one) => one.rarity ?? one.fact?.rarity ?? "";
+  const priceOf = (one, coin) => one.price ?? one.fact?.[coin] ?? 0;
+  const isLand = (one) => kindOf(one) === "Land";
+  const stepOf = (one) => Math.min(TOP_COST, Math.floor(one.value || 0));
   // What a card is first of all: an artifact creature is a creature, a creature land a land.
   function typeOf(line = "") {
     const front = line.split("//")[0];
@@ -178,26 +183,32 @@
     return tests.length ? entries.filter((one) => tests.every((test) => test(one))) : entries;
   }
 
-  const colorOf = (one) => (one.colors.length > 1 ? "multi" : one.colors || "c");
+  const colorOf = (one) => (one.colors?.length > 1 ? "multi" : one.colors || "c");
   const GROUPS = {
-    type: { of: (one) => one.type, keys: TYPES },
+    type: { of: (one) => kindOf(one), keys: TYPES },
     cost: { of: (one) => (isLand(one) ? "Land" : String(stepOf(one))), keys: [..."01234567", "Land"] },
     color: { of: (one) => (isLand(one) ? "Land" : colorOf(one)), keys: ["w", "u", "b", "r", "g", "multi", "c", "Land"] },
-    rarity: { of: (one) => one.fact?.rarity || "", keys: RARITIES },
+    rarity: { of: rarityOf, keys: RARITIES },
     tag: { of: (one) => one.tags?.[0] || "" },
   };
+  // Where a key stands, with what has none at the end.
+  const place = (keys, key) => (keys.indexOf(key) + 1 || keys.length + 1) - 1;
+  const byValue = (a, b) => (a.value || 0) - (b.value || 0);
+  // Cards that tie go by name.
   const ORDERS = {
     name: () => 0,
-    cost: (a, b) => a.value - b.value,
-    color: (a, b) => GROUPS.color.keys.indexOf(colorOf(a)) - GROUPS.color.keys.indexOf(colorOf(b)) || a.value - b.value,
-    rarity: (a, b) => RARITIES.indexOf(a.fact?.rarity) - RARITIES.indexOf(b.fact?.rarity) || a.value - b.value,
-    price: (a, b) => (b.fact?.usd || 0) - (a.fact?.usd || 0),
+    cost: byValue,
+    type: (a, b) => place(TYPES, kindOf(a)) - place(TYPES, kindOf(b)) || byValue(a, b),
+    color: (a, b) => place(GROUPS.color.keys, colorOf(a)) - place(GROUPS.color.keys, colorOf(b)) || byValue(a, b),
+    rarity: (a, b) => place(RARITIES, rarityOf(a)) - place(RARITIES, rarityOf(b)) || byValue(a, b),
+    price: (a, b, coin) => priceOf(b, coin) - priceOf(a, coin),
+    quantity: (a, b) => b.qty - a.qty || byValue(a, b),
   };
   // [{ key, entries }], without the empty ones. The key is "" for what fits in none.
-  function group(entries, by, order, tag = "en") {
+  function group(entries, by, order, tag = "en", coin = "usd") {
     const { of, keys } = GROUPS[by],
       byName = (a, b) => a.name.localeCompare(b.name, tag),
-      sorted = [...entries].sort((a, b) => ORDERS[order](a, b) || byName(a, b)),
+      sorted = [...entries].sort((a, b) => ORDERS[order](a, b, coin) || byName(a, b)),
       found = new Map();
     for (const one of sorted) {
       const key = of(one);
@@ -206,6 +217,16 @@
     }
     const known = keys || [...found.keys()].filter(Boolean).sort((a, b) => a.localeCompare(b, tag));
     return [...known, ""].filter((key) => found.has(key)).map((key) => ({ key, entries: found.get(key) }));
+  }
+  /* The groups as a view draws them, [{ key, by, entries }]. With `leaders` the commanders
+   * come first, in a group of their own and in the order they came. Without it they are left
+   * out, which is for a part of a deck that has none. */
+  function arrange(entries, { by = "type", sort = "cost", tag = "en", coin = "usd", leaders = true } = {}) {
+    const first = leaders ? entries.filter((one) => one.section === "commander") : [],
+      rest = entries.filter((one) => one.section !== "commander"),
+      groups = group(rest, by, sort, tag, coin).map((one) => ({ ...one, by }));
+    if (first.length) groups.unshift({ key: first.length > 1 ? "commanders" : "commander", by: "commander", entries: first });
+    return groups;
   }
 
   /* ---- Piles ---- */
@@ -251,6 +272,6 @@
   return {
     TYPES, COLORS, RARITIES, TOP_COST, GROUPS, ORDERS,
     typeOf, copies, isLand, symbolsOf, curve, averages, manaOf, types, rarities,
-    atLeast, seenBy, shuffled, formats, price, plain, pick, group, piles,
+    atLeast, seenBy, shuffled, formats, price, plain, pick, group, arrange, piles,
   };
 });

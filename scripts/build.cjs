@@ -275,13 +275,14 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
       fonts: Object.fromEntries([...cited].filter(([name]) => name.startsWith("fonts/"))),
       // The page of a deck, from a precon or from the community.
       deckView: {
-        css: hashed("deck-view.css", withAssets(small("css", ["site/deck-view.css"]))),
+        css: hashed("deck-view.css", withAssets(small("css", ["src/ui/card-views.css", "site/deck-view.css"]))),
         js: hashed(
           "deck-view.js",
           small("js", [
             "src/core/card-symbols.js",
             "src/core/card-facts.js",
             "src/core/deck-math.js",
+            "src/ui/card-views.js",
             "site/deck-view.js",
           ]),
         ),

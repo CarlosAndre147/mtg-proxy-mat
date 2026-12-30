@@ -151,3 +151,29 @@ test("both faces, the marks and the price of a card", () => {
   assert.equal(fact.eur, null);
   assert.equal(CardFacts.of({ ...bear, legalities: undefined, prices: undefined }, { usd: 5, legal: "x" }).usd, 5);
 });
+
+test("plain cards are grouped and put in order with nothing else known of them", () => {
+  const plain = (name, typeLine, value, colors, more = {}) => ({ name, typeLine, value, colors, qty: 1, section: "mainboard", ...more });
+  const cards = [
+    plain("Lead", "Legendary Creature — Elf", 3, "g", { section: "commander", rarity: "mythic", price: 900 }),
+    plain("Forest", "Basic Land — Forest", 0, "", { qty: 9 }),
+    plain("Bolt", "Instant", 1, "r", { rarity: "common", price: 100 }),
+    plain("Bear", "Creature — Bear", 2, "g", { rarity: "rare", price: 300, qty: 2 }),
+    plain("Charm", "Instant", 2, "gr"),
+  ];
+  const names = (groups) => groups.map(({ key, entries }) => `${key}: ${entries.map((one) => one.name).join(" ")}`);
+  assert.deepEqual(names(DeckMath.arrange(cards)), ["commander: Lead", "Creature: Bear", "Instant: Bolt Charm", "Land: Forest"]);
+  assert.deepEqual(
+    DeckMath.arrange(cards).map((one) => one.by),
+    ["commander", "type", "type", "type"],
+  );
+  assert.deepEqual(names(DeckMath.arrange(cards, { by: "color", leaders: false })), ["r: Bolt", "g: Bear", "multi: Charm", "Land: Forest"]);
+  assert.deepEqual(names(DeckMath.arrange(cards, { by: "rarity", sort: "name", leaders: false })), ["rare: Bear", "common: Bolt", ": Charm Forest"]);
+  const order = (sort) => DeckMath.group(cards, "tag", sort)[0].entries.map((one) => one.name).join(" ");
+  assert.equal(order("cost"), "Forest Bolt Bear Charm Lead");
+  assert.equal(order("type"), "Bear Lead Bolt Charm Forest");
+  assert.equal(order("price"), "Lead Bear Bolt Charm Forest");
+  assert.equal(order("quantity"), "Forest Bear Bolt Charm Lead");
+  assert.equal(order("rarity"), "Lead Bear Bolt Forest Charm");
+  assert.equal(order("color"), "Bolt Bear Lead Charm Forest");
+});
