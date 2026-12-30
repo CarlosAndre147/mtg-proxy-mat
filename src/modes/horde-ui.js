@@ -104,10 +104,10 @@ window.PlayHordeUI = (() => {
       foresee();
     },
   };
-  const strong = (id) => !!H.view.strength(game(), id),
+  const ready = (id) => H.ready(game(), id),
     foe = () => [{ key: "foe", el: S.spots.library, box: S.boxes().far }];
   const attacking = {
-    can: strong,
+    can: ready,
     targets: foe,
     fits: () => true,
     at: (id) => (attack.has(id) ? "foe" : null),
@@ -124,7 +124,7 @@ window.PlayHordeUI = (() => {
   const idle = () =>
     !mode && here() && !game().horde.on && game().step === "play" && !ended
       ? {
-          can: strong,
+          can: ready,
           targets: foe,
           fits: () => true,
           at: () => null,
@@ -241,8 +241,12 @@ window.PlayHordeUI = (() => {
       setMode("damage", { kind: "damage" });
     } else if (ask && (ask.kind === "sacrifice" || ask.kind === "discard")) setMode("choose", ask);
     else if (ask?.kind === "number") setMode("number", ask);
-    else if (!next && attack && now.step === "play") setMode("attack");
-    else setMode(null);
+    else if (!next && attack && now.step === "play") {
+      const field = now.seats[0].zones.battlefield;
+      attack = new Set([...attack].filter((id) => field.includes(id) && ready(id)));
+      setMode("attack");
+      foresee();
+    } else setMode(null);
     if (mode !== "damage") verdict = null;
     label();
   }
@@ -271,10 +275,7 @@ window.PlayHordeUI = (() => {
                   : t("play.next");
     write(button, text);
     button.disabled = short || (mode === "attack" && !attack.size) || mode === "choose" || mode === "number";
-    S.spots.library.classList.toggle(
-      "is-open",
-      !!idle() && now.seats[0].zones.battlefield.some((id) => !now.cards[id].tapped && strong(id)),
-    );
+    S.spots.library.classList.toggle("is-open", !!idle() && now.seats[0].zones.battlefield.some(ready));
     button.classList.toggle("is-running", !mode && !ended && now.horde.on && running && !paused);
   }
 
