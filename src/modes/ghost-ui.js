@@ -51,7 +51,7 @@
     attacks = null; // the attack that is on the table
 
   const game = () => PlayUI.game,
-    here = () => PlayUI.isOpen() && !!game().ghost,
+    here = () => PlayUI.isOpen() && !!game().ghost && !PlayPlan.isOver(game()),
     calm = () => T.isCalm(),
     asks = (now = game()) => now.ghost?.asks || [],
     find = (id) => asks().find((each) => each.id === id),
@@ -203,7 +203,11 @@
       slip.style.cssText = `left:${cloth.x + edge}px;top:0;width:${cloth.w - edge * 2}px;--card:${Math.ceil(lean.w + 14)}px`;
       const h = slip.offsetHeight,
         up = lean.h - h + 8 + behind * tip, // the card stands out over its strip
-        area = { x: cloth.x + edge, y: cloth.y + edge, w: cloth.w - edge * 2, h: cloth.h - edge * 2 };
+        // It may also lie over the piles, between the mat and the buttons: with a horde there is
+        // no room on the mat, and the lands are what somebody answers with.
+        foot = boxOf(root.querySelector(".play-turns")).y - 4,
+        area = { x: cloth.x + edge, y: cloth.y + edge, w: cloth.w - edge * 2, h: foot - cloth.y - edge },
+        piles = [...root.querySelectorAll(".play-place")].filter((el) => el.offsetWidth).map(boxOf);
       const y = keep(each, how, targets, () => {
         const low = area.y + area.h - h,
           high = area.y + Math.max(0, up);
@@ -213,7 +217,7 @@
             stands = { x: area.x, y: top - up, w: lean.w + 8, h: up },
             over = (boxes) =>
               boxes.reduce((sum, to) => sum + (P.shared(own, to) + P.shared(stands, to)) / (to.w * to.h), 0),
-            cost = over(targets) * 8 + over(others) + ((low - top) / area.h) * 2.4;
+            cost = over(targets) * 8 + over(others) + over(piles) * 0.5 + ((low - top) / area.h) * 2.4;
           if (!best || cost < best.cost - 1e-6) best = { cost, x: area.x, y: top, w: area.w, h };
         }
         return best;

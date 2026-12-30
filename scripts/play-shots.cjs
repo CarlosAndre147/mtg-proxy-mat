@@ -124,12 +124,21 @@ async function keepAnswers(context) {
     await route.fulfill({ ...JSON.parse(fs.readFileSync(`${file}.json`, "utf8")), body: fs.readFileSync(file) }).catch(() => {});
   });
 }
+// The game is chosen before it is played: this is the button of a new one, or of the one that
+// was left.
+const enter = async (page, button) => {
+  await page.locator(button).and(page.locator(":enabled")).click({ timeout: 90_000 });
+  await opened(page);
+};
 const opened = (page) =>
   page.waitForFunction(() => window.PlayUI?.isOpen() && !PlayUI.isBusy(), null, { timeout: 90_000 }).then(() => wait(2500));
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   fs.mkdirSync(KEPT, { recursive: true });
+  // Copies that are packed already are taken by download managers, and the pages come without them.
+  for (const name of fs.readdirSync(path.join(root, "public"), { recursive: true }))
+    if (name.endsWith(".gz")) fs.rmSync(path.join(root, "public", name));
   const app = createApp({ root: path.join(root, "public"), dataDir: KEPT, cards: { update: false }, browse: { warm: false } });
   await new Promise((done) => app.server.listen(0, "127.0.0.1", done));
   const base = `http://127.0.0.1:${app.server.address().port}`,
@@ -142,7 +151,7 @@ const opened = (page) =>
         await context.addInitScript(sameLuck);
         const first = await context.newPage();
         await first.goto(`${base}/#precon=${DECK}&play=${mode}`);
-        await opened(first);
+        await enter(first, "#play-start");
         await first.evaluate(play, mode);
         // The table keeps a game a moment after the last action.
         await wait(1500);
@@ -152,7 +161,7 @@ const opened = (page) =>
         for (const lang of langs.split(",")) {
           const page = await context.newPage();
           await page.goto(`${base}${LANGUAGES[lang].prefix || "/"}#play&deck=${deck}`);
-          await opened(page);
+          await enter(page, "#play-resume");
           if (mode === "horde") await block(page, shape === "tall");
           await page.evaluate(() => PlayNote.close());
           await wait(800);
