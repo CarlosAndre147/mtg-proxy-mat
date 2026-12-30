@@ -69,11 +69,16 @@ window.PlayHint = (() => {
     button.setAttribute("aria-expanded", "false");
     button.rename = () => button.setAttribute("aria-label", t("lobby.what", { name: name() }));
     button.rename();
-    button.addEventListener("pointerenter", (e) => {
-      if (e.pointerType === "mouse") timer = setTimeout(() => button.isConnected && open(button, text), WAIT);
+    // The mouse has to come to it: a mark that appears under one that is still opens nothing.
+    let near = false;
+    button.addEventListener("pointermove", (e) => {
+      if (near || e.pointerType !== "mouse" || !(e.movementX || e.movementY)) return;
+      near = true;
+      timer = setTimeout(() => button.isConnected && open(button, text), WAIT);
     });
     button.addEventListener("pointerleave", (e) => {
       clearTimeout(timer);
+      near = false;
       if (e.pointerType === "mouse" && of === button && !kept) close();
     });
     button.addEventListener("focus", () => button.matches(":focus-visible") && open(button, text));

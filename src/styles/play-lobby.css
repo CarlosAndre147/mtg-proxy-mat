@@ -776,6 +776,7 @@
   padding: 6px 12px;
   font-size: 17px;
   line-height: 1.15;
+  text-wrap: balance;
 }
 /* The game that was left says which one it is, in more words. */
 .play .pl-go #play-resume:not(.primary) {
@@ -1138,8 +1139,8 @@
   }
   /* Beside its slip and in the middle of the strip, so that no number is cut. */
   .pl-mat[data-kind="race"]:not(:has(.pl-pick :checked))::before {
-    background-position: 100% calc(var(--strip) / 2 - 6px - (100cqi - 112px) * 0.0838);
-    background-size: calc(100% - 100px) auto;
+    background-position: 100% calc(var(--strip) / 2 - 6px - (100cqi - 142px) * 0.0838);
+    background-size: calc(100% - 130px) auto;
   }
   .pl-mat:not(:has(.pl-pick :checked)) .pl-slip {
     justify-self: start;
@@ -1316,8 +1317,8 @@
   /* Beside its slip and in the middle of the strip, so that no number is cut. */
   .pl-mat[data-kind="race"]:not(:has(.pl-pick :checked))::before {
     background-image: url("/img/lobby/race-wide.webp");
-    background-position: 100% calc(var(--middle) - (100cqi - 112px) * 0.0838);
-    background-size: calc(100% - 100px) auto;
+    background-position: 100% calc(var(--middle) - (100cqi - 132px) * 0.0838);
+    background-size: calc(100% - 120px) auto;
   }
   .pl-mat[data-kind="horde"].has-ghost:not(:has(.pl-pick :checked))::before {
     background-position: 50% 10%;
