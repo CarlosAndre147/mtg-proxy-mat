@@ -310,6 +310,7 @@ window.PlayUI = (() => {
     busy = live = false;
     PlayLog.close({ quiet: true });
     PlayModes.shut?.();
+    PlayLinks.shut();
     holdGridPreviews(false);
     PlayMat.close();
     PlayLuck.clear();

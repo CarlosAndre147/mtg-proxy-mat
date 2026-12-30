@@ -1,0 +1,100 @@
+/* ---- What ties one card to another ---- */
+
+/* The thread of play/links.js, and the same thread sewn around the cards it may go at. It is
+ * the off-white of the numbers on the cards, with their dark edge, so that it is seen over a
+ * card, over any cloth and over the photo of a playmat of any color. */
+.play {
+  --thread: #f4f2e6;
+  --thread-shade: #a29d86;
+  --thread-edge: #14110a;
+}
+.play-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  contain: layout style;
+}
+/* The one that follows the pointer is drawn again at every frame, and nothing else with it. */
+.play-links[data-links="aim"] {
+  will-change: transform;
+}
+.play-links * {
+  fill: none;
+}
+.play-link-edge {
+  stroke: var(--thread-edge);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.play-link-thread {
+  stroke: var(--thread);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.play-link-edge.is-full {
+  fill: var(--thread-edge);
+  stroke-width: 0;
+}
+.play-link-edge.is-head {
+  stroke-width: 3.4px;
+}
+.play-link-thread.is-full {
+  fill: var(--thread);
+  stroke-width: 0;
+}
+.play-link-thread.is-head {
+  stroke-width: 1px;
+}
+/* The turns of the cord, as those of the seam of the mat. */
+.play-link-twist,
+.play-link-ribs {
+  stroke: var(--thread-shade);
+}
+.is-loose > .play-link-twist {
+  display: none;
+}
+/* The same thread around a card. Basted, it is one that may be gone at, or that still needs
+ * another; whole, it is the one under the pointer, the one that was picked, or one that goes.
+ * The basting is a picture of whole stitches with the corners sewn around, as the seam of the
+ * mat, and as many of them come in as there is room for. */
+:is(.mz-card, .mz-spot).is-open::after,
+.mz-card.is-short::after,
+.play-card:is(.may-hold, .may-go)::after {
+  content: "";
+  position: absolute;
+  inset: calc(-6.5px / var(--s, 1));
+  border: calc(10px / var(--s, 1)) solid transparent;
+  border-image: url("/img/play-stitch.svg?inline") 20 round;
+  pointer-events: none;
+}
+:is(.mz-card, .mz-spot, .play-card.may-hold):is(.is-target, .is-aimed)::after,
+.play .play-card.is-sent:not(:focus-visible)::after,
+.is-aiming .play-card[data-in="battlefield"]:hover::after {
+  content: "";
+  position: absolute;
+  inset: calc(-4px / var(--s, 1));
+  border: calc(3px / var(--s, 1)) solid var(--thread);
+  border-image: none;
+  border-radius: 5.7% / 4.4%;
+  box-shadow:
+    0 0 0 calc(1.2px / var(--s, 1)) var(--thread-edge),
+    inset 0 0 0 calc(1.2px / var(--s, 1)) var(--thread-edge);
+  pointer-events: none;
+}
+/* One that steps back keeps its two ends. */
+.is-soft > :not(.is-full, .play-link-ribs) {
+  opacity: 0.38;
+}
+/* The one that has the focus of the keys says so first. */
+.play-card:is(.may-hold, .may-go):focus-visible::after {
+  inset: calc(-3px / var(--s, 1));
+  border: calc(2.5px / var(--s, 1)) solid var(--accent);
+  border-image: none;
+}
+.is-foe {
+  --thread: #e0523a;
+  --thread-shade: #8f2210;
+}
