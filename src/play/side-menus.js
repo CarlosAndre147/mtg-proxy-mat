@@ -12,15 +12,48 @@ window.PlaySideMenus = (() => {
 
   /* ---- Library ---- */
 
-  let many = 1;
+  let many = 1,
+    until = false, // choosing what to reveal the cards until
+    most = 0; // the highest mana value that will do, or none
+  const KINDS = {
+    nonland: ({ type }) => !PlayCards.has(type, "Land"),
+    creature: ({ type }) => PlayCards.has(type, "Creature"),
+    land: ({ type }) => PlayCards.has(type, "Land"),
+    artifact: ({ type }) => PlayCards.has(type, "Artifact"),
+    spell: ({ type }) => PlayCards.isSpell(type),
+  };
+  function find(fits) {
+    const { ids, found } = PlayGame.untilFound(
+      now(),
+      0,
+      (def) => fits(def.faces[0]) && (!most || def.cmc < most),
+    );
+    if (ids.length) PlayPiles.look(ids.length, found ? ids.at(-1) : null);
+  }
+  const kinds = () => [
+    { text: t("play.back"), stay: true, act: () => (until = false) },
+    { rule: true },
+    { title: t("play.until") },
+    ...Object.entries(KINDS).map(([kind, fits]) => ({ text: t("play.until." + kind), act: () => find(fits) })),
+    { rule: true },
+    {
+      steps: {
+        text: t("play.until.most"),
+        value: most ? most - 1 : "\u221e",
+        change: (by) => (most = Math.max(0, Math.min(17, most + by))),
+      },
+    },
+  ];
   function library(at, focus) {
     many = 1;
+    until = false;
+    most = 0;
     const n = () => Math.min(many, seat().zones.library.length || 1);
     PlayMenu.open({
       name: PlayWords.zone("library"),
       at,
       focus,
-      rows: () => [
+      rows: () => until ? kinds() : [
         { text: t("play.search"), key: "Q", act: () => PlayPiles.open("library") },
         { text: t("play.shuffle"), key: "S", act: M.shuffle },
         { on: seat().topOpen, text: t("play.topOpen"), change: (on) => act({ type: "topOpen", on }) },
@@ -36,6 +69,7 @@ window.PlaySideMenus = (() => {
         { text: plural("play.lookN", n(), { n: n() }), act: () => PlayPiles.look(n()) },
         { text: plural("play.millN", n(), { n: n() }), act: () => act({ type: "mill", n: n() }) },
         { text: plural("play.exileN", n(), { n: n() }), act: () => act({ type: "mill", n: n(), zone: "exile" }) },
+        { text: t("play.until"), stay: true, act: () => (until = true) },
       ],
     });
   }

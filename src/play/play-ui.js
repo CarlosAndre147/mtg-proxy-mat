@@ -400,7 +400,7 @@ window.PlayUI = (() => {
   const redo = () => record?.canRedo && go(record.redo);
   function restart() {
     const at = record.at;
-    act({ type: "restart", deck: dealt, options: record.game.options });
+    act({ type: "restart", deck: dealt, options: record.game.options, reads: true });
     Undo.push({ text: t("play.restarted"), undo: () => record && record.at > at && go(() => record.goTo(at)) });
   }
   // What a screen reader hears of each action.

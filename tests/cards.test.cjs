@@ -290,11 +290,13 @@ test("yesterday's database answers until today's is ready, then swaps while the 
     firstLoadDelay: 50,
   });
   const seen = new Set();
-  for (let i = 0; i < 3000 && seen.size < 2; i++) {
+  // Slower and slower: on a busy computer the new one takes long, and too many questions in a
+  // minute would be refused.
+  for (let wait = 20, until = Date.now() + 60000; seen.size < 2 && Date.now() < until; wait = Math.min(400, wait * 1.2)) {
     const r = await app.named({ exact: "Blood" });
     assert.equal(r.status, 200);
     seen.add((await r.json()).id);
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, wait));
   }
   assert.deepEqual([...seen], [s.blood.id, s.scryfall.data.blood.id]);
 });

@@ -38,6 +38,24 @@
       abilities = Abilities.read(text);
     return { ...(words && { words }), ...(abilities.length && { abilities }) };
   }
+  // How it enters, when the text says so with nothing to choose or to count: "This land enters
+  // tapped.", "This creature enters with two +1/+1 counters on it."
+  const NUMBERS = ["", "a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  function entryOf(text, name) {
+    if (!/\benters\b/.test(text || "")) return {};
+    const own = [name, name.split(",")[0]],
+      enters = {};
+    for (const sentence of text.replace(/\([^)]*\)/g, "").split(/\n|(?<=\.)\s+/)) {
+      const [, who, how] = /^(.+?) enters (tapped\b.*|with .*)\.\s*$/.exec(sentence) || [];
+      if (!who || !(/^This [A-Z]?[a-z]+$/.test(who) || own.includes(who))) continue;
+      if (/\b(unless|if|equal|where|for each|as|attacking)\b/.test(how)) continue;
+      if (how.startsWith("tapped")) enters.tapped = true;
+      const [, many, kind] = /\bwith (\w+) (\S+(?: strike)?) counters? on (?:it|him|her|them)$/.exec(how) || [],
+        n = NUMBERS.indexOf(many === "an" || many === "one" ? "a" : many);
+      if (n > 0) enters.counters = { [kind]: n };
+    }
+    return Object.keys(enters).length ? { enters } : {};
+  }
   function facesOf(card, print, names, own) {
     const halves = card.card_faces?.length ? card.card_faces : [card],
       sides = TWO_PICTURES.has(card.layout) ? halves : [halves[0]];
@@ -48,6 +66,7 @@
       ...numbersOf(face, own(i)?.stats, face.defense ?? (i ? null : card.defense)),
       art: pictures((print.card_faces?.[i]?.image_uris && print.card_faces[i]) || (i ? null : print) || print),
       ...wordsOf(face.oracle_text),
+      ...entryOf(face.oracle_text, face.name),
     }));
   }
   // The numbers the person wrote ("7/9", or "7" on a planeswalker), or else the printed ones.
