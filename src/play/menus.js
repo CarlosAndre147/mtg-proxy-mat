@@ -31,13 +31,34 @@ window.PlayMenu = (() => {
   }
   const icon = (path) => `<svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="${path}" /></svg>`;
 
+  // Where a card may go, and the other page of a menu. Drawn on the 24 by 24 of the other icons.
+  const ICONS = {
+    battlefield: "M4 4.5h6.5v10H4zM13.5 4.5H20v10h-6.5zM3 19.5h18",
+    hand: "M8.5 4.5h7v12h-7zM8.5 6.2 3.8 7.9l3.9 10.7 4.3-1.6M15.5 6.2l4.7 1.7-3.9 10.7-4.3-1.6",
+    graveyard: "M6.5 19.5v-9a5.5 5.5 0 0 1 11 0v9M4 19.5h16M12 8.5v6.5M9.5 11h5",
+    exile: "M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16M6.35 6.35l11.3 11.3",
+    top: "M12 3.5v8M8.5 8l3.5 3.5L15.5 8M4.5 15.5h15M4.5 19.5h15",
+    bottom: "M12 20.5v-8M8.5 16l3.5-3.5 3.5 3.5M4.5 8.5h15M4.5 4.5h15",
+    shuffle: "M3.5 7H7l9 10h4.5M3.5 17H7L16 7h4.5M18 4.5 20.5 7 18 9.5M18 14.5l2.5 2.5-2.5 2.5",
+    command: "M4 18.5V7.5l4 4 4-6 4 6 4-4v11z",
+    on: "M9.5 6l6 6-6 6",
+    back: "M14.5 6l-6 6 6 6",
+  };
+  const drawn = (name) => {
+    const el = make("i", "play-menu-icon");
+    el.ariaHidden = "true";
+    el.innerHTML = icon(ICONS[name]);
+    return el;
+  };
+
   // A number between its two buttons.
   function steps({ text, sign, value, change, less = -1, more = 1, full = false }) {
     const row = make("div", "play-steps");
     const name = make("span", sign ? "has-sign" : "", text);
     // After it, so that the names begin at the same place whether they have one or not.
     if (sign) name.append(PlaySigns.make(sign));
-    row.append(name);
+    const tally = make("span", "play-tally");
+    row.append(name, tally);
     for (const by of [less, more]) {
       const button = make("button", "icon-button");
       button.type = "button";
@@ -49,8 +70,8 @@ window.PlayMenu = (() => {
         render();
         changed = null;
       });
-      row.append(button);
-      if (by < 0) row.append(make("b", full ? "is-full" : "", value));
+      tally.append(button);
+      if (by < 0) tally.append(make("b", full ? "is-full" : "", value));
     }
     if (changed === text) PlayTable.beat(row.querySelector("b"));
     return row;
@@ -73,20 +94,25 @@ window.PlayMenu = (() => {
     row.append(named(text, sign), box);
     return row;
   }
-  // `first` is the one the focus starts on: what asks before losing something starts on
-  // keeping it. `now` is the one of them that is chosen.
-  function item({ text, sign, key, act, stay, off, danger, first, now }) {
-    const button = make("button", danger ? "danger-text" : "");
+  // `to` is the zone it sends the card to, `main` the one thing most of them are opened for,
+  // and `page` says that it leads to another page of the menu, or back from it. `first` is the
+  // one the focus starts on: what asks before losing something starts on keeping it. `now` is
+  // the one of them that is chosen.
+  function item({ text, sign, key, act, stay, off, danger, to, main, page, first, now }) {
+    const button = make("button", danger ? "danger-text" : main ? "is-main" : "");
     button.type = "button";
     button.disabled = !!off;
     if (first) button.dataset.first = "";
     if (now) button.setAttribute("aria-current", "true");
     button.append(named(text, sign));
+    if (to || page === "back") button.prepend(drawn(to || page));
     if (key) button.append(make("kbd", "", key));
+    if (page === "on") button.append(drawn(page));
     button.addEventListener("click", () => {
       if (!stay) close();
       act();
-      if (stay) render(true);
+      // Choosing one of a list is not going to another page.
+      if (stay) render(now == null);
     });
     return button;
   }
@@ -126,12 +152,70 @@ window.PlayMenu = (() => {
       if (row.pairs) part.classList.add("is-pairs");
     }
     for (const each of [...list.children]) if (!each.children.length) each.remove();
+    if (Screens.phone.matches) spread(list);
     menu.querySelector(".play-menu-rows")?.remove();
     menu.append(list);
+    list.append(rest);
     if (at >= 0) buttons()[turned ? 0 : Math.min(at, buttons().length - 1)]?.focus({ preventScroll: turned });
     if (turned) menu.scrollTop = 0;
     place();
+    tellRest();
   }
+  /* On a phone the rows are keys, two or three in a line. Four go beside the card, and none is
+   * left alone in half of a line. */
+  const BESIDE = 4;
+  function spread(list) {
+    const keysOf = (part) => [...part.children].filter((el) => el.localName === "button"),
+      [first, second] = list.children,
+      card = menu.classList.contains("has-card");
+    // With few things to do to it, where it can go comes beside it too.
+    if (card && keysOf(first).length < BESIDE && !first.matches(".is-pairs") && second?.matches(".is-pairs")) {
+      second.querySelector("h3")?.classList.add("sr-only");
+      first.append(...second.children);
+      second.remove();
+    }
+    if (card) first.classList.remove("is-pairs");
+    for (const part of list.children) {
+      let keys = keysOf(part);
+      if (part.matches(".is-pairs")) {
+        const over = { 0: 0, 1: 4, 2: 2 }[keys.length % 3];
+        for (const key of keys.slice(keys.length - over)) key.classList.add("is-wider");
+        continue;
+      }
+      if (card && part === first) {
+        part.classList.add("is-first");
+        part.style.setProperty("--beside", Math.max(1, Math.min(BESIDE, keys.length)));
+        if (!isLow()) keys = keys.slice(BESIDE);
+      }
+      let run = [];
+      const end = () => {
+        if (run.length % 2) run.at(-1).classList.add("is-whole");
+        run = [];
+      };
+      for (const el of part.children) keys.includes(el) ? run.push(el) : end();
+      end();
+    }
+  }
+  // Lying down, the sheet comes from the side with the card in a column of its own.
+  const isLow = () => matchMedia("(max-height: 500px)").matches;
+  // Over the last row in sight while there are others under it. It takes them up when pressed.
+  const rest = make("div", "play-menu-rest");
+  rest.ariaHidden = "true";
+  rest.innerHTML = `<span>${icon("M6 9l6 6 6-6")}</span>`;
+  // The rows scroll by themselves, or the whole sheet does when it has a card.
+  const scroller = () => {
+    const rows = menu.querySelector(".play-menu-rows");
+    return rows && getComputedStyle(rows).overflowY === "visible" ? menu : rows;
+  };
+  function tellRest() {
+    const el = scroller();
+    if (el) rest.classList.toggle("is-there", el.scrollHeight - el.scrollTop - el.clientHeight > 12);
+  }
+  rest.firstChild.addEventListener("click", () => {
+    const el = scroller();
+    el.scrollBy({ top: el.clientHeight * 0.7, behavior: PlayTable.isCalm() ? "auto" : "smooth" });
+  });
+  menu.addEventListener("scroll", tellRest, { capture: true, passive: true });
   function place() {
     const sheet = Screens.phone.matches;
     menu.classList.toggle("is-sheet", sheet);
@@ -169,6 +253,7 @@ window.PlayMenu = (() => {
     if (!again) menu.showPopover();
     render();
     menu.scrollTop = 0;
+    tellRest();
     if (focus)
       (
         menu.querySelector(".play-menu-rows :is([aria-current], [data-first], input[type=radio]:checked)") ||

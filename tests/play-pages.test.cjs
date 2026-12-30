@@ -127,6 +127,7 @@ function start({ text = "", works = true, precons = [], recent = [] } = {}) {
     querySelector(what) {
       return what === "button" ? (this.children[0]?.children[0] ?? null) : null;
     },
+    classList: { toggle() {} },
     focus() {
       world.focused = this;
     },
@@ -182,19 +183,20 @@ function start({ text = "", works = true, precons = [], recent = [] } = {}) {
     Image: class {
       addEventListener() {}
     },
-    fetch: async () => ({ ok: true, json: async () => ({ decks: precons }) }),
+    fetch: async () => ({ ok: true, json: async () => ({ decks: precons, sets: ["Duskmourn"], modes: { en: ["Commander"] }, faces: { EndlessPunishment_DSC: ["abc", "Valgavoth", "br", 0, 0] } }) }),
     addEventListener: (type, then) => (world.listeners[type] = then),
     document: {
       getElementById: (id) =>
         ({ "play-start": form, "play-deck": field, "play-words": { textContent: JSON.stringify({ tag: "en", text: words }) }, loads: { dataset: { worker: "/w.js" } } })[id],
       querySelector: (what) =>
         what === ".play-kept" ? box : what.startsWith("[data-kept") ? kept[/"(\w+)"/.exec(what)[1]] : (what.includes('"src.notFound"') ? { textContent: "not found" } : what.includes('"err.net"') ? { textContent: "no net" } : null),
-      createElement: () => element(),
+      createElement: () => element({ classList: { toggle() {} } }),
+      documentElement: { lang: "en" },
     },
   };
   context.window = context;
   vm.createContext(context);
-  for (const name of ["src/core/deck-field.js", "site/play.js"]) vm.runInContext(fs.readFileSync(path.join(root, name), "utf8"), context);
+  for (const name of ["src/core/card-symbols.js", "src/ui/precon-face.js", "src/core/deck-field.js", "site/play.js"]) vm.runInContext(fs.readFileSync(path.join(root, name), "utf8"), context);
   const submit = async () => {
     form.on.submit({ preventDefault() {} });
     await settled();
@@ -284,7 +286,11 @@ test("the name of a precon finds it, and only one with that name is played at on
   await type("endless");
   assert.equal(parts.found.children.length, 2);
   assert.equal(await submit(), undefined, "two of them: the person says which");
-  parts.found.children[1].children[0].on.click();
+  const [, who, from, mode, signs] = parts.found.children[0].children;
+  assert.deepEqual([...who.children, ...from.children, mode].map((one) => one.textContent), ["Endless Punishment", "Valgavoth", "Duskmourn", "100 cards", "Commander"]);
+  assert.equal(signs.children.length, 2);
+  assert.equal(parts.found.children[1].children[2].children[0].textContent, "XXX", "one that nothing more is known of is still there");
+  parts.found.children[1].on.click();
   assert.equal(field.value, "Endless March");
   assert.deepEqual({ ...(await submit()).ask }, { type: "precon", fileName: "EndlessMarch_XXX" });
   await type("Púnishment");

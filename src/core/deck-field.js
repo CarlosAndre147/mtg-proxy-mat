@@ -25,6 +25,7 @@ window.DeckField = (form, ways) => {
     precons = null, // the ones with that name, or null while nobody knows
     chosen = null,
     asked = 0;
+  const tellMore = PreconFace.follow(names);
   const plain = (value) =>
     value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
   const listed = () =>
@@ -41,10 +42,11 @@ window.DeckField = (form, ways) => {
     precons = null;
     if (chosen || query.length < 2) return show();
     try {
-      const { decks } = await listed();
+      const [{ decks }, faceOf] = await Promise.all([listed(), PreconFace.all()]);
       if (turn !== asked) return;
-      const all = decks.filter((deck) => plain(`${deck.name} ${deck.code}`).includes(query));
-      precons = all.slice(0, 8);
+      const all = decks.filter((deck) => plain(`${deck.name} ${deck.code}`).includes(query)),
+        lang = document.documentElement.lang.split("-")[0];
+      precons = all.slice(0, 15).map((deck) => ({ ...deck, ...faceOf(deck.fileName, lang) }));
       show();
     } catch (reason) {
       if (turn === asked) fail(reason);
@@ -81,16 +83,12 @@ window.DeckField = (form, ways) => {
     names.hidden = !some.length;
     names.replaceChildren(
       ...some.map((deck) => {
-        const line = document.createElement("li"),
-          button = Object.assign(document.createElement("button"), { type: "button" }),
-          name = Object.assign(document.createElement("b"), { textContent: deck.name }),
-          about = Object.assign(document.createElement("span"), { textContent: `${deck.code}, ${many("imp.cards", deck.count)}` });
-        button.append(name, about);
+        const button = PreconFace.row(deck, many("imp.cards", deck.count));
         button.addEventListener("click", () => choose(deck));
-        line.append(button);
-        return line;
+        return button;
       }),
     );
+    tellMore();
     go.disabled = !!load;
   }
   function tell(text) {

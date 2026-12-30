@@ -1650,7 +1650,7 @@ window.SessionUI = (() => {
   async function searchPrecons(query) {
     const normalized = preconQuery(query);
     if (normalized.length < 2) return [];
-    const data = await getCatalog();
+    const [data, faceOf] = await Promise.all([getCatalog(), PreconFace.all()]);
     return data.decks
       .filter((deck) =>
         preconQuery(`${deck.name} ${deck.code}`).includes(normalized),
@@ -1662,6 +1662,7 @@ window.SessionUI = (() => {
         code: deck.code,
         type: deck.type,
         count: deck.count,
+        ...faceOf(deck.fileName, uiLang),
       }));
   }
   async function identify(deck, automatic = false) {

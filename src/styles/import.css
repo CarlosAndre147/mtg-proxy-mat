@@ -309,25 +309,31 @@ button.imp-x {
 }
 /* Precons found for the name typed: lines of a list, the picked ones marked. */
 .imp-results {
-  max-height: 232px;
+  --art: 78px;
+  max-height: 300px;
   margin-top: 10px;
   overflow: auto;
   overscroll-behavior: contain;
   border-bottom: 1px solid var(--line);
+  container-type: inline-size;
   scrollbar-width: thin;
+}
+/* The last row in sight fades while there are others under it. */
+.imp-results.has-more {
+  mask-image: linear-gradient(#000 calc(100% - 64px), rgb(0 0 0 / 0.12));
 }
 .imp-results:empty {
   display: none;
 }
 .imp-results button {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
+  display: grid;
+  grid-template-columns: var(--art) minmax(0, 5fr) minmax(0, 4fr) minmax(0, 2.4fr) 98px;
+  align-items: center;
+  column-gap: 14px;
   width: 100%;
-  min-height: 46px;
-  padding: 6px 30px 6px 0;
+  min-height: 64px;
+  padding: 0 40px 0 0;
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;
@@ -337,21 +343,84 @@ button.imp-x {
 .imp-results button:active:not(:disabled) {
   transform: none;
 }
+/* The art of the card and nothing else of it, as in the slips of the decks (site.css). */
+.imp-art {
+  position: relative;
+  align-self: stretch;
+  overflow: hidden;
+  background: var(--slot);
+  container-type: size;
+}
+.imp-art img {
+  --width: max(116cqw, 275cqh * 63 / 88);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--width);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 63 / 88;
+  transform: translate(-50%, -11.5%);
+}
+:is(.imp-who, .imp-came) {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-block: 7px;
+}
+:is(.imp-who, .imp-came) > * {
+  margin: 0;
+  line-height: 21px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .imp-results strong {
   font-weight: 700;
-  overflow-wrap: anywhere;
 }
-#precon-search-results .imp-precon-meta span {
-  display: inline;
-  margin: 0;
-  font-size: inherit;
+.imp-who > span {
+  color: var(--ink-2);
+  font-size: 14px;
 }
-#precon-search-results .imp-precon-meta {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 12px;
-  font-size: 12.5px;
+.imp-came {
   color: var(--muted);
+  font-size: 13px;
+}
+.imp-mode {
+  font-size: 14px;
+  line-height: 1.25;
+}
+.imp-mode:empty {
+  visibility: hidden;
+}
+/* On a phone the mode and the colors go under the names, which are read whole. */
+@container (max-width: 620px) {
+  .imp-results button {
+    grid-template-columns: var(--art) minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto;
+    column-gap: 12px;
+    padding-right: 32px;
+  }
+  .imp-results .imp-art {
+    grid-row: 1 / -1;
+  }
+  .imp-who {
+    grid-column: 2 / -1;
+    padding-bottom: 0;
+  }
+  .imp-mode {
+    padding-bottom: 8px;
+    font-size: 13.5px;
+  }
+  .imp-results strong {
+    white-space: normal;
+  }
+  .imp-results .deck-colors {
+    padding-bottom: 8px;
+  }
+  .imp-came {
+    display: none;
+  }
 }
 .imp-results button[aria-pressed="true"]::after {
   content: "";

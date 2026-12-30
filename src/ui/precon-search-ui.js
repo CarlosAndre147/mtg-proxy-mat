@@ -20,6 +20,7 @@ window.PreconSearchUI = (() => {
     if (className) node.className = className;
     return node;
   };
+  const tellMore = PreconFace.follow(results);
   function sync() {
     for (const button of results.querySelectorAll("button"))
       button.setAttribute(
@@ -75,20 +76,13 @@ window.PreconSearchUI = (() => {
         found = items;
         pending = false;
         for (const item of items) {
-          const b = el("button");
-          b.type = "button";
+          const b = PreconFace.row(item, plural("imp.cards", item.count, { n: item.count }));
           b.dataset.key = item.fileName;
           b.setAttribute("aria-pressed", String(selected.has(item.fileName)));
-          const meta = el("span", null, "imp-precon-meta");
-          meta.append(
-            el("span", item.code),
-            el("span", item.type),
-            el("span", plural("imp.cards", item.count, { n: item.count })),
-          );
-          b.append(el("strong", item.name), meta);
           b.addEventListener("click", () => toggle(item));
           results.append(b);
         }
+        tellMore();
         told();
       } catch (error) {
         if (seq !== sequence) return;

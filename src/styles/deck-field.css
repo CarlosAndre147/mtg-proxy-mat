@@ -50,35 +50,15 @@
   min-height: 44px;
   margin-top: 10px;
 }
-.deck-field .play-found {
-  margin: 10px 0 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-  list-style: none;
-}
+/* The lines of the search of the start page (import.css), also in a menu of the game. */
 .deck-field .play-found button {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  display: grid;
   gap: 0 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 9px 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
   color: var(--text);
   font-size: 16px;
-  text-align: left;
-}
-.deck-field .play-found span {
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 500;
 }
 @media (hover: hover) {
-  .deck-field .play-found button:hover b {
+  .deck-field .play-found button:hover strong {
     text-decoration: underline;
     text-underline-offset: 3px;
   }

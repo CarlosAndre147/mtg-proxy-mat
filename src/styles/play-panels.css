@@ -25,6 +25,48 @@
   touch-action: pan-y;
   scrollbar-width: thin;
 }
+/* There is more under the last row in sight: the paper fades over it, with an arrow. */
+.play-menu .play-menu-rest {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.play-menu-rest.is-there {
+  opacity: 1;
+}
+.play-menu-rest::before {
+  content: "";
+  position: absolute;
+  inset: auto -6px -6px;
+  height: 68px;
+  background: linear-gradient(transparent, var(--paper) 62%);
+}
+.play-menu-rest span {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 32px;
+  color: var(--ink);
+  cursor: pointer;
+  translate: -50%;
+}
+.play-menu-rest.is-there span {
+  pointer-events: auto;
+}
+.play-menu-rest svg {
+  width: 22px;
+  height: 22px;
+}
 .play-menu-card {
   position: relative;
   flex: none;
@@ -84,6 +126,9 @@
   .play .play-menu :is(.play-menu-rows button, .menu-row) {
     min-height: 44px;
   }
+  .play .play-tally {
+    --step: 44px;
+  }
   .play :is(.play-own input, .play-panel > input, .play-note button) {
     min-height: 44px;
   }
@@ -98,27 +143,52 @@
   width: 22px;
   height: 22px;
 }
+.play-menu-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.play-menu-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.7;
+}
+.play-menu-rows button > .play-menu-icon:first-child {
+  margin-right: -12px;
+}
+.play-menu-rows button > .play-menu-icon:first-child + span {
+  flex: 1;
+}
 /* A number between its two buttons. */
 .play-steps {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px minmax(34px, auto) 44px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  min-height: 44px;
+  gap: 14px;
+  min-height: 42px;
   padding-left: 10px;
 }
-.play-steps > span {
-  padding-right: 14px;
+.play-tally {
+  --step: 36px;
+  display: grid;
+  grid-template-columns: var(--step) minmax(40px, auto) var(--step);
+  align-items: center;
+  box-shadow: inset 0 0 0 1.5px var(--border);
+  border-radius: 3px;
 }
-.play-steps b {
+.play-tally b {
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
-.play .play-steps .icon-button {
+.play .play-tally .icon-button {
   display: grid;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
+  place-content: center;
+  width: var(--step);
+  height: var(--step);
+  min-height: 0;
   padding: 0;
+  color: var(--text);
 }
 .play-own {
   display: flex;
@@ -226,23 +296,116 @@
 .play-menu.is-sheet::backdrop {
   background: rgb(6 20 25 / 0.5);
 }
-.play-menu.is-sheet :is(.play-menu-rows button, .menu-row, .play-steps) {
-  min-height: 46px;
+/* Its rows are keys, as the yellow one of each screen is, in the color of the paper. */
+.play-menu.is-sheet .play-menu-rows {
+  --key: light-dark(#f8f9f6, #30383b);
+  padding: 12px;
 }
-.play-menu.is-sheet .is-pairs {
+.play-menu.is-sheet .play-menu-rows > div:not(.play-menu-rest) {
+  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-.play-menu.is-sheet .play-steps {
-  grid-template-columns: minmax(0, 1fr) 46px minmax(34px, auto) 46px;
+.play-menu.is-sheet .play-menu-rows > div + div:not(.play-menu-rest) {
+  margin-top: 18px;
 }
-.play-menu.is-sheet .play-steps .icon-button {
-  width: 46px;
-  height: 46px;
+.play-menu.is-sheet .play-menu-rows > div > :not(button) {
+  grid-column: 1 / -1;
+}
+.play-menu.is-sheet h3 {
+  padding: 0;
+}
+.play-menu.is-sheet .play-menu-rows > div > button {
+  gap: 10px;
+  padding: 6px 12px;
+}
+.play-menu.is-sheet .play-menu-rows :is(div > button, .play-own button) {
+  min-height: 48px;
+  border: 1.5px solid var(--border);
+  border-radius: 3px;
+  background: var(--key);
+  font-weight: 600;
+  line-height: 1.2;
+  box-shadow: 0 2px 0 var(--border);
+}
+.play-menu.is-sheet .play-menu-rows :is(div > button, .play-own button):active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(2px);
+}
+.play-menu.is-sheet .play-menu-rows > div > button.is-main {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  font-weight: 700;
+  box-shadow: 0 2px 0 var(--yellow-edge);
+}
+.play-menu.is-sheet .play-menu-rows > div > button[aria-current] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
+}
+.play-menu.is-sheet .play-menu-rows button > .play-menu-icon:first-child {
+  margin-right: 0;
+}
+.play-menu.is-sheet .play-menu-rows > div > .is-whole {
+  grid-column: 1 / -1;
+}
+/* Where it can go: the picture of the place over its name. */
+.play-menu.is-sheet .play-menu-rows > .is-pairs:not(.play-menu-rest) {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.play-menu.is-sheet .play-menu-rows > .is-pairs > button {
+  grid-column: span 2;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-height: 72px;
+  padding: 8px 4px;
+  font-size: 14px;
+  text-align: center;
+}
+.play-menu.is-sheet .play-menu-rows > .is-pairs > .is-wider {
+  grid-column: span 3;
+}
+.play-menu.is-sheet .play-menu-rows .is-pairs > button > span {
+  flex: none;
+}
+.play-menu.is-sheet :is(.menu-row, .play-steps) {
+  min-height: 48px;
+  padding: 0;
+}
+.play-menu.is-sheet .menu-row input {
+  width: 22px;
+  height: 22px;
+}
+.play-menu.is-sheet .play-own {
+  padding: 0;
+}
+.play-menu.is-sheet .play-own :is(input, button) {
+  min-height: 48px;
+}
+.play-menu.is-sheet .play-own button {
+  padding-inline: 16px;
+}
+.play-menu.is-sheet .play-life-row {
+  gap: 8px;
+  padding: 0;
+}
+.play-menu.is-sheet .play-life-row button {
+  justify-content: center;
+}
+.play-menu.is-sheet .play-tally {
+  --step: 46px;
 }
 .play-menu.is-sheet .play-menu-card {
   width: 41vw;
+  margin: 12px 0 12px 12px;
 }
-/* The card with what is done to it beside, and the rest under both. */
+/* The card with four keys beside, and the rest under both. */
 @media (min-height: 501px) {
   .play-menu.is-sheet.has-card {
     overflow: auto;
@@ -256,9 +419,18 @@
     align-self: flex-start;
     overflow: visible;
   }
-  .play-menu.is-sheet.has-card .play-menu-rows > div:first-child {
-    min-height: calc(41vw * 1.397 + 10px);
-    margin-left: calc(41vw + 8px);
+  .play-menu.is-sheet .play-menu-rows > .is-first:not(.play-menu-rest) {
+    grid-template-columns: 41vw minmax(0, 1fr);
+    align-content: start;
+    column-gap: 12px;
+  }
+  .play-menu.is-sheet .is-first::before {
+    content: "";
+    grid-row: span var(--beside);
+    height: calc(41vw * 88 / 63);
+  }
+  .is-first > :not(button) {
+    order: 1;
   }
 }
 .play-menu.is-sheet .play-tokens {
@@ -273,7 +445,20 @@
     translate: 0 100%;
   }
 }
+.play-menu.is-sheet .play-menu-rest::before {
+  inset: auto -12px -12px;
+  height: 76px;
+}
+.play-menu.is-sheet .play-menu-rest span {
+  bottom: -10px;
+}
 @media (max-height: 500px) {
+  .play-menu.is-sheet .play-menu-rows {
+    width: min(400px, 88vw);
+  }
+  .play-menu.is-sheet.has-card .play-menu-rows {
+    width: min(400px, 48vw);
+  }
   .play-menu.is-sheet {
     inset: 0 0 0 auto;
     width: max-content;
@@ -527,7 +712,7 @@
   font-variant-numeric: tabular-nums;
 }
 .play-swap b.is-short,
-.play-steps b.is-full {
+.play-tally b.is-full {
   color: var(--danger);
   font-weight: 800;
 }

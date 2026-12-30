@@ -251,6 +251,9 @@
   margin-top: 14px;
   padding: 0;
 }
+.pl-none .play-found {
+  max-height: 200px;
+}
 /* In a narrow column what it takes is said in three lines. */
 @media (min-width: 1000px) {
   .pl-none textarea {
@@ -457,14 +460,16 @@
   line-height: 1.15;
 }
 .play .pl-set .play-steps {
-  grid-template-columns: minmax(0, 1fr) 40px minmax(36px, auto) 40px;
-  /* The sign ends on the margin, and not the room around it. */
-  margin-right: -11px;
+  gap: 8px;
+}
+.play .pl-set .play-tally {
+  --step: 36px;
+  box-shadow: inset 0 0 0 1.5px var(--field-edge);
 }
 .pl-pair {
   grid-template-columns: minmax(0, 1fr) auto;
 }
-.pl-set .play-steps > span,
+.pl-set .play-steps > span:first-child,
 .pl-pair > span {
   padding: 0 8px 0 0;
 }
@@ -472,9 +477,6 @@
   font-size: 16px;
 }
 .play .pl-set .play-steps .icon-button {
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
   color: var(--ink);
 }
 /* A list is as the ones in the panels of the game, with what is chosen in sight. */
@@ -504,16 +506,11 @@
   }
 }
 @media (pointer: coarse) {
-  .play .pl-set .play-steps {
-    grid-template-columns: minmax(0, 1fr) 44px minmax(34px, auto) 44px;
-    margin-right: -13px;
+  .play .pl-set .play-tally {
+    --step: 44px;
   }
-  .play .pl-set :is(.play-steps, .play-steps .icon-button, .pl-list) {
+  .play .pl-set :is(.play-steps, .pl-list) {
     min-height: 44px;
-  }
-  .play .pl-set .play-steps .icon-button {
-    width: 44px;
-    height: 44px;
   }
 }
 
@@ -1149,7 +1146,7 @@
   .play .pl-list {
     min-width: 94px;
   }
-  .pl-set .play-steps > span,
+  .pl-set .play-steps > span:first-child,
   .pl-pair > span {
     padding-right: 4px;
   }

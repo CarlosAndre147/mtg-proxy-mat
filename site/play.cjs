@@ -64,7 +64,7 @@ module.exports = ({ root, hashed, url, t, strings }) => {
 <p class="play-read" role="status"></p>
 <div class="play-mox" hidden><p>${esc(t(lang, "imp.moxText"))}</p><a target="_blank" rel="noopener">${esc(t(lang, "imp.moxOpen"))}</a></div>
 <button type="button" class="play-count" hidden>${esc(t(lang, "imp.asCards"))}</button>
-<ul class="play-found" hidden></ul>
+<section class="play-found imp-results" hidden></section>
 <div class="play-go"><button class="action" data-needs="net">${esc(T[`${mode}Action`])}</button></div>
 </form>
 <div class="play-kept" hidden>${["mine", "recent"].map((name) => `<section data-kept="${name}" hidden><header><h2>${esc(T[`play.${name}`])}</h2><button type="button" hidden></button></header><ul></ul></section>`).join("")}</div>
