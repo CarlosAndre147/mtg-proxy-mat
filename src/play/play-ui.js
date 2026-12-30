@@ -670,10 +670,38 @@ window.PlayUI = (() => {
     write($id("play-turn-now").firstElementChild, t("play.turnN", { n: Math.max(1, game.turn) }));
     markPhases();
     write($id("play-hand-open").lastElementChild, seat.zones.hand.length);
+    pool(game);
     $id("play-undo").disabled = !record.canUndo;
     $id("play-redo").disabled = !record.canRedo;
     PlayOpening.render();
     PlayModes.refresh?.();
+  }
+
+  // The mana that was made and is still to be spent, at the edge of the mat. Each one is a
+  // button that spends one.
+  function pool(game) {
+    const box = root.querySelector(".play-pool"),
+      has = PlayGame.COLORS.filter((color) => game.mana?.[color]);
+    box.hidden = !has.length;
+    // Its column stays for the rest of the game: the cards make room for it only once.
+    const wide = root.matches(".has-pool");
+    root.classList.toggle("has-pool", !!game.options.mana || !!has.length || (wide && game.step === "play"));
+    if (wide !== root.matches(".has-pool") && T.boxes()) T.measure();
+    const old = new Map([...box.children].map((el) => [el.dataset.mana, el]));
+    for (const [color, el] of old) if (!has.includes(color)) el.remove();
+    has.forEach((color, i) => {
+      let el = old.get(color);
+      if (!el) {
+        el = PlayMenu.make("button");
+        el.type = "button";
+        el.dataset.mana = color;
+        el.append(PlayWords.pip(color), PlayMenu.make("b"));
+        el.addEventListener("click", () => act({ type: "mana", color, by: -1 }));
+      }
+      if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+      if (write(el.lastChild, game.mana[color]) && old.has(color)) T.beat(el.lastChild, 1.18);
+      el.ariaLabel = `${t("play.spend", { color: PlayWords.color(color) })}, ${game.mana[color]}`;
+    });
   }
 
   const phaseNow = () => (fighting ? "combat" : record?.game.phase);

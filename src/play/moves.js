@@ -19,7 +19,23 @@ window.PlayMoves = (() => {
   const join = (id) => act({ type: "move", ids: [id], zone: "hand" });
   // The sideboard is changed before a game and only looked at during it.
   const sideboard = () => (now().step === "opening" ? PlaySwap.open() : PlayPiles.open("sideboard"));
-  const tap = (id) => act({ type: "tap", ids: all(id) });
+  // What all of them could make, each one by itself, as the colors of mana in a text.
+  function makes(ids) {
+    const { cards, defs } = now(),
+      led = Object.values(cards).filter((card) => card.commander),
+      own = led.flatMap((card) => defs[card.def].colors),
+      of = (id) => (cards[id].down ? [] : faceOf(id).makes || []).flatMap((each) => (each === "id" ? own : each)),
+      [first = [], ...rest] = ids.map(of);
+    return [...new Set(first)].filter((each) => rest.every((list) => list.includes(each)));
+  }
+  const tapFor = (id, mana) => act({ type: "tapFor", ids: all(id), mana });
+  // Whoever counts the mana gets it with the tap, or the menu to choose which.
+  function tap(id) {
+    const ids = all(id),
+      made = now().options.mana && ids.every((each) => !now().cards[each].tapped) ? makes(ids) : [];
+    if (made.length > 1) return PlayCardMenu.open(id);
+    made.length ? tapFor(id, made[0]) : act({ type: "tap", ids });
+  }
   const draw = (n = 1) => act({ type: "draw", n });
   // What a click, two taps or Enter do, which depends on where the card is.
   function main(id) {
@@ -75,6 +91,8 @@ window.PlayMoves = (() => {
     join,
     sideboard,
     tap,
+    tapFor,
+    makes,
     draw,
     main,
     send,

@@ -374,6 +374,9 @@
 .play-menu.is-sheet .play-menu-rows .is-pairs > button > span {
   flex: none;
 }
+.play-menu.is-sheet button > .play-menu-icon:first-child ~ .play-menu-icon {
+  display: none;
+}
 .play-menu.is-sheet :is(.menu-row, .play-steps) {
   min-height: 48px;
   padding: 0;
@@ -429,8 +432,20 @@
     grid-row: span var(--beside);
     height: calc(41vw * 88 / 63);
   }
-  .is-first > :not(button) {
+  .is-first > :not(button, .is-near) {
     order: 1;
+  }
+  /* Beside the card there is only room for the name over its number. */
+  .play-menu.is-sheet .play-menu-rows > .is-first > .is-near {
+    grid-column: auto;
+  }
+  .play-menu.is-sheet .is-first > .play-steps.is-near {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 6px;
+  }
+  .play-menu.is-sheet .is-near .play-tally {
+    grid-template-columns: var(--step) minmax(40px, 1fr) var(--step);
   }
 }
 .play-menu.is-sheet .play-tokens {
@@ -824,8 +839,8 @@
   margin: 0;
   overflow: hidden;
 }
-/* What is chosen may be a card of the other side, at the top: it is asked over the hand. */
-.has-far .play-note[data-kind="aim"] {
+/* What is chosen may be a card at the top of the mat: it is asked over the hand. */
+.play-note[data-kind="aim"] {
   inset: auto auto 12px 50%;
 }
 .play-note:popover-open {
@@ -856,5 +871,131 @@
 @media (max-width: 480px) {
   .play-group.is-field [data-group="move"] {
     display: none;
+  }
+}
+
+/* What a number that was just chosen is for. */
+.play-menu:not(.is-sheet) .play-steps + .is-main {
+  justify-content: center;
+  margin: 8px 0 0 10px;
+  width: calc(100% - 10px);
+  background: var(--yellow);
+  box-shadow: 0 2px 0 var(--yellow-edge);
+  color: var(--yellow-ink);
+  font-weight: 700;
+}
+
+/* ---- Mana ---- */
+
+.play-pip {
+  display: block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: center / contain no-repeat;
+  box-shadow: 0 0 0 1px rgb(8 12 14 / 0.16);
+}
+.play-pip[data-mana="W"] {
+  background-image: url("/img/mana-w.svg");
+}
+.play-pip[data-mana="U"] {
+  background-image: url("/img/mana-u.svg");
+}
+.play-pip[data-mana="B"] {
+  background-image: url("/img/mana-b.svg");
+}
+.play-pip[data-mana="R"] {
+  background-image: url("/img/mana-r.svg");
+}
+.play-pip[data-mana="G"] {
+  background-image: url("/img/mana-g.svg");
+}
+.play-pip[data-mana="C"] {
+  background-image: url("/img/mana-c.svg");
+}
+/* What a card can be tapped for, in the line of its menu. */
+.play-makes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 0 6px 0 10px;
+}
+.play-makes span {
+  flex: 1 1 auto;
+}
+.play .play-makes button {
+  display: flex;
+  place-content: center;
+  align-items: center;
+  gap: 2px;
+  width: auto;
+  min-width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0 6px;
+}
+.play-menu.is-sheet .play-makes button {
+  min-width: 46px;
+  height: 46px;
+}
+/* On the mat, over the cards: one under the other at its right edge. */
+.play-pool {
+  position: absolute;
+  right: var(--field-right);
+  bottom: var(--field-bottom);
+  z-index: 1000;
+  display: grid;
+  gap: 5px;
+}
+.play-pool[hidden] {
+  display: none;
+}
+.play .play-pool button {
+  display: grid;
+  grid-template-columns: 26px minmax(16px, auto);
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  min-height: 0;
+  padding: 0 9px 0 6px;
+  border: 0;
+  border-radius: 3px;
+  background: #14181a;
+  box-shadow: 0 0 0 1px rgb(241 239 220 / 0.28), 0 2px 6px rgb(8 12 14 / 0.5);
+  color: var(--printed);
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+@supports (text-box: trim-both cap alphabetic) {
+  .play .play-pool button,
+  .play-pool b {
+    text-box: trim-both cap alphabetic;
+  }
+}
+.play-pool .play-pip {
+  width: 26px;
+  height: 26px;
+}
+@media (hover: hover) {
+  .play .play-pool button:hover {
+    background: #2a3134;
+  }
+}
+@media (pointer: coarse) {
+  .play .play-pool button {
+    grid-template-columns: 24px minmax(14px, auto);
+    gap: 4px;
+    height: 44px;
+    padding: 0 5px;
+    font-size: 15px;
+  }
+  .play-pool .play-pip {
+    width: 24px;
+    height: 24px;
   }
 }

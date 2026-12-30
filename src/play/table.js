@@ -56,6 +56,10 @@ window.PlayTable = (() => {
       touch = how !== "wide" || matchMedia("(pointer: coarse)").matches;
     if (inset) field.w = Math.max(200, W - inset - field.x - 16);
     boxes = { how, W, H, touch };
+    root.style.setProperty("--field-right", W - field.x - field.w + "px");
+    root.style.setProperty("--field-bottom", H - field.y - field.h + "px");
+    // The mana that is counted has its own column at the right of the cards.
+    if (root.matches(".has-pool")) field.w -= how === "wide" ? 78 : 62;
     Object.assign(field, {
       lanes: Number(root.dataset.lanes) || (how === "lying" ? 2 : 3),
       card: how === "wide" ? between(120, H * 0.17, 240) : how === "lying" ? 116 : between(100, W * 0.27, 190),

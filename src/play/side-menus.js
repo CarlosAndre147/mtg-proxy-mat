@@ -146,6 +146,16 @@ window.PlaySideMenus = (() => {
                 })),
               ]
             : []),
+          { rule: true },
+          { title: t("play.mana") },
+          ...PlayGame.COLORS.map((color) => ({
+            steps: {
+              text: PlayWords.color(color),
+              pip: color,
+              value: now().mana?.[color] || 0,
+              change: (by) => act({ type: "mana", color, by }),
+            },
+          })),
         ];
       },
     });
@@ -226,6 +236,7 @@ window.PlaySideMenus = (() => {
         { rule: true },
         option("untap", t("play.autoUntap")),
         option("draw", t("play.autoDraw")),
+        option("mana", t("play.countMana")),
         aside && { rule: true },
         aside && {
           text: PlayWords.zone("sideboard"),

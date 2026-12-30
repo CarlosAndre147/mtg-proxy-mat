@@ -83,6 +83,23 @@
     }
     return Object.keys(enters).length ? { enters } : {};
   }
+  // What it makes when it is tapped and nothing else is paid: ["W"], ["B", "G"] for one or the
+  // other, ["CC"] for two at once. "id" is any color of the commander. What has to be counted,
+  // or paid for, is left to the person.
+  const LANDS = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G" };
+  function makesOf(text, type) {
+    const makes = has(type, "Land") ? Object.keys(LANDS).filter((kind) => has(type, kind)).map((kind) => LANDS[kind]) : [];
+    for (const line of (text || "").replace(/\([^)]*\)/g, "").split("\n")) {
+      const [, what = ""] = /^\{T\}: Add ([^.]+)\./.exec(line.trim()) || [],
+        [, many, whose] = /^(one|two|three) mana of any (?:one )?color( in your commander's color identity)?$/.exec(what) || [];
+      if (many) {
+        const n = countOf(many);
+        makes.push(...(whose ? ["id"] : [..."WUBRG"].map((color) => color.repeat(n))));
+      } else if (/^(\{[WUBRGC]\})+((, or |, | or )(\{[WUBRGC]\})+)*$/.test(what))
+        makes.push(...what.split(/, or |, | or /).map((each) => each.replace(/[{}]/g, "")));
+    }
+    return makes.length ? { makes: [...new Set(makes)] } : {};
+  }
   function facesOf(card, print, names, own) {
     const halves = card.card_faces?.length ? card.card_faces : [card],
       sides = TWO_PICTURES.has(card.layout) ? halves : [halves[0]];
@@ -95,6 +112,7 @@
       ...wordsOf(face.oracle_text),
       ...enchants(face),
       ...entryOf(face.oracle_text, face.name),
+      ...makesOf(face.oracle_text, face.type_line || card.type_line || ""),
     }));
   }
   // The numbers the person wrote ("7/9", or "7" on a planeswalker), or else the printed ones.

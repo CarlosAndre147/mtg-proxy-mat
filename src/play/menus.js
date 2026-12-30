@@ -39,6 +39,7 @@ window.PlayMenu = (() => {
     exile: "M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16M6.35 6.35l11.3 11.3",
     top: "M12 3.5v8M8.5 8l3.5 3.5L15.5 8M4.5 15.5h15M4.5 19.5h15",
     bottom: "M12 20.5v-8M8.5 16l3.5-3.5 3.5 3.5M4.5 8.5h15M4.5 4.5h15",
+    nth: "M4.5 4.5h15M4.5 19.5h15M20 12H8.5M12 8.5 8.5 12l3.5 3.5",
     shuffle: "M3.5 7H7l9 10h4.5M3.5 17H7L16 7h4.5M18 4.5 20.5 7 18 9.5M18 14.5l2.5 2.5-2.5 2.5",
     command: "M4 18.5V7.5l4 4 4-6 4 6 4-4v11z",
     on: "M9.5 6l6 6-6 6",
@@ -52,11 +53,12 @@ window.PlayMenu = (() => {
   };
 
   // A number between its two buttons.
-  function steps({ text, sign, value, change, less = -1, more = 1, full = false }) {
+  function steps({ text, sign, pip, value, change, less = -1, more = 1, full = false }) {
     const row = make("div", "play-steps");
     const name = make("span", sign ? "has-sign" : "", text);
     // After it, so that the names begin at the same place whether they have one or not.
     if (sign) name.append(PlaySigns.make(sign));
+    if (pip) (name.prepend(PlayWords.pip(pip)), name.classList.add("has-sign"));
     const tally = make("span", "play-tally");
     row.append(name, tally);
     for (const by of [less, more]) {
@@ -176,6 +178,11 @@ window.PlayMenu = (() => {
       first.append(...second.children);
       second.remove();
     }
+    // The way back does not take the whole height of the card: what follows it comes up too.
+    else if (card && !isLow() && first.children.length < 3 && second) {
+      first.append(...second.children);
+      second.remove();
+    }
     if (card) first.classList.remove("is-pairs");
     for (const part of list.children) {
       let keys = keysOf(part);
@@ -186,7 +193,9 @@ window.PlayMenu = (() => {
       }
       if (card && part === first) {
         part.classList.add("is-first");
-        part.style.setProperty("--beside", Math.max(1, Math.min(BESIDE, keys.length)));
+        const near = [...part.children].filter((el) => el.matches("button, .menu-row, .play-steps")).slice(0, BESIDE);
+        for (const el of near) el.classList.add("is-near");
+        part.style.setProperty("--beside", Math.max(1, near.length));
         if (!isLow()) keys = keys.slice(BESIDE);
       }
       let run = [];
