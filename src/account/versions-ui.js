@@ -29,6 +29,15 @@ window.VersionsUI = (() => {
     return HistoryUI.edition({ set, cn });
   };
 
+  // Two pictures of the person for the same card are only told apart by being seen. One
+  // that is in another browser leaves the printed card there.
+  async function paintOwn(place, card) {
+    const side = Math.max(0, card.customArt.findIndex(Boolean)),
+      url = (await applyCustomArt({ ...card }, card.faces))[side],
+      img = place.querySelector("img");
+    if (img && url?.startsWith("data:")) showImageSource(img, url);
+  }
+
   // How one side has the card. What is equal on the other is not said, except how many
   // and which edition, without which the rest means nothing.
   function sideOf(cards, others) {
@@ -55,7 +64,10 @@ window.VersionsUI = (() => {
       if (!same((c) => c.overlayTexts || 0) && card.overlayTexts) note(t("main.mark.translated"));
       if (!same((c) => !!c.forceEnglish) && card.forceEnglish) note(t("main.mark.english"));
       if (!same((c) => c.customArt || 0) && card.customArt) note(t("main.mark.art"));
-      copy.append(HistoryUI.picture(printOf(card), "small"), words);
+      const face = HistoryUI.picture(printOf(card), "small");
+      if (card.customArt)
+        paintOwn(face, card).catch((error) => console.warn(`No picture on ${card.name}:`, error));
+      copy.append(face, words);
       side.append(copy);
     }
     return side;
