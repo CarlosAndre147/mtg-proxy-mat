@@ -20,6 +20,23 @@
     KIN = new RegExp(`^(other )?([a-z'-]+)( creatures| permanents)? you control (?:.*\\band )?have ${LIST}\\.`),
     EACH = new RegExp(WORD.replace("|hexproof|", "|hexproof(?! from)|"), "g"),
     KINDS = new Set(PLAIN.split("|"));
+  /* What keeps creatures from attacking, whole sentences only: one with a cost ("unless their
+   * controller pays") or with a condition is left out. "You" is who has the card that says it. */
+  const STAY = "can't attack(?: or block|, block, or crew vehicles)?( you(?: or (?:planeswalkers|permanents) you control)?)?",
+    BOUND = new RegExp(
+      `^(?:equipped|enchanted) (?:creature|permanent) ((?:.*(?:,| and) )?)${STAY}` +
+        "(?:, and its activated abilities can't be activated(?: unless they're mana abilities)?)?\\.",
+    ),
+    BARRED = new RegExp(`^creatures( your opponents control)?(?: without ([a-z ]+))? ${STAY}\\.$`),
+    MAYBE = /\b(?:if|unless|until|while|as long as)\b|\./;
+  function barOf(line) {
+    const bound = BOUND.exec(line);
+    if (bound) return MAYBE.test(bound[1]) ? null : { host: true, ...(bound[2] && { you: true }) };
+    const [all, theirs, without = "", you] = BARRED.exec(line) || [],
+      free = without ? without.split(" or ") : [];
+    if (!all || !free.every((word) => KINDS.has(word) || /^[a-z]+walk$/.test(word))) return null;
+    return { ...(free.length && { free }), ...((theirs || you) && { you: true }) };
+  }
   const ONE = new RegExp(`^${WORD}$`);
   // A line of abilities with one that is not known here ("Flying, prowess"): the known ones
   // still count. Every part has to be short, as the name of an ability is, so that a
@@ -50,7 +67,10 @@
       const alone = ALONE.exec(line),
         host = HOST.exec(line),
         team = TEAM.exec(line),
-        kin = !team && KIN.exec(line);
+        kin = !team && KIN.exec(line),
+        bar = barOf(line);
+      if (bar) (found.bars ||= []).push(bar);
+      if (bar?.host && /attack(?:,| or) block/.test(line)) add("host", ["can't block"]);
       if (alone) add("own", wordsIn(alone[1]));
       else if (host) add("host", wordsIn(host[1]));
       else if (team) {
@@ -76,13 +96,15 @@
     if (!card.down) add(face.words?.own);
     // A counter with the name of a keyword gives it.
     for (const kind of Object.keys(card.counters)) if (KINDS.has(kind.toLowerCase())) all.add(kind.toLowerCase());
-    const seat = game.seats.find(({ zones }) => zones.battlefield.includes(id));
-    for (const other of seat?.zones.battlefield || []) {
+    const near = new Set(game.seats.find(({ zones }) => zones.battlefield.includes(id))?.zones.battlefield);
+    for (const other of game.seats.flatMap(({ zones }) => zones.battlefield)) {
       const from = game.cards[other];
       if (from.down || from.out) continue;
       const { words } = faceOf(game, from);
       if (!words) continue;
+      // It may hang from a creature of the other side. The rest is for its own.
       if (from.on === id) add(words.host);
+      if (!near.has(other)) continue;
       if (words.team && !(words.others && other === id) && (words.all || /\bCreature\b/.test(face.type)))
         add(words.team);
       for (const { kinds, others, words: given } of words.kin || [])
@@ -90,5 +112,17 @@
     }
     return all;
   }
-  return { read, on };
+  // The card on the table that keeps this creature from attacking, or nothing. `has` tells
+  // whether the creature has a keyword. The two sides only have each other to attack.
+  function keeper(game, id, { faceOf }, has) {
+    for (const { zones } of game.seats)
+      for (const other of zones.battlefield) {
+        const from = game.cards[other];
+        if (from.down || from.out) continue;
+        for (const { host, free = [], you } of faceOf(game, from).words?.bars || [])
+          if ((host ? from.on === id : !free.some(has)) && !(you && zones.battlefield.includes(id))) return other;
+      }
+    return null;
+  }
+  return { read, on, keeper };
 });
