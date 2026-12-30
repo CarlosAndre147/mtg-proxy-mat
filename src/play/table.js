@@ -317,6 +317,10 @@ window.PlayTable = (() => {
         else if (kind === "lore") list.push(chip("play-chip", ROMAN[n] || n));
         else list.push(chip("play-chip", `${PlayWords.counter(kind)} ${n}`));
       }
+      if (card.note) list.push(chip("play-chip is-said", card.note));
+      for (const word of Object.keys(card.gains || {})) list.push(chip("play-chip is-said", PlayWords.ability(word)));
+      if (card.stay) list.push(chip("play-chip is-said", t("play.stay")));
+      if (card.out) list.push(chip("play-chip is-said", t("play.out")));
       if (strength && strength.join("/") !== printed) list.push(chip("play-chip is-corner", strength.join("/")));
       if (place.n) list.push(chip("play-chip is-many", "\u00d7" + place.n));
       // One that is tapped can do nothing already.
@@ -331,6 +335,7 @@ window.PlayTable = (() => {
         item.marks.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], TIME.turn + 90);
       item.marks.classList.toggle("is-turned", (item.turned = turned));
     }
+    item.el.classList.toggle("is-out", zone === "battlefield" && !!card.out);
     const text = list.map((el) => el.className + el.textContent).join("|");
     if (item.marked !== text) {
       const old = new Set([...item.marks.children].map((el) => el.className + el.textContent)),

@@ -94,6 +94,8 @@
     const add = (words) => words?.forEach((word) => all.add(word)),
       face = faceOf(game, card);
     if (!card.down) add(face.words?.own);
+    // What the person said it has.
+    add(Object.keys(card.gains || {}));
     // A counter with the name of a keyword gives it.
     for (const kind of Object.keys(card.counters)) if (KINDS.has(kind.toLowerCase())) all.add(kind.toLowerCase());
     const near = new Set(game.seats.find(({ zones }) => zones.battlefield.includes(id))?.zones.battlefield);

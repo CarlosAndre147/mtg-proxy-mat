@@ -61,6 +61,14 @@ window.PlayLuck = (() => {
     for (const el of [face.lastChild, shown.lastChild])
       el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.62 }, { opacity: 1 }], 460);
   }
+  // One card of the hand, chosen by luck: its menu opens, and what happens to it is up to who
+  // plays.
+  function card() {
+    PlayUI.act({ type: "pick" });
+    const { record } = PlayUI,
+      [id] = record.toldAt(record.at - 1).find(({ what }) => what === "pick")?.ids || [];
+    if (id) PlayCardMenu.open(id);
+  }
   function menu(button) {
     const { left: x, top: y, width: w, height: h } = button.getBoundingClientRect();
     PlayMenu.open({
@@ -80,6 +88,9 @@ window.PlayLuck = (() => {
           },
         },
         { text: die(own), act: () => roll(own) },
+        PlayUI.game.seats[0].zones.hand.length && PlayUI.game.step === "play" && { rule: true },
+        PlayUI.game.seats[0].zones.hand.length &&
+          PlayUI.game.step === "play" && { text: t("play.randomCard"), act: card },
       ],
     });
   }

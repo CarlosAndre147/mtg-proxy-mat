@@ -578,3 +578,96 @@ test("a mode adds actions and a say after each one, all in one step to undo", ()
   assert.equal(again.game.foe.life, 15);
   assert.throws(() => it.do({ type: "nothing like it" }), /Unknown action/);
 });
+
+test("a card enters tapped and with its counters when the text leaves nothing to decide", () => {
+  const text = (name, type, oracle_text) => entry(name, type, { oracle_text });
+  const it = play(
+    deckOf([
+      text("Grove", "Land", "This land enters tapped. As it enters, choose a color other than green.\n{T}: Add {G}."),
+      text("Marsh", "Land", "This land enters tapped with two charge counters on it."),
+      text("Yorvo, Lord", "Legendary Creature — Giant", "Yorvo enters with four +1/+1 counters on it."),
+      text("Vale", "Land", "This land enters tapped unless you control two or more other lands."),
+      text("Crypt", "Land", "As this land enters, you may pay 2 life. If you don't, it enters tapped."),
+      text("Hydra", "Creature — Hydra", "This creature enters with X +1/+1 counters on it."),
+      text("Raider", "Creature — Orc", "This creature enters with a +1/+1 counter on it if you attacked this turn."),
+      text("Kari", "Creature — Human", "Create Ragavan, a 2/1 Monkey token. Ragavan enters tapped and attacking."),
+    ]),
+  );
+  it.do({ type: "keep" });
+  const seen = (name) => {
+    const [id] = field(it, name);
+    return [card(it, id).tapped, card(it, id).counters];
+  };
+  assert.deepEqual(seen("Grove"), [true, {}]);
+  assert.deepEqual(seen("Marsh"), [true, { charge: 2 }]);
+  assert.deepEqual(seen("Yorvo, Lord"), [false, { "+1/+1": 4 }]);
+  for (const name of ["Vale", "Crypt", "Hydra", "Raider", "Kari"]) assert.deepEqual(seen(name), [false, {}], name);
+  // A copy enters as the card does.
+  const [marsh] = zone(it, "battlefield").filter((id) => Game.defOf(it.game, card(it, id)).name === "Marsh");
+  it.do({ type: "create", of: marsh });
+  const copy = card(it, zone(it, "battlefield").at(-1));
+  assert.deepEqual([copy.token, copy.tapped, copy.counters], [true, true, { charge: 2 }]);
+});
+
+test("a game from before the texts were read goes on as it was", () => {
+  const it = play(deckOf([entry("Marsh", "Land", { oracle_text: "This land enters tapped." })])),
+    saved = it.save(),
+    old = Record.open({ ...saved, first: { ...saved.first, reads: undefined } });
+  old.do({ type: "keep" });
+  assert.equal(card(old, field(old, "Marsh")[0]).tapped, false);
+});
+
+test("a size may be for the turn or for good, written or added to", () => {
+  const it = play();
+  it.do({ type: "keep" });
+  const [bear, goyf, forest] = field(it, "Bear", "Goyf", "Forest"),
+    size = (id) => Game.strengthOf(it.game, card(it, id))?.join("/"),
+    write = (ids, wrote, brief) => it.do({ type: "resize", ids: [ids].flat(), wrote, brief });
+  write(bear, [{ by: 3 }, { by: 3 }], true);
+  it.do({ type: "count", ids: [bear], kind: "+1/+1", by: 1 });
+  assert.equal(size(bear), "6/6");
+  write(bear, [{ to: 1 }, null], true);
+  assert.equal(size(bear), "1/6");
+  // A land that is a creature for the turn, and a star that got a number.
+  write(forest, [{ to: 3 }, { to: 3 }], true);
+  write(goyf, [{ to: 4 }, { to: 5 }], true);
+  write([forest, goyf], [{ by: 1 }, { by: 1 }], true);
+  assert.deepEqual([size(forest), size(goyf)], ["4/4", "5/6"]);
+  it.do({ type: "turn" });
+  assert.deepEqual([size(bear), size(forest), size(goyf)], ["3/3", undefined, "*/1+*"]);
+  assert.equal(card(it, forest).pt, null);
+  // For good it stays, and what has no size is not given one by a sum.
+  write([bear, forest], [{ by: 2 }, null]);
+  write(goyf, [{ to: 4 }, { to: 5 }]);
+  it.do({ type: "turn" });
+  assert.deepEqual([size(bear), size(forest), size(goyf)], ["5/3", undefined, "4/5"]);
+});
+
+test("an ability it was given counts, and goes with the turn when it was for the turn", () => {
+  const it = play();
+  it.do({ type: "keep" });
+  const [bear] = field(it, "Bear"),
+    words = () => [...require("../src/play/keywords.js").on(it.game, bear, Game)];
+  assert.equal(Game.sick(it.game, bear), true);
+  it.do({ type: "gain", ids: [bear], word: "haste", brief: true });
+  it.do({ type: "gain", ids: [bear], word: "flying" });
+  assert.equal(Game.sick(it.game, bear), false);
+  assert.deepEqual(words(), ["haste", "flying"]);
+  it.do({ type: "turn" });
+  assert.deepEqual(words(), ["flying"]);
+  it.do({ type: "gain", ids: [bear], word: "flying", on: false });
+  assert.equal(card(it, bear).gains, null);
+});
+
+test("what is attached goes out of phase with its card, and both come back as the turn begins", () => {
+  const it = play();
+  it.do({ type: "keep" });
+  const [bear, sword] = field(it, "Bear", "Sword"),
+    out = () => [card(it, bear).out, card(it, sword).out];
+  it.do({ type: "attach", ids: [sword], to: bear });
+  it.do({ type: "set", ids: [bear], out: true });
+  assert.deepEqual(out(), [true, true]);
+  it.do({ type: "turn" });
+  assert.deepEqual(out(), [false, false]);
+  assert.equal(card(it, sword).on, bear);
+});
