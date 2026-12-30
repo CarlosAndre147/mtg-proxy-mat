@@ -622,14 +622,77 @@ html.has-import .imp-options {
   font-size: 13px;
   line-height: 1.5;
 }
-/* The table fills the window and the footer waits below it: where the cards
-   end, the scroll goes on to the page. The page itself holds it, so a pull
-   does not reload. */
+/* The table fills the window from the header to the footer, and both stay in
+   sight: only the decks, the cards and the panel scroll, each on its own. A
+   window too low for that gets the scroll of the page back. */
 html[data-view="table"] {
   overscroll-behavior-y: contain;
 }
-html[data-view="table"] .review-workspace {
-  overscroll-behavior-y: auto;
+html[data-view="table"]:not(.has-import) {
+  /* The veil of a dialog does not reach the place kept for a scrollbar. */
+  scrollbar-gutter: auto;
+  & body {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+  & :is(.app-header, .site-footer) {
+    flex: none;
+  }
+  & .workspace {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 220px;
+  }
+  & .site-footer {
+    align-items: center;
+    gap: 0 28px;
+    /* The slips lie over it: making room for them would shrink the table. */
+    margin-bottom: 0;
+    padding: 5px 0 calc(5px + env(safe-area-inset-bottom));
+    font-size: 12px;
+    line-height: 18px;
+  }
+  & .site-footer p {
+    max-width: none;
+  }
+  & .site-footer nav {
+    margin: 0;
+  }
+  & .site-footer :is(a, button) {
+    min-height: 0;
+    padding: 3px 0;
+  }
+  /* The header has the languages, one button away. */
+  & .site-footer nav:has([hreflang]) {
+    display: none;
+  }
+  /* On a small screen it is one line that slides, with the links first. */
+  @media (max-width: 760px), (max-height: 500px) {
+    & .site-footer {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      padding-block: 2px calc(2px + env(safe-area-inset-bottom));
+      overflow: auto hidden;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      white-space: nowrap;
+    }
+    & .site-footer :is(p, nav, .notice-footer) {
+      flex: none;
+      flex-wrap: nowrap;
+    }
+    & .notice-footer {
+      order: -1;
+      gap: 0 16px;
+    }
+  }
+  /* The footer keeps clear of the edge of the screen for the bar above it. */
+  @media (max-width: 1000px) {
+    & .print-bar {
+      padding-bottom: 10px;
+    }
+  }
 }
 .site-footer p {
   max-width: 72ch;
