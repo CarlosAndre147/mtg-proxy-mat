@@ -440,7 +440,7 @@
     return { game: it.game, told: it.told };
   }
 
-  const mode = { actions, after };
+  const mode = { actions, after, last: true };
   Game.extend?.(mode);
   return { KINDS: [...KINDS, "attack"], LEVELS, mode, threat, saved, begin };
 });

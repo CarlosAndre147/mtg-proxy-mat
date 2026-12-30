@@ -710,13 +710,18 @@ window.PlayHordeUI = (() => {
   X.idle = idle;
   const isTheirs = (ids, now) => now.cards[ids[0]]?.seat === H.HORDE;
   PlayLog.tell({
-    attack: ({ ids }, who) => t("horde.log.attack", { who: who(ids) }),
+    attack: ({ ids }, who, now) => (now.horde ? t("horde.log.attack", { who: who(ids) }) : undefined),
     // Its creatures turn to attack, which is already told.
     tap: ({ ids }, _, now) => (isTheirs(ids, now) ? "" : undefined),
     create: ({ ids }, who, now) => (isTheirs(ids, now) ? t("horde.log.create", { who: who(ids) }) : undefined),
     hit: ({ n }) => (n ? plural("horde.log.hit", n, { n }) : undefined),
   });
-  Object.assign(PlayModes, {
+  PlayModes.add({
+    name: "horde",
+    title: () => here() && t("horde.name"),
+    rows: PlayHordeSetup.rows,
+    sit: () => PlayHordeSetup.choose(),
+    leave: () => act({ do: "leave" }),
     // On a low table there is no room for its name, and its menu is opened from the other one.
     more: () => (here() && S.name.hidden ? [{ text: S.name.textContent, act: menu }] : []),
     main: touch,
@@ -730,7 +735,6 @@ window.PlayHordeUI = (() => {
     went,
     entered,
     refresh() {
-      write(document.querySelector("#play-mode span"), t(here() ? "horde.name" : "play.alone"));
       if (here()) label();
     },
     resized() {

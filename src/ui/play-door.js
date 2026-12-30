@@ -73,10 +73,10 @@ window.PlayDoor = (() => {
   // Against the horde, at the level of the last time. A game against it that was left there
   // goes on, and one already going without it starts over, which Undo takes back.
   async function sit() {
-    await bring("play-horde");
+    await PlayModes.bring("horde");
     if (!PlayUI.isOpen() || PlayUI.game.horde) return;
     if (PlayUI.game.step !== "opening") PlayUI.restart();
-    await PlayModeSetup.choose(PlayResult.lastLevel() || "normal");
+    await PlayModeSetup.choose("horde");
   }
   // It is also what a button does, and then what comes says nothing of a way of playing.
   async function open({ mode } = {}) {
