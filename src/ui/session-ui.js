@@ -1647,10 +1647,24 @@ window.SessionUI = (() => {
       .toLowerCase()
       .trim()
       .replace(/\s+/g, " ");
+  // The card, the colors, the set and the mode of each precon. Without them the search goes on by name.
+  let faces = null;
+  const getFaces = () =>
+    (faces ||= fetchCatalog("data/precons-faces.json").then(
+      ({ sets, modes, faces }) =>
+        (fileName) => {
+          const [cover, by, colors, set, mode] = faces[fileName] || [];
+          return cover ? { cover, by, colors, set: sets[set], mode: (modes[uiLang] || modes.en)[mode] } : {};
+        },
+      () => {
+        faces = null;
+        return () => ({});
+      },
+    ));
   async function searchPrecons(query) {
     const normalized = preconQuery(query);
     if (normalized.length < 2) return [];
-    const data = await getCatalog();
+    const [data, faceOf] = await Promise.all([getCatalog(), getFaces()]);
     return data.decks
       .filter((deck) =>
         preconQuery(`${deck.name} ${deck.code}`).includes(normalized),
@@ -1662,6 +1676,7 @@ window.SessionUI = (() => {
         code: deck.code,
         type: deck.type,
         count: deck.count,
+        ...faceOf(deck.fileName),
       }));
   }
   async function identify(deck, automatic = false) {

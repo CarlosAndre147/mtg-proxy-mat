@@ -1524,6 +1524,37 @@ i[data-c="wu"] {
       var(--mat);
     background-blend-mode: normal, overlay, normal;
   }
+  /* The kinds of precon stay over the list and over what narrows it. page.js says how tall
+     they are, since in some languages they take two lines. */
+  :root:has(.modes):has(.finder-filters) {
+    --bar: var(--modes, 58px);
+  }
+  /* The head ends right under them. They go with the whole list and not only with it. */
+  .finder-head:has(.modes) {
+    display: contents;
+  }
+  .finder-head:has(.modes) > * {
+    grid-column: 1 / -1;
+  }
+  .modes ~ .lead {
+    margin: 0 0 22px;
+  }
+  .modes {
+    margin-bottom: 22px;
+    position: sticky;
+    z-index: 3;
+    top: var(--kept);
+    padding-bottom: 1px;
+    background: var(--paper-fill);
+  }
+  .modes ul {
+    margin-top: 0;
+    padding-top: 14px;
+  }
+  :root:has(.modes) .finder-filters {
+    top: calc(var(--kept) + var(--bar) + 14px);
+    max-height: calc(100dvh - var(--kept) - var(--bar) - 28px);
+  }
 }
 /* A phone has the height for the search alone. The paper goes around it, for the decks
    to pass under. */

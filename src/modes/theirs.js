@@ -64,19 +64,18 @@ window.PlayTheirs = (() => {
   // The rows of its menu, made of the same parts as those of the person's cards.
   function rows(id, zone, { ways, counters, size, sized, goes }) {
     const ids = PlayGroup.of(id),
-      to = ways(id, zone).slice(1),
+      to = ways(id, zone),
       mine = { text: t("horde.take"), act: take(ids) };
     if (zone !== "battlefield")
-      return [...to, { rule: true }, zone === "graveyard" && !PlayCards.isSpell(M.faceOf(id).type) && mine];
+      return [zone === "graveyard" && !PlayCards.isSpell(M.faceOf(id).type) && mine, ...to];
     const alive = ids.filter(isCreature);
     return [
-      ...to,
-      { rule: true },
       ...(alive.length ? holds(alive) : []),
       mine,
       ids.length === 1 && { text: t("play.several"), act: () => PlayGroup.toggle(id) },
       ids.length === 1 && everyone(),
       goes("more", t("play.more")),
+      ...to,
       { rule: true },
       ...counters(id),
       goes("kinds", t("play.otherCounter")),

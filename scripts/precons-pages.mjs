@@ -70,11 +70,12 @@ export async function savePages({ get, base, decks, file, sets }) {
 }
 
 // The decks of the other modes have no page of their own, only a line in a list and the
-// page that opens any of them (site/precon-lists.cjs).
+// page that opens any of them (site/precon-lists.cjs). A box or a pack is of no mode: it is
+// only in the search by name, which shows its card too.
 export async function saveModes({ get, base, decks, file, sets }) {
   const known = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
   const found = {},
-    pending = decks.filter((d) => modeOf(d) && modeOf(d) !== "commander");
+    pending = decks.filter((d) => modeOf(d) !== "commander");
   await Promise.all(
     Array.from({ length: 8 }, async () => {
       for (let deck; (deck = pending.shift()); ) {
