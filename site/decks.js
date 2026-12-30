@@ -1085,7 +1085,9 @@
     // Giving up goes back to what was there before, which is still on the screen.
     const could = shown.key !== null && shown.key !== key;
     // What was asked for shows at the beginning of the list, and so does the wait for it.
-    if (results.getBoundingClientRect().top < 0) results.scrollIntoView({ behavior: "instant" });
+    // What stays over the list (pages.css) is not where it begins.
+    if (results.getBoundingClientRect().top < parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))
+      results.scrollIntoView({ behavior: "instant" });
     return present(filters, { cancel: !could ? null : () => history.back() });
   }
   $("deck-back").addEventListener("click", (e) => {
