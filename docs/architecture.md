@@ -207,6 +207,13 @@ in `src/core/precon-modes.js` and `site/precon-lists.cjs`.
 
 The table uses the same views (`src/ui/table-view.js`). It groups and sorts the cards of the open deck, hands the tiles their groups in `src/app/card-grid.js` and draws the piles, the names and the rules itself. The choice of each view stays in the browser.
 
+## The search for a precon
+
+The field that takes a deck also finds precons by name, and each line shows the main card, its colors, the set and the
+kind of deck. `facesOf` in `scripts/build.cjs` writes all of that in `data/precons-faces.json` from the catalog, so nothing
+is asked of the server. `src/ui/precon-face.js` draws a line and `src/ui/precon-search-ui.js` the list, the same in every
+field that takes a deck.
+
 ## What search engines read of the other modes
 
 The lists of the other modes have their own title and description in `site/content/precon-modes.json`. A deck
@@ -307,6 +314,18 @@ The two are listed in `pairs`, in the browser that found them. The letter in the
 An edit beats a deletion. What was sent without an answer coming back is written down before it goes (`tried`), so that it is not taken later for a change of another device. A deck deleted by somebody signed in is written down as well (`account-drops`), because the sign-in may end before the account hears of it. One deleted while signed out stays in the account and comes back at the next sign-in. A table that is open follows what arrives, and an edit made on it meanwhile goes through the same merge (`createLibrary` in `src/core/persistence.js`).
 
 From Google the server keeps the account identifier, the first name and the email address, when Google says it is verified. Each sign-in brings the current name and address, and deleting the account erases them. The address is for the owner to know who uses the site and to write to them: only `/stats` shows it. Sign-in needs `SITE_ORIGIN`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and `<SITE_ORIGIN>/api/account/callback` as an authorized redirect address. Without them the sign-in button does not appear.
+
+## The logo and the shared picture
+
+The name has a yellow card in the place of its O, and the icon is the P with the card beside it. Both are drawn as curves in
+`index.html`, from Barlow ExtraBold. The header shows the name, and only the icon where the name does not fit
+(`src/styles/responsive.css`).
+
+| What | How it is made |
+| --- | --- |
+| `site/img/icon.svg`, `favicon.ico`, `icon-*.png`, `apple-touch-icon.png` | `node scripts/make-icons.mjs`, from the icon in `index.html` |
+| `data/sheet.webp` | An A4 sheet with the nine cards of `SHEET` in `scripts/precons-pages.mjs`, chosen by hand. `update-precons.mjs` makes it again when the list changes |
+| `site/img/preview.png` | What a shared link shows: `site/img/preview.html` photographed at 1200 × 630, by hand |
 
 ## Statistics
 
