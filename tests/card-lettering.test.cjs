@@ -86,6 +86,15 @@ test("a hole is filled with the colours around it, and nothing else changes", ()
     }
 });
 
+test("the text can stay as printed on a card with a new name", () => {
+  const kept = (side) => CustomArt.cleanSide(side).asPrinted;
+  assert.equal(kept({ name: "Alfa", asPrinted: true }), true);
+  assert.equal(kept({ name: "Alfa" }), undefined);
+  // What the person wrote is what goes on the card.
+  assert.equal(kept({ name: "Alfa", text: "Voa", asPrinted: true }), undefined);
+  assert.equal(CustomArt.cleanSide({ name: "", asPrinted: true }), null);
+});
+
 test("the plate with the original name can be left out of a card with a new one", () => {
   const plateOf = (side) => CustomArt.cleanSide(side).plate;
   assert.equal(plateOf({ name: "Alfa", plate: false }), false);

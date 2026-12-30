@@ -2,9 +2,9 @@
  * much its cards cost. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports)
-    module.exports = factory(require("./core.js"), require("./custom-art.js"));
-  else root.DeckFace = factory(ProxyCore, CustomArt);
-})(globalThis, function (Core, CustomArt) {
+    module.exports = factory(require("./core.js"), require("./custom-art.js"), require("./deck-leaders.js"));
+  else root.DeckFace = factory(ProxyCore, CustomArt, DeckLeaders);
+})(globalThis, function (Core, CustomArt, DeckLeaders) {
   "use strict";
   const WUBRG = ["W", "U", "B", "R", "G"],
     TOP_COST = 7, // the last column has this cost and every higher one
@@ -15,19 +15,17 @@
 
   // The commanders, or the first card of a deck without one.
   function leadersOf(deck) {
-    const cards = deck.cards || [],
-      commanders = cards.filter((card) => Core.cardCategory(card) === "commander");
-    return commanders.length ? commanders : cards.slice(0, 1);
+    const commanders = DeckLeaders.find(deck);
+    return commanders.length ? commanders : (deck.cards || []).slice(0, 1);
   }
   // The names on the front of those cards: the one the person gave, when there is one.
   const namesOf = (deck) => leadersOf(deck).map((card) => CustomArt.nameOf(card).split(" // ")[0]);
 
   // The color identity of the commanders, or the colors of the spells of the deck.
   function colorsOf(deck) {
-    const [first] = leadersOf(deck);
-    if (!first) return [];
-    const led = Core.cardCategory(first) === "commander",
-      from = led ? leadersOf(deck) : deck.cards.filter((card) => isPlayed(card) && !Core.isLand(card)),
+    const leaders = DeckLeaders.find(deck),
+      led = leaders.length > 0,
+      from = led ? leaders : (deck.cards || []).filter((card) => isPlayed(card) && !Core.isLand(card)),
       found = new Set(
         from.flatMap((card) => {
           const data = dataOf(card);

@@ -67,7 +67,7 @@ async function loadDeck({ ask, options, done }, file) {
     const missed = await loadSource(source, options, {
       deferred: [],
       onKnown(entries, cardOf) {
-        const first = entries.find((e) => e.section === "commander") || entries[0],
+        const first = ProxyCore.frontEntry(entries, cardOf),
           card = first && cardOf(first);
         if (card) tell("about", { art: faceImageUrls(card)[0]?.replace("/large/", "/small/") });
       },

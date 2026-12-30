@@ -113,3 +113,31 @@ test("the names can be selected, or Safari would not find them", () => {
   assert.match(rule, /pointer-events: none/);
   assert.doesNotMatch(rule, /user-select|visibility|display: none/);
 });
+
+test("the browser says which card it stopped at, and only that one is marked", () => {
+  const classes = () => {
+    const all = new Set();
+    return { add: (name) => all.add(name), remove: (name) => all.delete(name), has: (name) => all.has(name) };
+  };
+  const listeners = {},
+    tile = () => {
+      const place = { classList: classes() },
+        layer = { isConnected: true, hidden: null, setAttribute: (_, value) => (layer.hidden = value) };
+      layer.closest = (what) => (what === ".find-names" ? layer : place);
+      return { place, layer };
+    };
+  vm.runInContext(
+    fs.readFileSync(path.join(__dirname, "../src/ui/page-find.js"), "utf8"),
+    vm.createContext({ document: { addEventListener: (type, run) => (listeners[type] = run) } }),
+  );
+  const [first, second] = [tile(), tile()];
+  listeners.beforematch({ target: first.layer });
+  assert.ok(first.place.classList.has("is-found"));
+  listeners.beforematch({ target: second.layer });
+  assert.ok(!first.place.classList.has("is-found"));
+  // Hidden again, so that the browser tells when it comes back to it.
+  assert.equal(first.layer.hidden, "until-found");
+  assert.ok(second.place.classList.has("is-found"));
+  listeners.pointerdown();
+  assert.ok(!second.place.classList.has("is-found"));
+});

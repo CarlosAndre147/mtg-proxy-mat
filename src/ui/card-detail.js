@@ -111,6 +111,8 @@ window.CardDetail = (() => {
       card.printExcluded ? "main.putIn" : "main.takeOut",
     );
     $("card-print").hidden = offByDeck;
+    $("card-lead").hidden = !deck || !DeckLeaders.canAsk(deck, card);
+    $("card-lead").textContent = t(DeckLeaders.leads(card) ? "main.stopLeading" : "main.lead");
     $("card-off-note").hidden = !offByDeck;
     $("card-off-note").textContent = offByDeck ? t("main.offByDeck") : "";
     face.classList.toggle("is-print-excluded", off);
@@ -121,6 +123,7 @@ window.CardDetail = (() => {
     ownBackField.lastChild.textContent = t("main.ownBack");
     if (!markingBack) ownBack.checked = !!card.backPrint;
 
+    $("card-low-note").hidden = !card.lowResScan && !card.scanSoft;
     $("card-swap").hidden = !card.scanSwap;
     if (card.scanSwap) {
       const from = card.prints.find((p) => p.id === card.scanSwap.from);
@@ -398,6 +401,13 @@ window.CardDetail = (() => {
     if (sessionBusy()) return;
     card.printExcluded = !card.printExcluded;
     refreshGridCounts();
+    render();
+  });
+  $("card-lead").addEventListener("click", () => {
+    const deck = SessionUI.activeDeck();
+    if (sessionBusy() || !deck) return;
+    DeckLeaders.choose(deck, card);
+    renderGrid();
     render();
   });
   $("card-remove").addEventListener("click", () => {

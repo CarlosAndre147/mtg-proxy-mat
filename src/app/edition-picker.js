@@ -830,6 +830,8 @@ function fillFindNames(layer, card, face = null) {
     names = CustomArt.namesOf(card).filter((n) => face === null || n.side === face);
   layer.className = "find-names";
   layer.setAttribute("aria-hidden", "true");
+  // The browser says which one it stops at (ui/page-find.js).
+  if ("onbeforematch" in document) layer.setAttribute("hidden", "until-found");
   layer.replaceChildren(
     ...names.map(({ text, side }, i) => {
       const name = document.createElement("span");
@@ -912,7 +914,8 @@ function syncTile(tile, card) {
   fillFindNames(findNames, card);
   qty.textContent = card.qty;
   qty.hidden = card.qty < 2;
-  markBox.replaceChildren(...marks.map(markElement));
+  // Words over the picture would cover it: the open card says this one.
+  markBox.replaceChildren(...marks.filter((mark) => mark !== "low").map(markElement));
   tile.classList.toggle("is-print-excluded", off);
   if (off) tile.dataset.off = t("main.offPdf");
   else delete tile.dataset.off;
