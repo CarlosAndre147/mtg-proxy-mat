@@ -220,6 +220,7 @@ window.PlaySideMenus = (() => {
         now().step !== "opening" && { text: t("play.log"), key: "J", act: PlayLog.open },
         ...(PlayModes.more?.() || []),
         { text: t("play.mat"), act: PlayMat.choose },
+        PlayUI.isGuest() && { text: t("play.toTable"), act: PlayUI.toTable },
         { rule: true },
         option("untap", t("play.autoUntap")),
         option("draw", t("play.autoDraw")),

@@ -58,11 +58,12 @@
     <script>
       {
         const root = document.documentElement,
-          precon = /[#&](precon|archidekt)=/.test(location.hash);
+          play = /[#&]play\b/.test(location.hash),
+          precon = !play && /[#&](precon|archidekt)=/.test(location.hash);
         root.dataset.view =
-          precon || /^#(table|play)\b/.test(location.hash) ? "table" : "home";
+          precon || play || /^#table\b/.test(location.hash) ? "table" : "home";
         // The game covers everything, also what is being read before it.
-        if (/^#play\b/.test(location.hash)) root.dataset.play = "";
+        if (play) root.dataset.play = "";
         const home = root.dataset.view === "home";
         let decks, saved, coming;
         try {
@@ -71,7 +72,8 @@
             Object.keys(localStorage).some(
               (key) =>
                 key.startsWith("proxy-mat-load:") &&
-                /"state":"(going|ready)".*"kind":"deck"/.test(localStorage[key]),
+                /"state":"(going|ready)".*"kind":"deck"/.test(localStorage[key]) &&
+                !/"play":"/.test(localStorage[key]),
             );
           decks = localStorage.getItem("proxy-mat-has-decks");
           saved = localStorage.getItem("proxy-mat-has-saved");
@@ -215,7 +217,7 @@
           // A precon that comes from its page already counts as one.
           decks =
             Number(localStorage.getItem("proxy-mat-has-decks")) +
-            /[#&](precon|archidekt)=/.test(location.hash),
+            (/[#&](precon|archidekt)=/.test(location.hash) && !/[#&]play\b/.test(location.hash)),
           enter = document.querySelector('[data-account="enter"]'),
           account = document.getElementById("account-open");
         enter.hidden = !!initial;
@@ -2190,6 +2192,7 @@
     <script src="src/core/deck-history.js"></script>
     <script src="src/core/precon-index.js"></script>
     <script src="src/core/persistence.js"></script>
+    <script src="src/core/play-decks.js"></script>
     <script src="src/account/account-sync.js"></script>
     <script src="src/core/undo.js"></script>
     <script src="src/print/images.js"></script>

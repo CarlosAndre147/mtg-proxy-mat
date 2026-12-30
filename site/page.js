@@ -1,5 +1,11 @@
 // The pages work without this. It opens the price calculator, the language picker
 // and the precon search. The page of a deck has its own (deck-view.js).
+// A game opened from here comes back here when it is left (src/play/play-ui.js).
+addEventListener("pagehide", () => {
+  try {
+    sessionStorage.setItem("proxy-mat-from", location.pathname);
+  } catch {}
+});
 (() => {
   const all = (s) => document.querySelectorAll(s);
   const rememberLanguage = (lang) => {

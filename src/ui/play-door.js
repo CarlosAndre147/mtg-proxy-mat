@@ -105,34 +105,25 @@ window.PlayDoor = (() => {
 
   /* ---- From a page that asks for the game ---- */
 
-  // A deck written down with the way to play it (core/loads.js) opens the game as soon as it
-  // is on the table, in front of who waited for it.
-  const SOON = 10 * 60e3,
-    asked = (load) => load?.play && Date.now() - load.at < SOON;
-  async function start({ id, failedEntries: missing = [] }, mode) {
-    if (SessionUI.activeDeck()?.id !== id || document.documentElement.dataset.view !== "table") return;
-    await open({ mode });
-    if (missing.length && window.PlayUI?.isOpen())
-      PlayNote.show(t("status.donefailed", { n: missing.length, list: missing.map(({ name }) => name).join(", ") }), { stay: true });
-  }
-  document.addEventListener("deckimport", ({ detail }) => {
-    const [deck] = detail.decks,
-      load = Loads.get(deck.id);
-    if (!asked(load) || !deck.cards.length || SessionUI.isQuiet()) return;
-    document.addEventListener("sessionfree", () => setTimeout(() => start(deck, load.play)), { once: true });
-  });
-  if (Loads.list().some(asked)) bring("play").catch(() => {});
-
-  // With the deck already on the table the address says it: #play=horde.
+  // The address says how to play and with what: #play=horde&deck=ID, or the open deck of the
+  // table without one. The deck itself is looked for by the game (play-ui.js).
   function sitByAddress() {
     if (!/^#play=horde\b/.test(location.hash)) return;
     if (!window.PlayUI?.isOpen() || PlayUI.isBusy()) return void setTimeout(sitByAddress, 50);
-    history.replaceState(history.state, "", location.pathname + location.search + "#play");
+    history.replaceState(history.state, "", location.pathname + location.search + location.hash.replace(/^#play=\w+/, "#play"));
     sit().catch((error) => {
       console.error("Play:", error);
       PlayNote.show(t("main.playFailed"));
     });
   }
   sitByAddress();
+  // The address may also come later, from a link on this same page.
+  addEventListener("hashchange", () => {
+    if (!/^#play\b/.test(location.hash)) return;
+    bring("play").then(sitByAddress, (error) => {
+      console.error("Play:", error);
+      setStatus(t("main.playFailed"));
+    });
+  });
   return { open, bring, opens };
 })();

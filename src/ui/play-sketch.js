@@ -8,7 +8,9 @@
   try {
     kept = JSON.parse(localStorage.getItem("proxy-mat-play"));
   } catch {}
-  if (!kept) return;
+  // The one of another deck would show places that this one does not have.
+  const asked = new URLSearchParams(location.hash.slice(1)).get("deck");
+  if (!kept || (asked && asked !== kept.deck)) return;
   play.dataset.command = kept.command;
   play.dataset.first = kept.first;
   play.querySelector(".play-opening").hidden = !kept.opening;

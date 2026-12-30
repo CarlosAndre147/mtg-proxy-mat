@@ -1,7 +1,7 @@
 /* The pages of the ways to play (site/play.cjs). What is written in the field is read as
  * the table reads it and asked for right here, behind the page, so a wrong link or a list
- * with no card in it is told beside the field. Once the deck is known to be there the table
- * opens, puts it beside the ones it has, and starts the game (src/ui/play-door.js). */
+ * with no card in it is told beside the field. Once the deck is known to be there its game
+ * opens (src/play/play-ui.js). It does not go to the table, which is what will be printed. */
 (() => {
   "use strict";
   const form = document.getElementById("play-start");
@@ -11,15 +11,86 @@
     part = (name) => form.querySelector(`.play-${name}`),
     field = document.getElementById("play-deck"),
     go = form.querySelector(".action"),
-    [error, read, mox, count, found, mine] = ["error", "read", "mox", "count", "found", "mine"].map(part),
+    [error, read, mox, count, found] = ["error", "read", "mox", "count", "found"].map(part),
     { mode, home } = form.dataset,
     plural = new Intl.PluralRules(tag);
   const say = (key, values = {}) => (WORDS[key] || "").replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all),
     many = (key, n) => say(WORDS[`${key}.${plural.select(n)}`] ? `${key}.${plural.select(n)}` : `${key}.other`, { n });
 
-  try {
-    mine.hidden = !Number(localStorage.getItem("proxy-mat-has-decks"));
-  } catch {}
+  /* ---- The decks that are already here ---- */
+
+  // Those on the table, as it was last saved (core/persistence.js). They are only read, and
+  // the base is not even opened where there was never a table.
+  async function onTable() {
+    let has = 0;
+    try {
+      has = Number(localStorage.getItem("proxy-mat-has-decks"));
+    } catch {}
+    if (!has) return [];
+    const saved = await new Promise((resolve, reject) => {
+      const open = indexedDB.open("proxy-mat");
+      open.onupgradeneeded = () => open.transaction.abort();
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result,
+          asked = db.transaction("state").objectStore("state").get("current");
+        asked.onsuccess = () => (db.close(), resolve(asked.result?.value));
+        asked.onerror = () => (db.close(), reject(asked.error));
+      };
+    });
+    const { decks = [], activeId } = saved || {};
+    return decks
+      .map(({ id, title, cards = [], deferredEntries = [] }) => {
+        const all = [...cards, ...deferredEntries].filter(({ section }) => !["sideboard", "maybeboard", "tokens"].includes(section)),
+          first = all.find(({ section }) => section === "commander") || all[0],
+          print = first?.prints?.[first.printIndex] || first?.english || first?.card,
+          face = print?.image_uris || print?.card_faces?.[0]?.image_uris;
+        return { id, title, count: all.reduce((n, { qty }) => n + (qty || 1), 0), art: face?.large || face?.normal || "" };
+      })
+      .filter(({ count }) => count)
+      .sort((a, b) => (b.id === activeId) - (a.id === activeId));
+  }
+  const MOST = 4;
+  function list(name, decks) {
+    const box = document.querySelector(`[data-kept="${name}"]`),
+      [, lines, more] = box.children;
+    box.hidden = !decks.length;
+    lines.replaceChildren(
+      ...decks.map((deck, i) => {
+        const line = document.createElement("li"),
+          link = document.createElement("a"),
+          art = document.createElement("span");
+        line.hidden = i >= MOST;
+        link.href = home + Loads.addressOf({ id: deck.id, play: mode });
+        if (deck.art) {
+          const image = Object.assign(new Image(), { alt: "", src: deck.art.replace(/\/(small|normal|large)\//, "/art_crop/") });
+          image.addEventListener("error", () => image.remove());
+          art.append(image);
+        }
+        link.append(
+          art,
+          Object.assign(document.createElement("b"), { textContent: deck.title }),
+          Object.assign(document.createElement("span"), { textContent: many("imp.cards", deck.count) }),
+        );
+        line.append(link);
+        return line;
+      }),
+    );
+    more.hidden = decks.length <= MOST;
+    more.textContent = say("precons.more", { n: decks.length - MOST });
+    more.onclick = () => {
+      for (const line of lines.children) line.hidden = false;
+      more.hidden = true;
+      lines.children[MOST].firstElementChild.focus();
+    };
+  }
+  async function listKept() {
+    const [mine, recent] = await Promise.all([onTable().catch(() => []), PlayDecks.list()]);
+    list("mine", mine);
+    list("recent", recent);
+    document.querySelector(".play-kept").hidden = !mine.length && !recent.length;
+  }
+  listKept();
 
   /* ---- The precon whose name was typed ---- */
 
@@ -121,9 +192,8 @@
   function leave() {
     const { id } = load;
     stop({ keep: true });
-    // From here on it is one more deck on its way, with its place in the corner.
-    Loads.change(id, { isSeen: false });
-    location.href = `${home}#table`;
+    // From here on it is told in the corner, like any other on its way.
+    location.href = home + Loads.addressOf(Loads.change(id, { isSeen: false }));
   }
   // The words for what went wrong are already in the page, in the slip of the loads.
   const wordOf = (key) => document.querySelector(`#loads [data-i18n="${CSS.escape(key || "")}"]`)?.textContent;
@@ -139,7 +209,7 @@
     tell("");
     Reconnect.forget(go);
     // Told here and not in the corner, while the person is here.
-    load = Loads.add({ kind: "deck", ask: what, title, play: mode, isSeen: true });
+    load = Loads.toPlay(what, mode, { title, isSeen: true });
     const { id } = load;
     // Nobody works behind the page in this browser: the table brings the whole deck.
     if (!document.getElementById("loads").dataset.worker || !window.Worker || !navigator.locks) return leave();
@@ -207,7 +277,11 @@
   // Who goes to another page before the deck comes has given up on it.
   addEventListener("pagehide", () => load && stop());
   // Back with the button of the browser, the page is as it was left.
-  addEventListener("pageshow", (event) => event.persisted && show());
+  addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    show();
+    listKept();
+  });
   // Text the browser kept from another visit.
   if (field.value) changed();
 })();

@@ -1400,3 +1400,8 @@
     transition: none !important;
   }
 }
+
+/* The deck is still on its way: there is no hand to keep and no life to count yet. */
+.play.is-coming :is(.play-opening, .play-life) {
+  visibility: hidden;
+}

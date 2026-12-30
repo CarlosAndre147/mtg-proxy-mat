@@ -6,6 +6,7 @@
   const PLAY = {
     en: {
       "play.leave": "Back to the table",
+      "play.toTable": "Put it on the table to print",
       "play.phases": "Phase",
       "play.phase.upkeep": "Upkeep",
       "play.phase.draw": "Draw",
@@ -169,6 +170,7 @@
     },
     pt: {
       "play.leave": "Voltar para a mesa",
+      "play.toTable": "Pôr na mesa para imprimir",
       "play.phases": "Etapa",
       "play.phase.upkeep": "Manutenção",
       "play.phase.draw": "Compra",
@@ -331,6 +333,7 @@
     },
     de: {
       "play.leave": "Zurück zum Tisch",
+      "play.toTable": "Zum Drucken auf den Tisch legen",
       "play.phases": "Phase",
       "play.phase.upkeep": "Versorgung",
       "play.phase.draw": "Ziehen",
@@ -494,6 +497,7 @@
     },
     es: {
       "play.leave": "Volver a la mesa",
+      "play.toTable": "Ponerlo en la mesa para imprimir",
       "play.phases": "Fase",
       "play.phase.upkeep": "Mantenimiento",
       "play.phase.draw": "Robar",
@@ -656,6 +660,7 @@
     },
     fr: {
       "play.leave": "Revenir à la table",
+      "play.toTable": "Le mettre sur la table pour l’imprimer",
       "play.phases": "Phase",
       "play.phase.upkeep": "Entretien",
       "play.phase.draw": "Pioche",
@@ -819,6 +824,7 @@
     },
     it: {
       "play.leave": "Torna al tavolo",
+      "play.toTable": "Mettilo sul tavolo per stamparlo",
       "play.phases": "Fase",
       "play.phase.upkeep": "Mantenimento",
       "play.phase.draw": "Acquisizione",
@@ -981,6 +987,7 @@
     },
     ja: {
       "play.leave": "テーブルに戻る",
+      "play.toTable": "印刷用にテーブルへ追加",
       "play.phases": "フェイズ",
       "play.phase.upkeep": "アップキープ",
       "play.phase.draw": "ドロー",
@@ -1143,6 +1150,7 @@
     },
     ru: {
       "play.leave": "Вернуться к столу",
+      "play.toTable": "Положить на стол для печати",
       "play.phases": "Фаза",
       "play.phase.upkeep": "Поддержка",
       "play.phase.draw": "Взятие",

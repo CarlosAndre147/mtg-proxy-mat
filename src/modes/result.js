@@ -21,7 +21,7 @@ window.PlayResult = (() => {
       return {};
     }
   };
-  const deckKey = () => SessionUI.activeDeck()?.id || "deck";
+  const deckKey = () => PlayUI.deck?.id || "deck";
   const bestOf = (level) => all()[deckKey()]?.[level]?.best || null;
   // Counted once for each game, whatever is undone and done again after its end.
   function count(level, from, won, turn) {

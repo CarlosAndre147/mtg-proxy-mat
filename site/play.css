@@ -107,12 +107,66 @@
   min-height: 48px;
   margin: 0;
 }
-.play-mine {
-  display: inline-flex;
+/* The decks that are already in this browser, one line each. */
+.play-kept {
+  display: grid;
+  gap: 28px;
+  max-width: 620px;
+  margin-top: 36px;
+}
+.play-kept[hidden],
+.play-kept [hidden] {
+  display: none;
+}
+.play-kept h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.play-kept ul {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.play-kept a {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) auto;
   align-items: center;
-  min-height: 44px;
+  gap: 14px;
+  min-height: 56px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
   color: var(--text);
-  text-underline-offset: 3px;
+  text-decoration: none;
+}
+.play-kept a > :first-child {
+  height: 44px;
+  background: var(--line);
+}
+.play-kept img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.play-kept b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.play-kept a > :last-child {
+  color: var(--muted);
+  font-size: 14px;
+}
+.play-kept button {
+  min-height: 44px;
+  margin-top: 8px;
+}
+@media (hover: hover) {
+  .play-kept a:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .play-shot {
   max-width: 860px;
@@ -205,7 +259,7 @@
 
 @media (min-width: 1001px) {
   .play-top {
-    grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 6fr);
+    grid-template: auto auto 1fr / minmax(0, 5fr) minmax(0, 6fr);
   }
   .play-top .finder-head {
     grid-area: 1 / 1;
@@ -213,8 +267,12 @@
   .play-start {
     grid-area: 2 / 1;
   }
+  .play-kept {
+    grid-area: 3 / 1;
+    align-content: start;
+  }
   .play-shot {
-    grid-area: 1 / 2 / span 2;
+    grid-area: 1 / 2 / span 3;
     margin-top: 6px;
   }
   /* What is only text goes in pairs. */
