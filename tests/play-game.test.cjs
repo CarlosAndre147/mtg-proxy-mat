@@ -810,3 +810,14 @@ test("a card becomes a copy of another and goes back to being itself", () => {
   it.do({ type: "copy", ids: [bear] });
   assert.equal(seen(), "Bear");
 });
+
+test("a token copy can be made of a card that is not on the battlefield", () => {
+  const it = play(),
+    id = [...zone(it, "hand"), ...zone(it, "library")].find((each) => it.game.defs[it.game.cards[each].def].name === "Bear");
+  it.do({ type: "move", ids: [id], zone: "graveyard" });
+  it.do({ type: "create", of: [id] });
+  const [copy] = zone(it, "battlefield");
+  assert.equal(Game.defOf(it.game, it.game.cards[copy]).name, "Bear");
+  assert.ok(it.game.cards[copy].token && !it.game.cards[id].token);
+  assert.deepEqual(zone(it, "graveyard"), [id]);
+});

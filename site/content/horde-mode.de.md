@@ -1,6 +1,6 @@
 # Spiel Magic gegen eine Zombiehorde
 
-Die Horde ist ein Zombiedeck, das sich selbst spielt. Füg dein Deck ein, behalte eine Starthand, und du hast ein paar Züge Zeit, bis sie aufwacht.
+Die Horde ist ein Zombiedeck, das sich selbst spielt. Füg dein Deck ein, behalte eine Starthand, und du hast ein paar Züge Zeit, bis sie aufwacht. Viele kennen den Modus als Horde Magic oder Zombie Horde.
 
 ## So spielt die Horde
 

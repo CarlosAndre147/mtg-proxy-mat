@@ -1,6 +1,6 @@
 # Gioca a Magic contro un'orda di zombie
 
-L'orda è un mazzo di zombie che gioca da solo. Incolla il tuo mazzo, tieni una mano e hai qualche turno per prepararti prima che si svegli.
+L'orda è un mazzo di zombie che gioca da solo. Incolla il tuo mazzo, tieni una mano e hai qualche turno per prepararti prima che si svegli. Molti conoscono questa modalità come Horde Magic o Zombie Horde.
 
 ## Come gioca l'orda
 

@@ -772,6 +772,24 @@ window.PlayUI = (() => {
     return looking;
   }
 
+  // The ones a single card makes, which the deck has beside its name.
+  function partsOf(id) {
+    const def = PlayGame.defOf(record.game, record.game.cards[id]),
+      card = (deck.cards || []).find(({ english }) => english.name === def.plain)?.english;
+    return (card?.all_parts || []).filter(
+      (part) => part.id !== card.id && (part.component === "token" || part.type_line?.startsWith("Emblem")),
+    );
+  }
+  const madeBy = (id, list) => {
+    // A saved game that was opened again only has their names to go by.
+    const parts = partsOf(id).map((part) => ({ ...part, oracle: tokenPartOracle.get(part.id) }));
+    return list.filter((def) =>
+      parts.some(({ oracle, name, type_line: type = "" }) =>
+        oracle ? def.key.split(":")[0] === oracle : name === def.plain && type.startsWith(def.faces[0].type),
+      ),
+    );
+  };
+
   /* ---- Keeping the game ---- */
 
   function save() {
@@ -932,6 +950,8 @@ window.PlayUI = (() => {
     restart,
     tokens: () => tokens && merge(tokens),
     findTokens,
+    makesTokens: (id) => partsOf(id).length > 0,
+    madeBy,
     isOpen: () => !!record,
     isBusy: () => busy,
   };

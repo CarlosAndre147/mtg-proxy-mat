@@ -1,6 +1,6 @@
 # Jogue Magic contra uma horda de zumbis
 
-A horda é um deck de zumbis que joga sozinho. Cole o seu deck, escolha a mão inicial e você tem alguns turnos para se preparar antes de ela acordar.
+A horda é um deck de zumbis que joga sozinho. Cole o seu deck, escolha a mão inicial e você tem alguns turnos para se preparar antes de ela acordar. Muita gente conhece esse modo como Horde Magic ou Zombie Horde.
 
 ## Como a horda joga
 

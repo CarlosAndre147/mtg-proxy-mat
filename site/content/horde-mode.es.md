@@ -1,6 +1,6 @@
 # Juega a Magic contra una horda de zombis
 
-La horda es un mazo de zombis que juega solo. Pega tu mazo, quédate una mano y tendrás unos turnos para prepararte antes de que despierte.
+La horda es un mazo de zombis que juega solo. Pega tu mazo, quédate una mano y tendrás unos turnos para prepararte antes de que despierte. Mucha gente conoce este modo como Horde Magic o Zombie Horde.
 
 ## Cómo juega la horda
 

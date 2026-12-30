@@ -250,8 +250,12 @@ window.PlaySideMenus = (() => {
 
   /* ---- Tokens ---- */
 
-  function tokens(button) {
-    let list = PlayUI.tokens();
+  // All of the deck, or with `of` the ones that card makes. A single one needs no choosing.
+  function tokens(button, of) {
+    const sift = (all) => (of && all ? PlayUI.madeBy(of, all) : all);
+    let list = sift(PlayUI.tokens());
+    const box = of && PlayTable.item(of)?.place;
+    if (of && list?.length === 1) return void PlayUI.act({ type: "create", def: list[0] }, { from: { all: box } });
     const grid = PlayMenu.make("div", "play-tokens");
     const fill = () => {
       grid.setAttribute("aria-busy", String(!list));
@@ -280,17 +284,19 @@ window.PlaySideMenus = (() => {
     fill();
     if (!list)
       PlayUI.findTokens().then((found) => {
-        list = found;
+        list = sift(found);
         if (grid.isConnected) {
           fill();
           PlayMenu.render();
         }
       });
-    const at = button?.offsetParent ? under(button) : under(root.querySelector("#play-more"));
+    const at = box
+      ? { x: box.x + box.w / 2, y: box.y - (box.w * PlayLayout.TALL) / 2 }
+      : button?.offsetParent ? under(button) : under(root.querySelector("#play-more"));
     PlayMenu.open({
       name: t("play.tokens"),
       at,
-      under: true,
+      under: !box,
       focus: false,
       rows: () => [{ title: t("play.tokens") }, { node: grid }],
     });
