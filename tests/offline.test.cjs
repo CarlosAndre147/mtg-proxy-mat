@@ -25,6 +25,7 @@ function site(version) {
     style = put("style.css", "same in both"),
     font = put("fonts/letters.woff2", "same font"),
     app = put("app1.js", `version ${version}`),
+    played = put("play-horde.js", `rules ${version}`),
     words = put("locales/pt.js", `texts ${version}`),
     page = (text) => `<html><link href="/${style}"><script src="/${app}"></script>${text} ${version}</html>\n`;
   files["/icon.svg"] = `icon ${version}`;
@@ -37,12 +38,13 @@ function site(version) {
     app: `/${app}`,
     style: `/${style}`,
     font: `/${font}`,
+    played: `/${played}`,
     build: {
       id: `v${version}`,
       files: [style, app],
       plain: ["icon.svg"],
-      used: [font],
-      tools: { id: `t${version}`, files: ["img/molds/m15.png"] },
+      used: [font, played],
+      tools: { id: `t${version}`, letters: [font], files: ["img/molds/m15.png"] },
       moved: { "old-deck": "deck-1#collector" },
       langs: {
         en: { pages: ["/", "/guide", "/offline"], files: [] },
@@ -313,6 +315,7 @@ test("what draws a changed card is kept once, and again when it changes", async 
   await it.tools([symbol]);
   assert.equal(frame(), 1);
   assert.ok(!world.asked.includes("https://elsewhere.example/x.svg"));
+  assert.ok(!world.asked.includes(world.site.played), "a way of playing waits until somebody plays it");
   world.net = false;
   for (const [address, text] of [
     ["/img/molds/m15.png", "frame 1"],
@@ -327,6 +330,22 @@ test("what draws a changed card is kept once, and again when it changes", async 
   await next.tools([symbol]);
   world.net = false;
   assert.equal((await next.open("/img/molds/m15.png", { mode: "cors" })).text, "frame 2");
+});
+
+test("a way of playing goes on opening after a new version, for who has played it", async () => {
+  for (const isPlayed of [true, false]) {
+    const { world, worker } = browser(),
+      open = (it) => it.open(world.site.played, { mode: "no-cors" });
+    const it = worker();
+    await it.install();
+    if (isPlayed) await open(it);
+    world.site = site(2);
+    const next = worker();
+    await next.install();
+    world.net = false;
+    if (isPlayed) assert.equal((await open(next)).text, "rules 2");
+    else await assert.rejects(open(next));
+  }
 });
 
 test("a scan does not wait for a network that does not answer, when a larger one is kept", async () => {
@@ -522,7 +541,7 @@ test("the published worker names every file its pages need", () => {
   }
   // A way of playing is kept once somebody has played it, with its pictures, and not before.
   const ofModes = (name) => /^(?:play-\w+\.|img\/modes\/)/.test(name);
-  assert.ok(!build.files.some(ofModes));
+  assert.ok(!build.files.some(ofModes) && !build.tools.letters.some(ofModes));
   for (const [, name] of fs
     .readFileSync(path.join(out, build.used.find((name) => /^play-horde\..*css$/.test(name))), "utf8")
     .matchAll(/url\(\/(img\/modes\/[^)]+)\)/g))

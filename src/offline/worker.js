@@ -10,7 +10,7 @@
 "use strict";
 
 // Filled by scripts/offline.cjs: { id, files, plain, used, langs: { pt: { pages, files } },
-// tools: { id, files }, moved: { "old-precon": "new-precon#printing" } }
+// tools: { id, letters, files }, moved: { "old-precon": "new-precon#printing" } }
 const BUILD = {};
 
 const NAME = "proxy-mat-offline-",
@@ -121,6 +121,13 @@ async function keepVersion({ isArriving = false } = {}) {
   await each(names, (name) => keepFile(files, name));
   await each(BUILD.plain, async (name) => keepAnswer(pages, `/${name}`, await take(`/${name}`)));
   await each(new Set(["/", ...parts.flatMap((part) => part.pages)]), (path) => keepPage(pages, path, known), 3);
+  // What was used of another version is wanted of this one too.
+  const plainName = (path) => path.replace(/\.[0-9a-f]{10}(?=\.\w+$)/, ""),
+    usedBefore = new Set((await files.keys()).map(({ url }) => plainName(new URL(url).pathname)));
+  await each(
+    BUILD.used.filter((name) => usedBefore.has(plainName(`/${name}`))),
+    (name) => keepFile(files, name).catch(() => {}),
+  );
   await pages.put(
     WHOLE,
     note({
@@ -186,7 +193,7 @@ const keepTools = (symbols) =>
     const files = await caches.open(FILES),
       state = await caches.open(STATE),
       isSame = (await read(state, TOOLS)) === BUILD.tools.id;
-    await each(BUILD.used, (name) => keepFile(files, name));
+    await each(BUILD.tools.letters, (name) => keepFile(files, name));
     await each(BUILD.tools.files, async (name) => {
       const path = `/${name}`;
       if (!isSame || !(await files.match(path))) await keepAnswer(files, path, await take(path, { cache: "no-cache" }));

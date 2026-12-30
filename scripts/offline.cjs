@@ -89,7 +89,11 @@ function versionOf({ out, langs, prefix }) {
     files: [...files].filter(isHashed),
     plain,
     used: [...used].filter((name) => !files.has(name)),
-    tools: { id: ofPieces.digest("hex").slice(0, 10), files: pieces },
+    tools: {
+      id: ofPieces.digest("hex").slice(0, 10),
+      letters: [...used].filter((name) => name.startsWith("fonts/") && !files.has(name)),
+      files: pieces,
+    },
     moved,
     langs: Object.fromEntries(
       langs.map((lang) => [
