@@ -7,8 +7,8 @@
   position: absolute;
   align-items: center;
   max-width: 102px;
-  min-height: 26px;
-  margin: 5px 0 0 30px;
+  min-height: 34px; /* of two lines, for one to be in the middle of the name too */
+  margin: 1px 0 0 30px;
   padding: 2px 8px;
   background: var(--paper-fill);
   color: var(--ink);
