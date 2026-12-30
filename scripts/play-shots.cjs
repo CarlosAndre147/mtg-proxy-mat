@@ -73,7 +73,10 @@ async function play(mode) {
   await move([zones().command[0]], "battlefield");
   const last = mode === "horde" ? 8 : 5;
   for (let i = 0; i < 30 && !(PlayUI.game.turn >= last && (mode === "solo" || PlayUI.game.horde.combat)); i++) {
-    document.querySelector("#play-next").click();
+    const button = document.querySelector("#play-pass:not([hidden]), #play-pass[hidden] + #play-next");
+    // The horde waits for a card to be thrown away: the first that it takes.
+    if (button.disabled) [...zones().hand, ...zones().battlefield].find((id) => PlayModes.main(id));
+    else button.click();
     await calm();
   }
   if (mode === "solo") {
@@ -143,10 +146,12 @@ const opened = (page) =>
         await first.evaluate(play, mode);
         // The table keeps a game a moment after the last action.
         await wait(1500);
+        // The deck is only being played, not on the table: the address says which one it is.
+        const deck = await first.evaluate(() => new URLSearchParams(location.hash.slice(1)).get("deck"));
         await first.close();
         for (const lang of langs.split(",")) {
           const page = await context.newPage();
-          await page.goto(`${base}${LANGUAGES[lang].prefix || "/"}#play`);
+          await page.goto(`${base}${LANGUAGES[lang].prefix || "/"}#play&deck=${deck}`);
           await opened(page);
           if (mode === "horde") await block(page, shape === "tall");
           await page.evaluate(() => PlayNote.close());

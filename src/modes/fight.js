@@ -125,7 +125,10 @@ window.PlayFight = (() => {
           key: target.key,
           // Those chosen together go together.
           run() {
-            const ids = PlayGroup.of(id).filter((each) => inField(each) && fight.can(each) && fight.fits(each, target.key));
+            const all = PlayGroup.of(id).filter((each) => inField(each) && fight.can(each) && fight.fits(each, target.key)),
+              able = all.filter((each) => fight.able?.(each) ?? true),
+              // Together, the ones that just came stay behind. Alone, one goes because it was chosen.
+              ids = able.length ? able : all;
             for (const each of ids) {
               const now = it || fight; // the first one may have started an attack
               if (now.at(each) != null) now.back(each);
