@@ -1,0 +1,17 @@
+{
+  "id": "AbzanArmor_TDC",
+  "en": [
+    "Walls that attack. With [[Felothar the Steadfast]] out, your creatures deal combat damage with their toughness and can attack even if they have defender. A two mana 0/4 becomes an attacker that hits for four. [[Assault Formation]] does the toughness part without the commander, and pays one green mana per defender to let it attack.",
+    "Keep three lands and an early Wall. [[Wall of Omens]], [[Wall of Blossoms]] and [[Carven Caryatid]] replace themselves with a card, while [[Sylvan Caryatid]], [[Overgrown Battlement]] and [[Axebane Guardian]] make mana. Felothar costs four and is a 0/5.",
+    "The list has many ways to get paid without combat. [[Jaws of Defeat]] makes an opponent lose life equal to the gap between power and toughness of each creature entering on your side, so a 0/5 costs them 5. [[Blight Pile]] drains for the number of defenders you have, and [[Wingmantle Chaplain]] adds a flying Bird for each one. Felothar can also sacrifice a creature to draw cards equal to its toughness and discard equal to its power, which for a Wall means discarding nothing.",
+    "Your zero power walls change how other cards read. [[Slaughter the Strong]] lets each player keep creatures with total power 4 or less, so you keep every one of them, and [[Expel the Interlopers]] set at 1 destroys every creature with any power. [[Behind the Scenes]] gives skulk, so only creatures with no power can block your 0 power attackers.",
+    "Without Felothar or Assault Formation most of the board cannot attack and hits softly. [[Arboreal Grazer]] and the signets help you replay the commander when it dies, and [[Shalai, Voice of Plenty]] gives your other creatures hexproof."
+  ],
+  "pt": [
+    "Muros que atacam. Com [[Felothar the Steadfast]] em campo, as suas criaturas causam dano de combate pela resistência e podem atacar mesmo com defensor. Um 0/4 de dois manas vira um atacante que bate quatro. [[Assault Formation]] faz a parte da resistência sem o comandante, e cobra um mana verde por defensor para deixá-lo atacar.",
+    "Fique com três terrenos e um Muro cedo. [[Wall of Omens]], [[Wall of Blossoms]] e [[Carven Caryatid]] se repõem com uma carta, e [[Sylvan Caryatid]], [[Overgrown Battlement]] e [[Axebane Guardian]] geram mana. Felothar custa quatro e é um 0/5.",
+    "A lista tem várias formas de receber sem combate. [[Jaws of Defeat]] faz um oponente perder vida igual à diferença entre poder e resistência de cada criatura que entra do seu lado, então um 0/5 custa 5 a ele. [[Blight Pile]] drena pelo número de defensores que você tem, e [[Wingmantle Chaplain]] acrescenta um Pássaro com voar para cada um. Felothar também sacrifica uma criatura para comprar cartas iguais à resistência dela e descartar iguais ao poder, o que num Muro significa não descartar nada.",
+    "Os seus muros de poder zero mudam a leitura de outras cartas. [[Slaughter the Strong]] deixa cada jogador ficar com criaturas de poder total 4 ou menos, então você fica com todos, e [[Expel the Interlopers]] no número 1 destrói toda criatura que tenha algum poder. [[Behind the Scenes]] dá esquivo, e só criaturas sem poder bloqueiam os seus atacantes de poder 0.",
+    "Sem Felothar ou Assault Formation quase toda a mesa não ataca e bate fraco. [[Arboreal Grazer]] e os signets ajudam a conjurar de novo o comandante quando ele morre, e [[Shalai, Voice of Plenty]] dá resistência a magia às suas outras criaturas."
+  ]
+}
