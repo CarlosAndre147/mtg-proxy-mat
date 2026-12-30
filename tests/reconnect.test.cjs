@@ -20,8 +20,9 @@ function page({ dataset = {}, controller, stored = {} } = {}) {
       hidden: false,
       documentElement: { dataset },
       addEventListener: listen,
-      dispatchEvent: ({ detail }) => world.told.push([now / 1000, detail.out]),
+      dispatchEvent: ({ detail }) => detail && world.told.push([now / 1000, detail.out]),
     },
+    Event: class {},
     CustomEvent: class {
       constructor(type, { detail }) {
         this.detail = detail;

@@ -3125,6 +3125,8 @@ window.SessionUI = (() => {
     $(key).addEventListener("input", () => {
       if (!booting) changed();
     });
+  // The person's own pictures go over a scan that may not have come before.
+  document.addEventListener("picturesback", () => CustomArtDecks.settle(decks));
   document.addEventListener("uilangchange", () => {
     if (storageBlocked)
       $("save-state").textContent = t("session.storageBlocked");

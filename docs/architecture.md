@@ -166,6 +166,8 @@ The worker never answers `/api`, `/stats` or anything that is not a GET. It only
 
 `Reconnect.out` is empty with a connection, `net` when nothing answers, `site` when only our server is out and `scans` when only Scryfall is. The page has it in `data-out` on the root and hears of a change by `connectionchange`. A tab keeps it in `sessionStorage`, and the script in the head of every page reads it, so the next page is drawn already knowing.
 
+A browser never asks again for a picture that failed, so `Reconnect` does it for every one on the page once its server answers. Code that keeps pictures out of the page, or draws from them, does its part on `picturesback`. A picture that should say nothing when it is missing goes through `Reconnect.hideMissing`: taken out of the page, it would not be there to come back.
+
 A page looks for trouble when something fails, when the browser says the network is gone, and when somebody comes back to a page left alone for a minute. `navigator.onLine` is only a reason to look. Nothing is told in the first 6 seconds, which is more than a deploy takes, unless somebody touches what needs the network: then what is known is told at once. Nothing polls while all is well.
 
 The sign lies over the name in the header and moves nothing there. It is the only place that tells the state, and a message about a failure uses its words while it is up (`whileOut` in `src/app/network.js`).

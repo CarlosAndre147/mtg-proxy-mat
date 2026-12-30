@@ -121,7 +121,7 @@ window.HistoryUI = (() => {
     img.alt = alt;
     img.decoding = "async";
     img.loading = size === "small" ? "lazy" : "eager";
-    img.addEventListener("error", () => img.remove());
+    Reconnect.hideMissing(img);
     slot.append(img);
     showImageSource(
       img,

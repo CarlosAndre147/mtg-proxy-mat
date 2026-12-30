@@ -7,7 +7,9 @@
  * `Reconnect.out` says what does not answer: "net" when nothing does, "site" when only our
  * server is out and "scans" when only Scryfall is. The page has it in `data-out` on the
  * root, and hears of it by "connectionchange". What the browser says of its own connection
- * is only a reason to look, as a network that leads nowhere counts as one. What takes a few
+ * is only a reason to look, as a network that leads nowhere counts as one. A picture that
+ * did not come is asked for again as well, and "picturesback" tells whoever keeps more of
+ * them than the page shows. What takes a few
  * seconds, as a deploy does, is not told unless somebody touches what needs it. */
 const Reconnect = (() => {
   const RESTS = [2, 5, 15, 30, 60], // seconds, longer each time in a row it fails
@@ -24,6 +26,7 @@ const Reconnect = (() => {
     ];
   const root = document.documentElement || { dataset: {} },
     isKept = "kept" in root.dataset, // opened by the service worker, for want of an answer
+    hidden = new WeakSet(), // pictures that are missing, and say nothing
     waiting = new Set();
   let timer = 0,
     isLooking = false,
@@ -76,13 +79,38 @@ const Reconnect = (() => {
     // A worker has no page to tell.
     document.dispatchEvent?.(new CustomEvent("connectionchange", { detail: { out } }));
   }
+  // A browser never asks again for a picture that did not come.
+  function askPictures(pictures) {
+    for (const img of pictures) {
+      const src = img.getAttribute("src");
+      if (!img.complete || img.naturalWidth || !src || !/^https?:/.test(img.src)) continue;
+      img.classList.remove("is-failed");
+      // Hidden, one that loads late would never load.
+      if (hidden.delete(img)) img.hidden = false;
+      img.removeAttribute("src");
+      img.src = src;
+    }
+  }
+  function picturesBack() {
+    askPictures(document.images || []);
+    document.dispatchEvent?.(new Event("picturesback"));
+  }
+  // A picture that says nothing when it is missing leaves its place to what is under it,
+  // and stays there to be asked for again.
+  function hideMissing(img) {
+    img.addEventListener("error", () => {
+      hidden.add(img);
+      img.hidden = true;
+    });
+  }
   async function look() {
     timer = 0;
     for (const button of waiting) if (!isThere(button)) waiting.delete(button);
     if (isLooking || (!waiting.size && !isAsked && (!since || document.hidden))) return;
     isLooking = true;
     isAsked = false;
-    const now = (found = await find());
+    const before = found,
+      now = (found = await find());
     isLooking = false;
     if (now) {
       since ||= Date.now();
@@ -90,11 +118,16 @@ const Reconnect = (() => {
       const wait = isKept && now === "net" ? 0 : since + TELL - Date.now();
       if (wait <= 0) tell(now);
       plan(Math.min(step(LOOKS, looks++), wait > 0 ? wait : Infinity));
+      // Only our server is still out: the pictures are not of it.
+      if (now === "site" && before !== now) picturesBack();
       if (now !== "scans") return;
     } else {
+      // What fails from here on is news.
+      if (since) scanSeen = 0;
       since = looks = 0;
       isScanLost = false;
       tell("");
+      picturesBack();
     }
     const ready = [...waiting].filter((button) => isThere(button) && !isHeld(button));
     for (const button of waiting) if (!isHeld(button)) waiting.delete(button);
@@ -174,6 +207,8 @@ const Reconnect = (() => {
     doubt,
     doubtScans,
     isNews,
+    askPictures,
+    hideMissing,
     get out() {
       return out;
     },

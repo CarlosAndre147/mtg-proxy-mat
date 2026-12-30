@@ -157,6 +157,11 @@ window.WorkspaceUI = (() => {
     }
     return known;
   }
+  // One of the two piles is often out of the page.
+  document.addEventListener("picturesback", () => {
+    for (const { el, home } of stacks.values())
+      for (const pile of [el, home]) Reconnect.askPictures(pile.querySelectorAll("img"));
+  });
   // Beside the block, the latest decks: on the start page those on the table,
   // each a way back to it; on an empty table those of the library.
   const BESIDE = 4;
