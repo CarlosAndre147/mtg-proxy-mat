@@ -73,6 +73,8 @@
   "session.selected": "{name} ins PDF aufnehmen",
   "session.up": "Nach oben",
   "session.down": "Nach unten",
+  "session.left": "Nach links",
+  "session.right": "Nach rechts",
   "session.remove": "Entfernen",
   "session.rename": "Deckname",
   "session.name": "Name des neuen Decks (optional)",

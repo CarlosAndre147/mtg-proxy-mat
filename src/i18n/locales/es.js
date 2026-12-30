@@ -73,6 +73,8 @@
   "session.selected": "Incluir {name} en el PDF",
   "session.up": "Subir",
   "session.down": "Bajar",
+  "session.left": "Mover a la izquierda",
+  "session.right": "Mover a la derecha",
   "session.remove": "Quitar",
   "session.rename": "Nombre del mazo",
   "session.name": "Nombre del mazo nuevo (opcional)",

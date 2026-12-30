@@ -1347,8 +1347,18 @@ window.SessionUI = (() => {
   // Until the decks are read the table stays as it was drawn from the last visit.
   const isWaiting = () =>
     booting && !!window.TableSketch?.isShown() && !window.DeckGhost?.isOpen();
+  // The deck goes to the place of the other, and those between them move one place.
+  function moveDeck(deckId, placeId) {
+    const from = decks.findIndex((d) => d.id === deckId),
+      to = decks.findIndex((d) => d.id === placeId);
+    if (busy || from < 0 || to < 0 || from === to) return render();
+    sync();
+    decks.splice(to, 0, ...decks.splice(from, 1));
+    changed();
+  }
+  window.DeckSorter?.whenMoved(moveDeck);
   function render() {
-    if (isWaiting()) return;
+    if (isWaiting() || window.DeckSorter?.holds(render)) return;
     sync();
     if (!active()) clearCardGrid();
     const list = $("session-decks"),
@@ -1411,17 +1421,10 @@ window.SessionUI = (() => {
       if (printed !== total)
         meta.title = t("main.deckPrints", { included: printed, total });
       const actions = el("div", null, "deck-actions");
-      const up = button(t("session.up"), () => {
-        sync();
-        [decks[index - 1], decks[index]] = [decks[index], decks[index - 1]];
-        changed();
-      });
+      const moveBy = (by) => () => DeckSorter.slide(() => moveDeck(deck.id, decks[index + by].id));
+      const up = button(t("session.up"), moveBy(-1));
       up.disabled = busy || index === 0;
-      const down = button(t("session.down"), () => {
-        sync();
-        [decks[index + 1], decks[index]] = [decks[index], decks[index + 1]];
-        changed();
-      });
+      const down = button(t("session.down"), moveBy(1));
       down.disabled = busy || index === decks.length - 1;
       // A deck by itself has no order to change.
       up.hidden = down.hidden = decks.length < 2;
@@ -1455,45 +1458,6 @@ window.SessionUI = (() => {
       if (deck.failedEntries?.length) row.classList.add("has-missing");
       select.setAttribute("aria-pressed", String(deck.id === activeId));
       row.classList.toggle("is-excluded", !deck.selected);
-      // Drag a row to change the print order; the menu keeps Move up/down
-      // for keyboards.
-      row.draggable = !busy;
-      row.dataset.index = String(index);
-      row.addEventListener("dragstart", (e) => {
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/x-proxy-deck", String(index));
-        row.classList.add("is-dragging");
-      });
-      row.addEventListener("dragend", () => {
-        row.classList.remove("is-dragging");
-        for (const r of list.querySelectorAll(".drop-before, .drop-after"))
-          r.classList.remove("drop-before", "drop-after");
-      });
-      row.addEventListener("dragover", (e) => {
-        if (!e.dataTransfer.types.includes("text/x-proxy-deck")) return;
-        e.preventDefault();
-        const r = row.getBoundingClientRect(),
-          after = e.clientY > r.top + r.height / 2;
-        row.classList.toggle("drop-after", after);
-        row.classList.toggle("drop-before", !after);
-      });
-      row.addEventListener("dragleave", () =>
-        row.classList.remove("drop-before", "drop-after"),
-      );
-      row.addEventListener("drop", (e) => {
-        const from = Number(e.dataTransfer.getData("text/x-proxy-deck"));
-        if (!Number.isInteger(from) || busy) return;
-        e.preventDefault();
-        const after = row.classList.contains("drop-after");
-        row.classList.remove("drop-before", "drop-after");
-        let to = index + (after ? 1 : 0);
-        if (from < to) to--;
-        if (from === to) return;
-        sync();
-        const [moved] = decks.splice(from, 1);
-        decks.splice(to, 0, moved);
-        changed();
-      });
       const rename = button(t("session.renameAction"), () => {
         title.hidden = false;
         title.focus();
@@ -1513,6 +1477,12 @@ window.SessionUI = (() => {
         remove: actions.querySelector(".danger-text"),
       }))
         if (action) action.dataset.action = name;
+      // On the strip of a phone the places are to the sides.
+      actions.addEventListener("beforetoggle", () => {
+        const strip = DeckSorter.isStrip();
+        up.textContent = t(strip ? "session.left" : "session.up");
+        down.textContent = t(strip ? "session.right" : "session.down");
+      });
       actions.classList.add("workspace-menu");
       actions.setAttribute("popover", "auto");
       actions.id = "deck-actions-" + deck.id;

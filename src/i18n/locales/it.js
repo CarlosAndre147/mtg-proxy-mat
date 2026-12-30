@@ -73,6 +73,8 @@
   "session.selected": "Includi {name} nel PDF",
   "session.up": "Sposta su",
   "session.down": "Sposta giù",
+  "session.left": "Sposta a sinistra",
+  "session.right": "Sposta a destra",
   "session.remove": "Rimuovi",
   "session.rename": "Nome del mazzo",
   "session.name": "Nome del nuovo mazzo (facoltativo)",

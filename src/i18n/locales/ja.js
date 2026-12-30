@@ -73,6 +73,8 @@
   "session.selected": "{name}をPDFに含める",
   "session.up": "上へ移動",
   "session.down": "下へ移動",
+  "session.left": "左へ移動",
+  "session.right": "右へ移動",
   "session.remove": "削除",
   "session.rename": "デッキ名",
   "session.name": "新しいデッキの名前（任意）",

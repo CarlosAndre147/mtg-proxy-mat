@@ -73,6 +73,8 @@
   "session.selected": "Inclure {name} dans le PDF",
   "session.up": "Monter",
   "session.down": "Descendre",
+  "session.left": "Déplacer à gauche",
+  "session.right": "Déplacer à droite",
   "session.remove": "Retirer",
   "session.rename": "Nom du deck",
   "session.name": "Nom du nouveau deck (facultatif)",

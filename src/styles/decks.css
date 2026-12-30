@@ -4,7 +4,9 @@
  * and the name under it. The open one is white, as the sheet on the other
  * side of the table is. */
 .deck-sidebar {
-  padding: calc(11 * var(--mm)) 0 24px calc(10 * var(--mm));
+  /* At the right there is room for the shadow of a box in the hand. */
+  margin-right: -16px;
+  padding: calc(11 * var(--mm)) 16px 24px calc(10 * var(--mm));
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -204,14 +206,57 @@
     margin: -11px -4px 0 0;
   }
 }
-.session-deck.is-dragging {
-  opacity: 0.45;
+/* In the hand (deck-sorter.js) the box is off the mat, closer to the eye and with its
+ * shadow further away; the others slide to make room. */
+.session-deck {
+  user-select: none;
+  -webkit-touch-callout: none;
 }
-.session-deck.drop-before {
-  box-shadow: 0 -8px 0 -6px var(--accent);
+.is-sorting,
+.is-sorting * {
+  cursor: grabbing !important;
 }
-.session-deck.drop-after {
-  box-shadow: 0 8px 0 -6px var(--accent);
+.is-sorting .session-deck {
+  transition: translate 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.is-sorting .session-deck:is(.is-held, .is-settling) {
+  z-index: 3;
+  background-color: var(--lifted);
+}
+.session-deck.is-held {
+  --lifted: var(--mat-deep);
+  --rim: inset 0 0 0 1px var(--border);
+  scale: 1.03;
+}
+.is-sorting .session-deck.is-held {
+  box-shadow:
+    var(--rim),
+    0 3px 5px rgb(0 0 0 / 0.4),
+    0 14px 22px rgb(0 0 0 / 0.55);
+}
+.session-deck.is-settling {
+  --lifted: var(--mat-deep);
+}
+.session-deck.active:is(.is-held, .is-settling) {
+  --lifted: light-dark(#e8eae6, #dadbd2);
+  --rim: inset 0 0 0 2px light-dark(var(--ink), #dadbd2);
+}
+.is-sorting .session-deck.is-held {
+  transition:
+    scale 0.16s ease-out,
+    box-shadow 0.16s ease-out;
+}
+.is-sorting .session-deck.is-settling {
+  transition:
+    translate 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    scale 0.22s ease-out,
+    box-shadow 0.22s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-sorting .session-deck.session-deck.session-deck {
+    scale: none;
+    transition: none;
+  }
 }
 .sidebar-adds button {
   display: flex;

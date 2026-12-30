@@ -73,6 +73,8 @@
   "session.selected": "Включить в PDF: {name}",
   "session.up": "Выше",
   "session.down": "Ниже",
+  "session.left": "Сдвинуть влево",
+  "session.right": "Сдвинуть вправо",
   "session.remove": "Убрать",
   "session.rename": "Название колоды",
   "session.name": "Название новой колоды (необязательно)",
