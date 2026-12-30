@@ -10,13 +10,14 @@ Proxy Mat is a static site with a small API behind it. The browser does the heav
 | `src/app` | The table: loading a deck, drawing the grid, picking an edition, painting translated and custom cards |
 | `src/print` | Images, scan comparison, the PDF and its ruler |
 | `src/ui` | Panels and dialogs around the table |
+| `src/play`, `src/modes` | Playing a deck, and what sits on the other side of the table |
 | `src/worker` | What goes on with a deck or a PDF away from the table |
 | `src/offline` | The service worker, and what keeps the site and the pictures for when there is no connection |
 | `src/account`, `src/usage` | Sign-in and sync, statistics and the privacy choice |
 | `src/i18n` | English and Portuguese texts, and one file per other language in `locales/` |
 | `server` | The API, on `node:http` and `node:sqlite` |
 | `site` | The generator of the pages that are not the table: guide, custom cards, A4 or A3, precons, about, privacy |
-| `data` | The precon catalog, written by `scripts/update-precons.mjs` |
+| `data` | The precon catalog, written by `scripts/update-precons.mjs`, and the cards of the horde, written by `scripts/update-horde.mjs` |
 | `infra` | What runs on the server besides the image |
 
 `index.html` lists the scripts in the order they load. They are classic scripts that share one scope, and `scripts/build.cjs` joins and minifies them, puts the hash of the content in each name, writes a `.gz` beside every text file and generates the pages. Nothing in `src` is renamed by the build, because the image worker is made from the source of a few functions.
@@ -75,6 +76,29 @@ A PDF is drawn in the worker from the start, from the sheets the table wrote dow
 
 The bundle of the notice is inline and comes right after the header, so the slip is there from the first paint and does not blink between pages. A script that the worker uses cannot read the page: what it needs from the options goes in the load.
 
+## Playing
+
+`#play` opens a table to play the open deck. It has no referee: the site does what nobody wants to do by hand and the person does the rest. Its files are in `<template data-later="play">` at the end of `index.html` and only come when somebody opens it.
+
+`src/play/game.js` is the game with no page. Every action is a function from one state to the next, and the luck comes from a seed, so a saved game is its first state and the list of actions (`record.js`). `layout.js` says where each card goes, and `table.js` moves it there with `translate`, `rotate` and `scale` only.
+
+### The horde
+
+A zombie deck that plays itself. Its files are in a template of their own, `play-horde`, brought when somebody opens the menu of who to play against, or by a saved game that has one. `src/play/modes.js` has the few doors through which the table asks it anything.
+
+| File | Its part |
+| --- | --- |
+| `src/play/horde.js`, `horde-cards.js` | The rules. Its turn is a queue of steps kept in the game; `next` says which one comes, or what the person has to decide |
+| `src/play/combat.js`, `abilities.js`, `keywords.js` | Who may block whom, and what a combat leads to |
+| `src/modes/horde-ui.js` | Does the steps at the pace the person chose, and stops where they decide |
+| `src/modes/stage.js` | Its cards and piles, on a mat above the person's |
+| `src/modes/fight.js` | The one gesture to attack and to block, and what it would lead to |
+| `src/modes/film.js` | The time of what moves by itself: speed, hurrying, and going frame by frame to look at it |
+| `src/modes/scene.js` | The mat and its print, which get lighter as its library runs out and darker as its attack grows |
+| `src/modes/setup.js`, `result.js` | Choosing the level, and how the game ended. The best turn of each deck on each level stays in the browser |
+
+The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. `race.js`, `ghost.js` and what they use are the rules of two other ways to play, tested and with no screen yet, so no page loads them.
+
 ## Without a connection
 
 Whoever has decks can open the site, the decks and make the PDF without a network. The service worker (`src/offline/worker.js`, published as `/sw.js`) only comes in when the network fails, the server answers 5xx or takes more than 4 seconds. With a connection every page comes from the network as if it was not there, so a deploy reaches people as fast as before.
@@ -87,7 +111,7 @@ Whoever has decks can open the site, the decks and make the PDF without a networ
 | `src/offline/keep-pictures.js` | Keeps the large scans of the decks on the table and of the last ones changed, 800 at most. None is downloaded with data saving on or, where the browser tells, on mobile data |
 | `src/offline/removal.js` | Takes the worker off |
 
-To keep one more page, add its address to `PAGES` in `scripts/offline.cjs`. Fonts of cards, covers, molds and the lists of precons are kept when they are first used.
+To keep one more page, add its address to `PAGES` in `scripts/offline.cjs`. Fonts of cards, covers, molds, the lists of precons and the horde are kept when they are first used.
 
 A version is its pages in a cache of their own (`proxy-mat-offline-pages-<id>`) and its files in one that all versions share (`proxy-mat-offline-files`). Files have the hash of their content in the name, and the hash is checked before one is kept. A page is kept only if every file it names is of the same version. The version counts once all of it is there, so a deploy in the middle of the download leaves nothing half done: that version is given up and the new one is kept at the next page. When the network fails, the newest whole version opens. The files of an older one stay while a page made of them is open, which the worker finds out by asking the pages.
 

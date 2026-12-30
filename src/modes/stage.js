@@ -145,7 +145,8 @@ window.PlayStage = (() => {
       { lane, room } = boxes,
       attackers = combat?.attackers || [],
       gap = lane.w > 600 ? 8 : 6,
-      step = Math.max(6, Math.min(16, room.h * 0.07)),
+      // The step forward of those that attack. Two rows have less to spare.
+      stepOf = (rows) => Math.max(6, Math.min(16, room.h * (rows > 1 ? 0.045 : 0.07))),
       least = lane.w > 600 ? 62 : 44,
       pinOf = (id) =>
         (attackers.includes(id) && (blocks[id] || []).map((each) => T.item(each)?.place).find(Boolean)) || null;
@@ -176,6 +177,7 @@ window.PlayStage = (() => {
       let best = { w: 0, rows: 1 };
       for (const rows of [1, 2]) {
         const per = Math.ceil(many / rows),
+          step = stepOf(rows),
           w = Math.min(
             lane.card,
             (lane.w - (per - 1) * gap) / per,
@@ -226,6 +228,35 @@ window.PlayStage = (() => {
       }
       return null;
     }
+    // The same row in even places, each one that is held in the place nearest to who holds
+    // it. It answers only while it still stands over that one.
+    function inPlaces(units, w, many) {
+      const pitch = w + gap,
+        held = units.filter((unit) => unit.pin != null).sort((p, q) => p.pin - q.pin),
+        spare = lane.w - (many * w + (many - 1) * gap);
+      let best = null;
+      for (let slide = 0; slide <= 8; slide++) {
+        const first = lane.x + w / 2 + (spare * slide) / 8,
+          at = new Map();
+        let last = -1,
+          off = 0;
+        held.forEach((unit, i) => {
+          last = Math.max(last + 1, Math.min(many - held.length + i, Math.round((unit.pin - first) / pitch)));
+          at.set(unit, last);
+          off = Math.max(off, Math.abs(first + last * pitch - unit.pin));
+        });
+        if (!best || off < best.off - 0.5) best = { off, at, first };
+      }
+      if (best.off > w * 0.45) return null;
+      const taken = new Set(best.at.values());
+      let next = 0;
+      for (const unit of units) {
+        if (unit.pin != null) continue;
+        while (taken.has(next)) next++;
+        best.at.set(unit, next++);
+      }
+      return new Map([...best.at].map(([unit, place]) => [unit, best.first + place * pitch]));
+    }
     let units = alone,
       { w, rows } = fit(units.length);
     if (w < least) {
@@ -244,11 +275,15 @@ window.PlayStage = (() => {
         while (line < rows - 1 && lines[line].length >= per) line++;
         lines[line].push(unit);
       }
-      const done = lines.map((each) => across(each, w, Math.max(per, each.length)));
+      const done = lines.map((each) => {
+        const many = Math.max(per, each.length);
+        return across(each, w, many) || (each.length && inPlaces(each, w, many));
+      });
       if (done.every(Boolean)) laid = { lines, done, w };
     }
     if (!laid) return places;
     const tall = laid.w * L.TALL,
+      step = stepOf(rows),
       // None of them ever lies over a card of the person: the nearest top edge on that side is the limit.
       edge = now.seats[0].zones.battlefield.reduce((top, id) => {
         const place = T.item(id)?.place;
@@ -397,7 +432,8 @@ window.PlayStage = (() => {
     if (place.zone === "battlefield") {
       const face = PlayGame.faceOf(now, card),
         strength = PlayHorde.strengthOf(now, card);
-      for (const [kind, n] of Object.entries(card.counters)) {
+      // On a small card there is room for its size, which already counts them, and no more.
+      for (const [kind, n] of place.w < 70 ? [] : Object.entries(card.counters)) {
         if (kind === "+1/+1") list.push(chip("play-chip", "+" + n));
         else if (kind === "-1/-1") list.push(chip("play-chip", "\u2212" + n));
         else list.push(chip("play-chip", `${PlayWords.counter(kind)} ${n}`));

@@ -161,14 +161,17 @@ window.PlayHordeUI = (() => {
     back() {},
   };
 
+  // Blocks that do not stand yet: one with menace is only stopped by two.
+  const wrong = (now) => (mode === "block" ? PlayCombat.wrongBlocks(now, blocks, H.view) : []);
   // Shows where what was chosen leads, before anything is done.
   function foresee() {
     const now = game(),
       [me] = now.seats;
     if (mode === "block") {
       S.preview(blocks);
-      const out = H.foresee(now, blocks);
-      X.show({ dies: out.dies, left: out.unknown.length ? null : me.life - out.life + out.gain });
+      const out = H.foresee(now, blocks),
+        short = wrong(now).map(({ attacker }) => attacker);
+      X.show({ dies: out.dies, short, left: out.unknown.length ? null : me.life - out.life + out.gain });
     } else if (mode === "damage") {
       X.show({ dies: verdict.dies, left: me.life - verdict.life + verdict.gain });
     } else if (mode === "attack") {
@@ -249,11 +252,11 @@ window.PlayHordeUI = (() => {
   function label() {
     if (!here()) return;
     const now = game(),
-      wrong = mode === "block" && PlayCombat.wrongBlocks(now, blocks, H.view).length > 0;
+      short = wrong(now).length > 0;
     const text = ended
       ? t("horde.again")
       : mode === "block"
-        ? t(Object.keys(blocks).length ? "horde.block" : "horde.noBlock")
+        ? t(short ? "horde.oneMore" : Object.keys(blocks).length ? "horde.block" : "horde.noBlock")
         : mode === "damage"
           ? t("horde.damage")
           : mode === "attack"
@@ -266,7 +269,7 @@ window.PlayHordeUI = (() => {
                   ? t("horde.pass")
                   : t("play.next");
     write(button, text);
-    button.disabled = wrong || (mode === "attack" && !attack.size) || mode === "choose" || mode === "number";
+    button.disabled = short || (mode === "attack" && !attack.size) || mode === "choose" || mode === "number";
     S.spots.library.classList.toggle(
       "is-open",
       !!idle() && now.seats[0].zones.battlefield.some((id) => !now.cards[id].tapped && strong(id)),
@@ -472,7 +475,7 @@ window.PlayHordeUI = (() => {
       from = by && S.item(by)?.place;
     S.draw(now, { from: from ? { ...from, z: 30 } : null, gone: gone(told) });
     const lost = before.seats[0].life - now.seats[0].life;
-    if (lost > 0 && before.horde) X.hit(document.getElementById("play-life-now"), lost);
+    if (lost > 0 && before.horde) X.hit(lost);
     const hit = said("hit");
     if (hit?.n && !F.isCalm())
       S.spots.library.animate([{ translate: "0 0" }, { translate: "0 -7px", offset: 0.3 }, { translate: "0 0" }], {

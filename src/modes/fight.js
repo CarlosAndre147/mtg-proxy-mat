@@ -17,7 +17,7 @@ window.PlayFight = (() => {
     picked = null, // the creature waiting for where to go
     aimed = null, // or the target waiting for who comes
     lit = null,
-    shown = { dies: [], forward: [] };
+    shown = { dies: [], forward: [], short: [] };
   const offsets = new Map(),
     ahead = document.createElement("b");
   ahead.className = "mz-ahead";
@@ -41,7 +41,7 @@ window.PlayFight = (() => {
     const open = it && picked != null ? fitting(picked).map((target) => target.key) : [];
     for (const target of it?.targets() || []) {
       target.el?.classList.toggle("is-open", open.includes(target.key));
-      target.el?.classList.toggle("is-aimed", aimed === target.key);
+      target.el?.classList.toggle("is-aimed", aimed === target.key || shown.short.includes(target.key));
     }
     for (const el of root.querySelectorAll(".mz-card"))
       el.classList.toggle("mz-dies", shown.dies.includes(el.dataset.horde));
@@ -54,20 +54,21 @@ window.PlayFight = (() => {
   function open(fight) {
     it = fight;
     picked = aimed = null;
-    shown = { dies: [], forward: [] };
+    shown = { dies: [], forward: [], short: [] };
     paint();
   }
   function close() {
     if (!it) return;
     for (const target of it.targets()) target.el?.classList.remove("is-open", "is-aimed");
     it = picked = aimed = null;
-    shown = { dies: [], forward: [] };
+    shown = { dies: [], forward: [], short: [] };
     life(null);
     paint();
   }
   // What the fight would lead to: who dies, who steps forward, the life that would be left.
-  function show({ dies = [], forward = [], left = null } = {}) {
-    shown = { dies, forward };
+  // The targets in `short` still need one more creature sent at them.
+  function show({ dies = [], forward = [], short = [], left = null } = {}) {
+    shown = { dies, forward, short };
     life(left);
     paint();
   }
@@ -192,45 +193,44 @@ window.PlayFight = (() => {
     );
     return F.wait(wait + 380 * 0.42);
   }
-  // What a blow took is written beside the number for a moment. How the number itself
-  // answers is the table's.
-  // In a bar, the place right after the number of the life and its two buttons, when what
-  // comes next leaves room for something this wide.
-  function afterLife(wide) {
+  // Where what is told about the life goes: over its number when it lies at the foot of the
+  // table. In the bar of a phone, and between the two buttons of a column, there is only the
+  // place of the number itself, and the number steps back while something is told there.
+  function atLife(el, own) {
     const now = document.getElementById("play-life-now"),
+      { left, top, width, height } = now.getBoundingClientRect(),
       group = now.parentElement.getBoundingClientRect(),
-      box = now.getBoundingClientRect();
-    if (box.top > 90) return null;
-    let next = innerWidth;
-    for (const other of root.querySelectorAll("button")) {
-      const each = other.getBoundingClientRect();
-      if (each.width && each.top < group.bottom && each.bottom > group.top && each.left >= group.right - 1)
-        next = Math.min(next, each.left);
-    }
-    return next - group.right >= wide + 8 ? { x: group.right + 4 + wide / 2, y: box.top + box.height / 2 } : null;
+      column = group.height > group.width,
+      inside = top <= 90 || column;
+    el.classList.toggle("is-inside", inside);
+    el.classList.toggle("is-column", column);
+    if (inside) el.textContent = own;
+    const half = el.offsetWidth / 2;
+    el.style.left = Math.max(half + 2, left + width / 2) + "px";
+    el.style.top = (inside ? top + (height + el.offsetHeight) / 2 : top - 4) + "px";
   }
-  function hit(el, n) {
-    const { left, top, width, height } = el.getBoundingClientRect(),
-      lost = document.createElement("b");
+  // What a blow took is written there for a moment. How the number itself answers is the
+  // table's, and what the table would write beside it is this.
+  function hit(n) {
+    const lost = document.createElement("b"),
+      text = "\u2212" + n;
     lost.className = "mz-lost";
-    lost.textContent = "\u2212" + n;
-    lost.style.left = left + width / 2 + "px";
-    lost.style.top = (top > 90 ? top - 4 : top + height + 26) + "px";
+    lost.textContent = text;
+    root.querySelector(".play-life-by")?.remove();
     root.append(lost);
-    // The table writes what the life lost too, in the same place; one of them is enough.
-    if (el.id === "play-life-now") root.querySelector(".play-life-by")?.remove();
-    const beside = el.id === "play-life-now" && (lost.classList.add("is-beside"), afterLife(lost.offsetWidth));
-    if (beside) Object.assign(lost.style, { left: beside.x + "px", top: beside.y + lost.offsetHeight / 2 + "px" });
+    atLife(lost, text);
+    const still = lost.classList.contains("is-inside"),
+      y = (at) => ({ translate: `-50% ${still ? -100 : at}%` });
     const run = lost.animate(
       F.isCalm()
         ? [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
         : [
-            { opacity: 0, translate: "-50% -40%" },
-            { opacity: 1, translate: "-50% -100%", offset: 0.18 },
-            { opacity: 1, translate: "-50% -120%", offset: 0.75 },
-            { opacity: 0, translate: "-50% -135%" },
+            { opacity: 0, ...y(-40) },
+            { opacity: 1, ...y(-100), offset: 0.18 },
+            { opacity: 1, ...y(-120), offset: 0.75 },
+            { opacity: 0, ...y(-135) },
           ],
-      { duration: 1100, easing: "ease-out" },
+      { duration: still ? 900 : 1100, easing: "ease-out" },
     );
     run.onfinish = run.oncancel = () => lost.remove();
   }
@@ -238,26 +238,8 @@ window.PlayFight = (() => {
   function life(left) {
     ahead.hidden = left == null;
     if (left == null) return;
-    const { left: x, top: y, width, height } = document.getElementById("play-life-now").getBoundingClientRect();
     ahead.textContent = "\u2192\u2009" + left;
-    // Over the number where there is room. In the bar of a phone it is written right after
-    // the number and its two buttons, as the end of the same line, when what comes next in
-    // the bar leaves room; if not, and between the two buttons of a column, it goes on the
-    // first corner of the other mat.
-    const group = document.getElementById("play-life-now").parentElement.getBoundingClientRect(),
-      inBar = y <= 90;
-    ahead.classList.toggle("is-beside", inBar);
-    const wide = ahead.offsetWidth,
-      tall = ahead.offsetHeight;
-    const beside = inBar && afterLife(wide);
-    if (beside) {
-      ahead.style.left = beside.x + "px";
-      ahead.style.top = beside.y + tall / 2 + "px";
-      return;
-    }
-    const far = (inBar || group.height > group.width) && PlayStage.boxes()?.far;
-    ahead.style.left = (far ? Math.max(far.x + 14 + wide / 2, x + width / 2) : x + width / 2) + "px";
-    ahead.style.top = (far ? far.y + 14 + tall : y - 4) + "px";
+    atLife(ahead, PlayUI.game.seats[0].life + "\u2009\u2192\u2009" + left);
   }
 
   const api = {
