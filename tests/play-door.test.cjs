@@ -26,6 +26,7 @@ function page({ kept = [], up = true } = {}) {
     caches: { match: async (url) => (world.kept.has(url) ? {} : undefined) },
     Loads: { list: () => [], get: () => null },
     location: { hash: "" },
+    addEventListener() {},
     Reconnect: { doubt: () => (world.doubted = true) },
     PlayUI: undefined,
     hideStatus() {},

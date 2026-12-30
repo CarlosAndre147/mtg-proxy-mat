@@ -57,7 +57,7 @@ window.PlayMoves = (() => {
   function phase(by) {
     if (PlayModes.away?.()) return;
     const { PHASES } = PlayGame,
-      next = PHASES.indexOf(now().phase) + by;
+      next = PHASES.indexOf(PlayUI.phase || now().phase) + by;
     if (next >= PHASES.length) return turn();
     act({ type: "phase", to: PHASES[Math.max(0, next)] });
   }

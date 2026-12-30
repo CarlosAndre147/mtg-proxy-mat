@@ -9,12 +9,12 @@ const fs = require("node:fs"),
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "../src/play/moves.js"), "utf8");
 
-function table({ phase, away }) {
+function table({ phase, away, shown }) {
   const did = [],
     context = {
       PlayGame: require("../src/play/game.js"),
       PlayModes: { away: () => away, turn: () => did.push("turn") },
-      PlayUI: { game: { phase }, act: (action) => did.push(action.to) },
+      PlayUI: { game: { phase }, phase: shown, act: (action) => did.push(action.to) },
     };
   context.window = context;
   vm.runInNewContext(SOURCE, context);
@@ -48,4 +48,11 @@ test("a finger on the marks of the phases opens their menu", () => {
   assert.match(touch[1], /\(pointer: coarse\)/);
   assert.match(touch[0], /#play-turn-now \{[^}]*padding-bottom: var\(--marks\)/);
   assert.doesNotMatch(css, /#play-turn-now::(after|before)/);
+});
+
+test("with an attack declared the key walks on from the combat", () => {
+  const { did, moves } = table({ phase: "main", shown: "combat" });
+  moves.phase(1);
+  moves.phase(-1);
+  assert.deepEqual(did, ["second", "main"]);
 });

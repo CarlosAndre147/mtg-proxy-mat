@@ -25,7 +25,8 @@ window.PlayHordeUI = (() => {
     verdict = null, // who dies, when the person changed it by hand
     ended = null,
     own = false, // the action being done is one of these, not the person's
-    run_ = 0;
+    run_ = 0,
+    striking = -1; // the run whose blows are on their way
   const prefs = { pace: "plain", stop: false };
   try {
     Object.assign(prefs, JSON.parse(localStorage.getItem(KEPT)) || {});
@@ -61,6 +62,7 @@ window.PlayHordeUI = (() => {
       S.clear();
       X.close();
       PlayResult.close();
+      PlayUI.fight(false);
       write(button, t("play.next"));
       button.disabled = false;
       button.classList.remove("is-running");
@@ -269,6 +271,7 @@ window.PlayHordeUI = (() => {
   const write = (el, text) => el.textContent !== text && (el.textContent = text);
   function label() {
     if (!here()) return;
+    PlayUI.fight(mode === "attack" || striking === run_);
     const now = game(),
       short = wrong(now).length > 0,
       left = ended ? 0 : waking(now);
@@ -424,6 +427,7 @@ window.PlayHordeUI = (() => {
     const ids = [...attack],
       { library } = S.boxes(),
       mine = ++run_;
+    striking = mine;
     setMode(null);
     running = true;
     label();
@@ -439,7 +443,8 @@ window.PlayHordeUI = (() => {
     await landed[0];
     running = false;
     if (mine !== run_) return;
-    act({ do: "hit", ids });
+    striking = -1;
+    act({ do: "hit", ids, attack: true });
   }
 
   /* ---- The end ---- */
@@ -473,9 +478,11 @@ window.PlayHordeUI = (() => {
   /* ---- The doors of the table ---- */
 
   const gone = (told) => new Map(told.filter((each) => each.what === "gone").map((each) => [each.id, each.zone]));
-  function acted(told, before) {
+  function acted(told, before, action) {
     ensure();
     if (!here()) return;
+    // Choosing a phase is giving up the attack that was being declared.
+    if (mode === "attack" && action.type === "phase") setMode(null);
     const now = game(),
       said = (what) => told.find((each) => each.what === what);
     if (said("deal") || said("sit")) {

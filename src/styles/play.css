@@ -760,6 +760,8 @@
   line-height: 1.15;
   text-wrap: balance;
   white-space: normal;
+  /* In two lines it breaks between words, and no word of it is cut in two. */
+  hyphens: none;
 }
 .play.is-opening .play-turns {
   visibility: hidden;
@@ -877,6 +879,17 @@
     align-content: center;
     gap: 8px 12px;
     height: var(--low);
+  }
+  /* One line each, at the foot of the window: a name longer than its pile goes out to
+   * both sides of it, into the room between the places. */
+  .play-place {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .play .play-place .play-place-name {
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+    hyphens: manual;
   }
   .play {
     --first: var(--place);
@@ -1127,12 +1140,15 @@
     min-width: 0;
     padding-inline: 8px;
   }
+  /* Never narrower than its word. Where the row is short of room, keeping gives it up. */
+  #play-mode {
+    flex: none;
+  }
   #play-mulligan {
-    flex: 1 1 0;
+    flex: 1 0 auto;
   }
   #play-keep {
-    flex: none;
-    width: 58%;
+    flex: 0 1 58%;
   }
 }
 
@@ -1267,8 +1283,10 @@
   .play .play-phases button {
     padding: 0 1px;
   }
+  /* The whole of the column, so that the longest word of a language fits in it. */
   #play-next {
-    padding-inline: 2px;
+    margin-inline: -2px;
+    padding-inline: 0;
     font-size: 13.5px;
   }
   .play {

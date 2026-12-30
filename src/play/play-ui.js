@@ -15,6 +15,7 @@ window.PlayUI = (() => {
     looking = null, // the search for tokens on its way
     scene = 0,
     busy = false,
+    fighting = false, // an attack is being declared or struck: the marks show the combat
     opener = null,
     last = null, // the deck that was on the screen the last time
     saving = 0,
@@ -123,6 +124,7 @@ window.PlayUI = (() => {
   async function waitFor(id) {
     coming = true;
     root.classList.add("is-coming");
+    holdGridPreviews(true);
     html.dataset.play = "";
     for (const el of partsOutside()) el.inert = true;
     $id("play-title").textContent = Loads.get(id)?.title || "";
@@ -172,6 +174,7 @@ window.PlayUI = (() => {
       history.pushState({ play: true }, "", location.pathname + location.search + "#play");
     shapeFor(deck);
     html.dataset.play = "";
+    holdGridPreviews(true);
     for (const el of partsOutside()) el.inert = true;
     $id("play-title").textContent = deck.title;
     nameLeave();
@@ -223,6 +226,8 @@ window.PlayUI = (() => {
       zones = game.seats[0].zones,
       mine = ++scene;
     busy = true;
+    // The hand starts in the library here, and is still what is seen first.
+    T.askForHand(game);
     T.draw(
       {
         ...game,
@@ -303,6 +308,7 @@ window.PlayUI = (() => {
     busy = live = false;
     PlayLog.close({ quiet: true });
     PlayModes.shut?.();
+    holdGridPreviews(false);
     PlayMat.close();
     PlayLuck.clear();
     PlayGroup.clear();
@@ -351,7 +357,7 @@ window.PlayUI = (() => {
     PlayGroup.sync();
     PlayKeys.rove();
     PlayPiles.render();
-    PlayModes.acted?.(told, before);
+    PlayModes.acted?.(told, before, action);
     if (said("empty")) PlayNote.show(t("play.noMore"));
     // What ends a game for the rules is only said.
     const end = said("limit");
@@ -488,21 +494,30 @@ window.PlayUI = (() => {
     if (write(life, PlayWords.number(seat.life))) lifeMoved(had, seat.life);
     $id("play-life-now").setAttribute("aria-label", `${t("play.life")} ${seat.life}`);
     write($id("play-turn-now").firstElementChild, t("play.turnN", { n: Math.max(1, game.turn) }));
-    namePhase();
+    markPhases();
     write($id("play-hand-open").lastElementChild, seat.zones.hand.length);
-    // In the turn of the other side there is no phase to change.
-    const away = !!PlayModes.away?.();
-    for (const button of root.querySelectorAll("#play-turn-now, [data-phase]")) button.disabled = away;
-    for (const button of root.querySelectorAll("[data-phase]"))
-      if (button.dataset.phase === game.phase && !away) button.setAttribute("aria-current", "step");
-      else button.removeAttribute("aria-current");
     $id("play-undo").disabled = !record.canUndo;
     $id("play-redo").disabled = !record.canRedo;
     PlayOpening.render();
     PlayModes.refresh?.();
   }
 
-  function namePhase(phase = record?.game.phase) {
+  const phaseNow = () => (fighting ? "combat" : record?.game.phase);
+  function markPhases() {
+    namePhase();
+    // In the turn of the other side there is no phase to change.
+    const away = !!PlayModes.away?.();
+    for (const button of root.querySelectorAll("#play-turn-now, [data-phase]")) button.disabled = away;
+    for (const button of root.querySelectorAll("[data-phase]"))
+      if (button.dataset.phase === phaseNow() && !away) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+  }
+  function fight(on) {
+    if (fighting === on) return;
+    fighting = on;
+    if (record) markPhases();
+  }
+  function namePhase(phase = phaseNow()) {
     if (phase) write($id("play-turn-now").lastElementChild, PlayModes.away?.() || t("play.phase." + phase));
   }
 
@@ -674,6 +689,11 @@ window.PlayUI = (() => {
     },
     isGuest,
     toTable,
+    // The one the marks show, which in an attack is ahead of the game.
+    get phase() {
+      return phaseNow();
+    },
+    fight,
     enter,
     leave,
     act,
