@@ -287,15 +287,39 @@ window.PlayTable = (() => {
     el.textContent = text;
     return el;
   };
-  // The swirl that the digital games made the sign of summoning sickness: a turn and a half of
-  // an even spiral, with its ink in the middle of the disc.
-  const SWIRL =
-    "M8.62 10.99C8.46 10.88 8.34 10.64 8.39 10.35C8.44 10.07 8.66 9.76 9.02 9.59C9.39 9.42 9.9 9.41 10.37 9.65C10.84 9.88 11.26 10.36 11.42 10.99C11.59 11.62 11.49 12.39 11.07 13.04C10.66 13.69 9.91 14.22 9.02 14.39C8.13 14.56 7.11 14.35 6.27 13.75C5.43 13.14 4.79 12.14 4.62 10.99C4.46 9.84 4.77 8.55 5.56 7.52C6.35 6.5 7.61 5.76 9.02 5.59C10.44 5.42 11.99 5.84 13.2 6.82C14.41 7.79 15.26 9.31 15.42 10.99";
-  const swirl = () => {
-    const el = chip("play-sick", "");
-    el.innerHTML = `<svg viewBox="0 0 20 20"><path d="${SWIRL}" /></svg>`;
+  // A counter that has a sign goes by it, and the others by their name.
+  const counted = (kind, n) => {
+    const sign = PlaySigns.make(kind),
+      el = chip("play-chip", sign ? n : `${PlayWords.counter(kind)} ${n}`);
+    if (sign) el.prepend(sign);
     return el;
   };
+  // What it has besides what is printed: given by hand, by another card or by an equipment.
+  function signsOf(now, card, face) {
+    const own = new Set([...((!card.down && face.words?.own) || []), ...Object.keys(card.counters)]),
+      given = [...PlayKeywords.on(now, card.id, PlayGame)].filter((word) => word in (card.gains || {}) || !own.has(word)),
+      signs = [...given, card.stay && "stay", card.out && "out"]
+        .filter(Boolean)
+        .map((word) => PlaySigns.make(word))
+        .filter(Boolean);
+    if (!signs.length) return null;
+    const row = chip("play-signs", "");
+    row.append(...signs);
+    return row;
+  }
+  // The ones with a corner of their own stay there. The rest share the picture of the card, with
+  // the counters over it and the signs at its foot.
+  function shared(list) {
+    const free = list.filter((el) => !/is-corner|is-many|play-sick/.test(el.className));
+    if (!free.length) return list;
+    const over = chip("play-over", ""),
+      counts = chip("play-counts", "");
+    counts.append(...free.filter((el) => el.className !== "play-signs"));
+    over.append(counts, ...free.filter((el) => el.className === "play-signs"));
+    return [over, ...list.filter((el) => !free.includes(el))];
+  }
+  const keyOf = (el) =>
+    el.className + el.textContent + [...el.querySelectorAll("[data-sign]")].map(({ dataset }) => dataset.sign).join();
   // A number that has just changed is felt. The next click never waits for it.
   function beat(el, from = 1.32) {
     if (!calm.matches) el.animate([{ scale: from }, { scale: 1 }], { duration: 170, easing: S });
@@ -315,13 +339,15 @@ window.PlayTable = (() => {
         } else if (kind === "+1/+1") list.push(chip("play-chip", "+" + n));
         else if (kind === "-1/-1") list.push(chip("play-chip", "\u2212" + n));
         else if (kind === "lore") list.push(chip("play-chip", ROMAN[n] || n));
-        else list.push(chip("play-chip", `${PlayWords.counter(kind)} ${n}`));
+        else list.push(counted(kind, n));
       }
-      for (const word of PlayWords.said(card)) list.push(chip("play-chip is-said", word));
+      if (card.note) list.push(chip("play-chip is-said", card.note));
+      const signs = !place.under && signsOf(now, card, face);
+      if (signs) list.push(signs);
       if (strength && strength.join("/") !== printed) list.push(chip("play-chip is-corner", strength.join("/")));
       if (place.n) list.push(chip("play-chip is-many", "\u00d7" + place.n));
       // One that is tapped can do nothing already.
-      if (!card.tapped && !place.under && PlayGame.sick(now, item.id)) list.push(swirl());
+      if (!card.tapped && !place.under && PlayGame.sick(now, item.id)) list.push(PlaySigns.make("sick", "play-sign play-sick"));
     }
     if (zone === "command" && now.seats[0].tax[item.id])
       list.push(chip("play-chip is-many", "+" + now.seats[0].tax[item.id] * 2));
@@ -333,13 +359,13 @@ window.PlayTable = (() => {
       item.marks.classList.toggle("is-turned", (item.turned = turned));
     }
     item.el.classList.toggle("is-out", zone === "battlefield" && !!card.out);
-    const text = list.map((el) => el.className + el.textContent).join("|");
+    const text = list.map(keyOf).join("|");
     if (item.marked !== text) {
-      const old = new Set([...item.marks.children].map((el) => el.className + el.textContent)),
+      const old = new Set(item.marked && [...item.marks.querySelectorAll(".play-chip, .play-signs, .play-sick")].map(keyOf)),
         here = item.marked !== undefined && item.el.dataset.in === zone;
       item.marked = text;
-      item.marks.replaceChildren(...list);
-      if (here) for (const el of list) if (!old.has(el.className + el.textContent)) beat(el);
+      item.marks.replaceChildren(...shared(list));
+      if (here) for (const el of list) if (!old.has(keyOf(el))) beat(el);
     }
     const label = PlayWords.card(now, item.id, zone);
     if (item.label !== label) item.el.setAttribute("aria-label", (item.label = label));
@@ -739,6 +765,10 @@ window.PlayTable = (() => {
     clear,
     marked,
     beat,
+    counted,
+    signsOf,
+    shared,
+    keyOf,
     items,
     isCalm: () => calm.matches,
     boxes: () => boxes,

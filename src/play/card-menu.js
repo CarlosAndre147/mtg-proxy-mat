@@ -50,7 +50,7 @@ window.PlayCardMenu = (() => {
       // Those that make one of theirs smaller are as near as the others.
       first = (isTheirs(id) ? ["+1/+1", "-1/-1"] : ["+1/+1"]).filter((kind) => !kinds.includes(kind));
     return [...first, ...kinds].map((kind) => ({
-      steps: { text: PlayWords.counter(kind), value: numberOf(ids, kind), change: (by) => M.count(id, kind, by) },
+      steps: { text: PlayWords.counter(kind), sign: PlaySigns.known(kind), value: numberOf(ids, kind), change: (by) => M.count(id, kind, by) },
     }));
   }
   function field(id) {
@@ -155,6 +155,7 @@ window.PlayCardMenu = (() => {
       ...PlayWords.GIVEN.map((word) => ({
         on: ids.every((each) => word in (now().cards[each].gains || {})),
         text: PlayWords.ability(word),
+        sign: word,
         change: (on) => PlayUI.act({ type: "gain", ids, word, on, brief }),
       })),
     ];
@@ -169,8 +170,8 @@ window.PlayCardMenu = (() => {
       back(),
       { rule: true },
       ...(isTheirs(id) ? PlayModes.cardMore(id) : []),
-      { on: cards.every((card) => card.stay), text: t("play.stay"), change: (stay) => set({ stay }) },
-      { on: cards.every((card) => card.out), text: t("play.out"), change: (out) => set({ out }) },
+      { on: cards.every((card) => card.stay), text: t("play.stay"), sign: "stay", change: (stay) => set({ stay }) },
+      { on: cards.every((card) => card.out), text: t("play.out"), sign: "out", change: (out) => set({ out }) },
       counted && { text: t("play.proliferate"), act: () => PlayUI.act({ type: "proliferate", ids }) },
       counted && { text: t("play.double"), act: () => PlayUI.act({ type: "double", ids }) },
       { rule: true },

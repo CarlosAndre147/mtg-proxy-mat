@@ -166,10 +166,6 @@
 }
 
 /* It cannot attack. The sign that it dies goes in the same corner, and says more. */
-.mz-kept svg rect {
-  fill: #f4f2e6;
-  stroke: none;
-}
 .mz-dies .mz-kept {
   display: none;
 }

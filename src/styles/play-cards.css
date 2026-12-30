@@ -251,8 +251,41 @@
   translate: -50% -50%;
   rotate: -90deg;
 }
-.is-turned .play-chip:first-child {
-  margin-top: 3%;
+/* The counters and the signs share the picture: the first ones over it, the others at its foot, on
+ * the line of the type. With too many of them they go on over the text, and never over each
+ * other. The name of the card and the middle of the picture stay in sight. */
+.play-over {
+  position: absolute;
+  top: 13%;
+  left: 7%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(4px / var(--s, 1));
+  width: 90%;
+  min-height: 41.5%;
+}
+.play-counts,
+.play-signs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(4px / var(--s, 1));
+}
+.play-counts > .play-chip {
+  margin: 0;
+}
+/* A card that is tapped has more width than height, so they are all in one row. */
+.is-turned .play-over {
+  top: 4%;
+  left: 3%;
+  flex-flow: row wrap;
+  justify-content: flex-start;
+  align-content: flex-start;
+  width: 94%;
+  min-height: 0;
+}
+.is-turned :is(.play-counts, .play-signs) {
+  display: contents;
 }
 .is-turned .play-chip.is-corner {
   right: auto;
@@ -282,27 +315,59 @@
   margin: 0;
 }
 
-/* It came this turn. In the corner across from its numbers, over the line of the collector, and
- * round, so that it is not taken for a counter. */
-:is(.play-sick, .mz-kept) {
-  --wide: min(calc(20px / var(--s, 1)), 60px);
-  position: absolute;
-  bottom: calc(-5px / var(--s, 1));
-  left: calc(-4px / var(--s, 1));
-  width: var(--wide);
-  height: var(--wide);
-  border-radius: 50%;
-  background: #14110a;
-  box-shadow: 0 0 0 calc(1px / var(--s, 1)) #f4f2e6;
+/* The sign of an ability, of a counter or of a state, in the ink of the paper around it. */
+.play-sign {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
 }
-:is(.play-sick, .mz-kept) svg {
+.play-sign svg {
   display: block;
   width: 100%;
   height: 100%;
-  fill: none;
-  stroke: #f4f2e6;
-  stroke-linecap: round;
-  stroke-width: 2;
+  overflow: visible;
+  fill: currentColor;
+}
+/* On a card each one is a disc, so that it is not taken for a number. */
+.play-signs .play-sign,
+.play-sick {
+  --wide: min(calc(20px / var(--s, 1)), 60px);
+  box-sizing: border-box;
+  width: var(--wide);
+  height: var(--wide);
+  padding: calc(var(--wide) * 0.15);
+  border-radius: 50%;
+  background: #14110a;
+  box-shadow: 0 0 0 calc(1px / var(--s, 1)) #f4f2e6;
+  color: #f4f2e6;
+}
+/* On a phone a card has the width of two counters or of four signs. */
+@media (max-width: 600px), (max-height: 500px) {
+  .play-over,
+  .play-counts,
+  .play-signs {
+    gap: calc(2px / var(--s, 1));
+  }
+  .play-counts > .play-chip {
+    --tall: calc(17px / var(--s, 1));
+    padding-inline: 0.35em;
+    font-size: calc(11.5px / var(--s, 1));
+  }
+  .play-signs .play-sign {
+    --wide: min(calc(16px / var(--s, 1)), 60px);
+  }
+}
+.play-chip .play-sign {
+  height: 0.95em;
+  width: 0.95em;
+  margin-right: 0.3em;
+  vertical-align: -0.12em;
+}
+/* It came this turn. In the corner across from its numbers, over the line of the collector. */
+.play-sick {
+  position: absolute;
+  bottom: calc(-5px / var(--s, 1));
+  left: calc(-4px / var(--s, 1));
 }
 
 .play-chip.is-held-many {
