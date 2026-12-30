@@ -250,7 +250,7 @@
   :root {
     /* Three cards across, whatever the phone. */
     --mm: calc((100vw - 14px) / 210);
-    --header: 98px;
+    --header: 102px;
   }
   button,
   .segmented button,
@@ -285,7 +285,7 @@
     display: none;
   }
   .mat-scale {
-    inset-inline: 6px 0;
+    inset-inline: 6px calc(6px - var(--five) / 2);
   }
   .workspace,
   .no-decks .workspace {
