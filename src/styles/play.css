@@ -392,6 +392,10 @@
     left: 50%;
     translate: -50%;
   }
+  /* A long name ends before it, in the language with the longest words. */
+  .play.has-group .play-bar h2 {
+    max-width: calc(50% - 290px);
+  }
 }
 @media (max-width: 999px) and (min-height: 501px) {
   .play.has-group .play-turns {
