@@ -171,6 +171,12 @@
   }
   // `place` in the library is "top", "bottom" or how many cards stay over it; elsewhere it
   // is the position in the zone.
+  // With its loyalty, its first chapter, and tapped or with counters when its text says so.
+  function enter(it, card) {
+    const face = faceOf(it.next, card);
+    card.tapped ||= !!face.enters?.tapped;
+    card.counters = { ...Cards.startsWith(face), ...face.enters?.counters };
+  }
   function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null }) {
     const from = take(it, id);
     if (!from) return null;
@@ -194,7 +200,7 @@
       if (from.zone !== "battlefield" || from.seat !== to) card.came = it.next.turn;
       if (from.zone !== "battlefield") {
         Object.assign(card, { down, tapped });
-        if (!down) card.counters = { ...Cards.startsWith(faceOf(it.next, card)) };
+        if (!down) enter(it, card);
         if (!down && Cards.has(faceOf(it.next, card).type, "Land")) it.next.lands++;
       }
       Object.assign(card, { row: row ?? card.row, at: at ?? card.at, on });
@@ -525,10 +531,9 @@
           kind = from ? from.copy || from.def : key;
         if (!it.next.defs[kind]) continue;
         const id = "t" + ++it.next.last,
-          card = Object.assign(blank(id, kind, it.next.active), { token: true, tapped, row, came: it.next.turn });
+          card = (it.next.cards[id] = Object.assign(blank(id, kind, it.next.active), { token: true, tapped, row, came: it.next.turn }));
         if (from) card.side = from.side;
-        it.next.cards[id] = card;
-        card.counters = { ...Cards.startsWith(faceOf(it.next, card)) };
+        enter(it, card);
         ids.push(id);
       }
       if (!ids.length) return;

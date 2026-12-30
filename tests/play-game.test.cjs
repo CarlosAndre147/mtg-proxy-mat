@@ -578,3 +578,33 @@ test("a mode adds actions and a say after each one, all in one step to undo", ()
   assert.equal(again.game.foe.life, 15);
   assert.throws(() => it.do({ type: "nothing like it" }), /Unknown action/);
 });
+
+test("a card enters tapped and with its counters when the text leaves nothing to decide", () => {
+  const text = (name, type, oracle_text) => entry(name, type, { oracle_text });
+  const it = play(
+    deckOf([
+      text("Grove", "Land", "This land enters tapped. As it enters, choose a color other than green.\n{T}: Add {G}."),
+      text("Marsh", "Land", "This land enters tapped with two charge counters on it."),
+      text("Yorvo, Lord", "Legendary Creature — Giant", "Yorvo enters with four +1/+1 counters on it."),
+      text("Vale", "Land", "This land enters tapped unless you control two or more other lands."),
+      text("Crypt", "Land", "As this land enters, you may pay 2 life. If you don't, it enters tapped."),
+      text("Hydra", "Creature — Hydra", "This creature enters with X +1/+1 counters on it."),
+      text("Raider", "Creature — Orc", "This creature enters with a +1/+1 counter on it if you attacked this turn."),
+      text("Kari", "Creature — Human", "Create Ragavan, a 2/1 Monkey token. Ragavan enters tapped and attacking."),
+    ]),
+  );
+  it.do({ type: "keep" });
+  const seen = (name) => {
+    const [id] = field(it, name);
+    return [card(it, id).tapped, card(it, id).counters];
+  };
+  assert.deepEqual(seen("Grove"), [true, {}]);
+  assert.deepEqual(seen("Marsh"), [true, { charge: 2 }]);
+  assert.deepEqual(seen("Yorvo, Lord"), [false, { "+1/+1": 4 }]);
+  for (const name of ["Vale", "Crypt", "Hydra", "Raider", "Kari"]) assert.deepEqual(seen(name), [false, {}], name);
+  // A copy enters as the card does.
+  const [marsh] = zone(it, "battlefield").filter((id) => Game.defOf(it.game, card(it, id)).name === "Marsh");
+  it.do({ type: "create", of: marsh });
+  const copy = card(it, zone(it, "battlefield").at(-1));
+  assert.deepEqual([copy.token, copy.tapped, copy.counters], [true, true, { charge: 2 }]);
+});
