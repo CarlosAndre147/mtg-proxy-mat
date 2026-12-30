@@ -225,6 +225,8 @@ What is counted, for how long and why is in [usage-statistics.md](usage-statisti
 
 ## Publishing
 
+The suite runs three times on the way: before each push (`.githooks/pre-push`, once Git is told of it with `git config core.hooksPath .githooks`), in the pull request, and again on `main`.
+
 Each push to `main` runs the tests, builds the image and stores it in GHCR. The server looks for a new image every 2 minutes and swaps it; if the new one does not come up healthy, the previous one returns. `update-precons.yml` refreshes the precon catalog every Monday.
 
 The container has 256 MB of memory, a read-only file system and no published port, because requests arrive through a Cloudflare tunnel. The files in `infra/` live in `/opt/proxy-mat` and are copied by hand when they change. Every day `infra/backup.sh` copies links, accounts, decks and the totals of the statistics to a Postgres whose backups leave the machine, and `backup.sh restore` brings them back.

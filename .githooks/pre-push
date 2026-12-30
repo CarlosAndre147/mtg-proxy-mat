@@ -1,0 +1,34 @@
+#!/bin/sh
+# Runs the suite before a push, as the pull request will (docs/architecture.md). What passed
+# once is not tested again, and a push that only removes branches has nothing to test.
+none=0000000000000000000000000000000000000000
+sends=
+while read -r _ sha _; do
+  [ "$sha" = "$none" ] || sends=1
+done
+[ -n "$sends" ] || exit 0
+
+if ! command -v node >/dev/null; then
+  echo "pre-push: Node.js is not in the PATH, so the tests did not run." >&2
+  exit 1
+fi
+passed="$(git rev-parse --git-dir)/tests-passed"
+tree="$(git rev-parse 'HEAD^{tree}')"
+[ -z "$(git status --porcelain)" ] && clean=1 || clean=
+[ -n "$clean" ] && [ "$(cat "$passed" 2>/dev/null)" = "$tree" ] && exit 0
+
+# Git says where this repository is, and the tests make others.
+unset $(git rev-parse --local-env-vars)
+log="$(mktemp)"
+if npm test >"$log" 2>&1; then
+  [ -z "$clean" ] || echo "$tree" >"$passed"
+  rm -f "$log"
+  exit 0
+fi
+if grep -q "failing tests" "$log"; then
+  awk '/^(✔|ℹ)/ { on = 0 } /failing tests/ { on = 1 } on' "$log" >&2
+else
+  tail -n 20 "$log" >&2
+fi
+echo "pre-push: the push was stopped. The whole report is in $log" >&2
+exit 1
