@@ -16,7 +16,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { blur, edges, line, nearest, noise2, sat, smooth } from "./engine.mjs";
+import { edges, line, nearest, noise2, sat, seeded, smooth } from "./engine.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)),
   ROOT = path.resolve(HERE, "../..");
@@ -43,7 +43,8 @@ const GROUND = 1,
   IRON = 4,
   GRASS = 5,
   VOID = 6,
-  WALL = 7;
+  WALL = 7,
+  ROUND = 8;
 const CUTS = {
   // q: how fine the lines are, against the desktop picture that is seen at about a third of its size
   desktop: { file: "horde-ink-b.webp", size: [3840, 690], q: 1 },
@@ -51,29 +52,24 @@ const CUTS = {
 };
 // the sky is art-directed per picture: moon (height above the horizon and radius, in picture heights) and clouds
 const SKY = {
+  // clouds: centre across, level of the base (0 top .. 1 bottom), width (of the sheet's width), height (of its height), seed
   desktop: {
-    moon: { up: 0.375, r: 0.098 },
+    moon: { up: 0.4, r: 0.14 },
     clouds: [
-      [0.3, 0.33, 0.07, 0.012],
-      [0.49, 0.36, 0.06, 0.012],
-      [0.45, 0.08, 0.06, 0.016],
-      [0.22, 0.11, 0.09, 0.03],
-      [0.6, 0.09, 0.11, 0.03],
-      [0.72, 0.2, 0.06, 0.018],
-      [0.52, 0.42, 0.09, 0.016],
-      [0.08, 0.16, 0.07, 0.03],
-      [0.9, 0.12, 0.08, 0.03],
-      [0.3, 0.4, 0.06, 0.014],
+      [0.105, 0.21, 0.1, 0.12, 1],
+      [0.265, 0.36, 0.075, 0.075, 2],
+      [0.515, 0.17, 0.13, 0.11, 3],
+      [0.56, 0.4, 0.07, 0.05, 4],
+      [0.715, 0.28, 0.085, 0.085, 5],
+      [0.875, 0.16, 0.11, 0.115, 6],
     ],
   },
   phone: {
-    moon: { up: 0.42, r: 0.085 },
+    moon: { up: 0.42, r: 0.11 },
     clouds: [
-      [0.3, 0.17, 0.2, 0.03],
-      [0.66, 0.26, 0.17, 0.024],
-      [0.5, 0.07, 0.25, 0.035],
-      [0.16, 0.36, 0.13, 0.02],
-      [0.85, 0.12, 0.15, 0.035],
+      [0.64, 0.33, 0.24, 0.1, 1],
+      [0.2, 0.4, 0.17, 0.065, 2],
+      [0.52, 0.12, 0.3, 0.1, 3],
     ],
   },
 };
@@ -115,10 +111,12 @@ function draw(cut, dir) {
   // ---- what each pixel is, and how far
   const kind = new Uint8Array(N),
     id = new Uint16Array(N),
-    depth = new Float32Array(N);
+    depth = new Float32Array(N),
+    isWall = new Uint8Array(N);
   for (let i = 0; i < N; i++) {
     let k = kd[i * 2];
-    const wall = k === WALL;
+    const wall = k === WALL || k === ROUND; // both are cut level: along the courses, round the turned stone
+    if (k === WALL) isWall[i] = 1;
     if (wall) k = STONE;
     kind[i] = k;
     if (!k) {
@@ -126,7 +124,7 @@ function draw(cut, dir) {
       continue;
     }
     depth[i] = Math.hypot(pos[i * 3] - eye[0], pos[i * 3 + 1] - eye[1], pos[i * 3 + 2] - eye[2]);
-    // the far wall is one long thing: it is shaded along its courses, like the ground it stands on
+    // face 0 is what is cut level; 1 and 2 are the upright faces, 3 the tops
     const face =
       k === STONE
         ? wall
@@ -196,14 +194,18 @@ function draw(cut, dir) {
         t = t + (0.2 - t) * 0.8 * air;
       } else if (k === STONE) {
         // in the shade a stone is lighter at the head, where the sky reaches it, and sinks towards its foot
-        const far = (id[i] >> 8) & 3 ? 0 : 1; // the wall at the back
+        const far = isWall[i];
         const head = smooth(0.1, 1.5, aux[i * 3 + 2]);
         t = 1 - (key * 0.95 + (1 - key) * (0.1 + 0.3 * f + 0.3 * head)) * (0.6 + 0.4 * occ);
-        t += 0.08 * noise2(x / (120 * e), y / (120 * e), 15);
+        // weather: patches that belong to the stone, not to the sheet
+        t += 0.13 * noise2(aux[i * 3] * 2.6 + kd[i * 2 + 1], aux[i * 3 + 2] * 2.6 + aux[i * 3 + 1] * 2.6, 15);
         t += 0.26 * smooth(15, 8.5, d) * (1 - key); // what stands close is a dark shape against the night
         t = Math.min(t, 0.96 - 0.16 * f);
 
-        t = t + (0.36 + 0.22 * far - t) * 0.7 * air;
+        t = t + (0.36 - t) * 0.7 * air;
+        // the wall at the back is one dark course under the sky, its piers a shade lighter where the moon grazes them
+        if (far) t = 0.56 + 0.06 * (1 - key) - 0.25 * key + 0.05 * noise2(pos[i * 3] / 3, pos[i * 3 + 2] * 2, 16);
+
       } else if (k === WOOD) {
         t = 1 - (key * 0.7 + (1 - key) * 0.42 * f);
         t = Math.max(t, 0.45) + (0.6 - Math.max(t, 0.45)) * 0.4 * air;
@@ -211,7 +213,7 @@ function draw(cut, dir) {
       // the ends and the foot of the sheet close in
       t +=
         0.3 * smooth(0.8, 1, Math.abs(fx - 0.5) * 2) * (k === GROUND ? 1 : 0.2) +
-        0.35 * smooth(0.86, 1, fy) * (k === GROUND ? 1 : 0);
+        0.22 * smooth(0.86, 1, fy) * (k === GROUND ? 1 : 0);
 
       tone[i] = sat(t);
     }
@@ -276,33 +278,56 @@ function draw(cut, dir) {
     return Math.hypot(gx, gy);
   };
 
-  // ---- the sky: level lines, clearing round the moon, swelling into long clouds
+  // ---- the sky: fine level lines that clear round the moon, and clouds drawn as shapes
   const sky = SKY[cut],
     hz = meta.horizon * H;
   const mx = meta.moon_x * W,
     my = hz - sky.moon.up * H,
     mr = sky.moon.r * H;
-  const cloud = (x, y) => {
-    let c = 0;
-    for (const [cx, cy, rx, ry] of sky.clouds) {
-      const dx = (x - cx * W) / (rx * W),
-        dy = (y - cy * H) / (ry * W);
-      const v = Math.exp(-(dx * dx + dy * dy) * 1.2);
-      c += v;
+  const PS = P0 * 0.56,
+    thinS = 1.25 * e;
+  // a cloud is a row of rounded heads on a level base; where it lies, how wide and how high, in parts of the sheet
+  const clouds = sky.clouds.map(([cx, cy, cw, ch, seed]) => {
+    const r = seeded(seed),
+      lobes = [],
+      w = cw * W,
+      h = ch * H,
+      n = Math.max(4, Math.round(w / (h * 0.5)));
+    for (let k = 0; k < n; k++) {
+      const u = (k + 0.5 + 0.6 * (r() - 0.5)) / n,
+        env = Math.pow(Math.sin(Math.PI * u), 0.75) * (0.55 + 0.45 * r());
+      const rad = h * (0.2 + 0.36 * env);
+      lobes.push([cx * W + (u - 0.5) * w, cy * H - rad * 0.5 - h * 0.3 * env * r(), rad]);
     }
-    return c;
+    return { lobes, base: cy * H, h, x0: cx * W - w / 2 - h, x1: cx * W + w / 2 + h, top: cy * H - h * 1.5 };
+  });
+  /** How deep inside a cloud a point is (negative inside, in pixels), and which cloud. */
+  const cloudAt = (x, y) => {
+    let best = 1e9,
+      which = null;
+    for (const c of clouds) {
+      if (x < c.x0 || x > c.x1 || y < c.top || y > c.base + 8 * e) continue;
+      // the heads run into one another: a soft minimum, so the outline rolls and has no sharp notch
+      let acc = 0;
+      const soft = c.h * 0.1;
+      for (const [lx, ly, lr] of c.lobes) acc += Math.exp(-(Math.hypot(x - lx, y - ly) - lr) / soft);
+      const d = acc > 0 ? -soft * Math.log(acc) : 1e9;
+      if (d < best) {
+        best = d;
+        which = c;
+      }
+    }
+    return [best, which];
   };
-  const skyTone = (x, y) => {
+  /** Tone, line coordinate and outline of the sky at a point. */
+  const skyAt = (x, y) => {
     const fx = x / W,
       r = Math.hypot(x - mx, y - my) / mr;
-    const c = cloud(
-      x + 40 * e * noise2(x / (260 * e), y / (60 * e), 21),
-      y + 9 * e * noise2(x / (150 * e), y / (40 * e), 22),
-    );
     // one thin cloud passes in front of the disc
     const bar =
-      Math.exp(-Math.pow((y - my - 0.38 * mr - 0.1 * (x - mx)) / (0.13 * mr), 2)) *
-      smooth(2.6, 1.2, Math.abs(x - mx - 0.5 * mr) / mr);
+      Math.exp(-Math.pow((y - my - 0.42 * mr - 0.1 * (x - mx)) / (0.1 * mr), 2)) *
+      smooth(2.4, 1.1, Math.abs(x - mx - 0.4 * mr) / mr);
+    let U = y + 2.4 * e * noise2(x / (300 * e), y / (34 * e), 23);
     if (r < 1) {
       const sea = smooth(
         0.1,
@@ -310,24 +335,32 @@ function draw(cut, dir) {
         noise2(((x - mx) / mr) * 1.7 + 3, ((y - my) / mr) * 1.7, 31) +
           0.35 * noise2(((x - mx) / mr) * 4, ((y - my) / mr) * 4, 32),
       );
-      return Math.max(0.26 * sea * smooth(1, 0.75, r), 0.5 * bar);
+      // the seas are cut along the curve of the globe
+      U = y + 0.22 * mr * Math.sqrt(Math.max(0, 1 - r * r)) * Math.sign(y - my);
+      return [Math.max(0.3 * sea * smooth(1, 0.8, r), 0.5 * bar), U, sat(0.75 * e - Math.abs(r - 1) * mr + 0.5)];
     }
-    const glow = Math.exp(-Math.pow((r - 1) / 2.6, 0.8)) * smooth(1.0, 1.12, r);
-    let t = 0.2 + 0.24 * smooth(hz, 0, y) + 0.22 * Math.pow(Math.abs(fx - 0.5) * 2, 2.2);
-    t *= 1 - 0.5 * glow;
-    // a cloud is a darker body with the edge the moon catches left almost bare
-    const body = smooth(0.3, 0.75, c),
-      rim = smooth(0.12, 0.3, c) * (1 - smooth(0.3, 0.5, c));
-    t += 0.2 * body * (1 - 0.5 * glow) - (0.06 + 0.2 * glow) * rim;
+    const glow = Math.exp(-Math.pow((r - 1) / 2.2, 0.8)) * smooth(1.0, 1.1, r);
+    let t = 0.26 + 0.26 * smooth(hz, 0, y) + 0.22 * Math.pow(Math.abs(fx - 0.5) * 2, 2.2);
+    t *= 1 - 0.55 * glow;
     t = Math.max(t, 0.5 * bar);
-    return sat(t);
+    let rim = sat(0.75 * e - Math.abs(r - 1) * mr + 0.5);
+    const [d, c] = cloudAt(x, y);
+    if (c) {
+      const base = c.base + 3 * e * noise2(x / (40 * e), 0, 41),
+        up = (base - y) / c.h; // 0 at the base, about 1 at the heads
+      if (d < 0 && up > 0) {
+        // lit along the heads, sinking into shade towards the base, where it melts back into the sky
+        const body = 0.05 + 0.5 * smooth(0.75, 0.0, up) + 0.12 * smooth(-0.5 * c.h, 0, d) * smooth(0.5, 0.15, up);
+        const melt = smooth(0.0, 0.22, up);
+        t = t + (body * (1 - 0.4 * glow) - t) * melt;
+        U += 0.14 * d * melt; // the lines sag a little into each head, so they follow its roundness
+      }
+      // the heads are outlined on the side away from the moon, and left open towards it
+      const away = sat(0.5 + (0.5 * (x - mx)) / (W * 0.08)) * 0.6 + 0.4;
+      if (up > 0.12) rim = Math.max(rim, sat(0.62 * e * away - Math.abs(d) + 0.5) * smooth(0.12, 0.3, up));
+    }
+    return [sat(t), U, rim];
   };
-  const skyU = (x, y) =>
-    (y +
-      16 * e * cloud(x, y + 6 * e) * 0 +
-      3.2 * e * noise2(x / (300 * e), y / (34 * e), 23) +
-      5 * e * smooth(0.2, 0.8, cloud(x, y))) /
-    P0;
 
   // ---- outlines
   const isSolid = (i) => kind[i] === IRON || kind[i] === GRASS || kind[i] === VOID || thinWood[i];
@@ -352,23 +385,37 @@ function draw(cut, dir) {
       let a = 0;
       const hand = 0.86 + 0.28 * noise2(x / (46 * e), y / (46 * e), 9);
       if (!k) {
-        const t = skyTone(x, y);
-        a = line(skyU(x, y), 1 / P0, P0, t * hand, thin);
-        a = Math.max(a, sat(0.8 * e - Math.abs(Math.hypot(x - mx, y - my) - mr) + 0.5)); // the limb of the moon
+        const [t, U, rim] = skyAt(x, y);
+        // level lines, finer than those of the ground; inside a cloud they sag with its heads
+        a = Math.max(line(U / PS, 1 / PS, PS, t * hand, thinS), rim);
+
       } else if (!isSolid(i)) {
         const t = tone[i],
           air = smooth(25, 110, depth[i]);
-        const P = P0 * (1 - 0.3 * air);
+        let P = P0 * (1 - 0.3 * air);
         if (k === GROUND) {
           a = line(U1[i], grad(U1, i, x, y), P, Math.min(0.9, t) * hand, thin);
         } else {
           // one family carries the tone as far as it can; the second only crosses the deepest shade
           const one = k === WOOD ? 0.9 : 0.64;
-          const c1 = t <= one ? t : one + (t - one) * 0.35;
+          let c1 = t <= one ? t : one + (t - one) * 0.35;
           const c2 = t <= one ? 0 : 1 - (1 - t) / (1 - c1);
+          let fine = thin;
+          if (k === STONE && !isWall[i]) {
+            // no two stones are cut alike: each has its own spacing, small and distant ones a finer one;
+            // every line has its own weight, and in the lighter passages it lifts and sets down again
+            const rnd = kd[i * 2 + 1],
+              small = smooth(13, 42, depth[i]);
+            P = P0 * (0.82 + 0.4 * (((rnd >> 4) & 15) / 15)) * (1 - 0.42 * small);
+            fine = thin * (1 - 0.4 * small);
+            const u = U1[i];
+            c1 *= 1 + 0.3 * noise2(u * 0.83, rnd, 17);
+            const lift = noise2(u * 1.9 + rnd, aux[i * 3 + 2] * 7 + aux[i * 3] * 2, 18);
+            c1 *= smooth(0.02, 0.3, 0.25 + 1.1 * t - lift);
+          }
           a = Math.max(
-            line(U1[i], grad(U1, i, x, y), P, c1 * hand, thin),
-            line(U2[i], grad(U2, i, x, y), P * 1.2, c2 * hand, thin),
+            line(U1[i], grad(U1, i, x, y), P, c1 * hand, fine),
+            line(U2[i], grad(U2, i, x, y), P * 1.2, c2 * hand, fine),
           );
           if (t > 0.975) a = 1;
         }
@@ -405,7 +452,7 @@ function draw(cut, dir) {
       let v = 0;
       for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) v += ink[(y * s + j) * W + x * s + i];
       v /= s * s;
-      alpha[y * w + x] = Math.round(sat((v - 0.06) / 0.88) * 15) * 17; // sixteen steps hold the edge and weigh little
+      alpha[y * w + x] = Math.round(Math.round(sat((v - 0.06) / 0.88) * 10) * 25.5); // eleven steps hold the edge and weigh little
     }
   return { w, h, alpha };
 }
@@ -420,7 +467,7 @@ async function save({ w, h, alpha }, file) {
 }
 
 const WINE = [0x47, 0x24, 0x2d],
-  INK = [0x1a, 0x0c, 0x11];
+  INK = [0x0c, 0x05, 0x06];
 function onCloth({ w, h, alpha }) {
   const rgb = Buffer.alloc(w * h * 3);
   for (let i = 0; i < w * h; i++) {
@@ -454,31 +501,34 @@ async function shots(cut, pic, dir) {
       .extract({ left: 0, top: 0, width: 1400, height: 230 })
       .png()
       .toBuffer();
-    const row = (n, cw, ch) => {
+    // the table as it is played: cards 115 wide resting near the top edge, two piles over the last fifth
+    const table = (n) => {
       let s = "";
-      const gap = 10,
-        x0 = (1400 - n * cw - (n - 1) * gap) / 2;
-      for (let i = 0; i < n; i++) s += card(x0 + i * (cw + gap), (230 - ch) / 2, cw, ch);
+      const cw = 115,
+        ch = 161,
+        gap = 9,
+        x0 = 1105 - n * (cw + gap);
+      for (let i = 0; i < n; i++) s += card(x0 + i * (cw + gap), 9, cw, ch);
+      s += card(1140, 9, cw, ch) + card(1268, 9, cw, ch);
       return `<svg xmlns='http://www.w3.org/2000/svg' width='1400' height='230'>${s}</svg>`;
     };
-    const a = await sharp(band)
-      .composite([{ input: Buffer.from(row(10, 107, 150)) }])
+    const lay = async (n) =>
+      sharp(band)
+        .composite([{ input: Buffer.from(table(n)) }])
+        .png()
+        .toBuffer();
+    // and the left end as a 2560 screen at two device pixels a point shows it, the file enlarged 1.35 times
+    const big = await onCloth(pic)
+      .extract({ left: 0, top: 0, width: 1037, height: 340 })
+      .resize({ width: 1400 })
       .png()
       .toBuffer();
-    const b = await sharp(band)
-      .composite([{ input: Buffer.from(row(8, 150, 210)) }])
-      .png()
-      .toBuffer();
-    const c = await sharp(band)
-      .composite([{ input: Buffer.from(row(4, 107, 150)) }])
-      .png()
-      .toBuffer();
-    await sharp({ create: { width: 1400, height: 230 * 4 + 30, channels: 3, background: "#111" } })
+    await sharp({ create: { width: 1400, height: 230 * 3 + 20 + 469, channels: 3, background: "#111" } })
       .composite([
         { input: band, left: 0, top: 0 },
-        { input: a, left: 0, top: 240 },
-        { input: b, left: 0, top: 480 },
-        { input: c, left: 0, top: 720 },
+        { input: await lay(7), left: 0, top: 240 },
+        { input: await lay(3), left: 0, top: 480 },
+        { input: big, left: 0, top: 720 },
       ])
       .png()
       .toFile(path.join(dir, "ink-b-with-cards.png"));

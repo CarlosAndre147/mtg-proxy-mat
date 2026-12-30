@@ -4,7 +4,7 @@
 // taken from the file of that one (img/playmat-knit.webp, scripts/playmat-textures.mjs)
 // and kept without its colour: the page gives the colour, and changes it with the game.
 // Over it goes the wear of a mat that was used. What is printed on the mat of the horde is
-// made by scripts/horde-etching.mjs and scripts/horde-ink/ink.mjs.
+// made by scripts/horde-ink/ink.mjs.
 import fs from "node:fs";
 import sharp from "sharp";
 

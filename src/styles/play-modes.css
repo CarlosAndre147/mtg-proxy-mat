@@ -70,29 +70,18 @@
     url("/img/modes/weave.webp") 0 0 / 256px 256px;
   background-blend-mode: multiply;
 }
-/* A churchyard printed on it in one ink, darker than the cloth and under the weave. Two
- * prints are kept while one is chosen (PlayScene.look("a")): "a" is from two etchings of
- * 1876 and 1877 (scripts/horde-etching.mjs), "b" is drawn from a scene of our own
- * (scripts/horde-ink/). A phone held upright has a cut of its own. */
+/* A churchyard printed on it in one ink, darker than the cloth and under the weave: a
+ * drawing made from a scene of our own (scripts/horde-ink/). A phone held upright has a
+ * cut of its own. */
 [data-scene="horde"] .mz-print {
   --ink: url("/img/modes/horde-ink-b.webp");
-  display: block;
   background-color: color-mix(in oklab, var(--cloth), #060203 82%);
   -webkit-mask: var(--ink) 50% 0 / cover no-repeat;
   mask: var(--ink) 50% 0 / cover no-repeat;
 }
-[data-scene="horde"][data-look="a"] .mz-print {
-  --ink: url("/img/modes/horde-ink-a.webp");
-}
-[data-scene="horde"][data-look="1"] .mz-print {
-  display: none;
-}
 @media (max-width: 760px) and (min-height: 501px) {
   [data-scene="horde"] .mz-print {
     --ink: url("/img/modes/horde-ink-b-phone.webp");
-  }
-  [data-scene="horde"][data-look="a"] .mz-print {
-    --ink: url("/img/modes/horde-ink-a-phone.webp");
   }
 }
 
@@ -300,6 +289,11 @@
   color: #fff;
   box-shadow: 0 0 0 1px #14110a;
   font-size: 20px;
+}
+.mz-ahead.is-beside,
+.mz-lost.is-beside {
+  padding: 0 0.3em;
+  font-size: 14px;
 }
 .mz-ahead[hidden] {
   display: none;

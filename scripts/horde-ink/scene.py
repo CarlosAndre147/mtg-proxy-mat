@@ -29,7 +29,7 @@ C = CUTS[CUT]
 W, H = int(C['size'][0] * SS), int(C['size'][1] * SS)
 PXA = 2 * math.tan(math.radians(C['hfov']) / 2) / (C['size'][0] * 2)  # metres a working pixel spans at one metre
 
-GROUND, STONE, WOOD, IRON, GRASS, VOID, WALL = 1, 2, 3, 4, 5, 6, 7
+GROUND, STONE, WOOD, IRON, GRASS, VOID, WALL, ROUND = 1, 2, 3, 4, 5, 6, 7, 8  # ROUND: stone turned on a lathe
 MOON_AZ, MOON_EL_LIGHT = -9.5, 15.0  # where the light comes from
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -40,7 +40,7 @@ UP = Vector((0, 0, 1))
 # ---------------------------------------------------------------- ground
 
 PATH = [(-1.0, 4.0), (-0.5, 12.0), (1.5, 22.0), (5.0, 34.0), (9.5, 48.0), (13.0, 62.0), (15.0, 71.0)]
-PATH_GATE = [(0.2, 17.0), (3.5, 15.8), (7.05, 13.4), (10.5, 9.5)]
+PATH_GATE = [(0.2, 19.0), (3.6, 17.6), (5.4, 14.5), (6.05, 11.75), (8.5, 8.5)]
 MOUNDS = []  # grave mounds: x, y, angle, length, width, height
 
 
@@ -82,7 +82,7 @@ def ground(x, y, mounds=True):
 # ---------------------------------------------------------------- mesh helpers
 
 MAT = {}
-for k, name in ((GROUND, 'ground'), (STONE, 'stone'), (WOOD, 'wood'), (IRON, 'iron'), (GRASS, 'grass'), (VOID, 'void'), (WALL, 'wall')):
+for k, name in ((GROUND, 'ground'), (STONE, 'stone'), (WOOD, 'wood'), (IRON, 'iron'), (GRASS, 'grass'), (VOID, 'void'), (WALL, 'wall'), (ROUND, 'round')):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     MAT[k] = m
@@ -104,6 +104,8 @@ def finish(name, bm, kind, loc=(0, 0, 0), rot=(0, 0, 0), smooth_faces=False, sha
     o.location, o.rotation_euler = loc, rot
     scene.collection.objects.link(o)
     me.materials.append(MAT[kind])
+    if kind == STONE:
+        me.materials.append(MAT[ROUND])  # the faces a lathe made carry the second material
     return o
 
 
@@ -130,7 +132,7 @@ def prism(bm, prof, y0, y1, c=(0, 0, 0)):
     return front
 
 
-def lathe(bm, prof, c=(0, 0, 0), seg=16):
+def lathe(bm, prof, c=(0, 0, 0), seg=16, turned=False):
     """A profile of (radius, height) turned around Z."""
     c = Vector(c)
     rings = []
@@ -142,11 +144,11 @@ def lathe(bm, prof, c=(0, 0, 0), seg=16):
             if len(a) == 1 and len(b) == 1:
                 continue
             if len(a) == 1:
-                bm.faces.new((a[0], b[i], b[j]))
+                bm.faces.new((a[0], b[i], b[j])).material_index = int(turned)
             elif len(b) == 1:
-                bm.faces.new((a[i], a[j], b[0]))
+                bm.faces.new((a[i], a[j], b[0])).material_index = int(turned)
             else:
-                bm.faces.new((a[i], a[j], b[j], b[i]))
+                bm.faces.new((a[i], a[j], b[j], b[i])).material_index = int(turned)
 
 
 def tube(bm, pts, r, sides=4, closed=False, twist=math.pi / 4):
@@ -286,7 +288,7 @@ def urn_tomb(rng):
     box(bm, (0, 0, 1.15), (0.9, 0.9, 0.09))
     box(bm, (0, 0, 1.24), (0.78, 0.78, 0.08), top=(0.7, 0.7))
     bevel(bm, 0.012, 2)
-    lathe(bm, [(0.0, 1.3), (0.16, 1.3), (0.15, 1.36), (0.07, 1.4), (0.06, 1.46), (0.13, 1.52), (0.21, 1.64), (0.23, 1.76), (0.2, 1.86), (0.12, 1.9), (0.14, 1.94), (0.11, 1.97), (0.05, 2.02), (0.035, 2.07), (0.0, 2.09)], seg=20)
+    lathe(bm, [(0.0, 1.3), (0.16, 1.3), (0.15, 1.36), (0.07, 1.4), (0.06, 1.46), (0.13, 1.52), (0.21, 1.64), (0.23, 1.76), (0.2, 1.86), (0.12, 1.9), (0.14, 1.94), (0.11, 1.97), (0.05, 2.02), (0.035, 2.07), (0.0, 2.09)], seg=20, turned=True)
     return bm
 
 
@@ -548,7 +550,7 @@ def pier(rng, h=1.9, w=0.62):
     box(bm, (0, 0, h), (w + 0.2, w + 0.2, 0.1))
     box(bm, (0, 0, h + 0.1), (w + 0.1, w + 0.1, 0.22), top=(0.3, 0.3))
     bevel(bm, 0.014, 2)
-    lathe(bm, [(0.0, h + 0.3), (0.09, h + 0.31), (0.06, h + 0.36), (0.13, h + 0.42), (0.17, h + 0.52), (0.13, h + 0.62), (0.0, h + 0.67)], seg=18)
+    lathe(bm, [(0.0, h + 0.3), (0.09, h + 0.31), (0.06, h + 0.36), (0.13, h + 0.42), (0.17, h + 0.52), (0.13, h + 0.62), (0.0, h + 0.67)], seg=18, turned=True)
     for z in np.arange(0.62, h - 0.1, 0.34):  # the joints of the courses
         for s in (-1, 1):
             box(bm, (0, s * (w / 2), z), (w + 0.004, 0.006, 0.012))
@@ -661,10 +663,8 @@ def build():
     piece = headstone(rng, 'round', 0.7, 0.55, 0.12, panel=False, chips=1)
     stand('slab-l3-top', piece, -3.5, 11.6, rot=62, lean=(-78, 6), sink=-0.38)
     # --- near, right end: a tall ringed cross, stones, the gate
-    stand('cross-r1', cross(rng, 0.7, 1.2, 0.18, 0.14, celtic=True, steps=1), 7.75, 11.0, rot=-30, lean=(-3, 3), mound=(0, 0.2))
-    stand('slab-r1', headstone(rng, 'shoulder', 0.74, 1.3, 0.13, chips=2), 3.7, 9.4, rot=-9, lean=(8, -6), mound=(-8, 0.18))
-    stand('slab-r2', headstone(rng, 'camber', 0.66, 1.05, 0.12, chips=1), 3.4, 12.6, rot=-16, lean=(-5, 5))
-    stand('urn-r', urn_tomb(rng), 4.3, 16.8, rot=-20, lean=(0, 2))
+    stand('cross-r1', cross(rng, 0.8, 1.15, 0.2, 0.15, celtic=True, steps=1), 6.75, 9.3, rot=-8, lean=(2, -3), mound=(0, 0.14))
+    stand('slab-r1', headstone(rng, 'shoulder', 0.74, 1.3, 0.13, chips=2), 3.0, 9.4, rot=-9, lean=(8, -6), mound=(-8, 0.18))
     # --- middle ground, kept low and sparse across the centre
     stand('obelisk', obelisk(rng, 2.5), -9.8, 24.0, rot=20, lean=(0.5, 1.5))
     rows = [(-16, 19, 'round'), (-13.2, 21.5, 'shoulder'), (-12.4, 28, 'cross'), (-17.5, 30, 'gothic'), (-21, 26, 'round'), (-6.2, 27.5, 'camber'),
@@ -691,9 +691,11 @@ def build():
     stand('slab-p2', headstone(rng, 'gothic', 0.64, 1.25, 0.12, chips=1), 1.5, -2.2, rot=6, lean=(-6, 5), mound=(0, 0.16))
     stand('slab-p3', headstone(rng, 'ears', 0.7, 1.2, 0.12, chips=1), 6.9, -1.5, rot=-8, lean=(5, -4))
     # --- gate and railings on the right
-    g0, g1 = Vector((5.8, 12.8, 0)), Vector((8.3, 14.0, 0))  # the two piers
-    line = [Vector((15.0, 10.5, 0)), Vector((11.6, 12.9, 0)), g1, None, g0, Vector((5.2, 19.0, 0)), Vector((6.0, 30.0, 0))
-, Vector((8.0, 46.0, 0)), Vector((11.5, 66.0, 0))]
+    g0, g1 = Vector((4.9, 11.3, 0)), Vector((7.2, 12.2, 0))  # the two piers
+    # what is left of the railing runs back from the gate to an end pier
+    g2 = Vector((3.58, 15.7, 0))
+    line = [g1, None, g0, g2]
+    stand('pier-end', pier(rng, h=1.5, w=0.5), g2.x, g2.y - 0.3, rot=10)
     for g in (g0, g1):
         stand('pier', pier(rng), g.x, g.y, rot=math.degrees(math.atan2((g1 - g0).y, (g1 - g0).x)))
     ZG = lambda p: Vector((p.x, p.y, ground(p.x, p.y, False)))
@@ -707,9 +709,9 @@ def after_camera(rng, line, g0, g1, ZG):
     hw = 0.31 + 0.02
     a, b = ZG(g0 + gdir * hw), ZG(g1 - gdir * hw)
     width = ((b - a).length) / 2 - 0.02
-    open_dir = turn(gdir, UP, math.radians(-24))  # one leaf swung in and left there
+    open_dir = turn(gdir, UP, math.radians(-13))  # one leaf swung in and left there
     gate_leaf(iron, a, (gdir.x, gdir.y) if False else (open_dir.x, open_dir.y), width, rng, sag=0.03)
-    ajar = turn(-gdir, UP, math.radians(5))
+    ajar = turn(-gdir, UP, math.radians(3))
     gate_leaf(iron, b, (ajar.x, ajar.y), width, rng, sag=0.0)
     r2 = random.Random(5)
     for k in range(len(line) - 1):
@@ -741,7 +743,7 @@ def after_camera(rng, line, g0, g1, ZG):
 
  height=10.0, r0=0.38, lean=(-0.12, 0), wind=(-0.7, 0, 0), first=0.25, droop=0.02),
         dict(seed=31, base=(-24.5, 37.0), height=11.5, r0=0.42, lean=(0.08, 0), wind=(0.5, 0, 0), first=0.3),
-        dict(seed=17, base=(26.0, 41.0), height=11.0, r0=0.4, lean=(-0.08, 0), wind=(-0.5, 0, 0), first=0.3),
+        dict(seed=17, base=(36.0, 44.0), height=11.0, r0=0.4, lean=(-0.08, 0), wind=(-0.5, 0, 0), first=0.3),
         dict(seed=45, base=(-32.0, 64.0), height=12.0, r0=0.42, wind=(0.3, 0, 0), first=0.3),
         dict(seed=46, base=(31.0, 66.0), height=11.0, r0=0.4, wind=(-0.3, 0, 0), first=0.3),
         dict(seed=47, base=(-47.0, 55.0), height=11.0, r0=0.4, wind=(0.3, 0, 0), first=0.3),
@@ -749,7 +751,7 @@ def after_camera(rng, line, g0, g1, ZG):
     ]
     trees += [
         dict(seed=71, base=(-10.6, 30.5), height=10.5, r0=0.36, lean=(0.1, 0), wind=(0.6, 0, 0), first=0.28, droop=0.02),
-        dict(seed=72, base=(11.8, 33.0), height=10.5, r0=0.36, lean=(-0.1, 0), wind=(-0.6, 0, 0), first=0.28, droop=0.02),
+        dict(seed=72, base=(30.0, 58.0), height=10.5, r0=0.36, lean=(-0.1, 0), wind=(-0.6, 0, 0), first=0.28, droop=0.02),
 
         dict(seed=5, base=(0.75, -6.6), height=8.5, r0=0.3, lean=(0.08, 0), wind=(0.6, 0, 0), first=0.22, droop=0.03),
         dict(seed=12, base=(7.6, -4.1), height=9.0, r0=0.32, lean=(-0.08, 0), wind=(-0.6, 0, 0), first=0.22, droop=0.03),
@@ -841,7 +843,8 @@ def after_camera(rng, line, g0, g1, ZG):
 
 def far_things(rng):
     st, vo = chapel()
-    cx, cy = 15.5, 78.0
+    cx, cy = 10.0, 80.0
+
     z = ground(cx, cy, False)
     rot = (0, 0, math.radians(-38))
     finish('chapel', st, STONE, (cx, cy, z), rot, smooth_faces=False)
@@ -860,13 +863,18 @@ def far_things(rng):
     for a, b in zip(xs, xs[1:]):
         ya, yb = 96 + 3 * math.sin(a / 40), 96 + 3 * math.sin(b / 40)
         za, zb = ground(a, ya, False), ground(b, yb, False)
-        for (h0, h1, t) in ((-0.5, 1.7, 0.5), (1.7, 1.9, 0.7)):
+        for (h0, h1, t) in ((-0.5, 1.9, 0.5), (1.9, 2.12, 0.8)):
 
             vs = [(a, ya - t / 2, za + h0), (b, yb - t / 2, zb + h0), (b, yb + t / 2, zb + h0), (a, ya + t / 2, za + h0), (a, ya - t / 2, za + h1), (b, yb - t / 2, zb + h1), (b, yb + t / 2, zb + h1), (a, ya + t / 2, za + h1)]
             v = [bm.verts.new(p) for p in vs]
             for f in ((4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6)):
                 bm.faces.new([v[i] for i in f])
+    for k, a in enumerate(xs[::3]):  # a pier every few yards, standing proud of the wall and above it
+        ya = 96 + 3 * math.sin(a / 40)
+        box(bm, (a, ya - 0.3, ground(a, ya, False) - 0.5), (1.3, 0.9, 3.0))
+        box(bm, (a, ya - 0.3, ground(a, ya, False) + 2.5), (1.7, 1.2, 0.3), top=(0.5, 0.5))
     finish('wall', bm, WALL)
+
 
 
 # ---------------------------------------------------------------- camera and passes
