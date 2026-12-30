@@ -2,6 +2,9 @@
  * the footer. The other pages load this file too, so all of them look the
  * same. */
 html {
+  /* The place of the scrollbar is never empty: only the plain color of the mat reaches it,
+   * and the band of the header would end before the edge. */
+  overflow-y: scroll;
   scrollbar-gutter: stable;
 }
 .app-brand {
@@ -631,6 +634,7 @@ html[data-view="table"] {
 html[data-view="table"]:not(.has-import) {
   /* The veil of a dialog does not reach the place kept for a scrollbar. */
   scrollbar-gutter: auto;
+  overflow-y: auto;
   & body {
     display: flex;
     flex-direction: column;

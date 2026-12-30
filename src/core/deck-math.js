@@ -204,11 +204,15 @@
     price: (a, b, coin) => priceOf(b, coin) - priceOf(a, coin),
     quantity: (a, b) => b.qty - a.qty || byValue(a, b),
   };
+  // The same cards in an order, or as they came when it is none of these.
+  const inOrder = (entries, order, tag = "en", coin = "usd") =>
+    ORDERS[order]
+      ? [...entries].sort((a, b) => ORDERS[order](a, b, coin) || a.name.localeCompare(b.name, tag))
+      : [...entries];
   // [{ key, entries }], without the empty ones. The key is "" for what fits in none.
   function group(entries, by, order, tag = "en", coin = "usd") {
     const { of, keys } = GROUPS[by],
-      byName = (a, b) => a.name.localeCompare(b.name, tag),
-      sorted = [...entries].sort((a, b) => ORDERS[order](a, b, coin) || byName(a, b)),
+      sorted = inOrder(entries, order, tag, coin),
       found = new Map();
     for (const one of sorted) {
       const key = of(one);
@@ -272,6 +276,6 @@
   return {
     TYPES, COLORS, RARITIES, TOP_COST, GROUPS, ORDERS,
     typeOf, copies, isLand, symbolsOf, curve, averages, manaOf, types, rarities,
-    atLeast, seenBy, shuffled, formats, price, plain, pick, group, arrange, piles,
+    atLeast, seenBy, shuffled, formats, price, plain, pick, inOrder, group, arrange, piles,
   };
 });

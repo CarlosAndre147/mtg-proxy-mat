@@ -71,7 +71,7 @@
     bracket: (v) => [..."12345"].filter((n) => (/^\d-\d$/.test(v) ? n >= v[0] && n <= v[2] : v.includes(n))).join(""),
     author: (v) => (v.includes("@") ? "" : text(60)(v)),
     size: range(1, 1000),
-    sort: (v) => (v === "updated" ? v : ""),
+    sort: (v) => (v === "views" ? v : ""),
   };
   const canLead = (format) => format === ANY || !!formats[format][1];
   // Leaves only what goes together: a commander asks for a format that has one.
@@ -213,7 +213,7 @@
           el(
             "span",
             "",
-            sort === "updated"
+            sort !== "views"
               ? dateText(deck)
               : deck.views === 1
                 ? t("decks.viewed1")
@@ -485,7 +485,7 @@
     }
     box.replaceChildren(...nodes);
     for (const node of form.querySelectorAll("[data-sort]"))
-      node.setAttribute("aria-pressed", String((filters.sort || "views") === node.dataset.sort));
+      node.setAttribute("aria-pressed", String((filters.sort || "updated") === node.dataset.sort));
     // How many are on inside the panel, on the button that opens it.
     const outside = ["q", ...(filters.q ? [] : ["commander"]), "colors", "format"],
       inside = on.filter(([name]) => !outside.includes(name)).length,
@@ -789,7 +789,7 @@
   for (const node of form.querySelectorAll("[data-sort]"))
     node.addEventListener("click", () => {
       const { filters } = readAddress();
-      go({ ...filters, sort: node.dataset.sort === "updated" ? "updated" : "" });
+      go({ ...filters, sort: node.dataset.sort === "views" ? "views" : "" });
     });
 
   /* ---- The other filters: beside the decks, or a sheet over them ---- */

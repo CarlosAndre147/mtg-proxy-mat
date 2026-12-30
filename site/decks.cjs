@@ -116,7 +116,7 @@ ${field("author", search("author").replace('maxlength="150"', 'maxlength="60"'))
 </dialog>
 <div class="decks-results">
 <div class="decks-on" id="deck-tags" hidden></div>
-<div class="decks-head" id="deck-head"><b id="deck-count" role="status"></b><div class="segmented" role="group" aria-label="${esc(T["decks.sort"])}"><button type="button" data-sort="views" data-needs="site" aria-pressed="true">${esc(T["decks.views"])}</button><button type="button" data-sort="updated" data-needs="site" aria-pressed="false">${esc(T["decks.updated"])}</button></div></div>
+<div class="decks-head" id="deck-head"><b id="deck-count" role="status"></b><div class="segmented" role="group" aria-label="${esc(T["decks.sort"])}"><button type="button" data-sort="updated" data-needs="site" aria-pressed="true">${esc(T["decks.updated"])}</button><button type="button" data-sort="views" data-needs="site" aria-pressed="false">${esc(T["decks.views"])}</button></div></div>
 <div class="decks-late" id="deck-late" role="status" hidden><p></p><button type="button">${esc(T["decks.cancel"])}</button></div>
 <div class="decks-word" id="deck-word" role="status" hidden></div>
 <ul class="decks-tiles" id="deck-tiles">${Array(PLACES).fill(place).join("")}</ul>

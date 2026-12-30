@@ -126,7 +126,7 @@
   --card-w: calc(63 * var(--mm));
   --card-h: calc(88 * var(--mm));
   --step-x: calc(70 * var(--mm));
-  --header: 60px;
+  --header: 64px;
 
   /* What a piece sits on decides these: here, the mat. */
   --bg: var(--mat);
