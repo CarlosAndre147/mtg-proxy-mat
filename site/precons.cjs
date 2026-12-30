@@ -247,14 +247,15 @@ ${choice("group", ["type", "cost", "color"])}${choice("sort", ["cost", "name"])}
             c.id,
             c.back,
             // Our small copy comes first, often kept from the list, and holds the place of the sharp one.
-            `<picture class="slot">${ownCover(c.id) ? `<img class="slot-first" src="${ownCover(c.id)}" width="292" height="407" alt=""${i ? "" : ' fetchpriority="high"'}>` : ""}<img src="${image(c.id)}"${ownCover(c.id) ? ` srcset="${ownCover(c.id)} 292w, ${image(c.id)} 488w" sizes="(max-width: 1000px) 189px, 271px"` : ""} width="488" height="680" alt="${esc(c.name)}"></picture>`,
-            "",
+            `<picture class="slot">${ownCover(c.id) ? `<img class="slot-first" src="${ownCover(c.id)}" width="292" height="407" alt=""${i ? "" : ' fetchpriority="high"'}>` : ""}<img src="${image(c.id)}"${ownCover(c.id) ? ` srcset="${ownCover(c.id)} 292w, ${image(c.id)} 488w" sizes="(max-width: 1000px) 189px, 271px"` : ""} width="488" height="680" alt="${esc(fill(T.deckArtAlt, { card: c.name, name: d.name }))}"></picture>`,
+            ` data-name="${esc(c.name)}"`,
             d.versions.map((v) => v.commanders[i]?.id || c.id),
           ),
       )
       .join("")}</div>
 <div class="deck-say"><nav class="crumbs"><a href="${url(lang, "/precons")}">${T.preconsH1}</a></nav>
 <h1>${esc(d.name)}</h1>
+<p class="deck-from deck-line">${esc(line)}</p>
 <p class="deck-cmd">${esc(commanderNames(lang)(d))} ${pips(lang, d.colors)}</p>
 <p class="deck-does"${t.attr}>${esc(t.does)}</p>
 ${t.plays ? `<p${t.attr}>${esc(t.plays)}</p>` : ""}
@@ -275,8 +276,7 @@ ${
         .join("")}</fieldset><noscript><style>.versions{display:none}</style></noscript>`
     : ""
 }
-<a class="action" href="${printUrl(d)}">${T.printDeck}</a>
-<p class="deck-from">${esc(line)}</p></div>
+<a class="action" href="${printUrl(d)}">${T.printDeck}</a></div>
 <div class="deck-facts">${d.level ? `<h2>${esc(T["precons.level"])}</h2><p class="level" data-n="${d.level}">${esc(T[`precons.level${d.level}`])}<span aria-hidden="true"><i></i><i></i><i></i></span></p>` : ""}
 <h2>${esc(T["precons.curve"])}</h2>
 <ol class="curve">${curve
@@ -298,7 +298,7 @@ ${
     : ""
 }
 ${FIRST_SCREEN}
-<section class="deck-list"><header><h2>${esc(T["precons.list"])}</h2>${listControls(T)}</header><div class="deck-types">${Object.entries(list)
+<section class="deck-list"><header><h2>${esc(fill(T.deckListHeading, { name: d.name }))}</h2>${listControls(T)}</header><div class="deck-types">${Object.entries(list)
       .map(
         ([k, cards]) =>
           `<div data-type="${k}"><h3>${esc(T[`type.${k}`])} <small>${cards.reduce((n, [, q]) => n + q, 0)}</small></h3><ul class="cards">${cards

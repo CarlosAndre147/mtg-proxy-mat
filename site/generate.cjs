@@ -230,14 +230,17 @@ const coverItems = (decks, { cover, lang, eager = 0 }) =>
     )
     .join("");
 
-// Search results cut what does not fit. Japanese takes twice the width per letter.
-const limits = (lang) => (lang === "ja" ? { title: 33, description: 82 } : { title: 62, description: 160 });
+// Search results cut what does not fit. A Japanese letter takes twice the width of a Latin one.
+const width = (text) => text.length + (text.match(/[\u3000-\u9fff\uff00-\uffef]/g) || []).length;
+const limits = (lang) => (lang === "ja" ? { title: 66, description: 164 } : { title: 62, description: 160 });
+// Texts written from the longest to the shortest: the first that fits, filled in.
+const longestThatFits = (lang, kind, texts, values) => {
+  const filled = texts.map((text) => fill(text, values));
+  return filled.find((text) => width(text) <= limits(lang)[kind]) || filled.at(-1);
+};
 // A long title drops the site name, which search results already show above it.
 const withName = (lang, title) =>
-  `${title} | ${NAME}`.length > limits(lang).title ? title : `${title} | ${NAME}`;
-// A long description drops its last sentence, which only invites to open the page.
-const toFit = (lang, text) =>
-  text.length > limits(lang).description ? text.replace(/(?<=[.。])\s*[^.。]+[.。]$/, "") : text;
+  width(`${title} | ${NAME}`) > limits(lang).title ? title : `${title} | ${NAME}`;
 
 // The letters of the first paint. Russian needs a second file.
 function fontPreloads(html, fonts, lang) {
@@ -608,7 +611,8 @@ function emitPreconList({ emit, decks, pages, render, record }, lang) {
       data: [breadcrumbs(lang, [[T["home.preconLists"], "/precons"]])],
     }),
   );
-  record(lang, "/precons", pages.decks.map((d) => d.slug + pages.describe(lang, d).does).join());
+  const decksSaid = pages.decks.map((d) => d.slug + pages.describe(lang, d).does).join();
+  record(lang, "/precons", T.preconsTitle + T.preconsDescription + decksSaid);
 }
 
 // The decks people keep on Archidekt. They are not ours to publish: only this page is
@@ -662,7 +666,7 @@ function deckMarkdown(pages, d, { line, description, groups }) {
   const lists = groups
     .map(([heading, cards]) => `## ${heading}\n\n${cards.map((c) => `- ${c.qty} ${c.name} (${c.set.toUpperCase()}) ${c.cn}`).join("\n")}\n`)
     .join("\n");
-  return `# ${d.name}\n\n${line} ${d.total} cards. Print it at ${abs("en", `/precons/${d.slug}`)}\n\n${also}${[description.does, description.plays].filter(Boolean).join(" ")}\n\nThemes: ${d.themes.map((k) => pages.themeName("en", k, d)).join(", ")}\n\n${lists}`;
+  return `# ${d.name} precon decklist\n\n${line} ${d.total} cards, led by ${commanderNames("en")(d)}. [Print it as proxies](${SITE}/#precon=${encodeURIComponent(d.fileName)}) or see it at ${abs("en", `/precons/${d.slug}`)}\n\n${also}${[description.does, description.plays].filter(Boolean).join(" ")}\n\nThemes: ${d.themes.map((k) => pages.themeName("en", k, d)).join(", ")}\n\n${lists}`;
 }
 
 const longDate = (lang, iso) => {
@@ -696,15 +700,18 @@ function emitDeckPage({ emit, pages, render, record, cover }, lang, d) {
     fill(T.deckLine, { ...info, set: v.set, date: longDate(lang, v.date) }).replace(/\.\.$/, ".");
   const line = lineFor(d);
   if (lang === "en") emit(`precons/${d.slug}.md`, deckMarkdown(pages, d, { line, description, groups }));
+  // The set and its year, which tell apart the releases of a name.
+  const set = d.set.replace(/ Commander$/, ""),
+    from = set.includes(info.year) ? set : lang === "ja" ? `${set}、${info.year}年` : `${set}, ${info.year}`;
+  const title = longestThatFits(lang, "title", T.deckTitle, { name: d.title }),
+    summary = longestThatFits(lang, "description", T.deckDescription, { ...info, from });
   emit(
     `${fileFor(lang, p)}.html`,
     render({
       lang,
       p,
-      title: fill(T.deckTitle, { name: d.title }),
-      description: description.attr
-        ? toFit(lang, fill(T.deckDescription, info))
-        : toFit(lang, `${description.does} ${fill(T.deckShortDescription, info)}`),
+      title,
+      description: summary,
       md: `/precons/${d.slug}.md`,
       extra: '<link rel="preconnect" href="https://cards.scryfall.io">',
       body: pages.deck(lang, d, {
@@ -716,7 +723,7 @@ function emitDeckPage({ emit, pages, render, record, cover }, lang, d) {
       data: [breadcrumbs(lang, [[T.preconsH1, "/precons"], [d.name, p]])],
     }),
   );
-  record(lang, p, line + description.does + description.plays + JSON.stringify(d.groups), d.date);
+  record(lang, p, title + summary + line + description.does + description.plays + JSON.stringify(d.groups), d.date);
 }
 
 // The address a printing once had leads to the deck with it selected (server/app.cjs).
@@ -800,7 +807,7 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 - [How to print at the right size](${SITE}/guide.md): printer settings, paper, sleeves, cutting and sheets per deck
 - [A4 or A3](${SITE}/a4-or-a3.md): which sheet is cheaper for proxies, with a calculator for sheets and price
 - [Custom cards](${SITE}/custom-cards.md): putting your own picture or a new name on a card, picture sizes and how to give the deck to a friend
-- [Commander precons](${abs("en", "/precons")}): ${decks.length} preconstructed Commander decks, with what each one does, how it plays, colors, difficulty and the full list
+- [Commander precons](${abs("en", "/precons")}): ${decks.length} preconstructed Commander decks, with what each one does, how it plays, colors, difficulty and the full decklist, ready to print as proxies
 - [Community decks](${abs("en", "/decks")}): search the decks people keep on Archidekt by commander, colors, format, theme, card or bracket, see the list and take it to the table
 - [About, credits and privacy](${SITE}/about.md): data sources, accounts, relation to Wizards of the Coast
 - [Privacy](${SITE}/privacy.md): everything that is stored, why, for how long and how to erase it
@@ -827,7 +834,7 @@ The cards are for personal playtesting. They are not valid in sanctioned events 
 
 function emitCrawlerFiles({ emit }, urls) {
   // When the written texts last changed: no page is older than this.
-  const TEXT_DATE = "2026-12-28";
+  const TEXT_DATE = "2026-12-30";
   emit(
     "sitemap.xml",
     `<?xml version="1.0" encoding="UTF-8"?>

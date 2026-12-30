@@ -872,6 +872,9 @@ i[data-c="wu"] {
   margin-left: calc(-90 * var(--mm));
   translate: 0 calc(12 * var(--mm));
 }
+.deck-line {
+  margin: 2px 0 0;
+}
 .deck-cmd {
   display: flex;
   flex-wrap: wrap;
@@ -1619,7 +1622,7 @@ i[data-c="wu"] {
   .deck-say > * {
     order: 2;
   }
-  .deck-say > :is(.crumbs, h1, .deck-cmd) {
+  .deck-say > :is(.crumbs, h1, .deck-line, .deck-cmd) {
     order: 0;
   }
   .deck-say > :is(.versions, .action) {

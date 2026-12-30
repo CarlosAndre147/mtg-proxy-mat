@@ -283,6 +283,8 @@
   const viewer = document.getElementById("card-view");
   if (viewer) {
     const cardName = (el) => {
+      // A commander's picture is described along with its deck, so its name is on the button.
+      if (el.dataset.name) return el.dataset.name;
       const named = el.querySelector(".card-name") || el.querySelector("img:last-child");
       return named.alt || named.textContent;
     };
