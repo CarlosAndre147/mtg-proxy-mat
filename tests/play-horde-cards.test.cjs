@@ -96,6 +96,10 @@ card("Noosegraf Mob", () => {
   const it = plays(["Noosegraf Mob"]),
     [mob] = it.game.seats[1].zones.battlefield;
   assert.equal(strength(it, mob), "5/5");
+  // In a game that started before the engine read it in the text too.
+  const old = wakes({ library: ["Noosegraf Mob"], only: true, reads: false });
+  upTo(old, "attack");
+  assert.equal(strength(old, old.ids.library[0]), "5/5");
   const cast = plays(["Vengeful Dead"], { field: ["Noosegraf Mob"] });
   assert.equal(many(cast, "Zombie"), 0, "without counters it makes nothing");
   // Any player: the person casts something in their turn.

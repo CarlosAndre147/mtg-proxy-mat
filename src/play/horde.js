@@ -281,7 +281,7 @@
         twin(id) {
           if (!now.cards[id]) return;
           const rule = ruleOf(now, id),
-            plus = rule?.counters?.(it.look) || 0;
+            plus = it.plusOf(id);
           it.as(HORDE, { type: "create", of: id, tapped: !!rule?.tapped });
           const made = hordeOf(now).zones.battlefield.at(-1);
           it.marks(made, plus, rule);
@@ -298,6 +298,12 @@
             it.look.buried().filter(({ type }) => Cards.has(type, "Zombie") && !Cards.isSpell(type)),
           );
           if (one) it.enter([one.id]);
+        },
+        // The counters it enters with, but for a number that the engine reads in its text and puts
+        // by itself. A game that started before it did has them from here.
+        plusOf(id) {
+          const read = now.reads && Game.faceOf(now, now.cards[id]).enters?.counters?.[PLUS];
+          return (ruleOf(now, id)?.counters?.(it.look) || 0) - (read || 0);
         },
         marks(id, plus, rule) {
           for (const [kind, by] of Object.entries({ [PLUS]: plus, ...rule?.with }))
@@ -322,9 +328,8 @@
         enter(ids, { tapped, counters, less } = {}) {
           const { spells } = now,
             each = ids.map((id) => {
-              const rule = ruleOf(now, id),
-                plus = rule?.counters?.(it.look) || 0;
-              return { id, tapped: tapped || !!rule?.tapped, plus: plus + (counters || 0) };
+              const tap = tapped || !!ruleOf(now, id)?.tapped;
+              return { id, tapped: tap, plus: it.plusOf(id) + (counters || 0) };
             });
           for (const { id, tapped } of each) it.move([id], "battlefield", { seat: HORDE, tapped });
           for (const { id, plus } of each) it.marks(id, plus, ruleOf(now, id));

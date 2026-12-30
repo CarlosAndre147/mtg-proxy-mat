@@ -44,6 +44,7 @@ function table({
   set,
   seed = 5,
   life = 20,
+  reads = true,
 }) {
   const filler = Array.from({ length: 30 }, (_, i) => entry("Land " + i, "Land"));
   const it = Record.start(read([...mine, ...hand, ...filler]), { seed, options: { hand: 0, life } });
@@ -88,6 +89,7 @@ function table({
   if (only) for (const id of free) delete game.cards[id];
   for (const id of ids.field) if (game.defs[game.cards[id].def].token) game.cards[id].token = true;
   game.turn = game.horde.set.prep;
+  if (!reads) delete game.reads;
   const record = Record.open({ version: Record.VERSION, first: game, records: [], at: 0 });
   return Object.assign(record, { ids });
 }
