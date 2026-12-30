@@ -39,6 +39,8 @@ test("the opponents start with the life of the format", () => {
 test("an attack taps, adds up what is written on the creatures and is undone at once", () => {
   const it = racing();
   const [bear, twin, guard, rot, fang, fence] = field(it, "Bear", "Twin", "Guard", "Rot", "Fang", "Fence");
+  assert.deepEqual(Race.ready(it.game), [], "the ones that just came wait for the next turn");
+  it.do({ type: "turn" });
   assert.ok(!Race.ready(it.game).includes(fence) && Race.ready(it.game).includes(bear));
   it.do({ type: "count", ids: [bear], kind: "+1/+1", by: 2 });
   it.do({ type: "attack", ids: [bear, twin, guard, rot, fang] });

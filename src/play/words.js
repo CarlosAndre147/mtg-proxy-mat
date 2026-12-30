@@ -15,6 +15,7 @@ window.PlayWords = (() => {
     if (where === "library" && !game.seats[0].topOpen) return zone("library");
     const said = [it.down ? t("play.faceDown") : nameOf(game, id), zone(where)];
     if (it.tapped) said.push(t("play.isTapped"));
+    if (where === "battlefield" && PlayGame.sick(game, id)) said.push(t("play.isSick"));
     const strength = where === "battlefield" && PlayGame.strengthOf(game, it);
     if (strength) said.push(strength.join("/"));
     for (const [kind, n] of Object.entries(it.counters)) said.push(`${counter(kind)} ${n}`);

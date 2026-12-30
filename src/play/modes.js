@@ -8,7 +8,8 @@
  *   dropAt(id, x, y)         where a dragged card would go: { key, run } or nothing
  *   dropEnd()                the drag is over
  *   more()                   rows for the menu of the table
- *   turn()                   the yellow button: true when it was taken
+ *   step()                   the yellow button: true when it was taken
+ *   turn()                   the small one beside it, which passes the turn: the same
  *   away()                   whose turn it is, while it is not the person's: the phases wait
  *   undo(record)             how far one undo goes, as a function, or nothing
  *   acted(told, before), went(), refresh(), entered(), resized(), inset(), shut() */

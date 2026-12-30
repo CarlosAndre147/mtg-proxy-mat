@@ -53,13 +53,21 @@ window.PlayMoves = (() => {
   const clone = (id) => act({ type: "create", of: all(id) }, { from: { all: PlayTable.item(id)?.place } });
   const canAttach = (id) => /\b(Aura|Equipment|Fortification)\b/.test(faceOf(id).type);
   const shuffle = () => act({ type: "shuffle" });
+  // The small button beside the yellow one, which passes the turn from wherever it is.
   const turn = () => PlayModes.turn?.() || act({ type: "turn" });
-  function phase(by) {
+  // The yellow one: the next stop of the turn, and after the last of them the next turn.
+  function step() {
+    if (PlayModes.step?.()) return;
+    const to = PlayGame.stopAfter(PlayUI.phase || now().phase);
+    to ? act({ type: "phase", to }) : turn();
+  }
+  // The key of the steps. In the turn of the other side it does nothing.
+  const forward = () => void (PlayModes.away?.() || step());
+  function back() {
     if (PlayModes.away?.()) return;
     const { PHASES } = PlayGame,
-      next = PHASES.indexOf(PlayUI.phase || now().phase) + by;
-    if (next >= PHASES.length) return turn();
-    act({ type: "phase", to: PHASES[Math.max(0, next)] });
+      at = PHASES.indexOf(PlayUI.phase || now().phase);
+    if (at > 0) act({ type: "phase", to: PHASES[at - 1] });
   }
   return {
     play,
@@ -78,7 +86,9 @@ window.PlayMoves = (() => {
     canAttach,
     shuffle,
     turn,
-    phase,
+    step,
+    forward,
+    back,
     faceOf,
   };
 })();

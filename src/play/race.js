@@ -87,12 +87,12 @@
       taps: !words.has("vigilance"),
     };
   }
-  // Who can attack now: untapped creatures of the person, not the ones that just arrived,
-  // which only the person knows.
+  // Who can attack now: untapped creatures of the person, without the ones that just came. One
+  // of these may still be sent by hand.
   const ready = (game) =>
     game.seats[0].zones.battlefield.filter((id) => {
       const card = game.cards[id];
-      if (card.tapped || card.out) return false;
+      if (card.tapped || card.out || Game.sick(game, id)) return false;
       const type = card.down ? "Creature" : Game.faceOf(game, card).type;
       return Cards.has(type, "Creature") && !Keywords.on(game, id, Game).has("defender");
     });
