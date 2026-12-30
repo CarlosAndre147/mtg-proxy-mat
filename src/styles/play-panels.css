@@ -450,6 +450,7 @@
 }
 .play-menu.is-sheet .play-tokens {
   width: 100%;
+  padding: 4px 0 10px;
 }
 .play-menu.is-sheet .play-keys {
   columns: 1;
@@ -488,8 +489,8 @@
   .play-menu.is-sheet .play-menu-card {
     width: min(38vw, (100dvh - 20px) / 1.397);
   }
-  .play-menu.is-sheet .play-tokens {
-    width: min(460px, 80vw);
+  .play-menu.is-sheet:has(.play-tokens) {
+    width: min(484px, 80vw);
   }
   @keyframes play-side {
     from {

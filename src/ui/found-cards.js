@@ -69,9 +69,13 @@ window.FoundCards = (() => {
   /* ---- The list ---- */
 
   let nextId = 0;
-  // `state` is the line of the form that tells what happened to the last card, and
-  // `suggest` is where the rows come from.
-  function bindSearch(input, { state = null, token = false, suggest = suggestCards } = {}) {
+  // `state` is the line of the form that tells what happened to the last card, `suggest` is
+  // where the rows come from and `host` what the list is put in. With `eager`, Enter takes the
+  // first row when none was gone to.
+  function bindSearch(
+    input,
+    { state = null, token = false, suggest = suggestCards, host = null, eager = false } = {},
+  ) {
     const list = el("div"),
       waiting = el("div", "", ...[0, 1, 2].map(() => el("div", "found-card", el("span", "found-card-scan")))),
       note = el("div", "found-cards-note"),
@@ -83,7 +87,7 @@ window.FoundCards = (() => {
     waiting.setAttribute("aria-hidden", "true");
     spoken.setAttribute("role", "status");
     // Outside an open dialog it could not be touched.
-    (input.closest("dialog") || document.body).append(panel, spoken);
+    (host || input.closest("dialog") || document.body).append(panel, spoken);
 
     input.setAttribute("role", "combobox");
     input.setAttribute("aria-controls", list.id);
@@ -274,9 +278,9 @@ window.FoundCards = (() => {
           from = keys.indexOf(active) + (active === null && step < 0 ? 1 : 0);
         setActive(keys[(from + step + keys.length) % keys.length]);
         nodes.get(active).scrollIntoView({ block: "nearest" });
-      } else if (e.key === "Enter" && active !== null && isOpen()) {
+      } else if (e.key === "Enter" && isOpen() && (active !== null || (eager && rows.length))) {
         e.preventDefault();
-        choose(active);
+        choose(active ?? rows[0].key);
       }
     });
     panel.addEventListener("keydown", (e) => {
