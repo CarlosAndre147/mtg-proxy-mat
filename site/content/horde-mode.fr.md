@@ -24,7 +24,7 @@ La partie se joue à une personne. On peut se mettre à deux devant l'écran, ma
 
 En Facile, les géants et les cartes les plus fortes restent de côté. Aux trois premiers niveaux, la horde commence par révéler une seule carte, puis de plus en plus au fil de la partie. « En groupe », c'est la horde telle qu'elle a été inventée, 100 cartes et rien pour la freiner. Il est très difficile de la battre seul.
 
-Vous pouvez changer de niveau devant votre main de départ, avant de la garder. Le site retient le tour le plus rapide auquel chaque deck a gagné à chaque niveau.
+Le niveau se choisit avant la partie, sur le même écran que le format. Le site retient le tour le plus rapide auquel chaque deck a gagné à chaque niveau.
 
 ## Quel deck prendre
 

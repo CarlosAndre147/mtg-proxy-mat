@@ -24,7 +24,7 @@ La partida es para una persona. Podéis compartir la pantalla si estáis juntos,
 
 En Fácil no salen los gigantes ni las cartas más fuertes. En los tres primeros niveles, la horda empieza mostrando una sola carta y va mostrando más a medida que avanza la partida. «En grupo» es la horda tal como se inventó, con 100 cartas y sin nada que la frene, y en solitario cuesta muchísimo ganarle.
 
-Puedes cambiar de nivel en la mano inicial, antes de quedártela. La web recuerda el turno más temprano en que ganó cada mazo en cada nivel.
+El nivel se elige antes de empezar la partida, en la misma pantalla que el formato. La web recuerda el turno más temprano en que ganó cada mazo en cada nivel.
 
 ## Qué mazo llevar
 

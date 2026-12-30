@@ -24,7 +24,7 @@ A partida é para uma pessoa. Dá para dividir a tela com alguém do lado, mas n
 
 No Fácil, os gigantes e as cartas mais fortes ficam de fora. Nos três primeiros níveis, a horda começa virando uma carta só e vai virando mais conforme a partida avança. O nível “Em grupo” é a horda como foi inventada, com 100 cartas e nada que a segure, e é muito difícil vencer sozinho.
 
-Dá para trocar de nível na mão inicial, antes de ficar com ela. O site lembra em que turno cada deck venceu mais cedo em cada nível.
+O nível é escolhido antes de a partida começar, na mesma tela do formato. O site lembra em que turno cada deck venceu mais cedo em cada nível.
 
 ## Que deck levar
 

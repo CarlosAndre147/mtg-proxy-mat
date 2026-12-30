@@ -24,7 +24,7 @@ Eine Partie ist für eine Person gedacht. Ihr könnt euch zu zweit vor einen Bil
 
 Auf „Leicht“ bleiben die Riesen und die stärksten Karten draußen. In den ersten drei Stufen deckt die Horde anfangs nur eine Karte auf und später immer mehr. „Für eine Gruppe“ ist die Horde, wie sie erfunden wurde, mit 100 Karten und ohne Bremse. Allein ist sie kaum zu schlagen.
 
-Die Stufe kannst du bei der Starthand noch ändern, bevor du sie behältst. Die Seite merkt sich, in welchem Zug jedes Deck auf jeder Stufe am frühesten gewonnen hat.
+Die Stufe wählst du vor dem Spiel, auf derselben Seite wie das Format. Die Seite merkt sich, in welchem Zug jedes Deck auf jeder Stufe am frühesten gewonnen hat.
 
 ## Welches Deck passt
 

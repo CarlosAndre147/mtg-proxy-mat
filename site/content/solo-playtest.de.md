@@ -6,7 +6,7 @@ Füg dein Deck ein, zieh sieben Karten und spiel los, ohne dass dir jemand gegen
 
 Deine Karten liegen auf einer Spielmatte, Bibliothek, Friedhof, Exil und Kommandozone haben ihren festen Platz. Du ziehst die Karten oder tippst sie an, mit der Maus oder mit dem Finger. Beendest du den Zug, wird enttappt und eine Karte gezogen.
 
-Das Format erkennt die Seite an der Liste. Ein Commander-Deck startet mit 40 Lebenspunkten und einem kostenlosen ersten Mulligan, ein Deck mit 60 Karten mit 20. Bei der Starthand kannst du auch Brawl, Oathbreaker, Pauper Commander oder Limited wählen.
+Das Format erkennt die Seite an der Liste. Ein Commander-Deck startet mit 40 Lebenspunkten und einem kostenlosen ersten Mulligan, ein Deck mit 60 Karten mit 20. Vor dem Spiel kannst du auch Brawl, Oathbreaker, Pauper Commander oder Limited wählen.
 
 Die Spielsteine, die dein Deck erzeugt, liegen schon bereit. Dazu gibt es Marken, Würfel, eine Münze und die Commander-Steuer, und du kannst Karten aus dem Sideboard holen.
 
@@ -16,9 +16,11 @@ Spiel die ersten fünf oder sechs Züge und fang wieder von vorn an, mehrmals hi
 
 Wie sich das Deck schlägt, wenn jemand angreift, erfährst du so nicht. Dafür gibt es die [Zombiehorde](/de/play/horde-mode), die jeden Zug angreift und sich selbst spielt.
 
+Wie schnell das Deck ist, zeigt der Wettlauf: Du zählst, in wie vielen Zügen es bis zu drei Gegner besiegt, die nur Schaden nehmen. In jedem Modus kann außerdem ein Geist mitspielen, der ab und zu einen Zauberspruch neutralisiert, eine Kreatur entfernt oder den Tisch abräumt, immer mit echten Magic-Karten.
+
 ## Was du selbst machst
 
-Einen Schiedsrichter gibt es nicht. Du entscheidest, was du bezahlen kannst und wann welche Fähigkeit passiert, genau wie mit Karten aus Papier. Einen Gegner oder Online-Partien gibt es auch nicht.
+Einen Schiedsrichter gibt es nicht. Du entscheidest, was du bezahlen kannst und wann welche Fähigkeit passiert, genau wie mit Karten aus Papier. Online-Partien gibt es auch nicht.
 
 Fehler kosten nichts, denn jede Aktion lässt sich rückgängig machen, bis zurück zur ersten Hand.
 

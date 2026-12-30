@@ -6,7 +6,7 @@ Cole o seu deck, compre sete cartas e jogue sem ninguém do outro lado. É o que
 
 As cartas ficam num playmat, com o grimório, o cemitério, o exílio e a zona de comando em seus lugares. Você arrasta ou toca nas cartas, com o mouse ou com o dedo. Passar o turno já desvira as permanentes e compra uma carta.
 
-O site reconhece o formato pela lista. Um deck de Commander começa com 40 de vida e o primeiro mulligan grátis, e um deck de 60 cartas começa com 20. Na mão inicial você também pode escolher Brawl, Oathbreaker, Pauper Commander ou Limitado.
+O site reconhece o formato pela lista. Um deck de Commander começa com 40 de vida e o primeiro mulligan grátis, e um deck de 60 cartas começa com 20. Antes de começar, você também pode escolher Brawl, Oathbreaker, Pauper Commander ou Limitado.
 
 As fichas que o seu deck cria já estão prontas para entrar. Também há marcadores, dados, moeda e a taxa de comandante, e dá para trazer cartas da reserva.
 
@@ -16,9 +16,11 @@ Jogue os cinco ou seis primeiros turnos e recomece, várias vezes seguidas. Logo
 
 Só não dá para saber como o deck se vira quando alguém ataca. Para isso existe a [horda de zumbis](/pt/play/horde-mode), que ataca todo turno e joga sozinha.
 
+Para saber se ele é rápido, escolha a corrida e veja em quantos turnos o deck vence até três oponentes que só levam dano. Em qualquer modo também dá para jogar com um fantasma, que de vez em quando anula uma mágica, remove uma criatura ou limpa a mesa, sempre com cartas que existem no Magic.
+
 ## O que fica por sua conta
 
-Não há juiz. Você decide o que consegue pagar e quando cada habilidade acontece, como faria com cartas de papel. Também não há oponente nem partida online.
+Não há juiz. Você decide o que consegue pagar e quando cada habilidade acontece, como faria com cartas de papel. Também não há partida online.
 
 Errar não custa nada, porque toda ação pode ser desfeita, até voltar à primeira mão.
 
