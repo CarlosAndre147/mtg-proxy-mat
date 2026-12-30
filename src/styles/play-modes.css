@@ -425,11 +425,11 @@
 @media (max-width: 760px) and (min-height: 501px) {
   .play #play-mode {
     flex: none;
-    width: 86px;
+    min-width: 86px;
     font-size: 13.5px;
   }
   .play #play-mode ~ #play-keep {
-    width: 46%;
+    flex-basis: 46%;
   }
 }
 

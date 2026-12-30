@@ -394,3 +394,15 @@ test("whole games end, no card is lost or made twice, and saved they are the sam
   }
   assert.equal(ends.null, undefined, JSON.stringify(ends));
 });
+
+test("an attack leaves the person in the second main, and one undo takes it all back", () => {
+  const it = table({ library: ["Zombie", "Zombie"], mine: [bear("A", "2/2")] }),
+    [bearId] = it.ids.mine;
+  act(it, { do: "hit", ids: [bearId], attack: true });
+  assert.equal(it.game.phase, "second");
+  it.undo();
+  assert.deepEqual([it.game.phase, it.game.cards[bearId].tapped, zones(it).library.length > 0], ["main", false, true]);
+  // Damage written by hand is no attack.
+  act(it, { do: "hit", n: 1 });
+  assert.equal(it.game.phase, "main");
+});

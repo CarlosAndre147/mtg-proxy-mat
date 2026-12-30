@@ -231,19 +231,55 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 22px;
+  gap: 12px;
   margin-top: 18px;
 }
+/* To print and to play are what a deck is here for, side by side and as tall as each other.
+ * To copy its list and to see where it came from are only links. */
 .deck-ways .action {
+  min-height: 48px;
   margin: 0;
 }
-.deck-ways > a:not(.action) {
+.deck-ways .deck-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 110px;
+  min-height: 48px;
+  padding: 6px 20px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.deck-ways > :is(a:not(.action, .deck-play), .deck-copy) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  margin-left: 10px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.deck-copy {
-  min-height: 44px;
+@media (max-width: 760px) {
+  .deck-ways > :is(.action, .deck-play) {
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+  .deck-ways > :is(a:not(.action, .deck-play), .deck-copy) {
+    margin: 0 12px 0 0;
+  }
+}
+@media (hover: hover) {
+  .deck-ways .deck-play:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
 }
 /* ---- The three parts of the page ---- */
 

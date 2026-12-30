@@ -6,6 +6,7 @@
   const PLAY = {
     en: {
       "play.leave": "Back to the table",
+      "play.toTable": "Put it on the table to print",
       "play.phases": "Phase",
       "play.phase.upkeep": "Upkeep",
       "play.phase.draw": "Draw",
@@ -154,6 +155,7 @@
       "play.log.keep.one": "You kept 1 card",
       "play.log.keep.other": "You kept {n} cards",
       "play.mat": "Playmat",
+      "play.changeMat": "Change the playmat",
       "play.mat.photo": "Photo",
       "play.mat.adjust": "Adjust",
       "play.mat.opacity": "Opacity",
@@ -169,6 +171,7 @@
     },
     pt: {
       "play.leave": "Voltar para a mesa",
+      "play.toTable": "Pôr na mesa para imprimir",
       "play.phases": "Etapa",
       "play.phase.upkeep": "Manutenção",
       "play.phase.draw": "Compra",
@@ -317,6 +320,7 @@
       "play.log.keep.one": "Você ficou com 1 carta",
       "play.log.keep.other": "Você ficou com {n} cartas",
       "play.mat": "Playmat",
+      "play.changeMat": "Trocar o playmat",
       "play.mat.photo": "Foto",
       "play.mat.adjust": "Ajustes",
       "play.mat.opacity": "Opacidade",
@@ -331,6 +335,7 @@
     },
     de: {
       "play.leave": "Zurück zum Tisch",
+      "play.toTable": "Zum Drucken auf den Tisch legen",
       "play.phases": "Phase",
       "play.phase.upkeep": "Versorgung",
       "play.phase.draw": "Ziehen",
@@ -479,6 +484,7 @@
       "play.log.keep.one": "Du hast 1 Karte behalten",
       "play.log.keep.other": "Du hast {n} Karten behalten",
       "play.mat": "Spielmatte",
+      "play.changeMat": "Spielmatte wechseln",
       "play.mat.photo": "Foto",
       "play.mat.adjust": "Anpassen",
       "play.mat.opacity": "Deckkraft",
@@ -494,6 +500,7 @@
     },
     es: {
       "play.leave": "Volver a la mesa",
+      "play.toTable": "Ponerlo en la mesa para imprimir",
       "play.phases": "Fase",
       "play.phase.upkeep": "Mantenimiento",
       "play.phase.draw": "Robar",
@@ -642,6 +649,7 @@
       "play.log.keep.one": "Te quedaste con 1 carta",
       "play.log.keep.other": "Te quedaste con {n} cartas",
       "play.mat": "Tapete",
+      "play.changeMat": "Cambiar el tapete",
       "play.mat.photo": "Foto",
       "play.mat.adjust": "Ajustes",
       "play.mat.opacity": "Opacidad",
@@ -656,6 +664,7 @@
     },
     fr: {
       "play.leave": "Revenir à la table",
+      "play.toTable": "Le mettre sur la table pour l’imprimer",
       "play.phases": "Phase",
       "play.phase.upkeep": "Entretien",
       "play.phase.draw": "Pioche",
@@ -804,6 +813,7 @@
       "play.log.keep.one": "Vous avez gardé 1 carte",
       "play.log.keep.other": "Vous avez gardé {n} cartes",
       "play.mat": "Tapis de jeu",
+      "play.changeMat": "Changer le tapis de jeu",
       "play.mat.photo": "Photo",
       "play.mat.adjust": "Réglages",
       "play.mat.opacity": "Opacité",
@@ -819,6 +829,7 @@
     },
     it: {
       "play.leave": "Torna al tavolo",
+      "play.toTable": "Mettilo sul tavolo per stamparlo",
       "play.phases": "Fase",
       "play.phase.upkeep": "Mantenimento",
       "play.phase.draw": "Acquisizione",
@@ -967,6 +978,7 @@
       "play.log.keep.one": "Hai tenuto 1 carta",
       "play.log.keep.other": "Hai tenuto {n} carte",
       "play.mat": "Tappetino",
+      "play.changeMat": "Cambia il tappetino",
       "play.mat.photo": "Foto",
       "play.mat.adjust": "Regola",
       "play.mat.opacity": "Opacità",
@@ -981,6 +993,7 @@
     },
     ja: {
       "play.leave": "テーブルに戻る",
+      "play.toTable": "印刷用にテーブルへ追加",
       "play.phases": "フェイズ",
       "play.phase.upkeep": "アップキープ",
       "play.phase.draw": "ドロー",
@@ -1129,6 +1142,7 @@
       "play.log.keep.one": "{n}枚の手札をキープした",
       "play.log.keep.other": "{n}枚の手札をキープした",
       "play.mat": "プレイマット",
+      "play.changeMat": "プレイマットを変更",
       "play.mat.photo": "写真",
       "play.mat.adjust": "調整",
       "play.mat.opacity": "不透明度",
@@ -1143,6 +1157,7 @@
     },
     ru: {
       "play.leave": "Вернуться к столу",
+      "play.toTable": "Положить на стол для печати",
       "play.phases": "Фаза",
       "play.phase.upkeep": "Поддержка",
       "play.phase.draw": "Взятие",
@@ -1309,6 +1324,7 @@
       "play.log.keep.many": "Вы оставили {n} карт",
       "play.log.keep.other": "Вы оставили {n} карты",
       "play.mat": "Игровой коврик",
+      "play.changeMat": "Сменить игровой коврик",
       "play.mat.photo": "Фото",
       "play.mat.adjust": "Настройки",
       "play.mat.opacity": "Непрозрачность",

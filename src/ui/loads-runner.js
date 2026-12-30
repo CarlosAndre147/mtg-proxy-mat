@@ -82,7 +82,7 @@
           done();
         }
       };
-      worker.postMessage({ load: { ...load, options: load.options || options() }, file });
+      worker.postMessage({ load: { ...load, options: load.play ? Loads.forGame(load.options || options()) : load.options || options() }, file });
     });
     worker.terminate();
   }

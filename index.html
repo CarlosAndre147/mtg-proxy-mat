@@ -58,11 +58,12 @@
     <script>
       {
         const root = document.documentElement,
-          precon = /[#&](precon|archidekt)=/.test(location.hash);
+          play = /[#&]play\b/.test(location.hash),
+          precon = !play && /[#&](precon|archidekt)=/.test(location.hash);
         root.dataset.view =
-          precon || /^#(table|play)\b/.test(location.hash) ? "table" : "home";
+          precon || play || /^#table\b/.test(location.hash) ? "table" : "home";
         // The game covers everything, also what is being read before it.
-        if (/^#play\b/.test(location.hash)) root.dataset.play = "";
+        if (play) root.dataset.play = "";
         const home = root.dataset.view === "home";
         let decks, saved, coming;
         try {
@@ -71,7 +72,8 @@
             Object.keys(localStorage).some(
               (key) =>
                 key.startsWith("proxy-mat-load:") &&
-                /"state":"(going|ready)".*"kind":"deck"/.test(localStorage[key]),
+                /"state":"(going|ready)".*"kind":"deck"/.test(localStorage[key]) &&
+                !/"play":"/.test(localStorage[key]),
             );
           decks = localStorage.getItem("proxy-mat-has-decks");
           saved = localStorage.getItem("proxy-mat-has-saved");
@@ -215,7 +217,7 @@
           // A precon that comes from its page already counts as one.
           decks =
             Number(localStorage.getItem("proxy-mat-has-decks")) +
-            /[#&](precon|archidekt)=/.test(location.hash),
+            (/[#&](precon|archidekt)=/.test(location.hash) && !/[#&]play\b/.test(location.hash)),
           enter = document.querySelector('[data-account="enter"]'),
           account = document.getElementById("account-open");
         enter.hidden = !!initial;
@@ -2190,6 +2192,7 @@
     <script src="src/core/deck-history.js"></script>
     <script src="src/core/precon-index.js"></script>
     <script src="src/core/persistence.js"></script>
+    <script src="src/core/play-decks.js"></script>
     <script src="src/account/account-sync.js"></script>
     <script src="src/core/undo.js"></script>
     <script src="src/print/images.js"></script>
@@ -2282,21 +2285,13 @@
             <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>
           </button>
           <h2 id="play-title"></h2>
-          <div class="play-formats segmented" role="group" data-i18n-aria="play.format">
-            <button type="button" data-format="commander" data-i18n="play.format.commander">Commander</button>
-            <button type="button" data-format="brawl" data-i18n="play.format.brawl">Brawl</button>
-            <button type="button" data-format="oathbreaker" data-i18n="play.format.oathbreaker">Oathbreaker</button>
-            <button type="button" data-format="pauper" data-i18n="play.format.pauper">Pauper Commander</button>
-            <button type="button" data-format="constructed" data-i18n="play.format.constructed">Constructed</button>
-            <button type="button" data-format="limited" data-i18n="play.format.limited">Limited</button>
-          </div>
           <div class="play-tools">
             <button id="play-tokens" type="button" aria-haspopup="dialog" data-i18n-title="play.tokens">
-              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M8 4H5v13h9v-2M10 7h9v13h-9zM14.5 11v5M12 13.5h5" /></svg
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2" /><path d="M12 8v8M8 12h8" /></svg
               ><span data-i18n="play.tokens">Tokens</span>
             </button>
             <button id="play-luck" class="icon-button" type="button" aria-haspopup="dialog" data-i18n-aria="play.luck" data-i18n-title="play.luck">
-              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M12 2.8 20 7.400v9.200L12 21.200 4 16.600V7.400ZM12 7.500 16.500 15h-9ZM12 2.800v4.700M4 7.400l8 .1 8-.1M4 16.600 7.500 15M20 16.600 16.500 15M12 21.200 7.500 15M12 21.200 16.500 15" /></svg>
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path class="pips" d="M8 8h0M16 8h0M12 12h0M8 16h0M16 16h0" /></svg>
             </button>
             <button id="play-undo" class="icon-button" type="button" disabled data-i18n-aria="play.undo" data-i18n-title="play.undo">
               <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 9h10a5.5 5.5 0 0 1 0 11H9M8 4.5 3.5 9 8 13.5" /></svg>
@@ -2367,9 +2362,6 @@
         </button>
         <div class="play-opening">
           <button id="play-mode" data-needs="site" type="button" aria-haspopup="dialog"><span data-i18n="play.alone">Alone</span></button>
-          <button id="play-options" class="icon-button" type="button" aria-haspopup="dialog" data-i18n-aria="play.options" data-i18n-title="play.options">
-            <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>
-          </button>
           <button id="play-mulligan" type="button" data-i18n="play.mulligan">Mulligan</button>
           <button id="play-keep" class="primary" type="button" data-i18n="play.keep">Keep the hand</button>
         </div>

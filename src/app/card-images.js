@@ -138,6 +138,8 @@ const gridPreviewSources = new WeakMap();
 // Tiles use content-visibility, so the observer watches each tile (always
 // laid out) rather than its image (skipped while offscreen).
 const gridPreviewTargets = new WeakMap();
+let gridHeld = false;
+const showGridPreview = (img, url) => gridHeld || showImageSource(img, url);
 const gridPreviewObserver =
   typeof IntersectionObserver === "undefined"
     ? null
@@ -151,7 +153,7 @@ const gridPreviewObserver =
             // scrolled out: it keeps its pictures for when it comes back.
             if (!entry.isIntersecting && entry.boundingClientRect?.width === 0) continue;
             state.visible = entry.isIntersecting;
-            if (state.visible) showImageSource(img, state.url);
+            if (state.visible) showGridPreview(img, state.url);
             else dropImageSource(img);
           }
         },
@@ -170,7 +172,7 @@ function setCardPreview(img, card, face = 0) {
   const state = gridPreviewSources.get(img) || { visible: true };
   state.url = cardPreviewUrl(card, face);
   gridPreviewSources.set(img, state);
-  if (state.visible) showImageSource(img, state.url);
+  if (state.visible) showGridPreview(img, state.url);
 }
 
 function watchCardPreview(img, target = img) {
@@ -183,7 +185,7 @@ function watchCardPreview(img, target = img) {
   gridPreviewObserver.observe(target);
   img.addEventListener("focus", () => {
     state.visible = true;
-    showImageSource(img, state.url);
+    showGridPreview(img, state.url);
   });
 }
 
@@ -203,6 +205,17 @@ function clearGridPreviews(kept = null) {
     if (state) state.visible = false;
     dropImageSource(img);
     gridPreviewImages.delete(img);
+  }
+}
+// While the game covers the grid, the pictures that are still on their way leave the line
+// to those of the game, and no other is asked for.
+function holdGridPreviews(on) {
+  gridHeld = on;
+  for (const img of gridPreviewImages) {
+    const state = gridPreviewSources.get(img);
+    if (on) {
+      if (!img.complete) dropImageSource(img);
+    } else if (state?.visible) showImageSource(img, state.url);
   }
 }
 function pauseGridPreviews() {

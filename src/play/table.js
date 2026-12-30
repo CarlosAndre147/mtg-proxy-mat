@@ -352,6 +352,8 @@ window.PlayTable = (() => {
 
   /* Draws a game. `still` puts everything in place at once; `from` says where the cards
    * that were not on the screen leave from. */
+  const defsOf = (now, ids) => ids.map((id) => now.defs[now.cards[id].def]);
+  const askForHand = (now) => PlayImages.first(defsOf(now, now.seats[0].zones.hand));
   function draw(now, { still = false, from = null, gone = null } = {}) {
     if (!boxes) measure();
     const before = zones,
@@ -359,6 +361,7 @@ window.PlayTable = (() => {
     if (raised && !now.seats[0].zones.hand.includes(raised)) raised = null;
     game = now;
     zones = zonesOf(now);
+    askForHand(now);
     const places = layOut(now, { keep: true }),
       still_ = still || soft,
       movers = [],
@@ -476,7 +479,7 @@ window.PlayTable = (() => {
       delete item.dropped;
     }
     for (const item of calmMoves) item.el.animate([{ opacity: 0 }, { opacity: 1 }], TIME.fade);
-    PlayImages.ahead(now.seats[0].zones.library.slice(0, 8).map((id) => now.defs[now.cards[id].def]));
+    PlayImages.ahead(defsOf(now, now.seats[0].zones.library.slice(0, 8)));
     return { movers };
   }
   // Let go of, a card goes down as it goes to its place: the further, the longer.
@@ -705,6 +708,7 @@ window.PlayTable = (() => {
     TIME,
     measure,
     layOut,
+    askForHand,
     firstPlace,
     draw,
     raise,

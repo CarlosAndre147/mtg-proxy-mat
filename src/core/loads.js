@@ -87,6 +87,29 @@ window.Loads = (() => {
     tell(load, before);
     return load;
   }
+  // Asked for to be played, and not for the table (play-decks.js). Its name is made from
+  // what was asked: the same precon or list is the same game, now and next week.
+  function nameToPlay(ask) {
+    let a = 0x811c9dc5,
+      b = 0x9747b28c;
+    for (const c of JSON.stringify([ask.type, ask.fileName, ask.number, ask.url, ask.text].map((part) => part || ""))) {
+      a = Math.imul(a ^ c.codePointAt(), 0x01000193);
+      b = Math.imul(b ^ c.codePointAt(), 0x5bd1e995);
+      b ^= b >>> 15;
+    }
+    return "play-" + [a, b].map((n) => (n >>> 0).toString(36)).join("");
+  }
+  function toPlay(ask, mode, news = {}) {
+    const id = nameToPlay(ask),
+      play = mode || "solo";
+    if (loads.has(id)) return change(id, { state: "going", error: null, ...news, play });
+    return add({ id, kind: "deck", ask, ...news, play });
+  }
+  // Where it is played. On the page of the table, the game with this deck.
+  const addressOf = ({ id, play }) => `#play${play && play !== "solo" ? "=" + play : ""}&deck=${id}`;
+  // A game has the whole deck, whatever is left out of the paper.
+  const forGame = (options) => ({ ...options, name: "", lands: "all", tokens: false, sideboard: true, maybeboard: false });
+
   // How far one has come, from 0 to 1. It never goes back.
   const unsaved = new Set();
   let saving = 0;
@@ -235,12 +258,15 @@ window.Loads = (() => {
     change,
     step,
     end,
+    toPlay,
+    addressOf,
+    forGame,
     list,
     get: (id) => loads.get(id),
-    // The decks on their way, without those in `here`, which already count.
+    // The decks on their way to the table, without those in `here`, which already count.
     waiting: (here = []) =>
       list()
-        .filter((l) => l.kind === "deck" && l.state !== "failed" && !here.includes(l.id))
+        .filter((l) => l.kind === "deck" && !l.play && l.state !== "failed" && !here.includes(l.id))
         .reduce((n, l) => n + (l.n || 1), 0),
     // Asked for in another tab or window, it goes to the table the person is using.
     isForHere: (id) => !elsewhere.has(id) || document.hasFocus(),

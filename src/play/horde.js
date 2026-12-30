@@ -394,7 +394,7 @@
       it.say("answer", { ids, kind: step.kind });
     },
     // Damage to it, from the creatures that attacked or from anything else.
-    hit(it, { ids: sent = [], n }) {
+    hit(it, { ids: sent = [], n, attack }) {
       const ids = sent.filter((id) => ready(it.game, id));
       const force = Combat.force(it.game, ids, view),
         many = Math.max(0, n ?? force.n),
@@ -404,6 +404,8 @@
       it.say("hit", { n: many, ids });
       if (many) it.do({ type: "mill", n: many, seat: HORDE });
       it.horde({ dealt: it.game.horde.dealt + many });
+      // The combat is over with the blows, and what follows it is the second main.
+      if (attack) it.do({ type: "phase", to: "second" });
     },
     // Creatures that something keeps from attacking.
     hold(it, { ids, on = true }) {
