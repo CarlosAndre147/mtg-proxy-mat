@@ -134,6 +134,7 @@
   height: 44px;
   border-color: transparent;
   color: var(--text);
+  white-space: nowrap;
 }
 .play .play-phases,
 .play .play-formats {
