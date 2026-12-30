@@ -189,20 +189,30 @@
   pointer-events: none;
 }
 .play-chip {
+  --tall: 1.49em;
   display: block;
   width: max-content;
   max-width: 92%;
   margin: 0 0 0.2em 4%;
-  padding: 0.12em 0.45em 0.02em;
+  padding: 0 0.45em;
   overflow: hidden;
   border-radius: 0.15em;
   background: #14110a;
   color: #f4f2e6;
   box-shadow: 0 0 0 calc(1px / var(--s, 1)) #f4f2e6;
   font-variant-numeric: tabular-nums;
-  line-height: 1.35;
+  line-height: var(--tall);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* In the middle of its piece by the height of the digit, and not by the line of the font,
+ * which leaves it low. Without support the line does it. */
+@supports (text-box: trim-both cap alphabetic) {
+  .play-chip,
+  .play-count {
+    padding-block: calc((var(--tall) - 1cap) / 2);
+    text-box: trim-both cap alphabetic;
+  }
 }
 .play-chip:first-child {
   margin-top: 17%;

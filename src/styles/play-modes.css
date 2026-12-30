@@ -230,17 +230,18 @@
 }
 /* How many are in each, written as on the piles of the person, over any edge drawn around. */
 .mz-count {
+  --tall: 21px;
   z-index: 1;
   align-self: end;
   min-width: 26px;
   margin-bottom: -8px;
-  padding: 1px 6px 0;
+  padding: 0 6px;
   border-radius: 2px;
   background: var(--mat-deep);
   color: var(--printed);
   font-size: 13.5px;
   font-variant-numeric: tabular-nums;
-  line-height: 20px;
+  line-height: var(--tall);
   text-align: center;
   white-space: nowrap;
   pointer-events: none;
@@ -280,10 +281,11 @@
 
 .mz-ahead,
 .mz-lost {
+  --tall: 1.5em;
   position: absolute;
   z-index: 1400;
   translate: -50% -100%;
-  padding: 0.1em 0.45em 0;
+  padding: 0 0.45em;
   border-radius: 2px;
   background: #14110a;
   color: #f4f2e6;
@@ -291,7 +293,7 @@
   font-size: 17px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  line-height: 1.4;
+  line-height: var(--tall);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -305,18 +307,27 @@
 /* In the place of the number, over it. */
 .mz-ahead.is-inside,
 .mz-lost.is-inside {
+  --tall: 28px;
   min-width: 52px;
   box-sizing: border-box;
-  padding: 0 0.25em;
+  padding-inline: 0.25em;
   font-size: 15px;
-  line-height: 28px;
   text-align: center;
 }
 .mz-ahead.is-column,
 .mz-lost.is-column {
   min-width: 44px;
-  padding: 0 2px;
+  padding-inline: 2px;
   font-size: 13.5px;
+}
+/* The same as the numbers on the cards (play-cards.css). */
+@supports (text-box: trim-both cap alphabetic) {
+  .mz-count,
+  .mz-ahead,
+  .mz-lost {
+    padding-block: calc((var(--tall) - 1cap) / 2);
+    text-box: trim-both cap alphabetic;
+  }
 }
 .mz-ahead[hidden],
 .is-fighting .play-life-by {
