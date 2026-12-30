@@ -119,6 +119,9 @@
 .play-menu-card .play-name {
   font-size: 13px;
 }
+.play-face.is-back {
+  background: url(/img/card-back.svg?inline) center / 100% 100% var(--mat-deep);
+}
 .play-face.is-lit::after {
   content: "";
   position: absolute;
@@ -274,8 +277,6 @@
   background: var(--slot);
   box-shadow: 0 1px 2px rgb(8 18 22 / 0.5);
 }
-/* The back is one drawing (scripts/card-back.mjs), written in the file only once. */
-.play-face.is-back,
 .play-outline.is-back {
   background: url(/img/card-back.svg?inline) center / 100% 100% var(--mat-deep);
 }
