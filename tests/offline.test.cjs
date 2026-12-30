@@ -503,7 +503,7 @@ const fileOf = (address) => (address === "/" ? "index.html" : `${address.slice(1
 test("the published worker names every file its pages need", () => {
   const out = builtSite(),
     build = buildOf(out),
-    whenUsed = /^(?:covers|data|img\/(?:molds|custom-cards|rule-30cm))\b/;
+    whenUsed = /^(?:covers|data|img\/(?:molds|custom-cards|play|rule-30cm))\b/;
   assert.equal(Object.keys(build.langs).length, 8);
   const sitemap = fs.readFileSync(path.join(out, "sitemap.xml"), "utf8");
   assert.doesNotMatch(sitemap, /\/offline</);
