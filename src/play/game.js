@@ -408,7 +408,9 @@
     },
     // To any zone. `tuck` shuffles the library afterwards.
     move(it, { ids, zone, seat, place, tuck, ...how }) {
-      const moved = [];
+      const moved = [],
+        // Each card goes into the library of its owner, and that is the one to shuffle.
+        owners = new Set(ids.map((id) => seat ?? it.next.cards[id]?.seat ?? it.next.active));
       // On top of the library, the first of the list ends on top.
       const order = zone === "library" && (place ?? "top") !== "bottom" ? [...ids].reverse() : ids;
       let at = place;
@@ -418,11 +420,13 @@
         if (typeof at === "number" && zone !== "library") at++;
       }
       if (tuck) {
-        const { zones } = it.seatOf(seat);
-        zones.library = it.shuffled(zones.library);
+        for (const owner of owners) {
+          const { zones } = it.seatOf(owner);
+          zones.library = it.shuffled(zones.library);
+        }
       }
       if (moved.length)
-        it.say("move", { ids: moved.map(({ id }) => id), from: moved[0].from, zone, place, tuck, ...how });
+        it.say("move", { ids: moved.map(({ id }) => id), from: moved[0].from, zone, seat, place, tuck, ...how });
     },
     // From the top of the library to another zone.
     mill(it, { n = 1, zone = "graveyard", seat, down }) {
@@ -490,7 +494,7 @@
     resize(it, { ids, wrote, brief = false }) {
       const sized = ids.filter((id) => strengthOf(it.next, it.next.cards[id]) || wrote.some((one) => one?.to != null));
       for (const id of sized) wrote.forEach((one, i) => one && resize(it, it.card(id), i, { ...one, brief }));
-      if (sized.length) it.say("resize", { ids: sized });
+      if (sized.length) it.say("resize", { ids: sized, size: strengthOf(it.next, it.next.cards[sized[0]]) });
     },
     // An ability that it was given, or not any more.
     gain(it, { ids, word, on = true, brief = false }) {
@@ -623,9 +627,9 @@
       it.next.rolled = { sides, results };
       it.say("roll", { sides, results });
     },
-    pick(it, { seat }) {
-      const { hand } = it.seatOf(seat).zones;
-      if (hand.length) it.say("pick", { ids: [hand[it.below(hand.length)]] });
+    // From the hand, or from the cards that are told.
+    pick(it, { seat, ids = it.seatOf(seat).zones.hand }) {
+      if (ids.length) it.say("pick", { ids: [ids[it.below(ids.length)]] });
     },
   };
 

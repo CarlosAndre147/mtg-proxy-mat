@@ -132,7 +132,7 @@
     0 3px 5px rgb(8 18 22 / 0.4),
     0 22px 34px rgb(8 18 22 / 0.42);
 }
-.mz-card:is(.is-target, .is-aimed, .is-current, :focus-visible)::after,
+.mz-card:is(.is-target, .is-aimed, .is-current, .is-chosen, :focus-visible)::after,
 .mz-spot:is(.is-target, :focus-visible)::after {
   content: "";
   position: absolute;

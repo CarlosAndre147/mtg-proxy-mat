@@ -38,7 +38,11 @@ window.PlayLog = (() => {
     life: ({ from, to }) => `${t("play.life")} ${from} → ${to}`,
     damage: ({ from, by }) => `${t("play.damageFrom", { n: from })}, ${by}`,
     player: ({ kind, to }) => `${t("play.player." + kind)} ${to}`,
-    resize: ({ ids }, who, game) => `${who(ids)}, ${PlayGame.strengthOf(game, game.cards[ids[0]])?.join("/") ?? ""}`,
+    // One that its new size killed has the printed one again.
+    resize({ ids, size }, who, game) {
+      const now = PlayModes.zoneOf?.(ids[0]) === "battlefield" && PlayModes.strengthOf(game, game.cards[ids[0]]);
+      return `${who(ids)}, ${(now || size)?.join("/") ?? ""}`;
+    },
     gain: ({ ids, word }, who) => `${who(ids)}, ${PlayWords.ability(word)}`,
     set: ({ ids, stay, out, note }, who) =>
       `${who(ids)}, ${note ?? (stay ? t("play.stay") : out ? t("play.out") : t("play.back"))}`,
@@ -53,7 +57,10 @@ window.PlayLog = (() => {
   let theirs = {};
   function lineOf(told, game, last) {
     const who = (ids) => names(game, last, ids),
+      // A token that the person sent away is in the line of those that they sent.
+      sent = new Set(told.flatMap(({ what, ids }) => (what === "move" ? ids : []))),
       parts = told
+        .filter(({ what, id }) => what !== "gone" || !sent.has(id))
         .map((each) => theirs[each.what]?.(each, who, game, last) ?? LINES[each.what]?.(each, who, game))
         .filter(Boolean),
       first = told.find(({ what }) => LINES[what]);

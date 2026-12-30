@@ -98,13 +98,15 @@ A zombie deck that plays itself. Its files are in a template of their own, `play
 | `src/play/combat.js`, `abilities.js`, `keywords.js` | Who may block whom, and what a combat leads to |
 | `src/modes/horde-ui.js` | Does the steps at the pace the person chose, and stops where they decide |
 | `src/modes/stage.js` | Its cards and piles, on a mat above the person's, with what the person hung from them |
-| `src/modes/theirs.js` | The menu of one of its creatures, and dropping an aura on it |
+| `src/modes/theirs.js` | What the person does to its cards by hand: the rows of their menu, choosing several of them, dropping an aura on one |
 | `src/modes/fight.js` | The one gesture to attack and to block, and what it would lead to |
 | `src/modes/film.js` | The time of what moves by itself: speed, hurrying, and going frame by frame to look at it |
 | `src/modes/scene.js` | The mat and its print, which get lighter as its library runs out and darker as its attack grows |
 | `src/modes/setup.js`, `result.js` | Choosing the level, and how the game ended. The best turn of each deck on each level stays in the browser |
 
 A card that asks the horde to pay does nothing, since it has all the mana it wants. One that keeps a creature from attacking with no cost and no condition is read from its text (`bars` in `keywords.js`), and for the rest the person says it in the menu of the creature, which is the `hold` of `horde.js`.
+
+Its cards have the menu of the person's own cards, and what is done there are the same actions of `game.js`, so a creature that is sent to the graveyard by hand dies as in a combat and sets off what the horde does when something dies. One sent to its hand is cast again in its next main phase, as in the rules of the horde. It chooses at random, and so does the row for that.
 
 The levels are in `LEVELS` in `horde.js`. The graveyard on the mat is drawn by `node scripts/horde-ink/ink.mjs` from a scene of ours in Blender, and the cloth by `node scripts/mode-scenes.mjs`. The backs of the cards, the person's and the horde's, are drawn by `node scripts/card-backs.mjs`. `race.js`, `ghost.js` and what they use are the rules of two other ways to play, tested and with no screen yet, so no page loads them.
 

@@ -2,6 +2,11 @@
 window.PlayCardMenu = (() => {
   const M = PlayMoves;
   const now = () => PlayUI.game;
+  // A card of the other side has the same menu, with rows of its own (modes/theirs.js).
+  const isTheirs = (id) => !!PlayModes.zoneOf?.(id),
+    zoneOf = (id) => PlayTable.zoneOf(id) || PlayModes.zoneOf?.(id),
+    itemOf = (id) => PlayTable.item(id) || PlayModes.item?.(id),
+    strengthOf = (id) => (PlayModes.strengthOf || PlayGame.strengthOf)(now(), now().cards[id]);
 
   const ZONES = [
     ["battlefield", "B"],
@@ -11,16 +16,19 @@ window.PlayCardMenu = (() => {
   ];
   // Everywhere the card may go from where it is.
   function ways(id, zone) {
+    const theirs = isTheirs(id),
+      keyOf = (key) => (theirs ? null : key);
     const rows = ZONES.filter(
-      ([to]) => to !== zone && !(to === "battlefield" && (zone === "hand" || zone === "command" || zone === "stack")),
+      ([to]) =>
+        to !== zone && !(to === "battlefield" && (theirs || zone === "hand" || zone === "command" || zone === "stack")),
     ).map(([to, key]) => ({
       text: PlayWords.zone(to),
-      key,
+      key: keyOf(key),
       act: () => M.send(id, to),
     }));
     rows.push(
-      { text: t("play.toTop"), key: "Y", act: () => M.send(id, "library", "top") },
-      { text: t("play.toBottom"), key: "Z", act: () => M.send(id, "library", "bottom") },
+      { text: t("play.toTop"), key: keyOf("Y"), act: () => M.send(id, "library", "top") },
+      { text: t("play.toBottom"), key: keyOf("Z"), act: () => M.send(id, "library", "bottom") },
       {
         text: t("play.shuffleIn"),
         act: () => PlayUI.act({ type: "move", ids: PlayGroup.of(id), zone: "library", tuck: true }),
@@ -39,7 +47,8 @@ window.PlayCardMenu = (() => {
   function counters(id) {
     const ids = PlayGroup.of(id),
       kinds = [...new Set(ids.flatMap((each) => Object.keys(now().cards[each].counters)))],
-      first = kinds.includes("+1/+1") ? [] : ["+1/+1"];
+      // Those that make one of theirs smaller are as near as the others.
+      first = (isTheirs(id) ? ["+1/+1", "-1/-1"] : ["+1/+1"]).filter((kind) => !kinds.includes(kind));
     return [...first, ...kinds].map((kind) => ({
       steps: { text: PlayWords.counter(kind), value: numberOf(ids, kind), change: (by) => M.count(id, kind, by) },
     }));
@@ -67,6 +76,16 @@ window.PlayCardMenu = (() => {
           : { text: t("play.attach"), key: "A", act: () => PlayPointer.aim(id) },
       { text: t("play.clone"), key: "K", act: () => M.clone(id) },
       alone && { text: t("play.several"), key: "W", act: () => PlayGroup.toggle(id) },
+      card.seat !== 0 && {
+        text: t("horde.give"),
+        act: () =>
+          PlayUI.act({
+            type: "move",
+            ids: ids.filter((each) => now().cards[each].seat === card.seat),
+            zone: "battlefield",
+            seat: card.seat,
+          }),
+      },
       goes("more", t("play.more")),
       { rule: true },
       ...counters(id),
@@ -80,7 +99,7 @@ window.PlayCardMenu = (() => {
   function size(id, done) {
     const form = document.createElement("form"),
       ids = PlayGroup.of(id),
-      seen = (ids.length === 1 && PlayGame.strengthOf(now(), now().cards[id])) || null,
+      seen = (ids.length === 1 && strengthOf(id)) || null,
       old = [0, 1].map((i) => (seen && /^-?\d+$/.test(seen[i]) ? seen[i] : "")),
       fields = ["art.power", "art.toughness"].map((name, i) => {
         const field = document.createElement("input");
@@ -110,6 +129,11 @@ window.PlayCardMenu = (() => {
       if (wrong >= 0) return fields[wrong].focus();
       if (!wrote.some(Boolean)) return fields[0].focus();
       done?.();
+      // What others give to one of theirs is not on the card: the difference is what counts.
+      if (isTheirs(id))
+        wrote.forEach((one, i) => {
+          if (one?.to != null && old[i]) wrote[i] = { by: one.to - Number(old[i]) };
+        });
       PlayUI.act({ type: "resize", ids, wrote, brief });
       PlayMenu.render();
     });
@@ -144,6 +168,7 @@ window.PlayCardMenu = (() => {
     return [
       back(),
       { rule: true },
+      ...(isTheirs(id) ? PlayModes.cardMore(id) : []),
       { on: cards.every((card) => card.stay), text: t("play.stay"), change: (stay) => set({ stay }) },
       { on: cards.every((card) => card.out), text: t("play.out"), change: (out) => set({ out }) },
       counted && { text: t("play.proliferate"), act: () => PlayUI.act({ type: "proliferate", ids }) },
@@ -172,7 +197,7 @@ window.PlayCardMenu = (() => {
     });
     return form;
   }
-  const sized = (ids) => ids.some((id) => PlayGame.strengthOf(now(), now().cards[id]));
+  const sized = (ids) => ids.some(strengthOf);
   function kinds(id) {
     const form = document.createElement("form"),
       field = document.createElement("input"),
@@ -207,10 +232,11 @@ window.PlayCardMenu = (() => {
     ];
   }
   function rows(id, seen) {
-    const zone = PlayTable.zoneOf(id);
+    const zone = zoneOf(id);
     // It left while the menu was open: the menu goes with it.
     if (!zone || zone !== seen) return null;
     if (page) return { kinds, gives, more }[page](id);
+    if (isTheirs(id)) return PlayModes.cardRows(id, zone, { ways, counters, size, sized, goes });
     if (zone === "battlefield") return field(id);
     const flip = zone !== "library" && now().cards[id] && PlayGame.defOf(now(), now().cards[id]).faces.length > 1;
     const { companion } = now().cards[id];
@@ -246,18 +272,18 @@ window.PlayCardMenu = (() => {
   // `only` leaves just the ways to other zones.
   function open(id, at, focus = false, only = false) {
     const card = now().cards[id],
-      zone = PlayTable.zoneOf(id);
+      zone = zoneOf(id);
     if (!card || !zone) return;
     if (now().step === "opening") return void M.main(id);
     page = null;
     brief = true;
-    const item = PlayTable.item(id),
+    const item = itemOf(id),
       many = PlayGroup.of(id).length;
     item?.el.classList.add("is-current");
     PlayMenu.open({
       name: many > 1 ? plural("play.chosen", many, { n: many }) : PlayWords.nameOf(now(), id),
       card: many > 1 ? null : { def: PlayGame.defOf(now(), card), side: card.side },
-      rows: () => (only ? (PlayTable.zoneOf(id) === zone ? ways(id, zone).slice(1) : null) : rows(id, zone)),
+      rows: () => (only ? (zoneOf(id) === zone ? ways(id, zone).slice(1) : null) : rows(id, zone)),
       at: at || boxOf(id),
       under: !!at?.under,
       focus,
@@ -282,7 +308,7 @@ window.PlayCardMenu = (() => {
     PlayMenu.el.querySelector(".play-size input")?.focus();
   }
   function boxOf(id) {
-    const el = PlayTable.item(id)?.el;
+    const el = itemOf(id)?.el;
     if (!el) return { x: innerWidth / 2, y: innerHeight / 3 };
     const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
     return { x, y, w, h };

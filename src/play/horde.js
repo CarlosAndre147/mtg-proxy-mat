@@ -150,7 +150,7 @@
     hordeOf(game).zones.battlefield.filter((id) => !game.horde.held.includes(id) && Combat.canAttack(game, id, view));
   // What would come if it attacked with all it has, for the person to see beforehand.
   function threatOf(game) {
-    const ids = hordeOf(game).zones.battlefield.filter((id) => isCreature(game, id) && !keptBy(game, id));
+    const ids = hordeOf(game).zones.battlefield.filter((id) => isCreature(game, id) && !game.cards[id].out && !keptBy(game, id));
     return { creatures: ids.length, ...Combat.force(game, ids, view) };
   }
 
@@ -312,7 +312,8 @@
       const ids = attackersOf(it.game);
       if (!ids.length) return;
       it.do({ type: "tap", ids: ids.filter((id) => !can(it.game, id, "vigilance")), on: true });
-      it.horde({ combat: { attackers: ids, blocks: {} } });
+      // Those that the attack itself tapped, for the table to tell them from the others.
+      it.horde({ combat: { attackers: ids, blocks: {} }, tired: ids });
       it.first({ do: "block" }, { do: "damage" });
       it.first(...own(it.game, "attacks", ids));
       it.say("attack", { ids });
@@ -359,8 +360,11 @@
       sit(it, deck, { ...levelsFor(it.game).normal, ...set });
     },
     leave(it) {
-      const cards = Object.fromEntries(Object.entries(it.game.cards).filter(([, card]) => card.seat !== HORDE));
-      it.put({ cards, horde: null, seats: [it.game.seats[PERSON]] });
+      const cards = Object.fromEntries(Object.entries(it.game.cards).filter(([, card]) => card.seat !== HORDE)),
+        person = it.game.seats[PERSON],
+        // What the person took from it goes with it.
+        battlefield = person.zones.battlefield.filter((id) => cards[id]);
+      it.put({ cards, horde: null, seats: [{ ...person, zones: { ...person.zones, battlefield } }] });
       for (const { id, on } of Object.values(cards))
         if (on && !cards[on]) it.do({ type: "attach", ids: [id], to: null });
     },
@@ -584,12 +588,14 @@
     if (held.length < horde.held.length) it.horde({ held });
     if (horde.combat) {
       const { combat } = it.game.horde,
-        still = (id) => it.here(id);
-      if (!combat.attackers.every(still) || !Object.values(combat.blocks).flat().every(still))
+        still = (id) => it.here(id),
+        // One that changed sides is not attacking any more.
+        attacks = (id) => it.here(id, HORDE);
+      if (!combat.attackers.every(attacks) || !Object.values(combat.blocks).flat().every(still))
         it.horde({
           combat: {
-            attackers: combat.attackers.filter(still),
-            blocks: Object.fromEntries(Object.entries(combat.blocks).filter(([id]) => still(id))),
+            attackers: combat.attackers.filter(attacks),
+            blocks: Object.fromEntries(Object.entries(combat.blocks).filter(([id]) => attacks(id))),
           },
         });
     }
@@ -643,6 +649,17 @@
 
   /* ---- What the page asks ---- */
 
+  // The blocks being made, without the attackers and the blockers that left meanwhile.
+  function standing(game, blocks) {
+    const attackers = game.horde.combat?.attackers || [],
+      [own, its] = game.seats.map(({ zones }) => zones.battlefield);
+    return Object.fromEntries(
+      Object.entries(blocks)
+        .filter(([id]) => attackers.includes(id) && its.includes(id))
+        .map(([id, by]) => [id, by.filter((each) => own.includes(each))])
+        .filter(([, by]) => by.length),
+    );
+  }
   const act = (step) => ({ type: "horde", ...step });
   const blockersOf = (game) =>
     Combat.blockersOf(game, game.horde.combat.attackers, game.seats[PERSON].zones.battlefield, view);
@@ -732,6 +749,7 @@
     foresee,
     blockersOf,
     strengthOf,
+    standing,
     threatOf,
     keptBy,
     turnStart,

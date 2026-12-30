@@ -177,12 +177,16 @@ window.PlayStage = (() => {
         const [id] = unit.ids,
           card = now.cards[id],
           key =
-            unit.pin == null && PlayGame.defOf(now, card).token && !Object.keys(card.counters).length && !hungFrom(now, id).length
+            unit.pin == null &&
+            PlayGame.defOf(now, card).token &&
+            !Object.keys(card.counters).length &&
+            !hungFrom(now, id).length
               ? [
                   PlayGame.faceOf(now, card).name,
                   PlayHorde.strengthOf(now, card)?.join("/"),
                   unit.attacks,
                   !!PlayHorde.keptBy(now, id),
+                  saidOf(now, card),
                 ].join("|")
               : null;
         if (key != null && seen.has(key)) seen.get(key).ids.push(id);
@@ -459,6 +463,11 @@ window.PlayStage = (() => {
     };
   }
   const chip = (className, text) => Object.assign(make("span", className), { textContent: text });
+  // One that the attack tapped untaps before it could attack again, and is told as the others.
+  // Any other that is tapped is said to be, for none of them lies on its side.
+  const isStill = (now, card) =>
+      card.tapped && !!(card.stay || card.counters.stun || !now.horde.tired?.includes(card.id)),
+    saidOf = (now, card) => [...(isStill(now, card) ? [t("play.isTapped")] : []), ...PlayWords.said(card)];
   // A padlock for what cannot attack, on the disc that the spiral of who just came has.
   const lock = () => {
     const el = chip("mz-kept", "");
@@ -479,6 +488,11 @@ window.PlayStage = (() => {
         else if (kind === "-1/-1") list.push(chip("play-chip", "\u2212" + n));
         else list.push(chip("play-chip", `${PlayWords.counter(kind)} ${n}`));
       }
+      const said = saidOf(now, card);
+      // A small card has room for one word, and the menu tells the others.
+      for (const word of place.w >= 70 ? said : said.slice(0, isStill(now, card) ? 1 : 0))
+        list.push(chip("play-chip is-said", word[0].toUpperCase() + word.slice(1)));
+      item.el.classList.toggle("is-out", !!card.out);
       if (strength && strength.join("/") !== [face.power, face.toughness].join("/"))
         list.push(chip("play-chip is-corner", strength.join("/")));
       if (place.n) list.push(chip("play-chip is-many", "\u00d7" + place.n));
@@ -486,7 +500,7 @@ window.PlayStage = (() => {
       if (kept && !place.under) list.push(lock());
       item.el.setAttribute(
         "aria-label",
-        [face.name, strength?.join("/"), kept && t("horde.isKept")].filter(Boolean).join(", "),
+        [face.name, strength?.join("/"), kept && t("horde.isKept"), ...said].filter(Boolean).join(", "),
       );
     } else if (place.zone !== "library") item.el.setAttribute("aria-label", PlayWords.nameOf(now, item.id));
     const text = list.map((el) => el.className + el.textContent).join("|");
@@ -534,7 +548,8 @@ window.PlayStage = (() => {
       const to = zones.get(id) || gone?.get(id),
         at = !quiet && to && spot(to === "exile" ? "graveyard" : to);
       if (!at) {
-        if (!quiet && !zones.has(id)) fade(item);
+        // One that the person took is already on its way on their side.
+        if (!quiet && !zones.has(id) && !T.item(id)) fade(item);
         else remove(item);
         continue;
       }
@@ -569,7 +584,13 @@ window.PlayStage = (() => {
         isNew = !item;
       if (isNew) {
         item = create(id);
-        const start = !quiet && (old && boxes[old] ? spot(old) : old ? null : T.leftFrom(id) || (now.cards[id].seat === SEAT && (from || spot("library"))));
+        const start =
+          !quiet &&
+          (old && boxes[old]
+            ? spot(old)
+            : old
+              ? null
+              : T.leftFrom(id) || (now.cards[id].seat === SEAT && (from || spot("library"))));
         if (start) {
           put(item, { ...start, w: Math.min(start.w, place.w) });
           show(item, now, old === "library" ? "back" : faceOf(now, id, place.zone));

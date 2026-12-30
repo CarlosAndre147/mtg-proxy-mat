@@ -317,10 +317,7 @@ window.PlayTable = (() => {
         else if (kind === "lore") list.push(chip("play-chip", ROMAN[n] || n));
         else list.push(chip("play-chip", `${PlayWords.counter(kind)} ${n}`));
       }
-      if (card.note) list.push(chip("play-chip is-said", card.note));
-      for (const word of Object.keys(card.gains || {})) list.push(chip("play-chip is-said", PlayWords.ability(word)));
-      if (card.stay) list.push(chip("play-chip is-said", t("play.stay")));
-      if (card.out) list.push(chip("play-chip is-said", t("play.out")));
+      for (const word of PlayWords.said(card)) list.push(chip("play-chip is-said", word));
       if (strength && strength.join("/") !== printed) list.push(chip("play-chip is-corner", strength.join("/")));
       if (place.n) list.push(chip("play-chip is-many", "\u00d7" + place.n));
       // One that is tapped can do nothing already.
