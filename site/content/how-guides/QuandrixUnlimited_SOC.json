@@ -1,0 +1,17 @@
+{
+  "id": "QuandrixUnlimited_SOC",
+  "en": [
+    "About thirty spells here have X in their cost, and [[Zimone, Infinite Analyst]] makes them cheaper. The first one you cast each turn costs one less for each +1/+1 counter on her, and casting it puts two more counters on her.",
+    "She costs three and was on the battlefield by turn four in almost nine of ten simulated starts. Keep three lands with both green and blue. Start casting X spells as soon as she is out, even small ones. [[Mana Bloom]] is handy because you can cast it for one green mana with X as 0, and it returns to your hand in your upkeep, ready for another two counters.",
+    "Only the first X spell of each turn gets the discount, and it never pays for colored mana. The rule counts every turn, so an instant like [[Pull from Tomorrow]] or [[Stroke of Genius]] on an opponent's turn gets the discount and the counters again. [[Hardened Scales]] and [[Kami of Whispered Hopes]] each add one more counter whenever counters go on Zimone or another creature of yours.",
+    "The mana ends up in large creatures. [[Goldvein Hydra]] has haste and trample, and [[Primordial Hydra]] doubles its counters in each of your upkeeps. [[Nev, the Practical Dean]] gives trample to your creatures with counters, and [[Tanazir Quandrix]] doubles the counters on one of them when it enters.",
+    "If Zimone leaves the battlefield, her counters are lost and the discount starts over. [[Guardian Augmenter]] gives her +2/+2 and hexproof, though your own [[Oversimplify]] still exiles her along with all other creatures."
+  ],
+  "pt": [
+    "Cerca de trinta mágicas daqui têm X no custo, e [[Zimone, Infinite Analyst]] as deixa mais baratas. A primeira que você conjura em cada turno custa um a menos para cada marcador +1/+1 nela, e conjurá-la põe mais dois marcadores nela.",
+    "Ela custa três e estava em campo até o turno quatro em quase nove de cada dez começos simulados. Fique com três terrenos que deem verde e azul. Comece a conjurar mágicas de X assim que ela entrar, mesmo pequenas. [[Mana Bloom]] ajuda porque você pode conjurá-la por um mana verde com X igual a 0, e ela volta para a sua mão na sua manutenção, pronta para mais dois marcadores.",
+    "Só a primeira mágica de X de cada turno recebe o desconto, e ele nunca paga mana colorido. A regra vale para todo turno, então uma instantânea como [[Pull from Tomorrow]] ou [[Stroke of Genius]] no turno de um oponente recebe o desconto e os marcadores de novo. [[Hardened Scales]] e [[Kami of Whispered Hopes]] somam, cada uma, um marcador a mais sempre que marcadores vão para Zimone ou outra criatura sua.",
+    "O mana acaba em criaturas grandes. [[Goldvein Hydra]] tem ímpeto e atropelar, e [[Primordial Hydra]] dobra os marcadores dela em cada manutenção sua. [[Nev, the Practical Dean]] dá atropelar às suas criaturas com marcadores, e [[Tanazir Quandrix]] dobra os marcadores de uma delas quando entra.",
+    "Se Zimone sair do campo, os marcadores dela se perdem e o desconto recomeça do zero. [[Guardian Augmenter]] dá a ela +2/+2 e resistência a magia, mas a sua própria [[Oversimplify]] ainda a exila junto com todas as outras criaturas."
+  ]
+}

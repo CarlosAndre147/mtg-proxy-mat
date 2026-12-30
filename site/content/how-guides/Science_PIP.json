@@ -1,0 +1,17 @@
+{
+  "id": "Science_PIP",
+  "en": [
+    "This deck collects energy and spends it. [[Dr. Madison Li]] gives you one energy counter for every artifact spell you cast, and the list is full of cheap artifacts. She then spends it herself, tapping for one ability each turn: one to give a creature trample and haste, three to draw a card, five to return an artifact from your graveyard to the battlefield.",
+    "She costs three mana in three colors, so the Talismans and [[Arcane Signet]] matter in the opening hand. Keep lands, one of those and, if you can, a second cheap artifact. Every artifact you cast after she lands is energy, so there is little reason to hold them.",
+    "Energy stays with you even if Madison leaves, and other cards make it too: [[Assaultron Dominator]], [[T-45 Power Armor]] and [[Glimmer of Genius]] give two each. In the middle of the game, draw with Madison while [[Automated Assembly Line]] turns three energy into a 3/3 Robot and [[Brotherhood Scribe]] gives your creatures +1/+1 for the turn whenever you get energy on your own turn.",
+    "The big finish is [[Liberty Prime, Recharged]], an 8/8 with trample and haste that asks for two energy every time it attacks or blocks, or you sacrifice it. Keep a reserve for it. [[Sentinel Sarah Lyons]] gives your creatures +2/+2 on any turn an artifact entered on your side. [[Mechanized Production]] copies the artifact it enchants at each of your upkeeps and wins right then if you control eight artifacts with the same name. Tokens count, so put it on a token you already have several of.",
+    "More than half of the nonland cards are artifacts, so one spell that destroys them all takes most of your board. Your own [[Austere Command]] can do that to you if you choose badly."
+  ],
+  "pt": [
+    "Este deck junta energia e gasta. [[Dr. Madison Li]] dá um marcador de energia a cada mágica de artefato que você conjura, e a lista está cheia de artefatos baratos. Depois ela mesma gasta, virando para uma habilidade por turno: um para dar atropelar e ímpeto a uma criatura, três para comprar uma carta, cinco para devolver um artefato do cemitério ao campo.",
+    "Ela custa três manas de três cores, então os Talismans e [[Arcane Signet]] pesam na mão inicial. Fique com terrenos, um deles e, se der, um segundo artefato barato. Todo artefato conjurado depois que ela chega é energia, então não há muito motivo para segurá-los.",
+    "A energia fica com você mesmo se Madison sair, e outras cartas também a geram: [[Assaultron Dominator]], [[T-45 Power Armor]] e [[Glimmer of Genius]] dão duas cada. No meio da partida, compre com Madison enquanto [[Automated Assembly Line]] troca três de energia por um Robô 3/3 e [[Brotherhood Scribe]] dá +1/+1 às suas criaturas até o fim do turno sempre que você ganha energia no seu próprio turno.",
+    "O grande final é [[Liberty Prime, Recharged]], uma 8/8 com atropelar e ímpeto que pede duas de energia toda vez que ataca ou bloqueia, senão você a sacrifica. Guarde uma reserva para ela. [[Sentinel Sarah Lyons]] dá +2/+2 às suas criaturas em qualquer turno em que um artefato tenha entrado do seu lado. [[Mechanized Production]] copia o artefato encantado em cada manutenção sua e ganha a partida ali mesmo se você controlar oito artefatos do mesmo nome. Fichas contam, então coloque-a numa ficha de que você já tem várias.",
+    "Mais da metade das cartas que não são terreno são artefatos, então uma mágica que destrua todos leva a maior parte da sua mesa. O seu próprio [[Austere Command]] faz isso com você se a escolha for ruim."
+  ]
+}

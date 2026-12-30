@@ -1434,3 +1434,66 @@
     background: GrayText;
   }
 }
+
+/* ---- How the deck plays ---- */
+
+.how details {
+  max-width: 68ch;
+  border-block: 1px solid var(--line);
+}
+.how summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  list-style: none;
+  cursor: pointer;
+}
+.how summary::-webkit-details-marker {
+  display: none;
+}
+.how summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.how [open]:not(.is-closing) > summary::after {
+  transform: rotate(135deg);
+}
+.how h2 {
+  font-size: 20px;
+}
+.how details > p {
+  margin-bottom: 0.85em;
+  font-size: 16.5px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.how details > .how-source {
+  margin-bottom: 18px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.how .how-card {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: inherit;
+}
+.how .how-card:hover {
+  border-bottom-color: currentColor;
+}

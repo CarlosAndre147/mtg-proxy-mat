@@ -8,6 +8,7 @@ const fs = require("node:fs"),
 const { TEXTS, LANGUAGES, fill } = require("./config.cjs");
 const { amongPrecons } = require("../server/deck-kin.cjs");
 const deckView = require("./deck-view.cjs"),
+  how = require("./how.cjs"),
   DeckMath = require("../src/core/deck-math.js");
 
 const dir = path.join(__dirname, "content", "precons");
@@ -272,6 +273,13 @@ ${byYear(lang, items, 6)}
         ),
       ),
     ].join("\n");
+    // A card named in the guide opens as the ones of the list.
+    const known = new Map([...Object.values(list).flat().map(([name, , id, back]) => [name.split(" // ")[0], [id, back]]), ...d.commanders.map((c) => [c.name.split(" // ")[0], [c.id, c.back]])]),
+      cardOf = (name) => {
+        const front = name.split(" // ")[0],
+          [id, back] = known.get(front) || [];
+        return id ? cardButton(id, back, esc(front), ` class="how-card" data-name="${esc(name)}"`) : `<b>${esc(front)}</b>`;
+      };
     return `<article class="deck" data-deck="precon">
 <div class="deck-top">
 <div class="deck-art">${d.commanders
@@ -327,6 +335,7 @@ ${
         .join("")}</ul><div data-more-facts></div></section>`
     : ""
 }
+${how.section(lang, d.fileName, { esc, cardOf })}
 ${FIRST_SCREEN}
 <h2 class="list-title">${esc(fill(T.deckListHeading, { name: d.name }))}</h2>
 ${view.room(lang, { list: `<section class="deck-part" data-part="main"><div class="deck-types">${groups}</div></section>` })}

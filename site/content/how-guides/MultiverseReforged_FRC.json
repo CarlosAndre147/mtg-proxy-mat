@@ -1,0 +1,17 @@
+{
+  "id": "MultiverseReforged_FRC",
+  "en": [
+    "Every creature card in this deck costs six mana or more. Instead of paying, it makes cheap tokens and trades them for creatures from the library. [[Jace, Multiverse Architect]] makes the trade with his −3: exile another creature or planeswalker of yours, reveal cards from the top of your library until a creature or planeswalker card appears and put it onto the battlefield.",
+    "Jace costs five in four colors and was out by turn five in more than eight of ten simulated starts. Keep three lands that give most of those colors and a card that leaves a token behind, such as [[Lingering Souls]] or [[Skrelv's Hive]]. [[Brainstorm]] and [[Brainsurge]] put two cards from your hand on top of your library, so a giant you drew can go back where Jace will find it.",
+    "Other cards make the same trade. [[Proteus Staff]] does it for three mana, as a sorcery. [[Mass Polymorph]] and [[Synthetic Destiny]] exile all your creatures and bring back that many creature cards, so five tokens become five giants. [[Martial Coup]] with X of five or more leaves you the tokens and destroys all other creatures.",
+    "[[Archon of Cruelty]] makes an opponent sacrifice, discard and lose 3 life each time it enters or attacks, [[Avacyn, Angel of Horror]] returns your nontoken creatures that die, and [[Serra's Emissary]] gives you and your creatures protection from a card type you choose.",
+    "The −3 needs another creature or planeswalker of yours to exile. Opponents can still attack Jace if they pay two mana."
+  ],
+  "pt": [
+    "Toda carta de criatura deste deck custa seis manas ou mais. Em vez de pagar, ele cria fichas baratas e as troca por criaturas do grimório. [[Jace, Multiverse Architect]] faz a troca com o −3: exile outra criatura ou planeswalker seu, revele cartas do topo do grimório até aparecer uma carta de criatura ou de planeswalker e coloque-a no campo.",
+    "Jace custa cinco em quatro cores e estava em campo até o turno cinco em mais de oito de cada dez começos simulados. Fique com três terrenos que deem a maior parte dessas cores e uma carta que deixe uma ficha, como [[Lingering Souls]] ou [[Skrelv's Hive]]. [[Brainstorm]] e [[Brainsurge]] põem duas cartas da sua mão no topo do grimório, e assim um gigante que você comprou volta para onde Jace vai achá-lo.",
+    "Outras cartas fazem a mesma troca. [[Proteus Staff]] faz por três manas, como feitiço. [[Mass Polymorph]] e [[Synthetic Destiny]] exilam todas as suas criaturas e trazem de volta a mesma quantidade de cartas de criatura, então cinco fichas viram cinco gigantes. [[Martial Coup]] com X igual a cinco ou mais deixa as fichas com você e destrói todas as outras criaturas.",
+    "[[Archon of Cruelty]] faz um oponente sacrificar, descartar e perder 3 de vida cada vez que entra ou ataca, [[Avacyn, Angel of Horror]] devolve as suas criaturas que não são ficha quando morrem, e [[Serra's Emissary]] dá a você e às suas criaturas proteção contra um tipo de carta que você escolhe.",
+    "O −3 precisa de outra criatura ou planeswalker seu para exilar. Os oponentes ainda podem atacar Jace se pagarem dois manas."
+  ]
+}
