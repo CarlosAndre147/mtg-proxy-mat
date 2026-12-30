@@ -1276,6 +1276,7 @@
   white-space: nowrap;
 }
 .deck-tile small {
+  flex-wrap: wrap;
   display: flex;
   gap: 9px;
   max-width: 100%;
