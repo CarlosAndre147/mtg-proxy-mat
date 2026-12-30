@@ -9,7 +9,7 @@
 })(globalThis, function (Formats) {
   "use strict";
   const KEPT = "proxy-mat-play-plan",
-    AGAINST = ["alone", "ghost", "horde", "race"],
+    AGAINST = ["alone", "horde", "race"],
     /* What makes the horde harder:
      *   prep     turns of the person before its first one
      *   cards    how many it has, and `share`, how many of them are tokens
@@ -67,6 +67,19 @@
     return kept || { foes: options.limit || options.format === "oathbreaker" ? FOES : 1, life: options.life };
   }
 
+  // The ghost goes along with any way of playing, and each one keeps its own: it starts at the
+  // table of nobody. It was once one of those to play against, and that is it with nobody else.
+  function ghosts() {
+    const { ghost, against } = last(),
+      old = ghost?.alone ? ghost : { alone: { ...ghost, on: against === "ghost" } };
+    return Object.fromEntries(
+      AGAINST.map((way) => {
+        const { on, level, off } = old?.[way] || {};
+        return [way, { on: !!on, level: known(GHOSTS, level, "normal"), off: off || [] }];
+      }),
+    );
+  }
+
   /* ---- Making one ---- */
 
   const chosenOf = (options) => Object.fromEntries(CHOSEN.map((key) => [key, options[key]]));
@@ -74,29 +87,52 @@
   function fresh(options) {
     const kept = last();
     return {
-      against: known(AGAINST, kept.against, "alone"),
+      against: known(AGAINST, kept.against, AGAINST[0]),
       level: known(Object.keys(LEVELS.plain), kept.level, "normal"),
       race: { ...raceIn(options) },
-      // `on` is the ghost going along with a horde or a race.
-      ghost: { on: !!kept.ghost?.on, level: known(GHOSTS, kept.ghost?.level, "normal"), off: kept.ghost?.off || [] },
+      ghost: ghosts(),
       options: chosenOf(options),
     };
   }
+  const wayOf = ({ horde, race }) => (horde ? "horde" : race ? "race" : "alone");
   // As a saved game is being played.
   function of(game) {
     const plan = fresh(game.options),
-      { horde, race, ghost } = game;
+      { horde, race, ghost } = game,
+      against = wayOf(game);
     return {
       ...plan,
-      against: horde ? "horde" : race ? "race" : ghost ? "ghost" : "alone",
+      against,
       level: (horde && levelOf(game)) || plan.level,
       race: race ? { foes: race.foes.length, life: race.life } : plan.race,
-      ghost: { ...plan.ghost, ...(ghost && { level: ghost.level, off: ghost.off }), on: !!ghost && !!(horde || race) },
+      ghost: withGhost(plan.ghost, against, { ...(ghost && { level: ghost.level, off: ghost.off }), on: !!ghost }),
     };
   }
-  // The ghost there is in a game played so, alone or with somebody else, or nothing.
-  const ghostOf = ({ against, ghost: { on, level, off } }) =>
-    against === "ghost" || (on && against !== "alone") ? { level, off } : null;
+  const withGhost = (all, way, more) => ({ ...all, [way]: { ...all[way], ...more } });
+  // The way somebody asked for. The ghost is one too: it is the one with nobody else.
+  const toward = (plan, way) =>
+    way === "ghost" ? { ...plan, against: "alone", ghost: withGhost(plan.ghost, "alone", { on: true }) } : { ...plan, against: way };
+  // The ghost there is in a game played so, or nothing.
+  function ghostOf({ against, ghost }) {
+    const { on, level, off } = ghost[against];
+    return on ? { level, off } : null;
+  }
+  // Whether two plans are the same game. What does not count in the way that was chosen is
+  // left out.
+  function same(...plans) {
+    const [one, other] = plans.map((plan) => {
+      const { against, level, race, options } = plan,
+        ghost = ghostOf(plan);
+      return JSON.stringify([
+        against,
+        against === "horde" && level,
+        against === "race" && [race.foes, race.life],
+        ghost && [ghost.level, [...ghost.off].sort()],
+        CHOSEN.map((key) => options[key]),
+      ]);
+    });
+    return one === other;
+  }
   // Another format has its own numbers, and other opponents.
   function inFormat(plan, format) {
     const options = { ...Formats.optionsOf(format), hand: plan.options.hand };
@@ -116,5 +152,5 @@
     return !["library", "hand", "stack", "battlefield"].some((zone) => zones[zone].length);
   }
 
-  return { AGAINST, LEVELS, GHOSTS, FOES, levelsFor, levelOf, last, remember, raceIn, fresh, of, inFormat, ghostOf, optionsOf, keep, isOver };
+  return { AGAINST, LEVELS, GHOSTS, FOES, levelsFor, levelOf, last, remember, raceIn, ghosts, withGhost, fresh, wayOf, of, toward, inFormat, ghostOf, same, optionsOf, keep, isOver };
 });

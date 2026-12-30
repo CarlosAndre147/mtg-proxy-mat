@@ -37,7 +37,7 @@ window.PlayGhostUI = (() => {
   // In the middle of a game.
   async function change({ level = game().ghost?.level, off }) {
     const { record } = PlayUI,
-      last = PlayPlan.last().ghost || {};
+      way = PlayPlan.wayOf(game());
     if (level === "off") PlayUI.act({ type: "ghost", level: null });
     else {
       try {
@@ -54,10 +54,12 @@ window.PlayGhostUI = (() => {
       }
       // The table was left meanwhile.
       if (PlayUI.record !== record) return;
-      PlayUI.act({ type: "ghost", level, off: off || game().ghost?.off || last.off || [] });
+      PlayUI.act({ type: "ghost", level, off: off || game().ghost?.off || PlayPlan.ghosts()[way].off });
     }
-    const { ghost, horde, race } = game();
-    PlayPlan.remember({ ghost: { ...last, ...((horde || race) && { on: !!ghost }), ...(ghost && { level: ghost.level, off: ghost.off }) } });
+    const { ghost } = game();
+    PlayPlan.remember({
+      ghost: PlayPlan.withGhost(PlayPlan.ghosts(), way, { on: !!ghost, ...(ghost && { level: ghost.level, off: ghost.off }) }),
+    });
     PlayMenu.render();
   }
   function open() {
@@ -69,7 +71,7 @@ window.PlayGhostUI = (() => {
       focus: true,
       rows() {
         const { levels, kinds } = parts({
-          ghost: game().ghost || { level: "off", off: PlayPlan.last().ghost?.off || [] },
+          ghost: game().ghost || { level: "off", off: PlayPlan.ghosts()[PlayPlan.wayOf(game())].off },
           set: change,
           levels: ["off", ...PlayPlan.GHOSTS],
         });

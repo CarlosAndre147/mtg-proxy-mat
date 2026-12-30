@@ -15,8 +15,8 @@ window.PlayLobby = (() => {
     deck = null, // null while it is on its way
     lines = null, // its list, as the game has it
     plan = null,
-    came = "", // the plan before anybody touched it
     left = null, // the game that was left, when it can go on
+    came = null, // and the plan it is played by
     unwatch = null;
 
   /* ---- The deck ---- */
@@ -144,17 +144,13 @@ window.PlayLobby = (() => {
     const check = (key, text) => ({ on: plan.options[key], text, change: (value) => option(key, value) });
     menu(format, t("play.options"), () => [
       { title: t("play.format") },
-      ...PlayFormats.NAMES.map((each) => {
-        const button = make("button", "", t("play.format." + each));
-        button.type = "button";
-        if (plan.options.format === each) button.setAttribute("aria-current", "true");
-        button.addEventListener("click", () => {
-          plan = P.inFormat(plan, each);
-          paint();
-          PlayMenu.render();
-        });
-        return { node: button };
-      }),
+      ...PlayFormats.NAMES.map((each) => ({
+        text: t("play.format." + each),
+        now: plan.options.format === each,
+        stay: true,
+        // The format of the game that was left comes back with the numbers it had.
+        act: () => set(came?.options.format === each ? { options: came.options, race: came.race } : P.inFormat(plan, each)),
+      })),
       { rule: true },
       {
         steps: {
@@ -184,9 +180,10 @@ window.PlayLobby = (() => {
     if (at >= 0) all()[at]?.focus({ preventScroll: true });
   }
   const setOf = (kind) => mats.querySelector(`[data-kind="${kind}"] .pl-set`);
-  function group(...rows) {
-    const box = make("div", "pl-steps");
-    box.append(...rows);
+  // What there is to say of a mat, in one place.
+  function words(...lines) {
+    const box = make("div", "pl-told");
+    box.append(...lines);
     return box;
   }
   let told = {}; // how this deck did, by what was asked about it
@@ -195,7 +192,7 @@ window.PlayLobby = (() => {
     const line = make("p", other && "is-hint", other),
       write = (text) => text && ((line.textContent = text), (line.className = ""));
     if (!deck || plan.against !== kind) return line;
-    const key = JSON.stringify([kind, deck.id, plan.level, plan.race, plan.ghost]);
+    const key = JSON.stringify([kind, deck.id, plan.level, plan.race, P.ghostOf(plan)]);
     if (key in told) write(told[key]);
     else
       PlayModes.bring(kind)
@@ -209,26 +206,42 @@ window.PlayLobby = (() => {
         );
     return line;
   }
-  // The ghost goes along with a horde or a race, and only how hard it is is chosen there.
+  // The ghost goes along with any of them: a list for how hard it is and, with one there, the
+  // answers it may have.
   function company() {
-    const levels = ["off", ...P.GHOSTS],
-      at = plan.ghost.on ? levels.indexOf(plan.ghost.level) : 0,
-      nameOf = (i) => levels[i] && t(i ? "ghost.level." + levels[i] : "lobby.without");
-    return steps({
-      text: t("lobby.with"),
-      value: nameOf(at),
-      names: [at - 1, at + 1].map((i) => nameOf(i) && `${t("lobby.with")}, ${nameOf(i)}`),
-      change: (by) => ghost(at + by ? { on: true, level: levels[at + by] } : { on: false }),
-    });
+    const { on: there, level } = plan.ghost[plan.against],
+      nameOf = (each) => t(each ? "ghost.level." + each : "lobby.without"),
+      now = there ? level : null,
+      row = make("div", "pl-pair"),
+      button = make("button", "pl-list");
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-label", `${t("lobby.with")}, ${nameOf(now)}`);
+    button.innerHTML = "<b></b>" + PlayMenu.icon("M6 9.5l6 6 6-6");
+    button.firstChild.textContent = nameOf(now);
+    button.addEventListener("click", () =>
+      menu(button, t("lobby.with"), () => [
+        { title: t("lobby.with") },
+        ...[null, ...P.GHOSTS].map((each) => ({
+          text: nameOf(each),
+          now: each === now,
+          act: () => ghost(each ? { on: true, level: each } : { on: false }),
+        })),
+      ]),
+    );
+    row.append(make("span", "", t("lobby.with")), button);
+    return [row, there && PlayGhostUI.parts({ ghost: plan.ghost[plan.against], set: ghost }).kinds];
   }
   function ghost(more) {
-    set({ ghost: { ...plan.ghost, ...more } });
+    set({ ghost: P.withGhost(plan.ghost, plan.against, more) });
     if (P.ghostOf(plan)) PlayModes.bring("ghost").catch(() => {});
   }
   function paintMats() {
-    for (const input of mats.querySelectorAll('[name="play-against"]')) input.checked = input.value === plan.against;
-    const { levels, kinds } = PlayGhostUI.parts({ ghost: plan.ghost, set: ghost });
-    fill(setOf("ghost"), levels, kinds);
+    for (const input of mats.querySelectorAll('[name="play-against"]')) {
+      input.checked = input.value === plan.against;
+      input.closest(".pl-mat").classList.toggle("has-ghost", plan.ghost[input.value].on);
+    }
+    fill(setOf("alone"), ...company());
     const level = P.levelsFor(lines || { list: [{ zone: "command" }] })[plan.level];
     fill(
       setOf("horde"),
@@ -239,13 +252,13 @@ window.PlayLobby = (() => {
         options: Object.keys(P.LEVELS.plain).map((value) => ({ value, text: t("horde.level." + value) })),
         change: (value) => set({ level: value }),
       }),
-      make("p", "", t("horde.levelN", level)),
-      say("horde"),
-      group(company()),
+      words(make("p", "", t("horde.levelN", level)), say("horde")),
+      ...company(),
     );
     const { foes, life } = plan.race,
       race = (more) => set({ race: { ...plan.race, ...more } });
-    const numbers = group(
+    fill(
+      setOf("race"),
       steps({ text: t("race.foes"), value: foes, change: (by) => race({ foes: Math.max(1, Math.min(P.FOES, foes + by)) }) }),
       steps({
         text: t("race.life"),
@@ -254,20 +267,23 @@ window.PlayLobby = (() => {
         more: 5,
         change: (by) => race({ life: Math.max(5, Math.min(995, life + by)) }),
       }),
-      company(),
+      words(say("race", t("lobby.race"))),
+      ...company(),
     );
-    fill(setOf("race"), numbers, say("race", t("lobby.race")));
   }
 
   /* ---- To the game ---- */
 
+  // A game by its way: the ghost with nobody else has a name of its own.
+  const wayOf = (plan) => (plan.against === "alone" && P.ghostOf(plan) ? "ghost" : plan.against);
+  const startText = () => t(!left ? "lobby.start" : P.same(plan, came) ? "lobby.another" : "lobby.begin." + wayOf(plan));
   function paintGo() {
     const mayGoOn = !!left && !!plan,
-      // Who changed something means another game.
-      goesOn = mayGoOn && JSON.stringify(plan) === came;
+      // Who changed something means another game, and then each button says which one is its own.
+      goesOn = mayGoOn && P.same(plan, came);
     resume.hidden = !mayGoOn;
-    if (mayGoOn) show(resume, t("lobby.goOn", { n: left.turn }));
-    show(start, t(mayGoOn ? "lobby.another" : "lobby.start"));
+    if (mayGoOn) show(resume, t(goesOn ? "lobby.goOn" : "lobby.back." + wayOf(came), { n: left.turn }));
+    show(start, startText());
     start.classList.toggle("primary", !goesOn);
     resume.classList.toggle("primary", goesOn);
     start.disabled = resume.disabled = !deck || busy;
@@ -299,7 +315,7 @@ window.PlayLobby = (() => {
     if (!left) return begin();
     menu(start, t("lobby.drop", { n: left.turn }), () => [
       { title: t("lobby.drop", { n: left.turn }) },
-      { text: t("lobby.another"), act: begin },
+      { text: startText(), act: begin },
       { text: t("dlg.cancel"), first: true, act() {} },
     ]);
   });
@@ -354,10 +370,9 @@ window.PlayLobby = (() => {
   // The deck is on its way: what is known of it is already here, and the rest waits.
   function wait(id, against, kept) {
     appear();
-    deck = left = lines = null;
+    deck = left = came = lines = null;
     plan = kept?.plan || P.fresh(PlayFormats.optionsOf("commander"));
-    if (against) plan.against = against;
-    came = "";
+    if (against) plan = P.toward(plan, against);
     change.disabled = format.disabled = true;
     const look = (load) => {
       if (load?.id !== id) return;
@@ -390,21 +405,20 @@ window.PlayLobby = (() => {
       playing = last?.step === "play";
     left = playing && !P.isOver(last) ? last : null;
     plan = last ? P.of(last) : P.fresh(PlayGame.optionsFor(dealt));
-    came = JSON.stringify(plan);
+    came = left && plan;
     // What was chosen stays, and only a deck of another format brings its own.
     if (kept && !left) {
       const own = PlayGame.optionsFor(dealt);
       plan = kept.format === own.format ? kept.plan : P.inFormat(kept.plan, own.format);
-      came = "";
     } else if (early && !last) plan = { ...plan, against: early.against, level: early.level, ghost: early.ghost };
-    if (against) plan = { ...plan, against };
+    if (against) plan = P.toward(plan, against);
     show(name, deck.title);
     face(DeckFace.leadersOf(deck).slice(0, 2).map(pictureOf).filter(Boolean));
     paint();
   }
   function close() {
     on = false;
-    deck = left = null;
+    deck = left = came = null;
     unwatch?.();
     unwatch = null;
     box.hidden = true;
@@ -417,7 +431,7 @@ window.PlayLobby = (() => {
     wait,
     close,
     paint,
-    choose: (against) => plan && set({ against }),
+    choose: (way) => plan && set(P.toward(plan, way)),
     isOpen: () => on,
     get plan() {
       return plan;

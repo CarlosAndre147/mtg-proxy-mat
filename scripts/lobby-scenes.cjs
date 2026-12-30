@@ -4,8 +4,9 @@
  *   PLAYWRIGHT=/path/to/playwright-core node scripts/lobby-scenes.cjs [folder]
  *
  * Each one is a table laid by hand with the cards, the mats and the styles of the game: a
- * hand and a few angels for who plays alone, a card of the ghost pointing at one of them, the
- * horde coming over the graveyard, and the opponents of a race on their lanes. `tall` is for
+ * hand and a few angels for who plays alone, the horde coming over the graveyard, and the
+ * opponents of a race on their lanes. Each one has another for when the ghost goes along, with a
+ * card of it pointing at one of the angels. `tall` is for
  * the mats side by side and `wide` for a phone, where they are one under the other. The slip
  * of paper covers the foot of them, so what matters is at the top. */
 const { chromium } = require(process.env.PLAYWRIGHT || "playwright-core"),
@@ -18,8 +19,10 @@ const root = path.join(__dirname, ".."),
   OUT = path.resolve(process.argv[2] || path.join(root, "img/lobby")),
   KEPT = path.join(root, ".data/play-shots"), // the same answers as play-shots.cjs
   SIZES = { tall: [480, 1100], wide: [800, 460] },
-  // With no options, the slip of who plays alone leaves more of its mat to be seen.
-  sizeOf = (scene, shape) => (scene + shape === "alonewide" ? [800, 640] : SIZES[shape]);
+  // With few options, the slip leaves more of the mat to be seen.
+  // On a phone on its side the ghost has all the height and what is left of the width.
+  WIDE = { alone: [800, 760], horde: [800, 760], "horde-ghost": [1100, 460], "race-ghost": [1100, 460] },
+  sizeOf = (scene, shape) => (shape === "wide" && WIDE[scene]) || SIZES[shape];
 
 const deck = JSON.parse(fs.readFileSync(path.join(root, "data/precons/CallingAllAngels_FDC.json"), "utf8")),
   zombies = JSON.parse(fs.readFileSync(path.join(root, "data/horde-zombies.json"), "utf8")),
@@ -67,7 +70,7 @@ const LANDS = ["Plains", "Plains", "Plains", "Plains"],
       tall: row(["Lyra Dawnbringer", "Youthful Valkyrie"], 24, 24, 206, 226) + row(LANDS, 82, 362, 190, 42) + fan(HAND, 240, 700, 190, 58),
       wide: row(["Lyra Dawnbringer", "Youthful Valkyrie", "Angel of Vitality", "Vanguard Seraph"], 20, 24, 178, 194) + row(LANDS, 20, 306, 178, 40) + fan(HAND, 586, 312, 178, 56),
     },
-    ghost: {
+    "alone-ghost": {
       tall:
         hit("Lyra Dawnbringer", 26, 44, 196, [256, 40]) +
         row(["Youthful Valkyrie", "Angel of Vitality"], 24, 398, 206, 226) +
@@ -80,18 +83,45 @@ const LANDS = ["Plains", "Plains", "Plains", "Plains"],
         row(["Zombie", "Undead Warchief"], 32, 22, 200, 216) +
         row(["Zombie Giant", "Headless Rider"], 32, 320, 200, 216) +
         row(["Vanguard Seraph", "Bishop of Wings"], 32, 694, 200, 216),
-      wide: far("horde", 470, "") + row(["Zombie", "Undead Warchief", "Zombie Giant", "Headless Rider"], 20, 24, 178, 194),
+      wide: far("horde", 770, "") + row(["Zombie", "Undead Warchief", "Zombie Giant", "Headless Rider"], 20, 24, 178, 194),
+    },
+    "horde-ghost": {
+      tall:
+        far("horde", 208, "") +
+        row(["Zombie", "Undead Warchief", "Zombie Giant"], 32, 10, 130, 143) +
+        hit("Vanguard Seraph", 30, 246, 180, [260, 240]) +
+        row(["Bishop of Wings", "Angel of Vitality"], 24, 540, 206, 226) +
+        row(LANDS, 82, 850, 170, 42),
+      wide:
+        far("horde", 196, "") +
+        row(["Undead Warchief", "Zombie", "Headless Rider", "Zombie Giant", "Undead Warchief", "Headless Rider", "Zombie"], 128, 10, 118, 136) +
+        row(["Bishop of Wings", "Angel of Vitality", "Bishop of Wings"], 186, 214, 160, 174) +
+        hit("Vanguard Seraph", 740, 214, 160, [922, 216]),
     },
     race: {
       tall:
-        far("race", 194, "") +
-        slips([40, 27, 12], 54, 42, 116, 86, 128) +
-        row(["Lyra Dawnbringer", "Vanguard Seraph"], 24, 232, 206, 226) +
-        row(["Youthful Valkyrie", "Angel of Vitality"], 24, 540, 206, 226),
+        far("race", 136, "") +
+        slips([40, 27, 12], 54, 24, 116, 68, 128) +
+        row(["Lyra Dawnbringer", "Vanguard Seraph"], 24, 168, 206, 226) +
+        row(["Youthful Valkyrie", "Angel of Vitality"], 24, 476, 206, 226) +
+        row(LANDS, 82, 794, 190, 42),
       wide: far("race", 146, "") + slips([40, 27, 12], 92, 27, 196, 80, 210) + row(["Lyra Dawnbringer", "Youthful Valkyrie", "Angel of Vitality", "Vanguard Seraph"], 20, 172, 178, 194),
     },
+    "race-ghost": {
+      tall:
+        far("race", 136, "") +
+        slips([40, 27, 12], 54, 24, 116, 68, 128) +
+        hit("Lyra Dawnbringer", 30, 174, 180, [260, 168]) +
+        row(["Youthful Valkyrie", "Angel of Vitality"], 24, 476, 206, 226) +
+        row(LANDS, 82, 794, 190, 42),
+      wide:
+        far("race", 146, "") +
+        slips([40, 27, 12], 242, 27, 196, 80, 210) +
+        row(["Youthful Valkyrie", "Vanguard Seraph", "Angel of Vitality"], 134, 176, 170, 186) +
+        hit("Lyra Dawnbringer", 712, 176, 170, [906, 184]),
+    },
   };
-const SQUARES = { tall: 18, wide: 13 };
+const SQUARES = { tall: 13, wide: 13 };
 
 const page = (scene, shape) => {
   const [w, h] = sizeOf(scene, shape);

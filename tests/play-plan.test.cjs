@@ -38,23 +38,48 @@ test("the last choices are there for the next game, and a word nobody knows is n
   assert.deepEqual([Plan.fresh(commander).against, Plan.fresh(commander).level], ["alone", "normal"]);
 });
 
-test("the ghost is one to play against, or goes along with the horde and the race", () => {
+test("the ghost goes along with any of them, and each one keeps its own", () => {
+  const plan = Plan.fresh(commander);
+  for (const against of Plan.AGAINST) assert.equal(Plan.ghostOf({ ...plan, against }), null, "it starts at the table of nobody");
+  const along = { ...plan, against: "alone", ghost: Plan.withGhost(plan.ghost, "alone", { on: true, level: "hard", off: ["wipe"] }) };
+  assert.deepEqual(Plan.ghostOf(along), { level: "hard", off: ["wipe"] });
+  assert.equal(Plan.ghostOf({ ...along, against: "horde" }), null, "a horde is only its zombies until somebody asks");
+  Plan.keep(along);
+  const next = Plan.fresh(commander);
+  assert.deepEqual([next.ghost.alone.on, next.ghost.alone.level, next.ghost.horde.on, next.ghost.race.on], [true, "hard", false, false]);
+});
+
+test("who asks for the ghost plays alone with it, and so does who had it chosen before", () => {
+  const plan = Plan.toward({ ...Plan.fresh(commander), against: "horde" }, "ghost");
+  assert.deepEqual([plan.against, plan.ghost.alone.on, plan.ghost.horde.on], ["alone", true, false]);
+  assert.equal(Plan.toward(plan, "race").against, "race");
+  Plan.remember({ against: "ghost", ghost: { on: false, level: "easy", off: ["hand"] } });
+  const old = Plan.fresh(commander);
+  assert.equal(old.against, "alone");
+  assert.deepEqual(old.ghost.alone, { on: true, level: "easy", off: ["hand"] });
+  Plan.remember({ against: "horde", ghost: { on: true, level: "easy", off: [] } });
+  assert.equal(Plan.fresh(commander).ghost.horde.on, false);
+});
+
+test("two plans are the same game by what counts in it", () => {
   const plan = Plan.fresh(commander),
-    { level, off } = plan.ghost;
-  assert.deepEqual(Plan.ghostOf({ ...plan, against: "ghost" }), { level, off });
-  const along = { ...plan, ghost: { ...plan.ghost, on: true } };
-  for (const against of ["horde", "race"]) assert.deepEqual(Plan.ghostOf({ ...along, against }), { level, off });
-  assert.equal(Plan.ghostOf({ ...along, against: "alone" }), null, "alone is alone");
+    ghost = (more) => ({ ...plan, ghost: Plan.withGhost(plan.ghost, "alone", { on: true, ...more }) });
+  assert.ok(Plan.same(plan, { ...plan, level: "hard", race: { foes: 1, life: 5 } }), "nobody plays alone against a level");
+  assert.ok(!Plan.same({ ...plan, against: "horde" }, { ...plan, against: "horde", level: "hard" }));
+  assert.ok(!Plan.same(plan, { ...plan, against: "race" }));
+  assert.ok(!Plan.same(plan, ghost()));
+  assert.ok(Plan.same(ghost({ off: ["wipe", "hand"] }), ghost({ off: ["hand", "wipe"] })), "in any order");
+  assert.ok(!Plan.same(plan, { ...plan, options: { ...plan.options, life: 30 } }));
 });
 
 test("a saved game says what it was", () => {
   const start = (...then) => Plan.of(Record.start(deck, { seed: 3 }, then).game);
   assert.equal(start().against, "alone");
   const alone = start(ghost);
-  assert.equal(alone.against, "ghost");
-  assert.deepEqual(alone.ghost, { on: false, level: "hard", off: ["wipe"] });
+  assert.equal(alone.against, "alone");
+  assert.deepEqual(alone.ghost.alone, { on: true, level: "hard", off: ["wipe"] });
   const both = start(race, ghost);
-  assert.deepEqual([both.against, both.race, both.ghost.on], ["race", { foes: 2, life: 30 }, true]);
+  assert.deepEqual([both.against, both.race, both.ghost.race.on, both.ghost.alone.on], ["race", { foes: 2, life: 30 }, true, false]);
 });
 
 test("another format brings its own numbers", () => {

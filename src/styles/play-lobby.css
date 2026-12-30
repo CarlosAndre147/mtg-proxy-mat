@@ -1,6 +1,6 @@
 /* ---- The table before a game ---- */
 
-/* On the same table: the deck at one side and, beside it, the four mats there are to play
+/* On the same table: the deck at one side and, beside it, the three mats there are to play
  * on, each with a picture of its own game (scripts/lobby-scenes.cjs) and a slip of paper
  * with its name. The slip of the chosen one has its choices, and grows over the picture,
  * so nothing else moves. The button that starts it is right under them. */
@@ -23,9 +23,12 @@
   --edge: 11px;
   --corner: 20px;
   display: grid;
-  grid-template: min(clamp(500px, 37vw, 660px), 100dvh - var(--bar) - 112px) auto / clamp(196px, 23vw, 420px) minmax(0, 1fr);
+  /* They grow with the window, up to where a mat has more empty cloth than cards, and the card
+     grows with them: what is left of its column is for its name and the way to another deck. */
+  --high: min(800px, max(47vw, 500px), 100dvh - var(--bar) - 150px);
+  grid-template: var(--high) auto / min(25vw, (var(--high) - 122px) * 63 / 88) minmax(0, 1fr);
   align-content: center;
-  gap: 20px 40px;
+  gap: 20px 30px;
   box-sizing: border-box;
   width: 100%;
   max-width: 1840px;
@@ -45,7 +48,7 @@
 }
 .pl-cards {
   position: relative;
-  width: min(100%, (100dvh - 260px) / 1.397);
+  width: 100%;
   aspect-ratio: 63 / 88;
 }
 .pl-cards i {
@@ -75,22 +78,20 @@
   inset: 22% 0 0 22%;
 }
 .pl-about {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  min-height: 44px;
+  display: grid;
+  gap: 8px;
 }
 .pl-deck-name {
   min-width: 0;
   margin: 0;
-  font-size: 19px;
+  font-size: 22px;
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .play .pl-change {
   flex: none;
+  justify-self: start;
   min-height: 44px;
 }
 .play .pl-format {
@@ -116,8 +117,8 @@
 
 .pl-mats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
   min-width: 0;
 }
 .pl-mat {
@@ -141,17 +142,25 @@
   --tall: url("/img/lobby/alone-tall.webp");
   --wide: url("/img/lobby/alone-wide.webp");
 }
-.pl-mat[data-kind="ghost"] {
-  --tall: url("/img/lobby/ghost-tall.webp");
-  --wide: url("/img/lobby/ghost-wide.webp");
+.pl-mat[data-kind="alone"].has-ghost {
+  --tall: url("/img/lobby/alone-ghost-tall.webp"), url("/img/lobby/alone-tall.webp");
+  --wide: url("/img/lobby/alone-ghost-wide.webp"), url("/img/lobby/alone-wide.webp");
 }
 .pl-mat[data-kind="horde"] {
   --tall: url("/img/lobby/horde-tall.webp");
   --wide: url("/img/lobby/horde-wide.webp");
 }
+.pl-mat[data-kind="horde"].has-ghost {
+  --tall: url("/img/lobby/horde-ghost-tall.webp"), url("/img/lobby/horde-tall.webp");
+  --wide: url("/img/lobby/horde-ghost-wide.webp"), url("/img/lobby/horde-wide.webp");
+}
 .pl-mat[data-kind="race"] {
   --tall: url("/img/lobby/race-tall.webp");
   --wide: url("/img/lobby/race-wide.webp");
+}
+.pl-mat[data-kind="race"].has-ghost {
+  --tall: url("/img/lobby/race-ghost-tall.webp"), url("/img/lobby/race-tall.webp");
+  --wide: url("/img/lobby/race-ghost-wide.webp"), url("/img/lobby/race-wide.webp");
 }
 /* Those not chosen are out of the light. */
 .pl-mat::before {
@@ -160,9 +169,29 @@
   z-index: -1;
   inset: 0;
   border-radius: calc(var(--corner) - var(--edge));
-  background: var(--scene) 50% 0 / cover no-repeat;
+  background-image: var(--scene);
+  background-position: 50% 0;
+  background-size: 100% auto;
+  background-repeat: no-repeat;
   filter: brightness(0.68) saturate(0.8);
   transition: filter 0.18s;
+}
+/* A mat longer than its picture goes on as cloth, in the same light. */
+@media (min-width: 761px) and (min-height: 501px) {
+  .pl-mat::before {
+    background-image: var(--scene), url("/img/playmat-knit.webp");
+    background-size:
+      100% auto,
+      256px 256px;
+    background-repeat: no-repeat, repeat;
+  }
+  .pl-mat.has-ghost::before {
+    background-size:
+      100% auto,
+      100% auto,
+      256px 256px;
+    background-repeat: no-repeat, no-repeat, repeat;
+  }
 }
 .pl-mat:has(.pl-pick :checked)::before {
   filter: none;
@@ -196,8 +225,8 @@
 }
 .pl-slip {
   position: relative;
-  margin: 10px;
-  padding: 0 14px;
+  margin: 6px;
+  padding: 0 12px;
   border-radius: 3px;
   background: var(--paper-fill);
   box-shadow: var(--contact);
@@ -266,51 +295,79 @@
 .pl-set p:empty {
   display: none;
 }
-.pl-steps {
+.pl-told {
   display: grid;
-  gap: 6px 14px;
+  gap: 2px;
 }
-/* The name over its number. */
-.play .pl-steps .play-steps {
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+/* A name at one side, on the margin of the title, and what it is set to at the other. */
+.play .pl-set .play-steps,
+.pl-pair {
+  display: grid;
+  align-items: center;
+  min-height: 40px;
   padding: 0;
-  font-size: 13.5px;
-  line-height: 1.2;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.15;
 }
-.pl-steps .play-steps > span {
-  grid-column: 1 / -1;
-  padding: 0;
-  text-align: center;
+.play .pl-set .play-steps {
+  grid-template-columns: minmax(0, 1fr) 40px minmax(36px, auto) 40px;
+  /* The sign ends on the margin, and not the room around it. */
+  margin-right: -11px;
 }
-.pl-steps b {
+.pl-pair {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.pl-set .play-steps > span,
+.pl-pair > span {
+  padding: 0 8px 0 0;
+}
+.pl-set .play-steps b {
   font-size: 16px;
 }
-.play .pl-steps .icon-button {
+.play .pl-set .play-steps .icon-button {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
   color: var(--ink);
 }
-@container (min-width: 290px) {
-  .pl-steps {
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+/* A list is as the ones in the panels of the game, with what is chosen in sight. */
+.play .pl-list {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 104px;
+  min-height: 38px;
+  padding: 0 8px 0 12px;
+  border: 1.5px solid var(--field-edge);
+  border-radius: 3px;
+  background: none;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.pl-list svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+@media (hover: hover) {
+  .play .pl-list:hover {
+    border-color: var(--ink);
   }
 }
-/* Three of them leave a place, and what the mode is about goes in it. */
-@container (min-width: 290px) and (max-width: 439px) {
-  .pl-set:has(.pl-steps > :nth-child(3)) > * {
-    grid-area: 1 / 1;
+@media (pointer: coarse) {
+  .play .pl-set .play-steps {
+    grid-template-columns: minmax(0, 1fr) 44px minmax(34px, auto) 44px;
+    margin-right: -13px;
   }
-  .pl-set .pl-steps:has(> :nth-child(3)) + p {
-    display: grid;
-    place-items: center;
-    place-self: end;
-    width: calc(50% - 7px);
-    height: calc(50% - 3px);
-    text-align: center;
-    text-wrap: balance;
+  .play .pl-set :is(.play-steps, .play-steps .icon-button, .pl-list) {
+    min-height: 44px;
   }
-}
-@container (min-width: 440px) {
-  .pl-steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .play .pl-set .play-steps .icon-button {
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -356,7 +413,27 @@
   outline: 2.5px solid var(--accent);
   outline-offset: 2px;
 }
-@container (max-width: 279px) {
+@container (max-width: 289px) {
+  .play-choice {
+    gap: 3px;
+  }
+  .play-choice label {
+    padding-inline: 1px;
+    font-size: 12.5px;
+  }
+}
+@container (max-width: 209px) {
+  .play .pl-set .play-steps,
+  .pl-pair {
+    font-size: 13px;
+  }
+  .play .pl-list {
+    min-width: 92px;
+    padding: 0 6px 0 10px;
+    font-size: 13.5px;
+  }
+}
+@container (max-width: 249px) {
   .play-choice {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -386,11 +463,11 @@
 .gh-kinds label {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
   min-height: 30px;
   margin: 0;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   line-height: 1.15;
   cursor: pointer;
@@ -408,10 +485,10 @@
     min-height: 44px;
   }
 }
-@container (min-width: 280px) {
+@container (min-width: 200px) {
   .gh-kinds {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 14px;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr);
+    column-gap: 8px;
   }
 }
 .play-menu :is(.play-choice, .gh-kinds) {
@@ -541,26 +618,20 @@
   .pl-table {
     --edge: 8px;
     --corner: 15px;
-    grid-template-columns: 20vw minmax(0, 1fr);
-    gap: 16px max(18px, 2vw);
-    padding: 16px 20px;
+    --high: min(58vw, 100dvh - var(--bar) - 150px);
+    grid-template-columns: min(22vw, (var(--high) - 122px) * 63 / 88) minmax(0, 1fr);
+    gap: 18px max(20px, 2.2vw);
+    padding: 16px 24px;
   }
   .pl-mats {
-    gap: 14px;
+    gap: 16px;
   }
   .pl-slip {
     margin: 6px;
-    padding-inline: 8px;
+    padding-inline: 10px;
   }
-  .pl-about {
-    display: grid;
-    gap: 8px;
-  }
-  .play .pl-change {
-    justify-self: start;
-  }
-  .pl-name {
-    font-size: 16px;
+  .pl-deck-name {
+    font-size: 19px;
   }
   .gh-kinds label {
     gap: 6px;
@@ -572,7 +643,7 @@
 
 @media (max-width: 999px) and (min-height: 501px) {
   .pl-table {
-    grid-template: auto min(760px, 100dvh - var(--bar) - 400px) auto / minmax(0, 1fr);
+    grid-template: auto min(84vw, 100dvh - var(--bar) - 430px) auto / minmax(0, 1fr);
     gap: 26px;
     padding: 24px;
   }
@@ -583,13 +654,10 @@
   }
   .pl-cards {
     grid-row: 1 / -1;
-    width: 170px;
+    width: min(190px, (100dvh - var(--bar) - 200px) / 4);
   }
   .pl-about {
     align-self: end;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: end;
   }
   .play .pl-format {
     justify-self: start;
@@ -597,7 +665,11 @@
     min-width: 240px;
   }
   .pl-mats {
-    grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .pl-slip {
+    margin: 6px;
+    padding-inline: 11px;
   }
 }
 
@@ -625,7 +697,7 @@
     width: 88px;
   }
   .pl-about {
-    flex-direction: row;
+    display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
@@ -647,11 +719,11 @@
     display: flex;
     flex-direction: column;
     gap: 11px;
-    height: 500px;
+    height: max(528px, min(600px, 100dvh - var(--bar) - 231px));
   }
   .pl-mat {
     --scene: var(--wide);
-    flex: 0 0 60px;
+    flex: 0 0 62px;
     transition: flex-grow 0.22s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
   .pl-mat:has(.pl-pick :checked) {
@@ -677,11 +749,18 @@
   .pl-mat:not(:has(.pl-pick :checked))::before {
     background-position: 50% 24%;
   }
-  .pl-mat[data-kind="alone"]:not(:has(.pl-pick :checked))::before {
-    background-position: 50% 16%;
+  .pl-mat:is([data-kind="alone"], [data-kind="horde"]):not(:has(.pl-pick :checked))::before {
+    background-position: 50% 13%;
   }
   .pl-mat[data-kind="race"]::before {
     background-position: 50% 0;
+  }
+  /* What the ghost points at would be under the slip. */
+  .pl-mat[data-kind="horde"].has-ghost {
+    --wide: url("/img/lobby/horde-wide.webp");
+  }
+  .pl-mat[data-kind="race"].has-ghost {
+    --wide: url("/img/lobby/race-wide.webp");
   }
   .pl-mat[data-kind="race"]:not(:has(.pl-pick :checked))::before {
     background-position: 50% 3%;
@@ -728,6 +807,11 @@
     padding-inline: 8px;
     font-size: 15.5px;
     line-height: 1.15;
+  }
+  /* The game that was left says which one it is, in more words. */
+  .play .pl-go #play-resume:not(.primary) {
+    flex-grow: 1.35;
+    font-size: 14.5px;
   }
 }
 
@@ -801,14 +885,23 @@
   .pl-mat:not(:has(.pl-pick :checked))::before {
     background-position: 50% 24%;
   }
-  .pl-mat[data-kind="alone"]:not(:has(.pl-pick :checked))::before {
-    background-position: 50% 16%;
+  .pl-mat:is([data-kind="alone"], [data-kind="horde"]):not(.has-ghost, :has(.pl-pick :checked))::before {
+    background-position: 50% 13%;
   }
   .pl-mat[data-kind="race"]:not(:has(.pl-pick :checked))::before {
     background-position: 50% 9.5%;
   }
+  .pl-mat[data-kind="horde"].has-ghost:not(:has(.pl-pick :checked))::before {
+    background-position: 50% 10%;
+  }
   .pl-mat:has(.pl-pick :checked)::before {
     background-size: auto 150%;
+  }
+  .pl-mat:not([data-kind="alone"]).has-ghost:has(.pl-pick :checked)::before {
+    background-size: auto 100%;
+  }
+  .pl-mat[data-kind="horde"]:not(.has-ghost):has(.pl-pick :checked)::before {
+    background-size: 100% auto;
   }
   .pl-mat::after {
     inset: calc(-4px - var(--edge));
@@ -824,19 +917,21 @@
     container-type: normal;
   }
   .pl-mat:has(.pl-pick :checked) .pl-slip {
-    align-self: stretch;
-    width: min(68%, 400px);
-  }
-  .pl-mat[data-kind="ghost"]:has(.pl-pick :checked) .pl-slip {
     width: min(82%, 460px);
   }
-  /* With nothing to choose, its cards are seen. */
-  .pl-mat[data-kind="alone"]:has(.pl-pick :checked)::before {
+  /* With little to choose, its cards are seen. */
+  .pl-mat[data-kind="alone"]:not(.has-ghost):has(.pl-pick :checked)::before {
     background-size: 100% auto;
   }
   .pl-mat[data-kind="alone"]:has(.pl-pick :checked) .pl-slip {
-    align-self: end;
-    width: 132px;
+    width: 276px;
+  }
+  .play .pl-list {
+    min-width: 94px;
+  }
+  .pl-set .play-steps > span,
+  .pl-pair > span {
+    padding-right: 4px;
   }
   .pl-name {
     min-height: 32px;
@@ -846,15 +941,22 @@
     width: 20px;
     height: 20px;
   }
-  .pl-set {
-    gap: 5px;
+  /* Two by two, as there is more room to the side. */
+  .pl-mat:has(.pl-pick :checked) .pl-set {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 5px 14px;
     padding-bottom: 6px;
+  }
+  .pl-set > :is(.play-choice, .gh-kinds, :only-child),
+  [data-kind="alone"] .pl-set > .pl-pair {
+    grid-column: 1 / -1;
   }
   .pl-set p {
     font-size: 12.5px;
     line-height: 1.2;
   }
-  .pl-set .gh-kinds {
+  .pl-mat:not([data-kind="alone"]) .gh-kinds {
     grid-template-columns: repeat(3, auto);
     justify-content: space-between;
     column-gap: 8px;
@@ -878,19 +980,26 @@
     font-size: 15px;
     line-height: 1.15;
   }
+  .play .pl-go #play-resume:not(.primary) {
+    padding-inline: 4px;
+    font-size: 13.5px;
+  }
 }
 @media (max-height: 375px) {
   .pl-mats {
     gap: 8px;
   }
   .pl-mat {
-    flex-basis: 42px;
+    flex-basis: 46px;
   }
   .pl-mat:not(:has(.pl-pick :checked)) .pl-name {
     min-height: 24px;
   }
 }
 @media (max-height: 500px) and (max-width: 800px) {
+  .pl-mat:not([data-kind="alone"]):has(.pl-pick :checked) .pl-slip {
+    width: 90%;
+  }
   .pl-table {
     grid-template-columns: 150px minmax(0, 1fr);
     column-gap: 14px;

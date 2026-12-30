@@ -105,7 +105,7 @@ window.PlayUI = (() => {
     const [, way] = /^#play=(\w+)/.exec(location.hash) || [];
     if (!way) return null;
     history.replaceState(history.state, "", location.pathname + location.search + location.hash.replace(/^#play=\w+/, "#play"));
-    return way === "solo" ? "alone" : PlayPlan.AGAINST.includes(way) ? way : null;
+    return way === "solo" ? "alone" : [...PlayPlan.AGAINST, "ghost"].includes(way) ? way : null;
   }
   // The table before a game is one step of the history and the game is the next, so going
   // back from a game is going to where the next one is chosen. BackStep keeps the mark.

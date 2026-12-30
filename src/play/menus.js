@@ -32,16 +32,14 @@ window.PlayMenu = (() => {
   const icon = (path) => `<svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="${path}" /></svg>`;
 
   // A number between its two buttons.
-  function steps({ text, value, change, less = -1, more = 1, full = false, names = null }) {
+  function steps({ text, value, change, less = -1, more = 1, full = false }) {
     const row = make("div", "play-steps");
     row.append(make("span", "", text));
     for (const by of [less, more]) {
       const button = make("button", "icon-button");
       button.type = "button";
       button.innerHTML = icon(by < 0 ? "M5 12h14" : "M5 12h14M12 5v14");
-      button.setAttribute("aria-label", names ? names[by < 0 ? 0 : 1] || text : t(by < 0 ? "play.oneLess" : "play.oneMore", { name: text }));
-      // At the end of a list of names there is no next one.
-      button.disabled = !!names && !names[by < 0 ? 0 : 1];
+      button.setAttribute("aria-label", t(by < 0 ? "play.oneLess" : "play.oneMore", { name: text }));
       button.addEventListener("click", () => {
         change(by);
         changed = text;
@@ -67,12 +65,13 @@ window.PlayMenu = (() => {
     return row;
   }
   // `first` is the one the focus starts on: what asks before losing something starts on
-  // keeping it.
-  function item({ text, key, act, stay, off, danger, first }) {
+  // keeping it. `now` is the one of them that is chosen.
+  function item({ text, key, act, stay, off, danger, first, now }) {
     const button = make("button", danger ? "danger-text" : "");
     button.type = "button";
     button.disabled = !!off;
     if (first) button.dataset.first = "";
+    if (now) button.setAttribute("aria-current", "true");
     button.append(make("span", "", text));
     if (key) button.append(make("kbd", "", key));
     button.addEventListener("click", () => {
