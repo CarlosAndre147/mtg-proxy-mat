@@ -22,6 +22,10 @@ window.PlayLobby = (() => {
   /* ---- The deck ---- */
 
   const show = (el, text) => el.textContent !== text && (el.textContent = text);
+  // Where the picture is wider than a card it is the art of it (play-lobby.css). A picture
+  // somebody made has no art apart, and its upper half is shown.
+  const ART = "(max-height: 500px), (min-width: 761px) and (max-width: 999px)",
+    sized = (url, size) => url.replace(/\/(small|normal|large|art_crop)\//, `/${size}/`);
   // Its back is there until the picture comes, and stays if it never does.
   function face(urls) {
     const key = urls.join();
@@ -31,15 +35,27 @@ window.PlayLobby = (() => {
       ...(urls.length ? urls : [""]).map((url) => {
         const card = make("i");
         if (!url) return card;
-        const image = Object.assign(new Image(), { alt: "", draggable: false, src: url });
+        const picture = make("picture"),
+          art = url.includes("cards.scryfall.io/"),
+          image = Object.assign(new Image(), { alt: "", draggable: false });
+        if (art) picture.append(Object.assign(make("source"), { media: ART, srcset: sized(url, "art_crop") }));
+        card.classList.toggle("is-made", !art);
         image.addEventListener("load", () => image.classList.add("is-here"));
         Reconnect.hideMissing(image);
-        card.append(image);
+        picture.append(image);
+        image.src = sized(url, "large");
+        card.append(picture);
         return card;
       }),
     );
   }
-  const pictureOf = (card) => (cardPreviewUrl(card, 0) || "").replace("cards.scryfall.io/normal/", "cards.scryfall.io/large/");
+  const pictureOf = (card) => cardPreviewUrl(card, 0) || "";
+  // The name is the button that changes it.
+  function call(title) {
+    show(name, title);
+    change.setAttribute("aria-label", [t("lobby.deck"), title].filter(Boolean).join(", "));
+    change.title = t("lobby.deck");
+  }
   // The others there are to play with: those of the table, and those played a while ago.
   async function others() {
     const here = SessionUI.decks(),
@@ -115,8 +131,6 @@ window.PlayLobby = (() => {
       ...recent.map(rowOf),
     ], {
       kind: "decks",
-      // From the side of the deck, however wide the button is.
-      at: { ...boxOf(change), x: boxOf(cards).x, w: 0 },
       onClose: () => gone.isAsking() && gone.stop(),
     });
     // Under a finger the keyboard only comes when the field is touched.
@@ -133,7 +147,8 @@ window.PlayLobby = (() => {
   function menu(from, title, rows, more = {}) {
     // The menu keeps inside the table, which was not measured with nothing on it.
     PlayTable.measure();
-    PlayMenu.open({ name: title, at: boxOf(from), under: true, focus: true, rows, ...more });
+    // From the side its name is on.
+    PlayMenu.open({ name: title, at: { ...boxOf(from), ...(from.closest(".pl-sheet") && { w: 0 }) }, under: true, focus: true, rows, ...more });
   }
   function set(more) {
     plan = { ...plan, ...more };
@@ -352,13 +367,15 @@ window.PlayLobby = (() => {
 
   function paint() {
     if (!on) return;
+    call(name.textContent);
     if (plan) {
       paintMats();
       const { options } = plan;
-      show(format.firstElementChild, t("play.format." + options.format));
+      const [kind, numbered] = format.querySelectorAll("b, small");
+      show(kind, t("play.format." + options.format));
       // The line breaks between the two and not inside one of them.
       const numbers = plural("lobby.numbers", options.hand, { n: options.hand, life: options.life });
-      show(format.lastElementChild, numbers.replace(/(?<!,) /g, "\u00a0"));
+      show(numbered, numbers.replace(/(?<!,) /g, "\u00a0"));
     }
     paintGo();
   }
@@ -376,14 +393,13 @@ window.PlayLobby = (() => {
     change.disabled = format.disabled = true;
     const look = (load) => {
       if (load?.id !== id) return;
-      show(name, load.title || "");
-      const art = load.art || "";
-      if (art) face([art.replace(/\/(small|normal|art_crop)\//, "/large/")]);
+      call(load.title || "");
+      if (load.art) face([load.art]);
       start.style.setProperty("--done", load.done || 0);
     };
     face([]);
-    show(name, "");
-    PlayDecks.about(id).then((about) => about && !deck && on && show(name, name.textContent || about.title), () => {});
+    call("");
+    PlayDecks.about(id).then((about) => about && !deck && on && call(name.textContent || about.title), () => {});
     unwatch?.();
     unwatch = Loads.watch(look);
     look(Loads.get(id));
@@ -412,7 +428,7 @@ window.PlayLobby = (() => {
       plan = kept.format === own.format ? kept.plan : P.inFormat(kept.plan, own.format);
     } else if (early && !last) plan = { ...plan, against: early.against, level: early.level, ghost: early.ghost };
     if (against) plan = P.toward(plan, against);
-    show(name, deck.title);
+    call(deck.title);
     face(DeckFace.leadersOf(deck).slice(0, 2).map(pictureOf).filter(Boolean));
     paint();
   }

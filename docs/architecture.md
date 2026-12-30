@@ -95,7 +95,7 @@ The deck, who it is against and the format are chosen on the same table, before 
 | File | Its part |
 | --- | --- |
 | `src/play/plan.js` | A plan: who one plays against, how hard it is, the ghost of each way of playing and the format. It is made from the last choices or from a saved game, and says which options a new game has |
-| `src/play/lobby.js` | The screen: three mats, one for each way of playing, and the choices on the slip of the chosen one, where the ghost is a line of its own. It knows no rules and only hands a plan to `play-ui.js` |
+| `src/play/lobby.js` | The screen: three mats, one for each way of playing, and the choices on the slip of the chosen one, where the ghost is a line of its own. The deck is one column as wide as the button under it: its picture, and a paper whose two lines are the buttons for another deck and another format. It knows no rules and only hands a plan to `play-ui.js` |
 | `src/core/deck-field.js` | The field that takes another deck, the same of the pages in `/play` |
 | `img/lobby` | What is on each mat, laid by hand with the cards and the styles of the game: `PLAYWRIGHT=… node scripts/lobby-scenes.cjs` |
 

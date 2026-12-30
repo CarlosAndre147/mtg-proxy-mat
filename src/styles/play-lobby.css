@@ -23,12 +23,17 @@
   --edge: 11px;
   --corner: 20px;
   display: grid;
-  /* They grow with the window, up to where a mat has more empty cloth than cards, and the card
-     grows with them: what is left of its column is for its name and the way to another deck. */
-  --high: min(800px, max(47vw, 500px), 100dvh - var(--bar) - 150px);
-  grid-template: var(--high) auto / min(25vw, (var(--high) - 122px) * 63 / 88) minmax(0, 1fr);
+  /* It grows with the window, up to where a mat has more empty cloth than cards. The picture,
+     the paper under it and the button are one column of one width, as tall as the mats, with
+     the same room between them. */
+  --gap: 16px;
+  --go: 58px;
+  --high: min(880px, 100dvh - var(--bar) - max(76px, 11dvh));
+  grid-template:
+    "deck mats" calc(var(--high) - var(--gap) - var(--go)) "go mats" auto / min(26vw, (var(--high) - 172px - var(--go)) * 63 / 88)
+    minmax(0, 1fr);
   align-content: center;
-  gap: 20px 30px;
+  gap: var(--gap) 30px;
   box-sizing: border-box;
   width: 100%;
   max-width: 1840px;
@@ -41,14 +46,13 @@
 
 .pl-deck {
   display: grid;
-  grid-row: 1 / -1;
-  grid-template-rows: auto auto 1fr;
-  gap: 14px;
+  grid-area: deck;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--gap);
   min-width: 0;
 }
 .pl-cards {
   position: relative;
-  width: 100%;
   aspect-ratio: 63 / 88;
 }
 .pl-cards i {
@@ -70,6 +74,34 @@
 .pl-cards img.is-here {
   opacity: 1;
 }
+/* Where there is no room for a whole card, its art fills the place (lobby.js has the same
+ * windows). The picture somebody made for a card shows the part of it where the art is. */
+@media (max-height: 500px), (min-width: 761px) and (max-width: 999px) {
+  .pl-cards {
+    display: flex;
+    gap: 3px;
+  }
+  .play .pl-table .pl-cards i {
+    position: relative;
+    inset: auto;
+    flex: 1 1 0;
+    border-radius: 6px;
+    background: url("/img/card-back.svg") 50% 50% / cover;
+  }
+  .pl-cards img {
+    position: absolute;
+    inset: 0;
+    object-fit: cover;
+    object-position: 50% 30%;
+    /* Some of them bring a line of the frame at the edge. */
+    scale: 1.04;
+  }
+  .pl-cards .is-made img {
+    height: 178%;
+    top: -20%;
+    object-position: 50% 0;
+  }
+}
 /* Two commanders, one over the other as they are held. */
 .pl-cards i:nth-last-child(2) {
   inset: 0 22% 22% 0;
@@ -77,46 +109,85 @@
 .pl-cards i:nth-child(2) {
   inset: 22% 0 0 22%;
 }
-.pl-about {
+/* The name of the deck and its format, on one paper. Each line is a button from side to side. */
+.pl-sheet {
   display: grid;
-  gap: 8px;
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  min-width: 0;
+  border-radius: 3px;
+  background: var(--paper-fill);
+  box-shadow: var(--contact);
+  color: var(--ink);
+}
+.play .pl-sheet button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 14px 8px 16px;
+  border: 0;
+  border-radius: 3px 3px 0 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.play .pl-sheet .pl-format {
+  border-top: 1px solid var(--rule);
+  border-radius: 0 0 3px 3px;
+}
+@media (hover: hover) {
+  .play .pl-sheet button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+}
+.play .pl-sheet button:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: -4px;
+}
+/* Its deck is on the way. What is known of it is already to be read. */
+.play .pl-sheet button:disabled {
+  opacity: 1;
+}
+.play .pl-sheet button:disabled svg,
+.pl-format:disabled span {
+  visibility: hidden;
+}
+.pl-sheet svg {
+  width: 20px;
+  height: 20px;
 }
 .pl-deck-name {
-  min-width: 0;
-  margin: 0;
-  font-size: 22px;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 24px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
-.play .pl-change {
-  flex: none;
-  justify-self: start;
-  min-height: 44px;
-}
-.play .pl-format {
+.pl-format span {
   display: grid;
-  align-self: end;
   gap: 2px;
-  min-height: 58px;
-  text-align: left;
 }
 .pl-format b {
   font-size: 16px;
+  line-height: 1.2;
 }
-.pl-format span {
-  color: var(--name);
+.pl-format small {
+  color: var(--ink-2);
   font-size: 14px;
   font-weight: 500;
-}
-.play .pl-format:disabled {
-  visibility: hidden;
+  line-height: 1.2;
 }
 
 /* ---- The mats ---- */
 
 .pl-mats {
   display: grid;
+  grid-area: mats;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   min-width: 0;
@@ -503,18 +574,25 @@
 
 .pl-go {
   display: flex;
-  flex-direction: row-reverse;
-  gap: 14px;
+  grid-area: go;
+  gap: var(--gap);
 }
 .play .pl-go button {
-  min-width: 190px;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 58px;
-  padding-inline: 28px;
+  padding: 6px 12px;
   font-size: 17px;
+  line-height: 1.15;
 }
-/* What is yellow comes last, at the edge. */
+/* The game that was left says which one it is, in more words. */
+.play .pl-go #play-resume:not(.primary) {
+  flex-grow: 1.35;
+  font-size: 15px;
+}
+/* What is yellow comes last. */
 .pl-go .primary {
-  order: -1;
+  order: 1;
 }
 /* While the deck is coming the button fills with it. */
 .play .pl-go button.is-waiting {
@@ -618,9 +696,9 @@
   .pl-table {
     --edge: 8px;
     --corner: 15px;
-    --high: min(58vw, 100dvh - var(--bar) - 150px);
-    grid-template-columns: min(22vw, (var(--high) - 122px) * 63 / 88) minmax(0, 1fr);
-    gap: 18px max(20px, 2.2vw);
+    --high: min(58vw, 100dvh - var(--bar) - 84px);
+    grid-template-columns: min(24vw, (var(--high) - 172px - var(--go)) * 63 / 88) minmax(0, 1fr);
+    column-gap: 20px;
     padding: 16px 24px;
   }
   .pl-mats {
@@ -631,7 +709,24 @@
     padding-inline: 10px;
   }
   .pl-deck-name {
-    font-size: 19px;
+    font-size: 21px;
+  }
+  /* Two buttons do not fit side by side: what is yellow comes first, right under the paper. */
+  .pl-table:has(#play-resume:not([hidden])) {
+    --go: 112px;
+  }
+  .pl-go {
+    flex-direction: column;
+  }
+  .play .pl-go button {
+    flex: none;
+    font-size: 16px;
+  }
+  .play .pl-table:has(#play-resume:not([hidden])) .pl-go button {
+    min-height: 48px;
+  }
+  .pl-go .primary {
+    order: -1;
   }
   .gh-kinds label {
     gap: 6px;
@@ -642,30 +737,31 @@
 /* ---- Upright ---- */
 
 @media (max-width: 999px) and (min-height: 501px) {
+  /* The picture is as wide as the mat under it, and the paper and the button as the other two. */
   .pl-table {
-    grid-template: auto min(84vw, 100dvh - var(--bar) - 430px) auto / minmax(0, 1fr);
-    gap: 26px;
+    --gap: 18px;
+    --high: min(84vw, 100dvh - var(--bar) - 284px);
+    grid-template:
+      "face sheet sheet" calc(clamp(220px, 100dvh - var(--bar) - var(--high) - 120px, 290px) - var(--gap) - 58px)
+      "face go go" auto "mats mats mats" var(--high) / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--gap);
     padding: 24px;
   }
   .pl-deck {
-    grid-row: auto;
-    grid-template: 1fr auto / auto minmax(0, 1fr);
-    gap: 12px 24px;
+    display: contents;
   }
   .pl-cards {
-    grid-row: 1 / -1;
-    width: min(190px, (100dvh - var(--bar) - 200px) / 4);
+    grid-area: face;
+    aspect-ratio: auto;
   }
-  .pl-about {
-    align-self: end;
+  .pl-sheet {
+    grid-area: sheet;
   }
-  .play .pl-format {
-    justify-self: start;
-    align-self: end;
-    min-width: 240px;
+  .pl-deck-name {
+    font-size: 26px;
   }
   .pl-mats {
-    gap: 18px;
+    gap: var(--gap);
   }
   .pl-slip {
     margin: 6px;
@@ -685,41 +781,43 @@
   .pl-table {
     --edge: 6px;
     --corner: 12px;
-    grid-template-rows: auto auto auto;
+    --gap: 12px;
+    grid-template: "deck" auto "mats" auto "go" auto / minmax(0, 1fr);
     align-content: start;
     gap: 16px;
     padding: 10px 16px 0;
   }
+  /* The picture and the paper beside it are of one height. */
   .pl-deck {
-    gap: 8px 14px;
+    display: grid;
+    grid-template: auto / 92px minmax(0, 1fr);
   }
   .pl-cards {
-    width: 88px;
+    grid-area: auto;
+    aspect-ratio: 63 / 88;
   }
-  .pl-about {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+  .pl-sheet {
+    grid-area: auto;
+  }
+  .play .pl-sheet button {
+    min-height: 58px;
+    padding: 6px 10px 6px 14px;
   }
   .pl-deck-name {
-    font-size: 17px;
+    font-size: 20px;
   }
-  .play .pl-change {
-    padding-inline: 10px;
-    font-size: 14px;
+  .pl-format b {
+    font-size: 15px;
   }
-  .play .pl-format {
-    justify-self: stretch;
-    min-width: 0;
-    min-height: 52px;
-    padding-block: 4px;
+  .pl-format small {
+    font-size: 13px;
   }
   .pl-mats {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 11px;
-    height: max(528px, min(600px, 100dvh - var(--bar) - 231px));
+    height: max(528px, min(600px, 100dvh - var(--bar) - 237px));
   }
   .pl-mat {
     --scene: var(--wide);
@@ -762,8 +860,10 @@
   .pl-mat[data-kind="race"].has-ghost {
     --wide: url("/img/lobby/race-wide.webp");
   }
+  /* Beside its slip and in the middle of the strip, so that no number is cut. */
   .pl-mat[data-kind="race"]:not(:has(.pl-pick :checked))::before {
-    background-position: 50% 3%;
+    background-position: 100% calc(25px - (100cqi - 112px) * 0.0838);
+    background-size: calc(100% - 100px) auto;
   }
   .pl-mat:not(:has(.pl-pick :checked)) .pl-slip {
     justify-self: start;
@@ -801,16 +901,12 @@
     background-blend-mode: normal, overlay;
   }
   .play .pl-go button {
-    flex: 1 1 0;
-    min-width: 0;
     min-height: 50px;
     padding-inline: 8px;
     font-size: 15.5px;
     line-height: 1.15;
   }
-  /* The game that was left says which one it is, in more words. */
   .play .pl-go #play-resume:not(.primary) {
-    flex-grow: 1.35;
     font-size: 14.5px;
   }
 }
@@ -827,52 +923,53 @@
   .pl-table {
     --edge: 6px;
     --corner: 12px;
-    grid-template: minmax(0, 1fr) auto / 176px minmax(0, 1fr);
-    gap: 8px 18px;
+    --gap: 8px;
+    grid-template: "deck mats" minmax(0, 1fr) "go mats" auto / 200px minmax(0, 1fr);
+    align-content: stretch;
+    column-gap: 16px;
     padding: 10px 14px 10px 12px;
   }
+  /* The picture takes the height that the paper and the button leave. */
   .pl-deck {
-    grid-area: 1 / 1;
-    grid-template: auto auto 1fr / auto minmax(0, 1fr);
-    gap: 6px 10px;
+    display: grid;
+    grid-area: deck;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   }
   .pl-cards {
-    width: 72px;
+    grid-area: auto;
+    aspect-ratio: auto;
   }
-  .pl-about {
-    display: contents;
+  .pl-sheet {
+    grid-area: auto;
+  }
+  .play .pl-sheet button {
+    grid-template-columns: minmax(0, 1fr) 18px;
+    gap: 6px;
+    min-height: 44px;
+    padding: 4px 8px 4px 12px;
   }
   .pl-deck-name {
-    align-self: center;
-    font-size: 15px;
-    line-height: 1.2;
+    font-size: 18px;
   }
-  .play .pl-change,
-  .play .pl-format {
-    grid-column: 1 / -1;
-    min-height: 44px;
-    padding: 2px 10px;
-    font-size: 14px;
-  }
-  .play .pl-format {
-    align-self: start;
+  .pl-format span {
     gap: 0;
   }
   .pl-format b {
     font-size: 14px;
   }
-  .pl-format span {
+  .pl-format small {
     font-size: 12.5px;
   }
   /* The slip at one side and the picture at the other. */
   .pl-mats {
-    grid-area: 1 / 2 / -1;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 9px;
   }
   .pl-mat {
     --scene: var(--wide);
+    --middle: 19px;
     flex: 0 0 50px;
     transition: flex-grow 0.22s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
@@ -888,8 +985,11 @@
   .pl-mat:is([data-kind="alone"], [data-kind="horde"]):not(.has-ghost, :has(.pl-pick :checked))::before {
     background-position: 50% 13%;
   }
+  /* Beside its slip and in the middle of the strip, so that no number is cut. */
   .pl-mat[data-kind="race"]:not(:has(.pl-pick :checked))::before {
-    background-position: 50% 9.5%;
+    background-image: url("/img/lobby/race-wide.webp");
+    background-position: 100% calc(var(--middle) - (100cqi - 112px) * 0.0838);
+    background-size: calc(100% - 100px) auto;
   }
   .pl-mat[data-kind="horde"].has-ghost:not(:has(.pl-pick :checked))::before {
     background-position: 50% 10%;
@@ -967,14 +1067,14 @@
     font-size: 13px;
   }
   .pl-go {
-    grid-area: 2 / 1;
     flex-direction: column;
-    justify-content: end;
-    gap: 6px;
+  }
+  /* What is yellow comes first, right under the paper. */
+  .pl-go .primary {
+    order: -1;
   }
   .play .pl-go button {
-    width: 100%;
-    min-width: 0;
+    flex: none;
     min-height: 46px;
     padding-inline: 8px;
     font-size: 15px;
@@ -990,6 +1090,7 @@
     gap: 8px;
   }
   .pl-mat {
+    --middle: 17px;
     flex-basis: 46px;
   }
   .pl-mat:not(:has(.pl-pick :checked)) .pl-name {
@@ -1001,11 +1102,8 @@
     width: 90%;
   }
   .pl-table {
-    grid-template-columns: 150px minmax(0, 1fr);
+    grid-template-columns: 172px minmax(0, 1fr);
     column-gap: 14px;
-  }
-  .pl-cards {
-    width: 60px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
