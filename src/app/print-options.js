@@ -37,7 +37,7 @@ function askEmptyDeck() {
 function askDfcChoice(count) {
   return new Promise((resolve) => {
     const dlg = $("dfc-dialog");
-    $("dfc-text").innerHTML = t("dlg.dfc.body", { n: count });
+    $("dfc-text").innerHTML = plural("dlg.dfc.body", count, { n: count });
     dlg.addEventListener(
       "close",
       () => {

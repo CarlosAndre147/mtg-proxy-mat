@@ -53,6 +53,8 @@ npm test      # or only some: npm test -- tests/seo.test.cjs
 npm run build
 ```
 
+To have the tests run by themselves before each push, tell Git once where the hook is: `git config core.hooksPath .githooks`.
+
 The site is plain HTML, CSS and JavaScript, with a small Node server and SQLite, and no framework. PDFs are made in the browser with [jsPDF](https://github.com/parallax/jsPDF). [docs/architecture.md](docs/architecture.md) explains the folders, the API, the card database, the accounts and how a push reaches the server.
 
 ## Credits

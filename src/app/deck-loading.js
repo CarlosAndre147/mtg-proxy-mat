@@ -529,7 +529,7 @@ async function collectTokenEntries(englishCards) {
 
   if (partIds.size === 0 && helpers.length === 0) return [];
 
-  tellOf(track, t("status.tokens", { n: partIds.size + helpers.length }), 0.02);
+  tellOf(track, plural("status.tokens", partIds.size + helpers.length, { n: partIds.size + helpers.length }), 0.02);
   const tokens = [];
   const idList = [...partIds];
   for (let i = 0; i < idList.length; i += 75) {
@@ -623,7 +623,7 @@ function reportLoadResult() {
   $("retry-btn").classList.toggle("hidden", failedEntries.length === 0);
   if (failedEntries.length > 0) {
     setStatus(
-      t("status.donefailed", {
+      plural("status.donefailed", failedEntries.length, {
         n: failedEntries.length,
         list: failedEntries.map((e) => e.name).join(", "),
       }),
