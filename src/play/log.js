@@ -40,14 +40,19 @@ window.PlayLog = (() => {
     roll: ({ sides, results }) => PlayLuck.say(sides, results[0]),
     limit: ({ kind, n, from }) => t("play.limit." + kind, { n, who: from }),
   };
-  // Lines of a way of playing: each one may tell what the table would not, or tell it better.
-  // It gives nothing for what is not its own.
-  let theirs = {};
+  // Lines of the ways of playing: each one may tell what the table would not, or tell it
+  // better. It gives nothing for what is not its own.
+  const theirs = [];
+  function sayOf(each, who, game, last, told) {
+    for (const lines of theirs) {
+      const text = lines[each.what]?.(each, who, game, last, told);
+      if (text != null) return text;
+    }
+    return LINES[each.what]?.(each, who, game);
+  }
   function lineOf(told, game, last) {
     const who = (ids) => names(game, last, ids),
-      parts = told
-        .map((each) => theirs[each.what]?.(each, who, game, last) ?? LINES[each.what]?.(each, who, game))
-        .filter(Boolean),
+      parts = told.map((each) => sayOf(each, who, game, last, told)).filter(Boolean),
       first = told.find(({ what }) => LINES[what]);
     return {
       told,
@@ -171,7 +176,7 @@ window.PlayLog = (() => {
     isOpen: () => !!panel,
     has,
     tell(lines) {
-      theirs = { ...theirs, ...lines };
+      theirs.push(lines);
       of = null;
     },
   };

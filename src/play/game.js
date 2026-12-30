@@ -545,14 +545,10 @@
   };
 
   // What other files add to the game: actions of their own and what they do after any action,
-  // each one from a game to the next. It all goes into the same step to undo.
-  // Those that come in the middle of a game keep their turn all the same: `last` goes after
-  // the others.
+  // each one from a game to the next. It all goes into the same step to undo. One marked
+  // `last` answers to what the others did, whenever its file came.
   const modes = [];
-  const extend = (mode) => {
-    modes.push(mode);
-    modes.sort((a, b) => !!a.last - !!b.last);
-  };
+  const extend = (mode) => void modes.splice(mode.last ? modes.length : 0, 0, mode);
   function apply(game, record) {
     const own = modes.find((mode) => mode.actions[record.type])?.actions[record.type];
     return modes.reduce((step, mode) => mode.after(step, record, game), (own || act)(game, record));

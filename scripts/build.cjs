@@ -244,7 +244,7 @@ function build({ root = path.resolve(__dirname, ".."), out } = {}) {
     const style = esbuild.transformSync(css.map(({ code }) => code).join("\n"), { loader: "css", minifyWhitespace: true, minifySyntax: true, charset: "utf8" }).code,
       script = esbuild.transformSync(js.map(({ code }) => code).join("\n;\n"), { loader: "js", minifyWhitespace: true, minifySyntax: true, charset: "utf8" }).code,
       tags = [
-        `      <link rel="stylesheet" href="${hashed(`${name}.css`, withAssets(style))}">\n`,
+        css.length ? `      <link rel="stylesheet" href="${hashed(`${name}.css`, withAssets(style))}">\n` : "",
         `      <script defer src="${hashed(`${name}.js`, withVendor(script))}"></script>\n`,
       ];
     const once = (tag) => () => tag.splice(0).join("");

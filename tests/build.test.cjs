@@ -55,10 +55,12 @@ test("the game is two files of its own that the table does not load", options, (
 test("the horde and its cards come only when somebody asks for it", options, () => {
   const out = builtSite();
   const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
-  const [template, later] = html.match(/<template data-later="play-horde">([\s\S]*?)<\/template>/);
+  const [template, later] = html.match(/<template data-later="play-horde">([\s\S]*?)<\/template>/),
+    [shared, both] = html.match(/<template data-later="play-modes">([\s\S]*?)<\/template>/);
   const [, js] = later.match(/<script defer src="(play-horde\.[0-9a-f]{10}\.js)"><\/script>/),
-    [, css] = later.match(/<link rel="stylesheet" href="(play-horde\.[0-9a-f]{10}\.css)">/);
-  const outside = html.replace(template, "");
+    [, css] = both.match(/<link rel="stylesheet" href="(play-modes\.[0-9a-f]{10}\.css)">/);
+  assert.ok(!fs.readdirSync(out).some((name) => /^play-horde\..*css$/.test(name)), "a part with no style has no file for it");
+  const outside = html.replace(template, "").replace(shared, "");
   assert.ok(!outside.includes(js) && !outside.includes(css) && !outside.includes("img/modes/"));
   assert.ok(fs.readFileSync(path.join(out, js), "utf8").includes("window.PlayHordeUI"));
   for (const [, name] of outside.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))"/g)) {

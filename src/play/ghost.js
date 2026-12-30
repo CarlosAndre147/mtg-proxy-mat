@@ -456,7 +456,6 @@
     return { game: it.game, told: it.told };
   }
 
-  // After the race: an attack of the ghost may be what ends it.
   const mode = { actions, after, last: true };
   Game.extend?.(mode);
   return { KINDS: [...KINDS, "attack"], LEVELS, mode, threat, saved, begin, reached, choices, touched };

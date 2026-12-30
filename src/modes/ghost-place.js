@@ -27,6 +27,17 @@
       Math.max(0, a.x - b.x - b.w, b.x - a.x - a.w),
       Math.max(0, a.y - b.y - b.h, b.y - a.y - a.h),
     );
+  // The one around all of them.
+  function whole(boxes) {
+    const x = Math.min(...boxes.map((box) => box.x)),
+      y = Math.min(...boxes.map((box) => box.y));
+    return {
+      x,
+      y,
+      w: Math.max(...boxes.map((box) => box.x + box.w)) - x,
+      h: Math.max(...boxes.map((box) => box.y + box.h)) - y,
+    };
+  }
   const grown = ({ x, y, w, h }, by) => ({ x: x - by, y: y - by, w: w + by * 2, h: h + by * 2 });
 
   /* The place in `area` for something of w by h: near `near`, over none of `targets` if that can
@@ -40,7 +51,7 @@
       for (let j = 0; j <= Math.ceil(down / STEP); j++) {
         const box = { x: area.x + Math.min(across, i * STEP), y: area.y + Math.min(down, j * STEP), w, h },
           part = (list, each) => list.reduce((sum, one) => sum + shared(box, one) / (one.w * one.h), 0) * each,
-          cost = part(keep, 8) + part(others, 1) + (near ? (apart(box, near) / area.w) * 2.5 : 0);
+          cost = part(keep, 8) + part(others, 0.7) + (apart(box, near) / Math.max(area.w, area.h)) * 4;
         if (!best || cost < best.cost - 1e-6) best = { cost, ...box };
       }
     return { x: best.x, y: best.y };
@@ -68,5 +79,5 @@
       gap = Math.max(10, apart(around(from), around(to)) + 6);
     return { x: (dx / far) * gap, y: (dy / far) * gap };
   }
-  return { find, trace, reach, around, shared };
+  return { find, trace, reach, around, shared, whole };
 });

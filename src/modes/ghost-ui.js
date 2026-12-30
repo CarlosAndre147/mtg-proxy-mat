@@ -4,8 +4,9 @@
  * goes on working around the card, and the next turn takes yes for an answer.
  *
  * Every movement is an animation of the browser, a function of its own time, and whoever acts
- * again in the middle of one sends the card on from where it is. */
-window.PlayGhostUI = (() => {
+ * again in the middle of one sends the card on from where it is. Its rows in the sheet are in
+ * ghost-setup.js, which is there before anybody chooses it. */
+(() => {
   const G = PlayGhost,
     Pool = PlayGhostCards,
     P = PlayGhostPlace,
@@ -18,9 +19,7 @@ window.PlayGhostUI = (() => {
     E = "cubic-bezier(0.2, 0, 0.1, 1)",
     // In ms.
     TIME = { come: 260, trace: 120, lit: 120, hit: 100, back: 120, shift: 220, leave: 200, fade: 140, fall: 220 },
-    LEAN = 6, // degrees
-    KEPT = "proxy-mat-ghost",
-    KINDS = ["spot", "wipe", "counter", "hand", "hate", "attack"];
+    LEAN = 6; // degrees
 
   const layer = make("div", "gh-layer"),
     line = make("i", "gh-trace"),
@@ -182,23 +181,24 @@ window.PlayGhostUI = (() => {
   function placeAll(list) {
     const each = list.find(({ id }) => id === front),
       how = shape(),
-      { field, H, touch } = T.boxes(),
+      { field, touch } = T.boxes(),
       ids = chosen(each),
       places = ids.map(seen).filter(Boolean),
       one = ids.length === 1 && places[0],
       targets = places.map(P.around),
       others = around(ids),
       behind = list.length - 1,
-      tip = touch ? 34 : 28; // what shows of one that is behind
+      tipOf = (w) => Math.max(touch ? 34 : 24, w * 0.18); // what shows of one that is behind: its name
     slip.dataset.how = how;
     // Its words are only needed where the table does not show them.
     what.hidden = how === "beside" && (places.length > 0 || !ids.length);
-    let place, box;
+    let place, tip;
     if (how === "strip") {
       const cloth = boxOf(root.querySelector(".play-cloth")),
         edge = 8,
         w = 104,
         lean = P.around({ x: 0, y: 0, w, r: LEAN });
+      tip = tipOf(w);
       slip.style.cssText = `left:${cloth.x + edge}px;top:0;width:${cloth.w - edge * 2}px;--card:${Math.ceil(lean.w + 14)}px`;
       const h = slip.offsetHeight,
         up = lean.h - h + 8 + behind * tip, // the card stands out over its strip
@@ -218,26 +218,29 @@ window.PlayGhostUI = (() => {
         return best;
       }).y;
       slip.style.top = y + "px";
-      box = { x: area.x, y, w: area.w, h };
       place = { x: area.x + 6 + lean.w / 2, y: y + h - 6 - lean.h / 2, w, r: LEAN };
     } else {
       const w =
           how === "lying"
             ? 88
-            : Math.min(T.boxes().how === "wide" ? 200 : 180, Math.max(110, (field.h - 90 - behind * tip) / 1.52)),
+            : Math.min(T.boxes().how === "wide" ? 200 : 180, Math.max(110, (field.h - 60 - behind * 36) / 1.52)),
         lean = P.around({ x: 0, y: 0, w, r: LEAN });
+      tip = tipOf(w);
       slip.style.cssText = how === "lying" ? "" : `min-width:${Math.round(w)}px`;
       const under = how === "lying" ? { w: 0, h: 0 } : { w: slip.offsetWidth, h: slip.offsetHeight + 4 },
         wide = Math.max(lean.w, under.w),
         high = lean.h + under.h + behind * tip,
         // A sweeper is for the whole table: it lies in the middle of its upper edge.
-        near = one ? targets[0] : places.length ? null : { x: field.x + field.w / 2, y: field.y, w: 0, h: 0 },
+        near =
+          targets.length && each.kind !== "wipe"
+            ? P.whole(targets)
+            : { x: field.x + field.w / 2, y: field.y, w: 0, h: 0 },
         found = keep(each, how, targets, () => ({
           ...P.find({
             area: field,
             w: wide,
             h: high,
-            near: near || { x: field.x + field.w / 2, y: field.y, w: 0, h: 0 },
+            near,
             targets,
             others,
           }),
@@ -250,7 +253,6 @@ window.PlayGhostUI = (() => {
         slip.style.left = Math.round(found.x + (wide - under.w) / 2) + "px";
         slip.style.top = Math.round(found.y + high - under.h + 4) + "px";
       }
-      box = found;
     }
     const item = cards.get(front),
       coming = !item.place;
@@ -264,13 +266,13 @@ window.PlayGhostUI = (() => {
       .forEach(({ id }, i) => {
         const other = cards.get(id);
         other.to = null;
-        go(other, { ...place, y: place.y - (i + 1) * tip, r: place.r * (i % 2 ? 0.6 : -0.35) });
+        go(other, { ...place, y: place.y - (i + 1) * tip, x: place.x - (i + 1) * 3, r: place.r - (i + 1) * 1.5 });
         other.el.style.zIndex = 1449 - i;
       });
     draft(place, one, coming);
     slip.style.opacity = "";
     if (coming) appear(slip, TIME.come - 40);
-    return { coming, box, H };
+    return coming;
   }
   // The place of the answer does not change by itself: only for another question, another
   // window, or a target that it came to cover.
@@ -333,13 +335,14 @@ window.PlayGhostUI = (() => {
       const ids = chosen(each),
         nothing = !each.ids.length;
       what.firstChild.textContent = each.card;
-      what.lastChild.textContent = listed(ids);
+      // Several of them are told by their edges, and one alone also by its name.
+      what.lastChild.textContent = ids.length === 1 || !ids.every((id) => T.item(id)) ? listed(ids) : "";
       slip.setAttribute("aria-label", each.card);
       yes.textContent = t("ghost.resolve");
       no.textContent = t("ghost.failed");
       // It looked at the hand and found nothing: there is only one thing to say.
       no.hidden = nothing;
-      ({ coming } = placeAll(list));
+      coming = placeAll(list);
       const words = [each.card, listed(ids)].filter(Boolean).join(", ");
       if (fresh && words !== told) say.textContent = `${words}. ${yes.textContent}, R. ${nothing ? "" : no.textContent + ", X."}`;
       told = words;
@@ -380,14 +383,13 @@ window.PlayGhostUI = (() => {
 
   /* ---- An attack: a number beside the life ---- */
 
-  const SWORDS = "M5 4l11.5 11.5M19 4L7.5 15.5M14 19l5-5M10 19l-5-5M17 17l3 3M7 17l-3 3",
-    less = make("button", "icon-button"),
+  const less = make("button", "icon-button"),
     much = make("button", "gh-much"),
     more = make("button", "icon-button");
   for (const button of [less, much, more]) button.type = "button";
   less.innerHTML = icon("M5 12h14");
   more.innerHTML = icon("M5 12h14M12 5v14");
-  much.innerHTML = icon(SWORDS) + "<b></b>";
+  much.innerHTML = icon(PlayGhostUI.icons.attack) + "<b></b>";
   attack.append(less, much, more);
   const byOf = (each) => edits.get(each.id) ?? each.by;
   function drawAttack() {
@@ -523,7 +525,7 @@ window.PlayGhostUI = (() => {
     return true;
   }
 
-  /* ---- The doors of the table ---- */
+  /* ---- After each action ---- */
 
   function acted(said) {
     if (!here()) return clear();
@@ -588,70 +590,9 @@ window.PlayGhostUI = (() => {
     },
   });
 
-  /* ---- Choosing it ---- */
+  /* ---- The doors of the table ---- */
 
-  const LEVELS = ["off", ...G.LEVELS];
-  const kept = () => {
-    try {
-      return JSON.parse(localStorage.getItem(KEPT)) || {};
-    } catch {
-      return {};
-    }
-  };
-  const remember = (more) => {
-    try {
-      localStorage.setItem(KEPT, JSON.stringify({ ...kept(), ...more }));
-    } catch {}
-  };
-  // With no level it is sent away; without one said, the last one comes.
-  function choose(level = kept().level || "normal") {
-    const { ghost } = game();
-    if (!level || level === "off") return void (ghost && PlayUI.act({ type: "ghost", level: null }));
-    if (ghost?.level === level) return;
-    remember({ level });
-    PlayUI.act({ type: "ghost", level, off: ghost?.off || kept().off || [] });
-  }
-  function toggle(kind) {
-    const { off } = game().ghost,
-      next = off.includes(kind) ? off.filter((each) => each !== kind) : [...off, kind];
-    remember({ off: next });
-    PlayUI.act({ type: "ghost", off: next });
-  }
-  const ICONS = {
-    spot: "M18 12a6 6 0 1 1-12 0a6 6 0 1 1 12 0M12 3v5M12 16v5M3 12h5M16 12h5",
-    wipe: "M3.5 8h4v8h-4zM10 8h4v8h-4zM16.5 8h4v8h-4zM4 20.5L20 3.5",
-    counter: "M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0M6.34 6.34l11.32 11.32",
-    hand: "M7 3h10v10.5H7zM12 16v5M9.5 18.5L12 21l2.5-2.5",
-    hate: "M6 20.5V9.5a6 6 0 0 1 12 0v11M3.5 20.5h17M12 8v7M9.5 10.5h5",
-    attack: SWORDS,
-  };
-  function rows() {
-    const { ghost } = game(),
-      levels = make("div", "gh-levels"),
-      kinds = make("div", "gh-kinds");
-    for (const level of LEVELS) {
-      const button = make("button", "", t("ghost.level." + level));
-      button.type = "button";
-      button.setAttribute("aria-pressed", String((ghost?.level || "off") === level));
-      button.addEventListener("click", () => (choose(level), PlayMenu.render()));
-      levels.append(button);
-    }
-    if (ghost)
-      for (const kind of KINDS) {
-        const button = make("button");
-        button.type = "button";
-        button.setAttribute("aria-pressed", String(!ghost.off.includes(kind)));
-        button.innerHTML = icon(ICONS[kind]);
-        button.append(make("span", "", t("ghost.kind." + kind)));
-        button.addEventListener("click", () => (toggle(kind), PlayMenu.render()));
-        kinds.append(button);
-      }
-    return [{ title: t("ghost.name") }, { node: levels }, ghost && { node: kinds }].filter(Boolean);
-  }
-
-  const it = {
-    rows,
-    choose,
+  Object.assign(PlayGhostUI, {
     main: touch,
     tap: touch,
     key,
@@ -660,17 +601,17 @@ window.PlayGhostUI = (() => {
     went,
     entered: () => (clear(), here() && draw()),
     // Written again in another language; and with the first hand on the table nothing is left.
-    refresh: () => here() && (game().step === "opening" ? clear() : front && slip.isConnected && redraw()),
+    refresh() {
+      if (!here()) return;
+      if (game().step === "opening") return clear();
+      yes.textContent = t("ghost.resolve");
+      no.textContent = t("ghost.failed");
+    },
     resized: () => here() && ((spot = null), draw()),
     inset: () => here() && draw(),
     shut: clear,
-    get state() {
+    state() {
       return { front, striking: !!striking, open: here() ? open().map(({ id }) => id) : [], edits: [...edits] };
     },
-  };
-  function redraw() {
-    yes.textContent = t("ghost.resolve");
-    no.textContent = t("ghost.failed");
-  }
-  return it;
+  });
 })();
