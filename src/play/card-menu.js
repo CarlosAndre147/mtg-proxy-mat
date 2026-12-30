@@ -21,6 +21,10 @@ window.PlayCardMenu = (() => {
     rows.push(
       { text: t("play.toTop"), key: "Y", act: () => M.send(id, "library", "top") },
       { text: t("play.toBottom"), key: "Z", act: () => M.send(id, "library", "bottom") },
+      {
+        text: t("play.shuffleIn"),
+        act: () => PlayUI.act({ type: "move", ids: PlayGroup.of(id), zone: "library", tuck: true }),
+      },
     );
     if (now().cards[id].commander && zone !== "command")
       rows.push({ text: PlayWords.zone("command"), act: () => M.send(id, "command") });
@@ -63,26 +67,29 @@ window.PlayCardMenu = (() => {
           : { text: t("play.attach"), key: "A", act: () => PlayPointer.aim(id) },
       { text: t("play.clone"), key: "K", act: () => M.clone(id) },
       alone && { text: t("play.several"), key: "W", act: () => PlayGroup.toggle(id) },
+      goes("more", t("play.more")),
       { rule: true },
       ...counters(id),
-      { text: t("play.otherCounter"), stay: true, act: () => (choosing = true) },
-      ...(alone && PlayGame.strengthOf(now(), card) ? [{ rule: true }, ...size(id)] : []),
+      goes("kinds", t("play.otherCounter")),
+      ...(sized(ids) ? [{ rule: true }, ...size(id), goes("gives", t("play.give"))] : []),
       ...ways(id, "battlefield"),
     ];
   }
-  // Its power and toughness, written as they are to be seen. A star and an X have no number
-  // until the person gives them one.
+  /* Power and toughness as they are to be seen, or a sum such as +3, which is what several
+   * cards take at once. Most of what changes them ends with the turn. */
   function size(id, done) {
     const form = document.createElement("form"),
-      seen = PlayGame.strengthOf(now(), now().cards[id]),
+      ids = PlayGroup.of(id),
+      seen = (ids.length === 1 && PlayGame.strengthOf(now(), now().cards[id])) || null,
+      old = [0, 1].map((i) => (seen && /^-?\d+$/.test(seen[i]) ? seen[i] : "")),
       fields = ["art.power", "art.toughness"].map((name, i) => {
         const field = document.createElement("input");
         field.type = "text";
-        field.inputMode = "numeric";
+        field.inputMode = "text";
         field.maxLength = 5;
         field.ariaLabel = t(name);
-        field.placeholder = seen[i];
-        field.value = /^-?\d+$/.test(seen[i]) ? seen[i] : "";
+        field.placeholder = seen ? seen[i] : ids.length > 1 ? "+0" : "0";
+        field.value = old[i];
         field.addEventListener("focus", () => field.select());
         return field;
       }),
@@ -94,16 +101,78 @@ window.PlayCardMenu = (() => {
     form.append(fields[0], bar, fields[1], save);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const wrote = fields.map((field) => field.value.trim().replace("\u2212", "-")),
-        short = wrote.findIndex((text) => !/^-?\d+$/.test(text));
-      if (short >= 0) return fields[short].focus();
+      const texts = fields.map((field) => field.value.trim().replace("\u2212", "-")),
+        wrong = texts.findIndex((text) => text && !/^[+-]?\d{1,4}$/.test(text)),
+        // One that was not touched stays as it is.
+        wrote = texts.map((text, i) =>
+          !text || text === old[i] ? null : /^[+-]/.test(text) ? { by: Number(text) } : { to: Number(text) },
+        );
+      if (wrong >= 0) return fields[wrong].focus();
+      if (!wrote.some(Boolean)) return fields[0].focus();
       done?.();
-      PlayUI.act({ type: "strength", ids: [id], size: wrote.map(Number) });
+      PlayUI.act({ type: "resize", ids, wrote, brief });
       PlayMenu.render();
     });
-    return [{ title: t("art.stats") }, { node: form }];
+    return [{ title: t("art.stats") }, { node: form }, turnOnly()];
   }
-  let choosing = false;
+  const turnOnly = () => ({ on: brief, text: t("play.brief"), change: (on) => (brief = on) });
+  let page = null, // what the menu shows in the place of the rest
+    brief = true; // whether what is written is only for this turn
+  const back = () => ({ text: t("play.back"), stay: true, act: () => (page = null) });
+  const goes = (name, text) => ({ text, stay: true, act: () => (page = name) });
+
+  // The abilities it was given, by a card or by a word of who plays.
+  function gives(id) {
+    const ids = PlayGroup.of(id);
+    return [
+      back(),
+      turnOnly(),
+      { rule: true },
+      ...PlayWords.GIVEN.map((word) => ({
+        on: ids.every((each) => word in (now().cards[each].gains || {})),
+        text: PlayWords.ability(word),
+        change: (on) => PlayUI.act({ type: "gain", ids, word, on, brief }),
+      })),
+    ];
+  }
+  // What few cards ask for.
+  function more(id) {
+    const ids = PlayGroup.of(id),
+      cards = ids.map((each) => now().cards[each]),
+      set = (what) => PlayUI.act({ type: "set", ids, ...what }),
+      counted = cards.some((card) => Object.keys(card.counters).length);
+    return [
+      back(),
+      { rule: true },
+      { on: cards.every((card) => card.stay), text: t("play.stay"), change: (stay) => set({ stay }) },
+      { on: cards.every((card) => card.out), text: t("play.out"), change: (out) => set({ out }) },
+      counted && { text: t("play.proliferate"), act: () => PlayUI.act({ type: "proliferate", ids }) },
+      counted && { text: t("play.double"), act: () => PlayUI.act({ type: "double", ids }) },
+      { rule: true },
+      { title: t("play.note") },
+      { node: note(ids) },
+      ...(sized(ids) ? [] : [{ rule: true }, ...size(id)]),
+    ];
+  }
+  function note(ids) {
+    const form = document.createElement("form"),
+      field = document.createElement("input"),
+      save = document.createElement("button");
+    form.className = "play-own";
+    field.type = "text";
+    field.maxLength = 24;
+    field.ariaLabel = t("play.note");
+    field.value = now().cards[ids[0]].note || "";
+    save.textContent = t("play.swapDone");
+    form.append(field, save);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      PlayUI.act({ type: "set", ids, note: field.value.trim() });
+      PlayMenu.close();
+    });
+    return form;
+  }
+  const sized = (ids) => ids.some((id) => PlayGame.strengthOf(now(), now().cards[id]));
   function kinds(id) {
     const form = document.createElement("form"),
       field = document.createElement("input"),
@@ -118,19 +187,19 @@ window.PlayCardMenu = (() => {
       e.preventDefault();
       const kind = field.value.trim();
       if (!kind) return;
-      choosing = false;
+      page = null;
       M.count(id, kind, 1);
       PlayMenu.render();
     });
     const has = now().cards[id].counters;
     return [
-      { text: t("play.back"), stay: true, act: () => (choosing = false) },
+      back(),
       { rule: true },
       ...PlayWords.COUNTERS.filter((kind) => !has[kind]).map((kind) => ({
         text: PlayWords.counter(kind),
         stay: true,
         act: () => {
-          choosing = false;
+          page = null;
           M.count(id, kind, 1);
         },
       })),
@@ -141,7 +210,7 @@ window.PlayCardMenu = (() => {
     const zone = PlayTable.zoneOf(id);
     // It left while the menu was open: the menu goes with it.
     if (!zone || zone !== seen) return null;
-    if (choosing) return kinds(id);
+    if (page) return { kinds, gives, more }[page](id);
     if (zone === "battlefield") return field(id);
     const flip = zone !== "library" && now().cards[id] && PlayGame.defOf(now(), now().cards[id]).faces.length > 1;
     const { companion } = now().cards[id];
@@ -180,7 +249,8 @@ window.PlayCardMenu = (() => {
       zone = PlayTable.zoneOf(id);
     if (!card || !zone) return;
     if (now().step === "opening") return void M.main(id);
-    choosing = false;
+    page = null;
+    brief = true;
     const item = PlayTable.item(id),
       many = PlayGroup.of(id).length;
     item?.el.classList.add("is-current");
@@ -199,6 +269,8 @@ window.PlayCardMenu = (() => {
     const item = PlayTable.item(id),
       card = now().cards[id];
     if (!item || !PlayGame.strengthOf(now(), card)) return;
+    page = null;
+    brief = false;
     item.el.classList.add("is-current");
     PlayMenu.open({
       name: `${PlayWords.nameOf(now(), id)}, ${t("art.stats")}`,
