@@ -8,8 +8,10 @@
 const Limits = (() => {
   "use strict";
   const NAME = "proxy-mat-offline-pages-",
+    FILES = "proxy-mat-offline-files",
     REACH = 6, // px between a control and its slip
-    BRINGS = /[#&](?:precon|archidekt|d)=/; // an address that puts a deck of the site on the table
+    BRINGS = /[#&](?:precon|archidekt|d)=/, // an address that puts a deck of the site on the table
+    LISTED = /\/precons\/deck$/; // one page for many decks, each with a file of its own
   const root = document.documentElement,
     sign = document.getElementById("connection"),
     said = document.getElementById("connection-said");
@@ -22,22 +24,28 @@ const Limits = (() => {
   let kept = null;
   async function readKept() {
     const found = [];
+    let files = [];
     for (const name of (await globalThis.caches?.keys()) || []) {
+      if (name === FILES) files = await (await caches.open(name)).keys();
       if (!name.startsWith(NAME)) continue;
       const pages = await caches.open(name),
         { turn } = (await (await pages.match("/whole"))?.json()) || {};
       if (turn) found.push({ turn, pages });
     }
     const [newest] = found.sort((a, b) => b.turn - a.turn);
-    kept = new Set(((await newest?.pages.keys()) || []).map(({ url }) => new URL(url).pathname));
+    kept = new Set([...((await newest?.pages.keys()) || []), ...files].map(({ url }) => new URL(url).pathname));
   }
   const isKept = (path) => !!navigator.serviceWorker?.controller && kept.has(path.replace(/(?!^)\/+$/, ""));
+  // Nothing fades before it is known.
+  const isHere = (path) => !kept || isKept(path);
   function needsOf(el) {
     if (el.dataset.needs) return el.dataset.needs;
     if (!/^https?:$/.test(el.protocol)) return "";
     if (el.origin !== location.origin) return "net";
     if (BRINGS.test(el.hash)) return "site";
-    return !kept || el.pathname === location.pathname || isKept(el.pathname) ? "" : "site";
+    const file = LISTED.test(el.pathname) && new URLSearchParams(el.search).get("id");
+    if (file && !(isHere(el.pathname) && isHere(`/data/precons/${encodeURIComponent(file)}.json`))) return "site";
+    return el.pathname === location.pathname || isHere(el.pathname) ? "" : "site";
   }
   function limit(el, isLimited) {
     if ("limited" in el.dataset === isLimited) return;

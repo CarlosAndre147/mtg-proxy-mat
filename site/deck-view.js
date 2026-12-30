@@ -74,6 +74,7 @@ window.DeckView = (() => {
           cards.forEach((fact, i) => (fact ? known.set(keyOf(some[i]), fact) : left.push(some[i])));
         } catch (error) {
           if (signal?.aborted) throw error;
+          if (Reconnect.isLost(error)) Reconnect.doubt();
           left.push(...some);
         }
       }),
@@ -82,7 +83,10 @@ window.DeckView = (() => {
     for (const [i, some] of chunks(left, 75).entries()) {
       try {
         if (i) await new Promise((r) => setTimeout(r, 600));
-        const response = await post("https://api.scryfall.com/cards/collection", { identifiers: some.map(wanted) }, signal);
+        const response = await post("https://api.scryfall.com/cards/collection", { identifiers: some.map(wanted) }, signal).catch((error) => {
+          if (!signal?.aborted) Reconnect.doubtScans();
+          throw error;
+        });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         for (const card of (await response.json()).data) {
           const fact = CardFacts.of(card),
@@ -218,8 +222,9 @@ window.DeckView = (() => {
       again.disabled = true;
       lost();
     });
+    again.dataset.needs = "net";
     Reconnect.waits(again);
-    return el("div", "room-lost", el("p", "", say("lost")), again);
+    return el("div", "room-lost", el("p", "", Limits.isOut("net") ? Limits.words() : say("lost")), again);
   }
   const lines = () => {
     const node = el("div", "deck-lines", ...Array.from({ length: 3 }, () => el("div", "", ...Array.from({ length: 12 }, () => el("i")))));

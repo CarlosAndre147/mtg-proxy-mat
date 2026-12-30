@@ -14,8 +14,8 @@ function element({ needs, href } = {}) {
   const attributes = {},
     it = { dataset: needs === undefined ? {} : { needs }, checkVisibility: () => true };
   if (href) {
-    const { protocol, origin, pathname, hash } = new URL(href, ORIGIN);
-    Object.assign(it, { protocol, origin, pathname, hash });
+    const { protocol, origin, pathname, search, hash } = new URL(href, ORIGIN);
+    Object.assign(it, { protocol, origin, pathname, search, hash });
   }
   it.getAttribute = (name) => attributes[name] ?? null;
   it.setAttribute = (name, value) => (attributes[name] = value);
@@ -26,7 +26,7 @@ function element({ needs, href } = {}) {
   return Object.assign(it, { attributes, limited: () => "limited" in it.dataset });
 }
 // A page with these controls, where the versions given here are kept.
-function page(controls, { out = "", soon = "", versions = [], controller = {} } = {}) {
+function page(controls, { out = "", soon = "", versions = [], files = [], controller = {} } = {}) {
   const listeners = {},
     said = { textContent: "" },
     slip = Object.assign(element(), {
@@ -58,6 +58,7 @@ function page(controls, { out = "", soon = "", versions = [], controller = {} } 
   const Limits = vm.runInNewContext(`${SOURCE};Limits`, {
     Reconnect,
     URL,
+    URLSearchParams,
     clearTimeout,
     setTimeout: () => 0,
     requestAnimationFrame() {},
@@ -71,6 +72,7 @@ function page(controls, { out = "", soon = "", versions = [], controller = {} } 
     caches: {
       keys: async () => ["proxy-mat-offline-files", ...versions.map((_, i) => `proxy-mat-offline-pages-${i}`)],
       open: async (name) => {
+        if (name.endsWith("-files")) return { keys: async () => files.map((one) => ({ url: ORIGIN + one })) };
         const { turn, pages } = versions[name.split("-").at(-1)];
         return {
           match: async () => turn && { json: async () => ({ turn }) },
@@ -138,6 +140,8 @@ test("only the links to pages that are not in the newest version are out of reac
       "/precons/": false,
       "/precons/seen": false,
       "/precons/other": true,
+      "/precons/deck?id=Seen_ONE": false,
+      "/precons/deck?id=Other_ONE": true,
       "/old": true,
       "/#precon=seen": true, // puts it on the table, which asks the server
       "/#lists": false,
@@ -146,11 +150,11 @@ test("only the links to pages that are not in the newest version are out of reac
     },
     all = Object.keys(links).map((href) => element({ href })),
     versions = [
-      { turn: 2, pages: ["/", "/precons", "/precons/seen"] },
+      { turn: 2, pages: ["/", "/precons", "/precons/seen", "/precons/deck"] },
       { turn: 1, pages: ["/old"] },
       { pages: ["/precons/other"] }, // still being kept
     ],
-    { change } = page(all, { versions });
+    { change } = page(all, { versions, files: ["/data/precons/Seen_ONE.json", "/fonts/a.woff2"] });
   change("net");
   // Nothing of the site fades before it is known what is here.
   assert.equal(all[4].limited(), false);
