@@ -13,17 +13,17 @@ const { profile, hasBack, typeOf, outline } = require("./precon-profile.cjs");
 const { modeOf } = require("../src/core/precon-modes.js");
 
 // The cards of the sheet, row by row. They are chosen by hand: the ones people know
-// Magic by, in the printing they are remembered for.
+// Magic by, in a recent printing. Black Lotus only has the old one.
 const SHEET = [
-  "f8ac5006-91bd-4803-93da-f87cf196dd2f", // Serra Angel, Alpha
-  "d573ef03-4730-45aa-93dd-e45ac1dbaf4a", // Lightning Bolt, Alpha
-  "55fe6449-1f23-43dc-adee-d144cd505b5c", // Birds of Paradise, Alpha
-  "0e606072-a3aa-4300-ba90-ec92a721fa76", // Jace, the Mind Sculptor, Worldwake
+  "b8c5e74c-96e7-4a1f-93b7-14d776fe4b2d", // Serra Angel, Foundations
+  "77c6fa74-5543-42ac-9ead-0e890b188e99", // Lightning Bolt, Ravnica: Clue Edition
+  "9ca8c7a0-d7c5-414f-8ca9-80e3daf49a5e", // Birds of Paradise, Ravnica Remastered
+  "c8817585-0d32-4d56-9142-0d29512e86a9", // Jace, the Mind Sculptor, Double Masters
   "b0faa7f2-b547-42c4-a810-839da50dadfe", // Black Lotus, Alpha
-  "fefbf149-f988-4f8b-9f53-56f5878116a6", // Shivan Dragon, Alpha
-  "ac506c17-adc8-49c6-9d8d-43db7cb1ec9d", // Liliana of the Veil, Innistrad
-  "0df55e3f-14de-46ef-b6b1-616618724d9e", // Counterspell, Alpha
-  "c4300d24-1cae-4dd5-be7e-38cc677cf5bd", // Sol Ring, Alpha
+  "f76d1d4f-4911-46cd-8adb-af4b5eba48bb", // Shivan Dragon, 30th Anniversary History Promos
+  "16a5f644-771f-4c31-a595-0881003e7676", // Liliana of the Veil, Pro Tour Promos
+  "2c358d75-01ad-4487-8104-425124b96aae", // Counterspell, Modern Horizons 2
+  "870ec754-a76c-40ea-9b81-81b3dca1f62c", // Sol Ring, Secrets of Strixhaven Commander
 ];
 
 // The collector's edition repeats the regular list, so one page is enough.
