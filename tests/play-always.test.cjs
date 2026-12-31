@@ -274,3 +274,11 @@ test("mana that asks for more than tapping is told apart, and `makes` stays as i
   ])
     assert.equal(face("Tester", "Creature — Elf", text).makesFor, undefined, text);
 });
+
+test("colors before a noun are of that noun, and a word that lost its end is not read", () => {
+  assert.deepEqual(Boosts.rulesOf("Untap all green and/or blue creatures you control during each other player's untap step.", "Liege"), {
+    untapsEach: [{ to: "team", kinds: [["green", "creature"], ["blue", "creature"]], side: "mine" }],
+  });
+  assert.deepEqual(read("Urza's lands you control have hexproof."), []);
+  assert.deepEqual(read("This Spacecraft gets +1/+0 for each artifact you control.").filter((each) => each.v), []);
+});

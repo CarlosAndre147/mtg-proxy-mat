@@ -142,7 +142,7 @@
     EACH = new RegExp(`${KEYWORD}|«\\d+»`, "gi"),
     // A card that names itself: "this creature", "~", or the first part of its name.
     selfOf = (name) => (words) =>
-      /^(?:~|[Tt]his (?:creature|permanent|artifact|enchantment|land|Equipment|Vehicle|Aura))$/.test(words) ||
+      /^(?:~|[Tt]his [A-Za-z]+)$/.test(words) ||
       (/^[A-Z]/.test(words) && !/^(?:The|A|An)$/.test(words) && (name.startsWith(words + " ") || name.startsWith(words + ",")));
   // "creature with power 4 or greater", "untapped artifact", "creature with a +1/+1 counter on it":
   // the words of a kind, and what of its state has to be so.
@@ -165,8 +165,13 @@
     cut(/^(?:un)?tapped /i, ([all]) => (where.tapped = !/^un/i.test(all)));
     cut(/^(equipped|enchanted|modified) (?=[a-z])/i, ([, how]) => (where[how.toLowerCase()] = true));
     cut(/^nontoken /i, () => (more.nontoken = true));
-    const kinds = left && kindsOf(left);
-    if (!kinds || kinds.some((words) => words.some((word) => /^(?:non-)?(?:spell|player|opponent|card|source|ability|mana)$/i.test(word)))) return null;
+    const said2 = left && kindsOf(left);
+    // A word that lost its end ("Urza's") or that no permanent is.
+    if (!said2 || said2.some((words) => words.some((word) => /'$|^(?:non-)?(?:this|that|spell|player|opponent|card|source|ability|mana)$/i.test(word)))) return null;
+    // "green and/or blue creatures": the colors are of what the last one names.
+    const hues = (word) => /^(?:white|blue|black|red|green|colorless|multicolored)$/.test(word),
+      nouns = said2.at(-1).filter((word) => !hues(word)),
+      kinds = said2.map((words) => (words.every(hues) ? [...words, ...nouns] : words));
     return {
       kinds: more.nontoken ? kinds.map((words) => [...words, "non-token"]) : kinds,
       ...(more.with && { with: more.with }),
@@ -287,7 +292,10 @@
       } else if (is("(?:has|have) (.+)") && LIST.test(got[1])) {
         for (const word of got[1].match(EACH)) {
           const [, i] = /^«(\d+)»$/.exec(word) || [];
-          if (i == null) words.push(word.toLowerCase().replace(/[{}]/g, "").replace("—", " "));
+          // An ability in quotes may be only a keyword: "Ward—Pay 2 life."
+          const quoted = i != null && quotes[i].replace(/\.$/, ""),
+            said = i == null ? word : LIST.test(quoted) && !quoted.includes("«") && quoted;
+          if (said) words.push(said.toLowerCase().replace(/[{}]/g, "").replace("—", " "));
           else makes ||= manaOf(quotes[i]);
         }
       } else if (is("can't be blocked")) words.push("unblockable");
@@ -773,9 +781,9 @@
           const who = found[1];
           if (itself(who)) add("untapsEach", "self");
           else {
-            const thing = /^(?:all|each) (.+?) you control$/i.exec(who),
-              kinds = thing && kindsOf(thing[1].replace(/ and\/or /, " and "));
-            if (kinds) add("untapsEach", { to: "team", kinds, side: "mine" });
+            const all = /^(?:all|each) (.+?) you control$/i.exec(who),
+              thing = all && thingOf(all[1]);
+            if (thing) add("untapsEach", { to: "team", ...thing, side: "mine" });
           }
         } else if (is("As long as your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))? is less than (five|seven), ~ isn't a creature"))
           rules.notCreature = { devotion: found.slice(1, 3).filter(Boolean).map((color) => COLORS[color.toLowerCase()]), most: numberOf(found[3].toLowerCase()) - 1 };

@@ -72,6 +72,8 @@
   // The words of boosts.js for a kind of card, in the shape that the abilities use.
   function kindIn(words) {
     const kind = { types: [] };
+    // A word that lost its end, as "Urza's" does.
+    if (words.some((said) => said.some((word) => word.endsWith("'")))) return null;
     const types = words.map((said) =>
       said.flatMap((word) => {
         if (word === "card" || word === "permanent") return [];
