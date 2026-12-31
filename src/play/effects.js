@@ -2513,6 +2513,12 @@
     return all;
   }
   // Whether there is something in it that the table does.
+  // "Each player sacrifices the rest. Create a token for each creature your opponents control.": the
+  // person does the first part, and until then the table would count the ones that are to go.
+  const isEarly = (does) => {
+    const at = does.findIndex((each) => each.do === "hand" && /\bsacrifices?\b/i.test(each.says));
+    return at >= 0 && does.slice(at).some(({ n }) => n?.count && !n.zone);
+  };
   const isDone = (does) => does.some((each) => !/^(?:hand|point|name|pay|roll|ask)$/.test(each.do));
   const REVEALED = /^target (?:opponent|player) reveals their hand(?: and you|\. you) (?:may )?choose [^.]+?(?: from it| from among them)?\. (?:that player discards (?:that card|those cards)|exile (?:that card|those cards))\.$/i;
   // The cards of the library, that take a sentence to look at and another to say where they go.
@@ -2825,7 +2831,7 @@
       modes.most = Math.min(modes.most, modes.list.length);
       modes.least = Math.min(modes.least, modes.list.length);
       if (!modes.list.some((mode) => mode.does && isDone(mode.does))) return null;
-    } else if (!isDone(does.slice(prior.length))) return null;
+    } else if (!isDone(does.slice(prior.length)) || isEarly(does)) return null;
     return { does: does.slice(prior.length), ...(may && { may }), ...(modes && { modes }) };
   }
   /* The whole card, or nothing: { spell: true, does, may, modes, asides }. A mode that is not

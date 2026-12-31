@@ -660,3 +660,8 @@ test("that damage is a limit of its own", () => {
   t.run([true]);
   assert.equal(Game.whereIs(t.game, id).zone, "battlefield");
 });
+
+test("what is counted after something that the person has to do first is not counted too soon", () => {
+  const read = (text) => Effects.spellOf(text, "Tester", "Sorcery");
+  assert.equal(read("Each player chooses up to two creatures they control, then sacrifices the rest. Then you create a tapped Treasure token for each creature your opponents control."), null);
+});

@@ -55,7 +55,8 @@ window.PlayMenu = (() => {
   // A number between its two buttons.
   function steps({ text, sign, art, pip, key, value, change, less = -1, more = 1, full = false }) {
     const row = make("div", "play-steps");
-    const name = make("span", sign ? "has-sign" : "", text);
+    const name = named(text);
+    if (sign) name.className = "has-sign";
     // After it, so that the names begin at the same place whether they have one or not.
     if (sign) name.append(PlaySigns.make(sign));
     if (art) (name.prepend(art()), name.classList.add("has-art"));
