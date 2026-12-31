@@ -3171,6 +3171,11 @@ window.SessionUI = (() => {
     savedDeck,
     // What the library says of its decks, from the last one that changed.
     saved: () => S.list("decks").then((rows) => rows.sort((a, b) => b.updated - a.updated), () => []),
+    // The picture of one of them, which is in the deck itself and not in what the list says.
+    savedArt: async (rowId) => {
+      const stored = await S.get("decks", rowId);
+      return stored?.deck ? PlayDecks.face(stored.deck).art : "";
+    },
     openSavedDeck: (rowId) => busy || openSavedDeck(rowId).catch(reportError),
     createCustomDeck,
     hasMissingSelected: () => {
