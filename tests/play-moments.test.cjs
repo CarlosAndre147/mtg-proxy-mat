@@ -364,3 +364,119 @@ test("saved and opened again, what was remembered of the turn is the same", () =
   assert.deepEqual(Record.open(JSON.parse(JSON.stringify(t.it.save()))).game, t.it.game);
   assert.deepEqual(Game.problems(t.it.game), []);
 });
+
+/* ---- Conditions ---- */
+
+test("the conditions are read as the cards write them", () => {
+  const asked = (text) => Answers.split(`When this creature enters, ${text}, draw a card.`, "Tester", "Creature").answers[0]?.if;
+  for (const [text, found] of [
+    ["if you control three or more artifacts", { control: { types: [["Artifact"]] }, least: 3 }],
+    ["if you control an Island or a Swamp", { control: { types: [["Island"], ["Swamp"]] }, least: 1 }],
+    ["if you control a creature with power 4 or greater", { control: { types: [["Creature"]], power: { least: 4 } }, least: 1 }],
+    ["if you control another Elf", { control: { types: [["Elf"]] }, least: 1, other: true }],
+    ["if you control no creatures", { control: { types: [["Creature"]] }, most: 0 }],
+    ["if creatures you control have total power 8 or greater", { control: { types: [["Creature"]] }, total: "power", least: 8 }],
+    ["if you control your commander", { commander: "yours" }],
+    ["if you have 40 or more life", { life: "you", least: 40 }],
+    ["if you have 5 or less life", { life: "you", most: 5 }],
+    ["if an opponent has 10 or less life", { life: "opponent", most: 10 }],
+    ["if you have no cards in hand", { zone: "hand", most: 0 }],
+    ["if there are seven or more cards in your graveyard", { zone: "graveyard", least: 7 }],
+    ["if there are four or more card types among cards in your graveyard", { zone: "graveyard", types: true, least: 4 }],
+    ["if an opponent has three or more poison counters", { poison: "opponent", least: 3 }],
+    ["if this creature's power is 7 or greater", { of: "power", least: 7 }],
+    ["if it has three or more +1/+1 counters on it", { counters: "+1/+1", least: 3 }],
+    ["if it had no -1/-1 counters on it", { counters: "-1/-1", most: 0 }],
+    ["if there are five or more charge counters on this creature", { counters: "charge", least: 5 }],
+    ["if this creature is tapped", { self: "tapped" }],
+    ["if it's untapped", { self: "untapped" }],
+    ["if this creature is equipped", { self: "equipped" }],
+    ["if you cast it", { self: "cast" }],
+    ["if you cast it from your hand", { self: "cast", from: "hand" }],
+    ["if it's your turn", { yourTurn: true }],
+    ["if you've cast two or more spells this turn", { turn: "cast", least: 2 }],
+    ["if you've cast a noncreature spell this turn", { turn: "cast", kind: { without: ["Creature"] }, least: 1 }],
+    ["if you attacked this turn", { turn: "attacked" }],
+    ["if you gained 3 or more life this turn", { turn: "gained", least: 3 }],
+    ["if you lost life this turn", { turn: "lost" }],
+    ["if you've drawn two or more cards this turn", { turn: "drew", least: 2 }],
+    ["if a land entered the battlefield under your control this turn", { turn: "landed" }],
+    ["if you sacrificed a permanent this turn", { turn: "sacrificed", kind: {}, least: 1 }],
+    ["if you have the city's blessing", { has: "blessing" }],
+    ["if you're the monarch", { has: "monarch" }],
+  ])
+    assert.deepEqual(asked(text), found, text);
+  assert.deepEqual(Answers.conditionOf("as long as you control a Forest"), { control: { types: [["Forest"]] }, least: 1 });
+  for (const text of ["if it was kicked", "if you control a creature with flying", "if an opponent controls more lands than you", "if you do"])
+    assert.equal(asked(text), undefined, text);
+});
+
+const ASKING = [
+  ...LIST,
+  human("Forge", "At the beginning of your end step, if you control two or more artifacts, you gain 1 life."),
+  human("Hermit", "At the beginning of your end step, if you have no cards in hand, you gain 1 life."),
+  human("Wild", "At the beginning of your end step, if this creature has two or more +1/+1 counters on it, you gain 1 life."),
+  human("Ambush", "When this creature enters, if you cast it, you gain 1 life."),
+  human("Storm", "At the beginning of your end step, if you've cast two or more spells this turn, you gain 1 life."),
+  human("Butcher", "At the beginning of your end step, if you sacrificed a permanent this turn, you gain 1 life."),
+];
+const end = (t) => t.who(t.act({ type: "phase", to: "end" }));
+
+test("a condition is checked when the moment comes", () => {
+  const cases = [
+    ["Forge", (t) => t.put("Relic"), (t) => t.put("Relic", "Relic")],
+    ["Hermit", (t) => t.take("Plains"), () => {}],
+    ["Wild", () => {}, (t) => t.act({ type: "count", ids: [t.id("Wild")], kind: "+1/+1", by: 2 })],
+    ["Storm", (t) => t.act({ type: "move", ids: t.take("Relic"), zone: "battlefield" }), (t) => t.act({ type: "move", ids: t.take("Relic", 2), zone: "battlefield" })],
+  ];
+  for (const [name, no, yes] of cases) {
+    const without = table(ASKING);
+    without.put(name);
+    no(without);
+    assert.deepEqual(end(without), [], name);
+    const met = table(ASKING);
+    met.put(name);
+    yes(met);
+    assert.deepEqual(end(met), [[name, 1]], name);
+  }
+  const t = table(ASKING);
+  assert.deepEqual(t.who(t.act({ type: "move", ids: t.take("Ambush"), zone: "battlefield" })), [["Ambush", 1]]);
+  assert.deepEqual(t.act({ type: "move", ids: t.find("Ambush"), zone: "battlefield" }), []);
+});
+
+test("a sacrifice that nobody told leaves the card to the person instead of saying no", () => {
+  const t = table(ASKING);
+  t.put("Butcher", "Relic");
+  t.act({ type: "move", ids: [t.id("Relic")], zone: "graveyard" });
+  assert.deepEqual(end(t), []);
+  assert.equal(t.watch.byHand().length, 1);
+  const told = table(ASKING);
+  told.put("Butcher", "Relic");
+  told.act({ type: "move", ids: [told.id("Relic")], zone: "graveyard", sacrifice: true });
+  assert.deepEqual(end(told), [["Butcher", 1]]);
+});
+
+test("the conditions are pure: the helpers, the sides and the old words", () => {
+  const t = table(ASKING);
+  const [bear] = t.put("Bear"),
+    holds = (condition, id = bear) => Conditions.holds(t.it.game, id, condition);
+  const game = t.it.game;
+  assert.equal(holds({ yourTurn: true }), true);
+  assert.equal(holds({ life: "opponent", most: 100 }), false);
+  assert.equal(holds({ has: "monarch" }), false);
+  assert.equal(holds({ self: "untapped" }), true);
+  assert.equal(holds({ of: "power", least: 2 }), true);
+  assert.equal(holds({ control: { types: [["Creature"]] }, other: true }), false);
+  assert.equal(holds("died"), false);
+  assert.equal(t.it.game, game);
+});
+
+test("what the table saw come and cannot do is told for the new moments, when its condition holds", () => {
+  const list = [...LIST, human("Vague", "Whenever you cast a noncreature spell, choose a card."), human("Picky", "Whenever this creature becomes tapped, if you control two or more artifacts, choose a card.")],
+    t = table(list);
+  t.put("Vague", "Picky");
+  t.act({ type: "move", ids: t.take("Shock"), zone: "stack" });
+  assert.equal(t.watch.byHand().length, 1);
+  t.act({ type: "tap", ids: [t.id("Picky")], on: true });
+  assert.equal(t.watch.byHand().length, 0);
+});

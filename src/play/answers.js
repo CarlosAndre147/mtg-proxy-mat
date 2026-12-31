@@ -465,11 +465,109 @@
     return { does: all, ...(may && { may }), ...(turn && { turn }) };
   }
 
+  /* ---- What it asks for ---- */
+
+  // How many: "a", "another", "no", "three or more", "at least two", "five or fewer".
+  const AMOUNT = "(an?|another|no|at least \\S+|\\S+ or (?:more|greater|fewer|less))";
+  function amountOf(said) {
+    if (said === "no") return { most: 0 };
+    if (/^(?:an?|another)$/.test(said)) return { least: 1 };
+    const [, floor, n, way] = /^(?:at least (\S+)|(\S+) or (more|greater|fewer|less))$/.exec(said) || [],
+      found = countOf(floor || n || "");
+    if (!(found >= 0) || (floor || n) === "") return null;
+    return way === "fewer" || way === "less" ? { most: found } : { least: found };
+  }
+  const HAS = { "you have the city's blessing": "blessing", "you're the monarch": "monarch", "you have the initiative": "initiative" };
+  /* Each condition with how it is written. The first words of one that is about the card
+   * itself are its name, "this creature" or, when no other card was named, "it". */
   const IFS = [
-    ["left", /^if a permanent (?:you controlled left the battlefield|left the battlefield under your control) this turn, /],
-    ["died", /^if a creature died this turn, /],
-    ["gained", /^if you gained life this turn, /],
+    [/^a permanent (?:you controlled left the battlefield|left the battlefield under your control) this turn$/, () => "left"],
+    [/^a creature died this turn$/, () => "died"],
+    [/^you(?:'ve)? gained life this turn$/, () => "gained"],
+    [new RegExp("^you(?:'ve)? gained " + AMOUNT + " life this turn$"), ([, n]) => counted("gained", n)],
+    [/^you(?:'ve)? lost life this turn$/, () => ({ turn: "lost" })],
+    [/^you attacked(?: with a creature)? this turn$/, () => ({ turn: "attacked" })],
+    [new RegExp("^you attacked with " + AMOUNT + " creatures this turn$"), ([, n]) => counted("attacked", n)],
+    [new RegExp("^you(?:'ve)? cast " + AMOUNT + " (?:(.+?) )?spells? this turn$"), ([, n, said = ""]) => counted("cast", n, said)],
+    [new RegExp("^you(?:'ve)? drawn " + AMOUNT + " cards? this turn$"), ([, n]) => counted("drew", n)],
+    [/^(?:a land (?:entered the battlefield under your control|you controlled entered(?: the battlefield)?)|you had a land enter(?: the battlefield under your control)?) this turn$/, () => ({ turn: "landed" })],
+    [/^a creature died under your control this turn$/, () => ({ turn: "diedMine" })],
+    [new RegExp("^you(?:'ve)? sacrificed " + AMOUNT + " (.+?) this turn$"), ([, n, said]) => counted("sacrificed", n, said)],
+    [/^you(?:'ve)? discarded a card this turn$/, () => ({ turn: "discarded" })],
+    [/^you control (your|a) commander$/, ([, whose]) => ({ commander: whose === "a" ? "any" : "yours" })],
+    [
+      new RegExp("^you control " + AMOUNT + " (other )?(.+)$"),
+      ([, n, other, said]) => {
+        const amount = amountOf(n),
+          kind = amount && namedKind(said.replace(/ or an? /g, " or "));
+        return kind && { control: kind, ...amount, ...((other || n === "another") && { other: true }) };
+      },
+    ],
+    [/^creatures you control have total power (\d+) or greater$/, ([, n]) => ({ control: { types: [["Creature"]] }, total: "power", least: Number(n) })],
+    [new RegExp("^you have " + AMOUNT + " life$"), ([, n]) => amountOf(n) && { life: "you", ...amountOf(n) }],
+    [new RegExp("^an opponent has " + AMOUNT + " life$"), ([, n]) => amountOf(n) && { life: "opponent", ...amountOf(n) }],
+    [/^you have more life than an opponent$/, () => ({ ahead: true })],
+    [new RegExp("^an opponent has " + AMOUNT + " poison counters$"), ([, n]) => amountOf(n) && { poison: "opponent", ...amountOf(n) }],
+    [new RegExp("^you have " + AMOUNT + " cards in (?:your )?hand$"), ([, n]) => amountOf(n) && { zone: "hand", ...amountOf(n) }],
+    [new RegExp("^(?:there are|you have) " + AMOUNT + " (?:(.+?) )?cards? in your (graveyard|library)$"), ([, n, said, zone]) => inZone(zone, n, said)],
+    [new RegExp("^" + AMOUNT + " (?:(.+?) )?cards are in your graveyard$"), ([, n, said]) => inZone("graveyard", n, said)],
+    [new RegExp("^there are " + AMOUNT + " card types among cards in your graveyard$"), ([, n]) => amountOf(n) && { zone: "graveyard", types: true, ...amountOf(n) }],
+    [/^it's your turn$/, () => ({ yourTurn: true })],
+    [/^it(?:'s not| isn't) your turn$/, () => ({ yourTurn: false })],
+    [new RegExp("^(?:" + Object.keys(HAS).join("|") + ")$"), ([all]) => ({ has: HAS[all] })],
+    [/^you cast (.+?)( from your hand)?$/, ([, who, hand], self) => self(who) && { self: "cast", ...(hand && { from: "hand" }) }],
+    [
+      new RegExp("^(.+?) (?:has|had) " + AMOUNT + " (?:(\\S+) )?counters? on (?:it|him|her|them)$"),
+      ([, who, n, kind], self) => self(who) && ofCounters(n, kind),
+    ],
+    [new RegExp("^there (?:is|are) " + AMOUNT + " (?:(\\S+) )?counters? on (.+)$"), ([, n, kind, who], self) => self(who) && ofCounters(n, kind)],
+    [
+      /^(?:(.+?)'s (power|toughness) is|(its) (power|toughness) is|(.+?) has (power|toughness)) (\d+) or (greater|less)$/,
+      ([, named, one, its, other, holder, third, n, way], self) =>
+        self(named || (its ? "it" : holder)) && { of: one || other || third, [way === "less" ? "most" : "least"]: Number(n) },
+    ],
+    [
+      /^(?:(.+?) is|(it)'s) (tapped|untapped|attacking|equipped|enchanted|modified)$/,
+      ([, who, it, how], self) => self(who || it) && { self: how },
+    ],
   ];
+  function counted(turn, n, said = "") {
+    const amount = amountOf(n),
+      kind = said && namedKind(said);
+    if (!amount || kind === null || /^another$/.test(n)) return null;
+    return { turn, ...(said && { kind }), ...amount };
+  }
+  function inZone(zone, n, said) {
+    const amount = amountOf(n),
+      kind = said && namedKind(said);
+    return amount && kind !== null ? { zone, ...(said && { kind }), ...amount } : null;
+  }
+  function ofCounters(n, kind) {
+    if (kind && /^(?:more|additional|other)$/.test(kind)) return null;
+    const amount = amountOf(n);
+    return amount && { counters: kind || null, ...amount };
+  }
+  /* The condition written after "if" or "as long as", or nothing when it is not one that the
+   * table can check (conditions.js). */
+  function conditionOf(said, { itself = () => false, own = false } = {}) {
+    const self = (words) => itself(words) || (own && /^(?:it|him|her|them)$/.test(words)),
+      plain = said.replace(/^(?:if|as long as) /, "");
+    for (const [how, make] of IFS) {
+      const found = how.exec(plain),
+        condition = found && make(found, self);
+      if (condition) return condition;
+    }
+    return null;
+  }
+  // "if ..., draw a card": what it asks for, and what is left of the sentence.
+  function askedOf(rest, about) {
+    if (rest.startsWith("if "))
+      for (const { index } of rest.matchAll(/, /g)) {
+        const asked = conditionOf(rest.slice(0, index), about);
+        if (asked) return [asked, rest.slice(index + 2)];
+      }
+    return [null, rest];
+  }
 
   // The moments that name a card, and "it" after one of them is that card.
   const ABOUT_A_CARD = /^(?:enters|dies|leaves|attacks|blocks|hits|tapped|untapped|counters|cast|drawn|discard|sacrificed)$/;
@@ -510,11 +608,14 @@
         when = moments?.when,
         // "It" is the card when nothing else was named.
         own = moments?.whole && when.every((each) => each.self || !ABOUT_A_CARD.test(each.what)),
-        [asked, how] = (when && IFS.find(([, how]) => how.test(rest))) || [],
-        does = when && doesOf(how ? rest.replace(how, "") : rest, { itself, quotes, own });
+        [asked, body] = when ? askedOf(rest, { itself, own }) : [],
+        // After "if you control a creature", "it" may be that creature.
+        does = when && doesOf(body, { itself, quotes, own: own && !(asked?.control || asked?.zone) });
       if (!when) continue;
       const words = whole.trim(),
-        toHand = (moments) => moments.length && hand.push({ when: moments, ...(/\bonly once each turn\.$/.test(words) && { turn: true }), says: words });
+        toHand = (moments) =>
+          moments.length &&
+          hand.push({ when: moments, ...(/\bonly once each turn\.$/.test(words) && { turn: true }), ...(asked && { if: asked }), says: words });
       if (!does) {
         toHand(when);
         continue;
@@ -574,5 +675,5 @@
       bent = bends(face.oracle_text, face.name);
     return { ...(answers.length && { answers, says }), ...(hand.length && { hand }), ...(bent.length && { bends: bent }) };
   }
-  return { read, split, bends, of, one, LATER };
+  return { read, split, conditionOf, bends, of, one, LATER };
 });
