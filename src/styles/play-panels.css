@@ -1566,6 +1566,9 @@
 .play-menu[data-kind="todo"]:not(.is-sheet) {
   padding: 12px;
 }
+.play-menu[data-kind="todo"]:not(.is-sheet) .play-menu-rows > div > button + button {
+  margin-top: 8px;
+}
 .play-menu[data-kind="todo"]:not(.is-sheet) h3 {
   padding-inline: 0;
 }
