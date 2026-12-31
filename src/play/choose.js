@@ -64,7 +64,10 @@ window.PlayChoose = (() => {
   const count = () =>
       asked.total ? `${sum(asked.total)}/${asked.total.least}` : (asked.n > 1 ? `${asked.picked.length}/${asked.n}` : ""),
     title = () => t("play.chooseFor", { name: asked.name }) + (count() && ` (${count()})`),
-    looseOf = ({ kind }) => (kind?.loose || kind?.kind?.loose || []).join(", ");
+    // The words are the ones of the card, but for the two that the table writes by itself.
+    OWN = { "each controlled by another player": "play.loose.apart", "you own": "play.loose.own" },
+    looseOf = ({ kind, name }) =>
+      (kind?.loose || kind?.kind?.loose || []).map((words) => (OWN[words] ? t(OWN[words]) : words.replaceAll("~", name))).join(", ");
   function finish() {
     const { then, picked } = asked;
     close();
