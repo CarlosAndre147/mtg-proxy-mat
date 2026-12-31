@@ -20,15 +20,14 @@ window.PlayMoves = (() => {
   // The sideboard is changed before a game and only looked at during it.
   const sideboard = () => (now().step === "opening" ? PlaySwap.open() : PlayPiles.open("sideboard"));
   // What all of them could make, each one by itself, as the colors of mana in a text.
-  function makes(ids) {
-    const { cards, defs } = now(),
-      led = Object.values(cards).filter((card) => card.commander),
-      own = led.flatMap((card) => defs[card.def].colors),
-      of = (id) => (cards[id].down ? [] : faceOf(id).makes || []).flatMap((each) => (each === "id" ? own : each)),
-      [first = [], ...rest] = ids.map(of);
-    return [...new Set(first)].filter((each) => rest.every((list) => list.includes(each)));
+  const makes = (ids) => PlayCosts.makes(now(), ids);
+  // The damage of some lands comes with the mana, as one step to undo.
+  function tapFor(id, mana) {
+    const ids = all(id),
+      up = ids.filter((each) => !now().cards[each].tapped),
+      hurts = now().options.suggest === false ? 0 : PlayCosts.pain(now(), up, mana);
+    act({ type: "tapFor", ids, mana, ...(hurts && { then: [{ type: "life", by: -hurts }] }) });
   }
-  const tapFor = (id, mana) => act({ type: "tapFor", ids: all(id), mana });
   // Whoever counts the mana gets it with the tap, or the menu to choose which.
   function tap(id) {
     const ids = all(id),

@@ -38,12 +38,12 @@
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
   // Who counts sizes and keywords comes after this file, and is only asked when there is a game.
-  const api = factory(node ? require("./game.js") : root.PlayGame, node ? require("./cards.js") : root.PlayCards, () =>
+  const api = factory(node ? require("./game.js") : root.PlayGame, node ? require("./cards.js") : root.PlayCards, node ? require("./boosts.js") : root.PlayBoosts, () =>
     node ? require("./aims.js") : root.PlayAims,
   );
   if (node) module.exports = api;
   else root.PlayConditions = api;
-})(globalThis, function (Game, Cards, aims) {
+})(globalThis, function (Game, Cards, Boosts, aims) {
   "use strict";
   const PERSON = 0,
     HORDE = 1;
@@ -60,8 +60,8 @@
   function matches(one, kind) {
     const { types, token, without, color, tapped, attacking, power, toughness, mv } = kind,
       { type, down } = one;
-    const has = (word) =>
-        word === "Creature" ? one.creature() : !down && (Cards.has(type, word) || (!!one.every && aims().isCreatureType(word))),
+    const own = (word) => Cards.has(type, word) || (!!one.every && aims().isCreatureType(word)),
+      has = (word) => (word === "Creature" ? one.creature() : !down && (one.isOf || ((_, is) => is))(word, own(word))),
       colored = (letter) =>
         letter === "C" ? !one.colors().length : letter === "M" ? one.colors().length > 1 : one.colors().includes(letter);
     if (token != null && token !== one.token) return false;
@@ -109,6 +109,7 @@
         tapped: card.tapped,
         attacking: !!game.horde?.combat?.attackers.includes(id),
         creature: () => Game.isCreature(game, card),
+        isOf: (word, own) => Boosts.isOf(game, id, word, own),
         colors: () => (card.down ? [] : colorsOf(def, face)),
         size: (i) => Number(aims().strengthOf(game, id)?.[i] ?? NaN),
         words: () => aims().wordsOf(game, id),
@@ -168,6 +169,7 @@
     tapped: (game, id) => game.cards[id].tapped,
     untapped: (game, id) => !game.cards[id].tapped,
     attacking: (game, id) => !!(game.horde?.combat?.attackers.includes(id) || game.past?.attacked?.includes(id)),
+    attached: (game, id) => !!game.cards[id].on,
     equipped: (game, id) => Game.attachedTo(game, id).some((on) => Cards.has(Game.faceOf(game, on).type, "Equipment")),
     "face-down": (game, id) => !!game.cards[id].down,
     enchanted: (game, id) => Game.attachedTo(game, id).some((on) => Cards.has(Game.faceOf(game, on).type, "Aura")),
