@@ -49,9 +49,9 @@ test("whose the power is has to be known", () => {
   // It could be the power of the target, and is not said to be of the card.
   assert.equal(does("target creature gets +X/+X until end of turn, where X is its power."), undefined);
   assert.equal(does("put a number of +1/+1 counters on target creature equal to its power."), undefined);
-  // What it had when it left is told by who saw it go (offers.js).
+  // What it had when it left is still known.
   assert.deepEqual(Answers.read("When this creature dies, you gain life equal to its power.", "Tester")[0].does, [{ do: "gain", n: { of: "power", on: "self" } }]);
-  assert.deepEqual(presses("Sacrifice this creature: You gain life equal to its power."), []);
+  assert.deepEqual(presses("Sacrifice this creature: You gain life equal to its power.")[0].does, [{ do: "gain", n: { of: "power", on: "self" } }]);
 });
 
 /* ---- Who it is about ---- */
@@ -136,9 +136,9 @@ test("looking in the library, with all it says to do with what was found", () =>
   ]);
   assert.deepEqual(spell("Search your library for an artifact or enchantment card, reveal it, then shuffle and put that card on top.", "Enlightened Tutor").does[0].to, "top");
   for (const text of [
-    "search your library for a card named Tester, reveal it, put it into your hand, then shuffle.",
-    "search your library for a basic land card, put it onto the battlefield tapped, then shuffle. If you control four or more lands, untap that land.",
-    "search your library and/or graveyard for a creature card, reveal it, and put it into your hand. If you search your library this way, shuffle.",
+    "search your library for two cards with different names, put them into your hand, then shuffle.",
+    "search target opponent's library for a card, exile it, then that player shuffles.",
+    "search your library for a basic land card, attach it, then shuffle.",
   ])
     assert.equal(does(text), undefined, text);
 });
@@ -147,30 +147,25 @@ test("if you do hangs from what was done before it", () => {
   const [ability] = Answers.read("When this creature enters, you may discard a card. If you do, draw a card.", "Tester");
   assert.deepEqual(ability.does, [{ do: "discard", n: 1, how: "choose", must: true }, { do: "draw", n: 1 }]);
   assert.equal(ability.may, true);
-  for (const text of ["you may pay {2}. If you do, draw a card.", "draw a card. If you do, discard a card.", "you may discard a card. If you do, draw a card. You gain 1 life."])
+  for (const text of ["you may pay {X}. If you do, draw X cards.", "you may pay {2}.", "you may win the game. If you do, draw a card."])
     assert.equal(does(text), undefined, text);
 });
 
 test("what would be done in another way, later or not at all is never read", () => {
   for (const text of [
-    "Destroy target creature. You may draw a card.",
-    "Counter target spell. Its controller may draw a card.",
-    "Lightning Tester deals 3 damage to target creature. If that creature would die this turn, exile it instead.",
     "Destroy target creature. If it was attacking, draw a card.",
-    "Exile target creature. Return it to the battlefield under its owner's control at the beginning of the next end step.",
     "Exile target creature until this enchantment leaves the battlefield.",
     "Target creature gets +2/+2 until your next turn.",
     "Target creature gets +2/+2.",
-    "Target creature gains protection from the color of your choice until end of turn.",
     "Prevent the next 3 damage that would be dealt to any target this turn.",
-    "Tester deals 4 damage divided as you choose among any number of targets.",
-    "Return target creature card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step.",
-    "Destroy target permanent. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
-    "Draw two cards. Then discard a card unless you attacked this turn.",
     "You gain life equal to the damage dealt this way.",
-    "Discard any number of cards, then draw that many cards.",
-    "Target creature you control fights target creature you don't control.",
     "Take an extra turn after this one.",
+    // "It" could be either of them, and a condition that is not known is not left out.
+    "Tap target creature. Destroy target artifact. If it was red, draw a card.",
+    "Draw a card. If the moon is full, draw two cards instead.",
+    "Destroy target creature and target land. If you do, draw a card.",
+    // Somebody else would choose.
+    "Each opponent sacrifices a creature or discards a card.",
   ])
     assert.equal(spell(text), null, text);
 });
@@ -188,7 +183,6 @@ test("a spell is read whole, and what only matters before it resolves is told ap
   assert.deepEqual(spell("Draw X cards.\nExile Tester.").does[1], { do: "exileIt", on: "self" });
   for (const text of [
     "As an additional cost to cast this spell, reveal a creature card from your hand.\nDestroy target creature with that name.",
-    "Kicker {4}\nTester deals 2 damage to any target. If this spell was kicked, that damage can't be prevented.",
     "Kicker {W} and/or {R}\nDraw a card. If this spell was kicked, draw two cards instead.",
     "Destroy target creature. Its controller may draw a card.\nOverload {6}{U}",
     "Flying",
@@ -198,15 +192,15 @@ test("a spell is read whole, and what only matters before it resolves is told ap
 });
 
 test("of a spell with modes the ones that are known are read, and the others keep their words", () => {
-  const { modes, does } = spell("Choose one or both —\n• Destroy target artifact.\n• Take an extra turn after this one.");
+  const { modes, does } = spell("Choose one or both —\n• Destroy target artifact.\n• Search for tomorrow.");
   assert.deepEqual(does, []);
   assert.deepEqual([modes.least, modes.most], [1, 2]);
   assert.deepEqual(modes.list[0].does, [{ do: "destroy", on: { target: { types: [["Artifact"]] }, side: "any", n: 1 } }]);
-  assert.deepEqual(modes.list[1], { says: "Take an extra turn after this one.", does: null });
+  assert.deepEqual(modes.list[1], { says: "Search for tomorrow.", does: null });
   const led = spell("Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Draw a card.\n• You gain 3 life.").modes;
   assert.deepEqual([led.least, led.most, led.led], [1, 1, 2]);
   assert.equal(spell("Choose three. You may choose the same mode more than once.\n• Draw a card.\n• You gain 3 life."), null);
-  assert.equal(spell("Choose one —\n• Change the target of target spell.\n• Take an extra turn after this one."), null);
+  assert.equal(spell("Choose one —\n• Search for tomorrow.\n• Draw a card for each year of your life."), null);
   // Two modes one after the other still point each at its own.
   const tap = spell("Tap target creature. Put a stun counter on it.").does;
   assert.deepEqual(Effects.joined([[{ do: "draw", n: 1 }], tap])[2].on, { same: 1 });
@@ -237,7 +231,8 @@ test("an ability with a cost is read with all that is paid for it", () => {
 
 test("a planeswalker pays with its loyalty", () => {
   const all = presses("+1: You gain 2 life.\n−3: Destroy target creature.\n−X: Draw X cards.\n0: Scry 1.\n−7: You get an emblem with \"Creatures you control have flying.\"", "Tester", "Legendary Planeswalker — Tester");
-  assert.deepEqual(all.map(({ cost }) => cost.loyalty), [1, -3, { x: true, times: -1 }, 0]);
+  assert.deepEqual(all.map(({ cost }) => cost.loyalty), [1, -3, { x: true, times: -1 }, 0, -7]);
+  assert.deepEqual(all[4].does, [{ do: "create", n: 1, token: { name: "Emblem", emblem: true, text: "Creatures you control have flying." } }]);
 });
 
 test("a cost or a limit that is not known leaves the ability alone, and mana is not here", () => {

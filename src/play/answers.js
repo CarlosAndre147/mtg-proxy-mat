@@ -744,6 +744,12 @@
   // Whether they are about a player, who is "that player" in what follows.
   const playerWith = (when) => when.every(({ what, whose, self, host, side, per, you, once, joint }) => (whose && (STEP.test(what) || /^(?:cast|drawn|lost)$/.test(what))) || (what === "hits" && !joint && (self || host || side === "mine")) || (what === "attacks" && side !== "theirs" && (per || !(you || once))));
 
+  // One that leaves everything to the person is as if it was not read.
+  const readOf = (said, about) => {
+    const read = Effects.read(said, about);
+    return read && Effects.isDone(read.does) ? read : null;
+  };
+
   /* ---- The whole card ---- */
 
   const MEASURED = /\b(?:gains? life|loses? life|deals? (?:combat |noncombat )?damage|dealt (?:combat |noncombat )?damage|one or more)\b/;
@@ -776,7 +782,7 @@
         does = read && !read.turn && when.every((each) => isTold(each, read.does) || (isAttack(each) && !isTorn(read.does))) ? read.does : null;
       return { says: whole.replace(/^• /, ""), does, ...(does && read.may && { may: true }) };
     });
-    return list.some(({ does }) => does) ? { ...choice, most: Math.min(choice.most, list.length), list } : null;
+    return list.some(({ does }) => does && Effects.isDone(does)) ? { ...choice, most: Math.min(choice.most, list.length), list } : null;
   }
   /* The mana that comes with what was tapped for mana: "add an additional {G}". The colors may be
    * the one that was chosen or the ones that came with the tapping. */
@@ -795,7 +801,7 @@
     const WHO = "(?:that player|they)",
       [, before, price] = new RegExp(`^(.+) unless ${WHO} pays? ((?:\\{[^}]+\\})+)\\.$`).exec(body) || [],
       [, cost, after] = new RegExp(`^${WHO} may pay ((?:\\{[^}]+\\})+)\\. If (?:the player|that player|they) (?:doesn't|don't), (.+)$`).exec(body) || [],
-      read = (before || after) && Effects.read(before ? before + "." : after, about);
+      read = (before || after) && readOf(before ? before + "." : after, about);
     return read ? { ...read, may: true, unless: price || cost } : null;
   }
   // "They" and "them", where the moment is about a player, said as the cards say it elsewhere.
@@ -845,7 +851,7 @@
         modes = modesOf(said, lines.slice(at + 1, under < 0 ? undefined : at + 1 + under), name, about, when),
         does = modes
           ? { does: [], modes }
-          : !others && (when.every(({ what }) => what === "mana") && manaWith(said) || Effects.read(said, about) || (player && unpaid(said, about))) || null;
+          : !others && (when.every(({ what }) => what === "mana") && manaWith(said) || readOf(said, about) || (player && unpaid(said, about))) || null;
       const words = whole.trim(),
         // In the graveyard, when that is where it has to be to do it, or in the command zone.
         zone = asked?.yourself ? "command" : asked?.buried ? "graveyard" : FROM_GRAVE.test(body) && !left && !when.some(({ host }) => host) && !when.every(({ self }) => self) && "graveyard",

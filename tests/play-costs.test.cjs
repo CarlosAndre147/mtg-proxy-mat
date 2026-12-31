@@ -132,7 +132,7 @@ test("storm is once more for each spell before it, with the price paid only once
 });
 
 test("a spell with modes says which are known, and one more is for who has a commander", () => {
-  const t = table([["Will", "Instant", "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• You gain 4 life.\n• Take an extra turn after this one."]]),
+  const t = table([["Will", "Instant", "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• You gain 4 life.\n• Search for tomorrow."]]),
     id = t.cast(t.put("Will", "hand"));
   const [ask] = Costs.questions(t.game, id);
   assert.deepEqual([ask.least, ask.most], [1, 1]);
