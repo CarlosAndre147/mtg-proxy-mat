@@ -807,6 +807,60 @@
   // "They" and "them", where the moment is about a player, said as the cards say it elsewhere.
   const named = (body) => body.replace(/^(you may have )?they (?=(?:lose|draw|mill|gain)s? )/, "$1that player ").replace(/ to them(?=[.,]| and )/g, " to that player").replace(/\b(?:the )?defending player\b/g, "that player");
   const FROM_GRAVE = /(?:\bthis card|~) from your graveyard\b/;
+  /* The keywords that stand for something that happens later, in the words of the rules. A number
+   * of them is N, and a cost is C. What is not understood of these is told to the person as any
+   * other text is. */
+  const MEANS = {
+    "battle cry": "Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.",
+    exalted: "Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.",
+    mentor: "Whenever this creature attacks, put a +1/+1 counter on target attacking creature with power less than this creature's power.",
+    training: "Whenever this creature attacks, if another creature with greater power is attacking, put a +1/+1 counter on this creature.",
+    melee: "Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.",
+    dethrone: "Whenever this creature attacks, if defending player has the most life or is tied for most life, put a +1/+1 counter on this creature.",
+    decayed: "When this creature attacks, sacrifice it at end of combat.",
+    "annihilator N": "Whenever this creature attacks, defending player sacrifices N permanents.",
+    "mobilize N": "Whenever this creature attacks, create N 1/1 red Warrior creature tokens that are tapped and attacking. Sacrifice them at the beginning of the next end step.",
+    "bushido N": "Whenever this creature blocks or becomes blocked, it gets +N/+N until end of turn.",
+    "afflict N": "Whenever this creature becomes blocked, defending player loses N life.",
+    ingest: "Whenever this creature deals combat damage to a player, that player exiles the top card of their library.",
+    "renown N": "When this creature deals combat damage to a player, if it isn't renowned, put N +1/+1 counters on it and it becomes renowned.",
+    extort: "Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.",
+    prowess: "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.",
+    evolve: "Whenever a creature you control enters, if that creature has greater power or toughness than this creature, put a +1/+1 counter on this creature.",
+    exploit: "When this creature enters, you may sacrifice a creature.",
+    "fabricate N": "When this creature enters, choose one —\n• Put N +1/+1 counters on this creature.\n• Create N 1/1 colorless Servo artifact creature tokens.",
+    "living weapon": "When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this Equipment to it.",
+    "job select": "When this Equipment enters, create a 1/1 colorless Hero creature token, then attach this Equipment to it.",
+    "for mirrodin!": "When this Equipment enters, create a 2/2 red Rebel creature token, then attach this Equipment to it.",
+    "afterlife N": "When this creature dies, create N 1/1 white and black Spirit creature tokens with flying.",
+    undying: "When this creature dies, if it had no +1/+1 counters on it, return it to the battlefield under its owner's control with a +1/+1 counter on it.",
+    persist: "When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.",
+    "modular N": "When this creature dies, you may put its +1/+1 counters on target artifact creature.",
+    "echo C": "At the beginning of your upkeep, if this permanent came under your control since the beginning of your last upkeep, sacrifice it unless you pay C.",
+    "cumulative upkeep C": "At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay C for each age counter on it.",
+    "vanishing N": "At the beginning of your upkeep, if this permanent has a time counter on it, remove a time counter from it.\nWhen the last time counter is removed from this permanent, sacrifice it.",
+    "fading N": "At the beginning of your upkeep, remove a fade counter from this permanent. If you can't, sacrifice it.",
+  };
+  const WORDED = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"],
+    MEANT = new RegExp("^(?:" + Object.keys(MEANS).map((key) => key.replace(" N", " \\d+").replace(" C", "(?: \\{|—).+")).join("|") + ")$", "i");
+  function meaningOf(word) {
+    const [, name, n, mana, other] = /^([a-z! ]+?)(?: (\d+)| (\{.+)|—(.+))?$/i.exec(word.replace(/\.$/, "")) || [],
+      // "Cumulative upkeep—Pay 1 life."
+      cost = mana || other,
+      key = name && name.toLowerCase() + (n ? " N" : cost ? " C" : ""),
+      means = MEANS[key];
+    if (!means) return [];
+    const many = Number(n) === 1 ? means.replace(/N (.+?) (counters|tokens|permanents)( that are)?/g, (_, what, things, are) => `a ${what} ${things.slice(0, -1)}${are ? " that's" : ""}`).replace("Sacrifice them", "Sacrifice it") : means;
+    return many
+      .replace(/\+N\/\+N/g, `+${n}/+${n}`)
+      .replace(/\bN(?= life)/g, n)
+      .replace(/\bN\b/g, WORDED[n] || n)
+      .replace(/\bC\b/g, cost)
+      .split("\n");
+  }
+  // "Flying, battle cry": each of the words of a line that has only words.
+  const wordsOf = (line) => (/^cumulative upkeep|^echo/i.test(line) || !/[.:•]/.test(line) ? (MEANT.test(line.replace(/\.$/, "")) ? [line] : line.split(/[,;] /)) : []);
+  const spelled = (text) => (text || "").replace(/\s*\([^)]*\)/g, "").split("\n").flatMap((line) => [line, ...wordsOf(line.trim()).filter((word) => MEANT.test(word)).flatMap(meaningOf)]);
   /* `answers` are the abilities that are understood whole. `says` has the words of each of them,
    * and `hand` the ones of which only the moment is: [{ when, turn, says }]. The table knows that
    * they came, and doing them is for the person. */
@@ -815,11 +869,11 @@
       says = [],
       hand = [],
       all = { answers: found, says, hand };
-    if (!/\b(?:When|Whenever|At the beginning)\b/.test(text || "")) return all;
+    const lines = spelled(text);
+    if (!lines.some((line) => /\b(?:When|Whenever|At the beginning)\b/.test(line))) return all;
     // Which half of a room is open is not known here.
     if (/\bRoom\b/.test(type)) return all;
-    const itself = itselfOf(name),
-      lines = text.replace(/\s*\([^)]*\)/g, "").split("\n");
+    const itself = itselfOf(name);
     for (const [at, whole] of lines.entries()) {
       if (LATER.test(whole)) break;
       const quotes = [],
