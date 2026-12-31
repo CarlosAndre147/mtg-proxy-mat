@@ -114,7 +114,20 @@
     return null;
   }
   const defOf = (game, card) => game.defs[card.copy || card.def];
-  const faceOf = (game, card) => Cards.faceOf(defOf(game, card), card.side);
+  const faceOf = (game, card) => {
+    const face = Cards.faceOf(defOf(game, card), card.side);
+    return card.as ? turnedInto(face, card.as) : face;
+  };
+  /* What a card became by an effect (`become`): other types besides its own, or instead of them
+   * when `set`, and the colors that it was given. */
+  function turnedInto(face, { types, colors, set }) {
+    const [own, kinds = ""] = face.type.split(" // ")[0].split(" — "),
+      isType = (word) => /^(?:Artifact|Battle|Creature|Enchantment|Land|Planeswalker)$/.test(word),
+      // It stays legendary, and what is not a type of card goes after the line.
+      first = [...new Set([...own.split(" ").filter((word) => !set || !isType(word)), ...types.filter(isType)])],
+      after = [...new Set([...(set ? [] : kinds.split(" ").filter(Boolean)), ...types.filter((word) => !isType(word))])];
+    return { ...face, type: first.join(" ") + (after.length ? " — " + after.join(" ") : ""), ...(colors && { tint: colors }) };
+  }
   const attachedTo = (game, id) => Object.values(game.cards).filter((card) => card.on === id);
   // What counters, what lasts for the turn and the other cards of the table (boosts.js) give to
   // its power (0) or its toughness (1).
@@ -492,7 +505,10 @@
         active = (next.active + 1) % next.seats.length;
       Object.assign(next, { active, turn: next.turn + (active ? 0 : 1) });
       Object.assign(next, { phase: "main", lands: 0, spells: 0, mana: {}, past: null });
-      for (const { id, until, was, gains } of Object.values(next.cards)) {
+      // What waited for a moment of the turn that is over is not waiting any more.
+      if (next.later) next.later = next.later.filter(({ at, turn }) => !/^(?:end|myEnd|combatEnd)$/.test(at) && !(/pkeep$/.test(at) && turn + 1 < next.turn));
+      for (const { id, until, was, gains, as } of Object.values(next.cards)) {
+        if (as?.brief) it.card(id).as = as.under || undefined;
         if (until) it.card(id).until = null;
         if (was) Object.assign(it.card(id), { pt: was[0], was: null });
         if (Object.values(gains || {}).includes(true)) it.card(id).gains = kept(gains, (brief) => !brief);
@@ -622,6 +638,38 @@
       }
       it.say("choose", { ids, what, value });
     },
+    /* It turns into something else, for good or for the turn: { types, colors, set } as the face
+     * will have them (turnedInto) and `pt` for its size before counters and all the rest. */
+    become(it, { ids, types = [], colors, set, pt, brief = false }) {
+      const here = battle(it, ids);
+      for (const id of here) {
+        const card = it.card(id);
+        if (types.length || colors) {
+          const old = card.as;
+          card.as = {
+            types: set ? types : [...(old?.types || []), ...types],
+            ...((colors || old?.colors) && { colors: colors || old.colors }),
+            ...((set || old?.set) && { set: true }),
+            // What it was made for good is there again when the turn is over.
+            ...(brief && { brief, under: old?.brief ? old.under : old }),
+          };
+        }
+        if (!pt) continue;
+        if (brief) card.was ||= [card.pt];
+        card.pt = pt.map(String);
+      }
+      if (here.length) it.say("become", { ids: here });
+    },
+    /* What an effect left for another moment (offers.js). `add` is what is to be done and when,
+     * and `done` the number of one that was. */
+    later(it, { add, done }) {
+      const { next } = it,
+        n = (next.laterN || 0) + (add ? 1 : 0),
+        rest = (next.later || []).filter((each) => each.key !== done);
+      Object.assign(next, { laterN: n, later: add ? [...rest, { ...add, key: n, turn: next.turn }] : rest });
+    },
+    // An ability that says "do this only once each turn" was done.
+    once: (it, { key }) => also(it, "once", key),
     // An ability that it was given, or not any more.
     gain(it, { ids, word, on = true, brief = false }) {
       for (const id of ids) {
