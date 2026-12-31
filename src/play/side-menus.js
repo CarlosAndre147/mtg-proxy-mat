@@ -99,7 +99,7 @@ window.PlaySideMenus = (() => {
     };
     const form = PlayMenu.make("form", "play-own"),
       field = PlayMenu.make("input"),
-      add = PlayMenu.make("button", "", t("add.btn"));
+      add = PlayMenu.make("button", "keycap", t("add.btn"));
     field.type = "text";
     field.maxLength = 24;
     field.placeholder = field.ariaLabel = t("play.ownCounter");
@@ -129,6 +129,7 @@ window.PlaySideMenus = (() => {
       foes = Math.max(3, ...Object.keys(damage).map((n) => (damage[n] ? Number(n) + 1 : 0)));
     PlayMenu.open({
       name: t("play.life"),
+      kind: "life",
       at: under(button),
       under: true,
       // On a phone the keyboard would cover what was just opened.

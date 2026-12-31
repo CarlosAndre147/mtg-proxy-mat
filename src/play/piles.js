@@ -98,7 +98,7 @@ window.PlayPiles = (() => {
         [t("play.restBottom"), "bottom"],
         [t("play.restGraveyard"), "graveyard"],
       ]) {
-        const button = make("button", "", text);
+        const button = make("button", "keycap", text);
         button.type = "button";
         // What is left of them, in an order nobody knows.
         button.addEventListener("click", () => PlayUI.act({ type: "arrange", [to]: idsNow(), mixed: true }));
@@ -140,7 +140,7 @@ window.PlayPiles = (() => {
     // The cards from the top usually go to one of two places.
     const both = make("div", "play-looked"),
       send = (text, act) => {
-        const el = make("button", "", text);
+        const el = make("button", "keycap", text);
         el.type = "button";
         el.addEventListener("click", act);
         return el;

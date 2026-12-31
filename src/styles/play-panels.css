@@ -224,11 +224,20 @@
 .play-life-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  padding: 0 4px;
+  gap: 6px;
+  padding: 6px 10px 8px;
+}
+.play-menu[data-kind="life"]:not(.is-sheet) .play-menu-rows > div > button {
+  width: calc(100% - 20px);
+  margin: 6px 10px 8px;
+  padding: 6px 12px;
+}
+.play-menu[data-kind="life"]:not(.is-sheet) .play-steps {
+  padding-right: 10px;
 }
 .play .play-life-row button {
   justify-content: center;
-  min-height: 44px;
+  padding: 6px 4px;
   text-align: center;
 }
 .play-tokens {
@@ -364,7 +373,7 @@
 }
 
 /* The rows are keys, as the yellow one of each screen is, in the color of the paper. */
-.play-menu:is(.has-card, .is-sheet) .play-menu-rows :is(div > button, .play-own button) {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"]) .play-menu-rows :is(div > button, .play-own button) {
   min-height: 42px;
   border: 0;
   border-radius: 3px;
@@ -375,24 +384,24 @@
   box-shadow: 0 2px 0 var(--key-edge);
 }
 @media (hover: hover) {
-  .play-menu:is(.has-card, .is-sheet) .play-menu-rows :is(div > button, .play-own button):hover:not(:disabled) {
+  .play-menu:is(.has-card, .is-sheet, [data-kind="life"]) .play-menu-rows :is(div > button, .play-own button):hover:not(:disabled) {
     background: var(--key-over);
   }
 }
-.play-menu:is(.has-card, .is-sheet) .play-menu-rows :is(div > button, .play-own button):active:not(:disabled) {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"]) .play-menu-rows :is(div > button, .play-own button):active:not(:disabled) {
   box-shadow: none;
   transform: translateY(2px);
 }
-.play-menu:is(.has-card, .is-sheet) .play-menu-rows > div > button.is-main {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"]) .play-menu-rows > div > button.is-main {
   background: var(--yellow);
   color: var(--yellow-ink);
   font-weight: 700;
   box-shadow: 0 2px 0 var(--yellow-edge);
 }
-.play-menu:is(.has-card, .is-sheet) .play-menu-rows > div > button.is-main kbd {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"]) .play-menu-rows > div > button.is-main kbd {
   color: inherit;
 }
-.play-menu:is(.has-card, .is-sheet) .play-menu-rows > div > button[aria-current] {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"]) .play-menu-rows > div > button[aria-current] {
   background: var(--ink);
   color: var(--paper);
   box-shadow: none;
@@ -1142,18 +1151,19 @@
   min-width: 0;
   min-height: 40px;
   padding: 4px 10px;
-  border: 1.5px solid var(--field-edge);
+  border: 0;
   border-radius: 3px;
-  background: none;
-  color: var(--ink);
+  background: var(--key);
+  color: var(--key-ink);
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.15;
   text-wrap: balance;
   overflow-wrap: anywhere;
+  box-shadow: 0 2px 0 var(--key-edge);
 }
 .play .play-offer .is-yes {
-  border-color: var(--ink);
+  box-shadow: none;
   background: var(--ink);
   color: var(--paper);
   font-weight: 700;
@@ -1163,7 +1173,9 @@
   height: 30px;
   min-height: 0;
   padding: 0;
-  border: 0;
+  background: none;
+  color: var(--ink);
+  box-shadow: none;
 }
 .play .play-offer button:focus-visible {
   outline: 2.5px solid var(--ink);
@@ -1171,7 +1183,7 @@
 }
 @media (hover: hover) {
   .play .play-offer button:hover {
-    background: var(--field);
+    background: var(--key-over);
   }
   .play .play-offer .is-yes:hover {
     background: color-mix(in srgb, var(--ink), var(--paper) 16%);
