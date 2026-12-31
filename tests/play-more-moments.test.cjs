@@ -1,0 +1,377 @@
+// The moments that are not only of the person: what the opponents of a race, a ghost and the horde
+// do, what is heard from the graveyard or the command zone, and what the text says of the card or of
+// the player that set it off.
+const { test } = require("node:test"),
+  assert = require("node:assert/strict");
+const Answers = require("../src/play/answers.js"),
+  Cards = require("../src/play/cards.js"),
+  Conditions = require("../src/play/conditions.js"),
+  Game = require("../src/play/game.js"),
+  Offers = require("../src/play/offers.js"),
+  Record = require("../src/play/record.js");
+require("../src/play/race.js");
+require("../src/play/ghost.js");
+const { Horde, DECK } = require("./helpers/horde-table.cjs");
+
+const split = (text, name = "Tester", type = "Creature — Human") => Answers.split(text, name, type),
+  one = (text, name, type) => split(text, name, type).answers[0],
+  when = (text) => one(text)?.when;
+const CREATURE = { types: [["Creature"]] };
+
+/* ---- Reading ---- */
+
+test("the words around a kind are kept, all of them", () => {
+  for (const [text, found] of [
+    ["Whenever a creature you control with power 4 or greater enters, draw a card.", { what: "enters", ...CREATURE, power: { least: 4 }, side: "mine" }],
+    ["Whenever one or more other creatures you control with power 2 or less enter, draw a card.", { what: "enters", ...CREATURE, power: { most: 2 }, other: true, once: true, side: "mine" }],
+    ["Whenever a creature you control of the chosen type enters, draw a card.", { what: "enters", ...CREATURE, chosen: "type", side: "mine" }],
+    ["Whenever a creature you control with flying dies, draw a card.", { what: "dies", ...CREATURE, has: ["flying"], side: "mine" }],
+    ["Whenever you cast a spell with {X} in its mana cost, draw a card.", { what: "cast", inCost: "{X}" }],
+    ["Whenever a modified creature you control dies, draw a card.", { what: "dies", ...CREATURE, state: ["modified"], side: "mine" }],
+    ["Whenever a player casts their second spell each turn, draw a card.", { what: "cast", whose: "each", nth: 2 }],
+    ["Whenever an opponent casts a creature spell, draw a card.", { what: "cast", whose: "theirs", ...CREATURE }],
+    ["Whenever an opponent draws a card, you gain 1 life.", { what: "drawn", whose: "theirs" }],
+    ["Whenever you cast a spell from your graveyard, draw a card.", { what: "cast", from: "graveyard" }],
+    ["Whenever you cast your first spell during each opponent's turn, draw a card.", { what: "cast", nth: 1, during: "theirs" }],
+    ["Whenever you create a token, draw a card.", { what: "made" }],
+    ["Whenever you play a land, draw a card.", { what: "landed", types: [["Land"]] }],
+    ["Whenever one or more creature cards leave your graveyard, you gain 1 life.", { what: "dug", ...CREATURE, once: true }],
+    ["Whenever a creature card is put into your graveyard from your library, you gain 1 life.", { what: "buried", ...CREATURE, side: "mine", from: "library" }],
+    ["Whenever you gain life for the first time each turn, draw a card.", { what: "life", first: true }],
+    ["Whenever a creature attacks you, you gain 1 life.", { what: "attacks", ...CREATURE, side: "theirs" }],
+    ["Whenever one or more creatures you control deal combat damage to one or more players, draw a card.", { what: "hits", ...CREATURE, side: "mine", once: true, joint: true }],
+  ])
+    assert.deepEqual(when(text), [found], text);
+  assert.deepEqual(when("Whenever this creature enters or attacks, draw a card."), [{ what: "enters", self: true }, { what: "attacks", self: true }]);
+  for (const text of [
+    "Whenever a creature you control with the greatest power enters, draw a card.",
+    "Whenever a creature you control enters from somewhere, draw a card.",
+    "Whenever a creature with two heads you control dies, draw a card.",
+    "Whenever an opponent casts a spell that targets you, draw a card.",
+  ])
+    assert.deepEqual(split(text), { answers: [], says: [], hand: [] }, text);
+});
+
+test("what the text says of the card or the player that came is told apart from the card itself", () => {
+  const does = (text) => one(text)?.does;
+  assert.deepEqual(does("Whenever another creature you control enters, you gain life equal to that creature's power."), [{ do: "gain", n: { of: "power", on: { came: "card" } } }]);
+  assert.deepEqual(does("Whenever another creature dies, its controller loses 1 life."), [{ do: "lose", n: 1, who: { came: "card" } }]);
+  assert.deepEqual(does("Whenever an opponent draws a card, that player loses 1 life."), [{ do: "lose", n: 1, on: { came: "player" } }]);
+  // "It" is the card when nothing else was named, and nobody knows who the two are.
+  assert.deepEqual(does("When this creature enters, put a +1/+1 counter on it."), [{ do: "count", n: 1, kind: "+1/+1", on: "self" }]);
+});
+
+test("the choices of an ability come with it, and one that is not known keeps its words", () => {
+  const [found] = split("When this creature enters, choose one —\n• Draw a card.\n• Win the clash.\nWhenever you gain life, draw a card.").answers;
+  assert.deepEqual(found.does, []);
+  assert.deepEqual(found.modes, { least: 1, most: 1, list: [{ says: "Draw a card.", does: [{ do: "draw", n: 1 }] }, { says: "Win the clash.", does: null }] });
+});
+
+/* ---- At the table ---- */
+
+const card = (name, type, oracle_text = "", more = {}, line = {}) => {
+  const english = { oracle_id: "o-" + name, id: "p-" + name, name, type_line: type, oracle_text, ...more };
+  return { name, qty: 1, section: "mainboard", english, prints: [english], printIndex: 0, ...line };
+};
+const body = { power: "2", toughness: "2" },
+  human = (name, text, more = {}) => card(name, "Creature — Human", text, { ...body, ...more }, { qty: 2 });
+const LIST = [
+  card("Plains", "Basic Land — Plains", "", {}, { qty: 20 }),
+  card("Bear", "Creature — Bear", "", { ...body, mana_cost: "{1}{G}", cmc: 2 }, { qty: 6 }),
+  card("Giant", "Creature — Giant", "", { power: "5", toughness: "4", mana_cost: "{X}{G}", cmc: 1 }, { qty: 4 }),
+  card("Relic", "Artifact", "", { mana_cost: "{4}", cmc: 4 }, { qty: 4 }),
+  card("Shock", "Instant", "Shock deals 2 damage to any target.", { mana_cost: "{R}", cmc: 1 }, { qty: 4 }),
+  human("Lifer", "Whenever another creature you control enters, you gain life equal to that creature's power."),
+  human("Nekusar", "Whenever an opponent draws a card, that player loses 1 life."),
+  human("Clock", "At the beginning of each opponent's end step, that player loses 1 life."),
+  human("Howl", "At the beginning of each player's draw step, that player draws a card."),
+  human("Bully", "Whenever this creature attacks a player, that player loses 1 life."),
+  human("Lover", "Whenever an opponent loses life, you gain that much life."),
+  human("Tithe", "Whenever an opponent casts a spell, you gain 1 life."),
+  human("Pinger", "Whenever an opponent casts a noncreature spell, you gain life equal to that spell's mana value."),
+  human("Rider", "When you cast this spell, draw two cards."),
+  human("Big", "Whenever a creature you control with power 4 or greater enters, draw a card."),
+  human("Maker", "Whenever you create a token, you gain 1 life."),
+  human("Farmer", "Whenever you play a land, you gain 1 life."),
+  human("Digger", "Whenever one or more creature cards leave your graveyard, you gain 1 life."),
+  human("Miller", "Whenever a creature card is put into your graveyard from anywhere, you gain 1 life."),
+  human("First", "Whenever you gain life for the first time each turn, draw a card."),
+  human("Ghoul", "At the beginning of your upkeep, you may return this card from your graveyard to the battlefield."),
+  human("Last", "When this creature dies, you gain life equal to its power."),
+  human("Chooser", "When this creature enters, choose one —\n• Draw a card.\n• You gain 3 life.\n• Win the clash."),
+  human("Kicked", "When this creature enters, if it was kicked, draw a card."),
+  human("Shield", "Whenever a creature attacks you, you gain 1 life."),
+  human("Payback", "Whenever a creature deals combat damage to you, you gain that much life."),
+  human("Avenger", "Whenever another creature you control dies, if it had a +1/+1 counter on it, draw a card."),
+  human("Sprite", "Whenever you tap a land for mana, you gain 1 life."),
+  human("Taxer", "Whenever an opponent draws a card, draw a card unless that player pays {1}."),
+  human("Back", "Whenever another creature you control dies, return it to its owner's hand."),
+];
+function table({ modes } = {}) {
+  const dealt = Cards.fromDeck({ cards: LIST }),
+    it = Record.start(dealt, { seed: 3, options: { hand: 0 } }),
+    watch = Offers.watch({ modes });
+  const act = (action) => {
+    const before = it.game,
+      told = it.do(action);
+    return watch.acted(before, it.game, told, action, it.at);
+  };
+  const find = (name, n = 1) => it.game.seats[0].zones.library.filter((id) => Game.defOf(it.game, it.game.cards[id]).name === name).slice(0, n);
+  act({ type: "keep" });
+  const t = {
+    it,
+    act,
+    find,
+    watch,
+    id: (name) => it.game.seats[0].zones.battlefield.find((id) => Game.defOf(it.game, it.game.cards[id]).name === name),
+    put(...names) {
+      for (const name of names) act({ type: "move", ids: find(name), zone: "battlefield", cast: false });
+      return names.map((name) => t.id(name));
+    },
+    take(name, n = 1) {
+      const ids = find(name, n);
+      act({ type: "move", ids, zone: "hand" });
+      return ids;
+    },
+    who: (offers) => offers.map((offer) => [it.game.defs[offer.def].name, offer.n]),
+    yes(offers) {
+      const { action, undone } = Offers.answer(it.game, offers);
+      assert.deepEqual(undone, []);
+      return act(action);
+    },
+    hand: () => watch.byHand().map(({ def }) => it.game.defs[def].name),
+    life: () => it.game.seats[0].life,
+    foes: () => it.game.race.foes.map(({ life }) => life),
+  };
+  return t;
+}
+const race = (t, foes = 2) => t.act({ type: "race", foes, life: 20, at: 1 });
+
+test("the size of the one that came is what it is when the offer is done, and what it was when it left", () => {
+  const t = table();
+  t.put("Lifer");
+  const [offer] = t.act({ type: "move", ids: t.find("Giant"), zone: "battlefield" });
+  t.act({ type: "count", ids: [t.id("Giant")], kind: "+1/+1", by: 1 });
+  const life = t.life();
+  t.yes([offer]);
+  assert.equal(t.life(), life + 6);
+  // Two that come together are each one time, with its own number.
+  assert.deepEqual(t.who(t.act({ type: "move", ids: [...t.find("Bear"), ...t.find("Giant")], zone: "battlefield" })), [["Lifer", 1], ["Lifer", 1]]);
+  const [last] = t.put("Last");
+  t.act({ type: "count", ids: [last], kind: "+1/+1", by: 3 });
+  assert.deepEqual(t.act({ type: "move", ids: [last], zone: "graveyard" }).map(({ does }) => does), [[{ do: "gain", n: 5 }]]);
+});
+
+test("a creature is asked for its power as it is there, and not for the one it is printed with", () => {
+  const t = table();
+  t.put("Big");
+  assert.deepEqual(t.who(t.act({ type: "move", ids: t.find("Giant"), zone: "battlefield" })), [["Big", 1]]);
+  assert.deepEqual(t.act({ type: "move", ids: t.find("Bear"), zone: "battlefield" }), []);
+  assert.deepEqual(t.who(t.act({ type: "create", of: t.id("Bear"), counters: { "+1/+1": 2 } })), [["Big", 1]]);
+});
+
+test("in a race each opponent draws and ends its turn, between two of the person", () => {
+  const t = table();
+  t.put("Nekusar", "Clock", "Howl");
+  // Alone there is nobody to do it.
+  assert.deepEqual(t.who(t.act({ type: "turn" })), [["Howl", 1]]);
+  race(t);
+  const offers = t.act({ type: "turn" });
+  assert.deepEqual(t.who(offers), [["Nekusar", 1], ["Nekusar", 1], ["Clock", 1], ["Clock", 1], ["Howl", 1], ["Howl", 1], ["Howl", 1]]);
+  t.yes(offers.slice(0, 4));
+  assert.deepEqual(t.foes(), [18, 18]);
+  const drew = t.yes(offers.slice(4));
+  // Their library is one less for each, and it was a draw.
+  assert.deepEqual(t.who(drew), [["Nekusar", 1], ["Nekusar", 1]]);
+  // One that is out has no turn.
+  t.act({ type: "hit", foe: 0, life: 30 });
+  assert.equal(t.act({ type: "turn" }).filter(({ def }) => t.it.game.defs[def].name === "Clock").length, 1);
+});
+
+test("that player is the one who was attacked", () => {
+  const t = table();
+  const [bully] = t.put("Bully");
+  race(t);
+  const offers = t.act({ type: "attack", at: { 1: [bully] } });
+  assert.deepEqual(offers.map(({ does }) => does), [[{ do: "lose", n: 1, on: { ids: ["foe:1"] } }]]);
+  t.yes(offers);
+  assert.deepEqual(t.foes(), [20, 17]);
+});
+
+test("the life of an opponent that goes down by the button is one loss, and it grows", () => {
+  const t = table();
+  t.put("Lover");
+  race(t);
+  const [first] = t.act({ type: "hit", foe: 0, life: 1 });
+  assert.deepEqual(t.act({ type: "hit", foe: 0, life: 1 }), []);
+  assert.equal(first.news.n, 2);
+  // Another opponent is another loss, and giving life back is none.
+  assert.equal(t.act({ type: "hit", foe: 1, life: 1 }).length, 1);
+  assert.deepEqual(t.act({ type: "hit", foe: 1, life: -1 }), []);
+});
+
+test("a ghost that answers has cast a spell, whose cost is known", () => {
+  const t = table();
+  t.put("Tithe", "Pinger");
+  t.act({ type: "ghost", level: "normal", seed: 5 });
+  const { ghost } = t.it.game;
+  // A question as the ghost asks it.
+  t.it.game.ghost.asks = [{ id: "g1", kind: "spot", card: "Mortify", rival: 0, ids: [] }];
+  assert.ok(ghost);
+  const offers = t.act({ type: "answer", id: "g1" });
+  assert.deepEqual(offers.map(({ does }) => does[0].n), [1, 3]);
+  t.it.undo();
+  t.it.game.ghost.asks = [{ id: "g1", kind: "spot", card: "Mortify", rival: 0, ids: [] }];
+  assert.deepEqual(t.act({ type: "answer", id: "g1", ok: false }), []);
+});
+
+test("a spell hears that it was cast, on the stack or on the battlefield, and only once", () => {
+  const t = table(),
+    [rider] = t.take("Rider");
+  assert.deepEqual(t.who(t.act({ type: "move", ids: [rider], zone: "stack" })), [["Rider", 1]]);
+  assert.deepEqual(t.act({ type: "move", ids: [rider], zone: "battlefield" }), []);
+  assert.deepEqual(t.who(t.act({ type: "move", ids: t.take("Rider"), zone: "battlefield" })), [["Rider", 1]]);
+  // What something puts there was not.
+  assert.deepEqual(table().act({ type: "move", ids: table().find("Rider"), zone: "battlefield" }), []);
+});
+
+test("tokens that are made, lands that are played and what goes through the graveyard", () => {
+  const t = table();
+  t.put("Maker", "Farmer", "Digger", "Miller", "Bear");
+  assert.deepEqual(t.who(t.act({ type: "create", of: t.id("Bear"), n: 2 })), [["Maker", 2]]);
+  assert.deepEqual(t.who(t.act({ type: "move", ids: t.take("Plains"), zone: "battlefield" })), [["Farmer", 1]]);
+  // One that an effect puts there was not played, and from the graveyard nobody knows.
+  assert.deepEqual(t.act({ type: "move", ids: t.take("Plains"), zone: "battlefield", cast: false }), []);
+  assert.deepEqual(t.act({ type: "move", ids: [t.find("Plains", 20).at(-1)], zone: "battlefield" }), []);
+  const plains = t.id("Plains");
+  t.act({ type: "move", ids: [plains], zone: "graveyard" });
+  assert.deepEqual(t.act({ type: "move", ids: [plains], zone: "battlefield" }), []);
+  assert.deepEqual(t.hand(), ["Farmer"]);
+  const bears = t.take("Bear", 2);
+  assert.deepEqual(t.who(t.act({ type: "move", ids: bears, zone: "graveyard" })), [["Miller", 2]]);
+  assert.deepEqual(t.who(t.act({ type: "move", ids: bears, zone: "exile" })), [["Digger", 1]]);
+});
+
+test("the first life of the turn is the first one only", () => {
+  const t = table();
+  t.put("First");
+  assert.equal(t.act({ type: "life", by: 2 }).length, 1);
+  t.act({ type: "draw", n: 1 });
+  assert.deepEqual(t.act({ type: "life", by: 2 }), []);
+  t.act({ type: "turn" });
+  assert.equal(t.act({ type: "life", by: 1 }).length, 1);
+});
+
+test("a card in the graveyard is heard from there, and nowhere else", () => {
+  const t = table(),
+    [ghoul] = t.put("Ghoul");
+  assert.deepEqual(t.act({ type: "turn" }), []);
+  t.act({ type: "move", ids: [ghoul], zone: "graveyard" });
+  const offers = t.act({ type: "turn" });
+  assert.deepEqual(offers.map(({ may, gone }) => [may, gone]), [[true, true]]);
+  assert.ok(Offers.stands(t.it.game, offers[0]));
+  t.yes(offers);
+  assert.equal(t.id("Ghoul"), ghoul);
+});
+
+test("what has choices is offered with them when asked for, and is left to the person when not", () => {
+  const plain = table();
+  assert.deepEqual(plain.act({ type: "move", ids: plain.find("Chooser"), zone: "battlefield" }), []);
+  assert.deepEqual(plain.hand(), ["Chooser"]);
+  const t = table({ modes: true }),
+    [offer] = t.act({ type: "move", ids: t.find("Chooser"), zone: "battlefield" });
+  assert.deepEqual([offer.does, offer.modes.list.map(({ does }) => !!does)], [[], [true, true, false]]);
+  const life = t.life();
+  t.yes([Offers.picked(offer, [1, 0])]);
+  assert.equal(t.life(), life + 3);
+  assert.equal(t.it.game.seats[0].zones.hand.length, 1);
+});
+
+test("nobody wrote whether it was kicked, so a spell that was cast is left to the person", () => {
+  const t = table();
+  assert.deepEqual(t.act({ type: "move", ids: t.take("Kicked"), zone: "battlefield" }), []);
+  assert.deepEqual(t.hand(), ["Kicked"]);
+  // One that was not cast was not kicked either.
+  t.act({ type: "move", ids: t.find("Kicked"), zone: "battlefield" });
+  assert.deepEqual(t.hand(), []);
+});
+
+test("what the one that died had is told from how it was", () => {
+  const t = table();
+  t.put("Avenger", "Bear", "Giant");
+  t.act({ type: "count", ids: [t.id("Bear")], kind: "+1/+1", by: 1 });
+  assert.deepEqual(t.who(t.act({ type: "move", ids: [t.id("Bear"), t.id("Giant")], zone: "graveyard" })), [["Avenger", 1]]);
+  t.put("Back", "Bear");
+  const bear = t.id("Bear"),
+    offers = t.act({ type: "move", ids: [bear], zone: "graveyard" });
+  t.yes(offers);
+  assert.ok(t.it.game.seats[0].zones.hand.includes(bear));
+});
+
+test("a land tapped for its mana is heard, and one that is only tapped is not", () => {
+  const t = table();
+  t.put("Sprite", "Plains");
+  const plains = t.id("Plains");
+  assert.deepEqual(t.who(t.act({ type: "tapFor", ids: [plains], mana: "W" })), [["Sprite", 1]]);
+  t.act({ type: "tap", ids: [plains], on: false });
+  assert.deepEqual(t.act({ type: "tap", ids: [plains], on: true }), []);
+});
+
+test("what an opponent may pay for is asked, with its price", () => {
+  const t = table();
+  t.put("Taxer");
+  race(t, 1);
+  assert.deepEqual(t.act({ type: "turn" }).map(({ may, unless }) => [may, unless]), [[true, "{1}"]]);
+});
+
+test("the horde attacks the person and its blows are heard one by one", () => {
+  const t = table();
+  t.put("Shield", "Payback");
+  t.act({ type: "horde", do: "sit", deck: DECK, set: Horde.LEVELS.plain.original });
+  let attackers = 0,
+    seen = [];
+  for (let turn = 0; turn < 6 && !attackers; turn++) {
+    t.act({ type: "horde", do: "wake" });
+    for (let i = 0; i < 80 && t.it.game.horde.on; i++) {
+      const next = Horde.next(t.it.game);
+      let action = next.action;
+      if (next.ask?.kind === "block") {
+        attackers = next.ask.attackers.length;
+        action = { type: "horde", do: "block", blocks: {} };
+      } else if (next.ask?.kind === "damage") action = { type: "horde", do: "damage" };
+      else if (next.ask) action = { type: "horde", do: "answer", ids: next.ask.ids?.slice(0, next.ask.n) || [] };
+      if (action.do === undefined && action.type === undefined) action = { type: "horde", ...action };
+      const life = t.life(),
+        offers = t.act(action);
+      seen.push(...t.who(offers));
+      const back = offers.filter(({ news, does }) => does[0].n.that && news);
+      if (back.length) assert.equal(back.reduce((sum, { news }) => sum + news.n, 0), life - t.life());
+    }
+  }
+  assert.ok(attackers > 0);
+  assert.equal(seen.filter(([name]) => name === "Shield").reduce((sum, [, n]) => sum + n, 0), attackers);
+  assert.ok(seen.some(([name]) => name === "Payback"));
+});
+
+test("what the others have is not known in a race, so a no is not said", () => {
+  const t = table(),
+    more = { more: { types: [["Land"]] } };
+  t.put("Bear");
+  assert.equal(Conditions.unsure(t.it.game, more), false);
+  race(t);
+  assert.equal(Conditions.unsure(t.it.game, more), true);
+});
+
+test("the games of before are made again without what is remembered now", () => {
+  const t = table();
+  t.put("Bear");
+  t.act({ type: "create", of: t.id("Bear") });
+  race(t);
+  t.act({ type: "hit", foe: 0, life: 2 });
+  assert.deepEqual([t.it.game.past.made, t.it.game.past.theirs], [1, { lost: { "foe:0": 2 } }]);
+  const saved = JSON.parse(JSON.stringify(t.it.save()));
+  assert.deepEqual(Record.open(structuredClone(saved)).game, t.it.game);
+  saved.first.reads = 5;
+  const { past } = Record.open(saved).game;
+  assert.deepEqual(["made", "theirs", "deaths", "descended"].filter((key) => key in (past || {})), []);
+});

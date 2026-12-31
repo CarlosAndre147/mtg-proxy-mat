@@ -9,8 +9,10 @@
  * { most | sum, count, side }, each of them with `times`, `half` and `plus`.
  *
  * `on` says which cards: "self", "host", "each" and "others" (the creatures of the person),
- * { all }, { target } for what is pointed at, { choose } for a choice without target and
- * { same: i } for what the i-th of the list was about.
+ * { all }, { target } for what is pointed at, { choose } for a choice without target,
+ * { same: i } for what the i-th of the list was about, and { came: "card" | "cards" | "player" } for
+ * what set the ability off, which offers.js changes for its ids. `by` is who deals the damage when
+ * it is not the card itself.
  *
  * `who` is who does it when it is not the person: "opponents", "each", or { same: i } for the
  * one who has that card. `must` marks what the rest hangs from: "If you do, ...".
@@ -176,12 +178,15 @@
     const { do: what, on, n } = prior[i];
     if (what === "create" || what === "search") return n === 1;
     if (on?.same != null) return isAlone(prior, on.same);
+    if (on?.came) return on.came === "card";
     return on === "self" || on === "host" || on?.n === 1;
   }
   /* The last thing that was named before, as an index in the list, or "self" and "host". Nothing
    * when the words do not agree with it, or when what came before has no card of its own. */
-  function backTo(words, { prior, own }) {
+  function backTo(words, { prior, own, came }) {
     const single = SINGLE.test(words);
+    if (came === "spell") return words === "that spell" ? { came: "card" } : null;
+    if (came === "one" && /^that [A-Z][a-z]+$/.test(words) && !single) return { came: "card" };
     if (!single && !SEVERAL.test(words)) return null;
     for (let i = prior.length - 1; i >= 0; i--) {
       const { do: what, on, who } = prior[i];
@@ -189,11 +194,13 @@
       if (what === "damage" && (who || isPlayer(on))) continue;
       if (!HOLDS.test(what) || who) return null;
       if (isAlone(prior, i) !== single || (what === "send" && !on)) return null;
-      return on === "self" || on === "host" || on?.same != null ? on : { same: i };
+      return on === "self" || on === "host" || on?.same != null || on?.came ? on : { same: i };
     }
+    // What set it off, when the text named nothing else since.
+    if (came && single === (came === "one")) return { came: single ? "card" : "cards" };
     return own && /^(?:it|he|she|him|her|they|them)$/.test(words) ? "self" : null;
   }
-  const isPlayer = (on) => typeof on?.target === "string" && on.target !== "any",
+  const isPlayer = (on) => (typeof on?.target === "string" && on.target !== "any") || on?.came === "player",
     // Whether an item points at a player, to be "that player" later.
     points = ({ on, who }) => isPlayer(on) || isPlayer(who);
 
@@ -255,13 +262,13 @@
     const [, kind, where] = /^(\S+(?: strike)?) counters? on (.+)$/.exec(said) || [];
     if (kind) {
       const on = !(about.dim && where === "it") && aimOf(where, about);
-      return on && isOne(on, about) && !about.left ? { of: "counters", on, kind } : null;
+      return on && isOne(on, about) && !(about.left && !about.sized) ? { of: "counters", on, kind } : null;
     }
     const thing = thingOf(said, about.x, true);
     if (!thing?.side || thing.kind.attacking || thing.kind.blocking || (thing.other && about.spell)) return null;
     return { count: thing.kind, side: thing.side, ...(thing.zone && { zone: thing.zone }), ...(thing.other && { other: true }) };
   }
-  const isOne = (on, { prior }) => on === "self" || on === "host" || (on.same != null && isAlone(prior, on.same));
+  const isOne = (on, { prior }) => on === "self" || on === "host" || on.came === "card" || (on.same != null && isAlone(prior, on.same));
   const MEASURES = { power: "power", toughness: "toughness", "mana value": "mv" };
   // What comes after "equal to" and "where X is".
   function measureOf(said, about) {
@@ -281,7 +288,7 @@
       const whose = found[1] === "its" ? "it" : found[1].replace(/'s?$/, ""),
         on = !(about.dim && whose === "it") && aimOf(whose, about);
       // What it had when it left is not known any more.
-      if (!on || !isOne(on, about) || (on === "self" && about.left && found[2] !== "mana value")) return null;
+      if (!on || !isOne(on, about) || (on === "self" && about.left && !about.sized && found[2] !== "mana value")) return null;
       return { of: MEASURES[found[2]], on };
     }
     if (is(/^the (greatest|highest|total) (power|toughness|mana value) (?:among|of) (.+)$/)) {
@@ -311,12 +318,12 @@
     if (/^target (?:player|opponent)$/.test(words)) return { on: { target: words.slice(7), n: 1 } };
     if (words === "that player") {
       const i = about.prior.findLastIndex(points);
-      return i >= 0 ? { on: { same: i } } : null;
+      return i >= 0 ? { on: { same: i } } : about.player ? { on: { came: "player" } } : null;
     }
     const [, whose, part] = /^(?:its|(that \w+)'s) (controller|owner)$/.exec(words) || [];
     if (!part) return null;
     const back = backTo(whose || "it", about);
-    return back?.same != null ? { who: { same: back.same } } : null;
+    return back?.same != null ? { who: { same: back.same } } : back?.came === "card" ? { who: { came: "card" } } : null;
   }
   // The person or another one, and the rest of the sentence as if it were an order.
   function actorOf(said, about) {
@@ -450,6 +457,13 @@
     const [, who, rest] = /^(.+?) deals? (.+)$/.exec(said) || [];
     if (!who) return null;
     const back = /^(?:it|he|she)$/.test(who) && (about.prior.length ? backTo(who, about) : about.own && "self");
+    // "It deals damage equal to its power", of the creature that set it off.
+    if (!about.own && !about.itself(who) && (/^(?:it|he|she)$/.test(who) || SINGLE.test(who)) && !about.prior.length && backTo(who, about)?.came === "card") {
+      const all = damageOf("~ deals " + rest, { ...about, itself: (words) => words === "~", byIt: true });
+      return all && [all].flat().map((each) => ({ ...each, by: { came: "card" } }));
+    }
+    // After the name of the card "its power" is of the card, whatever else set it off.
+    if (about.itself(who) && about.came && !about.byIt && /\bequal to its\b/.test(rest)) return null;
     if (!(about.itself(who) || back === "self" || (about.gone && about.own && who === "it" && !about.prior.length))) return null;
     let found;
     const is = (how) => (found = new RegExp(`^${how}$`).exec(rest));
@@ -736,12 +750,13 @@
    * put a counter, and can only go somewhere from the graveyard. The table hears of an attack with
    * its damage, too late for a counter, and of the upkeep with the card of the turn already drawn,
    * too late for what is on top and for the hand as it was. */
-  function isLate(what, self, does) {
+  function isLate(what, self, does, side) {
     const some = (how) => does.some((each) => how.test(each.do)),
       gone = self && (what === "dies" || what === "leaves" || what === "sacrificed");
     if (gone && does.some(({ do: way, on }) => way === "explore" || (on === "self" && !/^(?:raise|recall|exileIt)$/.test(way)))) return true;
     if (what === "leaves" && does.some(({ do: way, on }) => (way === "send" && !on) || (on === "self" && /^(?:raise|recall|exileIt)$/.test(way)))) return true;
-    if (what === "attacks" && some(/^(?:count|explore|bolster|amass|send|pump|give)$/)) return true;
+    // The attack of the others is told before its damage.
+    if (what === "attacks" && side !== "theirs" && some(/^(?:count|explore|bolster|amass|send|pump|give)$/)) return true;
     return (what === "upkeep" || what === "draw") && (some(/^(?:mill|look|exile|explore|search|discard)$/) || /"zone":"hand"/.test(JSON.stringify(does)));
   }
   // The things several texts do, one after the other, each still pointing at its own.

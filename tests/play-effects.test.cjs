@@ -49,8 +49,8 @@ test("whose the power is has to be known", () => {
   // It could be the power of the target, and is not said to be of the card.
   assert.equal(does("target creature gets +X/+X until end of turn, where X is its power."), undefined);
   assert.equal(does("put a number of +1/+1 counters on target creature equal to its power."), undefined);
-  // What it had when it left is not here any more.
-  assert.deepEqual(Answers.read("When this creature dies, you gain life equal to its power.", "Tester"), []);
+  // What it had when it left is told by who saw it go (offers.js).
+  assert.deepEqual(Answers.read("When this creature dies, you gain life equal to its power.", "Tester")[0].does, [{ do: "gain", n: { of: "power", on: "self" } }]);
   assert.deepEqual(presses("Sacrifice this creature: You gain life equal to its power."), []);
 });
 
