@@ -734,3 +734,11 @@ test("all the types of a creature are told, besides its new size", () => {
     { do: "hand", says: "It has all creature types until end of turn." },
   ]);
 });
+
+test("'otherwise' after what the controller of a target may do is only of the condition", () => {
+  const [, first, second] = spell(
+      "Destroy target permanent. If a land was destroyed this way, its controller may search their library for a basic land card, put it onto the battlefield, then shuffle. Otherwise, its controller draws a card.",
+    ).does,
+    land = { fits: { types: [["Land"]] }, on: { same: 0 } };
+  assert.deepEqual([first.if, second.if, second.hang], [land, { not: land }, undefined]);
+});

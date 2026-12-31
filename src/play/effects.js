@@ -28,6 +28,9 @@
  *
  * A kind of what is pointed at may have `loose`: words that the table cannot check, as "that was
  * dealt damage this turn", and that whoever points at it goes by. `random` in `on` leaves it to luck.
+ * What is searched for may have them too. `not` in a kind is what it cannot be: { chosen }, { counter }
+ * or { types }. The `n` of a target may be { foes, plus: 1 }, one of each player, and `apart` with { all }
+ * leaves out what the same text made or pointed at.
  *
  * Any item may also have
  *   may, says   the person is asked, with these words
@@ -2144,8 +2147,8 @@
       const of = first.if?.on && JSON.stringify(first.if.on);
       if (of && about.prior.slice(0, from).some((each) => each.if?.on && JSON.stringify(each.if.on) === of && JSON.stringify(each.if) !== JSON.stringify(first.if))) return null;
       const rest = sentenceOf(found[2], about);
-      // "Otherwise" is also when the person did not want to.
-      if (first.if) return found[1] !== "otherwise" ? null : first.may ? hung(rest, from, true) : when(rest, { not: first.if });
+      // "Otherwise" is also when the person did not want to, but not when it was of somebody else to want.
+      if (first.if) return found[1] !== "otherwise" ? null : first.may && !first.who ? hung(rest, from, true) : when(rest, { not: first.if });
       return first.may || PRICE.test(first.do) ? hung(rest, from, true) : null;
     }
     if (/^if /.test(said))
