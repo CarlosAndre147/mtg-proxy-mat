@@ -225,10 +225,16 @@ window.PlayRaceUI = (() => {
     for (const id of go) fight.send(id, n);
     draw();
   }
+  let answering = false; // what the attack set off is being answered
   async function strike() {
+    if (answering) return;
     const at = sent(),
-      now = PlayUI.record.at,
       { record } = PlayUI;
+    answering = true;
+    const go = await PlaySuggest.attacking(at);
+    answering = false;
+    if (!go || !attack || !here() || PlayUI.record !== record || game().phase !== "combat") return;
+    const now = PlayUI.record.at;
     stop();
     striking = true;
     PlayUI.fight(true);
