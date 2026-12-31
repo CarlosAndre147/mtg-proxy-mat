@@ -35,13 +35,17 @@ window.PlaySuggest = (() => {
 
   /* ---- What waits ---- */
 
-  function kindOf(token, { def }) {
+  function kindOf(each, { def }) {
     const all = PlayUI.tokens() || PlayUI.dealt.tokens.map((key) => PlayUI.dealt.defs[key]),
       from = game().defs[def];
-    return PlayOffers.tokenFor(token, { own: PlayUI.madeFrom(from, all), all, parts: PlayUI.partsFor(from) });
+    if (each.do === "helper") return PlayOffers.helperFor(each.which, { all, parts: PlayUI.partsFor(from, true) });
+    return PlayOffers.tokenFor(PlayOffers.tokenOf(each), { own: PlayUI.madeFrom(from, all), all, parts: PlayUI.partsFor(from) });
   }
   // A token that could be anything is left to the person.
-  const isKnown = (offer) => offer.does.every((each) => each.do !== "create" || kindOf(each.token, offer));
+  const COMES = ["create", "helper", "amass", "incubate"],
+    isKnown = (offer) => offer.does.every((each) => !COMES.includes(each.do) || kindOf(each, offer)),
+    left = (offer) => PlayOffers.parts(game(), offer),
+    ready = () => offers.filter((offer) => left(offer).length);
   const add = (found, at) => offers.push(...found.filter(isKnown).map((offer) => ({ ...offer, at })));
   function acted(told, before, action, now, at) {
     const found = watch.acted(before, now, told, action, at);
@@ -77,23 +81,41 @@ window.PlaySuggest = (() => {
     if (/^[^a-z]/i.test(name) && /\d/.test(name)) return name;
     return t("play.do.kind", { kind: uiLang === "de" ? name : name.toLocaleLowerCase(locale()) });
   }
-  function wordsOf({ do: what, n: once, kind, on, token, tapped }, times) {
-    const n = once * times;
-    if (what === "draw" || what === "mill" || what === "look") return plural(`play.${what}N`, n, { n });
+  // The words of the menus for what has them already.
+  const OWN = { look: "play.lookN", draw: "play.drawN", mill: "play.millN", exile: "play.exileN", hurt: "play.do.lose" };
+  function wordsOf(each, times, offer) {
+    const { do: what, n: once, kind, on, token, tapped } = each,
+      n = once * times,
+      [one] = PlayOffers.onOf(game(), offer, each),
+      name = one && PlayWords.nameOf(game(), one);
+    if (OWN[what]) return plural(OWN[what], n, { n });
+    if (what === "helper") return t("play.do." + each.which);
+    if (what === "explore") return t("play.do.explore");
+    if (what === "proliferate") return t("play.proliferateAll");
+    if (what === "send") return t("play.do.send." + each.to);
+    if (what === "untap" && on !== "host" && on !== "self") return t("play.do.untap." + on);
+    if (what === "tap" || what === "untap") return t("play.do." + what, { name });
+    if (what === "incubate") return plural("play.do.incubate", n, { n });
+    if (what === "bolster" || on === "host" || (what === "amass" && one))
+      return plural("play.do.count.on", n, { n, kind: counterName(kind && what === "count" ? kind : "+1/+1"), name });
+    if (what === "amass") return wordsOf({ do: "create", n: 1, token: { ...PlayOffers.tokenOf(each), power: n, toughness: n } }, 1, offer);
     if (what === "player") return t("play.do." + kind, { n });
     if (what === "count")
       return plural(on === "self" ? "play.do.count" : "play.do.count." + on, n, { n, kind: counterName(kind) });
     if (what !== "create") return plural(`play.do.${what}`, n, { n });
-    const name = madeName(token);
+    const made = madeName(token);
     return plural(tapped ? "play.do.createTapped" : "play.do.create", n, {
       n,
-      what: name,
-      a: /^([aeiou]|8|11\/|18\/)/i.test(name) ? "an" : "a",
+      what: made,
+      a: /^([aeiou]|8|11\/|18\/)/i.test(made) ? "an" : "a",
     });
   }
   function labelOf(group) {
-    const times = group.reduce((sum, { n }) => sum + n, 0),
-      parts = group[0].does.map((each) => wordsOf(each, times)),
+    const does = left(group[0]),
+      // Where the person looks at a card, each time is one of its own.
+      once = does.some((each) => each.do === "look" || each.do === "explore"),
+      times = once ? 1 : group.reduce((sum, { n }) => sum + n, 0),
+      parts = does.map((each) => wordsOf(each, times, group[0])),
       low = parts.map((text, i) => (i ? text[0].toLocaleLowerCase(locale()) + text.slice(1) : text));
     return uiLang === "ja" ? low.join("、") : new Intl.ListFormat(locale(), { type: "conjunction" }).format(low);
   }
@@ -105,18 +127,19 @@ window.PlaySuggest = (() => {
     sift();
     const yes = group.filter((offer) => offers.includes(offer));
     offers = offers.filter((offer) => !yes.includes(offer));
-    const action = PlayOffers.answer(game(), yes, kindOf),
-      seen = PlayOffers.looksAt(yes);
+    const { action, look, rest } = PlayOffers.answer(game(), yes, kindOf);
     if (action.then.length) PlayUI.act(action);
-    else render();
-    if (seen) PlayPiles.look(seen);
+    // What comes after a card that has to be looked at waits for that, and goes with its undo.
+    offers.unshift(...rest.map((offer) => ({ ...offer, at: PlayUI.record.at })));
+    if (look) PlayPiles.look(look);
+    render();
   }
   function drop(group) {
     offers = offers.filter((offer) => !group.includes(offer));
     render();
   }
   function take() {
-    const [first] = PlayOffers.grouped(offers);
+    const [first] = PlayOffers.grouped(ready());
     if (first && !slip.hidden) answer(first);
   }
   function close() {
@@ -168,10 +191,11 @@ window.PlaySuggest = (() => {
   function render(most = MOST) {
     if (!PlayUI.isOpen()) return;
     sift();
-    const groups = PlayOffers.grouped(offers),
+    const groups = PlayOffers.grouped(ready()),
       how = shape(),
-      // A question of the ghost is before this, where there is only one place for both.
-      waits = how !== "beside" && boxesOf(".gh-slip").length > 0;
+      // The cards being looked at are before this, and so is a question of the ghost where there
+      // is only one place for both.
+      waits = PlayPiles.isLooking() || (how !== "beside" && boxesOf(".gh-slip").length > 0);
     if (!groups.length || waits) return hide();
     const shown = groups.slice(0, how === "beside" ? most : 1),
       state = JSON.stringify([uiLang, how, groups.length, shown.map((group) => [nameOf(group[0]), labelOf(group)])]),
@@ -181,7 +205,7 @@ window.PlaySuggest = (() => {
       slip.dataset.how = how;
       slip.replaceChildren(...shown.map((group, i) => rowOf(group, !i)));
       if (groups.length > 1) {
-        const all = button("is-all", t("play.do.all", { n: groups.length }), () => answer([...offers]));
+        const all = button("is-all", t("play.do.all", { n: groups.length }), () => answer(ready()));
         if (how === "beside") slip.append(all);
         else slip.firstChild.lastChild.before(all);
       }

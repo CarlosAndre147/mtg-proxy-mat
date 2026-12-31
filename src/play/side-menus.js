@@ -77,17 +77,10 @@ window.PlaySideMenus = (() => {
   /* ---- Life and the counters of the player ---- */
 
   const PLAYER = ["poison", "energy", "experience"],
-    OTHER = ["rad", "ticket"],
-    // Nobody chooses these for themselves when proliferating all at once.
-    UNWANTED = ["-1/-1", "stun", "poison", "rad"];
+    OTHER = ["rad", "ticket"];
   const had = (kind) => (Object.hasOwn(seat().counters, kind) ? seat().counters[kind] : 0);
-  const wanted = (counters) => Object.keys(counters).some((kind) => counters[kind] > 0 && !UNWANTED.includes(kind));
   // The action that proliferates everything of the person, if there is something to.
-  function all() {
-    const ids = seat().zones.battlefield.filter((id) => wanted(now().cards[id].counters)),
-      player = wanted(seat().counters);
-    return ids.length || player ? { type: "proliferate", ids, player, not: UNWANTED } : null;
-  }
+  const all = () => PlayOffers.growing(now());
   function counterSteps(kind) {
     return {
       steps: {

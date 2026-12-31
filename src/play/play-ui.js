@@ -786,11 +786,12 @@ window.PlayUI = (() => {
     tokens = [def, ...(tokens || [])];
     save();
   }
-  // The ones a single card makes, which the deck has beside its name.
-  function partsFor(def) {
+  // The ones a single card makes, which the deck has beside its name. With `every`, the cards
+  // that remind of a rule too.
+  function partsFor(def, every) {
     const card = (deck.cards || []).find(({ english }) => english.name === def.plain)?.english;
     return (card?.all_parts || []).filter(
-      (part) => part.id !== card.id && (part.component === "token" || part.type_line?.startsWith("Emblem")),
+      (part) => part.id !== card.id && (every || part.component === "token" || part.type_line?.startsWith("Emblem")),
     );
   }
   const partsOf = (id) => partsFor(PlayGame.defOf(record.game, record.game.cards[id]));
