@@ -181,6 +181,8 @@
     if (on?.came) return on.came === "card";
     return on === "self" || on === "host" || on?.n === 1;
   }
+  const NO_CREATURE = /^(?:Land|Artifact|Enchantment|Planeswalker|Forest|Island|Swamp|Mountain|Plains)$/,
+    isNoCreature = (types) => !!types?.every((words) => !words.includes("Creature") && words.some((word) => NO_CREATURE.test(word)));
   /* The last thing that was named before, as an index in the list, or "self" and "host". Nothing
    * when the words do not agree with it, or when what came before has no card of its own. */
   function backTo(words, { prior, own, came }) {
@@ -194,6 +196,8 @@
       const { do: what, on, who } = prior[i];
       if (/^(?:draw|gain|lose|drain|treat|burn|hurt|look|player|shuffle|helper|mana)$/.test(what)) continue;
       if (what === "damage" && (who || isPlayer(on))) continue;
+      // "You may sacrifice a Forest. If you do, that creature..." is the one that set it off.
+      if (came && /creature/.test(words) && isNoCreature((on?.choose || on?.target)?.types)) continue;
       if (!HOLDS.test(what) || who) return null;
       if (isAlone(prior, i) !== single || (what === "send" && !on)) return null;
       return on === "self" || on === "host" || on?.same != null || on?.came ? on : { same: i };

@@ -755,7 +755,9 @@
   /* What there is to choose from, in the lines after the ability. Nothing when none of the choices
    * is understood; one that is not keeps its words, for the person to do it by hand. */
   const isTold = ({ what, self, side }, does) => !Effects.isLate(what, self, does, side),
-    isAttack = ({ what, side }) => what === "attacks" && side !== "theirs";
+    isAttack = ({ what, side }) => what === "attacks" && side !== "theirs",
+    // The attack taps, so what untaps an attacker comes after it and the rest of it before.
+    isTorn = (does) => does.some(({ do: what, on }) => what === "untap" && !(on?.target || on?.all)?.types?.every((words) => words.includes("Land")));
   function modesOf(body, lines, name, about, when) {
     const choice = CHOICES[/^(.+?) —$/.exec(body)?.[1]];
     if (!choice || lines.length < 2) return null;
@@ -763,7 +765,7 @@
       const quotes = [],
         line = lineOf(whole.replace(/^• /, ""), name, quotes).replace(/^[A-Z][^—.:«]{1,40} — /, ""),
         read = Effects.read(line, { ...about, quotes, opens: true }),
-        does = read && !read.turn && when.every((each) => isAttack(each) || isTold(each, read.does)) ? read.does : null;
+        does = read && !read.turn && when.every((each) => isTold(each, read.does) || (isAttack(each) && !isTorn(read.does))) ? read.does : null;
       return { says: whole.replace(/^• /, ""), does, ...(does && read.may && { may: true }) };
     });
     return list.some(({ does }) => does) ? { ...choice, most: Math.min(choice.most, list.length), list } : null;
@@ -845,12 +847,13 @@
         continue;
       }
       const all = [does.does, ...(modes?.list || []).map((mode) => mode.does || [])],
-        kept = when.flatMap((each) => (all.every((some) => isTold(each, some)) ? [each] : isAttack(each) ? [{ ...each, soon: true }] : []));
+        timed = (each) => (all.every((some) => isTold(each, some)) ? each : isAttack(each) && !all.some(isTorn) ? { ...each, soon: true } : null),
+        kept = when.map(timed).filter(Boolean);
       if (kept.length) {
         found.push({ when: kept, ...does, ...more });
         says.push(words);
       }
-      toHand(when.filter((each) => !isAttack(each) && !kept.includes(each)));
+      toHand(when.filter((each) => !timed(each)));
     }
     return all;
   }

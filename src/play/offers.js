@@ -639,7 +639,7 @@
       if (Conditions.holds(then, id, asked, ids)) return Conditions.trusted(then, asked, id, ids) ? true : null;
       return Conditions.unsure(then, asked, id, ids) ? null : false;
     }
-    function find(before, game, told, news, at, early = false) {
+    function find(before, game, told, news, at, attack = "") {
       const bent = bentIn(before, game),
         offers = [];
       hand = [];
@@ -654,8 +654,9 @@
             self = when.some(({ what, self }) => self && (what === "cast" || what === "cycled" || what === "buried")),
             all = when
               .filter(hears)
+              .filter(({ soon }) => (attack === "coming" ? soon : attack !== "told" || !soon))
               .filter(({ what }) => !(what === "dies" && bent.has("dies")))
-              .flatMap((each) => eventsOf(id, each, news, game, before).map((event) => ({ ...event, own: event, back: LOOKS_BACK.test(each.what), sent: each.what === "attacks", cast: each.what === "cast", late: event.late || (!!each.soon && !early) })));
+              .flatMap((each) => eventsOf(id, each, news, game, before).map((event) => ({ ...event, own: event, back: LOOKS_BACK.test(each.what), sent: each.what === "attacks", cast: each.what === "cast", late: event.late || (!!each.soon && !attack) })));
           if (!all.length || all.length > MOST) return;
           const judged = all.map((event) => [event, event.unsure ? null : met(asked, id, event, { game, before, gone: gone && !self, back: event.back, blurred: news.blurred })]).filter(([, is]) => is !== false);
           if (!judged.length) return;
@@ -723,15 +724,15 @@
         }
         const came = { ...lifeOf(before, game, told, action, at), ...stepsOf(before, game, told, at) },
           news = happened(before, game, told, action, came);
-        // What answers to this attack was told already, before its damage.
+        // What had to come before the damage of this attack was told already.
         const own = news.attacks.filter(({ theirs }) => !theirs);
-        if (own.length && declared && sorted(own.flatMap(({ ones }) => ones.map(({ id }) => id))) === declared.ids) news.attacks = news.attacks.filter(({ theirs }) => theirs);
+        const known = own.length > 0 && !!declared && sorted(own.flatMap(({ ones }) => ones.map(({ id }) => id))) === declared.ids;
         if (own.length || game.turn !== before.turn) declared = null;
-        return find(before, game, told, news, at);
+        return find(before, game, told, news, at, known ? "told" : "");
       },
       /* An attack that is about to be made, while there is time for what has to come before the damage:
        * `sent` has the attackers for each opponent of a race, as the action "attack", or for "horde".
-       * The action that makes it, with the same attackers, does not tell of it again. */
+       * The action that makes it, with the same attackers, tells of the rest. */
       attacking(sent, game, at = 0) {
         hand = [];
         if (!playing(game)) return [];
@@ -739,7 +740,7 @@
           ids = told.flatMap((line) => line.ids),
           then = { ...game, past: { ...game.past, attacked: [...new Set([...(game.past?.attacked || []), ...ids])] } };
         declared = { ids: sorted(ids), at };
-        return find(game, then, told, happened(game, then, told, null, {}), at, true);
+        return find(game, then, told, happened(game, then, told, null, {}), at, "coming");
       },
       // A step of the turn that comes with no action, as the combat while the attack is chosen.
       came(step, game, at = 0) {

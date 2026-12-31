@@ -264,12 +264,12 @@ test("a counter for the attack comes before the damage when somebody tells of th
     [first, bully] = t.put("Mentor", "Bully");
   race(t);
   const offers = t.watch.attacking({ 0: [first, bully] }, t.it.game, t.it.at);
-  assert.deepEqual(t.who(offers), [["Mentor", 1], ["Bully", 1]]);
+  assert.deepEqual(t.who(offers), [["Mentor", 1]]);
   t.yes(offers);
-  // Nothing is said twice, and the counter counts.
-  assert.deepEqual(t.act({ type: "attack", at: { 0: [first, bully] } }), []);
+  // Nothing is said twice, what can wait comes with the attack, and the counter counts.
+  assert.deepEqual(t.who(t.act({ type: "attack", at: { 0: [first, bully] } })), [["Bully", 1]]);
   assert.deepEqual(t.hand(), []);
-  assert.deepEqual(t.foes(), [14, 20]);
+  assert.deepEqual(t.foes(), [15, 20]);
   // Another attack than the one that was told is told by itself.
   t.act({ type: "turn" });
   t.watch.attacking({ 0: [first, bully] }, t.it.game, t.it.at);
@@ -429,6 +429,17 @@ test("what an opponent may pay for is asked, with its price", () => {
   t.put("Taxer");
   race(t, 1);
   assert.deepEqual(t.act({ type: "turn" }).map(({ may, unless }) => [may, unless]), [[true, "{1}"]]);
+});
+
+test("what untaps who attacks is left to the person when another part of it comes before", () => {
+  const read = (text) => Answers.read(text, "Tester", "Enchantment");
+  assert.deepEqual(read("Whenever you attack, put a +1/+1 counter on target attacking creature and untap it."), []);
+  assert.equal(read("Whenever you attack, put a +1/+1 counter on target attacking creature. Untap target land.")[0].when[0].soon, true);
+});
+
+test("the creature that attacked is not the land that was given for it", () => {
+  const [{ does }] = Answers.read("Whenever equipped creature attacks, you may sacrifice a Forest. If you do, that creature gains trample until end of turn.", "Tester");
+  assert.deepEqual(does[1].on, { came: "card" });
 });
 
 test("a creature that comes face down is one, whatever is on the other side", () => {
