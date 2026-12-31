@@ -18,7 +18,7 @@
  *   atEnd()                                 whether something waits for the end step of this turn
  *   isAsking()                              whether there is something for the person to do now
  *   waiting(id)                             what the card asks for that only the person can do
- *   done(id)                                it was done
+ *   done(id, says)                          it was done, all of it or what has those words
  *   take()                                  does the first one, as its button
  *   attacking(sent)                         what comes before the damage of an attack, as a promise
  *   isTop(id)                               whether a spell is the next to resolve
@@ -90,8 +90,8 @@ window.PlaySuggest = (() => {
   /* They wait on their card until the person says it is done, the turn passes or the card leaves. */
   const isLeft = ({ id, gone, turn }) => turn === game().turn && (gone || PlayOffers.stands(game(), { id })),
     waiting = (id) => (isOn() ? hand.filter((each) => each.id === id && !each.gone && isLeft(each)).map(({ says }) => says) : []);
-  function done(id) {
-    hand = hand.filter((each) => each.id !== id);
+  function done(id, says) {
+    hand = hand.filter((each) => each.id !== id || (says && each.says !== says));
     PlayTable.draw(game(), { still: true });
   }
   function acted(told, before, action, now, at) {

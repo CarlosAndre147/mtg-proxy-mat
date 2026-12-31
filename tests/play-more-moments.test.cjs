@@ -48,8 +48,11 @@ test("the words around a kind are kept, all of them", () => {
     "Whenever a creature you control enters from somewhere, draw a card.",
     "Whenever a creature with two heads you control dies, draw a card.",
     "Whenever an opponent casts a spell that targets you, draw a card.",
-  ])
-    assert.deepEqual(split(text), { answers: [], says: [], hand: [] }, text);
+  ]) {
+    // The person may still say that they came.
+    const { fires: _, ...heard } = split(text);
+    assert.deepEqual(heard, { answers: [], says: [], hand: [] }, text);
+  }
 });
 
 test("a moment may carry what has to be true, and how a card is", () => {

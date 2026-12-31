@@ -619,7 +619,7 @@ test("a keyword that stands for something later does it, and one that is not und
   assert.match(read("Ingest").hand[0].says, /exiles the top card/);
   assert.match(read("Cumulative upkeep—Pay 1 life.").hand[0].says, /unless you pay 1 life for each/);
   assert.match(read("Trample\nAnnihilator 2").says[0], /sacrifices two permanents/);
-  assert.deepEqual(read("Flying, trample"), { answers: [], says: [], hand: [] });
+  assert.deepEqual(read("Flying, trample"), { answers: [], says: [], hand: [], fires: [] });
 });
 
 test("a counter of whichever kind is taken away as a cost, when there is only one kind", () => {

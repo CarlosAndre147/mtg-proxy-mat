@@ -975,6 +975,37 @@
     const one = MEANS.exploit + " When you do, " + lines[then].replace(/^.*? exploits a creature, /, "");
     return split(one, name, type).answers.length ? lines.flatMap((line, i) => (i === at ? [one] : i === then ? [] : [line])) : lines;
   }
+  /* What an ability does when the person says that its moment came: the table has no way to see an
+   * opponent discard a card, or a condition that it cannot check, and what comes of it may still
+   * be known. The words of the moment are not read, so nothing in the rest may lean on what came
+   * with it but the player, whom the person tells: `who` is "theirs" or "any". */
+  function firedBy(opening, known, choices, about) {
+    if (!/^(?:When|Whenever|At the beginning) /.test(opening)) return null;
+    // It begins after the first comma that is not of a list ("a white, blue, or black spell"),
+    // or where the moment that is known ends. What is skipped could be a part of what it does.
+    const cut = known ?? [...opening.matchAll(/, /g)].map(({ index }) => index + 2).find((at, i, all) => !/^(?:[A-Za-z]+, )*(?:and\/or|and|or) /.test(opening.slice(at)) && !/^(?:[A-Za-z]+ )?[A-Za-z]+$/.test(opening.slice(at, (all[i + 1] || 0) - 2)));
+    if (cut > 2) {
+      const head = opening.slice(0, cut - 2),
+        rest = opening.slice(cut);
+      if (/\. |«|\bexiled$|\b(?:would|next)\b/.test(head)) return null;
+      const players = head.match(/\b(?:an opponent|another player|a player|each opponent\x27s|each other player\x27s|each player\x27s|one or more opponents)\b/g) || [],
+        who = players.length === 1 && !/one or more opponents/.test(players[0]) ? (/opponent|other/.test(players[0]) ? "theirs" : "any") : null,
+        // "It" is the card only where nothing else was named.
+        own = about.itself(/^When(?:ever)? (.+?) (?:becomes|is|has|enters|leaves|attacks|blocks|dies|deals)\b/.exec(head)?.[1] || "") && !/\b(?:an?|another|one or more|target) /.test(head),
+        more = { ...about, own, left: false, that: false, came: null, player: !!who };
+      // The condition is on the button, and whoever presses it says that it is so.
+      const begins = rest.startsWith("if ") ? rest.indexOf(", ") + 2 : 0;
+      if (begins !== 1 && !/\. /.test(rest.slice(0, begins))) {
+        const body = rest.slice(begins);
+        if (/^(?:if|and|or|then|instead) /.test(body)) return null;
+        const said = who ? named(body) : body,
+          modes = modesOf(said, choices, about.name, more, []),
+          does = modes ? { does: [], modes } : (who && unpaid(said, more)) || readOf(said, more);
+        if (does) return { ...does, ...(who && { who }), ...(FROM_GRAVE.test(body) && { zone: "graveyard" }) };
+      }
+    }
+    return null;
+  }
   /* `answers` are the abilities that are understood whole. `says` has the words of each of them,
    * and `hand` the ones of which only the moment is: [{ when, turn, says }]. The table knows that
    * they came, and doing them is for the person. */
@@ -982,7 +1013,8 @@
     const found = [],
       says = [],
       hand = [],
-      all = { answers: found, says, hand };
+      fires = [],
+      all = { answers: found, says, hand, fires };
     const itself = itselfOf(name),
       lines = exploiting(spelled(text), itself, name, type);
     if (!lines.some((line) => /\b(?:When|Whenever|At the beginning)\b/.test(line))) return all;
@@ -1004,8 +1036,17 @@
         line = lineOf(chosen ? whole.slice(whole.indexOf(" — ") + 3) : whole.slice(gate.length), name, quotes),
         opening = opened(line, text),
         [moments, rest] = headOf(opening, itself),
-        when = moments?.when;
-      if (!when) continue;
+        when = moments?.when,
+        under = lines.slice(at + 1).findIndex((each) => !/^• /.test(each)),
+        choices = lines.slice(at + 1, under < 0 ? undefined : at + 1 + under),
+        byHand = () => {
+          const one = !/Instant|Sorcery/.test(type) && firedBy(opening, moments?.whole ? opening.length - rest.length : null, choices, { itself, name, quotes, sized: true });
+          if (one) fires.push({ ...one, ...(/\bonly once each turn\.$/.test(whole.trim()) && { turn: true }), ...(stage && { if: stage }), says: whole.trim() });
+        };
+      if (!when) {
+        byHand();
+        continue;
+      }
       // "It" is the card when nothing else was named.
       const own = moments.whole && when.every((each) => (each.self && !each.against && !/^(?:struck|slain)$/.test(each.what)) || each.aims === "self" || !ABOUT_A_CARD.test(each.what)),
         came = moments.whole ? cameWith(when) : null,
@@ -1026,8 +1067,7 @@
         said = player && came !== "many" ? named(worn) : worn,
         // "Each other player", of one who may not be the person, is not each opponent.
         others = player && when.some(({ whose }) => whose === "each") && /\beach other player\b/.test(said),
-        under = lines.slice(at + 1).findIndex((each) => !/^• /.test(each)),
-        modes = modesOf(said, lines.slice(at + 1, under < 0 ? undefined : at + 1 + under), name, about, when),
+        modes = modesOf(said, choices, name, about, when),
         does = modes
           ? { does: [], modes }
           : !others && (when.every(({ what }) => what === "mana") && manaWith(said) || (player && unpaid(said, about)) || readOf(said, about)) || null;
@@ -1039,6 +1079,7 @@
         toHand = (moments) => moments.length && hand.push({ when: moments, ...(/\bonly once each turn\.$/.test(words) && { turn: true }), ...more, says: words });
       if (!does) {
         toHand(when);
+        byHand();
         continue;
       }
       const all = [does.does, ...(modes?.list || []).map((mode) => mode.does || [])],
@@ -1049,6 +1090,7 @@
         says.push(words);
       }
       toHand(when.filter((each) => !timed(each)));
+      if (!moments.whole || kept.length < when.length) byHand();
     }
     return all;
   }
@@ -1086,9 +1128,9 @@
 
   // What a face says, or nothing at all, so that most cards stay as small as they were.
   function of(face, type) {
-    const { answers, says, hand } = split(face.oracle_text, face.name, type),
+    const { answers, says, hand, fires } = split(face.oracle_text, face.name, type),
       bent = bends(face.oracle_text, face.name);
-    return { ...(answers.length && { answers, says }), ...(hand.length && { hand }), ...(bent.length && { bends: bent }) };
+    return { ...(answers.length && { answers, says }), ...(hand.length && { hand }), ...(fires.length && { fires }), ...(bent.length && { bends: bent }) };
   }
   return { read, split, conditionOf, bends, of, one, LATER };
 });

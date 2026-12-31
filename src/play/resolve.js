@@ -3,6 +3,7 @@
  * What there is to pay and to say before is in costs.js, and here it is asked.
  *
  *   spell(id)     resolves the one on the stack, and tells whether it was done here
+ *   fire(id, says) sets off an ability whose moment the person tells of
  *   rows(id)      the abilities of a card as rows of its menu, and the other ways to cast it
  *
  * What the text does that is not known stays as it was: the spell goes to its place, and the rest
@@ -102,7 +103,35 @@ window.PlayResolve = (() => {
         ["hand", "command"].includes(zone) && !PlayCards.isSpell(face.type)
           ? (face.halves || []).map((half, i) => rowOf(`${half.name} ${half.cost || ""}`.trim(), true, () => begin(id, i)))
           : [];
-    return [...others, ...casts, ...abilities];
+    const told = PlayCosts.fires(now(), id).map((one) => rowOf(one.fire.says, one.can, () => begun(id, one)));
+    return [...others, ...casts, ...abilities, ...(told.length ? [{ title: t("play.fire") }, ...told, { rule: true }] : [])];
+  }
+  const fireOf = (id, says) => (isOn() ? PlayCosts.fires(now(), id).find(({ fire, can }) => can && fire.says === says) : null);
+  function fire(id, says) {
+    const one = fireOf(id, says);
+    if (one) begun(id, one);
+  }
+  // Which opponent it was is asked where there are several, and then what is chosen of it.
+  function begun(id, { fire: one, who }) {
+    const title = t("play.chooseFor", { name: nameOf(id) }),
+      go = (says) => {
+        const offer = PlayCosts.fire(now(), id, one, says);
+        if (offer) PlaySuggest.run(offer);
+      },
+      ways = (player) => {
+        if (!one.modes) return go({ who: player });
+        const { least, most, list } = one.modes;
+        PlayChoose.pick({
+          title,
+          options: list.map(({ says, does }, i) => ({ text: says.replace(/^[•+]\s*/, ""), value: i, off: !does })),
+          least,
+          most: Math.min(most, list.length),
+          at: boxOf(id),
+          then: (modes) => go({ who: player, modes }),
+        });
+      };
+    if (who.length < 2) return ways(who[0]);
+    PlayChoose.pick({ title, options: who.map((value) => ({ text: PlayChoose.playerName(value), value })), at: boxOf(id), then: ([player]) => ways(player) });
   }
   function begin(id, half) {
     PlayUI.act({ type: "move", ids: [id], zone: "stack", ...(half != null && { half }) });
@@ -131,5 +160,5 @@ window.PlayResolve = (() => {
     button.addEventListener("click", () => (PlayMenu.close(), act()));
     return { node: button };
   }
-  return { spell, rows };
+  return { spell, rows, fire, canFire: (id, says) => !!fireOf(id, says) };
 })();

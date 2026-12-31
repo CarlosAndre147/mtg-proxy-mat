@@ -490,6 +490,9 @@
     const found = does.map(item);
     return found.includes(LOST) || found.some(({ do: what }) => !what) ? null : found;
   }
+  /* The same for a moment that the person tells of (costs.js): no card came with it, and of
+   * whoever it is about only the player is known. */
+  const toldBy = (game, id, does, who) => (/"that"|"came":(?!"player")/.test(JSON.stringify(does)) ? null : settled(does, who ? { who } : {}, { id, game, before: game, gone: false, blurred: new Set() }));
   const ownerOf = (game, id) => ((Game.whereIs(game, id)?.zone === "battlefield" ? Game.whereIs(game, id).seat : game.cards[id]?.seat) === HORDE ? "horde" : "you");
   /* What the cards that left were, for a card that says "its power" of one of them. */
   function hadOf(before, game, ids) {
@@ -1960,5 +1963,5 @@
     return { action: { type: "answer", by, then }, look, rest: left, undone };
   }
 
-  return { watch, picked, is, saysOf, grouped, stands, partOf, changed, parts, asks, amount, onOf, tokenOf, tokenFor, helperFor, growing, answer };
+  return { watch, toldBy, picked, is, saysOf, grouped, stands, partOf, changed, parts, asks, amount, onOf, tokenOf, tokenFor, helperFor, growing, answer };
 });

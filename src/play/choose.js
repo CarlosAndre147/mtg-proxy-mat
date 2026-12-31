@@ -299,5 +299,5 @@ window.PlayChoose = (() => {
     });
   }
   const layer = { close: () => void stop(), isOpen: () => !!panel };
-  return { ask, divide, pick, number, stop, isOn: () => !!asked };
+  return { ask, divide, pick, number, stop, playerName, isOn: () => !!asked };
 })();

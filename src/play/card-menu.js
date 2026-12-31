@@ -307,8 +307,12 @@ window.PlayCardMenu = (() => {
         if (!says.length) return null;
         return [
           { title: PlayWords.nameOf(now(), id) },
-          ...says.map((text) => ({ node: PlayMenu.make("p", "play-says", text) })),
-          { main: true, first: true, text: t("play.swapDone"), act: () => PlaySuggest.done(id) },
+          ...says.flatMap((text) => [
+            { node: PlayMenu.make("p", "play-says", text) },
+            // The table knows how, and only not whether it is so.
+            PlayResolve.canFire(id, text) && { main: true, text: t("play.resolve"), act: () => (PlaySuggest.done(id, text), PlayResolve.fire(id, text)) },
+          ]),
+          { main: !says.some((text) => PlayResolve.canFire(id, text)), first: true, text: t("play.swapDone"), act: () => PlaySuggest.done(id) },
         ];
       },
       at: boxOf(id),
