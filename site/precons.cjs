@@ -180,7 +180,7 @@ if (location.search) document.documentElement.classList.add("is-filtering");
 <p id="precon-none" hidden>${esc(T.noPrecons)}</p>
 ${elsewhere(lang)}
 ${byYear(lang, items, 6)}
-<button id="precon-more" type="button" data-text="${esc(T["precons.more"])}"${items.length > BATCH ? "" : " hidden"}>${esc(fill(T["precons.more"], { n: Math.min(BATCH, items.length - BATCH) }))}</button></div>
+<button id="precon-more" class="key" type="button" data-text="${esc(T["precons.more"])}"${items.length > BATCH ? "" : " hidden"}>${esc(fill(T["precons.more"], { n: Math.min(BATCH, items.length - BATCH) }))}</button></div>
 </div>
 <noscript><style>#precon-filter,.finder-colors,.finder-level,.finder-year,#precon-more{display:none}</style></noscript>`;
   }

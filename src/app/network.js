@@ -298,6 +298,7 @@ function tellWith(node, text, actions = []) {
   for (const [key, run, params] of actions) {
     const b = document.createElement("button");
     b.type = "button";
+    b.className = "key";
     b.textContent = t(key, params);
     b.addEventListener("click", run);
     box.append(b);

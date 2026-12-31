@@ -82,7 +82,7 @@ else window.firstDecks = fetch("/api/decks?format=commander");
 <label class="decks-format"><span class="sr-only">${esc(T["decks.format"])}</span><select id="deck-format"><option value="any">${esc(T["decks.anyFormat"])}</option>${FORMATS.map(
       (f) => `<option value="${f.key}"${f.key === "commander" ? " selected" : ""}>${esc(formatName(lang, f.key, f.name))}</option>`,
     ).join("")}</select></label>
-<button type="button" id="deck-more-filters" aria-expanded="false" aria-controls="deck-filters">${esc(T["precons.filters"])}<b hidden></b></button>
+<button type="button" id="deck-more-filters" class="key" aria-expanded="false" aria-controls="deck-filters">${esc(T["precons.filters"])}<b hidden></b></button>
 <button class="action" data-needs="site">${esc(T["decks.search"])}</button>
 </div>
 <div class="decks-body">
@@ -117,12 +117,12 @@ ${field("author", search("author").replace('maxlength="150"', 'maxlength="60"'))
 <div class="decks-results">
 <div class="decks-on" id="deck-tags" hidden></div>
 <div class="decks-head" id="deck-head"><b id="deck-count" role="status"></b><div class="segmented" role="group" aria-label="${esc(T["decks.sort"])}"><button type="button" data-sort="updated" data-needs="site" aria-pressed="true">${esc(T["decks.updated"])}</button><button type="button" data-sort="views" data-needs="site" aria-pressed="false">${esc(T["decks.views"])}</button></div></div>
-<div class="decks-late" id="deck-late" role="status" hidden><p></p><button type="button">${esc(T["decks.cancel"])}</button></div>
+<div class="decks-late" id="deck-late" role="status" hidden><p></p><button class="key" type="button">${esc(T["decks.cancel"])}</button></div>
 <div class="decks-word" id="deck-word" role="status" hidden></div>
 <ul class="decks-tiles" id="deck-tiles">${Array(PLACES).fill(place).join("")}</ul>
 ${FIRST_SCREEN}
 <div class="decks-word" id="deck-next-word" role="status" hidden></div>
-<button type="button" id="deck-next" data-needs="site" hidden>${esc(T["precons.more"].replace("{n}", PLACES))}</button>
+<button type="button" id="deck-next" class="key" data-needs="site" hidden>${esc(T["precons.more"].replace("{n}", PLACES))}</button>
 </div>
 </div>
 </form>

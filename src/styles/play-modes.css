@@ -352,11 +352,13 @@
 
 /* While it plays by itself the button only offers to stop it. */
 .play #play-next.is-running {
-  border: 1.5px solid var(--border);
-  background: none;
-  color: var(--text);
+  border: 1.5px solid transparent;
+  background: var(--key);
+  color: var(--key-ink);
   font-weight: 600;
-  box-shadow: none;
+  box-shadow:
+    0 2px 0 var(--key-edge),
+    0 2px 3px rgb(0 0 0 / 0.22);
 }
 
 /* ---- Its graveyard, opened ---- */
