@@ -86,6 +86,11 @@
       taps: !words.has("vigilance"),
     };
   }
+  // The same blows one by one: [creature, damage]. Toxic is no damage.
+  function blowsOf(game, id) {
+    const power = whole(Game.strengthOf(game, game.cards[id])?.[0]);
+    return power ? Array(Keywords.on(game, id, Game).has("double strike") ? 2 : 1).fill([id, power]) : [];
+  }
   // Who may be sent at an opponent: the untapped creatures of the person.
   const able = (game) =>
     game.seats[0].zones.battlefield.filter((id) => {
@@ -135,13 +140,16 @@
         tapped = [];
       let next = game;
       for (const [n, list] of Object.entries(sent)) {
-        const sum = { life: 0, poison: 0 };
+        const sum = { life: 0, poison: 0 },
+          // Each time one of them dealt damage, for the cards that answer to it.
+          hits = [];
         for (const id of list) {
           if (Game.whereIs(game, id)?.zone !== "battlefield") continue;
           const strike = strikeOf(game, id);
           if (strike.taps) tapped.push(id);
           sum.life += strike.life;
           sum.poison += strike.poison;
+          hits.push(...blowsOf(game, id));
           if (life == null) next = hit(next, Number(n), { ...strike, from: game.cards[id].commander ? id : null });
         }
         if (life != null) next = hit(next, Number(n), { life });
@@ -151,6 +159,8 @@
           ids: list,
           life: life ?? sum.life,
           poison: life == null ? sum.poison : 0,
+          // With another number than theirs, only one that went alone is known to have hit.
+          hits: life == null || life === sum.life ? hits : list.length === 1 && life > 0 ? [[list[0], life]] : [],
         });
       }
       if (tapped.length) {
