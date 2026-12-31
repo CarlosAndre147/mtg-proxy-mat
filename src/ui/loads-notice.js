@@ -258,6 +258,7 @@
   });
   addEventListener("storage", (e) => e.key === "proxy-mat-has-decks" && count());
   addEventListener("resize", place);
+  document.querySelector(".print-bar")?.addEventListener("transitionend", place);
   addEventListener("scroll", () => isTable() && place(), { passive: true });
   for (const type of ["viewchange", "loadfree"]) document.addEventListener(type, render);
   document.addEventListener("uilangchange", () => {

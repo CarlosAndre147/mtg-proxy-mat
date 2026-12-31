@@ -120,6 +120,7 @@
     <link rel="stylesheet" href="src/styles/table-view.css" />
     <link rel="stylesheet" href="src/styles/import.css" />
     <link rel="stylesheet" href="src/styles/site.css" />
+    <link rel="stylesheet" href="src/styles/phone-table.css" />
     <link rel="stylesheet" href="src/styles/privacy.css" />
     <link rel="stylesheet" href="src/styles/loads.css" />
     <link rel="stylesheet" href="src/styles/connection.css" />
@@ -721,6 +722,20 @@
               data-i18n-aria="workbench.searchCards"
               autocomplete="off"
             />
+            <button
+              id="open-card-search"
+              class="icon-button"
+              type="button"
+              aria-controls="card-search"
+              aria-expanded="false"
+              data-i18n-aria="workbench.searchCards"
+              data-i18n-title="workbench.searchCards"
+            >
+              <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6" />
+                <path d="M15 15l5 5" />
+              </svg>
+            </button>
             <button class="keycap" id="add-card" data-needs="net" type="button">
               <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
                 <path d="M5 12h14M12 5v14" /></svg
@@ -742,6 +757,7 @@
               data-i18n-aria="main.filters"
             ></select>
             <label class="card-zoom" data-i18n-title="main.zoom">
+              <span class="card-zoom-name" data-i18n="main.zoom">Card size on screen</span>
               <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
                 <rect x="4" y="4" width="6" height="7" />
                 <rect x="14" y="4" width="6" height="7" />
@@ -2298,6 +2314,7 @@
     <script src="src/ui/session-ui.js"></script>
     <script src="src/offline/keep-pictures.js"></script>
     <script src="src/ui/workspace-ui.js"></script>
+    <script src="src/ui/phone-table.js"></script>
     <script src="src/ui/loads-runner.js"></script>
     <script src="src/offline/keep-site.js"></script>
     <script src="src/ui/field-list.js"></script>

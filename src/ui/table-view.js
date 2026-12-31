@@ -266,7 +266,8 @@ window.TableView = (() => {
     peek.style.top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + "px";
   });
   for (const type of ["pointerleave", "pointerdown"]) grid.addEventListener(type, hidePeek);
-  pane.addEventListener("scroll", hidePeek, { passive: true });
+  // Of the pane or of the page: neither goes up to the document, but both go down through it.
+  document.addEventListener("scroll", hidePeek, { passive: true, capture: true });
 
   // The piles are cut for a width and a size of card.
   zoomer.addEventListener("input", () => draws() && view === "piles" && redraw());
@@ -294,7 +295,7 @@ window.TableView = (() => {
     show();
     window.PickUI?.leave();
     if (cards.length) renderGrid({ notify: false });
-    pane.scrollTop = 0;
+    Screens.toFirst();
   }
   menu.addEventListener("change", (e) => {
     if (e.target.name === "table-view") choose({ view: e.target.value });

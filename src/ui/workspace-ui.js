@@ -445,6 +445,7 @@ window.WorkspaceUI = (() => {
       root = document.documentElement.style;
     root.setProperty("--across", across);
     root.setProperty("--down", down);
+    document.documentElement.classList.toggle("is-scaled", +step !== 1);
     zoomer.value = step;
   }
   try {

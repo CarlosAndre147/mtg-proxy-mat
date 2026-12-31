@@ -136,15 +136,22 @@ window.SheetsUI = (() => {
   };
   const slots = new WeakMap(); // button of a place -> what is printed there
   const pending = new WeakMap(); // sheet -> its images and their addresses
-  const near = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries)
-        for (const [img, url] of pending.get(entry.target) || [])
-          if (entry.isIntersecting) showImageSource(img, url);
-          else dropImageSource(img);
-    },
-    { root: review, rootMargin: "700px 0px" },
-  );
+  const watch = () =>
+    new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          for (const [img, url] of pending.get(entry.target) || [])
+            if (entry.isIntersecting) showImageSource(img, url);
+            else dropImageSource(img);
+      },
+      { root: Screens.page.matches ? null : review, rootMargin: "700px 0px" },
+    );
+  let near = watch();
+  Screens.page.addEventListener("change", () => {
+    near.disconnect();
+    near = watch();
+    for (const figure of view.querySelectorAll(".pdf-sheet")) near.observe(figure);
+  });
   const faceOf = (slot) => Math.max(0, slot.card.faces.indexOf(slot.url));
   const signature = (page, options, number, total, many) =>
     JSON.stringify([

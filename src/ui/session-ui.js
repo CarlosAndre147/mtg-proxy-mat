@@ -2178,7 +2178,7 @@ window.SessionUI = (() => {
     if (!decks.some((d) => library.isStale(d, rows.get(d.libraryId))))
       return true;
     await run(async () => {
-      const view = document.querySelector(".review-workspace"),
+      const view = Screens.pane(),
         top = view?.scrollTop;
       for (const open of [...decks]) {
         if (!library.isStale(open, rows.get(open.libraryId))) continue;
