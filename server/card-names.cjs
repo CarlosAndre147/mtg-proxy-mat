@@ -1,37 +1,79 @@
 /* Which cards have the typed text in their name. The names of a language are one text in
- * memory, read out of cards.db the first time somebody types in that language: looking for
- * a piece of a name in the table itself takes a hundred times longer. */
+ * memory: looking for a piece of a name in the table itself takes a hundred times longer.
+ * They are read out of cards.db before anybody types, a little at a time (`warm`), as all at
+ * once would hold every other answer of the server for seconds. The container has little
+ * memory, so what goes with each name is in flat arrays and not in objects. */
 "use strict";
 const { nameKey } = require("./cards-loader.cjs");
 
-const LANGS = new Set(["en", "pt", "es", "fr", "de", "it", "ja", "ru", "ko", "zhs", "zht"]);
-const TOKEN = 2; // the `extra` of a token, an emblem and the like
+const LANGS = new Set(["en", "pt", "es", "fr", "de", "it", "ja", "ru", "ko", "zhs", "zht"]),
+  // The languages of the site. The others are read when somebody has a deck in them.
+  WARMED = ["en", "pt", "es", "fr", "de", "it", "ja", "ru"];
+const TOKEN = 2, // the `extra` of a token, an emblem and the like
+  ORACLE = 16, // bytes of an oracle id
+  STEP = 1000; // rows read before the server answers whoever is waiting
 
 function createCardNames(db) {
-  const books = new Map();
+  const books = new Map(),
+    grouped = db.prepare("SELECT oracle, COUNT(*) AS n FROM cards WHERE oracle IS NOT NULL GROUP BY oracle"),
+    ofLang = db.prepare("SELECT name, kind, extra, oracle FROM names WHERE lang = ?");
   let printings = null; // oracle -> how many times it was printed
 
-  function bookOf(lang) {
-    if (books.has(lang)) return books.get(lang);
-    printings ||= new Map(
-      db
-        .prepare("SELECT oracle, COUNT(*) AS n FROM cards WHERE oracle IS NOT NULL GROUP BY oracle")
-        .all()
-        .map(({ oracle, n }) => [Buffer.from(oracle).toString("latin1"), n]),
-    );
-    const rows = db.prepare("SELECT name, kind, extra, oracle FROM names WHERE lang = ?").all(lang),
-      starts = new Uint32Array(rows.length),
-      ranks = new Uint8Array(rows.length),
-      oracles = rows.map(({ oracle }) => Buffer.from(oracle).toString("latin1"));
+  // Both stop at each `yield`, for who reads a piece at a time.
+  function* counting() {
+    const counts = new Map();
+    for (const { oracle, n } of grouped.iterate()) {
+      counts.set(Buffer.from(oracle).toString("latin1"), n);
+      if (counts.size % STEP === 0) yield;
+    }
+    return counts;
+  }
+  function* reading(lang) {
+    const names = [],
+      ranks = [],
+      ids = [];
+    for (const { name, kind, extra, oracle } of ofLang.iterate(lang)) {
+      names.push(name);
+      ranks.push(extra * 2 + (kind === 1 ? 1 : 0));
+      ids.push(oracle);
+      if (names.length % STEP === 0) yield;
+    }
+    const book = {
+      text: names.join("\n") + "\n",
+      starts: new Uint32Array(names.length),
+      ranks: Uint8Array.from(ranks),
+      oracles: Buffer.allocUnsafeSlow(names.length * ORACLE),
+    };
     let at = 0;
-    rows.forEach(({ name, kind, extra }, i) => {
-      starts[i] = at;
-      ranks[i] = extra * 2 + (kind === 1 ? 1 : 0);
+    names.forEach((name, i) => {
+      book.starts[i] = at;
       at += name.length + 1;
+      book.oracles.set(ids[i], i * ORACLE);
     });
-    const book = { text: rows.map(({ name }) => name).join("\n") + "\n", starts, ranks, oracles };
-    books.set(lang, book);
     return book;
+  }
+  function atOnce(read) {
+    let step;
+    do step = read.next();
+    while (!step.done);
+    return step.value;
+  }
+  function bookOf(lang) {
+    printings ||= atOnce(counting());
+    if (!books.has(lang)) books.set(lang, atOnce(reading(lang)));
+    return books.get(lang);
+  }
+  // Who types in a language before its turn has it read at once.
+  async function byPieces(read) {
+    for (;;) {
+      const { done, value } = read.next();
+      if (done) return value;
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  }
+  async function warm() {
+    printings ||= await byPieces(counting());
+    for (const lang of WARMED) if (!books.has(lang)) books.set(lang, await byPieces(reading(lang)));
   }
   function lineAt({ starts }, position) {
     let low = 0,
@@ -64,7 +106,7 @@ function createCardNames(db) {
         if (book.ranks[i] >= TOKEN * 2 !== tokens) continue;
         const closeness = at > start ? 2 : end - 1 - start === wanted.length ? 0 : 1,
           score = closeness * 8 + book.ranks[i],
-          key = book.oracles[i],
+          key = book.oracles.latin1Slice(i * ORACLE, (i + 1) * ORACLE),
           known = found.get(key);
         if (!known || score < known.score) found.set(key, { key, score, lang });
       }
@@ -74,7 +116,7 @@ function createCardNames(db) {
       .slice(0, limit)
       .map(({ key, lang }) => ({ oracle: Buffer.from(key, "latin1"), lang }));
   }
-  return { find };
+  return { find, warm };
 }
 
 module.exports = { createCardNames, LANGS };

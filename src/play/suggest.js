@@ -262,5 +262,8 @@ window.PlaySuggest = (() => {
     offers = [];
     hide();
   }
-  return { acted, came, went, render, take, close, clear };
+  // One of a kind of token, as the slip would say it.
+  const creating = (def) => wordsOf({ do: "create", n: 1, token: def.faces?.[0] || def }, 1);
+
+  return { creating, acted, came, went, render, take, close, clear };
 })();

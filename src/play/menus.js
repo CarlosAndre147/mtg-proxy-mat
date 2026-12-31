@@ -157,6 +157,7 @@ window.PlayMenu = (() => {
     }
     for (const each of [...list.children]) if (!each.children.length) each.remove();
     if (Screens.phone.matches) spread(list);
+    else if (menu.classList.contains("has-card")) lay(list);
     menu.querySelector(".play-menu-rows")?.remove();
     menu.append(list);
     list.append(rest);
@@ -200,14 +201,34 @@ window.PlayMenu = (() => {
         part.style.setProperty("--beside", Math.max(1, near.length));
         if (!isLow()) keys = keys.slice(BESIDE);
       }
-      let run = [];
-      const end = () => {
-        if (run.length % 2) run.at(-1).classList.add("is-whole");
-        run = [];
-      };
-      for (const el of part.children) keys.includes(el) ? run.push(el) : end();
-      end();
+      pairUp(part, keys);
     }
+  }
+  // Two in a line, and one that would be left alone takes all of it.
+  function pairUp(part, keys) {
+    let run = [];
+    const end = () => {
+      if (run.length % 2) run.at(-1).classList.add("is-whole");
+      run = [];
+    };
+    for (const el of part.children) keys.includes(el) ? run.push(el) : end();
+    end();
+  }
+  /* On a large screen they are keys too: what is done to the card and where it can go beside its
+   * picture, and what it carries under it: its counters, and the page of the abilities given. */
+  function lay(list) {
+    const parts = [...list.children],
+      ways = parts.findIndex((part) => part.matches(".is-pairs")),
+      [carried, size] = ways < 0 ? [] : parts.slice(ways + 1);
+    if (size?.lastChild.localName === "button") carried.append(size.lastChild);
+    for (const part of parts) {
+      part.classList.add(part === carried ? "is-carried" : "is-beside");
+      const rows = [...part.children].filter((el) => el.matches(".menu-row"));
+      // A long list of things to tick.
+      if (rows.length > 4) part.classList.add("is-long");
+      pairUp(part, [...part.children].filter((el) => el.localName === "button"));
+    }
+    list.style.setProperty("--beside", parts.length - !!carried);
   }
   // Lying down, the sheet comes from the side with the card in a column of its own.
   const isLow = () => matchMedia("(max-height: 500px)").matches;

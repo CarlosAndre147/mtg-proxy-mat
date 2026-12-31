@@ -233,6 +233,23 @@ test("a name is found while it is typed, in English and in the languages asked f
   assert.equal((await s.search({ q: "raio" }, { "sec-fetch-site": "cross-site" })).status, 403);
 });
 
+test("the names read a piece at a time answer the same as the ones read at once", needsDb, async (t) => {
+  const s = await ready(t),
+    { createCardNames } = require("../server/card-names.cjs"),
+    { DatabaseSync } = require("node:sqlite"),
+    db = new DatabaseSync(path.join(s.dir, "cards.db"), { readOnly: true });
+  t.after(() => db.close());
+  const atOnce = createCardNames(db),
+    warmed = createCardNames(db);
+  const reading = warmed.warm();
+  // Somebody types in the middle of it.
+  assert.deepEqual(warmed.find("raio", ["pt"], { limit: 5 }), atOnce.find("raio", ["pt"], { limit: 5 }));
+  await reading;
+  for (const [typed, more] of [["raio", {}], ["a", {}], ["blood", { tokens: true }]])
+    assert.deepEqual(warmed.find(typed, ["pt"], { limit: 9, ...more }), atOnce.find(typed, ["pt"], { limit: 9, ...more }));
+  assert.ok(warmed.find("a", ["pt"], { limit: 9 }).length > 1);
+});
+
 test("a real card beats a joke card, and a token beats another card's face", needsDb, async (t) => {
   const s = await ready(t);
   assert.deepEqual(ids(await s.collection({ name: "Rampant Growth" }, { name: "Blood" })), [
