@@ -14,10 +14,11 @@
     node ? require("./cards.js") : root.PlayCards,
     node ? require("./formats.js") : root.PlayFormats,
     node ? require("./keywords.js") : root.PlayKeywords,
+    node ? require("./boosts.js") : root.PlayBoosts,
   );
   if (node) module.exports = api;
   else root.PlayGame = api;
-})(globalThis, function (Random, Cards, Formats, Keywords) {
+})(globalThis, function (Random, Cards, Formats, Keywords, Boosts) {
   "use strict";
   const ZONES = ["library", "hand", "battlefield", "graveyard", "exile", "command", "stack", "sideboard"],
     PHASES = ["upkeep", "draw", "main", "combat", "second", "end"],
@@ -26,6 +27,9 @@
     STOPS = ["main", "combat", "second"],
     COLORS = ["W", "U", "B", "R", "G", "C"],
     HARMFUL = ["poison", "rad"], // counters that nobody wants on themselves
+    // How much of the text of the cards a new game goes by. One that was saved keeps its number,
+    // so that every step of it is made again as it was.
+    READS = 4,
     MOST = 10000;
 
   const OPTIONS = {
@@ -112,20 +116,21 @@
   const defOf = (game, card) => game.defs[card.copy || card.def];
   const faceOf = (game, card) => Cards.faceOf(defOf(game, card), card.side);
   const attachedTo = (game, id) => Object.values(game.cards).filter((card) => card.on === id);
-  // The power and toughness to show, counting what is on the card. A star stays a star.
-  // What counters and what lasts for the turn give to its power (0) or its toughness (1).
+  // What counters, what lasts for the turn and the other cards of the table (boosts.js) give to
+  // its power (0) or its toughness (1).
   const SIZE = /^([+-]\d+)\/([+-]\d+)$/, // "+1/+1", "-0/-1"
-    given = (card, i) =>
+    given = (game, card, i) =>
       Object.entries(card.counters).reduce(
         (sum, [kind, n]) => sum + n * Number(SIZE.exec(kind)?.[i + 1] || 0),
-        card.until?.[i] || 0,
+        (card.until?.[i] || 0) + Boosts.on(game, card.id, { faceOf, defOf, attachedTo, isCreature })[i],
       );
+  // The power and toughness to show, counting what is on the card. A star stays a star.
   function strengthOf(game, card) {
     const face = faceOf(game, card),
       [p, t] = card.pt || (card.down ? ["2", "2"] : [face.power, face.toughness]);
     if (p == null || t == null) return null;
     const sum = (base, i) => {
-      const plus = given(card, i);
+      const plus = given(game, card, i);
       // Half a point stays half a point.
       const [, whole, half] = /^(-?\d*)(½?)$/.exec(base) || [];
       if (whole || half) return plus && !whole ? plus + half : String(Number(whole) + plus || (half ? "" : 0)) + half;
@@ -213,18 +218,24 @@
       whole = /^-?\d+$/.test(pt[i]);
     if (brief && (by || (whole && card.pt) || (whole && face.power != null))) {
       const until = [...(card.until || [0, 0])];
-      until[i] += by ?? to - (Number(pt[i]) + given(card, i));
+      until[i] += by ?? to - (Number(pt[i]) + given(it.next, card, i));
       return void (card.until = until.some(Boolean) ? until : null);
     }
     if (brief) card.was ||= [card.pt];
-    const next = by == null ? to - given(card, i) : whole ? Number(pt[i]) + by : pt[i] + (by < 0 ? "" : "+") + by;
+    const next = by == null ? to - given(it.next, card, i) : whole ? Number(pt[i]) + by : pt[i] + (by < 0 ? "" : "+") + by;
     card.pt = pt.map((old, at) => (at === i ? String(next) : old));
+  }
+  // What some cards ask about at another moment of the same turn (answers.js).
+  function happened(it, what) {
+    if (!it.next.past?.[what]) it.next.past = { ...it.next.past, [what]: true };
   }
   function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null }) {
     const from = take(it, id);
     if (!from) return null;
     const card = it.card(id),
       left = from.zone === "battlefield" && zone !== "battlefield";
+    if (left && !from.seat) happened(it, "left");
+    if (left && zone === "graveyard" && isCreature(it.next, card)) happened(it, "died");
     if (left) for (const other of attachedTo(it.next, id)) it.card(other.id).on = null;
     // A token out of the battlefield is no longer anywhere.
     if (left && card.token) {
@@ -365,7 +376,7 @@
   function deal(it, deck, options, others = []) {
     const { next } = it;
     Object.assign(next, { cards: {}, tokens: deck.tokens || [] });
-    Object.assign(next, { options, step: "opening", turn: 0, phase: "main", active: 0, last: 0, lands: 0, spells: 0 });
+    Object.assign(next, { options, step: "opening", turn: 0, phase: "main", active: 0, last: 0, lands: 0, spells: 0, past: null });
     next.mana = {};
     next.seed = next.luck; // what this one was shuffled with: the same one deals it again
     next.seats = [
@@ -432,7 +443,7 @@
       const { next } = it,
         active = (next.active + 1) % next.seats.length;
       Object.assign(next, { active, turn: next.turn + (active ? 0 : 1) });
-      Object.assign(next, { phase: "main", lands: 0, spells: 0, mana: {} });
+      Object.assign(next, { phase: "main", lands: 0, spells: 0, mana: {}, past: null });
       for (const { id, until, was, gains } of Object.values(next.cards)) {
         if (until) it.card(id).until = null;
         if (was) Object.assign(it.card(id), { pt: was[0], was: null });
@@ -631,7 +642,7 @@
     strength(it, { ids, pt, size, until }) {
       for (const id of ids) {
         const card = it.card(id);
-        if (size) card.pt = size.map((n, i) => String(n - given(card, i)));
+        if (size) card.pt = size.map((n, i) => String(n - given(it.next, card, i)));
         if (pt !== undefined) card.pt = pt && pt.map(String);
         if (until !== undefined)
           card.until = until && [(card.until?.[0] || 0) + until[0], (card.until?.[1] || 0) + until[1]];
@@ -671,6 +682,7 @@
       const own = it.seatOf(seat),
         old = own.life;
       own.life = Math.max(-MOST, Math.min(MOST, to ?? old + by));
+      if (own.life > old && !seat) happened(it, "gained");
       if (own.life !== old) it.say("life", { from: old, to: own.life });
     },
     player(it, { kind, by = 0, to = null, seat }) {
@@ -736,7 +748,7 @@
   // The first game of a deck. The same seed deals the same cards.
   function start(deck, { seed = Random.seed(), options } = {}) {
     const empty = { cards: {}, seats: [], defs: {}, tokens: [], list: deck.list, luck: seed >>> 0, options: {} };
-    return apply(empty, { type: "restart", deck, options, reads: 3 }).game;
+    return apply(empty, { type: "restart", deck, options, reads: READS }).game;
   }
 
   // The same game with a sideboard that was not there when it was dealt. Its cards have
@@ -796,6 +808,7 @@
     defOf,
     faceOf,
     strengthOf,
+    READS,
     stopAfter,
     isCreature,
     sick,

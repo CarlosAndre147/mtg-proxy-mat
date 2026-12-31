@@ -285,18 +285,20 @@ window.PlayLog = (() => {
     return art;
   }
   function picture(art) {
-    art.cards.forEach(({ def, side }, i) => {
-      const url = PlayImages.urlOf(def, side);
-      if (!url) return;
-      const img = new Image();
-      img.alt = "";
-      img.decoding = "async";
-      img.draggable = false;
-      img.onerror = () => img.remove();
-      img.onload = () => img.classList.toggle("is-lying", img.naturalWidth > img.naturalHeight);
-      img.src = url;
-      art.children[i].append(img);
-    });
+    art.cards.forEach(({ def, side }, i) => art.children[i].append(...cropOf(def, side)));
+  }
+  // The picture of a card, for a place that only shows its art: a list, empty when there is none.
+  function cropOf(def, side) {
+    const url = PlayImages.urlOf(def, side);
+    if (!url) return [];
+    const img = new Image();
+    img.alt = "";
+    img.decoding = "async";
+    img.draggable = false;
+    img.onerror = () => img.remove();
+    img.onload = () => img.classList.toggle("is-lying", img.naturalWidth > img.naturalHeight);
+    img.src = url;
+    return [img];
   }
   // A line that says the same is the one that was there, with its pictures.
   function kept(key, build, now) {
@@ -514,6 +516,7 @@ window.PlayLog = (() => {
     // What was cut came back, and the lines are read again.
     forget: () => void (of = null),
     render,
+    cropOf,
     isOpen: () => !!panel,
     has,
     tell(lines) {

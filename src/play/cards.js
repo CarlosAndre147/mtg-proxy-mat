@@ -8,10 +8,11 @@
     node ? require("./keywords.js") : root.PlayKeywords,
     node ? require("./abilities.js") : root.PlayAbilities,
     node ? require("./answers.js") : root.PlayAnswers,
+    node ? require("./boosts.js") : root.PlayBoosts,
   );
   if (node) module.exports = api;
   else root.PlayCards = api;
-})(globalThis, function (Formats, Keywords, Abilities, Answers) {
+})(globalThis, function (Formats, Keywords, Abilities, Answers, Boosts) {
   "use strict";
   const TWO_PICTURES = new Set(["transform", "modal_dfc", "double_faced_token", "reversible_card", "meld"]);
   const ZONE_OF = { commander: "command", sideboard: "sideboard" };
@@ -101,6 +102,14 @@
     }
     return makes.length ? { makes: [...new Set(makes)] } : {};
   }
+  // The colors that its cost does not tell, and whether it is every kind of creature.
+  function kindOf(face, colors) {
+    const paid = "WUBRG".match(/./g).filter((color) => (face.mana_cost || "").includes(color));
+    return {
+      ...(colors && [...colors].sort().join() !== paid.sort().join() && { tint: colors }),
+      ...(/^Changeling\b/m.test(face.oracle_text || "") && { every: true }),
+    };
+  }
   function facesOf(card, print, names, own) {
     const halves = card.card_faces?.length ? card.card_faces : [card],
       sides = TWO_PICTURES.has(card.layout) ? halves : [halves[0]];
@@ -114,7 +123,9 @@
       ...enchants(face),
       ...entryOf(face.oracle_text, face.name),
       ...makesOf(face.oracle_text, face.type_line || card.type_line || ""),
+      ...kindOf({ mana_cost: i ? "" : card.mana_cost, ...face }, face.colors || card.colors),
       ...Answers.of(face, card.type_line || ""),
+      ...Boosts.of(face, card),
     }));
   }
   // The numbers the person wrote ("7/9", or "7" on a planeswalker), or else the printed ones.

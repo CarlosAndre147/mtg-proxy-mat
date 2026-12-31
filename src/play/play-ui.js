@@ -261,7 +261,7 @@ window.PlayUI = (() => {
         return await lay();
       }
       const { at } = older,
-        action = { type: "restart", deck: dealt, options: { ...old.options, ...options }, reads: 3, then },
+        action = { type: "restart", deck: dealt, options: { ...old.options, ...options }, reads: PlayGame.READS, then },
         told = older.do(action);
       record = older;
       await lay();
@@ -592,7 +592,7 @@ window.PlayUI = (() => {
   // `how` may have the seed of another game, and the deck in the order it had then.
   function restart({ seed, deck: list = dealt } = {}) {
     const at = record.at;
-    act({ type: "restart", deck: list, options: record.game.options, reads: 3, ...(seed != null && { seed }) });
+    act({ type: "restart", deck: list, options: record.game.options, reads: PlayGame.READS, ...(seed != null && { seed }) });
     offerBack(at);
   }
   const offerBack = (at) =>
@@ -753,7 +753,7 @@ window.PlayUI = (() => {
   const next = $id("play-next"),
     pass = $id("play-pass");
   function offer(own) {
-    const to = own ? null : PlayGame.stopAfter(phaseNow()),
+    const to = own ? null : PlayMoves.nextStop(),
       { text, alone = !to, off = false, running = false } = own || { text: t(to ? "play.phase." + to : "play.pass") };
     if (next.textContent !== text) next.textContent = text;
     next.classList.toggle("is-step", !!to);
