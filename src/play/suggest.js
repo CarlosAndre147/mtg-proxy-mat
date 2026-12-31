@@ -265,6 +265,7 @@ window.PlaySuggest = (() => {
   /* What the person started: a spell that resolves, or an ability that was paid for (resolve.js).
    * It goes on by itself to its end, whoever's turn it is. */
   function run(offer, copies = []) {
+    held = false;
     const [one, ...others] = [offer, ...copies].map((each) => ({ ...each, going: true, at: PlayUI.record.at, step: stepNow() }));
     if (!isKnown(one) || !left(one).length) {
       if (one.last) PlayUI.act(one.last);
@@ -553,7 +554,7 @@ window.PlaySuggest = (() => {
       how = shape(),
       // The cards being looked at are before this, and so is a question of the ghost where there
       // is only one place for both.
-      waits = PlayPiles.isLooking() || !!choosing || (how !== "beside" && boxesOf(".gh-slip").length > 0);
+      waits = PlayPiles.isLooking() || !!choosing || held || (how !== "beside" && boxesOf(".gh-slip").length > 0);
     if (!(groups.length || left.length || did.length || stack().length) || waits) return hide();
     const room = how === "beside" ? most : 1,
       shown = groups.slice(0, room),
@@ -596,6 +597,12 @@ window.PlaySuggest = (() => {
     if (!clear && shown.length + after.length > 1) return render(1);
     const text = [...(top ? [PlayWords.nameOf(game(), top)] : []), ...groups.map((group) => `${nameOf(group[0])}. ${labelOf(group)}`), ...after.map((each) => `${nameOf(each)}. ${each.says}`), ...done.map((each) => `${nameOf(each)}. ${each.text}`)].join(". ") + (groups.length ? ", O." : "");
     if (text !== told) say.textContent = told = text;
+  }
+  // What a spell asks before it resolves is asked instead of the button that began it.
+  let held = false;
+  function hold(on) {
+    held = on;
+    on ? hide() : render();
   }
   function hide() {
     slip.hidden = true;
@@ -651,5 +658,5 @@ window.PlaySuggest = (() => {
   // One of a kind of token, as the slip would say it.
   const creating = (def) => wordsOf({ do: "create", n: 1, token: def.faces?.[0] || def }, 1, {});
 
-  return { creating, artOf, isTop, attacking, leave, run, waiting, done, acted, came, went, atEnd, isAsking, render, take, close, clear };
+  return { creating, artOf, hold, isTop, attacking, leave, run, waiting, done, acted, came, went, atEnd, isAsking, render, take, close, clear };
 })();

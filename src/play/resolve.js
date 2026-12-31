@@ -31,35 +31,31 @@ window.PlayResolve = (() => {
       title = t("play.chooseFor", { name: PlayCosts.nameOf(now(), id, says) }),
       next = (more) => {
         // Something else was done while it was asking.
-        if (PlayUI.record !== record || record.at !== at) return;
+        if (PlayUI.record !== record || record.at !== at) return PlaySuggest.hold(false);
         ask(id, { ...says, ...more });
       },
       open = PlayCosts.questions(now(), id, says).find(({ what }) => says[what] == null);
     if (!open) return cast(id, says);
-    const box = boxOf(id);
+    const pick = (more) => question(id, "pick", { title, ...more });
     if (open.what === "half")
-      return PlayChoose.pick({ title, options: open.list.map(({ says: text, half }) => ({ text, value: half })), at: box, then: ([half]) => next({ half }) });
+      return pick({ options: open.list.map(({ says: text, half }) => ({ text, value: half })), then: ([half]) => next({ half }) });
     if (open.what === "price")
-      return PlayChoose.pick({ title, options: open.list.map(({ says: text, can }, i) => ({ text, value: i, off: !can })), at: box, then: ([price]) => next({ price }) });
+      return pick({ options: open.list.map(({ says: text, can }, i) => ({ text, value: i, off: !can })), then: ([price]) => next({ price }) });
     if (open.what === "ways") {
       // Escalate is paid for by the modes that are chosen, after them.
       const list = open.list.filter(({ way }) => way !== "escalate");
       if (!list.length) return next({ ways: [] });
-      return PlayChoose.pick({
-        title,
+      return pick({
         options: list.map(({ way, says: text, can }) => ({ text, value: way, off: !can })),
         least: 0,
         most: list.length,
-        at: box,
         then: (ways) => timesOf(id, list.filter(({ way, many }) => many && ways.includes(way)), {}, (times) => next({ ways, times })),
       });
     }
-    PlayChoose.pick({
-      title,
+    pick({
       options: open.list.map(({ says: text, cost }, i) => ({ text: text.replace(/^[•+]\s*/, "") + (cost?.mana ? ` ${cost.mana}` : ""), value: i })),
       least: open.least,
       most: Math.min(open.most, open.list.length),
-      at: box,
       then: (modes) => {
         const over = modes.length - 1,
           { escalate } = PlayMoves.faceOf(id).spell || {};
@@ -67,9 +63,13 @@ window.PlayResolve = (() => {
       },
     });
   }
+  function question(id, how, more) {
+    PlaySuggest.hold(true);
+    PlayChoose[how]({ ...more, at: boxOf(id), back: () => PlaySuggest.hold(false) });
+  }
   function timesOf(id, [first, ...rest], times, then) {
     if (!first) return then(times);
-    PlayChoose.number({ title: first.says, text: "", at: boxOf(id), then: (n) => timesOf(id, rest, { ...times, [first.way]: n }, then) });
+    question(id, "number", { title: first.says, text: "", then: (n) => timesOf(id, rest, { ...times, [first.way]: n }, then) });
   }
   function cast(id, says) {
     const last = PlayCosts.ends(now(), id, says),
@@ -79,7 +79,8 @@ window.PlayResolve = (() => {
       const { list = [] } = PlayCosts.questions(now(), id, says).find(({ what }) => what === "modes") || {},
         words = (says.modes || []).map((i) => list[i]?.says).filter(Boolean);
       if (words.length) PlaySuggest.leave(id, words.join(" "));
-      return PlayUI.act(last);
+      PlayUI.act(last);
+      return PlaySuggest.hold(false);
     }
     // A price that the table does not know how to take is told.
     const { owed } = (says.half != null && faceOf(id).halves?.[says.half]?.spell) || faceOf(id).spell || {};
