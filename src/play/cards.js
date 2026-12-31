@@ -67,22 +67,103 @@
     if (!what) return null;
     return { who: who || whose, unless: { ...(from ? { most: n - 1 } : side === "fewer" ? { most: n } : { least: n }), what } };
   }
+  const capital = (word) => word[0].toUpperCase() + word.slice(1),
+    COLOR_OF = { white: "W", blue: "U", black: "B", red: "R", green: "G" };
+  // The words of boosts.js for a kind of card, in the shape that the abilities use.
+  function kindIn(words) {
+    const kind = { types: [] };
+    const types = words.map((said) =>
+      said.flatMap((word) => {
+        if (word === "card" || word === "permanent") return [];
+        if (word === "token") return ((kind.token = true), []);
+        if (word === "non-token") return ((kind.token = false), []);
+        if (word.startsWith("non-")) return ((kind.without ||= []).push(capital(word.slice(4))), []);
+        if (COLOR_OF[word]) return ((kind.color = COLOR_OF[word]), []);
+        return [capital(word)];
+      }),
+    );
+    // A color or a token among others would be asked of all of them.
+    if (words.length > 1 && (kind.color || kind.token != null || kind.without)) return null;
+    if (types.some((said) => said.length)) kind.types = types;
+    else delete kind.types;
+    return kind;
+  }
+  // How many counters it enters with when that is not printed: the X of its cost, or a count.
+  function countedIn(said) {
+    let [, twice, kind] = /^with (twice )?X (\S+) counters on (?:it|him|her|them)$/.exec(said) || [];
+    if (kind) return { [kind]: { x: true, ...(twice && { times: 2 }) } };
+    const found = /^with (?:an?|one) (\S+) counter on (?:it|him|her|them) for each (other )?(.+?) (you control|on the battlefield|in your graveyard|in all graveyards)$/.exec(said);
+    if (!found) return null;
+    const [, what, other, things, where] = found,
+      kinds = Boosts.kindsOf(things),
+      of = kinds && kindIn(kinds);
+    if (!of) return null;
+    return {
+      [what]: {
+        count: of,
+        side: /you/.test(where) ? "mine" : "any",
+        ...(where.startsWith("in ") && { zone: "graveyard" }),
+        ...(other && { other: true }),
+      },
+    };
+  }
+  /* What is asked or chosen as it comes in, and the conditions to come in untapped that newer
+   * games check: `pay`, `reveal`, `choose` with `options` or `not`, and `check`. */
+  function arrivalOf(line, itself) {
+    const found = {};
+    let match = /^As (.+?) enters, (.*)$/.exec(line);
+    if (match && itself(match[1])) {
+      let rest = match[2];
+      const chosen = /^(?:you )?choose (?:(a creature type|a color|a basic land type|a card type)(?: other than (white|blue|black|red|green))?|([A-Z][a-z]+(?:(?:, or |, | or )[A-Z][a-z]+)+))\.(?: |$)/.exec(rest);
+      if (chosen) {
+        const [all, what, not, options] = chosen;
+        rest = rest.slice(all.length).replace(/^Then /, "");
+        found.choose = what ? { "a creature type": "type", "a color": "color", "a basic land type": "land", "a card type": "cardType" }[what] : "word";
+        if (not) found.not = COLOR_OF[not];
+        if (options) found.options = options.split(/, or |, | or /);
+      }
+      const paid = /^you may pay (\d+) life\. If you don't, (?:it|this land) enters tapped\.$/i.exec(rest);
+      if (paid) found.pay = { life: Number(paid[1]) };
+      const shown = /^you may reveal an? (.+?) card from your hand\. If you don't, (?:it|this land) enters tapped\.$/.exec(rest),
+        kinds = shown && Boosts.kindsOf(shown[1]);
+      if (kinds) found.reveal = kindIn(kinds);
+    }
+    match = /^(.+?) enters tapped unless (.+)\.$/.exec(line);
+    if (match && itself(match[1])) {
+      const condition =
+        match[2] === "you have two or more opponents"
+          ? { opponents: { least: 2 } }
+          : match[2] === "it's your first, second, or third turn of the game"
+            ? { turns: { most: 3 } }
+            : Boosts.conditionOf(match[2], itself);
+      if (condition) found.check = condition;
+    }
+    return found;
+  }
   function entryOf(text, name) {
     if (!/\benters\b/.test(text || "")) return {};
     const own = [name, name.split(",")[0]],
       enters = {};
-    for (const sentence of text.replace(/\([^)]*\)/g, "").split(/\n|(?<=\.)\s+/)) {
+    const plain = text.replace(/\s*\([^)]*\)/g, ""),
+      itself = (words) => /^This [A-Z]?[a-z]+$/i.test(words) || own.includes(words);
+    for (const line of plain.split("\n")) Object.assign(enters, arrivalOf(line.trim(), itself));
+    for (const sentence of plain.split(/\n|(?<=\.)\s+/)) {
       const [, who, how] = /^(.+?) enters (tapped\b.*|with .*)\.\s*$/.exec(sentence) || [];
-      const itself = (words) => /^This [A-Z]?[a-z]+$/i.test(words) || own.includes(words),
-        asked = unlessOf(sentence);
+      const asked = unlessOf(sentence);
       if (asked && itself(asked.who)) enters.unless = asked.unless;
       if (!who || !itself(who)) continue;
+      const counted = countedIn(how);
+      if (counted) enters.counters = { ...enters.counters, ...counted };
       if (/\b(unless|if|equal|where|for each|as|attacking)\b/.test(how)) continue;
       if (how.startsWith("tapped")) enters.tapped = true;
       const [, many, kind] = /\bwith (\w+) (\S+(?: strike)?) counters? on (?:it|him|her|them)$/.exec(how) || [],
         n = countOf(many);
-      if (n > 0) enters.counters = { [kind]: n };
+      if (n > 0) enters.counters = { ...enters.counters, [kind]: n };
     }
+    // One that takes more counters under a condition has a number that is not known from here.
+    if (/it enters with an additional/.test(plain)) delete enters.counters;
+    // What unlessOf reads is counted by the older games as it was.
+    if (enters.unless) delete enters.check;
     return Object.keys(enters).length ? { enters } : {};
   }
   // What it makes when it is tapped and nothing else is paid: ["W"], ["B", "G"] for one or the

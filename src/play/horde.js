@@ -287,7 +287,7 @@
         // horde of before the moods has to go on as it went, or its steps cannot be made again.
         plusOf(id) {
           const read = now.reads && now.horde.deck.kinds && Game.faceOf(now, now.cards[id]).enters?.counters?.[PLUS];
-          return (ruleOf(now, id)?.counters?.(it.look) || 0) - (read || 0);
+          return (ruleOf(now, id)?.counters?.(it.look) || 0) - (typeof read === "number" ? read : 0);
         },
         marks(id, plus, rule) {
           for (const [kind, by] of Object.entries({ [PLUS]: plus, ...rule?.with }))

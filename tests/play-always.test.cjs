@@ -209,3 +209,42 @@ test("what the others do to a card that comes in", () => {
   const old = Game.apply({ ...it.game, reads: 4 }, { type: "move", ids: [find("Bear")], zone: "hand" }).game;
   assert.deepEqual(Game.apply(old, { type: "move", ids: [find("Bear")], zone: "battlefield" }).game.cards[find("Bear")].counters, {});
 });
+
+const entering = (text, name = "Tester") => Cards.define({ english: { id: "x", oracle_id: "x", name, type_line: "Land", oracle_text: text } }).faces[0].enters;
+
+test("what is asked, chosen or counted as a card comes in", () => {
+  assert.deepEqual(entering("As this land enters, you may pay 2 life. If you don't, it enters tapped."), { pay: { life: 2 } });
+  assert.deepEqual(entering("As this land enters, you may reveal an Island or Swamp card from your hand. If you don't, this land enters tapped."), {
+    reveal: { types: [["Island"], ["Swamp"]] },
+  });
+  assert.deepEqual(entering("As this land enters, choose a color other than white."), { choose: "color", not: "W" });
+  assert.deepEqual(entering("As this enchantment enters, choose Khans or Dragons."), { choose: "word", options: ["Khans", "Dragons"] });
+  assert.deepEqual(entering("This creature enters with X +1/+1 counters on it."), { counters: { "+1/+1": { x: true } } });
+  assert.deepEqual(entering("This creature enters with a +1/+1 counter on it for each creature card in your graveyard."), {
+    counters: { "+1/+1": { count: { types: [["Creature"]] }, side: "mine", zone: "graveyard" } },
+  });
+  for (const text of [
+    "As this creature enters, choose a player.",
+    "This creature enters with X +1/+1 counters on it, where X is the total toughness of other creatures you control.",
+    "This creature enters with a +1/+1 counter on it for each time it was kicked.",
+    "This creature enters with X +1/+1 counters on it. If X is 5 or more, it enters with an additional X +1/+1 counters on it.",
+    "This land enters tapped unless a player has 13 or less life.",
+    "As this land enters, you may reveal a Dragon card from your hand. This land enters tapped unless you revealed a Dragon card this way or you control a Dragon.",
+  ])
+    assert.equal(entering(text), undefined, text);
+});
+
+test("the new conditions to come in untapped are checked, and only by the newer games", () => {
+  const { it, find, card, put } = table(
+    [],
+    [
+      entry("Sea", "Land", "This land enters tapped unless you have two or more opponents."),
+      entry("Town", "Land", "This land enters tapped unless it's your first, second, or third turn of the game."),
+      entry("Hydra", "Creature — Hydra", "This creature enters with X +1/+1 counters on it.", "0/0"),
+    ],
+  );
+  const older = { ...it.game, reads: 4 };
+  put("Sea", "Town", "Hydra");
+  assert.deepEqual([card("Sea").tapped, card("Town").tapped, card("Hydra").counters], [true, false, {}]);
+  assert.equal(Game.apply(older, { type: "move", ids: [find("Sea")], zone: "battlefield" }).game.cards[find("Sea")].tapped, false);
+});

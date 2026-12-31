@@ -200,7 +200,7 @@
     if (is("it's your turn")) return { turn: "mine" };
     if (is("it's not your turn")) return { turn: "theirs" };
     if (is("you control your commander")) return { has: { kinds: [["commander"]], side: "mine" }, least: 1 };
-    if (is(`(you|an opponent) controls? (?:(at least ${N}|${N} or (?:more|fewer)|exactly ${N}|no|an?|another) )?(other )?(.+?)`)) {
+    if (is(`(you|an opponent|your opponents) controls? (?:(at least ${N}|${N} or (?:more|fewer)|exactly ${N}|no|an?|another) )?(other )?(.+?)`)) {
       const [, who, many = "a", least, range, exact, other, what] = found;
       // "an Island and a Swamp" asks for both, which is not a kind.
       if (/ and (?!\/)/.test(what)) return null;
@@ -838,5 +838,5 @@
       rules = rulesOf(face.oracle_text, name, type);
     return { ...(boosts.length && { boosts }), ...(rules && { rules }) };
   }
-  return { read, on, of, given, madeBy, stars, whenTrue, rulesOf, stays, arriving, are: some };
+  return { read, on, of, given, madeBy, stars, whenTrue, conditionOf, kindsOf, rulesOf, stays, arriving, are: some };
 });
