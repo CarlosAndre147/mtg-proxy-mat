@@ -335,18 +335,25 @@ window.PlayPointer = (() => {
       }, TWICE),
     };
   }
-  // The next card chosen is what this one hangs from, or with `copy` what it becomes.
+  // The next card chosen is what this one hangs from, or with `copy` what it becomes. Anything else
+  // that points gives what it may be and what to do with it (choose.js).
   function setAim(id, what = "attach") {
     aim = id;
     seeks = what;
     root.classList.toggle("is-aiming", !!id);
-    for (const [each, { el }] of [...T.items, ...(PlayModes.items?.() || [])])
+    for (const [each, { el }] of [...T.items, ...(PlayModes.items?.() || [])]) {
       el.classList.toggle("may-hold", !!id && holds(each));
+      el.classList.toggle("is-target", !!id && !!what.picked?.includes(each));
+    }
     PlayLinks.aim(null);
     if (id)
-      PlayNote.show(t(what === "copy" ? "play.becomeWhat" : "play.attachTo"), {
-        button: t("dlg.cancel"),
-        act: () => setAim(null),
+      PlayNote.show(what.note || t(what === "copy" ? "play.becomeWhat" : "play.attachTo"), {
+        button: what.button || t("dlg.cancel"),
+        act: what.act || (() => setAim(null)),
+        count: what.count,
+        main: !!what.main,
+        // Its button is already the way out, or else the cross is.
+        shut: what.main ? what.stop : false,
         stay: true,
         kind: "aim",
       });
@@ -357,6 +364,7 @@ window.PlayPointer = (() => {
     placeOf = (id) => (T.item(id) || PlayModes.item?.(id))?.place;
   // What a card like this one is usually hung from. Any other permanent is taken as well.
   function holds(id) {
+    if (seeks.ids) return seeks.ids.includes(id) && !seeks.picked.includes(id);
     if (!(T.zoneOf(id) === "battlefield" || isTheirs(id)) || PlayGroup.of(aim).includes(id)) return false;
     const { type, enchants, enchantsOwn } = M.faceOf(aim);
     // Most of them copy one of their own kind.
@@ -374,10 +382,11 @@ window.PlayPointer = (() => {
         .map((id) => ({ ...placeOf(id), key: id }))
         .filter(({ w }) => w),
       over = e.target.closest(".mz-card")?.dataset.horde || cardAt(e),
-      host = over && over !== aim && (T.zoneOf(over) === "battlefield" || isTheirs(over)) && placeOf(over);
+      host = over && (seeks.ids ? holds(over) : over !== aim) && (T.zoneOf(over) === "battlefield" || isTheirs(over)) && placeOf(over);
     PlayLinks.aim({ from, to: host ? { ...host, key: over } : { x: e.clientX, y: e.clientY } });
   }
   function aimAt(id) {
+    if (seeks.touch) return seeks.touch(id);
     const who = PlayGroup.of(aim);
     if (id && !who.includes(id) && PlayGame.whereIs(PlayUI.game, id)?.zone === "battlefield")
       PlayUI.act(seeks === "copy" ? { type: "copy", ids: who, of: id } : { type: "attach", ids: who, to: id });

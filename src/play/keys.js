@@ -196,7 +196,8 @@ window.PlayKeys = (() => {
     if (e.key === "Escape") {
       // The names offered under a field go away before what the field is in.
       if (e.target.closest?.("form")?.querySelector(".found-cards:popover-open")) return e.preventDefault();
-      if (PlayPointer.isAiming()) PlayPointer.aim(null);
+      if (PlayChoose.isOn()) PlayChoose.stop();
+      else if (PlayPointer.isAiming()) PlayPointer.aim(null);
       else if (PlayPointer.isDragging()) PlayPointer.cancel();
       else if (!PlayBig.close() && !PlayMenu.close() && !PlaySwap.close() && !PlayPiles.close() && !PlayLog.close())
         T.isOpen ? T.unfold(false) : PlaySuggest.close() || PlayGroup.clear();

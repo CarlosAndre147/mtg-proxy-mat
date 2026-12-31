@@ -1109,6 +1109,15 @@
 .play-note[data-kind="aim"] {
   inset: auto auto 12px 50%;
 }
+.play-note[data-kind="aim"] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.play-note b {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
 .play-note:popover-open {
   display: flex;
   align-items: center;
@@ -1125,6 +1134,17 @@
 }
 .play-note button:not(.icon-button) {
   flex: none;
+  min-height: 32px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--key);
+  color: var(--ink);
+  font-weight: 600;
+}
+.play-note button.is-main:not(.icon-button) {
+  background: var(--yellow);
+  color: var(--yellow-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1392,6 +1412,35 @@
     height: 44px;
   }
 }
+/* The ones chosen in a list. */
+.play-pick[aria-pressed="true"] .play-face {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+.is-choosing .play-pick[aria-pressed="true"] {
+  translate: 0 -4px;
+}
+.is-choosing h3 {
+  flex: 1;
+}
+.is-choosing .play-panel-foot {
+  padding-block: 10px;
+  cursor: default;
+}
+.is-choosing .play-panel-foot button {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  font-weight: 700;
+}
+.is-choosing .play-panel-foot button:disabled {
+  background: var(--key);
+  color: var(--ink-2);
+}
+
 /* What a card says, where the table did not do it. */
 .play-says {
   margin: 0;
