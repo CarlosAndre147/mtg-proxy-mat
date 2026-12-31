@@ -43,8 +43,9 @@ function spiral({ turns, from, to, start, reach = 100, steps = 28 }) {
     line = all.map(([x, y]) => [x * Math.cos(turned) - y * Math.sin(turned), x * Math.sin(turned) + y * Math.cos(turned)]),
     [left, right, low, high] = [0, 1].flatMap((axis) => [Math.min(...line.map((p) => p[axis])), Math.max(...line.map((p) => p[axis]))]);
   return {
-    d: `M${line.map((p) => p.map((n) => n.toFixed(1)).join(" ")).join("L")}z`,
-    circle: [(left + right) / 2, (low + high) / 2, Math.max(right - left, high - low) / 2],
+    d: `M${line.map(([x, y]) => `${x.toFixed(1)} ${(-y).toFixed(1)}`).join("L")}z`,
+    // The outlines of the font have up as more.
+    circle: [(left + right) / 2, -(low + high) / 2, Math.max(right - left, high - low) / 2],
   };
 }
 // What the game calls it, and its class in the font or its own outline.

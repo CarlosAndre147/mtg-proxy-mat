@@ -160,7 +160,10 @@
 .play-menu-rows button > .play-menu-icon:first-child + span {
   flex: 1;
 }
-/* A number between its two buttons. */
+/* A number between its two buttons. A name that was typed may be one long word. */
+.play-steps > span {
+  overflow-wrap: anywhere;
+}
 .play-steps {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

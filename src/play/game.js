@@ -301,9 +301,11 @@
     }
     return ids;
   }
+  // The person names counters: "constructor" is not one that every object has.
+  const countOf = (counters, kind) => (Object.hasOwn(counters, kind) ? counters[kind] : 0);
   function count(it, id, kind, by, to = null) {
     const card = it.card(id),
-      n = Math.max(0, Math.min(MOST, to ?? (card.counters[kind] || 0) + by)),
+      n = Math.max(0, Math.min(MOST, to ?? countOf(card.counters, kind) + by)),
       { [kind]: _, ...rest } = card.counters;
     card.counters = n ? { ...card.counters, [kind]: n } : rest;
   }
@@ -580,17 +582,26 @@
       for (const id of ids) if (it.next.cards[id]) count(it, id, kind, by, to);
       it.say("count", { ids, kind, by, to });
     },
-    // One more of each kind that is already there, on cards and on the player.
-    proliferate(it, { ids = [], player = false }) {
+    // One more of each kind that is already there, on cards and on the player, but for those
+    // of `not`.
+    proliferate(it, { ids = [], player = false, not = [] }) {
+      const taken = (kind) => !not.includes(kind),
+        mine = [];
       for (const id of battle(it, ids))
-        for (const kind of Object.keys(it.next.cards[id].counters)) count(it, id, kind, 1);
+        for (const kind of Object.keys(it.next.cards[id].counters).filter(taken)) count(it, id, kind, 1);
       const seat = it.seatOf();
       if (player) {
         const { poison } = seat.counters;
-        if (poison) reach(it, "poison", poison, poison + 1, Formats.POISON);
-        seat.counters = Object.fromEntries(Object.entries(seat.counters).map(([kind, n]) => [kind, n && n + 1]));
+        if (poison && taken("poison")) reach(it, "poison", poison, poison + 1, Formats.POISON);
+        seat.counters = Object.fromEntries(
+          Object.entries(seat.counters).map(([kind, n]) => {
+            if (!n || !taken(kind)) return [kind, n];
+            mine.push([kind, n + 1]);
+            return [kind, n + 1];
+          }),
+        );
       }
-      it.say("proliferate", { ids });
+      it.say("proliferate", { ids, mine });
     },
     double(it, { ids, kind }) {
       for (const id of battle(it, ids))
@@ -650,7 +661,7 @@
     },
     player(it, { kind, by = 0, to = null, seat }) {
       const own = it.seatOf(seat),
-        n = Math.max(0, Math.min(MOST, to ?? (own.counters[kind] || 0) + by));
+        n = Math.max(0, Math.min(MOST, to ?? countOf(own.counters, kind) + by));
       if (kind === "poison") reach(it, "poison", own.counters.poison, n, Formats.POISON);
       own.counters = { ...own.counters, [kind]: n };
       it.say("player", { kind, to: n });

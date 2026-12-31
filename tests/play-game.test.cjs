@@ -439,6 +439,52 @@ test("the player: life, counters, damage from a commander, mana, dice", () => {
   assert.equal(it.game.seats[0].life, 12);
 });
 
+test("proliferating all at once leaves out what nobody wants, and is one step to undo", () => {
+  const it = play();
+  const [bear, walker] = field(it, "Bear", "Teferi");
+  it.do({ type: "count", ids: [bear], kind: "+1/+1", by: 1 });
+  it.do({ type: "count", ids: [bear], kind: "-1/-1", by: 1 });
+  it.do({ type: "count", ids: [walker], kind: "stun", by: 2 });
+  for (const kind of ["poison", "rad", "energy"]) it.do({ type: "player", kind, by: 2 });
+  it.do({ type: "player", kind: "experience", by: 0 });
+  const [told] = it.do({
+    type: "proliferate",
+    ids: [bear, walker],
+    player: true,
+    not: ["-1/-1", "stun", "poison", "rad"],
+  });
+  assert.deepEqual(card(it, bear).counters, { "+1/+1": 2, "-1/-1": 1 });
+  assert.deepEqual(card(it, walker).counters, { loyalty: 5, stun: 2 });
+  assert.deepEqual(it.game.seats[0].counters, { poison: 2, rad: 2, energy: 3, experience: 0 });
+  assert.deepEqual(told.mine, [["energy", 3]]);
+  it.undo();
+  assert.deepEqual([card(it, walker).counters.loyalty, it.game.seats[0].counters.energy], [4, 2]);
+  // An old record, with no `not`, does what it did.
+  it.do({ type: "proliferate", ids: [bear, walker], player: true });
+  assert.deepEqual(card(it, walker).counters, { loyalty: 5, stun: 3 });
+  assert.deepEqual(it.game.seats[0].counters, { poison: 3, rad: 3, energy: 3, experience: 0 });
+});
+
+test("a counter may have any name", () => {
+  const it = play();
+  const [bear] = field(it, "Bear");
+  for (const kind of ["constructor", "__proto__", "toString"]) {
+    it.do({ type: "player", kind, by: 1 });
+    it.do({ type: "player", kind, by: 1 });
+    it.do({ type: "count", ids: [bear], kind, by: 2 });
+  }
+  const mine = it.game.seats[0].counters;
+  assert.deepEqual(Object.entries(mine), [["constructor", 2], ["__proto__", 2], ["toString", 2]]);
+  assert.equal(Object.getPrototypeOf(mine), Object.prototype);
+  it.do({ type: "proliferate", ids: [bear], player: true });
+  for (const counters of [it.game.seats[0].counters, card(it, bear).counters])
+    assert.deepEqual(Object.values(counters), [3, 3, 3]);
+  const again = Record.open(structuredClone(it.save()));
+  assert.deepEqual(again.game.seats[0].counters, it.game.seats[0].counters);
+  it.do({ type: "count", ids: [bear], kind: "__proto__", by: -3 });
+  assert.deepEqual(Object.keys(card(it, bear).counters), ["constructor", "toString"]);
+});
+
 test("undo goes back to the first hand and redo to the last action", () => {
   const it = play(deckOf([commander]));
   const steps = [JSON.stringify(it.game)];
