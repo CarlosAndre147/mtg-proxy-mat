@@ -45,7 +45,8 @@ window.PlayMoves = (() => {
     if (now().step === "opening")
       return zone === "sideboard" && !now().cards[id].companion ? sideboard() : zone !== "library" && PlayBig.show(id);
     if (zone === "battlefield") return tap(id);
-    if (zone === "stack") return resolve(id);
+    // One with something over it is not the next: its menu can still do it.
+    if (zone === "stack") return PlaySuggest.isTop(id) ? resolve(id) : PlayCardMenu.open(id);
     if (zone === "library") return draw();
     if (zone === "hand" || zone === "command") return play(id);
     if (zone === "sideboard") return now().cards[id].companion ? join(id) : sideboard();
