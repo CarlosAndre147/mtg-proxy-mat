@@ -140,6 +140,8 @@ const LIST = [
   card("Pursuer", "Enchantment", "Whenever a face-down creature you control enters, draw a card.", {}, { qty: 2 }),
   human("Fencer", "Whenever this creature deals combat damage, you gain 1 life."),
   human("Kingpin", "Whenever this creature attacks, put a +1/+1 counter on it, then create a number of 1/1 red Goblin creature tokens equal to this creature's power."),
+  card("Tusker", "Creature — Beast", "When you cycle this card, you gain 2 life.", { ...body }, { qty: 2 }),
+  card("Drake", "Creature — Drake", "Whenever you cycle or discard a card, you gain 1 life.", { ...body }, { qty: 2 }),
   human("Back", "Whenever another creature you control dies, return it to its owner's hand."),
 ];
 function table({ modes, unsure } = {}) {
@@ -460,6 +462,14 @@ test("it is the one that wears the Aura when the condition was about it", () => 
   assert.deepEqual(does("At the beginning of your end step, if enchanted creature's power is 4 or greater, sacrifice this Aura."), [{ do: "sacrifice", on: "self" }]);
   // What is said of the first kind is not said of the second.
   assert.equal(does("Whenever an enchanted creature or enchantment creature you control attacks, draw a card."), undefined);
+});
+
+test("a card that was cycled hears of itself from the graveyard, and one that was discarded does not", () => {
+  const t = table();
+  t.put("Drake");
+  const [first, second] = t.take("Tusker", 2);
+  assert.deepEqual(t.who(t.act({ type: "move", ids: [first], zone: "graveyard", cycled: true })).sort(), [["Drake", 1], ["Tusker", 1]]);
+  assert.deepEqual(t.who(t.act({ type: "move", ids: [second], zone: "graveyard" })), [["Drake", 1]]);
 });
 
 test("a creature that comes face down is one, whatever is on the other side", () => {
