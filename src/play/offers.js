@@ -321,6 +321,12 @@
           .filter(([, by]) => by.includes(id))
           .flatMap(([other]) => blow(before, id, other)),
       ),
+    slain: (id, when, { fought }, game, before) =>
+      meant(id, when, before, fought).flatMap((one) =>
+        Object.entries(before.horde.combat.blocks)
+          .filter(([other, by]) => by.includes(one.id) && zoneOf(game, other) !== "battlefield")
+          .flatMap(([other]) => blow(before, one.id, other).map(({ n, ...each }) => each)),
+      ),
     hurt: (id, when, { fought }, game, before) =>
       meant(id, when, before, fought).flatMap((one) =>
         Object.entries(before.horde.combat.blocks)
@@ -385,7 +391,7 @@
     return when.whose ? [...own, ...news.their.filter(({ what }) => what === when.what)] : own;
   }
   // The moments that are about what was there before the action.
-  const LOOKS_BACK = /^(?:dies|leaves|attacks|hits|struck|hurt|sacrificed|dug)$/;
+  const LOOKS_BACK = /^(?:dies|leaves|attacks|hits|struck|slain|hurt|sacrificed|dug)$/;
   /* What came with the moments, for what the card does with "that much" or "that creature". A
    * life that changed keeps its own, which grows while it is still being pressed. */
   function newsOf(events) {
@@ -424,7 +430,7 @@
           return measured(value, came);
         }
         if (value.of && value.on === "self" && gone && zoneOf(before, id) === "battlefield") return measured(value, id);
-        if (ofPlayer(value)) return isOthers ? LOST : deep({ ...value, side: event.who === "horde" ? "theirs" : "mine" });
+        if (ofPlayer(value)) return isOthers ? LOST : deep({ ...value, side: that === "horde" ? "theirs" : "mine" });
         // The ones that attack are known now, also when the attack is only about to be made.
         if (value.all?.attacking && event.sent) return { ids: idsOf(game, value, { id }), joining: value };
         if (/^cards?$/.test(value.came)) return event.ids?.length ? { ids: event.ids } : LOST;
@@ -433,11 +439,13 @@
       },
       // "That player controls": of an opponent of a race only the numbers are here.
       isOthers = !!event.who && event.who !== "you" && event.who !== "horde",
-      ofPlayer = ({ side }) => side?.came === "player";
+      ofPlayer = ({ side }) => side?.came === "player",
+      // The one that it is said of, or whose the card is that came.
+      that = event.who || (came && !event.spell ? ownerOf(before.cards[came] ? before : game, came) : "you");
     const item = (one) => {
       const { on, who, by, colors, list, does: inner, ...rest } = one,
         // Who that player is, or the one that has that card.
-        player = on?.came === "player" || who?.came === "player" ? event.who || "you" : who?.came ? (event.spell ? event.who : ownerOf(before.cards[came] ? before : game, came)) : null;
+        player = on?.came === "player" || who?.came === "player" ? that : who?.came ? (event.spell ? event.who : ownerOf(before.cards[came] ? before : game, came)) : null;
       // What died goes back to a hand from the graveyard, and not from the battlefield.
       if (one.do === "bounce" && on?.came && came && zoneOf(game, came) !== "battlefield") rest.do = "recall";
       if (on && ofPlayer(on) && isOthers) return { do: "none" };

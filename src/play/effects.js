@@ -315,6 +315,11 @@
       const { do: what, on, who } = prior[i];
       if (ASIDE.test(what)) continue;
       if (what === "damage" && (who || isPlayer(on))) continue;
+      // A token that was just made is no card.
+      if (what === "create" && words === "that card") {
+        if (!came) return null;
+        continue;
+      }
       // "The exiled card" is of the last thing only when that one exiled it.
       const [, way] = /^the (exiled|milled|revealed|discarded) cards?$/.exec(words) || [];
       if ((what === "counter" ? words !== "that spell" && !(off && words === "it") : words === "that spell") || (way && !(way === "revealed" ? what === "reveal" : WAYS[way].includes(what)))) return null;

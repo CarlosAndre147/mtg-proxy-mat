@@ -306,13 +306,16 @@
     // What a spell is pointed at is asked. Of the abilities that do the same nothing is heard.
     [/^you commit a crime$/, () => [{ what: "cast", aims: "other" }]],
     [
-      /^(.+?) becomes? the target of (?:a|an) (?:([A-Za-z]+(?: or [A-Za-z]+)?) )?spell(?: or ability)?( you control| an opponent controls)?(?: for the first time each turn)?$/,
+      /^(.+?) becomes? the target of (?:a|an) (?:([A-Za-z]+(?: or [A-Za-z]+)?) )?spell(?: or ability)?( you control| an opponent controls)?$/,
       ([, whom, kind, whose = ""], itself) => {
-        const aims = itself(whom) ? "self" : HOSTED.test(whom) ? "host" : /^(?:an?|another|one or more|you or an?) (?:[a-z]+ )*(?:creature|permanent|planeswalker)s? you control$|^you$/i.test(whom) && "other",
+        const aims = itself(whom) ? "self" : HOSTED.test(whom) ? "host" : /^(?:you (?:or|and\/or) )?(?:an?|another|one or more|at least one) [A-Za-z -]+ you control$|^you$/.test(whom) && "other",
           said = kind ? namedKind(kind) : {};
         return aims && said && [{ what: "cast", aims, ...said, ...(!/you/.test(whose) && { whose: whose ? "theirs" : "each" }) }];
       },
     ],
+    // Only of those that fell in the same fight it is known who hit them.
+    [/^a creature dealt damage by (.+?) this turn dies$/, ([, who], itself) => (itself(who) || HOSTED.test(who)) && subjectOf(who, itself).map((each) => ({ what: "slain", ...each }))],
+    [/^(?:you're dealt (?:combat )?damage|a source(?: an opponent controls)? deals (?:combat )?damage to you)$/, () => [{ what: "hits", side: "theirs", once: true }]],
     // The horde attacks and the person blocks, and only that is told blow by blow.
     [/^(.+?) deals combat damage to (?:a|one or more) creatures?$/, ([, who], itself) => itself(who) && [{ what: "struck", self: true }]],
     [/^(.+?) is dealt (?:combat )?damage$/, ([, who], itself) => (itself(who) || HOSTED.test(who)) && subjectOf(who, itself).map((each) => ({ what: "hurt", ...each }))],
@@ -475,6 +478,8 @@
     if (ONCE.test(said) && !/ attacks for the first/.test(said)) {
       const [, whose] = ONCE.exec(said),
         all = eventsOf(said.replace(ONCE, ""), itself);
+      // Whoever says that it was pointed at also knows whether it was the first time.
+      if (all?.every(({ aims }) => aims)) return all;
       // Only of these there is a count of the turn.
       return all?.every(({ what }) => /^(?:life|lost|discard)$/.test(what)) ? all.map((each) => ({ ...each, first: true, ...(whose && { during: whose === "your" ? "mine" : "theirs" }) })) : null;
     }
@@ -765,16 +770,18 @@
 
   // The moments that name a card, and "it" after one of them is that card.
   const ABOUT_A_CARD =
-      /^(?:enters|dies|leaves|attacks|blocks|hits|struck|hurt|tapped|untapped|up|turned|counters|cast|drawn|discard|sacrificed|made|landed|buried|dug|milled|mana)$/,
+      /^(?:enters|dies|leaves|attacks|blocks|hits|struck|slain|hurt|tapped|untapped|up|turned|counters|cast|drawn|discard|sacrificed|made|landed|buried|dug|milled|mana)$/,
     // The ones of which nothing else is said: it is on nobody's side of the table.
     NO_CARD = /^(?:drawn|mana|landed|dug|milled)$/,
     STEP = /^(?:upkeep|draw|main|combat|second|end)$/;
   /* What "it" is after some moments: "one" card that came with them, "many", a "spell", or nothing
    * when they are of the card itself or do not agree. */
   function cameWith(when) {
+    // "That creature" may be the one that hit, or the one that was hit.
+    if (when.some(({ what, host }) => what === "slain" && host)) return null;
     // "It" may be the spell or what it is pointed at.
     if (when.some(({ aims }) => aims)) return null;
-    if (when.some(({ against, what }) => against || what === "struck")) return when.length === 1 ? "that" : null;
+    if (when.some(({ against, what }) => against || /^(?:struck|slain)$/.test(what))) return when.length === 1 ? "that" : null;
     if (when.every(({ self }) => self) || !when.every(({ what }) => ABOUT_A_CARD.test(what) && !NO_CARD.test(what))) return null;
     if (when.some(({ what }) => what === "cast")) return when.every(({ what }) => what === "cast") ? "spell" : null;
     // "When this creature enters and when you discard a card": "it" may be either of them.
@@ -783,7 +790,9 @@
     return many.every(Boolean) ? "many" : many.some(Boolean) ? null : "one";
   }
   // Whether they are about a player, who is "that player" in what follows.
-  const playerWith = (when) => when.every(({ what, whose, self, host, side, per, you, once, joint }) => (whose && (STEP.test(what) || /^(?:cast|drawn|lost)$/.test(what))) || (what === "hits" && !joint && (self || host || side === "mine")) || (what === "attacks" && side !== "theirs" && (per || !(you || once))));
+  const playerWith = (when) => when.every(({ what, whose, self, host, side, per, you, once, joint }) => (whose && (STEP.test(what) || /^(?:cast|drawn|lost)$/.test(what))) || (what === "hits" && !joint && (self || host || side === "mine")) || (what === "attacks" && side !== "theirs" && (per || !(you || once))))
+    // Whose the card is that came: "Whenever a creature an opponent controls dies, that player loses 2 life."
+    || when.every(({ what, side, once }) => side === "theirs" && !once && /^(?:enters|dies|leaves|tapped)$/.test(what));
 
   // One that leaves everything to the person is as if it was not read.
   const readOf = (said, about) => {
@@ -942,7 +951,7 @@
         when = moments?.when;
       if (!when) continue;
       // "It" is the card when nothing else was named.
-      const own = moments.whole && when.every((each) => (each.self && !each.against && each.what !== "struck") || each.aims === "self" || !ABOUT_A_CARD.test(each.what)),
+      const own = moments.whole && when.every((each) => (each.self && !each.against && !/^(?:struck|slain)$/.test(each.what)) || each.aims === "self" || !ABOUT_A_CARD.test(each.what)),
         came = moments.whole ? cameWith(when) : null,
         player = moments.whole && playerWith(when),
         [asked, body] = askedOf(rest, { itself, own, came }),

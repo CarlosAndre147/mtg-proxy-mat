@@ -381,3 +381,36 @@ test("who blocks one of the horde hits it and is hit by it", () => {
   assert.deepEqual(by("Basilisk").map(({ news }) => news.ids), [[foes[1]]]);
   assert.deepEqual(by("Wall"), []);
 });
+
+test("one that falls in the fight is told to who hit it, and whose it was is known", () => {
+  const it = Tables.table({
+      mine: [
+        Tables.entry("Vampire", "Creature — Vampire", "9/9", "Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature."),
+        Tables.entry("Wurm", "Creature — Wurm", "0/9", "Whenever a creature an opponent controls dies, this creature deals 2 damage to that player."),
+      ],
+      field: ["Zombie", "Zombie"],
+    }),
+    watch = Offers.watch({ unsure: true });
+  let offers = [];
+  it.do({ type: "horde", do: "wake" });
+  Tables.run(it, true, ({ ask }) => ask?.kind === "block");
+  const foes = Tables.Horde.next(it.game).ask.attackers.map((one) => one.id || one);
+  it.do({ type: "horde", do: "block", blocks: { [foes[0]]: [it.ids.mine[0]] } });
+  for (let i = 0; i < 9 && it.game.horde.combat && !offers.length; i++) {
+    const { action, ask } = Tables.Horde.next(it.game),
+      act = ask ? { type: "horde", do: ask.kind } : action,
+      { game, told } = Game.apply(it.game, act);
+    offers = watch.acted(it.game, game, told, act, it.at);
+    it.do(act);
+  }
+  assert.deepEqual(
+    offers.map(({ id, n, does }) => [Game.defOf(it.game, it.game.cards[id]).name, n, does[0].do, does[0].who]),
+    [
+      ["Vampire", 1, "count", undefined],
+      ["Wurm", 1, "damage", "opponents"],
+    ],
+  );
+  // "That creature" is the one that wears it here, or the one that died.
+  assert.deepEqual(Answers.read("Whenever a creature dealt damage by enchanted creature this turn dies, put a +1/+1 counter on that creature.", "Tester", "Enchantment — Aura"), []);
+  assert.deepEqual(Answers.read("Whenever a creature dealt damage by this creature this turn dies, create a Treasure token and exile that card.", "Tester", "Creature — Human"), []);
+});
