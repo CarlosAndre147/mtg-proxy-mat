@@ -2264,7 +2264,8 @@
     all = pointedFirst(all, prior.length);
     all = all && settled(all, prior.length);
     if (!all) return null;
-    const may = !prior.length && !about.lines && all[0].may;
+    // Who casts it or pays for it has said yes already, but not to what the card asks for.
+    const may = !prior.length && !about.lines && all[0].may && !(all[0].do === "ask" && (about.spell || about.begun));
     if (may && all.every((each, i) => !i || (each.hang != null && !each.not))) {
       // What is optional is all of it, and one yes at the start is for the whole.
       const [{ may: _, says, ...first }, ...rest] = all,
@@ -3023,7 +3024,7 @@
       line = lineOf(says, name, quotes)
         .replace(SAYS_NOTHING, "")
         .replace(/^(?:Descend \d|[A-Z][^—:«•{}\d]{1,50}) — (?=[^:«•]+: )/, (all) => (/^(?:Forecast|Boast|Exhaust|Power-up|Max speed|Solved|Renew) /.test(all) ? all : "")),
-      about = { itself: itselfOf(name), name, quotes, own: true, opens: true },
+      about = { itself: itselfOf(name), name, quotes, own: true, opens: true, begun: true },
       [, special, plain] = /^(Forecast|Boast|Exhaust|Power-up|Renew|Max speed|Solved) — (.+)$/.exec(line) || [, null, line],
       equip = equipOf(plain, about) || wordOf(plain, about);
     if (equip) return equip.map((each) => ({ ...each, ...(special === "Exhaust" && { ever: true }) }));

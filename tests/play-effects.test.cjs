@@ -619,3 +619,21 @@ test("a token has the name it is given, and what it can do in lines of their own
   assert.equal(token('create a colorless Equipment artifact token named Axe with "Equipped creature gets +1/+0" and equip {2}.').text, "Equip {2}\nEquipped creature gets +1/+0.");
   assert.equal(token("create a 5/5 colorless Vehicle artifact token named Zeppelin with flying and crew 3.").text, "Flying\nCrew 3");
 });
+
+/* ---- What was begun already ---- */
+
+test("casting it says yes to what may be done, and not to what the card asks for", () => {
+  const asked = [
+    spell("Target player discards two cards unless they discard an artifact card."),
+    spell("Destroy target creature if it has the least power among creatures."),
+    ...presses("{T}: Destroy target creature if it shares a color with the most common color among all permanents."),
+  ];
+  for (const each of asked) {
+    assert.equal(each.may, undefined);
+    assert.equal(each.does[0].do, "ask");
+    assert.equal(each.does[0].may, true);
+    assert.ok(each.does[0].says);
+    assert.equal(each.does[1].hang, 0);
+  }
+  assert.equal(spell("You may discard a card. If you do, draw two cards.").may, true);
+});
