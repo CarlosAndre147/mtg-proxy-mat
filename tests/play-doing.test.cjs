@@ -829,6 +829,23 @@ test("'if you do' after what waits for another moment waits with it", () => {
   ["Plains", "Plains", "Bolt"].forEach((name) => t.put(name, "hand"));
   t.run(t.offer(text), [bear]);
   assert.deepEqual([t.names("exile"), hand(t)], [["Bear"], 3]);
+  t.act({ type: "turn" });
+  const [due] = t.offers.filter((each) => each.does.some(({ do: what }) => what === "raise")),
+    before = hand(t);
+  t.run(due, ({ ids }) => ids.slice(0, 2));
+  assert.deepEqual([t.names("exile"), t.names().includes("Bear"), hand(t)], [[], true, before - 2]);
+});
+
+test("a token as big as what was destroyed, and copies that are gone at the end", () => {
+  const t = table();
+  t.put("Bear");
+  t.put("Giant");
+  t.run(t.offer("Destroy all creatures, then create an X/X colorless Phyrexian Horror artifact creature token, where X is the number of creatures destroyed this way."));
+  const [horror] = t.find("Phyrexian Horror", "battlefield");
+  assert.equal(t.size(horror), "3/3"); // the source was one of them
+  t.run(t.offer("Choose any number of target creatures you control. For each of them, create a token that's a copy of that creature, except it has haste. Exile those tokens at the beginning of the next end step."), [horror]);
+  assert.equal(t.find("Phyrexian Horror", "battlefield").length, 2);
+  assert.equal(t.game.later.length, 1);
 });
 
 test("creatures that came this turn are known by when they came", () => {
@@ -888,4 +905,16 @@ test("each player sacrifices: the person does it here, and the others are told",
     { do: "give", words: ["hexproof"], on: { all: {}, side: "mine" } },
     { do: "hand", says: "You gain hexproof until end of turn." },
   ]);
+});
+
+test("a planeswalker that is pointed at stands for who has it", () => {
+  const t = table([["Walker", "Legendary Planeswalker — Walker", "", { loyalty: "5" }]]),
+    walker = t.put("Walker"),
+    text = "Tester deals 2 damage to target player or planeswalker and each creature that player or that planeswalker's controller controls.";
+  t.put("Bear");
+  t.put("Giant");
+  t.run(t.offer(text), [walker]);
+  assert.equal(t.game.cards[walker].counters.loyalty, 3);
+  assert.ok(t.names("graveyard").includes("Bear") && t.names().includes("Giant"));
+  assert.equal(life(t), 20);
 });

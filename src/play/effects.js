@@ -29,7 +29,9 @@
  * A kind of what is pointed at may have `loose`: words that the table cannot check, as "that was
  * dealt damage this turn", and that whoever points at it goes by. `random` in `on` leaves it to luck.
  * What is searched for may have them too. `not` in a kind is what it cannot be: { chosen }, { counter }
- * or { types }. The `n` of a target may be { foes, plus: 1 }, one of each player, and `apart` with { all }
+ * or { types }. A kind may ask for the ones that came this turn (`entered`) or that have the name of
+ * another thing in the list (`twin`). A token with a "*" for its size has it in its own words. The
+ * `n` of a target may be { foes, plus: 1 }, one of each player, and `apart` with { all }
  * leaves out what the same text made or pointed at.
  *
  * Any item may also have
@@ -152,7 +154,7 @@
       [/ (?:an opponent controls|your opponents control|each opponent controls|you don't control)$/, "theirs"],
       // Whoever was named before, or came with the moment.
       [/ defending player controls$/, "theirs"],
-      [/ (?:that player|that opponent|they) controls?$/, "them"],
+      [/ (?:that player|that opponent|they|that player or that planeswalker's controller) controls?$/, "them"],
       [/ target player controls$/, "target player"],
       [/ target opponent controls$/, "target opponent"],
     ],
@@ -1046,10 +1048,12 @@
   function hitOf(n, said, about) {
     if (!n) return null;
     if (said === "you") return { do: "hurt", n };
+    // "To each opponent equal to the number of cards in that player's hand" is another number for each.
+    if (/^each /.test(said) && /\bthat player\b/.test(n.says || "")) return null;
     if (/^(?:each opponent|each of your opponents)$/.test(said)) return { do: "burn", n };
     if (said === "each player") return { do: "damage", n, who: "each" };
     // "each opponent and each creature they control"
-    const [, whom, whose] = /^(each opponent|target (?:player|opponent)) and each (creature|planeswalker|creature and planeswalker) (?:they|that player) controls?$/.exec(said) || [];
+    const [, whom, whose] = /^(each opponent|target (?:player|opponent)(?: or planeswalker)?) and each (creature|planeswalker|creature and planeswalker) (?:they|that player|that player or that planeswalker's controller) controls?$/.exec(said) || [];
     if (whom) {
       const all = seen(whose, about, true),
         first = hitOf(n, whom, about);
