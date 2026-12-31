@@ -151,10 +151,12 @@
     };
     return me ? [{ self: true }, { ...whoEver, other: true }] : [whoEver];
   }
-  // The kind of the cards of a spell, a discard or a sacrifice.
-  function namedKind(said) {
-    if (!said) return {};
-    const kind = kindOf(said);
+  /* The kind of the cards of a spell, a discard or a sacrifice. "noncreature" or "blue" with no
+   * type after it is said of any card. */
+  const BARE = /^(?:non-?[A-Za-z]+|white|blue|black|red|green|colorless|multicolored)$/;
+  function namedKind(said, tail = "") {
+    if (!said && !tail) return {};
+    const kind = kindOf((!said || BARE.test(said) ? (said ? said + " " : "") + "permanent" : said) + tail);
     return kind && !kind.tapped && !kind.attacking ? kind : null;
   }
   const KIN = (said, itself, what, more = {}, { mine = false } = {}) => {
@@ -235,10 +237,8 @@
       ([, which, said = "", tail = "", each]) => {
         if (!which !== !each) return null;
         const permanent = /(?:^| )permanent$/.test(said),
-          rest = said.replace(/(?:^| )permanent$/, ""),
-          kind = rest || tail ? kindOf(rest + tail) : {};
-        if (!kind || kind.tapped || kind.attacking) return null;
-        // A spell with nothing before the word "with" is any spell.
+          kind = namedKind(said.replace(/(?:^| )permanent$/, ""), tail);
+        if (!kind) return null;
         const without = [...(kind.without || []), ...(permanent ? ["Instant", "Sorcery"] : [])];
         return [{ what: "cast", ...kind, ...(without.length && { without }), ...(which && { nth: nth(which) }) }];
       },
@@ -297,6 +297,18 @@
       whoEver.side = "mine";
     }
     return me ? [{ what, self: true }, { ...whoEver, other: true }] : [whoEver];
+  }
+
+  /* Where the moment ends and what it does begins. A moment may have commas of its own ("an
+   * Aura, Equipment, or Vehicle spell"): it ends at the first comma that leaves one that is
+   * known before it. */
+  function headOf(line, itself) {
+    if (!/^(?:When|Whenever|At the beginning) /.test(line)) return [];
+    for (const { index } of line.matchAll(/, /g)) {
+      const moments = momentsOf(line.slice(0, index), itself);
+      if (moments) return [moments, line.slice(index + 2)];
+    }
+    return [];
   }
 
   /* All the moments of an ability: "When ~ enters and whenever you gain life". One that is not
@@ -494,8 +506,7 @@
           // The full stop of the sentence is the one inside of the quotes.
           .replace(/»$/, "».")
           .trim(),
-        [, head, rest] = /^((?:When|Whenever|At the beginning) [^,]+), (.+)$/.exec(opened(line, text)) || [],
-        moments = head && momentsOf(head, itself),
+        [moments, rest] = headOf(opened(line, text), itself),
         when = moments?.when,
         // "It" is the card when nothing else was named.
         own = moments?.whole && when.every((each) => each.self || !ABOUT_A_CARD.test(each.what)),

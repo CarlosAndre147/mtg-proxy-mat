@@ -197,7 +197,7 @@ test("the kinds are read in the plural as in the singular", () => {
 test("of several moments the ones that are known are read", () => {
   const when = (text) => read(text)[0]?.when;
   assert.deepEqual(when("When this creature enters and whenever you gain life, surveil 1."), [{ what: "enters", self: true }, { what: "life" }]);
-  assert.deepEqual(when("At the beginning of your upkeep or whenever you cast a green spell, put a charge counter on this artifact."), [{ what: "upkeep" }]);
+  assert.deepEqual(when("At the beginning of your upkeep or whenever you cast a green spell, put a charge counter on this artifact."), [{ what: "upkeep" }, { what: "cast", color: "G" }]);
   assert.deepEqual(when("Eerie — Whenever an enchantment you control enters and whenever you fully unlock a Room, draw a card."), [
     { what: "enters", types: [["Enchantment"]], side: "mine" },
   ]);
