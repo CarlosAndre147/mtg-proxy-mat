@@ -749,3 +749,143 @@ test("a copy that goes away at the end of the turn takes itself, not what it is 
   for (const end of t.act({ type: "phase", to: "end" })) t.run(end);
   assert.deepEqual(t.find("Elf", "battlefield"), [elf]);
 });
+
+/* ---- More of what cards say ---- */
+
+test("the others with the same name go with the one that is pointed at", () => {
+  const t = table();
+  const [one] = [t.put("Bear"), t.put("Bear"), t.put("Giant")];
+  t.run(t.offer("Destroy target creature and all other creatures with the same name as that creature."), [one]);
+  assert.deepEqual(t.names("graveyard"), ["Bear", "Bear"]);
+  assert.ok(t.names().includes("Giant"));
+  const [bear] = t.find("Bear", "graveyard");
+  t.run(t.offer("Return target creature card and all other cards with the same name as that card from your graveyard to your hand."), [bear]);
+  assert.deepEqual(t.names("hand"), ["Bear", "Bear"]);
+});
+
+test("a copy is made of each one", () => {
+  const t = table();
+  t.act({ type: "move", ids: [t.source], zone: "exile" });
+  t.put("Bear");
+  t.put("Giant");
+  t.run(t.offer("For each creature you control, create a token that's a copy of that creature."));
+  assert.deepEqual(t.names().sort(), ["Bear", "Bear", "Giant", "Giant"]);
+});
+
+test("the hand is changed for as many cards, and the others are told to", () => {
+  const t = table();
+  ["Bear", "Giant", "Bolt"].forEach((name) => t.put(name, "hand"));
+  const text = "Each player shuffles the cards from their hand into their library, then draws that many cards.",
+    before = t.game.seats[0].zones.library.length;
+  t.run(t.offer(text));
+  assert.deepEqual([hand(t), t.game.seats[0].zones.library.length], [3, before]);
+  assert.equal(spell(text)[2].says, text.replace("Each player", "Each other player"));
+  t.run(t.offer("Each player discards all the cards in their hand, then draws that many cards minus one."));
+  assert.deepEqual([hand(t), t.names("graveyard").length], [2, 3]);
+});
+
+test("half of the library is counted when it is milled", () => {
+  const t = table();
+  if (t.game.seats[0].zones.library.length % 2 === 0) t.put("Bear", "hand");
+  const before = t.game.seats[0].zones.library.length;
+  t.run(t.offer("Target player mills half their library, rounded up."), ["you"]);
+  assert.equal(t.game.seats[0].zones.library.length, Math.floor(before / 2));
+  // Of somebody whose cards are not here nobody knows.
+  const race = table([], 2),
+    all = race.game.seats[0].zones.library.length;
+  race.run(race.offer("Target player mills half their library, rounded up."), ["foe:0"]);
+  assert.equal(race.game.seats[0].zones.library.length, all);
+});
+
+test("a token whose size is said in its own words has that size", () => {
+  const t = table();
+  t.put("Plains");
+  t.put("Forest");
+  t.run(t.offer(`Create a green Treefolk creature token with reach and "This token's power and toughness are each equal to the number of lands you control."`));
+  const [token] = t.find("Treefolk", "battlefield");
+  assert.equal(t.size(token), "2/2");
+  t.put("Plains");
+  assert.equal(t.size(token), "3/3");
+  // The name in the words of a token is of the card that made it.
+  const [{ token: ooze }] = spell(`Create a green Ooze creature token with "This token's power and toughness are each equal to the number of slime counters on Tester."`);
+  assert.match(ooze.text, /on Tester\.$/);
+});
+
+test("what is found is put on the table with a counter, or on somebody", () => {
+  const t = table([["Sword", "Artifact — Equipment", "Equipped creature gets +1/+1.\nEquip {1}", {}]]);
+  t.run(t.offer("Search your library for a creature card, put that card onto the battlefield with an additional +1/+1 counter on it, then shuffle."), ({ ids }) => ids.filter((id) => t.find("Bear").includes(id)).slice(0, 1));
+  const [bear] = t.find("Bear", "battlefield");
+  assert.equal(t.size(bear), "3/3");
+  t.run(t.offer("Search your library for an Equipment card, put it onto the battlefield, attach it to a creature you control, then shuffle."), ({ ids }) => ids, [bear]);
+  assert.equal(t.size(bear), "4/4");
+});
+
+test("'if you do' after what waits for another moment waits with it", () => {
+  const text = "Exile target creature. At the beginning of your next upkeep, return that card to the battlefield under its owner's control. If you do, discard cards equal to that creature's toughness.",
+    [, later] = spell(text);
+  assert.deepEqual([spell(text).length, later.does.map((each) => each.do)], [2, ["raise", "discard"]]);
+  const t = table(),
+    bear = t.put("Bear");
+  ["Plains", "Plains", "Bolt"].forEach((name) => t.put(name, "hand"));
+  t.run(t.offer(text), [bear]);
+  assert.deepEqual([t.names("exile"), hand(t)], [["Bear"], 3]);
+});
+
+test("creatures that came this turn are known by when they came", () => {
+  const t = table();
+  t.put("Elf");
+  t.act({ type: "turn" });
+  t.put("Bear");
+  t.run(t.offer("Put a +1/+1 counter on each creature you control that entered this turn."));
+  assert.deepEqual([t.size(t.find("Bear", "battlefield")[0]), t.size(t.find("Elf", "battlefield")[0])], ["3/3", "1/1"]);
+});
+
+test("a counter moves by itself only when there is one kind of them", () => {
+  const t = table(),
+    [bear, giant] = [t.put("Bear"), t.put("Giant")],
+    text = "Move a counter from target creature onto a second target creature.";
+  t.act({ type: "count", ids: [bear], kind: "+1/+1", by: 2 });
+  t.run(t.offer(text), [bear], [giant]);
+  assert.deepEqual([t.size(bear), t.size(giant)], ["3/3", "6/6"]);
+  t.act({ type: "count", ids: [bear], kind: "charge", by: 1 });
+  t.run(t.offer(text), [bear], [giant]);
+  assert.deepEqual([t.size(bear), t.size(giant)], ["3/3", "6/6"]);
+});
+
+test("the counters of a card that was its own price still say which ones go", () => {
+  const t = table([["Keg", "Artifact", "{T}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.", {}]]),
+    keg = t.put("Keg");
+  t.put("Bear");
+  t.put("Elf");
+  t.act({ type: "count", ids: [keg], kind: "charge", by: 2 });
+  const [{ cost, does: list }] = Effects.pressesOf ? Effects.pressesOf("{T}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.", "Keg", "Artifact") : Game.defOf(t.game, t.game.cards[keg]).faces[0].presses;
+  assert.equal(cost.sacrifice, "self");
+  t.run({ ...t.offer(list), id: keg, def: t.game.cards[keg].def });
+  assert.deepEqual(t.names("graveyard"), ["Bear"]);
+});
+
+test("what was chosen among the cards of a graveyard comes back after the price", () => {
+  const t = table();
+  const [elf, bear, giant] = [t.put("Elf", "graveyard"), t.put("Bear", "graveyard"), t.put("Giant")];
+  t.run(t.offer("Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped."), [elf, bear], [giant]);
+  assert.deepEqual([t.names("graveyard"), t.game.cards[elf].tapped, t.names().includes("Bear")], [["Giant"], true, true]);
+});
+
+test("any number of cards of the hand go to the bottom, and as many are drawn", () => {
+  const t = table();
+  ["Bear", "Giant", "Bolt"].forEach((name) => t.put(name, "hand"));
+  t.run(t.offer("Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one."), ({ ids }) => ids.slice(0, 2));
+  assert.equal(hand(t), 4);
+});
+
+test("each player sacrifices: the person does it here, and the others are told", () => {
+  const list = spell("Each player sacrifices all permanents they control that are one or more colors.");
+  assert.deepEqual(list, [
+    { do: "sacrifice", on: { all: { color: ["W", "U", "B", "R", "G"] }, side: "mine" } },
+    { do: "hand", says: "Each other player sacrifices all permanents they control that are one or more colors." },
+  ]);
+  assert.deepEqual(spell("You and permanents you control gain hexproof until end of turn."), [
+    { do: "give", words: ["hexproof"], on: { all: {}, side: "mine" } },
+    { do: "hand", says: "You gain hexproof until end of turn." },
+  ]);
+});

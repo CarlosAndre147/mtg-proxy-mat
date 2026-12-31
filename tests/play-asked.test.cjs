@@ -450,7 +450,7 @@ test("a condition ends where something else begins", () => {
   // Each of these says more after its first comma than what is asked.
   for (const text of [
     "if that player can't, they discard a card, you draw a card.",
-    "create a 1/1 white Soldier creature token. If you're the monarch, for each creature token you control, create a token that's a copy of it.",
+    "create a 1/1 white Soldier creature token. If you're the monarch, for each creature token you control, juggle it.",
   ])
     assert.equal(does(text), undefined, text);
   // What waits for the turn is told whole, with what it asks for.
