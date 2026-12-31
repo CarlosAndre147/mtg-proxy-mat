@@ -41,6 +41,8 @@
     if (card.down) return [];
     return face.tint || (def.token ? def.colors : [...new Set((face.cost || "").match(/[WUBRG]/g))]);
   }
+  // Whether a word is a type of creature, all of which a changeling has.
+  const isCreatureType = (word) => !ONTO[word] && !THINGS.test(word);
   const whole = (text) => (/^-?\d+$/.test(text ?? "") ? Number(text) : null);
   // Its power, its toughness or its mana value, or nothing for a star.
   function sizeOf(game, id, what) {
@@ -59,7 +61,7 @@
         // An ability among the types: "artifact, or creature with flying".
         if (/^[a-z]/.test(word)) return wordsOf(game, id).has(word);
         if (word === "Creature" && onField) return Game.isCreature(game, card);
-        return Cards.has(type, word) || (!!face.every && !card.down && !ONTO[word] && !THINGS.test(word));
+        return Cards.has(type, word) || (!!face.every && !card.down && isCreatureType(word));
       },
       any = (list, all) => list.some((each) => all.includes(each));
     if (onField && (card.out || (!card.down && !/\b(?:Creature|Artifact|Enchantment|Land|Planeswalker|Battle)\b/.test(type)))) return false;
@@ -185,5 +187,5 @@
     return [...players, ...(kinds ? among(game, { kind: { types: kinds }, side: "any" }, ctx).filter(open) : [])];
   }
 
-  return { PERSON, HORDE, isPlayer, strengthOf, wordsOf, sizeOf, suits, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
+  return { PERSON, HORDE, isPlayer, isCreatureType, strengthOf, wordsOf, sizeOf, suits, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
 });
