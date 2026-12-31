@@ -169,6 +169,7 @@
     untapped: (game, id) => !game.cards[id].tapped,
     attacking: (game, id) => !!(game.horde?.combat?.attackers.includes(id) || game.past?.attacked?.includes(id)),
     equipped: (game, id) => Game.attachedTo(game, id).some((on) => Cards.has(Game.faceOf(game, on).type, "Equipment")),
+    "face-down": (game, id) => !!game.cards[id].down,
     enchanted: (game, id) => Game.attachedTo(game, id).some((on) => Cards.has(Game.faceOf(game, on).type, "Aura")),
     modified: (game, id) =>
       Object.values(game.cards[id].counters).some((n) => n > 0) ||

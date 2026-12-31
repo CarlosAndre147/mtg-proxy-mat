@@ -137,6 +137,9 @@ const LIST = [
   human("Blight", "Whenever another creature dies, if it had a -1/-1 counter on it, you gain 1 life."),
   human("Thor", "Whenever you cast a spell, you gain life equal to that spell's mana value."),
   human("Mentor", "Whenever this creature attacks, put a +1/+1 counter on it."),
+  card("Pursuer", "Enchantment", "Whenever a face-down creature you control enters, draw a card.", {}, { qty: 2 }),
+  human("Fencer", "Whenever this creature deals combat damage, you gain 1 life."),
+  human("Kingpin", "Whenever this creature attacks, put a +1/+1 counter on it, then create a number of 1/1 red Goblin creature tokens equal to this creature's power."),
   human("Back", "Whenever another creature you control dies, return it to its owner's hand."),
 ];
 function table({ modes, unsure } = {}) {
@@ -428,6 +431,22 @@ test("what an opponent may pay for is asked, with its price", () => {
   assert.deepEqual(t.act({ type: "turn" }).map(({ may, unless }) => [may, unless]), [[true, "{1}"]]);
 });
 
+test("a creature that comes face down is one, whatever is on the other side", () => {
+  const t = table();
+  t.put("Pursuer");
+  assert.deepEqual(t.who(t.act({ type: "move", ids: t.find("Relic"), zone: "battlefield", down: true })), [["Pursuer", 1]]);
+  assert.deepEqual(t.act({ type: "move", ids: t.find("Bear"), zone: "battlefield" }), []);
+});
+
+test("what is made after a counter counts it", () => {
+  const t = table(),
+    [kingpin] = t.put("Kingpin");
+  race(t);
+  const offers = t.watch.attacking({ 0: [kingpin] }, t.it.game, t.it.at),
+    { action } = Offers.answer(t.it.game, offers, () => Game.defOf(t.it.game, t.it.game.cards[kingpin]));
+  assert.equal([action, ...(action.then || [])].find(({ type }) => type === "create").n, 3);
+});
+
 test("the horde attacks the person and its blows are heard one by one", () => {
   const t = table();
   t.put("Shield", "Payback");
@@ -455,6 +474,26 @@ test("the horde attacks the person and its blows are heard one by one", () => {
   assert.ok(attackers > 0);
   assert.equal(seen.filter(([name]) => name === "Shield").reduce((sum, [, n]) => sum + n, 0), attackers);
   assert.ok(seen.some(([name]) => name === "Payback"));
+});
+
+test("the damage of a creature that blocks is not told, and the person is reminded", () => {
+  const t = table(),
+    [fencer] = t.put("Fencer");
+  t.act({ type: "horde", do: "sit", deck: DECK, set: Horde.LEVELS.plain.original });
+  let told = null;
+  for (let turn = 0; turn < 6 && !told; turn++) {
+    t.act({ type: "horde", do: "wake" });
+    for (let i = 0; i < 80 && t.it.game.horde.on && !told; i++) {
+      const next = Horde.next(t.it.game);
+      let action = next.action || { type: "horde", do: "answer", ids: next.ask.ids?.slice(0, next.ask.n) || [] };
+      if (next.ask?.kind === "block") action = { type: "horde", do: "block", blocks: { [next.ask.attackers[0].id || next.ask.attackers[0]]: [fencer] } };
+      if (next.ask?.kind === "damage") action = { type: "horde", do: "damage" };
+      const blocked = Object.values(t.it.game.horde.combat?.blocks || {}).flat().includes(fencer),
+        offers = t.act(action);
+      if (blocked && action.do === "damage") told = [t.who(offers), t.hand()];
+    }
+  }
+  assert.deepEqual(told, [[], ["Fencer"]]);
 });
 
 test("what the others have is not known in a race, so a no is not said", () => {

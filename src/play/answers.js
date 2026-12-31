@@ -86,9 +86,9 @@
       }
     }
     // A comma goes between two of them: "a noncreature, nonland card".
-    while ((found = /^(tapped|untapped|attacking|modified|enchanted|equipped|colorless|multicolored|white|blue|black|red|green|non-?(?:white|blue|black|red|green)),? /.exec(left))) {
+    while ((found = /^(tapped|untapped|attacking|modified|enchanted|equipped|face-down|colorless|multicolored|white|blue|black|red|green|non-?(?:white|blue|black|red|green)),? /.exec(left))) {
       const [all, word] = found,
-        [key, value] = STATES[word] || (/^(?:modified|enchanted|equipped)$/.test(word) ? ["state", [word]] : ["color", HUES[word]]);
+        [key, value] = STATES[word] || (/^(?:modified|enchanted|equipped|face-down)$/.test(word) ? ["state", [word]] : ["color", HUES[word]]);
       if (value === undefined) without.push(COLORS[word.replace(/^non-?/, "")]);
       else if (key in more) return null;
       else more[key] = value;
@@ -161,7 +161,7 @@
     // The damage that is not of a combat is written nowhere, so that part of it is not heard.
     [/^deals? (?:combat )?damage to (.+)$/, ([, whom]) =>
       whom === "you" ? { what: "hits", side: "theirs" } : PLAYERS.test(whom) && { what: "hits", ...(/opponent/.test(whom) && { side: "mine" }), ...(/^one or more/.test(whom) && { joint: true }) }],
-    [/^deals? (?:combat )?damage$/, () => ({ what: "hits" })],
+    [/^deals? (?:combat )?damage$/, () => ({ what: "hits", any: true })],
     [/^(?:is|are) turned face up$/, () => ({ what: "up" })],
     // The other side has the ability, and it is there with the name it has now.
     [/^transforms?(?: into ~)?$/, () => ({ what: "turned" })],
@@ -466,6 +466,8 @@
     const one = { ...rest, ...who, ...(!own && side && { side }) };
     if (one.what === "blocks" && !own && one.side !== "mine") return null;
     if (one.what === "sacrificed" && !who.self) return null;
+    // It is not face down any more.
+    if (one.what === "up" && who.state?.[0] === "face-down") delete who.state;
     if (one.what === "buried" && !who.self) return null;
     return one;
   }
@@ -506,7 +508,11 @@
         condition = moments?.whole && conditionOf(asked, { itself, own: moments.when.every(({ self }) => self) });
       return condition ? { ...moments, asked: condition } : null;
     }
-    const all = head.split(/ (?:and|or) (?=when(?:ever)? |at the beginning of )/).map((each) => whenOf(capital(each), itself)),
+    // "When ~ enters and whenever it attacks", which is itself while nothing else was named.
+    const all = head.split(/ (?:and|or) (?=when(?:ever)? |at the beginning of )/).reduce((found, each) => {
+        const own = found.length && found.every((one) => one?.every(({ self }) => self));
+        return [...found, whenOf(capital(own ? each.replace(/\bit\b/, "~") : each), itself)];
+      }, []),
       known = all.filter(Boolean).flat();
     return known.length ? { when: known, whole: all.every(Boolean) } : null;
   }

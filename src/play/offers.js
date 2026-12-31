@@ -114,6 +114,8 @@
         if (what === "combat") return [{ who: "you", blows: Object.entries(hits || {}).filter(([, n]) => n > 0) }];
         return hits?.length ? [{ who: what === "hit" ? "horde" : "foe:" + foe, blows: hits.filter(([id]) => were.get(id)?.seat === PERSON) }] : [];
       }).map((line) => ({ ...line, blows: line.blows.map(([id, n]) => [id, n, were.get(id)?.seat]) })),
+      // The ones that hit a creature: how much it was is not told.
+      fought: told.some(({ what }) => what === "combat") ? mine([...new Set(Object.values(before.horde?.combat?.blocks || {}).flat())]) : [],
       cast: { added: added("cast"), old: old.cast || [], theirs: theirSpells(before, game, told), counts: old.theirs?.cast || {} },
       discard: { added: added("discarded"), old: old.discarded || [] },
       sacrificed: { state: before, ones: added("sacrificed") },
@@ -277,7 +279,9 @@
       );
       return each(found.map((one) => one.id), when.once);
     },
-    hits(id, when, { hits }, game, before) {
+    hits(id, when, { hits, fought }, game, before) {
+      // Damage to anything counts the blows between creatures too, which are left to the person.
+      const apart = when.any && meant(id, when, before, fought).length ? [{ ids: [], late: true }] : [];
       const found = hits.flatMap(({ who, blows: line }) => {
         if ((when.side === "theirs") !== (who === "you") && (when.side || when.self || when.host)) return [];
         const fit = new Set(meant(id, when, before, line.map(([one, , seat]) => ({ id: one, seat }))).map((one) => one.id)),
@@ -285,6 +289,7 @@
         if (!when.once) return blows.map(([one, n]) => ({ ids: [one], n, who }));
         return blows.length ? [{ ids: [...fit], n: sum(blows.map(([, n]) => n)), who }] : [];
       });
+      if (apart.length) return [...found, ...apart];
       return when.joint && when.once && found.length > 1 ? [{ ids: [...new Set(found.flatMap(({ ids }) => ids))], n: sum(found.map(({ n }) => n)) }] : found;
     },
     counters(id, when, { counters }, game) {
@@ -650,7 +655,7 @@
             all = when
               .filter(hears)
               .filter(({ what }) => !(what === "dies" && bent.has("dies")))
-              .flatMap((each) => eventsOf(id, each, news, game, before).map((event) => ({ ...event, own: event, back: LOOKS_BACK.test(each.what), sent: each.what === "attacks", cast: each.what === "cast", late: !!each.soon && !early })));
+              .flatMap((each) => eventsOf(id, each, news, game, before).map((event) => ({ ...event, own: event, back: LOOKS_BACK.test(each.what), sent: each.what === "attacks", cast: each.what === "cast", late: event.late || (!!each.soon && !early) })));
           if (!all.length || all.length > MOST) return;
           const judged = all.map((event) => [event, event.unsure ? null : met(asked, id, event, { game, before, gone: gone && !self, back: event.back, blurred: news.blurred })]).filter(([, is]) => is !== false);
           if (!judged.length) return;
