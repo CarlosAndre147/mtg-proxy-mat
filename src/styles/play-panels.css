@@ -1150,6 +1150,13 @@
 .play-note span {
   padding: 6px 0;
 }
+.play-note small {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
 .play-note button:not(.icon-button) {
   flex: none;
   min-height: 32px;
@@ -1483,6 +1490,9 @@
 }
 .is-choosing h3 {
   flex: 1;
+}
+.is-choosing > .play-says {
+  padding: 0 16px 10px;
 }
 .is-choosing .play-panel-foot {
   padding-block: 10px;

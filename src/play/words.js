@@ -19,6 +19,8 @@ window.PlayWords = (() => {
   const known = new Set([...COUNTERS, "level"]);
   const counter = (kind) =>
     isSize(kind) ? kind.replaceAll("-", "\u2212") : known.has(kind) || kind === "defense" ? t("play.counter." + kind) : kind;
+  // An ability that is a counter goes by the name of the ability.
+  const given = (kind) => (GIVEN.includes(kind) ? ability(kind) : counter(kind));
   // The kind that was typed for a card: "+1/0" is the one with +1/+0 on it.
   function cardKind(typed) {
     const [, a, p, b, n] = /^([+-]?)(\d{1,2})\s*\/\s*([+-]?)(\d{1,2})$/.exec(typed.replaceAll("\u2212", "-")) || [];
@@ -71,5 +73,5 @@ window.PlayWords = (() => {
     for (const [kind, n] of Object.entries(it.counters)) words.push(`${counter(kind)} ${n}`);
     return words.join(", ");
   }
-  return { COUNTERS, GIVEN, ability, said, counter, isSize, cardKind, player, playerKind, zone, number, color, pip, withPips, nameOf, card };
+  return { COUNTERS, GIVEN, ability, given, said, counter, isSize, cardKind, player, playerKind, zone, number, color, pip, withPips, nameOf, card };
 })();

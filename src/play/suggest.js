@@ -299,7 +299,7 @@ window.PlaySuggest = (() => {
       if (choosing !== offer) return;
       const [ask] = asksOf(so);
       if (ask?.ask) return special(ask, { offer, name, at, back, take: (ids) => ((chosen[ask.i] = ids), next()) });
-      if (ask?.x) return PlayChoose.number({ title: name, at, then: (x) => ((so.x = x), next()), back });
+      if (ask?.x) return PlayChoose.number({ title: name, says: ask.says && saidWith(so, ask.says), what: ask.says, at, then: (x) => ((so.x = x), next()), back });
       const take = (ids) => ((chosen[ask.i] = ids), next());
       if (ask?.kind === "mana") {
         const options = ask.ids.map((mana) => ({ value: mana, text: [...new Set(mana)].map(PlayWords.color).join(" + ") }));
@@ -320,9 +320,22 @@ window.PlaySuggest = (() => {
     const { def, side } = game().cards[id];
     hand.push({ id, def, side, says, gone: true, at: PlayUI.record.at, turn: game().turn });
   }
+  // The sentence of the card that has these words, or only them.
+  const saidWith = ({ says }, words) => (says || "").split(/\n|(?<=\.) /).find((each) => each.includes(words)) || words[0].toUpperCase() + words.slice(1);
+  // One of a few ways to do it, in the language of the person when it is something the slip can say.
+  function wayOf(does, says, offer) {
+    const [each] = does;
+    if (does.length > 1) return says;
+    if (each.do === "count" && !/counter/.test(says)) return PlayWords.given(each.kind);
+    if (each.do === "pump") return PlayWords.counter(says);
+    if (each.do === "raise" && each.on?.zone) return PlayWords.zone(each.on.zone);
+    const one = typeof each.on === "object" && PlayOffers.onOf(game(), offer, each)[0],
+      isKnown = SAID.has(each.do) && typeof each.n !== "object" && (!each.on || ON.includes(each.on) || (one && /^(?:tap|untap|send)$/.test(each.do)));
+    return isKnown ? wordsOf(each, 1, offer) : says;
+  }
   // What is not only some cards to point at (offers.js, `asks`).
   function special(ask, { offer, name, at, take, back }) {
-    const { ids, options, says, card, mana } = ask,
+    const { ids, options, ways, says, card, mana } = ask,
       title = t("play.chooseFor", { name }),
       wordsOf = (id) => PlayWords.nameOf(game(), id),
       more = { ...ask, from: offer.id, name, at, then: take, back };
@@ -339,7 +352,7 @@ window.PlaySuggest = (() => {
           then: ([yes]) => take(yes ? [yes] : []),
           back,
         }),
-      mode: () => PlayChoose.pick({ title, options: options.map((text, i) => ({ text, value: ids[i] })), at, then: take, back }),
+      mode: () => PlayChoose.pick({ title, options: options.map((text, i) => ({ text: ways ? wayOf(ways[i], text, offer) : text, value: ids[i] })), at, then: take, back }),
       color: () => PlayChoose.pick({ title: t("play.arrive.color"), options: PlayArrive.optionsOf("color"), at, then: take, back }),
       type: () => PlayChoose.pick({ title: t("play.arrive.type"), options: PlayArrive.optionsOf("type"), at, then: take, back }),
       divide: () => PlayChoose.divide(more),

@@ -14,9 +14,11 @@
  * looked at when only some may be taken, `order` numbers them as they are picked, `total` is what
  * they have to add up to ({ of, least }) and `single` keeps them to one owner.
  *
+ * What the table cannot check of them (`kind.loose`) is told in the words of the card.
+ *
  *   PlayChoose.divide({ ids, n, most, ... })   `n` points among them, each id once for each point
  *   PlayChoose.pick({ title, options, least, most, at, then, back })   some of a few words
- *   PlayChoose.number({ title, at, then, back })                       how much X is */
+ *   PlayChoose.number({ title, says, what, at, then, back })   how much X is, or `what` in `says` */
 window.PlayChoose = (() => {
   const root = document.getElementById("play-mat"),
     { make, icon, ownClicks } = PlayMenu,
@@ -43,6 +45,7 @@ window.PlayChoose = (() => {
     if (!cards.length && !all)
       return pick({
         title: t("play.chooseFor", { name: what.name }),
+        says: looseOf(what),
         options: [
           ...players.map((value) => ({ value, text: playerName(value) })),
           ...(what.away ? [{ value: "", text: t("play.chooseAway") }] : []),
@@ -60,7 +63,8 @@ window.PlayChoose = (() => {
   }
   const count = () =>
       asked.total ? `${sum(asked.total)}/${asked.total.least}` : (asked.n > 1 ? `${asked.picked.length}/${asked.n}` : ""),
-    title = () => t("play.chooseFor", { name: asked.name }) + (count() && ` (${count()})`);
+    title = () => t("play.chooseFor", { name: asked.name }) + (count() && ` (${count()})`),
+    looseOf = ({ kind }) => (kind?.loose || kind?.kind?.loose || []).join(", ");
   function finish() {
     const { then, picked } = asked;
     close();
@@ -112,6 +116,7 @@ window.PlayChoose = (() => {
       picked: asked.picked,
       note: t("play.chooseFor", { name: asked.name }),
       count: count(),
+      fine: looseOf(asked),
       button: t(none ? "play.skip" : enough ? "play.swapDone" : "dlg.cancel"),
       main: enough && !none,
       act: () => (enough ? finish() : stop()),
@@ -145,7 +150,8 @@ window.PlayChoose = (() => {
     foot.append(yes);
     // What is on top is looked at as it lies there.
     for (const id of asked.all || inOrder(asked.ids)) rows.append(tile(id));
-    panel.append(head, rows);
+    const loose = looseOf(asked);
+    panel.append(head, ...(loose ? [make("p", "play-says", loose)] : []), rows);
     if (asked.upTo || asked.may || asked.all || asked.n > 1) panel.append(foot);
     root.append(panel);
     root.classList.add("has-panel");
@@ -252,8 +258,12 @@ window.PlayChoose = (() => {
       ],
     });
   }
-  function number({ title, text = "X", at, then, back }) {
-    const end = settle(then, back);
+  function number({ title, says, what, at, then, back }) {
+    const end = settle(then, back),
+      line = says && make("p", "play-says", says),
+      from = what ? line.textContent.indexOf(what) : -1;
+    // The part that is asked for stands out of the rest of what the card says.
+    if (from >= 0) line.replaceChildren(says.slice(0, from), make("b", "", what), says.slice(from + what.length));
     let value = 1;
     PlayMenu.open({
       name: title,
@@ -262,7 +272,8 @@ window.PlayChoose = (() => {
       onClose: end.onClose,
       rows: () => [
         { title },
-        { steps: { text, value, change: (by) => (value = Math.max(0, value + by)) } },
+        line && { node: line },
+        { steps: { text: what ? t("play.total") : "X", value, change: (by) => (value = Math.max(0, value + by)) } },
         { main: true, text: t("play.swapDone"), act: () => end.then(value) },
       ],
     });

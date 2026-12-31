@@ -1120,7 +1120,7 @@
       if (what === "pay" ? !canPay(game, each) : on && typeof on !== "string" && !cards.length) return null;
       return { i, ask: "may", says: each.says, ids: cards, ...(each.mana && { mana: each.mana }) };
     }
-    if (what === "either") return { i, ask: "mode", n: 1, upTo: false, ids: each.list.map((_, at) => at), options: each.list.map(({ says }) => says) };
+    if (what === "either") return { i, ask: "mode", n: 1, upTo: false, ids: each.list.map((_, at) => at), options: each.list.map(({ says }) => says), ways: each.list.map(({ does }) => does) };
     if (what === "name") return { i, ask: each.what };
     if (what === "discover") {
       const { found } = discovered(game, amount(game, each.n, ctx) ?? 0);
@@ -1141,7 +1141,8 @@
    *   { i, ask: "may", says, ids, mana }      yes, ["yes"], or no, []. `says` are the words of the
    *                                           card, `ids` the cards it is about, which may be one
    *                                           that was just looked at, and `mana` what is paid
-   *   { i, ask: "mode", ids, options }        one of a few things: [0] for the first of `options`
+   *   { i, ask: "mode", ids, options, ways }  one of a few things: [0] for the first of `options`,
+   *                                           and `ways` what each one does
    *   { i, ask: "color" }  { i, ask: "type" } the letter of a color, or a kind of creature
    *   { i, ask: "divide", n, most, ids }      `n` points among at most `most` of them, each one as
    *                                           many times in the list as it gets points
