@@ -336,7 +336,7 @@ test("a land gives more with what is on it, and hurts only for the colors that h
   assert.deepEqual(Costs.makes(t.game, [land]), ["BG"]);
   t.put("Mirari");
   assert.deepEqual(Costs.makes(t.game, [land]), ["BBG"]);
-  assert.deepEqual(["C", "U"].map((mana) => Costs.pain(t.game, [shore], mana)), [0, 1]);
+  assert.deepEqual(Costs.makes(t.game, [shore]).map((mana) => [mana, Costs.pain(t.game, [shore], mana)]), [["CC", 0], ["WW", 1], ["UU", 1]]);
 });
 
 test("an ability in quotes is as one of the card that gets it", () => {

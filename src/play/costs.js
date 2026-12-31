@@ -282,9 +282,11 @@
    * you." A color that it also makes with no damage is not among those (cards.js). */
   function pain(game, ids, mana) {
     return ids.reduce((sum, id) => {
-      const face = faceOf(game, id),
-        hurts = face.pain?.colors.includes(mana);
-      return sum + (hurts ? face.pain.n : 0);
+      const { pain: hurt, makes: own = [] } = faceOf(game, id);
+      if (!hurt || isMute(game, id)) return sum;
+      // What others add to it (instead.js) comes with either of them.
+      const from = [...new Set([...own, ...hurt.colors])].filter((each) => Instead.tapped(game, id, each).includes(mana));
+      return sum + (from.length && from.every((each) => hurt.colors.includes(each)) ? hurt.n : 0);
     }, 0);
   }
 
