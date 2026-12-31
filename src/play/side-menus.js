@@ -231,6 +231,7 @@ window.PlaySideMenus = (() => {
         option("draw", t("play.autoDraw")),
         option("mana", t("play.countMana")),
         option("suggest", t("play.suggest"), true),
+        (now().options.suggest ?? true) && option("alone", t("play.alone"), true),
         aside && { rule: true },
         aside && {
           text: PlayWords.zone("sideboard"),
