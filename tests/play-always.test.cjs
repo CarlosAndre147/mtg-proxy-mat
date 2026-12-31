@@ -123,6 +123,9 @@ test("the chosen type and color, once something was chosen", () => {
   assert.equal(size("Bear"), "2/2");
   it.do({ type: "choose", ids: [find("Banner"), find("Resolve")], value: "Bear", what: "type" });
   assert.deepEqual([size("Bear"), words("Bear")], ["4/4", ["shroud"]]);
+  it.do({ type: "set", ids: [find("Banner")], out: true });
+  assert.equal(size("Bear"), "2/2");
+  it.do({ type: "set", ids: [find("Banner")], out: false });
   it.do({ type: "move", ids: [find("Banner")], zone: "hand" });
   it.do({ type: "move", ids: [find("Banner")], zone: "battlefield" });
   assert.equal(size("Bear"), "2/2");
@@ -281,4 +284,12 @@ test("colors before a noun are of that noun, and a word that lost its end is not
   });
   assert.deepEqual(read("Urza's lands you control have hexproof."), []);
   assert.deepEqual(read("This Spacecraft gets +1/+0 for each artifact you control.").filter((each) => each.v), []);
+});
+
+test("a chosen color goes by its letter", () => {
+  const { it, find, size } = table([BEAR, entry("Sun", "Artifact", "Creatures you control of the chosen color get +1/+1.")]);
+  it.do({ type: "choose", ids: [find("Sun")], what: "color", value: "U" });
+  assert.equal(size("Bear"), "2/2");
+  it.do({ type: "choose", ids: [find("Sun")], what: "color", value: "G" });
+  assert.equal(size("Bear"), "3/3");
 });

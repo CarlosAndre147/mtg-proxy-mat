@@ -680,7 +680,9 @@
     if ((each.pt && !tools.isCreature(game, game.cards[id])) || !some(game, id, each.kinds, tools)) return false;
     if (each.chosen) {
       const asked = game.cards[from].chosen?.[each.chosen];
-      if (!asked || !are(game, id, [each.chosen === "color" ? asked.toLowerCase() : asked], tools)) return false;
+      // A color is chosen by its letter, as `enters.not` and the rest of the game write it.
+      const word = each.chosen === "color" ? Object.keys(COLORS).find((name) => COLORS[name] === asked) : asked;
+      if (!word || !are(game, id, [word], tools)) return false;
     }
     if (!fits(game, id, each.where, tools)) return false;
     const word = each.with || each.without;

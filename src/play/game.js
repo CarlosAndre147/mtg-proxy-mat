@@ -581,7 +581,8 @@
       for (const id of sized) wrote.forEach((one, i) => one && resize(it, it.card(id), i, { ...one, brief }));
       if (sized.length) it.say("resize", { ids: sized, size: strengthOf(it.next, it.next.cards[sized[0]]) });
     },
-    // The type, color or word that was chosen as it entered. It is forgotten when it leaves.
+    // What was chosen as it entered: `what` is "type" (its name), "color" (its letter) or what
+    // else `enters.choose` says. It is forgotten when the card leaves.
     choose(it, { ids, what, value }) {
       for (const id of battle(it, ids)) {
         const card = it.card(id);
