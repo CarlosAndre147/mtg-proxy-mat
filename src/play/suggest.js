@@ -1,8 +1,10 @@
 /* What a card answers to something that just happened (offers.js says which and how). What the
  * card obliges to, with nothing to choose, is done by the table at once, as a step that can be
  * undone, and the slip of paper tells it for a moment. What is optional waits on the slip for
- * one press. It asks nothing and holds nothing back. Whoever goes on without it only leaves it behind: it goes away with the step of
- * the turn, with the card, or with the undo of what brought it.
+ * one press. Where there is something to choose the person points at it (choose.js): at once when the
+ * card obliges to it, and after the press when it does not. Whoever goes on without it only leaves
+ * it behind: it goes away with the step of the turn, with the card, or with the undo of what
+ * brought it.
  *
  *   acted(told, before, action, game, at)   after each action, before the ways of playing see it
  *   came(step)                              a step of the turn that comes with no action
@@ -29,6 +31,7 @@ window.PlaySuggest = (() => {
     chain = 0,
     did = [], // what was just done alone: { def, side, text }
     fades = 0,
+    choosing = null, // the offer whose cards are being pointed at
     told = "", // what was last said out loud
     drawn = "", // what the slip shows
     stood = null; // where it lies, and for what sizes
@@ -58,7 +61,7 @@ window.PlaySuggest = (() => {
     left = (offer) => PlayOffers.parts(game(), offer),
     ready = () => offers.filter((offer) => left(offer).length);
   function add(found, at) {
-    offers.push(...found.filter(isKnown).map((offer) => ({ ...offer, at })));
+    offers.push(...found.filter(isKnown).map((offer) => ({ ...offer, says: PlayOffers.saysOf(offer), at })));
     const unknown = found.filter((offer) => !isKnown(offer)).map((offer) => ({ ...offer, says: PlayOffers.saysOf(offer) }));
     for (const { id, def, side, says, gone } of [...watch.byHand(), ...unknown])
       if (says && !hand.some((each) => each.id === id && each.says === says))
@@ -91,6 +94,8 @@ window.PlaySuggest = (() => {
   }
   const isAsking = () => (sift(), PlayPiles.isLooking() || ready().length > 0 || hand.length > 0);
   function went() {
+    choosing = null;
+    PlayChoose.stop();
     const { at } = PlayUI.record;
     watch.went(at);
     offers = offers.filter((offer) => offer.at <= at);
@@ -145,7 +150,15 @@ window.PlaySuggest = (() => {
       a: /^([aeiou]|8|11\/|18\/)/i.test(made) ? "an" : "a",
     });
   }
+  /* What the slip can say in the language of the person. The rest it says as the card does. */
+  const SAID = new Set(["draw", "mill", "exile", "gain", "lose", "hurt", "look", "player", "create", "incubate", "amass", "bolster", "helper", "tap", "untap", "proliferate", "send", "count", "hit", "treat", "explore"]),
+    ON = ["self", "host", "each", "others"],
+    isSaid = (offer) =>
+      !offer.says ||
+      offer.does.every(({ do: what, n, on, who }) => SAID.has(what) && typeof n !== "object" && !who && (on === undefined || ON.includes(on))),
+    asksOf = (offer) => PlayOffers.asks?.(game(), offer) || [];
   function labelOf(group) {
+    if (!isSaid(group[0])) return group[0].says;
     const does = left(group[0]),
       // Where the person looks at a card, each time is one of its own.
       once = does.some((each) => each.do === "look" || each.do === "explore"),
@@ -161,9 +174,15 @@ window.PlaySuggest = (() => {
   /* What a card obliges to. In the turn of the other side it waits for the turn of the person, as
    * that one goes on by itself. Two cards that feed each other stop after a while and are asked. */
   function alone() {
-    if (!isOn() || game().options.alone === false || PlayModes.away?.() || PlayPiles.isLooking() || PlayUI.isBusy()) return;
+    if (!isOn() || game().options.alone === false || PlayModes.away?.() || PlayPiles.isLooking() || PlayUI.isBusy() || choosing) return;
     sift();
-    const must = ready().filter(({ may, asked }) => !may && !asked);
+    const all = ready().filter(({ may, asked }) => !may && !asked),
+      must = all.filter((offer) => !asksOf(offer).length);
+    // What there is nothing to choose for is done before the person is asked about the others.
+    if (!must.length && all.length) {
+      all[0].asked = true;
+      return choose(all[0]);
+    }
     if (!must.length) return;
     if (chain >= CHAIN) return must.forEach((offer) => (offer.asked = true));
     chain++;
@@ -184,8 +203,41 @@ window.PlaySuggest = (() => {
 
   /* ---- Yes and no ---- */
 
+  /* One choice after the other, each time it answered. Who gives up in the middle finds it again on
+   * the slip, with nothing done. */
+  function choose(offer) {
+    const asks = asksOf(offer),
+      chosen = {};
+    choosing = offer;
+    const next = (k) => {
+      if (choosing !== offer) return;
+      const ask = asks[k];
+      if (ask)
+        return PlayChoose.ask({
+          ...ask,
+          from: offer.id,
+          name: nameOf(offer),
+          then: (ids) => ((chosen[ask.i] = ids), next(k + 1)),
+          back: () => ((choosing = null), render()),
+        });
+      choosing = null;
+      const { n } = offer;
+      offer.n = 1;
+      offer.chosen = chosen;
+      if (n > 1) offers.push({ ...offer, n: n - 1, chosen: undefined, asked: false });
+      answer([offer]);
+    };
+    next(0);
+  }
   function answer(group) {
     sift();
+    const asking = group.find((offer) => offers.includes(offer) && !offer.chosen && asksOf(offer).length);
+    if (asking) {
+      // The others of its kind wait for their turn on the slip.
+      const sure = group.filter((offer) => !asksOf(offer).length);
+      if (sure.length) answer(sure);
+      return choose(asking);
+    }
     const yes = group.filter((offer) => offers.includes(offer));
     offers = offers.filter((offer) => !yes.includes(offer));
     const { action, look, rest } = PlayOffers.answer(game(), yes, kindOf);
@@ -227,7 +279,8 @@ window.PlaySuggest = (() => {
   }
   function rowOf(group, first) {
     const row = make("div", "play-offer-row"),
-      yes = button("is-yes", labelOf(group), () => answer(group)),
+      said = isSaid(group[0]),
+      yes = button("is-yes", said ? labelOf(group) : t("play.resolve"), () => answer(group)),
       no = button("icon-button", "", () => drop(group)),
       name = nameOf(group[0]),
       art = make("i", "play-offer-art");
@@ -238,6 +291,10 @@ window.PlaySuggest = (() => {
     no.setAttribute("aria-label", `${t("dlg.close")}, ${name}`);
     no.innerHTML = icon("M6 6l12 12M18 6L6 18");
     row.append(art, make("b", "", name), yes, no);
+    if (!said) {
+      row.classList.add("is-worded");
+      yes.before(make("p", "play-says", group[0].says));
+    }
     return row;
   }
   // What a card that is not on the table any more left to do: its words, and a button for when it is
@@ -276,7 +333,7 @@ window.PlaySuggest = (() => {
       how = shape(),
       // The cards being looked at are before this, and so is a question of the ghost where there
       // is only one place for both.
-      waits = PlayPiles.isLooking() || (how !== "beside" && boxesOf(".gh-slip").length > 0);
+      waits = PlayPiles.isLooking() || !!choosing || (how !== "beside" && boxesOf(".gh-slip").length > 0);
     if (!(groups.length || left.length || did.length) || waits) return hide();
     const room = how === "beside" ? most : 1,
       shown = groups.slice(0, room),
@@ -345,6 +402,7 @@ window.PlaySuggest = (() => {
   function clear() {
     watch = PlayOffers.watch();
     offers = hand = did = [];
+    choosing = null;
     clearTimeout(fades);
     hide();
   }
