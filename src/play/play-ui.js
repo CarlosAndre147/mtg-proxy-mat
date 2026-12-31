@@ -7,6 +7,7 @@ window.PlayUI = (() => {
     T = PlayTable,
     KEPT = "proxy-mat-play";
   let record = null,
+    browsing = false, // the history took the game back to look at it
     deck = null, // the one this game was dealt from
     coming = false, // while that one is looked for
     dealt = null, // the same, as the game needs it
@@ -499,6 +500,7 @@ window.PlayUI = (() => {
   async function act(action, how = {}) {
     if (!record) return;
     const before = record.game,
+      ahead = browsing && record.ahead(),
       told = record.do(action),
       { game, at } = record,
       mine = ++scene,
@@ -506,6 +508,8 @@ window.PlayUI = (() => {
     busy = false;
     refresh();
     PlayLog.note(record, told, before);
+    browsing = false;
+    if (ahead?.turns) offerAhead(ahead);
     save();
     if (said("mulligan") || said("deal")) {
       busy = true;
@@ -545,6 +549,19 @@ window.PlayUI = (() => {
         if (place) places.set(id, place);
       }
     return places;
+  }
+  // Somebody who went back some turns to look, and then played, may not have meant to lose them.
+  function offerAhead(ahead) {
+    const mine = record;
+    Undo.push({
+      text: t("play.log.cut"),
+      undo() {
+        if (record !== mine) return;
+        PlayLog.forget();
+        browsing = true;
+        go(() => record.putBack(ahead));
+      },
+    });
   }
   function go(to) {
     if (!record) return;
@@ -964,7 +981,11 @@ window.PlayUI = (() => {
     act,
     undo,
     redo,
-    goTo: (n) => record && go(() => record.goTo(n)),
+    goTo(n) {
+      if (!record) return;
+      browsing = true;
+      go(() => record.goTo(n));
+    },
     restart,
     tokens: () => tokens && merge(tokens),
     findTokens,

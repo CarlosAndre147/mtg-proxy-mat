@@ -794,23 +794,62 @@ window.PlayHordeUI = (() => {
     return X.touch(id);
   }
   X.starts.push(idle);
-  const isTheirs = (ids, now) => now.cards[ids[0]]?.seat === H.HORDE;
+  // A card of the horde may be gone from the game when it is told, and was there before.
+  const isTheirs = (ids, now, last) => (now.cards[ids[0]] || last?.cards[ids[0]])?.seat === H.HORDE,
+    did = (what) => ({ key: "horde." + what, say: (who) => t("horde.log." + what, { who }) }),
+    // In the turn of the person it was the person who exiled it.
+    fate = (zone, now) => (zone !== "exile" ? did("lose") : now.horde.on ? did("exile") : undefined);
   PlayLog.tell({
-    attack: ({ ids }, who, now) => (now.horde ? t("horde.log.attack", { who: who(ids) }) : undefined),
-    // Its creatures turn to attack, which is already told.
-    tap: ({ ids }, _, now) => (isTheirs(ids, now) && now.horde?.tired?.includes(ids[0]) ? "" : undefined),
-    // From one side to the other, and not from a library or a hand.
-    move: ({ ids, from, zone, seat }, who, now) =>
-      zone !== "battlefield" || !isTheirs(ids, now) || (seat && from !== "battlefield")
-        ? undefined
-        : `${t(seat ? "horde.give" : "horde.take")}, ${who(ids)}`,
-    pick: ({ ids }, who, now) => (isTheirs(ids, now) ? `${t("horde.any")}, ${who(ids)}` : undefined),
-    create: ({ ids }, who, now) => (isTheirs(ids, now) ? t("horde.log.create", { who: who(ids) }) : undefined),
-    hit: ({ n }) => (n ? plural("horde.log.hit", n, { n }) : undefined),
-    player: ({ kind, to, seat }, _, now) =>
-      now.horde && seat === H.HORDE ? `${t("horde.name")}, ${PlayWords.player(kind)} ${to}` : undefined,
-    hold: ({ ids }, who) => `${t("horde.hold")}, ${who(ids)}`,
-    free: ({ ids }, who) => `${t("horde.free")}, ${who(ids)}`,
+    attack: (_, who, now) => (now.horde ? did("attack") : undefined),
+    // Those that turn to attack or to stop one of the others are already told.
+    tap: ({ ids }, _, now, last, told) =>
+      now.horde && (isTheirs(ids, now) ? now.horde.tired?.includes(ids[0]) : told.some(({ what }) => what === "hit"))
+        ? ""
+        : undefined,
+    move({ ids, from, zone, seat }, _, now, last, told) {
+      if (!now.horde) return undefined;
+      const theirs = isTheirs(ids, now, last);
+      if (from === "battlefield" && zone === "battlefield") return did(seat ? "give" : "take");
+      if (!theirs) return undefined;
+      if (zone === "stack") return told.some(({ what }) => what === "cast") ? "" : did("cast");
+      if (zone === "battlefield") return from === "stack" ? "" : did("field");
+      if (zone === "exile") return fate(zone, now);
+      return from !== "battlefield" ? "" : zone === "graveyard" ? fate(zone, now) : undefined;
+    },
+    cast: () => did("cast"),
+    // What came of something else, or in its own turn, grew by itself.
+    count: ({ ids, kind, by }, _, now, last, told) =>
+      now.horde && (now.horde.on || told[0].what !== "count") && by > 0 && isTheirs(ids, now, last)
+        ? {
+            key: ["horde.count", kind, ...ids].join(),
+            same: true,
+            n: by,
+            say: (who, n) => plural("horde.log.count", n, { n, kind: PlayWords.counter(kind), who }),
+          }
+        : undefined,
+    mill: ({ ids, zone }, _, now, last) =>
+      now.horde && isTheirs(ids, now, last) ? did(zone === "exile" ? "exile" : "mill") : undefined,
+    gone: ({ id, zone, seat }, _, now, last) =>
+      now.horde && seat === H.HORDE && last?.cards[id] ? (last.seats[seat].zones.battlefield.includes(id) ? fate(zone, now) : "") : undefined,
+    pick: ({ ids }, who, now, last) => (now.horde && isTheirs(ids, now, last) ? `${t("horde.any")}, ${who(ids)}` : undefined),
+    create: ({ ids }, _, now, last) => (now.horde && isTheirs(ids, now, last) ? did("create") : undefined),
+    block({ blocks }) {
+      const ids = [...new Set(Object.values(blocks).flat())];
+      return ids.length ? { ...did("block"), ids } : "";
+    },
+    hit: ({ n }, _, now) => (n && now.horde ? { key: "horde.hit", n, say: (_, all) => plural("horde.log.hit", all, { n: all }) } : undefined),
+    player: ({ kind, to, seat }, _, now, last) =>
+      now.horde && seat === H.HORDE
+        ? {
+            key: "horde.player." + kind,
+            n: to - (last?.seats[seat]?.counters[kind] || 0),
+            total: to,
+            mark: { sign: kind },
+            say: (_, n) => `${t("horde.name")}, ${PlayWords.player(kind)} ${n < 0 ? "\u2212" : "+"}${Math.abs(n)}`,
+          }
+        : undefined,
+    hold: () => did("hold"),
+    free: () => did("free"),
   });
   PlayModes.add({
     name: "horde",

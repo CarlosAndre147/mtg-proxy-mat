@@ -75,6 +75,14 @@
         games.push((first = change(first)));
         return gameAt(now);
       },
+      // What would be lost with another action here, to be able to bring it back.
+      ahead: () => (now < done.length ? { at: now, records: done.slice(), turns: gameAt(done.length).turn - it.game.turn } : null),
+      putBack({ at, records }) {
+        done = [...records];
+        told.length = Math.min(told.length, at);
+        games.length = Math.min(games.length, at + 1);
+        return it.goTo(at);
+      },
       undo: () => it.goTo(now - 1),
       redo: () => it.goTo(now + 1),
       // What each action had to tell, with the games after and before it.

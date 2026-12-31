@@ -633,12 +633,21 @@
   root.addEventListener("pointermove", follow, { passive: true });
 
   PlayLog.tell({
-    ask: ({ kind, card, ids }, who) => (kind === "attack" ? "" : ids.length ? `${card} → ${who(ids)}` : card),
-    answer({ id, kind, ok, by }, who, now, last) {
+    ask: ({ kind, card, ids }) =>
+      kind === "attack"
+        ? ""
+        : // Only the answers to one card have a target, and who sacrifices chooses it.
+          { say: (who) => (kind === "spot" && ids.length && Pool.find(card)?.does !== "sacrifice" ? t("ghost.log.castAt", { name: card, who }) : t("ghost.log.cast", { name: card })) },
+    // One that resolved is told by what it did.
+    answer({ id, kind, ok }, _, now, last) {
       const { card } = last?.ghost?.asks.find((each) => each.id === id) || {};
-      if (kind === "attack") return t("ghost.attack", { n: ok ? by : 0 });
-      return ok || !card ? card : t("ghost.log.countered", { name: card });
+      if (kind === "attack") return { say: () => t("ghost.log.attack"), cards: [], mark: "hit" };
+      return ok || !card ? "" : { say: () => t("ghost.log.countered", { name: card }), cards: [] };
     },
+    move: ({ from, zone }, _, now, last, told) =>
+      from === "battlefield" && zone === "graveyard" && told.some(({ what }) => what === "answer")
+        ? { key: "lose", say: (who) => t("play.log.lose", { who }) }
+        : undefined,
   });
 
   /* ---- The doors of the table ---- */

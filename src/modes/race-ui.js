@@ -358,20 +358,28 @@ window.PlayRaceUI = (() => {
           give: (_, by) => PlayUI.act({ type: "hit", foe: n, poison: by }),
         }));
   PlayLog.tell({
-    attack: ({ foe, ids }, who, now) => (now.race ? t("race.log.attack", { n: foe + 1, who: who(ids) }) : undefined),
+    attack: ({ foe }, _, now) =>
+      now.race
+        ? { say: (who) => t("race.log.attack", { n: foe + 1, who }), total: PlayWords.number(now.race.foes[foe].life) }
+        : undefined,
     // Those that turned to attack are already told.
     tap: (_, who, now, last, told) => (now.race && told.some(({ what }) => what === "attack") ? "" : undefined),
     hit({ foe, life, poison, mill }, who, now) {
       if (!now.race || foe == null) return undefined;
-      const by = (n) => (n > 0 ? "+" : "\u2212") + Math.abs(n);
-      return [
-        t("race.foe", { n: foe + 1 }),
-        life && `${t("play.life")} ${by(-life)}`,
-        poison && `${t("play.player.poison")} ${by(poison)}`,
-        mill && `${t("race.library")} ${by(-mill)}`,
-      ]
-        .filter(Boolean)
-        .join(", ");
+      const by = (n) => (n > 0 ? "+" : "\u2212") + Math.abs(n),
+        many = (n) => ({ foe: foe + 1, n: Math.abs(n) });
+      return {
+        key: ["race", foe, !!life, !!poison, !!mill].join(),
+        parts: { life, poison, mill },
+        say: (_, n, all) =>
+          [
+            all.life && plural(all.life > 0 ? "race.log.lost" : "race.log.won", Math.abs(all.life), many(all.life)),
+            all.poison && `${t("race.foe", { n: foe + 1 })}, ${t("play.player.poison")} ${by(all.poison)}`,
+            all.mill && plural("race.log.mill", Math.abs(all.mill), many(all.mill)),
+          ].filter(Boolean),
+        total: life ? PlayWords.number(now.race.foes[foe].life) : null,
+        mark: life ? "life" : poison ? { sign: "poison" } : "cards",
+      };
     },
     beat: ({ foe }) => (foe == null ? t("race.log.combo") : t("race.log.out", { n: foe + 1 })),
     over: ({ result, turn }) => t("race." + result, { n: turn }),
