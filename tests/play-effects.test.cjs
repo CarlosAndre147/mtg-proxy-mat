@@ -526,3 +526,25 @@ test("a card on the table that changes it is told before anything is done", () =
   assert.equal(Offers.changed(t.game, spell("Draw a card.").does), true);
   assert.equal(Offers.changed(t.game, spell("You gain 1 life.").does), false);
 });
+
+/* ---- A price and what it buys ---- */
+
+test("a price is paid in the same step as what it buys, with what is chosen for it first", () => {
+  const buys = (text, name, type) => {
+    const [{ cost, does }] = presses(text, name, type);
+    return Effects.joined([Effects.priceOf(cost), does]);
+  };
+  assert.deepEqual(
+    buys("{T}, Pay 1 life, Sacrifice this land: Search your library for an Island card, put it onto the battlefield, then shuffle.", "Tester", "Land").map((each) => each.do),
+    ["tap", "lose", "sacrifice", "search"],
+  );
+  const meal = buys("{1}, {T}, Sacrifice a creature: Draw a card.");
+  assert.deepEqual(meal.map((each) => each.do), ["sacrifice", "tap", "draw"]);
+  assert.equal(meal[0].must, true);
+  // What points back at the effect still points at it, with the price before.
+  const [tap, strike, gain] = buys("{T}: Exile target creature. Its controller gains life equal to its power.");
+  assert.equal(tap.do, "tap");
+  assert.equal(strike.do, "exileIt");
+  assert.deepEqual(gain.n.on, { same: 1 });
+  assert.deepEqual(Effects.priceOf({ loyalty: -3 }), [{ do: "count", n: -3, kind: "loyalty", on: "self" }]);
+});

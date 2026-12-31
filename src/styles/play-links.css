@@ -99,3 +99,8 @@
   --thread: #e0523a;
   --thread-shade: #8f2210;
 }
+
+/* Over the spell that asks for them, which is large and may lie on them. */
+.is-aiming .play-card.may-hold {
+  z-index: 1300 !important;
+}

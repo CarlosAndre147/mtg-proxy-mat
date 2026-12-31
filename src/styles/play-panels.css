@@ -1457,6 +1457,17 @@
 .play-offer .is-left .is-yes {
   grid-row: auto;
 }
+/* In the words of the card: they come between its name and the button. */
+.play-offer .is-worded .icon-button {
+  grid-row: 1;
+  grid-column: -2;
+}
+.play-offer .is-worded .play-says {
+  grid-row: 2;
+}
+.play-offer .is-worded .is-yes {
+  grid-row: 3;
+}
 .play-menu[data-kind="todo"]:not(.is-sheet) {
   padding: 12px;
 }
@@ -1540,6 +1551,23 @@
 .play-offer[data-how="strip"] .is-yes:nth-last-child(2) {
   grid-column: 2 / 4;
 }
+.play-offer[data-how="strip"] .is-worded .play-says {
+  grid-column: 2 / -1;
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: none;
+  padding: 0 0 6px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.play-offer[data-how="strip"] .is-worded .is-yes:nth-last-child(n) {
+  grid-column: 2 / -1;
+}
+.play-offer[data-how="strip"] .is-worded .play-offer-art {
+  grid-row: 1 / 4;
+  align-self: start;
+  height: 70px;
+}
 .play-offer[data-how="strip"] .is-all {
   grid-row: 2;
 }
@@ -1587,6 +1615,13 @@
 .play-offer[data-how="lying"] b {
   padding: 1px 2px 0;
   font-size: 12px;
+}
+.play-offer[data-how="lying"] .play-says {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
 }
 .play .play-offer[data-how="lying"] button {
   padding: 2px 3px;

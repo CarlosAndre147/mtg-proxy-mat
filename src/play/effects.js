@@ -888,6 +888,23 @@
     }
     return cost;
   }
+  /* What is paid is done as any other thing, before the rest. The mana is not: whoever counts it
+   * has it in the column. What has to be chosen goes first, so that nothing is paid when the
+   * person gives up. */
+  function priceOf({ tap, untap, life, sacrifice, discard, exile, counters, loyalty }) {
+    const paid = [],
+      asked = [],
+      go = (what, on) => on && (on.choose ? asked : paid).push({ do: what, on, must: true });
+    if (tap) paid.push({ do: "tap", n: 1, on: "self" });
+    if (untap) paid.push({ do: "untap", n: 1, on: "self" });
+    if (life) paid.push({ do: "lose", n: life, must: true });
+    if (counters) paid.push({ do: "count", n: -counters.n, kind: counters.kind, on: "self" });
+    if (loyalty) paid.push({ do: "count", n: loyalty, kind: "loyalty", on: "self" });
+    go("sacrifice", sacrifice);
+    if (discard) (discard.all ? paid : asked).push(discard.all ? { do: "discard", n: 1, how: "all" } : { do: "discard", n: discard.n, how: "choose", on: discard, must: true });
+    go("exileIt", exile);
+    return [...asked, ...paid];
+  }
   const RIDERS = [
       [/ Activate only as a sorcery\.$/, { sorcery: true }],
       [/ Activate only once each turn\.$/, { once: true }],
@@ -898,7 +915,7 @@
   function equipOf(line, about) {
     const [, whom, mana, other] = /^Equip (?:([A-Za-z ]+) )?((?:\{[^}]+\})+)$|^Equip—(.+?)\.?$/.exec(line) || [],
       cost = (mana || other) && costOf(mana || other, about),
-      thing = thingOf(whom ? (/creature/.test(whom) ? whom : whom + " creature") : "creature");
+      thing = thingOf(whom ? (/creature|planeswalker/.test(whom) ? whom : whom + " creature") : "creature");
     if (!cost || !thing || thing.zone || thing.card) return null;
     return { cost, does: [{ do: "attach", on: { target: thing.kind, side: "mine", n: 1 } }], sorcery: true };
   }
@@ -949,5 +966,5 @@
     return { ...(spell && { spell }), ...(presses.length && { presses }) };
   }
 
-  return { spellOf, pressesOf, of, SAYS_NOTHING, LATER, read: doesOf, isLate, joined, itselfOf, lineOf, linesOf, one, countOf, capital, COLORS, TYPES, HOSTED };
+  return { spellOf, pressesOf, of, SAYS_NOTHING, LATER, read: doesOf, isLate, joined, priceOf, itselfOf, lineOf, linesOf, one, countOf, capital, COLORS, TYPES, HOSTED };
 });

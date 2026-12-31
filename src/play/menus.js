@@ -344,7 +344,7 @@ window.PlayNote = (() => {
     strip?.remove();
     strip = null;
   }
-  function show(text, { button, act, needs = "", stay = false, kind = "", count = "", main = false, shut: onShut } = {}) {
+  function show(text, { button, act, needs = "", stay = false, kind = "", count = "", more = [], main = false, shut: onShut } = {}) {
     if (strip && strip.dataset.kind === kind && strip.firstChild.textContent === text && !count && stay) return;
     close();
     strip = make("div", "play-note paper");
@@ -352,6 +352,12 @@ window.PlayNote = (() => {
     strip.setAttribute("role", "status");
     strip.append(make("span", "", text));
     if (count) strip.append(make("b", "", count));
+    for (const { text, act } of more) {
+      const one = make("button", "", text);
+      one.type = "button";
+      one.addEventListener("click", act);
+      strip.append(one);
+    }
     if (button) {
       const go = make("button", main ? "is-main" : "", button);
       go.type = "button";

@@ -1,5 +1,6 @@
 /* What a card asks as it enters: to pay life or show a card so that it does not enter tapped, or
- * to choose a color, a kind of creature or one of the words printed on it. It asks beside the card,
+ * to choose a color, a kind of creature or one of the words printed on it, or how much X was. The
+ * counters that depend on what is on the table are counted here. It asks beside the card,
  * and whoever closes it without paying has it tapped, as the card says.
  *
  *   acted(before, now)   after each action: which cards came that ask something
@@ -22,9 +23,12 @@ window.PlayArrive = (() => {
       if (were.has(id)) continue;
       const { pay, reveal, choose } = asksOf(game, id);
       // One that something else put there tapped has nothing to pay for.
-      if (((pay || reveal) && !game.cards[id].tapped) || choose) queue.push(id);
+      if (((pay || reveal) && !game.cards[id].tapped) || choose || unknown(game, id).length) queue.push(id);
     }
   }
+  // The counters it comes with that are not a printed number. A token was not paid for with any X.
+  const unknown = (game, id) =>
+    Object.entries(asksOf(game, id).counters || {}).filter(([, n]) => typeof n === "object" && !(n.x && PlayGame.defOf(game, game.cards[id]).token));
   const act = (id, then) => {
     const { def, side } = now().cards[id];
     PlayUI.act({ type: "answer", by: [{ def, side }], then });
@@ -87,12 +91,27 @@ window.PlayArrive = (() => {
     });
     return true;
   }
+  function grow(id, more) {
+    const put = (x) => {
+      asked = null;
+      const then = more.flatMap(([kind, n]) => {
+        const by = PlayOffers.amount(now(), n, { id, x });
+        return by > 0 ? [{ type: "count", ids: [id], kind, by }] : [];
+      });
+      then.length ? act(id, then) : PlaySuggest.render();
+    };
+    if (!more.some(([, n]) => n.x)) return put(0);
+    asked = id;
+    PlayChoose.number({ title: PlayWords.nameOf(now(), id), at: landing(id), then: put, back: () => ((asked = null), PlaySuggest.render()) });
+  }
   function next() {
     while (!asked && queue.length) {
       const id = queue.shift();
       if (!fieldOf(now()).includes(id)) continue;
-      const { reveal } = asksOf(now(), id);
-      if (reveal && !canShow(reveal)) tapped(id);
+      const { reveal } = asksOf(now(), id),
+        more = unknown(now(), id);
+      if (more.length) grow(id, more);
+      else if (reveal && !canShow(reveal)) tapped(id);
       else open(id);
     }
     return !!asked;

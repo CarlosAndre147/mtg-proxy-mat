@@ -6,7 +6,12 @@
  *
  * `ids` are the ones it may be, `n` how many are asked for and `upTo` that fewer will do. `from` is
  * the card that asks and `name` how it is called. `then` gets the ones that were chosen, and `back`
- * is for when the person gives up. One that leaves nothing to choose is answered at once. */
+ * is for when the person gives up. One that leaves nothing to choose is answered at once. Among
+ * them there may be players ("you", "horde", "foe:0"), which are buttons. With `away` it may also
+ * be something of an opponent whose cards are not on this table: then nothing is chosen.
+ *
+ *   PlayChoose.pick({ title, options, least, most, at, then, back })   some of a few words
+ *   PlayChoose.number({ title, at, then, back })                       how much X is */
 window.PlayChoose = (() => {
   const root = document.getElementById("play-mat"),
     { make, icon, ownClicks } = PlayMenu,
@@ -19,12 +24,24 @@ window.PlayChoose = (() => {
   function ask(what) {
     stop();
     const { ids, upTo, then } = what,
-      n = Math.min(what.n, ids.length);
+      n = Math.min(what.n, ids.length || 1);
     // All of them, with none to leave out.
-    if (!ids.length || (!upTo && n === ids.length)) return then([...ids]);
-    asked = { ...what, n, picked: [] };
+    if (!ids.length || (!what.away && !upTo && n === ids.length)) return then([...ids]);
+    const players = ids.filter(isPlayer),
+      cards = ids.filter((id) => !isPlayer(id));
+    if (!cards.length && !what.away)
+      return pick({
+        title: t("play.chooseFor", { name: what.name }),
+        options: players.map((value) => ({ value, text: playerName(value) })),
+        least: upTo ? 0 : n,
+        most: n,
+        at: PlayTable.item(what.from)?.place && PlayGhostPlace.around(PlayTable.item(what.from).place),
+        then,
+        back: what.back,
+      });
+    asked = { ...what, n, picked: [], ids: cards, players };
     PlayMenu.close();
-    if (ids.every((id) => zoneOf(id) === "battlefield")) aim();
+    if (cards.every((id) => zoneOf(id) === "battlefield")) aim();
     else list();
   }
   const count = () => (asked.n > 1 ? `${asked.picked.length}/${asked.n}` : ""),
@@ -53,8 +70,11 @@ window.PlayChoose = (() => {
     PlayTable.draw(now());
     BackStep.closed(layer);
   }
+  const isPlayer = (id) => id === "you" || id === "horde" || id.startsWith("foe:"),
+    playerName = (id) =>
+      id === "you" ? t("play.you") : id === "horde" ? t("horde.name") : t("race.foe", { n: Number(id.slice(4)) + 1 });
   function toggle(id) {
-    if (!asked?.ids.includes(id)) return;
+    if (!asked?.ids.includes(id) && !asked?.players.includes(id)) return;
     const { picked, n } = asked;
     asked.picked = picked.includes(id) ? picked.filter((each) => each !== id) : [...picked, id];
     if (asked.picked.length > n) asked.picked = asked.picked.slice(1);
@@ -77,6 +97,11 @@ window.PlayChoose = (() => {
       act: () => (enough ? finish() : stop()),
       touch: toggle,
       stop,
+      // Who is not a card, and what is not on this table.
+      more: [
+        ...asked.players.map((id) => ({ text: playerName(id), act: () => toggle(id) })),
+        ...(asked.away && !asked.picked.length ? [{ text: t("play.chooseAway"), act: () => finish() }] : []),
+      ],
     });
   }
 
@@ -136,6 +161,51 @@ window.PlayChoose = (() => {
     const yes = panel.querySelector(".play-panel-foot button");
     if (yes) yes.disabled = asked.picked.length < least();
   }
+  /* ---- A few words, or a number ---- */
+
+  const settle = (then, back) => {
+    let is = false;
+    return {
+      then: (value) => ((is = true), PlayMenu.close(), then(value)),
+      // It closes for whatever reason: only after what was pressed is it known that nobody chose.
+      onClose: () => queueMicrotask(() => is || back?.()),
+    };
+  };
+  function pick({ title, options, least = 1, most = 1, at, then, back }) {
+    const end = settle(then, back),
+      picked = new Set(),
+      one = least === 1 && most === 1;
+    PlayMenu.open({
+      name: title,
+      kind: "arrive",
+      at,
+      onClose: end.onClose,
+      rows: () => [
+        { title },
+        ...options.map(({ text, value }) =>
+          one
+            ? { text, act: () => end.then([value]) }
+            : { text, on: picked.has(value), change: (on) => (on && picked.size < most ? picked.add(value) : picked.delete(value)) },
+        ),
+        !one && { main: true, text: t("play.swapDone"), off: picked.size < least, act: () => end.then([...picked]) },
+      ],
+    });
+  }
+  function number({ title, at, then, back }) {
+    const end = settle(then, back);
+    let value = 1;
+    PlayMenu.open({
+      name: title,
+      kind: "arrive",
+      at,
+      onClose: end.onClose,
+      rows: () => [
+        { title },
+        { steps: { text: "X", value, change: (by) => (value = Math.max(0, value + by)) } },
+        { main: true, text: t("play.swapDone"), act: () => end.then(value) },
+      ],
+    });
+  }
   const layer = { close: () => void stop(), isOpen: () => !!panel };
-  return { ask, stop, isOn: () => !!asked };
+  return { ask, pick, number, stop, isOn: () => !!asked };
 })();
