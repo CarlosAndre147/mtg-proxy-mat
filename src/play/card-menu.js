@@ -30,17 +30,19 @@ window.PlayCardMenu = (() => {
     rows.push(
       { text: t("play.toTop"), to: "top", key: keyOf("Y"), act: () => M.send(id, "library", "top") },
       { text: t("play.toBottom"), to: "bottom", key: keyOf("Z"), act: () => M.send(id, "library", "bottom") },
-      { text: t("play.toNth"), to: "nth", page: "on", stay: true, act: () => ((page = "nth"), (nth = 2)) },
+      { text: t("play.toNth"), to: "nth", key: keyOf("⇧Y"), page: "on", stay: true, act: () => ((page = "nth"), (nth = 2)) },
       {
         text: t("play.shuffleIn"),
         to: "shuffle",
-        act: () => PlayUI.act({ type: "move", ids: PlayGroup.of(id), zone: "library", tuck: true }),
+        key: keyOf("⇧Z"),
+        act: () => tuck(id),
       },
     );
     if (now().cards[id].commander && zone !== "command")
-      rows.push({ text: PlayWords.zone("command"), to: "command", act: () => M.send(id, "command") });
+      rows.push({ text: PlayWords.zone("command"), to: "command", key: keyOf("⇧H"), act: () => M.send(id, "command") });
     return [{ rule: true }, { title: t("play.moveTo"), pairs: true }, ...rows];
   }
+  const tuck = (id) => PlayUI.act({ type: "move", ids: PlayGroup.of(id), zone: "library", tuck: true });
   // A place counted from the top of the library: "third from the top".
   let nth = 2;
   function counted(id) {
@@ -83,7 +85,7 @@ window.PlayCardMenu = (() => {
       // Those that make one of theirs smaller are as near as the others.
       first = (isTheirs(id) ? ["+1/+1", "-1/-1"] : ["+1/+1"]).filter((kind) => !kinds.includes(kind));
     return [...first, ...kinds].map((kind) => ({
-      steps: { text: PlayWords.counter(kind), sign: PlaySigns.known(kind), value: numberOf(ids, kind), change: (by) => M.count(id, kind, by) },
+      steps: { text: PlayWords.counter(kind), key: kind === "+1/+1" && !isTheirs(id) && "C", sign: PlaySigns.known(kind), value: numberOf(ids, kind), change: (by) => M.count(id, kind, by) },
     }));
   }
   // With only one it can make, the row says which.
@@ -92,9 +94,14 @@ window.PlayCardMenu = (() => {
     const made = PlayUI.madeBy(id, PlayUI.tokens() || []);
     return {
       text: made.length === 1 ? PlaySuggest.creating(made[0]) : t("play.makeToken"),
+      key: "⇧K",
       act: () => PlaySideMenus.tokens(null, id),
     };
   }
+  const settle = (id) => {
+    const ids = PlayGroup.of(id).filter((each) => PlayGame.sick(now(), each));
+    if (ids.length) PlayUI.act({ type: "settle", ids });
+  };
   function field(id) {
     const card = now().cards[id],
       ids = PlayGroup.of(id),
@@ -108,7 +115,8 @@ window.PlayCardMenu = (() => {
       made(id, ids),
       ids.some((each) => PlayGame.sick(now(), each)) && {
         text: t("play.settle"),
-        act: () => PlayUI.act({ type: "settle", ids: ids.filter((each) => PlayGame.sick(now(), each)) }),
+        key: "⇧T",
+        act: () => settle(id),
       },
       ids.some(M.canFlip) && { text: card.down ? t("play.faceUp") : t("play.flip"), key: "F", act: () => M.flip(id) },
       !card.down && { text: t("play.turnDown"), key: "V", act: () => M.down(id) },
@@ -134,8 +142,8 @@ window.PlayCardMenu = (() => {
       ...ways(id, "battlefield"),
       { rule: true },
       ...counters(id),
-      goes("kinds", t("play.otherCounter")),
-      ...(sized(ids) ? [{ rule: true }, ...size(id), goes("gives", t("play.give"))] : []),
+      goes("kinds", t("play.otherCounter"), isTheirs(id) ? null : "I"),
+      ...(sized(ids) ? [{ rule: true }, ...size(id), goes("gives", t("play.give"), isTheirs(id) ? null : "⇧A")] : []),
     ];
   }
   /* Power and toughness as they are to be seen, or a sum such as +3, which is what several
@@ -187,7 +195,7 @@ window.PlayCardMenu = (() => {
   let page = null, // what the menu shows in the place of the rest
     brief = true; // whether what is written ends with the turn
   const back = () => ({ text: t("play.back"), page: "back", stay: true, act: () => (page = null) });
-  const goes = (name, text) => ({ text, page: "on", stay: true, act: () => (page = name) });
+  const goes = (name, text, key) => ({ text, key, page: "on", stay: true, act: () => (page = name) });
 
   // The abilities it was given, by a card or by a word of who plays.
   function gives(id) {
@@ -330,20 +338,21 @@ window.PlayCardMenu = (() => {
       ...ways(id, zone),
     ];
   }
-  // `only` leaves just the ways to other zones.
-  function open(id, at, focus = false, only = false) {
+  // `only` leaves just the ways to other zones, and `start` is the page it opens on.
+  function open(id, at, focus = false, only = false, start = null) {
     const card = now().cards[id],
       zone = zoneOf(id);
     if (!card || !zone) return;
     if (now().step === "opening") return void M.main(id);
-    page = null;
+    page = start;
+    nth = 2;
     brief = true;
     const item = itemOf(id),
       many = PlayGroup.of(id).length;
     item?.el.classList.add("is-current");
     PlayMenu.open({
       name: many > 1 ? plural("play.chosen", many, { n: many }) : PlayWords.nameOf(now(), id),
-      card: many > 1 ? null : { def: PlayGame.defOf(now(), card), side: card.side },
+      card: { def: PlayGame.defOf(now(), card), side: card.side, many: many > 1 && plural("play.chosen", many, { n: many }) },
       rows: () => (only && !page ? (zoneOf(id) === zone ? ways(id, zone).slice(1) : null) : rows(id, zone)),
       at: at || boxOf(id),
       under: !!at?.under,
@@ -374,5 +383,5 @@ window.PlayCardMenu = (() => {
     const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
     return { x, y, w, h };
   }
-  return { open, openSize };
+  return { open, openSize, settle, tuck };
 })();

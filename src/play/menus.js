@@ -53,12 +53,13 @@ window.PlayMenu = (() => {
   };
 
   // A number between its two buttons.
-  function steps({ text, sign, pip, value, change, less = -1, more = 1, full = false }) {
+  function steps({ text, sign, pip, key, value, change, less = -1, more = 1, full = false }) {
     const row = make("div", "play-steps");
     const name = make("span", sign ? "has-sign" : "", text);
     // After it, so that the names begin at the same place whether they have one or not.
     if (sign) name.append(PlaySigns.make(sign));
     if (pip) (name.prepend(PlayWords.pip(pip)), name.classList.add("has-sign"));
+    if (key) name.append(make("kbd", "", key));
     const tally = make("span", "play-tally");
     row.append(name, tally);
     for (const by of [less, more]) {
@@ -289,6 +290,8 @@ window.PlayMenu = (() => {
     if (card) {
       const face = make("div", "play-menu-card");
       PlayImages.fill(face, card.def, card.side, true);
+      // It stands for all the chosen ones.
+      if (card.many) face.append(make("b", "play-menu-many", card.many));
       menu.append(face);
     }
     if (!again) menu.showPopover();

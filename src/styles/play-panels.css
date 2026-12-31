@@ -164,6 +164,28 @@
 .play-steps > span {
   overflow-wrap: anywhere;
 }
+.play-steps kbd {
+  margin-left: 10px;
+}
+.is-sheet .play-steps kbd {
+  display: none;
+}
+/* Over the picture of the first one, how many of them there are. */
+.play-menu-many {
+  position: absolute;
+  bottom: 47%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 7px 12px;
+  border: 2px solid #f4f2e6;
+  border-radius: 4px;
+  background: #14110a;
+  color: #f4f2e6;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
 .play-steps {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
