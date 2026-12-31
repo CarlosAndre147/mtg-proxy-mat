@@ -265,7 +265,7 @@
         })),
         found = whole.flatMap((line) => {
           const fit = fits(line).filter((one) => !(when.first && before.past?.attacked?.includes(one.id)));
-          if (fit.length < (when.least || 1) || (when.alone && line.ones.length !== 1) || (when.with && line.ones.length <= when.with)) return [];
+          if (fit.length < (when.least || 1) || (when.alone && line.ones.length !== 1) || (when.with && line.ones.filter((one) => !fit.includes(one) && (!when.among || is(before, one.id, when.among, id))).length < when.with)) return [];
           const ids = fit.map((one) => one.id);
           return (when.you || when.once ? [{ ids }] : ids.map((one) => ({ ids: [one] }))).map((event) => ({ ...event, ...((when.blocked != null || when.most) && { unsure: true }), who: line.who || line.at.get(event.ids[0]) }));
         });
@@ -336,10 +336,10 @@
     /* Who blocked one of the horde hit it and was hit by it, unless one of them was faster or has no
      * power, or there were others there to take the blows. */
     struck: (id, when, { fought }, game, before) =>
-      meant(id, when, before, fought).flatMap(() =>
+      meant(id, when, before, fought).flatMap((one) =>
         Object.entries(before.horde.combat.blocks)
-          .filter(([, by]) => by.includes(id))
-          .flatMap(([other]) => blow(before, id, other)),
+          .filter(([, by]) => by.includes(one.id))
+          .flatMap(([other]) => blow(before, one.id, other)),
       ),
     slain: (id, when, { fought }, game, before) =>
       meant(id, when, before, fought).flatMap((one) =>
@@ -355,8 +355,12 @@
       ),
     // The last of them that the person had is gone, or there was none as the card came.
     none(id, when, _, game, before) {
-      const has = (state) => state.seats[PERSON].zones.battlefield.some((one) => !state.cards[one].out && is(state, one, when, id));
-      return zoneOf(game, id) === "battlefield" && !has(game) && (has(before) || zoneOf(before, id) !== "battlefield") ? [{}] : [];
+      const { side, other, ...kind } = when,
+        seats = (state) => (side ? state.seats : [state.seats[PERSON]]),
+        has = (state) => seats(state).some(({ zones }) => zones.battlefield.some((one) => !state.cards[one].out && !(other && one === id) && is(state, one, kind, id)));
+      // What the opponents of a race have, or the ghost, is not here to be seen.
+      const doubt = side && (game.race || game.ghost) && { unsure: true };
+      return zoneOf(game, id) === "battlefield" && !has(game) && (has(before) || zoneOf(before, id) !== "battlefield") ? [{ ...doubt }] : [];
     },
     emptied: (id, { kind }, _, game, before) => (zoneOf(game, id) === "battlefield" && before.cards[id]?.counters[kind] > 0 && !(game.cards[id].counters[kind] > 0) ? [{ ids: [id] }] : []),
     flipped: (id, when, { flipped }) => Array(flipped).fill({}),

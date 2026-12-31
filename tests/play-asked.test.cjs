@@ -359,11 +359,13 @@ test("who blocks one of the horde hits it and is hit by it", () => {
         Tables.entry("Raptor", "Creature — Dinosaur", "1/9", "Enrage — Whenever this creature is dealt damage, you gain that much life."),
         Tables.entry("Basilisk", "Creature — Basilisk", "1/9", "Whenever this creature deals combat damage to a creature, destroy that creature at end of combat."),
         Tables.entry("Wall", "Creature — Wall", "0/9", "Whenever this creature deals combat damage to a creature, draw a card."),
+        Tables.entry("Blade", "Artifact — Equipment", null, "Whenever equipped creature deals damage to a creature, exile that creature."),
       ],
       field: ["Zombie", "Zombie", "Zombie"],
     }),
     watch = Offers.watch({ unsure: true });
   let offers = [];
+  it.do({ type: "attach", ids: [it.ids.mine[3]], to: it.ids.mine[0] });
   it.do({ type: "horde", do: "wake" });
   Tables.run(it, true, ({ ask }) => ask?.kind === "block");
   const { ask } = Tables.Horde.next(it.game),
@@ -381,6 +383,7 @@ test("who blocks one of the horde hits it and is hit by it", () => {
   assert.deepEqual(by("Raptor").map(({ news }) => news.n), [Number(power)]);
   assert.deepEqual(by("Basilisk").map(({ news }) => news.ids), [[foes[1]]]);
   assert.deepEqual(by("Wall"), []);
+  assert.deepEqual(by("Blade").map(({ news }) => news.ids), [[foes[0]]]);
 });
 
 test("one that falls in the fight is told to who hit it, and whose it was is known", () => {
@@ -831,4 +834,60 @@ test("when what an ability asks for at its start was not so, nothing of it is do
   // In the middle of the text it is only about its own sentence.
   const [other] = Answers.read("Whenever you gain life, draw a card. If the moon is full, draw a card. You gain 1 life.", "Tester", "Creature — Human");
   assert.equal(other.does[3].hang, undefined);
+});
+
+test("lists of kinds and of colors are read whole", () => {
+  const when = (text) => Answers.read(text + ", draw a card.", "Tester", "Creature — Human")[0]?.when;
+  assert.deepEqual(when("Whenever one or more Mutants, Ninjas, and/or Turtles you control enter"), [{ what: "enters", types: [["Mutant"], ["Ninja"], ["Turtle"]], once: true, side: "mine" }]);
+  assert.deepEqual(when("Whenever you cast a blue, black, or red spell"), [{ what: "cast", hues: ["U", "B", "R"] }]);
+  assert.deepEqual(when("Whenever an opponent casts a white or blue instant or sorcery spell")[0].hues, ["W", "U"]);
+  assert.deepEqual(when("Whenever another outlaw you control enters")[0].types.length, 5);
+  assert.deepEqual(when("Whenever a legendary permanent other than Tester dies"), [{ what: "dies", types: [["Legendary"]], other: true }]);
+  // Of the names of other cards nothing is known.
+  assert.equal(when("Whenever a permanent other than a basic land enters"), undefined);
+  // Only the first half of a haunt is heard, and "it" may be of the other.
+  assert.deepEqual(when("When this creature enters or the creature it haunts dies"), [{ what: "enters", self: true }]);
+});
+
+test("the last other creature that goes takes with it the one that cannot be alone", () => {
+  const t = table([
+      ["Crocodile", "Creature — Crocodile", "When you control no other creatures, sacrifice this creature.", ["5", "5"]],
+      ["Nodes", "Enchantment", "When there are no creatures on the battlefield, sacrifice this enchantment."],
+      ["Bear", "Creature — Bear", "", ["2", "2"]],
+    ]),
+    bear = t.put("Bear"),
+    nodes = t.put("Nodes"),
+    crocodile = t.put("Crocodile");
+  assert.equal(t.offers.length, 0);
+  t.act({ type: "move", ids: [bear], zone: "graveyard" });
+  assert.deepEqual(t.offers.map(({ id }) => id), [crocodile]);
+  t.act({ type: "move", ids: [crocodile], zone: "graveyard" });
+  t.run();
+  assert.equal(Game.whereIs(t.game, nodes).zone, "graveyard");
+});
+
+test("an attack with others of a kind asks for enough of that kind", () => {
+  const t = table([
+      ["Tactician", "Creature — Human Warrior", "Whenever this creature and at least one other Warrior attack, put a +1/+1 counter on this creature.", ["1", "1"]],
+      ["Bear", "Creature — Bear", "", ["2", "2"]],
+      ["Orc", "Creature — Orc Warrior", "", ["2", "2"]],
+    ]),
+    [me, bear, orc] = ["Tactician", "Bear", "Orc"].map((name) => t.put(name));
+  assert.equal(t.coming({ 0: [me, bear] }).length, 0);
+  assert.equal(t.coming({ 0: [me, bear, orc] }).length, 1);
+});
+
+test("a copy of what was sacrificed comes later, and it is of that one", () => {
+  const t = table([
+      ["Duplicator", "Artifact", "Whenever you sacrifice this artifact or another artifact, create a token that's a copy of that artifact."],
+      ["Relic", "Artifact", ""],
+    ]),
+    id = t.put("Duplicator"),
+    relic = t.put("Relic");
+  t.act({ type: "move", ids: [relic], zone: "graveyard", sacrifice: true });
+  t.run();
+  t.act({ type: "move", ids: [id], zone: "graveyard", sacrifice: true });
+  t.run();
+  const tokens = t.game.seats[0].zones.battlefield.filter((one) => t.game.cards[one].token).map((one) => Game.defOf(t.game, t.game.cards[one]).name);
+  assert.deepEqual(tokens, ["Relic", "Duplicator"]);
 });
