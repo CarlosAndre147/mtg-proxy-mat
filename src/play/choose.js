@@ -64,7 +64,10 @@ window.PlayChoose = (() => {
   const count = () =>
       asked.total ? `${sum(asked.total)}/${asked.total.least}` : (asked.n > 1 ? `${asked.picked.length}/${asked.n}` : ""),
     title = () => t("play.chooseFor", { name: asked.name }) + (count() && ` (${count()})`),
-    looseOf = ({ kind }) => (kind?.loose || kind?.kind?.loose || []).join(", ");
+    // The words are the ones of the card, but for the two that the table writes by itself.
+    OWN = { "each controlled by another player": "play.loose.apart", "you own": "play.loose.own" },
+    looseOf = ({ kind, name }) =>
+      (kind?.loose || kind?.kind?.loose || []).map((words) => (OWN[words] ? t(OWN[words]) : words.replaceAll("~", name))).join(", ");
   function finish() {
     const { then, picked } = asked;
     close();
@@ -240,7 +243,22 @@ window.PlayChoose = (() => {
   function pick({ title, says, options, least = 1, most = 1, at, then, back }) {
     const end = settle(then, back),
       picked = new Set(),
-      one = least === 1 && most === 1;
+      one = least === 1 && most === 1,
+      // What can be chosen more than once is in the list as many times, and shows once with its number.
+      alike = Map.groupBy(options, ({ text }) => text);
+    function many(text, all) {
+      const mine = all.filter(({ value }) => picked.has(value));
+      return {
+        steps: {
+          text,
+          value: mine.length,
+          change(by) {
+            if (by < 0 && mine.length) picked.delete(mine.at(-1).value);
+            if (by > 0 && mine.length < all.length && picked.size < most) picked.add(all.find(({ value }) => !picked.has(value)).value);
+          },
+        },
+      };
+    }
     PlayMenu.open({
       name: title,
       kind: "arrive",
@@ -249,8 +267,10 @@ window.PlayChoose = (() => {
       rows: () => [
         { title },
         says && { node: make("p", "play-says", says) },
-        ...options.map(({ text, value, off, main }) =>
-          one
+        ...[...alike.values()].flatMap((all) => (one || all.length === 1 ? all : [{ all }])).map(({ all, text, value, off, main }) =>
+          all
+            ? many(all[0].text, all)
+            : one
             ? { text, off, main, act: () => end.then([value]) }
             : { text, off, on: picked.has(value), change: (on) => (on && picked.size < most ? picked.add(value) : picked.delete(value)) },
         ),

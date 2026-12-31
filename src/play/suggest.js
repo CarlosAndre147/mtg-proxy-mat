@@ -303,7 +303,7 @@ window.PlaySuggest = (() => {
       if (choosing !== offer) return;
       const [ask] = asksOf(so);
       if (ask?.ask) return special(ask, { offer, name, at, back, take: (ids) => ((chosen[ask.i] = ids), next()) });
-      if (ask?.x) return PlayChoose.number({ title: name, says: ask.says && saidWith(so, ask.says), what: ask.says, at, then: (x) => ((so.x = x), next()), back });
+      if (ask?.x) return PlayChoose.number({ title: name, ...(ask.says && { says: saidWith(so, ask.says).replaceAll("~", name), what: ask.says.replaceAll("~", name) }), at, then: (x) => ((so.x = x), next()), back });
       const take = (ids) => ((chosen[ask.i] = ids), next());
       if (ask?.kind === "mana") {
         const options = ask.ids.map((mana) => ({ value: mana, text: [...new Set(mana)].map(PlayWords.color).join(" + ") }));
@@ -326,11 +326,13 @@ window.PlaySuggest = (() => {
   }
   // The sentence of the card that has these words, or only them.
   const saidWith = ({ says }, words) => (says || "").split(/\n|(?<=\.) /).find((each) => each.includes(words)) || words[0].toUpperCase() + words.slice(1);
+  const COLORS = { White: "W", Blue: "U", Black: "B", Red: "R", Green: "G" };
   // One of a few ways to do it, in the language of the person when it is something the slip can say.
   function wayOf(does, says, offer) {
     const [each] = does;
     if (does.length > 1) return says;
     if (each.do === "count" && !/counter/.test(says)) return PlayWords.given(each.kind);
+    if (each.do === "mana" && COLORS[says]) return PlayWords.color(COLORS[says]);
     if (each.do === "pump") return PlayWords.counter(says);
     if (each.do === "raise" && each.on?.zone) return PlayWords.zone(each.on.zone);
     const one = typeof each.on === "object" && PlayOffers.onOf(game(), offer, each)[0],

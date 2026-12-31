@@ -1152,10 +1152,9 @@
 }
 .play-note small {
   display: block;
-  overflow: hidden;
   color: var(--ink-2);
   font-size: 13px;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 .play-note button:not(.icon-button) {
   flex: none;

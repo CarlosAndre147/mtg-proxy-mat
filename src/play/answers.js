@@ -164,7 +164,7 @@
     [/^becomes? blocked$/, () => ({ what: "attacks", blocked: true })],
     [/^attacks? and (?:isn't|aren't) blocked$/, () => ({ what: "attacks", blocked: false })],
     [/^becomes? monstrous$/, () => ({ what: "monstrous" })],
-    [/^becomes? the target of a spell(?: or ability)?( you control)?$/, () => ({ what: "cast", aims: true })],
+    [/^becomes? the target of a spell(?: or ability)?( you control| an opponent controls)?$/, ([, whose = ""]) => ({ what: "cast", aims: true, ...(!/you/.test(whose) && { whose: whose ? "theirs" : "each" }) })],
     // Who blocks the person is never known: only the horde attacks, and it is them who block.
     [/^blocks?$/, () => ({ what: "blocks" })],
     [/^becomes? (tapped|untapped)$/, ([, what]) => ({ what })],
@@ -215,7 +215,8 @@
     ["end", /^each (?:opponent's|other player's) end step$/, "theirs"],
     ["end", /^the end step of (?:enchanted|equipped) \w+'s controller$/, "host"],
   ];
-  const nth = (word) => ["first", "second", "third", "fourth", "fifth"].indexOf(word) + 1;
+  const NTHS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"],
+    nth = (word) => NTHS.indexOf(word) + 1;
   /* Who something is told of: the card itself, what it is on, or a kind of card, and with
    * "~ or another Elf you control" both the card and the kind. Nothing when it is none of them. */
   const SIDE = / (you control|an opponent controls|your opponents control|you don't control)(?= |$)/;
@@ -300,7 +301,30 @@
     [/^(.+?) blocks or becomes blocked$/, ([, who], itself) => { const all = KIN(who, itself, "blocks"); return all && [...all, ...KIN(who, itself, "attacks", { blocked: true })]; }],
     [/^you control no ([A-Z][a-z]+?)s?$/, ([, said]) => { const kind = kindOf(said); return kind && [{ what: "none", ...kind }]; }],
     [/^the last ([a-z]+) counter is removed from (.+)$/, ([, kind, who], itself) => itself(who) && [{ what: "emptied", self: true, kind }]],
-    [/^the (second|third|fourth|fifth) ([a-z]+) counter is put on (.+)$/, ([, n, kind, who], itself) => itself(who) && [{ what: "counters", self: true, kind, to: nth(n) }]],
+    [new RegExp(`^the (${NTHS.slice(1).join("|")}) ([a-z]+) counter is put on (.+)$`), ([, n, kind, who], itself) => itself(who) && [{ what: "counters", self: true, kind, to: nth(n) }]],
+    // Said of how it is, it comes when it gets there.
+    [/^(.+?) has no ([a-z]+) counters on it$/, ([, who, kind], itself) => itself(who) && [{ what: "emptied", self: true, kind }]],
+    [/^(.+?) has (\S+) or more ([a-z]+) counters on it$/, ([, who, n, kind], itself) => itself(who) && manyOf(n) > 0 && [{ what: "counters", self: true, kind, to: manyOf(n) }]],
+    // A look at the top cards may have been for something else.
+    [/^you scry or surveil$/, () => [{ what: "looked" }]],
+    [/^you choose a creature as your Ring-bearer$/, () => [{ what: "tempted", bearer: true }]],
+    [/^one or more cards are put into exile from your library and\/or your graveyard$/, () => [{ what: "banished", once: true }]],
+    // Whose life is the greatest is asked.
+    [/^(.+?) attacks the player with the most life or tied for most life$/, ([, who], itself) => itself(who) && [{ what: "attacks", self: true, most: true }]],
+    [
+      /^(two|three|four|five) or more (.+) you control attack a player$/,
+      ([, n, said]) => {
+        const kind = said === "creatures" ? {} : kindOf(said);
+        return kind && [{ what: "attacks", you: true, per: "player", ...kind, least: countOf(n) }];
+      },
+    ],
+    [
+      /^(an?|one or more) (?:(.+?) )?cards? (?:is|are) put into a graveyard from anywhere other than the battlefield$/,
+      ([, many, said]) => {
+        const kind = cardKind(said);
+        return kind && [{ what: "buried", ...kind, from: "elsewhere", ...(/more/.test(many) && { once: true }) }];
+      },
+    ],
     [/^this Class becomes level (\d)$/, ([, n]) => [{ what: "counters", self: true, kind: "level", to: Number(n) }]],
     [/^you win a coin flip$/, () => [{ what: "flipped" }]],
     // What a spell is pointed at is asked. Of the abilities that do the same nothing is heard.
@@ -335,10 +359,15 @@
       ([, , many, kind, on], itself) => eachCounter(true, many, kind, on, itself),
     ],
     [
-      /^(you|a player|an opponent) draws? (?:(a|one or more) cards?|(?:your|their) (second|third|fourth|fifth) card (?:each|in a) turn)( except the first one they draw in each of their draw steps)?$/,
-      ([, who, many, which, but]) => [
-        { what: "drawn", ...by(who), ...(which ? { nth: nth(which) } : many !== "a" && { once: true }), ...(but && { but: "step" }) },
-      ],
+      /^(you|a player|an opponent) draws? (?:(a|one or more) cards?|(?:your|their) (first or second|second|third|fourth|fifth) card( (?:each|in a) turn)?)( except the first one they draw in each of their draw steps)?$/,
+      ([, who, many, which, each, but]) =>
+        (which === "first or second" ? [1, 2] : [which && nth(which)]).map((at) => ({
+          what: "drawn",
+          ...by(who),
+          ...(at ? { nth: at } : many !== "a" && { once: true }),
+          ...(but && { but: "step" }),
+          ...(at && !each && { turnOnly: true }),
+        })),
     ],
     [/^an opponent loses life$/, () => [{ what: "lost", whose: "theirs" }]],
     [/^(?:an opponent is dealt|a source you control deals|you deal) combat damage(?: to an opponent)?$/, () => [{ what: "hits", side: "mine" }]],
@@ -418,7 +447,7 @@
       /^(you|a player|an opponent|another player) casts?(?: or copy)? (?:(an?|another)|(?:your|their) (first|second|third)) (?:(.+?) )?spell((?: with (?:mana value|power|toughness) \d+ or (?:greater|less)| with mana value \d+, \d+, or \d+| with \{X\} in its mana cost| of the chosen (?:type|color)| you don't own)?)(?: (from .+?))?( each turn)?$/,
       ([, who, many, which, said = "", tail = "", place, each]) => {
         // "Your first spell during each opponent's turn" is said without "each turn" (during).
-        if (which ? !each && who !== "you" : each) return null;
+        if (!which && each) return null;
         const permanent = /(?:^| )permanent$/.test(said),
           kind = namedKind(said.replace(/(?:^| )permanent$/, ""), tail),
           from = place && SPELL_FROM[place];
@@ -440,7 +469,7 @@
     ],
     // What a spell is pointed at is only known by the person.
     [/^(you cast .+? spell) that targets (?:only )?(.+)$/, ([, before, whom], itself) => {
-      const all = (itself(whom) || HOSTED.test(whom) || /^(?:an?|one or more) (?:creature|permanent|creature or player)s?(?: you control| or players)?$/.test(whom)) && eventsOf(before, itself);
+      const all = (itself(whom) || HOSTED.test(whom) || /^(?:an?|one or more) (?:creature|permanent|creature or player)s?(?: you control| or players)?$|^(?:an?|only a single) [a-z, -]+ you control$/.test(whom)) && eventsOf(before, itself);
       return all && all.every(({ what }) => what === "cast") && all.map((each) => ({ ...each, aims: itself(whom) ? "self" : "other" }));
     }],
     [/^you cast (?:this spell|(.+))$/, ([, me], itself) => (!me || itself(me)) && [{ what: "cast", self: true }]],
@@ -450,9 +479,8 @@
    * once for each counter. */
   function eachCounter(you, many, kind, on, itself) {
     // Who else puts them is only the horde, and only the ones that weaken.
-    if (you && kind !== "+1/+1") return null;
     if (kind && /^(?:more|additional|other|new)$/.test(kind)) return null;
-    return KIN(on, itself, "counters", { ...(kind && { kind }), ...(/^an?$/.test(many) && { each: true }) });
+    return KIN(on, itself, "counters", { ...(kind && { kind }), ...(you && kind !== "+1/+1" && { yours: true }), ...(/^an?$/.test(many) && { each: true }) });
   }
   // The turn that it has to be, said after the rest.
   const DURING = [
@@ -470,10 +498,17 @@
     return happens ? eventsOf(happens, itself) : null;
   }
   function eventsOf(said, itself, within = false) {
-    const [how, during] = DURING.find(([how]) => how.test(said)) || [];
+    const [how, during] = (!ONCE.test(said) && DURING.find(([how]) => how.test(said))) || [];
     if (during) {
       const all = eventsOf(said.replace(how, ""), itself, true);
-      return all && all.map(({ turnOnly, ...each }) => ({ ...each, during }));
+      // "A player draws their second card during their turn": each one in the turn of that one.
+      return (
+        all &&
+        all.flatMap(({ turnOnly, ...each }) => {
+          const { whose, ...own } = each;
+          return whose === "each" && / during their turn$/.test(said) ? [{ ...own, during: "mine" }, { ...own, whose: "theirs", during }] : [{ ...each, during }];
+        })
+      );
     }
     if (ONCE.test(said) && !/ attacks for the first/.test(said)) {
       const [, whose] = ONCE.exec(said),
@@ -494,7 +529,14 @@
         who = verbs && subjectOf(said.slice(0, index), itself);
       if (who) return verbs.flatMap((verb) => who.map((each) => joinedTo(each, verb))).every(Boolean) ? verbs.flatMap((verb) => who.map((each) => joinedTo(each, verb))) : null;
     }
-    return shared(said, itself);
+    const all = shared(said, itself);
+    if (all) return all;
+    // Two of them, each with all its words: "you cast a spell from exile or a land you control enters".
+    for (const { index, 0: cut } of said.matchAll(/,? or (?=(?:an?|another|you|one or more) )/g)) {
+      const two = [said.slice(0, index), said.slice(index + cut.length)].map((each) => eventsOf(each, itself));
+      if (two.every(Boolean)) return two.flat();
+    }
+    return null;
   }
   // Who it is about and what happens, or nothing when the two do not go together.
   function joinedTo(who, verb) {
@@ -511,7 +553,7 @@
     if (one.what === "up" && who.state?.[0] === "face-down") delete who.state;
     if (one.what === "buried" && !who.self) return null;
     // A spell of the person at the card itself, or at one that it is on.
-    if (one.aims) return own ? { what: "cast", aims: who.self ? "self" : "host" } : null;
+    if (one.aims) return own ? { what: "cast", aims: who.self ? "self" : "host", ...(one.whose && { whose: one.whose }) } : null;
     return one;
   }
   /* What the same one does, or what is done to the same thing: "you play a land or cast a spell",
@@ -537,11 +579,16 @@
    * known before it. */
   function headOf(line, itself) {
     if (!/^(?:When|Whenever|At the beginning) /.test(line)) return [];
+    let first = [];
     for (const { index } of line.matchAll(/, /g)) {
-      const moments = momentsOf(line.slice(0, index), itself);
-      if (moments) return [moments, line.slice(index + 2)];
+      const moments = momentsOf(line.slice(0, index), itself),
+        rest = line.slice(index + 2);
+      if (!moments) continue;
+      // "Whenever this creature attacks, blocks, or becomes the target of a spell, ..."
+      if (!/^(?:[a-z]+, )?or /.test(rest)) return first.length && !moments.whole ? first : [moments, rest];
+      if (!first.length) first = [moments, rest];
     }
-    return [];
+    return first;
   }
 
   /* All the moments of an ability: "When ~ enters and whenever you gain life". One that is not
@@ -622,12 +669,18 @@
       return kind && { control: kind, side: "any", ...amount };
     }],
     [/^it's your main phase$/, () => ({ phase: ["main", "second"] })],
-    [/^(?:~|this \w+) is in the command zone or on the battlefield$/, () => ({ yourself: true })],
+    [/^(.+?) is in the command zone or on the battlefield$/, ([, who], self) => (self(who) || /^(?:~|this \w+)$/.test(who)) && { yourself: true }],
     [/^(?:~|this card) is in your graveyard$/, () => ({ buried: true })],
     // Of the card that came with the moment, or of the card itself.
     [/^(.+?) (?:was|were) kicked$/, ([, who], self) => self(who) && { self: "kicked" }],
     [/^(.+?) (?:was|were) cast$/, ([, who], self) => self(who) && { self: "cast" }],
     [/^(.+?) wasn't cast$/, ([, who], self) => self(who) && { not: { self: "cast" } }],
+    // Of a spell that is being cast, and of nothing else.
+    [/^this spell was cast from (a graveyard|exile)$/, ([, from]) => ({ self: "cast", from: from === "exile" ? from : "graveyard" })],
+    [/^there (?:is|are) an? (.+?) card and an? (.+?) card in your graveyard$/, ([, ...each]) => {
+      const kinds = each.map(cardKind);
+      return kinds.every(Boolean) && { both: kinds.map((kind) => ({ zone: "graveyard", kind, least: 1 })) };
+    }],
     [/^you didn't cast (.+?) from your hand$/, ([, who], self) => self(who) && { not: { self: "cast", from: "hand" } }],
     [/^(.+?)(?:'s| is| was)( not|n't)? an? (.+)$/, ([, who, not, said], self) => {
       const kind = self(who) && kindOf(said),
@@ -692,6 +745,7 @@
     [/^your life total is greater than your starting life total$/, () => ({ life: "you", over: 1 })],
     [new RegExp("^you have " + AMOUNT + " life$"), ([, n]) => amountOf(n) && { life: "you", ...amountOf(n) }],
     [new RegExp("^an opponent has " + AMOUNT + " life$"), ([, n]) => amountOf(n) && { life: "opponent", ...amountOf(n) }],
+    [/^you have the most life or are tied for most life$/, () => ({ not: { behind: true } })],
     [/^you have more life than an opponent$/, () => ({ ahead: true })],
     [/^(?:an opponent has more life than you|you have less life than an opponent)$/, () => ({ behind: true })],
     [new RegExp("^an opponent has " + AMOUNT + " poison counters$"), ([, n]) => amountOf(n) && { poison: "opponent", ...amountOf(n) }],
@@ -726,7 +780,8 @@
   }
   function inZone(zone, n, said) {
     const amount = amountOf(n),
-      kind = said && cardKind(said);
+      // "Two or more instant and/or sorcery cards" are counted together.
+      kind = said && cardKind(said.replace(/ and(?:\/or)? /g, " or "));
     return amount && kind !== null ? { zone, ...(said && { kind }), ...amount } : null;
   }
   function ofCounters(n, kind) {
@@ -954,8 +1009,12 @@
       // "It" is the card when nothing else was named.
       const own = moments.whole && when.every((each) => (each.self && !each.against && !/^(?:struck|slain)$/.test(each.what)) || each.aims === "self" || !ABOUT_A_CARD.test(each.what)),
         came = moments.whole ? cameWith(when) : null,
-        player = moments.whole && playerWith(when),
-        [asked, body] = askedOf(rest, { itself, own, came }),
+        // Only the lands of the person are heard, so of "a player" it is them.
+        player = moments.whole && (playerWith(when) || /^Whenever a player (?:plays|taps) /.test(opening)),
+        [asked, begun] = askedOf(rest, { itself, own, came }),
+        // "If it has three or more of them, remove all of them", and "that card" that was discarded.
+        counted = typeof asked?.counters === "string" ? begun.replace(/^(you may )?remove (?:those counters|all of them|them all)(?: from it)?(?=,| and |\.)/, (_, may = "") => `${may}remove all ${asked.counters} counters from ~`) : begun,
+        body = came === "one" && when.every(({ what }) => what === "discard") ? counted.replace(/\bthat card from your graveyard\b/, "that card") : counted,
         // What the card had when it left is told by who saw it (offers.js).
         left = when.some(({ what, self }) => self && /^(?:dies|leaves|sacrificed)$/.test(what)),
         // "That much life", where the moment has a number of its own.

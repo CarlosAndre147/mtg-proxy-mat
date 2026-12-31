@@ -88,6 +88,12 @@
       const words = wordsOf(game, id);
       if (kind.has?.some((word) => !words.has(word)) || kind.lacks?.some((word) => words.has(word))) return false;
     }
+    // "That aren't of the chosen type", which nobody is before a type is chosen.
+    if (kind.not) {
+      const { what, pick } = kind.not.chosen || {};
+      if (what && !(pick != null ? ctx.about?.[pick]?.[0] : game.cards[ctx.id]?.chosen?.[what])) return false;
+      if (suits(game, id, kind.not, ctx)) return false;
+    }
     if (kind.counter && !(kind.counter === "any" ? Object.values(card.counters).some((n) => n > 0) : card.counters[kind.counter] > 0)) return false;
     if (kind.hues && !within(colorsOf(game, id).length, kind.hues)) return false;
     // "A card named ~" is one named as the card that says it.
@@ -190,7 +196,7 @@
     if (value == null) return null;
     value *= n.times ?? 1;
     if (n.half) value = Math[n.half === "up" ? "ceil" : "floor"](value / 2);
-    return n.plus < 0 ? Math.max(0, value + n.plus) : value + (n.plus || 0);
+    return n.plus < 0 || n.times < 0 ? Math.max(0, value + (n.plus || 0)) : value + (n.plus || 0);
   }
 
   /* ---- Who it is about ---- */
@@ -213,7 +219,8 @@
     if (on.same != null) return ctx.about?.[on.same] || [];
     if (on.came) return ctx.news?.ids || [];
     if (on.all) {
-      const found = among(game, { ...on, kind: on.all }, ctx);
+      const apart = on.apart != null ? ctx.about?.[on.apart] || [] : [],
+        found = among(game, { ...on, kind: on.all }, ctx).filter((id) => !apart.includes(id));
       // All that attack are the ones that were sent, and not any that could be.
       return on.all.attacking ? found.filter((id) => game.past?.attacked?.includes(id) || game.horde?.combat?.attackers.includes(id)) : found;
     }

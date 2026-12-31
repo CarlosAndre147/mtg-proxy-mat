@@ -133,7 +133,12 @@
       lost: { all: lost, old: old.lostLife || 0, theirs: theirLoss, counts: old.theirs?.lost || {} },
       made: { state: game, ones: told.flatMap(({ what, ids }) => (what === "create" ? ids.flatMap((id) => (are.get(id)?.seat === PERSON ? [are.get(id)] : [])) : [])) },
       landed: landsOf(before, game, action),
-      buried: { state: game, ones: graves[1].filter((id) => !graves[0].includes(id)).map((id) => ({ id, seat: PERSON, from: zoneOf(before, id) })) },
+      buried: {
+        state: game,
+        ones: game.seats.flatMap(({ zones }, seat) => zones.graveyard.filter((id) => !before.seats[seat]?.zones.graveyard.includes(id)).map((id) => ({ id, seat, from: zoneOf(before, id) }))),
+      },
+      banished: game.seats[PERSON].zones.exile.filter((id) => /^(?:library|graveyard)$/.test(zoneOf(before, id))),
+      looked: acts.some(({ type }) => type === "arrange"),
       dug: { state: before, ones: graves[0].filter((id) => !graves[1].includes(id)).map((id) => ({ id, seat: PERSON })) },
       milled: {
         state: game,
@@ -248,7 +253,7 @@
           const fit = fits(line).filter((one) => !(when.first && before.past?.attacked?.includes(one.id)));
           if (fit.length < (when.least || 1) || (when.alone && line.ones.length !== 1) || (when.with && line.ones.length <= when.with)) return [];
           const ids = fit.map((one) => one.id);
-          return (when.you || when.once ? [{ ids }] : ids.map((one) => ({ ids: [one] }))).map((event) => ({ ...event, ...(when.blocked != null && { unsure: true }), who: line.who || line.at.get(event.ids[0]) }));
+          return (when.you || when.once ? [{ ids }] : ids.map((one) => ({ ids: [one] }))).map((event) => ({ ...event, ...((when.blocked != null || when.most) && { unsure: true }), who: line.who || line.at.get(event.ids[0]) }));
         });
       return news.unseen && when.side === "theirs" && when.once ? [...found, { ids: [], unsure: true }] : found;
     },
@@ -345,9 +350,11 @@
         // "When the fourth plan counter is put on it"
         reached = ({ id: one, added }) => !when.to || (game.cards[one].counters[when.kind] >= when.to && game.cards[one].counters[when.kind] - added[when.kind] < when.to),
         found = meant(id, when, game, counters).filter((one) => amount(one) > 0 && reached(one));
-      if (when.once) return found.length ? [{ ids: found.map((one) => one.id), n: sum(found.map(amount)) }] : [];
-      if (when.each) return found.flatMap((one) => Array(amount(one)).fill({ ids: [one.id] }));
-      return found.map((one) => ({ ids: [one.id], n: amount(one) }));
+      // In the turn of the horde it may be the horde who puts them.
+      const doubt = when.yours && game.horde?.on && { unsure: true };
+      if (when.once) return found.length ? [{ ids: found.map((one) => one.id), n: sum(found.map(amount)), ...doubt }] : [];
+      if (when.each) return found.flatMap((one) => Array(amount(one)).fill({ ids: [one.id], ...doubt }));
+      return found.map((one) => ({ ids: [one.id], n: amount(one), ...doubt }));
     },
     landed: (id, when, { landed }, game) =>
       meant(id, when, game, landed)
@@ -359,7 +366,18 @@
     },
     mana: (id, when, { mana }, game) => meant(id, when, game, mana).filter((one) => !when.made || one.mana.includes(when.made)).map((one) => ({ ids: [one.id], mana: one.mana })),
     cycled: (id, when, { cycled }) => each(cycled.filter((one) => !when.self || one === id)),
-    tempted: (id, when, { tempted }) => Array(tempted).fill({}),
+    tempted: (id, when, { tempted }, game) => (when.bearer && !creaturesOf(game).length ? [] : Array(tempted).fill({})),
+    looked: (id, when, { looked }) => (looked ? [{ unsure: true }] : []),
+    banished: (id, when, { banished }) => each(banished, when.once),
+    buried(id, when, { buried, milled }, game) {
+      const found = each(
+        meant(id, when, game, buried.ones)
+          .filter(({ from }) => !when.from || (when.from === "elsewhere" ? from !== "battlefield" : from === when.from))
+          .map((one) => one.id),
+        when.once,
+      );
+      return milled.unseen && !when.self && !when.side ? [...found, { ids: [], unsure: true }] : found;
+    },
     proliferated: (id, when, { proliferated }) => Array(proliferated).fill({}),
     rolled: (id, when, { rolled }) => Array(rolled).fill({}),
   };
@@ -756,7 +774,7 @@
       const own = [
         ...news.cast.added.filter(({ id }) => !mine.includes(id)).map(({ id }) => [id, "cast"]),
         ...news.cycled.map((id) => [id, "cycled"]),
-        ...news.buried.ones.map(({ id }) => [id, "buried"]),
+        ...news.buried.ones.filter(({ seat }) => seat === PERSON).map(({ id }) => [id, "buried"]),
       ];
       for (const [id, moment] of own) if (game.cards[id]) found.push({ id, state: game, gone: true, zone: "battlefield", hears: ({ what, self }) => self && what === moment });
       return found;
@@ -985,7 +1003,7 @@
       zone = zoneOf(game, offer.id);
     if (what === "bolster") return [weakest(game)].filter(Boolean);
     if (what === "amass") return armiesOf(game);
-    if (to && !on && what === "send") return zone === (offer.gone ? "graveyard" : "battlefield") ? [offer.id] : [];
+    if (to && !on && what === "send") return zone === (offer.gone ? "graveyard" : "battlefield") || (offer.gone && zone === "exile" && typeof to === "number") ? [offer.id] : [];
     if (what === "explore" && !on) return zone === "battlefield" ? [offer.id] : [];
     if (on?.side?.target) ctx = { ...ctx, sided: ctx.chosen[i] };
     return idsOf(game, on, ctx, i).filter((id) => {
