@@ -228,6 +228,12 @@
       for (const [kind, n] of Object.entries(card.counters)) if (kind !== "lore" || n > 0) card.counters[kind] = Instead.counted(it.next, card.id, kind, n, { seat });
     for (const [kind, n] of Object.entries(others.counters)) card.counters[kind] = (card.counters[kind] || 0) + n;
   }
+  // Whether it is a creature of that type, with what the others on the table make of it.
+  function isOne(game, id, kind) {
+    const card = game.cards[id],
+      { type, every } = faceOf(game, card);
+    return !card.down && !card.out && isCreature(game, card) && Boosts.isOf(game, id, kind, Cards.has(type, kind) || !!every);
+  }
   // The abilities that stay, or nothing when none does.
   function kept(gains, stays) {
     const left = Object.entries(gains || {}).filter(([word, brief]) => stays(brief, word));
@@ -650,7 +656,12 @@
     // else `enters.choose` says. It is forgotten when the card leaves.
     choose(it, { ids, what, value }) {
       for (const id of battle(it, ids)) {
-        const card = it.card(id);
+        const card = it.card(id),
+          { after } = faceOf(it.next, card).enters || {};
+        if (after && what === "type" && !card.chosen?.type && it.next.reads >= 6) {
+          const own = it.next.seats[card.seat].zones.battlefield.filter((each) => isOne(it.next, each, value));
+          if (own.length) count(it, id, after, Instead.counted(it.next, id, after, own.length));
+        }
         card.chosen = { ...card.chosen, [what]: value };
       }
       it.say("choose", { ids, what, value });

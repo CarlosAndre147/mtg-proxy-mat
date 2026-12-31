@@ -69,7 +69,10 @@
     if (kind.token != null && kind.token !== !!(card.token || Game.defOf(game, card).token)) return false;
     if (kind.commander && !card.commander) return false;
     // "Of the chosen type": what was chosen for the card that says it.
-    if (kind.chosen && !(game.cards[ctx.id]?.chosen?.type && has(game.cards[ctx.id].chosen.type))) return false;
+    if (kind.chosen) {
+      const chosen = game.cards[ctx.id]?.chosen?.type;
+      if (!chosen || !has(chosen)) return false;
+    }
     if (kind.types && !kind.types.some((words) => words.every(has))) return false;
     if (kind.without?.some(has)) return false;
     if (kind.color || kind.notColor) {

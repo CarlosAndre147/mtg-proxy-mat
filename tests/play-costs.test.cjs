@@ -539,3 +539,17 @@ test("what goes to a graveyard goes to another place while something says so", (
   t.act({ type: "move", ids: [t.put("Colossus")].filter(Boolean).concat(colossus), zone: "graveyard" });
   assert.equal(zone(colossus), "graveyard");
 });
+
+test("a banner counts the creatures of the type that is chosen for it as it comes", () => {
+  const t = table([
+    BEAR,
+    ELF,
+    ["Banner", "Artifact", "As this artifact enters, choose a creature type. This artifact enters with a fellowship counter on it for each creature you control of the chosen type.\nCreatures you control of the chosen type get +1/+1 for each fellowship counter on this artifact."],
+  ]);
+  const [bear] = t.put("Bear", "battlefield", 2),
+    elf = t.put("Elf"),
+    banner = t.put("Banner");
+  t.act({ type: "choose", ids: [banner], what: "type", value: "Bear" });
+  assert.equal(t.game.cards[banner].counters.fellowship, 2);
+  assert.deepEqual([t.size(bear), t.size(elf)], ["4/4", "1/1"]);
+});

@@ -156,6 +156,9 @@
       const asked = unlessOf(sentence);
       if (asked && itself(asked.who)) enters.unless = asked.unless;
       if (!who || !itself(who)) continue;
+      // What is counted of the type that is only chosen as it comes waits for that.
+      const [, late] = /^with an? (\S+) counter on (?:it|him|her) for each creature you control of the chosen type$/.exec(how) || [];
+      if (late) enters.after = late;
       const counted = countedIn(how);
       if (counted) enters.counters = { ...enters.counters, ...counted };
       if (/\b(unless|if|equal|where|for each|as|attacking)\b/.test(how)) continue;
