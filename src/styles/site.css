@@ -80,6 +80,13 @@ html {
     margin-left: 0;
     padding: 0;
     border-color: transparent;
+    /* Among the other icons it is one more of them, not a key. */
+    background: none;
+    color: var(--text);
+    box-shadow: none;
+  }
+  .app-actions button.account-enter:hover:not(:disabled) {
+    background: var(--panel-2);
   }
   .account-enter span {
     position: absolute;
