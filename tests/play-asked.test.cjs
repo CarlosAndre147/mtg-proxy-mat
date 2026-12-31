@@ -4,6 +4,7 @@ const { test } = require("node:test"),
   assert = require("node:assert/strict");
 const Answers = require("../src/play/answers.js"),
   Cards = require("../src/play/cards.js"),
+  Conditions = require("../src/play/conditions.js"),
   Effects = require("../src/play/effects.js"),
   Game = require("../src/play/game.js"),
   Offers = require("../src/play/offers.js");
@@ -94,11 +95,11 @@ test("a condition that nobody can check here is asked with the words of the card
     [spell("Draw a card if the moon is full.").may, spell("Draw a card if the moon is full.").does],
     [undefined, [{ do: "ask", may: true, says: "Draw a card if the moon is full." }, { do: "draw", n: 1, hang: 0 }]],
   );
-  assert.deepEqual(does("draw a card. If you have a full party, you may sacrifice a creature. If you do, draw a card.").slice(1), [
+  assert.deepEqual(does("draw a card. If the moon is full, you may sacrifice a creature. If you do, draw a card.").slice(1), [
     {
       do: "ask",
       may: true,
-      says: "If you have a full party, you may sacrifice a creature.",
+      says: "If the moon is full, you may sacrifice a creature.",
     },
     {
       do: "sacrifice",
@@ -664,4 +665,170 @@ test("that damage is a limit of its own", () => {
 test("what is counted after something that the person has to do first is not counted too soon", () => {
   const read = (text) => Effects.spellOf(text, "Tester", "Sorcery");
   assert.equal(read("Each player chooses up to two creatures they control, then sacrifices the rest. Then you create a tapped Treasure token for each creature your opponents control."), null);
+});
+
+test("a scry and a surveil are told apart where the cards went, and the person says the rest", () => {
+  const t = table([
+    ["Seer", "Artifact", "Whenever you scry, you gain 1 life."],
+    ["Spy", "Artifact", "Whenever you surveil, you gain 2 life."],
+  ]);
+  t.put("Seer");
+  t.put("Spy");
+  const [one, two] = t.game.seats[0].zones.library;
+  t.act({ type: "arrange", top: [one], bottom: [two] });
+  assert.deepEqual(t.offers.map(({ does, unsure }) => [does[0].n, unsure]), [[1, true], [2, true]]);
+  t.act({ type: "arrange", top: [one], graveyard: [two] });
+  assert.deepEqual(t.offers.map(({ does }) => does[0].n), [2]);
+});
+
+test("of the spells that can be kicked the person says whether they were", () => {
+  const t = table([
+    ["Gecko", "Creature — Lizard", "Whenever you cast a kicked spell, you gain 2 life.", ["1", "1"]],
+    ["Drake", "Creature — Drake", "Kicker {4}\nFlying", ["2", "2"]],
+  ]);
+  t.put("Gecko");
+  t.put("Filler");
+  assert.equal(t.offers.length, 0);
+  const filler = t.put("Filler", "hand"),
+    drake = t.put("Drake", "hand");
+  t.act({ type: "move", ids: [filler], zone: "battlefield" });
+  assert.equal(t.offers.length, 0);
+  t.act({ type: "move", ids: [drake], zone: "battlefield" });
+  assert.deepEqual(t.offers.map(({ unsure }) => unsure), [true]);
+});
+
+test("a spell of two colors is both of them, and one of a list is any of them", () => {
+  const def = (cost) => Cards.define({ card: { id: cost, name: cost, layout: "normal", type_line: "Creature — Elf", oracle_text: "", mana_cost: cost, cmc: 2, power: "1", toughness: "1" } }),
+    kind = (said) => Answers.read(`Whenever you cast a spell that's ${said}, you gain 1 life.`, "Tester", "Creature — Human")[0].when[0],
+    is = (cost, said) => Conditions.was({ cards: {}, defs: { a: def(cost) } }, { def: "a" }, kind(said));
+  assert.deepEqual([is("{R}{W}", "both red and white"), is("{R}{R}", "both red and white"), is("{R/W}", "both red and white")], [true, false, true]);
+  assert.deepEqual([is("{G}{W}", "white, blue, black, or red"), is("{G}", "white, blue, black, or red")], [true, false]);
+});
+
+test("the energy that one gets is told with how much of it there was", () => {
+  const t = table([["Revolt", "Enchantment", "Whenever you get one or more {E}, you gain that much life."]]);
+  t.put("Revolt");
+  t.act({ type: "player", kind: "energy", by: 3 });
+  t.run();
+  assert.equal(t.game.seats[0].life, 23);
+  t.act({ type: "player", kind: "energy", by: -1 });
+  assert.equal(t.offers.length, 0);
+});
+
+test("an equipment that is taken from a creature, or leaves, has that creature sacrificed", () => {
+  for (const act of [(t, axe, bears) => ({ type: "attach", ids: [axe], to: bears[1] }), (t, axe) => ({ type: "move", ids: [axe], zone: "graveyard" })]) {
+    const t = table([
+        ["Wargear", "Artifact — Equipment", "Whenever this Equipment becomes unattached from a permanent, sacrifice that permanent.\nEquip {0}"],
+        ["Bear", "Creature — Bear", "", ["2", "2"]],
+      ]),
+      axe = t.put("Wargear"),
+      bears = [t.put("Bear"), t.put("Bear")];
+    t.act({ type: "attach", ids: [axe], to: bears[0] });
+    assert.equal(t.offers.length, 0);
+    t.act(act(t, axe, bears));
+    t.run();
+    assert.deepEqual(bears.map((id) => Game.whereIs(t.game, id).zone), ["graveyard", "battlefield"]);
+  }
+  // With the creature gone there is nothing to sacrifice.
+  const t = table([
+      ["Wargear", "Artifact — Equipment", "Whenever this Equipment becomes unattached from a permanent, sacrifice that permanent."],
+      ["Bear", "Creature — Bear", "", ["2", "2"]],
+    ]),
+    axe = t.put("Wargear"),
+    bear = t.put("Bear");
+  t.act({ type: "attach", ids: [axe], to: bear });
+  t.act({ type: "move", ids: [bear], zone: "graveyard" });
+  assert.equal(t.offers.length, 0);
+});
+
+test("an aura that comes to a creature, and a blade that taps the one that gets it", () => {
+  const t = table([
+      ["Bramble", "Creature — Elemental", "Whenever an Aura becomes attached to this creature, you gain 2 life.", ["4", "4"]],
+      ["Blade", "Artifact — Equipment", "Whenever this Equipment becomes attached to a creature, tap that creature."],
+      ["Rancor", "Enchantment — Aura", "Enchant creature"],
+    ]),
+    bramble = t.put("Bramble"),
+    blade = t.put("Blade"),
+    aura = t.put("Rancor");
+  t.act({ type: "attach", ids: [aura], to: bramble });
+  t.run();
+  assert.equal(t.game.seats[0].life, 22);
+  t.act({ type: "attach", ids: [blade], to: bramble });
+  t.run();
+  assert.deepEqual([t.game.seats[0].life, t.game.cards[bramble].tapped], [22, true]);
+});
+
+test("a land and a spell are both cards that are played", () => {
+  const t = table([
+    ["Cycle", "Enchantment", "Whenever you play a card, you gain 1 life."],
+    ["Wood", "Land", ""],
+  ]);
+  t.put("Cycle");
+  for (const name of ["Wood", "Filler"]) {
+    const id = t.put(name, "hand");
+    t.act({ type: "move", ids: [id], zone: "battlefield" });
+    t.run();
+  }
+  assert.equal(t.game.seats[0].life, 22);
+});
+
+test("an ability does something else the second time in a turn, and begins again in the next one", () => {
+  const t = table([
+      ["Gatherer", "Artifact", "Whenever another artifact you control enters, you gain 1 life. If this is the second time this ability has resolved this turn, you gain 10 life instead."],
+      ["Omnath", "Artifact", "Whenever a land you control enters, you gain 4 life if this is the first time this ability has resolved this turn. If it's the second time, draw a card. If it's the third time, you gain 100 life."],
+      ["Wood", "Land", ""],
+    ]),
+    lives = (name) => (t.put(name), t.run(), t.game.seats[0].life);
+  t.put("Gatherer");
+  assert.deepEqual([lives("Filler"), lives("Filler"), lives("Filler")], [21, 31, 32]);
+  t.act({ type: "turn" });
+  assert.equal(lives("Filler"), 33);
+  t.put("Omnath");
+  t.run();
+  const before = t.game.seats[0].life,
+    hand = t.game.seats[0].zones.hand.length,
+    woods = t.game.seats[0].zones.library.filter((id) => Game.defOf(t.game, t.game.cards[id]).name === "Wood").slice(0, 3);
+  // Three at once are the first, the second and the third.
+  t.act({ type: "move", ids: woods, zone: "battlefield" });
+  t.run();
+  assert.deepEqual([t.game.seats[0].life - before, t.game.seats[0].zones.hand.length - hand], [104, 1]);
+});
+
+test("which time it is is left to the person when the turn had begun before the table looked", () => {
+  const t = table([["Gatherer", "Artifact", "Whenever another artifact you control enters, you gain 1 life. If this is the second time this ability has resolved this turn, you gain 10 life instead."]]);
+  t.put("Gatherer");
+  t.put("Filler");
+  const late = Offers.watch({ unsure: true }),
+    id = t.game.seats[0].zones.library.find((each) => Game.defOf(t.game, t.game.cards[each]).name === "Filler"),
+    action = { type: "move", ids: [id], zone: "battlefield" },
+    { game, told } = Game.apply(t.game, action),
+    [offer] = late.acted(t.game, game, told, action, 1);
+  assert.deepEqual(Offers.answer(game, [offer]).undone.length, 1);
+});
+
+test("the counters that a card just got are the ones that are counted, also after a spell", () => {
+  const [{ does }] = Answers.read("Whenever you cast a noncreature spell, put a +1/+1 counter on Tester. Then if it has three or more +1/+1 counters on it, transform it.", "Tester", "Creature — Human");
+  assert.deepEqual(does[1], { do: "flip", on: "self", if: { counters: "+1/+1", least: 3 } });
+});
+
+test("a full party has one of each of the four", () => {
+  const t = table([
+    ["Inn", "Artifact", "Whenever you gain life, if you have a full party, draw a card."],
+    ...["Cleric", "Rogue", "Warrior", "Wizard"].map((role) => [role, "Creature — " + role, "", ["1", "1"]]),
+  ]);
+  t.put("Inn");
+  for (const role of ["Cleric", "Rogue", "Warrior"]) t.put(role);
+  t.act({ type: "life", by: 1 });
+  assert.equal(t.offers.length, 0);
+  t.put("Wizard");
+  t.act({ type: "life", by: 1 });
+  assert.equal(t.offers.length, 1);
+});
+
+test("when what an ability asks for at its start was not so, nothing of it is done", () => {
+  const [{ does }] = Answers.read("Whenever you gain life, if the moon is full, draw a card. You gain 1 life.", "Tester", "Creature — Human");
+  assert.deepEqual(does.map(({ do: what, hang }) => [what, hang]), [["ask", undefined], ["draw", 0], ["gain", 0]]);
+  // In the middle of the text it is only about its own sentence.
+  const [other] = Answers.read("Whenever you gain life, draw a card. If the moon is full, draw a card. You gain 1 life.", "Tester", "Creature — Human");
+  assert.equal(other.does[3].hang, undefined);
 });

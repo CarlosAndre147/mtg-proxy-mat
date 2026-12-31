@@ -66,6 +66,9 @@
       [/ that's enchanted or equipped$/, () => ({ state: ["enchanted", "equipped"] })],
       [/ with \{X\} in (?:its|their) mana costs?$/, () => ({ inCost: "{X}" })],
       [/ you don't own$/, () => ({ stolen: true })],
+      [/ that's both (white|blue|black|red|green) and (white|blue|black|red|green)$/, ([, ...words]) => ({ hues: words.map((word) => COLORS[word]), both: true })],
+      [/ that's (white|blue|black|red|green), (white|blue|black|red|green), (white|blue|black|red|green), or (white|blue|black|red|green)$/, ([, ...words]) => ({ hues: words.map((word) => COLORS[word]) })],
+      [/ that has an Adventure$/, () => ({ adventure: true })],
     ],
     MEASURE = { power: "power", toughness: "toughness", "mana value": "mv" };
   function kindOf(said) {
@@ -307,6 +310,18 @@
     [/^(.+?) has (\S+) or more ([a-z]+) counters on it$/, ([, who, n, kind], itself) => itself(who) && manyOf(n) > 0 && [{ what: "counters", self: true, kind, to: manyOf(n) }]],
     // A look at the top cards may have been for something else.
     [/^you scry or surveil$/, () => [{ what: "looked" }]],
+    [/^you (scry|surveil)$/, ([, how]) => [{ what: "looked", how }]],
+    [/^you get one or more \{E\}$/, () => [{ what: "energy" }]],
+    [/^you attack with your commander$/, () => [{ what: "attacks", you: true, commander: true }]],
+    [/^you play a card$/, () => [{ what: "landed", types: [["Land"]] }, { what: "cast" }]],
+    [/^you cast or cycle (.+)$/, ([, me], itself) => itself(me) && [{ what: "cast", self: true }, { what: "cycled", self: true }]],
+    // Whether it was kicked is asked, of the ones that can be.
+    [/^you cast a kicked spell$/, () => [{ what: "cast", kicked: true }]],
+    /* An aura or an equipment that comes to a card or goes from it. Which of the two is told in
+     * `against`, and then it is that one that came with the moment. */
+    [/^(.+?) becomes (attached to|unattached from) an? (creature|permanent)$/, ([, me, how, said], itself) => itself(me) && [{ what: how === "attached to" ? "attached" : "unattached", self: true, against: kindOf(said) }]],
+    [/^an Aura becomes attached to (.+)$/, ([, me], itself) => itself(me) && [{ what: "attached", types: [["Aura"]], onto: "self" }]],
+    [/^an Aura you control becomes attached to a creature you control$/, () => [{ what: "attached", types: [["Aura"]], side: "mine", against: { types: [["Creature"]], side: "mine" } }]],
     [/^you choose a creature as your Ring-bearer$/, () => [{ what: "tempted", bearer: true }]],
     [/^one or more cards are put into exile from your library and\/or your graveyard$/, () => [{ what: "banished", once: true }]],
     // Whose life is the greatest is asked.
@@ -444,7 +459,7 @@
      * each turn". What it points at is not known. A copy is never told here, so "cast or copy" is
      * heard of when it is cast. */
     [
-      /^(you|a player|an opponent|another player) casts?(?: or copy)? (?:(an?|another)|(?:your|their) (first|second|third)) (?:(.+?) )?spell((?: with (?:mana value|power|toughness) \d+ or (?:greater|less)| with mana value \d+, \d+, or \d+| with \{X\} in its mana cost| of the chosen (?:type|color)| you don't own)?)(?: (from .+?))?( each turn)?$/,
+      /^(you|a player|an opponent|another player) casts?(?: or copy)? (?:(an?|another)|(?:your|their) (first|second|third)) (?:(.+?) )?spell((?: with (?:mana value|power|toughness) \d+ or (?:greater|less)| with mana value \d+, \d+, or \d+| with \{X\} in its mana cost| of the chosen (?:type|color)| you don't own| that's (?:both )?[a-z, ]+| that has an Adventure)?)(?: (from .+?))?( each turn)?$/,
       ([, who, many, which, said = "", tail = "", place, each]) => {
         // "Your first spell during each opponent's turn" is said without "each turn" (during).
         if (!which && each) return null;
@@ -668,6 +683,9 @@
         kind = amount && namedKind(said);
       return kind && { control: kind, side: "any", ...amount };
     }],
+    // Only an ability that waits for its moment is counted (offers.js), and it says so of itself.
+    [/^(?:this is|it's) the (first|second|third|fourth|first or second) time(?: this ability has resolved this turn)?$/, ([, word], self) => self("this ability") && { resolved: word.split(" or ").map(nth) }],
+    [/^you have a full party$/, () => ({ party: true, least: 4 })],
     [/^it's your main phase$/, () => ({ phase: ["main", "second"] })],
     [/^(.+?) is in the command zone or on the battlefield$/, ([, who], self) => (self(who) || /^(?:~|this \w+)$/.test(who)) && { yourself: true }],
     [/^(?:~|this card) is in your graveyard$/, () => ({ buried: true })],
@@ -856,6 +874,13 @@
     return read && Effects.isDone(read.does) ? read : null;
   };
 
+  /* "Whenever ..., if you've been to the moon, draw a card. You gain 1 life." does nothing at all
+   * when it was not so, and here the person is asked: all of it hangs from that answer. */
+  function wholly(said, read) {
+    if (!read || !/^if /.test(said) || read.does[0].do !== "ask" || read.does.some(({ hang, not }) => hang === 0 && not)) return read;
+    return { ...read, does: read.does.map((each, i) => (i && each.hang == null ? { ...each, hang: 0 } : each)) };
+  }
+
   /* ---- The whole card ---- */
 
   const MEASURED = /\b(?:gains? life|loses? life|deals? (?:combat |noncombat )?damage|dealt (?:combat |noncombat )?damage|one or more)\b/;
@@ -1014,13 +1039,15 @@
         [asked, begun] = askedOf(rest, { itself, own, came }),
         // "If it has three or more of them, remove all of them", and "that card" that was discarded.
         counted = typeof asked?.counters === "string" ? begun.replace(/^(you may )?remove (?:those counters|all of them|them all)(?: from it)?(?=,| and |\.)/, (_, may = "") => `${may}remove all ${asked.counters} counters from ~`) : begun,
-        body = came === "one" && when.every(({ what }) => what === "discard") ? counted.replace(/\bthat card from your graveyard\b/, "that card") : counted,
+        plain = came === "one" && when.every(({ what }) => what === "discard") ? counted.replace(/\bthat card from your graveyard\b/, "that card") : counted,
+        // No spell and no card that left has counters: after some were put on this one, it is the one that has them.
+        body = plain.replace(/(\bcounters? on (~|this [a-z]+)\. Then if )it has (?=[^,.]+ counters on it, )/, "$1$2 has "),
         // What the card had when it left is told by who saw it (offers.js).
         left = when.some(({ what, self }) => self && /^(?:dies|leaves|sacrificed)$/.test(what)),
         // "That much life", where the moment has a number of its own.
         that = MEASURED.test(opening.slice(0, opening.length - rest.length)),
         // After "if you control a creature", "it" may be that creature.
-        about = { itself, name, quotes, own: own && !(asked?.control || asked?.zone || asked?.host), left, sized: true, that, came, player },
+        about = { itself: (words) => words === "this ability" || itself(words), name, quotes, own: own && !(asked?.control || asked?.zone || asked?.host), left, sized: true, that, came, player },
         // "If enchanted creature is untapped, tap it" is about the one that wears it.
         worn = asked?.host && !itself(/\bthis \w+|~/.exec(body)?.[0]) ? body.replace(/\bit\b/g, "enchanted permanent") : body,
         said = player && came !== "many" ? named(worn) : worn,
@@ -1030,7 +1057,7 @@
         modes = modesOf(said, lines.slice(at + 1, under < 0 ? undefined : at + 1 + under), name, about, when),
         does = modes
           ? { does: [], modes }
-          : !others && (when.every(({ what }) => what === "mana") && manaWith(said) || (player && unpaid(said, about)) || readOf(said, about)) || null;
+          : !others && (when.every(({ what }) => what === "mana") && manaWith(said) || (player && unpaid(said, about)) || wholly(said, readOf(said, about))) || null;
       const words = whole.trim(),
         // In the graveyard, when that is where it has to be to do it, or in the command zone.
         zone = asked?.yourself ? "command" : asked?.buried ? "graveyard" : FROM_GRAVE.test(body) && !left && !when.some(({ host }) => host) && !when.every(({ self }) => self) && "graveyard",
@@ -1088,7 +1115,7 @@
   function of(face, type) {
     const { answers, says, hand } = split(face.oracle_text, face.name, type),
       bent = bends(face.oracle_text, face.name);
-    return { ...(answers.length && { answers, says }), ...(hand.length && { hand }), ...(bent.length && { bends: bent }) };
+    return { ...(answers.length && { answers, says }), ...(hand.length && { hand }), ...(bent.length && { bends: bent }), ...(/^(?:Multik|K)icker\b/m.test(face.oracle_text || "") && { kicks: true }) };
   }
   return { read, split, conditionOf, bends, of, one, LATER };
 });

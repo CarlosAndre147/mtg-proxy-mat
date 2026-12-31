@@ -8,7 +8,8 @@
  * may have letters of colors among its words. `has` and `lacks` are keywords, `counter` one that
  * is on it or "any", `state` a list of which one has to be true ("equipped", "enchanted",
  * "modified"), `stolen` whose card it is not, and `chosen` what the card that asks chose, a
- * "type" or a "color". `inCost` is a sign of what it costs.
+ * "type" or a "color". `inCost` is a sign of what it costs. `hues` are colors of which it has one,
+ * or all with `both`, and `adventure` is a card with one of those on its other half.
  *
  * A condition is one of the three words the game keeps for the turn ("left", "died", "gained"),
  * or one object. `least` is one when there is no `most`.
@@ -32,6 +33,7 @@
  *   { host: CONDITION }    or of what the card is on      { here: true }  it is on the battlefield
  *   { outgrown: true }     the card that came is greater than this one, in power or in toughness
  *   { led: true }          another creature with more power attacks as well
+ *   { party: true, least } how many of a cleric, a rogue, a warrior and a wizard there are
  *   { told: true }         only the person knows
  *   { not: CONDITION }     { both: [CONDITION, CONDITION] }     { either: [CONDITION, CONDITION] }
  * The ones about the card itself are of the one that says them.
@@ -81,6 +83,8 @@
     if (kind.state && !kind.state.some((how) => one.is?.(how))) return false;
     if (kind.commander && !one.commander) return false;
     if (kind.stolen && !one.stolen) return false;
+    if (kind.hues && !kind.hues[kind.both ? "every" : "some"](colored)) return false;
+    if (kind.adventure && !one.halves?.some(({ way }) => way === "adventure")) return false;
     if (kind.inCost && !(one.cost || "").includes(kind.inCost)) return false;
     // Before anything was chosen there is nothing that is of it.
     if (kind.chosen) {
@@ -101,6 +105,7 @@
       {
         def,
         type: face.type,
+        halves: face.halves,
         down: card.down,
         token: !!(card.token || def.token),
         every: face.every,
@@ -131,6 +136,7 @@
       {
         def,
         type: face.type,
+        halves: face.halves,
         down: false,
         token: !!(token || def.token),
         every: face.every,
@@ -224,6 +230,7 @@
     if (condition.life) return opponents(game).some(({ life }) => inRange(life, condition));
     if (condition.ahead) return opponents(game).some(({ life }) => person.life > life);
     if (condition.behind) return opponents(game).some(({ life }) => person.life < life);
+    if (condition.party) return within(aims().amount(game, { party: true }, {}) || 0, condition);
     if (condition.poison) return opponents(game).some(({ poison }) => within(poison, condition));
     if (condition.zone) {
       const list = person.zones[condition.zone],
