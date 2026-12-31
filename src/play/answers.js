@@ -681,6 +681,7 @@
       return host && { host };
     }],
     // How it was paid for is written nowhere, so the person is the one who knows.
+    [/^(.+?) wasn't kicked$/, ([, who], self) => self(who) && { not: { self: "kicked" } }],
     [/^(.+?) was (?:bargained|kicked twice|kicked with its .+ kicker)$/, ([, who], self) => self(who) && { self: "kicked" }],
     [/^(its|his|her|their) (?:[a-z]+) cost was paid$/, (found, self) => self("it") && { self: "kicked" }],
     [/^(?:the gift was promised|evidence was collected)$/, (found, self) => self("it") && { self: "kicked" }],

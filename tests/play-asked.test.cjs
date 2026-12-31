@@ -445,3 +445,20 @@ test("what a no leaves out was still pointed at, for what comes after it", () =>
       assert.equal(t.size(bear), size, text);
     }
 });
+
+test("a condition ends where something else begins", () => {
+  // Each of these says more after its first comma than what is asked.
+  for (const text of [
+    "if that player can't, they discard a card, you draw a card.",
+    "create a 1/1 white Soldier creature token. If you're the monarch, for each creature token you control, create a token that's a copy of it.",
+    "draw a card. If a rival was humbled, whenever a creature dies this turn, you gain 1 life.",
+  ])
+    assert.equal(does(text), undefined, text);
+  // The commas of a list are part of it.
+  assert.equal(does("draw a card. If a Bird, Frog, Otter, or Rat was fed this turn, you gain 1 life.").length, 3);
+});
+
+test("what comes when it was not paid for is only of the spell that was not", () => {
+  const { does: plain, gift } = spell("Gift a Food\nDestroy target creature. If the gift wasn't promised, you lose 2 life.");
+  assert.deepEqual([plain.map((each) => each.do), gift.does.map((each) => each.do)], [["destroy", "lose"], ["destroy"]]);
+});

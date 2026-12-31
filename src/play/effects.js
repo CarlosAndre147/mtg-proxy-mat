@@ -1607,6 +1607,8 @@
     const { prior } = about,
       known = askedIn(said, about);
     if (known && isPaidFor(known)) return true;
+    // After a comma that is not of a list ("a Bird, Frog, or Rat") something else has begun.
+    if (/, (?!(?:(?:or|and) )?(?:an? )?(?:[A-Z]|non))/.test(said)) return false;
     if (NO_FACT.test(said) || !/^[a-z~{]/.test(said) || (/\bthis way\b/.test(said) && !prior.length)) return false;
     // "It" may be what the condition speaks of, and not the one before.
     return !BACK.test(rest.replace(/«[^»]*»/g, "")) || (BACK_HERE.test(said) && !NAMES_ONE.test(said.replace(/ (?:to|from|under|on|by|in|with|than) .+$/, "").replace(/^(?:it|that \w+|~|this \w+)(?:'s| is| was| has| had| isn't| wasn't)(?: not)? (?:an?|another|one or more) /, "")));
@@ -2071,6 +2073,14 @@
     let found = false;
     for (const sentence of sentences) {
       let said = null;
+      // What only comes when it was not paid for: "If the gift wasn't promised, you lose 2 life."
+      const [, unless] = (!found && new RegExp(`^(?:Then )?[Ii]f ${asks.replace(/ was /, " wasn't ")}, (.+)\\.$`).exec(sentence)) || [];
+      if (unless && asks.includes(" was ")) {
+        if (/ instead\b/.test(unless)) return null;
+        found = true;
+        base.push(capital(unless) + ".");
+        continue;
+      }
       const first = new RegExp(`^(?:Then )?[Ii]f ${asks}, (.+)\\.$`).exec(sentence),
         last = !first && new RegExp(`^(.+?) if ${asks}\\.$`).exec(sentence);
       if (first) said = first[1];
@@ -2238,7 +2248,7 @@
       done = (list, more) => doneBy(list, { ...about, ...more }),
       // The same lines with each one as it is when something is so, or is not.
       both = (words) => {
-        const two = lines.map(({ line, says }) => ({ says, fork: line.includes(words) && !/^Choose one\. If this spell was kicked, /.test(line) ? forked(line, quoted(words)) : [line, line] }));
+        const two = lines.map(({ line, says }) => ({ says, fork: (line.includes(words) || line.includes(words.replace(" was ", " wasn't "))) && !/^Choose one\. If this spell was kicked, /.test(line) ? forked(line, quoted(words)) : [line, line] }));
         return two.every(({ fork }) => fork) ? [0, 1].map((i) => two.flatMap(({ fork, says }) => (fork[i] ? [{ line: fork[i], says }] : []))) : null;
       };
     let plain;
