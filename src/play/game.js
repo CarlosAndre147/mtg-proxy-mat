@@ -263,6 +263,13 @@
    * may as well have been destroyed. `cast: false` is for a card that something puts on the
    * battlefield from the hand, which is not casting it. */
   function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null, sacrifice, cast }) {
+    const meant = zone,
+      other = zone === "graveyard" && it.next.reads >= 6 && it.next.cards[id] && whereIs(it.next, id)?.zone !== zone ? Instead.goes(it.next, id) : null;
+    // Something on the table may send it to another place (instead.js).
+    if (other) {
+      zone = { exile: "exile", hand: "hand" }[other.to] || "library";
+      place = other.to === "bottom" ? "bottom" : other.to === "top" ? "top" : null;
+    }
     const from = take(it, id);
     if (!from) return null;
     const card = it.card(id),
@@ -277,13 +284,13 @@
       if (sacrifice) also(it, "sacrificed", { id, def: card.copy || card.def, side: card.side, token: !!card.token });
       else if (zone === "graveyard") happened(it, "buried");
     }
-    if (playing && from.zone === "hand" && zone === "graveyard" && !from.seat) also(it, "discarded", id);
+    if (playing && from.zone === "hand" && meant === "graveyard" && !from.seat) also(it, "discarded", id);
     if (left) for (const other of attachedTo(it.next, id)) it.card(other.id).on = null;
     // A token out of the battlefield is no longer anywhere.
     if (left && card.token) {
       delete it.next.cards[id];
       it.say("gone", { id, zone, seat: from.seat });
-      return from;
+      return other ? { ...from, went: zone } : from;
     }
     const to = seat ?? (zone === "battlefield" || zone === "stack" ? it.next.active : card.seat),
       { zones } = it.next.seats[to];
@@ -321,7 +328,9 @@
       if (!Cards.has(faceOf(it.next, card).type, "Land")) it.next.spells++;
     if (zone === "hand" && place == null) hold(it, { zones }, id);
     else zones[zone] = insert(zones[zone], id, place ?? (zone === "library" ? "top" : null));
-    return from;
+    if (other?.to === "shuffle") zones.library = it.shuffled(zones.library);
+    if (other?.counter) count(it, id, other.counter, 1);
+    return other ? { ...from, went: zone } : from;
   }
   /* The hand of the person comes in order: the lands, then the rest by cost, by color and by
    * name. A card that comes later goes to its place, and one that was moved by hand stays
@@ -544,7 +553,7 @@
       let at = place;
       for (const id of order) {
         const from = put(it, id, { zone, seat, place: at, ...how });
-        if (from) moved.push({ id, from: from.zone });
+        if (from) moved.push({ id, from: from.zone, went: from.went || zone });
         if (typeof at === "number" && zone !== "library") at++;
       }
       if (tuck) {
@@ -553,8 +562,11 @@
           zones.library = it.shuffled(zones.library);
         }
       }
-      if (moved.length)
-        it.say("move", { ids: moved.map(({ id }) => id), from: moved[0].from, zone, seat, place, tuck, ...how });
+      // Each place that they really went to is told by itself.
+      for (const went of new Set(moved.map(({ went }) => went))) {
+        const there = moved.filter((each) => each.went === went);
+        it.say("move", { ids: there.map(({ id }) => id), from: there[0].from, zone: went, seat, place, tuck, ...how });
+      }
     },
     // From the top of the library to another zone.
     mill(it, { n = 1, zone = "graveyard", seat, down }) {

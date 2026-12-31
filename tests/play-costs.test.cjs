@@ -507,3 +507,35 @@ test("what untaps with the others untaps in the turn of the horde", () => {
   t.act({ type: "horde", do: "wake" });
   assert.deepEqual([bear, held].map((id) => t.game.cards[id].tapped), [false, false]);
 });
+
+test("what goes to a graveyard goes to another place while something says so", () => {
+  const t = table([
+      BEAR,
+      ["Peace", "Enchantment", "If a card or token would be put into a graveyard from anywhere, exile it instead."],
+      ["Colossus", "Artifact Creature — Golem", "If this creature would be put into a graveyard from anywhere, reveal this creature and shuffle it into its owner's library instead.", { size: "11/11" }, 1],
+      ["Bringer", "Creature — Demon", "When this creature or another creature dies, you gain 1 life.", { size: "1/1" }],
+      ["Ban", "Artifact", "Players can't gain life."],
+      ["Cup", "Artifact", "{T}: You gain 3 life."],
+    ]),
+    colossus = t.put("Colossus"),
+    [first, second] = t.put("Bear", "battlefield", 2),
+    zone = (id) => Game.whereIs(t.game, id).zone;
+  t.put("Bringer");
+  t.act({ type: "move", ids: [colossus], zone: "graveyard" });
+  assert.equal(zone(colossus), "library");
+  t.act({ type: "move", ids: [first], zone: "graveyard" });
+  assert.deepEqual([zone(first), t.offers.length], ["graveyard", 1]);
+  const peace = t.put("Peace");
+  t.act({ type: "move", ids: [second], zone: "graveyard" });
+  assert.deepEqual([zone(second), t.offers.length], ["exile", 0]);
+  t.act({ type: "move", ids: [peace], zone: "graveyard" });
+  assert.equal(zone(peace), "exile");
+  t.put("Ban");
+  const cup = t.put("Cup");
+  t.press(cup);
+  assert.equal(t.game.seats[0].life, 20);
+  // A game that was saved before goes on as it was.
+  t.game = { ...t.game, reads: 5 };
+  t.act({ type: "move", ids: [t.put("Colossus")].filter(Boolean).concat(colossus), zone: "graveyard" });
+  assert.equal(zone(colossus), "graveyard");
+});

@@ -7,7 +7,11 @@
  *            create       of: kind of token, plus: { n or "same", token }, each: names, as: token
  *            count        kind, on: { kind, side, other }, effect: only what an effect puts, player
  *            damage       from: kind of source, other, to: "foes" | "foe" | "any"
- *            gain, draw, proliferate, mill (of an opponent)
+ *            gain         to: "you" | "foes" | "any", with no times at all for "can't gain life"
+ *            draw, proliferate, mill (of an opponent)
+ *            goes         where a card goes that would go to a graveyard: to: "exile" | "hand" |
+ *                         "top" | "bottom" | "shuffle", of: "self" or a kind with its side, die:
+ *                         only from the battlefield, card: no tokens, whose: "mine" | "theirs"
  *   again  { when, kind, side } or { of, other, side, chosen }   how many times it triggers
  *   taps   { to: "host" or a kind, times } or { to, add: "GG" | "same" | "any" | "chosen" }
  *
@@ -77,10 +81,28 @@
     // Life, cards
     if (is(`If you would gain life, you gain (twice) that much life instead`)) return { what: "gain", times: 2 };
     if (is(`If you would gain life, you gain that much life plus ${NUMBER} instead`)) return { what: "gain", plus: countOf(found[1]) };
+    if (is("(You|Your opponents|Players) can't gain life")) return { what: "gain", times: 0, to: { You: "you", Players: "any" }[found[1]] || "foes" };
     if (is("If you would draw a card(?: except the first one you draw in each of your draw steps)?, draw (two|three) cards instead")) return { what: "draw", times: countOf(found[1]) };
     if (is("If you would proliferate, proliferate twice instead")) return { what: "proliferate", times: 2 };
     if (is("If an opponent would mill one or more cards, they mill twice that many cards instead")) return { what: "mill", times: 2 };
     if (is(`If an opponent would mill one or more cards, they mill that many cards plus ${NUMBER} instead`)) return { what: "mill", plus: countOf(found[1]) };
+    // Where a card goes in place of the graveyard.
+    const WHERE = "(exile (?:it|that card|that creature)|(?:reveal .+? and )?shuffle it into its owner's library|return it to its owner's hand|put it on (?:top|the bottom) of its owner's library)",
+      where = (words) => (/^exile/.test(words) ? "exile" : /shuffle/.test(words) ? "shuffle" : /hand$/.test(words) ? "hand" : / top /.test(words) ? "top" : "bottom");
+    if (is(`If (.+?) would (die|be put into a graveyard from anywhere), ${WHERE} instead`)) {
+      const [, who, how, words] = found,
+        goes = { what: "goes", ...(how === "die" && { die: true }), to: where(words) };
+      if (itself(who)) return { ...goes, of: "self" };
+      if (how !== "die") return /^a card( or token)?$/.test(who) ? { ...goes, ...(who === "a card" && { card: true }) } : null;
+      const nontoken = /^a nontoken /.test(who),
+        of = thing(who.replace(/ nontoken /, " "));
+      return of && { ...goes, of, ...(nontoken && { card: true }) };
+    }
+    if (is(`If a card( or token)? would be put into (your|an opponent's) graveyard from anywhere, (?:${WHERE} instead|instead exile it with an? (\\S+) counter on it)`)) {
+      const [, token, whose, words, counter] = found;
+      return { what: "goes", to: words ? where(words) : "exile", whose: whose === "your" ? "mine" : "theirs", ...(!token && { card: true }), ...(counter && { counter }) };
+    }
+    if (is(`If a permanent would be put into a graveyard, ${WHERE} instead`)) return { what: "goes", left: true, to: where(found[1]) };
     // Damage. What is told here is never of a combat.
     const TO = "(an opponent or a permanent an opponent controls|a permanent or player|an opponent)",
       HURT = `(?:it|that source) deals (?:(double|triple) that damage|that much damage plus ${NUMBER})(?: to that (?:permanent or player|player or permanent|player))? instead`;
@@ -197,6 +219,7 @@
     const hits = [...told(game, "swaps")].filter(({ one, from: teller }) => {
       if (one.what !== what) return false;
       if (what === "mill") return to !== "you";
+      if (what === "gain") return one.to === "any" || (one.to === "foes") === (to !== "you");
       if (what !== "damage") return to === "you";
       const isPlayer = later.Aims().isPlayer(to),
         theirs = isPlayer ? to !== "you" : !mineIs(game, to);
@@ -217,6 +240,28 @@
       return (one.on.side !== "mine" || mine) && (one.on.side !== "theirs" || !mine) && suits(game, id, one.on.kind, from);
     });
     return summed(hits.map(({ one }) => one), n);
+  }
+  /* Where a card goes that would be put into the graveyard of its owner, as { to, counter }, or
+   * nothing when it does go there. It is asked before the card leaves its place: one that
+   * exiles the others does it to itself too. */
+  function goes(game, id) {
+    const Game = later.Game(),
+      card = game.cards[id],
+      at = Game.whereIs(game, id),
+      field = at?.zone === "battlefield",
+      dies = field && Game.isCreature(game, card),
+      isMute = field && Game.attachedTo(game, id).some((on) => !on.down && !on.out && Game.faceOf(game, on).bends?.includes("host"));
+    const own = card.down || isMute ? null : Game.faceOf(game, card).swaps?.find((one) => one.what === "goes" && one.of === "self" && (!one.die || dies));
+    if (own) return own;
+    for (const { one, from } of told(game, "swaps")) {
+      if (one.what !== "goes" || one.of === "self" || (one.die && !dies) || (one.left && !field) || (one.card && card.token)) continue;
+      if (one.whose && (one.whose === "mine") !== (card.seat === PERSON)) continue;
+      const { kind, side, other } = one.of || {};
+      if (side && (side === "mine") !== (at.seat === PERSON)) continue;
+      if ((other && from === id) || (kind && !suits(game, id, kind, from))) continue;
+      return one;
+    }
+    return null;
   }
   const onPlayer = (game, n) => summed([...told(game, "swaps")].filter(({ one }) => one.what === "count" && one.player).map(({ one }) => one), n);
 
@@ -298,5 +343,5 @@
     return [...new Set(all.map((more) => mana.repeat(times) + [...more].sort().join("")))];
   }
 
-  return { read, of, much, counted, changed, more, tapped };
+  return { read, of, much, counted, goes, changed, more, tapped };
 });
