@@ -26,13 +26,13 @@ To erase everything, use the option to delete the account in the menu with your 
 
 ## What we count
 
-We count pages opened, decks imported, PDFs downloaded, tools used and errors. This shows what needs work and lets us publish numbers such as the most printed precons. They are totals per day, with nothing that identifies anyone. Printed cards go into a total per month, apart from the deck and from whoever printed them. The name and address of your decks and anything you type are not part of the count.
+We count pages opened, decks imported, PDFs downloaded, games played, tools used and errors. This shows what needs work and lets us publish numbers such as the most printed precons. They are totals per day, with nothing that identifies anyone. Printed cards go into a total per month, apart from the deck and from whoever printed them. So do the cards that the table handled during a game. The name and address of your decks and anything you type are not part of the count.
 
 When someone arrives at the site, the server also adds up the country, the site they came from, the language, the browser, the system and the kind of device, each in a separate total. All of these totals are kept with no end date.
 
 ## If you accept or decline
 
-If you accept, the browser keeps a random number, replaced every 180 days. For 90 days, what you do on the site is tied to that number on the server, along with the country, the kind of device and browser, the window size, the theme, the site or campaign you came from and how fast the pages were. That tells us how many people come back and in what order they use the site. The number is not tied to your account, and printed cards still stay out of it.
+If you accept, the browser keeps a random number, replaced every 180 days. For 90 days, what you do on the site is tied to that number on the server, along with the country, the kind of device and browser, the window size, the theme, the site or campaign you came from and how fast the pages were. That tells us how many people come back and in what order they use the site. The number is not tied to your account, and cards still stay out of it.
 
 If you decline, the browser stops sending counts, and whatever was tied to the number is erased from the server. Only the arrival at a page is still added to the totals. If your browser sends the Global Privacy Control or Do Not Track signal, not even the arrival is counted.
 

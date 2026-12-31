@@ -77,12 +77,15 @@ window.PlaySuggest = (() => {
     // The last to come is over the others, and of the ones that came together none is.
     ready = () => all().filter((offer) => !isUnder(offer)).sort((a, b) => b.at - a.at),
     isTop = (id) => stack().at(-1) === id && !ready().length;
+  // For who counts how the site is used (src/usage/usage-play.js).
+  const tell = (how, offers) => offers.length && document.dispatchEvent(new CustomEvent("playcount", { detail: { what: "solved", how, offers } }));
+  const toHand = (each) => (hand.push(each), tell("hand", [each]));
   function add(found, at) {
     offers.push(...found.filter(isKnown).map((offer) => ({ ...offer, says: PlayOffers.saysOf(offer), at })));
     const unknown = found.filter((offer) => !isKnown(offer)).map((offer) => ({ ...offer, says: PlayOffers.saysOf(offer) }));
     for (const { id, def, side, says, gone } of [...watch.byHand(), ...unknown])
       if (says && !hand.some((each) => each.id === id && each.says === says))
-        hand.push({ id, def, side, says, gone, at, turn: game().turn });
+        toHand({ id, def, side, says, gone, at, turn: game().turn });
   }
   /* They wait on their card until the person says it is done, the turn passes or the card leaves. */
   const isLeft = ({ id, gone, turn }) => turn === game().turn && (gone || PlayOffers.stands(game(), { id })),
@@ -251,6 +254,7 @@ window.PlaySuggest = (() => {
     did = [...PlayOffers.grouped(must.filter(({ going }) => !going)).map((group) => ({ def: group[0].def, side: group[0].side, text: labelOf(group) })), ...(chain > 1 ? did : [])].slice(0, MOST);
     clearTimeout(fades);
     fades = setTimeout(() => ((did = []), render()), TOLD);
+    for (const offer of must) offer.alone = true;
     answer(must);
   }
   function rowOfDone({ def, side, text }) {
@@ -318,7 +322,7 @@ window.PlaySuggest = (() => {
   // Something of a card that is only for the person, told on the slip.
   function leave(id, says) {
     const { def, side } = game().cards[id];
-    hand.push({ id, def, side, says, gone: true, at: PlayUI.record.at, turn: game().turn });
+    toHand({ id, def, side, says, gone: true, at: PlayUI.record.at, turn: game().turn });
   }
   // The sentence of the card that has these words, or only them.
   const saidWith = ({ says }, words) => (says || "").split(/\n|(?<=\.) /).find((each) => each.includes(words)) || words[0].toUpperCase() + words.slice(1);
@@ -382,7 +386,7 @@ window.PlaySuggest = (() => {
         const i = offers.indexOf(offer);
         if (i < 0) return render();
         for (const { says } of places.map((place) => list[place]).filter(({ does }) => !does))
-          hand.push({ id: offer.id, def: offer.def, side: offer.side, says, gone: offer.gone, at: PlayUI.record.at, turn: game().turn });
+          toHand({ id: offer.id, def: offer.def, side: offer.side, says, gone: offer.gone, at: PlayUI.record.at, turn: game().turn });
         const one = PlayOffers.picked(offer, places);
         if (!one.does.length) return drop([offer]);
         offers[i] = { ...one, n: 1, says: offer.says };
@@ -417,19 +421,25 @@ window.PlaySuggest = (() => {
     }
     const yes = group.filter((offer) => offers.includes(offer));
     offers = offers.filter((offer) => !yes.includes(offer));
+    // What is left of one for later is still the same one.
+    for (const offer of yes.filter(({ counted }) => !counted)) {
+      tell(offer.going ? "cast" : offer.may ? "yes" : offer.alone ? "alone" : "chosen", [offer]);
+      offer.counted = true;
+    }
     const { action, look, rest, undone = [] } = PlayOffers.answer(game(), yes, kindOf);
     // A spell goes to its place with the last thing it does.
     for (const { last, id } of yes) if (last && !rest.some((each) => each.id === id) && !action.then.some((each) => each.type === "move" && each.ids?.includes(id))) action.then.push(last);
     if (action.then.length) PlayUI.act(action);
     // A number that nobody can tell from here is for the person.
     for (const { id, def, side, says, gone } of undone)
-      if (says) hand.push({ id, def, side, says, gone, at: PlayUI.record.at, turn: game().turn });
+      if (says) toHand({ id, def, side, says, gone, at: PlayUI.record.at, turn: game().turn });
     // What comes after a card that has to be looked at waits for that, and goes with its undo.
     offers.unshift(...rest.map((offer) => ({ ...offer, at: PlayUI.record.at, may: false, asked: false, going: true, begun: true })));
     if (look) PlayPiles.look(look);
     render();
   }
   function drop(group) {
+    tell("no", group.filter(({ modes }) => !modes));
     offers = offers.filter((offer) => !group.includes(offer));
     render();
   }

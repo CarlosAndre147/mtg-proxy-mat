@@ -6,7 +6,8 @@ const fs = require("node:fs"),
   path = require("node:path"),
   vm = require("node:vm");
 const { createApp } = require("../server/app.cjs");
-const { EVENTS, TOOLS, TYPES } = require("../server/usage.cjs");
+const { MODES } = require("../src/core/precon-modes.js");
+const { EVENTS, TOOLS, TYPES, GAME, VIEW } = require("../server/usage.cjs");
 
 let sqlite = true;
 try {
@@ -256,6 +257,16 @@ test("the page has a name for everything the site counts", () => {
   const missing = (kind, keys) => keys.filter((k) => !(k in labels[kind]));
   assert.deepEqual(missing("tool", TOOLS), []);
   assert.deepEqual(missing("type", TYPES), []);
+  for (const [kind, keys] of Object.entries({
+    way: GAME.WAYS, level: GAME.LEVELS, ghost: GAME.GHOSTS, format: GAME.FORMATS, end: GAME.ENDS, gameTool: GAME.TOOLS,
+    work: GAME.WORK.filter((k) => k !== "undone"), by: VIEW.by, sort: VIEW.sort,
+  })) {
+    assert.deepEqual(missing(kind, keys), [], kind);
+    assert.equal(Object.keys(labels[kind]).length, keys.length, kind);
+  }
+  assert.deepEqual(vm.runInNewContext(code.match(/const REACHED = (\[.*?\]);/)[1]).join(), GAME.REACHED.join());
+  // The lists of precons are pages of their own, and not decks.
+  assert.deepEqual(missing("page", MODES.map((mode) => mode.path)), []);
   // Every value the closed lists accept, found by asking them.
   const context = { pages: new Map(), precons: new Set() };
   const accepted = (event, field, kind) => {

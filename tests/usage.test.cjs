@@ -157,6 +157,43 @@ test("nothing outside the closed lists gets in", options, async () => {
   await s.close();
 });
 
+const GAME = { how: "new", way: "horde", level: "hard", ghost: "none", format: "commander", help: "on", guest: true, from: "precon", precon: "Aang_TLE" };
+test("a game is added up, and its cards go apart from everything", options, async () => {
+  const s = await site();
+  const work = { way: "horde", seconds: 90, turns: 4, undos: 1, work: { alone: 6, hand: 2, undone: 1 } };
+  const events = [["game", GAME], ["game_turn", { way: "horde", turn: 3 }], ["game_end", { way: "horde", level: "hard", how: "won", turn: 9 }], ["game_work", work], ["game_tool", { name: "roll" }], ["game_back", { way: "race" }], ["view", { by: "cost" }]];
+  await s.tell(events, { id: ID, visit: VISIT });
+  const rows = Object.fromEntries(s.db.prepare("SELECT name, key, n, total FROM counts").all().map((r) => [r.name + " " + r.key, [r.n, r.total]]));
+  assert.deepEqual(rows["game.level_end hard:won"], [1, 9]);
+  assert.deepEqual(rows["game.turn horde:3"], [1, 0]);
+  assert.deepEqual(rows["game.minutes horde"], [1, 1.5]);
+  assert.deepEqual(rows["game.work alone"], [6, 0]);
+  assert.deepEqual(rows["game.precon Aang_TLE"], [1, 0]);
+  assert.deepEqual(rows["table.by cost"], [1, 0]);
+  // What is added up in a game is not a step of the visit.
+  assert.deepEqual(s.db.prepare("SELECT name FROM events").all().map((e) => e.name), ["game", "game_end", "game_tool", "game_back", "view"]);
+  const before = s.size("counts");
+  for (const [name, data] of [
+    ["game", { ...GAME, way: "ghost" }], ["game", { ...GAME, title: "Mine" }], ["game", { ...GAME, precon: "Mine" }],
+    ["game_turn", { way: "horde", turn: 4 }], ["game_end", { way: "alone", how: "won", turn: 2 }], ["game_tool", { name: "typed" }],
+    ["game_work", { ...work, work: { typed: 1 } }], ["game_work", { ...work, work: [1] }], ["view", { by: "price" }],
+  ])
+    await s.tell([[name, data]]);
+  assert.equal(s.size("counts"), before);
+
+  const plays = [["Sol Ring", "done", 1, 4], ["Sol Ring", "undone", 1, 1], ["My own card", "done", 1, 1], ["Sol Ring", "typed", 1, 1], ["Sol Ring", "done", 2, 1], null];
+  for (const who of [{ id: ID, visit: VISIT }, { visit: VISIT }, { events: [] }, { cards: [] }]) assert.equal(await s.send({ v: 1, ...who, plays }), 400);
+  for (let i = 0; i < 3; i++) assert.equal(await s.send({ v: 1, plays }), 204);
+  // The same game again, later.
+  await s.send({ v: 1, plays: [["Sol Ring", "done", 0, 2]] });
+  await new Promise((ok) => setTimeout(ok, 50));
+  assert.deepEqual(s.db.prepare("SELECT * FROM plays").all().map((r) => Object.values(r)), [["2026-12", "Sol Ring", "done", 3, 14], ["2026-12", "Sol Ring", "undone", 3, 3]]);
+  const Q = createQueries(s.db, { now: () => s.clock.now });
+  assert.deepEqual(Q.topPlays("done"), [{ card: "Sol Ring", games: 3, times: 14 }]);
+  assert.deepEqual(Q.topPlays("done", { min: 4 }), []);
+  await s.close();
+});
+
 test("who asks not to be tracked, and robots, leave nothing", options, async () => {
   const s = await site();
   const arrive = { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document", "Sec-Fetch-Site": "none" };
@@ -335,6 +372,7 @@ test("the totals go in the daily copy and come back; the steps stay out", option
     accounts = openDatabase(dir);
   from.exec(`INSERT INTO counts VALUES ('2026-12-26', 'pdf.paper', 'a4', 5, 0), ('2026-12-26', 'pdf.sheets', '12', 2, 20.5);
     INSERT INTO cards VALUES ('2026-12', 'Jötun Grunt', '', 3, 4, 0);
+    INSERT INTO plays VALUES ('2026-12', 'Jötun Grunt', 'hand', 3, 4);
     INSERT INTO events VALUES (1, '${ID}', '${VISIT}', 'table', '{}')`);
   const sql = [...saveUsage(from)].join("");
   assert.ok(sql.includes("2026-12-26\tpdf.paper\ta4\t5\t0\n"));
@@ -342,7 +380,7 @@ test("the totals go in the daily copy and come back; the steps stay out", option
   assert.ok(!sql.includes(ID));
   assert.ok(!query.includes("events"));
   const all = (db, t) => db.prepare(`SELECT * FROM ${t}`).all();
-  const lines = ["counts", "cards"].flatMap((t) =>
+  const lines = ["counts", "cards", "plays"].flatMap((t) =>
     all(from, t).map((row) => JSON.stringify(["usage_" + t, ...Object.values(row)])),
   );
   // Twice does not count twice, and a bigger number of the site stays.
@@ -350,6 +388,7 @@ test("the totals go in the daily copy and come back; the steps stay out", option
   await restore(accounts, lines, 99, to);
   await restore(accounts, lines, 99, to);
   assert.deepEqual(all(to, "cards"), all(from, "cards"));
+  assert.deepEqual(all(to, "plays"), all(from, "plays"));
   assert.deepEqual(all(to, "counts").map((r) => r.n).sort(), [2, 5, 8]);
   // A site without the statistics ignores them.
   assert.deepEqual(await restore(accounts, lines, 99), {});
