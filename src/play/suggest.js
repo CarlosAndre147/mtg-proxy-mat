@@ -142,6 +142,9 @@ window.PlaySuggest = (() => {
     choosing = null;
     before?.(false);
     before = null;
+    // The spell that was asking may not be there now.
+    if (held) PlayMenu.close();
+    held = false;
     PlayChoose.stop();
     PlayArrive.clear();
     const { at } = PlayUI.record;
