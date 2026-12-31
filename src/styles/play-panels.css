@@ -286,6 +286,118 @@
   font-weight: 700;
 }
 
+/* With a card, on a large screen: its picture with what it carries under it, and what can be
+ * done to it beside both. */
+.play-menu.has-card:not(.is-sheet) {
+  --card: clamp(220px, 19vw, 290px);
+  --pad: 14px;
+  width: calc(var(--card) + 3 * var(--pad) + 440px);
+}
+.play-menu.has-card:not(.is-sheet):popover-open {
+  display: block;
+  overflow: auto;
+}
+.play-menu.has-card:not(.is-sheet) .play-menu-card {
+  position: absolute;
+  top: var(--pad);
+  left: var(--pad);
+  width: var(--card);
+  margin: 0;
+}
+.play-menu.has-card:not(.is-sheet) .play-menu-rows {
+  display: grid;
+  grid-template-columns: var(--card) minmax(0, 1fr);
+  /* The last one takes what the side of the card has more than the other. */
+  grid-template-rows: repeat(var(--beside), max-content) 1fr;
+  column-gap: var(--pad);
+  min-height: calc(var(--card) * 88 / 63 + 2 * var(--pad));
+  padding: var(--pad);
+  overflow: visible;
+}
+.play-menu.has-card:not(.is-sheet) .play-menu-rows > div:not(.play-menu-rest) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.play-menu.has-card:not(.is-sheet) .play-menu-rows > .is-beside {
+  grid-column: 2;
+}
+.play-menu.has-card:not(.is-sheet) .play-menu-rows > .is-beside ~ .is-beside {
+  margin-top: 16px;
+}
+.play-menu.has-card:not(.is-sheet) .play-menu-rows > .is-carried:not(.play-menu-rest) {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  padding-top: calc(var(--card) * 88 / 63 + 14px);
+}
+.play-menu.has-card:not(.is-sheet) .play-menu-rows > div > :is(:not(button), .is-whole) {
+  grid-column: 1 / -1;
+}
+.play-menu.has-card:not(.is-sheet) .play-menu-rows > .is-long > .menu-row {
+  grid-column: auto;
+}
+.play-menu.has-card:not(.is-sheet) .play-menu-rows > .is-carried > button {
+  grid-column: 1 / -1;
+}
+/* The box to check by its words, not at the other side of the menu. */
+.play-menu.has-card:not(.is-sheet) .menu-row {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.play-menu.has-card:not(.is-sheet) .menu-row > input {
+  order: -1;
+  margin: 0;
+}
+.play-menu.has-card:not(.is-sheet) :is(h3, .menu-row, .play-steps, .play-own, .play-makes) {
+  padding: 0;
+}
+.play-menu.has-card:not(.is-sheet) .play-menu-rows > div > button {
+  gap: 10px;
+  padding: 6px 12px;
+}
+.play-menu.has-card:not(.is-sheet) .play-menu-rows button > .play-menu-icon:first-child {
+  margin-right: 0;
+}
+
+/* The rows are keys, as the yellow one of each screen is, in the color of the paper. */
+.play-menu:is(.has-card, .is-sheet) .play-menu-rows :is(div > button, .play-own button) {
+  min-height: 42px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--key);
+  color: var(--key-ink);
+  font-weight: 600;
+  line-height: 1.2;
+  box-shadow: 0 2px 0 var(--key-edge);
+}
+@media (hover: hover) {
+  .play-menu:is(.has-card, .is-sheet) .play-menu-rows :is(div > button, .play-own button):hover:not(:disabled) {
+    background: var(--key-over);
+  }
+}
+.play-menu:is(.has-card, .is-sheet) .play-menu-rows :is(div > button, .play-own button):active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(2px);
+}
+.play-menu:is(.has-card, .is-sheet) .play-menu-rows > div > button.is-main {
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  font-weight: 700;
+  box-shadow: 0 2px 0 var(--yellow-edge);
+}
+.play-menu:is(.has-card, .is-sheet) .play-menu-rows > div > button.is-main kbd {
+  color: inherit;
+}
+.play-menu:is(.has-card, .is-sheet) .play-menu-rows > div > button[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
+}
+
 /* A sheet from the edge, on a phone. */
 .play-menu.is-sheet {
   inset: auto 0 0;
@@ -299,9 +411,7 @@
 .play-menu.is-sheet::backdrop {
   background: rgb(6 20 25 / 0.5);
 }
-/* Its rows are keys, as the yellow one of each screen is, in the color of the paper. */
 .play-menu.is-sheet .play-menu-rows {
-  --key: light-dark(#f8f9f6, #30383b);
   padding: 12px;
 }
 .play-menu.is-sheet .play-menu-rows > div:not(.play-menu-rest) {
@@ -327,29 +437,6 @@
 }
 .play-menu.is-sheet .play-menu-rows :is(div > button, .play-own button) {
   min-height: 48px;
-  border: 1.5px solid var(--border);
-  border-radius: 3px;
-  background: var(--key);
-  font-weight: 600;
-  line-height: 1.2;
-  box-shadow: 0 2px 0 var(--border);
-}
-.play-menu.is-sheet .play-menu-rows :is(div > button, .play-own button):active:not(:disabled) {
-  box-shadow: none;
-  transform: translateY(2px);
-}
-.play-menu.is-sheet .play-menu-rows > div > button.is-main {
-  border-color: var(--yellow);
-  background: var(--yellow);
-  color: var(--yellow-ink);
-  font-weight: 700;
-  box-shadow: 0 2px 0 var(--yellow-edge);
-}
-.play-menu.is-sheet .play-menu-rows > div > button[aria-current] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow: none;
 }
 .play-menu.is-sheet .play-menu-rows button > .play-menu-icon:first-child {
   margin-right: 0;
@@ -940,6 +1027,9 @@
   height: 36px;
   min-height: 0;
   padding: 0 6px;
+}
+.play-menu.is-sheet .play-makes {
+  padding: 0;
 }
 .play-menu.is-sheet .play-makes button {
   min-width: 46px;

@@ -86,9 +86,15 @@ window.PlayCardMenu = (() => {
       steps: { text: PlayWords.counter(kind), sign: PlaySigns.known(kind), value: numberOf(ids, kind), change: (by) => M.count(id, kind, by) },
     }));
   }
-  const token = (id) =>
-    !now().cards[id].down &&
-    PlayUI.makesTokens(id) && { text: t("play.makeToken"), act: () => PlaySideMenus.tokens(null, id) };
+  // With only one it can make, the row says which.
+  function token(id) {
+    if (now().cards[id].down || !PlayUI.makesTokens(id)) return null;
+    const made = PlayUI.madeBy(id, PlayUI.tokens() || []);
+    return {
+      text: made.length === 1 ? PlaySuggest.creating(made[0]) : t("play.makeToken"),
+      act: () => PlaySideMenus.tokens(null, id),
+    };
+  }
   function field(id) {
     const card = now().cards[id],
       ids = PlayGroup.of(id),
@@ -176,11 +182,11 @@ window.PlayCardMenu = (() => {
       PlayUI.act({ type: "resize", ids, wrote, brief });
       PlayMenu.render();
     });
-    return [{ title: t("art.stats") }, { node: form }, turnOnly()];
+    return [{ title: t("art.stats") }, turnOnly(), { node: form }];
   }
   const turnOnly = () => ({ on: brief, text: t("play.brief"), change: (on) => (brief = on) });
   let page = null, // what the menu shows in the place of the rest
-    brief = true; // whether what is written is only for this turn
+    brief = true; // whether what is written ends with the turn
   const back = () => ({ text: t("play.back"), page: "back", stay: true, act: () => (page = null) });
   const goes = (name, text) => ({ text, page: "on", stay: true, act: () => (page = name) });
 
