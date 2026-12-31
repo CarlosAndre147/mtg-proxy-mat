@@ -6,6 +6,17 @@ window.Screens = {
   phone: matchMedia("(max-width: 760px), (max-height: 500px)"),
   upright: matchMedia("(max-width: 760px) and (min-height: 501px), (max-width: 479px)"),
   lying: matchMedia("(max-height: 500px) and (min-width: 480px)"),
+  // Where the page scrolls with the cards, instead of a pane of their own (phone-table.css).
+  page: matchMedia("(max-width: 479px), (max-width: 700px) and (min-height: 501px)"),
+};
+// What scrolls the cards of the table now.
+Screens.pane = () =>
+  Screens.page.matches ? document.scrollingElement : document.querySelector(".review-workspace");
+// Back to the first of them. A page that was not past them stays where it is.
+Screens.toFirst = () => {
+  if (!Screens.page.matches) return void (Screens.pane().scrollTop = 0);
+  const { top } = document.getElementById("deck-section").getBoundingClientRect();
+  if (top < 0) scrollBy({ top, behavior: "instant" });
 };
 
 /* The keyboard of a phone covers the page without telling the styles. While it is

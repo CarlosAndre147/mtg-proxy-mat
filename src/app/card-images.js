@@ -138,10 +138,16 @@ const gridPreviewImages = new Set();
 const gridPreviewSources = new WeakMap();
 // Tiles use content-visibility, so the observer watches each tile (always
 // laid out) rather than its image (skipped while offscreen).
-const gridPreviewTargets = new WeakMap();
+const gridPreviewTargets = new WeakMap(),
+  gridPreviewTarget = new WeakMap(); // and the other way
 let gridHeld = false;
 const showGridPreview = (img, url) => gridHeld || showImageSource(img, url);
-const gridPreviewObserver =
+// On a phone the page scrolls with the cards (styles/phone-table.css).
+const gridScrollsPage =
+  typeof matchMedia === "function"
+    ? matchMedia("(max-width: 479px), (max-width: 700px) and (min-height: 501px)")
+    : null;
+const watchGrid = () =>
   typeof IntersectionObserver === "undefined"
     ? null
     : new IntersectionObserver(
@@ -162,12 +168,18 @@ const gridPreviewObserver =
         // margin set on the viewport.
         {
           root:
-            typeof document === "undefined"
+            typeof document === "undefined" || gridScrollsPage?.matches
               ? null
               : document.querySelector(".review-workspace"),
           rootMargin: "600px 0px",
         },
       );
+let gridPreviewObserver = watchGrid();
+gridScrollsPage?.addEventListener?.("change", () => {
+  gridPreviewObserver?.disconnect();
+  gridPreviewObserver = watchGrid();
+  for (const img of gridPreviewImages) gridPreviewObserver?.observe(gridPreviewTarget.get(img) || img);
+});
 
 function setCardPreview(img, card, face = 0) {
   const state = gridPreviewSources.get(img) || { visible: true };
@@ -183,6 +195,7 @@ function watchCardPreview(img, target = img) {
   dropImageSource(img);
   gridPreviewImages.add(img);
   gridPreviewTargets.set(target, img);
+  gridPreviewTarget.set(img, target);
   gridPreviewObserver.observe(target);
   img.addEventListener("focus", () => {
     state.visible = true;

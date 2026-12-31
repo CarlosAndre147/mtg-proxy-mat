@@ -51,7 +51,7 @@ window.TableSketch = (() => {
   }
   // A group of cards under its name. Those that read sideways take two places and
   // come after the first (card-grid.js).
-  function group(name, count, cards, wide = 0) {
+  function group(key, count, cards, wide = 0) {
     const places = Array.from({ length: cards }, (_, i) => {
       const from = cards > 2 ? 1 : 0;
       return make(
@@ -60,12 +60,14 @@ window.TableSketch = (() => {
         make("div", "tile-open"),
       );
     });
-    return make(
+    const section = make(
       "section",
       "card-section",
-      make("h3", "section-label", make("span", "", name), make("small", "", count)),
+      make("h3", "section-label", make("span", "", say("main.section." + key)), make("small", "", count)),
       make("div", "card-grid", ...places),
     );
+    section.dataset.group = key;
+    return section;
   }
   function sheet(filled, [w, h, cw, ch, cols, left, top], caption) {
     const paper = make("div", "pdf-page");
@@ -94,6 +96,7 @@ window.TableSketch = (() => {
       if (!across) return;
       root.style.setProperty("--across", across);
       root.style.setProperty("--down", down);
+      root.classList.toggle("is-scaled", +step !== 1);
       $("card-zoom").value = step;
     } catch {}
   }
@@ -169,18 +172,17 @@ window.TableSketch = (() => {
     try {
       view = (!coming && sessionStorage.getItem(VIEW)) || view;
     } catch {}
-    const section = $("deck-section"),
-      title = (key) => say("main.section." + key);
+    const section = $("deck-section");
     section.classList.remove("hidden");
     section.classList.toggle("off-cards", view !== "cards");
     section.inert = true;
     drawBar(section, view);
     setZoom();
     if (coming)
-      $("ghost-grid").replaceChildren(group(title("commander"), "", 1), group(title("main"), "", 60));
+      $("ghost-grid").replaceChildren(group("commander", "", 1), group("main", "", 60));
     else if (view === "cards")
       $("card-grid").replaceChildren(
-        ...kept.groups.map(([key, n, places, wide]) => group(title(key), n, places, wide)),
+        ...kept.groups.map(([key, n, places, wide]) => group(key, n, places, wide)),
       );
     else if (view === "sheets" && kept.sheets) drawSheets(kept.sheets);
     else if (view === "history") $("deck-history").hidden = false;

@@ -90,7 +90,7 @@ window.WorkbenchUI = (() => {
   function show(key) {
     category = key;
     renderGrid({ notify: false });
-    document.querySelector(".review-workspace").scrollTop = 0;
+    Screens.toFirst();
   }
   // How many cards of each kind there are and, for a kind that does not all go
   // in the PDF, how many of them do: "Lands 0/36".
@@ -344,6 +344,7 @@ window.WorkbenchUI = (() => {
   $("card-search").addEventListener("input", (e) => {
     query = e.target.value;
     renderGrid({ notify: false });
+    Screens.toFirst();
   });
   $("card-filter-select").addEventListener("change", (e) =>
     show(e.target.value),

@@ -43,6 +43,7 @@ window.DeckGhost = (() => {
           count = document.createElement("small"),
           row = document.createElement("div");
         section.className = "card-section";
+        section.dataset.group = group.key;
         label.className = "section-label";
         row.className = "card-grid";
         count.textContent = group.cards.reduce((n, c) => n + c.qty, 0) || "";
@@ -68,7 +69,7 @@ window.DeckGhost = (() => {
     bar.inert = true;
     // The progress runs along its lower edge.
     document.body.style.setProperty("--deck-bar", bar.offsetHeight + "px");
-    document.querySelector(".review-workspace").scrollTop = 0;
+    Screens.toFirst();
   }
   function known(entries, cardOf) {
     if (!open) return;

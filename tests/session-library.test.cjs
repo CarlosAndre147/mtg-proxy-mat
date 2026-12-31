@@ -234,6 +234,7 @@ async function open(db, hash = "") {
     },
   };
   context.window = context;
+  context.Screens = { pane: () => null };
   vm.createContext(context);
   vm.runInContext(source, context);
   const settle = async () => {
