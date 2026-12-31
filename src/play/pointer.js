@@ -177,7 +177,7 @@ window.PlayPointer = (() => {
   // The card comes to the hand.
   function take(e) {
     // What it can be dropped on comes up from under the hand.
-    T.lay(true);
+    T.lay(true, true);
     const { id, x, y, pick, item } = press,
       boxes = T.boxes();
     const old = item.place,

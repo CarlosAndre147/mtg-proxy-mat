@@ -1582,6 +1582,33 @@
     display: none;
   }
 }
+/* Where a long name does not fit beside the others, all the places are as wide and it goes on
+ * under itself. */
+@media (max-width: 379px) and (min-height: 501px) {
+  .play {
+    --row: calc(var(--pile) * 1.397 + 33px);
+  }
+  .play:not([data-command="2"]) {
+    --pile: 52px;
+    --side: 6px;
+    --between: 4px;
+  }
+  .play-places .play-place,
+  .play #play-marks {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .play[data-command="2"] .play-places .play-first {
+    flex: none;
+    width: calc(var(--pile) * 2 + 8px);
+  }
+  .play .play-place .play-place-name {
+    align-self: start;
+    height: auto;
+    line-height: 13px;
+    white-space: normal;
+  }
+}
 /* ---- The piles of a phone ---- */
 
 /* One small pile by the hand stands for all of them, and lays them out over the turn. While a
@@ -1662,6 +1689,10 @@
   .is-dragging.has-tray :is(.play-turns, #play-hand-open) {
     visibility: hidden;
   }
+  /* What is offered or asked waits where the piles come. */
+  .has-tray :is(.play-offer, .gh-slip) {
+    visibility: hidden;
+  }
   .play.is-dragging {
     --tray: calc(var(--peek) + 6px);
     --pile: 44px;
@@ -1688,6 +1719,21 @@
     gap: 2px;
   }
   #play-marks-now .play-mark:nth-child(n + 3) {
+    display: none;
+  }
+}
+@media (max-width: 379px) and (min-height: 501px) {
+  .play-marks-name {
+    max-width: 100%;
+    line-height: 13px;
+    white-space: normal;
+  }
+  #play-marks-now .play-mark:nth-child(n + 2) {
+    display: none;
+  }
+}
+@media (max-width: 349px) and (min-height: 501px) {
+  #play-marks-now {
     display: none;
   }
 }

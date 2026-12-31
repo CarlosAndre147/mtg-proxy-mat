@@ -825,9 +825,10 @@ window.PlayTable = (() => {
     get hasTray() {
       return tray;
     },
-    lay(on) {
+    // With a card in hand they come lower, and those that were already out go there.
+    lay(on, again) {
       on = on && narrow.matches;
-      if (tray === on) return;
+      if (tray === on && !(on && again)) return;
       tray = on;
       root.classList.toggle("has-tray", on);
       trayKey.setAttribute("aria-expanded", String(on));
