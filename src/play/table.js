@@ -102,9 +102,11 @@ window.PlayTable = (() => {
       off = parseFloat(getComputedStyle(cloth).borderTopWidth) + (how === "wide" ? 10 : 7),
       mat = boxOf(cloth);
     // Spells on the stack are read, so they are large, to the right of the battlefield.
-    const tall = Math.min(field.h * 0.62, how === "wide" ? 400 : 330),
+    // On a phone they are over the strip that resolves them (suggest.js).
+    const room = field.h - (how === "upright" && W <= 760 ? 132 : 0),
+      tall = Math.min(room * 0.72, field.h * 0.62, how === "wide" ? 400 : 330),
       stack = Math.min(tall / L.TALL, field.w * 0.46);
-    boxes.stack = { x: field.x, y: field.y, w: field.w - (how === "wide" ? 24 : 6), h: field.h, card: stack };
+    boxes.stack = { x: field.x, y: field.y, w: field.w - (how === "wide" ? 24 : 6), h: room, card: stack };
     boxes.spread = {
       x: mat.x + off,
       y: mat.y + off,

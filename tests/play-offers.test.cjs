@@ -93,36 +93,24 @@ test("the other moments, and who they are about", () => {
 test("nothing is read when there is something to check, to pay or that is not known", () => {
   for (const effect of [
     "draw X cards.",
-    "you may pay {1}. If you do, draw a card.",
-    "you may draw a card. If you do, discard a card.",
     "draw a card unless target opponent pays 2 life.",
     "put up to two +1/+1 counters on this creature.",
     "create that many Treasure tokens.",
     "create X 1/1 green Elf creature tokens.",
     "create an X/X green Ooze creature token.",
-    "create a token that's a copy of this creature.",
-    "create a 1/1 red Goblin creature token that's tapped and attacking.",
-    "create a 1/1 red Goblin creature token. Exile it at the beginning of the next end step.",
     "choose one —",
-    "at the beginning of the next end step, draw a card.",
-    "draw a card. You may mill a card.",
-    "put a +1/+1 counter on this creature or draw a card.",
   ])
     assert.deepEqual(read("When this creature enters, " + effect), [], effect);
   for (const ability of [
-    "When this creature enters, if it was kicked, draw a card.",
-    "When this creature enters during your turn, draw a card.",
-    "Whenever you gain life for the first time each turn, draw a card.",
-    "When you cast this spell, draw a card.",
+    "When this creature enters, if tribute was not paid, draw a card.",
+    "Whenever you scry for the first time each turn, draw a card.",
     "Max speed — Whenever this creature attacks, draw a card.",
     "{T}: Draw a card.",
     "I, II — Create a Treasure token.",
     'Equipped creature has "When this creature dies, draw a card."',
-    // The table hears of the attack with its damage, and of the upkeep with the card drawn.
-    "Whenever this creature attacks, put a +1/+1 counter on it.",
+    // The table hears of the upkeep with the card drawn.
     "At the beginning of your upkeep, mill a card.",
     "When this creature dies, put a +1/+1 counter on it.",
-    "Whenever another creature you control enters, put a +1/+1 counter on it.",
   ])
     assert.deepEqual(read(ability), [], ability);
   // What comes after a level only counts once it is reached.
@@ -168,11 +156,13 @@ test("the sentences with one answer on the table are read", () => {
     assert.deepEqual(does("When this creature enters, " + text), [found], text);
   assert.deepEqual(does("When this creature enters, you draw two cards and you lose 2 life."), [{ do: "draw", n: 2 }, { do: "lose", n: 2 }]);
   assert.deepEqual(does("When this creature enters, scry 1, then draw a card."), [{ do: "look", how: "scry", n: 1 }, { do: "draw", n: 1 }]);
-  for (const text of ["support 2.", "venture into the dungeon.", "it connives.", "bolster X."])
+  for (const text of ["venture into the dungeon.", "take an extra turn after this one.", "bolster X."])
     assert.deepEqual(read("When this creature enters, " + text), [], text);
   // It is the other creature, and not the card.
-  for (const text of ["it explores.", "tap it.", "return it to its owner's hand."])
-    assert.deepEqual(read("Whenever another creature you control enters, " + text), [], text);
+  const other = (text) => does("Whenever another creature you control enters, " + text);
+  for (const text of ["it explores.", "transform it."]) assert.equal(other(text), undefined, text);
+  assert.deepEqual(other("tap it."), [{ do: "tap", n: 1, on: { came: "card" } }]);
+  assert.deepEqual(other("return it to its owner's hand."), [{ do: "bounce", on: { came: "card" } }]);
 });
 
 test("the kinds are read in the plural as in the singular", () => {
@@ -219,7 +209,8 @@ test("a card that left calls itself this card", () => {
 });
 
 test("a moment that comes too late for it is left out, and the others of the same card stay", () => {
-  assert.deepEqual(read("Whenever this creature enters or attacks, put a +1/+1 counter on it.")[0].when, [{ what: "enters", self: true }]);
+  // What an attack does before its damage is only for whoever is told of the attack in time.
+  assert.deepEqual(read("Whenever this creature enters or attacks, put a +1/+1 counter on it.")[0].when, [{ what: "enters", self: true }, { what: "attacks", self: true, soon: true }]);
   assert.deepEqual(read("When this creature enters or dies, bolster 1.")[0].when.length, 2);
   assert.deepEqual(read("When this creature dies, it explores."), []);
   assert.deepEqual(read("At the beginning of your upkeep, exile the top card of your library. You may play that card this turn."), []);
@@ -242,7 +233,8 @@ test("a name before the ability says nothing, unless the card tells what it mean
 test("what comes to the card that something is on is read too", () => {
   assert.deepEqual(read("Whenever equipped creature attacks, you gain 1 life.")[0].when, [{ what: "attacks", host: true }]);
   assert.deepEqual(read("When enchanted creature dies, draw a card.")[0].when, [{ what: "dies", host: true }]);
-  assert.deepEqual(read("When enchanted creature dies, return it to its owner's hand."), []);
+  // It is the creature that goes back, and not the Aura.
+  assert.deepEqual(does("When enchanted creature dies, return it to its owner's hand."), [{ do: "bounce", on: { came: "card" } }]);
 });
 
 /* ---- At the table ---- */
@@ -632,7 +624,7 @@ test("the three words of the turn are kept as they were, and what cannot be chec
   assert.equal(asked("Morbid — When this creature enters, if a creature died this turn, draw a card."), "died");
   assert.equal(asked("At the beginning of your end step, if you gained life this turn, draw a card."), "gained");
   for (const text of [
-    "When this creature enters, if you control a creature with flying, draw a card.",
+    "When this creature enters, if you control a creature that attacked this turn, draw a card.",
     "At the beginning of your end step, if no permanents left the battlefield this turn, draw a card.",
   ])
     assert.equal(read(text).length, 0, text);

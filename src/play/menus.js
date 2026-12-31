@@ -53,11 +53,12 @@ window.PlayMenu = (() => {
   };
 
   // A number between its two buttons.
-  function steps({ text, sign, pip, key, value, change, less = -1, more = 1, full = false }) {
+  function steps({ text, sign, art, pip, key, value, change, less = -1, more = 1, full = false }) {
     const row = make("div", "play-steps");
     const name = make("span", sign ? "has-sign" : "", text);
     // After it, so that the names begin at the same place whether they have one or not.
     if (sign) name.append(PlaySigns.make(sign));
+    if (art) (name.prepend(art()), name.classList.add("has-art"));
     if (pip) (name.prepend(PlayWords.pip(pip)), name.classList.add("has-sign"));
     if (key) name.append(make("kbd", "", key));
     const tally = make("span", "play-tally");
@@ -81,15 +82,18 @@ window.PlayMenu = (() => {
   }
   // Its sign goes before the words, where there is one.
   function named(text, sign) {
-    const el = make("span", sign ? "has-sign" : "", text);
+    const el = make("span", sign ? "has-sign" : "");
+    // The words of a card have its signs of mana.
+    el.append(...(/\{/.test(text) ? PlayWords.withPips(text) : [text]));
     if (sign) el.prepend(PlaySigns.make(sign));
     return el;
   }
-  function check({ text, sign, on, change }) {
+  function check({ text, sign, on, off, change }) {
     const row = make("label", "menu-row"),
       box = make("input");
     box.type = "checkbox";
     box.checked = on;
+    box.disabled = !!off;
     box.addEventListener("change", () => {
       change(box.checked);
       render();

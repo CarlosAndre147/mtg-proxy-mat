@@ -4,20 +4,24 @@
  * of this uses the stack, so nobody is asked.
  *
  *   { to: "host" | "self" | "team", kinds, side, other, with, without, where, chosen, zone,
- *     if, pt: [1, 0], per, words, makes, star, v }
+ *     if, pt: [1, 0], per, words, makes, star, gives, base, adds, v }
  *
  * `kinds` are lists of words, and one of the lists has to be all true of a card. A sentence with
  * a word that is not known here is not read. `per` is what the size is multiplied by, `if` is a
  * condition that whenTrue() checks, and `v` is the first `reads` of a game that counts it: the
  * games that began before have the entry and go on without it.
  *
+ * `gives` is an ability in quotes, read as if the card had it: { answers, says, hand, presses,
+ * boosts }. `base` is a size in place of the printed one, with `creature` when it also becomes
+ * one, and `adds` the types that come besides its own: words, "chosen" or "every".
+ *
  * The facts about the player (no maximum hand size, what does not untap...) are in `rules`. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
-  const api = factory(node ? require("./keywords.js") : root.PlayKeywords, node ? require("./answers.js") : root.PlayAnswers);
+  const api = factory(node ? require("./keywords.js") : root.PlayKeywords, node ? require("./answers.js") : root.PlayAnswers, node ? require("./effects.js") : root.PlayEffects);
   if (node) module.exports = api;
   else root.PlayBoosts = api;
-})(globalThis, function (Keywords, Answers) {
+})(globalThis, function (Keywords, Answers, Effects) {
   "use strict";
   const COLORS = { white: "W", blue: "U", black: "B", red: "R", green: "G" },
     // The words that are not a kind of creature, even with the capital of a sentence.
@@ -27,6 +31,8 @@
     ASKS =
       /^(?:(?:un)?tapped|attacking|blocking|equipped|enchanted|modified|historic|goaded|suspected|saddled|renowned|paired|transformed|target|that|those|another|noble|outlaws?|if|it|you|for|during|otherwise)$/i,
     LANDS = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+  // The text is read twice, and what is only found the second time is for the newer games.
+  let newer = false;
 
   /* ---- Reading ---- */
 
@@ -57,7 +63,20 @@
         const kinds = words && kindsOf(words);
         return kinds && { kinds, ...more };
       };
-    let found = /^(\S+(?: strike)?) counters? on (.+)$/.exec(what);
+    let found;
+    if (newer) {
+      if ((found = /^colors? among (?:(other )?(.+) you control|the colors of permanents you control)$/.exec(what)))
+        return many(found[2] || "permanents", { count: "colors", ...(found[1] && { other: true }) });
+      if ((found = /^counters? on (.+)$/.exec(what))) return onto(found[1]) && { count: "counter", counter: "any", on: onto(found[1]) };
+      if ((found = /^unspent (white|blue|black|red|green) mana you have$/.exec(what))) return { count: "mana", color: COLORS[found[1]] };
+      if ((found = /^other creatures? (you control|on the battlefield) that shares? (?:a|at least one) creature type with it$/.exec(what)))
+        return { count: "kin", ...(found[1] !== "you control" && { all: true }) };
+      // "land you control and each land card in your graveyard"
+      const [, first, second] = /^(.+?),? and (?:for )?each (.+)$/.exec(what) || [],
+        both = first && [first, second].map((each) => perOf(each, itself));
+      if (both?.every(Boolean)) return { count: "both", both };
+    }
+    found = /^(\S+(?: strike)?) counters? on (.+)$/.exec(what);
     if (found) return onto(found[2]) && { count: "counter", counter: found[1], on: onto(found[2]) };
     found = /^(experience|energy) counters? you have$/.exec(what);
     if (found) return { count: "player", counter: found[1] };
@@ -187,6 +206,11 @@
     let left = rest,
       side = null,
       chosen = null;
+    // Whose a commander is and who has it are the same at this table.
+    if (newer) left = left.replace(/^(commander creatures?|commanders?|creature tokens|tokens) you own\b/i, "$1 you control");
+    // "Each creature you control that's a Wolf or a Werewolf"
+    const [, first, kinds] = (newer && /^([Cc]reatures?(?: you control)?) (?:that's|that are) ((?:an? )?[A-Z][A-Za-z', -]+)$/.exec(left)) || [];
+    if (first && !/ and\/or |token/.test(kinds)) left = kinds.replace(/\b(?:an?) /g, "") + first.replace(/^[Cc]reatures?/, "");
     left = left.replace(/ (you control|your opponents control|an opponent controls|you don't control)\b/i, (_, whose) => {
       side = whose.toLowerCase() === "you control" ? "mine" : "theirs";
       return "";
@@ -242,7 +266,18 @@
       const who = own(found[1]);
       return who && { counters: found[4], on: who, least: found[2] ? 1 : numberOf(found[3]) };
     }
-    return null;
+    if (!newer) return null;
+    // Two of them: "you control your commander and it's your turn".
+    const two = said.split(/ and (?=(?:you |it's |it has |an opponent |there are ))/);
+    if (two.length === 2) {
+      const both = two.map((each) => conditionOf(each, itself, it));
+      return both.every(Boolean) ? { and: both } : null;
+    }
+    // The ones of the abilities are the same words (answers.js), of the card that says them.
+    if (/^(?:enchanted|equipped)\b/i.test(said) || (it && it !== "self" && /\b(?:it|its|it's)\b/i.test(said))) return null;
+    const so = Answers.conditionOf(said, { itself, own: it === "self" });
+    // An attack is one step here, so nobody knows it while it is being counted.
+    return so && !/"attacking"/.test(JSON.stringify(so)) ? { so } : null;
   }
   // "the number of lands you control", "your devotion to green": an amount that is counted.
   function amountOf(said, itself) {
@@ -273,12 +308,13 @@
    * that is not known is dropped, as long as it cannot be a condition on the others. */
   function givenBy(said, itself, quotes) {
     const found = [],
-      words = [];
+      words = [],
+      gives = [];
     let makes = null;
     for (const part of said.split(/,? and (?=(?:also )?(?:has|have|gets?|can't|can|is|are|loses?|attacks?|blocks?|must|doesn't|assigns?|gains?)\b)|, (?=(?:has|have|gets?|can't|is|are|attacks?)\b)/)) {
       let got;
       const is = (how) => (got = new RegExp(`^(?:also )?${how}$`, "i").exec(part.trim()));
-      if (is("gets? ([+-])(\\d+|X)\\/([+-])(\\d+|X)(?:(?: for each |, where X is )(.+))?")) {
+      if (is("gets? " + (newer ? "(?:an additional )?" : "") + "([+-])(\\d+|X)\\/([+-])(\\d+|X)(?:(?: for each |, where X is )(.+))?")) {
         const [, plus, power, more, tough, counted] = got,
           hasX = power === "X" || tough === "X",
           per = counted && perOf(counted, itself);
@@ -296,28 +332,87 @@
           const quoted = i != null && quotes[i].replace(/\.$/, ""),
             said = i == null ? word : LIST.test(quoted) && !quoted.includes("«") && quoted;
           if (said) words.push(said.toLowerCase().replace(/[{}]/g, "").replace("—", " "));
-          else makes ||= manaOf(quotes[i]);
+          else {
+            const made = manaOf(quotes[i]);
+            if (made) makes = makes ? [...makes, ...made] : made;
+            else if (newer) gives.push(givenIn(quotes[i]));
+          }
         }
       } else if (is("can't be blocked")) words.push("unblockable");
       else if (is("can't block")) words.push("can't block");
       else if (is("can't attack")) words.push("can't attack");
       else if (is("can't attack or block")) words.push("can't attack", "can't block");
       else if (is("can attack as though (?:it|they) didn't have defender")) words.push("ignores defender");
-      else if (/\b(?:if|unless|as long as|while|until|when|instead)\b/i.test(part.replace(/«\d+»/g, "").replace(/ if able$/, ""))) return null;
+      else if (newer && is("(?:has|have) base power and toughness (\\d+)\\/(\\d+)")) found.push({ base: [got[1], got[2]] });
+      else if (newer && is("(?:has|have) base power and base toughness each equal to its mana value")) found.push({ base: ["mv", "mv"] });
+      else if (newer && is("(?:is|are) every creature type")) found.push({ adds: "every" });
+      else if (newer && is("(?:is|are) the chosen (?:creature )?type(?: in addition to (?:its|their) other types)?") && / other types$/.test(part)) found.push({ adds: "chosen" });
+      else if (newer && is("(?:is|are)(?: also)? (?:an? )?(.+?)(?: in addition to (?:its|their) other (?:land |creature |colors and )?types)?") && (/ in addition to /.test(part) || /\balso\b/.test(part))) {
+        const entry = becomesOf(got[1], true);
+        if (!entry) return null;
+        found.push(...entry);
+      } else if (newer && is("(?:is an?|are) (Plains|Island|Swamp|Mountain|Forest)s?")) found.push({ adds: [got[1]], only: "land" });
+      else if (newer && is("(?:is|are) an? ((?:(?:colorless|white|blue|black|red|green)(?: and (?=white|blue|black|red|green))? ?)*[A-Z][a-z'-]+(?: [A-Z][a-z'-]+)*)") && !LANDS.includes(got[1])) {
+        // "Is a black Zombie", which says nothing of its size.
+        found.push(...(becomesOf(got[1]) || []));
+      } else if (newer && is("(?:is|are) an? (.+? with base power and toughness \\d+\\/\\d+)")) {
+        const entry = becomesOf(got[1]);
+        if (!entry) return null;
+        found.push(...entry);
+      } else if (/\b(?:if|unless|as long as|while|until|when|instead)\b/i.test(part.replace(/«\d+»/g, "").replace(/ if able$/, ""))) return null;
     }
     if (words.length) found.push({ words });
     if (makes) found.push({ makes });
+    for (const each of gives) if (each) found.push({ gives: each });
     return found;
   }
+  // "Insect artifact creature with base power and toughness 0/1", "Cleric, Rogue, Warrior, and
+  // Wizard": the types and the size, or nothing when a word is another thing.
+  function becomesOf(said, isMore) {
+    const [, what, power, toughness] = /^(.+?)(?: with base power and toughness (\d+)\/(\d+))?$/.exec(said),
+      types = what.split(/,? and |, | /).filter(Boolean).filter((word) => !/^(?:white|blue|black|red|green|colorless)$/.test(word)),
+      isType = (word) => /^(?:creature|artifact|enchantment|land|legendary|Plains)s?$/.test(word) || (/^[A-Z][a-z'-]+$/.test(word) && !PLAIN.test(word));
+    if (!types.length || !types.every(isType)) return null;
+    const words = types.map((word) => Answers.one(word)).map((word) => word[0].toUpperCase() + word.slice(1)),
+      isCreature = words.includes("Creature");
+    if (power && !isCreature && !/^[A-Z]/.test(types.at(-1))) return null;
+    /* What it is told to be takes the place of its kinds of creature, unless it is told no kind
+     * ("is an artifact creature"), and of all that it was when it is no creature any more: "is a
+     * colorless Forest land". */
+    const tame = !isMore && !isCreature && words.some((word) => /^(?:Land|Artifact|Enchantment)$/.test(word)),
+      only = !isMore && (tame ? "all" : words.every((word) => LANDS.includes(word)) ? "land" : words.some((word) => !NOT_KIN.test(word)));
+    return [
+      ...(tame ? [{ creature: "no" }] : []),
+      ...(power ? [{ base: [power, toughness], creature: true }] : isCreature ? [{ creature: true }] : []),
+      ...(words.some((word) => word !== "Creature") ? [{ adds: words.filter((word) => word !== "Creature"), ...(only && { only }) }] : []),
+    ];
+  }
+  /* An ability in quotes, as the one who gets it has it: "this creature" is that one. One that
+   * names the card that gives it is of both, and is left to the person. */
+  function givenIn(said = "") {
+    // Between two of them the full stop is left out: has "{T}: Draw a card" and "...".
+    const quote = said.replace(/[,.]?$/, ".");
+    if (quote.includes("~") || quote.includes(giver)) return null;
+    const type = /\bthis land\b/i.test(quote) ? "Land" : /\bthis artifact\b/i.test(quote) ? "Artifact" : "Creature",
+      name = "Whoever has it",
+      { answers, says, hand } = Answers.of({ oracle_text: quote, name }, type),
+      presses = Effects.pressesOf(quote, name, type),
+      boosts = answers || hand || presses.length ? [] : further(quote, name, type).filter((each) => !each.gives);
+    const given = { ...(answers && { answers, says }), ...(hand && { hand }), ...(presses.length && { presses }), ...(boosts.length && { boosts }) };
+    return Object.keys(given).length ? given : null;
+  }
+  let giver = "";
   // "{T}: Add one mana of any color.", as a card gives it to others.
   function manaOf(quote = "") {
+    const [, pair] = (newer && /^\{T\}: Add (two|three) mana of any one color\.?$/.exec(quote)) || [];
+    if (pair) return [..."WUBRG"].map((color) => color.repeat(pair === "two" ? 2 : 3));
     const [, what] = /^\{T\}: Add (one mana of any color|\{[WUBRGC]\}(?:\{[WUBRGC]\})*(?: or \{[WUBRGC]\})?)\.?$/.exec(quote) || [];
     if (!what) return null;
     return what.startsWith("one") ? [..."WUBRG"] : what.split(" or ").map((each) => each.replace(/[{}]/g, ""));
   }
   // One sentence, already without its name, quotes and reminders.
   function sentenceOf(said, itself, quotes) {
-    let text = said.replace(/\.$/, ""),
+    let text = said.replace(/\.$/, "").replace(newer ? /,? and (?:it )?loses all other [a-z, ]+$/ : /$^/, ""),
       found;
     const conditions = [];
     let asked = null,
@@ -329,6 +424,7 @@
       conditions.push({ turn: found[2] === "your turn" ? "mine" : "theirs" });
       text = found[1];
     }
+    // "Your opponents' creatures", "Each creature you control": as the others say it.
     if ((found = /^As long as (.+?), (.+)$/i.exec(text))) [, asked, text] = found;
     else if ((found = /^(.+?),? as long as (.+)$/i.exec(text))) [, text, asked] = found;
     else if (/\b(?:as long as|while|until|unless|if (?!able))\b/i.test(text)) return [];
@@ -336,13 +432,16 @@
     text = text[0].toUpperCase() + text.slice(1);
     // "this card is in your graveyard and you control a Mountain"
     if (asked && (found = /^this card is in your graveyard and (.+)$/i.exec(asked))) [zone, asked] = ["graveyard", found[1]];
-    const at = new RegExp(` (?=${VERB} )`).exec(text);
+    let at = new RegExp(` (?=${VERB} )`).exec(text);
+    // "Creatures you control are every creature type.", "Enchanted creature loses all abilities and ..."
+    const being = newer && /(?<!\b(?:that|which))(?<!\b(?:it|abilities)) (?=(?:is|are|loses) )/.exec(text);
+    if (being && (!at || being.index < at.index)) at = being;
     if (!at) return [];
     let who = text.slice(0, at.index).replace(/ each$/, "");
     const what = text.slice(at.index + 1),
       // "this creature and other Knights you control", "you and creatures you control"
       pair = /^(.+?) and ((?:other )?.+ you control.*)$/.exec(who),
-      whos = pair && (itself(pair[1]) || /^you$/i.test(pair[1])) ? [pair[1], pair[2]] : [who],
+      whos = pair && (itself(pair[1]) || /^you$/i.test(pair[1]) || (newer && / you control$/.test(pair[1]))) ? [pair[1], pair[2]] : [who],
       subjects = [];
     for (const each of whos) {
       if (/^you$/i.test(each)) continue;
@@ -389,6 +488,18 @@
     }
     return list;
   }
+  /* "It gets -5/-5 instead as long as you've completed a dungeon.": what is missing from the size
+   * that came before to be that one, while it is so. */
+  function insteadOf(sentence, found, itself) {
+    const [, before, plus, power, more, tough, after] =
+        /^(?:(?:As long as|If) (.+?), )?(?:it|that creature) gets ([+-])(\d+)\/([+-])(\d+) instead(?: as long as (.+))?\.$/i.exec(sentence) || [],
+      said = before || after,
+      last = found.at(-1);
+    if (!said || (before && after) || !last?.pt || last.per || last.if || last.to === "team" || found.filter((each) => each.pt).length > 1) return null;
+    const condition = conditionOf(said, itself, last.to),
+      pt = [Number(plus + power) - last.pt[0], Number(more + tough) - last.pt[1]];
+    return condition && pt.some(Boolean) ? { to: last.to, if: condition, pt } : null;
+  }
   // "~'s power and toughness are each equal to the number of lands you control."
   function starOf(said, itself) {
     const [, who, which, count, after] =
@@ -398,20 +509,61 @@
     if (!per) return null;
     return { to: "self", star: [which !== "toughness is" ? per : null, which !== "power is" || after ? per : null] };
   }
+  /* The parts of a text that only count at a stage of the card: the levels of a class or of a
+   * leveler, and the stations of a spacecraft. Each is { lines, if }. */
+  function stagesOf(text) {
+    const stages = [{ lines: [], if: null }];
+    for (const line of text.split("\n")) {
+      const now = Effects.stageOf(line.trim());
+      if (now) stages.push({ lines: now.rest ? [now.rest] : [], if: { counters: now.stage.counters, on: "self", least: now.stage.least, ...(now.stage.most != null && { most: now.stage.most }) } });
+      else stages.at(-1).lines.push(line);
+    }
+    return stages;
+  }
+  const both = (a, b) => (a && b ? { and: [...(a.and || [a]), ...(b.and || [b])] } : a || b);
+  function staged(text, name, type) {
+    const plain = text.replace(/\s*\([^)]*\)/g, ""),
+      [, ...stages] = stagesOf(plain),
+      found = [];
+    for (const { lines, if: at } of stages) {
+      const [, power, toughness] = lines.map((line) => /^(\d+)\/(\d+)$/.exec(line.trim())).find(Boolean) || [];
+      if (power) found.push({ to: "self", if: at, base: [power, toughness] });
+      // Its keywords, which keywords.js does not read past the first stage.
+      for (const line of lines)
+        if (LIST.test(line.trim().replace(/\.$/, "")) && !line.includes("«")) found.push({ to: "self", if: at, words: line.trim().replace(/\.$/, "").match(EACH).map((word) => word.toLowerCase().replace(/[{}]/g, "").replace("—", " ")) });
+      for (const each of further(lines.join("\n"), name, type)) {
+        if (each.words && each.to === "self" && !each.if) continue;
+        found.push({ ...each, if: both(at, each.if) });
+      }
+    }
+    // A spacecraft is a creature from one of its stations on.
+    const [, from] = /[Ii]t's an artifact creature at (\d+)\+/.exec(text) || [];
+    if (from) found.push({ to: "self", creature: true, if: { counters: "charge", on: "self", least: Number(from) } });
+    return found;
+  }
   function further(text, name, type) {
     if (!text || /\b(?:Instant|Sorcery|Room)\b/.test(type)) return [];
+    if (newer && Answers.LATER.test(text.split("\n").find((line) => Answers.LATER.test(line)) || "")) {
+      const first = stagesOf(text)[0].lines.join("\n");
+      return [...further(first, name, type), ...staged(text, name, type)];
+    }
+    if (newer && name !== "Whoever has it") giver = name;
     const itself = selfOf(name),
       found = [];
     const quotes = [];
     for (const whole of text
       .replace(/\s*\([^)]*\)/g, "")
       .replace(/"([^"]*)"/g, (_, words) => "«" + (quotes.push(words) - 1) + "»")
+      // The full stop of a sentence that ends in a quote is inside of it.
+      .replace(/» (?=[A-Z])/g, newer ? "». " : "» ")
       .split("\n")) {
       if (Answers.LATER.test(whole)) break;
       if (/^(?:When|Whenever|At the|As (?!long as)|\{|\[|•|\d|[+−-]\d)/.test(whole)) continue;
       for (const sentence of whole.trim().split(name).join("~").replace(NAMED, "").split(/(?<=\.»?)\s+/)) {
-        const star = starOf(sentence, itself);
+        const star = starOf(sentence, itself),
+          instead = newer && !star && insteadOf(sentence, found, itself);
         if (star) found.push(star);
+        else if (instead) found.push(instead);
         else found.push(...sentenceOf(sentence, itself, quotes));
       }
     }
@@ -432,8 +584,17 @@
   function read(text, name, type = "") {
     const old = sizes(text, name, type),
       seen = new Set(old.map((each) => JSON.stringify(each))),
-      plain = Keywords.read(text);
-    const more = further(text, name, type).flatMap((each) => {
+      plain = Keywords.read(text),
+      first = further(text, name, type),
+      known = new Set(first.map((each) => JSON.stringify(each)));
+    newer = true;
+    let second;
+    try {
+      second = further(text, name, type).filter((each) => !known.has(JSON.stringify(each)));
+    } finally {
+      newer = false;
+    }
+    const more = [...first.map((each) => [each, 5]), ...second.map((each) => [each, 6])].flatMap(([each, v]) => {
       if (seen.has(JSON.stringify(each))) return [];
       if (each.words && !each.if && !each.zone && !each.where && !each.chosen) {
         const had = each.to === "team" ? each.kinds.every((words) => words.length === 1 && /^(?:creature|permanent)$/.test(words[0])) && each.side === "mine" && plain?.team : plain?.[each.to === "self" ? "own" : "host"];
@@ -441,7 +602,7 @@
         if (!words.length) return [];
         each = { ...each, words };
       }
-      return [{ ...each, v: 5 }];
+      return [{ ...each, v }];
     });
     return [...old, ...more];
   }
@@ -457,7 +618,7 @@
   const colorsOf = (card, face, def) => (card.down ? [] : face.tint || (def.token ? def.colors : [...new Set((face.cost || "").match(/[WUBRG]/g))]));
 
   // Whether all the words are true of a card. `tools` is the engine, which knows what a card is.
-  function are(game, id, words, { faceOf, defOf, isCreature }) {
+  function are(game, id, words, { faceOf, defOf, isCreature, attachedTo }) {
     const card = game.cards[id],
       def = defOf(game, card),
       face = faceOf(game, card),
@@ -474,10 +635,54 @@
       else if (word === "colorless") is = !colors.length;
       else if (word === "multicolored") is = colors.length > 1;
       else if (COLORS[word]) is = colors.includes(COLORS[word]);
-      else is = type.split(/[^a-z'-]+/).includes(word.toLowerCase()) || (!!face.every && !card.down && /^[A-Z]/.test(word));
+      else {
+        is = type.split(/[^a-z'-]+/).includes(word.toLowerCase()) || (!!face.every && !card.down && /^[A-Z]/.test(word));
+        is = isOf(game, id, word[0].toUpperCase() + word.slice(1), is, { faceOf, defOf, isCreature, attachedTo: attachedTo || engine().attachedTo });
+      }
       return is !== not;
     });
   }
+  /* The types that others give to a card besides its own ("Creatures you control are the chosen
+   * type in addition to their other types."): a set of words, with "every" for all the kinds of
+   * creature. Who asks for its types to know that does not get them by asking. */
+  const naming = new Set(),
+    NONE = new Set();
+  function kin(game, id, tools = toolsNow()) {
+    if (!(game.reads >= 6) || naming.has(id)) return NONE;
+    const home = seatOfCard(game, id);
+    if (home < 0) return NONE;
+    let found = NONE;
+    naming.add(id);
+    try {
+      for (const { each, from, seat } of speaking(game, tools, "adds")) {
+        if (!touches(game, each, { id, home, from, seat }, tools)) continue;
+        const words = each.adds === "every" ? ["every"] : each.adds === "chosen" ? [game.cards[from].chosen?.type].filter(Boolean) : each.adds;
+        // "Is a green Elk creature" leaves nothing of the kinds of creature that it was.
+        found = each.only ? Object.assign(new Set(words), { only: each.only }) : Object.assign(new Set([...found, ...words]), found.only && { only: found.only });
+      }
+      if (/\bLand\b/.test(tools.faceOf(game, game.cards[id]).type)) {
+        for (const { from } of ruling(game, "everyLand", tools)) if (seatOfCard(game, from) === home) found = new Set([...found, ...LANDS]);
+        for (const { one } of ruling(game, "landsAre", tools)) found = new Set([...found, one]);
+      }
+    } finally {
+      naming.delete(id);
+    }
+    return found;
+  }
+  // Whether it was made into a land of some basic type, which leaves it no other ability.
+  const isPlain = (game, id) => /^(?:land|all)$/.test(kin(game, id).only);
+  /* Whether a card is of a kind, with what it was given to be. `own` is what its own line of types
+   * says, which no longer counts for one that was made into something else. */
+  function isOf(game, id, word, own, tools) {
+    if (own && /^(?:Token|Legendary|Snow)$/.test(word)) return true;
+    const added = kin(game, id, tools);
+    if (own && added.only === "land" && LANDS.includes(word)) return added.has(word);
+    if (own && NOT_KIN.test(word)) return added.only !== "all" || added.has(word);
+    return isKin(added, word) || (own && !added.only);
+  }
+  const isKin = (added, word) => added.has(word) || (added.has("every") && /^[A-Z]/.test(word) && !NOT_KIN.test(word)),
+    NOT_KIN =
+      /^(?:Creature|Artifact|Enchantment|Land|Planeswalker|Battle|Instant|Sorcery|Kindred|Legendary|Basic|Snow|Token|Plains|Island|Swamp|Mountain|Forest|Desert|Gate|Cave|Locus|Lair|Mine|Tower|Sphere|Town|Aura|Curse|Saga|Shrine|Class|Room|Case|Role|Background|Equipment|Vehicle|Treasure|Food|Clue|Blood|Map|Gold|Powerstone|Junk|Fortification|Contraption|Spacecraft|Planet|Incubator|Attraction)$/;
   const some = (game, id, kinds, tools) => kinds.some((words) => are(game, id, words, tools));
   const worn = (game, id, what, tools) =>
     tools.attachedTo(game, id).some((one) => !one.out && (!what || (!one.down && tools.faceOf(game, one).type.includes(what))));
@@ -541,6 +746,16 @@
     const at = seat ?? Math.max(0, seatOfCard(game, id), seatOfCard(game, id, "graveyard"));
     const holds = (asked) => {
       if (asked.and) return asked.and.every(holds);
+      // What only the person has written down for the turn, and never of itself by asking.
+      if (asked.so) {
+        if (at || asking.has(id)) return false;
+        asking.add(id);
+        try {
+          return conditions().holds(game, id, asked.so);
+        } finally {
+          asking.delete(id);
+        }
+      }
       if (asked.turn) return (game.active === at) === (asked.turn === "mine");
       if (asked.opponents) return within(opponents(game), asked.opponents);
       if (asked.turns) return within(game.turn, asked.turns);
@@ -570,6 +785,18 @@
     return holds(condition);
   }
 
+  const asking = new Set(),
+    conditions = () => (typeof module === "object" && module.exports ? require("./conditions.js") : globalThis.PlayConditions);
+  // The kinds of creature that a card is, for "shares a creature type with it".
+  function kindsIn(game, id, tools) {
+    const card = game.cards[id],
+      face = tools.faceOf(game, card);
+    if (card.down || !tools.isCreature(game, card)) return new Set();
+    const own = (face.type.split("//")[0].split("—")[1] || "").trim().split(/\s+/).filter(Boolean);
+    return new Set([...own, ...[...kin(game, id, tools)].filter((word) => word === "every" || !NOT_KIN.test(word)), ...(face.every ? ["every"] : [])]);
+  }
+  const share = (a, b) => (a.has("every") && b.size > 0) || (b.has("every") && a.size > 0) || [...a].some((word) => b.has(word));
+
   // "Equipped creature gets +1/+1 for each other artifact": other than the equipment.
   const isThing = (kinds) => kinds.every((words) => !words.includes("creature") && words.some((word) => /^(?:artifact|enchantment|Aura|Equipment)$/.test(word)));
   function timesOf(game, { to, per }, { id, seat, from }, tools) {
@@ -583,6 +810,15 @@
             : zones[zone],
       here = () => all("battlefield").filter((one) => !game.cards[one].out && !(per.other && one === (to === "host" && isThing(per.kinds) ? from : id)));
     const times = per.times || 1;
+    if (per.count === "both") return per.both.reduce((sum, each) => sum + timesOf(game, { to, per: each }, { id, seat, from }, tools), 0);
+    if (per.count === "counter" && per.counter === "any") return times * Object.values(game.cards[at]?.counters || {}).reduce((sum, n) => sum + n, 0);
+    if (per.count === "mana") return times * ((!seat && game.mana?.[per.color]) || 0);
+    if (per.count === "kin") {
+      const own = kindsIn(game, id, tools);
+      return times * here().filter((one) => one !== id && share(own, kindsIn(game, one, tools))).length;
+    }
+    if (per.count === "colors")
+      return times * new Set(here().filter((one) => some(game, one, per.kinds, tools)).flatMap((one) => colorsOf(game.cards[one], tools.faceOf(game, game.cards[one]), tools.defOf(game, game.cards[one])))).size;
     if (per.count === "counter") return times * (game.cards[at]?.counters[per.counter] || 0);
     if (per.count === "player") return times * (counters[per.counter] || 0);
     if (per.count === "hand") return times * all("hand").length;
@@ -594,8 +830,9 @@
       per.count === "graveyard" ? all("graveyard") : per.count === "worn" ? tools.attachedTo(game, at).flatMap((card) => (card.out ? [] : [card.id])) : here();
     return times * ids.filter((one) => some(game, one, per.kinds, tools)).length;
   }
-  // The entries of the cards that speak now, each with the card that says it and whose it is.
-  function* speaking(game, tools) {
+  /* The entries of the cards that speak now, each with the card that says it and whose it is. With
+   * `only`, the ones that have something by that name. */
+  function* speaking(game, tools, only) {
     for (const [seat, { zones }] of game.seats.entries()) {
       // The cards of the horde have their rules written one by one (horde-cards.js).
       if (seat && game.horde) continue;
@@ -606,15 +843,28 @@
           const card = game.cards[from];
           if (card.down || card.out) continue;
           const { boosts } = tools.faceOf(game, card);
-          if (!boosts) continue;
+          if (!boosts || (only && !boosts.some((each) => each[only]))) continue;
           if (zone === "battlefield" && tools.attachedTo(game, from).some((on) => !on.down && !on.out && tools.faceOf(game, on).bends?.includes("host")))
             continue;
           for (const each of boosts)
-            if ((each.zone || "battlefield") === zone && (each.v || 4) <= game.reads) yield { each, from, seat };
+            if ((each.zone || "battlefield") === zone && (each.v || 4) <= game.reads && (!only || each[only])) {
+              yield { each, from, seat };
+              // What it gives may be for others in its turn: "Commander creatures you own have ...".
+              if (each.gives?.boosts && !only && !handing.has(from)) {
+                handing.add(from);
+                try {
+                  for (const to of zones.battlefield)
+                    if (touches(game, each, { id: to, home: seat, from, seat }, tools)) for (const one of each.gives.boosts) yield { each: one, from: to, seat };
+                } finally {
+                  handing.delete(from);
+                }
+              }
+            }
         }
       }
     }
   }
+  const handing = new Set();
   // Whether an entry reaches a card, with what it asks for.
   function touches(game, each, { id, home, from, seat }, tools) {
     if (each.to === "host" ? game.cards[from].on !== id : each.to === "self" ? from !== id : !reaches(game, each, { id, home, from, seat }, tools))
@@ -658,7 +908,44 @@
     if (home >= 0)
       for (const { each, from, seat } of speaking(game, tools))
         if (each.makes && touches(game, each, { id, home, from, seat }, tools)) colors.push(...each.makes);
+    // A land that is a Swamp besides makes what a Swamp makes.
+    if (home >= 0) for (const word of kin(game, id, tools)) if (LANDS.includes(word)) colors.push("WUBRG"[LANDS.indexOf(word)]);
     return [...new Set(colors)];
+  }
+  // The abilities in quotes that others give to a card: { answers, says, hand, presses }.
+  function granted(game, id, tools = toolsNow()) {
+    const all = { answers: [], says: [], hand: [], presses: [] },
+      home = seatOfCard(game, id);
+    if (home < 0 || game.cards[id].down) return all;
+    for (const { each, from, seat } of speaking(game, tools, "gives"))
+      if (touches(game, each, { id, home, from, seat }, tools)) for (const what of Object.keys(all)) if (each.gives[what]) all[what].push(...each.gives[what]);
+    return all;
+  }
+  /* What something makes of a card: { base: [power, toughness] or null, creature: true, false or
+   * null }. The last one to come counts, as the time stamps of the rules have it. */
+  const turning = new Set();
+  function shaped(game, id, tools = toolsNow()) {
+    const shape = { base: null, creature: null };
+    if (!(game.reads >= 6) || turning.has(id)) return shape;
+    const home = seatOfCard(game, id);
+    if (home < 0) return shape;
+    turning.add(id);
+    try {
+      for (const name of ["base", "creature"])
+        for (const { each, from, seat } of speaking(game, tools, name)) {
+          // "Creatures you control have base power..." asks whether it is one, which it is by itself.
+          if (!touches(game, each, { id, home, from, seat }, tools)) continue;
+          if (name === "base") shape.base = each.base[0] === "mv" ? [0, 1].map(() => String(tools.defOf(game, game.cards[id]).cmc)) : each.base;
+          if (each.creature) shape.creature = each.creature !== "no";
+        }
+      const { rules, power } = tools.faceOf(game, game.cards[id]);
+      // One with no size of its own and none given is not known to be anything.
+      if (shape.creature && !shape.base && power == null && !game.cards[id].pt) shape.creature = null;
+      if (rules?.notCreature && !game.cards[id].down && DEVOTION(game, home, rules.notCreature.devotion, tools) <= rules.notCreature.most) shape.creature = false;
+    } finally {
+      turning.delete(id);
+    }
+    return shape;
   }
   // The numbers that a card with a star counts now: [power, toughness], nothing where it has none.
   function stars(game, id, tools) {
@@ -787,7 +1074,7 @@
               thing = all && thingOf(all[1]);
             if (thing) add("untapsEach", { to: "team", ...thing, side: "mine" });
           }
-        } else if (is("As long as your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))? is less than (five|seven), ~ isn't a creature"))
+        } else if (is("As long as your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))? is less than (five|seven), (.+?) isn't a creature") && itself(found[4]))
           rules.notCreature = { devotion: found.slice(1, 3).filter(Boolean).map((color) => COLORS[color.toLowerCase()]), most: numberOf(found[3].toLowerCase()) - 1 };
         else {
           const cost = costOf(said);
@@ -826,6 +1113,14 @@
     for (const { one, from, seat } of ruling(game, "stays", tools)) if (about(game, one, { id, from, home, seat }, tools)) return true;
     return false;
   }
+  // Whether it untaps in the untap step of the others too: "Untap all permanents you control
+  // during each other player's untap step."
+  function wakes(game, id, tools = toolsNow()) {
+    const home = game.reads >= 6 ? seatOfCard(game, id) : -1;
+    if (home < 0) return false;
+    for (const { one, from, seat } of ruling(game, "untapsEach", tools)) if (about(game, one, { id, from, home, seat }, tools)) return true;
+    return false;
+  }
   /* What the others on the table do to a card that is coming in, which is not on it yet:
    * { counters, tapped, untapped }. */
   function arriving(game, id, home, tools = toolsNow()) {
@@ -848,5 +1143,5 @@
       rules = rulesOf(face.oracle_text, name, type);
     return { ...(boosts.length && { boosts }), ...(rules && { rules }) };
   }
-  return { read, on, of, given, madeBy, stars, whenTrue, conditionOf, kindsOf, rulesOf, stays, arriving, are: some };
+  return { read, on, of, given, granted, shaped, isOf, isPlain, madeBy, stars, whenTrue, conditionOf, kindsOf, rulesOf, stays, wakes, arriving, are: some };
 });

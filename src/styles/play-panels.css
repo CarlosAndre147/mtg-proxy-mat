@@ -1183,6 +1183,20 @@
   }
 }
 
+.play-steps .has-art {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.play-steps .play-offer-art {
+  flex: none;
+}
+
+/* What was chosen above it is done with it, and it is centered as in the lists. */
+.play-menu[data-kind="arrive"] .play-menu-rows > div > button.is-main:last-child {
+  justify-content: center;
+}
+
 /* What a number that was just chosen is for. */
 .play-menu:not(.is-sheet) .play-steps + .is-main {
   justify-content: center;
@@ -1440,6 +1454,30 @@
   outline: 3px solid var(--yellow);
   outline-offset: 2px;
 }
+/* The order in which they were chosen, the first one on top. */
+.play-pick[data-order] {
+  position: relative;
+}
+.play-pick[data-order]::after {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  content: attr(data-order);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+.is-choosing .play-pick:disabled .play-face {
+  opacity: 0.45;
+}
 .is-choosing .play-pick[aria-pressed="true"] {
   translate: 0 -4px;
 }
@@ -1536,6 +1574,67 @@
   width: 17px;
   height: 17px;
 }
+/* What waits under the top of the stack: smaller, and set into the paper. */
+.play-waits {
+  display: grid;
+  gap: 2px;
+  margin: 0 -6px -6px;
+  padding: 7px 6px 6px;
+  border-radius: 0 0 3px 3px;
+  background: color-mix(in srgb, var(--ink), transparent 91%);
+}
+.play-waits small {
+  padding: 0 2px 2px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.play .play-waits .play-wait {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 34px;
+  padding: 2px 4px 2px 2px;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  box-shadow: none;
+}
+.play-wait .play-offer-art {
+  grid-row: 1 / 3;
+}
+.play-wait b,
+.play-wait span {
+  overflow: hidden;
+  padding: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.play-wait span {
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+.play-wait b {
+  align-self: end;
+  color: inherit;
+}
+.play-wait span:empty {
+  display: none;
+}
+.play-wait b:has(+ span:empty) {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+@media (pointer: coarse) {
+  .play .play-waits .play-wait {
+    min-height: 44px;
+  }
+}
 /* A phone held upright: one strip over the foot of the piles, whose cards are still at hand. */
 .play-offer[data-how="strip"] {
   right: 8px;
@@ -1574,8 +1673,13 @@
 .play-offer[data-how="strip"] .is-yes:nth-last-child(2) {
   grid-column: 2 / 4;
 }
+.play-offer[data-how="strip"] .is-worded .icon-button {
+  grid-row: 1 / 3;
+  align-self: start;
+  margin: -4px -4px 0 0;
+}
 .play-offer[data-how="strip"] .is-worded .play-says {
-  grid-column: 2 / -1;
+  grid-column: 2 / 4;
   display: -webkit-box;
   overflow: hidden;
   max-width: none;
@@ -1591,12 +1695,63 @@
   align-self: start;
   height: 70px;
 }
-.play-offer[data-how="strip"] .is-all {
-  grid-row: 2;
-}
 .play-offer[data-how="strip"] .icon-button {
   grid-row: 1 / 3;
   grid-column: 4;
+}
+/* Where there is one strip, the ones that wait are their pictures, side by side. */
+.play-offer[data-how="strip"] .is-spell .is-yes.is-yes {
+  grid-column: 2 / -1;
+}
+.play-offer:is(.is-tight, [data-how="strip"]) .play-waits {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  overflow-x: auto;
+  padding: 4px 8px;
+}
+.play-offer:is(.is-tight, [data-how="strip"]) .play-waits small {
+  flex: none;
+  padding: 0;
+}
+.play-offer:is(.is-tight, [data-how="strip"]) .play-wait {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  width: auto;
+}
+.play-offer:is(.is-tight, [data-how="strip"]) .play-wait .play-offer-art {
+  width: 44px;
+  height: 30px;
+}
+.play-offer:is(.is-tight, [data-how="strip"]) .play-wait .play-offer-art img {
+  top: -10px;
+  left: -4px;
+  width: 52px;
+}
+.play-offer:is(.is-tight, [data-how="strip"]) .play-wait span {
+  display: none;
+}
+.play-offer:is(.is-tight, [data-how="strip"]) .play-wait b {
+  align-self: center;
+  max-width: 108px;
+  padding: 0;
+}
+/* It stays at the edge while the others go by. */
+.play-offer[data-how="strip"] .play-waits .is-all {
+  position: sticky;
+  right: 0;
+  flex: none;
+  min-height: 44px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+/* Between the cards and the spell that is read. */
+.play-offer.is-stack[data-how="beside"] {
+  width: 272px;
+}
+.play-offer.is-tight .play-wait b {
+  display: none;
 }
 /* On its side, in the column of the thumb, over the graveyard and the exile. */
 .play-offer[data-how="strip"] :is(.is-left, .is-done) {
@@ -1652,6 +1807,19 @@
 }
 .play .play-offer[data-how="lying"] .icon-button {
   width: 100%;
+}
+.play-offer[data-how="lying"] .play-waits {
+  max-height: 96px;
+  margin: 0 -4px -4px;
+  padding: 5px 4px 4px;
+  overflow-y: auto;
+}
+.play-offer[data-how="lying"] .play-wait :is(span, .play-offer-art) {
+  display: none;
+}
+.play-offer[data-how="lying"] .play-wait b {
+  grid-column: 1 / -1;
+  padding: 0 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .play-offer .is-yes:active {

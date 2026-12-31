@@ -121,6 +121,7 @@ window.PlayLog = (() => {
       const now = PlayModes.zoneOf?.(ids[0]) === "battlefield" && PlayModes.strengthOf(game, game.cards[ids[0]]);
       return { say: (what) => t("play.log.size", { who: what, size: (now || size)?.join("/") ?? "" }) };
     },
+    become: () => says("become"),
     gain: ({ word, on = true }) => ({
       say: (who) => t(on ? "play.log.give" : "play.log.take", { who, word: PlayWords.ability(word) }),
     }),

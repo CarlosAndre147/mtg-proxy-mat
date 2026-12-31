@@ -67,19 +67,14 @@ test("what the table cannot know is not a moment", () => {
     "Whenever this creature becomes blocked, draw a card.",
     "Whenever a creature becomes blocked, draw a card.",
     "Whenever a creature an opponent controls blocks, draw a card.",
-    "Whenever you cast this spell, draw a card.",
     "Whenever you cast a spell that targets this creature, draw a card.",
-    "Whenever you cast a spell from your graveyard, draw a card.",
-    "Whenever you cast a spell during an opponent's turn, draw a card.",
-    "Whenever an opponent casts a spell, draw a card.",
-    "Whenever an opponent draws a card, draw a card.",
-    "Whenever this creature deals damage to a player, draw a card.",
+    "Whenever an opponent discards a card, draw a card.",
+    "Whenever an opponent sacrifices a permanent, draw a card.",
+    "Whenever an opponent searches their library, draw a card.",
     "Whenever this creature deals combat damage to a creature, draw a card.",
-    "Whenever you lose life for the first time each turn, draw a card.",
+    "Whenever you scry for the first time each turn, draw a card.",
     "Whenever you put a -1/-1 counter on a creature, draw a card.",
-    "Whenever you cycle a card, draw a card.",
-    "Whenever you tap a land for mana, draw a card.",
-    "Whenever a creature an opponent controls attacks alone, draw a card.",
+    "Whenever a creature an opponent controls becomes blocked, draw a card.",
   ]) {
     const { answers, hand } = Answers.split(text, "Tester", "Creature — Human");
     assert.deepEqual([answers, hand], [[], []], text);
@@ -87,7 +82,9 @@ test("what the table cannot know is not a moment", () => {
 });
 
 test("'it' is the card that the moment names, when it names one", () => {
-  assert.deepEqual(Answers.read("Whenever another creature you control becomes tapped, untap it.", "Tester", "Creature"), []);
+  assert.deepEqual(Answers.read("Whenever another creature you control becomes tapped, untap it.", "Tester", "Creature")[0].does, [{ do: "untap", n: 1, on: { came: "card" } }]);
+  // Of two that it could be, it is neither.
+  assert.deepEqual(Answers.read("When this creature enters and when you discard a creature card, tap it.", "Tester", "Creature"), []);
   assert.equal(Answers.read("Whenever this creature becomes tapped, untap it.", "Tester", "Creature").length, 1);
 });
 
@@ -421,7 +418,7 @@ test("the conditions are read as the cards write them", () => {
   ])
     assert.deepEqual(asked(text), found, text);
   assert.deepEqual(Answers.conditionOf("as long as you control a Forest"), { control: { types: [["Forest"]] }, least: 1 });
-  for (const text of ["if it was kicked", "if you control a creature with flying", "if an opponent controls more lands than you", "if you do"])
+  for (const text of ["if tribute wasn't paid", "if you do", "if you won the clash"])
     assert.equal(asked(text), undefined, text);
 });
 

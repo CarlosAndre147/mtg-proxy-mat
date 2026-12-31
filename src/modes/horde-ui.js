@@ -474,9 +474,16 @@ window.PlayHordeUI = (() => {
 
   /* ---- The person attacks ---- */
 
+  let answering = false; // what the attack set off is being answered
   async function strikeAtIt() {
+    if (answering) return;
     const ids = [...attack],
-      { library } = S.boxes(),
+      { record } = PlayUI;
+    answering = true;
+    const go = await PlaySuggest.attacking({ horde: ids });
+    answering = false;
+    if (!go || !here() || PlayUI.record !== record || !attack?.size) return;
+    const { library } = S.boxes(),
       mine = ++run_;
     striking = mine;
     setMode(null);
@@ -495,7 +502,7 @@ window.PlayHordeUI = (() => {
     running = false;
     if (mine !== run_) return;
     striking = -1;
-    act({ do: "hit", ids, attack: true });
+    act({ do: "hit", ids, ...(go.length && { also: go.flatMap((each) => each.ids) }), attack: true });
   }
 
   /* ---- The end ---- */
@@ -904,6 +911,7 @@ window.PlayHordeUI = (() => {
       S.arrange(true);
       S.draw(game());
       X.paint();
+      assault();
     },
     shut() {
       run_++;

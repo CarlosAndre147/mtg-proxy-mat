@@ -6,15 +6,22 @@
  * it behind: it goes away with the step of the turn, with the card, or with the undo of what
  * brought it.
  *
+ * The slip is also the stack: the spells that wait and the abilities that wait are in it, the last
+ * to come on top. What is on top has its buttons, and the rest is under it with no more than its
+ * name, until what is over it is done.
+ *
  *   acted(told, before, action, game, at)   after each action, before the ways of playing see it
  *   came(step)                              a step of the turn that comes with no action
  *   went()                                  the game went back or on
+ *   run(offer, copies)                      what the person started, to its end
  *   render()                                what is offered now, in its place
  *   atEnd()                                 whether something waits for the end step of this turn
  *   isAsking()                              whether there is something for the person to do now
  *   waiting(id)                             what the card asks for that only the person can do
  *   done(id)                                it was done
  *   take()                                  does the first one, as its button
+ *   attacking(sent)                         what comes before the damage of an attack, as a promise
+ *   isTop(id)                               whether a spell is the next to resolve
  *   close()                                 leaves them all: true when there was something */
 window.PlaySuggest = (() => {
   const root = document.getElementById("play-mat"),
@@ -25,8 +32,10 @@ window.PlaySuggest = (() => {
     TOLD = 3200, // ms that what was done stays in sight
     MOST = 3, // rows where there is room for them
     MADE = ["Treasure", "Food", "Clue", "Blood", "Map", "Gold", "Powerstone", "Junk"];
-  let watch = PlayOffers.watch(),
+  const watching = () => PlayOffers.watch({ modes: true, unsure: true });
+  let watch = watching(),
     offers = [],
+    cast = new Map(), // the step of the game in which each spell went to the stack
     hand = [], // what the table saw come and does not know how to do: { id, def, side, says, turn, at }
     chain = 0,
     did = [], // what was just done alone: { def, side, text }
@@ -57,9 +66,17 @@ window.PlaySuggest = (() => {
   }
   // A token that could be anything is left to the person.
   const COMES = ["create", "helper", "amass", "incubate"],
-    isKnown = (offer) => offer.does.every((each) => !COMES.includes(each.do) || kindOf(each, offer)),
-    left = (offer) => PlayOffers.parts(game(), offer),
-    ready = () => offers.filter((offer) => left(offer).length);
+    isKnown = (offer) => (offer.does || []).every((each) => !COMES.includes(each.do) || kindOf(each, offer)),
+    left = (offer) => (offer.modes ? [] : PlayOffers.parts(game(), offer)),
+    all = () => offers.filter((offer) => offer.modes || left(offer).length),
+    /* A spell that was cast after it came is over it. What the spell itself set off as it was cast
+     * is over the spell. */
+    stack = () => game().seats[0].zones.stack,
+    castAt = (id) => cast.get(id) ?? -1,
+    isUnder = ({ at, going }) => !going && stack().some((id) => castAt(id) > at),
+    // The last to come is over the others, and of the ones that came together none is.
+    ready = () => all().filter((offer) => !isUnder(offer)).sort((a, b) => b.at - a.at),
+    isTop = (id) => stack().at(-1) === id && !ready().length;
   function add(found, at) {
     offers.push(...found.filter(isKnown).map((offer) => ({ ...offer, says: PlayOffers.saysOf(offer), at })));
     const unknown = found.filter((offer) => !isKnown(offer)).map((offer) => ({ ...offer, says: PlayOffers.saysOf(offer) }));
@@ -75,9 +92,12 @@ window.PlaySuggest = (() => {
     PlayTable.draw(game(), { still: true });
   }
   function acted(told, before, action, now, at) {
-    const found = watch.acted(before, now, told, action, at);
+    const found = watch.acted(before, now, told, action, at),
+      were = before.seats[0].zones.stack;
+    for (const id of now.seats[0].zones.stack) if (!were.includes(id)) cast.set(id, at);
     if (action.type !== "answer") chain = 0;
     if (action.type === "restart") offers = hand = [];
+    for (const { what, ids, attacking: by } of told) if (what === "create" && by) joined.push({ by, ids });
     if (now.options.suggest === false) return;
     PlayArrive.acted(before, now);
     add(found, at);
@@ -88,19 +108,48 @@ window.PlaySuggest = (() => {
     if (isOn()) add(found, at);
     if (hand.some((each) => each.at === at)) T.draw(game(), { still: true });
   }
+  /* What has to come before the blows of an attack that is about to be made: `sent` has who goes at
+   * whom ({ horde: ids } or { 0: ids }). It tells when all of it was answered, with the ones
+   * that came already attacking, and with `false` that the game went elsewhere meanwhile. */
+  let before = null,
+    joined = []; // { by, ids } of the ones that came already attacking
+  function attacking(sent) {
+    before?.(false);
+    before = null;
+    joined = [];
+    if (!isOn()) return Promise.resolve(joined);
+    add(watch.attacking(sent, game(), PlayUI.record.at), PlayUI.record.at);
+    return new Promise((done) => {
+      before = done;
+      render();
+    });
+  }
+  // Nothing is left of what the attack set off.
+  function settled() {
+    if (!before || choosing || PlayChoose.isOn() || PlayPiles.isLooking() || PlayUI.isBusy() || ready().length || stack().length) return;
+    const done = before;
+    before = null;
+    done(joined);
+  }
   // A watch of its own, so that nothing is taken as already offered.
   function atEnd() {
     if (!isOn()) return false;
-    const other = PlayOffers.watch();
-    return other.came("end", game()).some((offer) => !isKnown(offer) || left(offer).length) || other.byHand().length > 0;
+    const other = watching();
+    return other.came("end", game()).some((offer) => !isKnown(offer) || offer.modes || left(offer).length) || other.byHand().length > 0;
   }
-  const isAsking = () => (sift(), PlayPiles.isLooking() || ready().length > 0 || hand.length > 0);
+  const isAsking = () => (sift(), PlayPiles.isLooking() || all().length > 0 || hand.length > 0);
   function went() {
     choosing = null;
+    before?.(false);
+    before = null;
+    // The spell that was asking may not be there now.
+    if (held) PlayMenu.close();
+    held = false;
     PlayChoose.stop();
     PlayArrive.clear();
     const { at } = PlayUI.record;
     watch.went(at);
+    for (const [id, when] of cast) if (when > at) cast.delete(id);
     offers = offers.filter((offer) => offer.at <= at);
     hand = hand.filter((each) => each.at <= at);
   }
@@ -156,14 +205,20 @@ window.PlaySuggest = (() => {
   /* What the slip can say in the language of the person. The rest it says as the card does. */
   const SAID = new Set(["draw", "mill", "exile", "gain", "lose", "hurt", "look", "player", "create", "incubate", "amass", "bolster", "helper", "tap", "untap", "proliferate", "send", "count", "hit", "treat", "explore"]),
     ON = ["self", "host", "each", "others"],
+    // The ones that come attacking are in the attack already, and that needs no words.
+    joining = (offer) => (each) => !(offer.coming && each.do === "hand" && each.attacking),
     isSaid = (offer) =>
       !offer.going &&
+      !offer.modes &&
+      !offer.unless &&
+      !offer.unsure &&
       (!offer.says ||
-      offer.does.every(({ do: what, n, on, who }) => SAID.has(what) && typeof n !== "object" && !who && (on === undefined || ON.includes(on)))),
-    asksOf = (offer) => PlayOffers.asks?.(game(), offer) || [];
+      offer.does.filter(joining(offer)).every(({ do: what, n, on, who, may, hang, if: asked, divide, by }) => SAID.has(what) && typeof n !== "object" && !who && !may && hang == null && !asked && !divide && !by && (on === undefined || ON.includes(on)))),
+    asksOf = (offer) => PlayOffers.asks?.(game(), offer) || [],
+    needsMore = (offer) => !!offer.modes || asksOf(offer).length > 0;
   function labelOf(group) {
     if (!isSaid(group[0])) return group[0].says || "";
-    const does = left(group[0]),
+    const does = left(group[0]).filter(joining(group[0])),
       // Where the person looks at a card, each time is one of its own.
       once = does.some((each) => each.do === "look" || each.do === "explore"),
       times = once ? 1 : group.reduce((sum, { n }) => sum + n, 0),
@@ -183,7 +238,7 @@ window.PlaySuggest = (() => {
     // What the person began goes on in any case.
     const waits = game().options.alone === false || PlayModes.away?.(),
       all = ready().filter(({ may, asked, going }) => !may && !asked && (going || !waits)),
-      must = all.filter((offer) => !asksOf(offer).length);
+      must = all.filter((offer) => !needsMore(offer));
     // What there is nothing to choose for is done before the person is asked about the others.
     if (!must.length && all.length) {
       all[0].asked = true;
@@ -212,21 +267,24 @@ window.PlaySuggest = (() => {
 
   /* What the person started: a spell that resolves, or an ability that was paid for (resolve.js).
    * It goes on by itself to its end, whoever's turn it is. */
-  function run(offer) {
-    const one = { ...offer, going: true, at: PlayUI.record.at, step: stepNow() };
+  function run(offer, copies = []) {
+    held = false;
+    const [one, ...others] = [offer, ...copies].map((each) => ({ ...each, going: true, at: PlayUI.record.at, step: stepNow() }));
     if (!isKnown(one) || !left(one).length) {
       if (one.last) PlayUI.act(one.last);
       return;
     }
-    offers.unshift(one);
+    // The copies of a spell come after what was paid for it.
+    offers.unshift(one, ...others);
     answer([one]);
   }
   /* One choice after the other, each time it answered. Who gives up in the middle finds it again on
    * the slip, with nothing done, and what the person had started is as if it was not. */
   function choose(offer) {
+    if (offer.modes) return chooseMode(offer);
     const { n } = offer,
       chosen = {},
-      name = nameOf(offer),
+      name = offer.name || nameOf(offer),
       at = T.item(offer.id)?.place && P.around(T.item(offer.id).place),
       so = { ...offer, chosen };
     choosing = offer;
@@ -240,6 +298,7 @@ window.PlaySuggest = (() => {
     const next = () => {
       if (choosing !== offer) return;
       const [ask] = asksOf(so);
+      if (ask?.ask) return special(ask, { offer, name, at, back, take: (ids) => ((chosen[ask.i] = ids), next()) });
       if (ask?.x) return PlayChoose.number({ title: name, at, then: (x) => ((so.x = x), next()), back });
       const take = (ids) => ((chosen[ask.i] = ids), next());
       if (ask?.kind === "mana") {
@@ -256,11 +315,77 @@ window.PlaySuggest = (() => {
     };
     next();
   }
+  // Something of a card that is only for the person, told on the slip.
+  function leave(id, says) {
+    const { def, side } = game().cards[id];
+    hand.push({ id, def, side, says, gone: true, at: PlayUI.record.at, turn: game().turn });
+  }
+  // What is not only some cards to point at (offers.js, `asks`).
+  function special(ask, { offer, name, at, take, back }) {
+    const { ids, options, says, card, mana } = ask,
+      title = t("play.chooseFor", { name }),
+      wordsOf = (id) => PlayWords.nameOf(game(), id),
+      more = { ...ask, from: offer.id, name, at, then: take, back };
+    const how = {
+      may: () =>
+        PlayChoose.pick({
+          title: ids?.length === 1 && ids[0] !== offer.id ? `${name}, ${wordsOf(ids[0])}` : name,
+          says: says || offer.says,
+          options: [
+            { text: t("play.resolve") + (mana ? ` ${mana}` : ""), value: "yes", main: true },
+            { text: t("play.skip"), value: "" },
+          ],
+          at,
+          then: ([yes]) => take(yes ? [yes] : []),
+          back,
+        }),
+      mode: () => PlayChoose.pick({ title, options: options.map((text, i) => ({ text, value: ids[i] })), at, then: take, back }),
+      color: () => PlayChoose.pick({ title: t("play.arrive.color"), options: PlayArrive.optionsOf("color"), at, then: take, back }),
+      type: () => PlayChoose.pick({ title: t("play.arrive.type"), options: PlayArrive.optionsOf("type"), at, then: take, back }),
+      divide: () => PlayChoose.divide(more),
+      dig: () => PlayChoose.ask(more),
+      order: () => PlayChoose.ask({ ...more, order: true }),
+      discover: () => PlayChoose.pick({ title: wordsOf(card), options: [{ text: t("play.cast"), value: "cast" }, { text: PlayWords.zone("hand"), value: "hand" }], at, then: take, back }),
+    };
+    how[ask.ask]();
+  }
+  /* Which of the things it says, before what they are about. One that the table does not know how to
+   * do is left to the person, as any other. */
+  function chooseMode(offer) {
+    const { least, most, list } = offer.modes,
+      item = T.item(offer.id);
+    choosing = offer;
+    hide();
+    PlayChoose.pick({
+      title: t("play.chooseFor", { name: nameOf(offer) }),
+      options: list.map(({ says }, i) => ({ text: says.replace(/^[•+]\s*/, ""), value: i })),
+      least,
+      most: Math.min(most, list.length),
+      at: item?.place && P.around(item.place),
+      then: (places) => {
+        choosing = null;
+        const i = offers.indexOf(offer);
+        if (i < 0) return render();
+        for (const { says } of places.map((place) => list[place]).filter(({ does }) => !does))
+          hand.push({ id: offer.id, def: offer.def, side: offer.side, says, gone: offer.gone, at: PlayUI.record.at, turn: game().turn });
+        const one = PlayOffers.picked(offer, places);
+        if (!one.does.length) return drop([offer]);
+        offers[i] = { ...one, n: 1, says: offer.says };
+        if (offer.n > 1) offers.splice(i + 1, 0, { ...offer, n: offer.n - 1, asked: false });
+        answer([offers[i]]);
+      },
+      back: () => {
+        if (choosing !== offer) return;
+        choosing = null;
+        render();
+      },
+    });
+  }
   /* An opponent of whom there are no cards here has them somewhere else: the person knows what it
    * points at, and here nothing happens to it. */
   function isAway({ does }, { i }) {
-    const { on, who } = does[i],
-      point = on?.target ? on : who;
+    const { on, who, with: other } = does[i],
+      point = [on, other, on?.side].find((each) => each?.target) || who;
     if (game().horde || !point?.target) return false;
     // Of the opponents of a race the numbers are here, and their cards are not.
     if (typeof point.target === "string") return !game().race || point.target === "any" || !!point.walkers;
@@ -268,10 +393,10 @@ window.PlaySuggest = (() => {
   }
   function answer(group, isAsked = false) {
     sift();
-    const asking = !isAsked && group.find((offer) => offers.includes(offer) && asksOf(offer).length);
+    const asking = !isAsked && group.find((offer) => offers.includes(offer) && needsMore(offer));
     if (asking) {
       // The others of its kind wait for their turn on the slip.
-      const sure = group.filter((offer) => !asksOf(offer).length);
+      const sure = group.filter((offer) => !needsMore(offer));
       if (sure.length) answer(sure);
       return choose(asking);
     }
@@ -279,7 +404,7 @@ window.PlaySuggest = (() => {
     offers = offers.filter((offer) => !yes.includes(offer));
     const { action, look, rest, undone = [] } = PlayOffers.answer(game(), yes, kindOf);
     // A spell goes to its place with the last thing it does.
-    for (const { last, id } of yes) if (last && !rest.some((each) => each.id === id)) action.then.push(last);
+    for (const { last, id } of yes) if (last && !rest.some((each) => each.id === id) && !action.then.some((each) => each.type === "move" && each.ids?.includes(id))) action.then.push(last);
     if (action.then.length) PlayUI.act(action);
     // A number that nobody can tell from here is for the person.
     for (const { id, def, side, says, gone } of undone)
@@ -294,12 +419,15 @@ window.PlaySuggest = (() => {
     render();
   }
   function take() {
-    const [first] = PlayOffers.grouped(ready());
-    if (first && !slip.hidden) answer(first);
+    if (slip.hidden) return;
+    const [first] = PlayOffers.grouped(ready()),
+      top = stack().at(-1);
+    if (first) answer(first);
+    else if (top) PlayMoves.resolve(top);
   }
   function close() {
-    if (slip.hidden || slip.matches(".is-telling")) return false;
-    drop(offers);
+    if (slip.hidden || slip.matches(".is-telling") || !ready().length) return false;
+    drop(ready());
     return true;
   }
 
@@ -354,6 +482,57 @@ window.PlaySuggest = (() => {
     row.append(art, make("b", "", nameOf(each)), make("p", "play-says", each.says), yes);
     return row;
   }
+  /* ---- The stack ---- */
+
+  // A spell that waits, as a row with its button while nothing is over it.
+  function rowOfSpell(id) {
+    const row = make("div", "play-offer-row is-spell"),
+      name = PlayCosts.nameOf(game(), id),
+      yes = button("is-yes", t("play.resolve"), () => PlayMoves.resolve(id));
+    yes.setAttribute("aria-label", `${name}. ${yes.textContent}`);
+    yes.setAttribute("aria-keyshortcuts", "O");
+    row.append(artOf(game().cards[id]), make("b", "", name), yes);
+    return row;
+  }
+  function artOf({ def, side }) {
+    const art = make("i", "play-offer-art");
+    art.ariaHidden = "true";
+    art.append(...PlayLog.cropOf(game().defs[def], side || 0));
+    return art;
+  }
+  /* What waits under the top, the next one first: { id } of a spell or { group } of an ability. */
+  function under(groups) {
+    const spells = stack().map((id, i) => ({ id, at: castAt(id), i })),
+      held = PlayOffers.grouped(all().filter(isUnder)).map((group) => ({ group, at: group[0].at, i: -1 }));
+    if (!groups.length) spells.pop();
+    // Of what came at once, the ability is over the spell that set it off.
+    return [...spells, ...held].sort((a, b) => b.at - a.at || !!b.group - !!a.group || b.i - a.i);
+  }
+  /* One of them, whose menu does it out of its turn: the table is of the person. */
+  function waitOf({ id, group }) {
+    const name = id ? PlayCosts.nameOf(game(), id) : nameOf(group[0]),
+      row = make("button", "play-wait"),
+      says = group && (labelOf(group) || group[0].says);
+    row.type = "button";
+    row.append(artOf(id ? game().cards[id] : group[0]), make("b", "", name), make("span", "", says || ""));
+    row.setAttribute("aria-label", says ? `${name}. ${says}` : name);
+    row.addEventListener("click", () => {
+      if (id) return PlayCardMenu.open(id);
+      PlayMenu.open({
+        name,
+        kind: "todo",
+        at: boxOf(row),
+        rows: () => [
+          { title: name },
+          { node: make("p", "play-says", says) },
+          { main: true, text: t("play.resolve"), act: () => answer(group) },
+          { text: t("play.skip"), act: () => drop(group) },
+        ],
+      });
+    });
+    return row;
+  }
+
   const shape = () => {
     const { how, W } = T.boxes();
     return how === "lying" ? "lying" : how === "upright" && W <= 760 ? "strip" : "beside";
@@ -371,37 +550,62 @@ window.PlaySuggest = (() => {
     // What a card asks as it enters comes before what it does.
     if (!PlayUI.isBusy() && PlayArrive.next()) return hide();
     alone();
+    settled();
     sift();
     const groups = PlayOffers.grouped(ready()),
       left = isOn() ? hand.filter(({ gone }) => gone) : [],
       how = shape(),
       // The cards being looked at are before this, and so is a question of the ghost where there
       // is only one place for both.
-      waits = PlayPiles.isLooking() || !!choosing || (how !== "beside" && boxesOf(".gh-slip").length > 0);
-    if (!(groups.length || left.length || did.length) || waits) return hide();
+      waits = PlayPiles.isLooking() || !!choosing || held || (how !== "beside" && boxesOf(".gh-slip").length > 0);
+    if (!(groups.length || left.length || did.length || stack().length) || waits) return hide();
     const room = how === "beside" ? most : 1,
       shown = groups.slice(0, room),
-      after = left.slice(0, room - shown.length),
-      done = shown.length + after.length ? [] : did.slice(0, how === "lying" ? 1 : MOST),
-      state = JSON.stringify([uiLang, how, groups.length, shown.map((group) => [group[0].def, nameOf(group[0]), labelOf(group)]), after.map(({ id, says }) => [id, says]), done]),
+      // With nothing over it, the last spell is the one that resolves.
+      top = groups.length ? null : stack().at(-1),
+      waiting = [...groups.slice(room).map((group) => ({ group })), ...under(groups)],
+      after = left.slice(0, Math.max(0, room - shown.length - (top ? 1 : 0))),
+      done = shown.length + after.length || top ? [] : did.slice(0, how === "lying" ? 1 : MOST),
+      state = JSON.stringify([uiLang, how, groups.length, shown.map((group) => [group[0].def, nameOf(group[0]), labelOf(group)]), after.map(({ id, says }) => [id, says]), done, top, waiting.map(({ id, group }) => id || [group[0].def, labelOf(group)])]),
       fresh = slip.hidden;
     if (state !== drawn || fresh) {
       drawn = state;
       slip.dataset.how = how;
-      slip.replaceChildren(...shown.map((group, i) => rowOf(group, !i)), ...after.map(rowOfLeft), ...done.map(rowOfDone));
+      slip.replaceChildren(...shown.map((group, i) => rowOf(group, !i)), ...(top ? [rowOfSpell(top)] : []), ...after.map(rowOfLeft), ...done.map(rowOfDone));
       slip.classList.toggle("is-telling", done.length > 0);
-      if (groups.length > 1) {
-        const all = button("is-all", t("play.do.all", { n: groups.length }), () => answer(ready()));
-        if (how === "beside") slip.append(all);
-        else slip.firstChild.lastChild.before(all);
+      slip.classList.toggle("is-stack", !!top || waiting.length > 0);
+      const all = groups.length > 1 && button("is-all", t("play.do.all", { n: groups.length }), () => answer(ready()));
+      if (all && how !== "strip") slip.append(all);
+      if (waiting.length) {
+        const box = make("div", "play-waits");
+        box.setAttribute("role", "group");
+        box.setAttribute("aria-label", t("play.after"));
+        box.append(make("small", "", t("play.after")), ...waiting.map(waitOf));
+        // On a phone it is beside the ones it is also for.
+        if (all && how === "strip") box.append(all);
+        slip.append(box);
       }
     }
     slip.hidden = false;
     if (fresh) slip.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "linear" });
-    // Where all of them would lie over a card, the first one is enough.
-    if (!place(how) && shown.length + after.length > 1) return render(1);
-    const text = [...groups.map((group) => `${nameOf(group[0])}. ${labelOf(group)}`), ...after.map((each) => `${nameOf(each)}. ${each.says}`), ...done.map((each) => `${nameOf(each)}. ${each.text}`)].join(". ") + (groups.length ? ", O." : "");
+    // Where it would lie over a card, the ones that wait are only their pictures.
+    slip.classList.remove("is-tight");
+    let clear = place(how);
+    if (!clear && waiting.length) {
+      slip.classList.add("is-tight");
+      stood = null;
+      clear = place(how);
+    }
+    // Where all of them would, the first one is enough.
+    if (!clear && shown.length + after.length > 1) return render(1);
+    const text = [...(top ? [PlayWords.nameOf(game(), top)] : []), ...groups.map((group) => `${nameOf(group[0])}. ${labelOf(group)}`), ...after.map((each) => `${nameOf(each)}. ${each.says}`), ...done.map((each) => `${nameOf(each)}. ${each.text}`)].join(". ") + (groups.length ? ", O." : "");
     if (text !== told) say.textContent = told = text;
+  }
+  // What a spell asks before it resolves is asked instead of the button that began it.
+  let held = false;
+  function hold(on) {
+    held = on;
+    on ? hide() : render();
   }
   function hide() {
     slip.hidden = true;
@@ -444,8 +648,11 @@ window.PlaySuggest = (() => {
     return stood.clear;
   }
   function clear() {
-    watch = PlayOffers.watch();
+    watch = watching();
     offers = hand = did = [];
+    cast = new Map();
+    before?.(false);
+    before = null;
     choosing = null;
     PlayArrive.clear();
     clearTimeout(fades);
@@ -454,5 +661,5 @@ window.PlaySuggest = (() => {
   // One of a kind of token, as the slip would say it.
   const creating = (def) => wordsOf({ do: "create", n: 1, token: def.faces?.[0] || def }, 1, {});
 
-  return { creating, run, waiting, done, acted, came, went, atEnd, isAsking, render, take, close, clear };
+  return { creating, artOf, hold, isTop, attacking, leave, run, waiting, done, acted, came, went, atEnd, isAsking, render, take, close, clear };
 })();

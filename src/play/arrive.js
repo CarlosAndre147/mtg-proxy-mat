@@ -122,6 +122,8 @@ window.PlayArrive = (() => {
     asked = null;
     PlayMenu.close();
   }
+  // What there is to choose from, for whoever else asks.
+  const optionsOf = (what) => OPTIONS[what]({});
   const canChoose = (id) => !!OPTIONS[asksOf(now(), id).choose];
-  return { acted, next, open, clear, canChoose };
+  return { acted, next, open, clear, canChoose, optionsOf };
 })();

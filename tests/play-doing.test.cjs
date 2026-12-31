@@ -1,0 +1,583 @@
+"use strict";
+// What cards do beyond the first few verbs, played on a table: what is asked in the middle, what
+// hangs from an answer, copies, the top of the library, and what waits for another moment.
+const { test } = require("node:test"),
+  assert = require("node:assert/strict");
+const Answers = require("../src/play/answers.js"),
+  Cards = require("../src/play/cards.js"),
+  Effects = require("../src/play/effects.js"),
+  Game = require("../src/play/game.js"),
+  Offers = require("../src/play/offers.js"),
+  Record = require("../src/play/record.js");
+require("../src/play/race.js");
+require("../src/play/horde.js");
+
+const spell = (text, name = "Tester") => Effects.spellOf(text, name, "Instant")?.does,
+  does = (text, name = "Source") => Answers.read("When this creature enters, " + text, name, "Creature — Human")[0],
+  body = (power, toughness = power) => ({ power: String(power), toughness: String(toughness) });
+const LIST = [
+  ["Plains", "Basic Land — Plains", "", {}, 12],
+  ["Forest", "Basic Land — Forest", "", {}, 4],
+  ["Bear", "Creature — Bear", "", { ...body(2), mana_cost: "{1}{G}", cmc: 2 }, 4],
+  ["Giant", "Creature — Giant", "", { ...body(5), mana_cost: "{4}{R}", cmc: 5 }, 2],
+  ["Vampire", "Creature — Vampire", "Lifelink", { ...body(3), mana_cost: "{B}{B}", cmc: 2 }, 1],
+  ["Elf", "Creature — Elf", "", { ...body(1), mana_cost: "{G}", cmc: 1 }, 3],
+  ["Bolt", "Instant", "Draw a card.", { mana_cost: "{R}", cmc: 1 }, 3],
+  ["Source", "Creature — Human", "", body(2), 1],
+];
+function table(more = [], foes = 0) {
+  const defs = {},
+    list = [...LIST, ...more].map(([name, type_line, oracle_text, more, n = 1]) => {
+      const def = Cards.define({ card: { id: name, name, layout: "normal", type_line, oracle_text, ...more } });
+      defs[def.key] = def;
+      return { def: def.key, n, zone: "library" };
+    });
+  const kindOf = (each) => Offers.tokenFor(Offers.tokenOf(each));
+  const t = {
+    record: Record.start({ defs, list, tokens: [] }, { seed: 5, options: { hand: 0 } }),
+    watch: Offers.watch(),
+    offers: [],
+    get game() {
+      return t.record.game;
+    },
+    act(action) {
+      const before = t.game,
+        told = t.record.do(action);
+      t.offers = t.watch.acted(before, t.game, told, action, t.record.at);
+      return t.offers;
+    },
+    find: (name, zone = "library") => t.game.seats[0].zones[zone].filter((id) => Game.defOf(t.game, t.game.cards[id]).name === name),
+    put(name, zone = "battlefield", place) {
+      const [id] = t.find(name, zone === "library" ? "library" : "library");
+      t.act({ type: "move", ids: [id], zone, place });
+      return id;
+    },
+    names: (zone = "battlefield") => t.game.seats[0].zones[zone].map((id) => Game.defOf(t.game, t.game.cards[id]).name),
+    size: (id) => Game.strengthOf(t.game, t.game.cards[id]).join("/"),
+    offer: (what, more) => ({ id: t.source, def: t.game.cards[t.source].def, side: 0, n: 1, does: typeof what === "string" ? spell(what) : what, says: "words", ...more }),
+    // Does it, with an answer for each question in the order they come.
+    run(offer, ...said) {
+      let left = [offer],
+        last;
+      for (let turns = 0; left.length && turns < 30; turns++) {
+        const [ask] = Offers.asks(t.game, left[0]);
+        if (ask) {
+          t.asked.push(ask);
+          assert.ok(said.length, "nobody answers " + JSON.stringify(ask));
+          const next = said.shift(),
+            answer = typeof next === "function" ? next(ask) : next;
+          left[0] = ask.x ? { ...left[0], x: answer } : { ...left[0], chosen: { ...left[0].chosen, [ask.i]: answer } };
+          continue;
+        }
+        last = Offers.answer(t.game, left, kindOf);
+        t.undone.push(...last.undone);
+        const { rest } = last;
+        if (last.action.then.length) t.act(last.action);
+        assert.deepEqual(Game.problems(t.game), []);
+        left = rest;
+      }
+      assert.deepEqual(said, [], "an answer that nobody asked for");
+      return last;
+    },
+    asked: [],
+    undone: [],
+  };
+  t.act({ type: "keep" });
+  t.source = t.put("Source");
+  if (foes) t.act({ type: "race", foes, life: 20, at: 1 });
+  return t;
+}
+const life = (t) => t.game.seats[0].life,
+  hand = (t) => t.game.seats[0].zones.hand.length;
+
+/* ---- In the middle ---- */
+
+test("something optional in the middle is asked when it comes, and what hangs from it goes with the answer", () => {
+  const text = "You gain 1 life. You may pay {2}. If you do, draw a card. You gain 2 life.";
+  assert.deepEqual(spell(text), [
+    { do: "gain", n: 1 },
+    { do: "pay", mana: "{2}", may: true, says: "Pay {2}." },
+    { do: "draw", n: 1, hang: 1 },
+    { do: "gain", n: 2 },
+  ]);
+  const yes = table();
+  yes.run(yes.offer(text), ["yes"]);
+  assert.deepEqual([life(yes), hand(yes)], [23, 1]);
+  assert.deepEqual(yes.asked[0], { i: 0, ask: "may", says: "Pay {2}.", ids: [], mana: "{2}" });
+  const no = table();
+  no.run(no.offer(text), []);
+  assert.deepEqual([life(no), hand(no)], [23, 0]);
+});
+
+test("a choice that is optional is a no when nothing is chosen", () => {
+  const text = "You may sacrifice a creature. If you do, draw two cards. If you don't, you lose 1 life.",
+    t = table(),
+    bear = t.put("Bear");
+  t.run(t.offer(text), []);
+  assert.deepEqual([life(t), hand(t), t.names("graveyard")], [19, 0, []]);
+  t.run(t.offer(text), [bear]);
+  assert.deepEqual([life(t), hand(t), t.names("graveyard")], [19, 2, ["Bear"]]);
+});
+
+test("optional from beginning to end is one yes for all, as it was", () => {
+  const { may, does: all } = does("you may tap target creature. If you do, you gain 2 life.");
+  assert.equal(may, true);
+  assert.deepEqual(all, [
+    { do: "tap", n: 1, on: { target: { types: [["Creature"]] }, side: "any", n: 1 } },
+    { do: "gain", n: 2, hang: 0 },
+  ]);
+  assert.deepEqual(does("you may draw a card. You gain 1 life.").may, undefined);
+});
+
+test("unless something is paid, it comes", () => {
+  const t = table(),
+    text = "Sacrifice a creature unless you pay {3}.";
+  assert.deepEqual(spell(text).map((each) => [each.do, each.hang, each.not]), [["pay", undefined, undefined], ["sacrifice", 0, true]]);
+  t.run(t.offer(text), ["yes"]);
+  assert.deepEqual(t.names(), ["Source"]);
+  t.run(t.offer(text), []);
+  assert.deepEqual(t.names(), []);
+});
+
+test("a condition in the middle is looked at once, and what is done instead takes the place of the other", () => {
+  const text = "Draw a card. If you control two or more creatures, draw three cards instead.",
+    t = table();
+  t.run(t.offer(text));
+  assert.equal(hand(t), 1);
+  t.put("Bear");
+  t.run(t.offer(text));
+  assert.equal(hand(t), 4);
+  // Both ways are about the same creature, pointed at once.
+  const hit = "Tester deals 2 damage to target creature. If you control three or more creatures, it deals 5 damage instead.",
+    giant = t.put("Giant");
+  t.run(t.offer(hit), [giant]);
+  assert.ok(t.names("graveyard").includes("Giant"));
+  assert.equal(t.asked.length, 1);
+});
+
+test("otherwise goes by the same answer, even when the first part changed it", () => {
+  const t = table(),
+    text = "If you control no artifacts, create a Treasure token. Otherwise, draw a card.";
+  t.run(t.offer(text));
+  assert.deepEqual([t.names(), hand(t)], [["Source", "Treasure"], 0]);
+  t.run(t.offer(text));
+  assert.deepEqual([t.names(), hand(t)], [["Source", "Treasure"], 1]);
+});
+
+test("one of two effects is taken, and what comes after goes on", () => {
+  const t = table(),
+    text = "Create a Food token or a Treasure token. You gain 1 life.";
+  t.run(t.offer(text), [1]);
+  assert.deepEqual([t.names(), life(t)], [["Source", "Treasure"], 21]);
+  assert.deepEqual(t.asked[0].options, ["Create a Food token", "Create a Treasure token"]);
+  const bear = t.put("Bear");
+  t.run(t.offer("Tap or untap target creature."), [bear], [0]);
+  assert.equal(t.game.cards[bear].tapped, true);
+});
+
+/* ---- Which ones, and how many ---- */
+
+test("that many are the ones it was done to, and this way the ones that really went", () => {
+  const t = table();
+  for (const name of ["Bear", "Elf", "Bolt"]) t.put(name, "hand");
+  t.run(t.offer("Discard any number of cards, then draw that many cards."), (ask) => ask.ids.slice(0, 2));
+  assert.deepEqual([hand(t), t.names("graveyard").length], [3, 2]);
+  t.put("Bear");
+  t.put("Giant");
+  t.run(t.offer("Destroy all creatures. You gain 1 life for each creature destroyed this way."));
+  assert.equal(life(t), 23);
+});
+
+test("what was milled or shown is asked about, and some of it goes somewhere", () => {
+  const t = table();
+  const bear = t.put("Bear", "library", "top"),
+    plains = t.put("Plains", "library", "top");
+  t.run(t.offer("Mill two cards. You may put a creature card from among them into your hand."), (ask) => (assert.deepEqual(ask.ids, [bear]), [bear]));
+  assert.deepEqual([t.names("hand"), t.names("graveyard")], [["Bear"], ["Plains"]]);
+  t.act({ type: "move", ids: [plains], zone: "library", place: "top" });
+  const top = "Reveal the top card of your library. If it's a land card, put it onto the battlefield tapped. Otherwise, put it into your hand.";
+  t.run(t.offer(top));
+  assert.equal(t.game.cards[plains].tapped, true);
+  t.act({ type: "move", ids: [bear], zone: "library", place: "top" });
+  t.run(t.offer(top));
+  assert.deepEqual(t.names("hand"), ["Bear"]);
+});
+
+test("the first cards are looked at, some are taken and the rest goes where it says", () => {
+  const t = table(),
+    text = "Look at the top four cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+    bear = t.put("Bear", "library", "top");
+  t.put("Plains", "library", "top");
+  const [top] = t.game.seats[0].zones.library,
+    all = t.game.seats[0].zones.library.slice(0, 4);
+  t.run(t.offer(text), [bear]);
+  const [ask] = t.asked;
+  assert.deepEqual([ask.ask, ask.n, ask.upTo, ask.all, ask.to, ask.rest], ["dig", 1, true, all, "hand", "bottom"]);
+  assert.deepEqual(t.names("hand"), ["Bear"]);
+  assert.ok(t.game.seats[0].zones.library.slice(-3).includes(top));
+  assert.deepEqual(spell("Reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order."), [
+    { do: "until", kind: { types: [["Creature"]] }, to: "hand", rest: "bottom", mixed: true },
+  ]);
+  t.run(t.offer("Reveal cards from the top of your library until you reveal an instant card. Put that card into your hand and the rest into your graveyard."));
+  assert.deepEqual(t.names("hand").sort(), ["Bear", "Bolt"]);
+});
+
+test("cards of the hand go on top in the order they are chosen", () => {
+  const t = table(),
+    [bear, elf] = [t.put("Bear", "hand"), t.put("Elf", "hand")];
+  t.run(t.offer("Draw three cards, then put two cards from your hand on top of your library in any order."), [elf, bear]);
+  assert.deepEqual(t.game.seats[0].zones.library.slice(0, 2), [elf, bear]);
+  assert.equal(hand(t), 3);
+});
+
+test("to connive is to draw, to discard, and to grow for what is no land", () => {
+  const t = table(),
+    bear = t.put("Bear", "hand");
+  t.run(t.offer(does("it connives.").does), [bear]);
+  assert.equal(t.size(t.source), "3/3");
+  const plains = t.put("Plains", "hand");
+  t.run(t.offer(does("it connives.").does), [plains]);
+  assert.equal(t.size(t.source), "3/3");
+});
+
+/* ---- Fights, copies and new shapes ---- */
+
+test("creatures hit each other at the same time, with what each of them has", () => {
+  const t = table(),
+    [vampire, giant, bear] = [t.put("Vampire"), t.put("Giant"), t.put("Bear")];
+  t.run(t.offer("Target creature you control fights another target creature."), [vampire], (ask) => (assert.ok(!ask.ids.includes(vampire)), [giant]));
+  // Lifelink counts, the vampire dies of it, and three damage do not kill a giant.
+  assert.deepEqual([life(t), t.names("graveyard")], [23, ["Vampire"]]);
+  t.run(t.offer("Target creature you control deals damage equal to its power to target creature."), [giant], [bear]);
+  assert.deepEqual(t.names("graveyard").sort(), ["Bear", "Vampire"]);
+  assert.ok(t.names().includes("Giant"));
+});
+
+test("damage is divided as it is told, one point at a time", () => {
+  const t = table([], 2),
+    [bear, elf] = [t.put("Bear"), t.put("Elf")];
+  t.run(t.offer("Tester deals 4 damage divided as you choose among any number of targets."), (ask) => {
+    assert.deepEqual([ask.ask, ask.n], ["divide", 4]);
+    return [bear, bear, elf, "foe:1"];
+  });
+  assert.deepEqual(t.names("graveyard").sort(), ["Bear", "Elf"]);
+  assert.deepEqual(t.game.race.foes.map((foe) => foe.life), [20, 19]);
+});
+
+test("a token is a copy, with what the text gives it besides, and goes when it says", () => {
+  const t = table(),
+    giant = t.put("Giant");
+  t.run(t.offer("Create a token that's a copy of target creature you control, except it has haste. Sacrifice it at the beginning of the next end step."), [giant]);
+  const [, , token] = t.game.seats[0].zones.battlefield;
+  assert.deepEqual([t.game.cards[token].token, t.size(token), t.game.cards[token].gains], [true, "5/5", { haste: false }]);
+  const [end] = t.act({ type: "phase", to: "end" });
+  assert.deepEqual(end.does, [{ do: "sacrifice", on: { ids: [token] } }]);
+  t.run(end);
+  assert.deepEqual([t.names(), t.game.later], [["Source", "Giant"], []]);
+});
+
+test("a creature that is exiled comes back at the end, and with an enchantment when it leaves", () => {
+  const t = table(),
+    bear = t.put("Bear");
+  t.act({ type: "count", ids: [bear], kind: "+1/+1", by: 1 });
+  t.run(t.offer("Exile target creature. Return it to the battlefield under its owner's control at the beginning of the next end step."), [bear]);
+  assert.deepEqual(t.names("exile"), ["Bear"]);
+  // Another turn does not bring back what was left undone.
+  const [back] = t.act({ type: "phase", to: "end" });
+  t.run(back);
+  assert.deepEqual([t.names("exile"), t.size(bear)], [[], "2/2"]);
+  t.run(t.offer(does("exile target creature until this creature leaves the battlefield.").does), [bear]);
+  assert.deepEqual(t.names("exile"), ["Bear"]);
+  const [again] = t.act({ type: "move", ids: [t.source], zone: "graveyard" });
+  t.run(again);
+  assert.deepEqual(t.names(), ["Bear"]);
+});
+
+test("a land becomes a creature for the turn and is only a land after it", () => {
+  const t = table(),
+    land = t.put("Forest"),
+    kind = () => Game.faceOf(t.game, t.game.cards[land]).type;
+  const [press] = Effects.pressesOf("{2}{G}: Until end of turn, this land becomes a 3/3 green Elemental creature with trample. It's still a land.", "Forest", "Land");
+  assert.deepEqual(press.does, [
+    { do: "become", on: "self", types: ["Elemental", "Creature"], pt: ["3", "3"], colors: ["G"], turn: true },
+    { do: "give", words: ["trample"], on: "self" },
+  ]);
+  t.run(t.offer(press.does, { id: land }));
+  assert.deepEqual([kind(), t.size(land), Game.isCreature(t.game, t.game.cards[land])], ["Basic Land Creature — Forest Elemental", "3/3", true]);
+  t.act({ type: "turn" });
+  assert.deepEqual([kind(), Game.isCreature(t.game, t.game.cards[land])], ["Basic Land — Forest", false]);
+  // For good, with counters, and back tapped when it dies.
+  t.run(t.offer("Earthbend 2."), [land]);
+  assert.equal(t.size(land), "2/2");
+  t.act({ type: "turn" });
+  assert.equal(t.size(land), "2/2");
+  const [back] = t.act({ type: "move", ids: [land], zone: "graveyard" });
+  t.run(back);
+  assert.deepEqual([t.game.cards[land].tapped, kind()], [true, "Basic Land — Forest"]);
+});
+
+test("counters are doubled, taken away and put for as long as they last", () => {
+  const t = table(),
+    bear = t.put("Bear");
+  t.act({ type: "count", ids: [bear], kind: "+1/+1", by: 2 });
+  t.run(t.offer("Double the number of +1/+1 counters on target creature."), [bear]);
+  assert.equal(t.size(bear), "6/6");
+  t.run(t.offer("Double target creature's power until end of turn."), [bear]);
+  assert.equal(t.size(bear), "12/6");
+  t.run(t.offer("Remove all counters from target creature."), [bear]);
+  assert.deepEqual(t.game.cards[bear].counters, {});
+});
+
+/* ---- The card of the moment ---- */
+
+test("it is the card that the moment was about, and keeps what it had when it left", () => {
+  const t = table([
+    ["Shaman", "Enchantment", "Whenever another creature you control enters, it gains haste until end of turn and you gain life equal to its toughness.", {}],
+    ["Mourner", "Enchantment", "Whenever a creature you control dies, you gain life equal to its power.", {}],
+  ]);
+  t.put("Shaman");
+  t.put("Mourner");
+  const giant = t.put("Giant");
+  assert.equal(t.offers.length, 1);
+  t.run(t.offers[0]);
+  assert.deepEqual([t.game.cards[giant].gains, life(t)], [{ haste: true }, 25]);
+  t.act({ type: "count", ids: [giant], kind: "+1/+1", by: 1 });
+  const [mourn] = t.act({ type: "move", ids: [giant], zone: "graveyard" });
+  t.run(mourn);
+  assert.equal(life(t), 31);
+});
+
+test("what the table cannot do is said, and the rest is done", () => {
+  const t = table(),
+    bear = t.put("Bear");
+  t.run(t.offer("Tap target creature. It doesn't untap during its controller's next untap step. Draw a card."), [bear]);
+  assert.deepEqual([t.game.cards[bear].tapped, hand(t)], [true, 1]);
+  assert.deepEqual(t.undone.map(({ says }) => says), ["It doesn't untap during its controller's next untap step."]);
+});
+
+test("one color is chosen, and once each turn is once", () => {
+  const t = table([["Sage", "Creature — Human", "Whenever a creature you control enters, you may draw a card. Do this only once each turn.", body(1)]]),
+    bear = t.put("Bear");
+  t.run(t.offer("Target creature you control gains protection from the color of your choice until end of turn."), ["R"], [bear]);
+  assert.deepEqual(t.game.cards[bear].gains, { "protection from R": true });
+  t.put("Sage");
+  t.put("Elf");
+  t.run(t.offers.at(-1));
+  assert.equal(hand(t), 1);
+  t.put("Elf");
+  assert.deepEqual(t.offers, []);
+  t.act({ type: "turn" });
+  t.put("Elf");
+  assert.equal(t.offers.length, 1);
+});
+
+test("a game with all of it is told again as it was", () => {
+  const t = table(),
+    giant = t.put("Giant");
+  t.run(t.offer("Exile target creature. Return it to the battlefield under its owner's control at the beginning of the next end step."), [giant]);
+  t.run(t.act({ type: "phase", to: "end" })[0]);
+  const again = Record.open(JSON.parse(JSON.stringify(t.record.save())));
+  assert.deepEqual(JSON.parse(JSON.stringify(again.game)), JSON.parse(JSON.stringify(t.game)));
+});
+
+/* ---- What is less common ---- */
+
+test("a creature is made monstrous only once", () => {
+  const t = table(),
+    [press] = Effects.pressesOf("{3}{R}: Monstrosity 2.", "Source", "Creature — Human");
+  t.run(t.offer(press.does));
+  assert.equal(t.size(t.source), "4/4");
+  t.run(t.offer(press.does));
+  assert.equal(t.size(t.source), "4/4");
+});
+
+test("a spell is copied by doing what it does before it, with its own things to choose", () => {
+  const t = table(),
+    bolt = t.put("Bolt", "hand");
+  t.act({ type: "move", ids: [bolt], zone: "stack" });
+  t.run(t.offer("Copy target instant or sorcery spell you control twice. You may choose new targets for the copies."), [bolt]);
+  assert.equal(hand(t), 2);
+  assert.deepEqual(t.names("stack"), ["Bolt"]);
+});
+
+test("counters go from one creature to another, also from one that died", () => {
+  const t = table([["Heir", "Creature — Human", "When this creature dies, put its counters on target creature you control.", body(1)]]),
+    [bear, elf, heir] = [t.put("Bear"), t.put("Elf"), t.put("Heir")];
+  t.act({ type: "count", ids: [bear], kind: "+1/+1", by: 2 });
+  t.run(t.offer("Move a +1/+1 counter from target creature onto another target creature."), [bear], (ask) => (assert.ok(!ask.ids.includes(bear)), [elf]));
+  assert.deepEqual([t.size(bear), t.size(elf)], ["3/3", "2/2"]);
+  t.act({ type: "count", ids: [heir], kind: "flying", by: 1 });
+  const [offer] = t.act({ type: "move", ids: [heir], zone: "graveyard" });
+  t.run(offer, [elf]);
+  assert.deepEqual(t.game.cards[elf].counters, { "+1/+1": 1, flying: 1 });
+});
+
+test("power and toughness are switched, and come back", () => {
+  const t = table([["Wall", "Creature — Wall", "", { power: "1", toughness: "4" }]]),
+    wall = t.put("Wall");
+  t.run(t.offer("Switch target creature's power and toughness until end of turn."), [wall]);
+  assert.equal(t.size(wall), "4/1");
+  t.act({ type: "turn" });
+  assert.equal(t.size(wall), "1/4");
+});
+
+test("its controller looks for a land when that is the person, and nobody does for the others", () => {
+  const t = table(),
+    bear = t.put("Bear"),
+    text = "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+    [plains] = t.find("Plains");
+  t.run(t.offer(text), [bear], [plains]);
+  assert.deepEqual([t.names("exile"), t.game.cards[plains].tapped], [["Bear"], true]);
+  t.run(t.offer(text), []);
+  assert.deepEqual(t.names(), ["Source", "Plains"]);
+});
+
+test("another target creature is any but the first", () => {
+  const t = table(),
+    [bear, elf] = [t.put("Bear"), t.put("Elf")];
+  t.run(t.offer("Target creature gets +1/+1 until end of turn. Another target creature gets -1/-1 until end of turn."), [bear], [elf]);
+  assert.deepEqual([t.size(bear), t.names("graveyard")], ["3/3", ["Elf"]]);
+});
+
+test("all of the hand and the graveyard go into the library before seven are drawn", () => {
+  const t = table();
+  for (const name of ["Bear", "Elf"]) t.put(name, "hand");
+  t.put("Giant", "graveyard");
+  t.run(t.offer("Each player shuffles their hand and graveyard into their library, then draws seven cards."));
+  assert.deepEqual([hand(t), t.names("graveyard")], [7, []]);
+});
+
+test("a permanent comes with counters, and a vehicle is a creature with its own size", () => {
+  const t = table([["Wagon", "Artifact — Vehicle", "", body(4)]]),
+    giant = t.put("Giant", "graveyard"),
+    wagon = t.put("Wagon");
+  t.run(t.offer("Return target creature card from your graveyard to the battlefield with a finality counter on it."), [giant]);
+  assert.deepEqual(t.game.cards[giant].counters, { finality: 1 });
+  const [press] = Effects.pressesOf("{2}: This Vehicle becomes an artifact creature until end of turn.", "Wagon", "Artifact — Vehicle");
+  t.run(t.offer(press.does, { id: wagon }));
+  assert.deepEqual([t.size(wagon), Game.isCreature(t.game, t.game.cards[wagon])], ["4/4", true]);
+});
+
+test("what is done otherwise comes also when the person says no", () => {
+  const t = table([["Reshaper", "Creature — Eldrazi", "When this creature dies, reveal the top card of your library. You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card into your hand.", body(1)]]),
+    shaper = t.put("Reshaper"),
+    bear = t.put("Bear", "library", "top");
+  const [offer] = t.act({ type: "move", ids: [shaper], zone: "graveyard" });
+  t.run(offer, []);
+  assert.deepEqual([t.names("hand"), t.asked[0].ids], [["Bear"], [bear]]);
+  t.act({ type: "move", ids: [shaper], zone: "battlefield" });
+  const bolt = t.put("Bolt", "library", "top");
+  t.run(t.act({ type: "move", ids: [shaper], zone: "graveyard" })[0]);
+  assert.ok(t.game.seats[0].zones.hand.includes(bolt));
+});
+
+test("what a card was, of the one that died, and the same creatures of the other way", () => {
+  const t = table([["Taborax", "Creature — Demon", "Whenever another nontoken creature you control dies, put a +1/+1 counter on Taborax. If that creature was an Elf, you may draw a card. If you do, you lose 1 life.", body(2)]]),
+    [bear, elf, own] = [t.put("Bear"), t.put("Elf"), t.put("Taborax")];
+  t.run(t.act({ type: "move", ids: [bear], zone: "graveyard" })[0]);
+  assert.deepEqual([t.size(own), hand(t)], ["3/3", 0]);
+  t.run(t.act({ type: "move", ids: [elf], zone: "graveyard" })[0], ["yes"]);
+  assert.deepEqual([t.size(own), hand(t), life(t)], ["4/4", 1, 19]);
+  t.run(t.offer("Creatures you control get +1/+1 until end of turn. If you control two or more creatures, those creatures get +2/+2 until end of turn instead."));
+  assert.equal(t.size(own), "6/6");
+});
+
+test("the hand of somebody else is for the person to ask for, and the rest is done", () => {
+  const t = table([], 1);
+  t.run(t.offer("Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life."));
+  assert.equal(life(t), 18);
+  assert.equal(t.undone[0].says, "Target player reveals their hand. You choose a nonland card from it. That player discards that card.");
+});
+
+test("a number that a table under it reads is not known, so the roll is not done", () => {
+  assert.equal(spell("Roll a d20."), undefined);
+  assert.deepEqual(Effects.pressesOf("{4}, Sacrifice this artifact: Roll a d20.\n1 | You lose 3 life.", "Chest", "Artifact"), []);
+  const t = table();
+  t.run(t.offer("Roll a d6. You gain life equal to the result."));
+  assert.equal(life(t), 20 + t.game.rolled.results[0]);
+});
+
+test("the card that another ability of the same one exiled comes back, and none that it did not", () => {
+  const t = table([
+      ["Stalker", "Creature — Horror", "When this creature enters, exile target creature.\nWhen this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.", body(2)],
+    ]),
+    [bear, elf] = [t.put("Bear"), t.put("Elf")];
+  const away = t.put("Giant", "exile"),
+    stalker = t.find("Stalker")[0];
+  t.run(t.act({ type: "move", ids: [stalker], zone: "battlefield" })[0], [bear]);
+  assert.deepEqual(t.names("exile").sort(), ["Bear", "Giant"]);
+  t.run(t.act({ type: "move", ids: [stalker], zone: "graveyard" })[0]);
+  assert.deepEqual([t.names("exile"), t.names().sort()], [["Giant"], ["Bear", "Elf", "Source"].sort()]);
+  // It was sent away by hand this time, and who plays has to say which one it was.
+  t.act({ type: "move", ids: [stalker], zone: "battlefield" });
+  t.act({ type: "move", ids: [elf], zone: "exile" });
+  t.run(t.act({ type: "move", ids: [stalker], zone: "graveyard" })[0]);
+  assert.ok(t.undone.length === 1 && t.game.seats[0].zones.exile.includes(elf) && t.game.seats[0].zones.exile.includes(away));
+});
+
+test("the owner puts it on the top or on the bottom", () => {
+  const t = table(),
+    [bear, elf] = [t.put("Bear"), t.put("Elf")],
+    offer = t.offer("Target creature's owner puts it on their choice of the top or bottom of their library.");
+  t.run(offer, [bear], [0]);
+  assert.equal(t.game.seats[0].zones.library[0], bear);
+  t.run(offer, [elf], [1]);
+  assert.equal(t.game.seats[0].zones.library.at(-1), elf);
+});
+
+test("a type that is chosen, for one creature, for a land and for all of a kind", () => {
+  const t = table(),
+    [bear, plains, elf] = [t.put("Bear"), t.put("Plains"), t.put("Elf")],
+    typeOf = (id) => Game.faceOf(t.game, t.game.cards[id]).type;
+  t.run(t.offer("Target creature becomes the creature type of your choice until end of turn."), ["Goblin"], [bear]);
+  assert.equal(typeOf(bear), "Creature — Goblin");
+  t.run(t.offer("Target land becomes the basic land type of your choice until end of turn."), [plains], [1]);
+  assert.equal(typeOf(plains), "Basic Land — Island");
+  t.run(t.offer("Creatures of the creature type of your choice get +2/+2 until end of turn."), ["Elf"]);
+  assert.deepEqual([t.size(elf), t.size(bear)], ["3/3", "2/2"]);
+  t.act({ type: "turn" });
+  assert.deepEqual([typeOf(bear), typeOf(plains)], ["Creature — Bear", "Basic Land — Plains"]);
+});
+
+test("two that were chosen fight, and one of any two targets is not the other", () => {
+  const t = table(),
+    [bear, giant] = [t.put("Bear"), t.put("Giant")];
+  t.run(t.offer("Choose target creature you control and target creature. Then those creatures fight each other."), [bear], [giant]);
+  assert.deepEqual([t.names("graveyard"), t.names().includes("Giant")], [["Bear"], true]);
+  const offer = t.offer("Tester deals 2 damage to any target and 1 damage to any other target."),
+    [, asked] = Offers.asks(t.game, { ...offer, chosen: { 0: ["you"] } });
+  assert.ok(!(asked || Offers.asks(t.game, { ...offer, chosen: { 0: ["you"] } })[0]).ids.includes("you"));
+});
+
+test("a color for the turn, that is said or chosen", () => {
+  const t = table(),
+    bear = t.put("Bear"),
+    tint = () => Game.faceOf(t.game, t.game.cards[bear]).tint;
+  t.run(t.offer("Target creature becomes blue until end of turn."), [bear]);
+  assert.deepEqual(tint(), ["U"]);
+  t.run(t.offer("Target creature becomes the color of your choice until end of turn."), ["R"], [bear]);
+  assert.deepEqual(tint(), ["R"]);
+  t.act({ type: "turn" });
+  assert.equal(tint(), undefined);
+});
+
+test("one size or the other, the hand for another one, and damage to itself", () => {
+  const t = table(),
+    [bear, giant] = [t.put("Bear"), t.put("Giant")];
+  t.run(t.offer("Target creature gets +1/-1 or -1/+1 until end of turn."), [bear], [1]);
+  assert.equal(t.size(bear), "1/3");
+  t.put("Elf", "hand");
+  t.put("Bolt", "hand");
+  t.run(t.offer("Shuffle the cards from your hand into your library, then draw that many cards."));
+  assert.equal(hand(t), 2);
+  t.run(t.offer("Target creature deals damage to itself equal to its power."), [giant]);
+  assert.deepEqual(t.names("graveyard"), ["Giant"]);
+});
+
+test("a card to take may be told by its color, and shown only when there is one", () => {
+  const t = table();
+  t.put("Elf", "library", "top");
+  const [elf] = t.find("Elf").filter((id) => t.game.seats[0].zones.library[0] === id);
+  t.run(t.offer("Look at the top card of your library. If it's a creature card, you may reveal it and put it into your hand."), ["yes"]);
+  assert.ok(t.game.seats[0].zones.hand.includes(elf));
+});

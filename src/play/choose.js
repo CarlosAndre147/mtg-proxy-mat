@@ -10,6 +10,11 @@
  * them there may be players ("you", "horde", "foe:0"), which are buttons. With `away` it may also
  * be something of an opponent whose cards are not on this table: then nothing is chosen.
  *
+ * More of what is asked: with `may` none of them is an answer too, `all` are the cards that are
+ * looked at when only some may be taken, `order` numbers them as they are picked, `total` is what
+ * they have to add up to ({ of, least }) and `single` keeps them to one owner.
+ *
+ *   PlayChoose.divide({ ids, n, most, ... })   `n` points among them, each id once for each point
  *   PlayChoose.pick({ title, options, least, most, at, then, back })   some of a few words
  *   PlayChoose.number({ title, at, then, back })                       how much X is */
 window.PlayChoose = (() => {
@@ -20,23 +25,29 @@ window.PlayChoose = (() => {
     panel = null;
 
   const zoneOf = (id) => PlayGame.whereIs(now(), id)?.zone,
-    least = () => (asked.upTo ? 0 : asked.n);
+    sum = ({ of }) => asked.picked.reduce((all, id) => all + Math.max(0, PlayAims.sizeOf(now(), id, of) || 0), 0);
+  // Whether the ones that are picked are an answer already.
+  function isEnough() {
+    const { picked, n, upTo, may, total } = asked;
+    if (may && !picked.length) return true;
+    return total ? sum(total) >= total.least : upTo || picked.length === n;
+  }
   function ask(what) {
     stop();
-    const { ids, upTo, then } = what,
+    const { ids, upTo, then, all, may, order } = what,
       n = Math.min(what.n, ids.length || 1);
     // All of them, with none to leave out.
-    if (!ids.length || (!what.away && !upTo && n === ids.length)) return then([...ids]);
+    if (!all && (!ids.length || (!what.away && !upTo && !may && !what.total && n === ids.length && !(order && n > 1)))) return then([...ids]);
     const players = ids.filter(isPlayer),
       cards = ids.filter((id) => !isPlayer(id));
-    if (!cards.length)
+    if (!cards.length && !all)
       return pick({
         title: t("play.chooseFor", { name: what.name }),
         options: [
           ...players.map((value) => ({ value, text: playerName(value) })),
           ...(what.away ? [{ value: "", text: t("play.chooseAway") }] : []),
         ],
-        least: upTo ? 0 : n,
+        least: upTo || may ? 0 : n,
         most: n,
         at: PlayTable.item(what.from)?.place && PlayGhostPlace.around(PlayTable.item(what.from).place),
         then: (picked) => then(picked.filter(Boolean)),
@@ -44,10 +55,11 @@ window.PlayChoose = (() => {
       });
     asked = { ...what, n, picked: [], ids: cards, players };
     PlayMenu.close();
-    if (cards.every((id) => zoneOf(id) === "battlefield")) aim();
+    if (!all && cards.every((id) => zoneOf(id) === "battlefield")) aim();
     else list();
   }
-  const count = () => (asked.n > 1 ? `${asked.picked.length}/${asked.n}` : ""),
+  const count = () =>
+      asked.total ? `${sum(asked.total)}/${asked.total.least}` : (asked.n > 1 ? `${asked.picked.length}/${asked.n}` : ""),
     title = () => t("play.chooseFor", { name: asked.name }) + (count() && ` (${count()})`);
   function finish() {
     const { then, picked } = asked;
@@ -80,23 +92,28 @@ window.PlayChoose = (() => {
     if (!asked?.ids.includes(id) && !asked?.players.includes(id)) return;
     const { picked, n } = asked;
     asked.picked = picked.includes(id) ? picked.filter((each) => each !== id) : [...picked, id];
+    if (asked.single) {
+      const ownerOf = (each) => PlayGame.whereIs(now(), each)?.seat;
+      asked.picked = asked.picked.filter((each) => ownerOf(each) === ownerOf(id));
+    }
     if (asked.picked.length > n) asked.picked = asked.picked.slice(1);
     // The last one that was asked for is the answer. In a list of many there is a button to say so.
-    if (asked.picked.length === n && (n === 1 || !panel)) return finish();
+    if (!asked.total && asked.picked.length === n && (n === 1 || !panel)) return finish();
     panel ? render() : aim();
   }
 
   /* ---- On the table ---- */
 
   function aim() {
-    const enough = asked.picked.length >= least();
+    const enough = isEnough(),
+      none = asked.may && !asked.picked.length;
     PlayPointer.aim(asked.from, {
       ids: asked.ids,
       picked: asked.picked,
       note: t("play.chooseFor", { name: asked.name }),
       count: count(),
-      button: t(enough ? "play.swapDone" : "dlg.cancel"),
-      main: enough,
+      button: t(none ? "play.skip" : enough ? "play.swapDone" : "dlg.cancel"),
+      main: enough && !none,
       act: () => (enough ? finish() : stop()),
       touch: toggle,
       stop,
@@ -126,9 +143,10 @@ window.PlayChoose = (() => {
     yes.addEventListener("click", finish);
     head.append(make("h3"), shut);
     foot.append(yes);
-    for (const id of inOrder(asked.ids)) rows.append(tile(id));
+    // What is on top is looked at as it lies there.
+    for (const id of asked.all || inOrder(asked.ids)) rows.append(tile(id));
     panel.append(head, rows);
-    if (asked.upTo || asked.n > 1) panel.append(foot);
+    if (asked.upTo || asked.may || asked.all || asked.n > 1) panel.append(foot);
     root.append(panel);
     root.classList.add("has-panel");
     render();
@@ -152,6 +170,7 @@ window.PlayChoose = (() => {
     button.type = "button";
     button.dataset.choose = id;
     button.setAttribute("aria-label", def.faces[card.side].name);
+    button.disabled = !asked.ids.includes(id);
     button.append(face);
     PlayImages.fill(face, def, card.side);
     button.addEventListener("click", () => toggle(id));
@@ -159,10 +178,48 @@ window.PlayChoose = (() => {
   }
   function render() {
     panel.querySelector("h3").textContent = title();
-    for (const button of panel.querySelectorAll("[data-choose]"))
-      button.setAttribute("aria-pressed", String(asked.picked.includes(button.dataset.choose)));
+    const { picked, order, may } = asked;
+    for (const button of panel.querySelectorAll("[data-choose]")) {
+      const at = picked.indexOf(button.dataset.choose);
+      button.setAttribute("aria-pressed", String(at >= 0));
+      if (order && at >= 0) button.dataset.order = at + 1;
+      else delete button.dataset.order;
+    }
     const yes = panel.querySelector(".play-panel-foot button");
-    if (yes) yes.disabled = asked.picked.length < least();
+    if (!yes) return;
+    yes.disabled = !isEnough();
+    yes.textContent = t(may && !picked.length ? "play.skip" : "play.swapDone");
+  }
+  /* Points among a few of them: who gets any first, and then how many each one. */
+  function divide({ ids, n, most, name, at, then, back, ...more }) {
+    const share = (picked) => {
+      if (picked.length < 2) return then(picked.flatMap((id) => Array(n).fill(id)));
+      const end = settle(then, back),
+        has = picked.map((_, i) => (i ? 1 : n - picked.length + 1)),
+        left = () => n - has.reduce((a, b) => a + b, 0);
+      PlayMenu.open({
+        name,
+        kind: "arrive",
+        at,
+        onClose: end.onClose,
+        rows: () => [
+          { title: `${t("play.chooseFor", { name })} (${n - left()}/${n})` },
+          ...picked.map((id, i) => ({
+            steps: {
+              text: isPlayer(id) ? playerName(id) : PlayWords.nameOf(now(), id),
+              // Two of the same name are told apart by their pictures.
+              ...(!isPlayer(id) && { art: () => PlaySuggest.artOf(now().cards[id]) }),
+              value: has[i],
+              change: (by) => {
+                if (by < 0 ? has[i] > 1 : left() > 0) has[i] += by;
+              },
+            },
+          })),
+          { main: true, text: t("play.swapDone"), off: left() > 0, act: () => end.then(picked.flatMap((id, i) => Array(has[i]).fill(id))) },
+        ],
+      });
+    };
+    ask({ ...more, ids, n: Math.min(most ?? n, n), upTo: true, name, back, then: (picked) => (picked.length ? share(picked) : back?.()) });
   }
   /* ---- A few words, or a number ---- */
 
@@ -174,7 +231,7 @@ window.PlayChoose = (() => {
       onClose: () => queueMicrotask(() => is || back?.()),
     };
   };
-  function pick({ title, options, least = 1, most = 1, at, then, back }) {
+  function pick({ title, says, options, least = 1, most = 1, at, then, back }) {
     const end = settle(then, back),
       picked = new Set(),
       one = least === 1 && most === 1;
@@ -185,16 +242,17 @@ window.PlayChoose = (() => {
       onClose: end.onClose,
       rows: () => [
         { title },
-        ...options.map(({ text, value }) =>
+        says && { node: make("p", "play-says", says) },
+        ...options.map(({ text, value, off, main }) =>
           one
-            ? { text, act: () => end.then([value]) }
-            : { text, on: picked.has(value), change: (on) => (on && picked.size < most ? picked.add(value) : picked.delete(value)) },
+            ? { text, off, main, act: () => end.then([value]) }
+            : { text, off, on: picked.has(value), change: (on) => (on && picked.size < most ? picked.add(value) : picked.delete(value)) },
         ),
         !one && { main: true, text: t("play.swapDone"), off: picked.size < least, act: () => end.then([...picked]) },
       ],
     });
   }
-  function number({ title, at, then, back }) {
+  function number({ title, text = "X", at, then, back }) {
     const end = settle(then, back);
     let value = 1;
     PlayMenu.open({
@@ -204,11 +262,11 @@ window.PlayChoose = (() => {
       onClose: end.onClose,
       rows: () => [
         { title },
-        { steps: { text: "X", value, change: (by) => (value = Math.max(0, value + by)) } },
+        { steps: { text, value, change: (by) => (value = Math.max(0, value + by)) } },
         { main: true, text: t("play.swapDone"), act: () => end.then(value) },
       ],
     });
   }
   const layer = { close: () => void stop(), isOpen: () => !!panel };
-  return { ask, pick, number, stop, isOn: () => !!asked };
+  return { ask, divide, pick, number, stop, isOn: () => !!asked };
 })();

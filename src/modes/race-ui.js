@@ -225,10 +225,19 @@ window.PlayRaceUI = (() => {
     for (const id of go) fight.send(id, n);
     draw();
   }
+  let answering = false; // what the attack set off is being answered
   async function strike() {
+    if (answering) return;
     const at = sent(),
-      now = PlayUI.record.at,
       { record } = PlayUI;
+    answering = true;
+    const go = await PlaySuggest.attacking(at);
+    answering = false;
+    if (!go || !attack?.size || !here() || PlayUI.record !== record || game().phase !== "combat") return;
+    const now = PlayUI.record.at,
+      also = {};
+    // They go at whoever the one that brought them attacks.
+    for (const { by, ids } of go) (also[attack.get(by) ?? Object.keys(at)[0]] ||= []).push(...ids);
     stop();
     striking = true;
     PlayUI.fight(true);
@@ -251,7 +260,7 @@ window.PlayRaceUI = (() => {
     PlayUI.fight(false);
     // Something else was done on the way, and the blow has nobody to land on.
     if (!here() || PlayUI.record !== record || record.at !== now) return label();
-    PlayUI.act({ type: "attack", at });
+    PlayUI.act({ type: "attack", at, ...(go.length && { also }) });
   }
 
   /* ---- The numbers by hand ---- */
