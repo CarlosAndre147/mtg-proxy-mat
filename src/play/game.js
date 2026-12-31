@@ -633,7 +633,7 @@
     },
     // Tokens, and copies of what is on the table. `def` comes along when the deck has none.
     // `of` is one card, or a list of them.
-    create(it, { def, key = def?.key, of, n = 1, zone = "battlefield", tapped = false, row = null }) {
+    create(it, { def, key = def?.key, of, n = 1, zone = "battlefield", tapped = false, row = null, counters }) {
       if (def) it.next.defs = { ...it.next.defs, [def.key]: def };
       const { zones } = it.seatOf(),
         each = of ? [of].flat().map((id) => it.next.cards[id]) : [null],
@@ -646,6 +646,7 @@
           card = (it.next.cards[id] = Object.assign(blank(id, kind, it.next.active), { token: true, tapped, row, came: it.next.turn }));
         if (from) card.side = from.side;
         enter(it, card, it.next.active);
+        if (counters) card.counters = { ...card.counters, ...counters };
         ids.push(id);
       }
       if (!ids.length) return;

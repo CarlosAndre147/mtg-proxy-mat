@@ -4,7 +4,7 @@
  * one that has a single word that is not known here is left alone: every pattern goes from the
  * first letter to the last.
  *
- *   { when: [{ what, ... }], does: [{ do, ... }], may }
+ *   { when: [{ what, ... }], does: [{ do, ... }], may, turn }     `turn` is once each turn
  *
  * `bends` has what a card changes in what others do ("If one or more tokens would be
  * created..."). While one of those is on the table, nobody knows the number from here. */
@@ -21,18 +21,36 @@
   const TYPES = ["Creature", "Artifact", "Enchantment", "Land", "Planeswalker", "Battle"],
     COLORS = { white: "W", blue: "U", black: "B", red: "R", green: "G" },
     capital = (word) => word[0].toUpperCase() + word.slice(1),
-    one = (word) => (/^(?:Plains|.*[^s]s?s)$/.test(word) && !/^Plains$|ss$|us$/.test(word) ? word.replace(/s$/, "") : word);
+    // "Elves", "Allies", "Foxes", "creatures": the word for one of them.
+    ONES = [
+      [/^(?:Plains|Mice|Cyclops|Aurochs|Thalakos|Astartes|Custodes|.*[su]s)$/, (word) => (word === "Mice" ? "Mouse" : word)],
+      [/^(?:Zombie|Faerie|Eye|Pixie)s$/, (word) => word.slice(0, -1)],
+      [/ves$/, (word) => word.slice(0, -3) + "f"],
+      [/ies$/, (word) => word.slice(0, -3) + "y"],
+      [/(?:x|ch|sh|ss|us|o)es$/, (word) => word.slice(0, -2)],
+      [/s$/, (word) => word.slice(0, -1)],
+    ],
+    one = (word) => ONES.find(([how]) => how.test(word))?.[1](word) || word;
   // Abilities that a token has by a word, as they are written after "with".
   const WORD =
     "(?:flying|haste|trample|vigilance|lifelink|deathtouch|menace|reach|defender|first strike|double strike|hexproof|" +
-    "indestructible|prowess|decayed|changeling|infect|toxic \\d+|flash|fear|intimidate|shadow|banding)";
+    "indestructible|prowess|decayed|changeling|infect|toxic \\d+|firebending \\d+|flash|fear|intimidate|shadow|banding)";
 
   /* ---- What happened ---- */
 
-  /* A word before the ability that says nothing of its own ("Landfall — Whenever..."). A few of
-   * them are a condition, and so may be the next ones to come: only the known ones are read. */
+  /* A word before the ability that says nothing of its own ("Landfall — Whenever...", "Keen
+   * Senses — When..."). A few of them are a condition, which the card then explains in another
+   * place ("Max speed is 4."): a word that is not known and comes again is not read, and neither
+   * is a chapter, a choice made before ("• Khans") or a number. */
   const SAYS_NOTHING =
-    /^(Landfall|Alliance|Constellation|Eerie|Heroic|Enrage|Inspired|Magecraft|Raid|Morbid|Survival|Valiant|Rally|Flurry|Void|Celebration|Battalion|Pack tactics|Eminence|Lieutenant|Coven|Corrupted|Revolt|Delirium|Threshold|Metalcraft|Hellbent|Ferocious|Formidable|Repartee|Infusion|Opus|Disappear|Paradox|Vivid|Domain) — /;
+    /^(Landfall|Alliance|Constellation|Eerie|Heroic|Enrage|Inspired|Magecraft|Raid|Morbid|Survival|Valiant|Rally|Flurry|Void|Celebration|Battalion|Pack tactics|Eminence|Lieutenant|Coven|Corrupted|Revolt|Delirium|Threshold|Metalcraft|Hellbent|Ferocious|Formidable|Repartee|Infusion|Opus|Disappear|Paradox|Vivid|Domain) — /,
+    CONDITION = /^(?:Max speed|Solved|To solve|[IVX]+(?:, [IVX]+)*)$/i;
+  function opened(line, text) {
+    if (SAYS_NOTHING.test(line)) return line.replace(SAYS_NOTHING, "");
+    const [all, word] = /^([A-Z][^—«".:{}\d•]{1,60}[!?]?) — (?=When|At )/.exec(line) || [];
+    if (!all || CONDITION.test(word) || text.toLowerCase().split(word.toLowerCase()).length > 2) return line;
+    return line.slice(all.length);
+  }
   // "creature", "nontoken artifact creature", "Elf or Warrior", "creature token": the words that
   // have to be in a line of types, or nothing when it asks for more than that.
   function kindOf(said) {
@@ -41,14 +59,14 @@
     const without = [];
     left = left.replace(/^nontoken /, () => ((token = false), ""));
     left = left.replace(/ tokens?$|^tokens?$/, () => ((token = true), ""));
-    left = left.replace(/^non(land|creature) /, (_, word) => (without.push(capital(word)), ""));
+    left = left.replace(/^non-?(land|creature|artifact|enchantment|basic|legendary|[A-Z][a-z]+) /, (_, word) => (without.push(capital(word)), ""));
     const types = [];
     for (const each of left.split(/,? or |, /)) {
       if (!each && token) continue;
       const words = [];
       for (const word of each.split(" ")) {
         const plain = one(word);
-        if (/^permanents?$/.test(word) && each === word) continue;
+        if (/^permanents?$/.test(word)) continue;
         else if (TYPES.includes(capital(plain)) && /^[a-z]/.test(word)) words.push(capital(plain));
         else if (/^(legendary|basic|snow)$/.test(word)) words.push(capital(word));
         else if (/^[A-Z][a-z]+$/.test(word)) words.push(plain);
@@ -73,6 +91,7 @@
     ["second", /^your (?:second|postcombat) main phase$/],
     ["end", /^(?:your|the|each) end step$/],
   ];
+  const HOSTED = /^(?:enchanted|equipped) (?:creature|permanent|artifact|land|planeswalker)$/;
   // The moments of the first part of an ability, up to its comma.
   function whenOf(said, itself) {
     const [, step] = /^At the beginning of (.+)$/.exec(said) || [];
@@ -82,17 +101,15 @@
     }
     const [, happens] = /^When(?:ever)? (.+)$/.exec(said) || [];
     if (!happens) return null;
-    const [, first, then] = /^(.+?) and at the beginning of (.+)$/.exec(happens) || [];
-    if (first) {
-      const both = [whenOf("When " + first, itself), whenOf("At the beginning of " + then, itself)];
-      return both.every(Boolean) ? both.flat() : null;
-    }
     if (happens === "you gain life") return [{ what: "life" }];
     if (happens === "you attack") return [{ what: "attacks", you: true }];
     // "this creature enters or attacks"
     const own = /^(.+?) (enters|dies|attacks|leaves the battlefield|is put into a graveyard from the battlefield)(?: the battlefield)?(?: or (enters|dies|attacks|blocks|leaves the battlefield|is put into a graveyard from the battlefield))?$/.exec(happens);
-    if (own && itself(own[1]))
-      return [own[2], own[3]].filter((verb) => verb && verb !== "blocks").map((verb) => ({ what: verbOf(verb), self: true }));
+    const host = own && HOSTED.test(own[1]);
+    if (own && (host || itself(own[1])))
+      return [own[2], own[3]]
+        .filter((verb) => verb && verb !== "blocks")
+        .map((verb) => ({ what: verbOf(verb), ...(host ? { host: true } : { self: true }) }));
     const [, me, many, said2, whose, verb, under] =
       /^(?:(.+?) or )?(another|an?|one or more(?: other)?) (.+?)(?: (you control|an opponent controls|your opponents control))? (enters?(?: the battlefield)?|dies?|leaves? the battlefield|attacks?|(?:is|are) put into (?:a|your) graveyard from the battlefield)(?: (under your control|under an opponent's control))?$/.exec(
         happens,
@@ -112,12 +129,30 @@
     };
     // Who is attacked by whom is only known of the creatures of the person.
     if (what === "attacks" && whoEver.side !== "mine") return null;
-    // "your graveyard" is where the cards of the person go, whoever had them.
-    if (/your graveyard/.test(verb) && whoEver.side !== "mine") return null;
+    // "your graveyard" is where the cards of the person go.
+    if (/your graveyard/.test(verb)) {
+      if (whoEver.side === "theirs") return null;
+      whoEver.side = "mine";
+    }
     return me ? [{ what, self: true }, { ...whoEver, other: true }] : [whoEver];
   }
 
+  /* All the moments of an ability: "When ~ enters and whenever you gain life". One that is not
+   * known only leaves less to tell, and `whole` says whether there was none of those. */
+  function momentsOf(head, itself) {
+    const all = head.split(/ (?:and|or) (?=when(?:ever)? |at the beginning of )/).map((each) => whenOf(capital(each), itself)),
+      known = all.filter(Boolean).flat();
+    return known.length ? { when: known, whole: all.every(Boolean) } : null;
+  }
+
   /* ---- What it does ---- */
+
+  // The cards that remind of a rule, which come to the table instead of a token.
+  const HELPERS = [
+    ["monarch", "you become the monarch"],
+    ["initiative", "you take the initiative"],
+    ["ring", "the Ring tempts you"],
+  ];
 
   function colorsOf(said) {
     if (said === "colorless") return [];
@@ -157,6 +192,8 @@
   // One thing it does, or nothing. `about` tells whether the ability is about the card itself.
   function clauseOf(said, { itself, quotes, own }) {
     const self = (words) => itself(words) || (own && /^(it|him|her|them)$/.test(words)),
+      // From where it lies after it left, it is "this card".
+      sent = (words) => self(words) || words === "this card",
       n = (word) => countOf(word) || null;
     let found;
     const is = (how) => (found = new RegExp(`^${how}$`).exec(said));
@@ -167,12 +204,31 @@
     if (is(`(?:you )?mill ${MANY} cards?`)) return { do: "mill", n: n(found[1]) };
     if (is("(?:you )?get ((?:\\{E\\})+)")) return { do: "player", kind: "energy", n: found[1].length / 3 };
     if (is(`(?:you )?get ${MANY} experience counters?`)) return { do: "player", kind: "experience", n: n(found[1]) };
-    if (is("(scry|surveil) (\\d+)")) return { do: "look", how: found[1], n: Number(found[2]) };
+    if (is("(?:you )?(scry|surveil) (\\d+)")) return { do: "look", how: found[1], n: Number(found[2]) };
+    for (const [which, how] of HELPERS) if (said === how) return { do: "helper", n: 1, which };
+    if (is("(tap|untap) (.+)")) {
+      const [, way, what] = found,
+        all = way === "untap" ? /^(?:all (other )?creatures|each (other )?creature) you control$/.exec(what) : null,
+        on = HOSTED.test(what) ? "host" : self(what) ? "self" : all && (all[1] || all[2] ? "others" : "each");
+      return on ? { do: way, n: 1, on } : null;
+    }
+    if (is("(.+?) explores") && self(found[1])) return { do: "explore", n: 1 };
+    if (is("bolster (\\d+)")) return { do: "bolster", n: Number(found[1]) };
+    if (is("amass (?:([A-Z][a-z]+?)s )?(\\d+)")) return { do: "amass", n: Number(found[2]), kind: found[1] || "Zombie" };
+    if (is("incubate (\\d+)")) return { do: "incubate", n: Number(found[1]) };
+    if (is("proliferate( twice)?")) return { do: "proliferate", n: found[1] ? 2 : 1 };
+    if (is("(.+?) deals (\\d+) damage to you") && self(found[1])) return { do: "hurt", n: Number(found[2]) };
+    if (is("each opponent gains (\\d+) life")) return { do: "treat", n: Number(found[1]) };
+    if (is(`exile the top (?:${MANY} )?cards? of your library`)) return { do: "exile", n: found[1] ? n(found[1]) : 1 };
+    if (is("return (.+?) to its owner's hand") && sent(found[1])) return { do: "send", n: 1, to: "hand" };
+    if (is("put (.+?) on the bottom of its owner's library") && sent(found[1])) return { do: "send", n: 1, to: "bottom" };
+    if (is("put (.+?) on top of its owner's library") && sent(found[1])) return { do: "send", n: 1, to: "top" };
     if (is("investigate( twice)?")) return { do: "create", n: found[1] ? 2 : 1, token: { name: "Clue" } };
     if (is(`put ${MANY} (\\S+|first strike|double strike) counters? on (.+)`)) {
       const [, many, kind, on] = found;
       if (!/^([+-]\d\/[+-]\d|[a-z]+( strike)?)$/.test(kind) || /^(more|additional|those|of)$/.test(kind)) return null;
       if (self(on)) return { do: "count", n: n(many), kind, on: "self" };
+      if (HOSTED.test(on)) return { do: "count", n: n(many), kind, on: "host" };
       if (/^each (other )?creature you control$/.test(on)) return { do: "count", n: n(many), kind, on: / other /.test(on) ? "others" : "each" };
       return null;
     }
@@ -199,12 +255,18 @@
     return null;
   }
   // Once it made a token, "it" is the token.
-  const after = (list, about) => (list.some((each) => each.do === "create") ? { ...about, own: false } : about);
+  const after = (list, about) => (list.some((each) => /^(?:create|amass|incubate)$/.test(each.do)) ? { ...about, own: false } : about);
+  // What may be done later with a card that was exiled: the table does not keep anybody from it.
+  const LEAVE =
+    /^(?:until (?:end of turn|the end of your next turn|your next end step), )?you may play (?:that card|those cards)(?: this turn| until (?:end of turn|the end of your next turn|your next end step))?$/,
+    ONCE = /^this ability triggers only once each turn$/;
   const lower = (text) => text[0].toLowerCase() + text.slice(1);
   function doesOf(said, about) {
     const sentences = said.split(/(?<=\.)\s+/),
       may = /^you may /.test(sentences[0]),
       all = [];
+    let turn = false;
+    if (sentences.length > 1 && ONCE.test(lower(sentences.at(-1)).slice(0, -1))) (turn = true), sentences.pop();
     // What is optional has to be all of it.
     if (may && sentences.length > 1) return null;
     for (const [i, sentence] of sentences.entries()) {
@@ -213,14 +275,20 @@
       if (may) plain = plain.slice("you may ".length);
       // The first word of a sentence, unless it is the name of the card.
       if (i && !about.itself(plain.split(" deals ")[0])) plain = lower(plain.replace(/^Then,? /, ""));
+      const made = all.at(-1);
+      if (made?.do === "exile" && LEAVE.test(plain)) continue;
+      // What the token just made has: "They have "Sacrifice this token: Add {C}.""
+      const [, told] = (made?.do === "create" && made.token.power && /^(?:it has|they have) «(\d+)»$/.exec(plain)) || [];
+      if (told) {
+        made.token.text = [made.token.text, about.quotes[told]].filter(Boolean).join("\n");
+        continue;
+      }
       const list = listOf(plain, after(all, about));
       if (!list) return null;
       all.push(...list);
     }
-    // The person looks at the cards when everything else is done, so nothing may come after it.
-    if (all.slice(0, -1).some((each) => each.do === "look")) return null;
     if (!all.every(({ n }) => n > 0 && n <= 100)) return null;
-    return { does: all, ...(may && { may }) };
+    return { does: all, ...(may && { may }), ...(turn && { turn }) };
   }
 
   /* ---- The whole card ---- */
@@ -247,22 +315,26 @@
           .replace(/"([^"]*)"/g, (_, own) => `«${quotes.push(own) - 1}»`)
           // The full stop of the sentence is the one inside of the quotes.
           .replace(/»$/, "».")
-          .replace(SAYS_NOTHING, "");
-      const [, head, rest] = /^((?:When|Whenever|At the beginning) [^,]+), (.+)$/.exec(line) || [],
-        when = head && whenOf(head, itself),
+          .trim(),
+        [, head, rest] = /^((?:When|Whenever|At the beginning) [^,]+), (.+)$/.exec(opened(line, text)) || [],
+        moments = head && momentsOf(head, itself),
+        when = moments?.when,
         // "It" is the card when nothing else was named.
-        own = when && when.every((each) => each.self || !/^(?:enters|dies|leaves|attacks)$/.test(each.what)),
+        own = moments?.whole && when.every((each) => each.self || !/^(?:enters|dies|leaves|attacks)$/.test(each.what)),
         does = when && doesOf(rest, { itself, quotes, own });
       if (!does) continue;
-      const gone = when.some(({ what, self }) => self && (what === "dies" || what === "leaves")),
-        late = when.some(({ what }) => what === "attacks"),
-        early = when.some(({ what }) => what === "upkeep" || what === "draw");
-      // A card that left has nowhere to put a counter. The table hears of an attack with its
-      // damage, too late for one, and of the upkeep with the card of the turn already drawn, too
-      // late to change what is on top.
-      if (does.does.some((each) => each.do === "count" && (gone || late))) continue;
-      if (early && does.does.some((each) => each.do === "mill" || each.do === "look")) continue;
-      found.push({ when, ...does });
+      const some = (how) => does.does.some((each) => how.test(each.do));
+      /* A card that left has nowhere to put a counter, and can only go somewhere from the
+       * graveyard. The table hears of an attack with its damage, too late for a counter, and of the
+       * upkeep with the card of the turn already drawn, too late for what is on top. */
+      const left = when.filter(({ what, self }) => {
+        const gone = self && (what === "dies" || what === "leaves");
+        if (gone && (some(/^(?:explore|tap|untap)$/) || does.does.some(({ do: way, on }) => way === "count" && on !== "each"))) return false;
+        if (what === "leaves" && some(/^send$/)) return false;
+        if (what === "attacks" && some(/^(?:count|explore|bolster|amass|send)$/)) return false;
+        return !((what === "upkeep" || what === "draw") && some(/^(?:mill|look|exile|explore)$/));
+      });
+      if (left.length) found.push({ when: left, ...does });
     }
     return found;
   }

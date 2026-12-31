@@ -98,7 +98,7 @@ window.PlayPiles = (() => {
         [t("play.restBottom"), "bottom"],
         [t("play.restGraveyard"), "graveyard"],
       ]) {
-        const button = make("button", "", text);
+        const button = make("button", "keycap", text);
         button.type = "button";
         // What is left of them, in an order nobody knows.
         button.addEventListener("click", () => PlayUI.act({ type: "arrange", [to]: idsNow(), mixed: true }));
@@ -140,7 +140,7 @@ window.PlayPiles = (() => {
     // The cards from the top usually go to one of two places.
     const both = make("div", "play-looked"),
       send = (text, act) => {
-        const el = make("button", "", text);
+        const el = make("button", "keycap", text);
         el.type = "button";
         el.addEventListener("click", act);
         return el;
@@ -196,9 +196,12 @@ window.PlayPiles = (() => {
     PlayTable.setInset(0);
     if (inside && before?.isConnected) before.focus({ preventScroll: true });
     BackStep.closed(layer);
-    if (quiet) return;
+    if (quiet) return true;
     if (shuffles) PlayMoves.shuffle();
     else PlayTable.draw(now());
+    // What waited for the cards to be looked at.
+    PlaySuggest.render();
+    return true;
   }
   const layer = { close: () => void close(), isOpen: () => !!panel };
   root.addEventListener("click", (e) => {
@@ -219,6 +222,7 @@ window.PlayPiles = (() => {
     render,
     placeOf,
     isOpen: () => !!panel,
+    isLooking: () => !!(panel && seen),
     has: (x, y) => {
       if (!panel) return false;
       const { left, right, top, bottom } = panel.getBoundingClientRect();
