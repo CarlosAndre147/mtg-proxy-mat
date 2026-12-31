@@ -171,12 +171,15 @@ window.PlaySuggest = (() => {
     const row = make("div", "play-offer-row"),
       yes = button("is-yes", labelOf(group), () => answer(group)),
       no = button("icon-button", "", () => drop(group)),
-      name = nameOf(group[0]);
+      name = nameOf(group[0]),
+      art = make("i", "play-offer-art");
+    art.ariaHidden = "true";
+    art.append(...PlayLog.cropOf(game().defs[group[0].def], group[0].side || 0));
     if (first) yes.setAttribute("aria-keyshortcuts", "O");
     yes.setAttribute("aria-label", `${name}. ${yes.textContent}`);
     no.setAttribute("aria-label", `${t("dlg.close")}, ${name}`);
     no.innerHTML = icon("M6 6l12 12M18 6L6 18");
-    row.append(make("b", "", name), yes, no);
+    row.append(art, make("b", "", name), yes, no);
     return row;
   }
   const shape = () => {
@@ -201,7 +204,7 @@ window.PlaySuggest = (() => {
       waits = PlayPiles.isLooking() || (how !== "beside" && boxesOf(".gh-slip").length > 0);
     if (!groups.length || waits) return hide();
     const shown = groups.slice(0, how === "beside" ? most : 1),
-      state = JSON.stringify([uiLang, how, groups.length, shown.map((group) => [nameOf(group[0]), labelOf(group)])]),
+      state = JSON.stringify([uiLang, how, groups.length, shown.map((group) => [group[0].def, nameOf(group[0]), labelOf(group)])]),
       fresh = slip.hidden;
     if (state !== drawn || fresh) {
       drawn = state;
