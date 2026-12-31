@@ -32,7 +32,7 @@
  * Any item may also have
  *   may, says   the person is asked, with these words
  *   hang        only when the item in that place was done, or with `not` only when it was not
- *   if          a condition of conditions.js, { fits: KIND, on } for what some card is or
+ *   if          a condition of conditions.js, { fits: KIND, on } for what some card is, { much: N, least, most } or
  *               { rolled, on } for how a coin fell, or a die between two numbers, or { not } with any of them
  *   by          who deals the damage, when it is not the card
  *   divide      `n` is shared among what is pointed at
@@ -45,6 +45,7 @@
  *   name { what }                  a "color" or a "type" of creature
  *   either { list: [{ says, does }] }   one of them, whose places go on from its own
  *   pay { mana | life | energy }
+ *   ask { may, says }              what only the person knows, for the rest to hang from
  *   later { at, of, does }         waits for "end", "myEnd", "upkeep", "anyUpkeep", "combatEnd", or
  *                                  for this card ("leaves") or that one ("lost") to go away
  *   copy { on, n, as, tapped }  clone { on, onto }  again { on, n }    a token, the card itself that
@@ -339,7 +340,7 @@
       /^(?:destroy|exileIt|bounce|raise|recall|damage|pump|give|tap|untap|count|send|search|sacrifice|attach|create|copy|point|become|control|double|phase|flip|clear|fight|mill|exile|reveal|discard|dig|until|counter|tuck|manifest)$/,
     // Of these it is a card that is not on the table, and only some things are said of one.
     AWAY = /^(?:mill|exile|reveal|discard|dig|until|counter|tuck)$/,
-    ASIDE = /^(?:draw|gain|lose|total|drain|treat|burn|hurt|look|player|shuffle|helper|mana|poison|pay|name|roll|later|proliferate|put)$/,
+    ASIDE = /^(?:draw|gain|lose|total|drain|treat|burn|hurt|look|player|shuffle|helper|mana|poison|pay|name|roll|later|proliferate|put|ask)$/,
     SINGLE = /^(?:it|he|she|him|her|that (?:creature|permanent|artifact|enchantment|land|planeswalker|card|token|spell|Equipment|Aura|Vehicle)|the (?:token|creature|(?:exiled|milled|revealed|discarded) card))$/,
     SEVERAL = /^(?:they|them|those (?:creatures|permanents|artifacts|lands|cards|tokens)|the (?:tokens|(?:exiled|milled|revealed|discarded) cards)|each of (?:them|those (?:creatures|permanents|tokens))|all those cards)$/;
   // Whether an item is about one card only.
@@ -369,6 +370,11 @@
       const { do: what, on, who } = prior[i];
       if (ASIDE.test(what)) continue;
       if (what === "damage" && (who || isPlayer(on))) continue;
+      // A token that was just made is no card.
+      if (what === "create" && words === "that card") {
+        if (!came) return null;
+        continue;
+      }
       // "The exiled card" is of the last thing only when that one exiled it.
       const [, way] = /^the (exiled|milled|revealed|discarded) cards?$/.exec(words) || [];
       if ((what === "counter" ? words !== "that spell" && !(off && words === "it") : words === "that spell") || (way && !(way === "revealed" ? what === "reveal" : WAYS[way].includes(what)))) return null;
@@ -1109,6 +1115,14 @@
       ...(how === "reveal" && { reveal: true }),
     };
   }
+  /* "Look at the top card of your library. If it's a land card, you may put it onto the battlefield."
+   * It is the same as looking at several, and what is said for when it was not taken comes after it. */
+  function topOf(text, about) {
+    const [, what, to, tapped] = /^look at the top card of your library\. if it's an? (.+? card(?: of the chosen type)?), you may (?:reveal it and put it (into your hand)|put it onto the battlefield( tapped)?)\.$/i.exec(text) || [],
+      thing = what && thingOf(what, about.x);
+    if (!thing || thing.side || thing.zone || thing.other) return null;
+    return { do: "dig", n: 1, take: { kind: thing.kind, n: 1, upTo: true }, to: to ? "hand" : "battlefield", ...(tapped && { tapped: true }), rest: "top" };
+  }
   // "Reveal cards from the top of your library until you reveal a creature card. ..."
   function untilOf(text, about) {
     const [, way, , what, left] = /^(reveal|exile) cards from the top of your library until you (reveal|exile) (an? .+? card)\. (.+)\.$/i.exec(text) || [];
@@ -1469,6 +1483,7 @@
       const n = numberOf(found[1], about);
       return n && monstrous({ do: "count", n, kind: "+1/+1", on: "self" }, at);
     }
+    if (about.own && !about.gone && is("it becomes renowned")) return { do: "give", words: ["renowned"], on: "self", stays: true };
     if (is("(.+?) endures (\\d+)")) {
       const on = self(found[1]) ? "self" : aimOf(found[1], about),
         n = Number(found[2]),
@@ -1786,6 +1801,7 @@
       /^spend this mana only .+$/,
       /^at the beginning of that turn's end step, you lose the game$/,
       /^learn$/,
+      /^clash with (?:an opponent|defending player|target opponent)$/,
       /^venture into the dungeon$/,
       /^skip your next (?:turn|untap step|draw step|combat phase)$/,
     ],
@@ -1860,10 +1876,12 @@
   /* What a sentence asks for before it does anything: a condition of conditions.js, or whether
    * the cards of something before are of a kind: { fits: KIND, on, least? }. */
   function askedIn(said, about) {
-    const own = about.own && !about.prior.length && !about.gone,
+    // "Put a counter on it. Then if it has three or more counters on it" is still of the card.
+    const own = about.own && !about.gone && (!about.prior.length || backTo("it", about) === "self"),
       known = conditionOf(said, { itself: (words) => !about.gone && !about.spell && about.itself(words), own });
     if (known) return known;
-    let found;
+    let found = about.x && /^X is (\d+) or (more|greater|less)$/.exec(said);
+    if (found) return { much: about.x, [found[2] === "less" ? "most" : "least"]: Number(found[1]) };
     found = /^(an?|one or more|two or more|three or more) (.+?) (?:is|was|were|are) (milled|discarded|exiled|sacrificed|destroyed|put into your graveyard) this way$/.exec(said);
     if (found) {
       const i = wayOf(found[3], about),
@@ -1900,24 +1918,83 @@
   // The keys that hold the place of another thing of the list.
   const PLACED = new Set(["same", "hang", "made", "pick", "apart"]);
   const when = (items, asked) => items && !items.some((each) => each.if) && items.map((each) => ({ ...each, if: asked }));
+  /* A condition that this table has no way to check, though the person has: how something was paid
+   * for, what an opponent did, what was cast in another turn. It is asked with the words of the
+   * card, as { do: "ask", may, says }, and the rest hangs from the answer.
+   *
+   * What would be is not a condition but something that takes the place of another, and what is
+   * said of "it" after naming one more thing may be of that one. */
+  const NO_FACT = /\b(?:would|able|instead|if|X)\b|(?:^|~ |card |it |it's )(?:is |was )?(?:in|on|exiled|suspended)(?: your (?:graveyard|hand)| the (?:battlefield|stack)|$)|^(?:you|they|the player|that player|a player|no one|it) (?:do|does|don't|doesn't|can|can't)$|^(?:you|they) (?:do|don't|can't|pay|choose|put|didn't put|discard|sacrifice|reveal|exile|return|search) |\bkicked\b/,
+    NAMES_ONE = /\b(?:an?|another|one or more|two|three|target|the (?:sacrificed|discarded|exiled|milled|chosen)|enchanted|equipped) (?!half\b)[A-Za-z]/,
+    BACK = /\b(?:it|its|it's|they|them|their|they're|that (?!much|many)[a-z]+(?:'s)?|those)\b/,
+    BACK_HERE = /^(?:it|its|it's|that|this|they|their|he|she|~|you|your|no|there|tribute)\b/;
+  // How something was paid for is one of these too, in the middle of a text.
+  const isPaidFor = (asked) => JSON.stringify(asked).includes('"kicked"');
+  function isFact(said, rest, about) {
+    const { prior } = about,
+      known = askedIn(said, about);
+    if (known && isPaidFor(known)) return true;
+    // After a comma that is not of a list ("a Bird, Frog, or Rat") something else has begun.
+    if (/, (?!(?:(?:or|and) )?(?:an? )?(?:[A-Z]|non))/.test(said)) return false;
+    if (NO_FACT.test(said) || !/^[a-z~{]/.test(said) || (/\bthis way\b/.test(said) && !prior.length)) return false;
+    // "It" may be what the condition speaks of, and not the one before.
+    return !BACK.test(rest.replace(/«[^»]*»/g, "")) || (BACK_HERE.test(said) && !NAMES_ONE.test(said.replace(/ (?:to|from|under|on|by|in|with|than) .+$/, "").replace(/^(?:it|that \w+|~|this \w+)(?:'s| is| was| has| had| isn't| wasn't)(?: not)? (?:an?|another|one or more) /, "")));
+  }
+  const saidOf = (text, { name, quotes }) => capital(text.replace(/«(\d+)»/g, (_, i) => `"${quotes?.[i]}"`).split("~").join(name || "~")) + ".",
+    question = (text, about) => ({ do: "ask", may: true, says: saidOf(text, about) }),
+    // What it does when the answer is yes, after the question.
+    asking = (whole, rest, about) => {
+      const ask = question(whole, about),
+        at = about.prior.length,
+        items = sentenceOf(rest, { ...about, prior: [...about.prior, ask] });
+      // Nothing here changes with the answer, and it is all told.
+      if (items?.length && items.every((each) => each.do === "hand")) return [{ do: "hand", says: ask.says }];
+      return items && !items.instead && items[0].do !== "ask" ? [ask, ...hung(items, at)] : null;
+    };
   const hung = (items, at, not) => items && items.map((each) => (each.hang != null ? each : { ...each, hang: at, ...(not && { not: true }) }));
   /* One sentence, with what comes before it in `prior` and `last`, the places of what the
    * sentence before did. It may ask for something first, or be the price's other half. */
-  function sentenceOf(said, about, last = null) {
+  const sentenceOf = (said, about, last = null) => apartOf(said, about) || knownOf(said, about, last) || toldOnly(said, about, last);
+  // "Draw two cards, then discard a card unless you attacked this turn": it is only said of the last.
+  function apartOf(said, about) {
+    const [, before, after] = (!/^if /.test(said) && /^(.+), then (.+ (?:if (?!able)|unless ).+)$/.exec(said)) || [];
+    if (!before || / (?:if|unless) /.test(before)) return null;
+    const first = listOf(before, about),
+      rest = first && sentenceOf(after, { ...about, prior: [...about.prior, ...first] });
+    return rest && !rest.instead ? [...first, ...rest] : null;
+  }
+  function knownOf(said, about, last) {
     const at = about.prior.length;
     let found = /^(?:if|when) you do, (.+)$/.exec(said);
     if (found) {
       if (!last) return null;
-      const [first, ...others] = about.prior.slice(last.from);
+      const [first, ...others] = about.prior.slice(last.from),
+        isAsked = first?.hang != null && about.prior[first.hang]?.do === "ask" && !first.not;
       // Of several things that were done, nobody knows here if all of them were.
-      if (!first || first.hang != null || first.do === "hand" || !others.every((each) => each.hang === last.from && each.joint)) return null;
+      if (!first || (first.hang != null && !isAsked) || /^(?:hand|ask)$/.test(first.do) || !others.every((each) => each.hang === last.from && each.joint)) return null;
       return hung(sentenceOf(found[1], about), last.from);
+    }
+    // Whether the card that was looked at was taken.
+    found = /^(?:if|when) you (don't |didn't )?put (?:it|(?:the|a|an?) (?:[a-z]+ )?card) (into your hand|onto the battlefield)(?: this way)?, (.+)$/.exec(said);
+    if (found) {
+      const taken = last && about.prior[last.from],
+        [, not, to, then] = found;
+      if (taken?.do !== "dig" || taken.to !== (/hand/.test(to) ? "hand" : "battlefield") || last.from !== at - 1) return null;
+      const [, may, away] = /^(you may )?put it (into your hand|into your graveyard|on the bottom of your library)$/.exec(then) || [];
+      if (!not) return away || BACK.test(then) ? null : hung(sentenceOf(then, about), last.from);
+      if (!away) return / (?:it|that card)\b/.test(then) ? null : hung(sentenceOf(then, about), last.from, true);
+      if (taken.n !== 1 || taken.rest !== "top") return null;
+      // Leaving it there or not is what one does when looking at one card.
+      if (may) return /hand/.test(away) ? null : [{ do: "look", how: /graveyard/.test(away) ? "surveil" : "scry", n: 1, hang: last.from, not: true }];
+      return { instead: [{ ...taken, ...restOf(away) }] };
     }
     found = /^(if you don't|if you can't|otherwise), (.+)$/.exec(said);
     if (found) {
       const from = last && root(about.prior, last.from),
         first = last && about.prior[from];
-      if (!first) return null;
+      if (!first || (first.do === "ask" && found[1] !== "otherwise")) return null;
+      // One counter that was not there to be taken.
+      if (first.do === "count" && first.n < 0 && first.on === "self" && found[1] === "if you can't" && !first.if) return hung(sentenceOf(found[2], about), from, true);
       // After two of them in a row, of which one is the other way?
       const of = first.if?.on && JSON.stringify(first.if.on);
       if (of && about.prior.slice(0, from).some((each) => each.if?.on && JSON.stringify(each.if.on) === of && JSON.stringify(each.if) !== JSON.stringify(first.if))) return null;
@@ -1929,20 +2006,23 @@
     if (/^if /.test(said))
       for (const { index } of said.matchAll(/, /g)) {
         const asked = askedIn(said.slice(3, index), about);
-        if (!asked) continue;
+        if (!asked || isPaidFor(asked)) continue;
         const rest = said.slice(index + 2),
           [, instead] = /^instead (.+)$|^(.+?) instead$/.exec(rest)?.filter(Boolean) || [];
         return instead ? insteadOf(instead, asked, about, last) : when(sentenceOf(rest, about, last), asked);
       }
     found = /^(.+?)( instead)? if (?!able)(.+)$/.exec(said);
     const asked = found && askedIn(found[3], about);
-    if (asked && !found[2]) {
+    if (asked && !isPaidFor(asked) && !found[2]) {
       const list = sentenceOf(found[1], about),
         named = list?.[0]?.on?.same;
       // "Put a counter on the creature you control if it has power 4 or greater": it is that one.
-      return when(list, asked.fits && /^it\b/.test(found[3]) && named != null ? { ...asked, on: { same: named } } : asked);
+      return tailed(when(list, asked.fits && /^it\b/.test(found[3]) && named != null ? { ...asked, on: { same: named } } : asked));
     }
-    if (asked) return insteadOf(found[1], asked, about, last);
+    if (asked && !isPaidFor(asked)) return insteadOf(found[1], asked, about, last);
+    found = /^(.+?) unless (.+)$/.exec(said);
+    const kept = found && askedIn(found[2], about);
+    if (kept && !isPaidFor(kept)) return when(sentenceOf(found[1], about), { not: kept });
     found = /^(.+?) unless you (.+)$/.exec(said);
     if (found) {
       const [price, more] = listOf(found[2], about) || [];
@@ -1950,7 +2030,9 @@
       const rest = listOf(found[1], about);
       return rest && [{ ...price, may: true, says: capital(found[2]) + "." }, ...hung(shifted(rest, at, 1), at, true)];
     }
-    return laterOf(said, about) || listOf(said, about) || byHand(said, about) || toldLast(said, about);
+    // What a player does instead is asked, and only told when that cannot be.
+    const told = () => byHand(said, about) || toldLast(said, about);
+    return laterOf(said, about) || listOf(said, about) || (/ unless they /.test(said) && toldOnly(said, about, last)) || told();
   }
   /* "Create a 2/2 green Bear creature token and goad target creature": the last thing may be one that
    * leaves no trace. */
@@ -1966,6 +2048,57 @@
       rest = first && byHand((first[0].on?.target ? "that creature " : whom + " ") + more, about);
     return rest ? [...first, ...rest] : null;
   }
+  // The same where what it asks for is only known by the person.
+  function toldOnly(said, about, last) {
+    // What is done later has not come yet.
+    if (about.prior.at(-1)?.do === "later") return null;
+    if (/^if /.test(said))
+      for (const { index } of said.matchAll(/, /g)) {
+        const rest = said.slice(index + 2),
+          [, instead] = /^instead (.+)$|^(.+?) instead$/.exec(rest)?.filter(Boolean) || [];
+        if (!isFact(said.slice(3, index), instead || rest, about)) continue;
+        const items = instead ? insteadOf(instead, { ask: said }, about, last) : asking(said, rest, about);
+        if (items) return items;
+      }
+    let found = /^(.+?)( instead)? if (?!able)(.+)$/.exec(said);
+    if (found && !/^if /.test(said) && !/, /.test(found[3]) && isFact(found[3], "", about)) {
+      const items = found[2] ? insteadOf(found[1], { ask: said }, about, last) : tailed(asking(said, found[1], about));
+      if (items) return items;
+    }
+    found = /^(.+?) unless (.+)$/.exec(said);
+    if (found && !/^if /.test(said)) {
+      // What somebody else may pay, or what was already so or not. The mana is counted by who plays.
+      if (/^you pay (?:\{[^}]+\})+ for each [^,.]+$/.test(found[2]) || /^(?:that player|its controller|they|an opponent|target opponent) (?:pays?|discards?|sacrifices?) /.test(found[2]) || (/^(?:you(?:'ve| (?:attacked|cast|control|have|had|were))|it (?:was|escaped|had)|\{[WUBRGC]\}|an opponent (?:has|was|lost|controls)|this |~)/.test(found[2]) && isFact(found[2], "", about))) {
+        const items = !/\beach\b/.test(found[1]) && asking(said, found[1], about);
+        if (items) return items;
+      }
+    }
+    return null;
+  }
+  // Of "target creature gets +2/+0 if it's night" the target is there also when it is not night.
+  const tailed = (items) => items && items.map((each) => (each.on?.target ? { ...each, tail: true } : each));
+  const speaksOf = (value, i) => !!value && typeof value === "object" && (value.same === i || Object.values(value).some((each) => speaksOf(each, i)));
+  /* One that is pointed at by what may not be done, and is spoken of again by what is: "Target
+   * creature gets +2/+0 if it's night. Then it fights..." It is pointed at before anything. */
+  function pointedFirst(all, start) {
+    const isOther = (each, other) =>
+      (each.hang != null && each.hang === other.hang && !each.not !== !other.not) ||
+      (each.if && other.if && (JSON.stringify(other.if) === JSON.stringify({ not: each.if }) || (each.if.rolled && other.if.rolled && each.if.rolled !== other.if.rolled)));
+    // "You lose life equal to its mana value if ... Otherwise, each opponent loses that much life."
+    all = all.map((each) => {
+      const one = all[each.n?.made - start];
+      return one && !each.n.times && !each.n.plus && isOther(one, each) ? { ...each, n: one.n } : each;
+    });
+    const i = all.findIndex((each, i) => each.on?.target && (each.if || each.hang != null) && all.some((other, k) => k > i && speaksOf(other, start + i) && (each.tail ? other.hang !== each.hang || !other.hang : isOther(each, other))));
+    if (i < 0) return all;
+    const { on, ...rest } = all[i],
+      at = rest.hang ?? start + i;
+    if (at < start) return null;
+    const back = (value) => (Array.isArray(value) ? value.map(back) : value && typeof value === "object" ? (value.same === start + i ? { ...value, same: -1 } : Object.fromEntries(Object.entries(value).map(([key, each]) => [key, back(each)]))) : value),
+      home = (value) => (Array.isArray(value) ? value.map(home) : value && typeof value === "object" ? (value.same === -1 ? { ...value, same: at } : Object.fromEntries(Object.entries(value).map(([key, each]) => [key, home(each)]))) : value),
+      moved = home(shifted(back(all.map((each, k) => (k === i ? { ...rest, on: { same: start + i } } : each))), at, 1));
+    return [...moved.slice(0, at - start), { do: "point", on }, ...moved.slice(at - start)];
+  }
   // After "If you do, ..." what is said of "if you don't" is about the same one.
   const root = (prior, i) => prior[i]?.hang ?? i;
   /* "Draw a card. If you control an artifact, draw two cards instead." The one before is done
@@ -1976,21 +2109,28 @@
     if (before.may || before.if || before.hang != null) return null;
     const [, many] = new RegExp(`^(?:it|~|this \\w+) deals ${MUCH} damage$|^that creature gets ([+-]\\d+/[+-]\\d+) until end of turn$`).exec(said) || [];
     let made;
+    const at_ = last.from;
     if (many && before.do === "damage" && !before.divide) made = [{ ...before, n: numberOf(many, about) }];
     else made = listOf(said, about);
     if (!made || made.some((each) => each.may || each.if)) return null;
+    // One that only the person can answer is asked before both.
+    const either = (first, then) => {
+      if (!asked.ask) return [...first, { ...before, ...(first.length && { on: { same: at_ } }), if: { not: asked } }, ...when(then, asked)];
+      const at = at_ + first.length;
+      return [...first, question(asked.ask, about), { ...before, ...(first.length && { on: { same: at_ } }), hang: at, not: true }, ...hung(shifted(then, at + 1, 1), at)];
+    };
     // Both are about the same one, which is pointed at only once.
     if (before.on?.target) {
       const { from: at } = last;
       if (many) made = [{ ...made[0], on: { same: at } }];
       if (made.some((each) => each.on?.target || !JSON.stringify(each).includes(`"same":${at}`))) return null;
-      return { instead: [{ do: "point", on: before.on }, { ...before, on: { same: at }, if: { not: asked } }, ...when(shifted(made, at + 1, 1), asked)] };
+      return { instead: either([{ do: "point", on: before.on }], shifted(made, at + 1, 1)) };
     }
     // "Those creatures" are the ones that the other way would have been about.
     const { from: at } = last,
       own = made.map((each) => (each.on?.same === at && before.on ? { ...each, on: before.on } : each));
     if (JSON.stringify(own).includes(`"same":${at}`)) return null;
-    return { instead: [{ ...before, if: { not: asked } }, ...when(own, asked)] };
+    return { instead: either([], own) };
   }
   /* What waits for another moment of the game: "Return it to the battlefield at the beginning of
    * the next end step." The places in its own list go on from its own. */
@@ -2074,6 +2214,18 @@
         i += wide.used - 1;
         continue;
       }
+      // "That player may pay {2}. If the player does, untap it.": what somebody else does is asked.
+      const other = /^(any player|an opponent|target opponent|that player|defending player|they|(?:its|that [a-z]+'s|enchanted [a-z]+'s) controller) may (.+)$/.exec(plain),
+        did = other && /^If (?:the player|that player|that opponent|an opponent|a player|they|no one|(?:its|that [a-z]+'s) controller) (?:does|do|doesn't|don't), (.+)\.$/.exec(sentences[i + 1] || "");
+      if (did && !/\b(?:you|your)\b|~|\bthis \w+\b|\bcop(?:y|ies)\b/.test(other[2]) && !(/^(?:an|any|target)/.test(other[1]) && /\b(?:that player|they|their)\b/.test(did[1]))) {
+        const ask = question(plain + ". " + sentences[i + 1].slice(0, -1), now),
+          items = sentenceOf(did[1], { ...now, prior: [...now.prior, ask] });
+        if (!items || items.instead || items[0].do === "ask") return null;
+        all.push(ask, ...hung(items, from));
+        last = { from: from + 1 };
+        i++;
+        continue;
+      }
       // "Until end of turn, target creature gets +2/+2": the turn said first.
       const lasts = /^until end of turn, /.test(plain),
         [, before, x] = /^(.+?), where X is (.+)$/.exec(plain) || [];
@@ -2105,10 +2257,12 @@
         last = null;
       } else {
         all.push(...list);
-        last = { from };
+        // After "If ..., you may ..." it is about what may be done, and not about the condition.
+        last = { from: list[0].do === "ask" && list.length > 1 ? from + 1 : from };
       }
     }
-    all = settled(all, prior.length);
+    all = pointedFirst(all, prior.length);
+    all = all && settled(all, prior.length);
     if (!all) return null;
     const may = !prior.length && !about.lines && all[0].may;
     if (may && all.every((each, i) => !i || (each.hang != null && !each.not))) {
@@ -2117,7 +2271,7 @@
         isPaid = PRICE.test(first.do) && !first.who && !isPlayer(first.on) && rest.some((each) => each.hang === 0 && !each.joint);
       all = [isPaid ? { ...first, must: true } : first, ...rest.map(({ hang, joint, ...each }) => (hang && !joint ? { ...each, hang } : joint || isPaid ? each : { ...each, hang }))];
     }
-    const does = all.map(({ joint, ...each }) => each);
+    const does = all.map(({ joint, tail, ...each }) => each);
     if (once && !may && does.filter((each) => each.may).length !== 1) return null;
     return { does, ...(may && !does[0].may && { may: true }), ...(turn && { turn }), ...(once && { once }) };
   }
@@ -2127,11 +2281,11 @@
     // What a table under it does with the number is not known here.
     if (all.some((each, i) => each.do === "roll" && !new RegExp(`"(?:made|same)":${before + i}\\b`).test(JSON.stringify(all)))) return null;
     // What is paid buys something.
-    if (all.some((each, i) => each.do === "pay" && !(each.may && all.some((other) => other.hang === before + i && !other.joint)))) return null;
+    if (all.some((each, i) => /^(?:pay|ask)$/.test(each.do) && !(each.may && all.some((other) => other.hang === before + i && !other.joint)))) return null;
     return all;
   }
   // Whether there is something in it that the table does.
-  const isDone = (does) => does.some((each) => !/^(?:hand|point|name|pay|roll)$/.test(each.do));
+  const isDone = (does) => does.some((each) => !/^(?:hand|point|name|pay|roll|ask)$/.test(each.do));
   const REVEALED = /^target (?:opponent|player) reveals their hand(?: and you|\. you) (?:may )?choose [^.]+?(?: from it| from among them)?\. (?:that player discards (?:that card|those cards)|exile (?:that card|those cards))\.$/i;
   // The cards of the library, that take a sentence to look at and another to say where they go.
   function wideOf(sentences, about) {
@@ -2146,7 +2300,7 @@
         at = about.prior.length;
       if (!/^(?:look at the top|reveal the top|reveal cards from|exile cards from|search your)/i.test(rest)) return null;
       const plain = lower(rest),
-        item = digOf(plain, about) || untilOf(plain, about) || (used > 1 && searchOf(oneSearch(plain), about));
+        item = digOf(plain, about) || (/^If you (?:don't |didn't )?put /.test(sentences[used] || "") && topOf(plain, about)) || untilOf(plain, about) || (used > 1 && searchOf(oneSearch(plain), about));
       if (item) return { items: may ? optional([item].flat(), at, rest.replace(/\.$/, "")) : [item].flat(), used };
     }
     return null;
@@ -2306,6 +2460,14 @@
     let found = false;
     for (const sentence of sentences) {
       let said = null;
+      // What only comes when it was not paid for: "If the gift wasn't promised, you lose 2 life."
+      const [, unless] = (!found && new RegExp(`^(?:Then )?[Ii]f ${asks.replace(/ was /, " wasn't ")}, (.+)\\.$`).exec(sentence)) || [];
+      if (unless && asks.includes(" was ")) {
+        if (/ instead\b/.test(unless)) return null;
+        found = true;
+        base.push(capital(unless) + ".");
+        continue;
+      }
       const first = new RegExp(`^(?:Then )?[Ii]f ${asks}, (.+)\\.$`).exec(sentence),
         last = !first && new RegExp(`^(.+?) if ${asks}\\.$`).exec(sentence);
       if (first) said = first[1];
@@ -2319,7 +2481,7 @@
       if (found) return null;
       found = true;
       const instead = /^instead |,? instead$| instead(?= of | until )/.test(said),
-        plain = capital(said.replace(/^instead |,? instead$/, ""));
+        plain = capital(said.replace(/^instead |,? instead$/, "").replace(/^(that creature|it|they|those creatures) also (?=gains? |gets? )/, "$1 "));
       if (!instead) {
         paid.push(plain + ".");
         continue;
@@ -2327,18 +2489,22 @@
       if (/ instead\b/.test(plain)) return null;
       const old = paid.at(-1),
         many = /^(?:create|draw) (\w+) (?:of those tokens|cards?)$/i.exec(plain),
-        hurt = /^(?:it|~|this spell) deals (\d+|X) damage(?: to (?:it|that (?:creature|permanent|player|target)|each of them))?$/i.exec(plain),
-        gets = /^(?:it|that creature|they|those creatures) (gets? [+-]\S+(?: until end of turn)?)$/i.exec(plain);
+        hurt = /^(?:it|~|this spell) deals (\d+|X) damage(?: to (?:it|that (?:creature|permanent|player|target)|each of them|(each .+)))?$/i.exec(plain),
+        gets = /^(?:it|that creature|they|those creatures) (gets? [+-]\S+(?:(?: and gains? [a-z ,]+?)? until end of turn)?)$/i.exec(plain),
+        // "Return it to your hand. If this spell was kicked, instead put that card onto the battlefield."
+        [, onto] = /^put that card (onto the battlefield(?: tapped)?)$/i.exec(plain) || [];
       if (!old) return null;
       if (hurt) {
-        if (!/ deals (?:\d+|X) damage/.test(old)) return null;
+        if (!/ deals (?:\d+|X) damage/.test(old) || (hurt[2] && !old.endsWith(` damage to ${hurt[2]}.`))) return null;
         paid[paid.length - 1] = old.replace(/ deals (?:\d+|X) damage/, ` deals ${hurt[1]} damage`);
       } else if (gets) {
         if (!/ gets? [+-]\S+ until end of turn/.test(old)) return null;
         paid[paid.length - 1] = old.replace(/ gets? [+-]\S+(?: until end of turn)?/, " " + gets[1]);
+      } else if (onto && / to your hand\.$/.test(old)) {
+        paid[paid.length - 1] = old.replace(/ to your hand\.$/, ` ${onto.replace("onto", "to")}.`);
       } else if (many && /of those tokens/.test(plain)) {
-        if (!/^Create an? .+ token/.test(old)) return null;
-        paid[paid.length - 1] = old.replace(/^Create an? /, `Create ${many[1]} `).replace(/ token(?! creature)/, " tokens").replace(/ that's a copy /, " that are copies ");
+        if (!/^Create (?:an?|two|three|four|five|six) .+ token/.test(old)) return null;
+        paid[paid.length - 1] = old.replace(/^Create \w+ /, `Create ${many[1]} `).replace(/ token(?!s| creature)/, " tokens").replace(/ that's a copy /, " that are copies ");
       } else if (paid.length === 1) paid[0] = plain + ".";
       // One of several: only where both do the same thing with another number.
       else if (old.split(" ")[0] === plain.split(" ")[0]) paid[paid.length - 1] = plain + ".";
@@ -2415,13 +2581,13 @@
     if (!/\b(?:Instant|Sorcery)\b/.test(type)) return null;
     const quotes = [],
       itself = (words) => words === "~" || itselfOf(name)(words),
-      about = { itself, quotes, spell: true, opens: true, x: { x: true }, asking: { never: /X/.test(mana) } },
+      about = { itself, name, quotes, spell: true, opens: true, x: { x: true }, asking: { never: /X/.test(mana) } },
       asides = [],
       lines = [],
       spell = {};
     let asks = null;
     for (const whole of linesOf(text)) {
-      const line = lineOf(whole, name, quotes).replace(SAYS_NOTHING, "").replace(NAMES, "");
+      const line = lineOf(whole, name, quotes).replace(SAYS_NOTHING, "").replace(NAMES, "").replace(/\bif it was (?=kicked,)/i, "If this spell was ");
       let found;
       const way = ASKS.find(([, how]) => (found = how.exec(line)));
       if (way) {
@@ -2486,7 +2652,7 @@
       done = (list, more) => doneBy(list, { ...about, ...more }),
       // The same lines with each one as it is when something is so, or is not.
       both = (words) => {
-        const two = lines.map(({ line, says }) => ({ says, fork: line.includes(words) && !/^Choose one\. If this spell was (?:kicked|cast using teamwork), /.test(line) ? forked(line, quoted(words)) : [line, line] }));
+        const two = lines.map(({ line, says }) => ({ says, fork: (line.includes(words) || line.includes(words.replace(" was ", " wasn't "))) && !/^Choose one\. If this spell was (?:kicked|cast using teamwork), /.test(line) ? forked(line, quoted(words)) : [line, line] }));
         return two.every(({ fork }) => fork) ? [0, 1].map((i) => two.flatMap(({ fork, says }) => (fork[i] ? [{ line: fork[i], says }] : []))) : null;
       };
     let plain;
@@ -2857,7 +3023,7 @@
       line = lineOf(says, name, quotes)
         .replace(SAYS_NOTHING, "")
         .replace(/^(?:Descend \d|[A-Z][^—:«•{}\d]{1,50}) — (?=[^:«•]+: )/, (all) => (/^(?:Forecast|Boast|Exhaust|Power-up|Max speed|Solved|Renew) /.test(all) ? all : "")),
-      about = { itself: itselfOf(name), quotes, own: true, opens: true },
+      about = { itself: itselfOf(name), name, quotes, own: true, opens: true },
       [, special, plain] = /^(Forecast|Boast|Exhaust|Power-up|Renew|Max speed|Solved) — (.+)$/.exec(line) || [, null, line],
       equip = equipOf(plain, about) || wordOf(plain, about);
     if (equip) return equip.map((each) => ({ ...each, ...(special === "Exhaust" && { ever: true }) }));

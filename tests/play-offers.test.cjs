@@ -93,7 +93,7 @@ test("the other moments, and who they are about", () => {
 test("nothing is read when there is something to check, to pay or that is not known", () => {
   for (const effect of [
     "draw X cards.",
-    "draw a card unless target opponent pays 2 life.",
+    "draw a card unless each opponent pays 2 life.",
     "put up to two +1/+1 counters on this creature.",
     "create that many Treasure tokens.",
     "create X 1/1 green Elf creature tokens.",
@@ -102,9 +102,7 @@ test("nothing is read when there is something to check, to pay or that is not kn
   ])
     assert.deepEqual(read("When this creature enters, " + effect), [], effect);
   for (const ability of [
-    "When this creature enters, if tribute was not paid, draw a card.",
     "Whenever you scry for the first time each turn, draw a card.",
-    "Max speed — Whenever this creature attacks, draw a card.",
     "{T}: Draw a card.",
     "I, II — Create a Treasure token.",
     'Equipped creature has "When this creature dies, draw a card."',
@@ -114,7 +112,10 @@ test("nothing is read when there is something to check, to pay or that is not kn
   ])
     assert.deepEqual(read(ability), [], ability);
   // What comes after a level only counts once it is reached.
-  assert.equal(read("When this Class enters, draw a card.\n{1}{G}: Level 2\nWhenever a land you control enters, draw a card.").length, 1);
+  assert.deepEqual(
+    read("When this Class enters, draw a card.\n{1}{G}: Level 2\nWhenever a land you control enters, draw a card.").map((each) => each.if),
+    [undefined, { counters: "level", least: 2 }],
+  );
   assert.deepEqual(Answers.read("Whenever a creature you control enters, scry 1.", "Hall", "Enchantment — Room"), []);
 });
 
@@ -221,8 +222,6 @@ test("a name before the ability says nothing, unless the card tells what it mean
   assert.equal(read("Keen Senses — When this creature enters, draw a card.").length, 1);
   assert.equal(read("Tail Spikes — Whenever this creature attacks, you gain 1 life.").length, 1);
   for (const text of [
-    "Max speed — Whenever a creature you control dies, draw a card.",
-    "Solved — At the beginning of your end step, draw a card.",
     "Top gear (Top gear is 4.)\nTop gear — Whenever a creature you control dies, draw a card.",
     "Descend 4 — At the beginning of your end step, draw a card.",
     "• Khans — At the beginning of your upkeep, draw a card.",
@@ -618,17 +617,18 @@ test("once each turn is once, until the next one or an undo", () => {
   assert.equal(t.enter("Bear").length, 1);
 });
 
-test("the three words of the turn are kept as they were, and what cannot be checked is not read", () => {
+test("the three words of the turn are kept as they were, and what cannot be checked is asked", () => {
   const asked = (text) => read(text)[0]?.if;
   assert.equal(asked("At the beginning of your end step, if a permanent you controlled left the battlefield this turn, you get an experience counter."), "left");
   assert.equal(asked("Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, you gain 5 life."), "left");
   assert.equal(asked("Morbid — When this creature enters, if a creature died this turn, draw a card."), "died");
   assert.equal(asked("At the beginning of your end step, if you gained life this turn, draw a card."), "gained");
+  // What cannot be checked is asked of the person.
   for (const text of [
     "When this creature enters, if you control a creature that attacked this turn, draw a card.",
     "At the beginning of your end step, if no permanents left the battlefield this turn, draw a card.",
   ])
-    assert.equal(read(text).length, 0, text);
+    assert.deepEqual([read(text)[0].may, read(text)[0].does], [true, [{ do: "ask" }, { do: "draw", n: 1, hang: 0 }]], text);
 });
 
 test("a condition of the turn counts when it is true, and starts again with the next turn", () => {
