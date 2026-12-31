@@ -30,6 +30,7 @@
   if (next) Object.assign(play.querySelector("#play-next"), { textContent: next, className });
   play.querySelector("#play-pass").hidden = !!alone;
   play.querySelector("#play-hand-open b").textContent = kept.hand;
+  play.querySelector("#play-tray-open b").textContent = kept.counts.library || "";
   for (const [zone, n] of Object.entries({ ...kept.counts, command: kept.bosses })) {
     const place = play.querySelector(`.play-place[data-zone="${zone}"]`);
     place.classList.toggle("is-empty", !n);

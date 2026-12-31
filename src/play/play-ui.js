@@ -693,6 +693,7 @@ window.PlayUI = (() => {
     write($id("play-turn-now").firstElementChild, t("play.turnN", { n: Math.max(1, game.turn) }));
     markPhases();
     write($id("play-hand-open").lastElementChild, seat.zones.hand.length);
+    write($id("play-tray-open").lastElementChild, seat.zones.library.length);
     PlayMarks.render();
     pool(game);
     $id("play-undo").disabled = !record.canUndo;
@@ -901,6 +902,7 @@ window.PlayUI = (() => {
   press("play-life-now", PlaySideMenus.life);
   press("play-turn-now", PlaySideMenus.phases);
   press("play-hand-open", () => T.unfold(!T.isOpen));
+  press("play-tray-open", () => T.lay(!T.hasTray));
   for (const button of root.querySelectorAll("[data-life]"))
     button.addEventListener("click", () => act({ type: "life", by: Number(button.dataset.life) }));
   for (const button of root.querySelectorAll("[data-phase]")) {

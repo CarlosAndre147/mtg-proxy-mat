@@ -54,7 +54,9 @@ window.PlayStage = (() => {
   marks.setAttribute("aria-haspopup", "dialog");
   layer.append(marks);
 
-  const LABEL = 150; // the room of the words under its library
+  const LABEL = 150, // the room of the words under its library
+    COLUMN = 62, // and where its two places are one over the other
+    WORDS = 42;
   const GAP = 8; // between an attacker and the cards of the person
   const items = new Map();
   let boxes = null,
@@ -103,14 +105,25 @@ window.PlayStage = (() => {
     const mine = T.boxes().field,
       room = { x: far.x + pad.x, y: far.y + pad.y, w: mine.w, h: far.h - pad.y * 2 },
       named = room.h > 150 ? 32 : 0,
-      pile = L.snug(between(38, Math.min(((room.h - named) / L.TALL) * 0.76, room.w * 0.125, mine.card * 0.9), 132)),
-      between_ = Math.max(8, pile * 0.14),
       narrow = whole.w <= 760,
+      // On a phone held upright one is over the other, and the cards have the width.
+      tall = narrow && ((room.h - WORDS - 10) / 2 / L.TALL),
+      one = tall >= 36,
+      pile = L.snug(
+        one
+          ? Math.min(tall, 46)
+          : between(38, Math.min(((room.h - named) / L.TALL) * 0.76, room.w * 0.125, mine.card * 0.9), 132),
+      ),
+      between_ = Math.max(8, pile * 0.14),
       // So that its name is centred under it; on a phone the name goes under the two of them.
-      inset = narrow ? 4 : Math.max(4, Math.min(room.w * 0.12, (LABEL - pile) / 2 - 6)),
-      top = Math.round(room.y + (room.h - named - pile * L.TALL) / 2),
+      inset = one ? (COLUMN - pile) / 2 : narrow ? 4 : Math.max(4, Math.min(room.w * 0.12, (LABEL - pile) / 2 - 6)),
+      top = Math.round(
+        one ? room.y + (room.h - WORDS + 10 + pile * L.TALL) / 2 - (pile * L.TALL) / 2 : room.y + (room.h - named - pile * L.TALL) / 2,
+      ),
       library = { x: Math.round(room.x + room.w - pile - inset), y: top, w: pile, h: pile * L.TALL },
-      graveyard = { ...library, x: Math.round(library.x - pile - between_) };
+      graveyard = one
+        ? { ...library, y: Math.round(top - pile * L.TALL - 10) }
+        : { ...library, x: Math.round(library.x - pile - between_) };
     boxes = {
       far,
       room,
@@ -123,7 +136,7 @@ window.PlayStage = (() => {
       lane: {
         x: room.x,
         y: room.y,
-        w: graveyard.x - Math.max(20, between_ * 1.5) - room.x,
+        w: one ? room.w - COLUMN - 8 : graveyard.x - Math.max(20, between_ * 1.5) - room.x,
         h: room.h,
         // Smaller than the band is tall, so that there is a step to take forward.
         card: Math.min(mine.card, ((room.h - 4) * 0.8) / L.TALL),
@@ -141,7 +154,8 @@ window.PlayStage = (() => {
     name.hidden = !named;
     layer.classList.toggle("is-low", !named);
     name.style.top = library.y + library.h + 10 + "px";
-    boxes.under = narrow ? (graveyard.x + library.x + pile) / 2 : library.x + pile / 2;
+    layer.classList.toggle("is-column", one);
+    boxes.under = one ? library.x + pile / 2 : narrow ? (graveyard.x + library.x + pile) / 2 : library.x + pile / 2;
     call(name.textContent);
     PlayScene.place(far);
     PlayMat.refit();
