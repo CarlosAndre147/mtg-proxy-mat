@@ -1003,3 +1003,157 @@
     height: 24px;
   }
 }
+
+/* ---- What a card would do by itself (suggest.js) ---- */
+
+/* Made as the slip of the ghost, and as far under what the person is moving. */
+.play-offer {
+  position: absolute;
+  z-index: 1444;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: max-content;
+  min-width: 216px;
+  max-width: 320px;
+  padding: 6px;
+  border-radius: 3px;
+  background: var(--paper-fill);
+  color: var(--ink);
+  box-shadow: var(--lifted);
+}
+.play-offer[hidden] {
+  display: none;
+}
+.play.is-dragging .play-offer {
+  pointer-events: none;
+}
+.play-offer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  align-items: center;
+}
+.play-offer-row b {
+  overflow: hidden;
+  padding-left: 4px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.play-offer-row .is-yes {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+.play .play-offer button {
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--field-edge);
+  border-radius: 3px;
+  background: none;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.play .play-offer .is-yes {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+.play .play-offer .icon-button {
+  width: 32px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.play .play-offer button:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .play .play-offer button:hover {
+    background: var(--field);
+  }
+  .play .play-offer .is-yes:hover {
+    background: color-mix(in srgb, var(--ink), var(--paper) 16%);
+  }
+}
+@media (pointer: coarse) {
+  .play-offer-row {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .play .play-offer button {
+    min-height: 44px;
+  }
+  .play .play-offer .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+/* A phone held upright: one strip over the foot of the piles, whose cards are still at hand. */
+.play-offer[data-how="strip"] {
+  right: 8px;
+  left: 8px;
+  width: auto;
+  max-width: none;
+}
+.play-offer[data-how="strip"] .play-offer-row {
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  gap: 0 6px;
+}
+.play-offer[data-how="strip"] b {
+  grid-column: 1 / 3;
+  padding-bottom: 5px;
+}
+.play-offer[data-how="strip"] .is-yes {
+  grid-column: 1;
+}
+.play-offer[data-how="strip"] .is-yes:nth-last-child(2) {
+  grid-column: 1 / 3;
+}
+.play-offer[data-how="strip"] .is-all {
+  grid-row: 2;
+}
+.play-offer[data-how="strip"] .icon-button {
+  grid-row: 1 / 3;
+  grid-column: 3;
+}
+/* On its side, in the column of the thumb, over the graveyard and the exile. */
+.play-offer[data-how="lying"] {
+  right: 3px;
+  bottom: 3px;
+  width: calc(var(--right) - 6px);
+  min-width: 0;
+  padding: 4px;
+}
+.play-offer[data-how="lying"] .play-offer-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: stretch;
+}
+.play-offer[data-how="lying"] b {
+  padding: 1px 2px 0;
+  font-size: 12px;
+}
+.play .play-offer[data-how="lying"] button {
+  padding: 2px 3px;
+  font-size: 12.5px;
+}
+.play .play-offer[data-how="lying"] .icon-button {
+  width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .play-offer .is-yes:active {
+    translate: 0 1px;
+  }
+}

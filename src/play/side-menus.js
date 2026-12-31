@@ -234,8 +234,9 @@ window.PlaySideMenus = (() => {
         }),
     });
   }
-  const option = (key, text) => ({
-    on: !!now().options[key],
+  // `basic` is what it is while nobody said, which a game saved before it has for its own.
+  const option = (key, text, basic = false) => ({
+    on: now().options[key] ?? basic,
     text,
     change: (on) => act({ type: "options", set: { [key]: on } }),
   });
@@ -288,6 +289,7 @@ window.PlaySideMenus = (() => {
         option("untap", t("play.autoUntap")),
         option("draw", t("play.autoDraw")),
         option("mana", t("play.countMana")),
+        option("suggest", t("play.suggest"), true),
         aside && { rule: true },
         aside && {
           text: PlayWords.zone("sideboard"),
