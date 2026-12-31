@@ -833,7 +833,6 @@
 .play .pl-ask .play-count {
   justify-self: start;
   width: auto;
-  border: 1.5px solid var(--border);
 }
 /* From the top on a phone, so that the keyboard does not cover the field. */
 @media (min-height: 501px) {

@@ -138,7 +138,7 @@ window.PlayResult = (() => {
     const left = game.seats[1].zones.library.length;
     if (!won && left) told.append(make("p", "", plural("horde.fact.left", left, { n: left })));
     const buttons = make("div", "mz-result-buttons"),
-      more = make("button", "", t("horde.otherLevel")),
+      more = make("button", "keycap", t("horde.otherLevel")),
       go = make("button", "primary", t("horde.again"));
     for (const button of [go, more]) button.type = "button";
     go.addEventListener("click", again);

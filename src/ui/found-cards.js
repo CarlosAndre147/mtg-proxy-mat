@@ -153,7 +153,7 @@ window.FoundCards = (() => {
     }
     function showError(error) {
       rows = [];
-      const again = el("button", "", t("main.tryAgain"));
+      const again = el("button", "keycap", t("main.tryAgain"));
       again.type = "button";
       again.addEventListener("click", () => {
         input.focus({ preventScroll: true });

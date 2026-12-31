@@ -92,22 +92,20 @@
 .theme-toggle .sun {
   fill: light-dark(transparent, currentColor);
 }
-/* Signing in comes last, with its outline: the others are only words. */
+/* Signing in comes last, as a key: the others are only words. */
 .app-actions button.account-enter {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   margin-left: 6px;
   padding: 0 14px 0 10px;
-  border-color: var(--border);
-  color: var(--text);
   white-space: nowrap;
 }
 .app-actions button.account-enter[hidden] {
   display: none;
 }
-.app-actions button.account-enter:is(:hover, [aria-expanded="true"]) {
-  border-color: var(--text);
+.app-actions button.account-enter[aria-expanded="true"] {
+  background: var(--key-over);
 }
 .account-enter svg,
 .lang-pick svg {
@@ -180,13 +178,8 @@
   width: 100%;
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid var(--border);
-  border-radius: 2px;
-  color: var(--text);
+  border: 1px solid transparent;
   font-weight: 600;
-}
-.sign-in :is(button, a):hover {
-  border-color: var(--text);
 }
 .sign-in svg {
   flex: none;

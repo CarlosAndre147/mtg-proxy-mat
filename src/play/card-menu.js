@@ -155,6 +155,7 @@ window.PlayCardMenu = (() => {
     form.className = "play-own play-size";
     bar.textContent = "/";
     save.textContent = t("play.swapDone");
+    save.className = "keycap";
     form.append(fields[0], bar, fields[1], save);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -236,6 +237,7 @@ window.PlayCardMenu = (() => {
     field.ariaLabel = t("play.note");
     field.value = now().cards[ids[0]].note || "";
     save.textContent = t("play.swapDone");
+    save.className = "keycap";
     form.append(field, save);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -254,6 +256,7 @@ window.PlayCardMenu = (() => {
     field.maxLength = 24;
     field.placeholder = field.ariaLabel = t("play.ownCounter");
     add.textContent = t("add.btn");
+    add.className = "keycap";
     form.append(field, add);
     form.addEventListener("submit", (e) => {
       e.preventDefault();

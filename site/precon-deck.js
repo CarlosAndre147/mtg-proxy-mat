@@ -99,7 +99,7 @@
     } catch {
       if (mine !== asked) return;
       Reconnect.doubt();
-      const again = DeckView.button("", words.retry);
+      const again = DeckView.button("keycap", words.retry);
       again.dataset.needs = "site";
       again.addEventListener("click", () => {
         page.classList.remove("is-out");

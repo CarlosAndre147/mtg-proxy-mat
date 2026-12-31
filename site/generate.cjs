@@ -198,7 +198,7 @@ function headerFrom(html, STRINGS) {
   const theme = html.match(/<button\s+class="icon-button theme-toggle"[\s\S]*?<\/button>/)[0].replace(/\s+/g, " ");
   const google = html.match(/<svg viewBox="0 0 18 18"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, " ");
   const globe = html.match(/class="lang-pick"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1];
-  const person = html.match(/class="account-enter"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1];
+  const person = html.match(/class="account-enter[^"]*"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1];
   return (lang, p) => {
     const t = (key) => esc(STRINGS[lang][key]),
       home = url(lang, "/");
@@ -213,7 +213,7 @@ function headerFrom(html, STRINGS) {
           (l) => `<option value="${l}" data-href="${url(l, p)}"${l === lang ? " selected" : ""}>${LANGUAGES[l].name}</option>`,
         ).join("")}</select></label>
         ${theme.replace(/data-i18n-aria="[^"]*" data-i18n-title="[^"]*"/, `aria-label="${t("main.theme")}" title="${t("main.theme")}"`)}
-        <button class="account-enter" type="button" popovertarget="sign-in" data-account="enter" data-needs="site">${person}<span>${t("account.signin")}</span></button>
+        <button class="account-enter keycap" type="button" popovertarget="sign-in" data-account="enter" data-needs="site">${person}<span>${t("account.signin")}</span></button>
         <a class="icon-button" data-account="home" href="${home}" aria-label="${t("account.menu")}" hidden><span class="account-initial"></span></a>
       </div>
     </header>
@@ -234,7 +234,7 @@ function headerFrom(html, STRINGS) {
     </script>
     <div id="sign-in" class="workspace-menu sign-in" popover="auto">
       <p>${t("account.why")}</p>
-      <a rel="nofollow" href="/api/account/sign-in?return=${encodeURIComponent(home)}">${google}<span>${t("account.enter")}</span></a>
+      <a class="keycap" rel="nofollow" href="/api/account/sign-in?return=${encodeURIComponent(home)}">${google}<span>${t("account.enter")}</span></a>
     </div>`;
   };
 }
