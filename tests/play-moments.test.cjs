@@ -63,13 +63,12 @@ test("the moments are read as the cards write them", () => {
 
 test("what the table cannot know is not a moment", () => {
   for (const text of [
-    "Whenever this creature becomes the target of a spell or ability an opponent controls, draw a card.",
     "Whenever this creature becomes blocked by a creature, draw a card.",
     "Whenever a creature an opponent controls blocks, draw a card.",
     "Whenever an opponent discards a card, draw a card.",
     "Whenever an opponent sacrifices a permanent, draw a card.",
     "Whenever an opponent searches their library, draw a card.",
-    "Whenever this creature deals combat damage to a creature, draw a card.",
+    "Whenever a creature you control deals combat damage to a creature, draw a card.",
     "Whenever you scry for the first time each turn, draw a card.",
     "Whenever you put a -1/-1 counter on a creature, draw a card.",
     "Whenever a creature an opponent controls becomes blocked, draw a card.",

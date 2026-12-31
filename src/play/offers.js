@@ -215,6 +215,17 @@
   const KIND = ["types", "token", "without", "color", "power", "toughness", "mv", "has", "lacks", "chosen", "inCost"],
     plain = (when) => !KIND.some((key) => key in when) && !when.from;
 
+  /* One card that fights another, as a moment of who is hit. The faster of the two may leave no
+   * other blow, one with double strike gives two, and of several blockers, or with trample, how
+   * much each one takes is not told. */
+  const has = (state, id, word) => is(state, id, { has: [word] }, id),
+    isFast = (state, id) => has(state, id, "first strike") || has(state, id, "double strike");
+  function blow(state, from, to, { shared } = {}) {
+    const n = Aims.sizeOf(state, from, "power") || 0,
+      unsure = has(state, from, "double strike") || (isFast(state, to) && !isFast(state, from)) || shared;
+    return n > 0 ? [{ ids: [to], ...(unsure ? { unsure } : !has(state, from, "trample") && { n }) }] : [];
+  }
+
   // A moment with `unsure` may have come or not, and only the person knows.
   const EVENTS = {
     life: (id, when, { life }) => (when.first && life.old ? [] : when.first ? life.all.slice(0, 1) : life.all),
@@ -250,10 +261,12 @@
         told = (one) => ({ ids: one.id ? [one.id] : [], who: one.who, ...(one.spell && { spell: one.spell }), ...(one.turn && { turn: one.turn }) }),
         found = cast.added.filter(fits),
         own = when.nth ? nthOf(when, cast.old.filter(fits).length, found) : found;
-      if (when.aims) return own.filter(({ def, side }) => mayAim(Cards.faceOf(game.defs[def], side))).map((one) => ({ ...told(one), unsure: true }));
+      if (when.aims) {
+        const theirs = cast.theirs.filter((one) => fits(one) && mayAim(one.spell || Cards.faceOf(game.defs[one.def], one.side)));
+        return ofWho(when, own.filter(({ def, side }) => mayAim(Cards.faceOf(game.defs[def], side))), theirs).map((one) => ({ ...told(one), unsure: true }));
+      }
       if (!when.nth) return ofWho(when, own.map(told), cast.theirs.filter(fits).map(told));
       // Of the others only how many there were is written, and the ghost casts some that nobody sees.
-      if (when.aims) return [];
       const theirs = [...new Set(cast.theirs.map(({ who }) => who))].flatMap((who) => {
         const now = cast.theirs.filter((one) => one.who === who),
           had = cast.counts[who] || 0;
@@ -300,6 +313,20 @@
       if (apart.length) return [...found, ...apart];
       return when.joint && when.once && found.length > 1 ? [{ ids: [...new Set(found.flatMap(({ ids }) => ids))], n: sum(found.map(({ n }) => n)) }] : found;
     },
+    /* Who blocked one of the horde hit it and was hit by it, unless one of them was faster or has no
+     * power, or there were others there to take the blows. */
+    struck: (id, when, { fought }, game, before) =>
+      meant(id, when, before, fought).flatMap(() =>
+        Object.entries(before.horde.combat.blocks)
+          .filter(([, by]) => by.includes(id))
+          .flatMap(([other]) => blow(before, id, other)),
+      ),
+    hurt: (id, when, { fought }, game, before) =>
+      meant(id, when, before, fought).flatMap((one) =>
+        Object.entries(before.horde.combat.blocks)
+          .filter(([, by]) => by.includes(one.id))
+          .flatMap(([other, by]) => blow(before, other, one.id, { shared: by.length > 1 })),
+      ),
     // The last of them that the person had is gone, or there was none as the card came.
     none(id, when, _, game, before) {
       const has = (state) => state.seats[PERSON].zones.battlefield.some((one) => !state.cards[one].out && is(state, one, when, id));
@@ -358,7 +385,7 @@
     return when.whose ? [...own, ...news.their.filter(({ what }) => what === when.what)] : own;
   }
   // The moments that are about what was there before the action.
-  const LOOKS_BACK = /^(?:dies|leaves|attacks|hits|sacrificed|dug)$/;
+  const LOOKS_BACK = /^(?:dies|leaves|attacks|hits|struck|hurt|sacrificed|dug)$/;
   /* What came with the moments, for what the card does with "that much" or "that creature". A
    * life that changed keeps its own, which grows while it is still being pressed. */
   function newsOf(events) {

@@ -963,6 +963,14 @@
       ...(how === "reveal" && { reveal: true }),
     };
   }
+  /* "Look at the top card of your library. If it's a land card, you may put it onto the battlefield."
+   * It is the same as looking at several, and what is said for when it was not taken comes after it. */
+  function topOf(text, about) {
+    const [, what, to, tapped] = /^look at the top card of your library\. if it's an? (.+? card(?: of the chosen type)?), you may (?:reveal it and put it (into your hand)|put it onto the battlefield( tapped)?)\.$/i.exec(text) || [],
+      thing = what && thingOf(what, about.x);
+    if (!thing || thing.side || thing.zone || thing.other) return null;
+    return { do: "dig", n: 1, take: { kind: thing.kind, n: 1, upTo: true }, to: to ? "hand" : "battlefield", ...(tapped && { tapped: true }), rest: "top" };
+  }
   // "Reveal cards from the top of your library until you reveal a creature card. ..."
   function untilOf(text, about) {
     const [, way, , what, left] = /^(reveal|exile) cards from the top of your library until you (reveal|exile) (an? .+? card)\. (.+)\.$/i.exec(text) || [];
@@ -1630,6 +1638,20 @@
       if (!first || (first.hang != null && !isAsked) || /^(?:hand|ask)$/.test(first.do) || !others.every((each) => each.hang === last.from && each.joint)) return null;
       return hung(sentenceOf(found[1], about), last.from);
     }
+    // Whether the card that was looked at was taken.
+    found = /^(?:if|when) you (don't |didn't )?put (?:it|(?:the|a|an?) (?:[a-z]+ )?card) (into your hand|onto the battlefield)(?: this way)?, (.+)$/.exec(said);
+    if (found) {
+      const taken = last && about.prior[last.from],
+        [, not, to, then] = found;
+      if (taken?.do !== "dig" || taken.to !== (/hand/.test(to) ? "hand" : "battlefield") || last.from !== at - 1) return null;
+      const [, may, away] = /^(you may )?put it (into your hand|into your graveyard|on the bottom of your library)$/.exec(then) || [];
+      if (!not) return away || BACK.test(then) ? null : hung(sentenceOf(then, about), last.from);
+      if (!away) return / (?:it|that card)\b/.test(then) ? null : hung(sentenceOf(then, about), last.from, true);
+      if (taken.n !== 1 || taken.rest !== "top") return null;
+      // Leaving it there or not is what one does when looking at one card.
+      if (may) return /hand/.test(away) ? null : [{ do: "look", how: /graveyard/.test(away) ? "surveil" : "scry", n: 1, hang: last.from, not: true }];
+      return { instead: [{ ...taken, ...restOf(away) }] };
+    }
     found = /^(if you don't|if you can't|otherwise), (.+)$/.exec(said);
     if (found) {
       const from = last && root(about.prior, last.from),
@@ -1878,7 +1900,7 @@
         at = about.prior.length;
       if (!/^(?:look at the top|reveal the top|reveal cards from|exile cards from|search your)/i.test(rest)) return null;
       const plain = lower(rest),
-        item = digOf(plain, about) || untilOf(plain, about) || (used > 1 && searchOf(oneSearch(plain), about));
+        item = digOf(plain, about) || (/^If you (?:don't |didn't )?put /.test(sentences[used] || "") && topOf(plain, about)) || untilOf(plain, about) || (used > 1 && searchOf(oneSearch(plain), about));
       if (item) return { items: may ? optional([item].flat(), at, rest.replace(/\.$/, "")) : [item].flat(), used };
     }
     return null;
@@ -2037,7 +2059,7 @@
       if (found) return null;
       found = true;
       const instead = /^instead |,? instead$| instead(?= of | until )/.test(said),
-        plain = capital(said.replace(/^instead |,? instead$/, ""));
+        plain = capital(said.replace(/^instead |,? instead$/, "").replace(/^(that creature|it|they|those creatures) also (?=gains? |gets? )/, "$1 "));
       if (!instead) {
         paid.push(plain + ".");
         continue;
@@ -2045,18 +2067,22 @@
       if (/ instead\b/.test(plain)) return null;
       const old = paid.at(-1),
         many = /^(?:create|draw) (\w+) (?:of those tokens|cards?)$/i.exec(plain),
-        hurt = /^(?:it|~|this spell) deals (\d+|X) damage(?: to (?:it|that (?:creature|permanent|player|target)|each of them))?$/i.exec(plain),
-        gets = /^(?:it|that creature|they|those creatures) (gets? [+-]\S+(?: until end of turn)?)$/i.exec(plain);
+        hurt = /^(?:it|~|this spell) deals (\d+|X) damage(?: to (?:it|that (?:creature|permanent|player|target)|each of them|(each .+)))?$/i.exec(plain),
+        gets = /^(?:it|that creature|they|those creatures) (gets? [+-]\S+(?:(?: and gains? [a-z ,]+?)? until end of turn)?)$/i.exec(plain),
+        // "Return it to your hand. If this spell was kicked, instead put that card onto the battlefield."
+        [, onto] = /^put that card (onto the battlefield(?: tapped)?)$/i.exec(plain) || [];
       if (!old) return null;
       if (hurt) {
-        if (!/ deals (?:\d+|X) damage/.test(old)) return null;
+        if (!/ deals (?:\d+|X) damage/.test(old) || (hurt[2] && !old.endsWith(` damage to ${hurt[2]}.`))) return null;
         paid[paid.length - 1] = old.replace(/ deals (?:\d+|X) damage/, ` deals ${hurt[1]} damage`);
       } else if (gets) {
         if (!/ gets? [+-]\S+ until end of turn/.test(old)) return null;
         paid[paid.length - 1] = old.replace(/ gets? [+-]\S+(?: until end of turn)?/, " " + gets[1]);
+      } else if (onto && / to your hand\.$/.test(old)) {
+        paid[paid.length - 1] = old.replace(/ to your hand\.$/, ` ${onto.replace("onto", "to")}.`);
       } else if (many && /of those tokens/.test(plain)) {
-        if (!/^Create an? .+ token/.test(old)) return null;
-        paid[paid.length - 1] = old.replace(/^Create an? /, `Create ${many[1]} `).replace(/ token(?! creature)/, " tokens").replace(/ that's a copy /, " that are copies ");
+        if (!/^Create (?:an?|two|three|four|five|six) .+ token/.test(old)) return null;
+        paid[paid.length - 1] = old.replace(/^Create \w+ /, `Create ${many[1]} `).replace(/ token(?!s| creature)/, " tokens").replace(/ that's a copy /, " that are copies ");
       } else if (paid.length === 1) paid[0] = plain + ".";
       // One of several: only where both do the same thing with another number.
       else if (old.split(" ")[0] === plain.split(" ")[0]) paid[paid.length - 1] = plain + ".";
@@ -2133,7 +2159,7 @@
       spell = {};
     let asks = null;
     for (const whole of linesOf(text)) {
-      const line = lineOf(whole, name, quotes).replace(SAYS_NOTHING, "").replace(NAMES, "");
+      const line = lineOf(whole, name, quotes).replace(SAYS_NOTHING, "").replace(NAMES, "").replace(/\bif it was (?=kicked,)/i, "If this spell was ");
       let found;
       const way = ASKS.find(([, how]) => (found = how.exec(line)));
       if (way) {

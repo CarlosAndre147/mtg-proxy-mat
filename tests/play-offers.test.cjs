@@ -103,7 +103,6 @@ test("nothing is read when there is something to check, to pay or that is not kn
     assert.deepEqual(read("When this creature enters, " + effect), [], effect);
   for (const ability of [
     "Whenever you scry for the first time each turn, draw a card.",
-    "Max speed — Whenever this creature attacks, draw a card.",
     "{T}: Draw a card.",
     "I, II — Create a Treasure token.",
     'Equipped creature has "When this creature dies, draw a card."',
@@ -113,7 +112,10 @@ test("nothing is read when there is something to check, to pay or that is not kn
   ])
     assert.deepEqual(read(ability), [], ability);
   // What comes after a level only counts once it is reached.
-  assert.equal(read("When this Class enters, draw a card.\n{1}{G}: Level 2\nWhenever a land you control enters, draw a card.").length, 1);
+  assert.deepEqual(
+    read("When this Class enters, draw a card.\n{1}{G}: Level 2\nWhenever a land you control enters, draw a card.").map((each) => each.if),
+    [undefined, { counters: "level", least: 2 }],
+  );
   assert.deepEqual(Answers.read("Whenever a creature you control enters, scry 1.", "Hall", "Enchantment — Room"), []);
 });
 
@@ -219,8 +221,6 @@ test("a name before the ability says nothing, unless the card tells what it mean
   assert.equal(read("Keen Senses — When this creature enters, draw a card.").length, 1);
   assert.equal(read("Tail Spikes — Whenever this creature attacks, you gain 1 life.").length, 1);
   for (const text of [
-    "Max speed — Whenever a creature you control dies, draw a card.",
-    "Solved — At the beginning of your end step, draw a card.",
     "Top gear (Top gear is 4.)\nTop gear — Whenever a creature you control dies, draw a card.",
     "Descend 4 — At the beginning of your end step, draw a card.",
     "• Khans — At the beginning of your upkeep, draw a card.",

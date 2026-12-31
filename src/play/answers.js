@@ -303,6 +303,19 @@
     [/^the (second|third|fourth|fifth) ([a-z]+) counter is put on (.+)$/, ([, n, kind, who], itself) => itself(who) && [{ what: "counters", self: true, kind, to: nth(n) }]],
     [/^this Class becomes level (\d)$/, ([, n]) => [{ what: "counters", self: true, kind: "level", to: Number(n) }]],
     [/^you win a coin flip$/, () => [{ what: "flipped" }]],
+    // What a spell is pointed at is asked. Of the abilities that do the same nothing is heard.
+    [/^you commit a crime$/, () => [{ what: "cast", aims: "other" }]],
+    [
+      /^(.+?) becomes? the target of (?:a|an) (?:([A-Za-z]+(?: or [A-Za-z]+)?) )?spell(?: or ability)?( you control| an opponent controls)?(?: for the first time each turn)?$/,
+      ([, whom, kind, whose = ""], itself) => {
+        const aims = itself(whom) ? "self" : HOSTED.test(whom) ? "host" : /^(?:an?|another|one or more|you or an?) (?:[a-z]+ )*(?:creature|permanent|planeswalker)s? you control$|^you$/i.test(whom) && "other",
+          said = kind ? namedKind(kind) : {};
+        return aims && said && [{ what: "cast", aims, ...said, ...(!/you/.test(whose) && { whose: whose ? "theirs" : "each" }) }];
+      },
+    ],
+    // The horde attacks and the person blocks, and only that is told blow by blow.
+    [/^(.+?) deals combat damage to (?:a|one or more) creatures?$/, ([, who], itself) => itself(who) && [{ what: "struck", self: true }]],
+    [/^(.+?) is dealt (?:combat )?damage$/, ([, who], itself) => (itself(who) || HOSTED.test(who)) && subjectOf(who, itself).map((each) => ({ what: "hurt", ...each }))],
     // Who is blocked by them is not known here, but for the ones of the horde.
     [/^(.+?) blocks(?: or becomes blocked by)? (?:an? )(.+)$/, ([, who, said], itself) => {
       const against = kindOf(said),
@@ -752,7 +765,7 @@
 
   // The moments that name a card, and "it" after one of them is that card.
   const ABOUT_A_CARD =
-      /^(?:enters|dies|leaves|attacks|blocks|hits|tapped|untapped|up|turned|counters|cast|drawn|discard|sacrificed|made|landed|buried|dug|milled|mana)$/,
+      /^(?:enters|dies|leaves|attacks|blocks|hits|struck|hurt|tapped|untapped|up|turned|counters|cast|drawn|discard|sacrificed|made|landed|buried|dug|milled|mana)$/,
     // The ones of which nothing else is said: it is on nobody's side of the table.
     NO_CARD = /^(?:drawn|mana|landed|dug|milled)$/,
     STEP = /^(?:upkeep|draw|main|combat|second|end)$/;
@@ -761,7 +774,7 @@
   function cameWith(when) {
     // "It" may be the spell or what it is pointed at.
     if (when.some(({ aims }) => aims)) return null;
-    if (when.some(({ against }) => against)) return when.length === 1 ? "that" : null;
+    if (when.some(({ against, what }) => against || what === "struck")) return when.length === 1 ? "that" : null;
     if (when.every(({ self }) => self) || !when.every(({ what }) => ABOUT_A_CARD.test(what) && !NO_CARD.test(what))) return null;
     if (when.some(({ what }) => what === "cast")) return when.every(({ what }) => what === "cast") ? "spell" : null;
     // "When this creature enters and when you discard a card": "it" may be either of them.
@@ -888,6 +901,15 @@
   // "Flying, battle cry": each of the words of a line that has only words.
   const wordsOf = (line) => (/^cumulative upkeep|^echo/i.test(line) || !/[.:•]/.test(line) ? (MEANT.test(line.replace(/\.$/, "")) ? [line] : line.split(/[,;] /)) : []);
   const spelled = (text) => (text || "").replace(/\s*\([^)]*\)/g, "").split("\n").flatMap((line) => [line, ...wordsOf(line.trim()).filter((word) => MEANT.test(word)).flatMap(meaningOf)]);
+  /* Exploit and what comes of it are one thing: "When this creature enters, you may sacrifice a
+   * creature. When you do, ..." */
+  function exploiting(lines, itself, name, type) {
+    const at = lines.indexOf(MEANS.exploit),
+      then = at < 0 ? -1 : lines.findIndex((line) => itself(/^When(?:ever)? (.+?) exploits a creature, /.exec(lineOf(line, name, []))?.[1] || ""));
+    if (then < 0) return lines;
+    const one = MEANS.exploit + " When you do, " + lines[then].replace(/^.*? exploits a creature, /, "");
+    return split(one, name, type).answers.length ? lines.flatMap((line, i) => (i === at ? [one] : i === then ? [] : [line])) : lines;
+  }
   /* `answers` are the abilities that are understood whole. `says` has the words of each of them,
    * and `hand` the ones of which only the moment is: [{ when, turn, says }]. The table knows that
    * they came, and doing them is for the person. */
@@ -896,24 +918,31 @@
       says = [],
       hand = [],
       all = { answers: found, says, hand };
-    const lines = spelled(text);
+    const itself = itselfOf(name),
+      lines = exploiting(spelled(text), itself, name, type);
     if (!lines.some((line) => /\b(?:When|Whenever|At the beginning)\b/.test(line))) return all;
     // Which half of a room is open is not known here.
     if (/\bRoom\b/.test(type)) return all;
-    const itself = itselfOf(name);
-    for (const [at, whole] of lines.entries()) {
-      if (LATER.test(whole)) break;
-      const quotes = [],
+    // The part of a class or of a spacecraft that counts from some number of its counters on.
+    let stage = null;
+    for (const [at, told] of lines.entries()) {
+      const later = Effects.stageOf(told.trim());
+      if (later) stage = { counters: later.stage.counters, least: later.stage.least, ...(later.stage.most != null && { most: later.stage.most }) };
+      if (later && !later.rest) continue;
+      const // Only the person knows how far it went.
+        [gate] = /^(?:Max speed|Solved) — (?=When|At )/.exec(told) || [""],
+        whole = later ? later.rest : told,
+        quotes = [],
         [, word] = /^• ([A-Z][A-Za-z' ]*) — (?=When|At )/.exec(whole) || [],
         // "As this enchantment enters, choose Khans or Dragons.": one of them is what it has.
         chosen = word && new RegExp(`\\bchoose [^.]*\\b${word}\\b`).test(text) && word,
-        line = lineOf(chosen ? whole.slice(whole.indexOf(" — ") + 3) : whole, name, quotes),
+        line = lineOf(chosen ? whole.slice(whole.indexOf(" — ") + 3) : whole.slice(gate.length), name, quotes),
         opening = opened(line, text),
         [moments, rest] = headOf(opening, itself),
         when = moments?.when;
       if (!when) continue;
       // "It" is the card when nothing else was named.
-      const own = moments.whole && when.every((each) => (each.self && !each.against) || each.aims === "self" || !ABOUT_A_CARD.test(each.what)),
+      const own = moments.whole && when.every((each) => (each.self && !each.against && each.what !== "struck") || each.aims === "self" || !ABOUT_A_CARD.test(each.what)),
         came = moments.whole ? cameWith(when) : null,
         player = moments.whole && playerWith(when),
         [asked, body] = askedOf(rest, { itself, own, came }),
@@ -936,8 +965,8 @@
       const words = whole.trim(),
         // In the graveyard, when that is where it has to be to do it, or in the command zone.
         zone = asked?.yourself ? "command" : asked?.buried ? "graveyard" : FROM_GRAVE.test(body) && !left && !when.some(({ host }) => host) && !when.every(({ self }) => self) && "graveyard",
-        ifs = [moments.asked, !(asked?.yourself || asked?.buried) && asked, chosen && { chosen }].filter(Boolean),
-        more = { ...(ifs.length && { if: ifs.length > 1 ? { both: ifs } : ifs[0] }), ...(zone && { zone }) },
+        ifs = [moments.asked, !(asked?.yourself || asked?.buried) && asked, chosen && { chosen }, gate && { told: true }, !when.some(({ kind, to }) => to && kind === "level") && stage].filter(Boolean),
+        more = { ...(ifs.length && { if: ifs.reduce((all, one) => ({ both: [all, one] })) }), ...(zone && { zone }) },
         toHand = (moments) => moments.length && hand.push({ when: moments, ...(/\bonly once each turn\.$/.test(words) && { turn: true }), ...more, says: words });
       if (!does) {
         toHand(when);
