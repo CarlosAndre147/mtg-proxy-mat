@@ -8,7 +8,7 @@ window.PlayWords = (() => {
   );
   const ability = (word) => t("play.word." + word);
   const SIGNS = { "+1/+1": "+1/+1", "-1/-1": "\u22121/\u22121" };
-  const known = new Set(COUNTERS);
+  const known = new Set([...COUNTERS, "level"]);
   const counter = (kind) =>
     known.has(kind) || kind === "defense" ? (Object.hasOwn(SIGNS, kind) ? SIGNS[kind] : t("play.counter." + kind)) : kind;
   // What a player has on them. Any other kind was named by who plays.
