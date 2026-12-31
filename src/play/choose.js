@@ -29,14 +29,17 @@ window.PlayChoose = (() => {
     if (!ids.length || (!what.away && !upTo && n === ids.length)) return then([...ids]);
     const players = ids.filter(isPlayer),
       cards = ids.filter((id) => !isPlayer(id));
-    if (!cards.length && !what.away)
+    if (!cards.length)
       return pick({
         title: t("play.chooseFor", { name: what.name }),
-        options: players.map((value) => ({ value, text: playerName(value) })),
+        options: [
+          ...players.map((value) => ({ value, text: playerName(value) })),
+          ...(what.away ? [{ value: "", text: t("play.chooseAway") }] : []),
+        ],
         least: upTo ? 0 : n,
         most: n,
         at: PlayTable.item(what.from)?.place && PlayGhostPlace.around(PlayTable.item(what.from).place),
-        then,
+        then: (picked) => then(picked.filter(Boolean)),
         back: what.back,
       });
     asked = { ...what, n, picked: [], ids: cards, players };

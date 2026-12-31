@@ -1114,6 +1114,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Its buttons in a line of their own, over the hand and the steps of the turn. */
+@media (max-width: 480px) {
+  .play-note.has-more[data-kind="aim"]:popover-open {
+    flex-wrap: wrap;
+    bottom: 0;
+    align-content: center;
+    width: 100%;
+    max-width: none;
+    min-height: 116px;
+    padding: 8px 12px;
+  }
+  .play-note.has-more[data-kind="aim"] span {
+    flex: 1 1 calc(100% - 60px);
+  }
+  .play-note.has-more[data-kind="aim"] button {
+    flex: 1 1 auto;
+  }
+}
 .play-note b {
   flex: none;
   font-variant-numeric: tabular-nums;
@@ -1141,6 +1159,11 @@
   background: var(--key);
   color: var(--ink);
   font-weight: 600;
+}
+@media (pointer: coarse) {
+  .play-note button:not(.icon-button) {
+    min-height: 44px;
+  }
 }
 .play-note button.is-main:not(.icon-button) {
   background: var(--yellow);

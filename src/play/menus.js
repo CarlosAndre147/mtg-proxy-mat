@@ -349,6 +349,7 @@ window.PlayNote = (() => {
     close();
     strip = make("div", "play-note paper");
     strip.dataset.kind = kind;
+    strip.classList.toggle("has-more", more.length > 0);
     strip.setAttribute("role", "status");
     strip.append(make("span", "", text));
     if (count) strip.append(make("b", "", count));
