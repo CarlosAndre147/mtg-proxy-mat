@@ -200,7 +200,9 @@ test("of a spell with modes the ones that are known are read, and the others kee
   assert.deepEqual(modes.list[1], { says: "Search for tomorrow.", does: null });
   const led = spell("Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Draw a card.\n• You gain 3 life.").modes;
   assert.deepEqual([led.least, led.most, led.led], [1, 1, 2]);
-  assert.equal(spell("Choose three. You may choose the same mode more than once.\n• Draw a card.\n• You gain 3 life."), null);
+  // One that may be chosen again is there as many times as it can be.
+  const again = spell("Choose three. You may choose the same mode more than once.\n• Draw a card.\n• You gain 3 life.").modes;
+  assert.deepEqual([again.least, again.most, again.list.map(({ says }) => says[0]).join("")], [3, 3, "DDDYYY"]);
   assert.equal(spell("Choose one —\n• Search for tomorrow.\n• Draw a card for each year of your life."), null);
   // Two modes one after the other still point each at its own.
   const tap = spell("Tap target creature. Put a stun counter on it.").does;

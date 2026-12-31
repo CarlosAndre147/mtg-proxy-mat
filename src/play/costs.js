@@ -186,9 +186,10 @@
     if (list.length) asked.push({ what: "ways", list });
     const base = baseOf(game, id, says);
     if (base.modes && !says.ways?.includes("entwine")) {
-      const { least, most, list, led } = base.modes,
-        hasCommander = led && Conditions.holds(game, id, { commander: "yours" });
-      asked.push({ what: "modes", least, most: hasCommander ? led : most, list: list.map((mode) => ({ says: mode.says, known: !!known(game, id, mode.does), ...(mode.cost && { cost: mode.cost }) })) });
+      const { least, most, list, led, more } = base.modes,
+        // Whoever has a commander, or what else it asks for, may choose more.
+        wider = led && Conditions.holds(game, id, { commander: "yours" }) ? led : more && Conditions.holds(game, id, more.if) ? more.most : most;
+      asked.push({ what: "modes", least, most: wider, list: list.map((mode) => ({ says: mode.says, known: !!known(game, id, mode.does), ...(mode.cost && { cost: mode.cost }) })) });
     }
     return asked;
   }

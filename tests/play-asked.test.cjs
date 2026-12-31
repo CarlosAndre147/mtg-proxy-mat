@@ -468,3 +468,86 @@ test("'that much' of the other way is as much as the first one says", () => {
   assert.deepEqual(all.at(-1).n, all.at(-2).n);
   assert.equal(all.at(-1).not, true);
 });
+
+test("one that dies as a creature comes back as something else, and does not come back again", () => {
+  const t = table([["Courage", "Enchantment Creature — Dog", "When Courage dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment. (It's not a creature.)", ["3", "3"]]]),
+    id = t.put("Courage");
+  t.act({ type: "move", ids: [id], zone: "graveyard" });
+  assert.equal(t.offers.length, 1);
+  t.run();
+  assert.equal(Game.whereIs(t.game, id).zone, "battlefield");
+  assert.equal(Game.isCreature(t.game, t.game.cards[id]), false);
+  t.act({ type: "move", ids: [id], zone: "graveyard" });
+  assert.equal(t.offers.length, 0);
+});
+
+test("counters that reach a number are taken away and the card turns over", () => {
+  const t = table([["Drill", "Artifact", "Whenever you gain life, put a bore counter on this artifact. Then if there are two or more bore counters on it, remove those counters and draw a card."]]),
+    id = t.put("Drill"),
+    gain = () => (t.act({ type: "life", by: 1 }), t.act({ type: "tap", ids: [id] })),
+    hand = () => t.game.seats[0].zones.hand.length;
+  t.act({ type: "life", by: 1 });
+  t.run();
+  assert.deepEqual([t.game.cards[id].counters.bore, hand()], [1, 0]);
+  gain();
+  t.act({ type: "life", by: 1 });
+  t.run();
+  assert.deepEqual([t.game.cards[id].counters.bore || 0, hand()], [0, 1]);
+});
+
+test("moments of two that have all of their own words", () => {
+  const heard = (text) => Answers.split(text, "Tester", "Creature — Human").answers[0]?.when;
+  assert.deepEqual(heard("Whenever you cast a spell from exile or a land you control enters from exile, draw a card."), [
+    { what: "cast", from: "exile" },
+    { what: "enters", from: "exile", types: [["Land"]], side: "mine" },
+  ]);
+  assert.deepEqual(heard("Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, you gain 1 life."), [
+    { what: "dies", types: [["Creature"]], other: true },
+    { what: "buried", types: [["Creature"]], from: "elsewhere" },
+    { what: "dug", types: [["Creature"]] },
+  ]);
+  assert.deepEqual(heard("Whenever this creature attacks, blocks, or becomes the target of a spell, you gain 1 life."), [
+    { what: "attacks", self: true },
+    { what: "blocks", self: true },
+    { what: "cast", aims: "self", whose: "each" },
+  ]);
+  assert.deepEqual(heard("Whenever a player draws their second card during their turn, you gain 1 life."), [
+    { what: "drawn", nth: 2, during: "mine" },
+    { what: "drawn", nth: 2, whose: "theirs", during: "theirs" },
+  ]);
+  // Half of it is not all of it.
+  assert.equal(heard("Whenever you cast a spell from exile or a rival sings, draw a card."), undefined);
+});
+
+test("a card that is discarded or milled is put into the graveyard, and one that dies is not told twice", () => {
+  const t = table([
+      ["Konrad", "Creature — Human Knight", "Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, draw a card.", ["5", "4"]],
+      ["Bear", "Creature — Bear", "", ["2", "2"]],
+    ]),
+    times = () => t.offers.reduce((sum, { n }) => sum + n, 0);
+  t.put("Konrad");
+  const [one, two] = [t.put("Bear"), t.put("Bear", "hand")];
+  assert.equal(times(), 0);
+  t.act({ type: "move", ids: [one], zone: "graveyard" });
+  assert.equal(times(), 1);
+  t.act({ type: "move", ids: [two], zone: "graveyard" });
+  assert.equal(times(), 1);
+  t.act({ type: "move", ids: [two], zone: "hand" });
+  assert.equal(times(), 1);
+});
+
+test("a look at the top cards and the cards that go to exile are heard", () => {
+  const t = table([
+    ["Matoya", "Creature — Human", "Whenever you scry or surveil, draw a card.", ["1", "1"]],
+    ["Laelia", "Creature — Human", "Whenever one or more cards are put into exile from your library and/or your graveyard, put a +1/+1 counter on Laelia.", ["2", "2"]],
+  ]);
+  t.put("Matoya");
+  const id = t.put("Laelia"),
+    top = t.game.seats[0].zones.library.slice(0, 2);
+  // It may have been for something else than a scry.
+  t.act({ type: "arrange", bottom: [top[0]] });
+  assert.deepEqual(t.offers.map(({ unsure }) => unsure), [true]);
+  t.act({ type: "move", ids: top, zone: "exile" });
+  t.run();
+  assert.equal(t.size(id), "3/3");
+});

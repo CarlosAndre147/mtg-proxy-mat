@@ -213,7 +213,8 @@
     if (on.same != null) return ctx.about?.[on.same] || [];
     if (on.came) return ctx.news?.ids || [];
     if (on.all) {
-      const found = among(game, { ...on, kind: on.all }, ctx);
+      const apart = on.apart != null ? ctx.about?.[on.apart] || [] : [],
+        found = among(game, { ...on, kind: on.all }, ctx).filter((id) => !apart.includes(id));
       // All that attack are the ones that were sent, and not any that could be.
       return on.all.attacking ? found.filter((id) => game.past?.attacked?.includes(id) || game.horde?.combat?.attackers.includes(id)) : found;
     }
