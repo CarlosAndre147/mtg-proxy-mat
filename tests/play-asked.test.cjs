@@ -649,3 +649,12 @@ test("a token may come attacking and not tapped", () => {
 test("instant and/or sorcery cards in the graveyard are counted together", () => {
   assert.deepEqual(spell("Draw a card. If there are two or more instant and/or sorcery cards in your graveyard, you gain 3 life.").does[1].if, { zone: "graveyard", kind: { types: [["Instant"], ["Sorcery"]] }, least: 2 });
 });
+
+test("that damage is a limit of its own", () => {
+  const t = table([["Thief", "Artifact", "Whenever you gain life, you may put an artifact card with mana value less than or equal to that damage from your hand onto the battlefield."]]);
+  t.put("Thief");
+  const id = t.put("Filler", "hand");
+  t.act({ type: "life", by: 1 });
+  t.run([true]);
+  assert.equal(Game.whereIs(t.game, id).zone, "battlefield");
+});
