@@ -662,3 +662,22 @@ test("two things are sacrificed, and the same one is not both of them", () => {
   t.act({ type: "move", ids: [grave], zone: "graveyard" });
   assert.equal(t.presses(pair)[0].can, false);
 });
+
+test("teamwork taps creatures with enough power between them, and changes what the spell does", () => {
+  const t = table([BEAR, ["Rally", "Sorcery", "Teamwork 3\nYou gain 1 life. If this spell was cast using teamwork, draw a card."]]),
+    bears = t.put("Bear", "battlefield", 1),
+    id = t.cast(t.put("Rally", "hand"));
+  assert.equal(Costs.questions(t.game, id)[0].list[0].can, false);
+  const more = t.put("Bear");
+  assert.deepEqual(Costs.questions(t.game, id)[0].list[0], { way: "teamwork", says: "Teamwork 3", can: true });
+  t.run(Costs.resolve(t.game, id, { ways: ["teamwork"] }));
+  assert.deepEqual([[bears, more].map((each) => t.game.cards[each].tapped), t.game.seats[0].life, t.names("hand").length], [[true, true], 21, 1]);
+});
+
+test("a land that becomes a creature with an ability in quotes tells the ability", () => {
+  const t = table([["Ravine", "Land", '{2}{R}{G}: Until end of turn, this land becomes a 3/3 red and green Elemental creature with "Whenever this creature attacks, put a +1/+1 counter on it." It\'s still a land.']]),
+    id = t.put("Ravine");
+  const undone = t.press(id);
+  assert.equal(t.size(id), "3/3");
+  assert.match(JSON.stringify(undone), /It gains .*Whenever this creature attacks.* until end of turn/);
+});

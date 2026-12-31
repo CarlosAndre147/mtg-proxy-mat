@@ -1662,7 +1662,7 @@
     const card = game.cards[id],
       { spell } = Game.faceOf(game, card);
     // How it was paid for is not written on the stack, so one that goes by that is not known either.
-    if (!spell?.does?.length || spell.modes || spell.so || spell.kicker || spell.bargain || spell.gift || spell.overload || spell.cleave || /"on":"self"|"paid"/.test(JSON.stringify(spell.does))) return null;
+    if (!spell?.does?.length || spell.modes || spell.so || spell.kicker || spell.bargain || spell.gift || spell.teamwork || spell.overload || spell.cleave || /"on":"self"|"paid"/.test(JSON.stringify(spell.does))) return null;
     const does = partOf(game, id, spell.does, null);
     return does && { id, def: card.copy || card.def, side: card.side, n: 1, does, gone: true, ...(spell.may && { may: true }) };
   }

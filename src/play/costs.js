@@ -125,7 +125,7 @@
 
   /* ---- A spell ---- */
 
-  const WAYS = ["kicker", "bargain", "gift", "overload", "cleave", "instead", "buyback", "entwine", "escalate", "multikicker", "replicate"],
+  const WAYS = ["kicker", "bargain", "gift", "teamwork", "overload", "cleave", "instead", "buyback", "entwine", "escalate", "multikicker", "replicate"],
     // The ones that can be paid for more than once.
     MANY = ["escalate", "multikicker", "replicate"];
   const castOf = (game, id) => (game.past?.cast || []).findLast((each) => each.id === id),
@@ -197,7 +197,7 @@
   function baseOf(game, id, says) {
     const { spell } = halfOf(game, id, says),
       { ways = [] } = says,
-      paid = ["overload", "cleave", "kicker", "bargain", "gift"].find((way) => ways.includes(way) && spell[way]);
+      paid = ["overload", "cleave", "kicker", "bargain", "gift", "teamwork"].find((way) => ways.includes(way) && spell[way]);
     if (paid) return spell[paid];
     return spell.so && Conditions.holds(game, id, spell.so.if) ? spell.so : spell;
   }

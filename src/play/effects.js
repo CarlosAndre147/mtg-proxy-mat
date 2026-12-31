@@ -1327,6 +1327,7 @@
         { do: "count", n, kind: "loyalty", on: { choose: jace, side: "mine", n: 1 } },
       ];
     }
+    if (is("collect evidence (\\d+)")) return { do: "exileIt", on: { choose: {}, side: "mine", zone: "graveyard", n: 99, upTo: true, total: { of: "mv", least: Number(found[1]) } } };
     if (is("airbend (.+)")) {
       const made = moveOf("exile " + found[1], about),
         one = made && made.do === "exileIt" && (typeof made.on === "string" || made.on.n === 1 || made.on.came === "card" || made.on.same != null);
@@ -1608,12 +1609,16 @@
     }
     found = /^(?:(\d+|X)\/(\d+|X) )?(.+?)(?: with (.+?))?( in addition to its other (?:creature |colors and )?types| that's still an? \w+)?$/.exec(what);
     if (!found) return null;
-    const [, power, toughness, said, words, still] = found,
+    // An ability in quotes is told, after the words that the table knows.
+    const [, power, toughness, said, words0, still] = found,
+      gained = words0?.match(/«\d+»/g),
+      words = gained ? words0.replace(/(?:,? and |, )?«\d+»/g, "") : words0,
       form = /\b(?:creatures?|artifacts?|enchantments?|lands?)\b/.test(said) || still ? formOf(said) : null,
       own = words ? wordsIn(words) : [];
     if (!form || !form.types.length || !own || form.types.some((word) => /^(?:Legendary|Snow|Basic)$/.test(word))) return null;
     const size = (n) => (n === "X" ? about.x : n);
-    if (power && (!size(power) || !size(toughness))) return null;
+    // A 0/0 would not live for the person to add what its own words give it.
+    if (power && (!size(power) || !size(toughness) || (gained && toughness === "0"))) return null;
     // A creature with no size would be nothing.
     const rides = !power && !still && /\bVehicles?\b/.test(whom) && form.types.join() === "Artifact,Creature";
     if (!power && form.types.includes("Creature") && !still && !rides) return null;
@@ -1626,9 +1631,12 @@
       ...(!still && !rides && { set: true }),
       ...(turn && { turn: true }),
     };
-    if (!own.length) return item;
     const back = typeof on === "object" && on.same == null && !on.came ? { same: about.prior.length } : on;
-    return [item, { do: "give", words: own, on: back, ...(!turn && { stays: true }) }];
+    return [
+      item,
+      ...(own.length ? [{ do: "give", words: own, on: back, ...(!turn && { stays: true }) }] : []),
+      ...(gained ? [{ do: "hand", says: quotedIn(`${on === "self" || on.n === 1 ? "It gains" : "They gain"} ${gained.join(" and ")}${turn ? " until end of turn" : ""}.`, about) }] : []),
+    ];
   }
   // "You may have it deal 2 damage to any target": the same as a thing that it does.
   const HAVE = /^have (.+?) (deal|get|gain|lose|draw|fight|become|discard|mill|sacrifice|create|explore|connive|phase) ?(.*)$/;
@@ -1801,6 +1809,7 @@
       "exile the top (?:\\w+ )?cards? of (?:target (?:player|opponent)|that player|each player|each opponent|defending player)'s library(?: face down)?",
       "exchange (?:life totals with target (?:player|opponent)|control of [^,;«»]+)",
       "time travel|(?:harness|flip) ~|clash with an opponent",
+      "X can't be 0",
       "end the turn|you control target (?:player|opponent) during that player's next turn",
       "(?:copy|counter) target (?:activated|triggered)(?: or triggered)? ability you (?:control|don't control)|counter target spell, activated ability, or triggered ability",
       "when you next cast an? [a-z ]*spell this turn, (?:copy (?:that spell|it)(?: [a-z ]+)?|that spell [^,;«»]+)",
@@ -2228,6 +2237,7 @@
       ["kicker", new RegExp(`^Kicker(?: |—)(.+?)\\.?$`), "this spell was kicked"],
       ["bargain", /^Bargain$/, "this spell was bargained"],
       ["gift", /^Gift an? (.+)$/, "the gift was promised"],
+      ["teamwork", /^Teamwork (\d+)$/, "this spell was cast using teamwork"],
     ],
     // The ones that are paid for more than once, or that change nothing of the words.
     MORE = [
@@ -2352,7 +2362,7 @@
         modes.list.push({ says: says.slice(2), does: read?.does || null, ...(read?.may && { may: true }), ...(price && { cost: { mana: price } }) });
         continue;
       }
-      const [, chosen] = /^Choose one\. If this spell was kicked, choose (.+?)\.$/.exec(line) || [],
+      const [, chosen] = /^Choose one\. If this spell was (?:kicked|cast using teamwork), choose (.+?)\.$/.exec(line) || [],
         range = about.kicked && chosen ? MODES[chosen] : CHOOSE[chosen ? "Choose one —" : line] || (LED.test(line) && [1, 1]);
       if (range) {
         if (modes || may || does.length > prior.length) return null;
@@ -2377,7 +2387,7 @@
    *   price      the additional cost, or { or: [cost, cost] } with one to choose
    *   instead    { cost, if }: what may be paid in place of its mana
    *   kicker, bargain, gift   { cost, does, may, modes }: all that it does when that was paid
-   *   overload, cleave   { cost, does }: the same
+   *   teamwork, overload, cleave   { cost, does }: the same
    *   multikicker, replicate, buyback, entwine, escalate, strive   { cost }
    *   owed       the words of a price that is not known here, for the person to pay
    *   storm, rebound          true
@@ -2397,7 +2407,7 @@
       const way = ASKS.find(([, how]) => (found = how.exec(line)));
       if (way) {
         const [what, , words] = way,
-          cost = what === "kicker" ? toldCost(found[1], about) : what === "bargain" ? { sacrifice: { choose: { types: [["Artifact"], ["Enchantment"], ["Token"]] }, side: "mine", n: 1 } } : {};
+          cost = what === "kicker" ? toldCost(found[1], about) : what === "teamwork" ? CREW(Number(found[1])) : what === "bargain" ? { sacrifice: { choose: { types: [["Artifact"], ["Enchantment"], ["Token"]] }, side: "mine", n: 1 } } : {};
         // Two kickers, or one with a cost that is not known.
         if (asks || !cost || / and\/or /.test(line)) return null;
         asks = { what, cost, words, says: whole, ...(what === "gift" && { gift: found[1] }) };
@@ -2457,7 +2467,7 @@
       done = (list, more) => doneBy(list, { ...about, ...more }),
       // The same lines with each one as it is when something is so, or is not.
       both = (words) => {
-        const two = lines.map(({ line, says }) => ({ says, fork: line.includes(words) && !/^Choose one\. If this spell was kicked, /.test(line) ? forked(line, quoted(words)) : [line, line] }));
+        const two = lines.map(({ line, says }) => ({ says, fork: line.includes(words) && !/^Choose one\. If this spell was (?:kicked|cast using teamwork), /.test(line) ? forked(line, quoted(words)) : [line, line] }));
         return two.every(({ fork }) => fork) ? [0, 1].map((i) => two.flatMap(({ fork, says }) => (fork[i] ? [{ line: fork[i], says }] : []))) : null;
       };
     let plain;
