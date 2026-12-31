@@ -225,17 +225,36 @@
     const next = by == null ? to - given(it.next, card, i) : whole ? Number(pt[i]) + by : pt[i] + (by < 0 ? "" : "+") + by;
     card.pt = pt.map((old, at) => (at === i ? String(next) : old));
   }
-  // What some cards ask about at another moment of the same turn (answers.js).
-  function happened(it, what) {
-    if (!it.next.past?.[what]) it.next.past = { ...it.next.past, [what]: true };
+  /* What some cards ask about at another moment of the same turn, and what the table needs to
+   * tell that a moment came (conditions.js, offers.js). It is all of the person, but for who
+   * died, and a turn starts with none of it. */
+  function note(it, what, value) {
+    it.next.past = { ...it.next.past, [what]: value(it.next.past?.[what]) };
   }
-  function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null }) {
+  const happened = (it, what) => {
+      if (!it.next.past?.[what]) note(it, what, () => true);
+    },
+    more = (it, what, n) => note(it, what, (old = 0) => old + n),
+    also = (it, what, each) => note(it, what, (old = []) => [...old, each]);
+  /* `sacrifice` is told by whoever knows that it was one: a card that only goes to the graveyard
+   * may as well have been destroyed. `cast: false` is for a card that something puts on the
+   * battlefield from the hand, which is not casting it. */
+  function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null, sacrifice, cast }) {
     const from = take(it, id);
     if (!from) return null;
     const card = it.card(id),
-      left = from.zone === "battlefield" && zone !== "battlefield";
+      left = from.zone === "battlefield" && zone !== "battlefield",
+      playing = it.next.step === "play";
     if (left && !from.seat) happened(it, "left");
-    if (left && zone === "graveyard" && isCreature(it.next, card)) happened(it, "died");
+    if (left && zone === "graveyard" && isCreature(it.next, card)) {
+      happened(it, "died");
+      if (!from.seat) happened(it, "diedMine");
+    }
+    if (playing && left && !from.seat) {
+      if (sacrifice) also(it, "sacrificed", { id, def: card.copy || card.def, side: card.side, token: !!card.token });
+      else if (zone === "graveyard") happened(it, "buried");
+    }
+    if (playing && from.zone === "hand" && zone === "graveyard" && !from.seat) also(it, "discarded", id);
     if (left) for (const other of attachedTo(it.next, id)) it.card(other.id).on = null;
     // A token out of the battlefield is no longer anywhere.
     if (left && card.token) {
@@ -259,6 +278,18 @@
       }
       Object.assign(card, { row: row ?? card.row, at: at ?? card.at, on });
     } else if (zone === "exile" || zone === "stack") card.down = down;
+    // At this table a permanent is cast by going from the hand straight to the battlefield, and
+    // anything else by going to the stack.
+    if (playing && !from.seat && !card.token && !card.down && cast !== false) {
+      const { type } = faceOf(it.next, card),
+        played =
+          zone === "stack"
+            ? from.zone !== "stack" && from.zone !== "battlefield"
+            : zone === "battlefield" && !to && (from.zone === "hand" || from.zone === "command") && !Cards.isSpell(type);
+      if (played && !Cards.has(type, "Land")) also(it, "cast", { id, def: card.copy || card.def, side: card.side, from: from.zone });
+    }
+    if (playing && zone === "battlefield" && from.zone !== "battlefield" && !to && !card.down && Cards.has(faceOf(it.next, card).type, "Land"))
+      more(it, "landed", 1);
     if (from.zone === "command" && (zone === "battlefield" || zone === "stack") && card.commander) {
       const own = it.next.seats[card.seat];
       own.tax = { ...own.tax, [id]: (own.tax[id] || 0) + 1 };
@@ -296,6 +327,7 @@
     zones.library = zones.library.filter((id) => !ids.includes(id));
     for (const id of ids) hold(it, { zones }, id);
     if (many) it.say("draw", { ids, n: many });
+    if (many && it.next.step === "play" && !(seat ?? it.next.active)) more(it, "drew", many);
     if (many < n) it.say("empty", {});
     return ids;
   }
@@ -682,8 +714,12 @@
       const own = it.seatOf(seat),
         old = own.life;
       own.life = Math.max(-MOST, Math.min(MOST, to ?? old + by));
-      if (own.life > old && !seat) happened(it, "gained");
-      if (own.life !== old) it.say("life", { from: old, to: own.life });
+      if (own.life > old && !seat) {
+        happened(it, "gained");
+        more(it, "gainedLife", own.life - old);
+      }
+      if (own.life < old && !seat) more(it, "lostLife", old - own.life);
+      if (own.life !== old) it.say("life", { from: old, to: own.life, ...(seat && { seat }) });
     },
     player(it, { kind, by = 0, to = null, seat }) {
       const own = it.seatOf(seat),
@@ -698,7 +734,8 @@
         n = Math.max(0, Math.min(MOST, old + by));
       own.damage = { ...own.damage, [from]: n };
       own.life -= n - old;
-      it.say("damage", { from, by: n - old });
+      if (n > old && !seat) more(it, "lostLife", n - old);
+      it.say("damage", { from, by: n - old, ...(seat && { seat }) });
       reach(it, "damage", old, n, it.next.options.limit, { from });
     },
     tax(it, { id, by }) {
@@ -731,12 +768,20 @@
   const extend = (mode) => void modes.splice(mode.last ? modes.length : 0, 0, mode);
   function apply(game, record) {
     const own = modes.find((mode) => mode.actions[record.type])?.actions[record.type],
-      step = modes.reduce((step, mode) => mode.after(step, record, game), (own || act)(game, record));
+      step = attacked(game, modes.reduce((step, mode) => mode.after(step, record, game), (own || act)(game, record)));
     // What comes along with it is the same step to undo: another game, and who it is against.
     return (record.then || []).reduce((step, next) => {
       const { game, told } = apply(step.game, next);
       return { game, told: [...step.told, ...told] };
     }, step);
+  }
+  // Who of the person was sent to attack in this turn, whoever it is that they play against.
+  function attacked(before, step) {
+    const field = before.seats[0]?.zones.battlefield || [],
+      ids = step.told.flatMap(({ what, ids }) => ((what === "attack" || what === "hit") && ids) || []).filter((id) => field.includes(id));
+    if (!ids.length) return step;
+    const { past } = step.game;
+    return { ...step, game: { ...step.game, past: { ...past, attacked: [...new Set([...(past?.attacked || []), ...ids])] } } };
   }
   function act(game, record) {
     const run = ACTIONS[record.type];

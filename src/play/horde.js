@@ -224,10 +224,12 @@
             ids.filter((id) => now.seats[PERSON].zones.hand.includes(id)),
             "graveyard",
           ),
+        // It also buries what dies. It is only called a sacrifice when one was asked for.
         sacrifice: (ids) =>
           it.move(
             ids.filter((id) => id && it.here(id)),
             "graveyard",
+            it.sacrificing && { sacrifice: true },
           ),
         destroy(ones) {
           const open = ones.filter(({ id }) => !can(now, id, "indestructible")).map((one) => one.id),
@@ -459,7 +461,7 @@
       const [step, ...queue] = it.game.horde.queue;
       if (step?.do !== "ask") throw Error("Nothing was asked");
       it.horde({ queue });
-      Object.assign(it, { id: step.id, name: step.name });
+      Object.assign(it, { id: step.id, name: step.name, sacrificing: step.kind === "sacrifice" });
       RULES[step.name].answered(it, ids, step.kind);
       it.say("answer", { ids, kind: step.kind });
     },
@@ -471,7 +473,10 @@
         tired = ids.filter((id) => !can(it.game, id, "vigilance"));
       if (tired.length) it.do({ type: "tap", ids: tired, on: true });
       if (force.gain) it.do({ type: "life", by: force.gain, seat: PERSON });
-      it.say("hit", { n: many, ids });
+      // Who dealt what, which is not known when the person wrote another number.
+      const look = Combat.reader(it.game, view),
+        blows = ids.map(look).flatMap(({ id, fights, power, twice }) => (fights && power > 0 ? Array(twice ? 2 : 1).fill([id, power]) : []));
+      it.say("hit", { n: many, ids, hits: n == null || n === force.n ? blows : ids.length === 1 && many ? [[ids[0], many]] : [] });
       if (force.poison) it.do({ type: "player", kind: "poison", by: force.poison, seat: HORDE });
       if (many) it.do({ type: "mill", n: many, seat: HORDE });
       it.horde({ dealt: it.game.horde.dealt + many });
