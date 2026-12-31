@@ -209,8 +209,8 @@
     // Whose a commander is and who has it are the same at this table.
     if (newer) left = left.replace(/^(commander creatures?|commanders?|creature tokens|tokens) you own\b/i, "$1 you control");
     // "Each creature you control that's a Wolf or a Werewolf"
-    const [, first, kinds] = (newer && /^(creatures?(?: you control)?) (?:that's|that are) ((?:an? )?[A-Z][A-Za-z', -]+)$/.exec(left)) || [];
-    if (first && !/ and\/or |token/.test(kinds)) left = kinds.replace(/\b(?:an?) /g, "") + first.replace(/^creatures?/, "");
+    const [, first, kinds] = (newer && /^([Cc]reatures?(?: you control)?) (?:that's|that are) ((?:an? )?[A-Z][A-Za-z', -]+)$/.exec(left)) || [];
+    if (first && !/ and\/or |token/.test(kinds)) left = kinds.replace(/\b(?:an?) /g, "") + first.replace(/^[Cc]reatures?/, "");
     left = left.replace(/ (you control|your opponents control|an opponent controls|you don't control)\b/i, (_, whose) => {
       side = whose.toLowerCase() === "you control" ? "mine" : "theirs";
       return "";

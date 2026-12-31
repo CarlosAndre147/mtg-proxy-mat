@@ -309,9 +309,48 @@
       ...(/^Changeling\b/m.test(face.oracle_text || "") && { every: true }),
     };
   }
+  /* The spells of a card that has more than one on its picture, which the person says one of when
+   * it is cast: { name, type, cost, spell }, and `way`, which is "split", "adventure" or "omen".
+   * Both parts of a split card are here and none is the spell of its face. */
+  function halvesOf(card) {
+    const [first, second] = card.card_faces || [],
+      type = second?.type_line || "",
+      way = card.layout === "split" ? "split" : card.layout === "adventure" ? (/\bOmen\b/.test(type) ? "omen" : "adventure") : null;
+    if (!way || !isSpell(type)) return null;
+    const list = way === "split" ? [first, second] : [second];
+    return {
+      halves: list.map((half) => {
+        const { spell, casts } = Effects.of(half, half.type_line),
+          left = spell?.asides?.filter((each) => !/^(?:Fuse|Aftermath)$/.test(each)); // the card tells those itself
+        if (left) left.length ? (spell.asides = left) : delete spell.asides;
+        return { name: half.name, type: half.type_line, cost: half.mana_cost || "", way, ...(spell && { spell }), ...(casts && { casts }) };
+      }),
+      ...(/^Fuse\b/m.test(second.oracle_text || "") && { fuse: true }),
+    };
+  }
+  /* "While it's prepared, you may cast a copy of its spell." is one more thing that the card does
+   * for a cost while it stays on the table. */
+  function preparedOf(card) {
+    const half = card.layout === "prepare" && card.card_faces?.[1],
+      spell = half && Effects.of(half, half.type_line).spell;
+    if (!spell || !half.mana_cost) return null;
+    const { does, may, modes, ...rest } = spell,
+      sorcery = has(half.type_line, "Sorcery");
+    if (Object.keys(rest).some((key) => key !== "spell")) return null;
+    return {
+      cost: { mana: half.mana_cost },
+      does,
+      ...(may && { may }),
+      ...(modes && { modes }),
+      ...(sorcery && { sorcery }),
+      only: "While it's prepared, you may cast a copy of its spell.",
+      says: `${half.name} ${half.mana_cost}`,
+    };
+  }
   function facesOf(card, print, names, own) {
-    const halves = card.card_faces?.length ? card.card_faces : [card],
-      sides = TWO_PICTURES.has(card.layout) ? halves : [halves[0]];
+    const sides = TWO_PICTURES.has(card.layout) ? card.card_faces || [card] : [card.card_faces?.[0] || card],
+      more = halvesOf(card),
+      prepared = preparedOf(card);
     return sides.map((face, i) => ({
       name: names?.[i] || face.name,
       type: face.type_line || card.type_line || "",
@@ -326,8 +365,17 @@
       ...kindOf({ mana_cost: i ? "" : card.mana_cost, ...face }, face.colors || card.colors),
       ...answersOf(face, card.type_line || ""),
       ...Boosts.of(face, card),
-      ...Effects.of(face, card.type_line || ""),
+      ...partsOf(face, card, more, prepared),
     }));
+  }
+  function partsOf(face, card, more, prepared) {
+    const found = { ...Effects.of(face, card.type_line || ""), ...more };
+    if (more?.halves.length > 1) {
+      delete found.spell;
+      delete found.casts;
+    }
+    if (prepared) found.presses = [...(found.presses || []), prepared];
+    return found;
   }
   // What it answers, and what it changes in what others do: a change that is known is no longer
   // one of those that leave everything to the person.

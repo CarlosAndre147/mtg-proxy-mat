@@ -118,18 +118,48 @@
     MANY = ["escalate", "multikicker", "replicate"];
   const castOf = (game, id) => (game.past?.cast || []).findLast((each) => each.id === id),
     // How it was cast, when that was from the graveyard.
-    fromGrave = (game, id) => (castOf(game, id)?.from === "graveyard" && faceOf(game, id).casts?.[0]) || null;
+    fromGrave = (game, id, says) => (castOf(game, id)?.from === "graveyard" && (halfOf(game, id, says)?.casts || faceOf(game, id).casts)?.[0]) || null;
+  /* The part of the card that is the spell: the card itself, its only half that is one, or the
+   * one of two that the person said. With "both" they are fused into one. */
+  // The parts that it can be, from where it was cast: aftermath is only for the graveyard, and
+  // is all that there is for it there.
+  function openTo(game, id) {
+    const { halves } = faceOf(game, id),
+      late = castOf(game, id)?.from === "graveyard" || zoneOf(game, id) === "graveyard",
+      after = halves.findIndex((each) => each.casts?.some((cast) => cast.way === "aftermath"));
+    return halves.map((_, i) => i).filter((i) => after < 0 || (i === after) === late);
+  }
+  function halfOf(game, id, { half } = {}) {
+    const face = faceOf(game, id),
+      { halves } = face;
+    if (!halves) return face;
+    const open = openTo(game, id);
+    if (half !== "both") return halves[open.length === 1 ? open[0] : half] || null;
+    const spells = halves.map((each) => each.spell);
+    // Two that ask for something else, or whose modes are chosen, are for the person.
+    if (!face.fuse || spells.some((spell) => !spell?.does || Object.keys(spell).some((key) => key !== "spell" && key !== "does"))) return null;
+    return { spell: { spell: true, does: Effects.joined(spells.map((spell) => spell.does)) } };
+  }
   /* What the person has to say before a spell resolves, as data:
    *
+   *   { what: "half", list: [{ says, half, known }] }          which part of a split card it is, before the rest
    *   { what: "price", list: [{ says, can }] }                 one of several prices
    *   { what: "ways", list: [{ way, says, can, many? }] }      what was paid for besides, any of them
    *   { what: "modes", least, most, list: [{ says, known }] }  what it does; `most` counts a commander
    *
-   * The answer to all of them goes in one object: { price: 0, ways: ["kicker"], times: { replicate: 2 },
-   * modes: [0, 2] }. Nothing is asked when there is nothing to choose. */
+   * The answer to all of them goes in one object: { half: 1, price: 0, ways: ["kicker"],
+   * times: { replicate: 2 }, modes: [0, 2] }. Nothing is asked when there is nothing to choose. */
   function questions(game, id, says = {}) {
-    const spell = faceOf(game, id).spell,
+    const { halves, fuse } = faceOf(game, id),
+      spell = halfOf(game, id, says)?.spell,
       asked = [];
+    if (halves && says.half == null && openTo(game, id).length > 1) {
+      const isKnown = (half) => !!halfOf(game, id, { half })?.spell;
+      const list = halves.map((each, half) => ({ says: each.name, half, known: isKnown(half) }));
+      // Only what is in the hand can be fused.
+      if (fuse && castOf(game, id)?.from !== "graveyard") list.push({ says: halves.map((each) => each.name).join(" // "), half: "both", known: isKnown("both") });
+      return [{ what: "half", list }];
+    }
     if (!spell) return asked;
     if (spell.price?.or) asked.push({ what: "price", list: spell.price.or.map((cost) => ({ says: cost.says, can: canPay(game, id, cost) })) });
     const list = WAYS.flatMap((way) => {
@@ -148,8 +178,9 @@
   }
   const isOnlyMana = (cost) => Object.keys(cost).every((key) => key === "mana" || key === "says");
   // The text that counts, with what was paid for and with what is so now.
-  function baseOf(game, id, { ways = [] }) {
-    const { spell } = faceOf(game, id),
+  function baseOf(game, id, says) {
+    const { spell } = halfOf(game, id, says),
+      { ways = [] } = says,
       paid = ["overload", "kicker", "bargain", "gift"].find((way) => ways.includes(way) && spell[way]);
     if (paid) return spell[paid];
     return spell.so && Conditions.holds(game, id, spell.so.if) ? spell.so : spell;
@@ -158,7 +189,7 @@
    * Null when something that it would do is not for the table: a mode that nobody knows how to
    * do is for the person, and so is the whole spell then. */
   function resolve(game, id, says = {}) {
-    const { spell } = faceOf(game, id),
+    const spell = halfOf(game, id, says)?.spell,
       { ways = [], times = {}, price = 0, modes = [], x } = says;
     if (!spell) return null;
     const base = baseOf(game, id, says),
@@ -167,7 +198,7 @@
     if (lists.some((does) => !does) || (base.modes && !picked.length)) return null;
     const does = known(game, id, Effects.joined([base.does || [], ...lists]));
     if (!does) return null;
-    const from = fromGrave(game, id),
+    const from = fromGrave(game, id, says),
       costs = [
         spell.price?.or ? spell.price.or[price] : spell.price,
         ...ways.flatMap((way) => (spell[way] ? Array(MANY.includes(way) ? times[way] || 1 : 1).fill(spell[way].cost) : [])),
@@ -182,20 +213,24 @@
     return offers;
   }
   // Storm copies it for each spell before it in this turn, and replicate for each time.
-  function copiesOf(game, id, { ways = [], times = {} }) {
-    const { spell } = faceOf(game, id),
+  function copiesOf(game, id, says) {
+    const { spell } = halfOf(game, id, says),
+      { ways = [], times = {} } = says,
       cast = game.past?.cast || [],
       at = cast.findLastIndex((each) => each.id === id);
     return (spell.storm ? (at < 0 ? cast.length : at) : 0) + (ways.includes("replicate") && spell.replicate ? times.replicate || 1 : 0);
   }
-  // Where the card goes when it is done.
-  function ends(game, id, { ways = [] } = {}) {
+  // Where the card goes when it is done. An adventure waits in exile, for its creature to be cast
+  // from there, and an omen is shuffled into the library.
+  function ends(game, id, says = {}) {
     const card = game.cards[id],
-      { spell } = faceOf(game, id),
+      { ways = [] } = says,
+      { spell, way } = halfOf(game, id, says) || {},
       from = castOf(game, id)?.from,
       zone = card.commander
         ? "command"
-        : fromGrave(game, id)?.ends || (ways.includes("buyback") && spell?.buyback ? "hand" : spell?.rebound && from === "hand" ? "exile" : "graveyard");
+        : fromGrave(game, id, says)?.ends || (way === "adventure" ? "exile" : ways.includes("buyback") && spell?.buyback ? "hand" : spell?.rebound && from === "hand" ? "exile" : "graveyard");
+    if (way === "omen" && zone !== "command") return { type: "move", ids: [id], zone: "library", then: [{ type: "shuffle" }] };
     return { type: "move", ids: [id], zone };
   }
 
@@ -205,11 +240,12 @@
   function casts(game, id) {
     const zone = zoneOf(game, id),
       card = game.cards[id];
-    return (faceOf(game, id).casts || [])
+    const { halves = [], casts: own = [] } = faceOf(game, id);
+    return [...own, ...halves.flatMap((each, half) => (each.casts || []).map((cast) => ({ ...cast, half })))]
       .filter((cast) => cast.zone === zone && card.seat === PERSON)
       .map((cast) => {
         const can = canPay(game, id, cast.cost) && (!cast.if || Conditions.holds(game, id, cast.if)),
-          permanent = !Cards.isSpell(faceOf(game, id).type) && !cast.side;
+          permanent = !Cards.isSpell(faceOf(game, id).type) && !cast.side && cast.half == null;
         return {
           cast,
           can,

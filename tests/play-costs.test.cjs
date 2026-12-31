@@ -415,3 +415,84 @@ test("what the cards change for the player is told", () => {
   assert.deepEqual([Costs.landsLeft(t.game), Costs.handLimit(t.game)], [2, Infinity]);
   assert.deepEqual(Costs.priced(t.game, t.put("Bear", "hand")), { less: 1, more: 0 });
 });
+
+/* ---- Cards with more than one spell, and odd prices ---- */
+
+const halves = (layout, ...list) => ({ layout, card_faces: list.map(([name, type_line, mana_cost, oracle_text, size]) => ({ name, type_line, mana_cost, oracle_text, ...(size && body(size)) })) });
+
+test("a split card asks which part it is, and two are one when they are fused", () => {
+  const t = table([
+      ["Pair", "Instant // Instant", "", halves("split", ["Boon", "Instant", "{1}", "You gain 3 life.\nFuse"], ["Study", "Instant", "{2}", "Draw two cards.\nFuse"])],
+      ["Late", "Instant // Sorcery", "", halves("split", ["Now", "Instant", "{1}", "You gain 1 life."], ["Then", "Sorcery", "{2}", "Aftermath\nDraw a card."])],
+    ]),
+    id = t.cast(t.put("Pair", "hand")),
+    [ask] = Costs.questions(t.game, id);
+  assert.deepEqual([ask.what, ask.list.map(({ says, half, known }) => [says, half, known])], ["half", [["Boon", 0, true], ["Study", 1, true], ["Boon // Study", "both", true]]]);
+  assert.equal(Costs.resolve(t.game, id), null);
+  t.run(Costs.resolve(t.game, id, { half: 1 }));
+  assert.deepEqual([t.game.seats[0].life, t.names("hand").length], [20, 2]);
+  t.run(Costs.resolve(t.game, id, { half: "both" }));
+  assert.deepEqual([t.game.seats[0].life, t.names("hand").length], [23, 4]);
+  // Aftermath is all that there is in the graveyard, and nothing of it before.
+  const late = t.cast(t.put("Late", "hand"));
+  assert.deepEqual([Costs.questions(t.game, late), Costs.casts(t.game, late)], [[], []]);
+  t.run(Costs.resolve(t.game, late));
+  assert.equal(t.game.seats[0].life, 24);
+  t.act(Costs.ends(t.game, late));
+  assert.equal(Costs.casts(t.game, late).length, 1);
+  t.cast(late);
+  t.run(Costs.resolve(t.game, late));
+  assert.deepEqual([t.game.seats[0].life, t.names("hand").length, Costs.ends(t.game, late).zone], [24, 5, "exile"]);
+});
+
+test("an adventure waits in exile, an omen goes to the library, and a prepared one stays", () => {
+  const two = (layout, type, text) => halves(layout, ["Who", "Creature — Elf", "{G}", "", "1/1"], ["Trip", type, "{1}", text]),
+    t = table([
+      ["Quest", "Creature — Elf", "", two("adventure", "Sorcery — Adventure", "You gain 2 life. (Then exile this card.)")],
+      ["Sign", "Creature — Elf", "", two("adventure", "Sorcery — Omen", "You gain 4 life. (Then shuffle this card into its owner's library.)")],
+      ["Ready", "Creature — Elf", "", two("prepare", "Sorcery", "You gain 8 life.")],
+    ]),
+    [quest, sign] = ["Quest", "Sign"].map((name) => t.cast(t.put(name, "hand"))),
+    ready = t.put("Ready"),
+    zone = (id) => Game.whereIs(t.game, id).zone;
+  for (const id of [quest, sign]) {
+    t.run(Costs.resolve(t.game, id));
+    t.act(Costs.ends(t.game, id));
+  }
+  assert.deepEqual([t.game.seats[0].life, zone(quest), zone(sign)], [26, "exile", "library"]);
+  t.press(ready);
+  assert.deepEqual([t.game.seats[0].life, zone(ready)], [34, "battlefield"]);
+});
+
+test("a card at random is taken by the table, and a counter that weakens is a price", () => {
+  const t = table([
+      BEAR,
+      ["Storm", "Enchantment", "Discard a card at random: You gain 1 life."],
+      ["Ember", "Artifact", "{T}, Blight 1: Draw a card."],
+    ]),
+    [storm, ember] = [t.put("Storm"), t.put("Ember")];
+  assert.deepEqual([t.presses(storm)[0].can, t.presses(ember)[0].can], [false, false]);
+  const bear = t.put("Bear");
+  t.put("Filler", "hand", 3);
+  t.press(storm);
+  assert.deepEqual([t.names("hand").length, t.names("graveyard").length, t.game.seats[0].life], [2, 1, 21]);
+  t.press(ember, 0, {}, () => [bear]);
+  assert.equal(t.size(bear), "1/1");
+});
+
+test("a size that is instead of the one before does not add to it", () => {
+  const t = table([BEAR, ["Blade", "Artifact — Equipment", "Equipped creature gets +1/+0. It gets +3/+1 instead as long as you control three or more artifacts.\nEquip {1}"]]),
+    [bear, blade] = [t.put("Bear"), t.put("Blade")];
+  t.act({ type: "attach", ids: [blade], to: bear });
+  assert.equal(t.size(bear), "3/2");
+  t.put("Filler", "battlefield", 2);
+  assert.equal(t.size(bear), "5/3");
+});
+
+test("words that only some of them have are not of all", () => {
+  const t = table([BEAR, ["Zombie", "Creature — Zombie", "", { size: "2/2" }], ["Wings", "Enchantment", "Creatures you control that are Zombies get +1/+1 and have flying."]]),
+    [bear, zombie] = [t.put("Bear"), t.put("Zombie")];
+  t.put("Wings");
+  assert.deepEqual([bear, zombie].map((id) => Keywords.on(t.game, id, Game).has("flying")), [false, true]);
+  assert.deepEqual([bear, zombie].map(t.size), ["2/2", "3/3"]);
+});
