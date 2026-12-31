@@ -125,9 +125,10 @@ const LIST = [
   human("Clock", "At the beginning of each end step, you gain 1 life."),
   human("Both", "At the beginning of each upkeep, you gain 1 life."),
 ];
-function table(list = LIST) {
-  const dealt = Cards.fromDeck({ cards: list }),
-    it = Record.start(dealt, { seed: 3, options: { hand: 0 } }),
+function table(list = LIST, change) {
+  const dealt = Cards.fromDeck({ cards: list });
+  change?.(Object.values(dealt.defs));
+  const it = Record.start(dealt, { seed: 3, options: { hand: 0 } }),
     watch = Offers.watch();
   const act = (action) => {
     const before = it.game,
@@ -363,6 +364,19 @@ test("saved and opened again, what was remembered of the turn is the same", () =
   t.act({ type: "move", ids: t.take("Relic"), zone: "battlefield" });
   assert.deepEqual(Record.open(JSON.parse(JSON.stringify(t.it.save()))).game, t.it.game);
   assert.deepEqual(Game.problems(t.it.game), []);
+});
+
+test("for what says \"that much\", each time comes with its own number", () => {
+  // No reader writes it here yet: the offer is made with it as it will come.
+  const t = table(LIST, (defs) => {
+    defs.find((def) => def.name === "Raider").faces[0].answers = [{ when: [{ what: "hits", types: [["Creature"]], side: "mine" }], does: [{ do: "gain", n: { that: true } }] }];
+  });
+  t.put("Raider", "Bear");
+  t.act({ type: "race", foes: 1, life: 20, at: 1 });
+  t.act({ type: "count", ids: [t.id("Bear")], kind: "+1/+1", by: 3 });
+  const offers = t.act({ type: "attack", ids: [t.id("Raider"), t.id("Bear")], foe: 0 });
+  assert.deepEqual(offers.map(({ n, news }) => [n, news.n]), [[1, 2], [1, 5]]);
+  assert.equal(Offers.grouped(offers).length, 2);
 });
 
 /* ---- Conditions ---- */

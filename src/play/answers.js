@@ -82,7 +82,7 @@
     left = left.replace(/ tokens?$|^tokens?$/, () => ((token = true), ""));
     left = left.replace(/^non-?(land|creature|artifact|enchantment|basic|legendary|[A-Z][a-z]+) /, (_, word) => (without.push(capital(word)), ""));
     // Historic is what is legendary, an artifact or a Saga.
-    left = left.replace(/^historic (?=permanents?$)|^historic$/, "legendary, artifact, or Saga");
+    left = left.replace(/^historic(?= permanents?$|$)/, "legendary, artifact, or Saga");
     const types = [];
     for (const each of left.split(/,? or |, (?:or )?/)) {
       if (!each && (token != null || Object.keys(more).length)) continue;
@@ -97,6 +97,10 @@
       }
       types.push(words);
     }
+    // "Ninja or Rogue creatures": the type at the end is of every kind that was named before it.
+    const noun = types.length > 1 && types.at(-1).length === 2 && types.at(-1)[1];
+    if (TYPES.includes(noun) && types.slice(0, -1).every((words) => words.length === 1 && !TYPES.includes(words[0]) && !/^(?:Legendary|Basic|Snow)$/.test(words[0])))
+      for (const words of types.slice(0, -1)) words.push(noun);
     return {
       ...(types.some((words) => words.length) && { types }),
       ...(token != null && { token }),
@@ -473,8 +477,8 @@
     if (said === "no") return { most: 0 };
     if (/^(?:an?|another)$/.test(said)) return { least: 1 };
     const [, floor, n, way] = /^(?:at least (\S+)|(\S+) or (more|greater|fewer|less))$/.exec(said) || [],
-      found = countOf(floor || n || "");
-    if (!(found >= 0) || (floor || n) === "") return null;
+      found = floor || n ? countOf(floor || n) : -1;
+    if (found < 0) return null;
     return way === "fewer" || way === "less" ? { most: found } : { least: found };
   }
   const HAS = { "you have the city's blessing": "blessing", "you're the monarch": "monarch", "you have the initiative": "initiative" };
