@@ -588,16 +588,17 @@ test("what hears of a card that was cycled hears of it, and not of one that was 
 });
 
 test("the tokens that come attacking are in the attack that brought them, and are not sent", () => {
-  const t = table([["Hero", "Creature — Knight", "Whenever this creature attacks, create two 1/1 white Soldier creature tokens that are tapped and attacking.", { size: "3/4" }]], { foes: 1 }),
+  const t = table([["Hero", "Creature — Knight", "Battle cry\nWhenever this creature attacks, create two 1/1 white Soldier creature tokens that are tapped and attacking.", { size: "3/4" }]], { foes: 1 }),
     hero = t.put("Hero"),
-    [offer, ...others] = t.watch.attacking({ 0: [hero] }, t.game, t.at);
-  assert.deepEqual([offer.coming, others], [true, []]);
-  const { action, undone } = Offers.answer(t.game, [offer], (each) => Offers.tokenFor(Offers.tokenOf(each)));
+    offers = t.watch.attacking({ 0: [hero] }, t.game, t.at);
+  assert.deepEqual(offers.map(({ coming, does }) => [coming, does.at(-1).do]), [[true, "create"], [true, "pump"]]);
+  const { action, undone } = Offers.answer(t.game, offers, (each) => Offers.tokenFor(Offers.tokenOf(each)));
   assert.deepEqual(undone, []);
   const { ids, attacking } = t.act(action).find(({ what }) => what === "create");
   assert.deepEqual([ids.length, attacking], [2, hero]);
   t.act({ type: "attack", at: { 0: [hero] }, also: { 0: ids } });
-  assert.equal(t.game.race.foes[0].life, 15);
+  // Three of its own, and one each with the one more of the battle cry.
+  assert.equal(t.game.race.foes[0].life, 13);
   assert.deepEqual([t.offers, t.watch.byHand(), t.game.past.attacked], [[], [], [hero]]);
 });
 

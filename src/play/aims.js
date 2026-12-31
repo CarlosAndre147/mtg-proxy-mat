@@ -194,6 +194,8 @@
     if (on === "host") return game.cards[ctx.id]?.on ? [game.cards[ctx.id].on] : [];
     if (on === "each" || on === "others") return creaturesOf(game).filter((id) => !(on === "others" && id === ctx.id));
     if (!on) return [];
+    // And the ones that came attacking since then (`joined` of the game).
+    if (on.joining) return [...new Set([...on.ids, ...among(game, { ...on.joining, kind: on.joining.all }, ctx).filter((id) => game.past?.joined?.includes(id))])];
     if (on.ids) return on.ids;
     if (on.linked) return game.seats.flatMap(({ zones }) => zones.exile).filter((id) => game.cards[id].by === ctx.id);
     if (on.same != null) return ctx.about?.[on.same] || [];

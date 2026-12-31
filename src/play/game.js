@@ -851,6 +851,7 @@
         for (const id of ids) came(it, id);
       }
       zones[zone] = [...zones[zone], ...ids];
+      if (attacking) for (const id of ids) also(it, "joined", id);
       it.say("create", { ids, n: ids.length, of, ...(attacking && { attacking }) });
     },
 
@@ -925,7 +926,7 @@
       ids = step.told.flatMap(({ what, ids }) => ((what === "attack" || what === "hit") && ids) || []).filter((id) => field.includes(id));
     if (!ids.length) return step;
     const { past } = step.game;
-    return { ...step, game: { ...step.game, past: { ...past, attacked: [...new Set([...(past?.attacked || []), ...ids])] } } };
+    return { ...step, game: { ...step.game, past: { ...past, ...(past?.joined && { joined: [] }), attacked: [...new Set([...(past?.attacked || []), ...ids])] } } };
   }
   /* What the others did in this turn, each by the name that aims.js gives them: the life they lost,
    * the cards that a text made them draw and the spells they cast. With the turn of the person

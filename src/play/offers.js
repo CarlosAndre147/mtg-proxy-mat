@@ -384,7 +384,7 @@
         if (value.of && value.on === "self" && gone && zoneOf(before, id) === "battlefield") return measured(value, id);
         if (ofPlayer(value)) return isOthers ? LOST : deep({ ...value, side: event.who === "horde" ? "theirs" : "mine" });
         // The ones that attack are known now, also when the attack is only about to be made.
-        if (value.all?.attacking && event.sent) return { ids: idsOf(game, value, { id }) };
+        if (value.all?.attacking && event.sent) return { ids: idsOf(game, value, { id }), joining: value };
         if (/^cards?$/.test(value.came)) return event.ids?.length ? { ids: event.ids } : LOST;
         const entries = Object.entries(value).map(([key, each]) => [key, deep(each)]);
         return entries.some(([, each]) => each === LOST) ? LOST : Object.fromEntries(entries);
@@ -864,7 +864,11 @@
           ids = told.flatMap((line) => line.ids),
           then = { ...game, past: { ...game.past, attacked: [...new Set([...(game.past?.attacked || []), ...ids])] } };
         declared = { ids: sorted(ids), at };
-        return find(game, then, told, happened(game, then, told, null, {}), at, "coming");
+        // The ones that bring others to the attack go first, so that what is for all of them
+        // reaches those too.
+        const brings = ({ does }) => does.some((each) => each.attacking && each.do !== "hand"),
+          found = find(game, then, told, happened(game, then, told, null, {}), at, "coming");
+        return [...found.filter(brings), ...found.filter((offer) => !brings(offer))];
       },
       // A step of the turn that comes with no action, as the combat while the attack is chosen.
       came(step, game, at = 0) {
