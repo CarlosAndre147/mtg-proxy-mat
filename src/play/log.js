@@ -38,7 +38,7 @@ window.PlayLog = (() => {
       `${who(ids)}, ${PlayWords.counter(kind)} ×${game.cards[ids[0]]?.counters[kind] || Math.max(0, by)}`,
     life: ({ from, to }) => `${t("play.life")} ${from} → ${to}`,
     damage: ({ from, by }) => `${t("play.damageFrom", { n: from })}, ${by}`,
-    player: ({ kind, to }) => `${t("play.player." + kind)} ${to}`,
+    player: ({ kind, to }) => `${PlayWords.player(kind)} ${to}`,
     // One that its new size killed has the printed one again.
     resize({ ids, size }, who, game) {
       const now = PlayModes.zoneOf?.(ids[0]) === "battlefield" && PlayModes.strengthOf(game, game.cards[ids[0]]);
@@ -47,7 +47,8 @@ window.PlayLog = (() => {
     gain: ({ ids, word }, who) => `${who(ids)}, ${PlayWords.ability(word)}`,
     set: ({ ids, stay, out, note }, who) =>
       `${who(ids)}, ${note ?? (stay ? t("play.stay") : out ? t("play.out") : t("play.back"))}`,
-    proliferate: ({ ids }, who) => `${t("play.proliferate")}, ${who(ids)}`,
+    proliferate: ({ ids, mine }, who) =>
+      [t("play.proliferate"), who(ids), ...mine.map(([kind, n]) => `${PlayWords.player(kind)} ${n}`)].filter(Boolean).join(", "),
     double: ({ ids }, who) => `${t("play.double")}, ${who(ids)}`,
     pick: ({ ids }, who) => `${t("play.randomCard")}, ${who(ids)}`,
     roll: ({ sides, results }) => PlayLuck.say(sides, results[0]),
@@ -190,6 +191,8 @@ window.PlayLog = (() => {
     open,
     close,
     note,
+    // What the line of one action says.
+    textOf: (told, game, last) => lineOf(told, game, last).text,
     render,
     isOpen: () => !!panel,
     has,

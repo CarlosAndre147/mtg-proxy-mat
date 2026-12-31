@@ -46,7 +46,8 @@ window.PlaySigns = (() => {
   }
   const idOf = (name) => "play-sign-" + name.replace(" ", "-");
   // "ward 2" and "protection from red" have the sign of their first word.
-  const known = (word) => (word in SIGNS || word === "out" ? word : word.split(" ")[0] in SIGNS ? word.split(" ")[0] : null);
+  const has = (word) => Object.hasOwn(SIGNS, word);
+  const known = (word) => (has(word) || word === "out" ? word : has(word.split(" ")[0]) ? word.split(" ")[0] : null);
   function make(word, className = "play-sign") {
     const name = known(word);
     if (!name) return null;
