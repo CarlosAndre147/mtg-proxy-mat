@@ -29,7 +29,7 @@ Proxy Mat is a static site with a small API behind it. The browser does the heav
 | `GET /api/health` | `{"ok":true}` |
 | `GET /api/deck?url=` | Reads a deck from Archidekt, MTGTop8 or CubeCobra. Only the identifier in the address is used, so the server never fetches an address somebody typed |
 | `GET /api/decks`, `GET /api/decks/<id>` | Community decks of Archidekt: a search by the filters of `server/deck-filters.cjs`, and one deck. The answer is 202 with the seconds left while the request waits for its turn |
-| `POST /api/cards/collection`, `POST /api/cards/printings`, `GET /api/cards/named` | Card data, from our copy of Scryfall |
+| `POST /api/cards/collection`, `POST /api/cards/printings`, `GET /api/cards/named`, `GET /api/cards/search` | Card data, from our copy of Scryfall |
 | `POST /api/sharpness` | Measures how sharp Scryfall scans are and remembers it |
 | `POST /api/links`, `GET /api/links/<id>` | Short links to shared decks |
 | `POST /api/usage`, `DELETE /api/usage` | Usage statistics, and the request to erase them |

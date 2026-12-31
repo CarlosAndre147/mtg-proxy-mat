@@ -83,7 +83,7 @@ function fixtures() {
     joke = card(9, "Rampant, Growth", { set: "unk", set_type: "funny" });
   const all = [en, newest, variant, foil, digital, pt, delver, vault, zombie, otherZombie, blood, flesh, growth, joke];
   const standards = [newest, delver, vault, zombie, otherZombie, blood, flesh, growth, joke];
-  return { all, standards, en, newest, variant, foil, digital, pt, delver, vault, blood, flesh, growth };
+  return { all, standards, en, newest, variant, foil, digital, pt, delver, vault, blood, flesh, growth, joke };
 }
 const jsonl = (list) =>
   zlib.gzipSync(list.map((c) => JSON.stringify(c)).join("\n") + "\n");
@@ -132,6 +132,7 @@ async function serve(t, dataDir, cards) {
       (await post("collection", { identifiers })).json(),
     printings: async (body) => (await post("printings", body)).json(),
     named: (query) => fetch(base + "named?" + new URLSearchParams(query)),
+    search: (query, headers = {}) => fetch(base + "search?" + new URLSearchParams(query), { headers }),
   };
 }
 // The database already in place, without a child process.
@@ -211,6 +212,25 @@ test("unknown cards come back as not found, a language never printed as nonexist
   assert.deepEqual(r.data, []);
   assert.deepEqual(r.not_found, strangers);
   assert.deepEqual(r.nonexistent, [noRussian]);
+});
+
+test("a name is found while it is typed, in English and in the languages asked for", needsDb, async (t) => {
+  const s = await ready(t);
+  const ask = async (query) => {
+    const { cards, tokens } = await (await s.search(query)).json();
+    return [cards.map(({ card, own }) => [card.id, own && own.id]), ids({ data: tokens })];
+  };
+  assert.deepEqual(await ask({ q: "raio", lang: "pt" }), [[[s.newest.id, s.pt.id]], []]);
+  assert.deepEqual(await ask({ q: "raio", lang: "es" }), [[], []]);
+  assert.deepEqual(await ask({ q: "RAMPANT, gr" }), [[[s.growth.id, null], [s.joke.id, null]], []]);
+  assert.deepEqual(await ask({ q: "aberration" }), [[[s.delver.id, null]], []]);
+  // The word the page has for a token, and the card that has the text further on.
+  assert.deepEqual(await ask({ q: "sangue", lang: "pt", kind: "all", also: "Blood" }), [[], [s.blood.id]]);
+  assert.deepEqual(await ask({ q: "blood", kind: "all" }), [[[s.flesh.id, null]], [s.blood.id]]);
+  assert.equal((await ask({ q: "zombie", kind: "token" }))[1].length, 2);
+  assert.equal((await s.search({ q: "a" })).status, 400);
+  assert.equal((await s.search({ q: "raio", kind: "other" })).status, 400);
+  assert.equal((await s.search({ q: "raio" }, { "sec-fetch-site": "cross-site" })).status, 403);
 });
 
 test("a real card beats a joke card, and a token beats another card's face", needsDb, async (t) => {

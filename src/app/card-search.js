@@ -8,7 +8,7 @@
 // Scryfall filter for what can be added as a token: tokens and game-aid
 // helpers (is:token covers both, e.g. The Monarch), emblems and dungeons.
 const TOKEN_QUERY = "(is:token or t:emblem or t:dungeon)";
-const MAX_CARD_ROWS = 30,
+const MAX_CARD_ROWS = 40,
   MAX_TOKEN_ROWS = 60;
 
 // Names can also be typed in the chosen card language. Localized names
@@ -47,6 +47,61 @@ async function inLanguage(row, lang) {
   if (row.type) row.type = (await translateTypeLine(row.type, lang, (w) => w)).text;
   if (row.rules) row.rules = translateKeywordText(row.rules, lang) || row.rules;
   return row;
+}
+
+/* ---- Our own copy of the cards ---- */
+
+const tokenRow = (card, name) => ({
+  key: card.id,
+  name: CardSuggestions.displayName(name || card.name),
+  english: card.name,
+  card,
+  ...CardSuggestions.facts(card, { token: true }),
+});
+// A deck can be in one language and the person type in the one of the site.
+const typedLanguages = (lang) => [...new Set([lang, uiLang])].filter((one) => one !== "en");
+
+// The rows for what was typed in one request, with all they say. `kind` is card, token or
+// all. Null when this site does not answer, and then Scryfall is asked.
+async function ownRows(typed, { kind, lang, signal }) {
+  const langs = typedLanguages(lang),
+    words = kind === "card" ? [] : langs.flatMap((one) => tokenWords(typed, one).map((word) => ({ ...word, lang: one }))),
+    query = new URLSearchParams({
+      q: typed,
+      kind,
+      lang: langs.join(","),
+      also: [...new Set(words.map(({ english }) => english))].join("|"),
+    });
+  const found = await ownCards(`search?${query}`);
+  signal.throwIfAborted();
+  if (!found) return null;
+  const remember = (name, english) => {
+    for (const one of [lang, ...langs]) localizedNames.set(localizedKey(one, name), english);
+  };
+  const cards = await Promise.all(
+    found.cards.map(({ card, own }) => {
+      rememberLookup(resolvedNames, card.name.toLowerCase(), card, 3000);
+      const row = knownRow(card),
+        printed = own && CardSuggestions.printedName(own);
+      if (!printed) return row;
+      row.name = CardSuggestions.displayName(printed);
+      row.image = CardSuggestions.facts(own).image || row.image;
+      remember(row.name, card.name);
+      const type = own.printed_type_line || own.card_faces?.[0]?.printed_type_line;
+      return type ? { ...row, type } : inLanguage(row, own.lang);
+    }),
+  );
+  const tokens = await Promise.all(
+    found.tokens.filter(hasGoodImage).map((card) => {
+      const word = words.find(({ english }) => english === card.name),
+        row = tokenRow(card, word?.name);
+      if (!word) return row;
+      remember(row.name, card.name);
+      return inLanguage(row, word.lang);
+    }),
+  );
+  signal.throwIfAborted();
+  return { cards, tokens: CardSuggestions.order(tokens, typed).slice(0, MAX_TOKEN_ROWS) };
 }
 
 // Cards matched on the names printed in `lang` (Scryfall searches printed
@@ -167,16 +222,9 @@ async function tokenRows(typed, lang, signal) {
   const rows = await Promise.all(
     found.filter(hasGoodImage).map((card) => {
       const translated = CardSuggestions.printedName(card) || own.get(card.name),
-        name = CardSuggestions.displayName(translated || card.name);
-      const row = {
-        key: card.id,
-        name,
-        english: card.name,
-        card,
-        ...CardSuggestions.facts(card, { token: true }),
-      };
+        row = tokenRow(card, translated);
       if (!translated || lang === "en") return row;
-      localizedNames.set(localizedKey(lang, name), card.name);
+      localizedNames.set(localizedKey(lang, row.name), card.name);
       return inLanguage(row, lang);
     }),
   );
@@ -187,7 +235,8 @@ async function tokenRows(typed, lang, signal) {
 // they come first, then the rest of what each row says.
 const suggestionCache = new Map();
 async function suggestCards(typed, { token = false, lang = "en", signal, show }) {
-  const cacheKey = `${token ? "token" : "card"}|${lang}|${typed.toLowerCase()}`;
+  const kind = token ? "token" : "card",
+    cacheKey = `${kind}|${lang}|${uiLang}|${typed.toLowerCase()}`;
   let rows = [];
   const put = (next) => {
     signal.throwIfAborted();
@@ -206,6 +255,12 @@ async function suggestCards(typed, { token = false, lang = "en", signal, show })
     put(known);
     if (!token) await complete(known);
     return;
+  }
+  const own = await ownRows(typed, { kind, lang, signal });
+  if (own) {
+    const found = token ? own.tokens : own.cards;
+    put(found.length || token ? found : await guessedRows(typed, signal));
+    return keep();
   }
   if (token) {
     put(await tokenRows(typed, lang, signal));

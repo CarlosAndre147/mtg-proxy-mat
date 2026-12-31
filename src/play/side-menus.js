@@ -252,7 +252,11 @@ window.PlaySideMenus = (() => {
 
   // Tokens and cards with the typed name. A card comes to the table as a token that is a copy
   // of it, which an instant or a sorcery cannot be.
+  const canBeToken = ({ key }) => !PlayCards.isSpell(resolvedNames.get(key)?.type_line || "");
   async function anyCard(typed, { lang, signal, show }) {
+    const own = await ownRows(typed, { kind: "all", lang, signal }),
+      found = own && [...own.tokens.slice(0, 12), ...own.cards.filter(canBeToken)];
+    if (found?.length) return show(found);
     let named = [],
       cards = [];
     const put = () => show([...named, ...cards]);
@@ -265,7 +269,7 @@ window.PlaySideMenus = (() => {
         lang,
         signal,
         show: (rows) => {
-          cards = rows.filter(({ key }) => !PlayCards.isSpell(resolvedNames.get(key)?.type_line || ""));
+          cards = rows.filter(canBeToken);
           if (cards.length) put();
         },
       }),

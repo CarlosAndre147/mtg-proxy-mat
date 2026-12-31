@@ -227,6 +227,10 @@ function createApp({
       only("GET");
       return ready(cards).named(req, res, url.searchParams);
     }
+    if (path === "/api/cards/search") {
+      only("GET");
+      return ready(cards).search(req, res, url.searchParams);
+    }
     if (path === "/api/usage") {
       only("POST", "DELETE");
       return ready(usage)[req.method === "POST" ? "receive" : "forget"](req, res);
