@@ -15,6 +15,44 @@
  * `who` is who does it when it is not the person: "opponents", "each", or { same: i } for the
  * one who has that card. `must` marks what the rest hangs from: "If you do, ...".
  *
+ * More of `on`: { came: "card" | "cards" | "player" } is what set the ability off, { linked } the
+ * cards that this one exiled before, and zone "among" with { among: { same: i } } the ones that
+ * the i-th sent away. `apart: i` is any but what the i-th was about, `single` asks for cards of
+ * one graveyard, and a `side` may be a player: { same: i } or { target }.
+ * More of `n`: { made: i } for how many the i-th was done to and, with `sum`, how much it came to,
+ * { foes }, { domain }, { hues }, { devotion }, { past }, { life }, and { theirs } for the life of
+ * each player that it is about.
+ *
+ * Any item may also have
+ *   may, says   the person is asked, with these words
+ *   hang        only when the item in that place was done, or with `not` only when it was not
+ *   if          a condition of conditions.js, { fits: KIND, on } for what some card is or
+ *               { rolled, on } for how a coin fell, or { not } with any of them
+ *   by          who deals the damage, when it is not the card
+ *   divide      `n` is shared among what is pointed at
+ *   stays, turn whether it lasts, or only for the turn
+ *   pick        the place of the `name` whose color or type it uses
+ *
+ * What is done besides drawing, destroying and the like
+ *   hand { says }                  the table cannot do it, and the person is told with these words
+ *   point { on }                   only chooses, for what comes after it
+ *   name { what }                  a "color" or a "type" of creature
+ *   either { list: [{ says, does }] }   one of them, whose places go on from its own
+ *   pay { mana | life | energy }
+ *   later { at, of, does }         waits for "end", "myEnd", "upkeep", "anyUpkeep", "combatEnd", or
+ *                                  for this card ("leaves") or that one ("lost") to go away
+ *   copy { on, n, as, tapped }  clone { on, onto }  again { on, n }    a token, the card itself that
+ *                                  becomes another, and a spell that is done once more
+ *   become { on, types, pt, colors, set, turn }   `set` takes the place of what it was
+ *   control { on, until }  fight { on, with }  phase  flip
+ *   double { on, kind }  clear { on, kind }  pass { by, on, kind, n }   counters, all kinds without
+ *                                  `kind`, and `pass` puts the ones of a card on another
+ *   pump { twice }                 "power" or "both" doubled, or "switch"
+ *   counter { on, unless }         a spell of this table
+ *   reveal { n }  dig { n, take, to, rest, mixed, reveal }  until { kind, to, rest, mixed }
+ *   discover { n }  manifest  put { from, n, to, upTo }  tuck { on | zones }  poison  roll { sides }
+ * The places of other items are in the keys of PLACED, which move with the list.
+ *
  *   spellOf    an instant or a sorcery, whole
  *   pressesOf  the abilities with a cost before a colon, and the ones to equip */
 (function (root, factory) {
@@ -1516,6 +1554,9 @@
       const from = last && root(about.prior, last.from),
         first = last && about.prior[from];
       if (!first) return null;
+      // After two of them in a row, of which one is the other way?
+      const of = first.if?.on && JSON.stringify(first.if.on);
+      if (of && about.prior.slice(0, from).some((each) => each.if?.on && JSON.stringify(each.if.on) === of && JSON.stringify(each.if) !== JSON.stringify(first.if))) return null;
       const rest = sentenceOf(found[2], about);
       // "Otherwise" is also when the person did not want to.
       if (first.if) return found[1] !== "otherwise" ? null : first.may ? hung(rest, from, true) : when(rest, { not: first.if });
