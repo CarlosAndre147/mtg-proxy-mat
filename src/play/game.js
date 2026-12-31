@@ -29,7 +29,7 @@
     HARMFUL = ["poison", "rad"], // counters that nobody wants on themselves
     // How much of the text of the cards a new game goes by. One that was saved keeps its number,
     // so that every step of it is made again as it was.
-    READS = 4,
+    READS = 5,
     MOST = 10000;
 
   const OPTIONS = {
@@ -129,8 +129,15 @@
     const face = faceOf(game, card),
       [p, t] = card.pt || (card.down ? ["2", "2"] : [face.power, face.toughness]);
     if (p == null || t == null) return null;
-    const sum = (base, i) => {
-      const plus = given(game, card, i);
+    // A star that the text says how to count: "*", "1+*", "*+1", and what was added to it.
+    const stars = game.reads >= 5 && /\*/.test(p + t) && Boosts.stars(game, card.id, { faceOf, defOf, attachedTo, isCreature });
+    const counted = (base, i) =>
+      stars?.[i] != null && /^[\d*+-]+$/.test(base)
+        ? String(base.replace("*", stars[i]).match(/[+-]?\d+/g).reduce((sum, n) => sum + Number(n), 0))
+        : base;
+    const sum = (printed, i) => {
+      const base = counted(printed, i),
+        plus = given(game, card, i);
       // Half a point stays half a point.
       const [, whole, half] = /^(-?\d*)(½?)$/.exec(base) || [];
       if (whole || half) return plus && !whole ? plus + half : String(Number(whole) + plus || (half ? "" : 0)) + half;
@@ -564,6 +571,14 @@
       const sized = ids.filter((id) => strengthOf(it.next, it.next.cards[id]) || wrote.some((one) => one?.to != null));
       for (const id of sized) wrote.forEach((one, i) => one && resize(it, it.card(id), i, { ...one, brief }));
       if (sized.length) it.say("resize", { ids: sized, size: strengthOf(it.next, it.next.cards[sized[0]]) });
+    },
+    // The type, color or word that was chosen as it entered. It is forgotten when it leaves.
+    choose(it, { ids, what, value }) {
+      for (const id of battle(it, ids)) {
+        const card = it.card(id);
+        card.chosen = { ...card.chosen, [what]: value };
+      }
+      it.say("choose", { ids, what, value });
     },
     // An ability that it was given, or not any more.
     gain(it, { ids, word, on = true, brief = false }) {

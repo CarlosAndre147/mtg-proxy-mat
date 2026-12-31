@@ -92,7 +92,8 @@
       const card = game.cards[id];
       if (card.tapped || card.out) return false;
       const type = card.down ? "Creature" : Game.faceOf(game, card).type;
-      return Cards.has(type, "Creature") && !Keywords.on(game, id, Game).has("defender");
+      const words = Keywords.on(game, id, Game);
+      return Cards.has(type, "Creature") && (!words.has("defender") || words.has("ignores defender"));
     });
   // The ones that go when all of them are sent, without those that just came.
   const ready = (game) => able(game).filter((id) => !Game.sick(game, id));

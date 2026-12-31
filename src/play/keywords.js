@@ -86,11 +86,15 @@
     return Object.keys(found).length ? found : null;
   }
 
+  // What reads the rest of the text (boosts.js), which asks this file too, so only when needed.
+  const boosts = () => (typeof module === "object" && module.exports ? require("./boosts.js") : globalThis.PlayBoosts);
   // Every keyword a card on the table has now: a set, with "ward 2" and the like whole.
-  function on(game, id, { faceOf }) {
-    const card = game.cards[id],
+  function on(game, id, tools) {
+    const { faceOf } = tools,
+      card = game.cards[id],
       all = new Set();
     if (!card) return all;
+    if (game.reads >= 5) for (const word of boosts().given(game, id, tools)) all.add(word);
     const add = (words) => words?.forEach((word) => all.add(word)),
       face = faceOf(game, card);
     if (!card.down) add(face.words?.own);
