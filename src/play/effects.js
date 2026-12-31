@@ -1411,9 +1411,9 @@
       // "Channel — {2}, Discard this card: ...": a name, and never a condition of its own.
       line = lineOf(says, name, quotes)
         .replace(SAYS_NOTHING, "")
-        .replace(/^(?:Descend \d|[A-Z][^—:«•{}\d]{1,50}) — (?=[^:«•]+: )/, (all) => (/^(?:Boast|Exhaust|Max speed|Solved|Renew) /.test(all) ? all : "")),
+        .replace(/^(?:Descend \d|[A-Z][^—:«•{}\d]{1,50}) — (?=[^:«•]+: )/, (all) => (/^(?:Boast|Exhaust|Power-up|Max speed|Solved|Renew) /.test(all) ? all : "")),
       about = { itself: itselfOf(name), quotes, own: true, opens: true },
-      [, special, plain] = /^(Boast|Exhaust|Renew|Max speed|Solved) — (.+)$/.exec(line) || [, null, line],
+      [, special, plain] = /^(Boast|Exhaust|Power-up|Renew|Max speed|Solved) — (.+)$/.exec(line) || [, null, line],
       equip = equipOf(plain, about) || wordOf(plain, about);
     if (equip) return equip.map((each) => ({ ...each, ...(special === "Exhaust" && { ever: true }) }));
     const loyal = /\bPlaneswalker\b/.test(type) && LOYALTY.exec(plain),
@@ -1435,7 +1435,8 @@
     if ([cost.sacrifice, cost.exile, cost.discard, cost.bounce].includes("self")) about.gone = about.left = true;
     about.paid = cost;
     if (special === "Boast") Object.assign(limits, { once: true, ...(limits.if ? { only: "it attacked this turn" } : { if: { self: "attacking" } }) });
-    if (special === "Exhaust") limits.ever = true;
+    if (/^(?:Exhaust|Power-up)$/.test(special)) limits.ever = true;
+    if (special === "Power-up") limits.only = [limits.only, "Reduce the cost by its mana cost if it entered this turn."].filter(Boolean).join(" ");
     // The table does not know the speed nor whether a case was solved: the person does.
     if (/^(?:Max speed|Solved)$/.test(special)) limits.only = [special, limits.only].filter(Boolean).join(". ");
     if (special === "Renew") limits.sorcery = true;

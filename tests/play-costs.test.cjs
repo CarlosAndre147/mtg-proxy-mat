@@ -553,3 +553,20 @@ test("a banner counts the creatures of the type that is chosen for it as it come
   assert.equal(t.game.cards[banner].counters.fellowship, 2);
   assert.deepEqual([t.size(bear), t.size(elf)], ["4/4", "1/1"]);
 });
+
+test("what is made into a land is no creature, and has only what that land has", () => {
+  const t = table([
+      ["Rock", "Artifact Creature — Golem", "{T}: You gain 1 life.", { size: "3/3" }],
+      ["Song", "Enchantment — Aura", "Enchant permanent\nEnchanted permanent is a colorless Forest land."],
+      ["Sea", "Enchantment — Aura", "Enchant land\nEnchanted land is an Island."],
+      ["Post", "Artifact", "{T}: You gain 1 life for each Swamp you control."],
+      ["Tomb", "Land — Swamp", ""],
+    ]),
+    [rock, song, sea, post, tomb] = ["Rock", "Song", "Sea", "Post", "Tomb"].map((name) => t.put(name));
+  t.act({ type: "attach", ids: [song], to: rock });
+  assert.deepEqual([Game.isCreature(t.game, t.game.cards[rock]), t.presses(rock).length, Costs.makes(t.game, [rock])], [false, 0, ["G"]]);
+  t.act({ type: "attach", ids: [sea], to: tomb });
+  assert.deepEqual(Costs.makes(t.game, [tomb]), ["U"]);
+  t.press(post);
+  assert.equal(t.game.seats[0].life, 20);
+});

@@ -351,7 +351,8 @@
         const entry = becomesOf(got[1], true);
         if (!entry) return null;
         found.push(...entry);
-      } else if (newer && is("(?:is|are) an? ((?:(?:colorless|white|blue|black|red|green)(?: and (?=white|blue|black|red|green))? ?)*[A-Z][a-z'-]+(?: [A-Z][a-z'-]+)*)") && !LANDS.includes(got[1])) {
+      } else if (newer && is("(?:is an?|are) (Plains|Island|Swamp|Mountain|Forest)s?")) found.push({ adds: [got[1]], only: "land" });
+      else if (newer && is("(?:is|are) an? ((?:(?:colorless|white|blue|black|red|green)(?: and (?=white|blue|black|red|green))? ?)*[A-Z][a-z'-]+(?: [A-Z][a-z'-]+)*)") && !LANDS.includes(got[1])) {
         // "Is a black Zombie", which says nothing of its size.
         found.push(...(becomesOf(got[1]) || []));
       } else if (newer && is("(?:is|are) an? (.+? with base power and toughness \\d+\\/\\d+)")) {
@@ -375,8 +376,13 @@
     const words = types.map((word) => Answers.one(word)).map((word) => word[0].toUpperCase() + word.slice(1)),
       isCreature = words.includes("Creature");
     if (power && !isCreature && !/^[A-Z]/.test(types.at(-1))) return null;
-    const only = !isMore;
+    /* What it is told to be takes the place of its kinds of creature, unless it is told no kind
+     * ("is an artifact creature"), and of all that it was when it is no creature any more: "is a
+     * colorless Forest land". */
+    const tame = !isMore && !isCreature && words.some((word) => /^(?:Land|Artifact|Enchantment)$/.test(word)),
+      only = !isMore && (tame ? "all" : words.every((word) => LANDS.includes(word)) ? "land" : words.some((word) => !NOT_KIN.test(word)));
     return [
+      ...(tame ? [{ creature: "no" }] : []),
       ...(power ? [{ base: [power, toughness], creature: true }] : isCreature ? [{ creature: true }] : []),
       ...(words.some((word) => word !== "Creature") ? [{ adds: words.filter((word) => word !== "Creature"), ...(only && { only }) }] : []),
     ];
@@ -652,7 +658,7 @@
         if (!touches(game, each, { id, home, from, seat }, tools)) continue;
         const words = each.adds === "every" ? ["every"] : each.adds === "chosen" ? [game.cards[from].chosen?.type].filter(Boolean) : each.adds;
         // "Is a green Elk creature" leaves nothing of the kinds of creature that it was.
-        found = each.only ? Object.assign(new Set(words), { only: true }) : Object.assign(new Set([...found, ...words]), found.only && { only: true });
+        found = each.only ? Object.assign(new Set(words), { only: each.only }) : Object.assign(new Set([...found, ...words]), found.only && { only: found.only });
       }
       if (/\bLand\b/.test(tools.faceOf(game, game.cards[id]).type)) {
         for (const { from } of ruling(game, "everyLand", tools)) if (seatOfCard(game, from) === home) found = new Set([...found, ...LANDS]);
@@ -663,11 +669,15 @@
     }
     return found;
   }
+  // Whether it was made into a land of some basic type, which leaves it no other ability.
+  const isPlain = (game, id) => /^(?:land|all)$/.test(kin(game, id).only);
   /* Whether a card is of a kind, with what it was given to be. `own` is what its own line of types
    * says, which no longer counts for one that was made into something else. */
   function isOf(game, id, word, own, tools) {
-    if (own && NOT_KIN.test(word)) return true;
+    if (own && /^(?:Token|Legendary|Snow)$/.test(word)) return true;
     const added = kin(game, id, tools);
+    if (own && added.only === "land" && LANDS.includes(word)) return added.has(word);
+    if (own && NOT_KIN.test(word)) return added.only !== "all" || added.has(word);
     return isKin(added, word) || (own && !added.only);
   }
   const isKin = (added, word) => added.has(word) || (added.has("every") && /^[A-Z]/.test(word) && !NOT_KIN.test(word)),
@@ -926,7 +936,7 @@
           // "Creatures you control have base power..." asks whether it is one, which it is by itself.
           if (!touches(game, each, { id, home, from, seat }, tools)) continue;
           if (name === "base") shape.base = each.base[0] === "mv" ? [0, 1].map(() => String(tools.defOf(game, game.cards[id]).cmc)) : each.base;
-          if (each.creature) shape.creature = true;
+          if (each.creature) shape.creature = each.creature !== "no";
         }
       const { rules, power } = tools.faceOf(game, game.cards[id]);
       // One with no size of its own and none given is not known to be anything.
@@ -1133,5 +1143,5 @@
       rules = rulesOf(face.oracle_text, name, type);
     return { ...(boosts.length && { boosts }), ...(rules && { rules }) };
   }
-  return { read, on, of, given, granted, shaped, isOf, madeBy, stars, whenTrue, conditionOf, kindsOf, rulesOf, stays, wakes, arriving, are: some };
+  return { read, on, of, given, granted, shaped, isOf, isPlain, madeBy, stars, whenTrue, conditionOf, kindsOf, rulesOf, stays, wakes, arriving, are: some };
 });

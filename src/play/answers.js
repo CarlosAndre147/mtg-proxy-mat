@@ -476,6 +476,8 @@
     ["burn", /^(?!.*(?:: |[Tt]he next )).*(?:damage (?:that )?would|would deal|damage can't)/],
     ["mill", /would mill|would be put into[^.]*graveyard|would go to[^.]*graveyard/],
     ["dies", /would die|would be put into[^.]*graveyard|would go to[^.]*graveyard/],
+    // Made into a basic land it has the ability of that and no other.
+    ["land", /^Enchanted [a-z]+ is an? (?:[a-z]+ )*(?:Plains|Island|Swamp|Mountain|Forest)(?: land)?\.$/],
     ["all", /additional time|causes? (?:an? |any )?(?:triggered )?abilit|abilities of[^.]*(?:don't|can't) trigger|(?:don't|can't) trigger|loses? all (?:other )?abilities|(?:has|have) no abilities|can't cause/],
   ];
   function bends(text, name = "") {
@@ -485,7 +487,7 @@
       if (ASIDE.test(line)) continue;
       for (const [what, how] of BENDS)
         if (how.test(line) && !(what === "all" && /\btarget\b|[Uu]ntil end of turn/.test(line)))
-          found.add(what === "all" && HOST.test(line) ? "host" : what);
+          found.add(what === "land" || (what === "all" && HOST.test(line)) ? "host" : what);
     }
     return [...found];
   }

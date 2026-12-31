@@ -95,7 +95,7 @@
   }
   const offered = (game, id, { does, modes }) => (modes ? modes.list.some((mode) => known(game, id, mode.does)) : !!known(game, id, does)?.length);
   // Something on the card takes its abilities away.
-  const isMute = (game, id) => Game.attachedTo(game, id).some((on) => !on.down && !on.out && Game.faceOf(game, on).bends?.includes("host"));
+  const isMute = (game, id) => Boosts.isPlain(game, id) || Game.attachedTo(game, id).some((on) => !on.down && !on.out && Game.faceOf(game, on).bends?.includes("host"));
   // `says.modes` are the places of the modes that were chosen, in the order of the card.
   function press(game, id, one, says = {}) {
     const does = one.modes ? Effects.joined((says.modes || []).map((i) => one.modes.list[i].does || [])) : one.does,
