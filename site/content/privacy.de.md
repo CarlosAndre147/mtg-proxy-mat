@@ -26,13 +26,13 @@ Um alles zu löschen, wähle im Menü mit deinem Namen das Löschen des Kontos. 
 
 ## Was wir zählen
 
-Wir zählen geöffnete Seiten, importierte Decks, heruntergeladene PDFs, benutzte Werkzeuge und Fehler. Das zeigt, was besser werden muss, und erlaubt uns, Zahlen wie die meistgedruckten Precons zu veröffentlichen. Es sind Summen pro Tag, ohne etwas, das jemanden identifiziert. Gedruckte Karten gehen in eine Summe pro Monat ein, getrennt vom Deck und von der Person, die sie gedruckt hat. Name und Adresse deiner Decks und alles, was du eintippst, werden nicht mitgezählt.
+Wir zählen geöffnete Seiten, importierte Decks, heruntergeladene PDFs, gespielte Partien, benutzte Werkzeuge und Fehler. Das zeigt, was besser werden muss, und erlaubt uns, Zahlen wie die meistgedruckten Precons zu veröffentlichen. Es sind Summen pro Tag, ohne etwas, das jemanden identifiziert. Gedruckte Karten gehen in eine Summe pro Monat ein, getrennt vom Deck und von der Person, die sie gedruckt hat. Dasselbe gilt für Karten, die der Tisch während einer Partie abgehandelt hat. Name und Adresse deiner Decks und alles, was du eintippst, werden nicht mitgezählt.
 
 Wenn jemand auf die Website kommt, zählt der Server auch das Land, die Website davor, die Sprache, den Browser, das System und die Art des Geräts, jeweils in einer eigenen Summe. All diese Summen werden unbefristet gespeichert.
 
 ## Wenn du zustimmst oder ablehnst
 
-Wenn du zustimmst, behält der Browser eine Zufallszahl, die alle 180 Tage wechselt. Was du auf der Website tust, bleibt auf dem Server 90 Tage lang mit dieser Zahl verbunden, zusammen mit dem Land, der Art von Gerät und Browser, der Fenstergröße, dem Design, der Website oder Kampagne, über die du gekommen bist, und der Geschwindigkeit der Seiten. So wissen wir, wie viele Leute wiederkommen und in welcher Reihenfolge sie die Website benutzen. Die Zahl wird nicht mit deinem Konto verbunden, und gedruckte Karten bleiben auch dann außen vor.
+Wenn du zustimmst, behält der Browser eine Zufallszahl, die alle 180 Tage wechselt. Was du auf der Website tust, bleibt auf dem Server 90 Tage lang mit dieser Zahl verbunden, zusammen mit dem Land, der Art von Gerät und Browser, der Fenstergröße, dem Design, der Website oder Kampagne, über die du gekommen bist, und der Geschwindigkeit der Seiten. So wissen wir, wie viele Leute wiederkommen und in welcher Reihenfolge sie die Website benutzen. Die Zahl wird nicht mit deinem Konto verbunden, und Karten bleiben auch dann außen vor.
 
 Wenn du ablehnst, sendet der Browser keine Zählungen mehr, und was mit der Zahl verbunden war, wird vom Server gelöscht. Nur die Ankunft auf einer Seite geht weiter in die Summen ein. Sendet dein Browser das Signal Global Privacy Control oder Do Not Track, wird nicht einmal die Ankunft gezählt.
 

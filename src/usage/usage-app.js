@@ -26,6 +26,20 @@
   // may match more than one of them.
   const opened = new Map();
   const preconOf = (deck) => opened.get(deck.id) || deck.precon?.exact?.[0];
+  // Where a deck that is here came from. One that was asked for only to be played has `ask`.
+  U.origin = (deck, ask) => {
+    const precon = ask?.fileName || preconOf(deck);
+    return {
+      precon,
+      from: deck.isCustom
+        ? "single"
+        : precon
+          ? "precon"
+          : deck.ownCopy
+            ? "link"
+            : site(deck.source) || "list",
+    };
+  };
   document.addEventListener("deckimport", ({ detail }) => {
     const { decks, source, shared } = detail;
     for (const deck of decks) {
@@ -126,16 +140,8 @@
       spells += qty;
       mana += (english.cmc || 0) * qty;
     }
-    const from = site(deck.source);
     return {
-      precon: preconOf(deck),
-      from: deck.isCustom
-        ? "single"
-        : preconOf(deck)
-          ? "precon"
-          : deck.ownCopy
-            ? "link"
-            : from || "list",
+      ...U.origin(deck),
       cards: copies(own),
       colors: [..."WUBRG"].filter((c) => identity.has(c)).join(""),
       cost: spells ? Math.min(20, Math.round((mana / spells) * 100) / 100) : 0,
@@ -273,6 +279,16 @@
     ["#imp-custom", "single_card"],
     ["#add-submit", "card_added"],
     ["#card-remove", "card_removed"],
+    ["#card-art", "art"],
+    ["#art-save", "art_saved"],
+    ["#card-lead", "commander_set"],
+    ["#open-card-search", "card_search"],
+    ["#pick-cards", "pick"],
+    ["#pick-out", "pick_out"],
+    ["#pick-only", "pick_only"],
+    ["#translate-again", "translate_again"],
+    ["#account-versions", "versions"],
+    ["#check-precon", "precon_check"],
     ["#apply-set", "set_change"],
     [".imp-toast-action", "undo"],
     ["#open-help", "help"],
@@ -292,6 +308,9 @@
   );
   $("price-a4").addEventListener("change", () => U.tool("price"));
   $("price-a3").addEventListener("change", () => U.tool("price"));
+  // How the cards of the table are laid out. The first choice of each list has no value.
+  for (const [id, field] of [["table-view-by", "by"], ["table-view-sort", "sort"]])
+    $(id).addEventListener("change", (e) => U.addOnce("view", { [field]: e.target.value || "deck" }));
   new MutationObserver(() => {
     if ($("card-dialog").open) U.tool("card_opened");
   }).observe($("card-dialog"), { attributeFilter: ["open"] });

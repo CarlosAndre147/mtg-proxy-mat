@@ -70,6 +70,11 @@ window.Usage = (() => {
       send({ cards: rows.slice(i, i + 600) });
   }
 
+  // So do the cards that the table of a game worked on: name, what, games and times.
+  function plays(rows) {
+    if (Privacy.choice() !== "no" && rows.length) send({ plays: rows.slice(0, 600) });
+  }
+
   /* ---- Only after a yes ---- */
 
   function surroundings(days) {
@@ -192,6 +197,8 @@ window.Usage = (() => {
     if (e.persisted) page();
   });
   const rest = () => {
+    // What is still being added up is told now.
+    document.dispatchEvent(new CustomEvent("usagerest"));
     tellSpeed();
     flush();
   };
@@ -234,5 +241,5 @@ window.Usage = (() => {
       }, 1500);
     });
   }
-  return { add, addOnce, tool, cards };
+  return { add, addOnce, tool, cards, plays };
 })();

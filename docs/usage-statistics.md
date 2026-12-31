@@ -2,7 +2,7 @@
 
 The site counts how it is used, so that its owner knows what to improve and so that the page of numbers can show the most printed precons, commanders and cards. The collection is our own, with no Google Analytics or any other third party. This page says what goes in, what was left out and which sources the split rests on.
 
-The code is in `src/usage/privacy.js` (the choice and the notice), `src/usage/usage.js` (the sending), `src/usage/usage-app.js` (what the app counts), `server/usage.cjs` (the closed list, the database and the cleanup), `server/usage-queries.cjs` (the ready-made questions) and `server/stats.cjs` with `site/stats.js` (the page).
+The code is in `src/usage/privacy.js` (the choice and the notice), `src/usage/usage.js` (the sending), `src/usage/usage-app.js` (what the app counts), `src/usage/usage-play.js` (what the games count), `server/usage.cjs` (the closed list, the database and the cleanup), `server/usage-queries.cjs` (the ready-made questions) and `server/stats.cjs` with `site/stats.js` (the page).
 
 ## Who goes where
 
@@ -19,7 +19,7 @@ The notice does not show up by itself on the table, or for anyone using GPC or D
 
 The cookie `__Host-uncounted` holds only a `1`. The server sets it when the owner uses the site signed in, never for anyone else, and each visit makes it last another 400 days. It opens nothing. A browser where the owner has never signed in counts like any other.
 
-The cards of a PDF go in a request of their own, which the server refuses if it carries an identifier. The outline of a deck (colors, types, average cost) never sits beside the number either, even after a yes.
+The cards of a PDF, and the ones a game worked on, go in requests of their own, which the server refuses if they carry an identifier. The outline of a deck (colors, types, average cost) never sits beside the number either, even after a yes.
 
 ## What is collected
 
@@ -52,15 +52,34 @@ It only uses what already comes with the page request. Each item adds up on its 
 | `pdf.country`, `pdf.device`, `pdf.hour` (UTC) | Are the people who print different from the ones who only visit? |
 | `print.precon` | Which precons are printed most? The theme comes from here, together with the catalog |
 | `print.source`, `print.size`, `print.colors`, `print.cost`, `print.type`, `print.commander` | What are the printed decks like? |
-| `tool` | Who uses edition swap, history, sharing, the account and the rest? Each counts once per open page |
+| `tool` | Who uses edition swap, history, sharing, the art editor, the account and the rest? Each counts once per open page |
+| `table.by`, `table.sort` | How do people group and sort the cards of the table, when they change it? |
 | `error`, only the JavaScript type | Did some version break? |
 | `notice` | How many people accepted? |
+
+### From the games
+
+The game announces what happens in it, and `usage-play.js` adds it up. A game tells when it begins, at some of its turns and when it ends. The rest is told when it is left or the page goes to the background.
+
+| Data | What question it answers |
+|---|---|
+| `game.way`, `game.start`, `game.back` | How many games begin in each way of playing, how many are started over, and how many are taken up again later? |
+| `game.level`, `game.foes`, `game.ghost`, `game.format` | Which levels, opponents and formats are played? |
+| `game.deck`, `game.source`, `game.precon` | Do people play the deck they print, and which precons are played? |
+| `game.help` | Does anybody turn off what the table does by itself? |
+| `game.turn` (the way of playing and turns 1, 2, 3, 5, 7, 10, 15, 20 and 30), `game.turns`, `game.minutes` | How far do games go? More than two minutes without a move are not counted as playing |
+| `game.end`, `game.level_end`, with the turn | Is a level too easy or too hard? A game played alone has no end |
+| `game.work` | Of what the cards ask for, how much does the table do alone, after a choice or a yes, how much is skipped, left to the person, or undone right after? |
+| `game.undos`, `game.tool` | How often is something undone, and which tools of the game are used? Each tool counts once per game |
+| `game.country`, `game.device`, `game.hour` (UTC) | Are the people who play different from the ones who print? |
+
+The `plays` table has the cards behind `game.work`, by month: in how many games each one was done by the table, skipped, left to the person or undone right after, and how many times. A card that many people undo may be read wrong, and one that is often left to the person is worth teaching to the table. The name is always the one in Scryfall's catalog, never one that the person gave to the card, and tokens stay out.
 
 ### Cards
 
 The `cards` table adds up, by month and not by day, in how many decks and with how many copies each card came out, in which set and whether it was the commander. Each deck counts once while the page is open. A name only gets in if it is in Scryfall's catalog, which the server downloads every week. Single cards, tokens and a PDF with only what changed do not count.
 
-After 12 months, a card that only one deck printed in that month is removed. This happens earlier if the file goes past 70% of its maximum size. The queries only show a card with three decks or more, because in a quiet month the raw table can still bring a list to mind. That is why the page, and any other to come, goes through `server/usage-queries.cjs`.
+After 12 months, a card that only one deck printed in that month is removed. This happens earlier if the file goes past 70% of its maximum size. The `plays` table follows the same rule, with games. The queries only show a card with three decks or games or more, because in a quiet month the raw table can still bring a list to mind. That is why the page, and any other to come, goes through `server/usage-queries.cjs`.
 
 ### Only from those who accepted
 
@@ -71,7 +90,7 @@ After 12 months, a card that only one deck printed in that month is removed. Thi
 | `campaign.source`, `campaign.medium`, `campaign.name` (utm) | total kept forever | Did a promotion work? |
 | `vital.lcp`, `vital.inp`, `vital.cls` | total kept forever | Is the site fast on people's devices? |
 | `visitor`, `visitor.return`, `visitor.active` | total kept forever | How many people come back, and after how many days? |
-| `visit.step`, `visit.reached`, `visit.pages`, `visit.minutes` | total kept forever | How many visits reach the PDF? |
+| `visit.step`, `visit.reached`, `visit.pages`, `visit.minutes` | total kept forever | How many visits reach the PDF or a game? |
 
 The totals of the last two rows are made when the day closes, before the steps are erased. They only cover those who accepted and must not be presented as the total number of visitors.
 
@@ -81,6 +100,7 @@ The totals of the last two rows are made when the day closes, before the steps a
 |---|---|
 | IP and full User-Agent | They identify. The IP only stays in memory, for the request limit |
 | Email, name and account id | The statistics do not need to know who someone is. The account has them, and nothing ties one to the other |
+| The moves of a game | Only what they add up to is sent |
 | Typed text, pasted list, deck title and deck address | They can tell who the person is or which deck it is |
 | A link between cards and the number of those who accepted | Somebody's taste is not a statistic |
 | Unique visitors among those who did not accept | Plausible and Umami do this with a code derived from the IP and the User-Agent. Under the EDPB guidelines this can still depend on consent, and here the number is not worth the risk |
@@ -99,7 +119,7 @@ In a simulation of one year with 200 visits and 40 PDFs of 75 cards a day, the f
 
 Against junk, every event has its name and values on a closed list, and one extra field drops the event. A request takes 64 KB at most. There is a limit per address every 10 minutes and another for the whole site per day. Domains and campaigns, which have no list, stop at 200 different values per day.
 
-The daily backup takes `counts` and `cards` to Postgres (`usage_counts` and `usage_cards`) and only writes the rows that changed. The steps of those who accepted do not go, so that the 90-day limit and the request to erase actually hold.
+The daily backup takes `counts`, `cards` and `plays` to Postgres (`usage_counts`, `usage_cards` and `usage_plays`) and only writes the rows that changed. The steps of those who accepted do not go, so that the 90-day limit and the request to erase actually hold.
 
 ## The ready-made questions
 
@@ -111,7 +131,7 @@ Q.topCommanders({ days: 90 });
 Q.imports({ days: 7 });
 ```
 
-There are also `topImportedPrecons`, `topViewedPrecons`, `themes`, `topCards`, `topSets`, `cardPrints`, `colors`, `types`, `speed` and the general `count`, `series`, `sum`, `average`, `daily`, `latest` and `everything`. All of them take either `days` or `from` and `to`.
+There are also `topPlayedPrecons`, `topPlays`, `topImportedPrecons`, `topViewedPrecons`, `themes`, `topCards`, `topSets`, `cardPrints`, `colors`, `types`, `speed` and the general `count`, `series`, `sum`, `average`, `daily`, `latest` and `everything`. All of them take either `days` or `from` and `to`.
 
 ## The page
 

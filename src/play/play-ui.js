@@ -214,6 +214,8 @@ window.PlayUI = (() => {
     kept = null;
     if (!root.contains(document.activeElement)) root.focus({ preventScroll: true });
   }
+  // For who counts how the site is used (src/usage/usage-play.js).
+  const announce = (what, more) => document.dispatchEvent(new CustomEvent("playcount", { detail: { what, ...more } }));
   // The game that was left goes on.
   async function resume() {
     const mine = visit;
@@ -226,6 +228,7 @@ window.PlayUI = (() => {
       if (!found) return lobby();
       const other = oracles(saved.first.list) !== oracles(dealt.list);
       record = found;
+      announce("resume");
       await lay({ still: true });
       if (other && record?.game.step === "play")
         PlayNote.show(t("play.otherDeck"), { button: t("play.restart"), act: () => PlaySideMenus.restart(), stay: true });
@@ -258,12 +261,14 @@ window.PlayUI = (() => {
       const options = PlayPlan.optionsOf(plan);
       if (!older) {
         record = PlayRecord.start(dealt, options, then);
+        announce("begin");
         return await lay();
       }
       const { at } = older,
         action = { type: "restart", deck: dealt, options: { ...old.options, ...options }, reads: PlayGame.READS, then },
         told = older.do(action);
       record = older;
+      announce("begin");
       await lay();
       if (record !== older) return;
       PlayModes.acted?.(told, old, action);
@@ -447,6 +452,7 @@ window.PlayUI = (() => {
   }
   // Whatever is over the table goes, and the cards.
   function putAway() {
+    if (record) announce("leave");
     PlayPointer.cancel();
     PlayPiles.close({ quiet: true });
     PlaySwap.close({ quiet: true });
@@ -510,6 +516,7 @@ window.PlayUI = (() => {
     PlayLog.note(record, told, before);
     // Before the table is drawn, which shows on each card what is left to do.
     PlaySuggest.acted(told, before, action, game, at);
+    announce("act", { action, before });
     browsing = false;
     if (ahead?.turns) offerAhead(ahead);
     save();
@@ -587,9 +594,10 @@ window.PlayUI = (() => {
     if (!record?.canUndo) return;
     // The notice of a new game has nothing left to offer.
     Undo.hide();
+    announce("undo", { action: record.save().records[record.at - 1] });
     go(PlayModes.undo?.(record) || record.undo);
   }
-  const redo = () => record?.canRedo && go(record.redo);
+  const redo = () => record?.canRedo && (announce("redo"), go(record.redo));
   // `how` may have the seed of another game, and the deck in the order it had then.
   function restart({ seed, deck: list = dealt } = {}) {
     const at = record.at;
@@ -987,6 +995,7 @@ window.PlayUI = (() => {
     goTo(n) {
       if (!record) return;
       browsing = true;
+      announce("log");
       go(() => record.goTo(n));
     },
     restart,

@@ -13,7 +13,10 @@
   const LABELS = {
     page: {
       "/": "Início", "#table": "Mesa", "/precons": "Lista de precons", "/guide": "Guia", "/about": "Sobre",
-      "/a4-or-a3": "A4 ou A3", "/custom-cards": "Cartas personalizadas", "/play": "Jogar", "/play/horde-mode": "Horda de zumbis", "/play/solo-playtest": "Testar um deck", "/privacy": "Privacidade",
+      "/a4-or-a3": "A4 ou A3", "/custom-cards": "Cartas personalizadas", "/play": "Jogar", "/play/horde-mode": "Horda de zumbis", "/play/solo-playtest": "Testar um deck", "/privacy": "Privacidade", "/decks": "Decks da comunidade",
+      "/precons/standard-pioneer": "Precons de Standard e Pioneer", "/precons/duel-decks": "Duel Decks", "/precons/starter-decks": "Precons para começar",
+      "/precons/jumpstart": "Jumpstart", "/precons/set-decks": "Decks de coleções", "/precons/multiplayer": "Precons de multiplayer",
+      "/precons/world-championship": "Decks do mundial", "/precons/special-decks": "Precons especiais",
     },
     source: {
       archidekt: "Archidekt", mtgtop8: "MTGTop8", cubecobra: "CubeCobra", moxfield: "Moxfield", other: "Outro site",
@@ -39,8 +42,8 @@
     },
     step: {
       arrived: "Chegada", home: "Início", precons: "Lista de precons", precon: "Página de precon", guide: "Guia", about: "Sobre",
-      "a4-or-a3": "A4 ou A3", "custom-cards": "Cartas personalizadas", play: "Jogar", "play/horde-mode": "Horda de zumbis", "play/solo-playtest": "Testar um deck", privacy: "Privacidade", table: "Mesa", import: "Importou", import_failed: "Importação falhou",
-      pdf: "Fez o PDF", pdf_end: "Parou o PDF",
+      "a4-or-a3": "A4 ou A3", "custom-cards": "Cartas personalizadas", decks: "Decks da comunidade", play: "Jogar", "play/horde-mode": "Horda de zumbis", "play/solo-playtest": "Testar um deck", privacy: "Privacidade", table: "Mesa", import: "Importou", import_failed: "Importação falhou",
+      pdf: "Fez o PDF", pdf_end: "Parou o PDF", game: "Começou uma partida", game_end: "Terminou a partida",
     },
     tool: {
       library: "Abrir a biblioteca", share: "Compartilhar", link_copied: "Copiar o link", link_sent: "Enviar o link",
@@ -54,8 +57,28 @@
       price: "Preço da impressão", sign_in: "Entrar na conta", sign_out: "Sair da conta", account_delete: "Excluir a conta",
       precon_filter: "Filtrar precons", deck_search: "Procurar decks da comunidade", deck_opened: "Ver um deck da comunidade", a4_or_a3: "Calculadora A4 ou A3", panel_closed: "Fechar o painel do PDF",
       changed_ignored: "Ignorar o aviso de mudança",
-      play: "Jogar",
+      play: "Jogar", art: "Abrir o editor de arte", art_saved: "Salvar arte ou texto da carta", commander_set: "Escolher o comandante",
+      card_search: "Procurar carta na mesa", pick: "Selecionar cartas", pick_out: "Tirar as selecionadas do PDF", pick_only: "PDF só com as selecionadas",
+      translate_again: "Tentar a tradução de novo", versions: "Escolher entre versões da conta", precon_check: "Comparar com o precon",
     },
+    way: { alone: "Sozinho", horde: "Horda de zumbis", race: "Corrida" },
+    level: { easy: "Fácil", normal: "Normal", hard: "Difícil", original: "Original", other: "Ajustada durante a partida" },
+    ghost: { none: "Sem fantasma", easy: "Fantasma fácil", normal: "Fantasma normal", hard: "Fantasma difícil" },
+    format: { commander: "Commander", brawl: "Brawl", oathbreaker: "Oathbreaker", pauper: "Pauper Commander", constructed: "Construído", limited: "Limitado" },
+    end: { won: "Vitórias", lost: "Derrotas", gave_up: "Desistências" },
+    work: {
+      alone: "A mesa fez sozinha", chosen: "A mesa fez depois de uma escolha", yes: "Era opcional e a pessoa quis",
+      cast: "Mágica ou habilidade que a pessoa usou", no: "A pessoa pulou", hand: "Ficou para a pessoa fazer",
+    },
+    gameTool: {
+      roll: "Rolar dado ou moeda", token: "Criar ficha", copy: "Copiar carta", counters: "Pôr ou tirar marcador", proliferate: "Proliferar",
+      double: "Dobrar marcadores", size: "Mudar força e resistência", words: "Dar uma habilidade", flip: "Virar a carta", face_down: "Virar para baixo",
+      attach: "Anexar", mana: "Anotar mana", life: "Mudar a vida", commander_damage: "Dano de comandante", commander_tax: "Taxa do comandante",
+      player_counters: "Marcadores do jogador", library_order: "Arrumar o topo do grimório", mill: "Triturar ou exilar do topo", sideboard: "Trocar com o sideboard",
+      mulligan: "Mulligan", give_up: "Desistir da corrida", undo: "Desfazer", redo: "Refazer", log: "Voltar pelo histórico",
+    },
+    by: { deck: "Partes do deck", type: "Tipo", cost: "Valor de mana", color: "Cor", rarity: "Raridade" },
+    sort: { deck: "Como na lista", name: "Nome", cost: "Valor de mana", type: "Tipo", color: "Cor", rarity: "Raridade", quantity: "Cópias" },
   };
   const number = new Intl.NumberFormat("pt-BR"),
     short = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }),
@@ -210,7 +233,8 @@
 
   const METRICS = [
     ["arrivals", "Chegadas"], ["views", "Páginas vistas"], ["imports", "Decks importados"], ["pdfs", "PDFs feitos"],
-    ["sheets", "Folhas"], ["cards", "Cartas nos PDFs"], ["failures", "Importações que falharam"], ["errors", "Erros no navegador"],
+    ["sheets", "Folhas"], ["cards", "Cartas nos PDFs"], ["games", "Partidas"], ["turns", "Turnos jogados"],
+    ["minutes", "Minutos jogados"], ["tools", "Usos de ferramentas"], ["failures", "Importações que falharam"], ["errors", "Erros no navegador"],
   ];
   let metric = "arrivals";
   const totalOf = (days, key) => Object.values(days || {}).reduce((n, d) => n + (d[key] || 0), 0);
@@ -367,16 +391,17 @@
 
   let preconNames = {};
   const pageName = (p) => {
+    if (LABELS.page[p]) return LABELS.page[p];
     const [, theme, slug] = /^\/precons\/(theme\/)?(.+)$/.exec(p) || [];
     return slug ? (theme ? `Tema ${slug.replaceAll("-", " ")}` : preconNames[slug] || slug) : label("page")(p);
   };
   const pageLink = (r) => (r.key[0] === "/" ? "/pt" + (r.key === "/" ? "" : r.key) : r.key === "#table" ? "/pt#table" : null);
   function pages({ counts: c, precons }) {
     const views = c["page.view"],
-      isPrecon = (r) => /^\/precons\/(?!theme\/)/.test(r.key);
+      isPrecon = (r) => /^\/precons\/(?!theme\/)/.test(r.key) && !LABELS.page[r.key];
     return section("paginas", "Páginas", [
       list("Mais vistas", views?.rows.filter((r) => !isPrecon(r)), { name: pageName, href: pageLink, total: views?.n }),
-      list("Precons mais vistos", precons.viewed, { name: pageName, href: pageLink, share: false }),
+      list("Precons mais vistos", precons.viewed.filter(isPrecon), { name: pageName, href: pageLink, share: false }),
       list("Idioma das páginas", c["page.language"]?.rows, { name: language }),
       list("Buscas sem resultado", c["search.empty"]?.rows, { name: (k) => ({ home: "No início", precons: "Na lista de precons", decks: "Nos decks da comunidade" })[k] || k, share: false }),
     ]);
@@ -405,12 +430,15 @@
   const mean = (c, text) => (c?.n ? text(average(c)) : null);
   const preconRow = (p) => ({ key: p.precon, n: p.n, label: p.name || p.precon.replaceAll("_", " "), slug: p.slug });
 
+  // The hours are kept in UTC and shown on the clock of whoever reads.
+  function hoursOf(count, now) {
+    const shift = Math.round(-new Date(now).getTimezoneOffset() / 60),
+      by = Object.fromEntries((count?.rows || []).map((r) => [Number(r.key), r.n]));
+    return Array.from({ length: 24 }, (_, i) => ({ label: `${i}h`, long: `das ${i}h às ${(i + 1) % 24}h`, n: by[(i - shift + 48) % 24] || 0 }));
+  }
+
   function pdfs({ counts: c, now }) {
     const pick = (title, name, words) => list(title, c[name]?.rows, { name: (k) => words[k] || k });
-    // The hours are kept in UTC and shown on the clock of whoever reads.
-    const shift = Math.round(-new Date(now).getTimezoneOffset() / 60),
-      byHour = Object.fromEntries((c["pdf.hour"]?.rows || []).map((r) => [Number(r.key), r.n])),
-      hours = Array.from({ length: 24 }, (_, i) => ({ label: `${i}h`, long: `das ${i}h às ${(i + 1) % 24}h`, n: byHour[(i - shift + 48) % 24] || 0 }));
     const made = c["pdf.sheets"]?.n || 0,
       arrivals = c["arrival.page"]?.n || 0,
       stopped = c["pdf.stopped"]?.n || 0;
@@ -438,7 +466,7 @@
       columns("Decks por PDF", ranges(c["pdf.decks"]?.rows, [1, 2, 3, 4, 6, 10], " decks")),
       columns("Espera, em segundos", ranges(c["pdf.took"]?.rows, [2, 5, 10, 20, 40, 80, 160], " segundos")),
       columns("Da abertura ao PDF, em minutos", ranges(c["pdf.since"]?.rows, [1, 2, 5, 10, 20, 40, 80], " minutos")),
-      columns("Hora do dia", hours, { every: 3 }),
+      columns("Hora do dia", hoursOf(c["pdf.hour"], now), { every: 3 }),
       list("Onde o PDF parou", c["pdf.stopped"]?.rows, {
         name: (k) => {
           const [how, at] = k.split(":");
@@ -488,13 +516,106 @@
     ]);
   }
 
+  // The rows that a count with two parts ("horde:won") has for the first of them.
+  const partOf = (count, part) =>
+    Object.fromEntries((count?.rows || []).filter((r) => r.key.startsWith(part + ":")).map((r) => [r.key.slice(part.length + 1), r]));
+  const REACHED = [1, 2, 3, 5, 7, 10, 15, 20, 30];
+  const table = (title, heads, rows, options) =>
+    rows.length
+      ? block(title, h("div.table", null, h("table", null,
+          h("thead", null, h("tr", null, heads.map((t) => h("th", { scope: "col" }, t)))),
+          h("tbody", null, rows.map(([name, ...cells]) => h("tr", null, h("th", { scope: "row" }, name), cells.map((v) => h("td", null, v))))),
+        )), { wide: true, ...options })
+      : void empty.push(title);
+  function games({ counts: c, precons, now }) {
+    const all = c["game.way"]?.n || 0,
+      by = Object.fromEntries((c["game.way"]?.rows || []).map((r) => [r.key, r.n])),
+      arrivals = c["arrival.page"]?.n || 0,
+      each = (n) => (all ? one.format((n || 0) / all) : NONE);
+    if (!all) empty.push("Partidas");
+    // One started before the period may reach its turns inside it.
+    const ways = Object.keys(LABELS.way).filter((way) => by[way]),
+      at = Object.fromEntries(ways.map((way) => [way, partOf(c["game.turn"], way)]));
+    const reached = REACHED.filter((turn) => ways.some((way) => at[way][turn])).map((turn) => [
+      `Turno ${turn}`,
+      ...ways.map((way) => (at[way][turn] ? percent.format(Math.min(1, at[way][turn].n / by[way])) : NONE)),
+    ]);
+    const ended = (name, rows) => {
+      const n = (how) => rows[how]?.n || 0,
+        sum = Object.values(rows).reduce((a, r) => ({ n: a.n + r.n, total: a.total + r.total }), { n: 0, total: 0 });
+      return sum.n && [name, `${number.format(n("won"))} (${percent.format(n("won") / sum.n)})`, number.format(n("lost")), name === LABELS.way.race ? number.format(n("gave_up")) : NONE, one.format(sum.total / sum.n)];
+    };
+    const ends = [
+      ...Object.keys(LABELS.level).map((level) => ended(`Horda, ${lower(LABELS.level[level])}`, partOf(c["game.level_end"], level))),
+      ended(LABELS.way.race, partOf(c["game.end"], "race")),
+    ].filter(Boolean);
+    return section("partidas", "Partidas", [
+      all > 0 && facts("Como jogam", [
+        ["Partidas começadas", number.format(all)],
+        ["Partidas a cada 100 chegadas", arrivals ? one.format((all / arrivals) * 100) : NONE],
+        ["Vezes que voltaram a uma partida salva", number.format(c["game.back"]?.n || 0)],
+        ["Recomeços sem sair da mesa", number.format(c["game.start"]?.rows.find((r) => r.key === "again")?.n || 0)],
+        ["Turnos por partida", each(c["game.turns"]?.n)],
+        ["Tempo por partida", duration(((c["game.minutes"]?.total || 0) / all) * 60)],
+        ["Vezes que desfizeram, por partida", each(c["game.undos"]?.n)],
+      ]),
+      list("Modo de jogo", c["game.way"]?.rows, { name: label("way") }),
+      table("Partidas que chegam a cada turno", ["", ...ways.map((way) => (way === "horde" ? "Horda" : LABELS.way[way]))], reached, { wide: false }),
+      table("Como as partidas terminam", ["Modo", "Vitórias", "Derrotas", "Desistiram", "Turno"], ends, { note: "O turno é a média das partidas que terminaram." }),
+      list("Dificuldade da horda", c["game.level"]?.rows, { name: label("level") }),
+      list("Oponentes na corrida", c["game.foes"]?.rows, { name: (k) => (k === "1" ? "Um oponente" : `${k} oponentes`) }),
+      list("Oponente fantasma", c["game.ghost"]?.rows, { name: label("ghost") }),
+      list("Formato", c["game.format"]?.rows, { name: label("format") }),
+      list("Onde estava o deck", c["game.deck"]?.rows, { name: (k) => (k === "table" ? "Na mesa de impressão" : "Aberto só para jogar") }),
+      list("De onde veio o deck jogado", c["game.source"]?.rows, { name: label("source") }),
+      list("Precons mais jogados", precons.played.map(preconRow), { href: (r) => preconLink(r.slug), total: c["game.precon"]?.n }),
+      columns("Hora em que jogam", hoursOf(c["game.hour"], now), { every: 3 }),
+      list("Aparelho de quem joga", c["game.device"]?.rows, { name: label("device") }),
+      list("País de quem joga", c["game.country"]?.rows, { name: country, total: c["game.country"]?.n }),
+    ]);
+  }
+  function solving({ counts: c, plays, range }) {
+    const kinds = Object.fromEntries((c["game.work"]?.rows || []).map((r) => [r.key, r.n])),
+      n = (...keys) => keys.reduce((sum, k) => sum + (kinds[k] || 0), 0),
+      done = n("alone", "chosen", "yes", "cast"),
+      asked = done + n("no", "hand"),
+      part = (a, b) => (b ? percent.format(a / b) : NONE);
+    if (!asked) empty.push("Efeitos das cartas");
+    const month = (day) => date(day, { month: "long", year: "numeric" }),
+      months = [...new Set([month(range.from), month(range.to)])].join(" a "),
+      cards = (title, what) => list(title, plays[what].map((r) => ({ key: r.card, n: r.games })), { share: false, limit: 12 });
+    return section("mesa-resolve", "O que a mesa resolve", [
+      asked > 0 && facts("Efeitos das cartas", [
+        ["Efeitos que apareceram", number.format(asked)],
+        ["Resolvidos pela mesa", part(done, asked)],
+        ["Deixados para a pessoa", part(n("hand"), asked)],
+        ["Desfeitos logo depois", part(n("undone"), done)],
+      ]),
+      list("O que houve com cada efeito", (c["game.work"]?.rows || []).filter((r) => r.key !== "undone"), { name: label("work") }),
+      list("Ajuda da mesa ao começar", c["game.help"]?.rows, { name: (k) => ({ on: "Faz sozinha o obrigatório", ask: "Pergunta antes de tudo", off: "Desligada" })[k] || k }),
+      cards("Cartas que ficaram para a pessoa, em partidas", "hand"),
+      cards("Cartas desfeitas logo depois, em partidas", "undone"),
+      cards("Cartas puladas, em partidas", "no"),
+      cards("Cartas que a mesa mais resolveu, em partidas", "done"),
+    ], `Uma carta que muita gente desfaz logo depois pode estar sendo resolvida errado. As cartas são contadas por mês (${months}) e só aparecem a partir de três partidas.`);
+  }
+
   function tools({ counts: c }) {
     const rows = c.tool?.rows || [],
-      used = new Set(rows.map((r) => r.key)),
-      unused = Object.entries(LABELS.tool).filter(([k]) => !used.has(k)).map(([, v]) => lower(v));
+      inGame = c["game.tool"]?.rows || [];
+    const unused = (kind, rows) => {
+      const used = new Set(rows.map((r) => r.key)),
+        names = Object.entries(LABELS[kind]).filter(([k]) => !used.has(k)).map(([, v]) => lower(v));
+      return rows.length && names.length && h("p.st-text", null, upper(names.join(", ")) + ".");
+    };
+    const [never, neverInGame] = [unused("tool", rows), unused("gameTool", inGame)];
     return section("ferramentas", "Ferramentas", [
-      list("Mais usadas", rows, { name: label("tool"), share: false, limit: 16, wide: true, note: "Cada uma conta uma vez por página aberta." }),
-      rows.length && unused.length && block("Ninguém usou no período", h("p.st-text", null, upper(unused.join(", ")) + ".")),
+      list("No site", rows, { name: label("tool"), share: false, limit: 16, wide: true, note: "Cada uma conta uma vez por página aberta." }),
+      list("Dentro da partida", inGame, { name: label("gameTool"), share: false, limit: 16, wide: true, note: "Cada uma conta uma vez por partida." }),
+      list("Como agrupam as cartas da mesa", c["table.by"]?.rows, { name: label("by") }),
+      list("Como ordenam as cartas da mesa", c["table.sort"]?.rows, { name: label("sort") }),
+      never && block("Ninguém usou no site", never),
+      neverInGame && block("Ninguém usou dentro da partida", neverInGame),
     ]);
   }
 
@@ -545,6 +666,7 @@
           ["Chegaram ao PDF", count(reached.pdf) + share(reached.pdf)],
           ["Pessoas ativas em 7 dias", active["7"] == null ? NONE : count(active["7"])],
           ["Pessoas ativas em 30 dias", active["30"] == null ? NONE : count(active["30"])],
+          ["Começaram uma partida", count(reached.game) + share(reached.game)],
           ["Páginas por visita", reached.opened ? one.format(average(c["visit.pages"])) : NONE],
           ["Tempo de visita", reached.opened ? duration(average(c["visit.minutes"]) * 60) : NONE],
         ]),
@@ -628,7 +750,7 @@
       ]),
     ]);
   }
-  const SECTIONS = [summary, arriving, pages, importing, pdfs, printing, tools, health, visits, server];
+  const SECTIONS = [summary, arriving, pages, importing, pdfs, printing, games, solving, tools, health, visits, server];
 
   /* ---- The page before its numbers ---- */
 
@@ -637,6 +759,7 @@
   const SHAPE = "proxy-mat-stats",
     USUAL = [
       ["chegadas", "De onde vêm"], ["paginas", "Páginas"], ["importacao", "Importação"], ["pdfs", "PDFs"], ["impressos", "O que imprimem"],
+      ["partidas", "Partidas"], ["mesa-resolve", "O que a mesa resolve"],
       ["ferramentas", "Ferramentas"], ["saude", "Erros e velocidade"], ["visitas", "Visitas de quem aceitou o aviso"], ["servidor", "Contas e servidor"],
     ].map(([id, title]) => ({ id, title, blocks: Array.from({ length: 6 }, () => ["", 250, false]) }));
   function keepShape(drawn) {

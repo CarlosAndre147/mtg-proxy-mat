@@ -26,13 +26,13 @@ Para borrarlo todo, usa la opción de eliminar la cuenta en el menú que lleva t
 
 ## Lo que contamos
 
-Contamos las páginas abiertas, los mazos importados, los PDF descargados, las herramientas usadas y los errores. Eso muestra qué hay que mejorar y permite publicar cifras como los precons más impresos. Son totales por día, sin nada que identifique a nadie. Las cartas impresas entran en un total por mes, separadas del mazo y de quien las imprimió. El nombre y la dirección de tus mazos y lo que escribes no entran en la cuenta.
+Contamos las páginas abiertas, los mazos importados, los PDF descargados, las partidas jugadas, las herramientas usadas y los errores. Eso muestra qué hay que mejorar y permite publicar cifras como los precons más impresos. Son totales por día, sin nada que identifique a nadie. Las cartas impresas entran en un total por mes, separadas del mazo y de quien las imprimió. Lo mismo vale para las cartas que la mesa resolvió durante una partida. El nombre y la dirección de tus mazos y lo que escribes no entran en la cuenta.
 
 Cuando alguien llega al sitio, el servidor también suma el país, el sitio del que viene, el idioma, el navegador, el sistema y el tipo de dispositivo, cada uno en un total aparte. Todos esos totales se guardan sin plazo.
 
 ## Si aceptas o rechazas
 
-Si aceptas, el navegador guarda un número aleatorio que cambia cada 180 días. Durante 90 días, lo que haces en el sitio queda unido a ese número en el servidor, junto con el país, el tipo de dispositivo y de navegador, el tamaño de la ventana, el tema, el sitio o la campaña de donde vienes y la velocidad de las páginas. Así sabemos cuántas personas vuelven y en qué orden usan el sitio. El número no se une a tu cuenta, y las cartas impresas siguen quedando fuera.
+Si aceptas, el navegador guarda un número aleatorio que cambia cada 180 días. Durante 90 días, lo que haces en el sitio queda unido a ese número en el servidor, junto con el país, el tipo de dispositivo y de navegador, el tamaño de la ventana, el tema, el sitio o la campaña de donde vienes y la velocidad de las páginas. Así sabemos cuántas personas vuelven y en qué orden usan el sitio. El número no se une a tu cuenta, y las cartas siguen quedando fuera.
 
 Si rechazas, el navegador deja de enviar datos para la cuenta, y lo que estaba unido al número se borra del servidor. Solo la llegada a la página se sigue sumando en los totales. Si tu navegador envía la señal Global Privacy Control o Do Not Track, ni siquiera se cuenta la llegada.
 
