@@ -90,3 +90,17 @@ test("each language offered has every text, with the same blanks", () => {
     assert.deepEqual(wrong, [], code);
   }
 });
+
+// The second one would take the place of the first, and nothing else tells it.
+test("no text is written twice in a language", () => {
+  const file = path.join(__dirname, "../src/i18n/play-i18n.js"),
+    again = [];
+  let seen = new Set();
+  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+    if (/^ {2,4}"?[a-z]{2}"?: \{/.test(line)) seen = new Set();
+    const key = /^\s+"([\w.+/-]+)":/.exec(line)?.[1];
+    if (key && seen.has(key)) again.push(key);
+    seen.add(key);
+  }
+  assert.deepEqual(again, []);
+});

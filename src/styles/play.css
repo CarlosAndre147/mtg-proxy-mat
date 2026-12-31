@@ -138,6 +138,65 @@
   white-space: nowrap;
 }
 
+/* The deck of this game goes to the table. It is a key of the bar, beside the name of the deck. */
+#play-add {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  min-height: 0;
+  margin-left: 10px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--key);
+  box-shadow: 0 2px 0 var(--key-edge);
+  color: var(--key-ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#play-add[hidden] {
+  display: none;
+}
+@media (hover: hover) {
+  .play #play-add:hover:not(:disabled) {
+    background: var(--key-over);
+  }
+}
+#play-add svg {
+  width: 18px;
+  height: 18px;
+}
+:is(#play-add, .pl-add).is-coming {
+  opacity: 0.6;
+  cursor: progress;
+}
+.play.has-add .play-bar h2 {
+  flex: 0 1 auto;
+}
+.play.has-add .play-tools {
+  flex: 1 0 auto;
+}
+@media (max-width: 1319px), (pointer: coarse) {
+  #play-add {
+    justify-content: center;
+    width: 44px;
+    height: 40px;
+    padding: 0;
+  }
+  #play-add span {
+    display: none;
+  }
+}
+/* On a phone it is in the menu of the game. */
+@media (max-width: 760px), (max-height: 500px) {
+  #play-add {
+    display: none;
+  }
+}
+
 /* ---- Life ---- */
 
 .play-life {
@@ -755,6 +814,32 @@
 }
 #play-turn-now span {
   color: var(--name);
+}
+/* A land was played in this turn. It hangs from the number, which stays in the middle. */
+#play-turn-now b {
+  position: relative;
+}
+#play-turn-now b[data-land]::after {
+  content: "" / "";
+  position: absolute;
+  top: calc(50% - 10px);
+  left: calc(100% + 5px);
+  width: 25px;
+  height: 20px;
+  background: currentcolor;
+  mask: url("/img/play/land-played.svg?inline") 50% 50% / contain no-repeat;
+}
+/* Another one may still be played: it has no check yet. */
+#play-turn-now b[data-land="more"]::after {
+  mask-image: url("/img/play/land.svg?inline");
+}
+@media (max-width: 760px), (max-height: 500px) {
+  #play-turn-now b[data-land]::after {
+    top: calc(50% - 8px);
+    left: calc(100% + 3px);
+    width: 20px;
+    height: 16px;
+  }
 }
 .play-phases {
   display: grid;

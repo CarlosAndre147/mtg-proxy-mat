@@ -9,7 +9,7 @@
 }
 /* The places of the game are under it, with nothing in them yet. */
 .play.is-lobby
-  :is(.play-cloth, .play-life, .play-places, .play-turns, .play-tools, .play-opening, .play-bar h2, #play-hand-open),
+  :is(.play-cloth, .play-life, .play-places, .play-turns, .play-tools, .play-opening, .play-bar h2, #play-add, #play-hand-open, #play-tray-open),
 .play.is-lobby > .play-place,
 .play.is-lobby::after {
   visibility: hidden;
@@ -42,9 +42,10 @@
      the same room between them. */
   --gap: 16px;
   --go: 58px;
+  --sheet: 172px; /* what the picture leaves to the paper, with the room around it */
   --high: min(880px, 100dvh - var(--bar) - max(76px, 11dvh));
   grid-template:
-    "deck mats" calc(var(--high) - var(--gap) - var(--go)) "go mats" auto / min(26vw, (var(--high) - 172px - var(--go)) * 63 / 88)
+    "deck mats" calc(var(--high) - var(--gap) - var(--go)) "go mats" auto / min(26vw, (var(--high) - var(--sheet) - var(--go)) * 63 / 88)
     minmax(0, 1fr);
   align-content: center;
   gap: var(--gap) 30px;
@@ -54,6 +55,10 @@
   min-height: 0;
   margin-inline: auto;
   padding: 20px 40px;
+}
+
+.pl-table:has(.pl-add:not([hidden])) {
+  --sheet: 221px;
 }
 
 /* ---- The deck ---- */
@@ -126,7 +131,7 @@
 /* The name of the deck and its format, on one paper. Each line is a button from side to side. */
 .pl-sheet {
   display: grid;
-  grid-template-rows: minmax(min-content, 1fr) auto;
+  grid-template-rows: minmax(min-content, 1fr) auto auto;
   min-width: 0;
   border-radius: 3px;
   background: var(--paper-fill);
@@ -195,6 +200,36 @@
   font-size: 14px;
   font-weight: 500;
   line-height: 1.2;
+}
+
+/* Its deck is not on the table to be printed. */
+.play .pl-sheet:has(.pl-add:not([hidden])) .pl-format {
+  border-radius: 0;
+}
+.play .pl-sheet .pl-add {
+  min-height: 48px;
+  border-top: 1px solid var(--rule);
+  border-radius: 0 0 3px 3px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.pl-add span {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pl-add:not(.is-done) span,
+.pl-add.is-done svg {
+  display: none;
+}
+.play .pl-sheet .pl-add.is-done {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.play .pl-sheet .pl-add[hidden] {
+  display: none;
+}
+.play .pl-sheet .pl-add:disabled svg {
+  visibility: visible;
 }
 
 /* ---- With no deck ---- */
@@ -887,7 +922,7 @@
     --edge: 8px;
     --corner: 15px;
     --high: min(58vw, 100dvh - var(--bar) - 84px);
-    grid-template-columns: min(24vw, (var(--high) - 172px - var(--go)) * 63 / 88) minmax(0, 1fr);
+    grid-template-columns: min(24vw, (var(--high) - var(--sheet) - var(--go)) * 63 / 88) minmax(0, 1fr);
     column-gap: 20px;
     padding: 16px 24px;
   }
@@ -977,7 +1012,7 @@
 }
 @media (min-width: 1000px) and (max-width: 1100px) and (min-height: 501px) {
   .pl-table {
-    grid-template-columns: min(21vw, (var(--high) - 172px - var(--go)) * 63 / 88) minmax(0, 1fr);
+    grid-template-columns: min(21vw, (var(--high) - var(--sheet) - var(--go)) * 63 / 88) minmax(0, 1fr);
   }
 }
 @media (min-width: 761px) and (max-width: 1100px) and (min-height: 501px) and (pointer: coarse) {
@@ -1184,12 +1219,28 @@
   }
 }
 
+/* With three lines on the paper the picture is taller. */
+@media (max-width: 760px) and (min-height: 501px) {
+  .pl-table:has(.pl-add:not([hidden])) {
+    --face: 108px;
+  }
+  .pl-sheet:has(.pl-add:not([hidden])) > button {
+    min-height: 50px !important;
+  }
+}
+
 /* On a short one all of it is still in sight. */
 @media (max-width: 760px) and (min-height: 501px) and (max-height: 799px) {
   .pl-table {
     --face: 78px;
     --strip: 52px;
     row-gap: 13px;
+  }
+  .pl-table:has(.pl-add:not([hidden])) {
+    --face: 98px;
+  }
+  .pl-sheet:has(.pl-add:not([hidden])) > button {
+    min-height: 44px !important;
   }
   .play .pl-sheet > button {
     min-height: 50px;

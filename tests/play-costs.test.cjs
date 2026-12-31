@@ -410,9 +410,9 @@ test("what the cards change for the player is told", () => {
     ["Spire", "Artifact", "You have no maximum hand size."],
     ["Medal", "Artifact", "Creature spells you cast cost {1} less to cast."],
   ]);
-  assert.deepEqual([Costs.landsLeft(t.game), Costs.handLimit(t.game)], [1, 7]);
+  assert.deepEqual([Costs.landsAllowed(t.game), Costs.handLimit(t.game)], [1, 7]);
   for (const name of ["Oracle", "Spire", "Medal"]) t.put(name);
-  assert.deepEqual([Costs.landsLeft(t.game), Costs.handLimit(t.game)], [2, Infinity]);
+  assert.deepEqual([Costs.landsAllowed(t.game), Costs.handLimit(t.game)], [2, Infinity]);
   assert.deepEqual(Costs.priced(t.game, t.put("Bear", "hand")), { less: 1, more: 0 });
 });
 

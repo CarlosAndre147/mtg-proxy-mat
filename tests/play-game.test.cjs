@@ -912,3 +912,22 @@ test("a token copy can be made of a card that is not on the battlefield", () => 
   assert.ok(it.game.cards[copy].token && !it.game.cards[id].token);
   assert.deepEqual(zone(it, "graveyard"), [id]);
 });
+
+test("a land is played from the hand, and one that an effect brings is not", () => {
+  const it = play();
+  it.do({ type: "keep" });
+  const { hand, library } = it.game.seats[0].zones,
+    lands = [...hand, ...library].filter((id) => Cards.has(it.game.defs[it.game.cards[id].def].faces[0].type, "Land"));
+  it.do({ type: "move", ids: lands.slice(0, 3), zone: "hand" });
+  it.do({ type: "move", ids: [lands[3]], zone: "library" });
+  it.do({ type: "move", ids: [lands[3]], zone: "battlefield" });
+  it.do({ type: "move", ids: [lands[0]], zone: "battlefield", cast: false });
+  assert.equal(it.game.played, 0);
+  it.do({ type: "move", ids: [lands[1]], zone: "battlefield" });
+  assert.equal(it.game.played, 1);
+  it.undo();
+  assert.equal(it.game.played, 0);
+  it.redo();
+  it.do({ type: "turn" });
+  assert.equal(it.game.played, 0);
+});

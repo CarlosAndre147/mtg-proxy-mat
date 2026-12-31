@@ -353,6 +353,8 @@
           zone === "stack"
             ? from.zone !== "stack" && from.zone !== "battlefield"
             : zone === "battlefield" && !to && (from.zone === "hand" || from.zone === "command") && !Cards.isSpell(type);
+      // A land that an effect brings is not one that was played.
+      if (played && Cards.has(type, "Land") && from.zone === "hand" && zone === "battlefield") it.next.played = (it.next.played || 0) + 1;
       if (played && !Cards.has(type, "Land")) also(it, "cast", { id, def: card.copy || card.def, side: card.side, from: from.zone, ...(half != null && { half }) });
     }
     if (playing && zone === "battlefield" && from.zone !== "battlefield" && !to && !card.down && Cards.has(faceOf(it.next, card).type, "Land"))
@@ -488,7 +490,7 @@
   function deal(it, deck, options, others = []) {
     const { next } = it;
     Object.assign(next, { cards: {}, tokens: deck.tokens || [] });
-    Object.assign(next, { options, step: "opening", turn: 0, phase: "main", active: 0, last: 0, lands: 0, spells: 0, past: null });
+    Object.assign(next, { options, step: "opening", turn: 0, phase: "main", active: 0, last: 0, lands: 0, played: 0, spells: 0, past: null });
     next.mana = {};
     next.seed = next.luck; // what this one was shuffled with: the same one deals it again
     next.seats = [
@@ -555,7 +557,7 @@
       const { next } = it,
         active = (next.active + 1) % next.seats.length;
       Object.assign(next, { active, turn: next.turn + (active ? 0 : 1) });
-      Object.assign(next, { phase: "main", lands: 0, spells: 0, mana: {}, past: null });
+      Object.assign(next, { phase: "main", lands: 0, played: 0, spells: 0, mana: {}, past: null });
       // What waited for a moment of the turn that is over is not waiting any more.
       if (next.later) next.later = next.later.filter(({ at, turn }) => !/^(?:end|myEnd|combatEnd)$/.test(at) && !(/pkeep$/.test(at) && turn + 1 < next.turn));
       for (const { id, until, was, gains, as, used } of Object.values(next.cards)) {

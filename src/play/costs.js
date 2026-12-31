@@ -12,7 +12,7 @@
  *   ends(game, id, says)       where the card goes afterwards, as an action
  *   casts(game, id)            how a card can be cast from the graveyard
  *   makes(game, ids)           the mana that some cards give when they are tapped
- *   landsLeft, handLimit, priced   what the cards on the table change for the player
+ *   landsAllowed, handLimit, priced   what the cards on the table change for the player
  *
  * The mana is never asked for: the person counts it, and here it is only told how much it is. */
 (function (root, factory) {
@@ -371,8 +371,8 @@
       return rule == null ? [] : [{ id, rule }];
     });
   }
-  // How many lands may still be played in this turn.
-  const landsLeft = (game) => 1 + [...rules(game, "lands"), ...rules(game, "landsEach")].reduce((sum, { rule }) => sum + rule, 0) - game.lands;
+  // How many lands may be played in this turn, counting those that were.
+  const landsAllowed = (game) => 1 + [...rules(game, "lands"), ...rules(game, "landsEach")].reduce((sum, { rule }) => sum + rule, 0);
   // The most cards the hand keeps at the end of the turn, or Infinity. The last one to come counts.
   function handLimit(game) {
     if (rules(game, "noHandLimit").length) return Infinity;
@@ -400,5 +400,5 @@
     return !!type && Aims.suits(game, id, { types: [[type]] }, { id: from });
   }
 
-  return { canPay, presses, press, fires, fire, questions, resolve, ends, nameOf, casts, makes, pain, landsLeft, handLimit, priced };
+  return { canPay, presses, press, fires, fire, questions, resolve, ends, nameOf, casts, makes, pain, landsAllowed, handLimit, priced };
 });
