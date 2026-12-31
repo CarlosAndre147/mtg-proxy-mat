@@ -199,7 +199,7 @@
           </svg>
         </button>
         <button
-          class="account-enter"
+          class="account-enter keycap"
           type="button"
           popovertarget="sign-in"
           data-account="enter"
@@ -293,7 +293,7 @@
     ></dialog>
     <div id="sign-in" class="workspace-menu sign-in" popover="auto">
       <p data-i18n="account.why"></p>
-      <button type="button" data-sign-in data-needs="site">
+      <button class="keycap" type="button" data-sign-in data-needs="site">
         <svg viewBox="0 0 18 18" aria-hidden="true">
               <path fill="#4285f4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z" />
               <path fill="#34a853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z" />
@@ -383,7 +383,7 @@
       <aside class="deck-sidebar" aria-label="Decks">
         <div id="session-decks"></div>
         <div class="sidebar-adds">
-          <button id="open-import" data-needs="net" class="add-deck" type="button">
+          <button id="open-import" data-needs="net" class="add-deck keycap" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 5v14M5 12h14" /></svg
             ><span data-i18n="workspace.add">Add deck</span>
@@ -638,10 +638,10 @@
           <div class="progress-track">
             <div class="progress-bar" id="progress-bar"></div>
           </div>
-          <button id="retry-btn" data-needs="net" class="hidden" data-i18n="btn.retry">
+          <button id="retry-btn" data-needs="net" class="hidden keycap" data-i18n="btn.retry">
             Retry failed cards
           </button>
-          <button id="status-again" type="button" data-i18n="main.tryAgain" hidden>
+          <button class="keycap" id="status-again" type="button" data-i18n="main.tryAgain" hidden>
             Try again
           </button>
         </div>
@@ -721,12 +721,12 @@
               data-i18n-aria="workbench.searchCards"
               autocomplete="off"
             />
-            <button id="add-card" data-needs="net" type="button">
+            <button class="keycap" id="add-card" data-needs="net" type="button">
               <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
                 <path d="M5 12h14M12 5v14" /></svg
               ><span data-i18n="main.addCard">Add a card</span>
             </button>
-            <button class="play-open" type="button" data-needs="site" data-play-open>
+            <button class="play-open keycap" type="button" data-needs="site" data-play-open>
               <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
                 <path d="M7 4.5v15l12-7.5z" /></svg
               ><span data-i18n="main.play">Play</span>
@@ -911,10 +911,10 @@
           </div>
           <div id="missing-notice" class="notice" hidden>
             <span id="missing-text" role="status"></span
-            ><button id="missing-retry" data-needs="net" type="button" data-i18n="main.tryAgain">
+            ><button class="keycap" id="missing-retry" data-needs="net" type="button" data-i18n="main.tryAgain">
               Try again
             </button>
-            <button
+            <button class="keycap"
               id="missing-find"
               type="button"
               data-i18n="main.findCard"
@@ -925,13 +925,13 @@
           </div>
           <div id="english-notice" class="notice" hidden>
             <span id="english-text" role="status"></span
-            ><button id="translate-again" data-needs="net" type="button" data-i18n="main.tryAgain">
+            ><button class="keycap" id="translate-again" data-needs="net" type="button" data-i18n="main.tryAgain">
               Try again
             </button>
           </div>
           <div id="deferred-notice" class="notice" hidden>
             <span id="deferred-text"></span
-            ><button
+            ><button class="keycap"
               id="load-remaining" data-needs="net"
               type="button"
               data-i18n="main.tryAgain"
@@ -942,7 +942,7 @@
           <section id="version-tools" class="version-tools" hidden>
             <div class="version-tools-head">
               <h3 data-i18n="workspace.versions">Versions & precon</h3>
-              <button
+              <button class="keycap"
                 id="undo-versions"
                 type="button"
                 data-i18n="session.undo"
@@ -950,7 +950,7 @@
               >
                 Undo last version change
               </button>
-              <button
+              <button class="keycap"
                 id="close-versions"
                 type="button"
                 data-i18n="workspace.close"
@@ -962,7 +962,7 @@
               <h4 data-i18n="session.preconBlock">Original precon</h4>
               <p id="precon-result"></p>
               <div id="precon-candidates"></div>
-              <button id="check-precon" data-needs="site" type="button" data-i18n="session.check">
+              <button class="keycap" id="check-precon" data-needs="site" type="button" data-i18n="session.check">
                 Check precon
               </button>
               <p id="catalog-info" class="field-hint"></p>
@@ -1000,7 +1000,7 @@
                   <option value="" data-i18n="session.chooseSet">
                     Choose a set
                   </option></select
-                ><button type="button" id="apply-set" data-needs="net">
+                ><button class="keycap" type="button" id="apply-set" data-needs="net">
                   Apply to selected decks
                 </button>
               </div>
@@ -1064,7 +1064,7 @@
           </section>
           <div id="review-empty" class="review-empty" hidden>
             <p data-i18n="main.noMatch">No cards found.</p>
-            <button id="review-add" data-needs="net" type="button"></button>
+            <button class="keycap" id="review-add" data-needs="net" type="button"></button>
           </div>
           <p
             id="review-result-count"
@@ -1083,7 +1083,7 @@
           >
             <div class="history-head">
               <a id="history-source" target="_blank" rel="noopener" hidden></a>
-              <button
+              <button class="keycap"
                 id="history-update" data-needs="site"
                 type="button"
                 data-i18n="hist.updateLink"
@@ -1091,7 +1091,7 @@
               >
                 Update from the link
               </button>
-              <button
+              <button class="keycap"
                 id="history-paste-open"
                 type="button"
                 aria-expanded="false"
@@ -1236,14 +1236,14 @@
         <div class="print-actions">
           <div id="print-blocked-note" class="notice print-blocked" hidden>
             <p id="print-blocked-text" role="status"></p>
-            <button
+            <button class="keycap"
               id="print-blocked-retry" data-needs="net"
               type="button"
               data-i18n="main.tryAgain"
             >
               Try again
             </button>
-            <button
+            <button class="keycap"
               id="print-blocked-find"
               type="button"
               data-i18n="main.findCard"
@@ -1255,7 +1255,7 @@
           </div>
           <div id="print-empty-note" class="notice print-blocked" hidden>
             <p data-i18n="session.printNoCards" role="status"></p>
-            <button id="print-all" type="button" data-i18n="main.printAll">
+            <button class="keycap" id="print-all" type="button" data-i18n="main.printAll">
               Print every card
             </button>
           </div>
@@ -1265,7 +1265,7 @@
             <div class="progress-track">
               <div id="pdf-progress-bar" class="progress-bar"></div>
             </div>
-            <button id="cancel-pdf" type="button" data-i18n="main.cancel">
+            <button class="keycap" id="cancel-pdf" type="button" data-i18n="main.cancel">
               Cancel
             </button>
           </div>
@@ -1282,7 +1282,7 @@
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
-            <button
+            <button class="keycap"
               id="changed-download"
               type="button"
               data-i18n="ready.onlyChanged"
@@ -1332,7 +1332,7 @@
           </svg>
           <span id="bar-paper"></span><b id="bar-sheets"></b>
         </button>
-        <button class="play-open" type="button" data-needs="site" data-play-open>
+        <button class="play-open keycap" type="button" data-needs="site" data-play-open>
           <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
             <path d="M7 4.5v15l12-7.5z" /></svg
           ><span data-i18n="main.play">Play</span>
@@ -1350,7 +1350,7 @@
           <div class="progress-track">
             <div id="bar-progress-bar" class="progress-bar"></div>
           </div>
-          <button id="bar-cancel" type="button" data-i18n="main.cancel">
+          <button class="keycap" id="bar-cancel" type="button" data-i18n="main.cancel">
             Cancel
           </button>
         </div>
@@ -1368,8 +1368,8 @@
           </svg>
         </button>
         <b id="pick-count" role="status"></b>
-        <button id="pick-all" type="button"></button>
-        <button id="pick-out" type="button"></button>
+        <button class="keycap" id="pick-all" type="button"></button>
+        <button class="keycap" id="pick-out" type="button"></button>
         <button id="pick-only" class="primary" type="button" data-i18n="pick.only">
           Print only these
         </button>
@@ -1387,11 +1387,11 @@
       </p>
       <p class="notice-signal" data-i18n="privacy.signal"></p>
       <div class="notice-buttons notice-ask">
-        <button type="button" data-choose="no" data-i18n="privacy.refuse">Decline</button>
-        <button type="button" data-choose="yes" data-i18n="privacy.accept">Accept</button>
+        <button class="keycap" type="button" data-choose="no" data-i18n="privacy.refuse">Decline</button>
+        <button class="keycap" type="button" data-choose="yes" data-i18n="privacy.accept">Accept</button>
       </div>
       <div class="notice-buttons notice-signal">
-        <button type="button" data-privacy-close data-i18n="dlg.close">Close</button>
+        <button class="keycap" type="button" data-privacy-close data-i18n="dlg.close">Close</button>
       </div>
     </section>
     <script data-inline src="src/usage/privacy.js"></script>
@@ -1420,7 +1420,7 @@
             </button>
           </div>
         </div>
-        <button id="card-flip" type="button" data-i18n="main.flip">Flip</button>
+        <button class="keycap" id="card-flip" type="button" data-i18n="main.flip">Flip</button>
       </div>
       <div class="card-panel">
         <div class="card-head">
@@ -1476,18 +1476,18 @@
               </svg>
             </button>
           </div>
-          <button id="card-art" type="button">
+          <button class="keycap" id="card-art" type="button">
             <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
               <path d="M4.5 5.5h15v13h-15zM5 16l4.5-4.5 3.5 3.5 2.5-2.5 3.5 3.5M15 9.2v.3" />
             </svg>
             <span id="card-art-label" data-i18n="art.open">Customize card</span>
           </button>
-          <button id="card-print" type="button"></button>
-          <button id="card-remove" type="button" data-i18n="tile.remove">
+          <button class="keycap" id="card-print" type="button"></button>
+          <button class="keycap" id="card-remove" type="button" data-i18n="tile.remove">
             Remove
           </button>
         </div>
-        <button id="card-lead" class="card-lead" type="button" hidden></button>
+        <button id="card-lead" class="card-lead keycap" type="button" hidden></button>
         <div class="card-art">
           <p id="card-art-note" class="field-hint" hidden></p>
           <button
@@ -1504,7 +1504,7 @@
         <p id="card-low-note" class="card-note" data-i18n="main.mark.low" hidden></p>
         <div id="card-swap" class="card-note" hidden>
           <span data-i18n="main.swapped"></span
-          ><button id="card-swap-undo" type="button"></button>
+          ><button class="keycap" id="card-swap-undo" type="button"></button>
         </div>
         <div id="card-options" class="card-options" hidden>
           <div
@@ -1519,7 +1519,7 @@
               In English
             </button>
           </div>
-          <button id="card-edit-text" type="button" data-i18n="main.editText">
+          <button class="keycap" id="card-edit-text" type="button" data-i18n="main.editText">
             Edit text
           </button>
         </div>
@@ -1553,8 +1553,8 @@
               ><input id="art-zoom" type="range" min="0" max="1" step="0.005"
             /></label>
             <div class="art-picture" data-part="image">
-              <button id="art-choose" type="button">Choose another image</button
-              ><button id="art-remove" type="button" data-i18n="art.resetText" hidden>
+              <button class="keycap" id="art-choose" type="button">Choose another image</button
+              ><button class="keycap" id="art-remove" type="button" data-i18n="art.resetText" hidden>
                 Restore
               </button>
             </div>
@@ -1579,7 +1579,7 @@
             </div>
             <div id="art-name-field" data-part="name" class="art-field">
               <label for="art-name" data-i18n="art.name">Name on the card</label>
-              <button id="art-name-reset" type="button" data-i18n="art.resetText" hidden>
+              <button class="keycap" id="art-name-reset" type="button" data-i18n="art.resetText" hidden>
                 Restore
               </button>
               <input id="art-name" type="text" maxlength="60" autocomplete="off" spellcheck="false" />
@@ -1596,7 +1596,7 @@
             </div>
             <div id="art-text-field" data-part="text" class="art-field">
               <span id="art-text-label" class="art-label" data-i18n="art.text">Rules text</span>
-              <button id="art-text-reset" type="button" data-i18n="art.resetText" hidden>
+              <button class="keycap" id="art-text-reset" type="button" data-i18n="art.resetText" hidden>
                 Restore
               </button>
               <div id="art-parts" role="group" aria-labelledby="art-text-label">
@@ -1642,7 +1642,7 @@
             </div>
             <div id="art-flavor-field" data-part="text" class="art-field">
               <label for="art-flavor" data-i18n="art.flavor">Flavor text</label>
-              <button id="art-flavor-reset" type="button" data-i18n="art.resetText" hidden>
+              <button class="keycap" id="art-flavor-reset" type="button" data-i18n="art.resetText" hidden>
                 Restore
               </button>
               <textarea id="art-flavor" rows="2" maxlength="1200" spellcheck="false"></textarea>
@@ -1650,7 +1650,7 @@
             <div class="art-pair">
               <div id="art-stats-field" data-part="stats" class="art-field" role="group" aria-labelledby="art-stats-label">
                 <span id="art-stats-label" class="art-label"></span>
-                <button id="art-stats-reset" type="button" data-i18n="art.resetText" hidden>
+                <button class="keycap" id="art-stats-reset" type="button" data-i18n="art.resetText" hidden>
                   Restore
                 </button>
                 <div class="art-stats">
@@ -1659,15 +1659,15 @@
                   <input id="art-stat-1" type="text" inputmode="tel" maxlength="5" autocomplete="off" spellcheck="false"
                     data-i18n-aria="art.toughness" />
                   <div id="art-stats-signs">
-                    <button type="button">*</button
-                    ><button type="button">X</button
-                    ><button type="button">½</button>
+                    <button class="keycap" type="button">*</button
+                    ><button class="keycap" type="button">X</button
+                    ><button class="keycap" type="button">½</button>
                   </div>
                 </div>
               </div>
               <div id="art-artist-field" data-part="artist" class="art-field">
                 <label for="art-artist" data-i18n="art.artist">Artist</label>
-                <button id="art-artist-reset" type="button" data-i18n="art.resetText" hidden>
+                <button class="keycap" id="art-artist-reset" type="button" data-i18n="art.resetText" hidden>
                   Restore
                 </button>
                 <input id="art-artist" type="text" maxlength="60" autocomplete="off" spellcheck="false" />
@@ -1683,7 +1683,7 @@
           <div class="art-end">
             <button id="art-save" class="primary" type="submit" data-i18n="dlg.save">
               Save</button
-            ><button id="art-cancel" type="button" data-i18n="dlg.cancel">
+            ><button class="keycap" id="art-cancel" type="button" data-i18n="dlg.cancel">
               Cancel
             </button>
           </div>
@@ -1768,7 +1768,7 @@
       </div>
       <p id="history-dialog-what"></p>
       <div id="history-dialog-cards" class="history-pair"></div>
-      <button id="history-dialog-undo" type="button" data-i18n="undo.action">
+      <button class="keycap" id="history-dialog-undo" type="button" data-i18n="undo.action">
         Undo
       </button>
     </dialog>
@@ -1859,7 +1859,7 @@
       <label for="shared-link" data-i18n="session.link">Shared link</label
       ><textarea id="shared-link" autofocus rows="2" spellcheck="false"></textarea>
       <div class="imp-file-row">
-        <button
+        <button class="keycap"
           type="button"
           id="preview-import"
           data-i18n="session.preview"
@@ -1873,7 +1873,7 @@
           accept=".json,application/json"
           multiple
         /><label
-          class="imp-button"
+          class="imp-button keycap"
           for="import-file"
           data-i18n="session.file"
           >Choose files</label
@@ -1888,7 +1888,7 @@
       <p id="import-message" role="status"></p>
       <ul id="import-preview"></ul>
       <div id="import-choices" class="imp-end" hidden>
-        <button
+        <button class="keycap"
           type="button"
           id="replace-import" data-needs="net"
           data-i18n="session.replaceImport"
@@ -1934,10 +1934,10 @@
       </div>
       <div id="versions-cards" class="versions-cards"></div>
       <div class="versions-end">
-        <button data-version="mine" type="button" data-i18n="versions.keep" aria-describedby="versions-here">
+        <button class="keycap" data-version="mine" type="button" data-i18n="versions.keep" aria-describedby="versions-here">
           Keep this one
         </button>
-        <button data-version="theirs" type="button" data-i18n="versions.keep" aria-describedby="versions-there">
+        <button class="keycap" data-version="theirs" type="button" data-i18n="versions.keep" aria-describedby="versions-there">
           Keep this one
         </button>
         <button data-version="both" class="quiet" type="button" data-i18n="versions.both">
@@ -1956,11 +1956,11 @@
       <p data-i18n="account.deleteText"></p>
       <p id="account-delete-error" class="error-text" role="status" hidden></p>
       <form method="dialog" class="imp-end">
-        <button autofocus data-i18n="dlg.cancel">Cancel</button>
+        <button class="keycap" autofocus data-i18n="dlg.cancel">Cancel</button>
         <button
           id="account-delete-confirm" data-needs="site"
           type="button"
-          class="danger-text"
+          class="danger-text keycap"
           data-i18n="account.delete"
         >
           Delete account
@@ -1993,14 +1993,14 @@
       <p id="share-message" role="status"></p>
       <p id="share-art-note" hidden data-i18n="art.linkNote"></p>
       <div class="imp-end">
-        <button
+        <button class="keycap"
           id="export-selected-decks"
           type="button"
           data-i18n="workbench.exportFile"
         >
           Download file (.json)
         </button>
-        <button
+        <button class="keycap"
           id="native-share"
           type="button"
           data-i18n="imp.send"
@@ -2081,7 +2081,7 @@
             >How to print at 100% in other programs</a
           >
         </p>
-        <button id="ready-again" type="button" data-i18n="ready.again">
+        <button class="keycap" id="ready-again" type="button" data-i18n="ready.again">
           Download again
         </button>
       </div>
@@ -2414,12 +2414,12 @@
             </div>
           </div>
           <div class="play-go">
-            <button id="play-pass" type="button" data-i18n="play.pass">End turn</button>
+            <button class="keycap" id="play-pass" type="button" data-i18n="play.pass">End turn</button>
             <button id="play-next" class="primary is-step" type="button">Combat</button>
           </div>
         </div>
         <div class="play-opening">
-          <button id="play-mulligan" type="button" data-i18n="play.mulligan">Mulligan</button>
+          <button class="keycap" id="play-mulligan" type="button" data-i18n="play.mulligan">Mulligan</button>
           <button id="play-keep" class="primary" type="button" data-i18n="play.keep">Keep the hand</button>
         </div>
         <div class="play-stage"></div>
@@ -2439,7 +2439,7 @@
                     <p class="play-error" role="alert" hidden></p>
                     <p class="play-read" role="status"></p>
                     <div class="play-mox" hidden><p data-i18n="imp.moxText"></p><a target="_blank" rel="noopener" data-i18n="imp.moxOpen"></a></div>
-                    <button type="button" class="play-count" hidden data-i18n="imp.asCards"></button>
+                    <button type="button" class="play-count keycap" hidden data-i18n="imp.asCards"></button>
                     <section class="play-found imp-results" hidden></section>
                     <button class="action" data-needs="net" data-i18n="lobby.use">Use this deck</button>
                   </form>
@@ -2481,8 +2481,8 @@
             </div>
             </div>
             <div class="pl-go">
-              <button id="play-start" class="primary" type="button" disabled data-i18n="lobby.start">Start</button>
-              <button id="play-resume" type="button" hidden></button>
+              <button id="play-start" class="primary keycap" type="button" disabled data-i18n="lobby.start">Start</button>
+              <button class="keycap" id="play-resume" type="button" hidden></button>
             </div>
           </div>
         </div>
@@ -2506,8 +2506,10 @@
       <script src="src/play/plan.js"></script>
       <script src="src/play/keywords.js"></script>
       <script src="src/play/abilities.js"></script>
+      <script src="src/play/answers.js"></script>
       <script src="src/play/cards.js"></script>
       <script src="src/play/game.js"></script>
+      <script src="src/play/offers.js"></script>
       <script src="src/play/record.js"></script>
       <script src="src/play/layout.js"></script>
       <script src="src/play/store.js"></script>
@@ -2534,6 +2536,8 @@
       <script src="src/modes/ghost-setup.js"></script>
       <script src="src/core/deck-field.js"></script>
       <script src="src/play/lobby.js"></script>
+      <script src="src/modes/ghost-place.js"></script>
+      <script src="src/play/suggest.js"></script>
       <script src="src/play/pointer.js"></script>
       <script src="src/play/keys.js"></script>
       <script src="src/play/play-ui.js"></script>
@@ -2573,7 +2577,6 @@
       <script src="src/play/ghost-odds.js"></script>
       <script src="src/play/ghost-cards.js"></script>
       <script src="src/play/ghost.js"></script>
-      <script src="src/modes/ghost-place.js"></script>
       <script src="src/modes/ghost-ui.js"></script>
     </template>
     <script>

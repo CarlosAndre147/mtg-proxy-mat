@@ -8,7 +8,9 @@ Deine Karten liegen auf einer Spielmatte, Bibliothek, Friedhof, Exil und Kommand
 
 Das Format erkennt die Seite an der Liste. Ein Commander-Deck startet mit 40 Lebenspunkten und einem kostenlosen ersten Mulligan, ein Deck mit 60 Karten mit 20. Vor dem Spiel kannst du auch Brawl, Oathbreaker, Pauper Commander oder Limited wählen.
 
-Die Spielsteine, die dein Deck erzeugt, liegen schon bereit. Dazu gibt es Marken, Würfel, eine Münze und die Commander-Steuer, und du kannst Karten aus dem Sideboard holen.
+Die Spielsteine, die dein Deck erzeugt, liegen schon bereit. Jeden anderen findest du über seinen Namen, und von einer Karte kannst du einen Spielstein als Kopie erzeugen. Dazu gibt es Marken, Würfel, eine Münze und die Commander-Steuer, und du kannst Karten aus dem Sideboard holen.
+
+Auf Wunsch zählt der Tisch das Mana mit, das deine Länder und Artefakte beim Tappen erzeugen.
 
 ## Was so ein Test verrät
 

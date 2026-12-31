@@ -100,7 +100,7 @@ window.PlayMenu = (() => {
   // and `page` says that it leads to another page of the menu, or back from it. `first` is the
   // one the focus starts on: what asks before losing something starts on keeping it. `now` is
   // the one of them that is chosen, and `about` is told under its name.
-  function item({ text, sign, key, act, stay, off, danger, to, main, page, first, now, about }) {
+  function item({ text, sign, key, act, stay, same, off, danger, to, main, page, first, now, about }) {
     const button = make("button", danger ? "danger-text" : main ? "is-main" : "");
     button.type = "button";
     button.disabled = !!off;
@@ -116,7 +116,7 @@ window.PlayMenu = (() => {
       if (!stay) close();
       act();
       // Choosing one of a list is not going to another page.
-      if (stay) render(now == null);
+      if (stay) render(now == null && !same);
     });
     return button;
   }
@@ -160,7 +160,9 @@ window.PlayMenu = (() => {
     menu.querySelector(".play-menu-rows")?.remove();
     menu.append(list);
     list.append(rest);
-    if (at >= 0) buttons()[turned ? 0 : Math.min(at, buttons().length - 1)]?.focus({ preventScroll: turned });
+    // Another page starts on a button: a field would bring the keyboard up over it.
+    const next = turned ? buttons().find((el) => el.localName === "button") : buttons()[Math.min(at, buttons().length - 1)];
+    if (at >= 0) next?.focus({ preventScroll: turned });
     if (turned) menu.scrollTop = 0;
     place();
     tellRest();

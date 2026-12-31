@@ -67,19 +67,36 @@ window.PlayLobby = (() => {
       mine: here.map(PlayDecks.face).filter(({ id, count }) => count && id !== deck?.id),
       library: saved
         .filter(({ id }) => id !== deck?.id && !here.some((one) => one.libraryId === id))
-        .map(({ id, title, count, counts }) => ({ id, title, count: counts ? counts.total : count })),
+        .map(({ id, title, count, counts, updated }) => ({ id, title, count: counts ? counts.total : count, saved: updated })),
       recent: played.filter(({ id }) => id !== deck?.id && !here.some((one) => one.id === id)),
     };
   }
-  function rowOf({ id, title, count, art }) {
+  // The decks of the library are big: each one is read for its picture when its line is seen.
+  const arts = new Map(),
+    seen = new IntersectionObserver((lines) => {
+      for (const { isIntersecting, target } of lines) {
+        if (!isIntersecting) continue;
+        seen.unobserve(target);
+        const { id, saved } = target.dataset,
+          key = `${id} ${saved}`;
+        if (!arts.has(key)) arts.set(key, SessionUI.savedArt(id).catch(() => (arts.delete(key), "")));
+        arts.get(key).then((art) => art && target.isConnected && showArt(target, art));
+      }
+    });
+  function showArt(picture, art) {
+    const image = Object.assign(new Image(), { alt: "", src: art });
+    Reconnect.hideMissing(image);
+    picture.replaceChildren(image);
+  }
+  function rowOf({ id, title, count, art, saved }) {
     const button = make("button", "pl-other"),
       picture = make("i"),
       about = make("span");
     button.type = "button";
-    if (art) {
-      const image = Object.assign(new Image(), { alt: "", src: art });
-      Reconnect.hideMissing(image);
-      picture.append(image);
+    if (art) showArt(picture, art);
+    else if (saved) {
+      Object.assign(picture.dataset, { id, saved });
+      seen.observe(picture);
     }
     about.append(make("b", "", title), make("small", "", plural("imp.cards", count, { n: count })));
     button.append(picture, about);

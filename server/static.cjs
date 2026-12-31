@@ -2,7 +2,8 @@
 "use strict";
 const fs = require("node:fs/promises"),
   path = require("node:path");
-const { createHash } = require("node:crypto");
+const { createHash } = require("node:crypto"),
+  { gzipSync } = require("node:zlib");
 const { SECURITY, send } = require("./http.cjs");
 
 const TYPES = {
@@ -31,7 +32,8 @@ const HASHED = /\.[0-9a-f]{10}\.[a-z0-9]+$|[\\/]covers[\\/][0-9a-f-]{36}\.webp$/
 const WORKER = "/sw.js",
   REMOVAL = "/sw-off.js";
 
-function createStatic({ root, dev = false, offline = true }) {
+// `rewrite` has, by address, what is done to a file of text before it is sent.
+function createStatic({ root, dev = false, offline = true, rewrite = {} }) {
   const base = path.resolve(root);
   const etags = new Map();
 
@@ -104,8 +106,13 @@ function createStatic({ root, dev = false, offline = true }) {
       (isPage && (await page(pathname, req.headers.accept))) || resolve(pathname);
     const gzip =
       !dev && /\bgzip\b/.test(req.headers["accept-encoding"] || "");
-    const packed = file && gzip ? await read(`${file}.gz`) : null;
+    const change = Object.hasOwn(rewrite, pathname) && rewrite[pathname];
+    let packed = file && gzip && !change ? await read(`${file}.gz`) : null;
     const found = file && (packed || (await read(file)));
+    if (found && change) {
+      found.data = Buffer.from(change(found.data.toString("utf8")));
+      if (gzip) (packed = found).data = gzipSync(found.data);
+    }
     if (!found) {
       const lang = /^\/([a-z]{2})\//.exec(pathname)?.[1];
       const missing =

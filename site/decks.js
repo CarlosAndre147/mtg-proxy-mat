@@ -279,7 +279,7 @@
     node.replaceChildren(...(message ? [el("p", "", message), ...ways] : []));
   }
   const again = (run, code) => {
-    const node = button("", t("main.tryAgain"));
+    const node = button("keycap", t("main.tryAgain"));
     node.addEventListener("click", run);
     // Told first and only then on the page, where it can wait.
     if (Reconnect.isLost({ code })) {
@@ -290,7 +290,7 @@
   };
   const toPrecons = () => Object.assign(el("a", "", t("decks.toPrecons")), { href: DECK_WORDS.precons });
   const clearAll = () => {
-    const node = button("", t("precons.clear"));
+    const node = button("keycap", t("precons.clear"));
     node.dataset.needs = "site";
     node.addEventListener("click", () => go({}));
     return node;

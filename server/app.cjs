@@ -22,8 +22,13 @@ function createApp({
   moved, // { from: ["old.example"], to: "https://new.example" }
   offline = true, // false takes the service worker off the browsers that have it
 } = {}) {
-  const serveFile = createStatic({ root, dev, offline });
   const db = openDatabase(dataDir);
+  const serveFile = createStatic({
+    root,
+    dev,
+    offline,
+    rewrite: { "/sitemap.xml": require("./page-dates.cjs").createPageDates({ root, db }).write },
+  });
   // Pages that now live at another address (site/generate.cjs).
   let redirects = {};
   try {
@@ -221,6 +226,10 @@ function createApp({
     if (path === "/api/cards/named") {
       only("GET");
       return ready(cards).named(req, res, url.searchParams);
+    }
+    if (path === "/api/cards/search") {
+      only("GET");
+      return ready(cards).search(req, res, url.searchParams);
     }
     if (path === "/api/usage") {
       only("POST", "DELETE");

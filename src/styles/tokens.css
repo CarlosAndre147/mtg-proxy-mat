@@ -120,6 +120,14 @@
     0 2px 3px light-dark(rgb(22 30 38 / 0.3), rgb(0 0 0 / 0.48)),
     0 14px 30px light-dark(rgb(22 30 38 / 0.3), rgb(0 0 0 / 0.42));
   --veil: light-dark(rgb(12 14 18 / 0.6), rgb(0 0 0 / 0.66));
+  /* The secondary key: paper on the mat, dimmed in the dark. Paper surfaces
+   * below cut theirs a step away from the sheet it lies on. */
+  --key: light-dark(#dcded6, #b9bcb2);
+  --key-over: light-dark(#eceee7, #cdd0c6);
+  --key-edge: light-dark(#969b91, #767b72);
+  --key-ink: #1a1d21;
+  --key-off: color-mix(in srgb, var(--key) 62%, var(--mat));
+  --key-off-ink: #1a1d21;
   --paper-fill: url(/img/paper.webp) 0 0 / 512px 512px var(--paper);
   --grid: url(/img/mat-grid.svg?inline);
 
@@ -190,6 +198,9 @@
     --contact: 0 1px 1px rgb(22 30 38 / 0.36), 0 2px 5px rgb(22 30 38 / 0.2);
     --lifted: 0 2px 3px rgb(22 30 38 / 0.3), 0 14px 30px rgb(22 30 38 / 0.3);
     --veil: rgb(12 14 18 / 0.6);
+    --key: #dcded6;
+    --key-over: #eceee7;
+    --key-edge: #969b91;
   }
 }
 /* Paper: everything written on or read at length. Square corners, as a cut
@@ -224,6 +235,12 @@ dialog,
   --accent: var(--ink);
   --accent-ink: var(--paper);
   --accent-soft: light-dark(#d8dbd7, #394044);
+  --key: light-dark(#d5d8d2, #3c4447);
+  --key-over: light-dark(#c8ccc5, #485155);
+  --key-edge: light-dark(#7d837c, #7b8386);
+  --key-ink: var(--ink);
+  --key-off: light-dark(#dfe1dd, #2d3336);
+  --key-off-ink: var(--ink-2);
   --danger: var(--cut);
   border: 0;
   border-radius: 0;

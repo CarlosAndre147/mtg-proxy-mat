@@ -95,10 +95,6 @@ button.imp-x {
   color: var(--text);
   font-size: 15px;
 }
-.imp-button:hover {
-  background: var(--panel-2);
-  border-color: var(--border-strong);
-}
 .imp-note {
   margin: 8px 0 0;
   font-size: 13.5px;

@@ -351,8 +351,7 @@
 .play .mr-buttons button {
   min-height: 44px;
   padding: 4px 14px;
-  border: 1.5px solid var(--field-edge);
-  color: var(--ink);
+  border: 1.5px solid transparent;
 }
 .play .mr-result button:focus-visible {
   outline-color: var(--ink);

@@ -9,7 +9,16 @@ window.PlayWords = (() => {
   const ability = (word) => t("play.word." + word);
   const SIGNS = { "+1/+1": "+1/+1", "-1/-1": "\u22121/\u22121" };
   const known = new Set(COUNTERS);
-  const counter = (kind) => SIGNS[kind] || (known.has(kind) || kind === "defense" ? t("play.counter." + kind) : kind);
+  const counter = (kind) =>
+    known.has(kind) || kind === "defense" ? (Object.hasOwn(SIGNS, kind) ? SIGNS[kind] : t("play.counter." + kind)) : kind;
+  // What a player has on them. Any other kind was named by who plays.
+  const PLAYER = ["poison", "energy", "experience", "rad", "ticket"];
+  const player = (kind) => (PLAYER.includes(kind) ? t("play.player." + kind) : kind);
+  // The kind that was typed: one of those above by either of its names, or one already had.
+  function playerKind(typed, had = []) {
+    const same = (word) => word.toLocaleLowerCase() === typed.toLocaleLowerCase();
+    return PLAYER.find((kind) => same(kind) || same(player(kind))) || had.find(same) || typed;
+  }
   const zone = (name) => t("play.zone." + name).replace("\u00ad", "");
   // Under zero it has the sign of the numbers, and not the hyphen of the words.
   const number = (n) => String(n).replace("-", "\u2212");
@@ -41,5 +50,5 @@ window.PlayWords = (() => {
     for (const [kind, n] of Object.entries(it.counters)) words.push(`${counter(kind)} ${n}`);
     return words.join(", ");
   }
-  return { COUNTERS, GIVEN, ability, said, counter, zone, number, color, pip, nameOf, card };
+  return { COUNTERS, GIVEN, ability, said, counter, player, playerKind, zone, number, color, pip, nameOf, card };
 })();

@@ -2,6 +2,10 @@
 /* The pictures on the mats of the table before a game (img/lobby, src/styles/play-lobby.css).
  *
  *   PLAYWRIGHT=/path/to/playwright-core node scripts/lobby-scenes.cjs [folder]
+ *   PLAYWRIGHT=/path/to/playwright-core node scripts/lobby-scenes.cjs --shared
+ *
+ * With --shared it makes the pictures a link to the game is shown with instead, beside the
+ * name of the site (site/img/preview-play.png and preview-horde.png).
  *
  * Each one is a table laid by hand with the cards, the mats and the styles of the game: a
  * hand and a few angels for who plays alone, the horde coming over the graveyard, and the
@@ -16,7 +20,8 @@ const { chromium } = require(process.env.PLAYWRIGHT || "playwright-core"),
   { createHash } = require("node:crypto");
 
 const root = path.join(__dirname, ".."),
-  OUT = path.resolve(process.argv[2] || path.join(root, "img/lobby")),
+  isShared = process.argv[2] === "--shared",
+  OUT = path.resolve((!isShared && process.argv[2]) || path.join(root, "img/lobby")),
   KEPT = path.join(root, ".data/play-shots"), // the same answers as play-shots.cjs
   SIZES = { tall: [480, 1100], wide: [800, 460] },
   // With few options, the slip leaves more of the mat to be seen.
@@ -50,16 +55,20 @@ const fan = (names, x, y, w, step) =>
     .join("");
 // What the ghost points at, its card and the thread between them, as play/links.js draws it.
 function hit(name, x, y, w, [ax, ay]) {
+  const tall = (w * 88) / 63;
+  return `${card(name, x, y, w)}<i class="hit" style="left:${x - 4}px;top:${y - 4}px;width:${w + 8}px;height:${tall + 8}px"></i>${card("answer", ax, ay, w, 7)}${thread([ax, ay], [x, y], w, "is-foe")}`;
+}
+function thread([ax, ay], [x, y], w, side = "") {
   const tall = (w * 88) / 63,
     middle = (left, top) => ({ x: left + w / 2, y: top + tall / 2, w }),
     thick = w * 0.036,
     [long, half] = [thick * 3.5, thick * 1.9],
-    way = Thread.join({ ...middle(ax, ay), r: 7 }, middle(x, y), { point: long }),
+    way = Thread.join({ ...middle(ax, ay), r: side ? 7 : 0 }, middle(x, y), { point: long }),
     d = Thread.write(way),
     [start] = way.cubics[0],
     head = `d="M0 0L${-long} ${-half}V${half}Z" transform="translate(${way.tip.x} ${way.tip.y}) rotate(${(way.turn * 180) / Math.PI})"`,
     knot = (className, r) => `<circle class="${className} is-full" cx="${start.x}" cy="${start.y}" r="${r}"/>`;
-  return `${card(name, x, y, w)}<i class="hit" style="left:${x - 4}px;top:${y - 4}px;width:${w + 8}px;height:${tall + 8}px"></i>${card("answer", ax, ay, w, 7)}<svg class="play-links is-foe"><path class="play-link-edge" d="${d}" stroke-width="${thick + 2.6}"/>${knot("play-link-edge", thick * 0.95 + 1.3)}<path class="play-link-edge is-full is-head" ${head}/><path class="play-link-thread" d="${d}" stroke-width="${thick}"/><path class="play-link-twist" d="${d}" stroke-width="${thick}" stroke-dasharray="${thick * 0.24} ${thick * 0.46}"/>${knot("play-link-thread", thick * 0.95)}<path class="play-link-thread is-full is-head" ${head}/></svg>`;
+  return `<svg class="play-links ${side}"><path class="play-link-edge" d="${d}" stroke-width="${thick + 2.6}"/>${knot("play-link-edge", thick * 0.95 + 1.3)}<path class="play-link-edge is-full is-head" ${head}/><path class="play-link-thread" d="${d}" stroke-width="${thick}"/><path class="play-link-twist" d="${d}" stroke-width="${thick}" stroke-dasharray="${thick * 0.24} ${thick * 0.46}"/>${knot("play-link-thread", thick * 0.95)}<path class="play-link-thread is-full is-head" ${head}/></svg>`;
 }
 // A mat on the other side, of which only the near edge is in the picture.
 const far = (scene, height, inside) =>
@@ -127,17 +136,40 @@ const LANDS = ["Plains", "Plains", "Plains", "Plains"],
         hit("Lyra Dawnbringer", 712, 176, 170, [906, 184]),
     },
   };
-const SQUARES = { tall: 13, wide: 13 };
+// The mat goes on past the edges of the picture.
+const SHARED = {
+  play:
+    row(["Lyra Dawnbringer", "Youthful Valkyrie", "Angel of Vitality", "Vanguard Seraph"], 40, 74, 172, 190) +
+    fan(HAND, 330, 392, 190, 92),
+  horde:
+    far("horde", 346, "") +
+    row(["Zombie", "Undead Warchief", "Zombie Giant", "Headless Rider"], 40, 66, 172, 190) +
+    row(["Vanguard Seraph", "Bishop of Wings", "Lyra Dawnbringer", "Angel of Vitality"], 40, 392, 172, 190) +
+    thread([40, 392], [40, 66], 172) +
+    thread([420, 392], [420, 66], 172),
+};
+const shared = (scene) => {
+  const cover = fs.readFileSync(path.join(root, "site/img/preview.html"), "utf8");
+  return cover
+    .replace("<style>", `<link rel="stylesheet" href="/lobby-scene.css"><style>${STYLE}
+  .table{position:absolute;left:584px;top:-54px;width:800px;height:760px;box-sizing:border-box;border:22px solid #14181a;border-image:url(/img/playmat-seam.webp) 80/22px round;rotate:-4deg;box-shadow:0 1px 2px #0006,0 10px 26px #0004}
+  .table>.play{position:absolute;inset:-22px}`)
+    .replace(/<div class="f">[\s\S]*$/, `<div class="table"><div class="play">${SHARED[scene]}</div></div>`)
+    .replaceAll("../../", "/");
+};
 
+const STYLE = `
+  .table{position:relative;overflow:hidden;background:#2b3032 url(/img/playmat-knit.webp) 0 0/256px 256px;--square:13px}
+  .far{position:absolute;inset:0 -22px auto;box-sizing:border-box;overflow:hidden;border:22px solid #14181a;border-top:0;border-image:url(/img/playmat-seam.webp) 80/22px round;background:#1c1f1c;box-shadow:0 2px 3px rgb(4 12 15/.6),0 10px 20px rgb(4 12 15/.45);--dawn:.35;--threat:.3}
+  .far>*{position:absolute;inset:0}
+  .card{position:absolute;aspect-ratio:63/88;border-radius:4.6%/3.3%;box-shadow:0 0 0 1px rgb(255 255 255/.16),0 2px 4px rgb(8 12 14/.6),0 8px 18px rgb(8 12 14/.4)}
+  .hit{position:absolute;box-sizing:border-box;border:5px solid #e0523a;border-radius:5.7%/4.3%;box-shadow:0 0 0 1px #14110a,inset 0 0 0 1px #14110a}`;
 const page = (scene, shape) => {
   const [w, h] = sizeOf(scene, shape);
   return `<!doctype html><html data-theme="light"><head><link rel="stylesheet" href="/lobby-scene.css"><style>
   html,body{margin:0;overflow:hidden}
-  .table{position:relative;width:${w}px;height:${h}px;overflow:hidden;background:#2b3032 url(/img/playmat-knit.webp) 0 0/256px 256px;--square:${SQUARES[shape]}px}
-  .far{position:absolute;inset:0 -22px auto;box-sizing:border-box;overflow:hidden;border:22px solid #14181a;border-top:0;border-image:url(/img/playmat-seam.webp) 80/22px round;background:#1c1f1c;box-shadow:0 2px 3px rgb(4 12 15/.6),0 10px 20px rgb(4 12 15/.45);--dawn:.35;--threat:.3}
-  .far>*{position:absolute;inset:0}
-  .card{position:absolute;aspect-ratio:63/88;border-radius:4.6%/3.3%;box-shadow:0 0 0 1px rgb(255 255 255/.16),0 2px 4px rgb(8 12 14/.6),0 8px 18px rgb(8 12 14/.4)}
-  .hit{position:absolute;box-sizing:border-box;border:5px solid #e0523a;border-radius:5.7%/4.3%;box-shadow:0 0 0 1px #14110a,inset 0 0 0 1px #14110a}
+${STYLE}
+  .table{width:${w}px;height:${h}px}
   .mr-foe{display:grid;grid-template-columns:1fr;place-items:center;background:var(--paper-fill);color:var(--ink);font:800 ${shape === "tall" ? 48 : 50}px Overpass}
   .mr-foe b{font-size:inherit!important;line-height:1;text-box:trim-both cap alphabetic}
   </style></head><body><div class="table play">${SCENES[scene][shape]}</div></body></html>`;
@@ -174,18 +206,27 @@ async function keepAnswers(context) {
       route.fulfill({ path: path.join(root, new URL(route.request().url()).pathname) }),
     );
     await context.route("**/lobby-scene.css", (route) => route.fulfill({ contentType: "text/css", body: styles }));
-    for (const scene of Object.keys(SCENES))
+    const sheetOf = async (html, width, height) => {
+      const sheet = await context.newPage();
+      await sheet.setViewportSize({ width, height });
+      await sheet.route("**/lobby-scene", (route) => route.fulfill({ contentType: "text/html", body: html }));
+      await sheet.goto(`${base}/lobby-scene`, { waitUntil: "networkidle" });
+      await sheet.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((image) => image.decode())]));
+      const picture = await sheet.screenshot();
+      await sheet.close();
+      return sharp(picture);
+    };
+    for (const scene of isShared ? Object.keys(SHARED) : []) {
+      const file = path.join(root, `site/img/preview-${scene}.png`);
+      await (await sheetOf(shared(scene), 1200, 630)).png({ palette: true, quality: 92, effort: 10 }).toFile(file);
+      console.log(path.relative(root, file), fs.statSync(file).size);
+    }
+    for (const scene of isShared ? [] : Object.keys(SCENES))
       for (const shape of Object.keys(SIZES)) {
         const [width, height] = sizeOf(scene, shape);
-        const sheet = await context.newPage();
-        await sheet.setViewportSize({ width, height });
-        await sheet.route("**/lobby-scene", (route) => route.fulfill({ contentType: "text/html", body: page(scene, shape) }));
-        await sheet.goto(`${base}/lobby-scene`, { waitUntil: "networkidle" });
-        await sheet.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((image) => image.decode())]));
         const file = path.join(OUT, `${scene}-${shape}.webp`);
-        await sharp(await sheet.screenshot()).webp({ quality: 74, effort: 6, smartSubsample: true }).toFile(file);
+        await (await sheetOf(page(scene, shape), width, height)).webp({ quality: 74, effort: 6, smartSubsample: true }).toFile(file);
         console.log(path.relative(root, file), fs.statSync(file).size);
-        await sheet.close();
       }
   } finally {
     await browser.close();

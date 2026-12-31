@@ -5,6 +5,7 @@
  *   POST /api/cards/printings    { ids, lang, nonfoil, limit }  printings by oracle id
  *   POST /api/cards/facts        { cards }                      rules, price and formats
  *   GET  /api/cards/named        ?exact= or ?fuzzy=             like /cards/named
+ *   GET  /api/cards/search       ?q=&lang=&kind=&also=          while a name is typed
  * What this database does not know is reported as such, and the browser asks Scryfall.
  * cards.db can be rebuilt, so it is a file of its own, outside the daily backup. */
 "use strict";
@@ -20,6 +21,7 @@ const {
   createLimiter,
 } = require("./http.cjs");
 const { nameKey, bytesOf, FORMAT, NEXT, UNCHANGED } = require("./cards-loader.cjs"),
+  { createCardNames } = require("./card-names.cjs"),
   CardFacts = require("../src/core/card-facts.js");
 
 // The one before has no prices nor formats and still answers until it is built again.
@@ -31,6 +33,11 @@ const MINUTE = 60000,
   HOUR = 60 * MINUTE;
 
 // Scryfall's search order: newest first and, on the same day, set and number.
+const TOKEN_LAYOUTS = new Set(["token", "double_faced_token", "emblem"]);
+const isToken = (card) => TOKEN_LAYOUTS.has(card.layout) || /^Dungeon\b/.test(card.type_line || "");
+const FOUND_CARDS = 40,
+  FOUND_TOKENS = 60;
+
 const digits = (n) => Number(/\d+/.exec(n)?.[0] || 0);
 const descending = (a, b) => (a < b ? 1 : a > b ? -1 : 0);
 const newestFirst = (a, b) =>
@@ -71,6 +78,7 @@ function createCards({
         fields = `block, line, set_code, number, released${isWhole ? ", oracle, usd, eur" : ""}`;
       return {
         db,
+        names: createCardNames(db),
         isWhole,
         date: meta.get("version")?.value.slice(0, 10) || "",
         legal: isWhole && db.prepare("SELECT formats FROM legal WHERE oracle = ?"),
@@ -212,13 +220,16 @@ function createCards({
       return opened.get(block)[line];
     };
   }
-  const COMMA = Buffer.from(",");
+  const COMMA = Buffer.from(","),
+    NONE = Buffer.from("null"),
+    END = Buffer.from("}");
+  const separated = (parts) => parts.flatMap((part, i) => (i ? [COMMA, part] : [part]));
   const list = (extra, cards) =>
     Buffer.concat([
       Buffer.from(
         `{"object":"list",${JSON.stringify(extra).slice(1, -1)},"data":[`,
       ),
-      ...cards.flatMap((c, i) => (i ? [COMMA, c] : [c])),
+      ...separated(cards),
       Buffer.from("]}"),
     ]);
 
@@ -404,6 +415,59 @@ function createCards({
     await respond(req, res, body);
   }
 
+  /* What answers a name while it is typed, in English and in the languages of `lang`. Each
+   * card comes as its default printing and, when it was a name in another language that
+   * answered, also as the newest one in that language. `also` has the English names of the
+   * tokens the page knows by the typed word, as they are hardly ever printed in another
+   * language. */
+  async function search(req, res, params) {
+    guard(req);
+    const typed = (params.get("q") || "").trim().slice(0, 100),
+      kind = params.get("kind") || "card",
+      langs = (params.get("lang") || "").split(",").slice(0, 2),
+      also = (params.get("also") || "").slice(0, 1000).split("|").filter(Boolean).slice(0, 24);
+    if (typed.length < 2 || !["card", "token", "all"].includes(kind)) throw new ApiError(400, "unsupported");
+    const body = query((s) => {
+      const read = reader(s),
+        hits = s.names.find(typed, langs, { limit: FOUND_CARDS }),
+        cards = [],
+        tokens = new Map();
+      for (const { oracle, lang } of hits) {
+        const row = s.standard.get(oracle);
+        if (!row) continue;
+        const card = read(row);
+        if (kind === "token") {
+          if (isToken(JSON.parse(card))) tokens.set(oracle.toString("hex"), card);
+          continue;
+        }
+        const own = lang !== "en" && s.printings.all(oracle, lang).sort(newestFirst)[0];
+        cards.push(Buffer.concat([Buffer.from('{"card":'), card, Buffer.from(',"own":'), own ? read(own) : NONE, END]));
+      }
+      if (kind !== "card")
+        for (const [name, limit] of [...also.map((one) => [one, 12]), [typed, 3 * FOUND_TOKENS]])
+          for (const { oracle } of s.names.find(name, [], { tokens: true, limit })) {
+            if (tokens.size >= FOUND_TOKENS) break;
+            const key = oracle.toString("hex"),
+              row = !tokens.has(key) && s.standard.get(oracle),
+              card = row && read(row),
+              about = card && JSON.parse(card);
+            // The table also has art cards and the like under this kind.
+            if (!about || !isToken(about)) continue;
+            // Two tokens printed back to back, when the one looked for is here by itself.
+            if (tokens.size && /\bToken\b.*\/\/.*\bToken\b/.test(about.type_line || "")) continue;
+            tokens.set(key, card);
+          }
+      return Buffer.concat([
+        Buffer.from('{"cards":['),
+        ...separated(cards),
+        Buffer.from('],"tokens":['),
+        ...separated([...tokens.values()]),
+        Buffer.from("]}"),
+      ]);
+    });
+    await respond(req, res, body);
+  }
+
   function stop() {
     stopped = true;
     clearTimeout(timer);
@@ -416,6 +480,7 @@ function createCards({
     facts,
     printings,
     named,
+    search,
     cardNamed,
     stop,
     ready: () => !!store,

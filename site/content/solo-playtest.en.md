@@ -8,7 +8,9 @@ Your cards lie on a playmat, with the library, the graveyard, exile and the comm
 
 The site recognizes the format from the list. A Commander deck starts at 40 life with a free first mulligan, and a 60-card deck starts at 20. You can also pick Brawl, Oathbreaker, Pauper Commander or Limited before the game starts.
 
-The tokens your deck makes are already there to be created. You also get counters, dice, a coin and the commander tax, and you can bring cards in from the sideboard.
+The tokens your deck makes are already there to be created, and you can search for any other token by name or make one that is a copy of a card. You also get counters, dice, a coin and the commander tax, and you can bring cards in from the sideboard.
+
+If you want, the table counts the mana your lands and artifacts make when you tap them.
 
 ## What a test like this tells you
 

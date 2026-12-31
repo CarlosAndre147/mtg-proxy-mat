@@ -8,7 +8,9 @@ As cartas ficam num playmat, com o grimório, o cemitério, o exílio e a zona d
 
 O site reconhece o formato pela lista. Um deck de Commander começa com 40 de vida e o primeiro mulligan grátis, e um deck de 60 cartas começa com 20. Antes de começar, você também pode escolher Brawl, Oathbreaker, Pauper Commander ou Limitado.
 
-As fichas que o seu deck cria já estão prontas para entrar. Também há marcadores, dados, moeda e a taxa de comandante, e dá para trazer cartas da reserva.
+As fichas que o seu deck cria já estão prontas para entrar. Dá para buscar qualquer outra pelo nome ou criar uma ficha igual a uma carta da mesa. Também há marcadores, dados, moeda e a taxa de comandante, e dá para trazer cartas da reserva.
+
+Se você quiser, a mesa conta a mana que os terrenos e artefatos geram quando são virados.
 
 ## O que esse teste mostra
 

@@ -260,7 +260,7 @@ window.PlayUI = (() => {
         return await lay();
       }
       const { at } = older,
-        action = { type: "restart", deck: dealt, options: { ...old.options, ...options }, reads: 2, then },
+        action = { type: "restart", deck: dealt, options: { ...old.options, ...options }, reads: 3, then },
         told = older.do(action);
       record = older;
       await lay();
@@ -461,6 +461,7 @@ window.PlayUI = (() => {
     PlayMat.close();
     PlayLuck.clear();
     PlayGroup.clear();
+    PlaySuggest.clear();
     T.clear();
   }
   function shut() {
@@ -499,6 +500,7 @@ window.PlayUI = (() => {
     if (!record) return;
     const before = record.game,
       told = record.do(action),
+      { game, at } = record,
       mine = ++scene,
       said = (what) => told.find((each) => each.what === what);
     busy = false;
@@ -523,12 +525,14 @@ window.PlayUI = (() => {
     PlayGroup.sync();
     PlayKeys.rove();
     PlayPiles.render();
+    PlaySuggest.acted(told, before, action, game, at);
     PlayModes.acted?.(told, before, action);
     if (said("empty")) PlayNote.show(t("play.noMore"));
     // What ends a game for the rules is only said.
     const end = said("limit");
     if (end) PlayNote.show(t("play.limit." + end.kind, { n: end.n, who: end.from }), { stay: true, kind: "limit" });
     say(told, before);
+    PlaySuggest.render();
   }
   const goneOf = (told) => new Map(told.filter((each) => each.what === "gone").map((each) => [each.id, each.zone]));
   // Cards seen in an open list leave from their place there.
@@ -558,6 +562,8 @@ window.PlayUI = (() => {
     PlayLog.render();
     PlayMenu.render();
     PlayModes.went?.();
+    PlaySuggest.went();
+    PlaySuggest.render();
   }
   function undo() {
     if (!record?.canUndo) return;
@@ -569,7 +575,7 @@ window.PlayUI = (() => {
   // `how` may have the seed of another game, and the deck in the order it had then.
   function restart({ seed, deck: list = dealt } = {}) {
     const at = record.at;
-    act({ type: "restart", deck: list, options: record.game.options, reads: 2, ...(seed != null && { seed }) });
+    act({ type: "restart", deck: list, options: record.game.options, reads: 3, ...(seed != null && { seed }) });
     offerBack(at);
   }
   const offerBack = (at) =>
@@ -718,7 +724,10 @@ window.PlayUI = (() => {
   function fight(on) {
     if (fighting === on) return;
     fighting = on;
-    if (record) markPhases();
+    if (!record) return;
+    markPhases();
+    if (on) PlaySuggest.came("combat");
+    PlaySuggest.render();
   }
   /* What the yellow button does now. With nothing told it is the next step of the turn, by its
    * name; after the last one it passes the turn. `alone` is when the small one beside it has
@@ -778,16 +787,16 @@ window.PlayUI = (() => {
     save();
   }
   // The ones a single card makes, which the deck has beside its name.
-  function partsOf(id) {
-    const def = PlayGame.defOf(record.game, record.game.cards[id]),
-      card = (deck.cards || []).find(({ english }) => english.name === def.plain)?.english;
+  function partsFor(def) {
+    const card = (deck.cards || []).find(({ english }) => english.name === def.plain)?.english;
     return (card?.all_parts || []).filter(
       (part) => part.id !== card.id && (part.component === "token" || part.type_line?.startsWith("Emblem")),
     );
   }
-  const madeBy = (id, list) => {
+  const partsOf = (id) => partsFor(PlayGame.defOf(record.game, record.game.cards[id]));
+  const madeFrom = (from, list) => {
     // A saved game that was opened again only has their names to go by.
-    const parts = partsOf(id).map((part) => ({ ...part, oracle: tokenPartOracle.get(part.id) }));
+    const parts = partsFor(from).map((part) => ({ ...part, oracle: tokenPartOracle.get(part.id) }));
     return list.filter((def) =>
       parts.some(({ oracle, name, type_line: type = "" }) =>
         oracle ? def.key.split(":")[0] === oracle : name === def.plain && type.startsWith(def.faces[0].type),
@@ -909,6 +918,7 @@ window.PlayUI = (() => {
     T.look({ k: 1, x: 0, y: 0 });
     T.draw(record.game, { still: true });
     PlayModes.resized?.();
+    PlaySuggest.render();
     clearTimeout(turning);
     turning = setTimeout(keep, 300);
   });
@@ -918,6 +928,7 @@ window.PlayUI = (() => {
     refresh();
     T.measure();
     T.draw(record.game, { still: true });
+    PlaySuggest.render();
   });
 
   const it = {
@@ -957,7 +968,9 @@ window.PlayUI = (() => {
     findTokens,
     keepToken,
     makesTokens: (id) => partsOf(id).length > 0,
-    madeBy,
+    madeBy: (id, list) => madeFrom(PlayGame.defOf(record.game, record.game.cards[id]), list),
+    partsFor,
+    madeFrom,
     isOpen: () => !!record,
     isBusy: () => busy,
   };

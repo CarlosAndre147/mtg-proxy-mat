@@ -169,7 +169,7 @@ ${years.length > 1 ? `<label class="finder-year"><span>${esc(T["precons.year"])}
 ${elsewhere(lang)}
 ${groups[0]}${FIRST_SCREEN}
 ${groups.slice(1).join("\n")}
-<button id="precon-more" type="button" data-text="${esc(T["precons.more"])}"${everyone.length > batch ? "" : " hidden"}>${esc(fill(T["precons.more"], { n: Math.min(batch, everyone.length - batch) }))}</button></div>
+<button id="precon-more" class="keycap" type="button" data-text="${esc(T["precons.more"])}"${everyone.length > batch ? "" : " hidden"}>${esc(fill(T["precons.more"], { n: Math.min(batch, everyone.length - batch) }))}</button></div>
 </div>
 <noscript><style>#precon-filter,.finder-colors,.finder-level,.finder-year,#precon-more{display:none}.js .later{display:block}</style></noscript>`;
   }

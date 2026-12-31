@@ -211,6 +211,7 @@ window.CardDetail = (() => {
     note.className = "field-hint";
     note.setAttribute("role", "status");
     again.type = "button";
+    again.className = "keycap";
     again.textContent = t("main.tryAgain");
     again.dataset.needs = "net";
     again.addEventListener("click", () => mountEditions());

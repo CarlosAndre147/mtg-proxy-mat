@@ -8,7 +8,7 @@ window.PlayPointer = (() => {
     LONG = 380, // ms of a finger still on a permanent, to choose it with others
     READ = 350, // a finger that stays longer on the hand only wanted to read the card
     CONTROLS =
-      "button, input, label, form, .play-panel, .play-group, .play-menu, .play-note, .play-big, .play-print-hold, .play-print-bar";
+      "button, input, label, form, .play-panel, .play-group, .play-menu, .play-note, .play-offer, .play-big, .play-print-hold, .play-print-bar";
   let press = null,
     waiting = null, // the first of two taps
     hover = null,

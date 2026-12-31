@@ -266,15 +266,8 @@
   width: 100%;
   min-height: 46px;
   padding: 6px 10px;
-  border: 1px dashed var(--border);
-  border-radius: 0;
-  color: var(--text);
-  font-weight: 700;
+  border: 1px solid transparent;
   text-align: left;
-}
-.sidebar-adds button:hover:not(:disabled) {
-  border-color: var(--text);
-  background: var(--panel-2);
 }
 .sidebar-adds svg {
   width: 16px;

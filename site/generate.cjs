@@ -119,6 +119,9 @@ function translate(html, lang, STRINGS) {
   });
 }
 
+// The picture a link is shown with: the ways to play have theirs (scripts/lobby-scenes.cjs).
+const pictureOf = (p) => `${SITE}/preview${p === "/play/horde-mode" ? "-horde" : /^\/play\b/.test(p) ? "-play" : ""}.png`;
+
 function headTags({ lang, p, title, description, md, extra = "" }) {
   const alternates = LANGS.map(
     (l) => `<link rel="alternate" hreflang="${l}" href="${abs(l, p)}">`,
@@ -145,7 +148,7 @@ function headTags({ lang, p, title, description, md, extra = "" }) {
     ...LANGS.filter((l) => l !== lang).map(
       (l) => `<meta property="og:locale:alternate" content="${LANGUAGES[l].og}">`,
     ),
-    `<meta property="og:image" content="${SITE}/preview.png">`,
+    `<meta property="og:image" content="${pictureOf(p)}">`,
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
     `<meta property="og:image:alt" content="${NAME}">`,
@@ -195,7 +198,7 @@ function headerFrom(html, STRINGS) {
   const theme = html.match(/<button\s+class="icon-button theme-toggle"[\s\S]*?<\/button>/)[0].replace(/\s+/g, " ");
   const google = html.match(/<svg viewBox="0 0 18 18"[\s\S]*?<\/svg>/)[0].replace(/\s+/g, " ");
   const globe = html.match(/class="lang-pick"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1];
-  const person = html.match(/class="account-enter"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1];
+  const person = html.match(/class="account-enter[^"]*"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)[1];
   return (lang, p) => {
     const t = (key) => esc(STRINGS[lang][key]),
       home = url(lang, "/");
@@ -210,7 +213,7 @@ function headerFrom(html, STRINGS) {
           (l) => `<option value="${l}" data-href="${url(l, p)}"${l === lang ? " selected" : ""}>${LANGUAGES[l].name}</option>`,
         ).join("")}</select></label>
         ${theme.replace(/data-i18n-aria="[^"]*" data-i18n-title="[^"]*"/, `aria-label="${t("main.theme")}" title="${t("main.theme")}"`)}
-        <button class="account-enter" type="button" popovertarget="sign-in" data-account="enter" data-needs="site">${person}<span>${t("account.signin")}</span></button>
+        <button class="account-enter keycap" type="button" popovertarget="sign-in" data-account="enter" data-needs="site">${person}<span>${t("account.signin")}</span></button>
         <a class="icon-button" data-account="home" href="${home}" aria-label="${t("account.menu")}" hidden><span class="account-initial"></span></a>
       </div>
     </header>
@@ -231,7 +234,7 @@ function headerFrom(html, STRINGS) {
     </script>
     <div id="sign-in" class="workspace-menu sign-in" popover="auto">
       <p>${t("account.why")}</p>
-      <a rel="nofollow" href="/api/account/sign-in?return=${encodeURIComponent(home)}">${google}<span>${t("account.enter")}</span></a>
+      <a class="keycap" rel="nofollow" href="/api/account/sign-in?return=${encodeURIComponent(home)}">${google}<span>${t("account.enter")}</span></a>
     </div>`;
   };
 }
@@ -656,7 +659,7 @@ function emitPlayDoor({ emit, html, STRINGS, locales, record }) {
             browserRequirements: "Requires JavaScript",
             isAccessibleForFree: true,
             offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
-            image: `${SITE}/preview.png`,
+            image: pictureOf(p),
             isPartOf: { "@id": `${SITE}/#site` },
           },
         ],
@@ -890,7 +893,7 @@ function emitDeckPage({ emit, pages, render, record, viewFiles }, lang, d) {
       data: [breadcrumbs(lang, [[T.preconsH1, "/precons"], [d.name, p]])],
     }),
   );
-  record(lang, p, title + summary + line + description.does + description.plays + JSON.stringify(d.groups), d.date);
+  record(lang, p, title + summary + line + description.does + description.plays + JSON.stringify(d.groups));
 }
 
 // The address a printing once had leads to the deck with it selected (server/app.cjs).
@@ -964,7 +967,7 @@ function emitStats({ emit, render, stats }) {
 function emitLlms({ emit, decks, pages, lists }) {
   const llms = `# ${NAME}
 
-> ${NAME} is a free website that turns Magic: The Gathering decks into a PDF of playtest cards at real card size (63 × 88 mm). It runs in the browser and needs no account. Signing in with Google is optional and keeps the decks in sync between devices. People can also put their own picture and a new name on a card, and the picture stays in their browser.
+> ${NAME} is a free website that turns Magic: The Gathering decks into a PDF of playtest cards at real card size (63 × 88 mm). The deck can also be played in the browser, alone, against a horde of Zombies that plays itself or in a race. The site needs no account. Signing in with Google is optional and keeps the decks in sync between devices. People can also put their own picture and a new name on a card, and the picture stays in their browser.
 
 People paste a card list, a deck link from Archidekt, MTGTop8 or CubeCobra, or the name of a preconstructed deck. They check the cards, pick editions and quantities, and download a PDF with nine cards per A4 sheet or eighteen per A3 sheet. The A4 PDF also prints whole on US Letter paper at 100%. Several decks can share the same sheets. When an edition has a blurry scan, the site uses a sharper scan of the same card. Cards can be in 11 languages. The site is in ${LANGS.map((l) => new Intl.DisplayNames("en", { type: "language" }).of(l)).join(", ")}.
 
@@ -984,7 +987,7 @@ ${lists.live
 - [Community decks](${abs("en", "/decks")}): search the decks people keep on Archidekt by commander, colors, format, theme, card or bracket, see the list and take it to the table
 - [Play](${abs("en", "/play")}): the table before a game, where a deck is chosen and played alone, against a horde of Zombies or in a race, with or without a ghost opponent who answers now and then
 - [Zombie horde](${SITE}/play/horde-mode.md): playing Magic alone against a horde of Zombies that plays itself, with your own deck, in the browser
-- [Playtest a deck](${SITE}/play/solo-playtest.md): trying a Commander or 60-card deck alone in the browser, with opening hands, mulligans, tokens and undo
+- [Playtest a deck](${SITE}/play/solo-playtest.md): trying a Commander or 60-card deck alone in the browser, with opening hands, mulligans, any token, copies of cards, mana counting and undo
 - [About, credits and privacy](${SITE}/about.md): data sources, accounts, relation to Wizards of the Coast
 - [Privacy](${SITE}/privacy.md): everything that is stored, why, for how long and how to erase it
 
@@ -1011,16 +1014,16 @@ ${lists.live
 }
 
 function emitCrawlerFiles({ emit }, urls) {
-  // When the written texts last changed: no page is older than this.
-  const TEXT_DATE = "2026-12-30";
+  // The day each page changed is told by the server, which knows what it showed before
+  // (server/page-dates.cjs).
   emit(
     "sitemap.xml",
     `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls
   .map(
-    ({ lang, p, date }) =>
-      `<url><loc>${abs(lang, p)}</loc><lastmod>${date > TEXT_DATE ? date : TEXT_DATE}</lastmod>${LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${abs(l, p)}"/>`).join("")}<xhtml:link rel="alternate" hreflang="x-default" href="${abs("en", p)}"/></url>`,
+    ({ lang, p }) =>
+      `<url><loc>${abs(lang, p)}</loc>${LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${abs(l, p)}"/>`).join("")}<xhtml:link rel="alternate" hreflang="x-default" href="${abs("en", p)}"/></url>`,
   )
   .join("\n")}
 </urlset>
@@ -1099,8 +1102,8 @@ function generate({ root, emit, hashed, html, css, js, inline, fonts, stats, fin
 
   const urls = [];
   // Hashes what a page says, without hashed asset names, so only real changes count.
-  const record = (lang, p, content, date) =>
-    urls.push({ lang, p, date, hash: createHash("sha256").update(content).digest("hex").slice(0, 16) });
+  const record = (lang, p, content) =>
+    urls.push({ lang, p, hash: createHash("sha256").update(content).digest("hex").slice(0, 16) });
   const ownCover = coverSource(root, emit),
     cover = (id) => ownCover(id) || scryfallImage(id);
   // What the page of a deck wears and runs, and the words it writes with.

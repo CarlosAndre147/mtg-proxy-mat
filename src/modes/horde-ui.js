@@ -26,7 +26,9 @@ window.PlayHordeUI = (() => {
     ended = null,
     own = false, // the action being done is one of these, not the person's
     run_ = 0,
-    striking = -1; // the run whose blows are on their way
+    striking = -1, // the run whose blows are on their way
+    landing = -1, // the same for its own
+    threatened = false; // its attack already has its threads
   const prefs = { pace: "plain", stop: false };
   try {
     Object.assign(prefs, JSON.parse(localStorage.getItem(KEPT)) || {});
@@ -61,6 +63,7 @@ window.PlayHordeUI = (() => {
     if (!on) {
       S.clear();
       X.close();
+      PlayLinks.clear("assault");
       PlayResult.close();
       PlayUI.fight(false);
       PlayUI.offer();
@@ -196,6 +199,34 @@ window.PlayHordeUI = (() => {
     PlayCardMenu.openSize(id);
   }
 
+  // Each of its creatures that nobody stops has a red thread toward the person, from the attack
+  // until the blows. A pile has one.
+  function assault() {
+    const now = game(),
+      combat = !ended && landing !== run_ && now.horde.combat,
+      made = mode === "block" ? blocks : combat?.blocks || {},
+      at = (id) => () => {
+        const place = S.item(id)?.place;
+        return place && { ...place, key: id };
+      },
+      list = (combat ? combat.attackers : []).flatMap((id) => {
+        const place = S.item(id)?.place;
+        if (made[id]?.length || !place || place.under || place.tip == null) return [];
+        // On a small card it hangs beside the number that hangs from its corner.
+        const to = () => {
+          const { place: own, marks } = S.item(id) || {},
+            aside = own?.w < 90 && marks.querySelector(".is-corner") ? own.w / 4 : 0;
+          return own && { x: own.x - aside, y: own.tip, w: 0, h: 0, bite: 0, key: "at:" + id };
+        };
+        return [{ from: at(id), to, foe: true }];
+      }),
+      // The first ones are sewn when the last of them has come forward.
+      first = !threatened,
+      after = F.isCalm() ? 1 : F.ms(first ? S.TIME.advance + Math.min(list.length * 40, 240) : S.TIME.shift);
+    threatened = !!combat;
+    PlayLinks.set("assault", list.map((each) => ({ ...each, after })), { time: F.ms(PlayLinks.TIME.shift) });
+  }
+
   // Blocks that do not stand yet: one with menace is only stopped by two.
   const wrong = (now) => (mode === "block" ? PlayCombat.wrongBlocks(now, H.standing(now, blocks), H.view) : []);
   // Shows where what was chosen leads, before anything is done.
@@ -295,6 +326,7 @@ window.PlayHordeUI = (() => {
       short = wrong(now).length > 0,
       left = ended ? 0 : waking(now);
     S.call(left > 0 ? plural("horde.wakesIn", left, { n: left }) : t("horde.name"));
+    assault();
     if (isMine())
       PlayUI.offer(attack?.size || striking === run_ ? { text: t("horde.attack"), alone: false } : undefined);
     else {
@@ -401,6 +433,9 @@ window.PlayHordeUI = (() => {
     const now = game(),
       { attackers, blocks: made } = now.horde.combat,
       landed = [];
+    // Their threads leave as they go.
+    landing = mine;
+    assault();
     attackers.forEach((id, i) => {
       const item = S.item(id);
       if (!item) return;
@@ -791,13 +826,16 @@ window.PlayHordeUI = (() => {
     dropEnd: () => X.dropEnd(),
     step,
     turn,
-    away: () => here() && game().horde.on && t("horde.name"),
+    away: () => here() && game().horde.on && t(game().horde.combat?.attackers.length ? "horde.attacks" : "horde.name"),
     undo,
     acted,
     went,
     entered,
+    // The life may have been changed by hand while the blocks are chosen.
     refresh() {
-      if (here()) label();
+      if (!here()) return;
+      if (mode === "block" || mode === "damage") foresee();
+      else label();
     },
     resized() {
       if (!here()) return;
@@ -818,6 +856,8 @@ window.PlayHordeUI = (() => {
       run_++;
       running = paused = false;
       mode = attack = ended = null;
+      threatened = false;
+      PlayLinks.clear("assault");
       X.close();
       PlayResult.close();
       PlayScene.set(null);

@@ -299,9 +299,17 @@ window.PlayStage = (() => {
         lines = Array.from({ length: rows }, () => []);
       // Those that are held go to the row nearest to the person; the others fill from the far one.
       for (const unit of units) if (unit.pin != null) lines[rows - 1].push(unit);
-      let line = 0;
+      let line = 0,
+        near = rows - 1;
       for (const unit of units) {
         if (unit.pin != null) continue;
+        // In a fight, those that attack fill the near row first, so that no thread of the far
+        // one points at a creature that stays.
+        if (unit.attacks) {
+          while (near > 0 && lines[near].length >= per) near--;
+          lines[near].push(unit);
+          continue;
+        }
         while (line < rows - 1 && lines[line].length >= per) line++;
         lines[line].push(unit);
       }
@@ -320,16 +328,26 @@ window.PlayStage = (() => {
         if (!place) return top;
         return Math.min(top, place.y - (Math.abs(place.r || 0) % 180 === 90 ? place.w : place.w * L.TALL) / 2);
       }, Infinity),
-      front = Math.min(room.y + room.h - 2 - tall / 2, edge - GAP - tall / 2);
+      front = Math.min(room.y + room.h - 2 - tall / 2, edge - GAP - tall / 2),
+      high = tall * (1 + rise),
+      top = room.y + 2 + high - tall / 2,
+      // Where the thread of one that attacks ends: on the person's mat, before their first row.
+      reach = Math.min(boxes.mine.y, edge) - 4,
+      // With two rows in a fight they lie at the two edges of the mat, so that a thread of the
+      // far one, which is only its point, has its own room between them.
+      split = rows > 1 && attackers.length > 0,
+      free = front - top - high,
+      long = PlayLinks.thick({ w: laid.w }) * 3.5,
+      ahead = split ? between(0, free - long - 4, Math.min(step, free / 2)) : step;
     let order = 0;
     laid.lines.forEach((line, r) => {
-      const high = tall * (1 + rise),
-        rest = room.y + 2 + high - tall / 2 + r * (high + step + 4);
+      const rest = !split ? top + r * (high + step + 4) : r ? front - ahead : top;
       for (const unit of line) {
         const x = laid.done[r].get(unit),
           near = r === laid.lines.length - 1 && unit.pin != null,
-          y = !unit.attacks ? rest : rows === 1 || near ? Math.max(rest, front) : rest + step,
-          z = unit.pin != null ? 460 : unit.attacks ? 400 : 40;
+          y = !unit.attacks ? rest : rows === 1 || near || (split && r) ? Math.max(rest, front) : rest + ahead,
+          z = unit.pin != null ? 460 : unit.attacks ? 400 : 40,
+          tip = !unit.attacks ? undefined : split && !r ? Math.min(y + tall / 2 + long + 6, front - tall / 2 - 2) : reach;
         unit.ids.forEach((id, i) => {
           const last = i === unit.ids.length - 1,
             back = Math.min(unit.ids.length - 1 - i, 3) * 2.5;
@@ -339,6 +357,7 @@ window.PlayStage = (() => {
             w: laid.w,
             r: 0,
             z: z + (order++ % 50),
+            tip,
             ...(last ? unit.ids.length > 1 && { n: unit.ids.length } : { under: true }),
           });
         });
@@ -642,7 +661,7 @@ window.PlayStage = (() => {
     rove();
     return places;
   }
-  const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.r === b.r && a.z === b.z;
+  const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.r === b.r && a.z === b.z && a.tip === b.tip;
   function fade(item) {
     item.leaving = true;
     item.el.inert = true;

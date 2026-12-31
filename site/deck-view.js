@@ -217,7 +217,7 @@ window.DeckView = (() => {
   }
   // What the cards say did not come. It is asked for again by itself, or by the button.
   function trouble() {
-    const again = button("", say("retry"));
+    const again = button("keycap", say("retry"));
     again.addEventListener("click", () => {
       again.disabled = true;
       lost();
@@ -611,8 +611,8 @@ window.DeckView = (() => {
   let hand = null; // { cards: the deck shuffled, drawn }
   function deal() {
     const box = $("room-hand"),
-      again = button("", say("newHand")),
-      more = button("", say("draw")),
+      again = button("keycap", say("newHand")),
+      more = button("keycap", say("draw")),
       line = el("p", "hand-line"),
       list = el("ul", "hand-cards");
     line.setAttribute("role", "status");

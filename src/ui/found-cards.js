@@ -2,8 +2,8 @@
  * popover that belongs to the field without taking the focus from it, and it
  * goes away when the person is done with it (followField). */
 window.FoundCards = (() => {
-  const FULL = 20, // names Scryfall gives at most
-    WAIT = 220,
+  const FULL = 20, // a list this long may have left names out
+    WAIT = 120,
     PATIENCE = 12000,
     ROOM = 380; // px a row needs to be read
   const el = (tag, className, ...inside) => {
@@ -153,7 +153,7 @@ window.FoundCards = (() => {
     }
     function showError(error) {
       rows = [];
-      const again = el("button", "", t("main.tryAgain"));
+      const again = el("button", "keycap", t("main.tryAgain"));
       again.type = "button";
       again.addEventListener("click", () => {
         input.focus({ preventScroll: true });
