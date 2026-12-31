@@ -60,19 +60,22 @@ window.PlayArrive = (() => {
       act: () => ((asked = null), PlayUI.act({ type: "choose", ids: [id], what: choose, value })),
     }));
   }
+  function landing(id) {
+    const place = PlayTable.item(id)?.place;
+    return place && PlayGhostPlace.around(place);
+  }
   function open(id) {
-    const card = now().cards[id],
-      list = rowsOf(id),
+    const list = rowsOf(id),
       { choose, pay, reveal } = asksOf(now(), id);
     if (!list.length) return false;
-    const title = !pay && !reveal && t(["type", "color"].includes(choose) ? "play.arrive." + choose : "play.arrive.one");
+    const title = pay || reveal ? PlayWords.nameOf(now(), id) : t(["type", "color"].includes(choose) ? "play.arrive." + choose : "play.arrive.one");
     asked = id;
     PlayMenu.open({
-      name: title || PlayWords.nameOf(now(), id),
+      name: title,
       kind: "arrive",
-      card: { def: PlayGame.defOf(now(), card), side: card.side },
-      rows: () => (fieldOf(now()).includes(id) ? [title && { title }, ...rowsOf(id)] : null),
-      at: PlayCardMenu.boxOf(id),
+      rows: () => (fieldOf(now()).includes(id) ? [{ title }, ...rowsOf(id)] : null),
+      // It may still be on its way: beside where it is going to be.
+      at: landing(id) || PlayCardMenu.boxOf(id),
       // It closes before what was pressed is done.
       onClose: () =>
         queueMicrotask(() => {

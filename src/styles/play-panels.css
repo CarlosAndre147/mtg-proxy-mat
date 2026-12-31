@@ -406,7 +406,7 @@
 }
 
 /* The rows are keys, as the yellow one of each screen is, in the color of the paper. */
-.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"]) .play-menu-rows :is(div > button, .play-own button) {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"], [data-kind="arrive"]) .play-menu-rows :is(div > button, .play-own button) {
   min-height: 42px;
   border: 0;
   border-radius: 3px;
@@ -417,24 +417,24 @@
   box-shadow: 0 2px 0 var(--key-edge);
 }
 @media (hover: hover) {
-  .play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"]) .play-menu-rows :is(div > button, .play-own button):hover:not(:disabled) {
+  .play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"], [data-kind="arrive"]) .play-menu-rows :is(div > button, .play-own button):hover:not(:disabled) {
     background: var(--key-over);
   }
 }
-.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"]) .play-menu-rows :is(div > button, .play-own button):active:not(:disabled) {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"], [data-kind="arrive"]) .play-menu-rows :is(div > button, .play-own button):active:not(:disabled) {
   box-shadow: none;
   transform: translateY(2px);
 }
-.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"]) .play-menu-rows > div > button.is-main {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"], [data-kind="arrive"]) .play-menu-rows > div > button.is-main {
   background: var(--yellow);
   color: var(--yellow-ink);
   font-weight: 700;
   box-shadow: 0 2px 0 var(--yellow-edge);
 }
-.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"]) .play-menu-rows > div > button.is-main kbd {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"], [data-kind="arrive"]) .play-menu-rows > div > button.is-main kbd {
   color: inherit;
 }
-.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"]) .play-menu-rows > div > button[aria-current] {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"], [data-kind="arrive"]) .play-menu-rows > div > button[aria-current] {
   background: var(--ink);
   color: var(--paper);
   box-shadow: none;
@@ -1462,6 +1462,20 @@
 }
 .play-menu[data-kind="todo"]:not(.is-sheet) h3 {
   padding-inline: 0;
+}
+.play-menu[data-kind="arrive"]:not(.is-sheet) {
+  padding: 6px 12px 14px;
+}
+.play-menu[data-kind="arrive"]:not(.is-sheet) .play-menu-rows > div {
+  display: grid;
+  gap: 8px;
+}
+.play-menu[data-kind="arrive"]:not(.is-sheet) .play-menu-rows > div:has(button:nth-of-type(6)) {
+  grid-template-columns: 1fr 1fr;
+}
+.play-menu[data-kind="arrive"]:not(.is-sheet) h3 {
+  grid-column: 1 / -1;
+  padding: 0;
 }
 .play-menu[data-kind="todo"] .play-says {
   max-width: 300px;
