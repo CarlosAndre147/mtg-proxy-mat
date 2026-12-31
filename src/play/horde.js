@@ -397,7 +397,7 @@
       const hit = Object.keys(out.hits || {}).filter((id) => it.here(id, HORDE));
       it.first(...own(it.game, "hits", hit));
       it.sacrifice([...new Set([...(out.dies || []), ...decayed])]);
-      it.say("combat", { life: out.life || 0, dies: out.dies || [] });
+      it.say("combat", { life: out.life || 0, dies: out.dies || [], hits: out.hits || {} });
     },
     // The end of its turn is the start of the person's.
     end(it) {

@@ -29,7 +29,7 @@
     HARMFUL = ["poison", "rad"], // counters that nobody wants on themselves
     // How much of the text of the cards a new game goes by. One that was saved keeps its number,
     // so that every step of it is made again as it was.
-    READS = 5,
+    READS = 6,
     MOST = 10000;
 
   const OPTIONS = {
@@ -242,7 +242,7 @@
   }
   /* What some cards ask about at another moment of the same turn, and what the table needs to
    * tell that a moment came (conditions.js, offers.js). It is all of the person, but for who
-   * died, and a turn starts with none of it. */
+   * died and what is in `theirs`, and a turn starts with none of it. */
   function note(it, what, value) {
     it.next.past = { ...it.next.past, [what]: value(it.next.past?.[what]) };
   }
@@ -250,7 +250,10 @@
       if (!it.next.past?.[what]) note(it, what, () => true);
     },
     more = (it, what, n) => note(it, what, (old = 0) => old + n),
-    also = (it, what, each) => note(it, what, (old = []) => [...old, each]);
+    also = (it, what, each) => note(it, what, (old = []) => [...old, each]),
+    // What only the games of now remember, so that the others are made again as they were.
+    remembers = (it) => it.next.reads >= 6 && it.next.step === "play";
+  const PERMANENT = /\b(?:Artifact|Battle|Creature|Enchantment|Land|Planeswalker)\b/;
   /* `sacrifice` is told by whoever knows that it was one: a card that only goes to the graveyard
    * may as well have been destroyed. `cast: false` is for a card that something puts on the
    * battlefield from the hand, which is not casting it. */
@@ -263,6 +266,7 @@
     if (left && !from.seat) happened(it, "left");
     if (left && zone === "graveyard" && isCreature(it.next, card)) {
       happened(it, "died");
+      if (remembers(it)) more(it, "deaths", 1);
       if (!from.seat) happened(it, "diedMine");
     }
     if (playing && left && !from.seat) {
@@ -270,6 +274,8 @@
       else if (zone === "graveyard") happened(it, "buried");
     }
     if (playing && from.zone === "hand" && zone === "graveyard" && !from.seat) also(it, "discarded", id);
+    // A permanent card put into the graveyard of the person, from anywhere: they descended.
+    if (remembers(it) && zone === "graveyard" && !card.seat && !card.token && PERMANENT.test(it.next.defs[card.def].faces[0].type)) happened(it, "descended");
     if (left) for (const other of attachedTo(it.next, id)) it.card(other.id).on = null;
     // A token out of the battlefield is no longer anywhere.
     if (left && card.token) {
@@ -731,6 +737,7 @@
         ids.push(id);
       }
       if (!ids.length) return;
+      if (remembers(it) && !seat && zone === "battlefield") more(it, "made", ids.length);
       zones[zone] = [...zones[zone], ...ids];
       it.say("create", { ids, n: ids.length, of });
     },
@@ -793,7 +800,7 @@
   const extend = (mode) => void modes.splice(mode.last ? modes.length : 0, 0, mode);
   function apply(game, record) {
     const own = modes.find((mode) => mode.actions[record.type])?.actions[record.type],
-      step = attacked(game, modes.reduce((step, mode) => mode.after(step, record, game), (own || act)(game, record)));
+      step = theirs(game, attacked(game, modes.reduce((step, mode) => mode.after(step, record, game), (own || act)(game, record))));
     // What comes along with it is the same step to undo: another game, and who it is against.
     return (record.then || []).reduce((step, next) => {
       const { game, told } = apply(step.game, next);
@@ -807,6 +814,25 @@
     if (!ids.length) return step;
     const { past } = step.game;
     return { ...step, game: { ...step.game, past: { ...past, attacked: [...new Set([...(past?.attacked || []), ...ids])] } } };
+  }
+  /* What the others did in this turn, each by the name that aims.js gives them: the life they lost,
+   * the cards that a text made them draw and the spells they cast. With the turn of the person
+   * the ones of the others are over, and nothing of them is left. */
+  function theirs(before, step) {
+    const { game, told } = step;
+    if (!(game.reads >= 6) || game.step !== "play" || told.some(({ what }) => what === "turn" || what === "wake")) return step;
+    const found = structuredClone(game.past?.theirs || {}),
+      add = (what, who, n) => ((found[what] ||= {}), (found[what][who] = (found[what][who] || 0) + n));
+    let some = false;
+    for (const { what, foe, life, drew, id, kind, ok } of told) {
+      if ((what === "hit" || what === "attack") && foe != null && life > 0) add("lost", "foe:" + foe, life);
+      else if (what === "hit" && foe != null && drew > 0) add("drew", "foe:" + foe, drew);
+      else if (what === "cast" && id && game.cards[id]?.seat) add("cast", "horde", 1);
+      else if (what === "answer" && ok && kind && kind !== "attack") add("cast", "rival:" + before.ghost?.asks.find((each) => each.id === id)?.rival, 1);
+      else continue;
+      some = true;
+    }
+    return some ? { ...step, game: { ...game, past: { ...game.past, theirs: found } } } : step;
   }
   function act(game, record) {
     const run = ACTIONS[record.type];
