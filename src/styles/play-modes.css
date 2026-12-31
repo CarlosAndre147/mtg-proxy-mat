@@ -126,6 +126,14 @@
     0 1px 2px rgb(8 12 14 / 0.6),
     0 4px 9px rgb(8 12 14 / 0.34);
 }
+/* In a crowd the cards are small, and what is written in their corners shrinks with them, down
+ * to what still reads. Otherwise each one lies over its neighbour's. */
+.mz-card .play-chip:is(.is-corner, .is-many) {
+  --tall: 1.43em;
+  max-width: none;
+  padding-inline: min(0.45em, 16px);
+  font-size: clamp(9px / var(--s, 1), 52px, 14px / var(--s, 1));
+}
 /* On its way to the person it is higher over the table. */
 .mz-card[data-in="stack"] .play-face {
   box-shadow:
