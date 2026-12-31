@@ -521,6 +521,7 @@
     let run = null, // a life changed point by point, which is one thing that happened
       hand = [], // what the last action left for the person
       seen = []; // the steps of the turn that already came: [name, turn, record.at]
+    let declared = null; // the attack that was told of before it was made: { ids, at }
     const pressed = new Map(); // a life that changed -> [record.at, how much] of each press
     // One more press of the life of somebody, that was `from` and is `to`. Only the first is told.
     function press(who, from, to, at) {
@@ -633,7 +634,7 @@
       if (Conditions.holds(then, id, asked, ids)) return Conditions.trusted(then, asked, id, ids) ? true : null;
       return Conditions.unsure(then, asked, id, ids) ? null : false;
     }
-    function find(before, game, told, news, at) {
+    function find(before, game, told, news, at, early = false) {
       const bent = bentIn(before, game),
         offers = [];
       hand = [];
@@ -649,7 +650,7 @@
             all = when
               .filter(hears)
               .filter(({ what }) => !(what === "dies" && bent.has("dies")))
-              .flatMap((each) => eventsOf(id, each, news, game, before).map((event) => ({ ...event, own: event, back: LOOKS_BACK.test(each.what), sent: each.what === "attacks", cast: each.what === "cast" })));
+              .flatMap((each) => eventsOf(id, each, news, game, before).map((event) => ({ ...event, own: event, back: LOOKS_BACK.test(each.what), sent: each.what === "attacks", cast: each.what === "cast", late: !!each.soon && !early })));
           if (!all.length || all.length > MOST) return;
           const judged = all.map((event) => [event, event.unsure ? null : met(asked, id, event, { game, before, gone: gone && !self, back: event.back, blurred: news.blurred })]).filter(([, is]) => is !== false);
           if (!judged.length) return;
@@ -663,8 +664,8 @@
             // Each time apart when what it does is with what came then.
             apart = does && usesCame(modes ? modes.list : does),
             groupsOf = (some, doubt) => (apart ? some.map((event) => [event]) : some.length ? [some] : []).map((events) => ({ events, doubt })),
-            [sure, maybe] = [true, null].map((how) => judged.filter(([, is]) => is === how).map(([event]) => event));
-          let left = (maybe.length > 0 && !asks) || !does;
+            [sure, maybe] = [true, null].map((how) => judged.filter(([event, is]) => is === how && !event.late).map(([event]) => event));
+          let left = (maybe.length > 0 && !asks) || !does || judged.some(([event]) => event.late);
           if (does)
             for (const { events, doubt } of [...groupsOf(sure, false), ...(asks ? groupsOf(maybe, true) : [])]) {
               const that = newsOf(events.map(({ own }) => own)),
@@ -715,8 +716,25 @@
           if (again) seen = [];
           return [];
         }
-        const came = { ...lifeOf(before, game, told, action, at), ...stepsOf(before, game, told, at) };
-        return find(before, game, told, happened(before, game, told, action, came), at);
+        const came = { ...lifeOf(before, game, told, action, at), ...stepsOf(before, game, told, at) },
+          news = happened(before, game, told, action, came);
+        // What answers to this attack was told already, before its damage.
+        const own = news.attacks.filter(({ theirs }) => !theirs);
+        if (own.length && declared && sorted(own.flatMap(({ ones }) => ones.map(({ id }) => id))) === declared.ids) news.attacks = news.attacks.filter(({ theirs }) => theirs);
+        if (own.length || game.turn !== before.turn) declared = null;
+        return find(before, game, told, news, at);
+      },
+      /* An attack that is about to be made, while there is time for what has to come before the damage:
+       * `sent` has the attackers for each opponent of a race, as the action "attack", or for "horde".
+       * The action that makes it, with the same attackers, does not tell of it again. */
+      attacking(sent, game, at = 0) {
+        hand = [];
+        if (!playing(game)) return [];
+        const told = Object.entries(sent).map(([foe, ids]) => (foe === "horde" ? { what: "hit", ids } : { what: "attack", foe: Number(foe), ids })),
+          ids = told.flatMap((line) => line.ids),
+          then = { ...game, past: { ...game.past, attacked: [...new Set([...(game.past?.attacked || []), ...ids])] } };
+        declared = { ids: sorted(ids), at };
+        return find(game, then, told, happened(game, then, told, null, {}), at, true);
       },
       // A step of the turn that comes with no action, as the combat while the attack is chosen.
       came(step, game, at = 0) {
@@ -728,6 +746,7 @@
       // The game went back, or on again, to another point of its record.
       went(at) {
         run = null;
+        if (declared?.at > at) declared = null;
         seen = seen.filter(([, , then]) => then <= at);
         // And a life that went on being pressed is what it was there.
         for (const [change, presses] of pressed) {

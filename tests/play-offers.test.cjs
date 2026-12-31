@@ -116,11 +116,9 @@ test("nothing is read when there is something to check, to pay or that is not kn
     "{T}: Draw a card.",
     "I, II — Create a Treasure token.",
     'Equipped creature has "When this creature dies, draw a card."',
-    // The table hears of the attack with its damage, and of the upkeep with the card drawn.
-    "Whenever this creature attacks, put a +1/+1 counter on it.",
+    // The table hears of the upkeep with the card drawn.
     "At the beginning of your upkeep, mill a card.",
     "When this creature dies, put a +1/+1 counter on it.",
-    "Whenever another creature you control attacks, put a +1/+1 counter on it.",
   ])
     assert.deepEqual(read(ability), [], ability);
   // What comes after a level only counts once it is reached.
@@ -219,7 +217,8 @@ test("a card that left calls itself this card", () => {
 });
 
 test("a moment that comes too late for it is left out, and the others of the same card stay", () => {
-  assert.deepEqual(read("Whenever this creature enters or attacks, put a +1/+1 counter on it.")[0].when, [{ what: "enters", self: true }]);
+  // What an attack does before its damage is only for whoever is told of the attack in time.
+  assert.deepEqual(read("Whenever this creature enters or attacks, put a +1/+1 counter on it.")[0].when, [{ what: "enters", self: true }, { what: "attacks", self: true, soon: true }]);
   assert.deepEqual(read("When this creature enters or dies, bolster 1.")[0].when.length, 2);
   assert.deepEqual(read("When this creature dies, it explores."), []);
   assert.deepEqual(read("At the beginning of your upkeep, exile the top card of your library. You may play that card this turn."), []);

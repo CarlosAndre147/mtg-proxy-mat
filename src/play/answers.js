@@ -17,6 +17,9 @@
  * turn it has to be, "mine" or "theirs". What the text says of that card or of that player goes in
  * `does` as { came: "card" } and { came: "player" }.
  *
+ * An attack has `soon` when what it does has to be done before the damage, which comes with the
+ * attack itself: it is only offered to whoever tells of the attack before it is made (offers.js).
+ *
  * `bends` has what a card changes in what others do ("If one or more tokens would be
  * created..."). While one of those is on the table, nobody knows the number from here. */
 (function (root, factory) {
@@ -745,6 +748,8 @@
   };
   /* What there is to choose from, in the lines after the ability. Nothing when none of the choices
    * is understood; one that is not keeps its words, for the person to do it by hand. */
+  const isTold = ({ what, self, side }, does) => !Effects.isLate(what, self, does, side),
+    isAttack = ({ what, side }) => what === "attacks" && side !== "theirs";
   function modesOf(body, lines, name, about, when) {
     const choice = CHOICES[/^(.+?) —$/.exec(body)?.[1]];
     if (!choice || lines.length < 2) return null;
@@ -752,7 +757,7 @@
       const quotes = [],
         line = lineOf(whole.replace(/^• /, ""), name, quotes).replace(/^[A-Z][^—.:«]{1,40} — /, ""),
         read = Effects.read(line, { ...about, quotes, opens: true }),
-        does = read && !read.turn && !when.some(({ what, self, side }) => Effects.isLate(what, self, read.does, side)) ? read.does : null;
+        does = read && !read.turn && when.every((each) => isAttack(each) || isTold(each, read.does)) ? read.does : null;
       return { says: whole.replace(/^• /, ""), does, ...(does && read.may && { may: true }) };
     });
     return list.some(({ does }) => does) ? { ...choice, most: Math.min(choice.most, list.length), list } : null;
@@ -833,12 +838,13 @@
         toHand(when);
         continue;
       }
-      const kept = when.filter(({ what, self, side }) => !Effects.isLate(what, self, does.does, side));
+      const all = [does.does, ...(modes?.list || []).map((mode) => mode.does || [])],
+        kept = when.flatMap((each) => (all.every((some) => isTold(each, some)) ? [each] : isAttack(each) ? [{ ...each, soon: true }] : []));
       if (kept.length) {
         found.push({ when: kept, ...does, ...more });
         says.push(words);
       }
-      toHand(when.filter((each) => !kept.includes(each)));
+      toHand(when.filter((each) => !isAttack(each) && !kept.includes(each)));
     }
     return all;
   }

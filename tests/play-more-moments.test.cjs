@@ -126,8 +126,8 @@ const LIST = [
   human("Last", "When this creature dies, you gain life equal to its power."),
   human("Chooser", "When this creature enters, choose one —\n• Draw a card.\n• You gain 3 life.\n• Win the clash."),
   human("Kicked", "When this creature enters, if it was kicked, draw a card."),
-  human("Shield", "Whenever a creature attacks you, you gain 1 life."),
-  human("Payback", "Whenever a creature deals combat damage to you, you gain that much life."),
+  card("Shield", "Enchantment", "Whenever a creature attacks you, you gain 1 life.", {}, { qty: 2 }),
+  card("Payback", "Enchantment", "Whenever a creature deals combat damage to you, you gain that much life.", {}, { qty: 2 }),
   human("Avenger", "Whenever another creature you control dies, if it had a +1/+1 counter on it, draw a card."),
   human("Sprite", "Whenever you tap a land for mana, you gain 1 life."),
   human("Taxer", "Whenever an opponent draws a card, draw a card unless that player pays {1}."),
@@ -136,6 +136,7 @@ const LIST = [
   human("Pack", "Whenever this creature attacks while you control a creature with power 4 or greater, you gain 1 life."),
   human("Blight", "Whenever another creature dies, if it had a -1/-1 counter on it, you gain 1 life."),
   human("Thor", "Whenever you cast a spell, you gain life equal to that spell's mana value."),
+  human("Mentor", "Whenever this creature attacks, put a +1/+1 counter on it."),
   human("Back", "Whenever another creature you control dies, return it to its owner's hand."),
 ];
 function table({ modes, unsure } = {}) {
@@ -247,6 +248,29 @@ test("what was paid for X is written nowhere, so its mana value is for the perso
   assert.equal(t.act({ type: "move", ids: t.take("Relic"), zone: "battlefield" })[0].does[0].n.of, "mv");
   assert.deepEqual(t.act({ type: "move", ids: t.take("Giant"), zone: "battlefield" }), []);
   assert.deepEqual(t.hand(), ["Thor"]);
+});
+
+test("a counter for the attack comes before the damage when somebody tells of the attack in time", () => {
+  const late = table(),
+    [mentor] = late.put("Mentor");
+  race(late);
+  // With the damage done it is only told that it came.
+  assert.deepEqual(late.act({ type: "attack", ids: [mentor], foe: 0 }), []);
+  assert.deepEqual(late.hand(), ["Mentor"]);
+  const t = table(),
+    [first, bully] = t.put("Mentor", "Bully");
+  race(t);
+  const offers = t.watch.attacking({ 0: [first, bully] }, t.it.game, t.it.at);
+  assert.deepEqual(t.who(offers), [["Mentor", 1], ["Bully", 1]]);
+  t.yes(offers);
+  // Nothing is said twice, and the counter counts.
+  assert.deepEqual(t.act({ type: "attack", at: { 0: [first, bully] } }), []);
+  assert.deepEqual(t.hand(), []);
+  assert.deepEqual(t.foes(), [14, 20]);
+  // Another attack than the one that was told is told by itself.
+  t.act({ type: "turn" });
+  t.watch.attacking({ 0: [first, bully] }, t.it.game, t.it.at);
+  assert.deepEqual(t.who(t.act({ type: "attack", ids: [bully], foe: 0 })), [["Bully", 1]]);
 });
 
 test("a ghost that answers has cast a spell, whose cost is known", () => {
@@ -410,13 +434,13 @@ test("the horde attacks the person and its blows are heard one by one", () => {
   t.act({ type: "horde", do: "sit", deck: DECK, set: Horde.LEVELS.plain.original });
   let attackers = 0,
     seen = [];
-  for (let turn = 0; turn < 6 && !attackers; turn++) {
+  for (let turn = 0; turn < 12 && !seen.some(([name]) => name === "Payback"); turn++) {
     t.act({ type: "horde", do: "wake" });
     for (let i = 0; i < 80 && t.it.game.horde.on; i++) {
       const next = Horde.next(t.it.game);
       let action = next.action;
       if (next.ask?.kind === "block") {
-        attackers = next.ask.attackers.length;
+        attackers += next.ask.attackers.length;
         action = { type: "horde", do: "block", blocks: {} };
       } else if (next.ask?.kind === "damage") action = { type: "horde", do: "damage" };
       else if (next.ask) action = { type: "horde", do: "answer", ids: next.ask.ids?.slice(0, next.ask.n) || [] };
