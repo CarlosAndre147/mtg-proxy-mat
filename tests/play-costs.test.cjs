@@ -600,3 +600,22 @@ test("the tokens that come attacking are in the attack that brought them, and ar
   assert.equal(t.game.race.foes[0].life, 15);
   assert.deepEqual([t.offers, t.watch.byHand(), t.game.past.attacked], [[], [], [hero]]);
 });
+
+test("a keyword that stands for something later does it, and one that is not understood is told", () => {
+  const Answers = require("../src/play/answers.js"),
+    read = (text) => Answers.split(text, "Zed", "Creature — Human");
+  const t = table([["Monk", "Creature — Monk", "Flying, prowess", { size: "1/1" }], ["Spark", "Instant", "Draw a card."], ["Ghost", "Creature — Spirit", "Afterlife 1", { size: "1/1" }]]),
+    monk = t.put("Monk");
+  t.cast(t.put("Spark", "hand"));
+  t.run(t.offers);
+  assert.equal(t.size(monk), "2/2");
+  const ghost = t.put("Ghost");
+  t.act({ type: "move", ids: [ghost], zone: "graveyard" });
+  t.run(t.offers);
+  assert.ok(t.names().includes("Spirit"));
+  assert.deepEqual(read("Evolve").answers, []);
+  assert.match(read("Evolve").hand[0].says, /greater power or toughness/);
+  assert.match(read("Cumulative upkeep—Pay 1 life.").hand[0].says, /unless you pay 1 life for each/);
+  assert.match(read("Trample\nAnnihilator 2").says[0], /sacrifices two permanents/);
+  assert.deepEqual(read("Flying, trample"), { answers: [], says: [], hand: [] });
+});

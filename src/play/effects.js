@@ -620,7 +620,8 @@
     const [whole, , sent] = /^(.+?)( that(?:'s|'re| is| are) tapped and attacking(?: (?:that player|that opponent|that player or a planeswalker they control))?| tapped and attacking)$/.exec(said) || [];
     if (whole) {
       const some = createOf(said.slice(0, -sent.length), about, player);
-      return some && [...[some].flat().map((each) => ({ ...each, tapped: true, attacking: true })), { do: "hand", says: capital(said) + ".", attacking: true }];
+      // What is said of "them" next is of the tokens, which come last.
+      return some && [{ do: "hand", says: capital(said) + ".", attacking: true }, ...[some].flat().map((each) => ({ ...each, tapped: true, attacking: true }))];
     }
     const made = (n, tapped, what) => {
       const token = n && tokenOf(what, quotes);

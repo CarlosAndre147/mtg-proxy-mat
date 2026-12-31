@@ -846,8 +846,7 @@
   function meaningOf(word) {
     const [, name, n, mana, other] = /^([a-z! ]+?)(?: (\d+)| (\{.+)|—(.+))?$/i.exec(word.replace(/\.$/, "")) || [],
       // "Cumulative upkeep—Pay 1 life."
-      cost = mana || other,
-      key = name && name.toLowerCase() + (n ? " N" : cost ? " C" : ""),
+      key = name && name.toLowerCase() + (n ? " N" : mana || other ? " C" : ""),
       means = MEANS[key];
     if (!means) return [];
     const many = Number(n) === 1 ? means.replace(/N (.+?) (counters|tokens|permanents)( that are)?/g, (_, what, things, are) => `a ${what} ${things.slice(0, -1)}${are ? " that's" : ""}`).replace("Sacrifice them", "Sacrifice it") : means;
@@ -855,7 +854,7 @@
       .replace(/\+N\/\+N/g, `+${n}/+${n}`)
       .replace(/\bN(?= life)/g, n)
       .replace(/\bN\b/g, WORDED[n] || n)
-      .replace(/\bC\b/g, cost)
+      .replace(/\bpay C\b/g, () => (mana ? "pay " + mana : other.replace(/^[A-Z]/, (letter) => letter.toLowerCase())))
       .split("\n");
   }
   // "Flying, battle cry": each of the words of a line that has only words.
