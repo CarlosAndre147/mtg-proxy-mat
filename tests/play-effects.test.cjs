@@ -176,16 +176,15 @@ test("a spell is read whole, and what only matters before it resolves is told ap
   assert.deepEqual(spell("As an additional cost to cast this spell, sacrifice a creature.\nDraw two cards.\nFlashback {3}{B}"), {
     spell: true,
     does: [{ do: "draw", n: 2 }],
-    asides: ["As an additional cost to cast this spell, sacrifice a creature.", "Flashback {3}{B}"],
+    price: { sacrifice: { choose: CREATURE, side: "mine", n: 1 } },
+    asides: ["Flashback {3}{B}"],
   });
   assert.deepEqual(spell("Target creature gets +2/+2 until end of turn.\nDraw a card.").does.length, 2);
   assert.deepEqual(spell("Draw X cards.\nExile Tester.").does[1], { do: "exileIt", on: "self" });
   for (const text of [
-    "As an additional cost to cast this spell, sacrifice a creature.\nTester deals damage equal to the sacrificed creature's power to any target.",
-    "Kicker {4}\nTester deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.",
-    "Return target nonland permanent you don't control to its owner's hand.\nOverload {6}{U}",
-    "Target creature gets +2/+2 until end of turn.\nRebound",
-    "Add {R}{R}.\nStorm",
+    "As an additional cost to cast this spell, reveal a creature card from your hand.\nDestroy target creature with that name.",
+    "Kicker {W} and/or {R}\nDraw a card. If this spell was kicked, draw two cards instead.",
+    "Destroy target creature. Its controller may draw a card.\nOverload {6}{U}",
     "Flying",
   ])
     assert.equal(spell(text), null, text);
@@ -240,16 +239,12 @@ test("a cost or a limit that is not known leaves the ability alone, and mana is 
   for (const text of [
     "{T}: Add {G}.",
     "{1}, {T}, Sacrifice this artifact: Add one mana of any color.",
-    "Tap an untapped creature you control: Draw a card.",
-    "{T}: Draw a card. Activate only if you control three or more artifacts.",
-    "{2}, {T}: Draw a card. Activate only during your turn.",
-    "Channel — {3}{R}, Discard this card: Draw a card.",
-    "Boast — {1}{W}: Draw a card.",
-    "Exhaust — {4}: Put two +1/+1 counters on this creature.",
+    "Tap an untapped creature an opponent controls: Draw a card.",
+    "Remove a counter from a creature: Draw a card.",
     "{1}: Regenerate this creature.",
+    "Reveal the player you chose: Draw a card.",
     "Pay half your life, rounded up: Draw a card.",
     'Equipped creature has "{T}: Draw a card."',
-    "{1}{G}: Level 2\n{T}: Draw a card.",
   ])
     assert.deepEqual(presses(text), [], text);
 });
@@ -541,5 +536,5 @@ test("a price is paid in the same step as what it buys, with what is chosen for 
   assert.equal(tap.do, "tap");
   assert.equal(strike.do, "exileIt");
   assert.deepEqual(gain.n.on, { same: 1 });
-  assert.deepEqual(Effects.priceOf({ loyalty: -3 }), [{ do: "count", n: -3, kind: "loyalty", on: "self" }]);
+  assert.deepEqual(Effects.priceOf({ loyalty: -3 }), [{ do: "count", n: -3, kind: "loyalty", on: "self", price: true }]);
 });

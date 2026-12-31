@@ -10,10 +10,11 @@
     node ? require("./answers.js") : root.PlayAnswers,
     node ? require("./boosts.js") : root.PlayBoosts,
     node ? require("./effects.js") : root.PlayEffects,
+    node ? require("./instead.js") : root.PlayInstead,
   );
   if (node) module.exports = api;
   else root.PlayCards = api;
-})(globalThis, function (Formats, Keywords, Abilities, Answers, Boosts, Effects) {
+})(globalThis, function (Formats, Keywords, Abilities, Answers, Boosts, Effects, Instead) {
   "use strict";
   const TWO_PICTURES = new Set(["transform", "modal_dfc", "double_faced_token", "reversible_card", "meld"]);
   const ZONE_OF = { commander: "command", sideboard: "sideboard" };
@@ -34,7 +35,8 @@
   }
 
   const number = (value) => (value == null || value === "" ? null : String(value));
-  // The faces to turn between. A split card or an adventure has two halves on one side.
+  // The faces to turn between. A split card or an adventure has two halves on one side:
+  // both are in `halves`, and none of them is the spell of the whole card.
   // The keywords a face has or gives, and what of its text counts in a combat.
   function wordsOf(text) {
     const words = Keywords.read(text),
@@ -155,6 +157,9 @@
       const asked = unlessOf(sentence);
       if (asked && itself(asked.who)) enters.unless = asked.unless;
       if (!who || !itself(who)) continue;
+      // What is counted of the type that is only chosen as it comes waits for that.
+      const [, late] = /^with an? (\S+) counter on (?:it|him|her) for each creature you control of the chosen type$/.exec(how) || [];
+      if (late) enters.after = late;
       const counted = countedIn(how);
       if (counted) enters.counters = { ...enters.counters, ...counted };
       if (/\b(unless|if|equal|where|for each|as|attacking)\b/.test(how)) continue;
@@ -266,6 +271,7 @@
       itself = (words) => /^(?:this [A-Za-z]+|~)$/i.test(words) || own.includes(words),
       makesFor = [];
     let pain = null;
+    const free = []; // what another of its abilities makes with no damage
     for (const whole of (text || "").replace(/\s*\([^)]*\)/g, "").split("\n")) {
       const line = whole.trim().replace(/^[A-Z][A-Za-z' ]+ — /, ""),
         [, paid, added, rest = ""] = /^([^:"]+): Add ([^."]+)\.(.*)$/.exec(line) || [];
@@ -290,12 +296,14 @@
         else known = false;
       }
       if (!known) continue;
+      if (!hurts && !more.if && Object.keys(cost).join() === "tap") free.push(...mana.colors);
       if (hurts) pain = { n: hurts, colors: [...new Set([...(pain?.colors || []), ...mana.colors])] };
       // What makes is already there: tapping alone, for colors that are written.
       const plain = Object.keys(cost).join() === "tap" && !mana.n && !mana.like && !mana.chosen && !hurts && !more.once;
       if (!plain) makesFor.push({ cost, ...mana, ...more, ...(hurts && { pain: hurts }) });
     }
-    return { ...(makesFor.length && { makesFor }), ...(pain && { pain }) };
+    if (pain) pain.colors = pain.colors.filter((color) => !free.includes(color));
+    return { ...(makesFor.length && { makesFor }), ...(pain?.colors.length && { pain }) };
   }
   // The colors that its cost does not tell, and whether it is every kind of creature.
   function kindOf(face, colors) {
@@ -305,9 +313,48 @@
       ...(/^Changeling\b/m.test(face.oracle_text || "") && { every: true }),
     };
   }
+  /* The spells of a card that has more than one on its picture, which the person says one of when
+   * it is cast: { name, type, cost, spell }, and `way`, which is "split", "adventure" or "omen".
+   * Both parts of a split card are here and none is the spell of its face. */
+  function halvesOf(card) {
+    const [first, second] = card.card_faces || [],
+      type = second?.type_line || "",
+      way = card.layout === "split" ? "split" : card.layout === "adventure" ? (/\bOmen\b/.test(type) ? "omen" : "adventure") : null;
+    if (!way || !isSpell(type)) return null;
+    const list = way === "split" ? [first, second] : [second];
+    return {
+      halves: list.map((half) => {
+        const { spell, casts } = Effects.of(half, half.type_line),
+          left = spell?.asides?.filter((each) => !/^(?:Fuse|Aftermath)$/.test(each)); // the card tells those itself
+        if (left) left.length ? (spell.asides = left) : delete spell.asides;
+        return { name: half.name, type: half.type_line, cost: half.mana_cost || "", way, ...(spell && { spell }), ...(casts && { casts }) };
+      }),
+      ...(/^Fuse\b/m.test(second.oracle_text || "") && { fuse: true }),
+    };
+  }
+  /* "While it's prepared, you may cast a copy of its spell." is one more thing that the card does
+   * for a cost while it stays on the table. */
+  function preparedOf(card) {
+    const half = card.layout === "prepare" && card.card_faces?.[1],
+      spell = half && Effects.of(half, half.type_line).spell;
+    if (!spell || !half.mana_cost) return null;
+    const { does, may, modes, ...rest } = spell,
+      sorcery = has(half.type_line, "Sorcery");
+    if (Object.keys(rest).some((key) => key !== "spell")) return null;
+    return {
+      cost: { mana: half.mana_cost },
+      does,
+      ...(may && { may }),
+      ...(modes && { modes }),
+      ...(sorcery && { sorcery }),
+      only: "While it's prepared, you may cast a copy of its spell.",
+      says: `${half.name} ${half.mana_cost}`,
+    };
+  }
   function facesOf(card, print, names, own) {
-    const halves = card.card_faces?.length ? card.card_faces : [card],
-      sides = TWO_PICTURES.has(card.layout) ? halves : [halves[0]];
+    const sides = TWO_PICTURES.has(card.layout) ? card.card_faces || [card] : [card.card_faces?.[0] || card],
+      more = halvesOf(card),
+      prepared = preparedOf(card);
     return sides.map((face, i) => ({
       name: names?.[i] || face.name,
       type: face.type_line || card.type_line || "",
@@ -320,10 +367,30 @@
       ...makesOf(face.oracle_text, face.type_line || card.type_line || ""),
       ...waysOf(face.oracle_text, face.name),
       ...kindOf({ mana_cost: i ? "" : card.mana_cost, ...face }, face.colors || card.colors),
-      ...Answers.of(face, card.type_line || ""),
+      ...answersOf(face, card.type_line || ""),
       ...Boosts.of(face, card),
-      ...Effects.of(face, card.type_line || ""),
+      ...partsOf(face, card, more, prepared),
     }));
+  }
+  function partsOf(face, card, more, prepared) {
+    const found = { ...Effects.of(face, card.type_line || ""), ...more };
+    if (more?.halves.length > 1) {
+      delete found.spell;
+      delete found.casts;
+    }
+    if (prepared) found.presses = [...(found.presses || []), prepared];
+    return found;
+  }
+  // What it answers, and what it changes in what others do: a change that is known is no longer
+  // one of those that leave everything to the person.
+  function answersOf(face, type) {
+    const found = Answers.of(face, type),
+      changes = Instead.read(face.oracle_text, face.name, face.type_line || type);
+    if (found.bends) {
+      const left = Answers.bends(changes.rest, face.name);
+      left.length ? (found.bends = left) : delete found.bends;
+    }
+    return { ...found, ...Instead.of(changes) };
   }
   // The numbers the person wrote ("7/9", or "7" on a planeswalker), or else the printed ones.
   function numbersOf(face, written, defense) {

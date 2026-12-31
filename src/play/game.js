@@ -15,10 +15,11 @@
     node ? require("./formats.js") : root.PlayFormats,
     node ? require("./keywords.js") : root.PlayKeywords,
     node ? require("./boosts.js") : root.PlayBoosts,
+    node ? require("./instead.js") : root.PlayInstead,
   );
   if (node) module.exports = api;
   else root.PlayGame = api;
-})(globalThis, function (Random, Cards, Formats, Keywords, Boosts) {
+})(globalThis, function (Random, Cards, Formats, Keywords, Boosts, Instead) {
   "use strict";
   const ZONES = ["library", "hand", "battlefield", "graveyard", "exile", "command", "stack", "sideboard"],
     PHASES = ["upkeep", "draw", "main", "combat", "second", "end"],
@@ -29,7 +30,7 @@
     HARMFUL = ["poison", "rad"], // counters that nobody wants on themselves
     // How much of the text of the cards a new game goes by. One that was saved keeps its number,
     // so that every step of it is made again as it was.
-    READS = 5,
+    READS = 6,
     MOST = 10000;
 
   const OPTIONS = {
@@ -66,6 +67,7 @@
     at: null, // where it was dropped, in parts of the battlefield
     copy: null,
     came: null, // the turn in which it came under the control of who has it
+    used: null, // { an ability that was used: whether it comes back with the next turn }
   });
   // What stays with a card when it leaves the battlefield.
   const KEPT = ["id", "def", "seat", "token", "commander", "companion"];
@@ -142,7 +144,8 @@
   // The power and toughness to show, counting what is on the card. A star stays a star.
   function strengthOf(game, card) {
     const face = faceOf(game, card),
-      [p, t] = card.pt || (card.down ? ["2", "2"] : [face.power, face.toughness]);
+      shape = game.reads >= 6 && !card.pt && !card.down && Boosts.shaped(game, card.id, tools).base,
+      [p, t] = card.pt || (card.down ? ["2", "2"] : shape || [face.power, face.toughness]);
     if (p == null || t == null) return null;
     // A star that the text says how to count: "*", "1+*", "*+1", and what was added to it.
     const stars = game.reads >= 5 && /\*/.test(p + t) && Boosts.stars(game, card.id, { faceOf, defOf, attachedTo, isCreature });
@@ -167,7 +170,9 @@
   // One bestowed, or an equipment that was a creature, is none while it hangs from another. A
   // land that somebody gave a size to is one.
   function isCreature(game, card) {
-    const face = faceOf(game, card);
+    const face = faceOf(game, card),
+      made = game.reads >= 6 && !card.down ? Boosts.shaped(game, card.id, tools).creature : null;
+    if (made != null) return made && (!card.on || !/\bEquipment\b/.test(face.type));
     return !card.on && (card.down || Cards.has(face.type, "Creature") || (!!card.pt && face.power == null));
   }
   /* Summoning sickness, rule 302.6: it has not been with the person since their turn began. The
@@ -233,7 +238,16 @@
     // A number that has to be counted or chosen is not put here: whoever offers it does.
     const printed = Object.entries(says.counters || {}).filter(([, n]) => typeof n === "number");
     card.counters = { ...Cards.startsWith(face), ...Object.fromEntries(printed) };
+    // As many as the others make of them, itself too when that is what it says.
+    if (it.next.reads >= 6 && !seat)
+      for (const [kind, n] of Object.entries(card.counters)) if (kind !== "lore" || n > 0) card.counters[kind] = Instead.counted(it.next, card.id, kind, n, { seat });
     for (const [kind, n] of Object.entries(others.counters)) card.counters[kind] = (card.counters[kind] || 0) + n;
+  }
+  // Whether it is a creature of that type, with what the others on the table make of it.
+  function isOne(game, id, kind) {
+    const card = game.cards[id],
+      { type, every } = faceOf(game, card);
+    return !card.down && !card.out && isCreature(game, card) && Boosts.isOf(game, id, kind, Cards.has(type, kind) || !!every);
   }
   // The abilities that stay, or nothing when none does.
   function kept(gains, stays) {
@@ -257,7 +271,7 @@
   }
   /* What some cards ask about at another moment of the same turn, and what the table needs to
    * tell that a moment came (conditions.js, offers.js). It is all of the person, but for who
-   * died, and a turn starts with none of it. */
+   * died and what is in `theirs`, and a turn starts with none of it. */
   function note(it, what, value) {
     it.next.past = { ...it.next.past, [what]: value(it.next.past?.[what]) };
   }
@@ -265,11 +279,26 @@
       if (!it.next.past?.[what]) note(it, what, () => true);
     },
     more = (it, what, n) => note(it, what, (old = 0) => old + n),
-    also = (it, what, each) => note(it, what, (old = []) => [...old, each]);
+    also = (it, what, each) => note(it, what, (old = []) => [...old, each]),
+    // What only the games of now remember, so that the others are made again as they were.
+    remembers = (it) => it.next.reads >= 6 && it.next.step === "play";
+  // A permanent that came to the person, as it was then: it may be gone when somebody asks.
+  function came(it, id) {
+    const card = it.next.cards[id];
+    if (!card.down) also(it, "entered", { id, def: card.copy || card.def, side: card.side, token: !!card.token });
+  }
+  const PERMANENT = /\b(?:Artifact|Battle|Creature|Enchantment|Land|Planeswalker)\b/;
   /* `sacrifice` is told by whoever knows that it was one: a card that only goes to the graveyard
    * may as well have been destroyed. `cast: false` is for a card that something puts on the
    * battlefield from the hand, which is not casting it. */
   function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null, sacrifice, cast, by }) {
+    const meant = zone,
+      other = zone === "graveyard" && it.next.reads >= 6 && it.next.cards[id] && whereIs(it.next, id)?.zone !== zone ? Instead.goes(it.next, id) : null;
+    // Something on the table may send it to another place (instead.js).
+    if (other) {
+      zone = { exile: "exile", hand: "hand" }[other.to] || "library";
+      place = other.to === "bottom" ? "bottom" : other.to === "top" ? "top" : null;
+    }
     const from = take(it, id);
     if (!from) return null;
     const card = it.card(id),
@@ -278,19 +307,23 @@
     if (left && !from.seat) happened(it, "left");
     if (left && zone === "graveyard" && isCreature(it.next, card)) {
       happened(it, "died");
+      if (remembers(it)) more(it, "deaths", 1);
       if (!from.seat) happened(it, "diedMine");
     }
     if (playing && left && !from.seat) {
       if (sacrifice) also(it, "sacrificed", { id, def: card.copy || card.def, side: card.side, token: !!card.token });
       else if (zone === "graveyard") happened(it, "buried");
     }
-    if (playing && from.zone === "hand" && zone === "graveyard" && !from.seat) also(it, "discarded", id);
+    if (remembers(it) && from.zone === "graveyard" && zone !== "graveyard" && !from.seat) happened(it, "dug");
+    if (playing && from.zone === "hand" && meant === "graveyard" && !from.seat) also(it, "discarded", id);
+    // A permanent card put into the graveyard of the person, from anywhere: they descended.
+    if (remembers(it) && zone === "graveyard" && !card.seat && !card.token && PERMANENT.test(it.next.defs[card.def].faces[0].type)) happened(it, "descended");
     if (left) for (const other of attachedTo(it.next, id)) it.card(other.id).on = null;
     // A token out of the battlefield is no longer anywhere.
     if (left && card.token) {
       delete it.next.cards[id];
       it.say("gone", { id, zone, seat: from.seat });
-      return from;
+      return other ? { ...from, went: zone } : from;
     }
     const to = seat ?? (zone === "battlefield" || zone === "stack" ? it.next.active : card.seat),
       { zones } = it.next.seats[to];
@@ -323,6 +356,7 @@
     }
     if (playing && zone === "battlefield" && from.zone !== "battlefield" && !to && !card.down && Cards.has(faceOf(it.next, card).type, "Land"))
       more(it, "landed", 1);
+    if (remembers(it) && zone === "battlefield" && from.zone !== "battlefield" && !to) came(it, id);
     if (from.zone === "command" && (zone === "battlefield" || zone === "stack") && card.commander) {
       const own = it.next.seats[card.seat];
       own.tax = { ...own.tax, [id]: (own.tax[id] || 0) + 1 };
@@ -331,7 +365,9 @@
       if (!Cards.has(faceOf(it.next, card).type, "Land")) it.next.spells++;
     if (zone === "hand" && place == null) hold(it, { zones }, id);
     else zones[zone] = insert(zones[zone], id, place ?? (zone === "library" ? "top" : null));
-    return from;
+    if (other?.to === "shuffle") zones.library = it.shuffled(zones.library);
+    if (other?.counter) count(it, id, other.counter, 1);
+    return other ? { ...from, went: zone } : from;
   }
   /* The hand of the person comes in order: the lands, then the rest by cost, by color and by
    * name. A card that comes later goes to its place, and one that was moved by hand stays
@@ -383,6 +419,15 @@
       }
     }
     return ids;
+  }
+  // The ones that untap in the step of somebody else, which nothing of that step holds back.
+  function wakeWith(it, seat) {
+    for (const id of it.seatOf(seat).zones.battlefield) {
+      const { tapped, out, counters } = it.next.cards[id];
+      if (!tapped || out || !Boosts.wakes(it.next, id, tools)) continue;
+      if (counters.stun) count(it, id, "stun", -1);
+      else it.card(id).tapped = false;
+    }
   }
   // The person names counters: "constructor" is not one that every object has.
   const countOf = (counters, kind) => (Object.hasOwn(counters, kind) ? counters[kind] : 0);
@@ -512,14 +557,18 @@
       Object.assign(next, { phase: "main", lands: 0, spells: 0, mana: {}, past: null });
       // What waited for a moment of the turn that is over is not waiting any more.
       if (next.later) next.later = next.later.filter(({ at, turn }) => !/^(?:end|myEnd|combatEnd)$/.test(at) && !(/pkeep$/.test(at) && turn + 1 < next.turn));
-      for (const { id, until, was, gains, as } of Object.values(next.cards)) {
+      for (const { id, until, was, gains, as, used } of Object.values(next.cards)) {
         if (as?.brief) it.card(id).as = as.under || undefined;
+        if (used) it.card(id).used = kept(used, (brief) => !brief);
         if (until) it.card(id).until = null;
         if (was) Object.assign(it.card(id), { pt: was[0], was: null });
         if (Object.values(gains || {}).includes(true)) it.card(id).gains = kept(gains, (brief) => !brief);
       }
       it.say("turn", { n: next.turn });
-      if (next.options.untap) untap(it, next.active);
+      if (next.options.untap) {
+        untap(it, next.active);
+        for (const seat of next.seats.keys()) if (seat !== next.active) wakeWith(it, seat);
+      }
       if (next.options.draw) draw(it, 1, next.active);
     },
     phase(it, { to }) {
@@ -544,7 +593,7 @@
       let at = place;
       for (const id of order) {
         const from = put(it, id, { zone, seat, place: at, ...how });
-        if (from) moved.push({ id, from: from.zone });
+        if (from) moved.push({ id, from: from.zone, went: from.went || zone });
         if (typeof at === "number" && zone !== "library") at++;
       }
       if (tuck) {
@@ -553,8 +602,11 @@
           zones.library = it.shuffled(zones.library);
         }
       }
-      if (moved.length)
-        it.say("move", { ids: moved.map(({ id }) => id), from: moved[0].from, zone, seat, place, tuck, ...how });
+      // Each place that they really went to is told by itself.
+      for (const went of new Set(moved.map(({ went }) => went))) {
+        const there = moved.filter((each) => each.went === went);
+        it.say("move", { ids: there.map(({ id }) => id), from: there[0].from, zone: went, seat, place, tuck, ...how });
+      }
     },
     // From the top of the library to another zone.
     mill(it, { n = 1, zone = "graveyard", seat, down }) {
@@ -638,7 +690,12 @@
     // else `enters.choose` says. It is forgotten when the card leaves.
     choose(it, { ids, what, value }) {
       for (const id of battle(it, ids)) {
-        const card = it.card(id);
+        const card = it.card(id),
+          { after } = faceOf(it.next, card).enters || {};
+        if (after && what === "type" && !card.chosen?.type && it.next.reads >= 6) {
+          const own = it.next.seats[card.seat].zones.battlefield.filter((each) => isOne(it.next, each, value));
+          if (own.length) count(it, id, after, Instead.counted(it.next, id, after, own.length));
+        }
         card.chosen = { ...card.chosen, [what]: value };
       }
       it.say("choose", { ids, what, value });
@@ -682,6 +739,10 @@
         card.gains = on ? { ...card.gains, [word]: brief } : kept(card.gains, (_, own) => own !== word);
       }
       it.say("gain", { ids, word, on });
+    },
+    // An ability that can only be used once, in this turn (`brief`) or at all.
+    use(it, { ids, what, brief = false }) {
+      for (const id of ids) if (it.next.cards[id]) it.card(id).used = { ...it.next.cards[id].used, [what]: brief };
     },
     // Where it was dropped, in parts of the battlefield, and over which others.
     place(it, { ids, at, row, before }) {
@@ -784,6 +845,10 @@
         ids.push(id);
       }
       if (!ids.length) return;
+      if (remembers(it) && !seat && zone === "battlefield") {
+        more(it, "made", ids.length);
+        for (const id of ids) came(it, id);
+      }
       zones[zone] = [...zones[zone], ...ids];
       it.say("create", { ids, n: ids.length, of });
     },
@@ -846,7 +911,7 @@
   const extend = (mode) => void modes.splice(mode.last ? modes.length : 0, 0, mode);
   function apply(game, record) {
     const own = modes.find((mode) => mode.actions[record.type])?.actions[record.type],
-      step = attacked(game, modes.reduce((step, mode) => mode.after(step, record, game), (own || act)(game, record)));
+      step = theirs(game, attacked(game, modes.reduce((step, mode) => mode.after(step, record, game), (own || act)(game, record))));
     // What comes along with it is the same step to undo: another game, and who it is against.
     return (record.then || []).reduce((step, next) => {
       const { game, told } = apply(step.game, next);
@@ -860,6 +925,25 @@
     if (!ids.length) return step;
     const { past } = step.game;
     return { ...step, game: { ...step.game, past: { ...past, attacked: [...new Set([...(past?.attacked || []), ...ids])] } } };
+  }
+  /* What the others did in this turn, each by the name that aims.js gives them: the life they lost,
+   * the cards that a text made them draw and the spells they cast. With the turn of the person
+   * the ones of the others are over, and nothing of them is left. */
+  function theirs(before, step) {
+    const { game, told } = step;
+    if (!(game.reads >= 6) || game.step !== "play" || told.some(({ what }) => what === "turn" || what === "wake")) return step;
+    const found = structuredClone(game.past?.theirs || {}),
+      add = (what, who, n) => ((found[what] ||= {}), (found[what][who] = (found[what][who] || 0) + n));
+    let some = false;
+    for (const { what, foe, life, drew, id, kind, ok } of told) {
+      if ((what === "hit" || what === "attack") && foe != null && life > 0) add("lost", "foe:" + foe, life);
+      else if (what === "hit" && foe != null && drew > 0) add("drew", "foe:" + foe, drew);
+      else if (what === "cast" && id && game.cards[id]?.seat) add("cast", "horde", 1);
+      else if (what === "answer" && ok && kind && kind !== "attack") add("cast", "rival:" + before.ghost?.asks.find((each) => each.id === id)?.rival, 1);
+      else continue;
+      some = true;
+    }
+    return some ? { ...step, game: { ...game, past: { ...game.past, theirs: found } } } : step;
   }
   function act(game, record) {
     const run = ACTIONS[record.type];

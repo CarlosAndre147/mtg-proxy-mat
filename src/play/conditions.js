@@ -2,30 +2,51 @@
  * and whether a condition holds ("if you control three or more artifacts"). Nothing here changes
  * the game.
  *
- * A kind is { types?, token?, without?, color?, tapped?, attacking?, power?, toughness?, mv? },
- * the numbers as { least?, most? }. A color is a letter, "C" for none and "M" for more than one,
- * and `without` may have letters of colors among its words.
+ * A kind is { types?, token?, without?, color?, tapped?, attacking?, power?, toughness?, mv?,
+ * has?, lacks?, counter?, state?, commander?, stolen?, chosen?, inCost? }, the numbers as
+ * { least?, most? }. A color is a letter, "C" for none and "M" for more than one, and `without`
+ * may have letters of colors among its words. `has` and `lacks` are keywords, `counter` one that
+ * is on it or "any", `state` a list of which one has to be true ("equipped", "enchanted",
+ * "modified"), `stolen` whose card it is not, and `chosen` what the card that asks chose, a
+ * "type" or a "color". `inCost` is a sign of what it costs.
  *
  * A condition is one of the three words the game keeps for the turn ("left", "died", "gained"),
  * or one object. `least` is one when there is no `most`.
- *   { control: KIND, other?, total?: "power", least?, most? }   permanents of the person
- *   { life: "you" | "opponent", least?, most? }   { ahead: true }  more life than an opponent
+ *   { control: KIND, other?, total?: "power" | "toughness", names?: true, powers?: true, side?, least?, most? }
+ *                          permanents of the person, or of the `side` "theirs" or "any"
+ *   { more: KIND }         an opponent controls more of them than the person
+ *   { life: "you" | "opponent", over?, least?, most? }   { ahead: true }  more life than an
+ *                          opponent. `over` is how much more than the life of the start
  *   { zone: "hand" | "graveyard" | "library", kind?, types?: true, least?, most? }
  *   { of: "power" | "toughness", least?, most? }   { counters: kind or null, least?, most? }
- *   { self: "tapped" | "untapped" | "attacking" | "equipped" | "enchanted" | "modified" | "cast", from? }
+ *   { self: "tapped" | "untapped" | "attacking" | "equipped" | "enchanted" | "modified" | "cast" |
+ *           "attacked" | "kicked", from? }     { is: KIND }    "kicked" is any way it was paid for
  *   { turn: "cast" | "attacked" | "drew" | "gained" | "lost" | "landed" | "left" | "died" |
- *           "diedMine" | "sacrificed" | "discarded", kind?, least?, most? }
+ *           "diedMine" | "sacrificed" | "discarded" | "made" | "descended" |
+ *           "entered" | "dug", kind?, other?, from?, whose?, least?, most? }
  *   { yourTurn: true | false }   { commander: "yours" | "any" }
  *   { has: "monarch" | "initiative" | "blessing" }   { poison: "opponent", least?, most? }
- * The ones about the card itself are of the one that says them. */
+ *   { phase: ["main", "second"] }   { chosen: a word that was chosen as the card entered }
+ *   { came: true, least?, most? }   how many cards came with the moment
+ *   { it: CONDITION }      the same, asked of each card that came with the moment
+ *   { host: CONDITION }    or of what the card is on      { here: true }  it is on the battlefield
+ *   { not: CONDITION }     { both: [CONDITION, CONDITION] }     { either: [CONDITION, CONDITION] }
+ * The ones about the card itself are of the one that says them.
+ *
+ * What the opponents of a race or a ghost have on their side is not on this table. `holds` says no
+ * to what is asked of it, and `unsure` that the no is only for not knowing. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
-  const api = factory(node ? require("./game.js") : root.PlayGame, node ? require("./cards.js") : root.PlayCards);
+  // Who counts sizes and keywords comes after this file, and is only asked when there is a game.
+  const api = factory(node ? require("./game.js") : root.PlayGame, node ? require("./cards.js") : root.PlayCards, node ? require("./boosts.js") : root.PlayBoosts, () =>
+    node ? require("./aims.js") : root.PlayAims,
+  );
   if (node) module.exports = api;
   else root.PlayConditions = api;
-})(globalThis, function (Game, Cards) {
+})(globalThis, function (Game, Cards, Boosts, aims) {
   "use strict";
-  const PERSON = 0;
+  const PERSON = 0,
+    HORDE = 1;
 
   /* ---- Kinds ---- */
 
@@ -39,7 +60,8 @@
   function matches(one, kind) {
     const { types, token, without, color, tapped, attacking, power, toughness, mv } = kind,
       { type, down } = one;
-    const has = (word) => (word === "Creature" ? one.creature() : !down && Cards.has(type, word)),
+    const own = (word) => Cards.has(type, word) || (!!one.every && aims().isCreatureType(word)),
+      has = (word) => (word === "Creature" ? one.creature() : !down && (one.isOf || ((_, is) => is))(word, own(word))),
       colored = (letter) =>
         letter === "C" ? !one.colors().length : letter === "M" ? one.colors().length > 1 : one.colors().includes(letter);
     if (token != null && token !== one.token) return false;
@@ -51,10 +73,21 @@
     if (power && !inRange(one.size(0), power)) return false;
     if (toughness && !inRange(one.size(1), toughness)) return false;
     if (mv && !inRange(down ? 0 : one.def.cmc, mv)) return false;
+    if (kind.has?.some((word) => !one.words().has(word)) || kind.lacks?.some((word) => one.words().has(word))) return false;
+    if (kind.counter && !(kind.counter === "any" ? Object.values(one.counters || {}).some((n) => n > 0) : one.counters?.[kind.counter] > 0)) return false;
+    if (kind.state && !kind.state.some((how) => one.is?.(how))) return false;
+    if (kind.commander && !one.commander) return false;
+    if (kind.stolen && !one.stolen) return false;
+    if (kind.inCost && !(one.cost || "").includes(kind.inCost)) return false;
+    // Before anything was chosen there is nothing that is of it.
+    if (kind.chosen) {
+      const chosen = one.from?.chosen?.[kind.chosen];
+      if (!chosen || !(kind.chosen === "color" ? one.colors().includes(chosen) : has(chosen))) return false;
+    }
     return !types || types.some((words) => words.every(has));
   }
-  // Whether the card with this number, as it is now, is of a kind.
-  function is(game, id, kind) {
+  // Whether the card with this number, as it is now, is of a kind. `from` is the one that asks.
+  function is(game, id, kind, from) {
     const card = game.cards[id];
     if (!card) return false;
     const def = Game.defOf(game, card),
@@ -67,19 +100,29 @@
         type: face.type,
         down: card.down,
         token: !!(card.token || def.token),
+        every: face.every,
+        cost: face.cost,
+        counters: card.counters,
+        commander: !!card.commander,
+        stolen: card.seat !== PERSON && !card.token,
+        from: game.cards[from],
         tapped: card.tapped,
         attacking: !!game.horde?.combat?.attackers.includes(id),
         creature: () => Game.isCreature(game, card),
+        isOf: (word, own) => Boosts.isOf(game, id, word, own),
         colors: () => (card.down ? [] : colorsOf(def, face)),
-        size: (i) => Number(Game.strengthOf(game, card)?.[i] ?? NaN),
+        size: (i) => Number(aims().strengthOf(game, id)?.[i] ?? NaN),
+        words: () => aims().wordsOf(game, id),
+        is: (how) => SELF[how](game, id, {}),
       },
       kind,
     );
   }
-  // The same of a card as it was written down: one that was cast or sacrificed may be gone.
-  function was(game, { def: key, side = 0, token }, kind) {
-    const def = game.defs[key],
-      face = def && Cards.faceOf(def, side);
+  // The same of a card as it was written down: one that was cast or sacrificed may be gone. A
+  // spell that has no card here comes with a face of its own.
+  function was(game, { def: key, side = 0, token, spell }, kind, from) {
+    const def = spell || game.defs[key],
+      face = spell || (def && Cards.faceOf(def, side));
     if (!face) return false;
     return matches(
       {
@@ -87,6 +130,10 @@
         type: face.type,
         down: false,
         token: !!(token || def.token),
+        every: face.every,
+        cost: face.cost,
+        from: game.cards[from],
+        words: () => new Set(face.words?.own),
         creature: () => Cards.has(face.type, "Creature"),
         colors: () => colorsOf(def, face),
         size: (i) => Number((i ? face.toughness : face.power) ?? NaN),
@@ -102,14 +149,18 @@
   const HELPERS = { monarch: "The Monarch", initiative: "The Initiative", blessing: "City's Blessing" };
   const opponents = (game) => (game.race && !game.race.over ? game.race.foes.filter((foe) => !foe.out) : []);
 
-  // How many of it there were in this turn.
-  function counted(game, { turn, kind }) {
+  // How many of it there were in this turn. Of a loss of life of the others, the greatest one.
+  function counted(game, { turn, kind, whose, from, other }, id) {
     const past = game.past || {},
       of = (list = [], fits) => (kind ? list.filter(fits).length : list.length);
+    if (whose) return Math.max(0, ...Object.values(past.theirs?.[turn] || {}), whose === "each" ? counted(game, { turn, kind }) : 0);
+    if (turn === "cast" && from) return (past.cast || []).filter((each) => each.from === from && was(game, each, kind || {})).length;
+    if (turn === "entered") return (past.entered || []).filter((each) => !(other && each.id === id) && was(game, each, kind || {})).length;
     if (turn === "cast" || turn === "sacrificed") return of(past[turn], (each) => was(game, each, kind));
     if (turn === "attacked") return of(past.attacked, (id) => is(game, id, kind));
     if (turn === "discarded") return of(past.discarded, (id) => is(game, id, kind));
-    if (turn === "drew" || turn === "landed") return past[turn] || 0;
+    if (turn === "drew" || turn === "landed" || turn === "made") return past[turn] || 0;
+    if (turn === "died") return past.deaths ?? Number(!!past.died);
     if (turn === "gained") return past.gainedLife ?? Number(!!past.gained);
     if (turn === "lost") return past.lostLife || 0;
     return Number(!!past[turn]);
@@ -118,24 +169,49 @@
     tapped: (game, id) => game.cards[id].tapped,
     untapped: (game, id) => !game.cards[id].tapped,
     attacking: (game, id) => !!(game.horde?.combat?.attackers.includes(id) || game.past?.attacked?.includes(id)),
+    attached: (game, id) => !!game.cards[id].on,
     equipped: (game, id) => Game.attachedTo(game, id).some((on) => Cards.has(Game.faceOf(game, on).type, "Equipment")),
+    "face-down": (game, id) => !!game.cards[id].down,
     enchanted: (game, id) => Game.attachedTo(game, id).some((on) => Cards.has(Game.faceOf(game, on).type, "Aura")),
     modified: (game, id) =>
       Object.values(game.cards[id].counters).some((n) => n > 0) ||
       SELF.equipped(game, id) ||
       Game.attachedTo(game, id).some((on) => on.seat === PERSON && Cards.has(Game.faceOf(game, on).type, "Aura")),
     cast: (game, id, { from }) => !!game.past?.cast?.some((each) => each.id === id && (!from || each.from === from)),
+    attacked: (game, id) => !!game.past?.attacked?.includes(id),
+    // What was paid for it is not written anywhere.
+    kicked: () => false,
   };
 
-  function holds(game, id, condition) {
+  const theirField = (game) => (game.seats[HORDE]?.zones.battlefield || []).filter((id) => !game.cards[id].out);
+  /* `came` are the cards that came with the moment (offers.js), for what is asked of them. */
+  function holds(game, id, condition, came = []) {
     if (typeof condition === "string") return !!game.past?.[condition];
+    if (condition.not) return !holds(game, id, condition.not, came);
+    if (condition.both) return condition.both.every((each) => holds(game, id, each, came));
+    if (condition.either) return condition.either.some((each) => holds(game, id, each, came));
+    if (condition.host) return !!game.cards[id]?.on && holds(game, game.cards[id].on, condition.host);
+    if (condition.here) return Game.whereIs(game, id)?.zone === "battlefield";
+    if (condition.it) return came.length > 0 && came.every((one) => holds(game, one, condition.it));
+    if (condition.came) return within(came.length, condition);
+    if (condition.phase) return !game.horde?.on && !game.away && condition.phase.includes(game.phase);
+    if (condition.chosen) return game.cards[id]?.chosen?.word === condition.chosen;
     const person = game.seats[PERSON],
       card = game.cards[id];
-    if (condition.control) {
-      const found = fieldOf(game).filter((other) => !(condition.other && other === id) && is(game, other, condition.control));
-      if (!condition.total) return within(found.length, condition);
-      return within(found.reduce((sum, each) => sum + (Number(Game.strengthOf(game, game.cards[each])?.[0]) || 0), 0), condition);
+    if (condition.more) {
+      const many = (list) => list.filter((other) => is(game, other, condition.more, id)).length;
+      return many(theirField(game)) > many(fieldOf(game));
     }
+    if (condition.control) {
+      const { side, total } = condition,
+        all = [...(side === "theirs" ? [] : fieldOf(game)), ...(side ? theirField(game) : [])],
+        found = all.filter((other) => !(condition.other && other === id) && is(game, other, condition.control, id));
+      if (condition.powers) return within(new Set(found.map((each) => Number(aims().strengthOf(game, each)?.[0]))).size, condition);
+      if (condition.names) return within(new Set(found.map((each) => Game.defOf(game, game.cards[each]).plain)).size, condition);
+      if (!total) return within(found.length, condition);
+      return within(found.reduce((sum, each) => sum + (Number(aims().strengthOf(game, each)?.[total === "power" ? 0 : 1]) || 0), 0), condition);
+    }
+    if (condition.life === "you" && condition.over != null) return person.life >= game.options.life + condition.over;
     if (condition.life === "you") return within(person.life, condition);
     if (condition.life) return opponents(game).some(({ life }) => inRange(life, condition));
     if (condition.ahead) return opponents(game).some(({ life }) => person.life > life);
@@ -148,16 +224,17 @@
         found = TYPES.filter((type) => fits.some((other) => Cards.has(Game.defOf(game, game.cards[other]).faces[0].type, type)));
       return within(found.length, condition);
     }
-    if (condition.turn) return within(counted(game, condition), condition);
-    if (condition.yourTurn != null) return condition.yourTurn === !(game.horde?.on || game.active !== PERSON);
+    if (condition.turn) return within(counted(game, condition, id), condition);
+    if (condition.yourTurn != null) return condition.yourTurn === !(game.horde?.on || game.away || game.active !== PERSON);
     if (condition.commander)
       return fieldOf(game).some((other) => game.cards[other].commander && (condition.commander === "any" || game.cards[other].seat === PERSON));
     if (condition.has) return named(game, HELPERS[condition.has]);
     // What is left is about the card itself.
     if (!card) return false;
+    if (condition.is) return is(game, id, condition.is, id);
     if (condition.self) return SELF[condition.self](game, id, condition);
     if (condition.of) {
-      const n = Number(Game.strengthOf(game, card)?.[condition.of === "power" ? 0 : 1] ?? NaN);
+      const n = Number(aims().strengthOf(game, id)?.[condition.of === "power" ? 0 : 1] ?? NaN);
       return inRange(n, condition);
     }
     if (condition.counters !== undefined) {
@@ -168,9 +245,31 @@
     }
     return false;
   }
-  /* A sacrifice is only known when somebody says it was one. With a card of the person in the
-   * graveyard that may have been one, a "no" here is not to be trusted. */
-  const unsure = (game, condition) => condition.turn === "sacrificed" && !!game.past?.buried && !holds(game, "", condition);
+  /* Whether a no of `holds` is only for not knowing. A sacrifice is only known when somebody says it
+   * was one: with a card of the person in the graveyard that may have been one, a "no" is not to
+   * be trusted. Neither is one about cards that the opponents have somewhere else, or about how a
+   * spell was paid for. */
+  const isElsewhere = (game) => !game.horde && (opponents(game).length > 0 || !!game.ghost);
+  function unsure(game, condition, id, came = []) {
+    if (typeof condition === "string" || holds(game, id, condition, came)) return false;
+    if (condition.both) return condition.both.every((each) => holds(game, id, each, came) || unsure(game, each, id, came));
+    if (condition.either) return condition.either.some((each) => unsure(game, each, id, came));
+    // A yes that is not known to be one gives a no that is not known either.
+    if (condition.not) return false;
+    if (condition.it) return came.length > 0 && came.every((one) => holds(game, one, condition.it) || unsure(game, condition.it, one));
+    if (condition.chosen) return !game.cards[id]?.chosen?.word;
+    if (condition.self === "kicked") return SELF.cast(game, id, {});
+    if (condition.more || condition.side === "theirs") return isElsewhere(game);
+    if (condition.whose) return !!game.ghost && !opponents(game).length && !game.horde;
+    return condition.turn === "sacrificed" && !!game.past?.buried;
+  }
+  // And a yes that is one: there is none of them here, and somewhere else there may be.
+  function trusted(game, condition, id, came = []) {
+    if (condition.both) return condition.both.every((each) => trusted(game, each, id, came));
+    if (condition.either) return condition.either.some((each) => holds(game, id, each, came) && trusted(game, each, id, came));
+    if (condition.not) return !unsure(game, condition.not, id, came);
+    return !(condition.side === "any" && condition.most != null && isElsewhere(game));
+  }
 
-  return { is, was, holds, unsure, colorsOf };
+  return { is, was, holds, unsure, trusted, colorsOf };
 });

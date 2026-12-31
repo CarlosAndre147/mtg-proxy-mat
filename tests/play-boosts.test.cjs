@@ -35,7 +35,6 @@ test("only what is so all the time is read", () => {
     "Max speed — This creature gets +1/+1 and has menace.",
     "Whenever this creature attacks, it gets +1/+1 until end of turn.",
     "Equipped creature gets +1/+1 for each creature you control with power 4 or greater.",
-    "{2}{W}: Level 2\nCreatures you control get +1/+1.",
   ])
     assert.deepEqual(read(text), [], text);
   assert.deepEqual(read("Creatures you control get +1/+1.", "Path", "Sorcery"), []);

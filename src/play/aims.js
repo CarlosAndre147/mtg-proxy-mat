@@ -17,12 +17,13 @@
     node ? require("./game.js") : root.PlayGame,
     node ? require("./cards.js") : root.PlayCards,
     node ? require("./keywords.js") : root.PlayKeywords,
+    node ? require("./boosts.js") : root.PlayBoosts,
     // The horde has its own file, which comes later and only when it is played.
     () => (node ? require("./horde.js") : root.PlayHorde),
   );
   if (node) module.exports = api;
   else root.PlayAims = api;
-})(globalThis, function (Game, Cards, Keywords, hordeNow) {
+})(globalThis, function (Game, Cards, Keywords, Boosts, hordeNow) {
   "use strict";
   const PERSON = 0,
     HORDE = 1,
@@ -43,6 +44,8 @@
     if (card.down) return [];
     return face.tint || (def.token ? def.colors : [...new Set((face.cost || "").match(/[WUBRG]/g))]);
   }
+  // Whether a word is a type of creature, all of which a changeling has.
+  const isCreatureType = (word) => !ONTO[word] && !THINGS.test(word);
   const whole = (text) => (/^-?\d+$/.test(text ?? "") ? Number(text) : null);
   // Its power, its toughness or its mana value, or nothing for a star.
   function sizeOf(game, id, what) {
@@ -58,14 +61,17 @@
       onField = Game.whereIs(game, id)?.zone === "battlefield",
       type = card.down ? "" : face.type,
       has = (word) => {
+        if (word === "Token") return !!(card.token || Game.defOf(game, card).token);
         // An ability among the types: "artifact, or creature with flying".
         if (/^[a-z]/.test(word)) return wordsOf(game, id).has(word);
         if (word === "Creature" && onField) return Game.isCreature(game, card);
-        return Cards.has(type, word) || (!!face.every && !card.down && !ONTO[word] && !THINGS.test(word));
+        const own = Cards.has(type, word) || (!!face.every && !card.down && isCreatureType(word));
+        return onField && !card.down ? Boosts.isOf(game, id, word, own) : own;
       },
       any = (list, all) => list.some((each) => all.includes(each));
     if (onField && (card.out || (!card.down && !/\b(?:Creature|Artifact|Enchantment|Land|Planeswalker|Battle)\b/.test(type)))) return false;
     if (kind.token != null && kind.token !== !!(card.token || Game.defOf(game, card).token)) return false;
+    if (kind.commander && !card.commander) return false;
     if (kind.types && !kind.types.some((words) => words.every(has))) return false;
     if (kind.without?.some(has)) return false;
     if (kind.color || kind.notColor) {
@@ -86,6 +92,7 @@
     const name = kind.name === "~" ? game.cards[ctx.id] && game.defs[game.cards[ctx.id].def].plain : kind.name;
     if (kind.name && !(name && Game.defOf(game, card).plain.split(" // ").includes(name.split(" // ")[0]))) return false;
     if (kind.attacked && !game.past?.attacked?.includes(id)) return false;
+    // "Of the chosen type": what was chosen for the card that says it, or by it in this same text.
     if (kind.chosen) {
       const { what, pick, value = pick != null ? ctx.about?.[pick]?.[0] : game.cards[ctx.id]?.chosen?.[what] } = kind.chosen;
       if (!value || !(what === "color" ? colorsOf(game, id).includes(value) : has(value))) return false;
@@ -148,6 +155,7 @@
     const cards = () => among(game, { ...n, kind: n.count }, ctx),
       sizes = (what) => cards().map((id) => sizeOf(game, id, what) ?? 0);
     if (n.x) value = ctx.x ?? null;
+    else if (n.hues === "commander") value = new Set(Object.values(game.cards).flatMap((card) => (card.commander && card.seat === PERSON ? game.defs[card.def].colors : []))).size;
     else if (n.that) value = typeof ctx.news === "number" ? ctx.news : (ctx.news?.n ?? null);
     else if (n.made != null) value = tally(game, n, ctx);
     else if (n.most) value = Math.max(0, ...sizes(n.most));
@@ -180,7 +188,7 @@
   // The opponents that are still there: nobody when the person plays alone.
   const foesOf = (game) =>
     game.horde ? ["horde"] : game.race && !game.race.over ? game.race.foes.flatMap((foe, n) => (foe.out ? [] : ["foe:" + n])) : [];
-  // The cards or players some \`on\` is about, in the game as it is. What was chosen is in `ctx`.
+  // The cards or players some `on` is about, in the game as it is. What was chosen is in `ctx`.
   function idsOf(game, on, ctx = {}, i) {
     if (on === "self") return game.cards[ctx.id] ? [ctx.id] : [];
     if (on === "host") return game.cards[ctx.id]?.on ? [game.cards[ctx.id].on] : [];
@@ -230,7 +238,11 @@
   function targetsOf(game, on, ctx, what) {
     const { target } = on,
       onField = (on.zone || "battlefield") === "battlefield",
-      open = (id) => !(onField && isShielded(game, id, ctx.id)) && !(on.other && id === ctx.id) && !(on.apart != null && (ctx.chosen?.[on.apart] || ctx.about?.[on.apart] || []).includes(id));
+      // A spell does not point at itself.
+      open = (id) =>
+        !(onField && isShielded(game, id, ctx.id)) &&
+        !((on.other || on.zone === "stack") && id === ctx.id) &&
+        !(on.apart != null && (ctx.chosen?.[on.apart] || ctx.about?.[on.apart] || []).includes(id));
     if (typeof target !== "string") return among(game, { ...on, kind: target }, ctx).filter(open);
     // The horde has no life and no hand.
     const foes = game.horde && !/^(?:damage|mill)$/.test(what) ? [] : foesOf(game),
@@ -240,5 +252,5 @@
     return [...players, ...(kinds ? among(game, { kind: { types: kinds }, side: "any" }, ctx).filter(open) : [])];
   }
 
-  return { PERSON, HORDE, isPlayer, strengthOf, wordsOf, sizeOf, suits, ofKind, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
+  return { PERSON, HORDE, isPlayer, isCreatureType, strengthOf, wordsOf, sizeOf, suits, ofKind, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
 });
