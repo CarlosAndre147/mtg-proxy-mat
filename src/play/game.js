@@ -248,15 +248,36 @@
     }
     if (zone === "stack" || (zone === "battlefield" && from.zone !== "battlefield" && from.zone !== "stack"))
       if (!Cards.has(faceOf(it.next, card).type, "Land")) it.next.spells++;
-    zones[zone] = insert(zones[zone], id, place ?? (zone === "library" ? "top" : null));
+    if (zone === "hand" && place == null) hold(it, { zones }, id);
+    else zones[zone] = insert(zones[zone], id, place ?? (zone === "library" ? "top" : null));
     return from;
+  }
+  /* The hand of the person comes in order: the lands, then the rest by cost, by color and by
+   * name. A card that comes later goes to its place, and one that was moved by hand stays
+   * where it was left. Games that began before that (`reads` under 3) take it at the end. */
+  function rankOf(game, id) {
+    const { faces, cmc, colors, name } = defOf(game, game.cards[id]),
+      isLand = Cards.has(faces[0].type, "Land"),
+      color = colors.length === 1 ? COLORS.indexOf(colors[0]) : colors.length ? COLORS.length : COLORS.length + 1;
+    return [isLand ? 0 : 1, isLand ? 0 : cmc, color, name];
+  }
+  const before = (a, b) => {
+    const i = a.findIndex((each, at) => each !== b[at]);
+    return i >= 0 && a[i] < b[i];
+  };
+  function hold(it, { zones }, id) {
+    const isOrdered = it.next.reads >= 3 && zones === it.next.seats[0].zones,
+      own = isOrdered && rankOf(it.next, id),
+      // After the last of those that go before it.
+      at = isOrdered && zones.hand.findLastIndex((other) => !before(own, rankOf(it.next, other))) + 1;
+    zones.hand = insert(zones.hand, id, isOrdered ? at : null);
   }
   function draw(it, n, seat, from = "top") {
     const { zones } = it.seatOf(seat),
       many = Math.min(n, zones.library.length),
       ids = from === "bottom" ? zones.library.slice(-many || Infinity).reverse() : zones.library.slice(0, many);
     zones.library = zones.library.filter((id) => !ids.includes(id));
-    zones.hand = [...zones.hand, ...ids];
+    for (const id of ids) hold(it, { zones }, id);
     if (many) it.say("draw", { ids, n: many });
     if (many < n) it.say("empty", {});
     return ids;
@@ -685,7 +706,7 @@
   // The first game of a deck. The same seed deals the same cards.
   function start(deck, { seed = Random.seed(), options } = {}) {
     const empty = { cards: {}, seats: [], defs: {}, tokens: [], list: deck.list, luck: seed >>> 0, options: {} };
-    return apply(empty, { type: "restart", deck, options, reads: 2 }).game;
+    return apply(empty, { type: "restart", deck, options, reads: 3 }).game;
   }
 
   // The same game with a sideboard that was not there when it was dealt. Its cards have

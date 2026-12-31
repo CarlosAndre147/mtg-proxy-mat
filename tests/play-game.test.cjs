@@ -228,12 +228,46 @@ test("drawing takes from the top, or the bottom, and stops with the library", ()
     last = zone(it, "library").at(-1);
   it.do({ type: "draw", n: 2 });
   it.do({ type: "draw", from: "bottom" });
-  assert.deepEqual(zone(it, "hand").slice(-3), [top, second, last]);
+  assert.deepEqual([top, second, last].filter((id) => !zone(it, "hand").includes(id)), []);
   const told = it.do({ type: "draw", n: 500 });
   assert.equal(zone(it, "library").length, 0);
   assert.ok(told.some((line) => line.what === "empty"));
   it.do({ type: "turn" });
   assert.deepEqual(Game.problems(it.game), []);
+});
+
+test("the hand comes in order: the lands, then by cost, color and name", () => {
+  const cards = [
+      entry("Angel", "Creature — Angel", { cmc: 5, color_identity: ["W"] }),
+      entry("Rock", "Artifact", { cmc: 2 }),
+      entry("Duel", "Sorcery", { cmc: 2, color_identity: ["R", "W"] }),
+      entry("Elf", "Creature — Elf", { cmc: 2, color_identity: ["G"] }),
+      entry("Bat", "Creature — Bat", { cmc: 2, color_identity: ["B"] }),
+      entry("Ape", "Creature — Ape", { cmc: 2, color_identity: ["G"] }),
+      entry("Swamp", "Basic Land — Swamp", { color_identity: ["B"] }),
+      entry("Plains", "Basic Land — Plains", { color_identity: ["W"] }),
+    ],
+    it = Record.start(Cards.fromDeck({ cards }), { seed: 3, options: { hand: 5 } }),
+    names = (one = it) => zone(one, "hand").map((id) => Game.defOf(one.game, card(one, id)).name),
+    all = ["Plains", "Swamp", "Bat", "Ape", "Elf", "Duel", "Rock", "Angel"];
+  assert.deepEqual(names(), all.filter((name) => names().includes(name)));
+  it.do({ type: "keep" });
+  it.do({ type: "draw", n: 3 });
+  assert.deepEqual(names(), all);
+  // Moved by hand, a card stays where it was left, and one that comes back finds its place.
+  it.do({ type: "move", ids: [find(it, "Angel")], zone: "hand", place: 0 });
+  it.do({ type: "move", ids: [find(it, "Bat")], zone: "battlefield" });
+  it.do({ type: "move", ids: [find(it, "Bat")], zone: "hand" });
+  assert.equal(names()[0], "Angel");
+  assert.deepEqual(names().filter((name) => name !== "Angel"), all.slice(0, -1));
+  // A game that began before this takes them as they are drawn.
+  const saved = it.save(),
+    old = Record.open({ ...saved, first: { ...saved.first, reads: 2 }, records: [] });
+  const [next] = zone(old, "library");
+  if (next) {
+    old.do({ type: "draw" });
+    assert.equal(zone(old, "hand").at(-1), next);
+  }
 });
 
 test("a turn untaps, draws and forgets what lasted until the end of the last one", () => {
@@ -367,7 +401,7 @@ test("looking at the top sends each card where it was told", () => {
   it.do({ type: "arrange", top: [c, a], bottom: [b], graveyard: [d], hand: [e] });
   assert.deepEqual(zone(it, "library").slice(0, 3), [c, a, f]);
   assert.equal(zone(it, "library").at(-1), b);
-  assert.deepEqual([zone(it, "graveyard"), zone(it, "hand").at(-1)], [[d], e]);
+  assert.deepEqual([zone(it, "graveyard"), zone(it, "hand").includes(e)], [[d], true]);
   const next = zone(it, "library").slice(0, 3);
   it.do({ type: "mill", n: 2 });
   it.do({ type: "mill", n: 1, zone: "exile", down: true });

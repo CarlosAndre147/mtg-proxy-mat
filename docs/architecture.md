@@ -84,6 +84,8 @@ The bundle of the notice is inline and comes right after the header, so the slip
 
 What a card says is done by hand from its menu (`card-menu.js`), and there is a way for each thing cards ask for: a size or an ability for the turn or for good (`resize` and `gain`), a color, type or name that was chosen, not untapping, phasing out, and revealing until a kind of card turns up. The table only does by itself what a text leaves nothing to decide about: entering tapped or with a number of counters (`entryOf` in `cards.js`) the lands that enter tapped "unless you control" something a line of types tells (`unlessOf`), and the keywords cards give. Any other sentence with "unless", "if", "for each" or X is left to the person. What a card has besides what is printed on it is shown with the signs of `signs.js`, which `node scripts/make-signs.mjs` takes from the Mana font. `reads` in the game marks the ones that started with this, since a saved game is played again from its first state: `true` in the first ones, and 2 since the lands are counted.
 
+The hand comes in order (`hold` in `game.js`): the lands, then the rest by cost, color and name. A card that is drawn or comes back goes to its place, and one that was dragged along the hand stays where it was left.
+
 Mana is counted by who wants it. `makesOf` in `cards.js` reads what a card makes when it is tapped and nothing else is paid, and its menu has a button for each way (`tapFor`). With "Count mana when tapping" on, a tap does the same, and asks only when there is more than one answer. What was made waits in a column at the right of the mat, where pressing one spends it, and it goes away with each step of the turn. Nothing checks whether a spell was paid for. The menu also turns a card into a copy of another (`copy`), makes a token that is a copy of a card in any open zone or the token its text asks for (`create`), and puts a card at any place counted from the top of the library. The panel of tokens has a field that finds any card or token of Magic (`anyCard` in `side-menus.js`); what is chosen there stays in the panel for the rest of the game. A token that copies a card, and a card that became a copy, say so over their picture.
 
 A turn untaps and draws by itself and then has three stops, `STOPS` in `game.js`: the main phase, the combat and the second main. The yellow button names the next one and goes there, and after the last it passes the turn, which the small button beside it does from anywhere. `offer` in `play-ui.js` writes both, and a way to play may ask it for a button of its own. Upkeep, draw and end are chosen on the marks or in their menu.
@@ -215,6 +217,10 @@ The field that takes a deck also finds precons by name, and each line shows the 
 kind of deck. `facesOf` in `scripts/build.cjs` writes all of that in `data/precons-faces.json` from the catalog, so nothing
 is asked of the server. `src/ui/precon-face.js` draws a line and `src/ui/precon-search-ui.js` the list, the same in every
 field that takes a deck.
+
+## The dates of the sitemap
+
+A build does not know what a page said before, so the day each one changed is told by the server (`server/page-dates.cjs`). At each start it compares the text of the pages with the one of the last start, kept in the database, and writes the day in `sitemap.xml` as it is sent. A page not seen to change has no date.
 
 ## What search engines read of the other modes
 
