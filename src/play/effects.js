@@ -333,7 +333,23 @@
     }
     return null;
   }
+  const LESSER = / with (?:an )?(equal or )?(lesser|greater) (power|toughness|mana value)\b/;
+  /* "With lesser mana value" says nothing of what it is less than: it is the one that the moment
+   * was about, or the card itself when nothing else was named. */
+  function lesserOf([all, equal, way, what], said, about, isAll) {
+    const { prior = [], came, own } = about;
+    if (about.spell || prior.length) return null;
+    const on = came === "one" ? { came: "card" } : own ? "self" : null,
+      thing = on && seen(said.replace(all, ""), about, isAll),
+      key = MEASURES[what];
+    if (!thing || thing.kind[key]) return null;
+    const n = { of: key, on, ...(!equal && { plus: way === "lesser" ? -1 : 1 }) };
+    thing.kind[key] = way === "lesser" ? { most: n } : { least: n };
+    return thing;
+  }
   function seen(said, about, isAll = false) {
+    const lesser = LESSER.exec(said);
+    if (lesser) return lesserOf(lesser, said, about, isAll);
     let [, start, what, how, than, tail] = COMPARED.exec(said) || [];
     // "less than or equal to the number of Plains you control": the Plains are yours, and it may be anybody's.
     if (tail && /^the number of /.test(than) && /^ (?:you|your|an) .*control/.test(tail)) [than, tail] = [than + tail, ""];
@@ -435,6 +451,12 @@
     // Whether an item points at a player, to be "that player" later.
     points = ({ on, who }) => isPlayer(on) || isPlayer(who);
 
+  // The only one that "all other creatures" of a spell leaves out: the ones made or pointed at.
+  const besides = (prior) => {
+    const found = prior.flatMap(({ do: what, on }, i) => (what === "create" || what === "copy" || (on?.target && !isPlayer(on)) ? [i] : []));
+    return found.length === 1 ? found[0] : -1;
+  };
+
   /* Which cards some words are about, as `on` has them. `choose` allows a choice without target,
    * and `plural` the ones that are all of them with no word that says it: "creatures you control
    * get +1/+1". */
@@ -483,9 +505,10 @@
       const thing = seen(what.replace(/^the /, ""), about, true);
       if (thing && !thing.kind.blocking && !(thing.card && !thing.zone)) {
         const { kind, side = "any", zone, other } = thing;
-        const made = other && about.spell ? about.prior.findLastIndex((each) => /^(?:create|copy|point)$/.test(each.do) && !isPlayer(each.on)) : -1;
-        if (made >= 0 && !zone) return { all: kind, side, apart: made };
-        if (other && about.spell) return null;
+        // "Create X tokens. Destroy all other creatures."
+        const apart = other && about.spell ? besides(about.prior) : -1;
+        if (other && about.spell && apart < 0) return null;
+        if (apart >= 0) return { all: kind, side, ...(zone && { zone }), apart };
         if (side === "mine" && !zone && JSON.stringify(kind) === '{"types":[["Creature"]]}') return other ? "others" : "each";
         return { all: kind, side, ...(zone && { zone }), ...(other && { other }) };
       }
@@ -600,6 +623,7 @@
       };
     if (is(/^twice (.+)$/) || is(/^two times (.+)$/)) return more(found[1], (n) => ({ times: 2 * (n.times || 1) }));
     if (is(new RegExp(`^(.+) minus ${MANY}$`))) return more(found[1], () => ({ plus: -countOf(found[2]) }));
+    if (is(new RegExp(`^${MANY} minus (the number of .+)$`))) return more(found[2], (n) => ({ times: -(n.times || 1), plus: countOf(found[1]) }));
     if (is(new RegExp(`^${MANY} plus (.+)$`))) return more(found[2], () => ({ plus: countOf(found[1]) }));
     if (is(new RegExp(`^(.+) plus ${MANY}$`))) return more(found[1], () => ({ plus: countOf(found[2]) }));
     if (is(/^half (.+), rounded (up|down)$/)) return more(found[1], () => ({ half: found[2] }));
@@ -610,6 +634,7 @@
     }
     if (is(/^(?:the amount of )?life you(?:'ve)? (gained|lost) this turn$/)) return { past: found[1] + "Life" };
     if (about.that && is(/^the amount of life you (?:gained|lost)$/)) return { that: true };
+    if (about.that && !about.prior.length && is(/^that damage$/)) return { that: true };
     if (is(/^your life total$/)) return { life: true };
     if (is(new RegExp(`^your devotion to (${COLOR})(?: and (${COLOR}))?$`))) return { devotion: [found[1], found[2]].filter(Boolean).map((word) => COLORS[word]) };
     if (is(/^the result$/)) {
@@ -762,11 +787,11 @@
     const is = (how) => (found = new RegExp(`^${how}$`).exec(said));
     // They join an attack that is still to be made (offers.js). In any other moment they come
     // tapped, and the rest is said.
-    const [whole, , sent] = /^(.+?)( that(?:'s|'re| is| are) tapped and attacking(?: (?:that player|that opponent|that player or a planeswalker they control))?| tapped and attacking)$/.exec(said) || [];
+    const [whole, , sent] = /^(.+?)( that(?:'s|'re| is| are) (?:tapped and )?attacking(?: (?:that player|that opponent|that player or a planeswalker they control))?| tapped and attacking)$/.exec(said) || [];
     if (whole) {
       const some = createOf(said.slice(0, -sent.length), about, player);
       // What is said of "them" next is of the tokens, which come last.
-      return some && [{ do: "hand", says: capital(said) + ".", attacking: true }, ...[some].flat().map((each) => ({ ...each, tapped: true, attacking: true }))];
+      return some && [{ do: "hand", says: capital(said) + ".", attacking: true }, ...[some].flat().map((each) => ({ ...each, ...(/ tapped and /.test(sent) && { tapped: true }), attacking: true }))];
     }
     const made = (n, tapped, what) => {
       const token = n && tokenOf(what, quotes);
@@ -1316,11 +1341,13 @@
       const on = aimOf(found[1], about, { off: true });
       return shown(on) ? { do: "send", n: 1, to: "graveyard", on } : null;
     }
-    if (is(`put (.+?) into (?:its|their) owner's library (second|third|fourth) from the top`)) {
-      const on = aimOf(found[1], about);
+    if (is(`put (.+?) into (?:(?:its|their|his|her) owner's|your) library (second|third|fourth) from the top`)) {
       if (sent(found[1])) return about.gone ? null : { do: "send", n: 1, to: ["second", "third", "fourth"].indexOf(found[2]) + 1 };
+      const on = aimOf(found[1], about);
       return on && typeof on !== "string" && on.n === 1 && !on.zone ? { do: "send", n: 1, to: ["second", "third", "fourth"].indexOf(found[2]) + 1, on } : null;
     }
+    // Said on the card itself, whose owner is the person.
+    if (about.own && is("its owner shuffles their graveyard into their library")) return { do: "tuck", zones: ["graveyard"] };
     if (is("shuffle (.+?) into (?:your library|(?:its|their) owner's library|their owners' libraries)(?: from your graveyard)?")) {
       const piles = { "your graveyard": ["graveyard"], "your hand": ["hand"], "your hand and graveyard": ["hand", "graveyard"] }[found[1]];
       if (piles) return { do: "tuck", zones: piles };
@@ -1442,6 +1469,7 @@
       return MANA.test(found[1]) && !/X/.test(found[1]) ? { do: "pay", mana: found[1] } : null;
     }
     if (is("pay (\\d+) life")) return { do: "pay", life: Number(found[1]) };
+    if (is("pay ((?:\\{[^}]+\\})+) and (\\d+) life")) return MANA.test(found[1]) && !/X/.test(found[1]) ? { do: "pay", mana: found[1], life: Number(found[2]) } : null;
     // It has menace and cannot block for as long as it is suspected.
     if (is("suspect (.+)")) {
       const on = self(found[1]) ? "self" : aimOf(found[1], about, { plural: true });
@@ -2072,7 +2100,7 @@
    *
    * What would be is not a condition but something that takes the place of another, and what is
    * said of "it" after naming one more thing may be of that one. */
-  const NO_FACT = /\b(?:would|able|instead|if|X)\b|(?:^|~ |card |it |it's )(?:is |was )?(?:in|on|exiled|suspended)(?: your (?:graveyard|hand)| the (?:battlefield|stack)|$)|^(?:you|they|the player|that player|a player|no one|it) (?:do|does|don't|doesn't|can|can't)$|^(?:you|they) (?:do|don't|can't|pay|choose|put|didn't put|discard|sacrifice|reveal|exile|return|search) |\bkicked\b/,
+  const NO_FACT = /\b(?:would|able|instead|if|X)\b|(?:(?:^|~ |it |it's )(?:is |was )?|card (?:is |was ))(?:in|on|exiled|suspended)(?: your (?:graveyard|hand)| the (?:battlefield|stack)|$)|^(?:you|they|the player|that player|a player|no one|it) (?:do|does|don't|doesn't|can|can't)$|^(?:you|they) (?:do|don't|can't|pay|choose|put|didn't put|discard|sacrifice|reveal|exile|return|search) |\bkicked\b/,
     NAMES_ONE = /\b(?:an?|another|one or more|two|three|target|the (?:sacrificed|discarded|exiled|milled|chosen)|enchanted|equipped) (?!half\b)[A-Za-z]/,
     BACK = /\b(?:it|its|it's|they|them|their|they're|that (?!much|many)[a-z]+(?:'s)?|those)\b/,
     BACK_HERE = /^(?:it|its|it's|that|this|they|their|he|she|~|you|your|no|there|tribute)\b/;
@@ -2086,7 +2114,7 @@
     if (/, (?!(?:(?:or|and) )?(?:an? )?(?:[A-Z]|non))/.test(said)) return false;
     if (NO_FACT.test(said) || !/^[a-z~{]/.test(said) || (/\bthis way\b/.test(said) && !prior.length)) return false;
     // "It" may be what the condition speaks of, and not the one before.
-    return !BACK.test(rest.replace(/«[^»]*»/g, "")) || (BACK_HERE.test(said) && !NAMES_ONE.test(said.replace(/ (?:to|from|under|on|by|in|with|than) .+$/, "").replace(/^(?:it|that \w+|~|this \w+)(?:'s| is| was| has| had| isn't| wasn't)(?: not)? (?:an?|another|one or more) /, "")));
+    return !BACK.test(rest.replace(/«[^»]*»/g, "").replace(about.came === "spell" ? /\bthat spell\b/g : /«»/g, "")) || (BACK_HERE.test(said) && !NAMES_ONE.test(said.replace(/ (?:to|from|under|on|by|in|with|than) .+$/, "").replace(/^(?:it|that \w+|~|this \w+)(?:'s| is| was| has| had| isn't| wasn't)(?: not)? (?:an?|another|one or more) /, "")));
   }
   const saidOf = (text, { name, quotes }) => capital(text.replace(/«(\d+)»/g, (_, i) => `"${quotes?.[i]}"`).split("~").join(name || "~")) + ".",
     question = (text, about) => ({ do: "ask", may: true, says: saidOf(text, about) }),
@@ -2114,6 +2142,8 @@
   function knownOf(said, about, last) {
     const at = about.prior.length;
     let found = /^(?:if|when) you do, (.+)$/.exec(said);
+    // "Draw a card, then you may discard a card. If you do" is about what one may.
+    if (last?.may != null && (found || /^if you don't, /.test(said))) last = { from: last.may };
     if (found) {
       if (!last) return null;
       const [first, ...others] = about.prior.slice(last.from),
@@ -2155,7 +2185,9 @@
       for (const { index } of said.matchAll(/, /g)) {
         const asked = askedIn(said.slice(3, index), about);
         if (!asked || isPaidFor(asked)) continue;
-        const rest = said.slice(index + 2),
+        // "If it has three or more bore counters on it, remove those counters and transform it."
+        const those = typeof asked.counters === "string" && `remove all ${asked.counters} counters from ~`;
+        const rest = said.slice(index + 2).replace(/^(you may )?remove (?:those counters|all of them|them all)(?: from it)?(?=,| and |$)/, (all, may = "") => (those ? may + those : all)).replace(/^also (?=create |draw |destroy |put |return |exile |you |it |~ )/, ""),
           [, instead] = /^instead (.+)$|^(.+?) instead$/.exec(rest)?.filter(Boolean) || [];
         return instead ? insteadOf(instead, asked, about, last) : when(sentenceOf(rest, about, last), asked);
       }
@@ -2258,10 +2290,12 @@
     const [, many] = new RegExp(`^(?:it|~|this \\w+) deals ${MUCH} damage$|^that creature gets ([+-]\\d+/[+-]\\d+) until end of turn$`).exec(said) || [];
     let made;
     const at_ = last.from,
-      [, more, sent] = new RegExp(`^create ${MUCH} of those tokens( that are tapped and attacking)?$`).exec(said) || [];
-    if (more && !sent && /^(?:create|copy)$/.test(before.do) && !before.on?.target) made = [{ ...before, n: numberOf(more, about) }];
-    else
-    if (many && before.do === "damage" && !before.divide) made = [{ ...before, n: numberOf(many, about) }];
+      [, more, sent] = new RegExp(`^create ${MUCH} of those tokens( that are tapped and attacking)?$`).exec(said) || [],
+      // "Return target card to your hand. If ..., return that card to the battlefield instead."
+      [onto, tapped] = (before.do === "recall" && before.on?.target && /^(?:return|put) (?:it|that (?:[a-z]+ )*card) (?:from your graveyard )?(?:on)?to the battlefield( tapped)?$/.exec(said)) || [];
+    if (onto) made = [{ do: "raise", on: { same: at_ }, ...(tapped && { tapped: true }) }];
+    else if (more && !sent && /^(?:create|copy)$/.test(before.do) && !before.on?.target) made = [{ ...before, n: numberOf(more, about) }];
+    else if (many && before.do === "damage" && !before.divide) made = [{ ...before, n: numberOf(many, about) }];
     else made = listOf(said, about);
     if (!made || made.some((each) => each.may || each.if)) return null;
     // One that only the person can answer is asked before both.
@@ -2378,6 +2412,12 @@
         delete formed.set;
         continue;
       }
+      // One that comes back as another thing: "return it to the battlefield. It's an enchantment."
+      const [, only] = (made?.do === "raise" && made.on && !made.hang && !made.if && /^it's an? (artifact|enchantment)$/.exec(plain)) || [];
+      if (only) {
+        all.push({ do: "become", on: made.on === "self" ? "self" : made.on.same != null ? made.on : { same: prior.length + all.length - 1 }, types: [capital(only)], set: true });
+        continue;
+      }
       // What the token just made has: "They have "Sacrifice this token: Add {C}.""
       const [, told] = (made?.do === "create" && made.token.power && /^(?:it has|they have) «(\d+)»$/.exec(plain)) || [];
       if (told) {
@@ -2441,7 +2481,8 @@
       } else {
         all.push(...list);
         // After "If ..., you may ..." it is about what may be done, and not about the condition.
-        last = { from: list[0].do === "ask" && list.length > 1 ? from + 1 : from };
+        const wish = list.findLastIndex((each) => each.may && each.hang == null);
+        last = { from: list[0].do === "ask" && list.length > 1 ? from + 1 : from, ...(wish > 0 && list.slice(wish + 1).every((each) => each.hang === from + wish) && { may: from + wish }) };
       }
     }
     all = pointedFirst(all, prior.length);
@@ -2499,8 +2540,10 @@
   function isLate(what, self, does, side) {
     const some = (how) => does.some((each) => how.test(each.do)),
       gone = self && (what === "dies" || what === "leaves" || what === "sacrificed");
-    if (gone && does.some(({ do: way, on, onto }) => way === "explore" || (on === "self" && !/^(?:raise|recall|exileIt|tuck|copy)$/.test(way)) || onto === "self")) return true;
-    if (what === "leaves" && does.some(({ do: way, on }) => (way === "send" && !on) || (on === "self" && /^(?:raise|recall|exileIt)$/.test(way)))) return true;
+    // One that came back is there for what is said of it next.
+    const back = does.findIndex(({ do: way, on }) => way === "raise" && on === "self");
+    if (gone && does.some(({ do: way, on, onto }, i) => way === "explore" || (on === "self" && !/^(?:raise|recall|exileIt|tuck|copy)$/.test(way) && !(way === "become" && back >= 0 && i > back)) || onto === "self")) return true;
+    if (what === "leaves" && does.some(({ do: way, on, to }) => (way === "send" && !on && typeof to !== "number") || (on === "self" && /^(?:raise|recall|exileIt)$/.test(way)))) return true;
     // The attack of the others is told before its damage.
     if (what === "attacks" && side !== "theirs" && (does.some((each) => each.attacking) || some(/^(?:count|explore|bolster|amass|send|pump|give|become|double|phase|flip|proliferate)$/))) return true;
     return (what === "upkeep" || what === "draw") && (some(/^(?:mill|look|exile|explore|search|discard|dig|until|reveal|discover|manifest|put)$/) || /"zone":"hand"/.test(JSON.stringify(does)));
@@ -2531,6 +2574,8 @@
         .replace(/»$/, "».")
         .replace(/» (?=[A-Z])/g, "». ")
         .replace(/» (?=where X is )/g, "», ")
+        // What is missing for a hand of so many cards.
+        .replace(/(\byou have fewer than (\w+) cards in hand, draw cards equal to )the difference(?=\.)/, "$1$2 minus the number of cards in your hand")
         .trim()
     );
   }
@@ -2614,7 +2659,13 @@
       "card": [{ do: "draw", n: 1, on: { target: "opponent", n: 1 } }],
     },
     // The one who has a commander chooses more, which the table can see.
-    LED = /^Choose one\. If you control a commander as you cast this spell, you may choose both instead\.$/;
+    LED = /^Choose one\. If you control a commander as you cast this spell, you may choose both instead\.$/,
+    // And the same of anything else that it can see.
+    MORE_IF = /^Choose one\. If (.+?)(?: as you cast this spell)?, you may choose (?:both|two) instead\.$/,
+    // "You may choose the same mode more than once."
+    REPEATED = /^Choose (two|three|four)\. You may choose the same mode more than once\.$/,
+    // What takes the place of the line before it, or adds to it, when something is so.
+    RIDER = /^(?:That (?:creature|card|spell)|It|~|Add|Copy|Counter that|Return that|Destroy that|Create|If [^,]+,) .*\b(?:instead|also)\b/;
   // "pay 1 life and exile a blue card from your hand", "sacrifice a creature or discard a card":
   // a price told in a sentence, as one cost or as { or: [cost, cost] }.
   function toldCost(said, about) {
@@ -2658,7 +2709,7 @@
       const first = new RegExp(`^(?:Then )?[Ii]f ${asks}, (.+)\\.$`).exec(sentence),
         last = !first && new RegExp(`^(.+?) if ${asks}\\.$`).exec(sentence);
       if (first) said = first[1];
-      else if (last && / instead$/.test(last[1])) said = last[1];
+      else if (last && (/ instead$/.test(last[1]) || /^(?:That creature|It) also /.test(last[1]))) said = last[1];
       if (said == null) {
         base.push(sentence);
         paid.push(sentence);
@@ -2675,20 +2726,37 @@
       }
       if (/ instead\b/.test(plain)) return null;
       const old = paid.at(-1),
+        // "Counter that spell instead.", of one that may be paid for.
+        [, stopped, price] = /^(Counter that spell)( unless its controller pays \{\d+\})?$/.exec(plain) || [],
+        [, twice] = /^Copy that spell (twice|three times)$/i.exec(plain) || [],
+        // "Destroy that creature if it has mana value 4 or less instead", of the one pointed at before.
+        [, does, whom, rest] = /^([A-Z][a-z]+) that ([a-z]+)( .+)?$/.exec(plain) || [],
         many = /^(?:create|draw) (\w+) (?:of those tokens|cards?)$/i.exec(plain),
         hurt = /^(?:it|~|this spell) deals (\d+|X) damage(?: to (?:it|that (?:creature|permanent|player|target)|each of them|(each .+)))?$/i.exec(plain),
         gets = /^(?:it|that creature|they|those creatures) (gets? [+-]\S+(?:(?: and gains? [a-z ,]+?)? until end of turn)?)$/i.exec(plain),
         // "Return it to your hand. If this spell was kicked, instead put that card onto the battlefield."
-        [, onto] = /^put that card (onto the battlefield(?: tapped)?)$/i.exec(plain) || [];
+        [, onto] = /^(?:put|return) that card (?:from your graveyard )?((?:on)?to the battlefield(?: tapped)?)$/i.exec(plain) || [];
       if (!old) return null;
-      if (hurt) {
+      const aimed = does && new RegExp(`^${does} (target [^.]*?\\b${whom})(?= |\\.)`).exec(old);
+      if (stopped) {
+        if (!/^Counter target .+ unless its controller pays \{\d+\}\.$/.test(old)) return null;
+        paid[paid.length - 1] = old.replace(/ unless its controller pays \{\d+\}\.$/, (price || "") + ".");
+      } else if (twice) {
+        if (!/^Copy target [^.]+\.$/.test(old)) return null;
+        paid[paid.length - 1] = old.replace(/\.$/, ` ${twice}.`);
+      } else if (hurt) {
         if (!/ deals (?:\d+|X) damage/.test(old) || (hurt[2] && !old.endsWith(` damage to ${hurt[2]}.`))) return null;
         paid[paid.length - 1] = old.replace(/ deals (?:\d+|X) damage/, ` deals ${hurt[1]} damage`);
       } else if (gets) {
         if (!/ gets? [+-]\S+ until end of turn/.test(old)) return null;
         paid[paid.length - 1] = old.replace(/ gets? [+-]\S+(?: until end of turn)?/, " " + gets[1]);
       } else if (onto && / to your hand\.$/.test(old)) {
-        paid[paid.length - 1] = old.replace(/ to your hand\.$/, ` ${onto.replace("onto", "to")}.`);
+        paid[paid.length - 1] = old.replace(/ to your hand\.$/, ` ${onto.replace(/^onto/, "to")}.`);
+      } else if (onto) {
+        return null;
+      } else if (whom) {
+        if (!aimed) return null;
+        paid[paid.length - 1] = `${does} ${aimed[1]}${rest || ""}.`;
       } else if (many && /of those tokens/.test(plain)) {
         if (!/^Create (?:an?|two|three|four|five|six) (?:.+ )?token/.test(old)) return null;
         paid[paid.length - 1] = old.replace(/^Create \w+ /, `Create ${many[1]} `).replace(/ token(?!s| creature)/, " tokens").replace(/ that's a copy /, " that are copies ");
@@ -2703,12 +2771,13 @@
     // How it begins, up to the comma or the end of the sentence.
     /(?:^|\. )(?:Then )?If (.+?), /,
     / instead if (.+?)\./,
+    /(?:^|\. )(?:That creature|It) also .+? if (.+?)\./,
   ];
   // What has to be so for a part of the words of a spell, when the table can check it.
   function forkIn(line) {
     for (const how of CONDITIONS) {
       const [, said] = how.exec(line) || [];
-      if (!said || /^you do$|this spell|this way|\bgift\b|^that\b|^it\b/.test(said)) continue;
+      if (!said || /^you do$|this spell (?!was cast from )|this way|\bgift\b|^that\b|^it\b/.test(said)) continue;
       const condition = conditionOf(said, { itself: () => false });
       if (condition) return { said, condition };
     }
@@ -2735,10 +2804,14 @@
         continue;
       }
       const [, chosen] = /^Choose one\. If this spell was (?:kicked|cast using teamwork), choose (.+?)\.$/.exec(line) || [],
-        range = about.kicked && chosen ? MODES[chosen] : CHOOSE[chosen ? "Choose one —" : line] || (LED.test(line) && [1, 1]);
+        [, asked] = (!LED.test(line) && MORE_IF.exec(line)) || [],
+        condition = asked && conditionOf(asked, {}),
+        [, times] = REPEATED.exec(line) || [],
+        again = times && countOf(times),
+        range = about.kicked && chosen ? MODES[chosen] : CHOOSE[chosen ? "Choose one —" : line] || ((LED.test(line) || condition) && [1, 1]) || (again && [again, again]);
       if (range) {
         if (modes || may || does.length > prior.length) return null;
-        modes = { least: range[0], most: range[1], ...(LED.test(line) && { led: 2 }), list: [] };
+        modes = { least: range[0], most: range[1], ...(LED.test(line) && { led: 2 }), ...(condition && { more: { if: condition, most: 2 } }), ...(again && { again }), list: [] };
         continue;
       }
       const read = !modes && !may && doesOf(line, { ...about, prior: does, lines: lines.length > 1 });
@@ -2747,6 +2820,8 @@
       does.push(...read.does);
     }
     if (modes) {
+      // Each of them is there as many times as it can be chosen.
+      if (modes.again) modes.list = modes.list.flatMap((mode) => Array(modes.again).fill(mode));
       modes.most = Math.min(modes.most, modes.list.length);
       modes.least = Math.min(modes.least, modes.list.length);
       if (!modes.list.some((mode) => mode.does && isDone(mode.does))) return null;
@@ -2827,8 +2902,16 @@
       }
       const before = lines.at(-1);
       if (ASIDES.some((how) => how.test(line))) asides.push(whole);
-      // "Metalcraft — It deals 4 damage instead if you control three or more artifacts.": of the line before.
-      else if (before && !/^[•+]/.test(before.line) && !/^(?:Choose|Spree|Tiered)/.test(before.line) && /\binstead\b(?! of)/.test(line) && !/^If (?!you|there|a |an |this|X)/.test(line)) Object.assign(before, { line: before.line + " " + line, says: before.says + "\n" + whole });
+      // "Metalcraft — It deals 4 damage instead if you control three or more artifacts.",
+      // "Threshold — Add {B}{B}{B}{B}{B} instead if ...": it is about the line before it. A condition over more than one
+      // sentence stays in its own line, for all of them to hang from it.
+      else if (
+        before &&
+        !/^[•+]/.test(before.line) &&
+        !/^(?:Choose|Spree|Tiered)/.test(before.line) &&
+        ((RIDER.test(line) && !/\. [A-Z~]/.test(line)) || (/\binstead\b(?! of)/.test(line) && !/^If (?!you|there|a |an |this|X)/.test(line)))
+      )
+        Object.assign(before, { line: before.line + " " + line, says: before.says + "\n" + whole });
       else lines.push({ line, says: whole });
     }
     // Cleaved, it has no words in square brackets, and otherwise they are words as any other.

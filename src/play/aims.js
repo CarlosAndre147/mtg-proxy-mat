@@ -196,7 +196,7 @@
     if (value == null) return null;
     value *= n.times ?? 1;
     if (n.half) value = Math[n.half === "up" ? "ceil" : "floor"](value / 2);
-    return n.plus < 0 ? Math.max(0, value + n.plus) : value + (n.plus || 0);
+    return n.plus < 0 || n.times < 0 ? Math.max(0, value + (n.plus || 0)) : value + (n.plus || 0);
   }
 
   /* ---- Who it is about ---- */
@@ -219,8 +219,8 @@
     if (on.same != null) return ctx.about?.[on.same] || [];
     if (on.came) return ctx.news?.ids || [];
     if (on.all) {
-      // "All other creatures", after the ones that the same text made.
-      const found = among(game, { ...on, kind: on.all }, ctx).filter((id) => !(on.apart != null && (ctx.about?.[on.apart] || []).includes(id)));
+      const apart = on.apart != null ? ctx.about?.[on.apart] || [] : [],
+        found = among(game, { ...on, kind: on.all }, ctx).filter((id) => !apart.includes(id));
       // All that attack are the ones that were sent, and not any that could be.
       return on.all.attacking ? found.filter((id) => game.past?.attacked?.includes(id) || game.horde?.combat?.attackers.includes(id)) : found;
     }

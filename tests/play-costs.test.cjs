@@ -682,3 +682,66 @@ test("a land that becomes a creature with an ability in quotes tells the ability
   assert.equal(t.size(id), "3/3");
   assert.match(JSON.stringify(undone), /It gains .*Whenever this creature attacks.* until end of turn/);
 });
+
+test("what is said in the next line in place of the one before is one thing with it", () => {
+  const read = (text) => Cards.define({ card: { id: "Tester", name: "Tester", layout: "normal", type_line: "Instant", oracle_text: text, cmc: 1 } }).faces[0].spell;
+  // The spell itself deals the damage, and only the number is another.
+  const blast = read("Tester deals 2 damage to any target.\nMetalcraft — Tester deals 4 damage instead if you control three or more artifacts.");
+  assert.deepEqual(blast.does.map((each) => [each.do, each.n]), [["point", undefined], ["damage", 2], ["damage", 4]]);
+  // One that may be paid for, and then may not.
+  const denial = read("Counter target noncreature spell unless its controller pays {1}.\nFerocious — If you control a creature with power 4 or greater, counter that spell instead.");
+  assert.deepEqual([denial.does[0].unless, denial.so.does[0].unless], ["{1}", undefined]);
+  assert.equal(read("Counter target spell unless its controller pays {2}. If you control a Bird, counter that spell unless its controller pays {4} instead.").so.does[0].unless, "{4}");
+  assert.equal(read("Copy target instant or sorcery spell. If this spell was cast from a graveyard, copy that spell twice instead. You may choose new targets for the copies.").so.does[0].n, 2);
+  const slip = read("Destroy target creature if it has mana value 2 or less.\nRevolt — Destroy that creature if it has mana value 4 or less instead if a permanent left the battlefield under your control this turn.");
+  assert.deepEqual([slip.so.if, slip.so.does[0].says], ["left", "Destroy target creature if it has mana value 4 or less."]);
+  // "Instead" of a line that does another thing is not known.
+  assert.equal(read("Draw a card.\nThreshold — That creature gets -13/-13 until end of turn instead if there are seven or more cards in your graveyard."), undefined);
+});
+
+test("a spell that was cast from the graveyard does more", () => {
+  const t = table([["Omen", "Sorcery", "Create a 1/1 white Human creature token. If this spell was cast from a graveyard, create three of those tokens instead.\nFlashback {W}"]]),
+    humans = () => t.names().filter((name) => name === "Human").length,
+    id = t.put("Omen", "hand");
+  t.cast(id);
+  t.run(Costs.resolve(t.game, id));
+  assert.equal(humans(), 1);
+  t.act({ type: "move", ids: [id], zone: "graveyard" });
+  t.cast(id);
+  t.run(Costs.resolve(t.game, id));
+  assert.equal(humans(), 4);
+});
+
+test("all the others are the ones that the spell did not make or point at", () => {
+  const t = table([
+    ["Coup", "Sorcery", "Create X 1/1 white Soldier creature tokens. If X is 5 or more, destroy all other creatures."],
+    ["Bear", "Creature — Bear", "", { size: "2/2" }],
+  ]);
+  t.put("Bear", "battlefield", 2);
+  const [small, great] = t.put("Coup", "hand", 2);
+  t.cast(small);
+  t.run(Costs.resolve(t.game, small, { x: 2 }));
+  assert.equal(t.names().filter((name) => name === "Bear").length, 2);
+  t.cast(great);
+  t.run(Costs.resolve(t.game, great, { x: 5 }));
+  assert.deepEqual(t.names(), Array(5).fill("Soldier"));
+});
+
+test("the same mode may be chosen more than once, and more of them when something is so", () => {
+  const t = table([
+      ["Meeting", "Instant", "Choose three. You may choose the same mode more than once.\n• Draw a card.\n• You gain 5 life."],
+      ["Anor", "Instant", "Choose one. If you control a Wizard as you cast this spell, you may choose two instead.\n• Draw a card.\n• You gain 5 life."],
+      ["Mage", "Creature — Human Wizard", "", { size: "1/1" }],
+    ]),
+    id = t.put("Meeting", "hand"),
+    anor = t.put("Anor", "hand"),
+    [ask] = Costs.questions(t.game, id),
+    { life } = t.game.seats[0];
+  assert.deepEqual([ask.least, ask.most, ask.list.map(({ says }) => says[0]).join("")], [3, 3, "DDDYYY"]);
+  t.cast(id);
+  t.run(Costs.resolve(t.game, id, { modes: [0, 3, 4] }));
+  assert.equal(t.game.seats[0].life, life + 10);
+  assert.equal(Costs.questions(t.game, anor)[0].most, 1);
+  t.put("Mage");
+  assert.equal(Costs.questions(t.game, anor)[0].most, 2);
+});

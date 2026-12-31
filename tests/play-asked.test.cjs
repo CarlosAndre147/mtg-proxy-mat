@@ -469,3 +469,194 @@ test("'that much' of the other way is as much as the first one says", () => {
   assert.deepEqual(all.at(-1).n, all.at(-2).n);
   assert.equal(all.at(-1).not, true);
 });
+
+test("one that dies as a creature comes back as something else, and does not come back again", () => {
+  const t = table([["Courage", "Enchantment Creature — Dog", "When Courage dies, if it was a creature, return it to the battlefield under its owner's control. It's an enchantment. (It's not a creature.)", ["3", "3"]]]),
+    id = t.put("Courage");
+  t.act({ type: "move", ids: [id], zone: "graveyard" });
+  assert.equal(t.offers.length, 1);
+  t.run();
+  assert.equal(Game.whereIs(t.game, id).zone, "battlefield");
+  assert.equal(Game.isCreature(t.game, t.game.cards[id]), false);
+  t.act({ type: "move", ids: [id], zone: "graveyard" });
+  assert.equal(t.offers.length, 0);
+});
+
+test("counters that reach a number are taken away and the card turns over", () => {
+  const t = table([["Drill", "Artifact", "Whenever you gain life, put a bore counter on this artifact. Then if there are two or more bore counters on it, remove those counters and draw a card."]]),
+    id = t.put("Drill"),
+    gain = () => (t.act({ type: "life", by: 1 }), t.act({ type: "tap", ids: [id] })),
+    hand = () => t.game.seats[0].zones.hand.length;
+  t.act({ type: "life", by: 1 });
+  t.run();
+  assert.deepEqual([t.game.cards[id].counters.bore, hand()], [1, 0]);
+  gain();
+  t.act({ type: "life", by: 1 });
+  t.run();
+  assert.deepEqual([t.game.cards[id].counters.bore || 0, hand()], [0, 1]);
+});
+
+test("moments of two that have all of their own words", () => {
+  const heard = (text) => Answers.split(text, "Tester", "Creature — Human").answers[0]?.when;
+  assert.deepEqual(heard("Whenever you cast a spell from exile or a land you control enters from exile, draw a card."), [
+    { what: "cast", from: "exile" },
+    { what: "enters", from: "exile", types: [["Land"]], side: "mine" },
+  ]);
+  assert.deepEqual(heard("Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, you gain 1 life."), [
+    { what: "dies", types: [["Creature"]], other: true },
+    { what: "buried", types: [["Creature"]], from: "elsewhere" },
+    { what: "dug", types: [["Creature"]] },
+  ]);
+  assert.deepEqual(heard("Whenever this creature attacks, blocks, or becomes the target of a spell, you gain 1 life."), [
+    { what: "attacks", self: true },
+    { what: "blocks", self: true },
+    { what: "cast", aims: "self", whose: "each" },
+  ]);
+  assert.deepEqual(heard("Whenever a player draws their second card during their turn, you gain 1 life."), [
+    { what: "drawn", nth: 2, during: "mine" },
+    { what: "drawn", nth: 2, whose: "theirs", during: "theirs" },
+  ]);
+  // Half of it is not all of it.
+  assert.equal(heard("Whenever you cast a spell from exile or a rival sings, draw a card."), undefined);
+});
+
+test("a card that is discarded or milled is put into the graveyard, and one that dies is not told twice", () => {
+  const t = table([
+      ["Konrad", "Creature — Human Knight", "Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, draw a card.", ["5", "4"]],
+      ["Bear", "Creature — Bear", "", ["2", "2"]],
+    ]),
+    times = () => t.offers.reduce((sum, { n }) => sum + n, 0);
+  t.put("Konrad");
+  const [one, two] = [t.put("Bear"), t.put("Bear", "hand")];
+  assert.equal(times(), 0);
+  t.act({ type: "move", ids: [one], zone: "graveyard" });
+  assert.equal(times(), 1);
+  t.act({ type: "move", ids: [two], zone: "graveyard" });
+  assert.equal(times(), 1);
+  t.act({ type: "move", ids: [two], zone: "hand" });
+  assert.equal(times(), 1);
+});
+
+test("a look at the top cards and the cards that go to exile are heard", () => {
+  const t = table([
+    ["Matoya", "Creature — Human", "Whenever you scry or surveil, draw a card.", ["1", "1"]],
+    ["Laelia", "Creature — Human", "Whenever one or more cards are put into exile from your library and/or your graveyard, put a +1/+1 counter on Laelia.", ["2", "2"]],
+  ]);
+  t.put("Matoya");
+  const id = t.put("Laelia"),
+    top = t.game.seats[0].zones.library.slice(0, 2);
+  // It may have been for something else than a scry.
+  t.act({ type: "arrange", bottom: [top[0]] });
+  assert.deepEqual(t.offers.map(({ unsure }) => unsure), [true]);
+  t.act({ type: "move", ids: top, zone: "exile" });
+  t.run();
+  assert.equal(t.size(id), "3/3");
+});
+
+test("if you do, after one that comes second, is about what one may do", () => {
+  const got = does("draw a card, then you may discard a card. If you do, you gain 3 life.");
+  assert.deepEqual(got.map(({ do: what, may, hang }) => [what, !!may, hang]), [["draw", false, undefined], ["discard", true, undefined], ["gain", false, 1]]);
+  assert.deepEqual(does("mill two cards. Then you may pay {1} and 3 life. If you don't, draw a card.").slice(1).map(({ do: what, life, not }) => [what, life, not]), [["pay", 3, undefined], ["draw", undefined, true]]);
+});
+
+test("a hand is filled up to a number, and stays as it is when it has more", () => {
+  const text = "At the beginning of your end step, if you have fewer than three cards in hand, draw cards equal to the difference.",
+    t = table([["Rings", "Artifact", text]]),
+    [answer] = Answers.read(text, "Rings", "Artifact"),
+    count = () => Offers.amount(t.game, answer.does[0].n, {});
+  assert.deepEqual(answer.if, { zone: "hand", most: 2 });
+  assert.equal(count(), 3);
+  t.put("Filler", "hand");
+  assert.equal(count(), 2);
+  for (let i = 0; i < 4; i++) t.put("Filler", "hand");
+  assert.equal(count(), 0);
+});
+
+test("the card that was discarded goes from the graveyard to exile", () => {
+  const t = table([["Necro", "Enchantment", "Whenever you discard a card, exile that card from your graveyard."]]);
+  t.put("Necro");
+  const id = t.put("Filler", "hand");
+  t.act({ type: "move", ids: [id], zone: "graveyard", discard: true });
+  t.run();
+  assert.equal(Game.whereIs(t.game, id).zone, "exile");
+});
+
+test("those counters are the ones the card was asked for", () => {
+  const [answer] = Answers.read("At the beginning of your upkeep, if this artifact has three or more charge counters on it, you may remove those counters and transform it.", "Amulet", "Artifact");
+  assert.deepEqual([answer.may, answer.does], [true, [{ do: "clear", on: "self", kind: "charge" }, { do: "flip", on: "self" }]]);
+});
+
+test("what is done to a card with enough counters is all done, though the first thing takes them away", () => {
+  const t = table([["Pig", "Artifact Creature — Boar", "Whenever you gain life, put that many ribbon counters on this creature. Then if there are three or more ribbon counters on this creature, remove those counters and untap it.", ["2", "2"]]]),
+    id = t.put("Pig");
+  t.act({ type: "tap", ids: [id], on: true });
+  t.act({ type: "life", by: 2 });
+  t.run();
+  assert.deepEqual([t.game.cards[id].counters.ribbon, !!t.game.cards[id].tapped], [2, true]);
+  t.act({ type: "life", by: 2 });
+  t.run();
+  assert.deepEqual([t.game.cards[id].counters.ribbon || 0, !!t.game.cards[id].tapped], [0, false]);
+});
+
+test("a hand is counted after what was drawn before", () => {
+  const t = table([["Doom", "Artifact", "Whenever you gain life, draw a card. Then if you have fewer than three cards in hand, draw cards equal to the difference."]]);
+  t.put("Doom");
+  t.act({ type: "life", by: 1 });
+  t.run();
+  assert.equal(t.game.seats[0].zones.hand.length, 3);
+  t.act({ type: "life", by: 1 });
+  t.run();
+  assert.equal(t.game.seats[0].zones.hand.length, 4);
+});
+
+test("with lesser mana value is less than the one that came, or than the card itself", () => {
+  const read = (text) => Answers.read(text, "Tester", "Creature — Human")[0].does[0].on.target;
+  assert.deepEqual(read("Whenever another creature you control dies, return target creature card with lesser mana value from your graveyard to your hand.").mv, { most: { of: "mv", on: { came: "card" }, plus: -1 } });
+  assert.deepEqual(read("When this creature dies, return another target creature card with equal or lesser power from your graveyard to your hand.").power, { most: { of: "power", on: "self" } });
+  assert.deepEqual(read("When this creature enters, exile target creature an opponent controls with greater power.").power, { least: { of: "power", on: "self", plus: 1 } });
+  // After something else was named nobody knows here which of them it is, and the person is told.
+  const [{ does }] = Answers.read("When this creature enters, tap target creature. Exile target creature with lesser power.", "Tester", "Creature — Human");
+  assert.deepEqual(does[1].on.target, { types: [["Creature"]], loose: ["with lesser power"] });
+
+  const t = table([
+    ["Havi", "Creature — God", "Whenever Havi or another creature you control dies, return target creature card with lesser power from your graveyard to the battlefield.", ["4", "4"]],
+    ["Bear", "Creature — Bear", "", ["2", "2"]],
+    ["Mouse", "Creature — Mouse", "", ["1", "1"]],
+  ]);
+  t.put("Havi");
+  const bear = t.put("Bear"),
+    mouse = t.put("Mouse", "graveyard");
+  t.put("Bear", "graveyard");
+  t.act({ type: "move", ids: [bear], zone: "graveyard" });
+  assert.deepEqual(Offers.asks(t.game, t.offers[0])[0].ids, [mouse]);
+  t.run();
+  assert.equal(Game.whereIs(t.game, mouse).zone, "battlefield");
+});
+
+test("a god that dies or is exiled goes third from the top", () => {
+  for (const zone of ["graveyard", "exile"]) {
+    const t = table([["Oketra", "Creature — God", "When Oketra dies or is put into exile from the battlefield, you may put it into its owner's library third from the top.", ["3", "6"]]]),
+      id = t.put("Oketra");
+    t.act({ type: "move", ids: [id], zone });
+    t.run([true]);
+    assert.equal(t.game.seats[0].zones.library.indexOf(id), 2);
+  }
+});
+
+test("a token may come attacking and not tapped", () => {
+  const [, made] = Answers.read("Whenever this creature attacks, create a 1/1 white Cat creature token with vigilance that's attacking.", "Tester", "Creature — Human")[0].does;
+  assert.deepEqual([made.do, made.tapped, made.attacking], ["create", undefined, true]);
+});
+
+test("instant and/or sorcery cards in the graveyard are counted together", () => {
+  assert.deepEqual(spell("Draw a card. If there are two or more instant and/or sorcery cards in your graveyard, you gain 3 life.").does[1].if, { zone: "graveyard", kind: { types: [["Instant"], ["Sorcery"]] }, least: 2 });
+});
+
+test("that damage is a limit of its own", () => {
+  const t = table([["Thief", "Artifact", "Whenever you gain life, you may put an artifact card with mana value less than or equal to that damage from your hand onto the battlefield."]]);
+  t.put("Thief");
+  const id = t.put("Filler", "hand");
+  t.act({ type: "life", by: 1 });
+  t.run([true]);
+  assert.equal(Game.whereIs(t.game, id).zone, "battlefield");
+});

@@ -70,7 +70,6 @@ test("what the table cannot know is not a moment", () => {
     "Whenever an opponent searches their library, draw a card.",
     "Whenever a creature you control deals combat damage to a creature, draw a card.",
     "Whenever you scry for the first time each turn, draw a card.",
-    "Whenever you put a -1/-1 counter on a creature, draw a card.",
     "Whenever a creature an opponent controls becomes blocked, draw a card.",
   ]) {
     const { answers, hand } = Answers.split(text, "Tester", "Creature — Human");
