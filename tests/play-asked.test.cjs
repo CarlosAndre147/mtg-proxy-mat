@@ -414,3 +414,34 @@ test("one that falls in the fight is told to who hit it, and whose it was is kno
   assert.deepEqual(Answers.read("Whenever a creature dealt damage by enchanted creature this turn dies, put a +1/+1 counter on that creature.", "Tester", "Enchantment — Aura"), []);
   assert.deepEqual(Answers.read("Whenever a creature dealt damage by this creature this turn dies, create a Treasure token and exile that card.", "Tester", "Creature — Human"), []);
 });
+
+test("what a no leaves out was still pointed at, for what comes after it", () => {
+  for (const [text, yes, no] of [
+    ["target creature gets +2/+0 until end of turn if it's night. Then that creature gets +1/+1 until end of turn.", "5/3", "3/3"],
+    ["you may sacrifice an artifact. If you do, target creature gets +5/+5 until end of turn. Otherwise, that creature gets +3/+3 until end of turn.", "7/7", "5/5"],
+  ])
+    for (const [answers, size] of [
+      [[true], yes],
+      [[], no],
+    ]) {
+      const t = table([
+          ["Bear", "Creature — Bear", "", ["2", "2"]],
+          ["Sage", "Creature — Human", "When this creature enters, " + text, ["1", "1"]],
+        ]),
+        bear = t.put("Bear");
+      t.put("Filler");
+      t.put("Sage");
+      t.offers[0].does.forEach((each) => each.on?.target && assert.equal(each.do, "point"));
+      let left = t.offers;
+      for (let i = 0; left.length && i < 20; i++) {
+        const [first, ...others] = left,
+          [ask] = Offers.asks(t.game, first),
+          isYes = ask && (ask.ask === "may" || (ask.upTo && ask.ids.every((id) => id !== bear))),
+          chosen = ask && (ask.ids.includes(bear) ? [bear] : isYes ? (answers.length ? (ask.ids.length ? ask.ids.slice(0, 1) : ["yes"]) : []) : ask.ids.slice(0, ask.n)),
+          did = Offers.answer(t.game, [ask ? { ...first, chosen: { ...first.chosen, [ask.i]: chosen } } : first, ...others], () => null);
+        t.act(did.action);
+        left = did.rest;
+      }
+      assert.equal(t.size(bear), size, text);
+    }
+});

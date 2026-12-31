@@ -1682,7 +1682,7 @@
       }
     found = /^(.+?)( instead)? if (?!able)(.+)$/.exec(said);
     const asked = found && askedIn(found[3], about);
-    if (asked && !isPaidFor(asked)) return found[2] ? insteadOf(found[1], asked, about, last) : when(sentenceOf(found[1], about), asked);
+    if (asked && !isPaidFor(asked)) return found[2] ? insteadOf(found[1], asked, about, last) : tailed(when(sentenceOf(found[1], about), asked));
     found = /^(.+?) unless (.+)$/.exec(said);
     const kept = found && askedIn(found[2], about);
     if (kept && !isPaidFor(kept)) return when(sentenceOf(found[1], about), { not: kept });
@@ -1709,7 +1709,7 @@
       }
     let found = /^(.+?)( instead)? if (?!able)(.+)$/.exec(said);
     if (found && !/^if /.test(said) && !/, /.test(found[3]) && isFact(found[3], "", about)) {
-      const items = found[2] ? insteadOf(found[1], { ask: said }, about, last) : asking(said, found[1], about);
+      const items = found[2] ? insteadOf(found[1], { ask: said }, about, last) : tailed(asking(said, found[1], about));
       if (items) return items;
     }
     found = /^(.+?) unless (.+)$/.exec(said);
@@ -1721,6 +1721,25 @@
       }
     }
     return null;
+  }
+  // Of "target creature gets +2/+0 if it's night" the target is there also when it is not night.
+  const tailed = (items) => items && items.map((each) => (each.on?.target ? { ...each, tail: true } : each));
+  const speaksOf = (value, i) => !!value && typeof value === "object" && (value.same === i || Object.values(value).some((each) => speaksOf(each, i)));
+  /* One that is pointed at by what may not be done, and is spoken of again by what is: "Target
+   * creature gets +2/+0 if it's night. Then it fights..." It is pointed at before anything. */
+  function pointedFirst(all, start) {
+    const isOther = (each, other) =>
+      (each.hang != null && each.hang === other.hang && !each.not !== !other.not) ||
+      (each.if && other.if && (JSON.stringify(other.if) === JSON.stringify({ not: each.if }) || (each.if.rolled && other.if.rolled && each.if.rolled !== other.if.rolled)));
+    const i = all.findIndex((each, i) => each.on?.target && (each.if || each.hang != null) && all.some((other, k) => k > i && speaksOf(other, start + i) && (each.tail ? other.hang !== each.hang || !other.hang : isOther(each, other))));
+    if (i < 0) return all;
+    const { on, ...rest } = all[i],
+      at = rest.hang ?? start + i;
+    if (at < start) return null;
+    const back = (value) => (Array.isArray(value) ? value.map(back) : value && typeof value === "object" ? (value.same === start + i ? { ...value, same: -1 } : Object.fromEntries(Object.entries(value).map(([key, each]) => [key, back(each)]))) : value),
+      home = (value) => (Array.isArray(value) ? value.map(home) : value && typeof value === "object" ? (value.same === -1 ? { ...value, same: at } : Object.fromEntries(Object.entries(value).map(([key, each]) => [key, home(each)]))) : value),
+      moved = home(shifted(back(all.map((each, k) => (k === i ? { ...rest, on: { same: start + i } } : each))), at, 1));
+    return [...moved.slice(0, at - start), { do: "point", on }, ...moved.slice(at - start)];
   }
   // After "If you do, ..." what is said of "if you don't" is about the same one.
   const root = (prior, i) => prior[i]?.hang ?? i;
@@ -1867,7 +1886,8 @@
         last = { from: list[0].do === "ask" && list.length > 1 ? from + 1 : from };
       }
     }
-    all = settled(all, prior.length);
+    all = pointedFirst(all, prior.length);
+    all = all && settled(all, prior.length);
     if (!all) return null;
     const may = !prior.length && !about.lines && all[0].may;
     if (may && all.every((each, i) => !i || (each.hang != null && !each.not))) {
@@ -1876,7 +1896,7 @@
         isPaid = PRICE.test(first.do) && !first.who && !isPlayer(first.on) && rest.some((each) => each.hang === 0 && !each.joint);
       all = [isPaid ? { ...first, must: true } : first, ...rest.map(({ hang, joint, ...each }) => (hang && !joint ? { ...each, hang } : joint || isPaid ? each : { ...each, hang }))];
     }
-    const does = all.map(({ joint, ...each }) => each);
+    const does = all.map(({ joint, tail, ...each }) => each);
     if (once && !may && does.filter((each) => each.may).length !== 1) return null;
     return { does, ...(may && !does[0].may && { may: true }), ...(turn && { turn }), ...(once && { once }) };
   }
