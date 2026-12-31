@@ -1262,7 +1262,7 @@
     );
   }
   const KNOWN = ["Treasure", "Food", "Clue", "Blood", "Map", "Gold", "Powerstone", "Junk"];
-  // The token as its text tells it, with the picture of `part`, what the card says it makes.
+  // The token as its text tells it, where what is said inside other words has a single quote, with the picture of `part`, what the card says it makes.
   function written(token, part) {
     const type = token.types
       ? `Token ${token.legendary ? "Legendary " : ""}${token.types.join(" ")}${token.kinds.length ? " — " + token.kinds.join(" ") : ""}`
@@ -1275,7 +1275,7 @@
       power: token.power,
       toughness: token.toughness,
       color_identity: token.colors || [],
-      oracle_text: token.text?.replace(/'/g, '"') || "",
+      oracle_text: token.text?.replace(/(^|\s)'|([.!])'/g, '$1$2"') || "",
       ...(part && { image_uris: { normal: PICTURE(part.id), large: PICTURE(part.id).replace("/normal/", "/large/") } }),
     };
     return Cards.define({ card });
@@ -1541,6 +1541,8 @@
         has = then?.cards[from]?.counters || ctx.had?.[from]?.counters;
       if (!has) return null;
       const lots = Object.entries(has).flatMap(([one, many]) => ((!kind || one === kind) && many > 0 ? [[one, Math.min(many, each.n || many)]] : []));
+      // "A counter", of whichever kind: which of several is for the person to say.
+      if (!kind && each.n && lots.length > 1) return null;
       if (!to || to === from) return done([], []);
       return done(lots.flatMap(([kind, by]) => [here && { type: "count", ids: [from], kind, by: -by }, { type: "count", ids: [to], kind, by }]), lots.length ? [to] : []);
     }
