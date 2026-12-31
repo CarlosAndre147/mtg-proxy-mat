@@ -4,7 +4,8 @@
  * until the person says yes: what is offered is only forgotten when nobody wants it.
  *
  * An offer is { id, def, side, n, does, may, gone }: the card, its kind, how many times it
- * answered, what it does each time, and whether the card had already left. */
+ * answered, what it does each time, and whether the card had already left. What the
+ * table saw come and does not know how to do is in `byHand`: { id, def, side, gone, says }. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
   const api = factory(
@@ -120,10 +121,18 @@
     return kept.length ? kept : null;
   }
 
+  // Alone at the table, what is only about an opponent asks for nothing.
+  const concerns = (game, says) => !!(game.race || game.horde || game.ghost) || !/\b(?:opponents?|defending player)\b/.test(says);
+
+  // The words of the card that an offer comes from.
+  const WORDS = new WeakMap(),
+    saysOf = (offer) => WORDS.get(offer);
+
   /* ---- Following a game ---- */
 
   function watch() {
     let run = null, // the life changed point by point, which is one thing that happened
+      hand = [], // what the last action left for the person
       seen = []; // the steps of the turn that already came: [name, turn, record.at]
     function gainsOf(before, game, told, action) {
       if (action.type !== "life" || action.then) {
@@ -149,7 +158,7 @@
     function find(before, game, told, news, at) {
       const bent = bentIn(before, game),
         offers = [];
-      if (bent.has("all")) return offers;
+      hand = [];
       const mine = fieldOf(game, PERSON),
         old = fieldOf(before, PERSON),
         here = [...mine, ...old.filter((id) => !mine.includes(id))];
@@ -160,7 +169,9 @@
           if (!(looksBack ? old : mine).includes(id) || !speaks(state, id)) continue;
           const card = state.cards[id],
             face = Game.faceOf(state, card);
-          (face.answers || []).forEach(({ when, does, may, turn, if: asked }, i) => {
+          const known = face.answers || [];
+          [...known, ...(face.hand || [])].forEach(({ when, does, may, turn, if: asked, ...more }, i) => {
+            const says = more.says || face.says?.[i];
             if (asked && !game.past?.[asked]) return;
             let n = when
               .filter(({ what }) => /^(dies|leaves|attacks)$/.test(what) === looksBack)
@@ -169,14 +180,20 @@
               .filter(({ what }) => !(what === "dies" && bent.has("dies")))
               .reduce((sum, each) => sum + timesOf(id, each, news), 0);
             if (!n || n > MOST) return;
-            const part = partOf(state, id, does);
-            if (!part || part.some((each) => bentBy(each, bent))) return;
-            const gone = !mine.includes(id);
-            if (gone && part.some((each) => each.do === "count" && each.on === "self")) return;
+            const part = does && partOf(state, id, does),
+              gone = !mine.includes(id);
+            // Nobody here to do it to.
+            if (does ? !part : !concerns(game, says)) return;
+            if (gone && part?.some((each) => each.do === "count" && each.on === "self")) return;
             // Once each turn, and the turn of the horde is another one.
             if (turn && !first([id, i, !!game.horde?.on].join(), game, at)) return;
             if (turn) n = 1;
-            offers.push({ id, def: card.copy || card.def, side: card.side, n, does: part, ...(may && { may }), ...(gone && { gone }) });
+            const byHand = !part || bent.has("all") || part.some((each) => bentBy(each, bent));
+            const one = { id, def: card.copy || card.def, side: card.side };
+            if (byHand) return void hand.push({ ...one, says, ...(gone && { gone }) });
+            const offer = { ...one, n, does: part, ...(may && { may }), ...(gone && { gone }) };
+            offers.push(offer);
+            WORDS.set(offer, says);
           });
         }
       }
@@ -189,6 +206,7 @@
         const again = [action, ...(action.then || [])].some(({ type }) => ["restart", "swap", "mulligan"].includes(type));
         if (again || !playing(before) || !playing(game)) {
           run = null;
+          hand = [];
           if (again) seen = [];
           return [];
         }
@@ -196,9 +214,11 @@
       },
       // A step of the turn that comes with no action, as the combat while the attack is chosen.
       came(step, game, at = 0) {
+        hand = [];
         if (!playing(game) || !first(step, game, at)) return [];
         return find(game, game, [], happened(game, game, [], { gained: 0, step: [step] }), at);
       },
+      byHand: () => hand,
       // The game went back, or on again, to another point of its record.
       went(at) {
         run = null;
@@ -434,5 +454,5 @@
     return { action: { type: "answer", by, then }, look, rest: left };
   }
 
-  return { watch, grouped, stands, parts, onOf, tokenOf, tokenFor, helperFor, growing, answer };
+  return { watch, saysOf, grouped, stands, parts, onOf, tokenOf, tokenFor, helperFor, growing, answer };
 });

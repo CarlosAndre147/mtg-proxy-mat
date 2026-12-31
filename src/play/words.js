@@ -53,6 +53,7 @@ window.PlayWords = (() => {
     else if (where === "battlefield" && it.copy) words.push(t("play.isCopy"));
     if (it.tapped) words.push(t("play.isTapped"));
     if (where === "battlefield" && PlayGame.sick(game, id)) words.push(t("play.isSick"));
+    if (where === "battlefield" && game === PlayUI.game && PlaySuggest.waiting(id).length) words.push(t("play.isTodo"));
     const strength = where === "battlefield" && PlayGame.strengthOf(game, it);
     if (strength) words.push(strength.join("/"));
     words.push(...said(it));

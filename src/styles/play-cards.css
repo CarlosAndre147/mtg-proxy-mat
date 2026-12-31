@@ -330,7 +330,8 @@
 }
 /* On a card each one is a disc, so that it is not taken for a number. */
 .play-signs .play-sign,
-.play-sick {
+.play-sick,
+.play-todo {
   --wide: min(calc(20px / var(--s, 1)), 60px);
   box-sizing: border-box;
   width: var(--wide);
@@ -368,6 +369,25 @@
   position: absolute;
   bottom: calc(-5px / var(--s, 1));
   left: calc(-4px / var(--s, 1));
+}
+/* It has something to do that is left to the person. A press on it says what. */
+.play-marks .play-todo {
+  --wide: min(calc(24px / var(--s, 1)), 72px);
+  position: absolute;
+  top: calc(-6px / var(--s, 1));
+  right: calc(-6px / var(--s, 1));
+  padding: calc(var(--wide) * 0.16);
+  background: var(--yellow);
+  box-shadow: 0 0 0 calc(1.5px / var(--s, 1)) #14110a;
+  color: var(--yellow-ink);
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* The size of a finger. */
+.play-todo::after {
+  content: "";
+  position: absolute;
+  inset: calc(-10px / var(--s, 1));
 }
 
 .play-chip.is-held-many {

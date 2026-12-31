@@ -435,6 +435,7 @@ window.PlayPointer = (() => {
       id,
       pick,
       pans,
+      todo: !!e.target.closest(".play-todo"),
       touch,
       x: e.clientX,
       y: e.clientY,
@@ -523,7 +524,7 @@ window.PlayPointer = (() => {
     if (!press || e.pointerId !== press.pointer) return;
     clearTimeout(press.timer);
     if (press.dragging) return stop(e, cancelled);
-    const { id, pick, touch, moved, browsing, zone, time, chose, boxes, pans } = press,
+    const { id, pick, touch, moved, browsing, zone, time, chose, boxes, pans, todo } = press,
       reading = browsing || (T.raised && performance.now() - time > READ);
     press = null;
     if (boxes) unbox();
@@ -531,6 +532,7 @@ window.PlayPointer = (() => {
     if (cancelled || pick || moved || chose || pans) return;
     if (aim) return aimAt(id);
     if (touch && reading) return;
+    if (id && todo) return PlayCardMenu.openTodo(id);
     if (id) return touch ? tap(id, e) : click(id, e);
     if (PlayGroup.clear()) return;
     if (T.isOpen) return T.unfold(false);

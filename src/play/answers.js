@@ -304,15 +304,22 @@
   // Where the part that only counts later begins: the levels of a class, of a leveler, of a
   // station.
   const LATER = /^(?:\{[^:]*: Level \d|LEVEL \d|STATION \d|\d+\+)/;
-  function read(text, name, type = "") {
-    if (!/\b(?:When|Whenever|At the beginning)\b/.test(text || "")) return [];
+  const read = (text, name, type) => split(text, name, type).answers;
+  /* `answers` are the abilities that are understood whole. `says` has the words of each of them,
+   * and `hand` the ones of which only the moment is: [{ when, turn, says }]. The table knows that
+   * they came, and doing them is for the person. */
+  function split(text, name, type = "") {
+    const found = [],
+      says = [],
+      hand = [],
+      all = { answers: found, says, hand };
+    if (!/\b(?:When|Whenever|At the beginning)\b/.test(text || "")) return all;
     // Which half of a room is open is not known here.
-    if (/\bRoom\b/.test(type)) return [];
+    if (/\bRoom\b/.test(type)) return all;
     const itself = (words) =>
       words === "~" ||
       (/^this [A-Za-z]+$/.test(words) && !/^this (?:spell|card|turn|ability|door)$/.test(words)) ||
       (/^[A-Z]/.test(words) && !/^(?:The|A|An)$/.test(words) && (name.startsWith(words + " ") || name.startsWith(words + ",")));
-    const found = [];
     for (const whole of text.replace(/\s*\([^)]*\)/g, "").split("\n")) {
       if (LATER.test(whole)) break;
       const quotes = [],
@@ -331,7 +338,13 @@
         own = moments?.whole && when.every((each) => each.self || !/^(?:enters|dies|leaves|attacks)$/.test(each.what)),
         [asked, how] = (when && IFS.find(([, how]) => how.test(rest))) || [],
         does = when && doesOf(how ? rest.replace(how, "") : rest, { itself, quotes, own });
-      if (!does) continue;
+      if (!when) continue;
+      const words = whole.trim(),
+        toHand = (moments) => moments.length && hand.push({ when: moments, ...(/\bonly once each turn\.$/.test(words) && { turn: true }), says: words });
+      if (!does) {
+        toHand(when);
+        continue;
+      }
       const some = (how) => does.does.some((each) => how.test(each.do));
       /* A card that left has nowhere to put a counter, and can only go somewhere from the
        * graveyard. The table hears of an attack with its damage, too late for a counter, and of the
@@ -343,9 +356,13 @@
         if (what === "attacks" && some(/^(?:count|explore|bolster|amass|send)$/)) return false;
         return !((what === "upkeep" || what === "draw") && some(/^(?:mill|look|exile|explore)$/));
       });
-      if (left.length) found.push({ when: left, ...does, ...(asked && { if: asked }) });
+      if (left.length) {
+        found.push({ when: left, ...does, ...(asked && { if: asked }) });
+        says.push(words);
+      }
+      toHand(when.filter((each) => !left.includes(each)));
     }
-    return found;
+    return all;
   }
 
   /* ---- What changes it ---- */
@@ -379,9 +396,9 @@
 
   // What a face says, or nothing at all, so that most cards stay as small as they were.
   function of(face, type) {
-    const answers = read(face.oracle_text, face.name, type),
+    const { answers, says, hand } = split(face.oracle_text, face.name, type),
       bent = bends(face.oracle_text, face.name);
-    return { ...(answers.length && { answers }), ...(bent.length && { bends: bent }) };
+    return { ...(answers.length && { answers, says }), ...(hand.length && { hand }), ...(bent.length && { bends: bent }) };
   }
-  return { read, bends, of, one, LATER };
+  return { read, split, bends, of, one, LATER };
 });

@@ -295,13 +295,33 @@ window.PlayCardMenu = (() => {
       { node: form },
     ];
   }
+  // What the card says and the table did not do.
+  function openTodo(id) {
+    const item = itemOf(id);
+    item?.el.classList.add("is-current");
+    PlayMenu.open({
+      name: PlayWords.nameOf(now(), id),
+      kind: "todo",
+      rows: () => {
+        const says = PlaySuggest.waiting(id);
+        if (!says.length) return null;
+        return [
+          { title: PlayWords.nameOf(now(), id) },
+          ...says.map((text) => ({ node: PlayMenu.make("p", "play-says", text) })),
+          { main: true, first: true, text: t("play.swapDone"), act: () => PlaySuggest.done(id) },
+        ];
+      },
+      at: boxOf(id),
+      onClose: () => item?.el.classList.remove("is-current"),
+    });
+  }
   function rows(id, seen) {
     const zone = zoneOf(id);
     // It left while the menu was open: the menu goes with it.
     if (!zone || zone !== seen) return null;
     if (page) return { kinds, gives, more, nth: counted }[page](id);
     if (isTheirs(id)) return PlayModes.cardRows(id, zone, { ways, counters, size, sized, goes });
-    if (zone === "battlefield") return field(id);
+    if (zone === "battlefield") return [PlaySuggest.waiting(id).length && { main: true, text: t("play.todo"), stay: true, act: () => openTodo(id) }, ...field(id)];
     const flip = zone !== "library" && now().cards[id] && PlayGame.defOf(now(), now().cards[id]).faces.length > 1;
     const { companion } = now().cards[id];
     const first = {
@@ -383,5 +403,5 @@ window.PlayCardMenu = (() => {
     const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
     return { x, y, w, h };
   }
-  return { open, openSize, settle, tuck };
+  return { open, openTodo, openSize, settle, tuck };
 })();
