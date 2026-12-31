@@ -739,3 +739,13 @@ test("mana of a chosen color is as much as there is of that color", () => {
   const { does } = Effects.pressesOf("{T}: Choose a color. Add one mana of that color for each creature you control.", "Lotus", "Artifact")[0];
   assert.deepEqual(does[0].list.map(({ says, does: [each] }) => [says, each.colors[0], each.n]).at(-1), ["Green", "G", { count: { types: [["Creature"]] }, side: "mine" }]);
 });
+
+test("a copy that goes away at the end of the turn takes itself, not what it is a copy of", () => {
+  const { does } = Effects.spellOf('Create a token that\'s a copy of target creature, except it has haste and "At the beginning of the end step, exile this token."', "Shimmer", "Sorcery"),
+    t = table(),
+    elf = t.put("Elf");
+  t.run(t.offer(does), [elf]);
+  assert.equal(t.find("Elf", "battlefield").length, 2);
+  for (const end of t.act({ type: "phase", to: "end" })) t.run(end);
+  assert.deepEqual(t.find("Elf", "battlefield"), [elf]);
+});

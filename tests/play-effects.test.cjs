@@ -185,7 +185,7 @@ test("a spell is read whole, and what only matters before it resolves is told ap
   for (const text of [
     "As an additional cost to cast this spell, reveal a creature card from your hand.\nDestroy target creature with that name.",
     "Kicker {W} and/or {R}\nDraw a card. If this spell was kicked, draw two cards instead.",
-    "Destroy target creature. Its controller may draw a card.\nOverload {6}{U}",
+    "Destroy target creature. Its controller may sing a song.\nOverload {6}{U}",
     "Flying",
   ])
     assert.equal(spell(text), null, text);
@@ -703,4 +703,34 @@ test("'it also deals' in a spell is said of the spell", () => {
 
 test("the words that are told have the name of the card", () => {
   assert.equal(spell("Draw a card. Whenever a creature dies this turn, Tester deals 1 damage to you.").does[1].says, "Whenever a creature dies this turn, Tester deals 1 damage to you.");
+});
+
+test("a line that says 'instead' after the word of an ability is of the line before", () => {
+  const { does: list } = spell("Tester deals 2 damage to any target.\nMetalcraft — Tester deals 4 damage instead if you control three or more artifacts."),
+    three = { control: { types: [["Artifact"]] }, least: 3 };
+  assert.deepEqual(list, [
+    { do: "point", on: { target: "any", n: 1 } },
+    { do: "damage", n: 2, on: { same: 0 }, if: { not: three } },
+    { do: "damage", n: 4, on: { same: 0 }, if: three },
+  ]);
+});
+
+test("the ones that are left out of 'all' are said by their types, never by a name", () => {
+  const all = spell("Return all creatures to their owners' hands except for Krakens, Merfolk, and Serpents.").does[0];
+  assert.deepEqual(all, { do: "bounce", on: { all: { without: ["Kraken", "Merfolk", "Serpent"], types: [["Creature"]] }, side: "any" } });
+  assert.equal(spell("Destroy all creatures except for Mageta."), null);
+  assert.deepEqual(does("exile target noncreature artifact or noncreature enchantment.")[0].on.target, { without: ["Creature"], types: [["Artifact"], ["Enchantment"]] });
+});
+
+test("what is of the controller of a target is told, but not when it has a condition", () => {
+  assert.deepEqual(spell("Exile target creature. Its controller manifests the top card of their library.").does[1], { do: "hand", says: "Its controller manifests the top card of their library." });
+  assert.deepEqual(spell("Destroy target creature. Its controller loses 3 life if you've cast another black spell this turn.").does.map((each) => each.do), ["destroy", "ask", "lose"]);
+});
+
+test("all the types of a creature are told, besides its new size", () => {
+  const [read] = presses("{1}: This land becomes a 2/2 creature with all creature types until end of turn. It's still a land.", "Tester", "Land");
+  assert.deepEqual(read.does, [
+    { do: "become", on: "self", types: ["Creature"], pt: ["2", "2"], turn: true },
+    { do: "hand", says: "It has all creature types until end of turn." },
+  ]);
 });
