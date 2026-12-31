@@ -26,13 +26,13 @@ Per cancellare tutto, scegli l'eliminazione dell'account nel menu con il tuo nom
 
 ## Che cosa contiamo
 
-Contiamo le pagine aperte, i mazzi importati, i PDF scaricati, gli strumenti usati e gli errori. Questo mostra che cosa va migliorato e permette di pubblicare numeri come i precon più stampati. Sono totali giornalieri, senza niente che identifichi qualcuno. Le carte stampate entrano in un totale mensile, separate dal mazzo e da chi le ha stampate. Il nome e l'indirizzo dei tuoi mazzi e quello che scrivi non entrano nel conteggio.
+Contiamo le pagine aperte, i mazzi importati, i PDF scaricati, le partite giocate, gli strumenti usati e gli errori. Questo mostra che cosa va migliorato e permette di pubblicare numeri come i precon più stampati. Sono totali giornalieri, senza niente che identifichi qualcuno. Le carte stampate entrano in un totale mensile, separate dal mazzo e da chi le ha stampate. Lo stesso vale per le carte che il tavolo ha risolto durante una partita. Il nome e l'indirizzo dei tuoi mazzi e quello che scrivi non entrano nel conteggio.
 
 Quando qualcuno arriva sul sito, il server somma anche il paese, il sito di provenienza, la lingua, il browser, il sistema e il tipo di dispositivo, ognuno in un totale separato. Tutti questi totali vengono conservati senza scadenza.
 
 ## Se accetti o rifiuti
 
-Se accetti, il browser conserva un numero casuale, sostituito ogni 180 giorni. Per 90 giorni quello che fai sul sito resta collegato a quel numero sul server, insieme al paese, al tipo di dispositivo e di browser, alla dimensione della finestra, al tema, al sito o alla campagna da cui arrivi e alla velocità delle pagine. Così sappiamo quante persone tornano e in che ordine usano il sito. Il numero non viene collegato al tuo account, e le carte stampate restano comunque fuori.
+Se accetti, il browser conserva un numero casuale, sostituito ogni 180 giorni. Per 90 giorni quello che fai sul sito resta collegato a quel numero sul server, insieme al paese, al tipo di dispositivo e di browser, alla dimensione della finestra, al tema, al sito o alla campagna da cui arrivi e alla velocità delle pagine. Così sappiamo quante persone tornano e in che ordine usano il sito. Il numero non viene collegato al tuo account, e le carte restano comunque fuori.
 
 Se rifiuti, il browser smette di inviare conteggi, e quello che era collegato al numero viene cancellato dal server. Solo l'arrivo su una pagina continua a entrare nei totali. Se il tuo browser invia il segnale Global Privacy Control o Do Not Track, non viene contato nemmeno l'arrivo.
 

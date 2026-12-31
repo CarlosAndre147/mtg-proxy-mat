@@ -35,6 +35,11 @@ function openUsage(dir, { maxDbPages = 65536, readOnly = false } = {}) {
         decks INTEGER NOT NULL, copies INTEGER NOT NULL, commander INTEGER NOT NULL,
         PRIMARY KEY (month, card, set_code)
       ) WITHOUT ROWID;
+      -- The cards that a game worked on, by month too: in how many games and how many times.
+      CREATE TABLE IF NOT EXISTS plays (
+        month TEXT NOT NULL, card TEXT NOT NULL, what TEXT NOT NULL,
+        games INTEGER NOT NULL, times INTEGER NOT NULL, PRIMARY KEY (month, card, what)
+      ) WITHOUT ROWID;
       -- Only from whoever accepted, and only for 90 days.
       CREATE TABLE IF NOT EXISTS events (
         at INTEGER NOT NULL, visitor TEXT NOT NULL, visit TEXT NOT NULL,
@@ -77,8 +82,26 @@ const TOOLS = [
   "sheets", "card_opened", "edition_swap", "sharpness_undone", "translation", "text_edited", "single_card",
   "card_added", "card_removed", "set_change", "undo", "theme", "language", "help", "price",
   "sign_in", "sign_out", "account_delete", "precon_filter", "deck_search", "deck_opened", "a4_or_a3", "panel_closed", "changed_ignored",
-  "play",
+  "play", "art", "art_saved", "commander_set", "card_search", "pick", "pick_out", "pick_only", "translate_again",
+  "versions", "precon_check",
 ];
+/* ---- A game ---- */
+const WAYS = ["alone", "horde", "race"];
+const LEVELS = ["easy", "normal", "hard", "original", "other"]; // of the horde
+const GHOSTS = ["none", "easy", "normal", "hard"];
+const FORMATS = ["commander", "brawl", "oathbreaker", "pauper", "constructed", "limited"];
+const REACHED = [1, 2, 3, 5, 7, 10, 15, 20, 30]; // the turns that are told
+const ENDS = ["won", "lost", "gave_up"];
+// What came of each thing that the cards asked for: done by the table alone, after a choice, after a
+// yes, as a spell or ability of the person, refused, left to the person, undone right after.
+const WORK = ["alone", "chosen", "yes", "cast", "no", "hand", "undone"];
+const PLAYED = ["done", "no", "hand", "undone"]; // the same by card, with the first four together
+const GAME_TOOLS = [
+  "roll", "token", "copy", "counters", "proliferate", "double", "size", "words", "flip", "face_down", "attach", "mana", "life",
+  "commander_damage", "commander_tax", "player_counters", "library_order", "mill", "sideboard", "mulligan", "give_up", "undo", "redo", "log",
+];
+const VIEW_BY = ["deck", "type", "cost", "color", "rarity"];
+const VIEW_SORT = ["deck", "name", "cost", "type", "color", "rarity", "quantity"];
 const ERRORS = [
   "Error", "TypeError", "ReferenceError", "RangeError", "SyntaxError", "URIError", "AbortError",
   "TimeoutError", "NetworkError", "QuotaExceededError", "NotAllowedError", "InvalidStateError",
@@ -198,6 +221,88 @@ const EVENTS = {
   tool: {
     fields: () => ({ name: oneOf(...TOOLS) }),
     add: (d, c, bump) => bump("tool", d.name),
+  },
+  // How the cards of the table are laid out, when somebody changes it.
+  view: {
+    fields: () => ({ "by?": oneOf(...VIEW_BY), "sort?": oneOf(...VIEW_SORT) }),
+    add(d, c, bump) {
+      if (d.by) bump("table.by", d.by);
+      if (d.sort) bump("table.sort", d.sort);
+    },
+  },
+  // A game that begins.
+  game: {
+    fields: (c) => ({
+      how: oneOf("new", "again"),
+      way: oneOf(...WAYS),
+      "level?": oneOf(...LEVELS),
+      "foes?": integer(1, 9),
+      ghost: oneOf(...GHOSTS),
+      format: oneOf(...FORMATS),
+      help: oneOf("on", "ask", "off"),
+      guest: flag,
+      from: oneOf(...SOURCES, "single"),
+      "precon?": (v) => c.precons.has(v),
+    }),
+    add(d, c, bump) {
+      bump("game.way", d.way);
+      bump("game.start", d.how);
+      if (d.level) bump("game.level", d.level);
+      if (d.foes) bump("game.foes", String(d.foes));
+      bump("game.ghost", d.ghost);
+      bump("game.format", d.format);
+      bump("game.help", d.help);
+      bump("game.deck", d.guest ? "only_played" : "table");
+      bump("game.source", d.from);
+      if (d.precon) bump("game.precon", d.precon);
+      bump("game.country", c.country);
+      bump("game.device", c.family.device);
+      bump("game.hour", new Date(c.now).toISOString().slice(11, 13));
+    },
+  },
+  game_back: {
+    fields: () => ({ way: oneOf(...WAYS) }),
+    add: (d, c, bump) => bump("game.back", d.way),
+  },
+  game_turn: {
+    anonymous: true,
+    fields: () => ({ way: oneOf(...WAYS), turn: oneOf(...REACHED) }),
+    add: (d, c, bump) => bump("game.turn", `${d.way}:${d.turn}`),
+  },
+  game_end: {
+    fields: () => ({
+      way: oneOf("horde", "race"),
+      "level?": oneOf(...LEVELS),
+      how: oneOf(...ENDS),
+      turn: integer(0, 999),
+    }),
+    add(d, c, bump) {
+      bump("game.end", `${d.way}:${d.how}`, 1, d.turn);
+      if (d.level) bump("game.level_end", `${d.level}:${d.how}`, 1, d.turn);
+    },
+  },
+  // What was added up in a game since the last time it told.
+  game_work: {
+    anonymous: true,
+    fields: () => ({
+      way: oneOf(...WAYS),
+      seconds: integer(0, 86400),
+      turns: integer(0, 999),
+      undos: integer(0, 10000),
+      work: (v) =>
+        !!v && typeof v === "object" && !Array.isArray(v) && Object.entries(v).every(([k, n]) => WORK.includes(k) && integer(1, 10000)(n)),
+    }),
+    add(d, c, bump) {
+      if (d.seconds) bump("game.minutes", d.way, 1, d.seconds / 60);
+      if (d.turns) bump("game.turns", d.way, d.turns);
+      if (d.undos) bump("game.undos", d.way, d.undos);
+      for (const [what, n] of Object.entries(d.work)) bump("game.work", what, n);
+    },
+  },
+  // Once in each game.
+  game_tool: {
+    fields: () => ({ name: oneOf(...GAME_TOOLS) }),
+    add: (d, c, bump) => bump("game.tool", d.name),
   },
   error: {
     fields: () => ({ type: oneOf(...ERRORS) }),
@@ -365,6 +470,8 @@ function createUsage({
     card: db.prepare(`INSERT INTO cards (month, card, set_code, decks, copies, commander)
       VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET decks = decks + excluded.decks,
         copies = copies + excluded.copies, commander = commander + excluded.commander`),
+    play: db.prepare(`INSERT INTO plays (month, card, what, games, times) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT DO UPDATE SET games = games + excluded.games, times = times + excluded.times`),
     read: db.prepare("SELECT value, at FROM kept WHERE key = ?"),
     keep: db.prepare("INSERT OR REPLACE INTO kept (key, value, at) VALUES (?, ?, ?)"),
   };
@@ -460,12 +567,14 @@ function createUsage({
     if (!body || typeof body !== "object" || body.v !== 1)
       throw new ApiError(400, "unsupported");
     if (optedOut(req) || isRobot(req) || ignores(req)) return reply();
-    if (Array.isArray(body.cards)) {
+    const isPlayed = Array.isArray(body.plays),
+      named = isPlayed ? body.plays : body.cards;
+    if (Array.isArray(named)) {
       // No identifier, by construction: a body with both is refused.
-      if (body.id || body.events) throw new ApiError(400, "unsupported");
-      const rows = body.cards.slice(0, cardQuota.take(ip, Math.min(body.cards.length, 3000)));
+      if (body.id || body.visit || body.events || (isPlayed && body.cards)) throw new ApiError(400, "unsupported");
+      const rows = named.slice(0, cardQuota.take(ip, Math.min(named.length, 3000)));
       reply();
-      return addCards(rows.slice(0, siteQuota.take("site", rows.length)));
+      return (isPlayed ? addPlays : addCards)(rows.slice(0, siteQuota.take("site", rows.length)));
     }
     if (!Array.isArray(body.events)) throw new ApiError(400, "unsupported");
     const consented =
@@ -552,29 +661,31 @@ function createUsage({
     if (!catalog) await fetching;
     return catalog;
   }
-  async function addCards(rows) {
+  // `add` has each row, the catalog and the month.
+  async function addNamed(rows, add) {
     if (!rows.length) return;
     const known = await currentCatalog();
     if (!known) return;
-    const month = dayOf(now()).slice(0, 7),
-      isCount = integer(1, 10000);
-    swallow(() =>
-      transaction(() => {
-        for (const row of rows) {
-          if (!Array.isArray(row)) continue;
-          const [card, set, copies, decks, commander] = row;
-          if (
-            known.names.has(card) &&
-            (set === "" || known.sets.has(set)) &&
-            isCount(copies) &&
-            isCount(decks) &&
-            integer(0, decks)(commander)
-          )
-            q.card.run(month, card, set, decks, copies, commander);
-        }
-      }),
-    );
+    const month = dayOf(now()).slice(0, 7);
+    swallow(() => transaction(() => rows.filter(Array.isArray).forEach((row) => add(row, known, month))));
   }
+  const isCount = integer(1, 10000);
+  const addPlays = (rows) =>
+    addNamed(rows, ([card, what, games, times], known, month) => {
+      if (known.names.has(card) && PLAYED.includes(what) && integer(0, 1)(games) && isCount(times))
+        q.play.run(month, card, what, games, times);
+    });
+  const addCards = (rows) =>
+    addNamed(rows, ([card, set, copies, decks, commander], known, month) => {
+      if (
+        known.names.has(card) &&
+        (set === "" || known.sets.has(set)) &&
+        isCount(copies) &&
+        isCount(decks) &&
+        integer(0, decks)(commander)
+      )
+        q.card.run(month, card, set, decks, copies, commander);
+    });
 
   /* ---- The end of the day ---- */
 
@@ -606,11 +717,11 @@ function createUsage({
       // The visit starts at the page where the person accepted.
       const isPage = e.name === "page" || e.name === "accepted";
       if (isPage) v.pages++;
-      if (["import", "pdf"].includes(e.name)) v.did.add(e.name);
+      if (["import", "pdf", "game"].includes(e.name)) v.did.add(e.name);
       const step =
         isPage
           ? pageKind(pages.get(data.p)?.p || data.p)
-          : ["table", "import", "import_failed", "pdf", "pdf_end"].includes(e.name)
+          : ["table", "import", "import_failed", "pdf", "pdf_end", "game", "game_end"].includes(e.name)
             ? e.name
             : e.name === "tool"
               ? data.name
@@ -667,6 +778,7 @@ function createUsage({
     };
     const before = used() > 0.7 ? today.slice(0, 7) : tailMonth(now());
     removed += Number(db.prepare("DELETE FROM cards WHERE month < ? AND decks = 1").run(before).changes);
+    removed += Number(db.prepare("DELETE FROM plays WHERE month < ? AND games <= 1").run(before).changes);
     if (removed) db.exec("PRAGMA incremental_vacuum");
   }
   const routine = () => swallow(maintain);
@@ -681,6 +793,7 @@ function createUsage({
     forget,
     maintain,
     addCards,
+    addPlays,
     close() {
       clearInterval(timer);
       db.close();
@@ -691,4 +804,7 @@ function createUsage({
 // uses the same rule.
 const tailMonth = (now) => dayOf(now - 365 * DAY).slice(0, 7);
 
-module.exports = { createUsage, openUsage, familyOf, EVENTS, TOOLS, TYPES, VITALS, tailMonth };
+const GAME = { WAYS, LEVELS, GHOSTS, FORMATS, REACHED, ENDS, WORK, TOOLS: GAME_TOOLS };
+const VIEW = { by: VIEW_BY, sort: VIEW_SORT };
+
+module.exports = { createUsage, openUsage, familyOf, EVENTS, TOOLS, TYPES, VITALS, GAME, VIEW, tailMonth };

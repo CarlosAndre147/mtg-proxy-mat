@@ -22,11 +22,13 @@ const BLOBS = ["body", "portable"];
 const USAGE = {
   counts: ["day", "name", "key", "n", "total"],
   cards: ["month", "card", "set_code", "decks", "copies", "commander"],
+  plays: ["month", "card", "what", "games", "times"],
 };
 const USAGE_KEYS = 3;
 const CREATE_USAGE = `set client_min_messages = warning;
 create table if not exists usage_counts (day text not null, name text not null, key text not null, n bigint not null, total double precision not null, primary key (name, day, key));
 create table if not exists usage_cards (month text not null, card text not null, set_code text not null, decks bigint not null, copies bigint not null, commander bigint not null, primary key (month, card, set_code));
+create table if not exists usage_plays (month text not null, card text not null, what text not null, games bigint not null, times bigint not null, primary key (month, card, what));
 `;
 
 // Copies made before the addresses were kept.
@@ -116,6 +118,7 @@ function* saveUsage(db) {
   where ${totals.map((c) => `old.${c} < excluded.${c}`).join(" or ")};\n`;
   }
   yield `delete from usage_cards where decks = 1 and month < '${tailMonth(Date.now())}';
+delete from usage_plays where games <= 1 and month < '${tailMonth(Date.now())}';
 select (select count(*) from usage_counts) || ' counts and ' || (select count(*) from usage_cards) || ' cards in the statistics';
 commit;
 `;
