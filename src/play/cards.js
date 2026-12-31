@@ -183,6 +183,117 @@
     }
     return makes.length ? { makes: [...new Set(makes)] } : {};
   }
+  // What is paid for a mana ability besides tapping: each part has to be known.
+  function paidWith(said, itself) {
+    const cost = {};
+    for (const part of said.split(", ")) {
+      let found;
+      const is = (how) => (found = new RegExp(`^${how}$`).exec(part)),
+        thing = (words) => {
+          const kinds = Boosts.kindsOf(words);
+          return kinds && kindIn(kinds);
+        };
+      if (part === "{T}") cost.tap = true;
+      else if (is("(\\{[0-9WUBRGC/]+\\})+")) cost.mana = (cost.mana || "") + part;
+      else if (is("[Pp]ay (\\d+) life")) cost.life = Number(found[1]);
+      else if (is("[Pp]ay ((?:\\{E\\})+)")) cost.energy = found[1].length / 3;
+      else if (is("Sacrifice (?:this \\w+|~)")) cost.sacrifice = "self";
+      else if (is("Sacrifice (an?|another) (.+)")) {
+        const kind = thing(found[2]);
+        if (!kind) return null;
+        cost.sacrifice = { kind, n: 1, ...(found[1] === "another" && { other: true }) };
+      } else if (is("Tap (an|two) untapped (.+?) you control")) {
+        const kind = thing(found[2]);
+        if (!kind) return null;
+        cost.tapOther = { kind, n: countOf(found[1]) };
+      } else if (is("[Rr]emove (an?|one|two|three|four|five) (\\S+) counters? from (.+)") && itself(found[3]))
+        cost.remove = { kind: found[2], n: countOf(found[1]) };
+      else if (part === "Discard a card") cost.discard = 1;
+      else if (part === "Discard your hand") cost.discard = "all";
+      else if (part === "Mill a card") cost.mill = 1;
+      else if (part === "Exile this card from your hand") cost.fromHand = true;
+      else return null;
+    }
+    return cost;
+  }
+  const PIPS = "(?:\\{[WUBRGC]\\})+",
+    ANY = [..."WUBRG"];
+  // What the mana is: colors, and what else has to be found out on the table to know them.
+  function manaIn(said, itself) {
+    let found;
+    const is = (how) => (found = new RegExp(`^${how}$`).exec(said));
+    if (is(`${PIPS}(?:(?:, or |, | or )${PIPS})*`)) return { colors: said.split(/, or |, | or /).map((each) => each.replace(/[{}]/g, "")) };
+    if (is("(one|two|three) mana of any (?:one )?color")) return { colors: ANY.map((color) => color.repeat(countOf(found[1]))) };
+    if (is("(one|two|three|four|five) mana in any combination of colors")) return { colors: ANY, n: countOf(found[1]), mix: true };
+    if (is("two mana in any combination of \\{([WUBRG])\\}(?: and/or |, (?:and/or )?)\\{([WUBRG])\\}(?:, and/or \\{([WUBRG])\\})?"))
+      return { colors: found.slice(1).filter(Boolean), n: 2, mix: true };
+    if (is("two mana of different colors")) return { colors: ANY, n: 2, mix: true, different: true };
+    if (is("one mana of any color in your commander's color identity")) return { colors: ["id"] };
+    if (is("one mana of any (color|type) that a (land|basic land|Gate) (you control|an opponent controls) could produce"))
+      return { colors: [], like: { side: found[3] === "you control" ? "mine" : "theirs", of: found[2], ...(found[1] === "type" && { colorless: true }) } };
+    if (is(`(?:(${PIPS}) or )?one mana of the chosen color`)) return { colors: found[1] ? [found[1].replace(/[{}]/g, "")] : [], chosen: true };
+    if (is("(\\{[WUBRGC]\\}) for each (.+)")) {
+      const [, pip, what] = found,
+        amount = amountCounted(what, itself);
+      return amount && { colors: [pip.replace(/[{}]/g, "")], n: amount };
+    }
+    if (is("an amount of (\\{[WUBRGC]\\}) equal to (.+?)'s power") && itself(found[2])) return { colors: [found[1].replace(/[{}]/g, "")], n: { of: "power", on: "self" } };
+    if (is("X mana (?:of any one color|in any combination of colors), where X is (.+)")) {
+      const [, what] = found,
+        number = /^the number of (.+)$/.exec(what),
+        own = /^(.+?)'s power$/.exec(what),
+        amount = own && itself(own[1]) ? { of: "power", on: "self" } : number && amountCounted(number[1], itself);
+      return amount && { colors: ANY, n: amount, ...(/combination/.test(said) && { mix: true }) };
+    }
+    return null;
+  }
+  // "creature you control", "charge counter on this artifact", "Elf on the battlefield".
+  function amountCounted(said, itself) {
+    let found = /^(\S+) counters? on (.+)$/.exec(said);
+    if (found) return itself(found[2]) ? { of: "counters", on: "self", kind: found[1] } : null;
+    found = /^(other )?(.+?) (you control|on the battlefield)$/.exec(said);
+    const kinds = found && Boosts.kindsOf(found[2]),
+      kind = kinds && kindIn(kinds);
+    return kind ? { count: kind, side: found[3] === "you control" ? "mine" : "any", ...(found[1] && { other: true }) } : null;
+  }
+  /* The mana that is not just tapped for, or is not just a color (`makesFor`, which leaves
+   * `makes` as it was), and the damage that comes with some of it (`pain`). */
+  function waysOf(text, name) {
+    const own = [name, name.split(",")[0]],
+      itself = (words) => /^(?:this [A-Za-z]+|~)$/i.test(words) || own.includes(words),
+      makesFor = [];
+    let pain = null;
+    for (const whole of (text || "").replace(/\s*\([^)]*\)/g, "").split("\n")) {
+      const line = whole.trim().replace(/^[A-Z][A-Za-z' ]+ — /, ""),
+        [, paid, added, rest = ""] = /^([^:"]+): Add ([^."]+)\.(.*)$/.exec(line) || [];
+      if (!paid) continue;
+      const cost = paidWith(paid, itself),
+        mana = cost && manaIn(added, itself);
+      if (!mana) continue;
+      const more = {};
+      let known = true,
+        hurts = 0;
+      for (const sentence of rest.split(/(?<=\.)\s+/).map((each) => each.trim()).filter(Boolean)) {
+        let found;
+        const is = (how) => (found = new RegExp(`^${how}\\.$`).exec(sentence));
+        if (is("(.+?) deals (\\d+) damage to you") && /^this /i.test(found[1])) hurts = Number(found[2]);
+        else if (is("Activate only once each turn")) more.once = true;
+        else if (is("Activate only as an? (?:instant|sorcery)")) continue;
+        else if (is("Activate only if (.+)")) {
+          const condition = Boosts.conditionOf(found[1], itself);
+          if (condition) more.if = condition;
+          else known = false;
+        } else if (is("Spend this mana only (.+)")) more.only = found[1];
+        else known = false;
+      }
+      if (!known) continue;
+      if (hurts) pain = { n: hurts, colors: [...new Set([...(pain?.colors || []), ...mana.colors])] };
+      // What makes is already there: tapping alone, for colors that are written.
+      const plain = Object.keys(cost).join() === "tap" && !mana.n && !mana.like && !mana.chosen && !hurts && !more.once;
+      if (!plain) makesFor.push({ cost, ...mana, ...more, ...(hurts && { pain: hurts }) });
+    }
+    return { ...(makesFor.length && { makesFor }), ...(pain && { pain }) };
+  }
   // The colors that its cost does not tell, and whether it is every kind of creature.
   function kindOf(face, colors) {
     const paid = "WUBRG".match(/./g).filter((color) => (face.mana_cost || "").includes(color));
@@ -204,6 +315,7 @@
       ...enchants(face),
       ...entryOf(face.oracle_text, face.name),
       ...makesOf(face.oracle_text, face.type_line || card.type_line || ""),
+      ...waysOf(face.oracle_text, face.name),
       ...kindOf({ mana_cost: i ? "" : card.mana_cost, ...face }, face.colors || card.colors),
       ...Answers.of(face, card.type_line || ""),
       ...Boosts.of(face, card),

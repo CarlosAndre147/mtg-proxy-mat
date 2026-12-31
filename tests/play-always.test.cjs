@@ -248,3 +248,29 @@ test("the new conditions to come in untapped are checked, and only by the newer 
   assert.deepEqual([card("Sea").tapped, card("Town").tapped, card("Hydra").counters], [true, false, {}]);
   assert.equal(Game.apply(older, { type: "move", ids: [find("Sea")], zone: "battlefield" }).game.cards[find("Sea")].tapped, false);
 });
+
+test("mana that asks for more than tapping is told apart, and `makes` stays as it was", () => {
+  const face = (name, type, oracle_text) => Cards.define({ english: { id: "x", oracle_id: "x", name, type_line: type, oracle_text } }).faces[0];
+  const mine = face("Confluence", "Land", "{T}, Pay 1 life: Add one mana of any color.");
+  assert.deepEqual(mine.makesFor, [{ cost: { tap: true, life: 1 }, colors: ["W", "U", "B", "R", "G"] }]);
+  assert.equal(mine.makes, undefined);
+  const gate = face("Gate", "Land", "{W/U}, {T}: Add {W}{W}, {W}{U}, or {U}{U}.");
+  assert.deepEqual(gate.makesFor, [{ cost: { mana: "{W/U}", tap: true }, colors: ["WW", "WU", "UU"] }]);
+  const wastes = face("Wastes", "Land", "{T}: Add {C}.\n{T}: Add {B} or {G}. This land deals 1 damage to you.");
+  assert.deepEqual([wastes.makes, wastes.pain], [["C", "B", "G"], { n: 1, colors: ["B", "G"] }]);
+  assert.deepEqual(face("Orchard", "Land", "{T}: Add one mana of any color that a land an opponent controls could produce.").makesFor, [
+    { cost: { tap: true }, colors: [], like: { side: "theirs", of: "land" } },
+  ]);
+  assert.deepEqual(face("Coffers", "Land", "{2}, {T}: Add {B} for each Swamp you control.").makesFor[0].n, {
+    count: { types: [["Swamp"]] },
+    side: "mine",
+  });
+  for (const text of [
+    "{T}, Forage: Add two mana in any combination of colors.",
+    "{T}: Add {R}. If you control a Dragon, add {R}{R} instead.",
+    "{T}: Add one mana of any color. When you next cast a creature spell this turn, that creature enters with two additional +1/+1 counters on it.",
+    "{T}: Add X mana of any one color, where X is the greatest power among creatures you control.",
+    "{T}: Add {G} for each creature you control with defender.",
+  ])
+    assert.equal(face("Tester", "Creature — Elf", text).makesFor, undefined, text);
+});
