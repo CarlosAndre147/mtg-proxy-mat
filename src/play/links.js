@@ -14,9 +14,11 @@
  *   PlayLinks.around                  functions that give the places of the cards a thread
  *                                     would rather not cross
  *
- * A tie is { from, to, loose, soft, foe, across }: `from` and `to` are places, or functions that
+ * A tie is { from, to, loose, soft, foe, across, after }: `from` and `to` are places, or functions that
  * give one, and carry the `key` of the card. `loose` is not enough yet, `soft` steps back for the
- * others, `foe` is somebody else's thread, and `across` is for mats that lie side by side. */
+ * others, `foe` is somebody else's thread, `across` is for mats that lie side by side, and a
+ * new one waits `after` ms before it is sewn, for the card it leaves from to get there. A `to`
+ * may be a point, with no size. */
 window.PlayLinks = (() => {
   const W = PlayThread,
     T = PlayTable,
@@ -166,10 +168,10 @@ window.PlayLinks = (() => {
 
   /* The clock of each one is an animation of the browser that moves nothing, so that it can be
    * stopped and walked through like the others of the table (modes/film.js). */
-  function go(tie, duration, step) {
+  function go(tie, duration, step, delay = 0) {
     tie.clock?.cancel();
     if (calm.matches) return void step(1);
-    const clock = (tie.clock = tie.els[1].animate([], { duration, easing: EASE, fill: "forwards" }));
+    const clock = (tie.clock = tie.els[1].animate([], { duration, delay, easing: EASE, fill: "both" }));
     tie.step = (done) => step(done ? 1 : clock.effect.getComputedTiming().progress ?? 0);
     tie.step();
     if (!moving.size) requestAnimationFrame(tick);
@@ -237,11 +239,23 @@ window.PlayLinks = (() => {
       } else {
         tie.way = tie.goal = way;
         if (still) draw(tie);
-        else
-          go(tie, TIME.sew, (k) => {
-            tie.part = Math.max(0.02, k);
-            draw(tie);
-          });
+        else {
+          go(
+            tie,
+            TIME.sew,
+            (k) => {
+              tie.part = Math.max(0.02, k);
+              draw(tie);
+            },
+            each.after,
+          );
+          // Until then it is not there. With less motion it only comes in.
+          if (each.after)
+            for (const el of tie.els)
+              el.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0 }, { opacity: 0 }], {
+                duration: calm.matches ? TIME.fade : each.after,
+              });
+        }
       }
     }
     for (const [key, tie] of [...it.ties]) if (!seen.has(key)) remove(tie, still);
