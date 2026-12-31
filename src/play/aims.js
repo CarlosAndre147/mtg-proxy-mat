@@ -1,0 +1,189 @@
+/* Who an effect is about and how much of it there is, in the game as it is now. effects.js reads
+ * the words, and here they become cards of the table, players and numbers.
+ *
+ * What is pointed at goes by its id. A player has one too: "you", "foe:0" for the first opponent
+ * of a race, and "horde".
+ *
+ * `ctx` is what is known while an ability is being done:
+ *   { id, x, news, chosen, about, was }
+ * the card it is from, what X is worth, the number of what happened ("that much"), what the
+ * person chose, the cards each thing before was about, and the last game in which each card that
+ * left was still on the table, as its power is the one it had there. */
+(function (root, factory) {
+  const node = typeof module === "object" && module.exports;
+  const api = factory(
+    node ? require("./game.js") : root.PlayGame,
+    node ? require("./cards.js") : root.PlayCards,
+    node ? require("./keywords.js") : root.PlayKeywords,
+    // The horde has its own file, which comes later and only when it is played.
+    () => (node ? require("./horde.js") : root.PlayHorde),
+  );
+  if (node) module.exports = api;
+  else root.PlayAims = api;
+})(globalThis, function (Game, Cards, Keywords, hordeNow) {
+  "use strict";
+  const PERSON = 0,
+    HORDE = 1,
+    PLAYER = /^(?:you|horde|foe:\d+)$/,
+    ONTO = { Creature: 1, Artifact: 1, Enchantment: 1, Land: 1, Planeswalker: 1, Battle: 1, Instant: 1, Sorcery: 1, Kindred: 1, Legendary: 1, Basic: 1, Snow: 1 },
+    // The subtypes that are of no creature, which a changeling does not have.
+    THINGS =
+      /^(?:Plains|Island|Swamp|Mountain|Forest|Desert|Gate|Cave|Locus|Lair|Mine|Tower|Sphere|Town|Planet|Aura|Curse|Saga|Shrine|Class|Room|Case|Role|Background|Equipment|Vehicle|Treasure|Food|Clue|Blood|Map|Gold|Powerstone|Junk|Fortification|Contraption|Spacecraft|Incubator|Attraction)$/;
+
+  /* ---- A card ---- */
+
+  const strengthOf = (game, id) => (game.horde ? hordeNow().strengthOf : Game.strengthOf)(game, game.cards[id]);
+  const wordsOf = (game, id) => new Set(game.horde ? hordeNow().view.words(game, id) : Keywords.on(game, id, Game));
+  function colorsOf(game, id) {
+    const card = game.cards[id],
+      def = Game.defOf(game, card),
+      face = Game.faceOf(game, card);
+    if (card.down) return [];
+    return face.tint || (def.token ? def.colors : [...new Set((face.cost || "").match(/[WUBRG]/g))]);
+  }
+  const whole = (text) => (/^-?\d+$/.test(text ?? "") ? Number(text) : null);
+  // Its power, its toughness or its mana value, or nothing for a star.
+  function sizeOf(game, id, what) {
+    const card = game.cards[id];
+    if (what === "mv") return card.down ? 0 : Game.defOf(game, card).cmc;
+    return whole(strengthOf(game, id)?.[what === "power" ? 0 : 1]);
+  }
+  /* Whether a card is one of those. `ctx` is there for a number that is counted ("mana value X or
+   * less"). */
+  function suits(game, id, kind, ctx = {}) {
+    const card = game.cards[id],
+      face = Game.faceOf(game, card),
+      onField = Game.whereIs(game, id)?.zone === "battlefield",
+      type = card.down ? "" : face.type,
+      has = (word) => {
+        // An ability among the types: "artifact, or creature with flying".
+        if (/^[a-z]/.test(word)) return wordsOf(game, id).has(word);
+        if (word === "Creature" && onField) return Game.isCreature(game, card);
+        return Cards.has(type, word) || (!!face.every && !card.down && !ONTO[word] && !THINGS.test(word));
+      },
+      any = (list, all) => list.some((each) => all.includes(each));
+    if (onField && (card.out || (!card.down && !/\b(?:Creature|Artifact|Enchantment|Land|Planeswalker|Battle)\b/.test(type)))) return false;
+    if (kind.token != null && kind.token !== !!(card.token || Game.defOf(game, card).token)) return false;
+    if (kind.types && !kind.types.some((words) => words.every(has))) return false;
+    if (kind.without?.some(has)) return false;
+    if (kind.color || kind.notColor) {
+      const colors = colorsOf(game, id);
+      if (kind.color && (kind.color.length ? !any(kind.color, colors) : colors.length)) return false;
+      if (kind.notColor && any(kind.notColor, colors)) return false;
+    }
+    if (kind.tapped != null && kind.tapped !== card.tapped) return false;
+    // Who the horde sent is known. The person attacks and blocks in one step, so any creature of
+    // theirs may be the one that is about to.
+    if ((kind.attacking || kind.blocking) && !(game.seats[PERSON].zones.battlefield.includes(id) || (kind.attacking && game.horde?.combat?.attackers.includes(id)))) return false;
+    if (kind.has || kind.lacks) {
+      const words = wordsOf(game, id);
+      if (kind.has?.some((word) => !words.has(word)) || kind.lacks?.some((word) => words.has(word))) return false;
+    }
+    if (kind.counter && !(card.counters[kind.counter] > 0)) return false;
+    for (const what of ["power", "toughness", "mv"]) {
+      if (!kind[what]) continue;
+      const size = sizeOf(game, id, what),
+        [least, most] = ["least", "most"].map((end) => (kind[what][end] == null ? null : amount(game, kind[what][end], ctx)));
+      if (size == null || (least != null && size < least) || (most != null && size > most)) return false;
+    }
+    return true;
+  }
+  // The cards of a kind, wherever they are looked for.
+  function among(game, { kind, side = "any", zone = "battlefield", other }, ctx = {}) {
+    return game.seats.flatMap(({ zones }, seat) =>
+      side === "any" || (side === "mine") === (seat === PERSON) ? zones[zone].filter((id) => !(other && id === ctx.id) && suits(game, id, kind, ctx)) : [],
+    );
+  }
+
+  /* ---- How much ---- */
+
+  /* A number that is counted, now. Nothing comes back for one that nobody can tell from here: X
+   * before it is chosen, "that much" of something that was not seen, the power of a star. */
+  function amount(game, n, ctx = {}) {
+    if (n == null || typeof n === "number") return n ?? null;
+    let value = null;
+    const cards = () => among(game, { ...n, kind: n.count }, ctx),
+      sizes = (what) => cards().map((id) => sizeOf(game, id, what) ?? 0);
+    if (n.x) value = ctx.x ?? null;
+    else if (n.that) value = typeof ctx.news === "number" ? ctx.news : (ctx.news?.n ?? null);
+    else if (n.most) value = Math.max(0, ...sizes(n.most));
+    else if (n.sum) value = sizes(n.sum).reduce((a, b) => a + b, 0);
+    else if (n.count) value = n.side === "theirs" && !game.horde ? null : cards().length;
+    else if (n.of) {
+      const [id] = idsOf(game, n.on, ctx);
+      // A thing that was done to nobody here has no size.
+      if (!id) value = n.on.same != null || n.on.ids ? 0 : null;
+      else {
+        const then = !ctx.was?.has(id) || Game.whereIs(game, id)?.zone === "battlefield" ? game : ctx.was.get(id);
+        value = n.of === "counters" ? then.cards[id].counters[n.kind] || 0 : sizeOf(then, id, n.of);
+        if (value != null) value = Math.max(0, value);
+      }
+    }
+    if (value == null) return null;
+    value *= n.times ?? 1;
+    if (n.half) value = Math[n.half === "up" ? "ceil" : "floor"](value / 2);
+    return value + (n.plus || 0);
+  }
+
+  /* ---- Who it is about ---- */
+
+  const isPlayer = (id) => PLAYER.test(id),
+    creaturesOf = (game) => game.seats[PERSON].zones.battlefield.filter((id) => Game.isCreature(game, game.cards[id]) && !game.cards[id].out);
+  // The opponents that are still there: nobody when the person plays alone.
+  const foesOf = (game) =>
+    game.horde ? ["horde"] : game.race && !game.race.over ? game.race.foes.flatMap((foe, n) => (foe.out ? [] : ["foe:" + n])) : [];
+  // The cards or players some \`on\` is about, in the game as it is. What was chosen is in `ctx`.
+  function idsOf(game, on, ctx = {}, i) {
+    if (on === "self") return game.cards[ctx.id] ? [ctx.id] : [];
+    if (on === "host") return game.cards[ctx.id]?.on ? [game.cards[ctx.id].on] : [];
+    if (on === "each" || on === "others") return creaturesOf(game).filter((id) => !(on === "others" && id === ctx.id));
+    if (!on) return [];
+    if (on.ids) return on.ids;
+    if (on.same != null) return ctx.about?.[on.same] || [];
+    if (on.all) return among(game, { ...on, kind: on.all }, ctx);
+    return ctx.chosen?.[i] || [];
+  }
+  /* Whether something on the other side cannot be pointed at by this card: hexproof, shroud, and
+   * protection from what it is. On the side of the person, hexproof keeps nobody of theirs away. */
+  function isShielded(game, id, from) {
+    const words = wordsOf(game, id),
+      theirs = !game.seats[PERSON].zones.battlefield.includes(id);
+    return words.has("shroud") || (theirs && words.has("hexproof")) || (theirs && isFrom(game, words, from, "hexproof")) || isFrom(game, words, from, "protection");
+  }
+  const COLORS = { white: "W", blue: "U", black: "B", red: "R", green: "G" };
+  function isFrom(game, words, from, what) {
+    if (!game.cards[from]) return false;
+    const { type } = Game.faceOf(game, game.cards[from]),
+      colors = colorsOf(game, from);
+    return [...words].some((word) => {
+      if (!word.startsWith(what + " from ")) return false;
+      return word
+        .slice(what.length + 6)
+        .split(/(?:, and |, | and )(?:from )?/)
+        .some((said) => {
+          const each = said.replace(/^from /, "");
+          if (each === "everything") return true;
+          if (/^(?:colors|each color|all colors)$/.test(each)) return colors.length > 0;
+          if (/^(?:multicolored|monocolored)$/.test(each)) return each === "multicolored" ? colors.length > 1 : colors.length === 1;
+          // The horde has its colors as letters (abilities.js).
+          const color = COLORS[each.toLowerCase()] || (/^[WUBRG]$/.test(each) && each);
+          if (color) return colors.includes(color);
+          return type.toLowerCase().split(/[^a-z'-]+/).includes(each.toLowerCase().replace(/ies$/, "y").replace(/s$/, ""));
+        });
+    });
+  }
+  // What may be pointed at now: cards and players.
+  function targetsOf(game, on, ctx, what) {
+    const { target } = on,
+      onField = (on.zone || "battlefield") === "battlefield",
+      open = (id) => !(onField && isShielded(game, id, ctx.id)) && !(on.other && id === ctx.id);
+    if (typeof target !== "string") return among(game, { ...on, kind: target }, ctx).filter(open);
+    // The horde has no life and no hand.
+    const foes = game.horde && !/^(?:damage|mill)$/.test(what) ? [] : foesOf(game),
+      players = target === "opponent" ? foes : ["you", ...foes],
+      kinds = target === "any" ? [["Creature"], ["Planeswalker"], ["Battle"]] : on.walkers ? [["Planeswalker"]] : null;
+    return [...players, ...(kinds ? among(game, { kind: { types: kinds }, side: "any" }, ctx).filter(open) : [])];
+  }
+
+  return { PERSON, HORDE, isPlayer, strengthOf, wordsOf, sizeOf, suits, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
+});
