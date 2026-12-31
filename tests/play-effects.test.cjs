@@ -153,16 +153,14 @@ test("if you do hangs from what was done before it", () => {
 
 test("what would be done in another way, later or not at all is never read", () => {
   for (const text of [
-    "Destroy target creature. If it was attacking, draw a card.",
     "Exile target creature until this enchantment leaves the battlefield.",
     "Target creature gets +2/+2 until your next turn.",
     "Target creature gets +2/+2.",
     "Prevent the next 3 damage that would be dealt to any target this turn.",
     "You gain life equal to the damage dealt this way.",
     "Take an extra turn after this one.",
-    // "It" could be either of them, and a condition that is not known is not left out.
-    "Tap target creature. Destroy target artifact. If it was red, draw a card.",
-    "Draw a card. If the moon is full, draw two cards instead.",
+    // What is said of "it" may be of what the condition speaks of.
+    "Destroy target creature. If an opponent sacrificed a creature, exile it.",
     "Destroy target creature and target land. If you do, draw a card.",
     // Somebody else would choose.
     "Each opponent sacrifices a creature or discards a card.",

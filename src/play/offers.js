@@ -147,6 +147,8 @@
       proliferated: told.filter(({ what }) => what === "proliferate").length,
       // A coin is no die.
       rolled: told.filter(({ what, sides }) => what === "roll" && sides > 2).length,
+      flipped: told.flatMap(({ what, sides, results }) => (what === "roll" && sides === 2 ? results.filter((n) => n === 1) : [])).length,
+      monstrous: { state: game, ones: told.flatMap(({ what, word, on, ids }) => (what === "gain" && word === "monstrous" && on ? ids.flatMap((id) => (are.has(id) && !(word in (before.cards[id]?.gains || {})) ? [are.get(id)] : [])) : [])) },
       step,
       their,
     };
@@ -200,6 +202,8 @@
         is(state, one.id, when, id),
     );
   }
+  // Whether a spell may be pointed at something, as far as its words are understood.
+  const mayAim = ({ type, spell }) => Cards.has(type, "Aura") || (Cards.isSpell(type) && !(spell && !/"target"/.test(JSON.stringify(spell))));
   // One time for each of them, or only one for all.
   const each = (ids, once) => (once && ids.length ? [{ ids }] : ids.map((id) => ({ ids: [id] })));
   const sum = (list) => list.reduce((all, n) => all + n, 0);
@@ -233,7 +237,7 @@
           const fit = fits(line).filter((one) => !(when.first && before.past?.attacked?.includes(one.id)));
           if (fit.length < (when.least || 1) || (when.alone && line.ones.length !== 1) || (when.with && line.ones.length <= when.with)) return [];
           const ids = fit.map((one) => one.id);
-          return (when.you || when.once ? [{ ids }] : ids.map((one) => ({ ids: [one] }))).map((event) => ({ ...event, who: line.who || line.at.get(event.ids[0]) }));
+          return (when.you || when.once ? [{ ids }] : ids.map((one) => ({ ids: [one] }))).map((event) => ({ ...event, ...(when.blocked != null && { unsure: true }), who: line.who || line.at.get(event.ids[0]) }));
         });
       return news.unseen && when.side === "theirs" && when.once ? [...found, { ids: [], unsure: true }] : found;
     },
@@ -246,8 +250,10 @@
         told = (one) => ({ ids: one.id ? [one.id] : [], who: one.who, ...(one.spell && { spell: one.spell }), ...(one.turn && { turn: one.turn }) }),
         found = cast.added.filter(fits),
         own = when.nth ? nthOf(when, cast.old.filter(fits).length, found) : found;
+      if (when.aims) return own.filter(({ def, side }) => mayAim(Cards.faceOf(game.defs[def], side))).map((one) => ({ ...told(one), unsure: true }));
       if (!when.nth) return ofWho(when, own.map(told), cast.theirs.filter(fits).map(told));
       // Of the others only how many there were is written, and the ghost casts some that nobody sees.
+      if (when.aims) return [];
       const theirs = [...new Set(cast.theirs.map(({ who }) => who))].flatMap((who) => {
         const now = cast.theirs.filter((one) => one.who === who),
           had = cast.counts[who] || 0;
@@ -294,9 +300,18 @@
       if (apart.length) return [...found, ...apart];
       return when.joint && when.once && found.length > 1 ? [{ ids: [...new Set(found.flatMap(({ ids }) => ids))], n: sum(found.map(({ n }) => n)) }] : found;
     },
+    // The last of them that the person had is gone, or there was none as the card came.
+    none(id, when, _, game, before) {
+      const has = (state) => state.seats[PERSON].zones.battlefield.some((one) => !state.cards[one].out && is(state, one, when, id));
+      return zoneOf(game, id) === "battlefield" && !has(game) && (has(before) || zoneOf(before, id) !== "battlefield") ? [{}] : [];
+    },
+    emptied: (id, { kind }, _, game, before) => (zoneOf(game, id) === "battlefield" && before.cards[id]?.counters[kind] > 0 && !(game.cards[id].counters[kind] > 0) ? [{ ids: [id] }] : []),
+    flipped: (id, when, { flipped }) => Array(flipped).fill({}),
     counters(id, when, { counters }, game) {
       const amount = ({ added }) => (when.kind ? added[when.kind] || 0 : sum(Object.values(added))),
-        found = meant(id, when, game, counters).filter((one) => amount(one) > 0);
+        // "When the fourth plan counter is put on it"
+        reached = ({ id: one, added }) => !when.to || (game.cards[one].counters[when.kind] >= when.to && game.cards[one].counters[when.kind] - added[when.kind] < when.to),
+        found = meant(id, when, game, counters).filter((one) => amount(one) > 0 && reached(one));
       if (when.once) return found.length ? [{ ids: found.map((one) => one.id), n: sum(found.map(amount)) }] : [];
       if (when.each) return found.flatMap((one) => Array(amount(one)).fill({ ids: [one.id] }));
       return found.map((one) => ({ ids: [one.id], n: amount(one) }));
@@ -564,7 +579,7 @@
     }
     const some = kept.map(([each]) => each);
     // Of what was left out there may only be the pointing, or what is said and not done.
-    if (missed && some.every((each) => /^(?:point|name|hand|pay|roll)$/.test(each.do))) return [];
+    if (missed && some.every((each) => /^(?:point|name|hand|pay|roll|ask)$/.test(each.do))) return [];
     return some.length === does.length ? some : kept.map(([each, i], now) => moved(each, (at) => (at < 0 ? at : at > i || (at === i && each.does) ? now + at - i : place.get(at))));
   }
   // The keys that hold the place of another thing of the list (effects.js).
@@ -722,7 +737,7 @@
         return all.includes(true) ? true : all.includes(null) ? null : false;
       }
       // The attack is told with its damage done, and before it nobody was hit yet.
-      const early = back && event.sent && asked.turn !== "attacked" && asked.self !== "attacking",
+      const early = back && event.sent && asked.turn !== "attacked" && asked.self !== "attacking" && !asked.led,
         then = event.state || (asked.it || asked.came ? (back ? before : game) : gone || early ? before : game),
         ids = event.ids || [];
       if (event.spell && asked.it) return null;
@@ -766,7 +781,8 @@
           const settle = (event) => (list) => settled(list, event, { id, game, before, gone, blurred: news.blurred }),
             // Each time apart when what it does is with what came then.
             apart = does && usesCame(modes ? modes.list : does),
-            groupsOf = (some, doubt) => (apart ? some.map((event) => [event]) : some.length ? [some] : []).map((events) => ({ events, doubt })),
+            // What only the person knows is asked of each one by itself.
+            groupsOf = (some, doubt) => (apart || doubt ? some.map((event) => [event]) : some.length ? [some] : []).map((events) => ({ events, doubt })),
             [sure, maybe] = [true, null].map((how) => judged.filter(([event, is]) => is === how && !event.late).map(([event]) => event));
           let left = (maybe.length > 0 && !asks) || !does || judged.some(([event]) => event.late);
           if (does)
@@ -980,6 +996,10 @@
     return is === "unsure" ? is : each.if.not ? !is : is;
   }
   function holdsNow(game, offer, asked, ctx) {
+    if (asked.much != null) {
+      const n = amount(game, asked.much, ctx);
+      return n == null ? "unsure" : n >= (asked.least ?? -Infinity) && n <= (asked.most ?? Infinity);
+    }
     if (asked.rolled) return ctx.sums[asked.on.same] === asked.rolled;
     if (!asked.fits) return Conditions.unsure(game, asked) ? "unsure" : Conditions.holds(game, offer.id, asked);
     const ids = asked.on === "self" ? [offer.id] : idsOf(game, asked.on, ctx),
@@ -1034,7 +1054,8 @@
       }
       kept.push(i);
     }
-    return kept;
+    // A question that leads to nothing is not asked.
+    return kept.every((i) => offer.does[i].do === "ask") ? [] : kept;
   }
 
   /* ---- What there is to choose ---- */
@@ -1478,7 +1499,7 @@
         to = each.to || "graveyard";
       return done(hit.length ? [{ type: "move", ids: hit, ...(/^(?:top|bottom)$/.test(to) ? { zone: "library", place: to } : { zone: to }) }] : [], hit);
     }
-    if (what === "point") return done([]);
+    if (what === "point" || what === "ask") return done([]);
     if (what === "raise") {
       const back = ids.filter((id) => game.cards[id]);
       return done([each.turned && back.length && { type: "flip", ids: back }, ...comeIn(game, back, each)], back);
@@ -1616,7 +1637,7 @@
   }
   // Whether something was really done, for what hangs from it.
   function isDone({ do: what, on, n }, acts, ctx, i, game) {
-    if (/^(?:pay|shuffle|later|tuck|point)$/.test(what)) return what !== "point" || !!ctx.about[i].length;
+    if (/^(?:pay|shuffle|later|tuck|point|ask)$/.test(what)) return what !== "point" || !!ctx.about[i].length;
     if (ctx.did[i]) return ctx.did[i].length >= (on?.choose && !on.upTo ? amount(game, on.n, ctx) : 1);
     if (what === "discard" && typeof n === "number") return ctx.about[i].length >= Math.min(n, 1);
     return on && !isAlone(on) ? !!ctx.about[i].length : acts.length > 0;

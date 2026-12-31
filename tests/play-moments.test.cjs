@@ -50,7 +50,7 @@ test("the moments are read as the cards write them", () => {
     ["Whenever you attack with two or more creatures, draw a card.", [{ what: "attacks", you: true, least: 2 }]],
     ["Battalion — Whenever this creature and at least two other creatures attack, draw a card.", [{ what: "attacks", self: true, with: 2 }]],
     ["Whenever this creature blocks, you gain 1 life.", [{ what: "blocks", self: true }]],
-    ["Whenever this creature blocks or becomes blocked, you gain 1 life.", [{ what: "blocks", self: true }]],
+    ["Whenever this creature blocks or becomes blocked, you gain 1 life.", [{ what: "blocks", self: true }, { what: "attacks", self: true, blocked: true }]],
     ["At the beginning of each opponent's upkeep, you gain 1 life.", [{ what: "upkeep", whose: "theirs" }]],
     ["At the beginning of each end step, you gain 1 life.", [{ what: "end", whose: "each" }]],
     ["Landfall — Whenever a land enters the battlefield under your control, you gain 1 life.", [{ what: "enters", types: [["Land"]], side: "mine" }]],
@@ -63,11 +63,9 @@ test("the moments are read as the cards write them", () => {
 
 test("what the table cannot know is not a moment", () => {
   for (const text of [
-    "Whenever this creature becomes the target of a spell or ability, draw a card.",
-    "Whenever this creature becomes blocked, draw a card.",
-    "Whenever a creature becomes blocked, draw a card.",
+    "Whenever this creature becomes the target of a spell or ability an opponent controls, draw a card.",
+    "Whenever this creature becomes blocked by a creature, draw a card.",
     "Whenever a creature an opponent controls blocks, draw a card.",
-    "Whenever you cast a spell that targets this creature, draw a card.",
     "Whenever an opponent discards a card, draw a card.",
     "Whenever an opponent sacrifices a permanent, draw a card.",
     "Whenever an opponent searches their library, draw a card.",
