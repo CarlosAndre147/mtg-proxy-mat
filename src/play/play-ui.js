@@ -508,6 +508,8 @@ window.PlayUI = (() => {
     busy = false;
     refresh();
     PlayLog.note(record, told, before);
+    // Before the table is drawn, which shows on each card what is left to do.
+    PlaySuggest.acted(told, before, action, game, at);
     browsing = false;
     if (ahead?.turns) offerAhead(ahead);
     save();
@@ -529,7 +531,6 @@ window.PlayUI = (() => {
     PlayGroup.sync();
     PlayKeys.rove();
     PlayPiles.render();
-    PlaySuggest.acted(told, before, action, game, at);
     PlayModes.acted?.(told, before, action);
     if (said("empty")) PlayNote.show(t("play.noMore"));
     // What ends a game for the rules is only said.

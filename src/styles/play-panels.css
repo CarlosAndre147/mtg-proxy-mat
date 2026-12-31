@@ -406,7 +406,7 @@
 }
 
 /* The rows are keys, as the yellow one of each screen is, in the color of the paper. */
-.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"]) .play-menu-rows :is(div > button, .play-own button) {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"]) .play-menu-rows :is(div > button, .play-own button) {
   min-height: 42px;
   border: 0;
   border-radius: 3px;
@@ -417,24 +417,24 @@
   box-shadow: 0 2px 0 var(--key-edge);
 }
 @media (hover: hover) {
-  .play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"]) .play-menu-rows :is(div > button, .play-own button):hover:not(:disabled) {
+  .play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"]) .play-menu-rows :is(div > button, .play-own button):hover:not(:disabled) {
     background: var(--key-over);
   }
 }
-.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"]) .play-menu-rows :is(div > button, .play-own button):active:not(:disabled) {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"]) .play-menu-rows :is(div > button, .play-own button):active:not(:disabled) {
   box-shadow: none;
   transform: translateY(2px);
 }
-.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"]) .play-menu-rows > div > button.is-main {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"]) .play-menu-rows > div > button.is-main {
   background: var(--yellow);
   color: var(--yellow-ink);
   font-weight: 700;
   box-shadow: 0 2px 0 var(--yellow-edge);
 }
-.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"]) .play-menu-rows > div > button.is-main kbd {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"]) .play-menu-rows > div > button.is-main kbd {
   color: inherit;
 }
-.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"]) .play-menu-rows > div > button[aria-current] {
+.play-menu:is(.has-card, .is-sheet, [data-kind="life"], [data-kind="marks"], [data-kind="todo"]) .play-menu-rows > div > button[aria-current] {
   background: var(--ink);
   color: var(--paper);
   box-shadow: none;
@@ -1392,6 +1392,37 @@
     height: 44px;
   }
 }
+/* What a card says, where the table did not do it. */
+.play-says {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.play-offer .play-says {
+  grid-column: 1 / -1;
+  max-width: 308px;
+  padding: 0 2px;
+}
+.play-offer .is-left .is-yes {
+  grid-row: auto;
+}
+.play-menu[data-kind="todo"]:not(.is-sheet) {
+  padding: 12px;
+}
+.play-menu[data-kind="todo"]:not(.is-sheet) h3 {
+  padding-inline: 0;
+}
+.play-menu[data-kind="todo"] .play-says {
+  max-width: 300px;
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+.play-menu.is-sheet[data-kind="todo"] .play-says {
+  max-width: none;
+  font-size: 16px;
+}
 /* A phone held upright: one strip over the foot of the piles, whose cards are still at hand. */
 .play-offer[data-how="strip"] {
   right: 8px;
@@ -1438,6 +1469,23 @@
   grid-column: 4;
 }
 /* On its side, in the column of the thumb, over the graveyard and the exile. */
+.play-offer[data-how="strip"] .is-left {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.play-offer[data-how="strip"] .is-left .play-offer-art {
+  grid-row: 1 / 4;
+  align-self: start;
+  height: 65px;
+}
+.play-offer[data-how="strip"] .is-left > :is(b, .play-says, .is-yes) {
+  grid-row: auto;
+  grid-column: 2;
+}
+.play-offer[data-how="strip"] .is-left .play-says {
+  max-width: none;
+  padding: 0 0 8px;
+}
+
 .play-offer[data-how="lying"] {
   right: 3px;
   bottom: 3px;

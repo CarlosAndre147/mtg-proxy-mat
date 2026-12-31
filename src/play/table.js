@@ -336,7 +336,7 @@ window.PlayTable = (() => {
   // The ones with a corner of their own stay there. The rest share the picture of the card, with
   // the counters over it and the signs at its foot.
   function shared(list) {
-    const free = list.filter((el) => !/is-corner|is-many|play-sick/.test(el.className));
+    const free = list.filter((el) => !/is-corner|is-many|play-sick|play-todo/.test(el.className));
     if (!free.length) return list;
     const over = chip("play-over", ""),
       counts = chip("play-counts", "");
@@ -377,6 +377,7 @@ window.PlayTable = (() => {
       if (place.n) list.push(chip("play-chip is-many", "\u00d7" + place.n));
       // One that is tapped can do nothing already.
       if (!card.tapped && !place.under && PlayGame.sick(now, item.id)) list.push(PlaySigns.make("sick", "play-sign play-sick"));
+      if (PlaySuggest.waiting(item.id).length) list.push(PlaySigns.make("todo", "play-sign play-todo"));
     }
     if (zone === "command" && now.seats[0].tax[item.id])
       list.push(chip("play-chip is-many", "+" + now.seats[0].tax[item.id] * 2));
@@ -390,7 +391,7 @@ window.PlayTable = (() => {
     item.el.classList.toggle("is-out", zone === "battlefield" && !!card.out);
     const text = list.map(keyOf).join("|");
     if (item.marked !== text) {
-      const old = new Set(item.marked && [...item.marks.querySelectorAll(".play-chip, .play-signs, .play-sick")].map(keyOf)),
+      const old = new Set(item.marked && [...item.marks.querySelectorAll(".play-chip, .play-signs, .play-sick, .play-todo")].map(keyOf)),
         here = item.marked !== undefined && item.el.dataset.in === zone;
       item.marked = text;
       item.marks.replaceChildren(...shared(list));
