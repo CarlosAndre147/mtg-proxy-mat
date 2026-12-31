@@ -16,6 +16,9 @@ window.PlayKeys = (() => {
   };
   const inField = (id) => T.zoneOf(id) === "battlefield";
 
+  const page = (id, name) =>
+    inField(id) && (name !== "gives" || PlayGame.strengthOf(PlayUI.game, PlayUI.game.cards[id])) && PlayCardMenu.open(id, null, true, false, name);
+
   // [key, words, what it does with the card, whether it needs one]
   const CARD = {
     t: (id) => inField(id) && M.tap(id),
@@ -35,6 +38,14 @@ window.PlayKeys = (() => {
     z: (id) => M.send(id, "library", "bottom"),
     m: (id) => PlayCardMenu.open(id, null, true),
     w: (id) => inField(id) && PlayGroup.toggle(id),
+    i: (id) => page(id, "kinds"),
+    A: (id) => page(id, "gives"),
+    Y: (id) => PlayCardMenu.open(id, null, true, false, "nth"),
+    Z: (id) => PlayCardMenu.tuck(id),
+    H: (id) => PlayUI.game.cards[id].commander && M.send(id, "command"),
+    T: (id) => inField(id) && PlayCardMenu.settle(id),
+    K: (id) => PlayUI.makesTokens(id) && PlaySideMenus.tokens(null, id),
+    "/": (id) => inField(id) && PlayCardMenu.openSize(id),
   };
   const TABLE = {
     d: () => M.draw(),
@@ -50,6 +61,7 @@ window.PlayKeys = (() => {
     "=": () => PlayUI.act({ type: "life", by: 1 }),
     "-": () => PlayUI.act({ type: "life", by: -1 }),
     r: () => PlayLuck.roll(),
+    M: () => PlayMarks.open(),
     j: () => PlayLog.open(),
     o: () => PlaySuggest.take(),
     "?": () => PlaySideMenus.keys(),
@@ -67,6 +79,7 @@ window.PlayKeys = (() => {
     ["X", t("play.tokens")],
     ["+ \u2212", t("play.life")],
     ["R", t("play.again")],
+    ["Shift M", t("play.marks")],
     ["O", t("play.do.take")],
     ["J", t("play.log")],
     ["Ctrl Z", t("play.undo")],
@@ -77,8 +90,13 @@ window.PlayKeys = (() => {
     ["V", t("play.turnDown")],
     ["C", t("play.key.counter")],
     ["Shift C", t("play.key.counterOff")],
+    ["I", t("play.otherCounter")],
+    ["/", t("art.stats")],
+    ["Shift A", t("play.give")],
+    ["Shift T", t("play.settle")],
     ["A", t("play.attach")],
     ["K", t("play.clone")],
+    ["Shift K", t("play.makeToken")],
     ["W", t("play.several")],
     ["Ctrl A", t("play.key.all")],
     ["B", PlayWords.zone("battlefield")],
@@ -87,6 +105,9 @@ window.PlayKeys = (() => {
     ["E", PlayWords.zone("exile")],
     ["Y", t("play.toTop")],
     ["Z", t("play.toBottom")],
+    ["Shift Y", t("play.toNth")],
+    ["Shift Z", t("play.shuffleIn")],
+    ["Shift H", PlayWords.zone("command")],
     ["M", t("play.key.menu")],
     ["Space", t("play.key.big")],
   ];

@@ -248,13 +248,16 @@
     return creaturesOf(game).filter((id) => !(on === "others" && id === offer.id));
   }
   // Nobody chooses these for themselves when proliferating all at once.
-  const UNWANTED = ["-1/-1", "stun", "poison", "rad"];
+  const UNWANTED = ["-1/-1", "-1/-0", "-0/-1", "stun", "poison", "rad"];
   function growing(game) {
     const { counters } = game.seats[PERSON],
       some = (has) => Object.keys(has).some((kind) => has[kind] > 0 && !UNWANTED.includes(kind)),
       ids = fieldOf(game, PERSON).filter((id) => some(game.cards[id].counters)),
-      player = some(counters);
-    return ids.length || player ? { type: "proliferate", ids, player, not: UNWANTED } : null;
+      player = some(counters),
+      rivals = game.seats.some(({ counters: has }, i) => i !== PERSON && (has.poison > 0 || has.rad > 0));
+    return ids.length || player || rivals
+      ? { type: "proliferate", ids, player, ...(rivals && { rivals }), not: UNWANTED }
+      : null;
   }
   /* What of it is still to do: nothing yet while the card is on nothing, or while there is
    * somebody to choose, and without the parts that would change nothing, as tapping what is

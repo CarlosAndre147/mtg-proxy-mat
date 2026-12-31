@@ -142,6 +142,7 @@
     if (!game.horde || game.step === "opening") return null;
     const [person, { zones }] = game.seats;
     if (person.life <= 0 || (person.counters.poison || 0) >= 10) return "lost";
+    if ((game.seats[HORDE].counters.poison || 0) >= 10) return "won";
     if (zones.library.length || zones.hand.length || zones.stack.length) return null;
     if (zones.battlefield.some((id) => isCreature(game, id))) return null;
     return game.horde.queue.some((step) => MAKES.includes(step.do)) ? null : "won";
@@ -471,6 +472,7 @@
       if (tired.length) it.do({ type: "tap", ids: tired, on: true });
       if (force.gain) it.do({ type: "life", by: force.gain, seat: PERSON });
       it.say("hit", { n: many, ids });
+      if (force.poison) it.do({ type: "player", kind: "poison", by: force.poison, seat: HORDE });
       if (many) it.do({ type: "mill", n: many, seat: HORDE });
       it.horde({ dealt: it.game.horde.dealt + many });
       // The combat is over with the blows, and what follows it is the second main.

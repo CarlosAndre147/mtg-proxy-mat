@@ -301,6 +301,30 @@
 .mz-spot.is-target ~ .mz-name {
   opacity: 0;
 }
+/* Its counters, over the top edge of its library. */
+.play .mz-marks {
+  position: absolute;
+  z-index: 72;
+  display: flex;
+  gap: 8px;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--mat-deep);
+  color: #e8eadb;
+  translate: -50% -50%;
+}
+.play .mz-marks[hidden] {
+  display: none;
+}
+@media (pointer: coarse) {
+  .mz-marks::before {
+    content: "";
+    position: absolute;
+    inset: -10px -8px;
+  }
+}
 .mz-name[hidden] {
   display: none;
 }

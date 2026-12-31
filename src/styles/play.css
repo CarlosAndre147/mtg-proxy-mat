@@ -167,6 +167,72 @@
   }
 }
 
+/* The counters of the person: a key under the life, with what they have on it. */
+#play-marks {
+  position: absolute;
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+#play-marks > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+#play-marks.has-marks > :not(.play-marks-own) {
+  display: none;
+}
+/* Among the drawings of the bar and the places of the piles it is one of them. */
+@media (max-width: 999px), (max-height: 500px) {
+  .play #play-marks {
+    min-height: 0;
+    background: none;
+    color: var(--text);
+    box-shadow: none;
+  }
+}
+.play-marks-own {
+  display: flex;
+  gap: 10px;
+}
+.play-marks-own:empty {
+  display: none;
+}
+.play-mark {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.play-mark .play-sign {
+  width: 17px;
+  height: 17px;
+}
+.play-mark i {
+  max-width: 5em;
+  overflow: hidden;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.play-mark.is-full {
+  color: var(--danger);
+}
+@supports (text-box: trim-both cap alphabetic) {
+  .play-mark b {
+    text-box: trim-both cap alphabetic;
+  }
+}
+
 /* What the last clicks gave or took, for a moment. */
 .play-life-by {
   display: none;
@@ -827,6 +893,13 @@
     left: var(--pad);
     grid-template-columns: 44px 56px 44px;
   }
+  #play-marks {
+    bottom: max(6px, (var(--low) - 48px) / 2 - 38px);
+    left: var(--pad);
+    width: 144px;
+    min-height: 34px;
+    padding: 0 8px;
+  }
   .play-place {
     bottom: 10px;
   }
@@ -937,12 +1010,13 @@
 @media (max-width: 999px) and (min-height: 501px) {
   .play {
     --peek: 128px;
-    --pile: 92px;
-    --place: 112px;
+    /* Five places beside the turn. */
+    --place: min(112px, (100vw - 284px) / 5);
+    --pile: min(92px, var(--place) - 8px);
     --row: calc(var(--pile) * 1.397 + 34px);
     --gap: 52px;
     --low: calc(var(--row) + var(--gap) + var(--peek) + 10px);
-    --turns: clamp(190px, 100vw - 586px, 216px);
+    --turns: clamp(190px, 100vw - 654px, 216px);
     --pass: 64px;
   }
   .play-go {
@@ -964,6 +1038,63 @@
     top: 2px;
     left: 54px;
     grid-template-columns: 44px 52px 44px;
+  }
+  /* One more place in the line of the piles, with its name under it. */
+  #play-marks {
+    bottom: calc(var(--peek) + var(--gap));
+    left: calc(12px + var(--first) + var(--place) * 3 + var(--between) * 4);
+    display: grid;
+    grid-template-rows: calc(var(--pile) * 1.397) auto;
+    gap: 0;
+    place-items: center;
+    align-self: start;
+    width: var(--place);
+    height: auto;
+    border: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  #play-marks::before {
+    --mark: linear-gradient(var(--printed-2) 0 0);
+    content: "";
+    grid-area: 1 / 1;
+    width: var(--pile);
+    height: 100%;
+    background:
+      var(--mark) 0 0 / 10px 1px,
+      var(--mark) 0 0 / 1px 10px,
+      var(--mark) 100% 0 / 10px 1px,
+      var(--mark) 100% 0 / 1px 10px,
+      var(--mark) 0 100% / 10px 1px,
+      var(--mark) 0 100% / 1px 10px,
+      var(--mark) 100% 100% / 10px 1px,
+      var(--mark) 100% 100% / 1px 10px;
+    background-repeat: no-repeat;
+  }
+  #play-marks > :is(svg, .play-marks-own) {
+    grid-area: 1 / 1;
+  }
+  #play-marks > svg {
+    width: 24px;
+    height: 24px;
+  }
+  .play-marks-own {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .play-mark:nth-child(n + 4) {
+    display: none;
+  }
+  #play-marks.has-marks > .play-marks-name {
+    display: block;
+  }
+  .play-marks-name {
+    grid-row: 2;
+    margin-top: 7px;
+    color: var(--name);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
   }
   #play-life-now {
     font-size: 26px;
@@ -1003,7 +1134,7 @@
   }
   /* Two cards there, side by side. */
   .play[data-command="2"] {
-    --pile: min(92px, (100vw - 590px) / 2);
+    --pile: min(92px, (100vw - 272px - var(--place) * 4) / 2);
     --between: 10px;
     --first: calc(var(--pile) * 2 + 8px);
   }
@@ -1131,6 +1262,13 @@
     left: 46px;
     grid-template-columns: 44px 48px 44px;
   }
+  #play-marks {
+    position: relative;
+    inset: auto;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: var(--pile);
+  }
   .play .play-place .play-place-name {
     margin-top: 7px;
     font-size: 12px;
@@ -1206,6 +1344,27 @@
     top: 48px;
     left: 8px;
     justify-items: center;
+  }
+  #play-marks > svg {
+    width: 24px;
+    height: 24px;
+  }
+  #play-marks {
+    top: 266px;
+    left: 8px;
+    width: 44px;
+    height: 32px;
+    padding: 0;
+  }
+  /* No room for one more here: it is in the menu. */
+  @media (max-height: 383px) {
+    #play-marks {
+      display: none;
+    }
+  }
+  #play-marks:not(.has-marks) > span,
+  .play-mark ~ .play-mark {
+    display: none;
   }
   .play-life [data-life="1"] {
     order: -1;

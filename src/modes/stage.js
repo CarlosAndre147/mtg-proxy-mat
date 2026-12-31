@@ -48,6 +48,11 @@ window.PlayStage = (() => {
   name.type = "button";
   name.setAttribute("aria-haspopup", "dialog");
   layer.append(name);
+  // The counters it has, over the top edge of its library as the number is over the other.
+  const marks = make("button", "mz-marks");
+  marks.type = "button";
+  marks.setAttribute("aria-haspopup", "dialog");
+  layer.append(marks);
 
   const LABEL = 150; // the room of the words under its library
   const GAP = 8; // between an attacker and the cards of the person
@@ -132,6 +137,7 @@ window.PlayStage = (() => {
       Object.assign(el.style, { left: box.x + "px", top: box.y + "px", width: box.w + "px", height: box.h + "px" });
     set(spots.library, library);
     set(spots.graveyard, graveyard);
+    Object.assign(marks.style, { left: library.x + library.w / 2 + "px", top: library.y + "px" });
     name.hidden = !named;
     layer.classList.toggle("is-low", !named);
     name.style.top = library.y + library.h + 10 + "px";
@@ -673,6 +679,10 @@ window.PlayStage = (() => {
   let ahead = null;
   function numbers(now = game) {
     if (!now?.horde || !on) return;
+    const { counters } = now.seats[SEAT];
+    PlayMarks.show(marks, counters);
+    marks.hidden = !marks.childElementCount;
+    marks.setAttribute("aria-label", [t("horde.name"), ...PlayMarks.said(counters)].join(", "));
     const { library, graveyard } = now.seats[SEAT].zones,
       count = spots.library.firstChild,
       text = ahead == null ? String(library.length) : `${library.length}\u2009\u2192\u2009${Math.max(0, ahead)}`;
@@ -718,6 +728,7 @@ window.PlayStage = (() => {
     numbers,
     items,
     spots,
+    marks,
     name,
     call,
     layer,

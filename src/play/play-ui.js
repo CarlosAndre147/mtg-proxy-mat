@@ -676,6 +676,7 @@ window.PlayUI = (() => {
     write($id("play-turn-now").firstElementChild, t("play.turnN", { n: Math.max(1, game.turn) }));
     markPhases();
     write($id("play-hand-open").lastElementChild, seat.zones.hand.length);
+    PlayMarks.render();
     pool(game);
     $id("play-undo").disabled = !record.canUndo;
     $id("play-redo").disabled = !record.canRedo;

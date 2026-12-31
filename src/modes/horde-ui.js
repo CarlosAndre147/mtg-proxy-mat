@@ -647,6 +647,7 @@ window.PlayHordeUI = (() => {
       if (mode === "attack") attack.size || !field().some(able) ? giveUp() : declare(field().filter(able));
       else if (!mode) declare();
     }
+    if (e.target.closest(".mz-marks")) return PlayMarks.open(S.marks);
     if (e.target === S.name) menu();
   });
   function buried() {
@@ -806,6 +807,8 @@ window.PlayHordeUI = (() => {
     pick: ({ ids }, who, now) => (isTheirs(ids, now) ? `${t("horde.any")}, ${who(ids)}` : undefined),
     create: ({ ids }, who, now) => (isTheirs(ids, now) ? t("horde.log.create", { who: who(ids) }) : undefined),
     hit: ({ n }) => (n ? plural("horde.log.hit", n, { n }) : undefined),
+    player: ({ kind, to, seat }, _, now) =>
+      now.horde && seat === H.HORDE ? `${t("horde.name")}, ${PlayWords.player(kind)} ${to}` : undefined,
     hold: ({ ids }, who) => `${t("horde.hold")}, ${who(ids)}`,
     free: ({ ids }, who) => `${t("horde.free")}, ${who(ids)}`,
   });
@@ -819,6 +822,17 @@ window.PlayHordeUI = (() => {
     },
     // On a low table there is no room for its name, and its menu is opened from the other one.
     more: () => (here() && S.name.hidden ? [{ text: S.name.textContent, act: menu }] : []),
+    marks() {
+      if (!here()) return [];
+      return [
+        {
+          name: t("horde.name"),
+          counters: game().seats[H.HORDE].counters,
+          kinds: ["poison"],
+          give: (kind, by) => PlayUI.act({ type: "player", kind, by, seat: H.HORDE }),
+        },
+      ];
+    },
     main: touch,
     tap: touch,
     aims: (id, x, y) => here() && X.aims(id, x, y),

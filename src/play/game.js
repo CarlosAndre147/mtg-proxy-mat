@@ -25,6 +25,7 @@
     // happens at the end belongs to a few cards: any of the six can still be chosen.
     STOPS = ["main", "combat", "second"],
     COLORS = ["W", "U", "B", "R", "G", "C"],
+    HARMFUL = ["poison", "rad"], // counters that nobody wants on themselves
     MOST = 10000;
 
   const OPTIONS = {
@@ -113,7 +114,12 @@
   const attachedTo = (game, id) => Object.values(game.cards).filter((card) => card.on === id);
   // The power and toughness to show, counting what is on the card. A star stays a star.
   // What counters and what lasts for the turn give to its power (0) or its toughness (1).
-  const given = (card, i) => (card.counters["+1/+1"] || 0) - (card.counters["-1/-1"] || 0) + (card.until?.[i] || 0);
+  const SIZE = /^([+-]\d+)\/([+-]\d+)$/, // "+1/+1", "-0/-1"
+    given = (card, i) =>
+      Object.entries(card.counters).reduce(
+        (sum, [kind, n]) => sum + n * Number(SIZE.exec(kind)?.[i + 1] || 0),
+        card.until?.[i] || 0,
+      );
   function strengthOf(game, card) {
     const face = faceOf(game, card),
       [p, t] = card.pt || (card.down ? ["2", "2"] : [face.power, face.toughness]);
@@ -584,7 +590,7 @@
     },
     // One more of each kind that is already there, on cards and on the player, but for those
     // of `not`.
-    proliferate(it, { ids = [], player = false, not = [] }) {
+    proliferate(it, { ids = [], player = false, rivals = false, not = [] }) {
       const taken = (kind) => !not.includes(kind),
         mine = [];
       for (const id of battle(it, ids))
@@ -601,6 +607,13 @@
           }),
         );
       }
+      // What hurts the other side is what it gets more of.
+      if (rivals)
+        for (const other of it.next.seats)
+          if (other !== seat)
+            other.counters = Object.fromEntries(
+              Object.entries(other.counters).map(([kind, n]) => [kind, n && HARMFUL.includes(kind) ? n + 1 : n]),
+            );
       it.say("proliferate", { ids, mine });
     },
     double(it, { ids, kind }) {
@@ -663,9 +676,9 @@
     player(it, { kind, by = 0, to = null, seat }) {
       const own = it.seatOf(seat),
         n = Math.max(0, Math.min(MOST, to ?? countOf(own.counters, kind) + by));
-      if (kind === "poison") reach(it, "poison", own.counters.poison, n, Formats.POISON);
+      if (kind === "poison" && !seat) reach(it, "poison", own.counters.poison, n, Formats.POISON);
       own.counters = { ...own.counters, [kind]: n };
-      it.say("player", { kind, to: n });
+      it.say("player", { kind, to: n, ...(seat && { seat }) });
     },
     damage(it, { from, by = 1, seat }) {
       const own = it.seatOf(seat),

@@ -1,16 +1,25 @@
 /* The words of the game: zones, counters and how a card is told to who does not see it. */
 window.PlayWords = (() => {
   // In the order they are offered. Anything else is written as it was typed.
-  const COUNTERS = ["+1/+1", "-1/-1", "loyalty", "charge", "lore", "time", "stun", "shield", "oil", "quest"];
+  const COUNTERS = ["+1/+1", "-1/-1", "loyalty", "charge", "lore", "time", "stun", "shield", "oil", "quest"].concat(
+    ["+1/+0", "+0/+1", "-1/-0", "-0/-1"],
+  );
   // The abilities that can be given to a card, as the rest of the game knows them.
   const GIVEN = ["flying", "first strike", "double strike", "deathtouch", "haste", "hexproof", "indestructible", "lifelink"].concat(
     ["menace", "reach", "trample", "vigilance", "unblockable"],
   );
   const ability = (word) => t("play.word." + word);
-  const SIGNS = { "+1/+1": "+1/+1", "-1/-1": "\u22121/\u22121" };
+  // A counter that changes the size has its size for a name, with the sign of the numbers.
+  const isSize = (kind) => /^[+-]\d+\/[+-]\d+$/.test(kind);
   const known = new Set([...COUNTERS, "level"]);
   const counter = (kind) =>
-    known.has(kind) || kind === "defense" ? (Object.hasOwn(SIGNS, kind) ? SIGNS[kind] : t("play.counter." + kind)) : kind;
+    isSize(kind) ? kind.replaceAll("-", "\u2212") : known.has(kind) || kind === "defense" ? t("play.counter." + kind) : kind;
+  // The kind that was typed for a card: "+1/0" is the one with +1/+0 on it.
+  function cardKind(typed) {
+    const [, a, p, b, n] = /^([+-]?)(\d{1,2})\s*\/\s*([+-]?)(\d{1,2})$/.exec(typed.replaceAll("\u2212", "-")) || [];
+    if (p) return `${a || b || "+"}${Number(p)}/${b || a || "+"}${Number(n)}`;
+    return COUNTERS.find((kind) => counter(kind).toLocaleLowerCase() === typed.toLocaleLowerCase()) || typed;
+  }
   // What a player has on them. Any other kind was named by who plays.
   const PLAYER = ["poison", "energy", "experience", "rad", "ticket"];
   const player = (kind) => (PLAYER.includes(kind) ? t("play.player." + kind) : kind);
@@ -50,5 +59,5 @@ window.PlayWords = (() => {
     for (const [kind, n] of Object.entries(it.counters)) words.push(`${counter(kind)} ${n}`);
     return words.join(", ");
   }
-  return { COUNTERS, GIVEN, ability, said, counter, player, playerKind, zone, number, color, pip, nameOf, card };
+  return { COUNTERS, GIVEN, ability, said, counter, isSize, cardKind, player, playerKind, zone, number, color, pip, nameOf, card };
 })();
