@@ -50,7 +50,7 @@ Any of them can have a ghost, an opponent you do not see who now and then counte
 
 <img src="img/play/horde-en-wide.webp" width="640" alt="A game against the horde: a row of Zombies attacks and two creatures block, each tied to its attacker by a line">
 
-There is no referee. The table untaps, draws, counts the damage and does what a card leaves no doubt about, and the menu of each card does the rest by hand. It can count your mana too, if you want it to. A game stays in the browser, so you can close the page and go on later.
+There is no referee. The table untaps, draws, counts the damage and does what a card leaves no doubt about, and the menu of each card does the rest by hand. It can count your mana too, if you want it to. The tokens of the deck are at hand, any other one is found by name, and any card can be made into a token that is a copy of it. A game stays in the browser, so you can close the page and go on later.
 
 ## Custom cards
 

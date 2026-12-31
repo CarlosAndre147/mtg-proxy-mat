@@ -97,7 +97,7 @@ ${sections}</div></article>`;
     ...(mode === "horde" && { gamePlatform: "Web browser", playMode: "https://schema.org/SinglePlayer" }),
     isAccessibleForFree: true,
     offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
-    image: `${SITE}/preview.png`,
+    image: `${SITE}/preview${mode === "horde" ? "-horde" : "-play"}.png`,
     isPartOf: { "@id": `${SITE}/#site` },
   });
 

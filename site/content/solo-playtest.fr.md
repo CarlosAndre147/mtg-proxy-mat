@@ -8,7 +8,9 @@ Vos cartes sont posées sur un tapis de jeu, avec la bibliothèque, le cimetièr
 
 Le site reconnaît le format d'après la liste. Un deck Commander commence à 40 points de vie avec un premier mulligan gratuit, un deck de 60 cartes commence à 20. Avant de commencer, vous pouvez aussi choisir Brawl, Oathbreaker, Pauper Commander ou Limité.
 
-Les jetons que crée votre deck sont déjà prêts. Vous avez aussi des marqueurs, des dés, une pièce et la taxe de commandant, et vous pouvez faire entrer des cartes de la réserve.
+Les jetons que crée votre deck sont déjà prêts. Vous pouvez chercher n'importe quel autre jeton par son nom, ou en créer un qui est la copie d'une carte. Vous avez aussi des marqueurs, des dés, une pièce et la taxe de commandant, et vous pouvez faire entrer des cartes de la réserve.
+
+Si vous le voulez, la table compte le mana que produisent vos terrains et vos artefacts quand vous les engagez.
 
 ## Ce que ce test vous apprend
 

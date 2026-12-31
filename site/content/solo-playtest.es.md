@@ -8,7 +8,9 @@ Tus cartas están sobre un tapete, con la biblioteca, el cementerio, el exilio y
 
 La web reconoce el formato por la lista. Un mazo de Commander empieza con 40 vidas y el primer mulligan gratis, y uno de 60 cartas empieza con 20. Antes de empezar también puedes elegir Brawl, Oathbreaker, Pauper Commander o Limitado.
 
-Las fichas que crea tu mazo ya están preparadas. También tienes contadores, dados, una moneda y el impuesto de comandante, y puedes traer cartas del banquillo.
+Las fichas que crea tu mazo ya están preparadas. Puedes buscar cualquier otra por su nombre o crear una que sea copia de una carta. También tienes contadores, dados, una moneda y el impuesto de comandante, y puedes traer cartas del banquillo.
+
+Si quieres, la mesa cuenta el maná que producen tus tierras y artefactos al girarlos.
 
 ## Qué te enseña una prueba así
 

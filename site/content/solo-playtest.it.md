@@ -8,7 +8,9 @@ Le tue carte stanno su un tappetino, con il grimorio, il cimitero, l'esilio e la
 
 Il sito riconosce il formato dalla lista. Un mazzo Commander parte da 40 punti vita con il primo mulligan gratis, uno da 60 carte parte da 20. Prima di iniziare puoi scegliere anche Brawl, Oathbreaker, Pauper Commander o Limited.
 
-Le pedine che crea il tuo mazzo sono già pronte. Hai anche segnalini, dadi, una moneta e la tassa del comandante, e puoi far entrare carte dalla sideboard.
+Le pedine che crea il tuo mazzo sono già pronte. Puoi cercarne qualsiasi altra per nome o crearne una che sia la copia di una carta. Hai anche segnalini, dadi, una moneta e la tassa del comandante, e puoi far entrare carte dalla sideboard.
+
+Se vuoi, il tavolo conta il mana che producono le tue terre e i tuoi artefatti quando li TAPpi.
 
 ## Che cosa ti dice una prova così
 
