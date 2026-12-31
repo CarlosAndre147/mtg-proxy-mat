@@ -9,10 +9,11 @@
     node ? require("./abilities.js") : root.PlayAbilities,
     node ? require("./answers.js") : root.PlayAnswers,
     node ? require("./boosts.js") : root.PlayBoosts,
+    node ? require("./effects.js") : root.PlayEffects,
   );
   if (node) module.exports = api;
   else root.PlayCards = api;
-})(globalThis, function (Formats, Keywords, Abilities, Answers, Boosts) {
+})(globalThis, function (Formats, Keywords, Abilities, Answers, Boosts, Effects) {
   "use strict";
   const TWO_PICTURES = new Set(["transform", "modal_dfc", "double_faced_token", "reversible_card", "meld"]);
   const ZONE_OF = { commander: "command", sideboard: "sideboard" };
@@ -126,6 +127,7 @@
       ...kindOf({ mana_cost: i ? "" : card.mana_cost, ...face }, face.colors || card.colors),
       ...Answers.of(face, card.type_line || ""),
       ...Boosts.of(face, card),
+      ...Effects.of(face, card.type_line || ""),
     }));
   }
   // The numbers the person wrote ("7/9", or "7" on a planeswalker), or else the printed ones.
