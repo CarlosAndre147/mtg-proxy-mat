@@ -90,34 +90,22 @@ test("the other moments, and who they are about", () => {
   ]);
 });
 
-test("nothing is read when there is something to choose, to check, to count or to pay", () => {
+test("nothing is read when there is something to check, to pay or that is not known", () => {
   for (const effect of [
-    "draw a card for each Elf you control.",
     "draw X cards.",
-    "you gain life equal to its power.",
     "you may pay {1}. If you do, draw a card.",
     "you may draw a card. If you do, discard a card.",
-    "draw a card, then discard a card.",
     "draw a card unless target opponent pays 2 life.",
-    "target player draws a card.",
-    "it deals 1 damage to any target.",
-    "put a +1/+1 counter on target creature.",
     "put up to two +1/+1 counters on this creature.",
     "create that many Treasure tokens.",
     "create X 1/1 green Elf creature tokens.",
     "create an X/X green Ooze creature token.",
     "create a token that's a copy of this creature.",
     "create a 1/1 red Goblin creature token that's tapped and attacking.",
-    "create a 1/1 red Goblin creature token. It gains haste until end of turn.",
     "create a 1/1 red Goblin creature token. Exile it at the beginning of the next end step.",
-    // The counter is for the token, and not for the card.
-    "create a 0/0 green Plant creature token. Put a +1/+1 counter on it.",
     "choose one —",
-    "each player draws a card.",
     "if you control an Elf, draw a card.",
-    "you may sacrifice a creature. If you do, draw a card.",
     "at the beginning of the next end step, draw a card.",
-    "you draw a card and target opponent draws a card.",
     "draw a card. You may mill a card.",
     "put a +1/+1 counter on this creature or draw a card.",
   ])
@@ -186,8 +174,7 @@ test("the sentences with one answer on the table are read", () => {
     assert.deepEqual(does("When this creature enters, " + text), [found], text);
   assert.deepEqual(does("When this creature enters, you draw two cards and you lose 2 life."), [{ do: "draw", n: 2 }, { do: "lose", n: 2 }]);
   assert.deepEqual(does("When this creature enters, scry 1, then draw a card."), [{ do: "look", how: "scry", n: 1 }, { do: "draw", n: 1 }]);
-  // Whose the choice is, or where it goes, is not told by the text alone.
-  for (const text of ["support 2.", "venture into the dungeon.", "it connives.", "tap all creatures.", "bolster X.", "tap target creature.", "return a land you control to its owner's hand."])
+  for (const text of ["support 2.", "venture into the dungeon.", "it connives.", "bolster X."])
     assert.deepEqual(read("When this creature enters, " + text), [], text);
   // It is the other creature, and not the card.
   for (const text of ["it explores.", "tap it.", "return it to its owner's hand."])

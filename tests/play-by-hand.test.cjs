@@ -7,7 +7,7 @@ const Answers = require("../src/play/answers.js"),
   Game = require("../src/play/game.js"),
   Offers = require("../src/play/offers.js");
 
-const SAGE = "When this creature enters, you may destroy target artifact or enchantment.",
+const SAGE = "When this creature enters, you may copy target artifact or enchantment.",
   define = (name, text) => Cards.define({ card: { id: name, name, layout: "normal", type_line: "Creature — Elf", power: "1", toughness: "1", oracle_text: text } });
 function table(...cards) {
   const defs = cards.map(([name, text]) => define(name, text)),
@@ -38,7 +38,7 @@ test("it is told when it comes, and only then", () => {
   assert.deepEqual(move("Bear", "graveyard").hand, []);
 });
 test("one that left is told as gone", () => {
-  const says = "When this creature dies, return target card from your graveyard to your hand.",
+  const says = "When this creature dies, copy target card from your graveyard.",
     move = table(["Myr", says]);
   move("Myr", "battlefield");
   assert.deepEqual(move("Myr", "graveyard").hand, [[says, true]]);
