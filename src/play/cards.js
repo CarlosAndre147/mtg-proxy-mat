@@ -35,7 +35,8 @@
   }
 
   const number = (value) => (value == null || value === "" ? null : String(value));
-  // The faces to turn between. A split card or an adventure has two halves on one side.
+  // The faces to turn between. A split card or an adventure has two halves on one side:
+  // both are in `halves`, and none of them is the spell of the whole card.
   // The keywords a face has or gives, and what of its text counts in a combat.
   function wordsOf(text) {
     const words = Keywords.read(text),
