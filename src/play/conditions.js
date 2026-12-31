@@ -20,10 +20,10 @@
  * The ones about the card itself are of the one that says them. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
-  const api = factory(node ? require("./game.js") : root.PlayGame, node ? require("./cards.js") : root.PlayCards);
+  const api = factory(node ? require("./game.js") : root.PlayGame, node ? require("./cards.js") : root.PlayCards, node ? require("./boosts.js") : root.PlayBoosts);
   if (node) module.exports = api;
   else root.PlayConditions = api;
-})(globalThis, function (Game, Cards) {
+})(globalThis, function (Game, Cards, Boosts) {
   "use strict";
   const PERSON = 0;
 
@@ -39,7 +39,7 @@
   function matches(one, kind) {
     const { types, token, without, color, tapped, attacking, power, toughness, mv } = kind,
       { type, down } = one;
-    const has = (word) => (word === "Creature" ? one.creature() : !down && Cards.has(type, word)),
+    const has = (word) => (word === "Creature" ? one.creature() : !down && (Cards.has(type, word) || !!one.kin?.(word))),
       colored = (letter) =>
         letter === "C" ? !one.colors().length : letter === "M" ? one.colors().length > 1 : one.colors().includes(letter);
     if (token != null && token !== one.token) return false;
@@ -70,6 +70,7 @@
         tapped: card.tapped,
         attacking: !!game.horde?.combat?.attackers.includes(id),
         creature: () => Game.isCreature(game, card),
+        kin: (word) => Boosts.isKin(Boosts.kin(game, id), word),
         colors: () => (card.down ? [] : colorsOf(def, face)),
         size: (i) => Number(Game.strengthOf(game, card)?.[i] ?? NaN),
       },

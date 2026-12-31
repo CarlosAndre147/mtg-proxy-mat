@@ -21,10 +21,11 @@
     node ? require("./aims.js") : root.PlayAims,
     node ? require("./random.js") : root.PlayRandom,
     node ? require("./instead.js") : root.PlayInstead,
+    node ? require("./boosts.js") : root.PlayBoosts,
   );
   if (node) module.exports = api;
   else root.PlayOffers = api;
-})(globalThis, function (Game, Cards, Keywords, Conditions, Aims, Random, Instead) {
+})(globalThis, function (Game, Cards, Keywords, Conditions, Aims, Random, Instead, Boosts) {
   "use strict";
   const { PERSON, HORDE, amount, among, creaturesOf, foesOf, idsOf, isPlayer } = Aims,
     MOST = 100; // times one card answers to one action: past that it is no longer a table
@@ -347,9 +348,11 @@
           if (!(looksBack ? old : mine).includes(id) || !speaks(state, id)) continue;
           const card = state.cards[id],
             face = Game.faceOf(state, card);
-          const known = face.answers || [];
-          [...known, ...(face.hand || [])].forEach(({ when, does, may, turn, if: asked, ...more }, i) => {
-            const says = more.says || face.says?.[i],
+          // What others on the table give to it is as its own (boosts.js).
+          const given = Boosts.granted(state, id),
+            worded = (answers = [], texts = []) => answers.map((one, i) => ({ ...one, says: texts[i] }));
+          [...worded(face.answers, face.says), ...(face.hand || []), ...worded(given.answers, given.says), ...given.hand].forEach(({ when, does, may, turn, if: asked, says }, i) => {
+            const
               gone = !mine.includes(id),
               moments = when
                 .filter(({ what }) => LOOKS_BACK.test(what) === looksBack)
@@ -508,7 +511,9 @@
       if ((on === "host" || on === "self" || what === "explore" || (what === "send" && !on)) && !ids.length) return [];
       if (must || (first && isOwn)) {
         const from = on?.choose ? choices(game, each, ctx).length : what === "discard" && isOwn && !on ? handOf(game).length : null;
-        if (must && from != null && from < (what === "discard" ? (amount(game, each.n, ctx) ?? 1) : on.n)) return [];
+        // "Any number" of them is as many as it takes (`total`), and none is not a price.
+        if (must && on?.upTo && from === 0) return [];
+        if (must && from != null && !on?.upTo && from < (what === "discard" ? (amount(game, each.n, ctx) ?? 1) : on.n)) return [];
         if (must && what === "lose" && game.seats[PERSON].life < each.n) return [];
         if (from === 0) continue;
       }
@@ -805,6 +810,8 @@
       const [made = ""] = ctx.chosen[i] || manaOf(game, each);
       return done([...new Set(made)].map((color) => ({ type: "mana", color, by: n * made.split(color).length - n })));
     }
+    // Something that nobody here knows how to do is said to the person, and not done as another.
+    if (!FOES.includes(what)) return { acts: null, about: [] };
     // Only opponents are left: one that loses life or gains it, or damage to each of them.
     if (game.horde) return done(what === "burn" ? [{ type: "horde", do: "hit", n: much("damage", "horde") }] : []);
     return done(alive(game).map((foe) => ({ type: "hit", foe, life: what === "treat" ? -n : what === "burn" ? much("damage", "foe:" + foe) : n })));
@@ -913,7 +920,8 @@
           }
         } else {
           const { acts: plain, about } = actionsOf(game, offer, each, i, ctx, n, kindOf),
-            acts = Instead.changed(game, each, plain, kindOf, offer);
+            // Whoever may pay for it is not here, so it is the person who says whether it was.
+            acts = plain && !(what === "counter" && each.unless && about.length) && Instead.changed(game, each, plain, kindOf, offer);
           ctx.about[i] = about;
           if (!acts) {
             undone.push(from(game, offer, i, ctx));

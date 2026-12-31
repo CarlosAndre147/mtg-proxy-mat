@@ -44,7 +44,6 @@ test("what is not all known is left to the person", () => {
     "Creature cards in your hand have flash.",
     "Crash's power and toughness are each equal to the greatest mana value among cards in exile.",
     "Target creature has flying.",
-    "{2}{W}: Level 2\nCreatures you control have flying.",
   ])
     assert.deepEqual(read(text, "Crash"), [], text);
 });

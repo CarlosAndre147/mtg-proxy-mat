@@ -97,7 +97,9 @@
     if (game.reads >= 5) for (const word of boosts().given(game, id, tools)) all.add(word);
     const add = (words) => words?.forEach((word) => all.add(word)),
       face = faceOf(game, card);
-    if (!card.down) add(face.words?.own);
+    // What takes the abilities of a card takes the printed ones.
+    const isMute = game.reads >= 6 && Object.values(game.cards).some((other) => other.on === id && !other.down && !other.out && faceOf(game, other).bends?.includes("host"));
+    if (!card.down && !isMute) add(face.words?.own);
     // What the person said it has.
     add(Object.keys(card.gains || {}));
     // A counter with the name of a keyword gives it.

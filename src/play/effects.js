@@ -896,7 +896,8 @@
     const or = said.split(/,? or (?=pay |sacrifice |discard |exile |tap |return )/);
     if (or.length < 2) return null;
     const all = or.map((each) => costOf(each, own));
-    return all.every(Boolean) ? { or: all } : null;
+    // The words of each stay with it, for the person to choose by.
+    return all.every(Boolean) ? { or: all.map((cost, i) => ({ ...cost, says: capital(or[i]) })) } : null;
   }
 
   /* The words of a spell as they are when something is so and when it is not: "Draw two cards. If
@@ -1026,13 +1027,13 @@
           cost = what === "kicker" ? toldCost(found[1], about) : what === "bargain" ? { sacrifice: { choose: { types: [["Artifact"], ["Enchantment"], ["Token"]] }, side: "mine", n: 1 } } : {};
         // Two kickers, or one with a cost that is not known.
         if (asks || !cost || / and\/or /.test(line)) return null;
-        asks = { what, cost, words, ...(what === "gift" && { gift: found[1] }) };
+        asks = { what, cost, words, says: whole, ...(what === "gift" && { gift: found[1] }) };
         continue;
       }
       const more = MORE.find(([, how]) => (found = how.exec(line)));
       if (more) {
         const cost = toldCost(found[1], about);
-        if (cost) spell[more[0]] = { cost };
+        if (cost) spell[more[0]] = { cost, says: whole };
         else if (!/^(?:strive|escalate)$/.test(more[0])) return null;
         if (cost || more[0] !== "strive") {
           if (!cost) asides.push(whole);
@@ -1040,7 +1041,7 @@
         }
       }
       if ((found = new RegExp(`^Overload ${SIGNS}$`).exec(line))) {
-        spell.overload = { cost: { mana: found[1] } };
+        spell.overload = { cost: { mana: found[1] }, says: whole };
         continue;
       }
       if (AGAIN[line]) {
@@ -1059,7 +1060,7 @@
         const cost = toldCost(found[2], about),
           said = found[1] || found[3],
           condition = said && answersNow()?.conditionOf(said, {});
-        if (cost && !cost.or) spell.instead = { cost, ...(condition ? { if: condition } : said && { only: said }) };
+        if (cost && !cost.or) spell.instead = { cost, says: whole, ...(condition ? { if: condition } : said && { only: said }) };
         asides.push(whole);
         continue;
       }
@@ -1080,7 +1081,7 @@
       plain = two && done(two[0]);
       if (!plain || !paid) return null;
       const given = asks.gift && (GIFTS[asks.gift] || null);
-      spell[asks.what] = { cost: asks.cost, ...paid, ...(asks.gift && { gift: asks.gift, ...(given && { does: joined([given, paid.does]) }) }) };
+      spell[asks.what] = { cost: asks.cost, says: asks.says, ...paid, ...(asks.gift && { gift: asks.gift, ...(given && { does: joined([given, paid.does]) }) }) };
     } else {
       const asked = askedIn(wholeText, about),
         two = asked && both(asked.said),
@@ -1108,15 +1109,19 @@
     const found = [],
       about = { itself: (words) => words === "~" || itselfOf(name)(words), quotes: [], x: { x: true } },
       isSpell = /\b(?:Instant|Sorcery)\b/.test(type),
-      add = (way, cost, more) => cost && !cost.or && found.push({ way, zone: "graveyard", cost, ...more }),
+      add = (way, cost, more) => cost && !cost.or && found.push({ way, zone: "graveyard", cost, says, ...more }),
       away = isSpell ? { ends: "exile" } : {};
+    let says = "";
     for (const whole of linesOf(text)) {
       const line = lineOf(whole, name, about.quotes).replace(SAYS_NOTHING, "");
+      says = whole;
       let how;
       const is = (pattern) => (how = pattern.exec(line));
       if (is(/^(Flashback|Harmonize)(?: |—)(.+?)\.?$/)) add(how[1].toLowerCase(), toldCost(how[2], about), away);
       else if (is(/^Escape(?: |—)(.+?)\.?$/)) add("escape", toldCost(how[1], about), {});
-      else if (is(/^Mayhem (\{.+\})$/)) add("mayhem", toldCost(how[1], about), { only: "you discarded it this turn" });
+      else if (is(new RegExp(`^(.+?) escapes with ${MANY} (\\+1/\\+1) counters? on it\\.$`)) && about.itself(how[1])) {
+        for (const each of found) if (each.way === "escape") each.counters = { kind: how[3], n: countOf(how[2]) };
+      } else if (is(/^Mayhem (\{.+\})$/)) add("mayhem", toldCost(how[1], about), { only: "you discarded it this turn" });
       else if (is(/^Disturb (\{.+\})$/)) add("disturb", toldCost(how[1], about), { side: 1 });
       else if (is(/^Jump-start$/)) add("jump-start", { ...(mana && { mana }), discard: { choose: {}, side: "mine", zone: "hand", n: 1 } }, away);
       else if (is(/^Retrace$/)) add("retrace", { ...(mana && { mana }), discard: { choose: { types: [["Land"]] }, side: "mine", zone: "hand", n: 1 } });

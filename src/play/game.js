@@ -15,10 +15,11 @@
     node ? require("./formats.js") : root.PlayFormats,
     node ? require("./keywords.js") : root.PlayKeywords,
     node ? require("./boosts.js") : root.PlayBoosts,
+    node ? require("./instead.js") : root.PlayInstead,
   );
   if (node) module.exports = api;
   else root.PlayGame = api;
-})(globalThis, function (Random, Cards, Formats, Keywords, Boosts) {
+})(globalThis, function (Random, Cards, Formats, Keywords, Boosts, Instead) {
   "use strict";
   const ZONES = ["library", "hand", "battlefield", "graveyard", "exile", "command", "stack", "sideboard"],
     PHASES = ["upkeep", "draw", "main", "combat", "second", "end"],
@@ -29,7 +30,7 @@
     HARMFUL = ["poison", "rad"], // counters that nobody wants on themselves
     // How much of the text of the cards a new game goes by. One that was saved keeps its number,
     // so that every step of it is made again as it was.
-    READS = 5,
+    READS = 6,
     MOST = 10000;
 
   const OPTIONS = {
@@ -128,7 +129,8 @@
   // The power and toughness to show, counting what is on the card. A star stays a star.
   function strengthOf(game, card) {
     const face = faceOf(game, card),
-      [p, t] = card.pt || (card.down ? ["2", "2"] : [face.power, face.toughness]);
+      shape = game.reads >= 6 && !card.pt && !card.down && Boosts.shaped(game, card.id, tools).base,
+      [p, t] = card.pt || (card.down ? ["2", "2"] : shape || [face.power, face.toughness]);
     if (p == null || t == null) return null;
     // A star that the text says how to count: "*", "1+*", "*+1", and what was added to it.
     const stars = game.reads >= 5 && /\*/.test(p + t) && Boosts.stars(game, card.id, { faceOf, defOf, attachedTo, isCreature });
@@ -153,7 +155,9 @@
   // One bestowed, or an equipment that was a creature, is none while it hangs from another. A
   // land that somebody gave a size to is one.
   function isCreature(game, card) {
-    const face = faceOf(game, card);
+    const face = faceOf(game, card),
+      made = game.reads >= 6 && !card.down ? Boosts.shaped(game, card.id, tools).creature : null;
+    if (made != null) return made && (!card.on || !/\bEquipment\b/.test(face.type));
     return !card.on && (card.down || Cards.has(face.type, "Creature") || (!!card.pt && face.power == null));
   }
   /* Summoning sickness, rule 302.6: it has not been with the person since their turn began. The
@@ -219,6 +223,9 @@
     // A number that has to be counted or chosen is not put here: whoever offers it does.
     const printed = Object.entries(says.counters || {}).filter(([, n]) => typeof n === "number");
     card.counters = { ...Cards.startsWith(face), ...Object.fromEntries(printed) };
+    // As many as the others make of them, itself too when that is what it says.
+    if (it.next.reads >= 6 && !seat)
+      for (const [kind, n] of Object.entries(card.counters)) if (kind !== "lore" || n > 0) card.counters[kind] = Instead.counted(it.next, card.id, kind, n, { seat });
     for (const [kind, n] of Object.entries(others.counters)) card.counters[kind] = (card.counters[kind] || 0) + n;
   }
   // The abilities that stay, or nothing when none does.

@@ -15,12 +15,13 @@
     node ? require("./game.js") : root.PlayGame,
     node ? require("./cards.js") : root.PlayCards,
     node ? require("./keywords.js") : root.PlayKeywords,
+    node ? require("./boosts.js") : root.PlayBoosts,
     // The horde has its own file, which comes later and only when it is played.
     () => (node ? require("./horde.js") : root.PlayHorde),
   );
   if (node) module.exports = api;
   else root.PlayAims = api;
-})(globalThis, function (Game, Cards, Keywords, hordeNow) {
+})(globalThis, function (Game, Cards, Keywords, Boosts, hordeNow) {
   "use strict";
   const PERSON = 0,
     HORDE = 1,
@@ -60,12 +61,14 @@
         // An ability among the types: "artifact, or creature with flying".
         if (/^[a-z]/.test(word)) return wordsOf(game, id).has(word);
         if (word === "Creature" && onField) return Game.isCreature(game, card);
-        return Cards.has(type, word) || (!!face.every && !card.down && !ONTO[word] && !THINGS.test(word));
+        return Cards.has(type, word) || (!card.down && ((!!face.every && !ONTO[word] && !THINGS.test(word)) || (onField && Boosts.isKin(Boosts.kin(game, id), word))));
       },
       any = (list, all) => list.some((each) => all.includes(each));
     if (onField && (card.out || (!card.down && !/\b(?:Creature|Artifact|Enchantment|Land|Planeswalker|Battle)\b/.test(type)))) return false;
     if (kind.token != null && kind.token !== !!(card.token || Game.defOf(game, card).token)) return false;
     if (kind.commander && !card.commander) return false;
+    // "Of the chosen type": what was chosen for the card that says it.
+    if (kind.chosen && !(game.cards[ctx.id]?.chosen?.type && has(game.cards[ctx.id].chosen.type))) return false;
     if (kind.types && !kind.types.some((words) => words.every(has))) return false;
     if (kind.without?.some(has)) return false;
     if (kind.color || kind.notColor) {
