@@ -281,6 +281,7 @@
     [/^you gain or lose life$/, () => [{ what: "life" }, { what: "lost" }]],
     [/^you attack$/, () => [{ what: "attacks", you: true }]],
     [/^you attack a player$/, () => [{ what: "attacks", you: true, per: "player" }]],
+    [/^you attack with creatures with total power (\d+) or greater$/, ([, n]) => [{ what: "attacks", you: true, total: Number(n) }]],
     [/^a player attacks one of your opponents$/, () => [{ what: "attacks", you: true, per: "player" }]],
     [
       /^(you|a player|another player|an opponent) attacks?( you)?(?: with (one|two|three|four|five|six|seven|eight) or more (.+)| with creatures)$/,
@@ -708,6 +709,8 @@
     }],
     // Only an ability that waits for its moment is counted (offers.js), and it says so of itself.
     [/^(?:this is|it's) the (first|second|third|fourth|first or second) time(?: this ability has resolved this turn)?$/, ([, word], self) => self("this ability") && { resolved: word.split(" or ").map(nth) }],
+    // Of the attack that set it off, which is where the whole ability begins.
+    [/^you attacked with creatures with total power (\d+) or greater this combat$/, ([, n], self) => !self("this ability") && { sent: Number(n) }],
     [/^you have a full party$/, () => ({ party: true, least: 4 })],
     [/^it's your main phase$/, () => ({ phase: ["main", "second"] })],
     [/^(.+?) is in the command zone or on the battlefield$/, ([, who], self) => (self(who) || /^(?:~|this \w+)$/.test(who)) && { yourself: true }],
@@ -886,6 +889,10 @@
     const many = when.map(({ once, you }) => !!(once || you));
     return many.every(Boolean) ? "many" : many.some(Boolean) ? null : "one";
   }
+  // With something else that it points at, only "that spell" is surely the one that was cast.
+  const spellWith = (when, rest) => (when.every(({ what, aims, whose }) => what === "cast" && aims && !whose) && /\bthat spell\b/.test(rest) && !/\b(?:it|its|them|those|that (?!spell\b)[a-z]+)\b/.test(rest) ? "spell" : null);
+  const ENTERS_WITH = /^that creature enters with (an|X|two|three) additional \+1\/\+1 counter(s?) on it/,
+    isCreatureCast = (when) => when.every(({ what, whose, aims, self, types }) => what === "cast" && !whose && !aims && !self && types?.every((words) => words.includes("Creature")));
   // Whether they are about a player, who is "that player" in what follows.
   const playerWith = (when) => when.every(({ what, whose, self, host, side, per, you, once, joint }) => (whose && (STEP.test(what) || /^(?:cast|drawn|lost)$/.test(what))) || (what === "hits" && !joint && (self || host || side === "mine")) || (what === "attacks" && side !== "theirs" && (per || !(you || once))))
     // Whose the card is that came: "Whenever a creature an opponent controls dies, that player loses 2 life."
@@ -1033,7 +1040,10 @@
       all = { answers: found, says, hand };
     const isOwn = itselfOf(name),
       // "Éomer" is a name as well.
-      itself = (words) => isOwn(words) || (/^[^\x00-\x7F]/.test(words) && name.startsWith(words + ",")),
+      // And so is "Captain Kirk" of Captain James T. Kirk.
+      names = name.split(",")[0].split(" "),
+      short = names.length > 2 && /^(?:Captain|Commander|Lieutenant|Ensign|Dr\.)$/.test(names[0]) && names[0] + " " + names.at(-1),
+      itself = (words) => isOwn(words) || words === short || (/^[^\x00-\x7F]/.test(words) && name.startsWith(words + ",")),
       lines = exploiting(spelled(text), itself, name, type);
     if (!lines.some((line) => /\b(?:When|Whenever|At the beginning)\b/.test(line))) return all;
     // Which half of a room is open is not known here.
@@ -1058,10 +1068,11 @@
       if (!when) continue;
       // "It" is the card when nothing else was named.
       const own = moments.whole && when.every((each) => (each.self && !each.against && !/^(?:struck|slain)$/.test(each.what)) || each.aims === "self" || !ABOUT_A_CARD.test(each.what)),
-        came = moments.whole ? cameWith(when) : null,
+        came = moments.whole ? (ENTERS_WITH.test(rest) && isCreatureCast(when) ? "one" : cameWith(when) || spellWith(when, rest)) : null,
         // Only the lands of the person are heard, so of "a player" it is them.
         player = moments.whole && (playerWith(when) || /^Whenever a player (?:plays|taps) /.test(opening)),
-        [asked, begun] = askedOf(rest, { itself, own, came }),
+        // It is on the table already when the moment is told.
+        [asked, begun] = askedOf(came === "one" ? rest.replace(ENTERS_WITH, (_, n, many) => `put ${n === "an" ? "a" : n} +1/+1 counter${many} on that creature`) : rest, { itself, own, came }),
         // "If it has three or more of them, remove all of them", and "that card" that was discarded.
         counted = typeof asked?.counters === "string" ? begun.replace(/^(you may )?remove (?:those counters|all of them|them all)(?: from it)?(?=,| and |\.)/, (_, may = "") => `${may}remove all ${asked.counters} counters from ~`) : begun,
         plain = came === "one" && when.every(({ what }) => what === "discard") ? counted.replace(/\bthat card from your graveyard\b/, "that card") : counted,

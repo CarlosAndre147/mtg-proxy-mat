@@ -891,3 +891,44 @@ test("a copy of what was sacrificed comes later, and it is of that one", () => {
   const tokens = t.game.seats[0].zones.battlefield.filter((one) => t.game.cards[one].token).map((one) => Game.defOf(t.game, t.game.cards[one]).name);
   assert.deepEqual(tokens, ["Relic", "Duplicator"]);
 });
+
+test("the power of all that attack is counted", () => {
+  const t = table([
+      ["Gnoll", "Creature — Gnoll", "Whenever this creature attacks, if you attacked with creatures with total power 6 or greater this combat, put a +1/+1 counter on this creature.", ["2", "2"]],
+      ["Mastery", "Enchantment", "Whenever you attack with creatures with total power 6 or greater, draw a card."],
+      ["Bear", "Creature — Bear", "", ["2", "2"]],
+    ]),
+    [gnoll, mastery, one, two] = ["Gnoll", "Mastery", "Bear", "Bear"].map((name) => t.put(name));
+  t.act({ type: "race", foes: 1, life: 20, at: 1 });
+  assert.equal(t.coming({ 0: [gnoll, one] }).length, 0);
+  t.act({ type: "attack", foe: 0, ids: [gnoll, one] });
+  assert.equal(t.offers.length, 0);
+  assert.deepEqual(t.coming({ 0: [gnoll, one, two] }).map(({ id }) => id), [gnoll]);
+  t.act({ type: "attack", ids: [gnoll, one, two], foe: 0 });
+  assert.deepEqual(t.offers.map(({ id }) => id), [mastery]);
+});
+
+test("a creature that comes with more counters gets them as it comes", () => {
+  const t = table([
+      ["Brewing", "Enchantment", "Whenever you cast a creature spell, that creature enters with an additional +1/+1 counter on it."],
+      ["Bear", "Creature — Bear", "", ["2", "2"]],
+    ]),
+    id = (t.put("Brewing"), t.put("Bear", "hand"));
+  t.act({ type: "move", ids: [id], zone: "battlefield" });
+  t.run();
+  assert.equal(t.game.cards[id].counters["+1/+1"], 1);
+  // One that is only put there was not cast.
+  t.put("Bear");
+  assert.equal(t.offers.length, 0);
+});
+
+test("that spell is the one that was cast, whatever it points at", () => {
+  const read = (text) => Answers.read(text, "Tester", "Creature — Human")[0]?.does;
+  assert.deepEqual(read("Whenever you cast an instant or sorcery spell that targets only this creature, copy that spell. You may choose new targets for the copy."), [{ do: "again", on: { came: "card" }, n: 1 }]);
+  assert.equal(read("Whenever you cast an instant or sorcery spell that targets a creature you control, put a +1/+1 counter on that creature."), undefined);
+  assert.equal(read("Whenever this creature becomes the target of a spell, return that spell to its owner's hand."), undefined);
+});
+
+test("a captain is called by the last name", () => {
+  assert.deepEqual(Answers.read("Whenever Captain Archer attacks, draw a card.", "Captain Jonathan Archer", "Creature — Human")[0].when, [{ what: "attacks", self: true }]);
+});

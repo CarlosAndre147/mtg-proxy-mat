@@ -265,9 +265,10 @@
         })),
         found = whole.flatMap((line) => {
           const fit = fits(line).filter((one) => !(when.first && before.past?.attacked?.includes(one.id)));
-          if (fit.length < (when.least || 1) || (when.alone && line.ones.length !== 1) || (when.with && line.ones.filter((one) => !fit.includes(one) && (!when.among || is(before, one.id, when.among, id))).length < when.with)) return [];
+          const power = line.theirs ? 0 : sum(line.ones.map((one) => Aims.sizeOf(before, one.id, "power") || 0));
+          if (fit.length < (when.least || 1) || (when.total && power < when.total) || (when.alone && line.ones.length !== 1) || (when.with && line.ones.filter((one) => !fit.includes(one) && (!when.among || is(before, one.id, when.among, id))).length < when.with)) return [];
           const ids = fit.map((one) => one.id);
-          return (when.you || when.once ? [{ ids }] : ids.map((one) => ({ ids: [one] }))).map((event) => ({ ...event, ...((when.blocked != null || when.most) && { unsure: true }), who: line.who || line.at.get(event.ids[0]) }));
+          return (when.you || when.once ? [{ ids }] : ids.map((one) => ({ ids: [one] }))).map((event) => ({ ...event, ...((when.blocked != null || when.most) && { unsure: true }), power, who: line.who || line.at.get(event.ids[0]) }));
         });
       return news.unseen && when.side === "theirs" && when.once ? [...found, { ids: [], unsure: true }] : found;
     },
@@ -822,6 +823,7 @@
         const all = asked.either.map((each) => met(each, id, event, { game, before, gone, back, blurred }));
         return all.includes(true) ? true : all.includes(null) ? null : false;
       }
+      if (asked.sent) return event.power >= asked.sent;
       // The attack is told with its damage done, and before it nobody was hit yet.
       const early = back && event.sent && asked.turn !== "attacked" && asked.self !== "attacking" && !asked.led,
         then = event.state || (asked.it || asked.came ? (back ? before : game) : gone || early ? before : game),

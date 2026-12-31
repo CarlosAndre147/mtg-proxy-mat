@@ -34,6 +34,7 @@
  *   { outgrown: true }     the card that came is greater than this one, in power or in toughness
  *   { led: true }          another creature with more power attacks as well
  *   { party: true, least } how many of a cleric, a rogue, a warrior and a wizard there are
+ *   { sent: 6 }            the power of all that attack, which whoever tells of the attack has
  *   { told: true }         only the person knows
  *   { not: CONDITION }     { both: [CONDITION, CONDITION] }     { either: [CONDITION, CONDITION] }
  * The ones about the card itself are of the one that says them.
@@ -201,7 +202,7 @@
     if (condition.either) return condition.either.some((each) => holds(game, id, each, came));
     if (condition.host) return !!game.cards[id]?.on && holds(game, game.cards[id].on, condition.host);
     // Known to nobody but the person.
-    if (condition.told) return false;
+    if (condition.told || condition.sent) return false;
     const size = (one, i) => Number(aims().strengthOf(game, one)?.[i] ?? NaN);
     if (condition.outgrown) return came.some((one) => one !== id && game.cards[one] && [0, 1].some((i) => size(one, i) > size(id, i)));
     if (condition.led) return (game.horde?.combat?.attackers || game.past?.attacked || []).some((one) => one !== id && Game.whereIs(game, one)?.zone === "battlefield" && size(one, 0) > size(id, 0));
@@ -273,7 +274,7 @@
     // A yes that is not known to be one gives a no that is not known either.
     if (condition.not) return false;
     if (condition.it) return came.length > 0 && came.every((one) => holds(game, one, condition.it) || unsure(game, condition.it, one));
-    if (condition.told) return true;
+    if (condition.told || condition.sent) return true;
     if (condition.chosen) return !game.cards[id]?.chosen?.word;
     if (condition.self === "kicked") return SELF.cast(game, id, {});
     if (condition.more || condition.side === "theirs") return isElsewhere(game);
