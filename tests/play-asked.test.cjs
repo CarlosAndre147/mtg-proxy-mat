@@ -451,9 +451,10 @@ test("a condition ends where something else begins", () => {
   for (const text of [
     "if that player can't, they discard a card, you draw a card.",
     "create a 1/1 white Soldier creature token. If you're the monarch, for each creature token you control, create a token that's a copy of it.",
-    "draw a card. If a rival was humbled, whenever a creature dies this turn, you gain 1 life.",
   ])
     assert.equal(does(text), undefined, text);
+  // What waits for the turn is told whole, with what it asks for.
+  assert.deepEqual(does("draw a card. If a rival was humbled, whenever a creature dies this turn, you gain 1 life.")[1], { do: "hand", says: "If a rival was humbled, whenever a creature dies this turn, you gain 1 life." });
   // The commas of a list are part of it.
   assert.equal(does("draw a card. If a Bird, Frog, Otter, or Rat was fed this turn, you gain 1 life.").length, 3);
 });

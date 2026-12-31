@@ -88,7 +88,7 @@ test("what is pointed at keeps every word that says what it may be", () => {
   assert.deepEqual(on("it deals 2 damage to any target."), { target: "any", n: 1 });
   assert.deepEqual(on("it deals 2 damage to target player or planeswalker."), { target: "player", n: 1, walkers: true });
   // The white one would be only the artifact, or both.
-  for (const text of ["destroy target white artifact or creature.", "destroy a creature and a land.", "destroy target creature with the greatest power."]) assert.equal(does(text), undefined, text);
+  for (const text of ["destroy target white artifact or creature.", "destroy a creature and a land.", ]) assert.equal(does(text), undefined, text);
   // What the table does not remember is for who points at it to look at.
   assert.deepEqual(on("destroy target creature that was dealt damage this turn."), { target: { loose: ["that was dealt damage this turn"], ...CREATURE }, side: "any", n: 1 });
 });
@@ -588,8 +588,11 @@ test("the rows of a die are sentences with their own numbers, and the ones of a 
 
 test("a land of two kinds is searched for as either of them", () => {
   assert.deepEqual(does("search your library for a basic land card or a Gate card, reveal it, put it into your hand, then shuffle.")[0].kind, { types: [["Basic", "Land"], ["Gate"]] });
-  // One of each is not one of either.
-  assert.equal(does("search your library for an Aura card and/or an Equipment card, reveal them, put them into your hand, then shuffle."), undefined);
+  // One of each is not one of either: they are looked for one after the other.
+  assert.deepEqual(
+    does("search your library for an Aura card and/or an Equipment card, reveal them, put them into your hand, then shuffle.").map(({ do: what, kind, n }) => [what, kind.types, n]),
+    [["search", [["Aura"]], 1], ["search", [["Equipment"]], 1]],
+  );
 });
 
 test("a condition said last is of the one that was named", () => {
@@ -636,4 +639,68 @@ test("casting it says yes to what may be done, and not to what the card asks for
     assert.equal(each.does[1].hang, 0);
   }
   assert.equal(spell("You may discard a card. If you do, draw two cards.").may, true);
+});
+
+test("the last words of a target that nobody here knows go with it, when nothing else hides in them", () => {
+  const on = (text) => does(text)?.[0].on;
+  assert.deepEqual(on("destroy target creature with the greatest power."), { target: { ...CREATURE, loose: ["with the greatest power"] }, side: "any", n: 1 });
+  assert.deepEqual(on("put a +1/+1 counter on target creature that crewed it this turn."), { target: { ...CREATURE, loose: ["that crewed it this turn"] }, side: "any", n: 1 });
+  assert.deepEqual(on("tap target creature you control with toxic."), { target: { ...CREATURE, loose: ["with toxic"] }, side: "mine", n: 1 });
+  for (const text of [
+    // Whose are they, the target or what is counted?
+    "destroy target creature with mana value less than or equal to the number of counters among permanents you control.",
+    // It may be a creature too, and the table would only show planeswalkers.
+    "destroy target planeswalker that was activated this turn or tapped creature.",
+    "destroy target creature with that name.",
+  ])
+    assert.equal(does(text), undefined, text);
+});
+
+test("what is searched for with words of its own shows them beside the cards", () => {
+  const kind = (text) => does("search your library for " + text + ", then shuffle.")?.[0].kind;
+  assert.deepEqual(kind("any number of creature cards with total mana value 6 or less, put them onto the battlefield"), { ...CREATURE, loose: ["with total mana value 6 or less"] });
+  // The land is not one of the artifacts, so all of the library is there.
+  assert.deepEqual(kind("an artifact card with a mana ability or a basic land card, reveal it, put it into your hand"), { loose: ["artifact card with a mana ability or a basic land card"] });
+  assert.equal(kind("a card named Alpha and/or a card named Omega, reveal them, put them into your hand"), undefined);
+});
+
+test("one of each opponent is as many targets as there are opponents", () => {
+  assert.deepEqual(does("for each opponent, exile up to one target creature that player controls.")[0].on, {
+    target: { ...CREATURE, loose: ["each controlled by another player"] },
+    side: "theirs",
+    n: { foes: true },
+    upTo: true,
+  });
+  // The person is one of the players.
+  assert.deepEqual(does("for each player, put a +1/+1 counter on up to one target creature that player controls.")[0].on.n, { foes: true, plus: 1 });
+});
+
+test("what waits for something of the turn is told whole, besides what is done", () => {
+  assert.deepEqual(spell("Create a Treasure token. Whenever a creature dies this turn, you gain 1 life.").does[1], { do: "hand", says: "Whenever a creature dies this turn, you gain 1 life." });
+  // It says "them" of the tokens that will come, which nobody has yet.
+  assert.equal(spell("Draw a card. Whenever you attack this turn, create a Treasure token. Sacrifice them at the beginning of the next end step."), null);
+  assert.deepEqual(spell("Counter target spell.\nAt the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game.").does[1], {
+    do: "hand",
+    says: "At the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game.",
+  });
+});
+
+test("a type that a card gets besides its own stays with it, unless it is still to come back", () => {
+  assert.deepEqual(does("return target creature card from your graveyard to the battlefield. That creature is a black Zombie in addition to its other colors and types.")[1], {
+    do: "become",
+    on: { same: 0 },
+    types: ["Zombie"],
+    colors: ["B"],
+    more: true,
+  });
+  assert.equal(does("exile target creature you control. Return it to the battlefield under your control at the beginning of the next end step. It's a Zombie in addition to its other types."), undefined);
+});
+
+test("'it also deals' in a spell is said of the spell", () => {
+  const { kicker } = spell("Kicker {2}\n~ deals 4 damage to target creature. If this spell was kicked, it also deals 4 damage to target player.".replaceAll("~", "Tester"));
+  assert.deepEqual(kicker.does.map(({ do: what, by }) => [what, by]), [["damage", undefined], ["damage", undefined]]);
+});
+
+test("the words that are told have the name of the card", () => {
+  assert.equal(spell("Draw a card. Whenever a creature dies this turn, Tester deals 1 damage to you.").does[1].says, "Whenever a creature dies this turn, Tester deals 1 damage to you.");
 });

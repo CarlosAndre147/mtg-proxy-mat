@@ -710,3 +710,32 @@ test("a counter that only comes to a creature of a color looks at the one that w
   }
   assert.deepEqual([t.game.cards[vampire].counters, t.game.cards[elf].counters], [{}, { "+1/+1": 1 }]);
 });
+
+test("all the others are any but the ones that the same text made or pointed at", () => {
+  const text = "Create X 1/1 white Soldier creature tokens. If X is 5 or more, destroy all other creatures.",
+    { does } = Effects.spellOf(text, "Coup", "Sorcery");
+  for (const [x, left] of [[4, 1], [5, 0]]) {
+    const u = table(),
+      bear = u.put("Bear");
+    u.run({ ...u.offer(does), x });
+    assert.equal(u.find("Bear", "battlefield").filter((id) => id === bear).length, left, String(x));
+    assert.equal(u.find("Soldier", "battlefield").length, x);
+  }
+});
+
+test("nobody is 'not of the chosen type' before a type is chosen", () => {
+  const Aims = require("../src/play/aims.js"),
+    t = table(),
+    elf = t.put("Elf"),
+    kind = { types: [["Creature"]], not: { chosen: { what: "type", pick: 0 } } };
+  assert.equal(Aims.suits(t.game, elf, kind, { about: {} }), false);
+  assert.equal(Aims.suits(t.game, elf, kind, { about: { 0: ["Elf"] } }), false);
+  assert.equal(Aims.suits(t.game, elf, kind, { about: { 0: ["Goblin"] } }), true);
+});
+
+test("mana of a chosen color is as much as there is of that color", () => {
+  const t = table();
+  t.put("Elf");
+  const { does } = Effects.pressesOf("{T}: Choose a color. Add one mana of that color for each creature you control.", "Lotus", "Artifact")[0];
+  assert.deepEqual(does[0].list.map(({ says, does: [each] }) => [says, each.colors[0], each.n]).at(-1), ["Green", "G", { count: { types: [["Creature"]] }, side: "mine" }]);
+});
