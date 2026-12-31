@@ -151,3 +151,61 @@ test("mana that others give is told, and nothing else of the card changes", () =
   assert.deepEqual(Boosts.madeBy(it.game, find("Bear")), ["W", "U", "B", "R", "G"]);
   assert.deepEqual(Boosts.madeBy({ ...it.game, reads: 4 }, find("Bear")), []);
 });
+
+test("facts of the player are kept on the face, and nothing else is guessed", () => {
+  const rules = (text, name = "Tester", type = "Artifact") => Boosts.rulesOf(text, name, type);
+  assert.deepEqual(rules("You have no maximum hand size."), { noHandLimit: true });
+  assert.deepEqual(rules("You may play two additional lands on each of your turns."), { lands: 2 });
+  assert.deepEqual(rules("Lands you control are every basic land type in addition to their other types."), { everyLand: true });
+  assert.deepEqual(rules("Skip your draw step."), { skip: ["draw"] });
+  assert.deepEqual(rules("Artifact spells you cast cost {1} less to cast."), { cheaper: [{ kind: { types: [["Artifact"]] }, n: 1 }] });
+  assert.deepEqual(rules("Instant and sorcery spells you cast cost {1} less to cast."), {
+    cheaper: [{ kind: { types: [["Instant"], ["Sorcery"]] }, n: 1 }],
+  });
+  assert.deepEqual(rules("Spells your opponents cast cost {2} more to cast."), { dearer: [{ kind: {}, n: 2, who: "opponents" }] });
+  for (const text of [
+    "Spells you cast cost {1} less to cast for each card your opponents have drawn this turn.",
+    "Creature spells with flying you cast cost {1} less to cast.",
+    "This spell costs {X} less to cast, where X is the greatest power among creatures you control.",
+    "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast.",
+    "As long as this artifact is untapped, players can't untap more than one land during their untap steps.",
+    "During your turn, spells you cast cost {1} less to cast.",
+    "You may play lands from your graveyard.",
+  ])
+    assert.equal(rules(text), null, text);
+});
+
+test("what does not untap stays tapped through the untap step, in the newer games", () => {
+  const { it, find, card } = table([
+    entry("Vault", "Artifact", "This artifact doesn't untap during your untap step."),
+    entry("Sleep", "Enchantment — Aura", "Enchant creature\nEnchanted creature doesn't untap during its controller's untap step."),
+    BEAR,
+    entry("Rock", "Artifact"),
+  ]);
+  it.do({ type: "attach", ids: [find("Sleep")], to: find("Bear") });
+  it.do({ type: "tap", ids: ["Vault", "Bear", "Rock"].map(find), on: true });
+  const tapped = (game) => ["Vault", "Bear", "Rock"].map((name) => game.cards[find(name)].tapped);
+  assert.deepEqual(tapped(Game.apply({ ...it.game, reads: 4 }, { type: "turn" }).game), [false, false, false]);
+  it.do({ type: "turn" });
+  assert.deepEqual(tapped(it.game), [true, true, false]);
+  // The person can still untap all of it.
+  it.do({ type: "untap" });
+  assert.equal(card("Vault").tapped, false);
+});
+
+test("what the others do to a card that comes in", () => {
+  const { it, find, card, put } = table(
+    [
+      entry("Renata", "Creature — Elf", "Each other creature you control enters with an additional +1/+1 counter on it.", "3/3"),
+      entry("Gond", "Artifact", "Gates you control enter untapped."),
+      entry("Archon", "Creature — Archon", "Nonbasic lands you control enter tapped.", "2/3"),
+    ],
+    [BEAR, entry("Gate", "Land — Gate", "This land enters tapped."), entry("Field", "Land")],
+  );
+  put("Bear", "Gate", "Field");
+  assert.deepEqual(card("Bear").counters, { "+1/+1": 1 });
+  assert.deepEqual([card("Gate").tapped, card("Field").tapped], [false, true]);
+  // A game from before puts it as it did.
+  const old = Game.apply({ ...it.game, reads: 4 }, { type: "move", ids: [find("Bear")], zone: "hand" }).game;
+  assert.deepEqual(Game.apply(old, { type: "move", ids: [find("Bear")], zone: "battlefield" }).game.cards[find("Bear")].counters, {});
+});

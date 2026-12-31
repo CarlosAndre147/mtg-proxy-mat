@@ -679,10 +679,164 @@
     return !word || Keywords.on(game, id, tools).has(word) === !!each.with;
   }
 
+  /* ---- Facts of the player and of how cards come in ---- */
+
+  const SPELLWORD = /^(?:Creature|Artifact|Enchantment|Instant|Sorcery|Planeswalker|Land|Legendary|Aura|Equipment|Vehicle|Saga)$/i;
+  // "Instant and sorcery", "black creature", "noncreature", "Aura and Equipment": the kind of a
+  // spell, in the words of the contract of the abilities.
+  function spellsOf(said) {
+    if (!said) return {};
+    let left = said,
+      color = null;
+    const without = [];
+    left = left.replace(/^(white|blue|black|red|green|colorless)(?: |$)/i, (_, word) => ((color = COLORS[word.toLowerCase()] || "C"), ""));
+    left = left.replace(/^non(creature|artifact|enchantment|land|legendary)(?: |$)/i, (_, word) => (without.push(word[0].toUpperCase() + word.slice(1)), ""));
+    const types = [];
+    for (const each of left ? left.split(/,? and |,? or |, /) : []) {
+      const words = each.split(" ").map((word) => (SPELLWORD.test(word) ? word[0].toUpperCase() + word.slice(1).toLowerCase() : /^[A-Z][a-z'-]+$/.test(word) && !ASKS.test(word) ? word : null));
+      // A color after "and" is another kind of spell, which the sentence is cut for before.
+      if (words.some((word) => !word || PLAIN_COLOR.test(word) || word === "Historic")) return null;
+      types.push(words);
+    }
+    return { ...(types.length && { types }), ...(color && { color }), ...(without.length && { without }) };
+  }
+  const PLAIN_COLOR = /^(?:white|blue|black|red|green|colorless|multicolored|kicked|modal)$/i;
+  function costOf(said) {
+    const [, chosen1, head, who, chosen2, rest, sign, n, way] =
+      /^(?:(chosen type) )?(.*?)(?: ?\bspells| ?\bSpells)(?: (you cast|your opponents cast))?( of the chosen type)?((?: with mana value \d+ or (?:greater|less))?|(?: from your graveyard)?)(?: (costs?) \{(\d+)\} (less|more) to cast(?: and can't be countered)?)$/.exec(said) || [];
+    if (!sign) return null;
+    const [, value, dir] = /with mana value (\d+) or (greater|less)/.exec(rest) || [],
+      from = /from your graveyard/.test(rest) && "graveyard";
+    // "Blue spells and red spells", "Merfolk spells and Wizard spells"
+    const parts = head.split(/ spells and /i);
+    const kinds = parts.map((part) => spellsOf(part.replace(/^spells$/i, "")));
+    if (kinds.some((kind) => !kind)) return null;
+    return {
+      [way === "less" ? "cheaper" : "dearer"]: kinds.map((kind) => ({
+        kind: {
+          ...kind,
+          ...((chosen1 || chosen2) && { chosen: "type" }),
+          ...(value && { mv: { [dir === "greater" ? "least" : "most"]: Number(value) } }),
+        },
+        n: Number(n),
+        ...(from && { from }),
+        ...(way === "more" && { who: who === "your opponents cast" ? "opponents" : "each" }),
+        ...(way === "less" && !who && { who: "each" }),
+      })),
+    };
+  }
+  // What a card asks of others that come in: "Each other Angel you control enters with an
+  // additional +1/+1 counter on it.", "Creatures your opponents control enter tapped."
+  function comingOf(said, itself) {
+    let found = /^(?:Each )?(other )?(.+?) enters? with (?:an|one) additional (\+1\/\+1|-1\/-1) counter on (?:it|them)$/i.exec(said);
+    if (found) {
+      const subject = subjectOf((found[1] || "") + found[2], itself);
+      return subject?.to === "team" ? { ...subject, counters: { [found[3]]: 1 } } : null;
+    }
+    found = /^(.+?) enters? (tapped|untapped)$/i.exec(said);
+    if (!found || itself(found[1])) return null;
+    const pair = /^(.+?) and (.+? your opponents control)$/i.exec(found[1]);
+    // "Creatures and nonbasic lands your opponents control"
+    const said2 = pair ? [pair[1] + " your opponents control", pair[2]] : [found[1]];
+    const subjects = said2.map((each) => subjectOf(each.replace(/\bnonbasic /i, "non-basic "), itself));
+    if (subjects.some((one) => one?.to !== "team")) return null;
+    return subjects.map((subject) => ({ ...subject, [found[2].toLowerCase()]: true }));
+  }
+  function rulesOf(text, name, type = "") {
+    if (!text || /\b(?:Instant|Sorcery)\b/.test(type)) return null;
+    const itself = selfOf(name),
+      rules = {},
+      add = (key, value) => (rules[key] = [...(rules[key] || []), ...[value].flat()]);
+    for (const whole of text.replace(/\s*\([^)]*\)/g, "").replace(/"[^"]*"/g, "«»").split("\n")) {
+      if (Answers.LATER.test(whole)) break;
+      if (/^(?:When|Whenever|At the|As (?!long as)|\{|\[|•|\d|[+−-]\d)/.test(whole)) continue;
+      for (const raw of whole.trim().split(name).join("~").replace(NAMED, "").split(/(?<=\.)\s+/)) {
+        const said = raw.replace(/\.$/, "");
+        let found;
+        const is = (how) => (found = new RegExp(`^${how}$`, "i").exec(said));
+        if (is("(You have|Players have) no maximum hand size")) rules.noHandLimit = found[1] === "You have" ? true : "each";
+        else if (is(`Your maximum hand size is ${N}`)) rules.handLimit = numberOf(found[1].toLowerCase());
+        else if (is("(You|Each player) may play (an|two|three) additional lands? on each of (?:your|their) turns"))
+          rules[found[1] === "You" ? "lands" : "landsEach"] = numberOf(found[2].toLowerCase());
+        else if (is("Lands you control are every basic land type in addition to their other types")) rules.everyLand = true;
+        else if (is("Each land is a (Plains|Island|Swamp|Mountain|Forest) in addition to its other land types")) add("landsAre", found[1]);
+        else if (is("(?:You )?skip your (untap|upkeep|draw) step")) add("skip", found[1].toLowerCase());
+        else if (is("(.+?) (?:doesn't|don't) untap during (?:your|its controller's|their controllers') untap steps?")) {
+          const who = found[1];
+          if (itself(who)) add("stays", "self");
+          else if (/^(?:enchanted|equipped) (?:creature|permanent|artifact|land)$/i.test(who)) add("stays", "host");
+          else {
+            const subject = subjectOf(who, itself);
+            if (subject?.to === "team" && !subject.chosen) add("stays", subject);
+          }
+        } else if (is("Untap (.+?) during each other player's untap step")) {
+          const who = found[1];
+          if (itself(who)) add("untapsEach", "self");
+          else {
+            const thing = /^(?:all|each) (.+?) you control$/i.exec(who),
+              kinds = thing && kindsOf(thing[1].replace(/ and\/or /, " and "));
+            if (kinds) add("untapsEach", { to: "team", kinds, side: "mine" });
+          }
+        } else if (is("As long as your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))? is less than (five|seven), ~ isn't a creature"))
+          rules.notCreature = { devotion: found.slice(1, 3).filter(Boolean).map((color) => COLORS[color.toLowerCase()]), most: numberOf(found[3].toLowerCase()) - 1 };
+        else {
+          const cost = costOf(said);
+          if (cost) for (const [key, value] of Object.entries(cost)) add(key, value);
+          const coming = comingOf(said, itself);
+          if (coming) add("others", coming);
+        }
+      }
+    }
+    return Object.keys(rules).length ? rules : null;
+  }
+
+  // Whether an entry of the rules of a card is about another one.
+  function about(game, one, { id, from, home, seat }, tools) {
+    if (one === "self") return id === from;
+    if (one === "host") return game.cards[from].on === id;
+    return reaches(game, one, { id, from, home, seat }, tools);
+  }
+  // Each rule of one name that the cards on the table have, with the card that has it.
+  function* ruling(game, name, tools) {
+    for (const [seat, { zones }] of game.seats.entries()) {
+      if (seat && game.horde) continue;
+      for (const from of zones.battlefield) {
+        const card = game.cards[from];
+        if (card.down || card.out) continue;
+        const rule = tools.faceOf(game, card).rules?.[name];
+        if (!rule || tools.attachedTo(game, from).some((on) => !on.down && !on.out && tools.faceOf(game, on).bends?.includes("host"))) continue;
+        for (const one of [rule].flat()) yield { one, from, seat };
+      }
+    }
+  }
+  // Whether something keeps a card tapped through the untap step of who has it.
+  function stays(game, id, tools = toolsNow()) {
+    const home = game.reads >= 5 ? seatOfCard(game, id) : -1;
+    if (home < 0) return false;
+    for (const { one, from, seat } of ruling(game, "stays", tools)) if (about(game, one, { id, from, home, seat }, tools)) return true;
+    return false;
+  }
+  /* What the others on the table do to a card that is coming in, which is not on it yet:
+   * { counters, tapped, untapped }. */
+  function arriving(game, id, home, tools = toolsNow()) {
+    const found = { counters: {} };
+    if (game.reads < 5) return found;
+    for (const { one, from, seat } of ruling(game, "others", tools)) {
+      if (!reaches(game, one, { id, from, home, seat }, tools)) continue;
+      for (const [kind, n] of Object.entries(one.counters || {})) found.counters[kind] = (found.counters[kind] || 0) + n;
+      if (one.tapped) found.tapped = true;
+      if (one.untapped) found.untapped = true;
+    }
+    return found;
+  }
+
   // What a face says, or nothing at all, so that most cards stay as small as they were.
   function of(face, card) {
-    const boosts = read(face.oracle_text, face.name || card.name, face.type_line || card.type_line);
-    return boosts.length ? { boosts } : {};
+    const name = face.name || card.name,
+      type = face.type_line || card.type_line,
+      boosts = read(face.oracle_text, name, type),
+      rules = rulesOf(face.oracle_text, name, type);
+    return { ...(boosts.length && { boosts }), ...(rules && { rules }) };
   }
-  return { read, on, of, given, madeBy, stars, whenTrue, are: some };
+  return { read, on, of, given, madeBy, stars, whenTrue, rulesOf, stays, arriving, are: some };
 });

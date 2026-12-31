@@ -145,6 +145,7 @@
     };
     return [sum(p, 0), sum(t, 1)];
   }
+  const tools = { faceOf, defOf, attachedTo, isCreature };
   // The stop after a phase, or nothing when what comes next is the next turn.
   const stopAfter = (phase) => STOPS.find((stop) => PHASES.indexOf(stop) > PHASES.indexOf(phase)) || null;
 
@@ -208,9 +209,16 @@
   function enter(it, card, seat) {
     const face = faceOf(it.next, card),
       says = (it.next.reads && face.enters) || {},
-      late = it.next.reads >= 2 && says.unless && !meets(it.next, seat, card.id, says.unless);
-    card.tapped ||= !!(says.tapped || late);
-    card.counters = { ...Cards.startsWith(face), ...says.counters };
+      late = it.next.reads >= 2 && says.unless && !meets(it.next, seat, card.id, says.unless),
+      // The other ways of asking, and what the cards on the table do to the one coming in.
+      short = it.next.reads >= 5 && says.check && !Boosts.whenTrue(it.next, card.id, says.check, tools, seat),
+      others = Boosts.arriving(it.next, card.id, seat, tools);
+    card.tapped ||= !!(says.tapped || late || short || others.tapped);
+    if (others.untapped) card.tapped = false;
+    // A number that has to be counted or chosen is not put here: whoever offers it does.
+    const printed = Object.entries(says.counters || {}).filter(([, n]) => typeof n === "number");
+    card.counters = { ...Cards.startsWith(face), ...Object.fromEntries(printed) };
+    for (const [kind, n] of Object.entries(others.counters)) card.counters[kind] = (card.counters[kind] || 0) + n;
   }
   // The abilities that stay, or nothing when none does.
   function kept(gains, stays) {
@@ -314,7 +322,8 @@
         it.card(id).out = false;
         continue;
       }
-      if (!now.tapped || (now.stay && !all)) continue;
+      // Its own text, or that of another card, may keep it tapped through this step.
+      if (!now.tapped || (!all && (now.stay || Boosts.stays(it.next, id, tools)))) continue;
       const card = it.card(id);
       // A stun counter goes instead.
       if (card.counters.stun && !all) count(it, id, "stun", -1);
