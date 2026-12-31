@@ -61,6 +61,9 @@ async function main(args) {
     readsSite = (file) => fs.readFileSync(path.resolve(root, file), "utf8").includes("./built-site.cjs"),
     ofSite = files.filter(readsSite),
     others = files.filter((file) => !readsSite(file)),
+    // A test that never ends is stopped and told by its name, and what one leaves open does not
+    // hold the whole run.
+    LONGEST = 5 * 60 * 1000,
     // Half of a computer somebody is using, and all of one that is only for this.
     limit = process.env.CI ? [] : [`--test-concurrency=${Math.max(1, os.availableParallelism() >> 1)}`];
   removeOld();
@@ -71,7 +74,7 @@ async function main(args) {
     fs.mkdirSync(temp);
     const env = { ...process.env, TMPDIR: temp, TEMP: temp, TMP: temp },
       said = others.length ? [] : null,
-      test = (list, more, later) => run(["--test", ...limit, ...flags, ...list], { ...env, ...more }, later);
+      test = (list, more, later) => run(["--test", `--test-timeout=${LONGEST}`, "--test-force-exit", ...limit, ...flags, ...list], { ...env, ...more }, later);
     const onSite = async () => (await run(["-e", BUILD, root, site], env, said)) || (await test(ofSite, { BUILT_SITE: site }, said));
     const codes = await Promise.all([others.length ? test(others) : 0, ofSite.length ? onSite() : 0]);
     if (said?.length) process.stdout.write(Buffer.concat(said));
