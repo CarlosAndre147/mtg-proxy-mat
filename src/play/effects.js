@@ -762,7 +762,7 @@
     if (gone && does.some(({ do: way, on }) => way === "explore" || (on === "self" && !/^(?:raise|recall|exileIt)$/.test(way)))) return true;
     if (what === "leaves" && does.some(({ do: way, on }) => (way === "send" && !on) || (on === "self" && /^(?:raise|recall|exileIt)$/.test(way)))) return true;
     // The attack of the others is told before its damage.
-    if (what === "attacks" && side !== "theirs" && some(/^(?:count|explore|bolster|amass|send|pump|give)$/)) return true;
+    if (what === "attacks" && side !== "theirs" && some(/^(?:count|explore|bolster|amass|send|pump|give|proliferate)$/)) return true;
     return (what === "upkeep" || what === "draw") && (some(/^(?:mill|look|exile|explore|search|discard)$/) || /"zone":"hand"/.test(JSON.stringify(does)));
   }
   // The things several texts do, one after the other, each still pointing at its own.

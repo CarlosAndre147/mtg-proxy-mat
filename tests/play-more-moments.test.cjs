@@ -454,6 +454,14 @@ test("from where it came is said of the land and of the spell", () => {
   ]);
 });
 
+test("it is the one that wears the Aura when the condition was about it", () => {
+  const does = (text) => Answers.read(text, "Tester", "Enchantment — Aura")[0]?.does;
+  assert.deepEqual(does("At the beginning of each upkeep, if enchanted creature is untapped, tap it."), [{ do: "tap", n: 1, on: "host" }]);
+  assert.deepEqual(does("At the beginning of your end step, if enchanted creature's power is 4 or greater, sacrifice this Aura."), [{ do: "sacrifice", on: "self" }]);
+  // What is said of the first kind is not said of the second.
+  assert.equal(does("Whenever an enchanted creature or enchantment creature you control attacks, draw a card."), undefined);
+});
+
 test("a creature that comes face down is one, whatever is on the other side", () => {
   const t = table();
   t.put("Pursuer");

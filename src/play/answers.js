@@ -85,6 +85,7 @@
         again = true;
       }
     }
+    const before = left.length;
     // A comma goes between two of them: "a noncreature, nonland card".
     while ((found = /^(tapped|untapped|attacking|modified|enchanted|equipped|face-down|colorless|multicolored|white|blue|black|red|green|non-?(?:white|blue|black|red|green)),? /.exec(left))) {
       const [all, word] = found,
@@ -94,6 +95,7 @@
       else more[key] = value;
       left = left.slice(all.length);
     }
+    const described = left.length < before;
     left = left.replace(/^nontoken /, () => ((token = false), ""));
     left = left.replace(/ tokens?$|^tokens?$/, () => ((token = true), ""));
     while ((found = /^non-?(land|creature|artifact|enchantment|basic|legendary|[A-Z][a-z]+),? /.exec(left))) {
@@ -117,6 +119,8 @@
       }
       types.push(words);
     }
+    // "An enchanted creature or enchantment creature": the first word is only of one of them.
+    if (described && types.filter((words) => words.includes("Creature")).length > 1) return null;
     // "Ninja or Rogue creatures": the type at the end is of every kind that was named before it.
     const noun = types.length > 1 && types.at(-1).length === 2 && types.at(-1)[1];
     if (TYPES.includes(noun) && types.slice(0, -1).every((words) => words.length === 1 && !TYPES.includes(words[0]) && !/^(?:Legendary|Basic|Snow)$/.test(words[0])))
@@ -831,8 +835,10 @@
         // "That much life", where the moment has a number of its own.
         that = MEASURED.test(opening.slice(0, opening.length - rest.length)),
         // After "if you control a creature", "it" may be that creature.
-        about = { itself, quotes, own: own && !(asked?.control || asked?.zone), left, sized: true, that, came, player },
-        said = player && came !== "many" ? named(body) : body,
+        about = { itself, quotes, own: own && !(asked?.control || asked?.zone || asked?.host), left, sized: true, that, came, player },
+        // "If enchanted creature is untapped, tap it" is about the one that wears it.
+        worn = asked?.host && !itself(/\bthis \w+|~/.exec(body)?.[0]) ? body.replace(/\bit\b/g, "enchanted permanent") : body,
+        said = player && came !== "many" ? named(worn) : worn,
         // "Each other player", of one who may not be the person, is not each opponent.
         others = player && when.some(({ whose }) => whose === "each") && /\beach other player\b/.test(said),
         under = lines.slice(at + 1).findIndex((each) => !/^• /.test(each)),
