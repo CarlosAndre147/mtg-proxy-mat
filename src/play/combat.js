@@ -79,7 +79,7 @@
       Cards.has(face.type, "Creature") &&
       !card.tapped &&
       !card.out &&
-      !words.has("defender") &&
+      (!words.has("defender") || words.has("ignores defender")) &&
       !words.has("can't attack") &&
       !keeperOf(game, id, view)
     );

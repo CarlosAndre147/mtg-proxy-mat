@@ -331,7 +331,8 @@ window.PlayMenu = (() => {
   return { open, close, render, make, ownClicks, icon, steps, choice, isOpen: () => !!shown, el: menu };
 })();
 
-/* A strip of paper with what the person has to know. It is always possible to close it. */
+/* A strip of paper with what the person has to know. It is always possible to close it: with its
+ * cross, that also does `shut` when there is one, or with its only button when `shut` is false. */
 window.PlayNote = (() => {
   const root = document.getElementById("play-mat"),
     { make, icon } = PlayMenu;
@@ -343,15 +344,23 @@ window.PlayNote = (() => {
     strip?.remove();
     strip = null;
   }
-  function show(text, { button, act, needs = "", stay = false, kind = "" } = {}) {
-    if (strip && strip.dataset.kind === kind && strip.firstChild.textContent === text && stay) return;
+  function show(text, { button, act, needs = "", stay = false, kind = "", count = "", more = [], main = false, shut: onShut } = {}) {
+    if (strip && strip.dataset.kind === kind && strip.firstChild.textContent === text && !count && stay) return;
     close();
     strip = make("div", "play-note paper");
     strip.dataset.kind = kind;
+    strip.classList.toggle("has-more", more.length > 0);
     strip.setAttribute("role", "status");
     strip.append(make("span", "", text));
+    if (count) strip.append(make("b", "", count));
+    for (const { text, act } of more) {
+      const one = make("button", "", text);
+      one.type = "button";
+      one.addEventListener("click", act);
+      strip.append(one);
+    }
     if (button) {
-      const go = make("button", "", button);
+      const go = make("button", main ? "is-main" : "", button);
       go.type = "button";
       go.addEventListener("click", () => {
         close();
@@ -362,12 +371,17 @@ window.PlayNote = (() => {
       go.dataset.needs = needs;
       if (needs) Reconnect.waits(go);
     }
-    const shut = make("button", "icon-button");
-    shut.type = "button";
-    shut.setAttribute("aria-label", t("dlg.close"));
-    shut.innerHTML = icon("M6 6l12 12M18 6L6 18");
-    shut.addEventListener("click", close);
-    strip.append(shut);
+    if (onShut !== false) {
+      const shut = make("button", "icon-button");
+      shut.type = "button";
+      shut.setAttribute("aria-label", t(onShut ? "dlg.cancel" : "dlg.close"));
+      shut.innerHTML = icon("M6 6l12 12M18 6L6 18");
+      shut.addEventListener("click", () => {
+        close();
+        onShut?.();
+      });
+      strip.append(shut);
+    }
     strip.popover = "manual";
     root.append(strip);
     place();

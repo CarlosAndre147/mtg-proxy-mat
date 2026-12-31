@@ -375,8 +375,9 @@
       // A commander goes back to its zone, as nearly everybody chooses.
       own = zone === "hand" ? [] : gone.filter((id) => step.game.cards[id].commander),
       rest = gone.filter((id) => !own.includes(id));
-    if (own.length) step.do({ type: "move", ids: own, zone: "command" });
-    if (rest.length) step.do({ type: "move", ids: rest, zone, ...(zone === "library" && { tuck: true }) });
+    const how = card.does === "sacrifice" && { sacrifice: true };
+    if (own.length) step.do({ type: "move", ids: own, zone: "command", ...how });
+    if (rest.length) step.do({ type: "move", ids: rest, zone, ...(zone === "library" && { tuck: true }), ...how });
     if (card.grave) {
       const { graveyard } = mine(step.game);
       if (graveyard.length) step.do({ type: "move", ids: graveyard, zone: "exile" });

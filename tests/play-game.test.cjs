@@ -756,8 +756,8 @@ test("a land counts what the person controls to know whether it enters tapped", 
   assert.deepEqual(["Slow", "Fast", "Check"].map(enters), [true, false, true]);
   // Three lands are out: the same ones would enter the other way around, and it does not count itself.
   assert.deepEqual(["Den", "Battle"].map(enters), [true, true]);
-  // What it cannot count is left to the person.
-  assert.deepEqual(["Hall", "Early"].map(enters), [false, false]);
+  // The newer games also count a color, and what still cannot be counted is left to the person.
+  assert.deepEqual(["Hall", "Early"].map(enters), [true, false]);
   const again = (name) => {
     const id = zone(it, "battlefield").find((one) => Game.defOf(it.game, card(it, one)).name === name);
     it.do({ type: "move", ids: [id], zone: "hand" });

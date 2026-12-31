@@ -39,6 +39,12 @@ window.PlayWords = (() => {
     el.dataset.mana = letter;
     return el;
   }
+  // The words of a card with its symbols drawn, where the site has them. The others stay written.
+  const withPips = (text) =>
+    text.split(/(\{[^}]+\})/).filter(Boolean).map((part) => {
+      const [, letter] = /^\{([WUBRGC])\}$/.exec(part) || [];
+      return letter ? Object.assign(pip(letter), { ariaLabel: color(letter), role: "img" }) : part.replace(/^\{(\w+)\}$/, "$1");
+    });
   const nameOf = (game, id) => PlayGame.faceOf(game, game.cards[id]).name;
 
   // What the person said of a card, in the order it is written over it.
@@ -60,5 +66,5 @@ window.PlayWords = (() => {
     for (const [kind, n] of Object.entries(it.counters)) words.push(`${counter(kind)} ${n}`);
     return words.join(", ");
   }
-  return { COUNTERS, GIVEN, ability, said, counter, isSize, cardKind, player, playerKind, zone, number, color, pip, nameOf, card };
+  return { COUNTERS, GIVEN, ability, said, counter, isSize, cardKind, player, playerKind, zone, number, color, pip, withPips, nameOf, card };
 })();

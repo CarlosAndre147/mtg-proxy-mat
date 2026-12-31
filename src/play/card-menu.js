@@ -321,7 +321,7 @@ window.PlayCardMenu = (() => {
     if (!zone || zone !== seen) return null;
     if (page) return { kinds, gives, more, nth: counted }[page](id);
     if (isTheirs(id)) return PlayModes.cardRows(id, zone, { ways, counters, size, sized, goes });
-    if (zone === "battlefield") return [PlaySuggest.waiting(id).length && { main: true, text: t("play.todo"), stay: true, act: () => openTodo(id) }, ...field(id)];
+    if (zone === "battlefield") return [PlaySuggest.waiting(id).length && { main: true, text: t("play.todo"), stay: true, act: () => openTodo(id) }, ...PlayResolve.rows(id), ...field(id)];
     const flip = zone !== "library" && now().cards[id] && PlayGame.defOf(now(), now().cards[id]).faces.length > 1;
     const { companion } = now().cards[id];
     const first = {
@@ -339,6 +339,7 @@ window.PlayCardMenu = (() => {
           key: "B",
           act: () => M.send(id, "battlefield"),
         },
+      ...(zone === "graveyard" ? PlayResolve.rows(id) : []),
       zone === "hand" && {
         text: t("play.playDown"),
         act: () => PlayUI.act({ type: "move", ids: [id], zone: "battlefield", down: true }),
@@ -403,5 +404,5 @@ window.PlayCardMenu = (() => {
     const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
     return { x, y, w, h };
   }
-  return { open, openTodo, openSize, settle, tuck };
+  return { open, openTodo, openSize, settle, tuck, boxOf };
 })();

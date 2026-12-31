@@ -9,10 +9,11 @@
     node ? require("./abilities.js") : root.PlayAbilities,
     node ? require("./answers.js") : root.PlayAnswers,
     node ? require("./boosts.js") : root.PlayBoosts,
+    node ? require("./effects.js") : root.PlayEffects,
   );
   if (node) module.exports = api;
   else root.PlayCards = api;
-})(globalThis, function (Formats, Keywords, Abilities, Answers, Boosts) {
+})(globalThis, function (Formats, Keywords, Abilities, Answers, Boosts, Effects) {
   "use strict";
   const TWO_PICTURES = new Set(["transform", "modal_dfc", "double_faced_token", "reversible_card", "meld"]);
   const ZONE_OF = { commander: "command", sideboard: "sideboard" };
@@ -67,22 +68,105 @@
     if (!what) return null;
     return { who: who || whose, unless: { ...(from ? { most: n - 1 } : side === "fewer" ? { most: n } : { least: n }), what } };
   }
+  const capital = (word) => word[0].toUpperCase() + word.slice(1),
+    COLOR_OF = { white: "W", blue: "U", black: "B", red: "R", green: "G" };
+  // The words of boosts.js for a kind of card, in the shape that the abilities use.
+  function kindIn(words) {
+    const kind = { types: [] };
+    // A word that lost its end, as "Urza's" does.
+    if (words.some((said) => said.some((word) => word.endsWith("'")))) return null;
+    const types = words.map((said) =>
+      said.flatMap((word) => {
+        if (word === "card" || word === "permanent") return [];
+        if (word === "token") return ((kind.token = true), []);
+        if (word === "non-token") return ((kind.token = false), []);
+        if (word.startsWith("non-")) return ((kind.without ||= []).push(capital(word.slice(4))), []);
+        if (COLOR_OF[word]) return ((kind.color = COLOR_OF[word]), []);
+        return [capital(word)];
+      }),
+    );
+    // A color or a token among others would be asked of all of them.
+    if (words.length > 1 && (kind.color || kind.token != null || kind.without)) return null;
+    if (types.some((said) => said.length)) kind.types = types;
+    else delete kind.types;
+    return kind;
+  }
+  // How many counters it enters with when that is not printed: the X of its cost, or a count.
+  function countedIn(said) {
+    let [, twice, kind] = /^with (twice )?X (\S+) counters on (?:it|him|her|them)$/.exec(said) || [];
+    if (kind) return { [kind]: { x: true, ...(twice && { times: 2 }) } };
+    const found = /^with (?:an?|one) (\S+) counter on (?:it|him|her|them) for each (other )?(.+?) (you control|on the battlefield|in your graveyard|in all graveyards)$/.exec(said);
+    if (!found) return null;
+    const [, what, other, things, where] = found,
+      kinds = Boosts.kindsOf(things),
+      of = kinds && kindIn(kinds);
+    if (!of) return null;
+    return {
+      [what]: {
+        count: of,
+        side: /you/.test(where) ? "mine" : "any",
+        ...(where.startsWith("in ") && { zone: "graveyard" }),
+        ...(other && { other: true }),
+      },
+    };
+  }
+  /* What is asked or chosen as it comes in, and the conditions to come in untapped that newer
+   * games check: `pay`, `reveal`, `choose` with `options` or `not`, and `check`. */
+  function arrivalOf(line, itself) {
+    const found = {};
+    let match = /^As (.+?) enters, (.*)$/.exec(line);
+    if (match && itself(match[1])) {
+      let rest = match[2];
+      const chosen = /^(?:you )?choose (?:(a creature type|a color|a basic land type|a card type)(?: other than (white|blue|black|red|green))?|([A-Z][a-z]+(?:(?:, or |, | or )[A-Z][a-z]+)+))\.(?: |$)/.exec(rest);
+      if (chosen) {
+        const [all, what, not, options] = chosen;
+        rest = rest.slice(all.length).replace(/^Then /, "");
+        found.choose = what ? { "a creature type": "type", "a color": "color", "a basic land type": "land", "a card type": "cardType" }[what] : "word";
+        if (not) found.not = COLOR_OF[not];
+        if (options) found.options = options.split(/, or |, | or /);
+      }
+      const paid = /^you may pay (\d+) life\. If you don't, (?:it|this land) enters tapped\.$/i.exec(rest);
+      if (paid) found.pay = { life: Number(paid[1]) };
+      const shown = /^you may reveal an? (.+?) card from your hand\. If you don't, (?:it|this land) enters tapped\.$/.exec(rest),
+        kinds = shown && Boosts.kindsOf(shown[1]);
+      if (kinds) found.reveal = kindIn(kinds);
+    }
+    match = /^(.+?) enters tapped unless (.+)\.$/.exec(line);
+    if (match && itself(match[1])) {
+      const condition =
+        match[2] === "you have two or more opponents"
+          ? { opponents: { least: 2 } }
+          : match[2] === "it's your first, second, or third turn of the game"
+            ? { turns: { most: 3 } }
+            : Boosts.conditionOf(match[2], itself);
+      if (condition) found.check = condition;
+    }
+    return found;
+  }
   function entryOf(text, name) {
     if (!/\benters\b/.test(text || "")) return {};
     const own = [name, name.split(",")[0]],
       enters = {};
-    for (const sentence of text.replace(/\([^)]*\)/g, "").split(/\n|(?<=\.)\s+/)) {
+    const plain = text.replace(/\s*\([^)]*\)/g, ""),
+      itself = (words) => /^This [A-Z]?[a-z]+$/i.test(words) || own.includes(words);
+    for (const line of plain.split("\n")) Object.assign(enters, arrivalOf(line.trim(), itself));
+    for (const sentence of plain.split(/\n|(?<=\.)\s+/)) {
       const [, who, how] = /^(.+?) enters (tapped\b.*|with .*)\.\s*$/.exec(sentence) || [];
-      const itself = (words) => /^This [A-Z]?[a-z]+$/i.test(words) || own.includes(words),
-        asked = unlessOf(sentence);
+      const asked = unlessOf(sentence);
       if (asked && itself(asked.who)) enters.unless = asked.unless;
       if (!who || !itself(who)) continue;
+      const counted = countedIn(how);
+      if (counted) enters.counters = { ...enters.counters, ...counted };
       if (/\b(unless|if|equal|where|for each|as|attacking)\b/.test(how)) continue;
       if (how.startsWith("tapped")) enters.tapped = true;
       const [, many, kind] = /\bwith (\w+) (\S+(?: strike)?) counters? on (?:it|him|her|them)$/.exec(how) || [],
         n = countOf(many);
-      if (n > 0) enters.counters = { [kind]: n };
+      if (n > 0) enters.counters = { ...enters.counters, [kind]: n };
     }
+    // One that takes more counters under a condition has a number that is not known from here.
+    if (/it enters with an additional/.test(plain)) delete enters.counters;
+    // What unlessOf reads is counted by the older games as it was.
+    if (enters.unless) delete enters.check;
     return Object.keys(enters).length ? { enters } : {};
   }
   // What it makes when it is tapped and nothing else is paid: ["W"], ["B", "G"] for one or the
@@ -101,6 +185,117 @@
         makes.push(...what.split(/, or |, | or /).map((each) => each.replace(/[{}]/g, "")));
     }
     return makes.length ? { makes: [...new Set(makes)] } : {};
+  }
+  // What is paid for a mana ability besides tapping: each part has to be known.
+  function paidWith(said, itself) {
+    const cost = {};
+    for (const part of said.split(", ")) {
+      let found;
+      const is = (how) => (found = new RegExp(`^${how}$`).exec(part)),
+        thing = (words) => {
+          const kinds = Boosts.kindsOf(words);
+          return kinds && kindIn(kinds);
+        };
+      if (part === "{T}") cost.tap = true;
+      else if (is("(\\{[0-9WUBRGC/]+\\})+")) cost.mana = (cost.mana || "") + part;
+      else if (is("[Pp]ay (\\d+) life")) cost.life = Number(found[1]);
+      else if (is("[Pp]ay ((?:\\{E\\})+)")) cost.energy = found[1].length / 3;
+      else if (is("Sacrifice (?:this \\w+|~)")) cost.sacrifice = "self";
+      else if (is("Sacrifice (an?|another) (.+)")) {
+        const kind = thing(found[2]);
+        if (!kind) return null;
+        cost.sacrifice = { kind, n: 1, ...(found[1] === "another" && { other: true }) };
+      } else if (is("Tap (an|two) untapped (.+?) you control")) {
+        const kind = thing(found[2]);
+        if (!kind) return null;
+        cost.tapOther = { kind, n: countOf(found[1]) };
+      } else if (is("[Rr]emove (an?|one|two|three|four|five) (\\S+) counters? from (.+)") && itself(found[3]))
+        cost.remove = { kind: found[2], n: countOf(found[1]) };
+      else if (part === "Discard a card") cost.discard = 1;
+      else if (part === "Discard your hand") cost.discard = "all";
+      else if (part === "Mill a card") cost.mill = 1;
+      else if (part === "Exile this card from your hand") cost.fromHand = true;
+      else return null;
+    }
+    return cost;
+  }
+  const PIPS = "(?:\\{[WUBRGC]\\})+",
+    ANY = [..."WUBRG"];
+  // What the mana is: colors, and what else has to be found out on the table to know them.
+  function manaIn(said, itself) {
+    let found;
+    const is = (how) => (found = new RegExp(`^${how}$`).exec(said));
+    if (is(`${PIPS}(?:(?:, or |, | or )${PIPS})*`)) return { colors: said.split(/, or |, | or /).map((each) => each.replace(/[{}]/g, "")) };
+    if (is("(one|two|three) mana of any (?:one )?color")) return { colors: ANY.map((color) => color.repeat(countOf(found[1]))) };
+    if (is("(one|two|three|four|five) mana in any combination of colors")) return { colors: ANY, n: countOf(found[1]), mix: true };
+    if (is("two mana in any combination of \\{([WUBRG])\\}(?: and/or |, (?:and/or )?)\\{([WUBRG])\\}(?:, and/or \\{([WUBRG])\\})?"))
+      return { colors: found.slice(1).filter(Boolean), n: 2, mix: true };
+    if (is("two mana of different colors")) return { colors: ANY, n: 2, mix: true, different: true };
+    if (is("one mana of any color in your commander's color identity")) return { colors: ["id"] };
+    if (is("one mana of any (color|type) that a (land|basic land|Gate) (you control|an opponent controls) could produce"))
+      return { colors: [], like: { side: found[3] === "you control" ? "mine" : "theirs", of: found[2], ...(found[1] === "type" && { colorless: true }) } };
+    if (is(`(?:(${PIPS}) or )?one mana of the chosen color`)) return { colors: found[1] ? [found[1].replace(/[{}]/g, "")] : [], chosen: true };
+    if (is("(\\{[WUBRGC]\\}) for each (.+)")) {
+      const [, pip, what] = found,
+        amount = amountCounted(what, itself);
+      return amount && { colors: [pip.replace(/[{}]/g, "")], n: amount };
+    }
+    if (is("an amount of (\\{[WUBRGC]\\}) equal to (.+?)'s power") && itself(found[2])) return { colors: [found[1].replace(/[{}]/g, "")], n: { of: "power", on: "self" } };
+    if (is("X mana (?:of any one color|in any combination of colors), where X is (.+)")) {
+      const [, what] = found,
+        number = /^the number of (.+)$/.exec(what),
+        own = /^(.+?)'s power$/.exec(what),
+        amount = own && itself(own[1]) ? { of: "power", on: "self" } : number && amountCounted(number[1], itself);
+      return amount && { colors: ANY, n: amount, ...(/combination/.test(said) && { mix: true }) };
+    }
+    return null;
+  }
+  // "creature you control", "charge counter on this artifact", "Elf on the battlefield".
+  function amountCounted(said, itself) {
+    let found = /^(\S+) counters? on (.+)$/.exec(said);
+    if (found) return itself(found[2]) ? { of: "counters", on: "self", kind: found[1] } : null;
+    found = /^(other )?(.+?) (you control|on the battlefield)$/.exec(said);
+    const kinds = found && Boosts.kindsOf(found[2]),
+      kind = kinds && kindIn(kinds);
+    return kind ? { count: kind, side: found[3] === "you control" ? "mine" : "any", ...(found[1] && { other: true }) } : null;
+  }
+  /* The mana that is not just tapped for, or is not just a color (`makesFor`, which leaves
+   * `makes` as it was), and the damage that comes with some of it (`pain`). */
+  function waysOf(text, name) {
+    const own = [name, name.split(",")[0]],
+      itself = (words) => /^(?:this [A-Za-z]+|~)$/i.test(words) || own.includes(words),
+      makesFor = [];
+    let pain = null;
+    for (const whole of (text || "").replace(/\s*\([^)]*\)/g, "").split("\n")) {
+      const line = whole.trim().replace(/^[A-Z][A-Za-z' ]+ — /, ""),
+        [, paid, added, rest = ""] = /^([^:"]+): Add ([^."]+)\.(.*)$/.exec(line) || [];
+      if (!paid) continue;
+      const cost = paidWith(paid, itself),
+        mana = cost && manaIn(added, itself);
+      if (!mana) continue;
+      const more = {};
+      let known = true,
+        hurts = 0;
+      for (const sentence of rest.split(/(?<=\.)\s+/).map((each) => each.trim()).filter(Boolean)) {
+        let found;
+        const is = (how) => (found = new RegExp(`^${how}\\.$`).exec(sentence));
+        if (is("(.+?) deals (\\d+) damage to you") && /^this /i.test(found[1])) hurts = Number(found[2]);
+        else if (is("Activate only once each turn")) more.once = true;
+        else if (is("Activate only as an? (?:instant|sorcery)")) continue;
+        else if (is("Activate only if (.+)")) {
+          const condition = Boosts.conditionOf(found[1], itself);
+          if (condition) more.if = condition;
+          else known = false;
+        } else if (is("Spend this mana only (.+)")) more.only = found[1];
+        else known = false;
+      }
+      if (!known) continue;
+      if (hurts) pain = { n: hurts, colors: [...new Set([...(pain?.colors || []), ...mana.colors])] };
+      // What makes is already there: tapping alone, for colors that are written.
+      const plain = Object.keys(cost).join() === "tap" && !mana.n && !mana.like && !mana.chosen && !hurts && !more.once;
+      if (!plain) makesFor.push({ cost, ...mana, ...more, ...(hurts && { pain: hurts }) });
+    }
+    return { ...(makesFor.length && { makesFor }), ...(pain && { pain }) };
   }
   // The colors that its cost does not tell, and whether it is every kind of creature.
   function kindOf(face, colors) {
@@ -123,9 +318,11 @@
       ...enchants(face),
       ...entryOf(face.oracle_text, face.name),
       ...makesOf(face.oracle_text, face.type_line || card.type_line || ""),
+      ...waysOf(face.oracle_text, face.name),
       ...kindOf({ mana_cost: i ? "" : card.mana_cost, ...face }, face.colors || card.colors),
       ...Answers.of(face, card.type_line || ""),
       ...Boosts.of(face, card),
+      ...Effects.of(face, card.type_line || ""),
     }));
   }
   // The numbers the person wrote ("7/9", or "7" on a planeswalker), or else the printed ones.
