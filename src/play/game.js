@@ -29,7 +29,7 @@
     HARMFUL = ["poison", "rad"], // counters that nobody wants on themselves
     // How much of the text of the cards a new game goes by. One that was saved keeps its number,
     // so that every step of it is made again as it was.
-    READS = 4,
+    READS = 5,
     MOST = 10000;
 
   const OPTIONS = {
@@ -129,8 +129,15 @@
     const face = faceOf(game, card),
       [p, t] = card.pt || (card.down ? ["2", "2"] : [face.power, face.toughness]);
     if (p == null || t == null) return null;
-    const sum = (base, i) => {
-      const plus = given(game, card, i);
+    // A star that the text says how to count: "*", "1+*", "*+1", and what was added to it.
+    const stars = game.reads >= 5 && /\*/.test(p + t) && Boosts.stars(game, card.id, { faceOf, defOf, attachedTo, isCreature });
+    const counted = (base, i) =>
+      stars?.[i] != null && /^[\d*+-]+$/.test(base)
+        ? String(base.replace("*", stars[i]).match(/[+-]?\d+/g).reduce((sum, n) => sum + Number(n), 0))
+        : base;
+    const sum = (printed, i) => {
+      const base = counted(printed, i),
+        plus = given(game, card, i);
       // Half a point stays half a point.
       const [, whole, half] = /^(-?\d*)(½?)$/.exec(base) || [];
       if (whole || half) return plus && !whole ? plus + half : String(Number(whole) + plus || (half ? "" : 0)) + half;
@@ -138,6 +145,7 @@
     };
     return [sum(p, 0), sum(t, 1)];
   }
+  const tools = { faceOf, defOf, attachedTo, isCreature };
   // The stop after a phase, or nothing when what comes next is the next turn.
   const stopAfter = (phase) => STOPS.find((stop) => PHASES.indexOf(stop) > PHASES.indexOf(phase)) || null;
 
@@ -201,9 +209,16 @@
   function enter(it, card, seat) {
     const face = faceOf(it.next, card),
       says = (it.next.reads && face.enters) || {},
-      late = it.next.reads >= 2 && says.unless && !meets(it.next, seat, card.id, says.unless);
-    card.tapped ||= !!(says.tapped || late);
-    card.counters = { ...Cards.startsWith(face), ...says.counters };
+      late = it.next.reads >= 2 && says.unless && !meets(it.next, seat, card.id, says.unless),
+      // The other ways of asking, and what the cards on the table do to the one coming in.
+      short = it.next.reads >= 5 && says.check && !Boosts.whenTrue(it.next, card.id, says.check, tools, seat),
+      others = Boosts.arriving(it.next, card.id, seat, tools);
+    card.tapped ||= !!(says.tapped || late || short || others.tapped);
+    if (others.untapped) card.tapped = false;
+    // A number that has to be counted or chosen is not put here: whoever offers it does.
+    const printed = Object.entries(says.counters || {}).filter(([, n]) => typeof n === "number");
+    card.counters = { ...Cards.startsWith(face), ...Object.fromEntries(printed) };
+    for (const [kind, n] of Object.entries(others.counters)) card.counters[kind] = (card.counters[kind] || 0) + n;
   }
   // The abilities that stay, or nothing when none does.
   function kept(gains, stays) {
@@ -307,7 +322,8 @@
         it.card(id).out = false;
         continue;
       }
-      if (!now.tapped || (now.stay && !all)) continue;
+      // Its own text, or that of another card, may keep it tapped through this step.
+      if (!now.tapped || (!all && (now.stay || Boosts.stays(it.next, id, tools)))) continue;
       const card = it.card(id);
       // A stun counter goes instead.
       if (card.counters.stun && !all) count(it, id, "stun", -1);
@@ -564,6 +580,15 @@
       const sized = ids.filter((id) => strengthOf(it.next, it.next.cards[id]) || wrote.some((one) => one?.to != null));
       for (const id of sized) wrote.forEach((one, i) => one && resize(it, it.card(id), i, { ...one, brief }));
       if (sized.length) it.say("resize", { ids: sized, size: strengthOf(it.next, it.next.cards[sized[0]]) });
+    },
+    // What was chosen as it entered: `what` is "type" (its name), "color" (its letter) or what
+    // else `enters.choose` says. It is forgotten when the card leaves.
+    choose(it, { ids, what, value }) {
+      for (const id of battle(it, ids)) {
+        const card = it.card(id);
+        card.chosen = { ...card.chosen, [what]: value };
+      }
+      it.say("choose", { ids, what, value });
     },
     // An ability that it was given, or not any more.
     gain(it, { ids, word, on = true, brief = false }) {

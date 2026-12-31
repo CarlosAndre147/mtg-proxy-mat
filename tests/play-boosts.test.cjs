@@ -30,20 +30,20 @@ test("only what is so all the time is read", () => {
   for (const text of [
     "Creatures you control get +1/+1 until end of turn.",
     "Target creature gets +1/+1 until end of turn.",
-    "As long as you control an artifact, this creature gets +2/+0.",
-    "This creature gets +2/+0 as long as you control an artifact.",
-    "During your turn, creatures you control get +1/+0.",
     "For every seven Foods you control, Squirrels you control get +3/+3.",
     "Attacking creatures you control get +1/+0.",
-    "Creatures you control of the chosen type get +1/+1.",
     "Max speed — This creature gets +1/+1 and has menace.",
     "Whenever this creature attacks, it gets +1/+1 until end of turn.",
-    "Enchanted creature gets +1/+2 as long as it's white. Otherwise, it gets -2/-1.",
     "Equipped creature gets +1/+1 for each creature you control with power 4 or greater.",
     "{2}{W}: Level 2\nCreatures you control get +1/+1.",
   ])
     assert.deepEqual(read(text), [], text);
   assert.deepEqual(read("Creatures you control get +1/+1.", "Path", "Sorcery"), []);
+  // What only the newer games count is marked as theirs.
+  assert.deepEqual(read("As long as you control an artifact, this creature gets +2/+0."), [
+    { to: "self", if: { has: { kinds: [["artifact"]], side: "mine" }, least: 1 }, pt: [2, 0], v: 5 },
+  ]);
+  // The keyword of the host is already given by keywords.js, and is not read twice.
   assert.deepEqual(read("Equipped creature gets +2/+2 and has first strike."), [{ to: "host", pt: [2, 2] }]);
   assert.deepEqual(read("Equipped creature gets +X/+1, where X is the number of artifacts you control."), [
     { to: "host", pt: [1, 0], per: { kinds: [["artifact"]], count: "battlefield" } },
