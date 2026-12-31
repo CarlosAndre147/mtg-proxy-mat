@@ -10,6 +10,7 @@
  * "modified"), `stolen` whose card it is not, and `chosen` what the card that asks chose, a
  * "type" or a "color". `inCost` is a sign of what it costs. `hues` are colors of which it has one,
  * or all with `both`, and `adventure` is a card with one of those on its other half.
+ * `mark` is a word of how it may be cast ("convoke").
  *
  * A condition is one of the three words the game keeps for the turn ("left", "died", "gained"),
  * or one object. `least` is one when there is no `most`.
@@ -86,6 +87,7 @@
     if (kind.stolen && !one.stolen) return false;
     if (kind.hues && !kind.hues[kind.both ? "every" : "some"](colored)) return false;
     if (kind.adventure && !one.halves?.some(({ way }) => way === "adventure")) return false;
+    if (kind.mark && !one.marks?.includes(kind.mark)) return false;
     if (kind.inCost && !(one.cost || "").includes(kind.inCost)) return false;
     // Before anything was chosen there is nothing that is of it.
     if (kind.chosen) {
@@ -107,6 +109,7 @@
         def,
         type: face.type,
         halves: face.halves,
+        marks: face.marks,
         down: card.down,
         token: !!(card.token || def.token),
         every: face.every,
@@ -138,6 +141,7 @@
         def,
         type: face.type,
         halves: face.halves,
+        marks: face.marks,
         down: false,
         token: !!(token || def.token),
         every: face.every,

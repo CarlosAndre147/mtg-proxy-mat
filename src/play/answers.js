@@ -69,6 +69,7 @@
       [/ that's both (white|blue|black|red|green) and (white|blue|black|red|green)$/, ([, ...words]) => ({ hues: words.map((word) => COLORS[word]), both: true })],
       [/ that's (white|blue|black|red|green), (white|blue|black|red|green), (white|blue|black|red|green), or (white|blue|black|red|green)$/, ([, ...words]) => ({ hues: words.map((word) => COLORS[word]) })],
       [/ that has an Adventure$/, () => ({ adventure: true })],
+      [/ (?:that has|with) (convoke|cascade)$/, ([, mark]) => ({ mark })],
     ],
     MEASURE = { power: "power", toughness: "toughness", "mana value": "mv" };
   const HUE = "(?:white|blue|black|red|green)";
@@ -316,6 +317,12 @@
         return who && who.map((each) => ({ what: "attacks", ...each, with: countOf(n), ...(!/^creatures?$/.test(said) && { among: kind }) }));
       },
     ],
+    // How many they are makes no difference here, and which they are the person knows.
+    [/^(.+?) (blocks or )?becomes blocked by one or more (.+)$/, ([, who, also, said], itself) => {
+      const against = kindOf(said),
+        all = against && (itself(who) || HOSTED.test(who)) && subjectOf(who, itself);
+      return all && all.flatMap((each) => [...(also ? [{ what: "blocks", ...each, against, once: true }] : []), { what: "attacks", ...each, blocked: true }]);
+    }],
     [/^(.+?) blocks or becomes blocked$/, ([, who], itself) => { const all = KIN(who, itself, "blocks"); return all && [...all, ...KIN(who, itself, "attacks", { blocked: true })]; }],
     [/^you control no (other )?([A-Z][a-z]+?|creature|artifact|enchantment|land)s?$/, ([, other, said]) => { const kind = kindOf(said); return kind && [{ what: "none", ...kind, ...(other && { other: true }) }]; }],
     [/^(?:there are no (creature|land)s on the battlefield|no (creature|land)s are on the battlefield)$/, ([, one, two]) => [{ what: "none", ...kindOf(one || two), side: "any" }]],
@@ -481,7 +488,7 @@
      * each turn". What it points at is not known. A copy is never told here, so "cast or copy" is
      * heard of when it is cast. */
     [
-      /^(you|a player|an opponent|another player) casts?(?: or copy)? (?:(an?|another)|(?:your|their) (first|second|third|fourth|fifth)) (?:(.+?) )?spell((?: with (?:mana value|power|toughness) \d+ or (?:greater|less)| with mana value \d+, \d+, or \d+| with \{X\} in its mana cost| of the chosen (?:type|color)| you don't own| that's (?:both )?[a-z, ]+| that has an Adventure)?)(?: (from .+?))?( each turn| in a turn)?$/,
+      /^(you|a player|an opponent|another player) casts?(?: or copy)? (?:(an?|another)|(?:your|their) (first|second|third|fourth|fifth)) (?:(.+?) )?spell((?: with (?:mana value|power|toughness) \d+ or (?:greater|less)| with mana value \d+, \d+, or \d+| with \{X\} in its mana cost| of the chosen (?:type|color)| you don't own| that's (?:both )?[a-z, ]+| that has (?:an Adventure|convoke)| with cascade)?)(?: (from .+?))?( each turn| in a turn)?$/,
       ([, who, many, which, said = "", tail = "", place, each]) => {
         // "Your first spell during each opponent's turn" is said without "each turn" (during).
         if (!which && each) return null;
@@ -1150,8 +1157,11 @@
   // What a face says, or nothing at all, so that most cards stay as small as they were.
   function of(face, type) {
     const { answers, says, hand } = split(face.oracle_text, face.name, type),
-      bent = bends(face.oracle_text, face.name);
-    return { ...(answers.length && { answers, says }), ...(hand.length && { hand }), ...(bent.length && { bends: bent }), ...(/^(?:Multik|K)icker\b/m.test(face.oracle_text || "") && { kicks: true }) };
+      bent = bends(face.oracle_text, face.name),
+      // How it may be cast, for the cards that wait for a spell of that kind.
+      lines = (face.oracle_text || "").replace(/\s*\([^)]*\)/g, "").split("\n"),
+      marks = ["kicker", "convoke", "cascade"].filter((word) => lines.some((line) => (word === "kicker" ? /^(?:Multik|K)icker\b/ : new RegExp(`^(?:[^.]+, )?${word}(?:, [^.]+)?$`, "i")).test(line)));
+    return { ...(answers.length && { answers, says }), ...(hand.length && { hand }), ...(bent.length && { bends: bent }), ...(marks.length && { marks }) };
   }
   return { read, split, conditionOf, bends, of, one, LATER };
 });

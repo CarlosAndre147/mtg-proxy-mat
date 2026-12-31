@@ -226,7 +226,7 @@
   // Which one of the turn, of some that came now after the ones there were.
   const nthOf = (when, had, now) => (when.nth > had && when.nth <= had + now.length ? [now[when.nth - had - 1]] : []);
   // The words of a kind, without the ones that say who and when.
-  const KIND = ["types", "token", "without", "color", "power", "toughness", "mv", "has", "lacks", "chosen", "inCost", "hues", "adventure"],
+  const KIND = ["types", "token", "without", "color", "power", "toughness", "mv", "has", "lacks", "chosen", "inCost", "hues", "adventure", "mark"],
     plain = (when) => !KIND.some((key) => key in when) && !when.from;
 
   /* One card that fights another, as a moment of who is hit. The faster of the two may leave no
@@ -281,7 +281,7 @@
         told = (one) => ({ ids: one.id ? [one.id] : [], who: one.who, ...(one.spell && { spell: one.spell }), ...(one.turn && { turn: one.turn }) }),
         found = cast.added.filter(fits),
         own = when.nth ? nthOf(when, cast.old.filter(fits).length, found) : found;
-      if (when.kicked) return found.filter(({ def, side }) => Cards.faceOf(game.defs[def], side)?.kicks).map((one) => ({ ...told(one), unsure: true }));
+      if (when.kicked) return found.filter(({ def, side }) => Cards.faceOf(game.defs[def], side)?.marks?.includes("kicker")).map((one) => ({ ...told(one), unsure: true }));
       if (when.aims) {
         const theirs = cast.theirs.filter((one) => fits(one) && mayAim(one.spell || Cards.faceOf(game.defs[one.def], one.side)));
         return ofWho(when, own.filter(({ def, side }) => mayAim(Cards.faceOf(game.defs[def], side))), theirs).map((one) => ({ ...told(one), unsure: true }));
@@ -309,7 +309,7 @@
       return ofWho(when, when.nth ? nthOf(when, drawn.old, own) : once(kept), theirs);
     },
     blocks: (id, when, { blocks }, game) =>
-      meant(id, when, game, blocks).flatMap((one) => (when.against ? one.others.filter((other) => is(game, other, when.against, id)).map((other) => ({ ids: [other] })) : [{ ids: [one.id] }])),
+      meant(id, when, game, blocks).flatMap((one) => (when.against ? each(one.others.filter((other) => is(game, other, when.against, id)), when.once) : [{ ids: [one.id] }])),
     discard(id, when, { discard: { added, old } }, game) {
       const fits = (one) => is(game, one, when, id),
         found = each(added.filter(fits), when.once);

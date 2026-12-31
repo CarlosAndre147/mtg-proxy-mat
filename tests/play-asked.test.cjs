@@ -932,3 +932,17 @@ test("that spell is the one that was cast, whatever it points at", () => {
 test("a captain is called by the last name", () => {
   assert.deepEqual(Answers.read("Whenever Captain Archer attacks, draw a card.", "Captain Jonathan Archer", "Creature — Human")[0].when, [{ what: "attacks", self: true }]);
 });
+
+test("a spell with convoke or cascade is known by its text", () => {
+  const def = (text) => Cards.define({ card: { id: text, name: "Thing", layout: "normal", type_line: "Creature — Elf", oracle_text: text, mana_cost: "{G}", cmc: 1, power: "1", toughness: "1" } }),
+    is = (text, said) => Conditions.was({ cards: {}, defs: { a: def(text) } }, { def: "a" }, Answers.read(`Whenever you cast a spell ${said}, you gain 1 life.`, "Tester", "Creature — Human")[0].when[0]);
+  assert.deepEqual(["Convoke (Your creatures can help.)\nFlying", "Flying, convoke", "Creature spells you cast have convoke.", "Flying"].map((text) => is(text, "that has convoke")), [true, true, false, false]);
+  assert.deepEqual([is("Cascade", "with cascade"), is("Convoke", "with cascade")], [true, false]);
+});
+
+test("blocked by one or more of a kind is once, however many they are", () => {
+  assert.deepEqual(Answers.read("Whenever this creature blocks or becomes blocked by one or more black creatures, this creature gets +2/+0 until end of turn.", "Tester", "Creature — Human")[0].when, [
+    { what: "blocks", self: true, against: { types: [["Creature"]], color: "B" }, once: true },
+    { what: "attacks", self: true, blocked: true, soon: true },
+  ]);
+});
