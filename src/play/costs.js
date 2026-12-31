@@ -151,7 +151,7 @@
     const { spell } = faceOf(game, id),
       paid = ["overload", "kicker", "bargain", "gift"].find((way) => ways.includes(way) && spell[way]);
     if (paid) return spell[paid];
-    return spell.when && Conditions.holds(game, id, spell.when.if) ? spell.when : spell;
+    return spell.so && Conditions.holds(game, id, spell.so.if) ? spell.so : spell;
   }
   /* The offers of a spell, the first of them with all that was paid, and one more for its copies.
    * Null when something that it would do is not for the table: a mode that nobody knows how to
@@ -242,11 +242,11 @@
     return first.filter((each) => rest.every((list) => list.includes(each)));
   }
   /* The damage that comes with that mana: "Tapped for {W} or {U}, this land deals 1 damage to
-   * you." A color that it also makes with no damage is made that way. */
+   * you." A color that it also makes with no damage is not among those (cards.js). */
   function pain(game, ids, mana) {
     return ids.reduce((sum, id) => {
       const face = faceOf(game, id),
-        hurts = face.pain?.colors.includes(mana) && !face.makes?.includes(mana);
+        hurts = face.pain?.colors.includes(mana);
       return sum + (hurts ? face.pain.n : 0);
     }, 0);
   }

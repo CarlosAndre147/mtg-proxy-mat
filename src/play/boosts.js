@@ -344,7 +344,7 @@
       else if (newer && is("(?:is|are) every creature type")) found.push({ adds: "every" });
       else if (newer && is("(?:is|are) the chosen (?:creature )?type(?: in addition to (?:its|their) other types)?") && / other types$/.test(part)) found.push({ adds: "chosen" });
       else if (newer && is("(?:is|are)(?: also)? (?:an? )?(.+?)(?: in addition to (?:its|their) other (?:land |creature )?types)?") && (/ in addition to /.test(part) || /\balso\b/.test(part))) {
-        const entry = becomesOf(got[1]);
+        const entry = becomesOf(got[1], true);
         if (!entry) return null;
         found.push(...entry);
       } else if (newer && is("(?:is|are) an? (.+? creature with base power and toughness \\d+\\/\\d+)")) {
@@ -360,7 +360,7 @@
   }
   // "Insect artifact creature with base power and toughness 0/1", "Cleric, Rogue, Warrior, and
   // Wizard": the types and the size, or nothing when a word is another thing.
-  function becomesOf(said) {
+  function becomesOf(said, isMore) {
     const [, what, power, toughness] = /^(.+?)(?: with base power and toughness (\d+)\/(\d+))?$/.exec(said),
       types = what.split(/,? and |, | /).filter((word) => !/^(?:white|blue|black|red|green|colorless)$/.test(word)),
       isType = (word) => /^(?:creature|artifact|enchantment|land|legendary|Plains)s?$/.test(word) || (/^[A-Z][a-z'-]+$/.test(word) && !PLAIN.test(word));
@@ -368,14 +368,17 @@
     const words = types.map((word) => Answers.one(word)).map((word) => word[0].toUpperCase() + word.slice(1)),
       isCreature = words.includes("Creature");
     if (power && !isCreature) return null;
+    const only = !isMore;
     return [
       ...(power ? [{ base: [power, toughness], creature: true }] : isCreature ? [{ creature: true }] : []),
-      ...(words.some((word) => word !== "Creature") ? [{ adds: words.filter((word) => word !== "Creature") }] : []),
+      ...(words.some((word) => word !== "Creature") ? [{ adds: words.filter((word) => word !== "Creature"), ...(only && { only }) }] : []),
     ];
   }
   /* An ability in quotes, as the one who gets it has it: "this creature" is that one. One that
    * names the card that gives it is of both, and is left to the person. */
-  function givenIn(quote = "") {
+  function givenIn(said = "") {
+    // Between two of them the full stop is left out: has "{T}: Draw a card" and "...".
+    const quote = said.replace(/[,.]?$/, ".");
     if (quote.includes("~") || quote.includes(giver)) return null;
     const type = /\bthis land\b/i.test(quote) ? "Land" : /\bthis artifact\b/i.test(quote) ? "Artifact" : "Creature",
       name = "Whoever has it",
@@ -416,7 +419,10 @@
     text = text[0].toUpperCase() + text.slice(1);
     // "this card is in your graveyard and you control a Mountain"
     if (asked && (found = /^this card is in your graveyard and (.+)$/i.exec(asked))) [zone, asked] = ["graveyard", found[1]];
-    const at = new RegExp(` (?=${VERB} )`).exec(text);
+    let at = new RegExp(` (?=${VERB} )`).exec(text);
+    // "Creatures you control are every creature type.", "Enchanted creature loses all abilities and ..."
+    const being = newer && /(?<!\b(?:that|which))(?<!\b(?:it|abilities)) (?=(?:is|are|loses) )/.exec(text);
+    if (being && (!at || being.index < at.index)) at = being;
     if (!at) return [];
     let who = text.slice(0, at.index).replace(/ each$/, "");
     const what = text.slice(at.index + 1),
@@ -602,8 +608,7 @@
       else if (COLORS[word]) is = colors.includes(COLORS[word]);
       else {
         is = type.split(/[^a-z'-]+/).includes(word.toLowerCase()) || (!!face.every && !card.down && /^[A-Z]/.test(word));
-        // What it was given to be is asked for last, as few cards give that.
-        if (!is) is = isKin(kin(game, id, { faceOf, defOf, isCreature, attachedTo: attachedTo || engine().attachedTo }), word[0].toUpperCase() + word.slice(1));
+        is = isOf(game, id, word[0].toUpperCase() + word.slice(1), is, { faceOf, defOf, isCreature, attachedTo: attachedTo || engine().attachedTo });
       }
       return is !== not;
     });
@@ -623,7 +628,8 @@
       for (const { each, from, seat } of speaking(game, tools, "adds")) {
         if (!touches(game, each, { id, home, from, seat }, tools)) continue;
         const words = each.adds === "every" ? ["every"] : each.adds === "chosen" ? [game.cards[from].chosen?.type].filter(Boolean) : each.adds;
-        found = new Set([...found, ...words]);
+        // "Is a green Elk creature" leaves nothing of the kinds of creature that it was.
+        found = each.only ? Object.assign(new Set(words), { only: true }) : Object.assign(new Set([...found, ...words]), found.only && { only: true });
       }
       if (/\bLand\b/.test(tools.faceOf(game, game.cards[id]).type)) {
         for (const { from } of ruling(game, "everyLand", tools)) if (seatOfCard(game, from) === home) found = new Set([...found, ...LANDS]);
@@ -633,6 +639,13 @@
       naming.delete(id);
     }
     return found;
+  }
+  /* Whether a card is of a kind, with what it was given to be. `own` is what its own line of types
+   * says, which no longer counts for one that was made into something else. */
+  function isOf(game, id, word, own, tools) {
+    if (own && NOT_KIN.test(word)) return true;
+    const added = kin(game, id, tools);
+    return isKin(added, word) || (own && !added.only);
   }
   const isKin = (added, word) => added.has(word) || (added.has("every") && /^[A-Z]/.test(word) && !NOT_KIN.test(word)),
     NOT_KIN =
@@ -1087,5 +1100,5 @@
       rules = rulesOf(face.oracle_text, name, type);
     return { ...(boosts.length && { boosts }), ...(rules && { rules }) };
   }
-  return { read, on, of, given, granted, shaped, kin, isKin, madeBy, stars, whenTrue, conditionOf, kindsOf, rulesOf, stays, arriving, are: some };
+  return { read, on, of, given, granted, shaped, isOf, madeBy, stars, whenTrue, conditionOf, kindsOf, rulesOf, stays, arriving, are: some };
 });

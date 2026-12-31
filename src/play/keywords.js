@@ -53,7 +53,19 @@
   const wordsIn = (text) => (text.match(EACH) || []).map((word) => word.replace(/[{}]/g, "").replace("—", " "));
 
   // Returns nothing for a card with none, so that most cards stay as small as they were.
+  // What only comes at a level of the card is not told here (boosts.js has it), but the games
+  // that began before that go on having it all from the start (`before`).
+  const LATER = /^(?:\{[^:\n]*: Level \d|LEVEL \d|STATION \d|\d+\+)/m;
   function read(text) {
+    const at = text ? text.search(LATER) : -1;
+    if (at < 0) return readAll(text);
+    const now = readAll(text.slice(0, at)),
+      before = readAll(text);
+    return before && { ...now, ...(JSON.stringify(now) !== JSON.stringify(before) && { before }) };
+  }
+  // The words of a card for a game.
+  const wordsFor = (game, face) => (game.reads < 6 && face.words?.before) || face.words;
+  function readAll(text) {
     if (!text) return null;
     const found = {},
       add = (where, words) => words.length && (found[where] = [...(found[where] || []), ...words]);
@@ -99,7 +111,7 @@
       face = faceOf(game, card);
     // What takes the abilities of a card takes the printed ones.
     const isMute = game.reads >= 6 && Object.values(game.cards).some((other) => other.on === id && !other.down && !other.out && faceOf(game, other).bends?.includes("host"));
-    if (!card.down && !isMute) add(face.words?.own);
+    if (!card.down && !isMute) add(wordsFor(game, face)?.own);
     // What the person said it has.
     add(Object.keys(card.gains || {}));
     // A counter with the name of a keyword gives it.
@@ -108,7 +120,7 @@
     for (const other of game.seats.flatMap(({ zones }) => zones.battlefield)) {
       const from = game.cards[other];
       if (from.down || from.out) continue;
-      const { words } = faceOf(game, from);
+      const words = wordsFor(game, faceOf(game, from));
       if (!words) continue;
       // It may hang from a creature of the other side. The rest is for its own.
       if (from.on === id) add(words.host);
@@ -127,7 +139,7 @@
       for (const other of zones.battlefield) {
         const from = game.cards[other];
         if (from.down || from.out) continue;
-        for (const { host, free = [], you } of faceOf(game, from).words?.bars || [])
+        for (const { host, free = [], you } of wordsFor(game, faceOf(game, from))?.bars || [])
           if ((host ? from.on === id : !free.some(has)) && !(you && zones.battlefield.includes(id))) return other;
       }
     return null;

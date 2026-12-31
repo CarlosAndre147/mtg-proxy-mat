@@ -61,7 +61,8 @@
         // An ability among the types: "artifact, or creature with flying".
         if (/^[a-z]/.test(word)) return wordsOf(game, id).has(word);
         if (word === "Creature" && onField) return Game.isCreature(game, card);
-        return Cards.has(type, word) || (!card.down && ((!!face.every && !ONTO[word] && !THINGS.test(word)) || (onField && Boosts.isKin(Boosts.kin(game, id), word))));
+        const own = Cards.has(type, word) || (!!face.every && !card.down && !ONTO[word] && !THINGS.test(word));
+        return onField && !card.down ? Boosts.isOf(game, id, word, own) : own;
       },
       any = (list, all) => list.some((each) => all.includes(each));
     if (onField && (card.out || (!card.down && !/\b(?:Creature|Artifact|Enchantment|Land|Planeswalker|Battle)\b/.test(type)))) return false;

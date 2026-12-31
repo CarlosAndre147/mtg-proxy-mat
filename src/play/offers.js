@@ -508,7 +508,9 @@
         continue;
       }
       if (what === "amass" && ids.length > 1) return [];
-      if ((on === "host" || on === "self" || what === "explore" || (what === "send" && !on)) && !ids.length) return [];
+      // One that comes to the table first is there for the rest: "It gains haste."
+      const comes = on === "self" && kept.some((at) => offer.does[at].do === "raise" && offer.does[at].on === "self");
+      if ((on === "host" || on === "self" || what === "explore" || (what === "send" && !on)) && !ids.length && !comes) return [];
       if (must || (first && isOwn)) {
         const from = on?.choose ? choices(game, each, ctx).length : what === "discard" && isOwn && !on ? handOf(game).length : null;
         // "Any number" of them is as many as it takes (`total`), and none is not a price.
@@ -889,7 +891,7 @@
         }
         // Who loses a card chooses it. Of the others nothing is here, and for the person it is a
         // choice like any other.
-        if (/^(?:discard|sacrifice)$/.test(what) && (who || (what === "discard" && on && on !== "self"))) {
+        if (/^(?:discard|sacrifice)$/.test(what) && (who || (what === "discard" && on && on !== "self" && !on.choose))) {
           const players = playersOf(game, each, i, ctx);
           ctx.about[i] = players;
           if (!players.includes("you")) continue;

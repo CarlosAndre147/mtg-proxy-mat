@@ -267,6 +267,7 @@
       itself = (words) => /^(?:this [A-Za-z]+|~)$/i.test(words) || own.includes(words),
       makesFor = [];
     let pain = null;
+    const free = []; // what another of its abilities makes with no damage
     for (const whole of (text || "").replace(/\s*\([^)]*\)/g, "").split("\n")) {
       const line = whole.trim().replace(/^[A-Z][A-Za-z' ]+ — /, ""),
         [, paid, added, rest = ""] = /^([^:"]+): Add ([^."]+)\.(.*)$/.exec(line) || [];
@@ -291,12 +292,14 @@
         else known = false;
       }
       if (!known) continue;
+      if (!hurts && !more.if && Object.keys(cost).join() === "tap") free.push(...mana.colors);
       if (hurts) pain = { n: hurts, colors: [...new Set([...(pain?.colors || []), ...mana.colors])] };
       // What makes is already there: tapping alone, for colors that are written.
       const plain = Object.keys(cost).join() === "tap" && !mana.n && !mana.like && !mana.chosen && !hurts && !more.once;
       if (!plain) makesFor.push({ cost, ...mana, ...more, ...(hurts && { pain: hurts }) });
     }
-    return { ...(makesFor.length && { makesFor }), ...(pain && { pain }) };
+    if (pain) pain.colors = pain.colors.filter((color) => !free.includes(color));
+    return { ...(makesFor.length && { makesFor }), ...(pain?.colors.length && { pain }) };
   }
   // The colors that its cost does not tell, and whether it is every kind of creature.
   function kindOf(face, colors) {

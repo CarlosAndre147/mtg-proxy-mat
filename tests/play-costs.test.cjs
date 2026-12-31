@@ -1,0 +1,417 @@
+"use strict";
+// What there is to pay for spells and abilities, done at the table, and what the cards on it
+// change for the others: the tokens and counters they add, the abilities, types and sizes they give.
+const { test } = require("node:test"),
+  assert = require("node:assert/strict");
+const Cards = require("../src/play/cards.js"),
+  Costs = require("../src/play/costs.js"),
+  Game = require("../src/play/game.js"),
+  Keywords = require("../src/play/keywords.js"),
+  Offers = require("../src/play/offers.js");
+require("../src/play/race.js");
+
+const body = (size) => ({ power: size.split("/")[0], toughness: size.split("/")[1] });
+/* A table with some cards of a library: [name, type, text, more]. `put` takes one of them from the
+ * library to a zone, and `run` does what an offer says, with what was chosen by place. */
+function table(list, { foes } = {}) {
+  const defs = {},
+    lines = [["Filler", "Artifact", "", {}, 20], ...list].map(([name, type_line, oracle_text = "", { size, ...more } = {}, n = 6]) => {
+      const def = Cards.define({ card: { id: name, name, layout: "normal", type_line, oracle_text, cmc: 1, ...(size && body(size)), ...more } });
+      defs[def.key] = def;
+      return { def: def.key, n, zone: "library" };
+    }),
+    t = { game: Game.apply(Game.start({ defs, list: lines, tokens: [] }, { seed: 5, options: { hand: 0, draw: false } }), { type: "keep" }).game },
+    kindOf = (each) => Offers.tokenFor(Offers.tokenOf(each));
+  const nameOf = (id) => Game.defOf(t.game, t.game.cards[id]).name;
+  Object.assign(t, {
+    watch: Offers.watch(),
+    act(action) {
+      const before = t.game,
+        { game, told } = Game.apply(before, action);
+      t.game = game;
+      t.offers = t.watch.acted(before, game, told, action, (t.at = (t.at || 0) + 1));
+      return told;
+    },
+    put(name, zone = "battlefield", n = 1) {
+      const ids = t.game.seats[0].zones.library.filter((id) => nameOf(id) === name).slice(0, n);
+      t.act({ type: "move", ids, zone });
+      return n === 1 ? ids[0] : ids;
+    },
+    cast(id) {
+      t.act({ type: "move", ids: [id], zone: "stack" });
+      return id;
+    },
+    names: (zone = "battlefield") => t.game.seats[0].zones[zone].map(nameOf).sort(),
+    size: (id) => Game.strengthOf(t.game, t.game.cards[id]).join("/"),
+    // Each of the offers in turn, with what is chosen for it by the kind of question.
+    run(offers, pick = () => null) {
+      let left = [offers].flat();
+      const undone = [];
+      for (let i = 0; left.length && i < 20; i++) {
+        const [first, ...others] = left,
+          asked = Offers.asks(t.game, first),
+          chosen = { ...first.chosen };
+        for (const ask of asked) if (!ask.x) chosen[ask.i] = (pick(ask) || ask.ids).slice(0, ask.n);
+        const did = Offers.answer(t.game, [{ ...first, ...(asked.length && { chosen }) }, ...others], kindOf);
+        t.act(did.action);
+        undone.push(...did.undone);
+        left = did.rest;
+      }
+      assert.deepEqual(Game.problems(t.game), []);
+      return undone;
+    },
+    presses: (id) => Costs.presses(t.game, id),
+    press: (id, i = 0, says, pick) => t.run(Costs.press(t.game, id, t.presses(id)[i].press, says), pick),
+  });
+  if (foes) t.act({ type: "race", foes, life: 20, at: 1 });
+  return t;
+}
+const BEAR = ["Bear", "Creature — Bear", "", { size: "2/2" }],
+  ELF = ["Elf", "Creature — Elf", "", { size: "1/1" }],
+  GIANT = ["Giant", "Creature — Giant", "", { size: "5/5" }],
+  LAND = ["Swamp", "Basic Land — Swamp"];
+
+/* ---- Spells ---- */
+
+test("an additional cost is paid with what is chosen, and the spell knows what it was", () => {
+  const t = table([BEAR, GIANT, ["Goods", "Instant", "As an additional cost to cast this spell, sacrifice a creature.\nYou gain life equal to the sacrificed creature's toughness."]]),
+    giant = t.put("Giant");
+  t.put("Bear");
+  const id = t.cast(t.put("Goods", "hand"));
+  assert.deepEqual(Costs.questions(t.game, id), []);
+  t.run(Costs.resolve(t.game, id), () => [giant]);
+  assert.equal(t.game.seats[0].life, 25);
+  assert.deepEqual(t.names(), ["Bear"]);
+  t.act(Costs.ends(t.game, id));
+  assert.deepEqual(t.names("graveyard"), ["Giant", "Goods"]);
+});
+
+test("one of two prices is chosen by its words, and one that cannot be paid is told", () => {
+  const t = table([BEAR, ["Demand", "Instant", "As an additional cost to cast this spell, sacrifice an artifact or discard a card.\nDraw two cards."]]);
+  t.put("Bear", "hand");
+  const id = t.cast(t.put("Demand", "hand")),
+    [ask] = Costs.questions(t.game, id);
+  assert.deepEqual(ask, { what: "price", list: [{ says: "Sacrifice an artifact", can: false }, { says: "Discard a card", can: true }] });
+  t.run(Costs.resolve(t.game, id, { price: 1 }));
+  assert.deepEqual(t.names("graveyard"), ["Bear"]);
+  assert.equal(t.names("hand").length, 2);
+});
+
+test("what was paid for besides changes what the spell does", () => {
+  const t = table([["Growth", "Sorcery", "Kicker {4}\nYou gain 3 life. If this spell was kicked, you gain 7 life instead."]]),
+    id = t.cast(t.put("Growth", "hand")),
+    [ask] = Costs.questions(t.game, id);
+  assert.deepEqual(ask, { what: "ways", list: [{ way: "kicker", says: "Kicker {4}", can: true }] });
+  t.run(Costs.resolve(t.game, id));
+  assert.equal(t.game.seats[0].life, 23);
+  t.run(Costs.resolve(t.game, id, { ways: ["kicker"] }));
+  assert.equal(t.game.seats[0].life, 30);
+});
+
+test("overload is of each one, and buyback comes back to the hand", () => {
+  const t = table([BEAR, ["Rise", "Sorcery", "Tap target creature.\nOverload {6}{U}"], ["Again", "Instant", "Buyback {3}\nYou gain 1 life."]]),
+    bears = t.put("Bear", "battlefield", 3),
+    rise = t.cast(t.put("Rise", "hand"));
+  t.run(Costs.resolve(t.game, rise), ({ ids }) => ids.slice(0, 1));
+  assert.equal(bears.filter((id) => t.game.cards[id].tapped).length, 1);
+  t.run(Costs.resolve(t.game, rise, { ways: ["overload"] }));
+  assert.equal(bears.filter((id) => t.game.cards[id].tapped).length, 3);
+  const again = t.cast(t.put("Again", "hand"));
+  assert.equal(Costs.ends(t.game, again).zone, "graveyard");
+  assert.equal(Costs.ends(t.game, again, { ways: ["buyback"] }).zone, "hand");
+});
+
+test("storm is once more for each spell before it, with the price paid only once", () => {
+  const t = table([["Tide", "Instant", "Storm\nYou gain 2 life."], ["Bolt", "Instant", "Draw a card."]]);
+  for (let i = 0; i < 3; i++) t.cast(t.put("Bolt", "hand"));
+  const id = t.cast(t.put("Tide", "hand")),
+    offers = Costs.resolve(t.game, id);
+  assert.deepEqual(offers.map(({ n }) => n), [1, 3]);
+  t.run(offers);
+  assert.equal(t.game.seats[0].life, 28);
+});
+
+test("a spell with modes says which are known, and one more is for who has a commander", () => {
+  const t = table([["Will", "Instant", "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• You gain 4 life.\n• Take an extra turn after this one."]]),
+    id = t.cast(t.put("Will", "hand"));
+  const [ask] = Costs.questions(t.game, id);
+  assert.deepEqual([ask.least, ask.most], [1, 1]);
+  assert.deepEqual(ask.list.map(({ known }) => known), [true, false]);
+  assert.equal(Costs.resolve(t.game, id, { modes: [1] }), null);
+  t.run(Costs.resolve(t.game, id, { modes: [0] }));
+  assert.equal(t.game.seats[0].life, 24);
+});
+
+test("what is so now changes the spell", () => {
+  const t = table([["Visions", "Instant", "Draw a card. If there are three or more cards in your graveyard, draw three cards instead."]]),
+    id = t.cast(t.put("Visions", "hand"));
+  t.run(Costs.resolve(t.game, id));
+  assert.equal(t.names("hand").length, 1);
+  t.put("Filler", "graveyard", 3);
+  t.run(Costs.resolve(t.game, id));
+  assert.equal(t.names("hand").length, 4);
+});
+
+test("a spell cast from the graveyard pays for that and goes to exile", () => {
+  const t = table([BEAR, ["Rites", "Instant", "Draw a card.\nFlashback—Sacrifice a creature."]]),
+    id = t.put("Rites", "graveyard");
+  assert.equal(Costs.casts(t.game, id)[0].can, false);
+  t.put("Bear");
+  assert.equal(Costs.casts(t.game, id)[0].can, true);
+  t.cast(id);
+  t.run(Costs.resolve(t.game, id));
+  t.act(Costs.ends(t.game, id));
+  assert.deepEqual([t.names(), t.names("graveyard"), t.names("exile"), t.names("hand").length], [[], ["Bear"], ["Rites"], 1]);
+});
+
+test("a creature that escapes pays with the graveyard and comes with its counters", () => {
+  const t = table([["Phoenix", "Creature — Phoenix", "Escape—{2}{R}{R}, Exile three other cards from your graveyard.\nThis creature escapes with a +1/+1 counter on it.", { size: "2/2" }]]),
+    id = t.put("Phoenix", "graveyard");
+  t.put("Filler", "graveyard", 2);
+  assert.equal(Costs.casts(t.game, id)[0].can, false);
+  t.put("Filler", "graveyard");
+  t.run(Costs.casts(t.game, id)[0].offer);
+  assert.equal(t.size(id), "3/3");
+  assert.equal(t.names("exile").length, 3);
+});
+
+test("a spell on the stack is countered, but not one that cannot be nor one that is paid for", () => {
+  const t = table([
+      BEAR,
+      ["No", "Instant", "Counter target spell."],
+      ["Tax", "Instant", "Counter target spell unless its controller pays {3}."],
+      ["Exile", "Instant", "Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."],
+      ["Sure", "Sorcery", "This spell can't be countered.\nDraw a card."],
+      ["Plain", "Sorcery", "Draw a card."],
+    ]),
+    [sure, plain] = ["Sure", "Plain"].map((name) => t.cast(t.put(name, "hand"))),
+    no = t.cast(t.put("No", "hand")),
+    zone = (id) => Game.whereIs(t.game, id).zone;
+  t.run(Costs.resolve(t.game, no), ({ ids }) => (assert.deepEqual(new Set(ids), new Set([sure, plain])), [sure]));
+  assert.equal(zone(sure), "stack");
+  t.act({ type: "move", ids: [no], zone: "graveyard" });
+  const tax = t.cast(t.put("Tax", "hand"));
+  assert.equal(t.run(Costs.resolve(t.game, tax), () => [plain]).length, 1);
+  assert.equal(zone(plain), "stack");
+  const exile = t.cast(t.put("Exile", "hand"));
+  t.run(Costs.resolve(t.game, exile), () => [plain]);
+  assert.equal(zone(plain), "exile");
+});
+
+/* ---- Abilities ---- */
+
+test("an ability is only for whom can pay for it, and once is once", () => {
+  const t = table([
+    BEAR,
+    ["Altar", "Artifact", "{T}, Sacrifice a creature: Draw a card.\nRemove two charge counters from this artifact: You gain 1 life. Activate only once each turn."],
+  ]);
+  const id = t.put("Altar");
+  assert.deepEqual(t.presses(id).map(({ can }) => can), [false, false]);
+  t.put("Bear");
+  t.act({ type: "count", ids: [id], kind: "charge", by: 5 });
+  assert.deepEqual(t.presses(id).map(({ can }) => can), [true, true]);
+  t.press(id, 1);
+  assert.deepEqual([t.game.seats[0].life, t.game.cards[id].counters.charge], [21, 3]);
+  assert.deepEqual([t.presses(id)[1].can, t.presses(id)[1].used], [false, true]);
+  t.press(id, 0);
+  assert.deepEqual([t.names(), t.game.cards[id].tapped, t.names("hand").length], [["Altar"], true, 1]);
+  t.act({ type: "turn" });
+  assert.equal(t.presses(id)[1].can, true);
+});
+
+test("cycling is from the hand, and a kind of cycling looks for that kind", () => {
+  const t = table([LAND, ["Rider", "Creature — Human", "Swampcycling {1}\nCycling {2}", { size: "1/1" }]]),
+    ids = t.put("Rider", "hand", 2);
+  assert.equal(t.presses(t.put("Rider")).length, 0);
+  t.press(ids[0], 0, {}, ({ ids }) => ids.slice(0, 1));
+  assert.deepEqual([t.names("hand"), t.names("graveyard")], [["Rider", "Swamp"], ["Rider"]]);
+  t.press(ids[1], 1);
+  assert.equal(t.names("graveyard").length, 2);
+  assert.equal(t.names("hand").length, 2);
+});
+
+test("a class goes from level to level, and gives what each one says", () => {
+  const t = table([BEAR, ["Order", "Enchantment — Class", "Creatures you control get +1/+1.\n{1}: Level 2\nCreatures you control have flying.\n{2}: Level 3\nCreatures you control get +1/+1."]]),
+    [bear, id] = [t.put("Bear"), t.put("Order")];
+  assert.equal(t.size(bear), "3/3");
+  assert.deepEqual(t.presses(id).map(({ can }) => can), [true, false]);
+  t.press(id, 0);
+  assert.ok(Keywords.on(t.game, bear, Game).has("flying"));
+  assert.deepEqual(t.presses(id).map(({ can }) => can), [false, true]);
+  assert.equal(t.size(bear), "3/3");
+  t.press(id, 1);
+  assert.equal(t.size(bear), "4/4");
+  assert.deepEqual(t.presses(id).map(({ can }) => can), [false, false]);
+});
+
+test("a creature with levels has the size and the words of the one it is at", () => {
+  const t = table([["Student", "Creature — Human", "Level up {1}\nLEVEL 1-2\n3/3\nFirst strike\nLEVEL 3+\n5/5\nFlying", { size: "1/1" }]]),
+    id = t.put("Student"),
+    words = () => [...Keywords.on(t.game, id, Game)];
+  assert.deepEqual([t.size(id), words()], ["1/1", []]);
+  t.press(id);
+  assert.deepEqual([t.size(id), words()], ["3/3", ["first strike"]]);
+  t.press(id), t.press(id);
+  assert.deepEqual([t.size(id), words()], ["5/5", ["flying"]]);
+});
+
+test("a spacecraft is charged with the power of who is tapped, and is a creature by then", () => {
+  const t = table([GIANT, ["Ship", "Artifact — Spacecraft", "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\nSTATION 8+\nFlying", { size: "6/6" }]]),
+    ship = t.put("Ship"),
+    giants = t.put("Giant", "battlefield", 2),
+    isOne = () => Game.isCreature(t.game, t.game.cards[ship]);
+  t.press(ship, 0, {}, () => [giants[0]]);
+  assert.deepEqual([t.game.cards[ship].counters.charge, isOne(), t.game.cards[giants[0]].tapped], [5, false, true]);
+  t.press(ship, 0, {}, () => [giants[1]]);
+  assert.deepEqual([isOne(), Keywords.on(t.game, ship, Game).has("flying")], [true, true]);
+});
+
+test("a vehicle needs enough power, counted together", () => {
+  const t = table([ELF, ["Cart", "Artifact — Vehicle", "Crew 2", { size: "4/4" }]]),
+    id = t.put("Cart");
+  t.put("Elf");
+  assert.equal(Costs.canPay(t.game, id, Cards.define({ card: { name: "x", id: "x", type_line: "Artifact — Vehicle", oracle_text: "Crew 2" } }).faces[0].presses[0].cost), false);
+  t.put("Elf");
+  assert.equal(Costs.canPay(t.game, id, Cards.define({ card: { name: "x", id: "x", type_line: "Artifact — Vehicle", oracle_text: "Crew 2" } }).faces[0].presses[0].cost), true);
+});
+
+test("an ability that asks for something waits for it, and costs less for what it counts", () => {
+  const t = table([
+      ELF,
+      ["Post", "Artifact", "{T}: Draw a card. Activate only if you control two or more Elves."],
+      ["Hall", "Artifact", "{4}: You gain 1 life. This ability costs {1} less to activate for each Elf you control."],
+    ]),
+    [post, hall] = [t.put("Post"), t.put("Hall")];
+  assert.deepEqual([t.presses(post)[0].can, t.presses(hall)[0].less], [false, undefined]);
+  t.put("Elf", "battlefield", 2);
+  assert.deepEqual([t.presses(post)[0].can, t.presses(hall)[0].less], [true, 2]);
+});
+
+/* ---- What others on the table change ---- */
+
+test("twice the tokens and one more counter, and both at once", () => {
+  const t = table([
+      ["Season", "Enchantment", "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.\nIf an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead."],
+      ["Scales", "Enchantment", "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead."],
+      ["Horn", "Artifact", "{T}: Create a 1/1 green Elf creature token.\n{1}: Put a +1/+1 counter on target creature."],
+      ["Hydra", "Creature — Hydra", "This creature enters with two +1/+1 counters on it.", { size: "0/0" }],
+    ]),
+    horn = t.put("Horn");
+  t.put("Season");
+  t.press(horn, 0);
+  assert.equal(t.names().filter((name) => name === "Elf").length, 2);
+  t.put("Scales");
+  const target = t.game.seats[0].zones.battlefield.find((id) => t.game.cards[id].token);
+  t.press(horn, 1, {}, () => [target]);
+  assert.equal(t.game.cards[target].counters["+1/+1"], 4);
+  const [first, second] = t.put("Hydra", "battlefield", 2);
+  assert.deepEqual([first, second].map((id) => t.game.cards[id].counters["+1/+1"]), [6, 6]);
+  // One that was saved before this has every step made again as it was.
+  t.game = { ...t.game, reads: 5 };
+  const older = t.put("Hydra");
+  assert.equal(t.game.cards[older].counters["+1/+1"], 2);
+});
+
+test("a trigger comes once more for each that says so", () => {
+  const t = table([
+    ["Double", "Artifact", "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time."],
+    ["Guide", "Creature — Human", "When this creature enters, draw a card.", { size: "1/1" }],
+  ]);
+  t.put("Guide");
+  assert.deepEqual(t.offers.map(({ n }) => n), [1]);
+  t.put("Double");
+  t.put("Guide");
+  assert.deepEqual(t.offers.map(({ n }) => n), [2]);
+});
+
+test("a land gives more with what is on it, and hurts only for the colors that hurt", () => {
+  const t = table([
+      LAND,
+      ["Growth", "Enchantment — Aura", "Enchant land\nWhenever enchanted land is tapped for mana, its controller adds an additional {G}."],
+      ["Mirari", "Enchantment", "Whenever you tap a land for mana, add one mana of any type that land produced."],
+      ["Shore", "Land", "{T}: Add {C}.\n{T}: Add {W} or {U}. This land deals 1 damage to you."],
+    ]),
+    [land, growth, shore] = [t.put("Swamp"), t.put("Growth"), t.put("Shore")];
+  t.act({ type: "attach", ids: [growth], to: land });
+  assert.deepEqual(Costs.makes(t.game, [land]), ["BG"]);
+  t.put("Mirari");
+  assert.deepEqual(Costs.makes(t.game, [land]), ["BBG"]);
+  assert.deepEqual(["C", "U"].map((mana) => Costs.pain(t.game, [shore], mana)), [0, 1]);
+});
+
+test("an ability in quotes is as one of the card that gets it", () => {
+  const t = table([
+      BEAR,
+      ["Drum", "Artifact — Equipment", 'Equipped creature has "{T}: You gain 1 life" and "Whenever this creature deals combat damage to a player, draw a card."\nEquip {1}'],
+      ["Chorus", "Enchantment", 'Creatures you control have "When this creature enters, you gain 2 life."'],
+    ]),
+    [bear, drum] = [t.put("Bear"), t.put("Drum")];
+  assert.equal(t.presses(bear).length, 0);
+  t.press(drum, 0, {}, () => [bear]);
+  assert.equal(t.game.cards[drum].on, bear);
+  t.act({ type: "settle", ids: [bear] });
+  t.press(bear, 0);
+  assert.equal(t.game.seats[0].life, 21);
+  t.put("Chorus");
+  t.put("Bear");
+  assert.equal(t.offers.length, 1);
+  t.run(t.offers);
+  assert.equal(t.game.seats[0].life, 23);
+});
+
+test("types that are given count for whoever asks for them", () => {
+  const t = table([
+      LAND,
+      BEAR,
+      ["Urborg", "Legendary Land", "Each land is a Swamp in addition to its other land types."],
+      ["Waste", "Land", "{T}: Add {C}."],
+      ["Lord", "Creature — Elf", "Other Elves you control get +1/+1.", { size: "1/1" }],
+      ["Nexus", "Artifact", "Creatures you control are every creature type."],
+      ["Post", "Artifact", "{T}: You gain 1 life for each Swamp you control."],
+    ]),
+    [bear, waste, post] = [t.put("Bear"), t.put("Waste"), t.put("Post")];
+  t.put("Lord");
+  assert.equal(t.size(bear), "2/2");
+  t.put("Nexus");
+  assert.equal(t.size(bear), "3/3");
+  assert.deepEqual(Costs.makes(t.game, [waste]), ["C"]);
+  t.put("Urborg");
+  assert.deepEqual(Costs.makes(t.game, [waste]), ["C", "B"]);
+  t.press(post);
+  assert.equal(t.game.seats[0].life, 22);
+});
+
+test("a size in place of the printed one, and what is a creature because of another", () => {
+  const t = table([
+      GIANT,
+      ["Song", "Enchantment — Aura", "Enchant creature\nEnchanted creature loses all abilities and is a green Elk creature with base power and toughness 3/3."],
+      ["Soul", "Enchantment — Aura", "Enchant artifact\nEnchanted artifact is a creature with base power and toughness 5/5 in addition to its other types."],
+      ["Lord", "Creature — Giant", "Other Giants you control get +1/+1.", { size: "1/1" }],
+      ["God", "Legendary Enchantment Creature — God", "Indestructible\nAs long as your devotion to green is less than five, God isn't a creature.", { size: "7/7" }],
+      ["Pip", "Enchantment", "", { mana_cost: "{G}{G}{G}{G}{G}" }],
+    ]),
+    [giant, song, soul, filler, god] = ["Giant", "Song", "Soul", "Filler", "God"].map((name) => t.put(name));
+  t.act({ type: "attach", ids: [song], to: giant });
+  t.act({ type: "attach", ids: [soul], to: filler });
+  assert.deepEqual([t.size(giant), t.size(filler)], ["3/3", "5/5"]);
+  // It is no Giant any more.
+  t.put("Lord");
+  assert.equal(t.size(giant), "3/3");
+  assert.deepEqual([filler, god].map((id) => Game.isCreature(t.game, t.game.cards[id])), [true, false]);
+  t.put("Pip");
+  assert.equal(Game.isCreature(t.game, t.game.cards[god]), true);
+  assert.equal(Game.isCreature({ ...t.game, reads: 5 }, t.game.cards[filler]), false);
+});
+
+test("what the cards change for the player is told", () => {
+  const t = table([
+    BEAR,
+    ["Oracle", "Creature — Elf", "You may play an additional land on each of your turns.", { size: "1/1" }],
+    ["Spire", "Artifact", "You have no maximum hand size."],
+    ["Medal", "Artifact", "Creature spells you cast cost {1} less to cast."],
+  ]);
+  assert.deepEqual([Costs.landsLeft(t.game), Costs.handLimit(t.game)], [1, 7]);
+  for (const name of ["Oracle", "Spire", "Medal"]) t.put(name);
+  assert.deepEqual([Costs.landsLeft(t.game), Costs.handLimit(t.game)], [2, Infinity]);
+  assert.deepEqual(Costs.priced(t.game, t.put("Bear", "hand")), { less: 1, more: 0 });
+});

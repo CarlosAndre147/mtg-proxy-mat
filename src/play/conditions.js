@@ -39,7 +39,7 @@
   function matches(one, kind) {
     const { types, token, without, color, tapped, attacking, power, toughness, mv } = kind,
       { type, down } = one;
-    const has = (word) => (word === "Creature" ? one.creature() : !down && (Cards.has(type, word) || !!one.kin?.(word))),
+    const has = (word) => (word === "Creature" ? one.creature() : !down && (one.isOf || ((_, own) => own))(word, Cards.has(type, word))),
       colored = (letter) =>
         letter === "C" ? !one.colors().length : letter === "M" ? one.colors().length > 1 : one.colors().includes(letter);
     if (token != null && token !== one.token) return false;
@@ -70,7 +70,7 @@
         tapped: card.tapped,
         attacking: !!game.horde?.combat?.attackers.includes(id),
         creature: () => Game.isCreature(game, card),
-        kin: (word) => Boosts.isKin(Boosts.kin(game, id), word),
+        isOf: (word, own) => Boosts.isOf(game, id, word, own),
         colors: () => (card.down ? [] : colorsOf(def, face)),
         size: (i) => Number(Game.strengthOf(game, card)?.[i] ?? NaN),
       },

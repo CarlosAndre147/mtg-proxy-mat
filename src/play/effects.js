@@ -1008,7 +1008,7 @@
    *   overload   { cost, does }: the same
    *   multikicker, replicate, buyback, entwine, escalate, strive   { cost }
    *   storm, rebound          true
-   *   when       { if, does, may, modes }: all that it does while a condition holds */
+   *   so         { if, does, may, modes }: all that it does while a condition holds */
   function spellOf(text, name, type = "") {
     if (!/\b(?:Instant|Sorcery)\b/.test(type)) return null;
     const quotes = [],
@@ -1087,9 +1087,9 @@
         two = asked && both(asked.said),
         then = two && done(two[1]);
       plain = two ? done(two[0]) : done(lines);
-      if (two && then && plain) spell.when = { if: asked.condition, ...then };
+      if (two && then && plain) spell.so = { if: asked.condition, ...then };
       // A line that is only there when it is so.
-      else if (two && then && !two[0].length) (plain = { does: [] }), (spell.when = { if: asked.condition, ...then });
+      else if (two && then && !two[0].length) (plain = { does: [] }), (spell.so = { if: asked.condition, ...then });
       else if (two) plain = done(lines);
     }
     if (!plain) return null;
@@ -1119,7 +1119,7 @@
       const is = (pattern) => (how = pattern.exec(line));
       if (is(/^(Flashback|Harmonize)(?: |—)(.+?)\.?$/)) add(how[1].toLowerCase(), toldCost(how[2], about), away);
       else if (is(/^Escape(?: |—)(.+?)\.?$/)) add("escape", toldCost(how[1], about), {});
-      else if (is(new RegExp(`^(.+?) escapes with ${MANY} (\\+1/\\+1) counters? on it\\.$`)) && about.itself(how[1])) {
+      else if (is(new RegExp(`^(.+?) escapes with ${MANY} (\\+1/\\+1) counters? on it\\.$`)) && about.itself(how[1].replace(/^This /, "this "))) {
         for (const each of found) if (each.way === "escape") each.counters = { kind: how[3], n: countOf(how[2]) };
       } else if (is(/^Mayhem (\{.+\})$/)) add("mayhem", toldCost(how[1], about), { only: "you discarded it this turn" });
       else if (is(/^Disturb (\{.+\})$/)) add("disturb", toldCost(how[1], about), { side: 1 });
