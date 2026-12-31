@@ -46,8 +46,11 @@ test("that much is of what happened, and X of what was paid", () => {
 });
 
 test("whose the power is has to be known", () => {
-  // It could be the power of the target, and is not said to be of the card.
-  assert.equal(does("target creature gets +X/+X until end of turn, where X is its power."), undefined);
+  // "Its" is of the one that was just named: the card itself is called by its name.
+  assert.deepEqual(does("target creature gets +X/+X until end of turn, where X is its power."), [
+    { do: "point", on: { target: CREATURE, side: "any", n: 1 } },
+    { do: "pump", power: { of: "power", on: { same: 0 } }, toughness: { of: "power", on: { same: 0 } }, on: { same: 0 } },
+  ]);
   assert.equal(does("put a number of +1/+1 counters on target creature equal to its power."), undefined);
   // What it had when it left is still known.
   assert.deepEqual(Answers.read("When this creature dies, you gain life equal to its power.", "Tester")[0].does, [{ do: "gain", n: { of: "power", on: "self" } }]);
@@ -85,8 +88,9 @@ test("what is pointed at keeps every word that says what it may be", () => {
   assert.deepEqual(on("it deals 2 damage to any target."), { target: "any", n: 1 });
   assert.deepEqual(on("it deals 2 damage to target player or planeswalker."), { target: "player", n: 1, walkers: true });
   // The white one would be only the artifact, or both.
-  for (const text of ["destroy target white artifact or creature.", "destroy a creature and a land.", "destroy target creature with the greatest power.", "destroy target creature that was dealt damage this turn."])
-    assert.equal(does(text), undefined, text);
+  for (const text of ["destroy target white artifact or creature.", "destroy a creature and a land.", "destroy target creature with the greatest power."]) assert.equal(does(text), undefined, text);
+  // What the table does not remember is for who points at it to look at.
+  assert.deepEqual(on("destroy target creature that was dealt damage this turn."), { target: { loose: ["that was dealt damage this turn"], ...CREATURE }, side: "any", n: 1 });
 });
 
 test("a choice without target, all of them, and the one from before", () => {
@@ -537,4 +541,43 @@ test("a price is paid in the same step as what it buys, with what is chosen for 
   assert.equal(strike.do, "exileIt");
   assert.deepEqual(gain.n.on, { same: 1 });
   assert.deepEqual(Effects.priceOf({ loyalty: -3 }), [{ do: "count", n: -3, kind: "loyalty", on: "self", price: true }]);
+});
+
+/* ---- What the person knows better ---- */
+
+test("an amount that nobody can count from here is asked for as X, with its words", () => {
+  assert.deepEqual(does("you gain life equal to the number of attacking creatures."), [{ do: "gain", n: { x: true, says: "the number of attacking creatures" } }]);
+  // It has to be known before anything is done, and it cannot be of something that was just done.
+  assert.equal(does("draw a card, then you gain life equal to the number of attacking creatures."), undefined);
+  assert.equal(does("each player sacrifices a creature. You gain life equal to the total power of creatures sacrificed this way."), undefined);
+});
+
+test("what a target has to be, and is written nowhere on the table, is kept in words", () => {
+  const on = (text) => does(text)?.[0].on;
+  assert.deepEqual(on("destroy target creature blocking this creature."), { target: { loose: ["blocking this creature"], ...CREATURE }, side: "any", n: 1 });
+  assert.deepEqual(on("exile target monocolored creature."), { target: { hues: { least: 1, most: 1 }, ...CREATURE }, side: "any", n: 1 });
+  assert.deepEqual(on("tap target creature that's white or blue."), { target: { color: ["W", "U"], ...CREATURE }, side: "any", n: 1 });
+  // Nobody points at them, so nobody would look.
+  assert.equal(does("destroy all creatures that were dealt damage this turn."), undefined);
+});
+
+test("what leaves no trace on the table is told together with the rest", () => {
+  assert.deepEqual(does("target creature gets +1/+1 until end of turn. Goad target creature."), [
+    { do: "pump", power: 1, toughness: 1, on: { target: CREATURE, side: "any", n: 1 } },
+    { do: "hand", says: "Goad target creature." },
+  ]);
+  assert.deepEqual(spell("Draw a card. Prevent the next X damage that would be dealt to you this turn, where X is the number of lands you control.").does[1], {
+    do: "hand",
+    says: "Prevent the next X damage that would be dealt to you this turn, where X is the number of lands you control.",
+  });
+  // Something that is done does not go by as if it were only told.
+  assert.equal(does("draw a card. Target opponent chooses a creature you control and sacrifices the rest."), undefined);
+});
+
+test("flipping a coin is not turning a card over", () => {
+  assert.deepEqual(does("flip a coin. If you win the flip, draw a card."), [
+    { do: "roll", n: 1, sides: 2 },
+    { do: "draw", n: 1, if: { rolled: 1, on: { same: 0 } } },
+  ]);
+  assert.deepEqual(does("transform target creature you control."), [{ do: "flip", on: { target: CREATURE, side: "mine", n: 1 } }]);
 });

@@ -160,7 +160,8 @@ test("the sentences with one answer on the table are read", () => {
     assert.deepEqual(read("When this creature enters, " + text), [], text);
   // It is the other creature, and not the card.
   const other = (text) => does("Whenever another creature you control enters, " + text);
-  for (const text of ["it explores.", "transform it."]) assert.equal(other(text), undefined, text);
+  assert.deepEqual(other("it explores."), [{ do: "explore", n: 1, on: { came: "card" } }]);
+  assert.deepEqual(other("transform it."), [{ do: "flip", on: { came: "card" } }]);
   assert.deepEqual(other("tap it."), [{ do: "tap", n: 1, on: { came: "card" } }]);
   assert.deepEqual(other("return it to its owner's hand."), [{ do: "bounce", on: { came: "card" } }]);
 });

@@ -62,6 +62,11 @@
     if (typeof cost.loyalty === "number" && -cost.loyalty > has("loyalty")) return false;
     if ((cost.mill || 0) > library.length || (cost.exileTop || 0) > library.length) return false;
     if (cost.detach && !card.on) return false;
+    if (cost.strip) {
+      const { kind, n, on } = cost.strip,
+        able = (each) => (kind === "any" ? Object.values(game.cards[each].counters) : [game.cards[each].counters[kind] || 0]).some((many) => many >= Math.max(1, need(n)));
+      if (!(on === "self" ? [id] : payable(game, id, on)).some(able)) return false;
+    }
     if (cost.discard?.random > hand.length || (cost.blight && !Aims.creaturesOf(game).length)) return false;
     return ["sacrifice", "discard", "exile", "bounce", "tapOther", "untapOther", "crew"].every((what) => {
       const on = cost[what];

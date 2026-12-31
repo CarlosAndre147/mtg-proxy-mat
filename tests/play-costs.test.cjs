@@ -620,3 +620,21 @@ test("a keyword that stands for something later does it, and one that is not und
   assert.match(read("Trample\nAnnihilator 2").says[0], /sacrifices two permanents/);
   assert.deepEqual(read("Flying, trample"), { answers: [], says: [], hand: [] });
 });
+
+test("a counter of whichever kind is taken away as a cost, when there is only one kind", () => {
+  const t = table([BEAR, ["Drain", "Artifact", "Remove a counter from a permanent you control: Draw a card."]]),
+    bear = t.put("Bear"),
+    drain = t.put("Drain");
+  assert.equal(t.presses(drain)[0].can, false);
+  t.act({ type: "count", ids: [bear], kind: "charge", by: 2 });
+  t.press(drain);
+  assert.deepEqual([t.game.cards[bear].counters, t.names("hand").length], [{ charge: 1 }, 1]);
+});
+
+test("overload is of each one also when the text begins with the target", () => {
+  const t = table([BEAR, ["Skin", "Instant", "Target creature you control gets +1/+1 until end of turn.\nOverload {1}{U}"]]),
+    bears = t.put("Bear", "battlefield", 2),
+    id = t.cast(t.put("Skin", "hand"));
+  t.run(Costs.resolve(t.game, id, { ways: ["overload"] }));
+  assert.deepEqual(bears.map(t.size), ["3/3", "3/3"]);
+});
