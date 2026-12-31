@@ -254,9 +254,11 @@ window.PlaySideMenus = (() => {
   // of it, which an instant or a sorcery cannot be.
   const canBeToken = ({ key }) => !PlayCards.isSpell(resolvedNames.get(key)?.type_line || "");
   async function anyCard(typed, { lang, signal, show }) {
-    const own = await ownRows(typed, { kind: "all", lang, signal }),
-      found = own && [...own.tokens.slice(0, 12), ...own.cards.filter(canBeToken)];
-    if (found?.length) return show(found);
+    const own = await ownRows(typed, { kind: "all", lang, signal });
+    if (own) {
+      const found = [...own.tokens.slice(0, 12), ...own.cards.filter(canBeToken)];
+      return show(found.length ? found : (await guessedRows(typed, signal)).filter(canBeToken));
+    }
     let named = [],
       cards = [];
     const put = () => show([...named, ...cards]);

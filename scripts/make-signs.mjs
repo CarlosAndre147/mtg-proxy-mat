@@ -7,7 +7,47 @@ import path from "node:path";
 const from = process.argv[2],
   font = fs.readFileSync(path.join(from, "mana.svg"), "utf8"),
   css = fs.readFileSync(path.join(from, "mana.css"), "utf8");
-// What the game calls it, and its class in the font.
+/* The one of summoning sickness has more rings than a disc of 20 px can show, and they run into
+ * each other. This is the same whirl with fewer turns: a line that opens evenly and gets wider,
+ * worked out here. With this `start` the middle of its ink is also the middle of its box, and it
+ * ends far from where a 6 or a 9 does. */
+function spiral({ turns, from, to, start, reach = 100, steps = 28 }) {
+  const angle = turns * 2 * Math.PI,
+    near = from * 0.55,
+    far = reach - to / 2,
+    opens = (far - near) / angle,
+    count = Math.round(turns * steps),
+    outer = [],
+    inner = [];
+  for (let i = 0; i <= count; i++) {
+    const part = i / count,
+      a = part * angle,
+      r = near + opens * a,
+      half = (from + (to - from) * part) / 2,
+      along = [opens * Math.cos(a) - r * Math.sin(a), opens * Math.sin(a) + r * Math.cos(a)],
+      length = Math.hypot(...along),
+      across = [(along[1] / length) * half, (-along[0] / length) * half];
+    outer.push([r * Math.cos(a) + across[0], r * Math.sin(a) + across[1]]);
+    inner.unshift([r * Math.cos(a) - across[0], r * Math.sin(a) - across[1]]);
+  }
+  // A round end, from one side of the line to the other.
+  const end = ([ax, ay], [bx, by]) =>
+    Array.from({ length: 9 }, (_, i) => {
+      const turn = ((i + 1) / 10) * Math.PI,
+        x = (ax - bx) / 2,
+        y = (ay - by) / 2;
+      return [(ax + bx) / 2 + x * Math.cos(turn) - y * Math.sin(turn), (ay + by) / 2 + x * Math.sin(turn) + y * Math.cos(turn)];
+    });
+  const all = [...outer, ...end(outer.at(-1), inner[0]), ...inner, ...end(inner.at(-1), outer[0])];
+  const turned = (start * Math.PI) / 180,
+    line = all.map(([x, y]) => [x * Math.cos(turned) - y * Math.sin(turned), x * Math.sin(turned) + y * Math.cos(turned)]),
+    [left, right, low, high] = [0, 1].flatMap((axis) => [Math.min(...line.map((p) => p[axis])), Math.max(...line.map((p) => p[axis]))]);
+  return {
+    d: `M${line.map((p) => p.map((n) => n.toFixed(1)).join(" ")).join("L")}z`,
+    circle: [(left + right) / 2, (low + high) / 2, Math.max(right - left, high - low) / 2],
+  };
+}
+// What the game calls it, and its class in the font or its own outline.
 const SIGNS = {
   flying: "ability-flying",
   "first strike": "ability-first-strike",
@@ -26,7 +66,7 @@ const SIGNS = {
   protection: "ability-protection",
   shroud: "ability-shroud",
   stay: "ability-cannot-untap",
-  sick: "ability-summoning-sickness",
+  sick: spiral({ turns: 1.6, from: 22, to: 30, start: 358 }),
   kept: "ability-detain",
   charge: "counter-charge",
   time: "counter-time",
@@ -96,16 +136,16 @@ function circleOf(points) {
   return circle;
 }
 const lines = Object.entries(SIGNS).map(([name, className]) => {
-  const code = new RegExp(`\\.ms-${escaped(className)}(?::|,|\\s)[^}]*?content: ?"\\\\([0-9a-f]+)"`).exec(css)?.[1],
-    d = glyphs.get(code);
+  const code = !className.d && new RegExp(`\\.ms-${escaped(className)}(?::|,|\\s)[^}]*?content: ?"\\\\([0-9a-f]+)"`).exec(css)?.[1],
+    d = className.d || glyphs.get(code);
   if (!d) throw Error("No " + className);
-  return `  ${JSON.stringify(name)}: [${circleOf(pointsOf(d)).map((n) => Math.round(n * 10) / 10).join(", ")}, ${JSON.stringify(d.trim())}],`;
+  return `  ${JSON.stringify(name)}: [${(className.circle || circleOf(pointsOf(d))).map((n) => Math.round(n * 10) / 10).join(", ")}, ${JSON.stringify(d.trim())}],`;
 });
 fs.writeFileSync(
   "src/play/signs.js",
   `/* The signs of abilities and counters, as the digital games show them. Written by
  * scripts/make-signs.mjs from the Mana font of Andrew Gioia (fonts/mana-OFL.txt); the drawings are of
- * Wizards of the Coast. Each one has its middle, how far its ink goes from it, and the outline,
+ * Wizards of the Coast, all but the one of summoning sickness. Each one has its middle, how far its ink goes from it, and the outline,
  * which has up as more. */
 window.PlaySigns = (() => {
   const SIGNS = {
