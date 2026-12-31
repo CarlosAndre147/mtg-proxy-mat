@@ -160,7 +160,8 @@
           if (!(looksBack ? old : mine).includes(id) || !speaks(state, id)) continue;
           const card = state.cards[id],
             face = Game.faceOf(state, card);
-          (face.answers || []).forEach(({ when, does, may, turn }, i) => {
+          (face.answers || []).forEach(({ when, does, may, turn, if: asked }, i) => {
+            if (asked && !game.past?.[asked]) return;
             let n = when
               .filter(({ what }) => /^(dies|leaves|attacks)$/.test(what) === looksBack)
               // What came with it is seen by a card that just entered, and nothing else is.

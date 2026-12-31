@@ -7,6 +7,7 @@
  *   came(step)                              a step of the turn that comes with no action
  *   went()                                  the game went back or on
  *   render()                                what is offered now, in its place
+ *   atEnd()                                 whether something waits for the end step of this turn
  *   take()                                  does the first one, as its button
  *   close()                                 leaves them all: true when there was something */
 window.PlaySuggest = (() => {
@@ -57,6 +58,8 @@ window.PlaySuggest = (() => {
       found = watch.came(step, game(), at);
     if (isOn()) add(found, at);
   }
+  // A watch of its own, so that nothing is taken as already offered.
+  const atEnd = () => isOn() && PlayOffers.watch().came("end", game()).some((offer) => isKnown(offer) && left(offer).length);
   function went() {
     const { at } = PlayUI.record;
     watch.went(at);
@@ -265,5 +268,5 @@ window.PlaySuggest = (() => {
   // One of a kind of token, as the slip would say it.
   const creating = (def) => wordsOf({ do: "create", n: 1, token: def.faces?.[0] || def }, 1, {});
 
-  return { creating, acted, came, went, render, take, close, clear };
+  return { creating, acted, came, went, atEnd, render, take, close, clear };
 })();

@@ -69,12 +69,17 @@ window.PlayMoves = (() => {
   const clone = (id) => act({ type: "create", of: all(id) }, { from: { all: PlayTable.item(id)?.place } });
   const canAttach = (id) => /\b(Aura|Equipment|Fortification)\b/.test(faceOf(id).type);
   const shuffle = () => act({ type: "shuffle" });
+  /* The end of the turn is not one of the stops, and most turns have nothing there. One with a
+   * card that answers to it stops once more, however the turn was passed. */
+  const phase = () => PlayUI.phase || now()?.phase,
+    isEnding = () => phase() !== "end" && !PlayModes.away?.() && now()?.step === "play" && PlaySuggest.atEnd(),
+    nextStop = () => PlayGame.stopAfter(phase()) || (isEnding() ? "end" : null);
   // The small button beside the yellow one, which passes the turn from wherever it is.
-  const turn = () => PlayModes.turn?.() || act({ type: "turn" });
+  const turn = () => (isEnding() ? act({ type: "phase", to: "end" }) : PlayModes.turn?.() || act({ type: "turn" }));
   // The yellow one: the next stop of the turn, and after the last of them the next turn.
   function step() {
     if (PlayModes.step?.()) return;
-    const to = PlayGame.stopAfter(PlayUI.phase || now().phase);
+    const to = nextStop();
     to ? act({ type: "phase", to }) : turn();
   }
   // The key of the steps. In the turn of the other side it does nothing.
@@ -82,7 +87,7 @@ window.PlayMoves = (() => {
   function back() {
     if (PlayModes.away?.()) return;
     const { PHASES } = PlayGame,
-      at = PHASES.indexOf(PlayUI.phase || now().phase);
+      at = PHASES.indexOf(phase());
     if (at > 0) act({ type: "phase", to: PHASES[at - 1] });
   }
   return {
@@ -105,6 +110,7 @@ window.PlayMoves = (() => {
     shuffle,
     turn,
     step,
+    nextStop,
     forward,
     back,
     faceOf,

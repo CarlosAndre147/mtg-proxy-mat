@@ -225,11 +225,17 @@
     const next = by == null ? to - given(it.next, card, i) : whole ? Number(pt[i]) + by : pt[i] + (by < 0 ? "" : "+") + by;
     card.pt = pt.map((old, at) => (at === i ? String(next) : old));
   }
+  // What some cards ask about at another moment of the same turn (answers.js).
+  function happened(it, what) {
+    if (!it.next.past?.[what]) it.next.past = { ...it.next.past, [what]: true };
+  }
   function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null }) {
     const from = take(it, id);
     if (!from) return null;
     const card = it.card(id),
       left = from.zone === "battlefield" && zone !== "battlefield";
+    if (left && !from.seat) happened(it, "left");
+    if (left && zone === "graveyard" && isCreature(it.next, card)) happened(it, "died");
     if (left) for (const other of attachedTo(it.next, id)) it.card(other.id).on = null;
     // A token out of the battlefield is no longer anywhere.
     if (left && card.token) {
@@ -370,7 +376,7 @@
   function deal(it, deck, options, others = []) {
     const { next } = it;
     Object.assign(next, { cards: {}, tokens: deck.tokens || [] });
-    Object.assign(next, { options, step: "opening", turn: 0, phase: "main", active: 0, last: 0, lands: 0, spells: 0 });
+    Object.assign(next, { options, step: "opening", turn: 0, phase: "main", active: 0, last: 0, lands: 0, spells: 0, past: null });
     next.mana = {};
     next.seed = next.luck; // what this one was shuffled with: the same one deals it again
     next.seats = [
@@ -437,7 +443,7 @@
       const { next } = it,
         active = (next.active + 1) % next.seats.length;
       Object.assign(next, { active, turn: next.turn + (active ? 0 : 1) });
-      Object.assign(next, { phase: "main", lands: 0, spells: 0, mana: {} });
+      Object.assign(next, { phase: "main", lands: 0, spells: 0, mana: {}, past: null });
       for (const { id, until, was, gains } of Object.values(next.cards)) {
         if (until) it.card(id).until = null;
         if (was) Object.assign(it.card(id), { pt: was[0], was: null });
@@ -676,6 +682,7 @@
       const own = it.seatOf(seat),
         old = own.life;
       own.life = Math.max(-MOST, Math.min(MOST, to ?? old + by));
+      if (own.life > old && !seat) happened(it, "gained");
       if (own.life !== old) it.say("life", { from: old, to: own.life });
     },
     player(it, { kind, by = 0, to = null, seat }) {

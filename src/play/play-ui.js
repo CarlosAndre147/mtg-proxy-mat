@@ -753,7 +753,7 @@ window.PlayUI = (() => {
   const next = $id("play-next"),
     pass = $id("play-pass");
   function offer(own) {
-    const to = own ? null : PlayGame.stopAfter(phaseNow()),
+    const to = own ? null : PlayMoves.nextStop(),
       { text, alone = !to, off = false, running = false } = own || { text: t(to ? "play.phase." + to : "play.pass") };
     if (next.textContent !== text) next.textContent = text;
     next.classList.toggle("is-step", !!to);

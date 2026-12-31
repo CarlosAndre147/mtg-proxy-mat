@@ -436,7 +436,7 @@
       const said = it.told.length;
       it.turn(HORDE);
       it.told.length = said;
-      it.put({ options });
+      it.put({ options, past: null });
       it.horde({ on: true, turns: it.game.horde.turns + 1, combat: null });
       const { plays } = it.game.horde.set,
         grow = it.game.horde.grow ?? it.game.horde.set.grow,

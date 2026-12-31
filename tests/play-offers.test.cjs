@@ -311,6 +311,9 @@ const LIST = [
   card("Clamp", "Artifact — Equipment", "Whenever equipped creature dies, draw two cards."),
   card("Spine", "Creature — Wall", "When this creature is put into a graveyard from the battlefield, return it to its owner's hand.", body),
   card("Welcome", "Enchantment", "Whenever a creature you control enters, draw a card. This ability triggers only once each turn."),
+  card("Minthara", "Creature — Elf", "At the beginning of your end step, if a permanent you controlled left the battlefield this turn, you get an experience counter.", body),
+  card("Mourner", "Creature — Human", "When this creature enters, if a creature died this turn, draw a card.", body),
+  card("Cleric", "Creature — Human", "At the beginning of your end step, if you gained life this turn, draw a card.", body),
   card("Treasure", "Token Artifact — Treasure", "", { layout: "token" }, { section: "tokens" }),
 ];
 function table(list = LIST) {
@@ -639,6 +642,44 @@ test("once each turn is once, until the next one or an undo", () => {
   t.it.undo();
   t.watch.went(t.it.at);
   assert.equal(t.enter("Bear").length, 1);
+});
+
+test("what has to have happened this turn is only what the game keeps", () => {
+  const asked = (text) => read(text)[0]?.if;
+  assert.equal(asked("At the beginning of your end step, if a permanent you controlled left the battlefield this turn, you get an experience counter."), "left");
+  assert.equal(asked("Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, you gain 5 life."), "left");
+  assert.equal(asked("Morbid — When this creature enters, if a creature died this turn, draw a card."), "died");
+  assert.equal(asked("At the beginning of your end step, if you gained life this turn, draw a card."), "gained");
+  for (const text of [
+    "At the beginning of your end step, if you gained 3 or more life this turn, draw a card.",
+    "When this creature enters, if you control a creature with power 4 or greater, draw a card.",
+    "At the beginning of your end step, if no permanents left the battlefield this turn, draw a card.",
+  ])
+    assert.equal(read(text).length, 0, text);
+});
+
+test("a condition of the turn counts when it is true, and starts again with the next turn", () => {
+  const t = table();
+  t.enter("Minthara");
+  const [bear] = t.find("Bear");
+  t.enter("Bear");
+  assert.equal(t.act({ type: "phase", to: "end" }).length, 0);
+  t.act({ type: "turn" });
+  t.act({ type: "move", ids: [bear], zone: "hand" });
+  const [offer] = t.act({ type: "phase", to: "end" });
+  assert.deepEqual(offer.does, [{ do: "player", kind: "experience", n: 1 }]);
+  t.act({ type: "turn" });
+  assert.equal(t.act({ type: "phase", to: "end" }).length, 0);
+  // Going to the hand is not dying, and a land that leaves is no creature.
+  assert.equal(t.enter("Mourner").length, 0);
+  t.act({ type: "move", ids: [t.it.game.seats[0].zones.battlefield[0]], zone: "graveyard" });
+  t.act({ type: "move", ids: t.it.game.seats[0].zones.battlefield.slice(), zone: "hand" });
+  t.act({ type: "turn" });
+  t.enter("Cleric");
+  t.act({ type: "life", by: -1 });
+  assert.equal(t.watch.came("end", t.it.game, t.it.at).length, 0);
+  t.act({ type: "life", by: 2 });
+  assert.equal(Offers.watch().came("end", t.it.game).length, 1);
 });
 
 test("a game from before this is told again as it was", () => {

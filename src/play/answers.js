@@ -4,7 +4,9 @@
  * one that has a single word that is not known here is left alone: every pattern goes from the
  * first letter to the last.
  *
- *   { when: [{ what, ... }], does: [{ do, ... }], may, turn }     `turn` is once each turn
+ *   { when: [{ what, ... }], does: [{ do, ... }], may, turn, if }     `turn` is once each turn
+ *
+ * `if` is something that has to have happened this turn, of the few that the game keeps (`past`).
  *
  * `bends` has what a card changes in what others do ("If one or more tokens would be
  * created..."). While one of those is on the table, nobody knows the number from here. */
@@ -291,6 +293,12 @@
     return { does: all, ...(may && { may }), ...(turn && { turn }) };
   }
 
+  const IFS = [
+    ["left", /^if a permanent (?:you controlled left the battlefield|left the battlefield under your control) this turn, /],
+    ["died", /^if a creature died this turn, /],
+    ["gained", /^if you gained life this turn, /],
+  ];
+
   /* ---- The whole card ---- */
 
   // Where the part that only counts later begins: the levels of a class, of a leveler, of a
@@ -321,7 +329,8 @@
         when = moments?.when,
         // "It" is the card when nothing else was named.
         own = moments?.whole && when.every((each) => each.self || !/^(?:enters|dies|leaves|attacks)$/.test(each.what)),
-        does = when && doesOf(rest, { itself, quotes, own });
+        [asked, how] = (when && IFS.find(([, how]) => how.test(rest))) || [],
+        does = when && doesOf(how ? rest.replace(how, "") : rest, { itself, quotes, own });
       if (!does) continue;
       const some = (how) => does.does.some((each) => how.test(each.do));
       /* A card that left has nowhere to put a counter, and can only go somewhere from the
@@ -334,7 +343,7 @@
         if (what === "attacks" && some(/^(?:count|explore|bolster|amass|send)$/)) return false;
         return !((what === "upkeep" || what === "draw") && some(/^(?:mill|look|exile|explore)$/));
       });
-      if (left.length) found.push({ when: left, ...does });
+      if (left.length) found.push({ when: left, ...does, ...(asked && { if: asked }) });
     }
     return found;
   }
