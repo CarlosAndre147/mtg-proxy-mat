@@ -246,8 +246,8 @@ test("a cost or a limit that is not known leaves the ability alone, and mana is 
     "{1}, {T}, Sacrifice this artifact: Add one mana of any color.",
     "Tap an untapped creature an opponent controls: Draw a card.",
     "Remove a counter from a creature: Draw a card.",
-    "Max speed — {3}: Draw a card.",
     "{1}: Regenerate this creature.",
+    "Reveal the player you chose: Draw a card.",
     "Pay half your life, rounded up: Draw a card.",
     'Equipped creature has "{T}: Draw a card."',
   ])

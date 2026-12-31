@@ -1064,7 +1064,7 @@
               thing = all && thingOf(all[1]);
             if (thing) add("untapsEach", { to: "team", ...thing, side: "mine" });
           }
-        } else if (is("As long as your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))? is less than (five|seven), ~ isn't a creature"))
+        } else if (is("As long as your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))? is less than (five|seven), (.+?) isn't a creature") && itself(found[4]))
           rules.notCreature = { devotion: found.slice(1, 3).filter(Boolean).map((color) => COLORS[color.toLowerCase()]), most: numberOf(found[3].toLowerCase()) - 1 };
         else {
           const cost = costOf(said);
