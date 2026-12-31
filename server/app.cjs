@@ -22,8 +22,13 @@ function createApp({
   moved, // { from: ["old.example"], to: "https://new.example" }
   offline = true, // false takes the service worker off the browsers that have it
 } = {}) {
-  const serveFile = createStatic({ root, dev, offline });
   const db = openDatabase(dataDir);
+  const serveFile = createStatic({
+    root,
+    dev,
+    offline,
+    rewrite: { "/sitemap.xml": require("./page-dates.cjs").createPageDates({ root, db }).write },
+  });
   // Pages that now live at another address (site/generate.cjs).
   let redirects = {};
   try {

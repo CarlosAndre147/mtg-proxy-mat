@@ -17,6 +17,7 @@ const { MODES } = require("../src/core/precon-modes.js");
 const PRECON_MODES = require("../site/content/precon-modes.json");
 const { createApp } = require("../server/app.cjs");
 const { notifySearchEngines } = require("../server/indexnow.cjs");
+const { createPageDates } = require("../server/page-dates.cjs");
 const options = { skip: !out && "build dependencies not installed" };
 let app, base;
 const page = (name) => fs.readFileSync(path.join(out, name), "utf8");
@@ -366,4 +367,30 @@ test("the texts of a precon with two commanders, and of a name too long for its 
   const long = read("precons/angels-theyre-just-like-us-but-cooler-and-with-wings");
   assert.match(long.title, /^Print the Angels: .* precon$/);
   assert.match(page("precons/timey-wimey.md"), /^# Timey-Wimey precon decklist\n[\s\S]*\]\(https:[^)]*\/#precon=TimeyWimey_WHO\)/);
+});
+
+test("the sitemap has the day each page changed, and none before a page is seen to change", options, () => {
+  const { DatabaseSync } = require("node:sqlite");
+  const db = new DatabaseSync(":memory:"),
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "seo-dates-")),
+    sitemap = "<url><loc>https://x.dev/a</loc></url><url><loc>https://x.dev/b</loc></url>";
+  const start = (a, b, day) => {
+    fs.writeFileSync(path.join(root, ".pages.json"), JSON.stringify({ pages: [["https://x.dev/a", a], ["https://x.dev/b", b]] }));
+    const text = createPageDates({ root, db, now: () => new Date(`${day}T09:00:00Z`) }).write(sitemap);
+    return ["a", "b"].map((name) => text.match(new RegExp(`/${name}</loc>(?:<lastmod>([^<]+)</lastmod>)?`))[1]);
+  };
+  // What the search engines were told before there were dates is where they start from.
+  db.exec("CREATE TABLE announced (url TEXT PRIMARY KEY, digest TEXT NOT NULL) WITHOUT ROWID");
+  db.exec("INSERT INTO announced VALUES ('https://x.dev/a', '1'), ('https://x.dev/b', '1')");
+  assert.deepEqual(start("1", "2", "2026-01-01"), [undefined, "2026-01-01"]);
+  assert.deepEqual(start("1", "2", "2026-01-02"), [undefined, "2026-01-01"]);
+  assert.deepEqual(start("2", "2", "2026-01-03"), ["2026-01-03", "2026-01-01"]);
+});
+
+test("a link to the game is shown with a picture of it", options, async () => {
+  for (const [p, name] of [["/", "preview"], ["/play", "preview-play"], ["/pt/play/solo-playtest", "preview-play"], ["/play/horde-mode", "preview-horde"]]) {
+    const html = await (await fetch(base + p)).text();
+    assert.equal(html.match(/og:image" content="([^"]+)"/)[1], `${SITE}/${name}.png`, p);
+    assert.equal((await fetch(`${base}/${name}.png`)).status, 200);
+  }
 });
