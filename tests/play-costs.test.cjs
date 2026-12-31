@@ -496,3 +496,14 @@ test("words that only some of them have are not of all", () => {
   assert.deepEqual([bear, zombie].map((id) => Keywords.on(t.game, id, Game).has("flying")), [false, true]);
   assert.deepEqual([bear, zombie].map(t.size), ["2/2", "3/3"]);
 });
+
+test("what untaps with the others untaps in the turn of the horde", () => {
+  const { DECK } = require("./helpers/horde-table.cjs"),
+    t = table([BEAR, ["Muse", "Creature — Spirit", "Untap all permanents you control during each other player's untap step.", { size: "3/3" }], ["Held", "Artifact", ""]]),
+    [bear, held] = [t.put("Bear"), t.put("Held")];
+  t.act({ type: "horde", do: "sit", deck: DECK });
+  t.act({ type: "tap", ids: [bear, held] });
+  t.put("Muse");
+  t.act({ type: "horde", do: "wake" });
+  assert.deepEqual([bear, held].map((id) => t.game.cards[id].tapped), [false, false]);
+});

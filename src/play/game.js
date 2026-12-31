@@ -374,6 +374,15 @@
     }
     return ids;
   }
+  // The ones that untap in the step of somebody else, which nothing of that step holds back.
+  function wakeWith(it, seat) {
+    for (const id of it.seatOf(seat).zones.battlefield) {
+      const { tapped, out, counters } = it.next.cards[id];
+      if (!tapped || out || !Boosts.wakes(it.next, id, tools)) continue;
+      if (counters.stun) count(it, id, "stun", -1);
+      else it.card(id).tapped = false;
+    }
+  }
   // The person names counters: "constructor" is not one that every object has.
   const countOf = (counters, kind) => (Object.hasOwn(counters, kind) ? counters[kind] : 0);
   function count(it, id, kind, by, to = null) {
@@ -507,7 +516,10 @@
         if (Object.values(gains || {}).includes(true)) it.card(id).gains = kept(gains, (brief) => !brief);
       }
       it.say("turn", { n: next.turn });
-      if (next.options.untap) untap(it, next.active);
+      if (next.options.untap) {
+        untap(it, next.active);
+        for (const seat of next.seats.keys()) if (seat !== next.active) wakeWith(it, seat);
+      }
       if (next.options.draw) draw(it, 1, next.active);
     },
     phase(it, { to }) {

@@ -1103,6 +1103,14 @@
     for (const { one, from, seat } of ruling(game, "stays", tools)) if (about(game, one, { id, from, home, seat }, tools)) return true;
     return false;
   }
+  // Whether it untaps in the untap step of the others too: "Untap all permanents you control
+  // during each other player's untap step."
+  function wakes(game, id, tools = toolsNow()) {
+    const home = game.reads >= 6 ? seatOfCard(game, id) : -1;
+    if (home < 0) return false;
+    for (const { one, from, seat } of ruling(game, "untapsEach", tools)) if (about(game, one, { id, from, home, seat }, tools)) return true;
+    return false;
+  }
   /* What the others on the table do to a card that is coming in, which is not on it yet:
    * { counters, tapped, untapped }. */
   function arriving(game, id, home, tools = toolsNow()) {
@@ -1125,5 +1133,5 @@
       rules = rulesOf(face.oracle_text, name, type);
     return { ...(boosts.length && { boosts }), ...(rules && { rules }) };
   }
-  return { read, on, of, given, granted, shaped, isOf, madeBy, stars, whenTrue, conditionOf, kindsOf, rulesOf, stays, arriving, are: some };
+  return { read, on, of, given, granted, shaped, isOf, madeBy, stars, whenTrue, conditionOf, kindsOf, rulesOf, stays, wakes, arriving, are: some };
 });
