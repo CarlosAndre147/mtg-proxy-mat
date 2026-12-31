@@ -256,6 +256,11 @@ test("the person wins when nothing is left of it, and loses without life or with
   const poison = table({ field: ["Zombie"] });
   poison.do({ type: "player", kind: "poison", by: 10 });
   assert.equal(Horde.outcome(poison.game), "lost");
+  poison.undo();
+  const [told] = poison.do({ type: "player", kind: "poison", by: 9, seat: 1 });
+  assert.deepEqual([told.seat, Horde.outcome(poison.game)], [1, null]);
+  poison.do({ type: "proliferate", rivals: true });
+  assert.equal(Horde.outcome(poison.game), "won");
 });
 
 test("its whole turn goes back in one move, or one step at a time", () => {

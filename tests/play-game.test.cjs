@@ -439,6 +439,17 @@ test("the player: life, counters, damage from a commander, mana, dice", () => {
   assert.equal(it.game.seats[0].life, 12);
 });
 
+test("every counter with a size counts in the size", () => {
+  const it = play(),
+    [bear] = field(it, "Bear"),
+    size = () => Game.strengthOf(it.game, card(it, bear)).map(Number),
+    [power, toughness] = size();
+  it.do({ type: "count", ids: [bear], kind: "+1/+0", by: 3 });
+  it.do({ type: "count", ids: [bear], kind: "-0/-1", by: 1 });
+  it.do({ type: "count", ids: [bear], kind: "charge", by: 4 });
+  assert.deepEqual(size(), [power + 3, toughness - 1]);
+});
+
 test("proliferating all at once leaves out what nobody wants, and is one step to undo", () => {
   const it = play();
   const [bear, walker] = field(it, "Bear", "Teferi");

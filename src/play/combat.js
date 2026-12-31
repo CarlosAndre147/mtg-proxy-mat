@@ -226,12 +226,16 @@
   // The damage of creatures that nobody blocks, as the ones a person sends at the horde.
   function force(game, ids, view = plainView) {
     const look = reader(game, view),
-      out = { n: 0, gain: 0, unknown: [] };
+      out = { n: 0, gain: 0, poison: 0, unknown: [] };
     for (const it of ids.map(look)) {
       if (!it.fights) continue;
       if (it.power == null) out.unknown.push({ id: it.id, which: "power" });
-      const n = Math.max(0, it.power || 0) * (it.twice ? 2 : 1);
-      out.n += n;
+      const times = it.twice ? 2 : 1,
+        n = Math.max(0, it.power || 0) * times,
+        toxic = [...it.words].reduce((sum, word) => sum + (/^toxic (\d+)/.exec(word)?.[1] | 0), 0);
+      if (it.words.has("infect")) out.poison += n;
+      else out.n += n;
+      if (n) out.poison += toxic * times;
       if (it.words.has("lifelink")) out.gain += n;
     }
     return out;

@@ -140,7 +140,7 @@ window.PlayCardMenu = (() => {
   }
   /* Power and toughness as they are to be seen, or a sum such as +3, which is what several
    * cards take at once. Most of what changes them ends with the turn. */
-  function size(id, done) {
+  function size(id) {
     const form = document.createElement("form"),
       ids = PlayGroup.of(id),
       seen = (ids.length === 1 && strengthOf(id)) || null,
@@ -172,15 +172,14 @@ window.PlayCardMenu = (() => {
           !text || text === old[i] ? null : /^[+-]/.test(text) ? { by: Number(text) } : { to: Number(text) },
         );
       if (wrong >= 0) return fields[wrong].focus();
-      if (!wrote.some(Boolean)) return fields[0].focus();
-      done?.();
+      PlayMenu.close();
+      if (!wrote.some(Boolean)) return;
       // What others give to one of theirs is not on the card: the difference is what counts.
       if (isTheirs(id))
         wrote.forEach((one, i) => {
           if (one?.to != null && old[i]) wrote[i] = { by: one.to - Number(old[i]) };
         });
       PlayUI.act({ type: "resize", ids, wrote, brief });
-      PlayMenu.render();
     });
     return [{ title: t("art.stats") }, turnOnly(), { node: form }];
   }
@@ -266,8 +265,9 @@ window.PlayCardMenu = (() => {
     form.append(field, add);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const kind = field.value.trim();
-      if (!kind) return;
+      const typed = field.value.trim();
+      if (!typed) return;
+      const kind = PlayWords.cardKind(typed);
       page = null;
       M.count(id, kind, 1);
       PlayMenu.render();
@@ -362,7 +362,7 @@ window.PlayCardMenu = (() => {
     PlayMenu.open({
       name: `${PlayWords.nameOf(now(), id)}, ${t("art.stats")}`,
       card: { def: PlayGame.defOf(now(), card), side: card.side },
-      rows: () => (PlayTable.zoneOf(id) === "battlefield" ? size(id, PlayMenu.close) : null),
+      rows: () => (PlayTable.zoneOf(id) === "battlefield" ? size(id) : null),
       at: boxOf(id),
       onClose: () => item.el.classList.remove("is-current"),
     });

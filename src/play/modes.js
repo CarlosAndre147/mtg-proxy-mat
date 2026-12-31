@@ -11,6 +11,7 @@
  *   dropAt(id, x, y)         where a dragged card would go: { key, run } or nothing
  *   dropEnd()                the drag is over
  *   more()                   rows for the menu of the table
+ *   marks()                  who else has counters: { name, counters, kinds, give(kind, by), closed }
  *   zoneOf(id)               where a card of the other side lies, or nothing for any other
  *   item(id), items()        that card as it is drawn, and all of them
  *   strengthOf(game, card)   its size, with what the others give to it
@@ -63,6 +64,7 @@ window.PlayModes = (() => {
       ]);
     },
     more: () => ways().flatMap((way) => way.more?.() || []),
+    marks: () => ways().flatMap((way) => way.marks?.() || []),
   };
   for (const door of ["main", "tap", "key", "aims", "dropAt", "step", "turn", "away", "undo"])
     it[door] = (...about) => {

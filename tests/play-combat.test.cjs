@@ -221,8 +221,10 @@ test("one that stops two shares its damage, and one blocked by nobody left stays
 test("the damage of the creatures sent at the horde", () => {
   const { it, of } = scene(
     { a: ["3/3", "Double strike"], b: ["2/2", "Lifelink"], c: ["-1/4"], d: [undefined, "", "Land"] },
-    { x: ["*/2"] },
+    { x: ["*/2"], y: ["2/2", "Infect"], z: ["3/3", "Toxic 1"] },
   );
-  assert.deepEqual(Combat.force(it.game, [of.a, of.b, of.c, of.d]), { n: 8, gain: 2, unknown: [] });
+  // Infect gives poison and not damage, and toxic gives it besides.
+  assert.deepEqual(Combat.force(it.game, [of.y, of.z]), { n: 3, gain: 0, poison: 3, unknown: [] });
+  assert.deepEqual(Combat.force(it.game, [of.a, of.b, of.c, of.d]), { n: 8, gain: 2, poison: 0, unknown: [] });
   assert.deepEqual(Combat.force(it.game, [of.x]).unknown, [{ id: of.x, which: "power" }]);
 });

@@ -293,6 +293,9 @@ window.PlayTable = (() => {
   };
   // A counter that has a sign goes by it, and the others by their name.
   const counted = (kind, n) => {
+    // Two of +1/+0 are a +2/+0.
+    if (PlayWords.isSize(kind))
+      return chip("play-chip", PlayWords.counter(kind.replace(/\d+/g, (each) => each * n)));
     const sign = PlaySigns.make(kind),
       el = chip("play-chip", sign ? n : `${PlayWords.counter(kind)} ${n}`);
     if (sign) el.prepend(sign);

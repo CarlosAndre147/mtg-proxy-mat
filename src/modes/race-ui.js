@@ -346,6 +346,17 @@ window.PlayRaceUI = (() => {
 
   /* ---- The doors of the table ---- */
 
+  // The poison of each one, beside the counters of the person.
+  const marks = () =>
+    !here() || game().race.over
+      ? []
+      : game().race.foes.map((foe, n) => ({
+          name: t("race.foe", { n: n + 1 }),
+          counters: { poison: foe.poison },
+          kinds: ["poison"],
+          closed: true,
+          give: (_, by) => PlayUI.act({ type: "hit", foe: n, poison: by }),
+        }));
   PlayLog.tell({
     attack: ({ foe, ids }, who, now) => (now.race ? t("race.log.attack", { n: foe + 1, who: who(ids) }) : undefined),
     // Those that turned to attack are already told.
@@ -414,6 +425,7 @@ window.PlayRaceUI = (() => {
     name: "race",
     sit: ({ race }) => ({ type: "race", ...race, at: Date.now() }),
     leave: { type: "race", foes: 0 },
+    marks,
     async best(plan) {
       const kept = await PlayRaceStore.get(PlayUI.deck),
         { best } = R.read(kept, R.kindOf({ ...plan.race, ghost: PlayPlan.ghostOf(plan) }));

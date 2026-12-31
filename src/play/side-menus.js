@@ -74,56 +74,9 @@ window.PlaySideMenus = (() => {
     });
   }
 
-  /* ---- Life and the counters of the player ---- */
+  /* ---- Life, the damage of commanders and mana ---- */
 
-  const PLAYER = ["poison", "energy", "experience"],
-    OTHER = ["rad", "ticket"];
-  const had = (kind) => (Object.hasOwn(seat().counters, kind) ? seat().counters[kind] : 0);
-  // The action that proliferates everything of the person, if there is something to.
-  const all = () => PlayOffers.growing(now());
-  function counterSteps(kind) {
-    return {
-      steps: {
-        text: PlayWords.player(kind),
-        value: had(kind),
-        full: kind === "poison" && had(kind) >= PlayFormats.POISON,
-        change: (by) => act({ type: "player", kind, by }),
-      },
-    };
-  }
-  // The second page of the life: the counters that are not there yet.
-  function otherCounters(back) {
-    const give = (kind) => {
-      back();
-      act({ type: "player", kind, by: 1 });
-    };
-    const form = PlayMenu.make("form", "play-own"),
-      field = PlayMenu.make("input"),
-      add = PlayMenu.make("button", "keycap", t("add.btn"));
-    field.type = "text";
-    field.maxLength = 24;
-    field.placeholder = field.ariaLabel = t("play.ownCounter");
-    form.append(field, add);
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const typed = field.value.trim();
-      if (!typed) return;
-      give(PlayWords.playerKind(typed, Object.keys(seat().counters)));
-      PlayMenu.render(true);
-    });
-    return [
-      { text: t("play.back"), page: "back", stay: true, act: back },
-      { rule: true },
-      ...OTHER.filter((kind) => !had(kind)).map((kind) => ({
-        text: PlayWords.player(kind),
-        stay: true,
-        act: () => give(kind),
-      })),
-      { node: form },
-    ];
-  }
   function life(button) {
-    let other = false;
     // Three opponents, and one more commander than those that already did some.
     const { damage } = seat(),
       foes = Math.max(3, ...Object.keys(damage).map((n) => (damage[n] ? Number(n) + 1 : 0)));
@@ -135,7 +88,6 @@ window.PlaySideMenus = (() => {
       // On a phone the keyboard would cover what was just opened.
       focus: matchMedia("(pointer: fine)").matches,
       rows: () => {
-        if (other) return otherCounters(() => (other = false));
         const row = document.createElement("div");
         row.className = "play-life-row";
         for (const by of [-10, -5, 5, 10]) {
@@ -171,12 +123,6 @@ window.PlaySideMenus = (() => {
         return [
           { node: form },
           { node: row },
-          { rule: true },
-          ...[...PLAYER, ...Object.keys(seat().counters).filter((kind) => !PLAYER.includes(kind) && had(kind))].map(
-            counterSteps,
-          ),
-          { text: t("play.otherCounter"), page: "on", stay: true, act: () => (other = true) },
-          all() && { text: t("play.proliferateAll"), stay: true, same: true, act: () => act(all()) },
           ...(now().options.limit
             ? [
                 { rule: true },
@@ -276,6 +222,7 @@ window.PlaySideMenus = (() => {
           })),
         { text: t("play.setUp"), act: PlayUI.leave },
         now().step !== "opening" && { text: t("play.log"), key: "J", act: PlayLog.open },
+        { text: t("play.marks"), act: () => PlayMarks.open() },
         ...(PlayModes.more?.() || []),
         { text: t("play.changeMat"), act: PlayMat.choose },
         PlayUI.isGuest() && { text: t("play.toTable"), act: PlayUI.toTable },

@@ -167,6 +167,63 @@
   }
 }
 
+/* The counters of the person: a key under the life, with what they have on it. */
+#play-marks {
+  position: absolute;
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+#play-marks > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+#play-marks.has-marks > :not(.play-marks-own) {
+  display: none;
+}
+.play-marks-own {
+  display: flex;
+  gap: 10px;
+}
+.play-marks-own:empty {
+  display: none;
+}
+.play-mark {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.play-mark .play-sign {
+  width: 17px;
+  height: 17px;
+}
+.play-mark i {
+  max-width: 5em;
+  overflow: hidden;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.play-mark.is-full {
+  color: var(--danger);
+}
+@supports (text-box: trim-both cap alphabetic) {
+  .play-mark b {
+    text-box: trim-both cap alphabetic;
+  }
+}
+
 /* What the last clicks gave or took, for a moment. */
 .play-life-by {
   display: none;
@@ -827,6 +884,13 @@
     left: var(--pad);
     grid-template-columns: 44px 56px 44px;
   }
+  #play-marks {
+    bottom: calc((var(--low) - 48px) / 2 - 38px);
+    left: var(--pad);
+    width: 144px;
+    min-height: 34px;
+    padding: 0 8px;
+  }
   .play-place {
     bottom: 10px;
   }
@@ -964,6 +1028,14 @@
     top: 2px;
     left: 54px;
     grid-template-columns: 44px 52px 44px;
+  }
+  #play-marks {
+    top: 5px;
+    left: 206px;
+    min-width: 44px;
+    height: 38px;
+    min-height: 0;
+    padding: 0 10px;
   }
   #play-life-now {
     font-size: 26px;
@@ -1131,6 +1203,23 @@
     left: 46px;
     grid-template-columns: 44px 48px 44px;
   }
+  #play-marks {
+    left: 186px;
+    padding: 0 6px;
+    font-size: 12.5px;
+  }
+  /* The word where it fits, and the drawing where it does not. */
+  #play-marks > svg {
+    display: none;
+  }
+  @media (max-width: 389px) {
+    #play-marks:not(.has-marks) > span {
+      display: none;
+    }
+    #play-marks:not(.has-marks) > svg {
+      display: block;
+    }
+  }
   .play .play-place .play-place-name {
     margin-top: 7px;
     font-size: 12px;
@@ -1206,6 +1295,18 @@
     top: 48px;
     left: 8px;
     justify-items: center;
+  }
+  #play-marks {
+    top: 267px;
+    left: 8px;
+    width: 44px;
+    height: 34px;
+    min-height: 0;
+    padding: 0;
+  }
+  #play-marks:not(.has-marks) > span,
+  .play-mark ~ .play-mark {
+    display: none;
   }
   .play-life [data-life="1"] {
     order: -1;

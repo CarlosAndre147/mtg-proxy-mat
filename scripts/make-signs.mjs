@@ -48,6 +48,15 @@ function spiral({ turns, from, to, start, reach = 100, steps = 28 }) {
     circle: [(left + right) / 2, -(low + high) / 2, Math.max(right - left, high - low) / 2],
   };
 }
+/* The game has no sign for experience. This is a star, worked out here. */
+function star({ points, inner, reach = 100 }) {
+  const line = Array.from({ length: points * 2 }, (_, i) => {
+    const angle = Math.PI / 2 + (i * Math.PI) / points,
+      r = reach * (i % 2 ? inner : 1);
+    return `${(r * Math.cos(angle)).toFixed(1)} ${(r * Math.sin(angle)).toFixed(1)}`;
+  });
+  return { d: `M${line.join("L")}z`, circle: [0, 0, reach] };
+}
 // What the game calls it, and its class in the font or its own outline.
 const SIGNS = {
   flying: "ability-flying",
@@ -74,6 +83,11 @@ const SIGNS = {
   stun: "counter-stun",
   shield: "counter-shield",
   finality: "counter-finality",
+  poison: "ability-toxic",
+  energy: "energy",
+  rad: "counter-rad",
+  ticket: "ticket",
+  experience: star({ points: 5, inner: 0.45 }),
 };
 const escaped = (text) => text.replace(/[-]/g, "\\$&"),
   glyphs = new Map([...font.matchAll(/<glyph unicode="&#x([0-9a-f]+);"[^>]*?\sd="([^"]*)"/g)].map(([, code, d]) => [code, d]));
@@ -146,7 +160,7 @@ fs.writeFileSync(
   "src/play/signs.js",
   `/* The signs of abilities and counters, as the digital games show them. Written by
  * scripts/make-signs.mjs from the Mana font of Andrew Gioia (fonts/mana-OFL.txt); the drawings are of
- * Wizards of the Coast, all but the one of summoning sickness. Each one has its middle, how far its ink goes from it, and the outline,
+ * Wizards of the Coast, all but those of summoning sickness and experience. Each one has its middle, how far its ink goes from it, and the outline,
  * which has up as more. */
 window.PlaySigns = (() => {
   const SIGNS = {

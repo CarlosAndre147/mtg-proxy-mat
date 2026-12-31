@@ -35,6 +35,12 @@ test("a known counter is known by either name, and any other stays as typed", ()
   assert.equal(words.counter("-1/-1"), "\u22121/\u22121");
 });
 
+test("a counter with a size may be typed in any way", () => {
+  for (const [typed, kind] of [["+1/0", "+1/+0"], ["1/0", "+1/+0"], ["0/-1", "-0/-1"], ["\u22121/\u22120", "-1/-0"], ["+2/+2", "+2/+2"], ["Fé", "Fé"]])
+    assert.equal(words.cardKind(typed), kind);
+  assert.equal(words.counter("-1/-0"), "\u22121/\u22120");
+});
+
 test("the log names the counters of the player", () => {
   assert.equal(line({ what: "player", kind: "poison", to: 3 }), "Veneno 3");
   assert.equal(line({ what: "player", kind: "constructor", to: 1 }), "constructor 1");
