@@ -351,6 +351,7 @@ window.PlayPointer = (() => {
         button: what.button || t("dlg.cancel"),
         act: what.act || (() => setAim(null)),
         count: what.count,
+        fine: what.fine,
         more: what.more,
         main: !!what.main,
         // Its button is already the way out, or else the cross is.

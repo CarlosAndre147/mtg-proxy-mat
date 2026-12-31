@@ -614,9 +614,71 @@ test("a keyword that stands for something later does it, and one that is not und
   t.act({ type: "move", ids: [ghost], zone: "graveyard" });
   t.run(t.offers);
   assert.ok(t.names().includes("Spirit"));
-  assert.deepEqual(read("Evolve").answers, []);
-  assert.match(read("Evolve").hand[0].says, /greater power or toughness/);
+  assert.deepEqual(read("Evolve").answers[0].if, { outgrown: true });
+  assert.deepEqual(read("Ingest").answers, []);
+  assert.match(read("Ingest").hand[0].says, /exiles the top card/);
   assert.match(read("Cumulative upkeep—Pay 1 life.").hand[0].says, /unless you pay 1 life for each/);
   assert.match(read("Trample\nAnnihilator 2").says[0], /sacrifices two permanents/);
   assert.deepEqual(read("Flying, trample"), { answers: [], says: [], hand: [] });
+});
+
+test("a counter of whichever kind is taken away as a cost, when there is only one kind", () => {
+  const t = table([BEAR, ["Drain", "Artifact", "Remove a counter from a permanent you control: Draw a card."]]),
+    bear = t.put("Bear"),
+    drain = t.put("Drain");
+  assert.equal(t.presses(drain)[0].can, false);
+  t.act({ type: "count", ids: [bear], kind: "charge", by: 2 });
+  t.press(drain);
+  assert.deepEqual([t.game.cards[bear].counters, t.names("hand").length], [{ charge: 1 }, 1]);
+});
+
+test("overload is of each one also when the text begins with the target", () => {
+  const t = table([BEAR, ["Skin", "Instant", "Target creature you control gets +1/+1 until end of turn.\nOverload {1}{U}"]]),
+    bears = t.put("Bear", "battlefield", 2),
+    id = t.cast(t.put("Skin", "hand"));
+  t.run(Costs.resolve(t.game, id, { ways: ["overload"] }));
+  assert.deepEqual(bears.map(t.size), ["3/3", "3/3"]);
+});
+
+test("cleave is the same text without the words in brackets", () => {
+  const t = table([BEAR, ELF, ["Cut", "Instant", "Cleave {5}{W}\nDestroy target [green] creature."]].map((each) => (each === ELF ? ["Elf", "Creature — Elf", "", { size: "1/1", colors: ["G"], mana_cost: "{G}" }] : each))),
+    bear = t.put("Bear"),
+    elf = t.put("Elf"),
+    id = t.cast(t.put("Cut", "hand")),
+    whom = (says) => Offers.asks(t.game, Costs.resolve(t.game, id, says)[0])[0].ids;
+  assert.deepEqual(whom(), [elf]);
+  assert.deepEqual(whom({ ways: ["cleave"] }).sort(), [bear, elf].sort());
+});
+
+test("two things are sacrificed, and the same one is not both of them", () => {
+  const t = table([BEAR, LAND, ["Grave", "Artifact", "Sacrifice a creature and a Swamp: Draw a card."], ["Pair", "Artifact", "Sacrifice this artifact and an artifact: Draw a card."]]),
+    grave = t.put("Grave");
+  t.put("Bear");
+  assert.equal(t.presses(grave)[0].can, false);
+  t.put("Swamp");
+  t.press(grave);
+  assert.deepEqual([t.names(), t.names("graveyard"), t.names("hand").length], [["Grave"], ["Bear", "Swamp"], 1]);
+  const pair = t.put("Pair");
+  assert.equal(t.presses(pair)[0].can, true);
+  t.act({ type: "move", ids: [grave], zone: "graveyard" });
+  assert.equal(t.presses(pair)[0].can, false);
+});
+
+test("teamwork taps creatures with enough power between them, and changes what the spell does", () => {
+  const t = table([BEAR, ["Rally", "Sorcery", "Teamwork 3\nYou gain 1 life. If this spell was cast using teamwork, draw a card."]]),
+    bears = t.put("Bear", "battlefield", 1),
+    id = t.cast(t.put("Rally", "hand"));
+  assert.equal(Costs.questions(t.game, id)[0].list[0].can, false);
+  const more = t.put("Bear");
+  assert.deepEqual(Costs.questions(t.game, id)[0].list[0], { way: "teamwork", says: "Teamwork 3", can: true });
+  t.run(Costs.resolve(t.game, id, { ways: ["teamwork"] }));
+  assert.deepEqual([[bears, more].map((each) => t.game.cards[each].tapped), t.game.seats[0].life, t.names("hand").length], [[true, true], 21, 1]);
+});
+
+test("a land that becomes a creature with an ability in quotes tells the ability", () => {
+  const t = table([["Ravine", "Land", '{2}{R}{G}: Until end of turn, this land becomes a 3/3 red and green Elemental creature with "Whenever this creature attacks, put a +1/+1 counter on it." It\'s still a land.']]),
+    id = t.put("Ravine");
+  const undone = t.press(id);
+  assert.equal(t.size(id), "3/3");
+  assert.match(JSON.stringify(undone), /It gains .*Whenever this creature attacks.* until end of turn/);
 });

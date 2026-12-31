@@ -46,8 +46,11 @@ test("that much is of what happened, and X of what was paid", () => {
 });
 
 test("whose the power is has to be known", () => {
-  // It could be the power of the target, and is not said to be of the card.
-  assert.equal(does("target creature gets +X/+X until end of turn, where X is its power."), undefined);
+  // "Its" is of the one that was just named: the card itself is called by its name.
+  assert.deepEqual(does("target creature gets +X/+X until end of turn, where X is its power."), [
+    { do: "point", on: { target: CREATURE, side: "any", n: 1 } },
+    { do: "pump", power: { of: "power", on: { same: 0 } }, toughness: { of: "power", on: { same: 0 } }, on: { same: 0 } },
+  ]);
   assert.equal(does("put a number of +1/+1 counters on target creature equal to its power."), undefined);
   // What it had when it left is still known.
   assert.deepEqual(Answers.read("When this creature dies, you gain life equal to its power.", "Tester")[0].does, [{ do: "gain", n: { of: "power", on: "self" } }]);
@@ -85,8 +88,9 @@ test("what is pointed at keeps every word that says what it may be", () => {
   assert.deepEqual(on("it deals 2 damage to any target."), { target: "any", n: 1 });
   assert.deepEqual(on("it deals 2 damage to target player or planeswalker."), { target: "player", n: 1, walkers: true });
   // The white one would be only the artifact, or both.
-  for (const text of ["destroy target white artifact or creature.", "destroy a creature and a land.", "destroy target creature with the greatest power.", "destroy target creature that was dealt damage this turn."])
-    assert.equal(does(text), undefined, text);
+  for (const text of ["destroy target white artifact or creature.", "destroy a creature and a land.", "destroy target creature with the greatest power."]) assert.equal(does(text), undefined, text);
+  // What the table does not remember is for who points at it to look at.
+  assert.deepEqual(on("destroy target creature that was dealt damage this turn."), { target: { loose: ["that was dealt damage this turn"], ...CREATURE }, side: "any", n: 1 });
 });
 
 test("a choice without target, all of them, and the one from before", () => {
@@ -136,7 +140,6 @@ test("looking in the library, with all it says to do with what was found", () =>
   ]);
   assert.deepEqual(spell("Search your library for an artifact or enchantment card, reveal it, then shuffle and put that card on top.", "Enlightened Tutor").does[0].to, "top");
   for (const text of [
-    "search your library for two cards with different names, put them into your hand, then shuffle.",
     "search target opponent's library for a card, exile it, then that player shuffles.",
     "search your library for a basic land card, attach it, then shuffle.",
   ])
@@ -153,16 +156,14 @@ test("if you do hangs from what was done before it", () => {
 
 test("what would be done in another way, later or not at all is never read", () => {
   for (const text of [
-    "Destroy target creature. If it was attacking, draw a card.",
     "Exile target creature until this enchantment leaves the battlefield.",
     "Target creature gets +2/+2 until your next turn.",
     "Target creature gets +2/+2.",
     "Prevent the next 3 damage that would be dealt to any target this turn.",
     "You gain life equal to the damage dealt this way.",
     "Take an extra turn after this one.",
-    // "It" could be either of them, and a condition that is not known is not left out.
-    "Tap target creature. Destroy target artifact. If it was red, draw a card.",
-    "Draw a card. If the moon is full, draw two cards instead.",
+    // What is said of "it" may be of what the condition speaks of.
+    "Destroy target creature. If an opponent sacrificed a creature, exile it.",
     "Destroy target creature and target land. If you do, draw a card.",
     // Somebody else would choose.
     "Each opponent sacrifices a creature or discards a card.",
@@ -537,4 +538,102 @@ test("a price is paid in the same step as what it buys, with what is chosen for 
   assert.equal(strike.do, "exileIt");
   assert.deepEqual(gain.n.on, { same: 1 });
   assert.deepEqual(Effects.priceOf({ loyalty: -3 }), [{ do: "count", n: -3, kind: "loyalty", on: "self", price: true }]);
+});
+
+/* ---- What the person knows better ---- */
+
+test("an amount that nobody can count from here is asked for as X, with its words", () => {
+  assert.deepEqual(does("you gain life equal to the number of attacking creatures."), [{ do: "gain", n: { x: true, says: "the number of attacking creatures" } }]);
+  // It has to be known before anything is done, and it cannot be of something that was just done.
+  assert.equal(does("draw a card, then you gain life equal to the number of attacking creatures."), undefined);
+  assert.equal(does("each player sacrifices a creature. You gain life equal to the total power of creatures sacrificed this way."), undefined);
+});
+
+test("what a target has to be, and is written nowhere on the table, is kept in words", () => {
+  const on = (text) => does(text)?.[0].on;
+  assert.deepEqual(on("destroy target creature blocking this creature."), { target: { loose: ["blocking this creature"], ...CREATURE }, side: "any", n: 1 });
+  assert.deepEqual(on("exile target monocolored creature."), { target: { hues: { least: 1, most: 1 }, ...CREATURE }, side: "any", n: 1 });
+  assert.deepEqual(on("tap target creature that's white or blue."), { target: { color: ["W", "U"], ...CREATURE }, side: "any", n: 1 });
+  // Nobody points at them, so nobody would look.
+  assert.equal(does("destroy all creatures that were dealt damage this turn."), undefined);
+});
+
+test("what leaves no trace on the table is told together with the rest", () => {
+  assert.deepEqual(does("target creature gets +1/+1 until end of turn. Goad target creature."), [
+    { do: "pump", power: 1, toughness: 1, on: { target: CREATURE, side: "any", n: 1 } },
+    { do: "hand", says: "Goad target creature." },
+  ]);
+  assert.deepEqual(spell("Draw a card. Prevent the next X damage that would be dealt to you this turn, where X is the number of lands you control.").does[1], {
+    do: "hand",
+    says: "Prevent the next X damage that would be dealt to you this turn, where X is the number of lands you control.",
+  });
+  // Something that is done does not go by as if it were only told.
+  assert.equal(does("draw a card. Target opponent chooses a creature you control and sacrifices the rest."), undefined);
+});
+
+test("flipping a coin is not turning a card over", () => {
+  assert.deepEqual(does("flip a coin. If you win the flip, draw a card."), [
+    { do: "roll", n: 1, sides: 2 },
+    { do: "draw", n: 1, if: { rolled: 1, on: { same: 0 } } },
+  ]);
+  assert.deepEqual(does("transform target creature you control."), [{ do: "flip", on: { target: CREATURE, side: "mine", n: 1 } }]);
+});
+
+test("the rows of a die are sentences with their own numbers, and the ones of a level are not", () => {
+  const [{ does: list }] = Answers.read(Effects.rolledIn("When this creature enters, roll a d20.\n1—9 | You gain 1 life.\n10—19 | Draw a card. You gain 2 life.\n20 | Draw two cards."), "Tester");
+  assert.deepEqual(list.map((each) => each.if?.rolled), [undefined, [1, 9], [10, 19], [10, 19], [20, 20]]);
+  const levels = "Station\n8+ | Flying\n12+ | Vigilance";
+  assert.equal(Effects.rolledIn(levels), levels);
+});
+
+test("a land of two kinds is searched for as either of them", () => {
+  assert.deepEqual(does("search your library for a basic land card or a Gate card, reveal it, put it into your hand, then shuffle.")[0].kind, { types: [["Basic", "Land"], ["Gate"]] });
+  // One of each is not one of either.
+  assert.equal(does("search your library for an Aura card and/or an Equipment card, reveal them, put them into your hand, then shuffle."), undefined);
+});
+
+test("a condition said last is of the one that was named", () => {
+  const list = spell("Choose target creature you control and target creature you don't control. Put a +1/+1 counter on the creature you control if it has power 4 or greater. Then those creatures fight each other.").does;
+  assert.deepEqual(list[2], { do: "count", n: 1, kind: "+1/+1", on: { same: 0 }, if: { fits: { power: { least: 4 } }, on: { same: 0 } } });
+  assert.deepEqual(list[3], { do: "fight", on: { same: 0 }, with: { same: 1 } });
+});
+
+test("the one who controls what is counted is not who controls the target", () => {
+  assert.deepEqual(does("exile target creature with mana value less than or equal to the number of Plains you control.")[0].on, {
+    target: { mv: { most: { count: { types: [["Plains"]] }, side: "mine" } }, ...CREATURE },
+    side: "any",
+    n: 1,
+  });
+  // How long it lasts is not a part of what is counted.
+  assert.equal(does("gain control of target creature with power less than or equal to the number of Islands you control for as long as this artifact remains tapped."), undefined);
+});
+
+test("a token has the name it is given, and what it can do in lines of their own", () => {
+  const token = (text) => does(text)[0].token;
+  assert.deepEqual(token("create a tapped colorless land token named Everywhere that is every basic land type."), {
+    name: "Everywhere",
+    colors: [],
+    kinds: ["Plains", "Island", "Swamp", "Mountain", "Forest"],
+    types: ["Land"],
+  });
+  assert.equal(token('create a colorless Equipment artifact token named Axe with "Equipped creature gets +1/+0" and equip {2}.').text, "Equip {2}\nEquipped creature gets +1/+0.");
+  assert.equal(token("create a 5/5 colorless Vehicle artifact token named Zeppelin with flying and crew 3.").text, "Flying\nCrew 3");
+});
+
+/* ---- What was begun already ---- */
+
+test("casting it says yes to what may be done, and not to what the card asks for", () => {
+  const asked = [
+    spell("Target player discards two cards unless they discard an artifact card."),
+    spell("Destroy target creature if it has the least power among creatures."),
+    ...presses("{T}: Destroy target creature if it shares a color with the most common color among all permanents."),
+  ];
+  for (const each of asked) {
+    assert.equal(each.may, undefined);
+    assert.equal(each.does[0].do, "ask");
+    assert.equal(each.does[0].may, true);
+    assert.ok(each.does[0].says);
+    assert.equal(each.does[1].hang, 0);
+  }
+  assert.equal(spell("You may discard a card. If you do, draw two cards.").may, true);
 });

@@ -46,6 +46,7 @@
   }
   // Whether a word is a type of creature, all of which a changeling has.
   const isCreatureType = (word) => !ONTO[word] && !THINGS.test(word);
+  const within = (n, { least = 0, most = Infinity }) => n >= least && n <= most;
   const whole = (text) => (/^-?\d+$/.test(text ?? "") ? Number(text) : null);
   // Its power, its toughness or its mana value, or nothing for a star.
   function sizeOf(game, id, what) {
@@ -87,7 +88,8 @@
       const words = wordsOf(game, id);
       if (kind.has?.some((word) => !words.has(word)) || kind.lacks?.some((word) => words.has(word))) return false;
     }
-    if (kind.counter && !(card.counters[kind.counter] > 0)) return false;
+    if (kind.counter && !(kind.counter === "any" ? Object.values(card.counters).some((n) => n > 0) : card.counters[kind.counter] > 0)) return false;
+    if (kind.hues && !within(colorsOf(game, id).length, kind.hues)) return false;
     // "A card named ~" is one named as the card that says it.
     const name = kind.name === "~" ? game.cards[ctx.id] && game.defs[game.cards[ctx.id].def].plain : kind.name;
     if (kind.name && !(name && Game.defOf(game, card).plain.split(" // ").includes(name.split(" // ")[0]))) return false;
@@ -122,6 +124,14 @@
   /* ---- How much ---- */
 
   const LANDS = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+  /* A party has one Cleric, one Rogue, one Warrior and one Wizard at most, and a creature that is
+   * two of them counts as the one that is missing. */
+  function partyOf(game, ids) {
+    const roles = ["Cleric", "Rogue", "Warrior", "Wizard"],
+      able = roles.map((role) => ids.filter((id) => Game.isCreature(game, game.cards[id]) && suits(game, id, { types: [[role]] }))),
+      best = (at, used) => (at === roles.length ? 0 : Math.max(best(at + 1, used), ...able[at].filter((id) => !used.includes(id)).slice(0, roles.length).map((id) => 1 + best(at + 1, [...used, id]))));
+    return best(0, []);
+  }
   // What is counted of the person and of nobody's cards in particular.
   function tally(game, n, ctx) {
     const mine = () => game.seats[PERSON].zones.battlefield.filter((id) => !game.cards[id].out && !game.cards[id].down);
@@ -135,6 +145,8 @@
     if (n.theirs) return ctx.player === "you" ? game.seats[PERSON].life : (game.race?.foes[String(ctx.player).slice(4)]?.life ?? null);
     if (n.domain) return LANDS.filter((kind) => mine().some((id) => Cards.has(Game.faceOf(game, game.cards[id]).type, kind))).length;
     if (n.hues) return new Set(mine().flatMap((id) => colorsOf(game, id))).size;
+    if (n.party) return partyOf(game, mine());
+    if (n.sorts) return new Set(game.seats.flatMap(({ zones }, seat) => (n.side === "any" || seat === PERSON ? zones[n.zone] : [])).flatMap((id) => Game.defOf(game, game.cards[id]).faces[0].type.split(" — ")[0].split(" ").filter((word) => ONTO[word] && !/^(?:Legendary|Basic|Snow)$/.test(word)))).size;
     if (n.devotion)
       return mine().reduce((sum, id) => sum + (Game.faceOf(game, game.cards[id]).cost.match(/\{[^}]+\}/g) || []).filter((pip) => n.devotion.some((color) => pip.includes(color))).length, 0);
     const past = game.past?.[n.past];
@@ -160,7 +172,7 @@
     else if (n.made != null) value = tally(game, n, ctx);
     else if (n.most) value = Math.max(0, ...sizes(n.most));
     else if (n.sum) value = sizes(n.sum).reduce((a, b) => a + b, 0);
-    else if (n.foes || n.life || n.theirs || n.domain || n.hues || n.devotion || n.past) value = tally(game, n, ctx);
+    else if (n.foes || n.life || n.theirs || n.domain || n.hues || n.devotion || n.party || n.sorts || n.past) value = tally(game, n, ctx);
     else if (n.count) value = n.side === "theirs" && !game.horde ? null : cards().length;
     else if (n.of) {
       const [id] = n.on === "self" ? [ctx.id] : idsOf(game, n.on, ctx),
@@ -178,7 +190,7 @@
     if (value == null) return null;
     value *= n.times ?? 1;
     if (n.half) value = Math[n.half === "up" ? "ceil" : "floor"](value / 2);
-    return value + (n.plus || 0);
+    return n.plus < 0 ? Math.max(0, value + n.plus) : value + (n.plus || 0);
   }
 
   /* ---- Who it is about ---- */
@@ -254,5 +266,5 @@
     return [...players, ...(kinds ? among(game, { kind: { types: kinds }, side: "any" }, ctx).filter(open) : [])];
   }
 
-  return { PERSON, HORDE, isPlayer, isCreatureType, strengthOf, wordsOf, sizeOf, suits, ofKind, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
+  return { PERSON, HORDE, isPlayer, isCreatureType, colorsOf, strengthOf, wordsOf, sizeOf, suits, ofKind, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
 });

@@ -62,7 +62,18 @@
     if (typeof cost.loyalty === "number" && -cost.loyalty > has("loyalty")) return false;
     if ((cost.mill || 0) > library.length || (cost.exileTop || 0) > library.length) return false;
     if (cost.detach && !card.on) return false;
+    if (cost.strip) {
+      const { kind, n, on } = cost.strip,
+        able = (each) => (kind === "any" ? Object.values(game.cards[each].counters) : [game.cards[each].counters[kind] || 0]).some((many) => many >= Math.max(1, need(n)));
+      if (!(on === "self" ? [id] : payable(game, id, on)).some(able)) return false;
+    }
     if (cost.discard?.random > hand.length || (cost.blight && !Aims.creaturesOf(game).length)) return false;
+    // Of two things to sacrifice, the same one is not both.
+    if (cost.also) {
+      const lists = [cost.sacrifice, ...cost.also].flatMap((on) => (on === "self" ? [[id]] : Array(on.n?.x ? 0 : on.n || 1).fill(payable(game, id, on)))),
+        fits = (i, used) => i === lists.length || lists[i].some((each) => !used.includes(each) && fits(i + 1, [...used, each]));
+      if (!fits(0, [])) return false;
+    }
     return ["sacrifice", "discard", "exile", "bounce", "tapOther", "untapOther", "crew"].every((what) => {
       const on = cost[what];
       if (!on?.choose) return true;
@@ -114,7 +125,7 @@
 
   /* ---- A spell ---- */
 
-  const WAYS = ["kicker", "bargain", "gift", "overload", "instead", "buyback", "entwine", "escalate", "multikicker", "replicate"],
+  const WAYS = ["kicker", "bargain", "gift", "teamwork", "overload", "cleave", "instead", "buyback", "entwine", "escalate", "multikicker", "replicate"],
     // The ones that can be paid for more than once.
     MANY = ["escalate", "multikicker", "replicate"];
   const castOf = (game, id) => (game.past?.cast || []).findLast((each) => each.id === id),
@@ -186,7 +197,7 @@
   function baseOf(game, id, says) {
     const { spell } = halfOf(game, id, says),
       { ways = [] } = says,
-      paid = ["overload", "kicker", "bargain", "gift"].find((way) => ways.includes(way) && spell[way]);
+      paid = ["overload", "cleave", "kicker", "bargain", "gift", "teamwork"].find((way) => ways.includes(way) && spell[way]);
     if (paid) return spell[paid];
     return spell.so && Conditions.holds(game, id, spell.so.if) ? spell.so : spell;
   }

@@ -489,9 +489,9 @@ test("the hand of somebody else is for the person to ask for, and the rest is do
   assert.equal(t.undone[0].says, "Target player reveals their hand. You choose a nonland card from it. That player discards that card.");
 });
 
-test("a number that a table under it reads is not known, so the roll is not done", () => {
+test("a number that nothing reads, or that a row says something unknown of, is not for the table: the roll is not done", () => {
   assert.equal(spell("Roll a d20."), undefined);
-  assert.deepEqual(Effects.pressesOf("{4}, Sacrifice this artifact: Roll a d20.\n1 | You lose 3 life.", "Chest", "Artifact"), []);
+  assert.deepEqual(Effects.pressesOf("{4}, Sacrifice this artifact: Roll a d20.\n1 | Open the chest.", "Chest", "Artifact"), []);
   const t = table();
   t.run(t.offer("Roll a d6. You gain life equal to the result."));
   assert.equal(life(t), 20 + t.game.rolled.results[0]);
@@ -580,4 +580,133 @@ test("a card to take may be told by its color, and shown only when there is one"
   const [elf] = t.find("Elf").filter((id) => t.game.seats[0].zones.library[0] === id);
   t.run(t.offer("Look at the top card of your library. If it's a creature card, you may reveal it and put it into your hand."), ["yes"]);
   assert.ok(t.game.seats[0].zones.hand.includes(elf));
+});
+
+/* ---- Tokens, Roles and the rest of the verbs ---- */
+
+test("a token with the size of an amount gets it as it comes", () => {
+  const t = table();
+  t.put("Forest");
+  t.put("Forest");
+  t.run(t.offer("Create an X/X green Ooze creature token, where X is the number of lands you control."));
+  const ooze = t.game.seats[0].zones.battlefield.at(-1);
+  assert.equal(t.size(ooze), "2/2");
+  // With nothing to count it does not live.
+  const none = table();
+  none.run(none.offer("Create an X/X green Ooze creature token, where X is the number of lands you control."));
+  assert.deepEqual(none.names(), ["Source"]);
+});
+
+test("a token that is no creature has the type and the text that it is given", () => {
+  const t = table();
+  t.run(t.offer('Create a tapped colorless artifact token named Meteorite with "{T}: Add one mana of any color."'));
+  const [id] = t.find("Meteorite", "battlefield"),
+    [face] = Game.defOf(t.game, t.game.cards[id]).faces,
+    text = JSON.stringify(Game.defOf(t.game, t.game.cards[id]));
+  assert.deepEqual([face.type, t.game.cards[id].tapped], ["Token Artifact", true]);
+  assert.match(text, /T\}: Add one mana of any color/);
+});
+
+test("a Role goes on the creature, and takes the place of the one that was there", () => {
+  const t = table(),
+    bear = t.put("Bear");
+  t.run(t.offer("Create a Monster Role token attached to target creature you control."), [bear]);
+  const on = () => Game.attachedTo(t.game, bear).map((card) => Game.defOf(t.game, card).name);
+  assert.deepEqual([on(), t.size(bear)], [["Monster Role"], "3/3"]);
+  t.run(t.offer("Create a Cursed Role token attached to target creature you control."), [bear]);
+  assert.deepEqual([on(), t.size(bear)], [["Cursed Role"], "1/1"]);
+});
+
+test("an Equipment that is pointed at goes on a creature that is too", () => {
+  const t = table([["Sword", "Artifact — Equipment", "Equipped creature gets +2/+0.\nEquip {2}"]]),
+    sword = t.put("Sword"),
+    bear = t.put("Bear");
+  t.run(t.offer("Attach target Equipment you control to target creature you control."), [sword], [bear]);
+  assert.equal(t.size(bear), "4/2");
+});
+
+test("a creature that is pointed at explores", () => {
+  const t = table(),
+    bear = t.put("Bear");
+  t.put("Giant", "library", "top");
+  t.run(t.offer("Target creature you control explores."), [bear]);
+  assert.deepEqual([t.size(bear), t.size(t.source)], ["3/3", "2/2"]);
+});
+
+test("a life total becomes a number, also the one of an opponent of the race", () => {
+  const t = table([], 1);
+  t.run(t.offer("Your life total becomes 10."));
+  assert.equal(life(t), 10);
+  t.run(t.offer("Target opponent's life total becomes 7."));
+  assert.equal(t.game.race.foes[0].life, 7);
+  t.run(t.offer("Double your life total."));
+  assert.equal(life(t), 20);
+});
+
+test("a card at random is not asked for", () => {
+  const t = table();
+  t.put("Bear", "graveyard");
+  t.put("Giant", "graveyard");
+  t.run(t.offer("Return a creature card at random from your graveyard to your hand."));
+  assert.deepEqual([t.names("graveyard").length, hand(t)], [1, 1]);
+});
+
+test("a counter of one of two kinds is chosen by its name", () => {
+  const t = table();
+  t.run(t.offer("Put your choice of a flying or lifelink counter on target creature."), [t.source], [1]);
+  assert.deepEqual(t.game.cards[t.source].counters, { lifelink: 1 });
+});
+
+test("what nobody can count is answered with a number", () => {
+  const t = table();
+  t.run(t.offer("You gain life equal to the number of attacking creatures."), 3);
+  assert.deepEqual([t.asked[0], life(t)], [{ x: true, says: "the number of attacking creatures" }, 23]);
+});
+
+test("recruiting makes a Soldier when what is discarded is no land", () => {
+  for (const [name, more] of [["Bear", ["Source", "Human Soldier"]], ["Forest", ["Source"]]]) {
+    const t = table(),
+      card = t.put(name, "hand");
+    t.run(t.offer("Recruit."), [card]);
+    assert.deepEqual(t.names(), more, name);
+  }
+});
+
+test("Jace is made when there is none, and gets the loyalty when there is", () => {
+  const t = table(),
+    jaces = () => t.find("Jace", "battlefield").map((id) => t.game.cards[id].counters.loyalty);
+  t.run(t.offer("Empower Jace 2."));
+  assert.deepEqual(jaces(), [2]);
+  t.run(t.offer("Empower Jace 3."));
+  assert.deepEqual(jaces(), [5]);
+});
+
+test("only the row of what the die shows is done", () => {
+  const t = table();
+  t.run(t.offer("Roll a d20.\n1—10 | You gain 1 life.\n11—20 | You gain 2 life."));
+  const [rolled] = t.game.rolled.results;
+  assert.equal(life(t), rolled <= 10 ? 21 : 22);
+});
+
+test("a yes about a player is said with who it is", () => {
+  const t = table([], 2),
+    offer = (chosen) => t.offer("You may have target player lose 3 life. You gain 1 life.", chosen);
+  t.run(offer(), ["foe:1"]);
+  assert.deepEqual([t.game.race.foes.map((foe) => foe.life), life(t)], [[20, 17], 21]);
+  t.run(offer(), []);
+  assert.deepEqual([t.game.race.foes.map((foe) => foe.life), life(t)], [[20, 17], 22]);
+});
+
+test("a counter that only comes to a creature of a color looks at the one that wears it", () => {
+  const t = table([["Ring", "Artifact — Equipment", "Equip {1}"]]),
+    ring = t.put("Ring"),
+    text = "Put a +1/+1 counter on equipped creature if it's green.",
+    elf = t.put("Elf"),
+    vampire = t.put("Vampire"),
+    [read] = Answers.read("At the beginning of your upkeep, " + text.toLowerCase(), "Ring", "Artifact — Equipment");
+  for (const on of [vampire, elf]) {
+    t.act({ type: "attach", ids: [ring], to: on });
+    t.run(t.offer(read.does, { id: ring }));
+  }
+  assert.deepEqual([t.game.cards[vampire].counters, t.game.cards[elf].counters], [{}, { "+1/+1": 1 }]);
 });

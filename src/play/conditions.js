@@ -15,8 +15,8 @@
  *   { control: KIND, other?, total?: "power" | "toughness", names?: true, powers?: true, side?, least?, most? }
  *                          permanents of the person, or of the `side` "theirs" or "any"
  *   { more: KIND }         an opponent controls more of them than the person
- *   { life: "you" | "opponent", over?, least?, most? }   { ahead: true }  more life than an
- *                          opponent. `over` is how much more than the life of the start
+ *   { life: "you" | "opponent", over?, least?, most? } { ahead: true }  more life than an
+ *                          opponent, or { behind: true }. `over` is how much more than the life of the start
  *   { zone: "hand" | "graveyard" | "library", kind?, types?: true, least?, most? }
  *   { of: "power" | "toughness", least?, most? }   { counters: kind or null, least?, most? }
  *   { self: "tapped" | "untapped" | "attacking" | "equipped" | "enchanted" | "modified" | "cast" |
@@ -30,6 +30,9 @@
  *   { came: true, least?, most? }   how many cards came with the moment
  *   { it: CONDITION }      the same, asked of each card that came with the moment
  *   { host: CONDITION }    or of what the card is on      { here: true }  it is on the battlefield
+ *   { outgrown: true }     the card that came is greater than this one, in power or in toughness
+ *   { led: true }          another creature with more power attacks as well
+ *   { told: true }         only the person knows
  *   { not: CONDITION }     { both: [CONDITION, CONDITION] }     { either: [CONDITION, CONDITION] }
  * The ones about the card itself are of the one that says them.
  *
@@ -191,6 +194,11 @@
     if (condition.both) return condition.both.every((each) => holds(game, id, each, came));
     if (condition.either) return condition.either.some((each) => holds(game, id, each, came));
     if (condition.host) return !!game.cards[id]?.on && holds(game, game.cards[id].on, condition.host);
+    // Known to nobody but the person.
+    if (condition.told) return false;
+    const size = (one, i) => Number(aims().strengthOf(game, one)?.[i] ?? NaN);
+    if (condition.outgrown) return came.some((one) => one !== id && game.cards[one] && [0, 1].some((i) => size(one, i) > size(id, i)));
+    if (condition.led) return (game.horde?.combat?.attackers || game.past?.attacked || []).some((one) => one !== id && Game.whereIs(game, one)?.zone === "battlefield" && size(one, 0) > size(id, 0));
     if (condition.here) return Game.whereIs(game, id)?.zone === "battlefield";
     if (condition.it) return came.length > 0 && came.every((one) => holds(game, one, condition.it));
     if (condition.came) return within(came.length, condition);
@@ -215,6 +223,7 @@
     if (condition.life === "you") return within(person.life, condition);
     if (condition.life) return opponents(game).some(({ life }) => inRange(life, condition));
     if (condition.ahead) return opponents(game).some(({ life }) => person.life > life);
+    if (condition.behind) return opponents(game).some(({ life }) => person.life < life);
     if (condition.poison) return opponents(game).some(({ poison }) => within(poison, condition));
     if (condition.zone) {
       const list = person.zones[condition.zone],
@@ -257,6 +266,7 @@
     // A yes that is not known to be one gives a no that is not known either.
     if (condition.not) return false;
     if (condition.it) return came.length > 0 && came.every((one) => holds(game, one, condition.it) || unsure(game, condition.it, one));
+    if (condition.told) return true;
     if (condition.chosen) return !game.cards[id]?.chosen?.word;
     if (condition.self === "kicked") return SELF.cast(game, id, {});
     if (condition.more || condition.side === "theirs") return isElsewhere(game);
