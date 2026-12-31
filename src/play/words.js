@@ -8,7 +8,12 @@ window.PlayWords = (() => {
   const GIVEN = ["flying", "first strike", "double strike", "deathtouch", "haste", "hexproof", "indestructible", "lifelink"].concat(
     ["menace", "reach", "trample", "vigilance", "unblockable"],
   );
-  const ability = (word) => t("play.word." + word);
+  // "Protection from W" says the color as well.
+  function ability(word) {
+    const [, from] = /^protection from(?: (.+))?$/.exec(word) || [];
+    if (!word.startsWith("protection")) return t("play.word." + word);
+    return t("play.word.protection") + (/^[WUBRG]$/.test(from) ? ` (${color(from)})` : "");
+  }
   // A counter that changes the size has its size for a name, with the sign of the numbers.
   const isSize = (kind) => /^[+-]\d+\/[+-]\d+$/.test(kind);
   const known = new Set([...COUNTERS, "level"]);

@@ -275,8 +275,9 @@
   const PERMANENT = /\b(?:Artifact|Battle|Creature|Enchantment|Land|Planeswalker)\b/;
   /* `sacrifice` is told by whoever knows that it was one: a card that only goes to the graveyard
    * may as well have been destroyed. `cast: false` is for a card that something puts on the
-   * battlefield from the hand, which is not casting it. */
-  function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null, sacrifice, cast }) {
+   * battlefield from the hand, which is not casting it, and `half` is the part that was cast of
+   * one that has two. */
+  function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null, sacrifice, cast, half }) {
     const meant = zone,
       other = zone === "graveyard" && it.next.reads >= 6 && it.next.cards[id] && whereIs(it.next, id)?.zone !== zone ? Instead.goes(it.next, id) : null;
     // Something on the table may send it to another place (instead.js).
@@ -334,7 +335,7 @@
           zone === "stack"
             ? from.zone !== "stack" && from.zone !== "battlefield"
             : zone === "battlefield" && !to && (from.zone === "hand" || from.zone === "command") && !Cards.isSpell(type);
-      if (played && !Cards.has(type, "Land")) also(it, "cast", { id, def: card.copy || card.def, side: card.side, from: from.zone });
+      if (played && !Cards.has(type, "Land")) also(it, "cast", { id, def: card.copy || card.def, side: card.side, from: from.zone, ...(half != null && { half }) });
     }
     if (playing && zone === "battlefield" && from.zone !== "battlefield" && !to && !card.down && Cards.has(faceOf(it.next, card).type, "Land"))
       more(it, "landed", 1);

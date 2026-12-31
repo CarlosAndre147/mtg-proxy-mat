@@ -16,14 +16,11 @@ window.PlayResolve = (() => {
 
   /* ---- A spell ---- */
 
-  const halves = new Map(); // the half that was cast of the cards that have two
   function spell(id) {
     const face = faceOf(id);
     if (!isOn() || now().cards[id].seat !== 0 || !(face.spell || face.halves?.some((half) => half.spell))) return false;
-    const says = halves.has(id) ? { half: halves.get(id) } : {},
-      asked = PlayCosts.questions(now(), id, says);
-    if (!asked.length && !PlayCosts.resolve(now(), id, says)) return false;
-    ask(id, says);
+    if (!PlayCosts.questions(now(), id).length && !PlayCosts.resolve(now(), id)) return false;
+    ask(id, {});
     return true;
   }
   /* One question after the other. The next ones are looked for again each time, as a price that is
@@ -31,7 +28,7 @@ window.PlayResolve = (() => {
   function ask(id, says) {
     const { record } = PlayUI,
       { at } = record,
-      title = t("play.chooseFor", { name: nameOf(id) }),
+      title = t("play.chooseFor", { name: PlayCosts.nameOf(now(), id) }),
       next = (more) => {
         // Something else was done while it was asking.
         if (PlayUI.record !== record || record.at !== at) return;
@@ -77,9 +74,13 @@ window.PlayResolve = (() => {
   function cast(id, says) {
     const last = PlayCosts.ends(now(), id, says),
       offers = PlayCosts.resolve(now(), id, says);
-    halves.delete(id);
-    // One of the things that were chosen is only for the person to do.
-    if (!offers) return PlayUI.act(last);
+    // One of the things that were chosen is only for the person to do, and all of them are told.
+    if (!offers) {
+      const { list = [] } = PlayCosts.questions(now(), id, says).find(({ what }) => what === "modes") || {},
+        words = (says.modes || []).map((i) => list[i]?.says).filter(Boolean);
+      if (words.length) PlaySuggest.leave(id, words.join(" "));
+      return PlayUI.act(last);
+    }
     // A price that the table does not know how to take is told.
     const { owed } = (says.half != null && faceOf(id).halves?.[says.half]?.spell) || faceOf(id).spell || {};
     if (owed) PlaySuggest.leave(id, owed);
@@ -103,8 +104,7 @@ window.PlayResolve = (() => {
     return [...others, ...casts, ...abilities];
   }
   function begin(id, half) {
-    if (half != null) halves.set(id, half);
-    PlayUI.act({ type: "move", ids: [id], zone: "stack" });
+    PlayUI.act({ type: "move", ids: [id], zone: "stack", ...(half != null && { half }) });
   }
   function use(id, press) {
     const go = (says) => {

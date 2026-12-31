@@ -478,7 +478,7 @@ window.PlaySuggest = (() => {
   // A spell that waits, as a row with its button while nothing is over it.
   function rowOfSpell(id) {
     const row = make("div", "play-offer-row is-spell"),
-      name = PlayWords.nameOf(game(), id),
+      name = PlayCosts.nameOf(game(), id),
       yes = button("is-yes", t("play.resolve"), () => PlayMoves.resolve(id));
     yes.setAttribute("aria-label", `${name}. ${yes.textContent}`);
     yes.setAttribute("aria-keyshortcuts", "O");
@@ -501,7 +501,7 @@ window.PlaySuggest = (() => {
   }
   /* One of them, whose menu does it out of its turn: the table is of the person. */
   function waitOf({ id, group }) {
-    const name = id ? PlayWords.nameOf(game(), id) : nameOf(group[0]),
+    const name = id ? PlayCosts.nameOf(game(), id) : nameOf(group[0]),
       row = make("button", "play-wait"),
       says = group && (labelOf(group) || group[0].says);
     row.type = "button";

@@ -37,8 +37,8 @@ function table(list, { foes } = {}) {
       t.act({ type: "move", ids, zone });
       return n === 1 ? ids[0] : ids;
     },
-    cast(id) {
-      t.act({ type: "move", ids: [id], zone: "stack" });
+    cast(id, half) {
+      t.act({ type: "move", ids: [id], zone: "stack", ...(half != null && { half }) });
       return id;
     },
     names: (zone = "battlefield") => t.game.seats[0].zones[zone].map(nameOf).sort(),
@@ -452,7 +452,8 @@ test("an adventure waits in exile, an omen goes to the library, and a prepared o
       ["Sign", "Creature — Elf", "", two("adventure", "Sorcery — Omen", "You gain 4 life. (Then shuffle this card into its owner's library.)")],
       ["Ready", "Creature — Elf", "", two("prepare", "Sorcery", "You gain 8 life.")],
     ]),
-    [quest, sign] = ["Quest", "Sign"].map((name) => t.cast(t.put(name, "hand"))),
+    [quest, sign] = ["Quest", "Sign"].map((name) => t.cast(t.put(name, "hand"), 0)),
+    whole = t.cast(t.put("Quest", "hand")),
     ready = t.put("Ready"),
     zone = (id) => Game.whereIs(t.game, id).zone;
   for (const id of [quest, sign]) {
@@ -460,6 +461,8 @@ test("an adventure waits in exile, an omen goes to the library, and a prepared o
     t.act(Costs.ends(t.game, id));
   }
   assert.deepEqual([t.game.seats[0].life, zone(quest), zone(sign)], [26, "exile", "library"]);
+  // The creature itself is not its adventure, and what is on the stack has the name of what was cast.
+  assert.deepEqual([Costs.nameOf(t.game, whole), Costs.resolve(t.game, whole), Costs.ends(t.game, whole).zone], ["Quest", null, "battlefield"]);
   t.press(ready);
   assert.deepEqual([t.game.seats[0].life, zone(ready)], [34, "battlefield"]);
 });
@@ -569,4 +572,17 @@ test("what is made into a land is no creature, and has only what that land has",
   assert.deepEqual(Costs.makes(t.game, [tomb]), ["U"]);
   t.press(post);
   assert.equal(t.game.seats[0].life, 20);
+});
+
+test("what hears of a card that was cycled hears of it, and not of one that was only discarded", () => {
+  const t = table([["Rider", "Creature — Human", "Cycling {2}", { size: "1/1" }], ["Shrine", "Enchantment", "Whenever you cycle a card, you gain 1 life."], ["Pit", "Artifact", "Discard a card: Draw a card."]]);
+  t.put("Shrine");
+  const pit = t.put("Pit"),
+    [one, two] = t.put("Rider", "hand", 2);
+  t.press(one);
+  t.run(t.offers || []);
+  assert.equal(t.game.seats[0].life, 21);
+  t.press(pit, 0, {}, () => [two]);
+  t.run(t.offers || []);
+  assert.equal(t.game.seats[0].life, 21);
 });

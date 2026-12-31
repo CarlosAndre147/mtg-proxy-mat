@@ -1132,7 +1132,8 @@
     if (what === "raise") return done(comeIn(game, ids, each), ids);
     if (what === "attach" && !each.on) return done([{ type: "attach", ids: [offer.id], to: null }]);
     if (what === "attach") return done(ids.length && fieldOf(game, PERSON).includes(offer.id) ? [{ type: "attach", ids: [offer.id], to: ids[0] }] : []);
-    if (what === "discard" && each.on === "self") return done(bury(ids));
+    // What hears of a card that was cycled knows it from one that was only discarded.
+    if (what === "discard" && each.on === "self") return done(bury(ids).map((act) => ({ ...act, ...(each.cycled && { cycled: true }) })));
     if (what === "discard") {
       const hand = handOf(game),
         gone = how === "all" ? [...hand] : how === "random" ? Random.shuffle(hand, Random.seed())[0].slice(0, n) : takenOf(game, each, i, ctx, n);

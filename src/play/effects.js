@@ -1359,7 +1359,7 @@
     if (is(`((?:[A-Za-z]+ )?[A-Za-z]*[Cc]ycling)${PRICE}`)) {
       const kind = cycledOf(found[1]);
       if (kind === undefined) return null;
-      return made(paid(found[2], { discard: "self" }), kind ? [{ do: "search", kind, n: 1, to: "hand" }] : [{ do: "draw", n: 1 }], hand);
+      return made(paid(found[2], { discard: "self" }), kind ? [{ do: "search", kind, n: 1, to: "hand" }] : [{ do: "draw", n: 1 }], { ...hand, cycles: true });
     }
     if (is(`Transmute${PRICE}`)) {
       const mv = { of: "mv", on: "self" };

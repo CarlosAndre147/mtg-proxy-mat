@@ -103,7 +103,8 @@
     if (!part) return null;
     const once = one.cost.loyalty != null || one.once || one.ever,
       use = once ? [{ do: "use", what: markOf(one), ...(!one.ever && { brief: true }) }] : [];
-    return offerOf(game, id, Effects.joined([Effects.priceOf(one.cost), use, part]), {
+    const price = Effects.priceOf(one.cost).map((each) => (one.cycles && each.do === "discard" ? { ...each, cycled: true } : each));
+    return offerOf(game, id, Effects.joined([price, use, part]), {
       says: one.says,
       ...(zoneOf(game, id) !== "battlefield" && { gone: true }),
       ...(one.may && { may: true }),
@@ -129,11 +130,15 @@
       after = halves.findIndex((each) => each.casts?.some((cast) => cast.way === "aftermath"));
     return halves.map((_, i) => i).filter((i) => after < 0 || (i === after) === late);
   }
-  function halfOf(game, id, { half } = {}) {
+  const halfSaid = (game, id, { half } = {}) => half ?? castOf(game, id)?.half;
+  function halfOf(game, id, says) {
     const face = faceOf(game, id),
-      { halves } = face;
+      { halves } = face,
+      half = halfSaid(game, id, says);
     if (!halves) return face;
     const open = openTo(game, id);
+    // A creature with an adventure is the creature, until its adventure is what was cast.
+    if (half == null && !Cards.isSpell(face.type)) return face;
     if (half !== "both") return halves[open.length === 1 ? open[0] : half] || null;
     const spells = halves.map((each) => each.spell);
     // Two that ask for something else, or whose modes are chosen, are for the person.
@@ -153,7 +158,7 @@
     const { halves, fuse } = faceOf(game, id),
       spell = halfOf(game, id, says)?.spell,
       asked = [];
-    if (halves && says.half == null && openTo(game, id).length > 1) {
+    if (halves && Cards.isSpell(faceOf(game, id).type) && halfSaid(game, id, says) == null && openTo(game, id).length > 1) {
       const isKnown = (half) => !!halfOf(game, id, { half })?.spell;
       const list = halves.map((each, half) => ({ says: each.name, half, known: isKnown(half) }));
       // Only what is in the hand can be fused.
@@ -220,14 +225,18 @@
       at = cast.findLastIndex((each) => each.id === id);
     return (spell.storm ? (at < 0 ? cast.length : at) : 0) + (ways.includes("replicate") && spell.replicate ? times.replicate || 1 : 0);
   }
+  // What was cast is called as it is, and not as the whole card.
+  const nameOf = (game, id) => (halfOf(game, id) || faceOf(game, id)).name;
   // Where the card goes when it is done. An adventure waits in exile, for its creature to be cast
   // from there, and an omen is shuffled into the library.
   function ends(game, id, says = {}) {
     const card = game.cards[id],
       { ways = [] } = says,
-      { spell, way } = halfOf(game, id, says) || {},
-      from = castOf(game, id)?.from,
-      zone = card.commander
+      part = halfOf(game, id, says),
+      { spell, way } = part || {},
+      from = castOf(game, id)?.from;
+    if (part && part === faceOf(game, id) && !Cards.isSpell(part.type)) return { type: "move", ids: [id], zone: "battlefield" };
+    const zone = card.commander
         ? "command"
         : fromGrave(game, id, says)?.ends || (way === "adventure" ? "exile" : ways.includes("buyback") && spell?.buyback ? "hand" : spell?.rebound && from === "hand" ? "exile" : "graveyard");
     if (way === "omen" && zone !== "command") return { type: "move", ids: [id], zone: "library", then: [{ type: "shuffle" }] };
@@ -329,5 +338,5 @@
     return !!type && Aims.suits(game, id, { types: [[type]] }, { id: from });
   }
 
-  return { canPay, presses, press, questions, resolve, ends, casts, makes, pain, landsLeft, handLimit, priced };
+  return { canPay, presses, press, questions, resolve, ends, nameOf, casts, makes, pain, landsLeft, handLimit, priced };
 });
