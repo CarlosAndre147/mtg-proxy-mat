@@ -13,6 +13,7 @@
  *   acted(told, before, action, game, at)   after each action, before the ways of playing see it
  *   came(step)                              a step of the turn that comes with no action
  *   went()                                  the game went back or on
+ *   run(offer, copies)                      what the person started, to its end
  *   render()                                what is offered now, in its place
  *   atEnd()                                 whether something waits for the end step of this turn
  *   isAsking()                              whether there is something for the person to do now
@@ -204,7 +205,7 @@ window.PlaySuggest = (() => {
       !offer.unless &&
       !offer.unsure &&
       (!offer.says ||
-      offer.does.every(({ do: what, n, on, who }) => SAID.has(what) && typeof n !== "object" && !who && (on === undefined || ON.includes(on)))),
+      offer.does.every(({ do: what, n, on, who, may, hang, if: asked, divide, by }) => SAID.has(what) && typeof n !== "object" && !who && !may && hang == null && !asked && !divide && !by && (on === undefined || ON.includes(on)))),
     asksOf = (offer) => PlayOffers.asks?.(game(), offer) || [],
     needsMore = (offer) => !!offer.modes || asksOf(offer).length > 0;
   function labelOf(group) {
@@ -258,13 +259,14 @@ window.PlaySuggest = (() => {
 
   /* What the person started: a spell that resolves, or an ability that was paid for (resolve.js).
    * It goes on by itself to its end, whoever's turn it is. */
-  function run(offer) {
-    const one = { ...offer, going: true, at: PlayUI.record.at, step: stepNow() };
+  function run(offer, copies = []) {
+    const [one, ...others] = [offer, ...copies].map((each) => ({ ...each, going: true, at: PlayUI.record.at, step: stepNow() }));
     if (!isKnown(one) || !left(one).length) {
       if (one.last) PlayUI.act(one.last);
       return;
     }
-    offers.unshift(one);
+    // The copies of a spell come after what was paid for it.
+    offers.unshift(one, ...others);
     answer([one]);
   }
   /* One choice after the other, each time it answered. Who gives up in the middle finds it again on
@@ -287,6 +289,7 @@ window.PlaySuggest = (() => {
     const next = () => {
       if (choosing !== offer) return;
       const [ask] = asksOf(so);
+      if (ask?.ask) return special(ask, { offer, name, at, back, take: (ids) => ((chosen[ask.i] = ids), next()) });
       if (ask?.x) return PlayChoose.number({ title: name, at, then: (x) => ((so.x = x), next()), back });
       const take = (ids) => ((chosen[ask.i] = ids), next());
       if (ask?.kind === "mana") {
@@ -302,6 +305,40 @@ window.PlaySuggest = (() => {
       answer([ready], true);
     };
     next();
+  }
+  // Something of a card that is only for the person, told on the slip.
+  function leave(id, says) {
+    const { def, side } = game().cards[id];
+    hand.push({ id, def, side, says, gone: true, at: PlayUI.record.at, turn: game().turn });
+  }
+  // What is not only some cards to point at (offers.js, `asks`).
+  function special(ask, { offer, name, at, take, back }) {
+    const { ids, options, says, card, mana } = ask,
+      title = t("play.chooseFor", { name }),
+      wordsOf = (id) => PlayWords.nameOf(game(), id),
+      more = { ...ask, from: offer.id, name, at, then: take, back };
+    const how = {
+      may: () =>
+        PlayChoose.pick({
+          title: ids?.length === 1 && ids[0] !== offer.id ? `${name}, ${wordsOf(ids[0])}` : name,
+          says: says || offer.says,
+          options: [
+            { text: t("play.resolve") + (mana ? ` ${mana}` : ""), value: "yes", main: true },
+            { text: t("play.skip"), value: "" },
+          ],
+          at,
+          then: ([yes]) => take(yes ? [yes] : []),
+          back,
+        }),
+      mode: () => PlayChoose.pick({ title, options: options.map((text, i) => ({ text, value: ids[i] })), at, then: take, back }),
+      color: () => PlayChoose.pick({ title: t("play.arrive.color"), options: PlayArrive.optionsOf("color"), at, then: take, back }),
+      type: () => PlayChoose.pick({ title: t("play.arrive.type"), options: PlayArrive.optionsOf("type"), at, then: take, back }),
+      divide: () => PlayChoose.divide(more),
+      dig: () => PlayChoose.ask(more),
+      order: () => PlayChoose.ask({ ...more, order: true }),
+      discover: () => PlayChoose.pick({ title: wordsOf(card), options: [{ text: t("play.cast"), value: "cast" }, { text: PlayWords.zone("hand"), value: "hand" }], at, then: take, back }),
+    };
+    how[ask.ask]();
   }
   /* Which of the things it says, before what they are about. One that the table does not know how to
    * do is left to the person, as any other. */
@@ -338,8 +375,8 @@ window.PlaySuggest = (() => {
   /* An opponent of whom there are no cards here has them somewhere else: the person knows what it
    * points at, and here nothing happens to it. */
   function isAway({ does }, { i }) {
-    const { on, who } = does[i],
-      point = on?.target ? on : who;
+    const { on, who, with: other } = does[i],
+      point = [on, other, on?.side].find((each) => each?.target) || who;
     if (game().horde || !point?.target) return false;
     // Of the opponents of a race the numbers are here, and their cards are not.
     if (typeof point.target === "string") return !game().race || point.target === "any" || !!point.walkers;
@@ -358,7 +395,7 @@ window.PlaySuggest = (() => {
     offers = offers.filter((offer) => !yes.includes(offer));
     const { action, look, rest, undone = [] } = PlayOffers.answer(game(), yes, kindOf);
     // A spell goes to its place with the last thing it does.
-    for (const { last, id } of yes) if (last && !rest.some((each) => each.id === id)) action.then.push(last);
+    for (const { last, id } of yes) if (last && !rest.some((each) => each.id === id) && !action.then.some((each) => each.type === "move" && each.ids?.includes(id))) action.then.push(last);
     if (action.then.length) PlayUI.act(action);
     // A number that nobody can tell from here is for the person.
     for (const { id, def, side, says, gone } of undone)
@@ -609,5 +646,5 @@ window.PlaySuggest = (() => {
   // One of a kind of token, as the slip would say it.
   const creating = (def) => wordsOf({ do: "create", n: 1, token: def.faces?.[0] || def }, 1, {});
 
-  return { creating, isTop, attacking, run, waiting, done, acted, came, went, atEnd, isAsking, render, take, close, clear };
+  return { creating, isTop, attacking, leave, run, waiting, done, acted, came, went, atEnd, isAsking, render, take, close, clear };
 })();

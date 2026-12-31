@@ -1440,6 +1440,30 @@
   outline: 3px solid var(--yellow);
   outline-offset: 2px;
 }
+/* The order in which they were chosen, the first one on top. */
+.play-pick[data-order] {
+  position: relative;
+}
+.play-pick[data-order]::after {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  content: attr(data-order);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+.is-choosing .play-pick:disabled .play-face {
+  opacity: 0.45;
+}
 .is-choosing .play-pick[aria-pressed="true"] {
   translate: 0 -4px;
 }

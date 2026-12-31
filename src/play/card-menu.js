@@ -339,7 +339,7 @@ window.PlayCardMenu = (() => {
           key: "B",
           act: () => M.send(id, "battlefield"),
         },
-      ...(zone === "graveyard" ? PlayResolve.rows(id) : []),
+      ...(["hand", "command", "graveyard", "exile"].includes(zone) ? PlayResolve.rows(id) : []),
       zone === "hand" && {
         text: t("play.playDown"),
         act: () => PlayUI.act({ type: "move", ids: [id], zone: "battlefield", down: true }),

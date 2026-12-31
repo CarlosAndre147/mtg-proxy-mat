@@ -14,8 +14,8 @@ window.PlayMoves = (() => {
     PlayTable.unfold(false);
     act({ type: "move", ids: [id], zone: spell ? "stack" : "battlefield" });
   }
-  // A signature spell goes back to the command zone.
-  const resolve = (id) => PlayResolve.spell(id) || act({ type: "move", ids: [id], zone: now().cards[id].commander ? "command" : "graveyard" });
+  // A signature spell goes back to the command zone, and an adventure waits in exile.
+  const resolve = (id) => PlayResolve.spell(id) || act(PlayCosts.ends(now(), id));
   const join = (id) => act({ type: "move", ids: [id], zone: "hand" });
   // The sideboard is changed before a game and only looked at during it.
   const sideboard = () => (now().step === "opening" ? PlaySwap.open() : PlayPiles.open("sideboard"));

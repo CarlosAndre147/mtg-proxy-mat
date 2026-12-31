@@ -81,15 +81,18 @@ window.PlayMenu = (() => {
   }
   // Its sign goes before the words, where there is one.
   function named(text, sign) {
-    const el = make("span", sign ? "has-sign" : "", text);
+    const el = make("span", sign ? "has-sign" : "");
+    // The words of a card have its signs of mana.
+    el.append(...(/\{/.test(text) ? PlayWords.withPips(text) : [text]));
     if (sign) el.prepend(PlaySigns.make(sign));
     return el;
   }
-  function check({ text, sign, on, change }) {
+  function check({ text, sign, on, off, change }) {
     const row = make("label", "menu-row"),
       box = make("input");
     box.type = "checkbox";
     box.checked = on;
+    box.disabled = !!off;
     box.addEventListener("change", () => {
       change(box.checked);
       render();
