@@ -8,7 +8,9 @@
  * may have letters of colors among its words. `has` and `lacks` are keywords, `counter` one that
  * is on it or "any", `state` a list of which one has to be true ("equipped", "enchanted",
  * "modified"), `stolen` whose card it is not, and `chosen` what the card that asks chose, a
- * "type" or a "color". `inCost` is a sign of what it costs.
+ * "type" or a "color". `inCost` is a sign of what it costs. `hues` are colors of which it has one,
+ * or all with `both`, and `adventure` is a card with one of those on its other half.
+ * `mark` is a word of how it may be cast ("convoke").
  *
  * A condition is one of the three words the game keeps for the turn ("left", "died", "gained"),
  * or one object. `least` is one when there is no `most`.
@@ -32,6 +34,8 @@
  *   { host: CONDITION }    or of what the card is on      { here: true }  it is on the battlefield
  *   { outgrown: true }     the card that came is greater than this one, in power or in toughness
  *   { led: true }          another creature with more power attacks as well
+ *   { party: true, least } how many of a cleric, a rogue, a warrior and a wizard there are
+ *   { sent: 6 }            the power of all that attack, which whoever tells of the attack has
  *   { told: true }         only the person knows
  *   { not: CONDITION }     { both: [CONDITION, CONDITION] }     { either: [CONDITION, CONDITION] }
  * The ones about the card itself are of the one that says them.
@@ -81,6 +85,9 @@
     if (kind.state && !kind.state.some((how) => one.is?.(how))) return false;
     if (kind.commander && !one.commander) return false;
     if (kind.stolen && !one.stolen) return false;
+    if (kind.hues && !kind.hues[kind.both ? "every" : "some"](colored)) return false;
+    if (kind.adventure && !one.halves?.some(({ way }) => way === "adventure")) return false;
+    if (kind.mark && !one.marks?.includes(kind.mark)) return false;
     if (kind.inCost && !(one.cost || "").includes(kind.inCost)) return false;
     // Before anything was chosen there is nothing that is of it.
     if (kind.chosen) {
@@ -101,6 +108,8 @@
       {
         def,
         type: face.type,
+        halves: face.halves,
+        marks: face.marks,
         down: card.down,
         token: !!(card.token || def.token),
         every: face.every,
@@ -131,6 +140,8 @@
       {
         def,
         type: face.type,
+        halves: face.halves,
+        marks: face.marks,
         down: false,
         token: !!(token || def.token),
         every: face.every,
@@ -195,7 +206,7 @@
     if (condition.either) return condition.either.some((each) => holds(game, id, each, came));
     if (condition.host) return !!game.cards[id]?.on && holds(game, game.cards[id].on, condition.host);
     // Known to nobody but the person.
-    if (condition.told) return false;
+    if (condition.told || condition.sent) return false;
     const size = (one, i) => Number(aims().strengthOf(game, one)?.[i] ?? NaN);
     if (condition.outgrown) return came.some((one) => one !== id && game.cards[one] && [0, 1].some((i) => size(one, i) > size(id, i)));
     if (condition.led) return (game.horde?.combat?.attackers || game.past?.attacked || []).some((one) => one !== id && Game.whereIs(game, one)?.zone === "battlefield" && size(one, 0) > size(id, 0));
@@ -224,6 +235,7 @@
     if (condition.life) return opponents(game).some(({ life }) => inRange(life, condition));
     if (condition.ahead) return opponents(game).some(({ life }) => person.life > life);
     if (condition.behind) return opponents(game).some(({ life }) => person.life < life);
+    if (condition.party) return within(aims().amount(game, { party: true }, {}) || 0, condition);
     if (condition.poison) return opponents(game).some(({ poison }) => within(poison, condition));
     if (condition.zone) {
       const list = person.zones[condition.zone],
@@ -266,7 +278,7 @@
     // A yes that is not known to be one gives a no that is not known either.
     if (condition.not) return false;
     if (condition.it) return came.length > 0 && came.every((one) => holds(game, one, condition.it) || unsure(game, condition.it, one));
-    if (condition.told) return true;
+    if (condition.told || condition.sent) return true;
     if (condition.chosen) return !game.cards[id]?.chosen?.word;
     if (condition.self === "kicked") return SELF.cast(game, id, {});
     if (condition.more || condition.side === "theirs") return isElsewhere(game);
