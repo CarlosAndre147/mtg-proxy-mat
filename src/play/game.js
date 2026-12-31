@@ -123,8 +123,10 @@
   function turnedInto(face, { types, colors, set }) {
     const [own, kinds = ""] = face.type.split(" // ")[0].split(" — "),
       isType = (word) => /^(?:Artifact|Battle|Creature|Enchantment|Land|Planeswalker)$/.test(word),
+      // A land that becomes an Island is still all that it was before the line.
+      anew = set && types.some(isType),
       // It stays legendary, and what is not a type of card goes after the line.
-      first = [...new Set([...own.split(" ").filter((word) => !set || !isType(word)), ...types.filter(isType)])],
+      first = [...new Set([...own.split(" ").filter((word) => !anew || !isType(word)), ...types.filter(isType)])],
       after = [...new Set([...(set ? [] : kinds.split(" ").filter(Boolean)), ...types.filter((word) => !isType(word))])];
     return { ...face, type: first.join(" ") + (after.length ? " — " + after.join(" ") : ""), ...(colors && { tint: colors }) };
   }

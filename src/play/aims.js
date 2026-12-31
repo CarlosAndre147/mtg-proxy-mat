@@ -187,6 +187,7 @@
     if (on === "each" || on === "others") return creaturesOf(game).filter((id) => !(on === "others" && id === ctx.id));
     if (!on) return [];
     if (on.ids) return on.ids;
+    if (on.linked) return game.seats.flatMap(({ zones }) => zones.exile).filter((id) => game.cards[id].by === ctx.id);
     if (on.same != null) return ctx.about?.[on.same] || [];
     if (on.came) return ctx.news?.ids || [];
     if (on.all) {
@@ -233,7 +234,8 @@
     if (typeof target !== "string") return among(game, { ...on, kind: target }, ctx).filter(open);
     // The horde has no life and no hand.
     const foes = game.horde && !/^(?:damage|mill)$/.test(what) ? [] : foesOf(game),
-      players = target === "opponent" ? foes : ["you", ...foes],
+      gone = (on.apart != null && (ctx.chosen?.[on.apart] || ctx.about?.[on.apart])) || [],
+      players = (target === "opponent" ? foes : ["you", ...foes]).filter((id) => !gone.includes(id)),
       kinds = target === "any" ? [["Creature"], ["Planeswalker"], ["Battle"]] : on.walkers ? [["Planeswalker"]] : null;
     return [...players, ...(kinds ? among(game, { kind: { types: kinds }, side: "any" }, ctx).filter(open) : [])];
   }

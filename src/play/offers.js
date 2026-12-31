@@ -953,6 +953,8 @@
       ctx.sums[i] = sum(lots);
       return done(all.map((player, at) => (lots[at] ? toPlayer(player, what, lots[at]) : null)), all);
     }
+    // What this card exiled may have been sent away by hand, and then only who plays knows it.
+    if (on?.linked && !ids.length) return null;
     if (what === "damage") {
       // Who deals it may be another one, with abilities of its own.
       const from = each.by ? (each.by === "self" ? offer.id : typeof each.by === "string" ? each.by : idsOf(game, each.by, ctx)[0]) : offer.id,
@@ -971,7 +973,7 @@
     }
     if (what === "fight") {
       const [one] = onOf(game, offer, each, ctx, i),
-        [other] = ctx.chosen[i] || [],
+        [other] = each.with?.same != null ? idsOf(game, each.with, ctx) : ctx.chosen[i] || [],
         fit = [one, other].every((id) => id && zoneOf(game, id) === "battlefield" && Game.isCreature(game, game.cards[id]));
       if (!fit) return done([], []);
       const sizes = [one, other].map((id) => Aims.sizeOf(game, id, "power")),
@@ -1041,7 +1043,7 @@
     if (what === "become") {
       const pt = each.pt?.map((size) => (typeof size === "object" ? amount(game, size, ctx) : size));
       if (pt?.includes(null)) return null;
-      return done(some({ type: "become", ids, types: each.types || [], ...(each.colors && { colors: each.colors }), ...(each.set && { set: true }), ...(pt && { pt }), ...(each.turn && { brief: true }) }));
+      return done(some({ type: "become", ids, types: each.pick != null ? ctx.about[each.pick] : each.types || [], ...(each.colors && { colors: each.colors.pick != null ? ctx.about[each.colors.pick] : each.colors }), ...(each.set && { set: true }), ...(pt && { pt }), ...(each.turn && { brief: true }) }));
     }
     if (what === "phase") return done(some({ type: "set", ids, out: true }));
     if (what === "flip") return done(some({ type: "flip", ids }));
