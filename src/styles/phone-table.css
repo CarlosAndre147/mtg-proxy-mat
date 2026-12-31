@@ -1,0 +1,201 @@
+/* ---- The table on a phone ---- */
+
+/* Held upright, the page itself is what scrolls: the header, the decks and the footer go away
+ * with it, and the browser gives the cards the room of its own bars. Only one line stays over
+ * the cards, and the bar with the PDF comes back when the person goes up (ui/phone-table.js,
+ * under the same conditions). */
+#open-card-search,
+.card-zoom-name {
+  display: none;
+}
+@media (max-width: 479px), (max-width: 700px) and (min-height: 501px) {
+  html[data-view="table"]:not(.has-import) {
+    & body {
+      display: block;
+      height: auto;
+      min-height: 100dvh;
+    }
+    & .workspace {
+      height: auto;
+      min-height: calc(100dvh - var(--header) - 30px);
+    }
+    & .review-workspace {
+      flex: 1 0 auto;
+      overflow: visible;
+    }
+    & .print-bar {
+      position: sticky;
+      z-index: 6;
+      bottom: 0;
+      padding-bottom: calc(10px + env(safe-area-inset-bottom));
+      transition: translate 0.22s cubic-bezier(0.3, 0.7, 0.2, 1);
+    }
+    &.is-reading .print-bar {
+      translate: 0 100%;
+      visibility: hidden;
+      transition:
+        translate 0.22s cubic-bezier(0.4, 0, 0.9, 0.5),
+        visibility 0s 0.22s;
+    }
+    /* The page stays behind the drawer of the PDF. */
+    &:has(.print-panel.is-open) {
+      overflow: hidden;
+    }
+  }
+
+  /* One line: how the deck is seen, then the search, a new card and the two menus. */
+  #deck-section .deck-bar {
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 4px 8px;
+  }
+  #deck-section .deck-bar .deck-view {
+    flex: 1 1 0;
+    column-gap: 14px;
+  }
+  #deck-section .deck-bar .icon-button {
+    order: 1;
+    width: 40px;
+    margin: 0;
+  }
+  #deck-section .deck-bar .icon-button:last-child {
+    margin-right: -8px;
+  }
+  #open-card-search {
+    display: grid;
+  }
+  #open-card-search[aria-expanded="true"] {
+    color: var(--text);
+  }
+  #deck-section.off-cards .deck-bar :is(#open-card-search, #open-table-view) {
+    display: none;
+  }
+  #deck-section .deck-bar #add-card {
+    order: 1;
+    width: 40px;
+    margin: 0 2px;
+    padding: 0;
+  }
+  #deck-section .deck-bar #add-card span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* The field and the filter come under it when they are asked for, and stay while they
+   * leave cards out. */
+  #deck-section .deck-bar::after {
+    order: 2;
+  }
+  #deck-section .deck-bar :is(#card-search, #card-filter-select) {
+    order: 3;
+    margin-block: 6px 4px;
+  }
+  #deck-section .deck-bar #card-search {
+    flex: 1 1 0;
+    margin-right: 10px;
+  }
+  #deck-section .deck-bar #card-filter-select {
+    flex: 0 1 auto;
+    max-width: 46%;
+  }
+  #deck-section:not(.is-searching) .deck-bar :is(#card-search, #card-filter-select) {
+    display: none;
+  }
+  /* The size of the cards is with the rest of how they are seen. */
+  #deck-section .deck-bar .card-zoom {
+    display: none;
+  }
+  .table-view-menu .card-zoom {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 10px;
+    color: inherit;
+    --thumb: var(--ink);
+  }
+  .table-view-menu .card-zoom-name {
+    display: inline;
+  }
+  .table-view-menu .card-zoom svg {
+    display: none;
+  }
+  .table-view-menu input#card-zoom {
+    width: 120px;
+  }
+
+  @media (max-width: 379px) {
+    #deck-section .deck-bar .deck-view {
+      column-gap: 10px;
+    }
+    #deck-section .deck-bar :is(.icon-button, #add-card) {
+      width: 36px;
+    }
+    .section-label {
+      font-size: 14px;
+    }
+  }
+  /* A new card goes to the line of the search, and there is a place for it after the last one. */
+  @media (max-width: 345px) {
+    #deck-section:not(.off-cards) .deck-bar #add-card {
+      order: 3;
+      width: 44px;
+      margin: 6px 10px 4px 0;
+    }
+    #deck-section:not(.off-cards, .is-searching) .deck-bar #add-card {
+      display: none;
+    }
+    .deck-view button {
+      font-size: 14px;
+    }
+    /* The download has the longest word of the bar. */
+    .print-bar .play-open span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .section-label {
+      gap: 5px;
+      font-size: 12.5px;
+    }
+  }
+
+  /* A commander alone, or two, leave most of their row empty: the deck begins beside them.
+   * With the cards of another size the names of the two would not fit side by side. */
+  :is(#card-grid, #ghost-grid) {
+    position: relative;
+  }
+  html:not(.is-scaled) {
+    & .card-section[data-group="commander"]:first-child:not(:last-child, :has(.wide, .card-tile:nth-child(3))) {
+      position: absolute;
+      inset: 0 0 auto;
+      pointer-events: none;
+
+      & .card-tile,
+      & .pick-section {
+        pointer-events: auto;
+      }
+      & + .card-section {
+        margin-top: 0;
+      }
+      & + .card-section .section-label {
+        --card-w: min(calc(var(--across, 70) * 0.9 * var(--mm)), 47cqi);
+        padding-left: calc(8px + var(--card-w) * 10 / 9);
+        white-space: nowrap;
+      }
+      & + .card-section .card-grid::before {
+        content: "";
+        grid-column: span 1;
+      }
+      &:has(.card-tile:nth-child(2)) + .card-section .section-label {
+        padding-left: calc(8px + var(--card-w) * 20 / 9);
+      }
+      &:has(.card-tile:nth-child(2)) + .card-section .card-grid::before {
+        grid-column: span 2;
+      }
+    }
+  }
+}

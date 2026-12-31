@@ -63,7 +63,7 @@ function clearCardGrid() {
 
 function renderGrid({ notify = true } = {}) {
   const grid = $("card-grid"),
-    review = document.querySelector(".review-workspace"),
+    review = window.Screens ? Screens.pane() : document.querySelector(".review-workspace"),
     scrollTop = review?.scrollTop,
     focused = document.activeElement,
     focusedCard =
@@ -100,6 +100,7 @@ function renderGrid({ notify = true } = {}) {
       name = document.createElement("span"),
       count = document.createElement("small");
     section.className = "card-section";
+    section.dataset.group = group.key;
     row.className = "card-grid";
     label.className = "section-label";
     name.textContent = group.title || t("main.section." + group.key);
