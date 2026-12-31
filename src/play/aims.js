@@ -56,6 +56,7 @@
       onField = Game.whereIs(game, id)?.zone === "battlefield",
       type = card.down ? "" : face.type,
       has = (word) => {
+        if (word === "Token") return !!(card.token || Game.defOf(game, card).token);
         // An ability among the types: "artifact, or creature with flying".
         if (/^[a-z]/.test(word)) return wordsOf(game, id).has(word);
         if (word === "Creature" && onField) return Game.isCreature(game, card);
@@ -64,6 +65,7 @@
       any = (list, all) => list.some((each) => all.includes(each));
     if (onField && (card.out || (!card.down && !/\b(?:Creature|Artifact|Enchantment|Land|Planeswalker|Battle)\b/.test(type)))) return false;
     if (kind.token != null && kind.token !== !!(card.token || Game.defOf(game, card).token)) return false;
+    if (kind.commander && !card.commander) return false;
     if (kind.types && !kind.types.some((words) => words.every(has))) return false;
     if (kind.without?.some(has)) return false;
     if (kind.color || kind.notColor) {
@@ -105,6 +107,7 @@
     const cards = () => among(game, { ...n, kind: n.count }, ctx),
       sizes = (what) => cards().map((id) => sizeOf(game, id, what) ?? 0);
     if (n.x) value = ctx.x ?? null;
+    else if (n.hues) value = new Set(Object.values(game.cards).flatMap((card) => (card.commander && card.seat === PERSON ? game.defs[card.def].colors : []))).size;
     else if (n.that) value = typeof ctx.news === "number" ? ctx.news : (ctx.news?.n ?? null);
     else if (n.most) value = Math.max(0, ...sizes(n.most));
     else if (n.sum) value = sizes(n.sum).reduce((a, b) => a + b, 0);
@@ -176,7 +179,8 @@
   function targetsOf(game, on, ctx, what) {
     const { target } = on,
       onField = (on.zone || "battlefield") === "battlefield",
-      open = (id) => !(onField && isShielded(game, id, ctx.id)) && !(on.other && id === ctx.id);
+      // A spell does not point at itself.
+      open = (id) => !(onField && isShielded(game, id, ctx.id)) && !((on.other || on.zone === "stack") && id === ctx.id);
     if (typeof target !== "string") return among(game, { ...on, kind: target }, ctx).filter(open);
     // The horde has no life and no hand.
     const foes = game.horde && !/^(?:damage|mill)$/.test(what) ? [] : foesOf(game),

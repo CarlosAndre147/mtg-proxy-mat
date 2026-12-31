@@ -10,10 +10,11 @@
     node ? require("./answers.js") : root.PlayAnswers,
     node ? require("./boosts.js") : root.PlayBoosts,
     node ? require("./effects.js") : root.PlayEffects,
+    node ? require("./instead.js") : root.PlayInstead,
   );
   if (node) module.exports = api;
   else root.PlayCards = api;
-})(globalThis, function (Formats, Keywords, Abilities, Answers, Boosts, Effects) {
+})(globalThis, function (Formats, Keywords, Abilities, Answers, Boosts, Effects, Instead) {
   "use strict";
   const TWO_PICTURES = new Set(["transform", "modal_dfc", "double_faced_token", "reversible_card", "meld"]);
   const ZONE_OF = { commander: "command", sideboard: "sideboard" };
@@ -320,10 +321,21 @@
       ...makesOf(face.oracle_text, face.type_line || card.type_line || ""),
       ...waysOf(face.oracle_text, face.name),
       ...kindOf({ mana_cost: i ? "" : card.mana_cost, ...face }, face.colors || card.colors),
-      ...Answers.of(face, card.type_line || ""),
+      ...answersOf(face, card.type_line || ""),
       ...Boosts.of(face, card),
       ...Effects.of(face, card.type_line || ""),
     }));
+  }
+  // What it answers, and what it changes in what others do: a change that is known is no longer
+  // one of those that leave everything to the person.
+  function answersOf(face, type) {
+    const found = Answers.of(face, type),
+      changes = Instead.read(face.oracle_text, face.name, face.type_line || type);
+    if (found.bends) {
+      const left = Answers.bends(changes.rest, face.name);
+      left.length ? (found.bends = left) : delete found.bends;
+    }
+    return { ...found, ...Instead.of(changes) };
   }
   // The numbers the person wrote ("7/9", or "7" on a planeswalker), or else the printed ones.
   function numbersOf(face, written, defense) {

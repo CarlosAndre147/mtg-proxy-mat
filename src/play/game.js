@@ -66,6 +66,7 @@
     at: null, // where it was dropped, in parts of the battlefield
     copy: null,
     came: null, // the turn in which it came under the control of who has it
+    used: null, // { an ability that was used: whether it comes back with the next turn }
   });
   // What stays with a card when it leaves the battlefield.
   const KEPT = ["id", "def", "seat", "token", "commander", "companion"];
@@ -492,7 +493,8 @@
         active = (next.active + 1) % next.seats.length;
       Object.assign(next, { active, turn: next.turn + (active ? 0 : 1) });
       Object.assign(next, { phase: "main", lands: 0, spells: 0, mana: {}, past: null });
-      for (const { id, until, was, gains } of Object.values(next.cards)) {
+      for (const { id, until, was, gains, used } of Object.values(next.cards)) {
+        if (used) it.card(id).used = kept(used, (brief) => !brief);
         if (until) it.card(id).until = null;
         if (was) Object.assign(it.card(id), { pt: was[0], was: null });
         if (Object.values(gains || {}).includes(true)) it.card(id).gains = kept(gains, (brief) => !brief);
@@ -629,6 +631,10 @@
         card.gains = on ? { ...card.gains, [word]: brief } : kept(card.gains, (_, own) => own !== word);
       }
       it.say("gain", { ids, word, on });
+    },
+    // An ability that can only be used once, in this turn (`brief`) or at all.
+    use(it, { ids, what, brief = false }) {
+      for (const id of ids) if (it.next.cards[id]) it.card(id).used = { ...it.next.cards[id].used, [what]: brief };
     },
     // Where it was dropped, in parts of the battlefield, and over which others.
     place(it, { ids, at, row, before }) {
