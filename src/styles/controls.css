@@ -69,7 +69,7 @@ button.primary:disabled {
 }
 /* Every other key is the same object in another material, with no outline.
  * The border stays, unseen, so no size changes. */
-.key:not(.primary),
+.keycap:not(.primary),
 button.primary.secondary {
   border-color: transparent;
   border-radius: 3px;
@@ -85,25 +85,25 @@ button.primary.secondary {
   border: 1.5px solid transparent;
 }
 @media (hover: hover) {
-  .key:not(.primary):hover:not(:disabled, [aria-pressed="true"]),
+  .keycap:not(.primary):hover:not(:disabled, [aria-pressed="true"]),
   button.primary.secondary:hover:not(:disabled) {
     border-color: transparent;
     background: var(--key-over);
   }
 }
-.key:not(.primary):active:not(:disabled),
+.keycap:not(.primary):active:not(:disabled),
 button.primary.secondary:active:not(:disabled) {
   transform: translateY(2px);
   box-shadow: none;
 }
-.key:not(.primary):disabled,
+.keycap:not(.primary):disabled,
 button.primary.secondary:disabled {
   opacity: 1;
   background: var(--key-off);
   color: var(--key-off-ink);
   box-shadow: none;
 }
-.key.danger-text:not(:disabled) {
+.keycap.danger-text:not(:disabled) {
   color: var(--danger);
 }
 button.quiet,

@@ -2385,7 +2385,7 @@ window.SessionUI = (() => {
             plural("imp.cards", n, { n }),
             day(row.updated),
           ),
-          button(t("imp.open"), () => openSavedDeck(row.id), "key"),
+          button(t("imp.open"), () => openSavedDeck(row.id), "keycap"),
           ...deckMenu(row),
         );
         wrap.append(item);
@@ -2419,7 +2419,7 @@ window.SessionUI = (() => {
               await library.keepOld(decks);
               changed();
             }),
-          "key"),
+          "keycap"),
         );
         recent.append(item);
       }

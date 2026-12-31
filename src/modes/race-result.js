@@ -135,7 +135,7 @@ window.PlayRaceResult = (() => {
       });
   }
   function press(text, run, opens) {
-    const button = make("button", "key", text);
+    const button = make("button", "keycap", text);
     button.type = "button";
     if (opens) button.setAttribute("aria-haspopup", "dialog");
     button.addEventListener("click", () => run(button));

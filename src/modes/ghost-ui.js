@@ -26,7 +26,7 @@
     slip = make("div", "gh-slip paper"),
     what = make("div", "gh-what"),
     yes = make("button", "gh-yes"),
-    no = make("button", "gh-no key"),
+    no = make("button", "gh-no keycap"),
     attack = make("div", "gh-attack paper"),
     say = make("p", "sr-only");
   what.append(make("b"), make("span"));
