@@ -89,10 +89,10 @@ test("a condition that nobody can check here is asked with the words of the card
     { do: "ask", may: true, says: "If it was attacking, draw a card." },
     { do: "draw", n: 1, hang: 1 },
   ]);
-  // When all of it hangs from that, one yes at the start is enough.
+  // To cast it is not to say yes to that, even when all of it hangs from there.
   assert.deepEqual(
     [spell("Draw a card if the moon is full.").may, spell("Draw a card if the moon is full.").does],
-    [true, [{ do: "ask" }, { do: "draw", n: 1, hang: 0 }]],
+    [undefined, [{ do: "ask", may: true, says: "Draw a card if the moon is full." }, { do: "draw", n: 1, hang: 0 }]],
   );
   assert.deepEqual(does("draw a card. If you have a full party, you may sacrifice a creature. If you do, draw a card.").slice(1), [
     {
