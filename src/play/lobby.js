@@ -80,10 +80,10 @@ window.PlayLobby = (() => {
         const { id, saved } = target.dataset,
           key = `${id} ${saved}`;
         if (!arts.has(key)) arts.set(key, SessionUI.savedArt(id).catch(() => (arts.delete(key), "")));
-        arts.get(key).then((art) => art && target.isConnected && paint(target, art));
+        arts.get(key).then((art) => art && target.isConnected && showArt(target, art));
       }
     });
-  function paint(picture, art) {
+  function showArt(picture, art) {
     const image = Object.assign(new Image(), { alt: "", src: art });
     Reconnect.hideMissing(image);
     picture.replaceChildren(image);
@@ -93,7 +93,7 @@ window.PlayLobby = (() => {
       picture = make("i"),
       about = make("span");
     button.type = "button";
-    if (art) paint(picture, art);
+    if (art) showArt(picture, art);
     else if (saved) {
       Object.assign(picture.dataset, { id, saved });
       seen.observe(picture);

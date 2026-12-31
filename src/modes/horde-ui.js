@@ -831,8 +831,11 @@ window.PlayHordeUI = (() => {
     acted,
     went,
     entered,
+    // The life may have been changed by hand while the blocks are chosen.
     refresh() {
-      if (here()) label();
+      if (!here()) return;
+      if (mode === "block" || mode === "damage") foresee();
+      else label();
     },
     resized() {
       if (!here()) return;
