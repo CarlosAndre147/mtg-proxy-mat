@@ -9,11 +9,12 @@ const fs = require("node:fs"),
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "../src/play/moves.js"), "utf8");
 
-function table({ phase, away, shown, taken }) {
+function table({ phase, away, shown, taken, waits = false }) {
   const did = [],
     context = {
       PlayGame: require("../src/play/game.js"),
       PlayModes: { away: () => away, turn: () => did.push("turn"), step: () => taken && did.push("own") },
+      PlaySuggest: { insists: () => waits, isAsking: () => false, atEnd: () => false },
       PlayUI: { game: { phase }, phase: shown, act: (action) => did.push(action.to) },
     };
   context.window = context;
@@ -83,4 +84,12 @@ test("with an attack declared the key walks on from the combat", () => {
   moves.forward();
   moves.back();
   assert.deepEqual(did, ["second", "main"]);
+});
+
+test("the turn does not go on over what a card obliges to", () => {
+  const { did, moves } = table({ phase: "main", waits: true });
+  moves.step();
+  moves.turn();
+  moves.forward();
+  assert.deepEqual(did, []);
 });

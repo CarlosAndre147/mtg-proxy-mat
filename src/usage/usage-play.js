@@ -68,7 +68,7 @@
       foes: game.race?.foes.length,
       ghost: game.ghost?.level || "none",
       format: game.options.format,
-      help: game.options.suggest === false ? "off" : game.options.alone === false ? "ask" : "on",
+      help: game.options.suggest === false ? "off" : game.options.alone ? "on" : "ask",
       guest: PlayUI.isGuest(),
     };
     PlayDecks.about(deck.id).then((row) => U.add("game", { ...told, ...U.origin(deck, row?.ask) }));

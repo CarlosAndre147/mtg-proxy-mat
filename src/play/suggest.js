@@ -1,10 +1,9 @@
-/* What a card answers to something that just happened (offers.js says which and how). What the
- * card obliges to, with nothing to choose, is done by the table at once, as a step that can be
- * undone, and the slip of paper tells it for a moment. What is optional waits on the slip for
- * one press. Where there is something to choose the person points at it (choose.js): at once when the
- * card obliges to it, and after the press when it does not. Whoever goes on without it only leaves
- * it behind: it goes away with the step of the turn, with the card, or with the undo of what
- * brought it.
+/* What a card answers to something that just happened (offers.js says which and how). It waits on
+ * the slip of paper until the person resolves it, and where there is something to choose the
+ * person then points at it (choose.js). The turn does not go on over what a card obliges to: it is
+ * resolved, or left with the cross. What is optional is left by going on: it goes away with the
+ * step of the turn, with the card, or with the undo of what brought it. Who asks for it in the
+ * menu of the table has what is obliged done at once (`alone`), and the slip tells it for a moment.
  *
  * The slip is also the stack: the spells that wait and the abilities that wait are in it, the last
  * to come on top. What is on top has its buttons, and the rest is under it with no more than its
@@ -19,6 +18,7 @@
  *   isAsking()                              whether there is something for the person to do now
  *   waiting(id)                             what the card asks for that only the person can do
  *   done(id, says)                          it was done, all of it or what has those words
+ *   insists()                               whether the turn has to wait, which the slip then shows
  *   take()                                  does the first one, as its button
  *   attacking(sent)                         what comes before the damage of an attack, as a promise
  *   isTop(id)                               whether a spell is the next to resolve
@@ -239,7 +239,7 @@ window.PlaySuggest = (() => {
     if (!isOn() || PlayPiles.isLooking() || PlayUI.isBusy() || choosing) return;
     sift();
     // What the person began goes on in any case.
-    const waits = game().options.alone === false || PlayModes.away?.(),
+    const waits = !game().options.alone || PlayModes.away?.(),
       all = ready().filter(({ may, asked, going }) => !may && !asked && (going || !waits)),
       must = all.filter((offer) => !needsMore(offer));
     // What there is nothing to choose for is done before the person is asked about the others.
@@ -438,6 +438,16 @@ window.PlaySuggest = (() => {
     if (look) PlayPiles.look(look);
     render();
   }
+  // What a card obliges to is not passed over by going on with the turn.
+  function insists() {
+    if (slip.hidden || PlayModes.away?.() || !ready().some(({ may, unsure }) => !may && !unsure)) return false;
+    const row = slip.querySelector(".play-offer-row");
+    if (T.isCalm()) row.querySelector(".is-yes")?.focus({ preventScroll: true });
+    else slip.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 260, easing: "ease-in-out" });
+    say.textContent = "";
+    requestAnimationFrame(() => (say.textContent = told));
+    return true;
+  }
   function drop(group) {
     tell("no", group.filter(({ modes }) => !modes));
     offers = offers.filter((offer) => !group.includes(offer));
@@ -475,20 +485,23 @@ window.PlaySuggest = (() => {
   function rowOf(group, first) {
     const row = make("div", "play-offer-row"),
       said = isSaid(group[0]),
-      yes = button("is-yes", said ? labelOf(group) : t("play.resolve"), () => answer(group)),
+      // Of what is optional the button says what it does, and what is obliged is resolved.
+      isShort = said && group[0].may,
+      yes = button("is-yes", isShort ? labelOf(group) : t("play.resolve"), () => answer(group)),
       no = button("icon-button", "", () => drop(group)),
       name = nameOf(group[0]),
       art = make("i", "play-offer-art");
     art.ariaHidden = "true";
     art.append(...PlayLog.cropOf(game().defs[group[0].def], group[0].side || 0));
     if (first) yes.setAttribute("aria-keyshortcuts", "O");
-    yes.setAttribute("aria-label", `${name}. ${yes.textContent}`);
+    yes.setAttribute("aria-label", `${name}. ${yes.textContent}${isShort ? "" : `. ${labelOf(group)}`}`);
     no.setAttribute("aria-label", `${t("dlg.close")}, ${name}`);
     no.innerHTML = icon("M6 6l12 12M18 6L6 18");
     row.append(art, make("b", "", name), yes, no);
-    if (!said) {
+    if (!isShort) {
+      const says = labelOf(group) || group[0].says;
       row.classList.add("is-worded");
-      if (group[0].says) yes.before(make("p", "play-says", group[0].says));
+      if (says) yes.before(make("p", "play-says", says));
     }
     return row;
   }
@@ -686,5 +699,5 @@ window.PlaySuggest = (() => {
   // One of a kind of token, as the slip would say it.
   const creating = (def) => wordsOf({ do: "create", n: 1, token: def.faces?.[0] || def }, 1, {});
 
-  return { creating, artOf, hold, isTop, attacking, leave, run, waiting, done, acted, came, went, atEnd, isAsking, render, take, close, clear };
+  return { creating, artOf, hold, isTop, attacking, leave, run, waiting, done, acted, came, went, atEnd, isAsking, insists, render, take, close, clear };
 })();
