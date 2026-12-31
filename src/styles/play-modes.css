@@ -200,6 +200,11 @@
   font: 700 calc(var(--sign) * 0.73) / 1 Georgia, "Times New Roman", serif;
   pointer-events: none;
 }
+/* One that goes out of its place lies over those at its side. The table gives the z-index in the
+ * element, and this stays under the threads. */
+.play .play-card.is-sent[data-in="battlefield"] {
+  z-index: 400 !important;
+}
 /* While something is being decided, what has no part in it steps back. */
 .is-fighting .play-card[data-in="battlefield"]:not(.mz-can) .play-face > img {
   filter: brightness(0.5);
