@@ -450,6 +450,7 @@
     poison: ["count"],
     double: ["count"],
     pass: ["count"],
+    total: ["gain", "lose"],
     dig: ["mill"],
     ...Object.fromEntries(["player", "bolster", "explore", "proliferate"].map((what) => [what, ["count"]])),
     ...Object.fromEntries(["amass", "incubate"].map((what) => [what, ["create", "count"]])),

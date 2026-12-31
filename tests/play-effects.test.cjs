@@ -599,3 +599,25 @@ test("a condition said last is of the one that was named", () => {
   assert.deepEqual(list[2], { do: "count", n: 1, kind: "+1/+1", on: { same: 0 }, if: { fits: { power: { least: 4 } }, on: { same: 0 } } });
   assert.deepEqual(list[3], { do: "fight", on: { same: 0 }, with: { same: 1 } });
 });
+
+test("the one who controls what is counted is not who controls the target", () => {
+  assert.deepEqual(does("exile target creature with mana value less than or equal to the number of Plains you control.")[0].on, {
+    target: { mv: { most: { count: { types: [["Plains"]] }, side: "mine" } }, ...CREATURE },
+    side: "any",
+    n: 1,
+  });
+  // How long it lasts is not a part of what is counted.
+  assert.equal(does("gain control of target creature with power less than or equal to the number of Islands you control for as long as this artifact remains tapped."), undefined);
+});
+
+test("a token has the name it is given, and what it can do in lines of their own", () => {
+  const token = (text) => does(text)[0].token;
+  assert.deepEqual(token("create a tapped colorless land token named Everywhere that is every basic land type."), {
+    name: "Everywhere",
+    colors: [],
+    kinds: ["Plains", "Island", "Swamp", "Mountain", "Forest"],
+    types: ["Land"],
+  });
+  assert.equal(token('create a colorless Equipment artifact token named Axe with "Equipped creature gets +1/+0" and equip {2}.').text, "Equip {2}\nEquipped creature gets +1/+0.");
+  assert.equal(token("create a 5/5 colorless Vehicle artifact token named Zeppelin with flying and crew 3.").text, "Flying\nCrew 3");
+});

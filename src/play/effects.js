@@ -23,7 +23,11 @@
  * one graveyard, and a `side` may be a player: { same: i } or { target }.
  * More of `n`: { made: i } for how many the i-th was done to and, with `sum`, how much it came to,
  * { foes }, { domain }, { hues }, { devotion }, { past }, { life }, and { theirs } for the life of
- * each player that it is about.
+ * each player that it is about, { party }, and { sorts: "types", side, zone } for how many types there are.
+ * What nobody can count from here is asked for as X with its words: { x, says }.
+ *
+ * A kind of what is pointed at may have `loose`: words that the table cannot check, as "that was
+ * dealt damage this turn", and that whoever points at it goes by. `random` in `on` leaves it to luck.
  *
  * Any item may also have
  *   may, says   the person is asked, with these words
@@ -47,8 +51,10 @@
  *                                  becomes another, and a spell that is done once more
  *   become { on, types, pt, colors, set, turn }   `set` takes the place of what it was
  *                                  `more` adds the colors to the ones it has
- *   attach { what, on, role }      `what` is another card than the one that says it
+ *   attach { what, on, role }      `what` is another card than the one that says it, and a Role
+ *                                  takes the place of the one that was there
  *   total { n }                    the life becomes that
+ *   strip { on, n }                counters of whichever kind, when there is only one
  *   control { on, until }  fight { on, with }  phase  flip
  *   double { on, kind }  clear { on, kind }  pass { by, on, kind, n }   counters, all kinds without
  *                                  `kind`, and `pass` puts the ones of a card on another
@@ -63,7 +69,8 @@
  *   castsOf    the other places it can be cast from, as flashback and escape
  *
  * A cost is { tap, untap, mana, life, energy, sacrifice, discard, exile, tapOther, untapOther, crew, bounce,
- * also, counters, strip, exert, put, mill, exileTop, detach, loyalty, blight, shown }. An ability may ask for something before it is
+ * also, counters, strip, exert, put, mill, exileTop, detach, loyalty, blight, shown }: `also` is what is sacrificed
+ * besides the first, and `strip` the counters of any permanent. An ability may ask for something before it is
  * pressed: `if` is a condition (conditions.js), `once` is each turn, `ever` is once at all,
  * `only` are the words of a limit that nobody checks here, and `less` is what takes from its mana.
  * What was paid with is told by { paid: "sacrifice" }, until the price is in the same list
@@ -290,7 +297,9 @@
     return thing && { ...thing, kind: { ...thing.kind, loose } };
   }
   function seen(said, about, isAll = false) {
-    const [, start, what, how, than, tail] = COMPARED.exec(said) || [];
+    let [, start, what, how, than, tail] = COMPARED.exec(said) || [];
+    // "less than or equal to the number of Plains you control": the Plains are yours, and it may be anybody's.
+    if (tail && /^the number of /.test(than) && /^ (?:you|your|an) .*control/.test(tail)) [than, tail] = [than + tail, ""];
     const thing = thingOf(start ? start + tail : said, about.x, isAll);
     if (!thing) return null;
     if (start) {
@@ -530,7 +539,7 @@
     MOVES = /\b(?:this way|revealed|the result|its?|it's|that (?:card|creature|spell|player|permanent|opponent|land|artifact|token|much|many|damage|attacked|deck)|those|them|they|their|the (?:sacrificed|discarded|exiled|milled|returned|chosen|copied|destroyed|difference)|chosen|target|X|enters|and(?!\/)|minus|plus|exiled|combat|dealt|prevented|enchanted|equipped|excess)\b/;
   function told(said, about) {
     const { asking, prior } = about;
-    if (!asking || asking.never || prior.some((each) => !/^(?:hand|point|name)$/.test(each.do)) || (about.x && !about.spell) || !TOLD.test(said) || MOVES.test(said) || !/ /.test(said)) return null;
+    if (!asking || asking.never || prior.some((each) => !/^(?:hand|point|name)$/.test(each.do)) || (about.x && !about.spell) || !TOLD.test(said) || MOVES.test(said) || / for as long as | until /.test(said) || !/ /.test(said)) return null;
     if (asking.said && asking.said !== said) return null;
     asking.said = said;
     return { x: true, says: said };
@@ -554,6 +563,7 @@
       return i >= 0 && /^(?:lose|drain|gain|damage|burn)$/.test(about.prior[i].do) ? { made: i, sum: true } : null;
     }
     if (is(/^(?:the amount of )?life you(?:'ve)? (gained|lost) this turn$/)) return { past: found[1] + "Life" };
+    if (about.that && is(/^the amount of life you (?:gained|lost)$/)) return { that: true };
     if (is(/^your life total$/)) return { life: true };
     if (is(new RegExp(`^your devotion to (${COLOR})(?: and (${COLOR}))?$`))) return { devotion: [found[1], found[2]].filter(Boolean).map((word) => COLORS[word]) };
     if (is(/^the result$/)) {
@@ -675,9 +685,16 @@
     if (!colored) return null;
     return adorned({ name: names.join(" "), ...(power && { power, toughness }), colors: colored, kinds: names, types: types.trim().split(" ").map(capital), ...(legendary && { legendary: true }) }, more, quotes);
   }
+  // In the middle of a sentence an ability in quotes has no full stop, or has the comma of the sentence.
+  const stopped = (words) => words.replace(/,$/, "").replace(/[^.!)"']$/, "$&.");
   // Its own name, and what it is able to do.
   function adorned(token, more, quotes) {
     let left = more;
+    // "a land token named Everywhere that is every basic land type"
+    if (left.endsWith(" that is every basic land type") && !token.kinds.length) {
+      left = left.replace(/ that is every basic land type$/, "");
+      token.kinds = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+    }
     const named = / named ([A-Z][^«"]*?)(?= with |$)/.exec(left);
     if (named) {
       token.name = named[1];
@@ -688,7 +705,9 @@
     left = left.replace(/^ with ((?:«\d+»(?: and |, and |, )?)+)((?:equip|crew) \S+)$/, (_, own, word) => ` with ${word} and ${own.replace(/(?: and |, and |, )$/, "")}`);
     const [, words, own] = new RegExp(`^ with (${WORD}(?:(?:, and |, | and )${WORD})*)?(?:,? and )?((?:«\\d+»(?: and |, and |, )?)*)$`).exec(left) || [];
     if (left && !words && !own) return null;
-    const text = [words && capital(words), ...(own?.match(/\d+/g) || []).map((i) => quotes[i].replace(/,$/, "."))].filter(Boolean);
+    // Crewing it has a line of its own.
+    const [, first = words, crew] = /^(.+?),? and (crew \d+)$/.exec(words || "") || [],
+      text = [first && capital(first), crew && capital(crew), ...(own?.match(/\d+/g) || []).map((i) => stopped(quotes[i]))].filter(Boolean);
     return { ...token, ...(words && { words: words.split(/, and |, | and /) }), ...(text.length && { text: text.join("\n") }) };
   }
   function createOf(said, about, player) {
@@ -1373,7 +1392,7 @@
     // "For each land you control, create a Treasure token" is a Treasure for each land.
     if (is("for each ([^,]+), (?:you )?((?:create|draw|gain|put) (?:an?|\\d+|two|three) [^,]+)") && !/\b(?:that|it|its|them|their|those|equal|X)\b/.test(found[2])) {
       const [, each, does] = found;
-      return clauseOf(/^put .* on /.test(does) ? `${does} for each ${each}` : `${does} for each ${each}`, about);
+      return clauseOf(`${does} for each ${each}`, about);
     }
     if (is("choose a (color|creature type)")) return { do: "name", what: found[1] === "color" ? "color" : "type" };
     if (is("(?:reveal|look at) the top card of your library")) return { do: "reveal", n: 1 };
@@ -1541,7 +1560,7 @@
       if (!on?.target || on.zone || (found[5] && about.spell)) return null;
       return { do: "count", n: countOf(found[1]), kind: "+1/+1", on: { ...on, n: found[3] ? 99 : found[2] ? 3 : countOf(found[4] || "two"), upTo: true, ...(found[5] && { other: true }) }, divide: true };
     }
-    if (is("you get an emblem with ((?:«\\d+»(?:,? and |, )?)+)")) return { do: "create", n: 1, token: { name: "Emblem", emblem: true, text: found[1].match(/\d+/g).map((i) => about.quotes[i]).join("\n") } };
+    if (is("you get an emblem with ((?:«\\d+»(?:,? and |, )?)+)")) return { do: "create", n: 1, token: { name: "Emblem", emblem: true, text: found[1].match(/\d+/g).map((i, _, all) => (all.length > 1 ? stopped(about.quotes[i]) : about.quotes[i])).join("\n") } };
     // "Put a +1/+1 counter on equipped creature if it's red"
     if (is(`(.+ (?:equipped|enchanted) creature(?: .+)?) if it's (?:an? )?(${COLOR}|[a-z]+)`)) {
       const made = clauseOf(found[1], about),
