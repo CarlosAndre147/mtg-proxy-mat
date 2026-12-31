@@ -324,7 +324,9 @@
         (one) =>
           (!when.from || one.from === when.from) && (!when.to || PLACE_OF[when.to](one.to)) && (when.tapped == null || now.state.cards[one.id].tapped === when.tapped),
       );
-      return each(found.map((one) => one.id), when.once);
+      // One that may be paid for enters before anybody says whether it was.
+      const { pay, reveal } = (when.tapped != null && when.self && found.length && Game.faceOf(game, game.cards[id]).enters) || {};
+      return each(found.map((one) => one.id), when.once).map((one) => (pay || reveal ? { ...one, unsure: true } : one));
     }
     const host = when.whose === "host" && zoneOf(game, game.cards[id]?.on) === "battlefield" && (seatOf(game, game.cards[id].on) === PERSON ? "you" : "horde");
     if (when.whose === "host") return host === "you" ? (news.step.includes(when.what) ? [{ who: "you" }] : []) : host ? news.their.filter(({ what }) => what === when.what) : [];
@@ -352,10 +354,11 @@
     const [came] = event.ids || [],
       LOST = {}; // something nobody can tell
     const measured = (value, one) => {
+        // Nobody wrote down which number X was.
+        const { cost } = value.of === "mv" && event.cast ? Game.faceOf(game, game.cards[one]) : {};
+        if (cost?.includes("{X}")) return LOST;
         if (one && zoneOf(game, one) === "battlefield") return { ...value, on: { ids: [one] } };
         if (!one || !(before.cards[one] || game.cards[one]) || (blurred.has(one) && value.of !== "mv")) return LOST;
-        // Nobody wrote down which number X was.
-        if (value.of === "mv" && Game.faceOf(game.cards[one] ? game : before, (game.cards[one] || before.cards[one])).cost?.includes("{X}")) return LOST;
         return amount(zoneOf(before, one) === "battlefield" ? before : game, { ...value, on: { ids: [one] } }) ?? LOST;
       },
       deep = (value) => {
@@ -646,7 +649,7 @@
             all = when
               .filter(hears)
               .filter(({ what }) => !(what === "dies" && bent.has("dies")))
-              .flatMap((each) => eventsOf(id, each, news, game, before).map((event) => ({ ...event, own: event, back: LOOKS_BACK.test(each.what), sent: each.what === "attacks" })));
+              .flatMap((each) => eventsOf(id, each, news, game, before).map((event) => ({ ...event, own: event, back: LOOKS_BACK.test(each.what), sent: each.what === "attacks", cast: each.what === "cast" })));
           if (!all.length || all.length > MOST) return;
           const judged = all.map((event) => [event, event.unsure ? null : met(asked, id, event, { game, before, gone: gone && !self, back: event.back, blurred: news.blurred })]).filter(([, is]) => is !== false);
           if (!judged.length) return;

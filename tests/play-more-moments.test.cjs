@@ -135,6 +135,7 @@ const LIST = [
   human("Morph", "When this creature is turned face up, you gain 1 life."),
   human("Pack", "Whenever this creature attacks while you control a creature with power 4 or greater, you gain 1 life."),
   human("Blight", "Whenever another creature dies, if it had a -1/-1 counter on it, you gain 1 life."),
+  human("Thor", "Whenever you cast a spell, you gain life equal to that spell's mana value."),
   human("Back", "Whenever another creature you control dies, return it to its owner's hand."),
 ];
 function table({ modes, unsure } = {}) {
@@ -238,6 +239,14 @@ test("the life of an opponent that goes down by the button is one loss, and it g
   // Another opponent is another loss, and giving life back is none.
   assert.equal(t.act({ type: "hit", foe: 1, life: 1 }).length, 1);
   assert.deepEqual(t.act({ type: "hit", foe: 1, life: -1 }), []);
+});
+
+test("what was paid for X is written nowhere, so its mana value is for the person", () => {
+  const t = table();
+  t.put("Thor");
+  assert.equal(t.act({ type: "move", ids: t.take("Relic"), zone: "battlefield" })[0].does[0].n.of, "mv");
+  assert.deepEqual(t.act({ type: "move", ids: t.take("Giant"), zone: "battlefield" }), []);
+  assert.deepEqual(t.hand(), ["Thor"]);
 });
 
 test("a ghost that answers has cast a spell, whose cost is known", () => {

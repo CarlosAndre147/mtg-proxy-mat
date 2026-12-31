@@ -634,7 +634,7 @@
     [/^you have more life than an opponent$/, () => ({ ahead: true })],
     [new RegExp("^an opponent has " + AMOUNT + " poison counters$"), ([, n]) => amountOf(n) && { poison: "opponent", ...amountOf(n) }],
     [new RegExp("^you have " + AMOUNT + " cards in (?:your )?hand$"), ([, n]) => amountOf(n) && { zone: "hand", ...amountOf(n) }],
-    [new RegExp("^(?:there are|you have) " + AMOUNT + " (?:(.+?) )?cards? in your (graveyard|library)$"), ([, n, said, zone]) => inZone(zone, n, said)],
+    [new RegExp("^(?:there are|there is|there's|you have) " + AMOUNT + " (?:(.+?) )?cards? in your (graveyard|library)$"), ([, n, said, zone]) => inZone(zone, n, said)],
     [new RegExp("^" + AMOUNT + " (?:(.+?) )?cards are in your graveyard$"), ([, n, said]) => inZone("graveyard", n, said)],
     [new RegExp("^there are " + AMOUNT + " card types among cards in your graveyard$"), ([, n]) => amountOf(n) && { zone: "graveyard", types: true, ...amountOf(n) }],
     [/^it's your turn$/, () => ({ yourTurn: true })],
@@ -825,7 +825,7 @@
           : !others && (when.every(({ what }) => what === "mana") && manaWith(said) || Effects.read(said, about) || (player && unpaid(said, about))) || null;
       const words = whole.trim(),
         // In the graveyard, when that is where it has to be to do it, or in the command zone.
-        zone = asked?.yourself ? "command" : asked?.buried ? "graveyard" : FROM_GRAVE.test(body) && !left && !when.every(({ self }) => self) && "graveyard",
+        zone = asked?.yourself ? "command" : asked?.buried ? "graveyard" : FROM_GRAVE.test(body) && !left && !when.some(({ host }) => host) && !when.every(({ self }) => self) && "graveyard",
         ifs = [moments.asked, !(asked?.yourself || asked?.buried) && asked, chosen && { chosen }].filter(Boolean),
         more = { ...(ifs.length && { if: ifs.length > 1 ? { both: ifs } : ifs[0] }), ...(zone && { zone }) },
         toHand = (moments) => moments.length && hand.push({ when: moments, ...(/\bonly once each turn\.$/.test(words) && { turn: true }), ...more, says: words });
