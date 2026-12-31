@@ -75,7 +75,14 @@ window.PlayMoves = (() => {
     isEnding = () => phase() !== "end" && !PlayModes.away?.() && now()?.step === "play" && PlaySuggest.atEnd(),
     nextStop = () => PlayGame.stopAfter(phase()) || (isEnding() ? "end" : null);
   // The small button beside the yellow one, which passes the turn from wherever it is.
-  const turn = () => (isEnding() ? act({ type: "phase", to: "end" }) : PlayModes.turn?.() || act({ type: "turn" }));
+  function turn() {
+    if (isEnding()) {
+      act({ type: "phase", to: "end" });
+      // What was only for the table to do is done, and the turn goes on.
+      if (PlaySuggest.isAsking()) return;
+    }
+    PlayModes.turn?.() || act({ type: "turn" });
+  }
   // The yellow one: the next stop of the turn, and after the last of them the next turn.
   function step() {
     if (PlayModes.step?.()) return;
