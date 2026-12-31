@@ -125,11 +125,6 @@ test("nothing is read when there is something to choose, to check, to count or t
   for (const ability of [
     "When this creature enters, if it was kicked, draw a card.",
     "When this creature enters during your turn, draw a card.",
-    "Whenever a creature you control with power 4 or greater enters, draw a card.",
-    "Whenever a black creature you control dies, draw a card.",
-    "Whenever a nonblack creature you control dies, draw a card.",
-    "Whenever this creature attacks alone, draw a card.",
-    "Whenever this creature deals combat damage to a player, draw a card.",
     "Whenever you gain life for the first time each turn, draw a card.",
     "When you cast this spell, draw a card.",
     "Max speed — Whenever this creature attacks, draw a card.",
