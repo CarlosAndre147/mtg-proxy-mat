@@ -139,3 +139,10 @@ test("between two rows that are close the lanes share the room there is", () => 
     });
   assert.ok(ys[0] < ys[1] && ys[1] < ys[2]);
 });
+
+test("one that goes at a point, which has no size, ends right on it", () => {
+  const way = Thread.join(card(100, 100), { x: 100, y: 180, w: 0, h: 0, bite: 0 }, { point: 16 });
+  for (const { x } of along(way)) near(x, 100);
+  near(way.tip.y, 180);
+  near(way.cubics[0][0].y, 100 + 44);
+});
