@@ -2,6 +2,7 @@
  * the other side has is on its library. The key opens the numbers of everybody at the table. */
 window.PlayMarks = (() => {
   const key = document.getElementById("play-marks"),
+    brief = document.getElementById("play-marks-now"), // by the life, where the key is put away
     { make } = PlayMenu;
   const ALWAYS = ["poison", "energy", "experience"], // the ones that have a row before there is any
     OTHER = ["rad", "ticket"],
@@ -37,7 +38,9 @@ window.PlayMarks = (() => {
     const { counters } = now().seats[PERSON];
     show(key.lastElementChild, counters);
     key.classList.toggle("has-marks", !!key.lastElementChild.childElementCount);
-    key.setAttribute("aria-label", [t("play.marks"), ...said(counters)].join(", "));
+    show(brief, counters);
+    brief.hidden = !brief.childElementCount;
+    for (const el of [key, brief]) el.setAttribute("aria-label", [t("play.marks"), ...said(counters)].join(", "));
   }
 
   /* ---- The numbers ---- */
@@ -112,5 +115,6 @@ window.PlayMarks = (() => {
     ];
   }
   key.addEventListener("click", () => open());
+  brief.addEventListener("click", () => open(brief));
   return { render, show, said, open };
 })();

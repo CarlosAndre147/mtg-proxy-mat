@@ -284,6 +284,12 @@
   text-align: center;
   color: #d9dccb;
 }
+.is-column .mz-name {
+  width: 66px;
+  font-size: 12px;
+  line-height: 14px;
+  white-space: normal;
+}
 /* A small pile and the words under it answer for a whole finger. */
 @media (pointer: coarse) {
   .mz-spot::before {

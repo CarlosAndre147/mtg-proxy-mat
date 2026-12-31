@@ -163,6 +163,7 @@ window.PlayPointer = (() => {
     setHover(null);
     T.raise(null);
     T.unfold(false);
+    T.lay(false);
     root.classList.add("is-dragging");
     aiming(e) || take(e);
     move(e);
@@ -175,6 +176,8 @@ window.PlayPointer = (() => {
   const PILES = ["library", "graveyard", "exile", "command", "sideboard", "hand"];
   // The card comes to the hand.
   function take(e) {
+    // What it can be dropped on comes up from under the hand.
+    T.lay(true, true);
     const { id, x, y, pick, item } = press,
       boxes = T.boxes();
     const old = item.place,
@@ -194,6 +197,7 @@ window.PlayPointer = (() => {
     press.held = false;
     T.endPreview();
     T.release(press.id);
+    T.lay(false);
     T.draw(PlayUI.game);
   }
   let target = null,
@@ -274,6 +278,7 @@ window.PlayPointer = (() => {
     if (held) {
       T.endPreview();
       T.release(id);
+      T.lay(false);
     }
     PlayModes.dropEnd?.();
     if (drop?.run) return void (T.draw(PlayUI.game), drop.run());
@@ -402,6 +407,8 @@ window.PlayPointer = (() => {
     },
     true,
   );
+  const ofTray = (e) =>
+    [...PILES, "marks"].includes(placeAt(e)) || PILES.slice(0, -1).includes(T.zoneOf(cardAt(e)));
   root.addEventListener("pointerdown", (e) => {
     spent = PlayBig.isOpen() || (PlayMenu.isOpen() && !e.target.closest(".play-menu, .play-note"));
     if (spent) {
@@ -417,6 +424,7 @@ window.PlayPointer = (() => {
     if ((e.button && !pans) || (e.target.closest(CONTROLS) && !(pick && e.pointerType === "mouse"))) return;
     if (PlayUI.isBusy()) return;
     const touch = e.pointerType !== "mouse";
+    if (T.hasTray && !ofTray(e)) T.lay(false);
     if (touch) {
       fingers.set(e.pointerId, e);
       if (fingers.size === 2 && !press?.dragging) return startPinch();

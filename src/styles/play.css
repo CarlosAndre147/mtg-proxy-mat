@@ -1161,11 +1161,13 @@
   /* The places share the whole width by what their names take, and the turn has a line of
    * its own over the hand. */
   .play {
-    --peek: 86px;
+    --peek: 62px;
     --pile: 56px;
     --between: 8px;
     --row: calc(var(--pile) * 1.397 + 23px);
-    --gap: 58px;
+    --gap: 52px;
+    --low: calc(var(--gap) + var(--peek));
+    --tray: calc(var(--peek) + var(--gap) + 6px);
     --now: clamp(106px, 28vw, 116px);
     --go: min(300px, 100vw - 68px - var(--now));
     --pass: clamp(62px, 17vw, 76px);
@@ -1181,7 +1183,7 @@
   .play-places {
     position: absolute;
     right: var(--side, 12px);
-    bottom: calc(var(--peek) + var(--gap));
+    bottom: var(--tray);
     left: var(--side, 12px);
     display: flex;
     gap: var(--between);
@@ -1280,8 +1282,12 @@
     min-width: 24px;
     font-size: 13px;
   }
+  .play-hand {
+    left: 62px;
+  }
   .play-opening {
-    bottom: calc((var(--peek) - 46px) / 2);
+    bottom: calc((var(--low) - 46px) / 2);
+    left: 62px;
     gap: 8px;
   }
   .play-opening button:not(.icon-button) {
@@ -1573,6 +1579,167 @@
 }
 @media (min-width: 1000px) and (min-height: 501px) {
   #play-hand-open {
+    display: none;
+  }
+}
+/* Where a long name does not fit beside the others, all the places are as wide and it goes on
+ * under itself. */
+@media (max-width: 379px) and (min-height: 501px) {
+  .play {
+    --row: calc(var(--pile) * 1.397 + 33px);
+  }
+  .play:not([data-command="2"]) {
+    --pile: 52px;
+    --side: 6px;
+    --between: 4px;
+  }
+  .play-places .play-place,
+  .play #play-marks {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .play[data-command="2"] .play-places .play-first {
+    flex: none;
+    width: calc(var(--pile) * 2 + 8px);
+  }
+  .play .play-place .play-place-name {
+    align-self: start;
+    height: auto;
+    line-height: 13px;
+    white-space: normal;
+  }
+}
+/* ---- The piles of a phone ---- */
+
+/* One small pile by the hand stands for all of them, and lays them out over the turn. While a
+ * card is held they come by themselves, in the place of the turn. */
+#play-tray-open,
+#play-marks-now {
+  display: none;
+}
+@media (max-width: 760px) and (min-height: 501px) {
+  #play-tray-open {
+    --tall: 16px;
+    position: absolute;
+    z-index: 1300;
+    bottom: 0;
+    left: 4px;
+    display: block;
+    width: 52px;
+    height: var(--peek);
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  #play-tray-open svg {
+    position: absolute;
+    top: -6px;
+    left: 16px;
+    width: 20px;
+    height: 20px;
+    transition: rotate 0.2s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .has-tray #play-tray-open svg {
+    rotate: 180deg;
+  }
+  /* Where the cards of all of them are. */
+  #play-tray-open i {
+    position: absolute;
+    bottom: 7px;
+    left: 7px;
+    width: 32px;
+    aspect-ratio: 63 / 88;
+  }
+  #play-tray-open b {
+    position: absolute;
+    bottom: 2px;
+    left: 23px;
+    min-width: 22px;
+    padding: 0 4px;
+    border-radius: 2px;
+    background: var(--mat-deep);
+    color: var(--printed);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    line-height: var(--tall);
+    translate: -50%;
+  }
+  .has-tray #play-tray-open :is(i, b) {
+    visibility: hidden;
+  }
+  .play:not(.has-tray) .play-card[data-in="command"] .play-marks {
+    visibility: hidden;
+  }
+  .play:not(.has-tray) .play-places {
+    display: none;
+  }
+  .has-tray .play-stage::after {
+    content: "";
+    position: absolute;
+    z-index: 1000;
+    right: 0;
+    bottom: calc(var(--tray) - 6px);
+    left: 0;
+    height: calc(var(--row) + 14px);
+    background: var(--mat) url(/img/mat-grain.webp) 0 0 / 512px 512px fixed;
+    background-blend-mode: overlay;
+    box-shadow: 0 -1px 0 rgb(241 239 220 / 0.18);
+  }
+  .is-dragging.has-tray :is(.play-turns, #play-hand-open) {
+    visibility: hidden;
+  }
+  /* What is offered or asked waits where the piles come. */
+  .has-tray :is(.play-offer, .gh-slip) {
+    visibility: hidden;
+  }
+  .play.is-dragging {
+    --tray: calc(var(--peek) + 6px);
+    --pile: 44px;
+  }
+  /* What the person has, by the life. */
+  #play-marks-now {
+    position: absolute;
+    z-index: 1001;
+    top: 2px;
+    right: 134px;
+    left: 184px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    color: var(--text);
+  }
+  #play-marks-now .play-mark {
+    gap: 2px;
+  }
+  #play-marks-now .play-mark:nth-child(n + 3) {
+    display: none;
+  }
+}
+@supports (text-box: trim-both cap alphabetic) {
+  #play-tray-open b {
+    padding-block: calc((var(--tall) - 1cap) / 2);
+    text-box: trim-both cap alphabetic;
+  }
+}
+@media (max-width: 379px) and (min-height: 501px) {
+  .play-marks-name {
+    max-width: 100%;
+    line-height: 13px;
+    white-space: normal;
+  }
+  #play-marks-now .play-mark:nth-child(n + 2) {
+    display: none;
+  }
+}
+@media (max-width: 349px) and (min-height: 501px) {
+  #play-marks-now {
     display: none;
   }
 }

@@ -20,9 +20,11 @@ window.PlayTable = (() => {
   const root = document.getElementById("play-mat"),
     stage = root.querySelector(".play-stage"),
     part = (zone) => root.querySelector(`[data-zone="${zone}"]`),
+    trayKey = root.querySelector("#play-tray-open"),
     calm = matchMedia("(prefers-reduced-motion: reduce)"),
     wide = matchMedia("(min-width: 1000px) and (min-height: 501px)"),
-    lying = matchMedia("(max-height: 500px)");
+    lying = matchMedia("(max-height: 500px)"),
+    narrow = matchMedia("(max-width: 760px) and (min-height: 501px)");
   const items = new Map(); // id -> what is on the screen for that card
   let left = new Map(), // where the cards that the last drawing took off the table were
     zones = new Map(), // id -> the zone it was in
@@ -32,6 +34,7 @@ window.PlayTable = (() => {
     game = null,
     raised = null,
     open = false, // the hand laid out to be read, on a phone
+    tray = false, // the piles laid out there, that otherwise wait under one another
     inset = 0, // what a panel takes from the right of the battlefield
     marked = new Set(), // cards set apart in the opening
     view = { k: 1, x: 0, y: 0 };
@@ -44,11 +47,26 @@ window.PlayTable = (() => {
     return { x, y, w, h };
   };
   const between = (low, value, high) => Math.max(low, Math.min(value, high));
-  function measure() {
-    // The size the style gives a pile, taken to the nearest one in whole pixels.
+  // On a phone the piles are out of the way until they are asked for: one small pile by the
+  // hand stands for all of them, and what goes to any of them goes there.
+  const tucked = () => narrow.matches && !tray;
+  function measurePlaces() {
+    const all = [...PILES, ...FIRST],
+      one = tucked() && boxOf(trayKey.querySelector("i"));
+    for (const zone of all) boxes[zone] = one ? { ...one } : boxOf(part(zone).querySelector(".play-spot"));
+    // The commander shows at its side that there is more under the library.
+    if (one) for (const zone of FIRST) boxes[zone].x += 6;
+    // The whole of each place, with its name, takes a card that is dropped.
+    boxes.drops = one ? [] : all.map((zone) => [zone, boxOf(part(zone))]).filter(([, box]) => box.w);
+  }
+  // The size the style gives a pile, taken to the nearest one in whole pixels.
+  function measurePile() {
     root.style.removeProperty("--pile");
     const pile = part("library").querySelector(".play-spot").getBoundingClientRect().width;
     if (pile) root.style.setProperty("--pile", L.snug(pile) + "px");
+  }
+  function measure() {
+    measurePile();
     const how = shape(),
       { width: W, height: H } = root.getBoundingClientRect(),
       field = boxOf(part("battlefield")),
@@ -66,7 +84,7 @@ window.PlayTable = (() => {
       least: how === "wide" ? 54 : 40,
     });
     boxes.field = field;
-    const card = hand.h * (how === "wide" ? 0.94 : how === "lying" ? 1.5 : 1.12),
+    const card = narrow.matches ? 96 : hand.h * (how === "wide" ? 0.94 : how === "lying" ? 1.5 : 1.12),
       read =
         how === "wide" ? between(210, H * 0.29, 380) : how === "lying" ? (H * 0.74) / L.TALL : Math.min(W * 0.56, 300);
     boxes.hand = {
@@ -78,9 +96,7 @@ window.PlayTable = (() => {
       // Over the finger, or resting on the edge of the window.
       bottom: touch ? hand.y + (how === "lying" ? 24 : 14) : H - 10,
     };
-    for (const zone of [...PILES, ...FIRST]) boxes[zone] = boxOf(part(zone).querySelector(".play-spot"));
-    // The whole of each place, with its name, takes a card that is dropped.
-    boxes.drops = [...PILES, ...FIRST].map((zone) => [zone, boxOf(part(zone))]).filter(([, box]) => box.w);
+    measurePlaces();
     // Inside the seam of the cloth, with room to breathe.
     const cloth = root.querySelector(".play-cloth"),
       off = parseFloat(getComputedStyle(cloth).borderTopWidth) + (how === "wide" ? 10 : 7),
@@ -140,6 +156,9 @@ window.PlayTable = (() => {
       row = L.placeRow(ids, boxes[first]);
     for (const [id, place] of row)
       places.set(id, { ...place, zone: all.command.includes(id) ? "command" : "sideboard" });
+    if (tucked())
+      for (const place of places.values())
+        if (place.zone !== "library" && place.zone !== "battlefield") place.z -= place.zone === "command" ? 10 : 20;
     add("stack", L.placeStack(all.stack, boxes.stack));
     if (now.step === "opening") add("hand", L.placeSpread(all.hand, boxes.spread));
     else if (open) add("hand", L.placeSpread(all.hand, boxes.open));
@@ -750,7 +769,8 @@ window.PlayTable = (() => {
     stage.replaceChildren();
     zones = new Map();
     size = raised = null;
-    open = false;
+    open = tray = false;
+    root.classList.remove("has-tray");
     marked.clear();
     view = { k: 1, x: 0, y: 0 };
   }
@@ -799,6 +819,22 @@ window.PlayTable = (() => {
       raised = null;
       root.classList.toggle("is-hand-open", on);
       root.querySelector("#play-hand-open").setAttribute("aria-expanded", String(on));
+      if (game) draw(game);
+    },
+    // The piles laid out or put away, on the screens where they do not stay.
+    get hasTray() {
+      return tray;
+    },
+    // With a card in hand they come lower, and those that were already out go there.
+    lay(on, again) {
+      on = on && narrow.matches;
+      if (tray === on && !(on && again)) return;
+      tray = on;
+      root.classList.toggle("has-tray", on);
+      trayKey.setAttribute("aria-expanded", String(on));
+      if (!boxes) return;
+      measurePile();
+      measurePlaces();
       if (game) draw(game);
     },
     get view() {
