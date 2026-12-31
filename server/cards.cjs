@@ -53,6 +53,7 @@ function createCards({
   minimum,
   firstLoadDelay = 15000, // the site starts and answers before the first load begins
   perMinute = 600,
+  warmDelay = 3000,
 } = {}) {
   const file = path.join(dataDir, "cards.db"),
     nextFile = path.join(dataDir, NEXT),
@@ -176,11 +177,22 @@ function createCards({
       console.error(`card database swap failed (${error.code || error.name})`);
     }
     store = open(file);
+    if (store) warm();
     return !!store;
+  }
+
+  // The names are read once the site is up. The database may be changed for another meanwhile.
+  function warm() {
+    const mine = store;
+    const wait = setTimeout(() => {
+      if (mine === store && mine) mine.names.warm().catch((error) => mine === store && console.error(`card names not read (${error.code || error.name})`));
+    }, warmDelay);
+    wait.unref();
   }
 
   store = open(file);
   if (store) {
+    warm();
     const age = Date.now() - fs.statSync(file).mtimeMs;
     schedule(store.isWhole ? Math.max(firstLoadDelay, 24 * HOUR - age) : firstLoadDelay);
   } else schedule(firstLoadDelay);
