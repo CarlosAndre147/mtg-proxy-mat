@@ -51,6 +51,7 @@ window.PlayKeys = (() => {
     "-": () => PlayUI.act({ type: "life", by: -1 }),
     r: () => PlayLuck.roll(),
     j: () => PlayLog.open(),
+    o: () => PlaySuggest.take(),
     "?": () => PlaySideMenus.keys(),
   };
   const boxOf = (zone) => T.boxes()[zone];
@@ -66,6 +67,7 @@ window.PlayKeys = (() => {
     ["X", t("play.tokens")],
     ["+ \u2212", t("play.life")],
     ["R", t("play.again")],
+    ["O", t("play.do.take")],
     ["J", t("play.log")],
     ["Ctrl Z", t("play.undo")],
     ["Ctrl Shift Z", t("play.redo")],
@@ -176,7 +178,7 @@ window.PlayKeys = (() => {
       if (PlayPointer.isAiming()) PlayPointer.aim(null);
       else if (PlayPointer.isDragging()) PlayPointer.cancel();
       else if (!PlayBig.close() && !PlayMenu.close() && !PlaySwap.close() && !PlayPiles.close() && !PlayLog.close())
-        T.isOpen ? T.unfold(false) : PlayGroup.clear();
+        T.isOpen ? T.unfold(false) : PlaySuggest.close() || PlayGroup.clear();
       return e.preventDefault();
     }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || PlayUI.isBusy()) return;

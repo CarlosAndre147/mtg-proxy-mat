@@ -18,6 +18,9 @@ window.PlayLog = (() => {
     return words.slice(0, MOST).join(", ") + (words.length > MOST ? ` +${words.length - MOST}` : "");
   }
   const LINES = {
+    // Which card it was that did the rest of the line.
+    answers: ({ by }, who, { defs }) =>
+      [...new Set(by.map(({ def, side }) => defs[def].faces[side || 0].name))].join(", "),
     deal: () => t("play.restarted"),
     keep: ({ n }) => plural("play.log.keep", n, { n }),
     mulligan: () => t("play.mulligan"),

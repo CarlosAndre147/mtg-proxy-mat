@@ -1,0 +1,242 @@
+/* The slip of paper with what the table offers to do: a card answers to something that just
+ * happened, and one press does it (offers.js says which and how). It asks nothing and holds
+ * nothing back. Whoever goes on without it only leaves it behind: it goes away with the step of
+ * the turn, with the card, or with the undo of what brought it.
+ *
+ *   acted(told, before, action, game, at)   after each action, before the ways of playing see it
+ *   came(step)                              a step of the turn that comes with no action
+ *   went()                                  the game went back or on
+ *   render()                                what is offered now, in its place
+ *   take()                                  does the first one, as its button
+ *   close()                                 leaves them all: true when there was something */
+window.PlaySuggest = (() => {
+  const root = document.getElementById("play-mat"),
+    T = PlayTable,
+    P = PlayGhostPlace,
+    { make, icon, ownClicks } = PlayMenu,
+    MOST = 3, // rows where there is room for them
+    MADE = ["Treasure", "Food", "Clue", "Blood", "Map", "Gold", "Powerstone", "Junk"];
+  let watch = PlayOffers.watch(),
+    offers = [],
+    told = "", // what was last said out loud
+    drawn = "", // what the slip shows
+    stood = null; // where it lies, and for what sizes
+  const slip = ownClicks(make("div", "play-offer")),
+    say = make("p", "sr-only");
+  slip.setAttribute("role", "group");
+  slip.hidden = true;
+  say.setAttribute("role", "status");
+  root.querySelector(".play-stage").after(slip, say);
+
+  const game = () => PlayUI.game,
+    isOn = () => game().options.suggest !== false,
+    // The step it is. In the turn of the horde they wait for the person.
+    stepNow = () => (PlayModes.away?.() ? "away" : `${game().turn} ${PlayUI.phase}`);
+
+  /* ---- What waits ---- */
+
+  function kindOf(token, { def }) {
+    const all = PlayUI.tokens() || PlayUI.dealt.tokens.map((key) => PlayUI.dealt.defs[key]),
+      from = game().defs[def];
+    return PlayOffers.tokenFor(token, { own: PlayUI.madeFrom(from, all), all, parts: PlayUI.partsFor(from) });
+  }
+  // A token that could be anything is left to the person.
+  const isKnown = (offer) => offer.does.every((each) => each.do !== "create" || kindOf(each.token, offer));
+  const add = (found, at) => offers.push(...found.filter(isKnown).map((offer) => ({ ...offer, at })));
+  function acted(told, before, action, now, at) {
+    const found = watch.acted(before, now, told, action, at);
+    if (action.type === "restart") offers = [];
+    if (now.options.suggest !== false) add(found, at);
+  }
+  function came(step) {
+    const at = PlayUI.record.at,
+      found = watch.came(step, game(), at);
+    if (isOn()) add(found, at);
+  }
+  function went() {
+    const { at } = PlayUI.record;
+    watch.went(at);
+    offers = offers.filter((offer) => offer.at <= at);
+  }
+  function sift() {
+    const step = stepNow();
+    for (const offer of offers) if (!offer.step || offer.step === "away") offer.step = step;
+    offers = isOn() ? offers.filter((offer) => offer.step === step && PlayOffers.stands(game(), offer)) : [];
+  }
+
+  /* ---- In words ---- */
+
+  const locale = () => uiLangEntry(uiLang).tag;
+  // The size never goes to a line of its own.
+  function madeName({ name, power, toughness }) {
+    if (power != null) return t("play.do.sized", { name: "*", size: `${power}/${toughness}` }).replace(" ", "\u00a0").replace("*", name);
+    return MADE.includes(name) ? t("play.do.made." + name) : name;
+  }
+  function counterName(kind) {
+    const name = PlayWords.counter(kind);
+    if (/^[^a-z]/i.test(name) && /\d/.test(name)) return name;
+    return t("play.do.kind", { kind: uiLang === "de" ? name : name.toLocaleLowerCase(locale()) });
+  }
+  function wordsOf({ do: what, n: once, kind, on, token, tapped }, times) {
+    const n = once * times;
+    if (what === "draw" || what === "mill" || what === "look") return plural(`play.${what}N`, n, { n });
+    if (what === "player") return t("play.do." + kind, { n });
+    if (what === "count")
+      return plural(on === "self" ? "play.do.count" : "play.do.count." + on, n, { n, kind: counterName(kind) });
+    if (what !== "create") return plural(`play.do.${what}`, n, { n });
+    const name = madeName(token);
+    return plural(tapped ? "play.do.createTapped" : "play.do.create", n, {
+      n,
+      what: name,
+      a: /^([aeiou]|8|11\/|18\/)/i.test(name) ? "an" : "a",
+    });
+  }
+  function labelOf(group) {
+    const times = group.reduce((sum, { n }) => sum + n, 0),
+      parts = group[0].does.map((each) => wordsOf(each, times)),
+      low = parts.map((text, i) => (i ? text[0].toLocaleLowerCase(locale()) + text.slice(1) : text));
+    return uiLang === "ja" ? low.join("、") : new Intl.ListFormat(locale(), { type: "conjunction" }).format(low);
+  }
+  const nameOf = ({ def, side }) => game().defs[def].faces[side || 0].name;
+
+  /* ---- Yes and no ---- */
+
+  function answer(group) {
+    sift();
+    const yes = group.filter((offer) => offers.includes(offer));
+    offers = offers.filter((offer) => !yes.includes(offer));
+    const action = PlayOffers.answer(game(), yes, kindOf),
+      seen = PlayOffers.looksAt(yes);
+    if (action.then.length) PlayUI.act(action);
+    else render();
+    if (seen) PlayPiles.look(seen);
+  }
+  function drop(group) {
+    offers = offers.filter((offer) => !group.includes(offer));
+    render();
+  }
+  function take() {
+    const [first] = PlayOffers.grouped(offers);
+    if (first && !slip.hidden) answer(first);
+  }
+  function close() {
+    if (slip.hidden) return false;
+    drop(offers);
+    return true;
+  }
+
+  /* ---- The slip ---- */
+
+  // Whoever was on it with the keyboard goes on from the row that took its place.
+  function pressed(run) {
+    return () => {
+      const held = slip.contains(document.activeElement) && document.activeElement.matches(":focus-visible");
+      run();
+      if (held) (slip.querySelector(".is-yes") || root).focus({ preventScroll: true });
+    };
+  }
+  function button(kind, text, run) {
+    const el = make("button", kind, text);
+    el.type = "button";
+    el.addEventListener("click", pressed(run));
+    return el;
+  }
+  function rowOf(group, first) {
+    const row = make("div", "play-offer-row"),
+      yes = button("is-yes", labelOf(group), () => answer(group)),
+      no = button("icon-button", "", () => drop(group)),
+      name = nameOf(group[0]);
+    if (first) yes.setAttribute("aria-keyshortcuts", "O");
+    yes.setAttribute("aria-label", `${name}. ${yes.textContent}`);
+    no.setAttribute("aria-label", `${t("dlg.close")}, ${name}`);
+    no.innerHTML = icon("M6 6l12 12M18 6L6 18");
+    row.append(make("b", "", name), yes, no);
+    return row;
+  }
+  const shape = () => {
+    const { how, W } = T.boxes();
+    return how === "lying" ? "lying" : how === "upright" && W <= 760 ? "strip" : "beside";
+  };
+  const isSeen = (el) => el.checkVisibility() && el.offsetWidth,
+    boxOf = (el) => {
+      const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
+      return { x, y, w, h };
+    },
+    boxesOf = (what) => [...root.querySelectorAll(what)].filter(isSeen).map(boxOf);
+
+  // `most` is how many rows there is room for.
+  function render(most = MOST) {
+    if (!PlayUI.isOpen()) return;
+    sift();
+    const groups = PlayOffers.grouped(offers),
+      how = shape(),
+      // A question of the ghost is before this, where there is only one place for both.
+      waits = how !== "beside" && boxesOf(".gh-slip").length > 0;
+    if (!groups.length || waits) return hide();
+    const shown = groups.slice(0, how === "beside" ? most : 1),
+      state = JSON.stringify([uiLang, how, groups.length, shown.map((group) => [nameOf(group[0]), labelOf(group)])]),
+      fresh = slip.hidden;
+    if (state !== drawn || fresh) {
+      drawn = state;
+      slip.dataset.how = how;
+      slip.replaceChildren(...shown.map((group, i) => rowOf(group, !i)));
+      if (groups.length > 1) {
+        const all = button("is-all", t("play.do.all", { n: groups.length }), () => answer([...offers]));
+        if (how === "beside") slip.append(all);
+        else slip.firstChild.lastChild.before(all);
+      }
+    }
+    slip.hidden = false;
+    if (fresh) slip.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "linear" });
+    // Where all of them would lie over a card, the first one is enough.
+    if (!place(how) && shown.length > 1) return render(1);
+    const text = groups.map((group) => `${nameOf(group[0])}. ${labelOf(group)}`).join(". ") + ", O.";
+    if (text !== told) say.textContent = told = text;
+  }
+  function hide() {
+    slip.hidden = true;
+    say.textContent = told = drawn = "";
+    stood = null;
+  }
+  /* Over the yellow button, or as near to it as there is a place with nothing under it. It stays
+   * there until something comes to lie under it. On a phone it has its own place: over the foot
+   * of the piles, and on its side over the graveyard and the exile (play-panels.css). */
+  function place(how) {
+    slip.style.cssText = "";
+    if (how === "lying") return true;
+    const turns = boxOf(root.querySelector(".play-turns"));
+    if (how === "strip") {
+      slip.style.bottom = Math.round(root.getBoundingClientRect().bottom - turns.y + 4) + "px";
+      return true;
+    }
+    const w = slip.offsetWidth,
+      h = slip.offsetHeight,
+      sizes = [innerWidth, innerHeight, w, h].join(),
+      others = boxesOf(
+        ".mz-card, [data-keep-clear], [data-under-bar], .gh-slip, .gh-attack, .gh-card, .play-bar, .play-life, .play-turns, .play-tools, .play-panel",
+      );
+    for (const [id, { place }] of T.items)
+      if (place && ["battlefield", "stack", "hand"].includes(T.zoneOf(id))) others.push(P.around(place));
+    if (stood?.sizes !== sizes || others.some((box) => P.shared(box, { ...stood, w, h })))
+      stood = {
+        sizes,
+        ...P.aside({
+          area: { x: 6, y: 6, w: innerWidth - 12, h: innerHeight - 12 },
+          w,
+          h,
+          want: { x: turns.x + turns.w - w, y: turns.y - h - 14 },
+          others,
+          light: boxesOf(".play-place, .mz-spot, .mz-name"),
+        }),
+      };
+    slip.style.left = Math.round(stood.x) + "px";
+    slip.style.top = Math.round(stood.y) + "px";
+    return stood.clear;
+  }
+  function clear() {
+    watch = PlayOffers.watch();
+    offers = [];
+    hide();
+  }
+  return { acted, came, went, render, take, close, clear };
+})();
