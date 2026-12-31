@@ -780,7 +780,8 @@
   }
   function inZone(zone, n, said) {
     const amount = amountOf(n),
-      kind = said && cardKind(said);
+      // "Two or more instant and/or sorcery cards" are counted together.
+      kind = said && cardKind(said.replace(/ and(?:\/or)? /g, " or "));
     return amount && kind !== null ? { zone, ...(said && { kind }), ...amount } : null;
   }
   function ofCounters(n, kind) {

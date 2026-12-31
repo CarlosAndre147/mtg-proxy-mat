@@ -645,3 +645,7 @@ test("a token may come attacking and not tapped", () => {
   const [, made] = Answers.read("Whenever this creature attacks, create a 1/1 white Cat creature token with vigilance that's attacking.", "Tester", "Creature — Human")[0].does;
   assert.deepEqual([made.do, made.tapped, made.attacking], ["create", undefined, true]);
 });
+
+test("instant and/or sorcery cards in the graveyard are counted together", () => {
+  assert.deepEqual(spell("Draw a card. If there are two or more instant and/or sorcery cards in your graveyard, you gain 3 life.").does[1].if, { zone: "graveyard", kind: { types: [["Instant"], ["Sorcery"]] }, least: 2 });
+});
