@@ -462,3 +462,9 @@ test("what comes when it was not paid for is only of the spell that was not", ()
   const { does: plain, gift } = spell("Gift a Food\nDestroy target creature. If the gift wasn't promised, you lose 2 life.");
   assert.deepEqual([plain.map((each) => each.do), gift.does.map((each) => each.do)], [["destroy", "lose"], ["destroy"]]);
 });
+
+test("'that much' of the other way is as much as the first one says", () => {
+  const all = does("draw a card. You lose life equal to this creature's power if it's night. Otherwise, each opponent loses that much life.");
+  assert.deepEqual(all.at(-1).n, all.at(-2).n);
+  assert.equal(all.at(-1).not, true);
+});

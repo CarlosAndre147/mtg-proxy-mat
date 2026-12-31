@@ -1620,6 +1620,8 @@
       const ask = question(whole, about),
         at = about.prior.length,
         items = sentenceOf(rest, { ...about, prior: [...about.prior, ask] });
+      // Nothing here changes with the answer, and it is all told.
+      if (items?.length && items.every((each) => each.do === "hand")) return [{ do: "hand", says: ask.says }];
       return items && !items.instead && items[0].do !== "ask" ? [ask, ...hung(items, at)] : null;
     };
   const hung = (items, at, not) => items && items.map((each) => (each.hang != null ? each : { ...each, hang: at, ...(not && { not: true }) }));
@@ -1733,6 +1735,11 @@
     const isOther = (each, other) =>
       (each.hang != null && each.hang === other.hang && !each.not !== !other.not) ||
       (each.if && other.if && (JSON.stringify(other.if) === JSON.stringify({ not: each.if }) || (each.if.rolled && other.if.rolled && each.if.rolled !== other.if.rolled)));
+    // "You lose life equal to its mana value if ... Otherwise, each opponent loses that much life."
+    all = all.map((each) => {
+      const one = all[each.n?.made - start];
+      return one && !each.n.times && !each.n.plus && isOther(one, each) ? { ...each, n: one.n } : each;
+    });
     const i = all.findIndex((each, i) => each.on?.target && (each.if || each.hang != null) && all.some((other, k) => k > i && speaksOf(other, start + i) && (each.tail ? other.hang !== each.hang || !other.hang : isOther(each, other))));
     if (i < 0) return all;
     const { on, ...rest } = all[i],
