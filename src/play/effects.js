@@ -1161,7 +1161,7 @@
   /* What is paid, or nothing when a part of it is not known. Cards are told as in `on`. */
   function costOf(said, about) {
     const cost = {};
-    for (const part of said.replace(/ and (sacrifice|exile) it$/, ", $1 this card").split(/, (?:and )?/)) {
+    for (const part of said.replace(/ and (sacrifice|exile) it$/, ", $1 this permanent").split(/, (?:and )?/)) {
       let found;
       const add = (what, value) => cost[what] == null && value != null && value !== false && ((cost[what] = value), true),
         is = (how) => (found = how.exec(part)),
@@ -1411,14 +1411,17 @@
       // "Channel — {2}, Discard this card: ...": a name, and never a condition of its own.
       line = lineOf(says, name, quotes)
         .replace(SAYS_NOTHING, "")
-        .replace(/^[A-Z][^—:«•{}\d]{1,50} — (?=[^:«•]+: )/, (all) => (/^(?:Boast|Exhaust|Max speed|Solved|Renew) /.test(all) ? all : "")),
+        .replace(/^(?:Descend \d|[A-Z][^—:«•{}\d]{1,50}) — (?=[^:«•]+: )/, (all) => (/^(?:Boast|Exhaust|Max speed|Solved|Renew) /.test(all) ? all : "")),
       about = { itself: itselfOf(name), quotes, own: true, opens: true },
-      [, special, plain] = /^(Boast|Exhaust|Renew) — (.+)$/.exec(line) || [, null, line],
+      [, special, plain] = /^(Boast|Exhaust|Renew|Max speed|Solved) — (.+)$/.exec(line) || [, null, line],
       equip = equipOf(plain, about) || wordOf(plain, about);
     if (equip) return equip.map((each) => ({ ...each, ...(special === "Exhaust" && { ever: true }) }));
     const loyal = /\bPlaneswalker\b/.test(type) && LOYALTY.exec(plain),
       [, paid, rest] = loyal || /^([^:«•]+): (.+)$/.exec(plain) || [];
-    if (!rest || /^(?:When|Whenever|At the|As |If |Max speed|Solved)/.test(paid)) return [];
+    if (!rest || /^(?:When|Whenever|At the|As |If )/.test(paid)) return [];
+    // "{3}, {T} or {B}, {T}" is one ability that can be paid for in two ways.
+    const [, one, other] = (!loyal && /^((?:\{[^}]+\})+, \{T\}) or ((?:\{[^}]+\})+, \{T\})$/.exec(paid)) || [];
+    if (one) return [one, other].flatMap((way) => pressOf(says.replace(paid, way), name, type, lines, at));
     // X is what the person says it is, wherever the cost has it.
     if (loyal ? loyal[2] === "X" : /\bX\b/.test(paid)) about.x = { x: true };
     let cost;
@@ -1433,6 +1436,8 @@
     about.paid = cost;
     if (special === "Boast") Object.assign(limits, { once: true, ...(limits.if ? { only: "it attacked this turn" } : { if: { self: "attacking" } }) });
     if (special === "Exhaust") limits.ever = true;
+    // The table does not know the speed nor whether a case was solved: the person does.
+    if (/^(?:Max speed|Solved)$/.test(special)) limits.only = [special, limits.only].filter(Boolean).join(". ");
     if (special === "Renew") limits.sorcery = true;
     const { zone, ...price } = cost;
     if (CHOOSE[left]) {
