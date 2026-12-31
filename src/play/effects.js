@@ -949,5 +949,5 @@
     return { ...(spell && { spell }), ...(presses.length && { presses }) };
   }
 
-  return { spellOf, pressesOf, of, SAYS_NOTHING, LATER, read: doesOf, isLate, joined, itselfOf, lineOf, linesOf, one, capital, TYPES, HOSTED };
+  return { spellOf, pressesOf, of, SAYS_NOTHING, LATER, read: doesOf, isLate, joined, itselfOf, lineOf, linesOf, one, countOf, capital, COLORS, TYPES, HOSTED };
 });
