@@ -381,6 +381,10 @@ window.PlayPointer = (() => {
 
   /* ---- The events ---- */
 
+  // The keys are for the card with the focus, and the mouse takes that from it.
+  function letGo() {
+    if (document.activeElement?.dataset.card) root.focus({ preventScroll: true });
+  }
   function setHover(id) {
     if (hover === id) return;
     hover = id;
@@ -402,6 +406,7 @@ window.PlayPointer = (() => {
     spent = PlayBig.isOpen() || (PlayMenu.isOpen() && !e.target.closest(".play-menu, .play-note"));
     if (spent) {
       PlayBig.close() || PlayMenu.close();
+      letGo();
       return e.preventDefault();
     }
     if (!PlayUI.isOpen()) return;
@@ -456,8 +461,12 @@ window.PlayPointer = (() => {
     if (pinch) return movePinch();
     if (!press) {
       if (e.pointerType === "mouse" && aim) seek(e);
-      if (e.pointerType === "mouse" && PlayUI.isOpen())
-        setHover(e.target.closest(CONTROLS) ? e.target.closest("[data-pick]")?.dataset.pick || null : cardAt(e));
+      if (e.pointerType === "mouse" && PlayUI.isOpen()) {
+        const id = e.target.closest(CONTROLS) ? e.target.closest("[data-pick]")?.dataset.pick || null : cardAt(e);
+        // A card that moved under a mouse that is still is not one that was pointed at.
+        if (id && id !== hover && (e.movementX || e.movementY)) letGo();
+        setHover(id);
+      }
       return;
     }
     if (e.pointerId !== press.pointer) return;
@@ -547,6 +556,7 @@ window.PlayPointer = (() => {
     const id = e.target.closest("[data-pick]")?.dataset.pick || cardAt(e),
       at = { x: e.clientX, y: e.clientY },
       zone = id ? T.zoneOf(id) : placeAt(e);
+    letGo();
     if (zone === "library" && !e.target.closest(".play-panel")) return PlaySideMenus.library(at);
     if (id) PlayCardMenu.open(id, at);
   });
