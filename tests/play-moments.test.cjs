@@ -87,8 +87,9 @@ test("what the table cannot know is not a moment", () => {
 });
 
 test("'it' is the card that the moment names, when it names one", () => {
-  assert.deepEqual(Answers.read("Whenever another creature you control becomes tapped, untap it.", "Tester", "Creature"), []);
-  assert.equal(Answers.read("Whenever this creature becomes tapped, untap it.", "Tester", "Creature").length, 1);
+  const untap = (who) => Answers.read(`Whenever ${who} becomes tapped, untap it.`, "Tester", "Creature")[0].does;
+  assert.deepEqual(untap("another creature you control"), [{ do: "untap", n: 1, on: { that: true } }]);
+  assert.deepEqual(untap("this creature"), [{ do: "untap", n: 1, on: "self" }]);
 });
 
 /* ---- At the table ---- */

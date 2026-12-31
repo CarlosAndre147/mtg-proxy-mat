@@ -5,10 +5,12 @@
  * of a race, and "horde".
  *
  * `ctx` is what is known while an ability is being done:
- *   { id, x, news, chosen, about, was }
+ *   { id, x, news, chosen, about, was, did, sums, had }
  * the card it is from, what X is worth, the number of what happened ("that much"), what the
  * person chose, the cards each thing before was about, and the last game in which each card that
- * left was still on the table, as its power is the one it had there. */
+ * left was still on the table, as its power is the one it had there. `did` are the ones that it
+ * was really done to, `sums` how much life or damage it was, and `had` what is known of a card
+ * that left before any of this: { power, toughness, mv, counters, seat }. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
   const api = factory(
@@ -80,6 +82,11 @@
       if (kind.has?.some((word) => !words.has(word)) || kind.lacks?.some((word) => words.has(word))) return false;
     }
     if (kind.counter && !(card.counters[kind.counter] > 0)) return false;
+    if (kind.name && !Game.defOf(game, card).plain.split(" // ").includes(kind.name)) return false;
+    if (kind.chosen) {
+      const { what, pick, value = pick != null ? ctx.about?.[pick]?.[0] : game.cards[ctx.id]?.chosen?.[what] } = kind.chosen;
+      if (!value || !(what === "color" ? colorsOf(game, id).includes(value) : has(value))) return false;
+    }
     for (const what of ["power", "toughness", "mv"]) {
       if (!kind[what]) continue;
       const size = sizeOf(game, id, what),
@@ -89,13 +96,45 @@
     return true;
   }
   // The cards of a kind, wherever they are looked for.
-  function among(game, { kind, side = "any", zone = "battlefield", other }, ctx = {}) {
+  function among(game, { kind, side = "any", zone = "battlefield", other, among: from }, ctx = {}) {
+    // The cards that another thing milled, exiled or showed.
+    if (from) return idsOf(game, from, ctx).filter((id) => game.cards[id] && suits(game, id, kind, ctx));
+    const of = typeof side === "object" ? seatsOf(side, ctx) : null;
     return game.seats.flatMap(({ zones }, seat) =>
-      side === "any" || (side === "mine") === (seat === PERSON) ? zones[zone].filter((id) => !(other && id === ctx.id) && suits(game, id, kind, ctx)) : [],
+      (of ? of.includes(seat) : side === "any" || (side === "mine") === (seat === PERSON)) ? zones[zone].filter((id) => !(other && id === ctx.id) && suits(game, id, kind, ctx)) : [],
     );
   }
 
+  // The seats of the players that were pointed at. An opponent of a race has none.
+  const seatsOf = ({ ids, same, target }, ctx) =>
+    (ids || (same != null ? ctx.about?.[same] : target ? ctx.sided : null) || []).flatMap((id) => (id === "you" ? [PERSON] : id === "horde" ? [HORDE] : []));
+
   /* ---- How much ---- */
+
+  const LANDS = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+  // What is counted of the person and of nobody's cards in particular.
+  function tally(game, n, ctx) {
+    const mine = () => game.seats[PERSON].zones.battlefield.filter((id) => !game.cards[id].out && !game.cards[id].down);
+    if (n.made != null) {
+      if (n.sum) return ctx.sums?.[n.made] ?? 0;
+      const ids = ctx.did?.[n.made] || ctx.about?.[n.made] || [];
+      return ids.filter((id) => !isPlayer(id) && (!n.kind || ofKind(game, id, n.kind, ctx))).length;
+    }
+    if (n.foes) return foesOf(game).length || null;
+    if (n.life) return game.seats[PERSON].life;
+    if (n.domain) return LANDS.filter((kind) => mine().some((id) => Cards.has(Game.faceOf(game, game.cards[id]).type, kind))).length;
+    if (n.hues) return new Set(mine().flatMap((id) => colorsOf(game, id))).size;
+    if (n.devotion)
+      return mine().reduce((sum, id) => sum + (Game.faceOf(game, game.cards[id]).cost.match(/\{[^}]+\}/g) || []).filter((pip) => n.devotion.some((color) => pip.includes(color))).length, 0);
+    const past = game.past?.[n.past];
+    return Array.isArray(past) ? past.length : past || 0;
+  }
+  // The same of a card that may have left: it is what it was.
+  function ofKind(game, id, kind, ctx = {}) {
+    const then = ctx.was?.get(id);
+    if (!game.cards[id]) return then ? suits(then, id, kind, ctx) : null;
+    return suits(game, id, kind, ctx) || !!(then && Game.whereIs(game, id)?.zone !== "battlefield" && suits(then, id, kind, ctx));
+  }
 
   /* A number that is counted, now. Nothing comes back for one that nobody can tell from here: X
    * before it is chosen, "that much" of something that was not seen, the power of a star. */
@@ -108,13 +147,17 @@
     else if (n.that) value = typeof ctx.news === "number" ? ctx.news : (ctx.news?.n ?? null);
     else if (n.most) value = Math.max(0, ...sizes(n.most));
     else if (n.sum) value = sizes(n.sum).reduce((a, b) => a + b, 0);
+    else if (n.made != null || n.foes || n.life || n.domain || n.hues || n.devotion || n.past) value = tally(game, n, ctx);
     else if (n.count) value = n.side === "theirs" && !game.horde ? null : cards().length;
     else if (n.of) {
-      const [id] = idsOf(game, n.on, ctx);
+      const [id] = n.on === "self" ? [ctx.id] : idsOf(game, n.on, ctx),
+        here = !!id && Game.whereIs(game, id)?.zone === "battlefield";
       // A thing that was done to nobody here has no size.
       if (!id) value = n.on.same != null || n.on.ids ? 0 : null;
+      else if (!here && !ctx.was?.has(id) && ctx.had?.[id]) value = n.of === "counters" ? ctx.had[id].counters[n.kind] || 0 : ctx.had[id][n.of];
       else {
-        const then = !ctx.was?.has(id) || Game.whereIs(game, id)?.zone === "battlefield" ? game : ctx.was.get(id);
+        const then = here || !ctx.was?.has(id) ? game : ctx.was.get(id);
+        if (!then.cards[id]) return null;
         value = n.of === "counters" ? then.cards[id].counters[n.kind] || 0 : sizeOf(then, id, n.of);
         if (value != null) value = Math.max(0, value);
       }
@@ -140,7 +183,12 @@
     if (!on) return [];
     if (on.ids) return on.ids;
     if (on.same != null) return ctx.about?.[on.same] || [];
-    if (on.all) return among(game, { ...on, kind: on.all }, ctx);
+    if (on.that) return ctx.news?.ids || [];
+    if (on.all) {
+      const found = among(game, { ...on, kind: on.all }, ctx);
+      // All that attack are the ones that were sent, and not any that could be.
+      return on.all.attacking ? found.filter((id) => game.past?.attacked?.includes(id) || game.horde?.combat?.attackers.includes(id)) : found;
+    }
     return ctx.chosen?.[i] || [];
   }
   /* Whether something on the other side cannot be pointed at by this card: hexproof, shroud, and
@@ -176,7 +224,7 @@
   function targetsOf(game, on, ctx, what) {
     const { target } = on,
       onField = (on.zone || "battlefield") === "battlefield",
-      open = (id) => !(onField && isShielded(game, id, ctx.id)) && !(on.other && id === ctx.id);
+      open = (id) => !(onField && isShielded(game, id, ctx.id)) && !(on.other && id === ctx.id) && !(on.apart != null && (ctx.chosen?.[on.apart] || ctx.about?.[on.apart] || []).includes(id));
     if (typeof target !== "string") return among(game, { ...on, kind: target }, ctx).filter(open);
     // The horde has no life and no hand.
     const foes = game.horde && !/^(?:damage|mill)$/.test(what) ? [] : foesOf(game),
@@ -185,5 +233,5 @@
     return [...players, ...(kinds ? among(game, { kind: { types: kinds }, side: "any" }, ctx).filter(open) : [])];
   }
 
-  return { PERSON, HORDE, isPlayer, strengthOf, wordsOf, sizeOf, suits, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
+  return { PERSON, HORDE, isPlayer, strengthOf, wordsOf, sizeOf, suits, ofKind, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
 });

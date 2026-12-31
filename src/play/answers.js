@@ -17,6 +17,7 @@
   else root.PlayAnswers = api;
 })(globalThis, function (Effects) {
   "use strict";
+  Effects.learn((...said) => conditionOf(...said));
   const { one, capital, countOf, COLORS, HOSTED, LATER, SAYS_NOTHING, itselfOf, lineOf } = Effects,
     // A spell is told by them too.
     TYPES = [...Effects.TYPES, "Instant", "Sorcery"];
@@ -410,6 +411,20 @@
   // The moments that name a card, and "it" after one of them is that card.
   const ABOUT_A_CARD = /^(?:enters|dies|leaves|attacks|blocks|hits|tapped|untapped|counters|cast|drawn|discard|sacrificed)$/;
 
+  /* Of which cards a moment tells, for "it" and "those creatures": one or `many`, and `away` when
+   * they are not on the table any more. */
+  function cameOf(when) {
+    if (!when.every((each) => ABOUT_A_CARD.test(each.what) && !each.host && !each.you && !each.with && each.what !== "drawn")) return null;
+    const many = when.some((each) => each.once),
+      away = when.map(({ what }) => (what === "cast" ? "spell" : /^(?:dies|sacrificed|discard)$/.test(what) ? "gone" : what === "leaves" ? "lost" : null));
+    if (away.some((each) => each !== away[0]) || away[0] === "lost" || (many && !when.every((each) => each.once))) return null;
+    return { ...(many && { many: true }), ...(away[0] && { away: away[0] }) };
+  }
+  // "That player" is an opponent when it is one who was hit, or whose step it is.
+  const isTheirs = ({ what, whose }) => what === "hits" || whose === "theirs";
+  // One that leaves everything to the person is as if it was not read.
+  const whole_ = (read) => (read && Effects.isDone(read.does) ? read : null);
+
   /* ---- The whole card ---- */
 
   const MEASURED = /\b(?:gains? life|loses? life|deals? (?:combat |noncombat )?damage|dealt (?:combat |noncombat )?damage|one or more)\b/;
@@ -441,7 +456,7 @@
         // "That much life", where the moment has a number of its own.
         that = !!when && MEASURED.test(opening.slice(0, opening.length - rest.length)),
         // After "if you control a creature", "it" may be that creature.
-        does = when && Effects.read(body, { itself, quotes, own: own && !(asked?.control || asked?.zone), left, that });
+        does = when && whole_(Effects.read(body, { itself, quotes, own: own && !(asked?.control || asked?.zone), left, that, came: !own && !asked && moments.whole && cameOf(when), them: moments.whole && when.every(isTheirs) }));
       if (!when) continue;
       const words = whole.trim(),
         toHand = (moments) =>
