@@ -82,7 +82,10 @@
       if (kind.has?.some((word) => !words.has(word)) || kind.lacks?.some((word) => words.has(word))) return false;
     }
     if (kind.counter && !(card.counters[kind.counter] > 0)) return false;
-    if (kind.name && !Game.defOf(game, card).plain.split(" // ").includes(kind.name)) return false;
+    // "A card named ~" is one named as the card that says it.
+    const name = kind.name === "~" ? game.cards[ctx.id] && game.defs[game.cards[ctx.id].def].plain : kind.name;
+    if (kind.name && !(name && Game.defOf(game, card).plain.split(" // ").includes(name.split(" // ")[0]))) return false;
+    if (kind.attacked && !game.past?.attacked?.includes(id)) return false;
     if (kind.chosen) {
       const { what, pick, value = pick != null ? ctx.about?.[pick]?.[0] : game.cards[ctx.id]?.chosen?.[what] } = kind.chosen;
       if (!value || !(what === "color" ? colorsOf(game, id).includes(value) : has(value))) return false;
@@ -122,6 +125,7 @@
     }
     if (n.foes) return foesOf(game).length || null;
     if (n.life) return game.seats[PERSON].life;
+    if (n.theirs) return ctx.player === "you" ? game.seats[PERSON].life : (game.race?.foes[String(ctx.player).slice(4)]?.life ?? null);
     if (n.domain) return LANDS.filter((kind) => mine().some((id) => Cards.has(Game.faceOf(game, game.cards[id]).type, kind))).length;
     if (n.hues) return new Set(mine().flatMap((id) => colorsOf(game, id))).size;
     if (n.devotion)
@@ -145,9 +149,10 @@
       sizes = (what) => cards().map((id) => sizeOf(game, id, what) ?? 0);
     if (n.x) value = ctx.x ?? null;
     else if (n.that) value = typeof ctx.news === "number" ? ctx.news : (ctx.news?.n ?? null);
+    else if (n.made != null) value = tally(game, n, ctx);
     else if (n.most) value = Math.max(0, ...sizes(n.most));
     else if (n.sum) value = sizes(n.sum).reduce((a, b) => a + b, 0);
-    else if (n.made != null || n.foes || n.life || n.domain || n.hues || n.devotion || n.past) value = tally(game, n, ctx);
+    else if (n.foes || n.life || n.theirs || n.domain || n.hues || n.devotion || n.past) value = tally(game, n, ctx);
     else if (n.count) value = n.side === "theirs" && !game.horde ? null : cards().length;
     else if (n.of) {
       const [id] = n.on === "self" ? [ctx.id] : idsOf(game, n.on, ctx),
@@ -183,7 +188,7 @@
     if (!on) return [];
     if (on.ids) return on.ids;
     if (on.same != null) return ctx.about?.[on.same] || [];
-    if (on.that) return ctx.news?.ids || [];
+    if (on.came) return ctx.news?.ids || [];
     if (on.all) {
       const found = among(game, { ...on, kind: on.all }, ctx);
       // All that attack are the ones that were sent, and not any that could be.

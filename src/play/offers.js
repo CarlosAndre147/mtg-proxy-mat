@@ -197,7 +197,7 @@
   }
   const usesThat = (does) => JSON.stringify(does).includes('"that"'),
     // Whether it speaks of the one card that came with the moment.
-    usesOne = (does) => /"(?:on|from|who|of)":\{"that":true\}/.test(JSON.stringify(does));
+    usesOne = (does) => /"(?:on|by|who|of)":\{"came":"card"/.test(JSON.stringify(does));
   /* What the cards that left were, for a card that says "its power" of one of them. */
   function hadOf(before, game, ids) {
     const left = [...new Set(ids)].filter((id) => before.cards[id] && zoneOf(before, id) === "battlefield" && zoneOf(game, id) !== "battlefield");
@@ -224,6 +224,7 @@
     copy: ["create"],
     poison: ["count"],
     double: ["count"],
+    pass: ["count"],
     dig: ["mill"],
     ...Object.fromEntries(["player", "bolster", "explore", "proliferate"].map((what) => [what, ["count"]])),
     ...Object.fromEntries(["amass", "incubate"].map((what) => [what, ["create", "count"]])),
@@ -296,9 +297,10 @@
           continue;
         }
       }
-      if (who === "them" || (who?.same >= 0 && !place.has(who.same))) {
+      const isTheirs = on?.came === "player" || who?.came === "player";
+      if (isTheirs || (who?.same >= 0 && !place.has(who.same))) {
         // "Its controller loses 2 life": one of the opponents, and the person knows which.
-        if (horde && who === "them") each = { ...each, who: "opponents" };
+        if (horde && isTheirs) each = { ...each, on: undefined, who: "opponents" };
         else if (!race || !COUNTED_ON_THEM.test(what)) {
           drops();
           continue;
@@ -326,7 +328,7 @@
         }
       }
       if (horde && each.who === "each" && /^(?:sacrifice|create)$/.test(what)) return null;
-      if (/^(?:burn|damage)$/.test(what) && !each.from && ["lifelink", "infect", "wither"].some((word) => words.has(word))) return null;
+      if (/^(?:burn|damage)$/.test(what) && !each.by && ["lifelink", "infect", "wither"].some((word) => words.has(word))) return null;
       place.set(i, kept.length);
       kept.push([each, i]);
     }
@@ -451,7 +453,7 @@
             const apart = events.length > 1 && ((usesThat(part) && events.some((each) => each.n != null)) || usesOne(part));
             for (const group of apart ? events.map((each) => [each]) : [events]) {
               const came = newsOf(group),
-                had = /"(?:of|that|self)"/.test(JSON.stringify(part)) && hadOf(before, game, [...(gone ? [id] : []), ...(came?.ids || [])]),
+                had = /"(?:of|came|self|by)"/.test(JSON.stringify(part)) && hadOf(before, game, [...(gone ? [id] : []), ...(came?.ids || [])]),
                 offer = { ...one, n: group.length, does: part, ...(may && { may }), ...(gone && { gone }), ...(came && { news: came }), ...(had && { had }), ...(only && { once: only }) };
               offers.push(offer);
               WORDS.set(offer, says);
@@ -551,7 +553,7 @@
   }
   // What is known while an offer is done (aims.js).
   const ctxOf = ({ id, x, news, chosen, had, met }) => ({ id, x, news, had, chosen: { ...chosen }, about: {}, was: new Map(), did: {}, sums: {}, done: {}, met: { ...met } });
-  const ANYWHERE = /^(?:raise|recall|exileIt|send|point|reveal|tuck|counter|copy|clone)$/,
+  const ANYWHERE = /^(?:raise|recall|exileIt|send|point|reveal|tuck|counter|copy|clone|again)$/,
     zoneOf = (game, id) => (game.cards[id] ? Game.whereIs(game, id)?.zone : null);
   // The cards it is about, where that is told by the table or was chosen.
   function onOf(game, offer, each, ctx = ctxOf(offer), i = offer.does?.indexOf(each)) {
@@ -565,7 +567,10 @@
     return idsOf(game, on, ctx, i).filter((id) => {
       if (isPlayer(id)) return true;
       const at = zoneOf(game, id);
+      // By then it may have gone somewhere else.
+      if (what === "raise" && offer.later) return at === "exile" || at === "graveyard";
       if (what === "raise") return at && at !== "battlefield";
+      if (what === "bounce" && on.came) return at === "battlefield" || at === "graveyard";
       if (what === "recall") return at === "graveyard" || at === "exile" || (at === "library" && (on.same != null || !!on.among || !!on.ids));
       return at && (at === "battlefield" || ANYWHERE.test(what));
     });
@@ -880,7 +885,7 @@
     if (who === "each") return ["you", ...foesOf(game)];
     if (who?.players) return who.players;
     if (who?.same != null) return ownersOf(game, ctx.about[who.same] || [], ctx);
-    if (who?.that) return ownersOf(game, ctx.news?.ids || [], ctx);
+    if (who?.came) return ownersOf(game, ctx.news?.ids || [], ctx);
     if (typeof (on || who)?.target === "string" || who?.target) return ctx.chosen[i] || foesOf(game);
     const back = on?.same != null ? ctx.about[on.same] || [] : on?.ids;
     return back ? back.filter(isPlayer) : ["you"];
@@ -943,15 +948,16 @@
       players = () => playersOf(game, each, i, ctx),
       done = (acts, about = ids) => ({ acts: acts.filter(Boolean), about });
     if (/^(?:draw|mill|gain|lose|poison)$/.test(what)) {
-      const all = players();
-      ctx.sums[i] = n * all.length;
-      return done(all.map((player) => toPlayer(player, what, n)), all);
+      const all = players(),
+        lots = all.map((player) => (each.n?.theirs ? (amount(game, each.n, { ...ctx, player }) ?? 0) : n));
+      ctx.sums[i] = sum(lots);
+      return done(all.map((player, at) => (lots[at] ? toPlayer(player, what, lots[at]) : null)), all);
     }
     if (what === "damage") {
       // Who deals it may be another one, with abilities of its own.
-      const from = each.from ? (each.from === "self" ? offer.id : idsOf(game, each.from, ctx)[0]) : offer.id,
-        words = each.from && game.cards[from] ? Aims.wordsOf(game, from) : new Set();
-      if (each.from && (!from || words.has("infect") || words.has("wither"))) return from ? null : done([], []);
+      const from = each.by ? (each.by === "self" ? offer.id : typeof each.by === "string" ? each.by : idsOf(game, each.by, ctx)[0]) : offer.id,
+        words = each.by && game.cards[from] ? Aims.wordsOf(game, from) : new Set();
+      if (each.by && (!from || words.has("infect") || words.has("wither"))) return from ? null : done([], []);
       const all = on && !isAlone(on) ? ids.filter(isPlayer) : players(),
         cards = ids.filter((id) => !isPlayer(id)),
         gained = (sum) => (words.has("lifelink") && seatOf(game, from) === PERSON && sum ? [{ type: "life", by: sum }] : []);
@@ -1020,6 +1026,7 @@
     if (what === "pump" && each.twice) {
       const sizes = ids.map((id) => [id, Aims.sizeOf(game, id, "power"), Aims.sizeOf(game, id, "toughness")]);
       if (sizes.some(([, p, t]) => p == null || t == null)) return null;
+      if (each.twice === "switch") return done(sizes.map(([id, p, t]) => ({ type: "strength", ids: [id], until: [t - p, p - t] })));
       return done(sizes.map(([id, p, t]) => ({ type: "strength", ids: [id], until: [p, each.twice === "both" ? t : 0] })));
     }
     if (what === "pump") {
@@ -1047,15 +1054,36 @@
       if (each.until === "leaves" && zoneOf(game, offer.id) !== "battlefield") return done([], []);
       return done([...go.map(([seat, all]) => ({ type: "move", ids: all, zone: "battlefield", seat })), back]);
     }
+    if (what === "pass") {
+      const [from] = each.by === "self" ? [offer.id] : idsOf(game, each.by, ctx),
+        [to] = ids,
+        here = from && zoneOf(game, from) === "battlefield",
+        then = here ? game : ctx.was.get(from),
+        has = then?.cards[from]?.counters || ctx.had?.[from]?.counters;
+      if (!has) return null;
+      const lots = Object.entries(has).flatMap(([one, many]) => ((!kind || one === kind) && many > 0 ? [[one, Math.min(many, each.n || many)]] : []));
+      if (!to || to === from) return done([], []);
+      return done(lots.flatMap(([kind, by]) => [here && { type: "count", ids: [from], kind, by: -by }, { type: "count", ids: [to], kind, by }]), lots.length ? [to] : []);
+    }
     if (what === "destroy") return done(destroy(game, ids));
-    if (what === "sacrifice") return done(bury(ids));
-    if (what === "exileIt") return done(some({ type: "move", ids, zone: "exile" }));
+    if (what === "sacrifice") return done(some({ type: "move", ids, zone: "graveyard", sacrifice: true }));
+    if (what === "exileIt") return done(some({ type: "move", ids, zone: "exile", ...(zoneOf(game, offer.id) === "battlefield" && !ids.includes(offer.id) && { by: offer.id }) }));
     if (what === "bounce" || what === "recall") return done(some({ type: "move", ids, zone: "hand" }));
     if (what === "send") {
       const zone = /^(?:hand|graveyard)$/.test(each.to) ? { zone: each.to } : { zone: "library", place: each.to };
       return done(some({ type: "move", ids, ...zone }));
     }
     if (what === "tuck") {
+      if (each.zones && (each.who || on)) {
+        // Of the horde there is a graveyard to shuffle.
+        const acts = players().flatMap((player) => {
+          const seat = player === "you" ? PERSON : player === "horde" ? HORDE : null;
+          if (seat == null) return [];
+          const all = each.zones.flatMap((zone) => game.seats[seat].zones[zone]);
+          return [all.length ? { type: "move", ids: all, zone: "library", seat, tuck: true } : { type: "shuffle", seat }];
+        });
+        return done(acts, players());
+      }
       const all = each.zones ? each.zones.flatMap((zone) => game.seats[PERSON].zones[zone]) : ids;
       return done([all.length ? { type: "move", ids: [...all], zone: "library", tuck: true } : { type: "shuffle", seat: PERSON }], all);
     }
@@ -1141,7 +1169,7 @@
       const seat = owner ? game.cards[id].seat : PERSON;
       seats.set(seat, [...(seats.get(seat) || []), id]);
     }
-    return [...seats].map(([seat, ids]) => ({ type: "move", ids, zone: "battlefield", seat, ...(tapped && { tapped: true }), ...(down && { down: true }) }));
+    return [...seats].map(([seat, ids]) => ({ type: "move", ids, zone: "battlefield", seat, ...(tapped && { tapped: true }), ...(down && { down: true }), ...(ids.some((id) => zoneOf(game, id) === "hand") && { cast: false }) }));
   }
   /* The same thing with what the ones before the i-th were about written down, as they are not in
    * the list any more, and the ones after them in their new places. */
@@ -1168,7 +1196,7 @@
           now = hang < i ? own : each,
           asked = now.if && (now.if.not || now.if),
           // A card it asks about may not be where it was the next time.
-          isKnown = asked && (JSON.stringify(asked) in ctx.met || asked.on?.same < i || asked.on?.that);
+          isKnown = asked && (JSON.stringify(asked) in ctx.met || asked.on?.same < i || asked.on?.came);
         if (hang < i && (not ? ctx.done[hang] !== false : !ctx.done[hang])) return { ...own, off: true };
         const ready = now.who?.same < i ? { ...now, who: { players: ownersOf(game, ctx.about[now.who.same] || [], ctx) } } : now;
         if (!isKnown) return back(game, offer, ready, i, ctx);
@@ -1196,6 +1224,16 @@
     if (what === "discard" && typeof n === "number") return ctx.about[i].length >= Math.min(n, 1);
     return on && !isAlone(on) ? !!ctx.about[i].length : acts.length > 0;
   }
+  /* What a copy of a spell does, as an offer of its own. Nothing for a spell that is not read, that
+   * has modes or that sends itself somewhere, and what is no instant leaves a token to be made by
+   * hand. */
+  function spellAgain(game, id) {
+    const card = game.cards[id],
+      { spell } = Game.faceOf(game, card);
+    if (!spell?.does?.length || spell.modes || /"on":"self"/.test(JSON.stringify(spell.does))) return null;
+    const does = partOf(game, id, spell.does, null);
+    return does && { id, def: card.copy || card.def, side: card.side, n: 1, does, gone: true, ...(spell.may && { may: true }) };
+  }
   // What a copy has that the card does not.
   function dressed(ids, { words = [], power, toughness, types, set, colors }) {
     if (!ids.length) return [];
@@ -1204,6 +1242,9 @@
       ...(power || types || colors ? [{ type: "become", ids, types: types || [], ...(set && { set }), ...(colors && { colors }), ...(power && { pt: [power, toughness] }) }] : []),
     ];
   }
+  /* Who loses a card, or looks for one, chooses it. Of the others nothing is here, and for the
+   * person it is a choice like any other. */
+  const isForOne = ({ do: what, on, who }) => /^(?:discard|sacrifice|search)$/.test(what) && !!(who || (what === "discard" && on && !on.choose && !on.all));
   function answer(game, offers, kindOf) {
     const by = [],
       then = [],
@@ -1264,7 +1305,7 @@
           stop(i);
           break;
         }
-        if (each.may) {
+        if (each.may && !isForOne(each)) {
           const said = ctx.chosen[i];
           // Nothing to choose from is a no as well.
           if (!said?.length || (picksCards(each) && said.length < least(game, each, ctx))) {
@@ -1285,9 +1326,7 @@
             }
           }
         }
-        // Who loses a card chooses it. Of the others nothing is here, and for the person it is a
-        // choice like any other.
-        if (/^(?:discard|sacrifice|search)$/.test(what) && (who || (what === "discard" && on))) {
+        if (isForOne(each)) {
           const players = playersOf(game, each, i, ctx);
           ctx.about[i] = players;
           if (!players.includes("you")) continue;
@@ -1326,13 +1365,27 @@
           ctx.done[i] = true;
           continue;
         }
-        const n = amount(game, each.n, ctx) ?? (/^(?:copy|raise|control)$/.test(what) && each.n == null ? 1 : null),
+        const n = amount(game, each.n, ctx) ?? (each.n?.theirs || (/^(?:copy|raise|control|pass)$/.test(what) && each.n == null) ? 1 : null),
           sizes = [each.power, each.toughness, on?.n].map((one) => amount(game, one ?? 0, ctx));
         if ((each.n != null && n == null) || sizes.includes(null)) {
           leave(offer, i, ctx);
           break;
         }
         if (n === 0) continue;
+        if (what === "again") {
+          // The copy resolves first of all, once this one is done.
+          const [id] = onOf(game, offer, each, ctx, i),
+            card = game.cards[id],
+            made = card && spellAgain(game, id);
+          if (!made) {
+            leave(offer, i, ctx);
+            break;
+          }
+          for (let k = 0; k < n; k++) left.unshift({ ...made });
+          ctx.about[i] = [id];
+          ctx.done[i] = true;
+          continue;
+        }
         if (what === "roll") {
           const told = act({ type: "roll", sides: each.sides, n }, ctx);
           ctx.sums[i] = sum(told.flatMap(({ results }) => results || []));

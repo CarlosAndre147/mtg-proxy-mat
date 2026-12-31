@@ -193,15 +193,15 @@ test("a spell is read whole, and what only matters before it resolves is told ap
 });
 
 test("of a spell with modes the ones that are known are read, and the others keep their words", () => {
-  const { modes, does } = spell("Choose one or both —\n• Destroy target artifact.\n• Copy target spell.");
+  const { modes, does } = spell("Choose one or both —\n• Destroy target artifact.\n• Search for tomorrow.");
   assert.deepEqual(does, []);
   assert.deepEqual([modes.least, modes.most], [1, 2]);
   assert.deepEqual(modes.list[0].does, [{ do: "destroy", on: { target: { types: [["Artifact"]] }, side: "any", n: 1 } }]);
-  assert.deepEqual(modes.list[1], { says: "Copy target spell.", does: null });
+  assert.deepEqual(modes.list[1], { says: "Search for tomorrow.", does: null });
   const led = spell("Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Draw a card.\n• You gain 3 life.").modes;
   assert.deepEqual([led.least, led.most, led.led], [1, 1, 2]);
   assert.equal(spell("Choose three. You may choose the same mode more than once.\n• Draw a card.\n• You gain 3 life."), null);
-  assert.equal(spell("Choose one —\n• Copy target spell.\n• Draw a card for each year of your life."), null);
+  assert.equal(spell("Choose one —\n• Search for tomorrow.\n• Draw a card for each year of your life."), null);
   // Two modes one after the other still point each at its own.
   const tap = spell("Tap target creature. Put a stun counter on it.").does;
   assert.deepEqual(Effects.joined([[{ do: "draw", n: 1 }], tap])[2].on, { same: 1 });

@@ -233,7 +233,7 @@ test("a name before the ability says nothing, unless the card tells what it mean
 test("what comes to the card that something is on is read too", () => {
   assert.deepEqual(read("Whenever equipped creature attacks, you gain 1 life.")[0].when, [{ what: "attacks", host: true }]);
   assert.deepEqual(read("When enchanted creature dies, draw a card.")[0].when, [{ what: "dies", host: true }]);
-  assert.deepEqual(read("When enchanted creature dies, return it to its owner's hand."), []);
+  assert.deepEqual(read("When enchanted creature dies, return it to its owner's hand.")[0].does, [{ do: "bounce", on: { came: "card" } }]);
 });
 
 /* ---- At the table ---- */

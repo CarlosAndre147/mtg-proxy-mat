@@ -67,7 +67,8 @@
       [/ you control$/, "mine"],
       [/ (?:an opponent controls|your opponents control|each opponent controls|you don't control)$/, "theirs"],
       // Whoever was named before, or came with the moment.
-      [/ (?:that player|that opponent|defending player|they) controls?$/, "them"],
+      [/ defending player controls$/, "theirs"],
+      [/ (?:that player|that opponent|they) controls?$/, "them"],
       [/ target player controls$/, "target player"],
       [/ target opponent controls$/, "target opponent"],
     ],
@@ -76,7 +77,9 @@
       [/ (?:from|in) (?:a graveyard|graveyards|any graveyard|all graveyards)$/, "graveyard", "any"],
       [/ (?:from|in) (?:an opponent's graveyard|your opponents' graveyards)$/, "graveyard", "theirs"],
       [/ (?:from|in) your hand$/, "hand", "mine"],
-      [/ (?:from|in) (?:that player's|defending player's) graveyard$/, "graveyard", "them"],
+      [/ (?:from|in) defending player's graveyard$/, "graveyard", "theirs"],
+      [/ (?:from|in) that player's graveyard$/, "graveyard", "them"],
+      [/ from a single graveyard$/, "graveyard", "single"],
       [/ (?:from|in) target player's graveyard$/, "graveyard", "target player"],
       [/ (?:from|in) target opponent's graveyard$/, "graveyard", "target opponent"],
     ],
@@ -101,7 +104,7 @@
       if (!found.side && take(/ on the battlefield$/)) ((found.side = "any"), (again = true));
       if (!kind.color && take(/ that(?:'s|'re| is| are) one or more colors$/)) ((kind.color = Object.values(COLORS)), (again = true));
       if (!kind.chosen && take(/ (?:of (?:the chosen|that) |that(?:'s|'re| is| are) (?:the chosen|that) )(type|color)$/)) ((kind.chosen = cut[1]), (again = true));
-      if (!kind.name && keep(/^((?:.+ )?cards?|.+ tokens?|(?:.+ )?(?:creature|artifact|permanent)s?) named ([A-Z~][^«"]*)$/)) ((kind.name = cut[2]), (again = true));
+      if (!kind.name && keep(/^((?:.+ )?cards?|.+ tokens?|(?:.+ )?(?:creature|artifact|permanent)s?) named ([A-Z~](?:[^«",]|, (?![a-z]))*)$/)) ((kind.name = cut[2]), (again = true));
       if (keep(WITH)) {
         const list = cut[2] === "with" ? "has" : "lacks";
         kind[list] = [...(kind[list] || []), cut[3]];
@@ -114,6 +117,8 @@
         again = true;
       } else if (keep(WORN)) ((kind.counter = cut[2]), (again = true));
     }
+    if (found.side === "single") ((found.side = "any"), (found.single = true));
+    if (take(/ that attacked this turn$/)) kind.attacked = true;
     const cards = / cards?$|^cards?$/.test(left);
     if (cards !== ["graveyard", "hand"].includes(found.zone || "") && !(cards && !found.zone && !found.side)) return null;
     if (cards) ((left = left.replace(/ ?cards?$/, "")), (found.card = true));
@@ -195,7 +200,7 @@
     if (thing.side === "them") {
       const i = (about.prior || []).findLastIndex(points);
       if (i >= 0) thing.side = { same: i };
-      else if (about.them) thing.side = "theirs";
+      else if (about.player) thing.side = "theirs";
       else return null;
     } else if (/^target/.test(thing.side || "")) thing.side = { target: thing.side.slice(7) };
     const { chosen } = thing.kind;
@@ -226,7 +231,7 @@
   }
   function isSingle(on, prior) {
     if (on?.same != null) return !prior[on.same] || isAlone(prior, on.same);
-    if (on?.that) return !on.many;
+    if (on?.came) return on.came === "card";
     return on === "self" || on === "host" || on?.n === 1;
   }
   /* The last thing that was named before, as an index in the list, or "self" and "host". Nothing
@@ -241,18 +246,22 @@
       // "The exiled card" is of the last thing only when that one exiled it.
       const [, way] = /^the (exiled|milled|revealed|discarded) cards?$/.exec(words) || [];
       if ((words === "that spell") !== (what === "counter") || (way && !(way === "revealed" ? what === "reveal" : WAYS[way].includes(what)))) return null;
+      if (on === "self" && /^that /.test(words) && !own) continue;
       if (!HOLDS.test(what) || who || isPlayer(on) || (AWAY.test(what) && !off)) return null;
       if (isAlone(prior, i) !== single || (what === "send" && !on)) return null;
       if (/^(?:copy|dig|until|mill|exile|reveal|discard)$/.test(what)) return { same: i };
-      return on === "self" || on === "host" || on?.same != null || on?.that ? on : { same: i };
+      return on === "self" || on === "host" || on?.same != null || on?.came ? on : { same: i };
     }
     if (own && /^(?:it|he|she|him|her|they|them)$/.test(words)) return "self";
     /* The one that the moment was about: "Whenever another creature you control enters, it gains
-     * haste." Of one that is not on the table any more, or is a spell, only some things are said. */
-    if (!came || (came.away && !off) || (came.away === "spell" ? !/^(?:it|that spell)$/.test(words) : words === "that spell")) return null;
-    return !!came.many === !single ? { that: true, ...(came.many && { many: true }) } : null;
+     * haste." Of a spell only some things are said, and of the two that met in a block only "that
+     * creature" says which one it is. */
+    if (came === "spell") return off && /^(?:it|that spell)$/.test(words) ? { came: "card" } : null;
+    if (words === "that spell" || !came) return null;
+    if (came === "that") return !prior.length && /^that (?:creature|permanent)$/.test(words) ? { came: "card" } : null;
+    return single === (came === "one") ? { came: single ? "card" : "cards" } : null;
   }
-  const isPlayer = (on) => typeof on?.target === "string" && on.target !== "any",
+  const isPlayer = (on) => (typeof on?.target === "string" && on.target !== "any") || on?.came === "player",
     // Whether an item points at a player, to be "that player" later.
     points = ({ on, who }) => isPlayer(on) || isPlayer(who);
 
@@ -282,8 +291,10 @@
         thing = seen(what, about),
         n = any ? 99 : many ? numberOf(many, about) : 1;
       // Other than the last one, which is not kept.
-      if (!thing || !n || (other && about.spell) || thing.other || (thing.card && !thing.zone) || thing.side?.target) return null;
-      return { target: thing.kind, side: thing.side || "any", ...(thing.zone && { zone: thing.zone }), n, ...((upTo || any) && { upTo: true }), ...(other && { other: true }) };
+      // "Another target creature" after one that was pointed at is any but that one.
+      const apart = other ? about.prior.findLastIndex(({ on }) => on?.target && !isPlayer(on)) : -1;
+      if (!thing || !n || (other && apart < 0 && about.spell) || thing.other || (thing.card && !thing.zone) || thing.side?.target) return null;
+      return { target: thing.kind, side: thing.side || "any", ...(thing.zone && { zone: thing.zone }), n, ...((upTo || any) && { upTo: true }), ...(thing.single && { single: true }), ...(other && (apart >= 0 ? { apart } : { other: true })) };
     }
     found = /^(?:(all|each) )?(.+)$/.exec(words);
     const [, all, what] = found;
@@ -362,7 +373,7 @@
     if (!thing?.side || thing.side?.target || thing.kind.attacking || thing.kind.blocking || (thing.other && about.spell)) return null;
     return { count: thing.kind, side: thing.side, ...(thing.zone && { zone: thing.zone }), ...(thing.other && { other: true }) };
   }
-  const isOne = (on, { prior }) => on === "self" || on === "host" || (on.same != null && (on.same < 0 || isAlone(prior, on.same))) || (!!on.that && !on.many);
+  const isOne = (on, { prior }) => on === "self" || on === "host" || (on.same != null && (on.same < 0 || isAlone(prior, on.same))) || on.came === "card";
   const MEASURES = { power: "power", toughness: "toughness", "mana value": "mv" };
   /* Whose the size is, which is also asked of a card that is gone: what it had there is known. */
   function whomOf(words, about) {
@@ -428,7 +439,7 @@
   /* ---- Who does it ---- */
 
   const WHO = "you|each player|each opponent|your opponents|each other player|target player|target opponent|that player|that opponent|they|defending player|its controller|its owner|that (?:creature|permanent|artifact|enchantment|land|planeswalker|spell)'s (?:controller|owner)",
-    DOES = "draw|mill|discard|sacrifice|gain|lose|create|get";
+    DOES = "draw|mill|discard|sacrifice|gain|lose|create|get|shuffle";
   // { } for the person, { who } or { on } for the others, and nothing when it is not known who.
   function playerOf(words, about) {
     if (words === "you") return {};
@@ -436,14 +447,16 @@
     if (words === "each player") return { who: "each" };
     if (/^target (?:player|opponent)$/.test(words)) return { on: { target: words.slice(7), n: 1 } };
     if (/^(?:that player|that opponent|they|defending player)$/.test(words)) {
-      const i = words === "defending player" ? -1 : about.prior.findLastIndex(points);
-      // One of the opponents, whom the moment named: the person knows which.
-      return i >= 0 ? { on: { same: i } } : about.them ? { who: "them" } : null;
+      const i = about.prior.findLastIndex(points);
+      if (i >= 0) return { on: { same: i } };
+      // One of the opponents, and the person knows which.
+      if (words === "defending player") return { on: { target: "opponent", n: 1 } };
+      return about.player ? { on: { came: "player" } } : null;
     }
     const [, whose, part] = /^(?:its|(that \w+)'s) (controller|owner)$/.exec(words) || [];
     if (!part) return null;
     const back = backTo(whose || "it", about, true);
-    return back?.same != null ? { who: { same: back.same } } : back?.that ? { who: { that: true } } : null;
+    return back?.same != null ? { who: { same: back.same } } : back?.came ? { who: { came: "card" } } : null;
   }
   // The person or another one, and the rest of the sentence as if it were an order.
   function actorOf(said, about) {
@@ -610,6 +623,10 @@
       if (player.who === "opponents") return { do: found[1] === "lose" ? "drain" : "treat", n };
       return item(found[1], n);
     }
+    if (!isYou && is("lose half (?:their|your) life, rounded (up|down)")) return item("lose", { theirs: true, half: found[1] });
+    if (isYou && is("lose half your life, rounded (up|down)")) return item("lose", { life: true, half: found[1] });
+    if (!isYou && is("shuffle their (graveyard|hand|hand and graveyard) into their library")) return { do: "tuck", zones: found[1].split(" and "), ...player };
+    if (isYou && is("discard all the cards in your hand")) return { do: "discard", how: "all" };
     if (isYou && is("get ((?:\\{E\\})+)")) return { do: "player", kind: "energy", n: found[1].length / 3 };
     if (isYou && is(`get ${MANY} (experience|rad) counters?`)) return { do: "player", kind: found[2], n: countOf(found[1]) };
     if (is(`get ${MUCH} poison counters?`)) return item("poison", numberOf(found[1], about));
@@ -628,13 +645,13 @@
         return { do: "sacrifice", on: { choose: thing.kind, side: "mine", n, ...(any && { upTo: true }), ...(other && { other: true }) }, ...(player.on ? { who: player.on } : player) };
       }
       const on = isYou && aimOf(found[1], about);
-      return on && (on === "self" || on.same != null || on.that || (on.all && on.side === "mine") || on === "each" || on === "others") ? { do: "sacrifice", on } : null;
+      return on && (on === "self" || on.same != null || on.came || (on.all && on.side === "mine") || on === "each" || on === "others") ? { do: "sacrifice", on } : null;
     }
-    if (/^create /.test(said)) return player.on || player.who === "opponents" || player.who === "them" ? null : createOf(said, about, player);
+    if (/^create /.test(said)) return player.on || player.who === "opponents" ? null : createOf(said, about, player);
     return null;
   }
   /* "deals 3 damage to any target", "2 damage to each creature and each player". When it is another
-   * one that deals it, `from` says which: "target creature you control deals damage equal to its
+   * one that deals it, `by` says which: "target creature you control deals damage equal to its
    * power to ...". */
   function damageOf(said, about) {
     const [, who, rest] = /^(.+?) deals? (.+)$/.exec(said) || [];
@@ -645,10 +662,11 @@
       if (on !== "self") {
         if (!on || !isOne(on.target && on.n === 1 && !on.upTo ? { same: 0 } : on, { prior: on.target ? [{ do: "point", on }] : about.prior }) || on.zone) return null;
         const at = about.prior.length,
-          first = on.target ? [{ do: "point", on }] : [],
-          from = on.target ? { same: at } : on,
-          hits = blowOf(rest, { ...about, prior: [...about.prior, ...first] });
-        return hits && [...first, ...[hits].flat().map((each) => ({ ...each, from }))];
+          first = on.target ? [{ do: "point", on }] : [];
+        let itself = false;
+        const by = on.target ? { same: at } : on,
+          hits = blowOf(rest.replace(/(?<= to )itself(?= |$)/, () => ((itself = true), "it")), { ...about, prior: [...about.prior, ...first] });
+        return hits && (!itself || (on.target && !Array.isArray(hits))) && [...first, ...[hits].flat().map((each) => ({ ...each, by }))];
       }
     }
     return blowOf(rest, about);
@@ -729,6 +747,14 @@
       return on && !on.zone && !on.choose ? { do: "give", words: BOUND[bound[2]], on } : null;
     }
     if (!whom || / until | this turn/.test(said)) return null;
+    // An ability between quotes is for the person to keep in mind.
+    const [, plainly, quoted] = turn ? /^(gets? [+-]\S+|gains? .+?)?(?:,? and )?(?:gains? )?«(\d+)»$/.exec(rest) || [] : [];
+    if (quoted) {
+      const all = plainly && growsOf(`${whom} ${plainly}`, { ...about, turn }),
+        first = all && all[0],
+        whose = capital(first?.on?.target ? "it" : whom);
+      return all && [...all, { do: "hand", says: `${whose} ${/^(?:they|creatures)\b/i.test(whose) ? "gain" : "gains"} "${about.quotes[quoted]}" until end of turn.` }];
+    }
     const on = aimOf(whom, about, { plural: true });
     if (!on || on.zone || on.choose || (on.all && on.side.same != null)) return null;
     if (!turn && !(on.same != null && /^gains? /.test(rest))) return null;
@@ -758,7 +784,7 @@
     if (words) {
       const all = BOUND[words] || wordsIn(words);
       if (!all) return null;
-      const same = found.length && typeof on === "object" && on.same == null && !on.that;
+      const same = found.length && typeof on === "object" && on.same == null && !on.came;
       found.push({ do: "give", words: all, on: same ? { same: about.prior.length } : on, ...(!turn && { stays: true }) });
     }
     return found.length ? found : null;
@@ -877,11 +903,11 @@
   function moveOf(said, about) {
     let found;
     const is = (how) => (found = new RegExp(`^${how}$`).exec(said)),
-      at = (on) => (on?.same != null || on?.that ? "back" : on?.zone === "among" ? "among" : typeof on === "string" ? on : on?.zone || "battlefield"),
+      at = (on) => (on?.same != null || on?.came ? "back" : on?.zone === "among" ? "among" : typeof on === "string" ? on : on?.zone || "battlefield"),
       // One that looked, or showed, may be anywhere it is sent to.
       shown = (on) => on?.same != null && /^(?:reveal|mill|exile|discard)$/.test(about.prior[on.same].do),
       // What the same text sent away or showed, which is still where it was.
-      comes = (on) => (on.that ? !!about.came?.away : /^(?:exileIt|sacrifice|mill|exile|reveal|discard)$/.test(about.prior[on.same].do)),
+      comes = (on) => (on.came || /^(?:exileIt|sacrifice|mill|exile|reveal|discard)$/.test(about.prior[on.same].do)),
       sent = (words) => about.itself(words) || words === "this card" || (about.own && /^(?:it|him|her)$/.test(words) && backTo(words, about) === "self");
     if (is("(destroy|exile) (.+)")) {
       const [, way, what] = found,
@@ -900,7 +926,7 @@
       if (sent(found[1])) return about.gone ? null : { do: "send", n: 1, to: "hand" };
       const on = aimOf(found[1], about, { choose: true, off: true });
       if (!on || on === "self" || on.zone === "hand") return null;
-      if (at(on) === "among" || shown(on) || (on.that && about.came?.away)) return { do: "recall", on };
+      if (at(on) === "among" || shown(on) || (on.came && about.prior.length > 0 && about.prior.at(-1).do === "exileIt")) return { do: "recall", on };
       return { do: on.zone === "graveyard" ? "recall" : "bounce", on };
     }
     if (is("(?:return|put) (.+?) (?:to|into) your hand")) {
@@ -936,9 +962,9 @@
         return n ? { do: "put", from: "hand", n, to } : null;
       }
       const on = aimOf(what, about, { choose: true, off: true });
-      if (shown(on) || (on?.that && about.came?.away)) return { do: "send", n: 1, to, on };
+      if (shown(on) || on?.came === "card") return { do: "send", n: 1, to, on };
       // The order of several of them is not asked.
-      if (!on || typeof on === "string" || on.that || on.same != null || on.n !== 1 || on.among) return null;
+      if (!on || typeof on === "string" || on.came || on.same != null || on.n !== 1 || on.among) return null;
       if (yours && !(on.zone && on.side === "mine")) return null;
       return { do: "send", n: 1, to, on };
     }
@@ -965,7 +991,7 @@
     }
     if (is("attach (.+?) to (.+)")) {
       const on = sent(found[1]) && aimOf(found[2], about);
-      return on && (on.target || on.same != null || (on.that && !on.many)) && (on.same != null || on.that || on.n === 1) ? { do: "attach", on } : null;
+      return on && (on.target || on.same != null || on.came === "card") && (on.same != null || on.came || on.n === 1) ? { do: "attach", on } : null;
     }
     return null;
   }
@@ -998,7 +1024,7 @@
       const n = found[1] ? numberOf(found[1], about) : 1;
       return n && { do: "exile", n };
     }
-    const more = otherOf(said, about, self);
+    const more = otherOf(said, about, self) || marked(said, about);
     if (more) return more;
     if (is("(tap|untap) (.+)")) {
       const [, do_, what] = found,
@@ -1017,6 +1043,14 @@
       return on && n && !on.zone ? { do: "count", n, kind, on } : null;
     }
     return damageOf(said, about) || searchOf(said, about) || manaOf(said, about) || moveOf(said, about) || growsOf(said, about) || playerDoes(said, about);
+  }
+  // What comes to the table, or goes to exile, with counters on it.
+  function marked(said, about) {
+    const [, before, many, kind, after = ""] = new RegExp(`^((?:return|put|create|exile) .+?) with (?:${MUCH}(?: additional)?) (\\S+) counters? on (?:it|them|him|her|each of them)( under .+ control)?$`).exec(said) || [],
+      n = before && /^(?:[+-]\d\/[+-]\d|[a-z]+)$/.test(kind) && numberOf(many, about),
+      made = n && clauseOf(before + after, about);
+    if (!made || Array.isArray(made) || !/^(?:raise|create|copy|exileIt)$/.test(made.do) || made.who) return null;
+    return [made, { do: "count", n, kind, on: { same: about.prior.length } }];
   }
   // What is less common, each with a way of its own on the table.
   function otherOf(said, about, self) {
@@ -1037,7 +1071,7 @@
     if (is("counter (target .*?)spell( with mana value \\d+(?: or less| or greater)?)?( you don't control)?( unless its controller pays .+)?")) {
       // Only what the person has on the stack is here: the spell of somebody else is with them.
       const what = found[1].slice("target ".length).trim(),
-        thing = what ? thingOf(`${what} card${found[2] || ""}`, about.x) : { kind: {} };
+        thing = what || found[2] ? thingOf(`${what} card${found[2] || ""}`.trim(), about.x) : { kind: {} };
       if (!thing || thing.side || thing.zone || thing.other) return null;
       return { do: "counter", on: { target: thing.kind, side: found[3] ? "theirs" : "any", zone: "stack", n: 1, other: true }, ...(found[4] && { unless: true }) };
     }
@@ -1065,6 +1099,52 @@
     }
     if (about.own && !about.gone && is("adapt (\\d+)")) return { do: "count", n: Number(found[1]), kind: "+1/+1", on: "self", if: { counters: "+1/+1", most: 0 } };
     if (is("support (\\d+)")) return { do: "count", n: 1, kind: "+1/+1", on: { target: { types: [["Creature"]] }, side: "any", n: Number(found[1]), upTo: true, ...(!about.spell && { other: true }) } };
+    // "If this creature isn't monstrous": what it has then is only the word.
+    if (about.own && !about.gone && is("monstrosity (\\d+|X)")) {
+      const n = numberOf(found[1], about),
+        fresh = { not: { fits: { has: ["monstrous"] }, on: "self" } };
+      return n && [{ do: "give", words: ["monstrous"], on: "self", stays: true, if: fresh }, { do: "count", n, kind: "+1/+1", on: "self", hang: at, joint: true }];
+    }
+    if (is("(.+?) endures (\\d+)")) {
+      const on = self(found[1]) ? "self" : aimOf(found[1], about),
+        n = Number(found[2]),
+        many = n === 1 ? "a +1/+1 counter" : `${NUMBERS[n] || n} +1/+1 counters`,
+        token = { name: "Spirit", power: found[2], toughness: found[2], colors: ["W"], kinds: ["Spirit"], types: ["Creature"] };
+      if (!on || on.target || on.zone || !isOne(on, about)) return null;
+      return { do: "either", list: [{ says: `Put ${many} on it`, does: [{ do: "count", n, kind: "+1/+1", on }] }, { says: `Create a ${n}/${n} white Spirit creature token`, does: [{ do: "create", n: 1, token }] }] };
+    }
+    // What the copy does is what the spell does, with its own things to choose.
+    if (is("copy (.+?)( twice)?")) {
+      const [, what, twice] = found,
+        thing = /^target .*spell/.test(what) && /^target (.*?) ?spell( you control)?$/.exec(what),
+        kind = thing && (thing[1] ? thingOf(thing[1] + " card", about.x) : { kind: {} }),
+        on = thing ? kind && !kind.side && !kind.zone && !kind.other && { target: kind.kind, side: "any", zone: "stack", n: 1, other: true } : about.came === "spell" && aimOf(what, about, { off: true });
+      return on && (thing || on.came) ? { do: "again", on, n: twice ? 2 : 1 } : null;
+    }
+    if (is("switch (.+?)(?:'s?)? power and toughness until end of turn")) {
+      const on = self(found[1]) || found[1] === "its" ? backTo("it", { ...about, own: true }) : aimOf(found[1], about, { plural: true });
+      return on && !on.zone && !on.choose ? { do: "pump", twice: "switch", on: self(found[1]) ? "self" : on } : null;
+    }
+    // "put its counters on target creature", of the one that left or is still there
+    if (is("(?:put|move) (?:(its|those) counters|(?:(all|an?) )?(?:([+-]\\d/[+-]\\d|[a-z]+) )?counters? from (.+?)) (?:on|onto) (.+)")) {
+      const [, its, many, kind, whose, onto] = found,
+        by = its ? (self("it") || (about.left && about.own) ? "self" : aimOf("it", about, { off: true })) : self(whose) ? "self" : aimOf(whose, about),
+        first = by?.target ? [{ do: "point", on: by }] : [],
+        source = by?.target ? { same: at } : by,
+        on = by && aimOf(onto.replace(/^another target/, "other target").replace(/^other target/, "target"), { ...about, prior: [...about.prior, ...first] });
+      if (!on?.target || on.n !== 1 || on.zone || by.zone || by.choose || (by.target && by.n !== 1) || (!its && !many) || (/^an?$/.test(many) && !kind)) return null;
+      return [...first, { do: "pass", by: source, on: { ...on, ...(/^another/.test(onto) && (first.length ? { apart: at } : { other: true })) }, ...(kind && { kind }), ...(/^an?$/.test(many) && { n: 1 }) }];
+    }
+    if (is("(target player|target opponent|its controller|its owner|that (?:creature|permanent|land|artifact)'s (?:controller|owner)|that player|each player) (?:(may) )?search(?:es)? their library for (.+)")) {
+      const player = playerOf(found[1], about),
+        item = player && searchOf("search your library for " + found[3].replace(/that player shuffles$/, "shuffle").replace(/shuffles$/, "shuffle"), { ...about, prior: [] });
+      if (!item || Array.isArray(item)) return null;
+      return { ...item, who: player.on || player.who, ...(found[2] && { may: true, says: "Search your library for " + found[3] + "." }) };
+    }
+    if (is("target (?:player|opponent) shuffles (up to .+? target cards) from their graveyard into their library")) {
+      const on = aimOf(found[1] + " from a single graveyard", about);
+      return on?.target ? { do: "tuck", on } : null;
+    }
     if (is("roll an? (?:d(\\d+)|(six)-sided die)")) return { do: "roll", n: 1, sides: found[2] ? 6 : Number(found[1]) };
     if (is("flip a coin")) return { do: "roll", n: 1, sides: 2 };
     if (is("(?:earthbend) (\\d+|X)")) {
@@ -1130,7 +1210,7 @@
     if (found) {
       // There is no way back at the end of the turn.
       const of = !turn && !/, /.test(found[1]) && whomOf(found[1], about);
-      return of && typeof of === "object" && !of.zone && (of.same != null || of.that || (of.target && of.n === 1)) && (on === "self" || on === "host") ? { do: "clone", on: of, onto: on } : null;
+      return of && typeof of === "object" && !of.zone && (of.same != null || of.came || (of.target && of.n === 1)) && (on === "self" || on === "host") ? { do: "clone", on: of, onto: on } : null;
     }
     found = /^(?:(\d+|X)\/(\d+|X) )?(.+?)(?: with (.+?))?( in addition to its other (?:creature )?types| that's still an? \w+)?$/.exec(what);
     if (!found) return null;
@@ -1141,18 +1221,19 @@
     const size = (n) => (n === "X" ? about.x : n);
     if (power && (!size(power) || !size(toughness))) return null;
     // A creature with no size would be nothing.
-    if (!power && form.types.includes("Creature") && !still) return null;
+    const rides = !power && !still && /\bVehicles?\b/.test(whom) && form.types.join() === "Artifact,Creature";
+    if (!power && form.types.includes("Creature") && !still && !rides) return null;
     const item = {
       do: "become",
       on,
       types: form.types,
       ...(power && { pt: [size(power), size(toughness)] }),
       ...(form.colors && { colors: form.colors }),
-      ...(!still && { set: true }),
+      ...(!still && !rides && { set: true }),
       ...(turn && { turn: true }),
     };
     if (!own.length) return item;
-    const back = typeof on === "object" && on.same == null && !on.that ? { same: about.prior.length } : on;
+    const back = typeof on === "object" && on.same == null && !on.came ? { same: about.prior.length } : on;
     return [item, { do: "give", words: own, on: back, ...(!turn && { stays: true }) }];
   }
   // "You may have it deal 2 damage to any target": the same as a thing that it does.
@@ -1171,7 +1252,7 @@
     const last = first.at(-1),
       { on } = last;
     if (VERB.test(rest) && !last.who && on) {
-      if (typeof on === "string" || on.that) {
+      if (typeof on === "string" || on.came) {
         const [, whom] = /^(.+?) (?:gets?|gains?|has|have|becomes?|can't|fights?|deals?|phases?|explores?) /.exec(before) || [];
         return whom ? [`${whom} ${rest}`] : [];
       }
@@ -1240,7 +1321,7 @@
     ONCE = /^this ability triggers only once each turn$/,
     DONCE = /^do this only once each turn$/,
     // There is no regenerating at this table.
-    BURIED = /^(?:it|they|that creature|those creatures|creatures destroyed this way|creatures that would be destroyed this way) can't be regenerated$/,
+    BURIED = /^(?:it|they|that creature|those creatures|(?:a creature|creatures) destroyed this way|creatures that would be destroyed this way) can't be regenerated$/,
     STILL = /^(?:it's|they're) still (?:an? )?(?:land|artifact|enchantment)s?$/,
     // What can be the price of the rest of a sentence, and is seen to be done or not.
     PRICE = /^(?:discard|sacrifice|exileIt|bounce|lose)$/;
@@ -1257,7 +1338,10 @@
       new RegExp(`^${TARGETED} (?:doesn't|don't) untap during (?:its|their) controller(?:'s|s') next untap step$`),
       new RegExp(`^${TARGETED} attacks? (?:this turn|this combat) if able$`),
       new RegExp(`^goad ${TARGETED}$`),
-      /^if (?:that creature|it|a creature dealt damage this way|that permanent|a creature) would die this turn, exile it instead$/,
+      /^if (?:that creature|it|a creature dealt damage this way|that permanent|a creature|that creature or planeswalker|a permanent dealt damage this way) would die this turn, exile it instead$/,
+      /^if that spell is countered this way, exile it instead of putting it into its owner's graveyard$/,
+      /^if that (?:spell|card) would be put into (?:your|a|its owner's) graveyard(?: this turn)?, exile it instead$/,
+      /^(?:it|that creature|target creature) must be blocked this turn if able$/,
       /^you may play (?:an additional land|up to (?:two|three) additional lands) this turn$/,
       /^you have no maximum hand size for the rest of the game$/,
       /^(?:you may cast|cast) spells this turn as though they had flash$/,
@@ -1281,23 +1365,25 @@
     const own = about.own && !about.prior.length && !about.gone,
       known = conditionOf(said, { itself: (words) => !about.gone && !about.spell && about.itself(words), own });
     if (known) return known;
-    let found = /^(an?|one or more|two or more|three or more) (.+?) (?:is|was|were|are) (milled|discarded|exiled|sacrificed|destroyed|put into your graveyard) this way$/.exec(said);
+    let found;
+    found = /^(an?|one or more|two or more|three or more) (.+?) (?:is|was|were|are) (milled|discarded|exiled|sacrificed|destroyed|put into your graveyard) this way$/.exec(said);
     if (found) {
       const i = wayOf(found[3], about),
         thing = i >= 0 && thingOf(found[2], about.x);
       if (!thing || thing.side || thing.zone || thing.other) return null;
       return { fits: thing.kind, on: { same: i }, ...(/^(?:two|three)/.test(found[1]) && { least: countOf(found[1].split(" ")[0]) }) };
     }
-    if (/^you (?:win|won) the flip$/.test(said)) {
+    found = /^you (win|won|lose|lost) the flip$/.exec(said);
+    if (found) {
       const i = about.prior.findLastIndex((each) => each.do === "roll" && each.sides === 2);
-      return i >= 0 ? { rolled: 1, on: { same: i } } : null;
+      return i >= 0 ? { rolled: /^w/.test(found[1]) ? 1 : 2, on: { same: i } } : null;
     }
     found = /^(it|(?:that|the (?:sacrificed|discarded|exiled|milled|revealed|destroyed)) (?:card|creature|permanent|artifact|land|token))(?:'s| is| was)(n't| not)? (?:an? )?(.+)$/.exec(said);
     const sized = !found && /^(it|that (?:creature|permanent)|the (?:sacrificed|exiled|destroyed) creature) (?:has|had) (.+)$/.exec(said);
     if (sized) found = [, sized[1], null, "permanent with " + sized[2]];
     if (!found) return null;
     const on = whomOf(found[1] === "the revealed card" ? "it" : found[1], about),
-      thing = on && thingOf(found[3].replace(/ card$/, ""), about.x);
+      thing = on && thingOf(/ permanent card\b|^permanent card\b/.test(found[3]) ? found[3] : found[3].replace(/ card(?= with |$)/, ""), about.x);
     if (!thing || !isOne(on, about) || thing.side || thing.zone || thing.other || thing.kind.attacking || thing.kind.blocking) return null;
     const is = { fits: thing.kind, on };
     return found[2] ? { not: is } : is;
@@ -1330,7 +1416,8 @@
         first = last && about.prior[from];
       if (!first) return null;
       const rest = sentenceOf(found[2], about);
-      if (first.if) return found[1] === "otherwise" ? when(rest, { not: first.if }) : null;
+      // "Otherwise" is also when the person did not want to.
+      if (first.if) return found[1] !== "otherwise" ? null : first.may ? hung(rest, from, true) : when(rest, { not: first.if });
       return first.may || PRICE.test(first.do) ? hung(rest, from, true) : null;
     }
     if (/^if /.test(said))
@@ -1373,7 +1460,11 @@
       if (made.some((each) => each.on?.target || !JSON.stringify(each).includes(`"same":${at}`))) return null;
       return { instead: [{ do: "point", on: before.on }, { ...before, on: { same: at }, if: { not: asked } }, ...when(shifted(made, at + 1, 1), asked)] };
     }
-    return { instead: [{ ...before, if: { not: asked } }, ...when(made, asked)] };
+    // "Those creatures" are the ones that the other way would have been about.
+    const { from: at } = last,
+      own = made.map((each) => (each.on?.same === at && before.on ? { ...each, on: before.on } : each));
+    if (JSON.stringify(own).includes(`"same":${at}`)) return null;
+    return { instead: [{ ...before, if: { not: asked } }, ...when(own, asked)] };
   }
   /* What waits for another moment of the game: "Return it to the battlefield at the beginning of
    * the next end step." The places in its own list go on from its own. */
@@ -1424,6 +1515,7 @@
       const made = all.at(-1);
       if (made && /^(?:exile|exileIt|until)$/.test(made.do) && LEAVE.test(plain)) continue;
       if (made?.do === "destroy" && BURIED.test(plain)) continue;
+      if (made?.do === "again" && /^you may choose new targets for the cop(?:y|ies)$/.test(plain)) continue;
       const formed = all.findLast((each) => each.do === "become");
       if (formed && STILL.test(plain)) {
         delete formed.set;
@@ -1481,14 +1573,22 @@
   // The things of a whole text, or nothing when a part of it makes no sense by itself.
   function settled(all, before) {
     if (!all.length || !all.every(({ n, do: what }) => typeof n !== "number" || (what === "count" ? n && Math.abs(n) <= 100 : n > 0 && n <= 100))) return null;
+    // What a table under it does with the number is not known here.
+    if (all.some((each, i) => each.do === "roll" && !new RegExp(`"(?:made|same)":${before + i}\\b`).test(JSON.stringify(all)))) return null;
     // What is paid buys something.
     if (all.some((each, i) => each.do === "pay" && !(each.may && all.some((other) => other.hang === before + i && !other.joint)))) return null;
     return all;
   }
   // Whether there is something in it that the table does.
   const isDone = (does) => does.some((each) => !/^(?:hand|point|name|pay|roll)$/.test(each.do));
+  const REVEALED = /^target (?:opponent|player) reveals their hand(?: and you|\. you) (?:may )?choose [^.]+?(?: from it| from among them)?\. (?:that player discards (?:that card|those cards)|exile (?:that card|those cards))\.$/i;
   // The cards of the library, that take a sentence to look at and another to say where they go.
   function wideOf(sentences, about) {
+    // The hand of somebody else is not here: who plays asks for all of it.
+    for (const used of [3, 2]) {
+      const text = sentences.slice(0, used).join(" ");
+      if (sentences.length >= used && REVEALED.test(text)) return { items: [{ do: "hand", says: capital(text) }], used };
+    }
     for (let used = Math.min(5, sentences.length); used; used--) {
       const text = sentences.slice(0, used).join(" "),
         [, may, rest] = /^(?:Then,? )?(you may )?(.+)$/i.exec(text),

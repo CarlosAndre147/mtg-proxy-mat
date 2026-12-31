@@ -267,7 +267,7 @@
   /* `sacrifice` is told by whoever knows that it was one: a card that only goes to the graveyard
    * may as well have been destroyed. `cast: false` is for a card that something puts on the
    * battlefield from the hand, which is not casting it. */
-  function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null, sacrifice, cast }) {
+  function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null, sacrifice, cast, by }) {
     const from = take(it, id);
     if (!from) return null;
     const card = it.card(id),
@@ -297,6 +297,9 @@
       const fresh = blank(id, card.def, card.seat);
       for (const key of Object.keys(card)) if (!KEPT.includes(key)) card[key] = fresh[key];
     }
+    // Which card exiled it, for the one that says "the exiled card".
+    if (by && zone === "exile") card.by = by;
+    else if (card.by) card.by = undefined;
     if (zone === "battlefield") {
       if (from.zone !== "battlefield" || from.seat !== to) card.came = it.next.turn;
       if (from.zone !== "battlefield") {
