@@ -103,8 +103,8 @@ window.PlayResolve = (() => {
         ["hand", "command"].includes(zone) && !PlayCards.isSpell(face.type)
           ? (face.halves || []).map((half, i) => rowOf(`${half.name} ${half.cost || ""}`.trim(), true, () => begin(id, i)))
           : [];
-    const told = PlayCosts.fires(now(), id).map((one) => rowOf(one.fire.says, one.can, () => begun(id, one)));
-    return [...others, ...casts, ...abilities, ...(told.length ? [{ title: t("play.fire") }, ...told, { rule: true }] : [])];
+    const told = PlayCosts.fires(now(), id).map((one) => rowOf(one.fire.says, one.can, () => begun(id, one), t("play.fire")));
+    return [...others, ...casts, ...abilities, ...told];
   }
   const fireOf = (id, says) => (isOn() ? PlayCosts.fires(now(), id).find(({ fire, can }) => can && fire.says === says) : null);
   function fire(id, says) {
@@ -152,10 +152,20 @@ window.PlayResolve = (() => {
       then: (modes) => go({ modes }),
     });
   }
-  function rowOf(says, can, act) {
+  // `name` is what pressing it does, over the words of the card.
+  function rowOf(says, can, act, name) {
     const button = PlayMenu.make("button", "play-press");
     button.type = "button";
-    button.append(...PlayWords.withPips(says));
+    // One piece, so that the signs of mana stay in the line of the words.
+    const words = PlayMenu.make("span");
+    // Signs that follow each other stay in one line, with the full stop after them.
+    for (const part of says.split(/((?:\{[^}]+\})+[.,:]?)/).filter(Boolean)) {
+      const run = part[0] === "{" ? PlayMenu.make("span", "is-run") : words;
+      run.append(...PlayWords.withPips(part));
+      if (run !== words) words.append(run);
+    }
+    if (name) button.append(PlayMenu.make("b", "", name));
+    button.append(words);
     button.disabled = !can;
     button.addEventListener("click", () => (PlayMenu.close(), act()));
     return { node: button };

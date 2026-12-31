@@ -1511,6 +1511,31 @@
   color: var(--ink-2);
 }
 
+/* An ability as a key, in the words of the card. */
+.play-press {
+  flex-wrap: wrap;
+  align-content: center;
+  text-align: start;
+}
+.play-press .is-run {
+  white-space: nowrap;
+}
+.play-press > * {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.play-press > b + span {
+  margin-top: -6px;
+  font-size: 0.93em;
+  font-weight: 500;
+}
+.play-press .play-pip {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  margin: 0 1px;
+  vertical-align: -4px;
+}
 /* What a card says, where the table did not do it. */
 .play-says {
   margin: 0;
