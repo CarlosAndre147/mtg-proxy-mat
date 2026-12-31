@@ -911,6 +911,7 @@ window.PlayHordeUI = (() => {
       S.arrange(true);
       S.draw(game());
       X.paint();
+      assault();
     },
     shut() {
       run_++;
