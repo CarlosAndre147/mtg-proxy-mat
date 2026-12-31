@@ -1003,7 +1003,7 @@
       zone = zoneOf(game, offer.id);
     if (what === "bolster") return [weakest(game)].filter(Boolean);
     if (what === "amass") return armiesOf(game);
-    if (to && !on && what === "send") return zone === (offer.gone ? "graveyard" : "battlefield") ? [offer.id] : [];
+    if (to && !on && what === "send") return zone === (offer.gone ? "graveyard" : "battlefield") || (offer.gone && zone === "exile" && typeof to === "number") ? [offer.id] : [];
     if (what === "explore" && !on) return zone === "battlefield" ? [offer.id] : [];
     if (on?.side?.target) ctx = { ...ctx, sided: ctx.chosen[i] };
     return idsOf(game, on, ctx, i).filter((id) => {

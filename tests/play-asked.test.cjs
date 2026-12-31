@@ -607,3 +607,41 @@ test("a hand is counted after what was drawn before", () => {
   t.run();
   assert.equal(t.game.seats[0].zones.hand.length, 4);
 });
+
+test("with lesser mana value is less than the one that came, or than the card itself", () => {
+  const read = (text) => Answers.read(text, "Tester", "Creature — Human")[0].does[0].on.target;
+  assert.deepEqual(read("Whenever another creature you control dies, return target creature card with lesser mana value from your graveyard to your hand.").mv, { most: { of: "mv", on: { came: "card" }, plus: -1 } });
+  assert.deepEqual(read("When this creature dies, return another target creature card with equal or lesser power from your graveyard to your hand.").power, { most: { of: "power", on: "self" } });
+  assert.deepEqual(read("When this creature enters, exile target creature an opponent controls with greater power.").power, { least: { of: "power", on: "self", plus: 1 } });
+  // After something else was named nobody knows here which of them it is.
+  assert.equal(Answers.read("When this creature enters, tap target creature. Exile target creature with lesser power.", "Tester", "Creature — Human").length, 0);
+
+  const t = table([
+    ["Havi", "Creature — God", "Whenever Havi or another creature you control dies, return target creature card with lesser power from your graveyard to the battlefield.", ["4", "4"]],
+    ["Bear", "Creature — Bear", "", ["2", "2"]],
+    ["Mouse", "Creature — Mouse", "", ["1", "1"]],
+  ]);
+  t.put("Havi");
+  const bear = t.put("Bear"),
+    mouse = t.put("Mouse", "graveyard");
+  t.put("Bear", "graveyard");
+  t.act({ type: "move", ids: [bear], zone: "graveyard" });
+  assert.deepEqual(Offers.asks(t.game, t.offers[0])[0].ids, [mouse]);
+  t.run();
+  assert.equal(Game.whereIs(t.game, mouse).zone, "battlefield");
+});
+
+test("a god that dies or is exiled goes third from the top", () => {
+  for (const zone of ["graveyard", "exile"]) {
+    const t = table([["Oketra", "Creature — God", "When Oketra dies or is put into exile from the battlefield, you may put it into its owner's library third from the top.", ["3", "6"]]]),
+      id = t.put("Oketra");
+    t.act({ type: "move", ids: [id], zone });
+    t.run([true]);
+    assert.equal(t.game.seats[0].zones.library.indexOf(id), 2);
+  }
+});
+
+test("a token may come attacking and not tapped", () => {
+  const [, made] = Answers.read("Whenever this creature attacks, create a 1/1 white Cat creature token with vigilance that's attacking.", "Tester", "Creature — Human")[0].does;
+  assert.deepEqual([made.do, made.tapped, made.attacking], ["create", undefined, true]);
+});

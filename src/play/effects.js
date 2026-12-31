@@ -297,7 +297,23 @@
     const thing = loose.length ? read(left, about) : null;
     return thing && { ...thing, kind: { ...thing.kind, loose } };
   }
+  const LESSER = / with (?:an )?(equal or )?(lesser|greater) (power|toughness|mana value)\b/;
+  /* "With lesser mana value" says nothing of what it is less than: it is the one that the moment
+   * was about, or the card itself when nothing else was named. */
+  function lesserOf([all, equal, way, what], said, about, isAll) {
+    const { prior = [], came, own } = about;
+    if (about.spell || prior.length) return null;
+    const on = came === "one" ? { came: "card" } : own ? "self" : null,
+      thing = on && seen(said.replace(all, ""), about, isAll),
+      key = MEASURES[what];
+    if (!thing || thing.kind[key]) return null;
+    const n = { of: key, on, ...(!equal && { plus: way === "lesser" ? -1 : 1 }) };
+    thing.kind[key] = way === "lesser" ? { most: n } : { least: n };
+    return thing;
+  }
   function seen(said, about, isAll = false) {
+    const lesser = LESSER.exec(said);
+    if (lesser) return lesserOf(lesser, said, about, isAll);
     let [, start, what, how, than, tail] = COMPARED.exec(said) || [];
     // "less than or equal to the number of Plains you control": the Plains are yours, and it may be anybody's.
     if (tail && /^the number of /.test(than) && /^ (?:you|your|an) .*control/.test(tail)) [than, tail] = [than + tail, ""];
@@ -580,6 +596,7 @@
     }
     if (is(/^(?:the amount of )?life you(?:'ve)? (gained|lost) this turn$/)) return { past: found[1] + "Life" };
     if (about.that && is(/^the amount of life you (?:gained|lost)$/)) return { that: true };
+    if (about.that && !about.prior.length && is(/^that damage$/)) return { that: true };
     if (is(/^your life total$/)) return { life: true };
     if (is(new RegExp(`^your devotion to (${COLOR})(?: and (${COLOR}))?$`))) return { devotion: [found[1], found[2]].filter(Boolean).map((word) => COLORS[word]) };
     if (is(/^the result$/)) {
@@ -732,11 +749,11 @@
     const is = (how) => (found = new RegExp(`^${how}$`).exec(said));
     // They join an attack that is still to be made (offers.js). In any other moment they come
     // tapped, and the rest is said.
-    const [whole, , sent] = /^(.+?)( that(?:'s|'re| is| are) tapped and attacking(?: (?:that player|that opponent|that player or a planeswalker they control))?| tapped and attacking)$/.exec(said) || [];
+    const [whole, , sent] = /^(.+?)( that(?:'s|'re| is| are) (?:tapped and )?attacking(?: (?:that player|that opponent|that player or a planeswalker they control))?| tapped and attacking)$/.exec(said) || [];
     if (whole) {
       const some = createOf(said.slice(0, -sent.length), about, player);
       // What is said of "them" next is of the tokens, which come last.
-      return some && [{ do: "hand", says: capital(said) + ".", attacking: true }, ...[some].flat().map((each) => ({ ...each, tapped: true, attacking: true }))];
+      return some && [{ do: "hand", says: capital(said) + ".", attacking: true }, ...[some].flat().map((each) => ({ ...each, ...(/ tapped and /.test(sent) && { tapped: true }), attacking: true }))];
     }
     const made = (n, tapped, what) => {
       const token = n && tokenOf(what, quotes);
@@ -1246,10 +1263,13 @@
       const on = aimOf(found[1], about, { off: true });
       return shown(on) ? { do: "send", n: 1, to: "graveyard", on } : null;
     }
-    if (is(`put (.+?) into (?:its|their) owner's library (second|third|fourth) from the top`)) {
+    if (is(`put (.+?) into (?:(?:its|their|his|her) owner's|your) library (second|third|fourth) from the top`)) {
+      if (sent(found[1])) return about.gone ? null : { do: "send", n: 1, to: ["second", "third", "fourth"].indexOf(found[2]) + 1 };
       const on = aimOf(found[1], about);
       return on && typeof on !== "string" && on.n === 1 && !on.zone ? { do: "send", n: 1, to: ["second", "third", "fourth"].indexOf(found[2]) + 1, on } : null;
     }
+    // Said on the card itself, whose owner is the person.
+    if (about.own && is("its owner shuffles their graveyard into their library")) return { do: "tuck", zones: ["graveyard"] };
     if (is("shuffle (.+?) into (?:your library|(?:its|their) owner's library|their owners' libraries)")) {
       const piles = { "your graveyard": ["graveyard"], "your hand": ["hand"], "your hand and graveyard": ["hand", "graveyard"] }[found[1]];
       if (piles) return { do: "tuck", zones: piles };
@@ -2341,7 +2361,7 @@
     // One that came back is there for what is said of it next.
     const back = does.findIndex(({ do: way, on }) => way === "raise" && on === "self");
     if (gone && does.some(({ do: way, on, onto }, i) => way === "explore" || (on === "self" && !/^(?:raise|recall|exileIt|tuck|copy)$/.test(way) && !(way === "become" && back >= 0 && i > back)) || onto === "self")) return true;
-    if (what === "leaves" && does.some(({ do: way, on }) => (way === "send" && !on) || (on === "self" && /^(?:raise|recall|exileIt)$/.test(way)))) return true;
+    if (what === "leaves" && does.some(({ do: way, on, to }) => (way === "send" && !on && typeof to !== "number") || (on === "self" && /^(?:raise|recall|exileIt)$/.test(way)))) return true;
     // The attack of the others is told before its damage.
     if (what === "attacks" && side !== "theirs" && (does.some((each) => each.attacking) || some(/^(?:count|explore|bolster|amass|send|pump|give|become|double|phase|flip|proliferate)$/))) return true;
     return (what === "upkeep" || what === "draw") && (some(/^(?:mill|look|exile|explore|search|discard|dig|until|reveal|discover|manifest|put)$/) || /"zone":"hand"/.test(JSON.stringify(does)));
