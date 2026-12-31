@@ -676,6 +676,11 @@
       it.next.rolled = { sides, results };
       it.say("roll", { sides, results });
     },
+    // A yes to what the table offered (offers.js). It does nothing by itself: what was offered
+    // are the actions in `then`, and this is whose text it was.
+    answer(it, { by }) {
+      it.say("answers", { by });
+    },
     // From the hand, or from the cards that are told.
     pick(it, { seat, ids = it.seatOf(seat).zones.hand }) {
       if (ids.length) it.say("pick", { ids: [ids[it.below(ids.length)]] });

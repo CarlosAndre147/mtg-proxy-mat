@@ -7,10 +7,11 @@
     node ? require("./formats.js") : root.PlayFormats,
     node ? require("./keywords.js") : root.PlayKeywords,
     node ? require("./abilities.js") : root.PlayAbilities,
+    node ? require("./answers.js") : root.PlayAnswers,
   );
   if (node) module.exports = api;
   else root.PlayCards = api;
-})(globalThis, function (Formats, Keywords, Abilities) {
+})(globalThis, function (Formats, Keywords, Abilities, Answers) {
   "use strict";
   const TWO_PICTURES = new Set(["transform", "modal_dfc", "double_faced_token", "reversible_card", "meld"]);
   const ZONE_OF = { commander: "command", sideboard: "sideboard" };
@@ -113,6 +114,7 @@
       ...enchants(face),
       ...entryOf(face.oracle_text, face.name),
       ...makesOf(face.oracle_text, face.type_line || card.type_line || ""),
+      ...Answers.of(face, card.type_line || ""),
     }));
   }
   // The numbers the person wrote ("7/9", or "7" on a planeswalker), or else the printed ones.
