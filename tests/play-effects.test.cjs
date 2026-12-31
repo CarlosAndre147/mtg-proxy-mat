@@ -140,7 +140,6 @@ test("looking in the library, with all it says to do with what was found", () =>
   ]);
   assert.deepEqual(spell("Search your library for an artifact or enchantment card, reveal it, then shuffle and put that card on top.", "Enlightened Tutor").does[0].to, "top");
   for (const text of [
-    "search your library for two cards with different names, put them into your hand, then shuffle.",
     "search target opponent's library for a card, exile it, then that player shuffles.",
     "search your library for a basic land card, attach it, then shuffle.",
   ])
@@ -580,4 +579,23 @@ test("flipping a coin is not turning a card over", () => {
     { do: "draw", n: 1, if: { rolled: 1, on: { same: 0 } } },
   ]);
   assert.deepEqual(does("transform target creature you control."), [{ do: "flip", on: { target: CREATURE, side: "mine", n: 1 } }]);
+});
+
+test("the rows of a die are sentences with their own numbers, and the ones of a level are not", () => {
+  const [{ does: list }] = Answers.read(Effects.rolledIn("When this creature enters, roll a d20.\n1—9 | You gain 1 life.\n10—19 | Draw a card. You gain 2 life.\n20 | Draw two cards."), "Tester");
+  assert.deepEqual(list.map((each) => each.if?.rolled), [undefined, [1, 9], [10, 19], [10, 19], [20, 20]]);
+  const levels = "Station\n8+ | Flying\n12+ | Vigilance";
+  assert.equal(Effects.rolledIn(levels), levels);
+});
+
+test("a land of two kinds is searched for as either of them", () => {
+  assert.deepEqual(does("search your library for a basic land card or a Gate card, reveal it, put it into your hand, then shuffle.")[0].kind, { types: [["Basic", "Land"], ["Gate"]] });
+  // One of each is not one of either.
+  assert.equal(does("search your library for an Aura card and/or an Equipment card, reveal them, put them into your hand, then shuffle."), undefined);
+});
+
+test("a condition said last is of the one that was named", () => {
+  const list = spell("Choose target creature you control and target creature you don't control. Put a +1/+1 counter on the creature you control if it has power 4 or greater. Then those creatures fight each other.").does;
+  assert.deepEqual(list[2], { do: "count", n: 1, kind: "+1/+1", on: { same: 0 }, if: { fits: { power: { least: 4 } }, on: { same: 0 } } });
+  assert.deepEqual(list[3], { do: "fight", on: { same: 0 }, with: { same: 1 } });
 });

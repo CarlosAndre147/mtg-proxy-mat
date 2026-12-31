@@ -489,9 +489,9 @@ test("the hand of somebody else is for the person to ask for, and the rest is do
   assert.equal(t.undone[0].says, "Target player reveals their hand. You choose a nonland card from it. That player discards that card.");
 });
 
-test("a number that a table under it reads is not known, so the roll is not done", () => {
+test("a number that nothing reads, or that a row says something unknown of, is not for the table: the roll is not done", () => {
   assert.equal(spell("Roll a d20."), undefined);
-  assert.deepEqual(Effects.pressesOf("{4}, Sacrifice this artifact: Roll a d20.\n1 | You lose 3 life.", "Chest", "Artifact"), []);
+  assert.deepEqual(Effects.pressesOf("{4}, Sacrifice this artifact: Roll a d20.\n1 | Open the chest.", "Chest", "Artifact"), []);
   const t = table();
   t.run(t.offer("Roll a d6. You gain life equal to the result."));
   assert.equal(life(t), 20 + t.game.rolled.results[0]);
@@ -679,4 +679,34 @@ test("Jace is made when there is none, and gets the loyalty when there is", () =
   assert.deepEqual(jaces(), [2]);
   t.run(t.offer("Empower Jace 3."));
   assert.deepEqual(jaces(), [5]);
+});
+
+test("only the row of what the die shows is done", () => {
+  const t = table();
+  t.run(t.offer("Roll a d20.\n1—10 | You gain 1 life.\n11—20 | You gain 2 life."));
+  const [rolled] = t.game.rolled.results;
+  assert.equal(life(t), rolled <= 10 ? 21 : 22);
+});
+
+test("a yes about a player is said with who it is", () => {
+  const t = table([], 2),
+    offer = (chosen) => t.offer("You may have target player lose 3 life. You gain 1 life.", chosen);
+  t.run(offer(), ["foe:1"]);
+  assert.deepEqual([t.game.race.foes.map((foe) => foe.life), life(t)], [[20, 17], 21]);
+  t.run(offer(), []);
+  assert.deepEqual([t.game.race.foes.map((foe) => foe.life), life(t)], [[20, 17], 22]);
+});
+
+test("a counter that only comes to a creature of a color looks at the one that wears it", () => {
+  const t = table([["Ring", "Artifact — Equipment", "Equip {1}"]]),
+    ring = t.put("Ring"),
+    text = "Put a +1/+1 counter on equipped creature if it's green.",
+    elf = t.put("Elf"),
+    vampire = t.put("Vampire"),
+    [read] = Answers.read("At the beginning of your upkeep, " + text.toLowerCase(), "Ring", "Artifact — Equipment");
+  for (const on of [vampire, elf]) {
+    t.act({ type: "attach", ids: [ring], to: on });
+    t.run(t.offer(read.does, { id: ring }));
+  }
+  assert.deepEqual([t.game.cards[vampire].counters, t.game.cards[elf].counters], [{}, { "+1/+1": 1 }]);
 });

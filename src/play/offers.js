@@ -980,9 +980,13 @@
     return is === "unsure" ? is : each.if.not ? !is : is;
   }
   function holdsNow(game, offer, asked, ctx) {
-    if (asked.rolled) return ctx.sums[asked.on.same] === asked.rolled;
+    if (asked.rolled) {
+      const sum = ctx.sums[asked.on.same],
+        [least, most = Infinity] = Array.isArray(asked.rolled) ? asked.rolled : [asked.rolled, asked.rolled];
+      return sum >= least && sum <= most;
+    }
     if (!asked.fits) return Conditions.unsure(game, asked) ? "unsure" : Conditions.holds(game, offer.id, asked);
-    const ids = asked.on === "self" ? [offer.id] : idsOf(game, asked.on, ctx),
+    const ids = asked.on === "self" ? [offer.id] : asked.on === "host" ? [game.cards[offer.id]?.on].filter((id) => id != null) : idsOf(game, asked.on, ctx),
       fit = ids.filter((id) => !isPlayer(id)).map((id) => Aims.ofKind(game, id, asked.fits, ctx));
     return fit.includes(null) ? "unsure" : fit.filter(Boolean).length >= (asked.least || 1);
   }
@@ -1658,7 +1662,7 @@
     const card = game.cards[id],
       { spell } = Game.faceOf(game, card);
     // How it was paid for is not written on the stack, so one that goes by that is not known either.
-    if (!spell?.does?.length || spell.modes || spell.so || spell.kicker || spell.bargain || spell.gift || spell.overload || /"on":"self"|"paid"/.test(JSON.stringify(spell.does))) return null;
+    if (!spell?.does?.length || spell.modes || spell.so || spell.kicker || spell.bargain || spell.gift || spell.overload || spell.cleave || /"on":"self"|"paid"/.test(JSON.stringify(spell.does))) return null;
     const does = partOf(game, id, spell.does, null);
     return does && { id, def: card.copy || card.def, side: card.side, n: 1, does, gone: true, ...(spell.may && { may: true }) };
   }

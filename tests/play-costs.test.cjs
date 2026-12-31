@@ -638,3 +638,27 @@ test("overload is of each one also when the text begins with the target", () => 
   t.run(Costs.resolve(t.game, id, { ways: ["overload"] }));
   assert.deepEqual(bears.map(t.size), ["3/3", "3/3"]);
 });
+
+test("cleave is the same text without the words in brackets", () => {
+  const t = table([BEAR, ELF, ["Cut", "Instant", "Cleave {5}{W}\nDestroy target [green] creature."]].map((each) => (each === ELF ? ["Elf", "Creature — Elf", "", { size: "1/1", colors: ["G"], mana_cost: "{G}" }] : each))),
+    bear = t.put("Bear"),
+    elf = t.put("Elf"),
+    id = t.cast(t.put("Cut", "hand")),
+    whom = (says) => Offers.asks(t.game, Costs.resolve(t.game, id, says)[0])[0].ids;
+  assert.deepEqual(whom(), [elf]);
+  assert.deepEqual(whom({ ways: ["cleave"] }).sort(), [bear, elf].sort());
+});
+
+test("two things are sacrificed, and the same one is not both of them", () => {
+  const t = table([BEAR, LAND, ["Grave", "Artifact", "Sacrifice a creature and a Swamp: Draw a card."], ["Pair", "Artifact", "Sacrifice this artifact and an artifact: Draw a card."]]),
+    grave = t.put("Grave");
+  t.put("Bear");
+  assert.equal(t.presses(grave)[0].can, false);
+  t.put("Swamp");
+  t.press(grave);
+  assert.deepEqual([t.names(), t.names("graveyard"), t.names("hand").length], [["Grave"], ["Bear", "Swamp"], 1]);
+  const pair = t.put("Pair");
+  assert.equal(t.presses(pair)[0].can, true);
+  t.act({ type: "move", ids: [grave], zone: "graveyard" });
+  assert.equal(t.presses(pair)[0].can, false);
+});

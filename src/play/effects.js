@@ -29,7 +29,7 @@
  *   may, says   the person is asked, with these words
  *   hang        only when the item in that place was done, or with `not` only when it was not
  *   if          a condition of conditions.js, { fits: KIND, on } for what some card is or
- *               { rolled, on } for how a coin fell, or { not } with any of them
+ *               { rolled, on } for how a coin fell, or a die between two numbers, or { not } with any of them
  *   by          who deals the damage, when it is not the card
  *   divide      `n` is shared among what is pointed at
  *   stays, turn whether it lasts, or only for the turn
@@ -63,7 +63,7 @@
  *   castsOf    the other places it can be cast from, as flashback and escape
  *
  * A cost is { tap, untap, mana, life, energy, sacrifice, discard, exile, tapOther, untapOther, crew, bounce,
- * counters, strip, exert, put, mill, exileTop, detach, loyalty, blight, shown }. An ability may ask for something before it is
+ * also, counters, strip, exert, put, mill, exileTop, detach, loyalty, blight, shown }. An ability may ask for something before it is
  * pressed: `if` is a condition (conditions.js), `once` is each turn, `ever` is once at all,
  * `only` are the words of a limit that nobody checks here, and `less` is what takes from its mana.
  * What was paid with is told by { paid: "sacrifice" }, until the price is in the same list
@@ -126,7 +126,7 @@
       / that(?:'s| is| are)(?: attacking or| attacking,)? (?:blocking|enchanted|equipped|modified|enchanted or equipped)$/,
       / (?:blocking|blocked by|blocking or blocked by) (?:~|this creature|it|equipped creature|enchanted creature)$/,
       / that (?:attacked|blocked|was blocked|became blocked|attacked or blocked|entered|entered the battlefield|came under your control|became tapped) this turn$/,
-      / that (?:shares?|each share) an? (?:color|creature type|card type)(?: with .+)?$/,
+      / that (?:shares?|each share) an? (?:color|creature type|card type)(?: with (?:(?! and ).)+)?$/,
       / that targets? (?:you|~|this creature|enchanted creature|only a single creature|a creature|a permanent|a creature or player|an? (?:[a-zA-Z]+ )*?(?:creature|permanent|land|artifact|planeswalker)(?: or (?:planeswalker|player|artifact))? you control|you or an? (?:[a-z]+ )*(?:creature|permanent) you control|one or more creatures you control)$/,
       / with a single target$/,
       / with (?:different|the same) names?$/,
@@ -415,7 +415,7 @@
       const some = { side: "any", zone: "among", among: { same: i } };
       return all ? { all: thing.kind, ...some } : { choose: thing.kind, ...some, n, ...((upTo || any) && { upTo: true }) };
     }
-    found = new RegExp(`^(?:(up to )?${MUCH} |(any number of ))?(other |another )?target (.+)$`).exec(words);
+    found = new RegExp(`^(?:(up to )?${MUCH} |(any number of ))?(other |another )?target (.+)$`).exec(words.replace(/^one or more /, "any number of "));
     if (found) {
       const [, upTo, many, any, other, what] = found,
         thing = waitingOf(what, about.x) || pointed(what, about, (words, { x }) => waitingOf(words, x)) || pointed(what, about),
@@ -526,7 +526,7 @@
   /* What nobody can count from here, as how many creatures attack or how much mana was spent, the
    * person is asked for, as X. It has to be so before anything is done, and only one of them in
    * the same text. */
-  const TOLD = /^(?:(?:twice |half )?the (?:total |greatest |highest )?(?:number|amount|power|toughness|mana value|difference) [^,.«»]+|(?:creatures?|artifacts?|cards?|spells?|permanents?|lands?|players?|opponents?|colors?|counters?|[A-Z][a-z]+s?|attacking|other|nontoken|mana|times?|tapped|different|differently|basic|token)\b[^,.«»]*)$/,
+  const TOLD = /^(?:(?:twice |half )?the (?:total |greatest |highest )?(?:number|amount|power|toughness|mana value|difference) [^,.«»]+|(?:creatures?|artifacts?|(?:white |blue |black |red |green )?cards?|spells?|permanents?|lands?|players?|opponents?|colors?|counters?|[A-Z][a-z]+s?|attacking|other|nontoken|mana|times?|tapped|different|differently|basic|token)\b[^,.«»]*)$/,
     MOVES = /\b(?:this way|revealed|the result|its?|it's|that (?:card|creature|spell|player|permanent|opponent|land|artifact|token|much|many|damage|attacked|deck)|those|them|they|their|the (?:sacrificed|discarded|exiled|milled|returned|chosen|copied|destroyed|difference)|chosen|target|X|enters|and(?!\/)|minus|plus|exiled|combat|dealt|prevented|enchanted|equipped|excess)\b/;
   function told(said, about) {
     const { asking, prior } = about;
@@ -1026,7 +1026,13 @@
       };
     if (!to || (to.tapped && to.to !== "battlefield")) return null;
     const [, upTo, many, any, what] = new RegExp(`^(?:(up to )?${MUCH}|(any number of)) (.+)$`).exec(found[1]) || [],
-      thing = what && seen(what.replace(/ with a basic land type$/, () => ((to.basics = true), "")), about),
+      sought = (words) => {
+        // "a basic land card or a Gate card": each of them by itself.
+        const either = words.split(/ or an? | and\/or | or (?=[A-Z][a-z]+ cards?$)/).map((each) => seen(each, about)),
+          plain = either.length > 1 && either.every((each) => each?.card && !each.side && !each.zone && !each.other && Object.keys(each.kind).every((key) => /^(?:types|has)$/.test(key)));
+        return seen(words, about) || (plain ? { ...either[0], kind: { types: either.flatMap(({ kind }) => (kind.types || [[]]).map((all) => [...all, ...(kind.has || [])])) } } : pointed(words, about));
+      },
+      thing = what && !(many === "an" && / and\/or /.test(what)) && sought(what.replace(/ with a basic land type$/, () => ((to.basics = true), ""))),
       n = thing && (any ? 99 : numberOf(many, about));
     if (!n || !thing.card || thing.side || thing.zone || thing.other || (to.rest && n !== 2)) return null;
     if (to.basics) {
@@ -1376,9 +1382,9 @@
         other = one?.target && aimOf(found[2], { ...about, prior: [...about.prior, first] });
       return other?.target && !one.zone && !other.zone ? [first, { do: "point", on: other }] : null;
     }
-    if (is("(?:those creatures|they) fight each other")) {
-      const last = about.prior.length - 1,
-        two = about.prior.slice(-2);
+    if (is("(?:those creatures|the chosen creatures|they) fight each other")) {
+      const last = about.prior.findLastIndex((each) => each.do === "point"),
+        two = about.prior.slice(Math.max(0, last - 1), last + 1);
       return two.length === 2 && two.every(({ do: what, on }) => what === "point" && on.target && on.n === 1 && !on.upTo) ? { do: "fight", on: { same: last - 1 }, with: { same: last } } : null;
     }
     // It is shown already, and the rest is where it goes.
@@ -1534,7 +1540,13 @@
       if (!on?.target || on.zone || (found[5] && about.spell)) return null;
       return { do: "count", n: countOf(found[1]), kind: "+1/+1", on: { ...on, n: found[3] ? 99 : found[2] ? 3 : countOf(found[4] || "two"), upTo: true, ...(found[5] && { other: true }) }, divide: true };
     }
-    if (is("you get an emblem with «(\\d+)»")) return { do: "create", n: 1, token: { name: "Emblem", emblem: true, text: about.quotes[found[1]] } };
+    if (is("you get an emblem with ((?:«\\d+»(?:,? and |, )?)+)")) return { do: "create", n: 1, token: { name: "Emblem", emblem: true, text: found[1].match(/\d+/g).map((i) => about.quotes[i]).join("\n") } };
+    // "Put a +1/+1 counter on equipped creature if it's red"
+    if (is(`(.+ (?:equipped|enchanted) creature(?: .+)?) if it's (?:an? )?(${COLOR}|[a-z]+)`)) {
+      const made = clauseOf(found[1], about),
+        thing = made?.on === "host" && !made.if && thingOf(`${found[2]} permanent`);
+      return thing ? { ...made, if: { fits: thing.kind, on: "host" } } : null;
+    }
     // Who has the card on the table answers for whose it is.
     if (is("(?:(.+?)'s owner|the owner of (.+?)|(its) owner) puts it on their choice of the top or bottom of their library")) {
       const on = aimOf(found[1] || found[2] || "it", about);
@@ -1585,6 +1597,8 @@
       const of = !turn && !/, /.test(found[1]) && whomOf(found[1], about);
       return of && typeof of === "object" && !of.zone && (of.same != null || of.came || (of.target && of.n === 1)) && (on === "self" || on === "host") ? { do: "clone", on: of, onto: on } : null;
     }
+    // "One or more target creatures become red until end of turn"
+    if (COLORS[what] || what === "colorless") return { do: "become", on, types: [], colors: COLORS[what] ? [COLORS[what]] : [], ...(turn && { turn: true }) };
     // "a Dragon with base power and toughness 5/5 and flying"
     const [, form0, base, rest = ""] = /^(.+?) with base power and toughness (\d+\/\d+|X\/X)(.*)$/.exec(what) || [];
     if (base) {
@@ -1622,7 +1636,8 @@
   /* What the person says yes or no to in the middle of a text. One question is enough for all
    * that it has: the others hang from the first (`joint` is only for doesOf). */
   function optional(items, at, says) {
-    if (!items || items[0].may || items.some((each) => each.who || isPlayer(each.on))) return null;
+    // A yes is asked together with who it is of, when there is only that to ask.
+    if (!items || items[0].may || items.some((each) => each.who || (isPlayer(each.on) && (items.length > 1 || each.on.walkers || !/^(?:lose|gain|draw|discard|mill|damage)$/.test(each.do))))) return null;
     return items.map((each, i) => (i ? { ...each, ...(each.hang == null && { hang: at, joint: true }) } : { ...each, may: true, says: capital(says) + "." }));
   }
   // The rest of a sentence said of the same one, or with the same verb: "and gains haste", "and a
@@ -1786,6 +1801,15 @@
       "exile the top (?:\\w+ )?cards? of (?:target (?:player|opponent)|that player|each player|each opponent|defending player)'s library(?: face down)?",
       "exchange (?:life totals with target (?:player|opponent)|control of [^,;«»]+)",
       "time travel|(?:harness|flip) ~|clash with an opponent",
+      "end the turn|you control target (?:player|opponent) during that player's next turn",
+      "(?:copy|counter) target (?:activated|triggered)(?: or triggered)? ability you (?:control|don't control)|counter target spell, activated ability, or triggered ability",
+      "when you next cast an? [a-z ]*spell this turn, (?:copy (?:that spell|it)(?: [a-z ]+)?|that spell [^,;«»]+)",
+      "if a card would be put into your graveyard from anywhere this turn, exile that card instead",
+      "you gain life equal to the damage prevented this way|for each 1 damage prevented this way, [^,;«»]+",
+      "(?:if it doesn't have suspend, )?it gains suspend",
+      "(?:the|those) tokens? (?:is|are) goaded for the rest of the game",
+      "you and permanents you control gain [^;«»]+ until end of turn",
+      "(?:mana of any type can be spent|you may spend mana as though it were mana of any (?:color|type)) to cast (?:it|that spell|those spells|them)",
       "look at (?:the top (?:\\w+ )?cards? of (?:target (?:player|opponent)|that player|each player|each opponent|defending player)'s library|target face-down creature|target (?:player|opponent)'s hand(?: and choose [^,;«»]+)?|any face-down [^,;«»]+)",
       `(?:remove|untap) ${NP} from combat`,
       `${NP} becomes? (?:blocked|unblocked)`,
@@ -1823,6 +1847,11 @@
     if (found) {
       const i = about.prior.findLastIndex((each) => each.do === "roll" && each.sides === 2);
       return i >= 0 ? { rolled: /^w/.test(found[1]) ? 1 : 2, on: { same: i } } : null;
+    }
+    found = /^the result is (\d+)(?: to (\d+)| (or more))?$/.exec(said);
+    if (found) {
+      const i = about.prior.findLastIndex((each) => each.do === "roll");
+      return i >= 0 ? { rolled: found[3] ? [Number(found[1])] : [Number(found[1]), Number(found[2] || found[1])], on: { same: i } } : null;
     }
     found = /^(it|(?:that|the (?:sacrificed|discarded|exiled|milled|revealed|destroyed)) (?:card|creature|permanent|artifact|land|token))(?:'s| is| was)(n't| not)? (?:an? )?(.+)$/.exec(said);
     const sized = !found && /^(it|that (?:creature|permanent)|the (?:sacrificed|exiled|destroyed) creature) (?:has|had) (.+)$/.exec(said);
@@ -1879,7 +1908,13 @@
       }
     found = /^(.+?)( instead)? if (?!able)(.+)$/.exec(said);
     const asked = found && askedIn(found[3], about);
-    if (asked) return found[2] ? insteadOf(found[1], asked, about, last) : when(sentenceOf(found[1], about), asked);
+    if (asked && !found[2]) {
+      const list = sentenceOf(found[1], about),
+        named = list?.[0]?.on?.same;
+      // "Put a counter on the creature you control if it has power 4 or greater": it is that one.
+      return when(list, asked.fits && /^it\b/.test(found[3]) && named != null ? { ...asked, on: { same: named } } : asked);
+    }
+    if (asked) return insteadOf(found[1], asked, about, last);
     found = /^(.+?) unless you (.+)$/.exec(said);
     if (found) {
       const [price, more] = listOf(found[2], about) || [];
@@ -1960,6 +1995,9 @@
   /* All that a text does: { does, may, turn }, or nothing. `prior` are the things of the lines
    * before it, that this one may speak of. */
   function doesOf(said, given) {
+    // How many of the hand are shown is for the person to say.
+    const [shown, color] = /^Reveal any number of (\w+) cards in your hand\. /.exec(said) || [];
+    if (shown) said = said.slice(shown.length).replace(/for each card revealed this way/g, `for each ${color} card you reveal from your hand`).replace(/the number of cards revealed this way/g, `the number of ${color} cards you reveal from your hand`);
     const about = { prior: [], asking: {}, ...given },
       { prior } = about,
       sentences = said.split(/(?<=\.)\s+/);
@@ -2129,11 +2167,20 @@
   }
   // The lines of a text, without what only reminds of a rule.
   const linesOf = (text) =>
-    (text || "")
-      .replace(/\s*\([^)]*\)/g, "")
+    rolledIn((text || "").replace(/\s*\([^)]*\)/g, ""))
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
+  // The rows of a die, "10—19 | Draw two cards.", as sentences of the line that rolls it.
+  function rolledIn(text) {
+    const row = ([, least, most, up, does]) =>
+      does
+        .split(/(?<=[.»"]) (?=[A-Z])/)
+        .map((each) => ` If the result is ${least}${up ? " or more" : most ? " to " + most : ""}, ${/^(?:Target|Each|Another|You|Create|Draw|Return|Put|Exile|Destroy|Tap|Untap|It|That|Those|Until|Search|Scry|Creatures|Discard|Sacrifice|Copy|Choose|All|Up|Add|Mill|Gain)\b/.test(each) ? lower(each) : each}`)
+        .join("");
+    // The rows of a level are written in the same way.
+    return text.replace(/(\b[Rr]oll an? d\d+[^\n]*)((?:\n\d+(?:—\d+|\+)? \| [^\n]+)+)/g, (_, rolls, rows) => rolls + [...rows.matchAll(/\n(\d+)(?:—(\d+)|(\+))? \| (.+)/g)].map(row).join(""));
+  }
 
   /* ---- An instant or a sorcery ---- */
 
@@ -2330,7 +2377,7 @@
    *   price      the additional cost, or { or: [cost, cost] } with one to choose
    *   instead    { cost, if }: what may be paid in place of its mana
    *   kicker, bargain, gift   { cost, does, may, modes }: all that it does when that was paid
-   *   overload   { cost, does }: the same
+   *   overload, cleave   { cost, does }: the same
    *   multikicker, replicate, buyback, entwine, escalate, strive   { cost }
    *   owed       the words of a price that is not known here, for the person to pay
    *   storm, rebound          true
@@ -2366,6 +2413,10 @@
           continue;
         }
       }
+      if ((found = new RegExp(`^Cleave ${SIGNS}$`).exec(line))) {
+        spell.cleave = { cost: { mana: found[1] }, says: whole };
+        continue;
+      }
       if ((found = new RegExp(`^Overload ${SIGNS}$`).exec(line))) {
         spell.overload = { cost: { mana: found[1] }, says: whole };
         continue;
@@ -2394,6 +2445,13 @@
       }
       if (ASIDES.some((how) => how.test(line))) asides.push(whole);
       else lines.push({ line, says: whole });
+    }
+    // Cleaved, it has no words in square brackets, and otherwise they are words as any other.
+    if (spell.cleave) {
+      const each = doneBy(lines.map(({ line, says }) => ({ says, line: capital(line.replace(/ ?\[[^\]]*\](,?)/g, "$1").trim()) })), about);
+      if (!each) return null;
+      Object.assign(spell.cleave, each);
+      for (const each of lines) each.line = each.line.replace(/[[\]]/g, "");
     }
     const wholeText = lines.map(({ line }) => line).join("\n"),
       done = (list, more) => doneBy(list, { ...about, ...more }),
@@ -2485,6 +2543,13 @@
   /* What is paid, or nothing when a part of it is not known. Cards are told as in `on`. */
   function costOf(said, about) {
     const cost = {};
+    // "Sacrifice a Swamp and a Forest": the first is asked for as any other, and `also` has the rest.
+    const [all, first, others] = /[Ss]acrifice ((?:an?|two|three|thirteen|this) [^,:]+?)((?:(?:, | and |, and )(?:an?|two|three|thirteen|another|this) (?!untapped)[^,:]+?)+)(?=$|, (?![a-z]|\{T\}))/.exec(said) || [];
+    if (all) {
+      const each = [first, ...others.split(/, and |, | and /).filter(Boolean)].map((one) => costOf("sacrifice " + one, about)?.sacrifice),
+        rest = each.every(Boolean) && said !== all ? costOf(said.replace(all, "").replace(/^, |, $/g, "").replace(/, , /, ", "), about) : {};
+      return each.every(Boolean) && rest && rest.sacrifice == null ? { ...rest, sacrifice: each[0], also: each.slice(1) } : null;
+    }
     for (const part of said.replace(/ and (sacrifice|exile) it$/, ", $1 this permanent").split(/, (?:and )?/)) {
       let found;
       const add = (what, value) => cost[what] == null && value != null && value !== false && ((cost[what] = value), true),
@@ -2572,7 +2637,7 @@
   /* What is paid is done as any other thing, before the rest. The mana is not: whoever counts it
    * has it in the column. What has to be chosen goes first, so that nothing is paid when the
    * person gives up. */
-  function priceOf({ blight, strip, exert, tap, untap, life, energy, sacrifice, discard, exile, bounce, tapOther, untapOther, crew, counters, put, mill, exileTop, detach, loyalty } = {}) {
+  function priceOf({ also = [], blight, strip, exert, tap, untap, life, energy, sacrifice, discard, exile, bounce, tapOther, untapOther, crew, counters, put, mill, exileTop, detach, loyalty } = {}) {
     const paid = [],
       asked = [],
       minus = (n) => (typeof n === "number" ? -n : { ...n, times: -(n.times || 1) }),
@@ -2592,7 +2657,7 @@
     if (detach) paid.push({ do: "attach", on: null });
     if (mill) paid.push({ do: "mill", n: mill });
     if (exileTop) paid.push({ do: "exile", n: exileTop });
-    go("sacrifice", sacrifice);
+    for (const on of [sacrifice, ...also]) go("sacrifice", on);
     if (discard === "self") paid.push({ do: "discard", on: "self", must: true });
     else if (discard?.random) paid.push({ do: "discard", n: discard.random, how: "random", must: true });
     else if (discard) (discard.all ? paid : asked).push(discard.all ? { do: "discard", n: 1, how: "all" } : { do: "discard", n: discard.n, how: "choose", on: discard, must: true });
@@ -2830,5 +2895,5 @@
     return { ...(spell && { spell }), ...(presses.length && { presses }), ...(casts.length && { casts }) };
   }
 
-  return { spellOf, pressesOf, castsOf, stageOf, of, SAYS_NOTHING, LATER, read: doesOf, isDone, isLate, joined, priceOf, itselfOf, lineOf, linesOf, one, countOf, capital, COLORS, TYPES, HOSTED, thingOf, tokenOf };
+  return { spellOf, pressesOf, castsOf, stageOf, of, SAYS_NOTHING, LATER, read: doesOf, isDone, isLate, joined, priceOf, itselfOf, lineOf, linesOf, rolledIn, one, countOf, capital, COLORS, TYPES, HOSTED, thingOf, tokenOf };
 });

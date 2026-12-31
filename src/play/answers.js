@@ -859,7 +859,7 @@
   }
   // "Flying, battle cry": each of the words of a line that has only words.
   const wordsOf = (line) => (/^cumulative upkeep|^echo/i.test(line) || !/[.:•]/.test(line) ? (MEANT.test(line.replace(/\.$/, "")) ? [line] : line.split(/[,;] /)) : []);
-  const spelled = (text) => (text || "").replace(/\s*\([^)]*\)/g, "").split("\n").flatMap((line) => [line, ...wordsOf(line.trim()).filter((word) => MEANT.test(word)).flatMap(meaningOf)]);
+  const spelled = (text) => Effects.rolledIn((text || "").replace(/\s*\([^)]*\)/g, "")).split("\n").flatMap((line) => [line, ...wordsOf(line.trim()).filter((word) => MEANT.test(word)).flatMap(meaningOf)]);
   /* `answers` are the abilities that are understood whole. `says` has the words of each of them,
    * and `hand` the ones of which only the moment is: [{ when, turn, says }]. The table knows that
    * they came, and doing them is for the person. */
