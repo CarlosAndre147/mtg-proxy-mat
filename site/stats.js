@@ -561,7 +561,7 @@
       ]),
       list("Modo de jogo", c["game.way"]?.rows, { name: label("way") }),
       table("Partidas que chegam a cada turno", ["", ...ways.map((way) => (way === "horde" ? "Horda" : LABELS.way[way]))], reached, { wide: false }),
-      table("Como as partidas terminam", ["Modo", "Vitórias", "Derrotas", "Desistiram", "Turno"], ends),
+      table("Como as partidas terminam", ["Modo", "Vitórias", "Derrotas", "Desistiram", "Turno"], ends, { note: "O turno é a média das partidas que terminaram." }),
       list("Dificuldade da horda", c["game.level"]?.rows, { name: label("level") }),
       list("Oponentes na corrida", c["game.foes"]?.rows, { name: (k) => (k === "1" ? "Um oponente" : `${k} oponentes`) }),
       list("Oponente fantasma", c["game.ghost"]?.rows, { name: label("ghost") }),
@@ -582,8 +582,8 @@
       part = (a, b) => (b ? percent.format(a / b) : NONE);
     if (!asked) empty.push("Efeitos das cartas");
     const month = (day) => date(day, { month: "long", year: "numeric" }),
-      kept = `Contado por mês (${[...new Set([month(range.from), month(range.to)])].join(" a ")}), a partir de três partidas.`,
-      cards = (title, what) => list(title, plays[what].map((r) => ({ key: r.card, n: r.games })), { share: false, limit: 12, note: kept });
+      months = [...new Set([month(range.from), month(range.to)])].join(" a "),
+      cards = (title, what) => list(title, plays[what].map((r) => ({ key: r.card, n: r.games })), { share: false, limit: 12 });
     return section("mesa-resolve", "O que a mesa resolve", [
       asked > 0 && facts("Efeitos das cartas", [
         ["Efeitos que apareceram", number.format(asked)],
@@ -597,7 +597,7 @@
       cards("Cartas desfeitas logo depois, em partidas", "undone"),
       cards("Cartas puladas, em partidas", "no"),
       cards("Cartas que a mesa mais resolveu, em partidas", "done"),
-    ], "Uma carta que muita gente desfaz logo depois pode estar sendo resolvida errado.");
+    ], `Uma carta que muita gente desfaz logo depois pode estar sendo resolvida errado. As cartas são contadas por mês (${months}) e só aparecem a partir de três partidas.`);
   }
 
   function tools({ counts: c }) {
