@@ -186,6 +186,8 @@
   function backTo(words, { prior, own, came }) {
     const single = SINGLE.test(words);
     if (came === "spell") return words === "that spell" ? { came: "card" } : null;
+    // Of the two that met in a block, only "that creature" says which one it is.
+    if (came === "that") return !prior.length && /^that (?:creature|permanent)$/.test(words) ? { came: "card" } : null;
     if (came === "one" && /^that [A-Z][a-z]+$/.test(words) && !single) return { came: "card" };
     if (!single && !SEVERAL.test(words)) return null;
     for (let i = prior.length - 1; i >= 0; i--) {

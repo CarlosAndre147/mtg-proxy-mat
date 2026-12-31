@@ -110,7 +110,7 @@ test("nothing is read when there is something to check, to pay or that is not kn
   ])
     assert.deepEqual(read("When this creature enters, " + effect), [], effect);
   for (const ability of [
-    "When this creature enters, if its prowl cost was paid, draw a card.",
+    "When this creature enters, if tribute was not paid, draw a card.",
     "Whenever you scry for the first time each turn, draw a card.",
     "Max speed — Whenever this creature attacks, draw a card.",
     "{T}: Draw a card.",

@@ -253,6 +253,11 @@
     also = (it, what, each) => note(it, what, (old = []) => [...old, each]),
     // What only the games of now remember, so that the others are made again as they were.
     remembers = (it) => it.next.reads >= 6 && it.next.step === "play";
+  // A permanent that came to the person, as it was then: it may be gone when somebody asks.
+  function came(it, id) {
+    const card = it.next.cards[id];
+    if (!card.down) also(it, "entered", { id, def: card.copy || card.def, side: card.side, token: !!card.token });
+  }
   const PERMANENT = /\b(?:Artifact|Battle|Creature|Enchantment|Land|Planeswalker)\b/;
   /* `sacrifice` is told by whoever knows that it was one: a card that only goes to the graveyard
    * may as well have been destroyed. `cast: false` is for a card that something puts on the
@@ -273,6 +278,7 @@
       if (sacrifice) also(it, "sacrificed", { id, def: card.copy || card.def, side: card.side, token: !!card.token });
       else if (zone === "graveyard") happened(it, "buried");
     }
+    if (remembers(it) && from.zone === "graveyard" && zone !== "graveyard" && !from.seat) happened(it, "dug");
     if (playing && from.zone === "hand" && zone === "graveyard" && !from.seat) also(it, "discarded", id);
     // A permanent card put into the graveyard of the person, from anywhere: they descended.
     if (remembers(it) && zone === "graveyard" && !card.seat && !card.token && PERMANENT.test(it.next.defs[card.def].faces[0].type)) happened(it, "descended");
@@ -311,6 +317,7 @@
     }
     if (playing && zone === "battlefield" && from.zone !== "battlefield" && !to && !card.down && Cards.has(faceOf(it.next, card).type, "Land"))
       more(it, "landed", 1);
+    if (remembers(it) && zone === "battlefield" && from.zone !== "battlefield" && !to) came(it, id);
     if (from.zone === "command" && (zone === "battlefield" || zone === "stack") && card.commander) {
       const own = it.next.seats[card.seat];
       own.tax = { ...own.tax, [id]: (own.tax[id] || 0) + 1 };
@@ -737,7 +744,10 @@
         ids.push(id);
       }
       if (!ids.length) return;
-      if (remembers(it) && !seat && zone === "battlefield") more(it, "made", ids.length);
+      if (remembers(it) && !seat && zone === "battlefield") {
+        more(it, "made", ids.length);
+        for (const id of ids) came(it, id);
+      }
       zones[zone] = [...zones[zone], ...ids];
       it.say("create", { ids, n: ids.length, of });
     },

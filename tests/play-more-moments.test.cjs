@@ -52,6 +52,32 @@ test("the words around a kind are kept, all of them", () => {
     assert.deepEqual(split(text), { answers: [], says: [], hand: [] }, text);
 });
 
+test("a moment may carry what has to be true, and how a card is", () => {
+  const whole = (text) => one(text) && [one(text).when, one(text).if];
+  for (const [text, found, asked] of [
+    ["Whenever this creature attacks while you control a creature with power 4 or greater, draw a card.", { what: "attacks", self: true }, { control: { ...CREATURE, power: { least: 4 } }, least: 1 }],
+    ["When this creature is turned face up, draw a card.", { what: "up", self: true }],
+    ["When this creature transforms into Tester, draw a card.", { what: "turned", self: true }],
+    ["At the beginning of the upkeep of enchanted creature's controller, that player loses 2 life.", { what: "upkeep", whose: "host" }],
+    ["When you cycle this card, draw a card.", { what: "cycled", self: true }],
+    ["Descend 4 — Whenever you draw a card, if there are four or more permanent cards in your graveyard, you gain 1 life.", { what: "drawn" }, { zone: "graveyard", kind: { without: ["Instant", "Sorcery"] }, least: 4 }],
+    ["Whenever you gain life for the first time during each of your turns, draw a card.", { what: "life", first: true, during: "mine" }],
+    ["When this creature enters, if you control two or more tapped creatures, draw a card.", { what: "enters", self: true }, { control: { ...CREATURE, tapped: true }, least: 2 }],
+    ["When this creature enters, if you control three or more creatures with different powers, draw a card.", { what: "enters", self: true }, { control: CREATURE, least: 3, powers: true }],
+    ["When this creature enters, if you control a Desert or there is a Desert card in your graveyard, draw a card.", { what: "enters", self: true }, { either: [{ control: { types: [["Desert"]] }, least: 1 }, { zone: "graveyard", kind: { types: [["Desert"]] }, least: 1 }] }],
+    ["At the beginning of your end step, if you haven't cast a spell from your hand this turn, draw a card.", { what: "end" }, { not: { turn: "cast", from: "hand" } }],
+    ["At the beginning of your end step, if two or more nonland permanents entered the battlefield under your control this turn, draw a card.", { what: "end" }, { turn: "entered", kind: { without: ["Land"] }, least: 2 }],
+    ["Whenever this creature blocks a creature with flying, draw a card.", { what: "blocks", self: true, against: { ...CREATURE, has: ["flying"] } }],
+  ])
+    assert.deepEqual(whole(text), [[found], asked], text);
+  // Both halves are heard, also when the first is of the spell.
+  assert.deepEqual(when("When you cast this spell and whenever this creature attacks, draw a card."), [{ what: "cast", self: true }, { what: "attacks", self: true }]);
+  // Who "each other player" is depends on who did it, and the ability is for the person.
+  assert.equal(one("Whenever a player casts their second spell each turn, each other player draws a card."), undefined);
+  // In a block "it" could be any of the two.
+  assert.equal(one("Whenever this creature blocks a creature, tap it."), undefined);
+});
+
 test("what the text says of the card or the player that came is told apart from the card itself", () => {
   const does = (text) => one(text)?.does;
   assert.deepEqual(does("Whenever another creature you control enters, you gain life equal to that creature's power."), [{ do: "gain", n: { of: "power", on: { came: "card" } } }]);
@@ -105,12 +131,16 @@ const LIST = [
   human("Avenger", "Whenever another creature you control dies, if it had a +1/+1 counter on it, draw a card."),
   human("Sprite", "Whenever you tap a land for mana, you gain 1 life."),
   human("Taxer", "Whenever an opponent draws a card, draw a card unless that player pays {1}."),
+  human("Celebrant", "At the beginning of your end step, if two or more nonland permanents entered the battlefield under your control this turn, you gain 1 life."),
+  human("Morph", "When this creature is turned face up, you gain 1 life."),
+  human("Pack", "Whenever this creature attacks while you control a creature with power 4 or greater, you gain 1 life."),
+  human("Blight", "Whenever another creature dies, if it had a -1/-1 counter on it, you gain 1 life."),
   human("Back", "Whenever another creature you control dies, return it to its owner's hand."),
 ];
-function table({ modes } = {}) {
+function table({ modes, unsure } = {}) {
   const dealt = Cards.fromDeck({ cards: LIST }),
     it = Record.start(dealt, { seed: 3, options: { hand: 0 } }),
-    watch = Offers.watch({ modes });
+    watch = Offers.watch({ modes, unsure });
   const act = (action) => {
     const before = it.game,
       told = it.do(action);
@@ -294,6 +324,47 @@ test("nobody wrote whether it was kicked, so a spell that was cast is left to th
   // One that was not cast was not kicked either.
   t.act({ type: "move", ids: t.find("Kicked"), zone: "battlefield" });
   assert.deepEqual(t.hand(), []);
+  // Or the person is asked, when whoever shows the offers knows how to.
+  const other = table({ unsure: true }),
+    offers = other.act({ type: "move", ids: other.take("Kicked"), zone: "battlefield" });
+  assert.deepEqual(offers.map(({ may, unsure, n }) => [may, unsure, n]), [[true, true, 1]]);
+  assert.deepEqual(other.hand(), []);
+});
+
+test("what entered this turn is counted, also when it is gone, and the next turn starts from none", () => {
+  const t = table();
+  t.put("Celebrant");
+  t.act({ type: "turn" });
+  t.put("Bear", "Plains");
+  t.act({ type: "move", ids: [t.id("Bear")], zone: "hand" });
+  assert.equal(t.it.game.past.entered.length, 2);
+  assert.deepEqual(t.act({ type: "phase", to: "end" }), []);
+  t.act({ type: "turn" });
+  t.put("Bear", "Relic");
+  assert.deepEqual(t.who(t.act({ type: "phase", to: "end" })), [["Celebrant", 1]]);
+});
+
+test("turned face up, and an attack that is asked how the table was before it", () => {
+  const t = table();
+  t.act({ type: "move", ids: t.find("Morph"), zone: "battlefield", down: true });
+  const [morph] = t.it.game.seats[0].zones.battlefield;
+  assert.deepEqual(t.who(t.act({ type: "down", ids: [morph], on: false })), [["Morph", 1]]);
+  const [pack] = t.put("Pack");
+  race(t);
+  assert.deepEqual(t.act({ type: "attack", ids: [pack], foe: 0 }), []);
+  t.put("Giant");
+  t.act({ type: "turn" });
+  assert.deepEqual(t.who(t.act({ type: "attack", ids: [pack], foe: 0 })), [["Pack", 1]]);
+});
+
+test("a counter that came in the same step as the death is not known to have been there", () => {
+  const t = table();
+  t.put("Blight", "Bear", "Bear");
+  const [, one, two] = t.it.game.seats[0].zones.battlefield;
+  t.act({ type: "count", ids: [one], kind: "-1/-1", by: 1 });
+  assert.deepEqual(t.who(t.act({ type: "move", ids: [one], zone: "graveyard" })), [["Blight", 1]]);
+  assert.deepEqual(t.act({ type: "answer", by: [], then: [{ type: "count", ids: [two], kind: "-1/-1", by: 2 }, { type: "move", ids: [two], zone: "graveyard" }] }), []);
+  assert.deepEqual(t.hand(), ["Blight"]);
 });
 
 test("what the one that died had is told from how it was", () => {
@@ -373,5 +444,5 @@ test("the games of before are made again without what is remembered now", () => 
   assert.deepEqual(Record.open(structuredClone(saved)).game, t.it.game);
   saved.first.reads = 5;
   const { past } = Record.open(saved).game;
-  assert.deepEqual(["made", "theirs", "deaths", "descended"].filter((key) => key in (past || {})), []);
+  assert.deepEqual(["made", "theirs", "deaths", "descended", "entered", "dug"].filter((key) => key in (past || {})), []);
 });

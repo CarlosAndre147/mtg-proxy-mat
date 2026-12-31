@@ -418,7 +418,7 @@ test("the conditions are read as the cards write them", () => {
   ])
     assert.deepEqual(asked(text), found, text);
   assert.deepEqual(Answers.conditionOf("as long as you control a Forest"), { control: { types: [["Forest"]] }, least: 1 });
-  for (const text of ["if its prowl cost was paid", "if you do", "if you won the clash"])
+  for (const text of ["if tribute wasn't paid", "if you do", "if you won the clash"])
     assert.equal(asked(text), undefined, text);
 });
 

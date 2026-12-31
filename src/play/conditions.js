@@ -12,7 +12,7 @@
  *
  * A condition is one of the three words the game keeps for the turn ("left", "died", "gained"),
  * or one object. `least` is one when there is no `most`.
- *   { control: KIND, other?, total?: "power" | "toughness", names?: true, side?, least?, most? }
+ *   { control: KIND, other?, total?: "power" | "toughness", names?: true, powers?: true, side?, least?, most? }
  *                          permanents of the person, or of the `side` "theirs" or "any"
  *   { more: KIND }         an opponent controls more of them than the person
  *   { life: "you" | "opponent", over?, least?, most? }   { ahead: true }  more life than an
@@ -20,15 +20,17 @@
  *   { zone: "hand" | "graveyard" | "library", kind?, types?: true, least?, most? }
  *   { of: "power" | "toughness", least?, most? }   { counters: kind or null, least?, most? }
  *   { self: "tapped" | "untapped" | "attacking" | "equipped" | "enchanted" | "modified" | "cast" |
- *           "kicked", from? }          { is: KIND }
+ *           "attacked" | "kicked", from? }     { is: KIND }    "kicked" is any way it was paid for
  *   { turn: "cast" | "attacked" | "drew" | "gained" | "lost" | "landed" | "left" | "died" |
- *           "diedMine" | "sacrificed" | "discarded" | "made" | "descended", kind?, whose?, least?, most? }
+ *           "diedMine" | "sacrificed" | "discarded" | "made" | "descended" |
+ *           "entered" | "dug", kind?, other?, from?, whose?, least?, most? }
  *   { yourTurn: true | false }   { commander: "yours" | "any" }
  *   { has: "monarch" | "initiative" | "blessing" }   { poison: "opponent", least?, most? }
  *   { phase: ["main", "second"] }   { chosen: a word that was chosen as the card entered }
  *   { came: true, least?, most? }   how many cards came with the moment
  *   { it: CONDITION }      the same, asked of each card that came with the moment
- *   { not: CONDITION }     { both: [CONDITION, CONDITION] }
+ *   { host: CONDITION }    or of what the card is on      { here: true }  it is on the battlefield
+ *   { not: CONDITION }     { both: [CONDITION, CONDITION] }     { either: [CONDITION, CONDITION] }
  * The ones about the card itself are of the one that says them.
  *
  * What the opponents of a race or a ghost have on their side is not on this table. `holds` says no
@@ -147,10 +149,12 @@
   const opponents = (game) => (game.race && !game.race.over ? game.race.foes.filter((foe) => !foe.out) : []);
 
   // How many of it there were in this turn. Of a loss of life of the others, the greatest one.
-  function counted(game, { turn, kind, whose }) {
+  function counted(game, { turn, kind, whose, from, other }, id) {
     const past = game.past || {},
       of = (list = [], fits) => (kind ? list.filter(fits).length : list.length);
     if (whose) return Math.max(0, ...Object.values(past.theirs?.[turn] || {}), whose === "each" ? counted(game, { turn, kind }) : 0);
+    if (turn === "cast" && from) return (past.cast || []).filter((each) => each.from === from && was(game, each, kind || {})).length;
+    if (turn === "entered") return (past.entered || []).filter((each) => !(other && each.id === id) && was(game, each, kind || {})).length;
     if (turn === "cast" || turn === "sacrificed") return of(past[turn], (each) => was(game, each, kind));
     if (turn === "attacked") return of(past.attacked, (id) => is(game, id, kind));
     if (turn === "discarded") return of(past.discarded, (id) => is(game, id, kind));
@@ -171,6 +175,7 @@
       SELF.equipped(game, id) ||
       Game.attachedTo(game, id).some((on) => on.seat === PERSON && Cards.has(Game.faceOf(game, on).type, "Aura")),
     cast: (game, id, { from }) => !!game.past?.cast?.some((each) => each.id === id && (!from || each.from === from)),
+    attacked: (game, id) => !!game.past?.attacked?.includes(id),
     // What was paid for it is not written anywhere.
     kicked: () => false,
   };
@@ -181,6 +186,9 @@
     if (typeof condition === "string") return !!game.past?.[condition];
     if (condition.not) return !holds(game, id, condition.not, came);
     if (condition.both) return condition.both.every((each) => holds(game, id, each, came));
+    if (condition.either) return condition.either.some((each) => holds(game, id, each, came));
+    if (condition.host) return !!game.cards[id]?.on && holds(game, game.cards[id].on, condition.host);
+    if (condition.here) return Game.whereIs(game, id)?.zone === "battlefield";
     if (condition.it) return came.length > 0 && came.every((one) => holds(game, one, condition.it));
     if (condition.came) return within(came.length, condition);
     if (condition.phase) return !game.horde?.on && !game.away && condition.phase.includes(game.phase);
@@ -195,6 +203,7 @@
       const { side, total } = condition,
         all = [...(side === "theirs" ? [] : fieldOf(game)), ...(side ? theirField(game) : [])],
         found = all.filter((other) => !(condition.other && other === id) && is(game, other, condition.control, id));
+      if (condition.powers) return within(new Set(found.map((each) => Number(aims().strengthOf(game, each)?.[0]))).size, condition);
       if (condition.names) return within(new Set(found.map((each) => Game.defOf(game, game.cards[each]).plain)).size, condition);
       if (!total) return within(found.length, condition);
       return within(found.reduce((sum, each) => sum + (Number(aims().strengthOf(game, each)?.[total === "power" ? 0 : 1]) || 0), 0), condition);
@@ -212,7 +221,7 @@
         found = TYPES.filter((type) => fits.some((other) => Cards.has(Game.defOf(game, game.cards[other]).faces[0].type, type)));
       return within(found.length, condition);
     }
-    if (condition.turn) return within(counted(game, condition), condition);
+    if (condition.turn) return within(counted(game, condition, id), condition);
     if (condition.yourTurn != null) return condition.yourTurn === !(game.horde?.on || game.away || game.active !== PERSON);
     if (condition.commander)
       return fieldOf(game).some((other) => game.cards[other].commander && (condition.commander === "any" || game.cards[other].seat === PERSON));
@@ -241,6 +250,7 @@
   function unsure(game, condition, id, came = []) {
     if (typeof condition === "string" || holds(game, id, condition, came)) return false;
     if (condition.both) return condition.both.every((each) => holds(game, id, each, came) || unsure(game, each, id, came));
+    if (condition.either) return condition.either.some((each) => unsure(game, each, id, came));
     // A yes that is not known to be one gives a no that is not known either.
     if (condition.not) return false;
     if (condition.it) return came.length > 0 && came.every((one) => holds(game, one, condition.it) || unsure(game, condition.it, one));
@@ -251,9 +261,10 @@
     return condition.turn === "sacrificed" && !!game.past?.buried;
   }
   // And a yes that is one: there is none of them here, and somewhere else there may be.
-  function trusted(game, condition) {
-    if (condition.both) return condition.both.every((each) => trusted(game, each));
-    if (condition.not) return !unsure(game, condition.not);
+  function trusted(game, condition, id, came = []) {
+    if (condition.both) return condition.both.every((each) => trusted(game, each, id, came));
+    if (condition.either) return condition.either.some((each) => holds(game, id, each, came) && trusted(game, each, id, came));
+    if (condition.not) return !unsure(game, condition.not, id, came);
     return !(condition.side === "any" && condition.most != null && isElsewhere(game));
   }
 
