@@ -20,7 +20,7 @@
  *   castsOf    the other places it can be cast from, as flashback and escape
  *
  * A cost is { tap, untap, mana, life, energy, sacrifice, discard, exile, tapOther, untapOther, crew, bounce,
- * counters, put, mill, exileTop, detach, loyalty }. An ability may ask for something before it is
+ * counters, put, mill, exileTop, detach, loyalty, blight, shown }. An ability may ask for something before it is
  * pressed: `if` is a condition (conditions.js), `once` is each turn, `ever` is once at all,
  * `only` are the words of a limit that nobody checks here, and `less` is what takes from its mana.
  * What was paid with is told by { paid: "sacrifice" }, until the price is in the same list
@@ -893,9 +893,11 @@
       if (!all.every(Boolean) || new Set(all.flatMap(Object.keys)).size < all.flatMap(Object.keys).length) return null;
       return Object.assign({}, ...all);
     }
-    const or = said.split(/,? or (?=pay |sacrifice |discard |exile |tap |return )/);
+    // To forage is to exile three cards from the graveyard or to sacrifice a Food.
+    const or = said.replace(/\bforage\b/, "exile three cards from your graveyard or sacrifice a Food").split(/,? or (?=pay |sacrifice |discard |exile |tap |return |blight )/);
     if (or.length < 2) return null;
-    const all = or.map((each) => costOf(each, own));
+    // What is only shown to the others leaves no trace on the table.
+    const all = or.map((each) => (/^(?:reveal|behold) an? [A-Z][a-z]+(?: card from your hand)?$/.test(each) ? { shown: true } : costOf(each, own)));
     // The words of each stay with it, for the person to choose by.
     return all.every(Boolean) ? { or: all.map((cost, i) => ({ ...cost, says: capital(or[i]) })) } : null;
   }
@@ -1007,6 +1009,7 @@
    *   kicker, bargain, gift   { cost, does, may, modes }: all that it does when that was paid
    *   overload   { cost, does }: the same
    *   multikicker, replicate, buyback, entwine, escalate, strive   { cost }
+   *   owed       the words of a price that is not known here, for the person to pay
    *   storm, rebound          true
    *   so         { if, does, may, modes }: all that it does while a condition holds */
   function spellOf(text, name, type = "") {
@@ -1055,6 +1058,8 @@
           about.paid = price.or ? null : price;
           continue;
         }
+        // A price that is not known is still to be paid, and whoever plays has to be told.
+        spell.owed = whole;
       }
       if ((found = /^(?:If (.+?), )?[Yy]ou may (.+?) rather than pay this spell's mana cost(?: if (.+?))?\.$/.exec(line))) {
         const cost = toldCost(found[2], about),
@@ -1117,10 +1122,13 @@
       says = whole;
       let how;
       const is = (pattern) => (how = pattern.exec(line));
-      if (is(/^(Flashback|Harmonize)(?: |—)(.+?)\.?$/)) add(how[1].toLowerCase(), toldCost(how[2], about), away);
+      if (is(/^(Flashback|Harmonize)(?: |—)(.+?)(?:\. This spell costs .+)?\.?$/)) add(how[1].toLowerCase(), toldCost(how[2], about), away);
       else if (is(/^Escape(?: |—)(.+?)\.?$/)) add("escape", toldCost(how[1], about), {});
       else if (is(new RegExp(`^(.+?) escapes with ${MANY} (\\+1/\\+1) counters? on it\\.$`)) && about.itself(how[1].replace(/^This /, "this "))) {
         for (const each of found) if (each.way === "escape") each.counters = { kind: how[3], n: countOf(how[2]) };
+      } else if (/ escapes with /.test(line)) {
+        // Another number, or something else besides: whoever casts it knows.
+        found.splice(0, found.length, ...found.filter((each) => each.way !== "escape"));
       } else if (is(/^Mayhem (\{.+\})$/)) add("mayhem", toldCost(how[1], about), { only: "you discarded it this turn" });
       else if (is(/^Disturb (\{.+\})$/)) add("disturb", toldCost(how[1], about), { side: 1 });
       else if (is(/^Jump-start$/)) add("jump-start", { ...(mana && { mana }), discard: { choose: {}, side: "mine", zone: "hand", n: 1 } }, away);
@@ -1178,6 +1186,10 @@
                 ? add("life", found[2] ? measureOf(found[2], about) || hues(found[2]) : found[1] === "X" ? about.x : Number(found[1]))
                 : is(/^[Ss]acrifice (.+)$/)
                   ? one("sacrifice", found[1])
+                  : is(new RegExp(`^[Dd]iscard ${MANY} cards? at random$`))
+                    ? add("discard", { random: countOf(found[1]), side: "mine", zone: "hand" })
+                  : is(new RegExp(`^(?:[Bb]light (\\d+)|[Pp]ut ${MANY} -1/-1 counters? on a creature you control)$`))
+                    ? add("blight", Number(found[1]) || countOf(found[2]))
                   : is(/^[Dd]iscard your hand$/)
                     ? add("discard", { all: {}, side: "mine", zone: "hand" })
                     : is(/^[Dd]iscard this card$/)
@@ -1217,7 +1229,7 @@
   /* What is paid is done as any other thing, before the rest. The mana is not: whoever counts it
    * has it in the column. What has to be chosen goes first, so that nothing is paid when the
    * person gives up. */
-  function priceOf({ tap, untap, life, energy, sacrifice, discard, exile, bounce, tapOther, untapOther, crew, counters, put, mill, exileTop, detach, loyalty } = {}) {
+  function priceOf({ blight, tap, untap, life, energy, sacrifice, discard, exile, bounce, tapOther, untapOther, crew, counters, put, mill, exileTop, detach, loyalty } = {}) {
     const paid = [],
       asked = [],
       minus = (n) => (typeof n === "number" ? -n : { ...n, times: -(n.times || 1) }),
@@ -1225,6 +1237,7 @@
     if (tap) paid.push({ do: "tap", n: 1, on: "self" });
     if (untap) paid.push({ do: "untap", n: 1, on: "self" });
     for (const on of [tapOther, crew]) if (on) asked.push({ do: "tap", n: 1, on, must: true });
+    if (blight) asked.push({ do: "count", n: blight, kind: "-1/-1", on: { choose: { types: [["Creature"]] }, side: "mine", n: 1 }, must: true, price: true });
     if (untapOther) asked.push({ do: "untap", n: 1, on: untapOther, must: true });
     if (life) paid.push({ do: "lose", n: life, must: true });
     if (energy) paid.push({ do: "player", kind: "energy", n: minus(energy) });
@@ -1236,6 +1249,7 @@
     if (exileTop) paid.push({ do: "exile", n: exileTop });
     go("sacrifice", sacrifice);
     if (discard === "self") paid.push({ do: "discard", on: "self", must: true });
+    else if (discard?.random) paid.push({ do: "discard", n: discard.random, how: "random", must: true });
     else if (discard) (discard.all ? paid : asked).push(discard.all ? { do: "discard", n: 1, how: "all" } : { do: "discard", n: discard.n, how: "choose", on: discard, must: true });
     go("exileIt", exile);
     go("bounce", bounce);
@@ -1258,16 +1272,16 @@
         const each = countable(found[2], { ...about, prior: [] });
         if (each) limits.less = { n: Number(found[1]), each };
         else only(said);
-      } else if (is(/^Activate only (?:once each turn|(as a sorcery|if .+?|during your turn)(?: and only (?:once each turn|if (.+?)|during your turn))?(?:,? and (only once each turn|only during your turn))?)\.$/)) {
-        const words = said.slice("Activate only ".length, -1),
-          parts = words.split(/ and only | and (?=as a sorcery)/);
+      } else if (is(/^Activate only (.+)\.$/) && !/^once\.?$/.test(found[1])) {
+        const parts = found[1].split(/,? and only |, only | and (?=as a sorcery)/);
         for (const part of parts) {
-          if (part === "once each turn" || part === "only once each turn") limits.once = true;
+          if (part === "once each turn") limits.once = true;
+          else if (part === "once") limits.ever = true;
           else if (part === "as a sorcery") limits.sorcery = true;
           else {
             const condition = part === "during your turn" ? { yourTurn: true } : answersNow()?.conditionOf(part, { itself: about.itself, own: true });
             if (condition && !limits.if) limits.if = condition;
-            else only(said);
+            else if (!limits.only?.includes(said)) only(said);
           }
         }
       } else if (/^Activate only once\.$/.test(said)) limits.ever = true;
@@ -1279,7 +1293,8 @@
     ATTACH = (on) => [{ do: "attach", on: { ...on, side: "mine", n: 1 } }];
   // "Equip {2}", "Equip Knight {1}", "Equip—Pay 3 life.", "Fortify {3}", "Reconfigure {2}".
   function equipOf(whole, about) {
-    const [line, limits] = limitsOf(whole, about),
+    // "Hagneia — Equip {3}": a name of its own.
+    const [line, limits] = limitsOf(whole.replace(/^[A-Z][^—{}]{1,50} — (?=Equip\b)/, ""), about),
       [, verb, whom, mana, other] = /^(Equip|Fortify|Reconfigure)(?: ([A-Za-z, ]+?))? ((?:\{[^}]+\})+)\.?$|^Equip—(.+?)\.?$/.exec(line) || [],
       cost = (mana || other) && costOf(mana || other, about);
     if (!cost) return null;
@@ -1303,7 +1318,13 @@
     return thing && !thing.zone ? thing.kind : undefined;
   }
   /* The abilities that are one or two words and a cost, each as what the rules say it is. */
-  function wordOf(line, about, face) {
+  function wordOf(whole, about) {
+    const [line, limits] = limitsOf(whole, about);
+    // "Mountaincycling {2}, forestcycling {2}"
+    const several = /^[A-Z][a-z]+cycling \{[^,]+, [a-z]+cycling \{/.test(line) ? line.split(/, (?=[a-z]+cycling )/).map((each) => oneWord(capital(each), about)) : [oneWord(line, about)];
+    return several.every(Boolean) ? several.flat().map((each) => ({ ...each, ...limits })) : null;
+  }
+  function oneWord(line, about) {
     let found;
     const is = (how) => (found = new RegExp(`^${how}\\.?$`).exec(line)),
       paid = (said, more) => {

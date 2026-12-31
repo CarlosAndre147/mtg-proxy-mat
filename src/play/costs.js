@@ -62,6 +62,7 @@
     if (typeof cost.loyalty === "number" && -cost.loyalty > has("loyalty")) return false;
     if ((cost.mill || 0) > library.length || (cost.exileTop || 0) > library.length) return false;
     if (cost.detach && !card.on) return false;
+    if (cost.discard?.random > hand.length || (cost.blight && !Aims.creaturesOf(game).length)) return false;
     return ["sacrifice", "discard", "exile", "bounce", "tapOther", "untapOther", "crew"].every((what) => {
       const on = cost[what];
       if (!on?.choose) return true;

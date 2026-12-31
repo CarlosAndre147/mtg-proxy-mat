@@ -208,6 +208,9 @@
       chosen = null;
     // Whose a commander is and who has it are the same at this table.
     if (newer) left = left.replace(/^(commander creatures?|commanders?|creature tokens|tokens) you own\b/i, "$1 you control");
+    // "Each creature you control that's a Wolf or a Werewolf"
+    const [, first, kinds] = (newer && /^(creatures?(?: you control)?) (?:that's|that are) ((?:an? )?[A-Z][A-Za-z', -]+)$/.exec(left)) || [];
+    if (first && !/ and\/or |token/.test(kinds)) left = kinds.replace(/\b(?:an?) /g, "") + first.replace(/^creatures?/, "");
     left = left.replace(/ (you control|your opponents control|an opponent controls|you don't control)\b/i, (_, whose) => {
       side = whose.toLowerCase() === "you control" ? "mine" : "theirs";
       return "";
@@ -311,7 +314,7 @@
     for (const part of said.split(/,? and (?=(?:also )?(?:has|have|gets?|can't|can|is|are|loses?|attacks?|blocks?|must|doesn't|assigns?|gains?)\b)|, (?=(?:has|have|gets?|can't|is|are|attacks?)\b)/)) {
       let got;
       const is = (how) => (got = new RegExp(`^(?:also )?${how}$`, "i").exec(part.trim()));
-      if (is("gets? ([+-])(\\d+|X)\\/([+-])(\\d+|X)(?:(?: for each |, where X is )(.+))?")) {
+      if (is("gets? " + (newer ? "(?:an additional )?" : "") + "([+-])(\\d+|X)\\/([+-])(\\d+|X)(?:(?: for each |, where X is )(.+))?")) {
         const [, plus, power, more, tough, counted] = got,
           hasX = power === "X" || tough === "X",
           per = counted && perOf(counted, itself);
@@ -341,13 +344,17 @@
       else if (is("can't attack or block")) words.push("can't attack", "can't block");
       else if (is("can attack as though (?:it|they) didn't have defender")) words.push("ignores defender");
       else if (newer && is("(?:has|have) base power and toughness (\\d+)\\/(\\d+)")) found.push({ base: [got[1], got[2]] });
+      else if (newer && is("(?:has|have) base power and base toughness each equal to its mana value")) found.push({ base: ["mv", "mv"] });
       else if (newer && is("(?:is|are) every creature type")) found.push({ adds: "every" });
       else if (newer && is("(?:is|are) the chosen (?:creature )?type(?: in addition to (?:its|their) other types)?") && / other types$/.test(part)) found.push({ adds: "chosen" });
-      else if (newer && is("(?:is|are)(?: also)? (?:an? )?(.+?)(?: in addition to (?:its|their) other (?:land |creature )?types)?") && (/ in addition to /.test(part) || /\balso\b/.test(part))) {
+      else if (newer && is("(?:is|are)(?: also)? (?:an? )?(.+?)(?: in addition to (?:its|their) other (?:land |creature |colors and )?types)?") && (/ in addition to /.test(part) || /\balso\b/.test(part))) {
         const entry = becomesOf(got[1], true);
         if (!entry) return null;
         found.push(...entry);
-      } else if (newer && is("(?:is|are) an? (.+? creature with base power and toughness \\d+\\/\\d+)")) {
+      } else if (newer && is("(?:is|are) an? ((?:(?:colorless|white|blue|black|red|green)(?: and (?=white|blue|black|red|green))? ?)*[A-Z][a-z'-]+(?: [A-Z][a-z'-]+)*)") && !LANDS.includes(got[1])) {
+        // "Is a black Zombie", which says nothing of its size.
+        found.push(...(becomesOf(got[1]) || []));
+      } else if (newer && is("(?:is|are) an? (.+? with base power and toughness \\d+\\/\\d+)")) {
         const entry = becomesOf(got[1]);
         if (!entry) return null;
         found.push(...entry);
@@ -362,12 +369,12 @@
   // Wizard": the types and the size, or nothing when a word is another thing.
   function becomesOf(said, isMore) {
     const [, what, power, toughness] = /^(.+?)(?: with base power and toughness (\d+)\/(\d+))?$/.exec(said),
-      types = what.split(/,? and |, | /).filter((word) => !/^(?:white|blue|black|red|green|colorless)$/.test(word)),
+      types = what.split(/,? and |, | /).filter(Boolean).filter((word) => !/^(?:white|blue|black|red|green|colorless)$/.test(word)),
       isType = (word) => /^(?:creature|artifact|enchantment|land|legendary|Plains)s?$/.test(word) || (/^[A-Z][a-z'-]+$/.test(word) && !PLAIN.test(word));
     if (!types.length || !types.every(isType)) return null;
     const words = types.map((word) => Answers.one(word)).map((word) => word[0].toUpperCase() + word.slice(1)),
       isCreature = words.includes("Creature");
-    if (power && !isCreature) return null;
+    if (power && !isCreature && !/^[A-Z]/.test(types.at(-1))) return null;
     const only = !isMore;
     return [
       ...(power ? [{ base: [power, toughness], creature: true }] : isCreature ? [{ creature: true }] : []),
@@ -399,7 +406,7 @@
   }
   // One sentence, already without its name, quotes and reminders.
   function sentenceOf(said, itself, quotes) {
-    let text = said.replace(/\.$/, ""),
+    let text = said.replace(/\.$/, "").replace(newer ? /,? and (?:it )?loses all other [a-z, ]+$/ : /$^/, ""),
       found;
     const conditions = [];
     let asked = null,
@@ -428,7 +435,7 @@
     const what = text.slice(at.index + 1),
       // "this creature and other Knights you control", "you and creatures you control"
       pair = /^(.+?) and ((?:other )?.+ you control.*)$/.exec(who),
-      whos = pair && (itself(pair[1]) || /^you$/i.test(pair[1])) ? [pair[1], pair[2]] : [who],
+      whos = pair && (itself(pair[1]) || /^you$/i.test(pair[1]) || (newer && / you control$/.test(pair[1]))) ? [pair[1], pair[2]] : [who],
       subjects = [];
     for (const each of whos) {
       if (/^you$/i.test(each)) continue;
@@ -474,6 +481,18 @@
       }
     }
     return list;
+  }
+  /* "It gets -5/-5 instead as long as you've completed a dungeon.": what is missing from the size
+   * that came before to be that one, while it is so. */
+  function insteadOf(sentence, found, itself) {
+    const [, before, plus, power, more, tough, after] =
+        /^(?:(?:As long as|If) (.+?), )?(?:it|that creature) gets ([+-])(\d+)\/([+-])(\d+) instead(?: as long as (.+))?\.$/i.exec(sentence) || [],
+      said = before || after,
+      last = found.at(-1);
+    if (!said || (before && after) || !last?.pt || last.per || last.if || last.to === "team" || found.filter((each) => each.pt).length > 1) return null;
+    const condition = conditionOf(said, itself, last.to),
+      pt = [Number(plus + power) - last.pt[0], Number(more + tough) - last.pt[1]];
+    return condition && pt.some(Boolean) ? { to: last.to, if: condition, pt } : null;
   }
   // "~'s power and toughness are each equal to the number of lands you control."
   function starOf(said, itself) {
@@ -529,12 +548,16 @@
     for (const whole of text
       .replace(/\s*\([^)]*\)/g, "")
       .replace(/"([^"]*)"/g, (_, words) => "«" + (quotes.push(words) - 1) + "»")
+      // The full stop of a sentence that ends in a quote is inside of it.
+      .replace(/» (?=[A-Z])/g, newer ? "». " : "» ")
       .split("\n")) {
       if (Answers.LATER.test(whole)) break;
       if (/^(?:When|Whenever|At the|As (?!long as)|\{|\[|•|\d|[+−-]\d)/.test(whole)) continue;
       for (const sentence of whole.trim().split(name).join("~").replace(NAMED, "").split(/(?<=\.»?)\s+/)) {
-        const star = starOf(sentence, itself);
+        const star = starOf(sentence, itself),
+          instead = newer && !star && insteadOf(sentence, found, itself);
         if (star) found.push(star);
+        else if (instead) found.push(instead);
         else found.push(...sentenceOf(sentence, itself, quotes));
       }
     }
@@ -902,10 +925,12 @@
         for (const { each, from, seat } of speaking(game, tools, name)) {
           // "Creatures you control have base power..." asks whether it is one, which it is by itself.
           if (!touches(game, each, { id, home, from, seat }, tools)) continue;
-          if (name === "base") shape.base = each.base;
+          if (name === "base") shape.base = each.base[0] === "mv" ? [0, 1].map(() => String(tools.defOf(game, game.cards[id]).cmc)) : each.base;
           if (each.creature) shape.creature = true;
         }
-      const { rules } = tools.faceOf(game, game.cards[id]);
+      const { rules, power } = tools.faceOf(game, game.cards[id]);
+      // One with no size of its own and none given is not known to be anything.
+      if (shape.creature && !shape.base && power == null && !game.cards[id].pt) shape.creature = null;
       if (rules?.notCreature && !game.cards[id].down && DEVOTION(game, home, rules.notCreature.devotion, tools) <= rules.notCreature.most) shape.creature = false;
     } finally {
       turning.delete(id);

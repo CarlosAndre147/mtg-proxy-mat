@@ -58,8 +58,10 @@
   const LATER = /^(?:\{[^:\n]*: Level \d|LEVEL \d|STATION \d|\d+\+)/m;
   function read(text) {
     const at = text ? text.search(LATER) : -1;
-    if (at < 0) return readAll(text);
-    const now = readAll(text.slice(0, at)),
+    // "Creatures you control that are enchanted ..." are only some of them (boosts.js).
+    const plainOf = (text) => text.replace(/^.*\bcreatures you control that (?:are|have)\b.*$/gim, "");
+    if (at < 0 && (!text || plainOf(text) === text)) return readAll(text);
+    const now = readAll(plainOf(at < 0 ? text : text.slice(0, at))),
       before = readAll(text);
     return before && { ...now, ...(JSON.stringify(now) !== JSON.stringify(before) && { before }) };
   }
