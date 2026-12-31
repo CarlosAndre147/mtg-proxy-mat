@@ -403,5 +403,5 @@ window.PlayCardMenu = (() => {
     const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
     return { x, y, w, h };
   }
-  return { open, openTodo, openSize, settle, tuck };
+  return { open, openTodo, openSize, settle, tuck, boxOf };
 })();

@@ -78,7 +78,9 @@ window.PlaySuggest = (() => {
     const found = watch.acted(before, now, told, action, at);
     if (action.type !== "answer") chain = 0;
     if (action.type === "restart") offers = hand = [];
-    if (now.options.suggest !== false) add(found, at);
+    if (now.options.suggest === false) return;
+    PlayArrive.acted(before, now);
+    add(found, at);
   }
   function came(step) {
     const at = PlayUI.record.at,
@@ -96,6 +98,7 @@ window.PlaySuggest = (() => {
   function went() {
     choosing = null;
     PlayChoose.stop();
+    PlayArrive.clear();
     const { at } = PlayUI.record;
     watch.went(at);
     offers = offers.filter((offer) => offer.at <= at);
@@ -326,6 +329,8 @@ window.PlaySuggest = (() => {
   // `most` is how many rows there is room for.
   function render(most = MOST) {
     if (!PlayUI.isOpen()) return;
+    // What a card asks as it enters comes before what it does.
+    if (!PlayUI.isBusy() && PlayArrive.next()) return hide();
     alone();
     sift();
     const groups = PlayOffers.grouped(ready()),
@@ -403,6 +408,7 @@ window.PlaySuggest = (() => {
     watch = PlayOffers.watch();
     offers = hand = did = [];
     choosing = null;
+    PlayArrive.clear();
     clearTimeout(fades);
     hide();
   }
