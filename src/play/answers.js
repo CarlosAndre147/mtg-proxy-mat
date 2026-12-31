@@ -1010,7 +1010,10 @@
         came = moments.whole ? cameWith(when) : null,
         // Only the lands of the person are heard, so of "a player" it is them.
         player = moments.whole && (playerWith(when) || /^Whenever a player (?:plays|taps) /.test(opening)),
-        [asked, body] = askedOf(rest, { itself, own, came }),
+        [asked, begun] = askedOf(rest, { itself, own, came }),
+        // "If it has three or more of them, remove all of them", and "that card" that was discarded.
+        counted = typeof asked?.counters === "string" ? begun.replace(/^(you may )?remove (?:those counters|all of them|them all)(?: from it)?(?=,| and |\.)/, (_, may = "") => `${may}remove all ${asked.counters} counters from ~`) : begun,
+        body = came === "one" && when.every(({ what }) => what === "discard") ? counted.replace(/\bthat card from your graveyard\b/, "that card") : counted,
         // What the card had when it left is told by who saw it (offers.js).
         left = when.some(({ what, self }) => self && /^(?:dies|leaves|sacrificed)$/.test(what)),
         // "That much life", where the moment has a number of its own.

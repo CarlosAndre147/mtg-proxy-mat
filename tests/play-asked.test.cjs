@@ -551,3 +551,59 @@ test("a look at the top cards and the cards that go to exile are heard", () => {
   t.run();
   assert.equal(t.size(id), "3/3");
 });
+
+test("if you do, after one that comes second, is about what one may do", () => {
+  const got = does("draw a card, then you may discard a card. If you do, you gain 3 life.");
+  assert.deepEqual(got.map(({ do: what, may, hang }) => [what, !!may, hang]), [["draw", false, undefined], ["discard", true, undefined], ["gain", false, 1]]);
+  assert.deepEqual(does("mill two cards. Then you may pay {1} and 3 life. If you don't, draw a card.").slice(1).map(({ do: what, life, not }) => [what, life, not]), [["pay", 3, undefined], ["draw", undefined, true]]);
+});
+
+test("a hand is filled up to a number, and stays as it is when it has more", () => {
+  const text = "At the beginning of your end step, if you have fewer than three cards in hand, draw cards equal to the difference.",
+    t = table([["Rings", "Artifact", text]]),
+    [answer] = Answers.read(text, "Rings", "Artifact"),
+    count = () => Offers.amount(t.game, answer.does[0].n, {});
+  assert.deepEqual(answer.if, { zone: "hand", most: 2 });
+  assert.equal(count(), 3);
+  t.put("Filler", "hand");
+  assert.equal(count(), 2);
+  for (let i = 0; i < 4; i++) t.put("Filler", "hand");
+  assert.equal(count(), 0);
+});
+
+test("the card that was discarded goes from the graveyard to exile", () => {
+  const t = table([["Necro", "Enchantment", "Whenever you discard a card, exile that card from your graveyard."]]);
+  t.put("Necro");
+  const id = t.put("Filler", "hand");
+  t.act({ type: "move", ids: [id], zone: "graveyard", discard: true });
+  t.run();
+  assert.equal(Game.whereIs(t.game, id).zone, "exile");
+});
+
+test("those counters are the ones the card was asked for", () => {
+  const [answer] = Answers.read("At the beginning of your upkeep, if this artifact has three or more charge counters on it, you may remove those counters and transform it.", "Amulet", "Artifact");
+  assert.deepEqual([answer.may, answer.does], [true, [{ do: "clear", on: "self", kind: "charge" }, { do: "flip", on: "self" }]]);
+});
+
+test("what is done to a card with enough counters is all done, though the first thing takes them away", () => {
+  const t = table([["Pig", "Artifact Creature — Boar", "Whenever you gain life, put that many ribbon counters on this creature. Then if there are three or more ribbon counters on this creature, remove those counters and untap it.", ["2", "2"]]]),
+    id = t.put("Pig");
+  t.act({ type: "tap", ids: [id], on: true });
+  t.act({ type: "life", by: 2 });
+  t.run();
+  assert.deepEqual([t.game.cards[id].counters.ribbon, !!t.game.cards[id].tapped], [2, true]);
+  t.act({ type: "life", by: 2 });
+  t.run();
+  assert.deepEqual([t.game.cards[id].counters.ribbon || 0, !!t.game.cards[id].tapped], [0, false]);
+});
+
+test("a hand is counted after what was drawn before", () => {
+  const t = table([["Doom", "Artifact", "Whenever you gain life, draw a card. Then if you have fewer than three cards in hand, draw cards equal to the difference."]]);
+  t.put("Doom");
+  t.act({ type: "life", by: 1 });
+  t.run();
+  assert.equal(t.game.seats[0].zones.hand.length, 3);
+  t.act({ type: "life", by: 1 });
+  t.run();
+  assert.equal(t.game.seats[0].zones.hand.length, 4);
+});

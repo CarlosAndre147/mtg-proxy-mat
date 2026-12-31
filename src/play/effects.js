@@ -569,6 +569,7 @@
       };
     if (is(/^twice (.+)$/) || is(/^two times (.+)$/)) return more(found[1], (n) => ({ times: 2 * (n.times || 1) }));
     if (is(new RegExp(`^(.+) minus ${MANY}$`))) return more(found[1], () => ({ plus: -countOf(found[2]) }));
+    if (is(new RegExp(`^${MANY} minus (the number of .+)$`))) return more(found[2], (n) => ({ times: -(n.times || 1), plus: countOf(found[1]) }));
     if (is(new RegExp(`^${MANY} plus (.+)$`))) return more(found[2], () => ({ plus: countOf(found[1]) }));
     if (is(new RegExp(`^(.+) plus ${MANY}$`))) return more(found[1], () => ({ plus: countOf(found[2]) }));
     if (is(/^half (.+), rounded (up|down)$/)) return more(found[1], () => ({ half: found[2] }));
@@ -1345,6 +1346,7 @@
       return MANA.test(found[1]) && !/X/.test(found[1]) ? { do: "pay", mana: found[1] } : null;
     }
     if (is("pay (\\d+) life")) return { do: "pay", life: Number(found[1]) };
+    if (is("pay ((?:\\{[^}]+\\})+) and (\\d+) life")) return MANA.test(found[1]) && !/X/.test(found[1]) ? { do: "pay", mana: found[1], life: Number(found[2]) } : null;
     // It has menace and cannot block for as long as it is suspected.
     if (is("suspect (.+)")) {
       const on = self(found[1]) ? "self" : aimOf(found[1], about, { plural: true });
@@ -1975,6 +1977,8 @@
   function knownOf(said, about, last) {
     const at = about.prior.length;
     let found = /^(?:if|when) you do, (.+)$/.exec(said);
+    // "Draw a card, then you may discard a card. If you do" is about what one may.
+    if (last?.may != null && (found || /^if you don't, /.test(said))) last = { from: last.may };
     if (found) {
       if (!last) return null;
       const [first, ...others] = about.prior.slice(last.from),
@@ -2278,7 +2282,8 @@
       } else {
         all.push(...list);
         // After "If ..., you may ..." it is about what may be done, and not about the condition.
-        last = { from: list[0].do === "ask" && list.length > 1 ? from + 1 : from };
+        const wish = list.findLastIndex((each) => each.may && each.hang == null);
+        last = { from: list[0].do === "ask" && list.length > 1 ? from + 1 : from, ...(wish > 0 && list.slice(wish + 1).every((each) => each.hang === from + wish) && { may: from + wish }) };
       }
     }
     all = pointedFirst(all, prior.length);
@@ -2367,6 +2372,8 @@
         .replace(/»$/, "».")
         .replace(/» (?=[A-Z])/g, "». ")
         .replace(/» (?=where X is )/g, "», ")
+        // What is missing for a hand of so many cards.
+        .replace(/(\byou have fewer than (\w+) cards in hand, draw cards equal to )the difference(?=\.)/, "$1$2 minus the number of cards in your hand")
         .trim()
     );
   }

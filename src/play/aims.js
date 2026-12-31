@@ -190,7 +190,7 @@
     if (value == null) return null;
     value *= n.times ?? 1;
     if (n.half) value = Math[n.half === "up" ? "ceil" : "floor"](value / 2);
-    return n.plus < 0 ? Math.max(0, value + n.plus) : value + (n.plus || 0);
+    return n.plus < 0 || n.times < 0 ? Math.max(0, value + (n.plus || 0)) : value + (n.plus || 0);
   }
 
   /* ---- Who it is about ---- */
