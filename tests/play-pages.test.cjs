@@ -79,8 +79,8 @@ test("a precon on these pages, and the page of each deck, open the game with it"
       assert.ok(fs.existsSync(path.join(out, `data/precons/${file}.json`)), file);
     }
   }
-  assert.match(page("pt/precons/endless-punishment.html"), /<a class="deck-play" data-play href="\/pt#precon=EndlessPunishment_DSC&amp;play" rel="nofollow">Jogar<\/a>/);
-  for (const name of ["decks", "precons/deck"]) assert.match(page(`${name}.html`), /<a class="deck-play" data-play rel="nofollow">Play<\/a>/, name);
+  assert.match(page("pt/precons/endless-punishment.html"), /<a class="deck-play key" data-play href="\/pt#precon=EndlessPunishment_DSC&amp;play" rel="nofollow">Jogar<\/a>/);
+  for (const name of ["decks", "precons/deck"]) assert.match(page(`${name}.html`), /<a class="deck-play key" data-play rel="nofollow">Play<\/a>/, name);
 });
 
 test("the page of the horde gives the levels as the rules have them", options, () => {
