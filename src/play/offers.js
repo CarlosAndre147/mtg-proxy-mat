@@ -301,7 +301,7 @@
     },
     landed: (id, when, { landed }, game) =>
       meant(id, when, game, landed)
-        .filter(({ from }) => !when.from || from === when.from)
+        .filter(({ from }) => !when.from || (when.from === "elsewhere" ? from !== "hand" : from === when.from))
         .map((one) => ({ ids: [one.id], ...(one.unsure && { unsure: true }) })),
     milled(id, when, { milled }, game) {
       const found = each(meant(id, when, game, milled.ones).map((one) => one.id), when.once);

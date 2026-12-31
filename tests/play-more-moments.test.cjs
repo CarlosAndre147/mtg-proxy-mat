@@ -442,6 +442,18 @@ test("the creature that attacked is not the land that was given for it", () => {
   assert.deepEqual(does[1].on, { came: "card" });
 });
 
+test("from where it came is said of the land and of the spell", () => {
+  const when = (text) => Answers.read(text, "Tester", "Enchantment")[0].when;
+  assert.deepEqual(when("Whenever you play a land or cast a spell from anywhere other than your hand, draw a card."), [
+    { what: "landed", types: [["Land"]], from: "elsewhere" },
+    { what: "cast", from: "elsewhere" },
+  ]);
+  assert.deepEqual(when("Whenever you play a land from exile or cast a spell from exile, you gain 2 life."), [
+    { what: "landed", types: [["Land"]], from: "exile" },
+    { what: "cast", from: "exile" },
+  ]);
+});
+
 test("a creature that comes face down is one, whatever is on the other side", () => {
   const t = table();
   t.put("Pursuer");

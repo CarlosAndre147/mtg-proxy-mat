@@ -344,6 +344,7 @@
         return kind && [{ what: "landed", ...kind, ...(many === "another" && { other: true }) }];
       },
     ],
+    [/^(?:you play|a player plays) a land from exile$/, () => [{ what: "landed", types: [["Land"]], from: "exile" }]],
     [/^you play a card from exile$/, () => [{ what: "landed", types: [["Land"]], from: "exile" }, { what: "cast", from: "exile" }]],
     [
       /^(an?|one or more) (?:(.+?) )?cards? (?:is|are) put into your graveyard from (anywhere|your library)$/,
@@ -481,7 +482,10 @@
     for (const parts of cuts) {
       if (parts.length < 2) continue;
       const all = parts.map((part) => MOMENTS.map(([how, make]) => [how.exec(`${who} ${part}`), make]).map(([found, make]) => found && make(found, itself)).find(Boolean));
-      if (all.every(Boolean)) return all.flat();
+      if (!all.every(Boolean)) continue;
+      // "You play a land or cast a spell from anywhere other than your hand" says it of both.
+      const { from } = all.at(-1)[0];
+      return all.flat().map((one) => (from === "elsewhere" && one.what === "landed" && !one.from ? { ...one, from } : one));
     }
     return null;
   }
