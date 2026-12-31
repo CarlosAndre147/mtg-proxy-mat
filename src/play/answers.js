@@ -374,5 +374,5 @@
       bent = bends(face.oracle_text, face.name);
     return { ...(answers.length && { answers }), ...(bent.length && { bends: bent }) };
   }
-  return { read, bends, of };
+  return { read, bends, of, one, LATER };
 });
