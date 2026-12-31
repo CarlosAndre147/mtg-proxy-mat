@@ -226,7 +226,7 @@
     return (spell.storm ? (at < 0 ? cast.length : at) : 0) + (ways.includes("replicate") && spell.replicate ? times.replicate || 1 : 0);
   }
   // What was cast is called as it is, and not as the whole card.
-  const nameOf = (game, id) => (halfOf(game, id) || faceOf(game, id)).name;
+  const nameOf = (game, id, says) => halfOf(game, id, says)?.name || faceOf(game, id).name;
   // Where the card goes when it is done. An adventure waits in exile, for its creature to be cast
   // from there, and an omen is shuffled into the library.
   function ends(game, id, says = {}) {

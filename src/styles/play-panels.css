@@ -1183,6 +1183,20 @@
   }
 }
 
+.play-steps .has-art {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.play-steps .play-offer-art {
+  flex: none;
+}
+
+/* What was chosen above it is done with it, and it is centered as in the lists. */
+.play-menu[data-kind="arrive"] .play-menu-rows > div > button.is-main:last-child {
+  justify-content: center;
+}
+
 /* What a number that was just chosen is for. */
 .play-menu:not(.is-sheet) .play-steps + .is-main {
   justify-content: center;

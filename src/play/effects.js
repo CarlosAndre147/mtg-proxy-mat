@@ -615,11 +615,12 @@
     const { quotes } = about;
     let found;
     const is = (how) => (found = new RegExp(`^${how}$`).exec(said));
-    // The attack is over when the table hears of it: they come tapped, and the rest is said.
+    // They join an attack that is still to be made (offers.js). In any other moment they come
+    // tapped, and the rest is said.
     const [whole, , sent] = /^(.+?)( that(?:'s|'re| is| are) tapped and attacking(?: (?:that player|that opponent|that player or a planeswalker they control))?| tapped and attacking)$/.exec(said) || [];
     if (whole) {
       const some = createOf(said.slice(0, -sent.length), about, player);
-      return some && [...[some].flat().map((each) => ({ ...each, tapped: true })), { do: "hand", says: capital(said) + "." }];
+      return some && [...[some].flat().map((each) => ({ ...each, tapped: true, attacking: true })), { do: "hand", says: capital(said) + ".", attacking: true }];
     }
     const made = (n, tapped, what) => {
       const token = n && tokenOf(what, quotes);
@@ -1795,7 +1796,7 @@
     if (gone && does.some(({ do: way, on, onto }) => way === "explore" || (on === "self" && !/^(?:raise|recall|exileIt|tuck|copy)$/.test(way)) || onto === "self")) return true;
     if (what === "leaves" && does.some(({ do: way, on }) => (way === "send" && !on) || (on === "self" && /^(?:raise|recall|exileIt)$/.test(way)))) return true;
     // The attack of the others is told before its damage.
-    if (what === "attacks" && side !== "theirs" && some(/^(?:count|explore|bolster|amass|send|pump|give|become|double|phase|flip|proliferate)$/)) return true;
+    if (what === "attacks" && side !== "theirs" && (does.some((each) => each.attacking) || some(/^(?:count|explore|bolster|amass|send|pump|give|become|double|phase|flip|proliferate)$/))) return true;
     return (what === "upkeep" || what === "draw") && (some(/^(?:mill|look|exile|explore|search|discard|dig|until|reveal|discover|manifest|put)$/) || /"zone":"hand"/.test(JSON.stringify(does)));
   }
   // The things several texts do, one after the other, each still pointing at its own, and at what

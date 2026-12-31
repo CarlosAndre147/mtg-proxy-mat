@@ -502,7 +502,7 @@ window.PlayHordeUI = (() => {
     running = false;
     if (mine !== run_) return;
     striking = -1;
-    act({ do: "hit", ids, attack: true });
+    act({ do: "hit", ids, ...(go.length && { also: go.flatMap((each) => each.ids) }), attack: true });
   }
 
   /* ---- The end ---- */

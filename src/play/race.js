@@ -133,8 +133,9 @@
       return { game: hit(game, n, { life, poison, mill, from }), told: [{ what: "hit", foe: n, life, poison, mill, ...(drew && { drew }) }] };
     },
     // The attack that was declared: `at` has the attackers sent to each opponent. `life`, when
-    // the person says that another number went through.
-    attack(game, { ids, foe, at, life }) {
+    // the person says that another number went through. `also` has the ones that came already
+    // attacking, which were not declared.
+    attack(game, { ids, foe, at, also = {}, life }) {
       if (!game.race) return { game, told: [] };
       const sent = at || { [foe ?? Math.max(0, alive(game.race))]: ids },
         told = [],
@@ -144,7 +145,7 @@
         const sum = { life: 0, poison: 0 },
           // Each time one of them dealt damage, for the cards that answer to it.
           hits = [];
-        for (const id of list) {
+        for (const id of [...list, ...(also[n] || [])]) {
           if (Game.whereIs(game, id)?.zone !== "battlefield") continue;
           const strike = strikeOf(game, id);
           if (strike.taps) tapped.push(id);

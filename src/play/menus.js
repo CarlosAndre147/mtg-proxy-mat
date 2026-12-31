@@ -53,11 +53,12 @@ window.PlayMenu = (() => {
   };
 
   // A number between its two buttons.
-  function steps({ text, sign, pip, key, value, change, less = -1, more = 1, full = false }) {
+  function steps({ text, sign, art, pip, key, value, change, less = -1, more = 1, full = false }) {
     const row = make("div", "play-steps");
     const name = make("span", sign ? "has-sign" : "", text);
     // After it, so that the names begin at the same place whether they have one or not.
     if (sign) name.append(PlaySigns.make(sign));
+    if (art) (name.prepend(art()), name.classList.add("has-art"));
     if (pip) (name.prepend(PlayWords.pip(pip)), name.classList.add("has-sign"));
     if (key) name.append(make("kbd", "", key));
     const tally = make("span", "play-tally");

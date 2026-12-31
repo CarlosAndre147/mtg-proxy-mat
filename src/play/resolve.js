@@ -28,7 +28,7 @@ window.PlayResolve = (() => {
   function ask(id, says) {
     const { record } = PlayUI,
       { at } = record,
-      title = t("play.chooseFor", { name: PlayCosts.nameOf(now(), id) }),
+      title = t("play.chooseFor", { name: PlayCosts.nameOf(now(), id, says) }),
       next = (more) => {
         // Something else was done while it was asking.
         if (PlayUI.record !== record || record.at !== at) return;
@@ -85,7 +85,7 @@ window.PlayResolve = (() => {
     const { owed } = (says.half != null && faceOf(id).halves?.[says.half]?.spell) || faceOf(id).spell || {};
     if (owed) PlaySuggest.leave(id, owed);
     const [first, ...copies] = offers;
-    PlaySuggest.run({ ...first, last }, copies);
+    PlaySuggest.run({ ...first, last, name: PlayCosts.nameOf(now(), id, says) }, copies.map((copy) => ({ ...copy, name: PlayCosts.nameOf(now(), id, says) })));
   }
 
   /* ---- The rows of a menu ---- */

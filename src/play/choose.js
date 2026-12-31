@@ -207,6 +207,8 @@ window.PlayChoose = (() => {
           ...picked.map((id, i) => ({
             steps: {
               text: isPlayer(id) ? playerName(id) : PlayWords.nameOf(now(), id),
+              // Two of the same name are told apart by their pictures.
+              ...(!isPlayer(id) && { art: () => PlaySuggest.artOf(now().cards[id]) }),
               value: has[i],
               change: (by) => {
                 if (by < 0 ? has[i] > 1 : left() > 0) has[i] += by;

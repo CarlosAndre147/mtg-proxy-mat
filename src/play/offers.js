@@ -796,6 +796,7 @@
                     ...((may || doubt) && { may: true }),
                     ...(doubt && { unsure: true }),
                     ...(gone && { gone }),
+                    ...(attack === "coming" && { coming: true }),
                     ...(came && { news: came }),
                     ...(had && { had }),
                     ...(only && { once: only }),
@@ -1364,14 +1365,16 @@
     if (what === "hurt") return done([{ type: "life", by: -much("damage", "you") }]);
     if (what === "player") return done([{ type: "player", kind, by: n }]);
     if (what === "pay") return done([each.life && { type: "life", by: -each.life }, each.energy && { type: "player", kind: "energy", by: -each.energy }], []);
+    // The ones that come attacking say who brought them, for the attack that waits for them.
+    const joins = each.attacking && offer.coming && { attacking: offer.id };
     if (what === "create") {
-      const def = () => ({ type: "create", def: kindOf(each, offer), n, tapped: !!tapped });
+      const def = () => ({ type: "create", def: kindOf(each, offer), n, tapped: !!tapped, ...joins });
       return done(players().map((player) => (player === "you" ? def() : player === "horde" ? { ...def(), seat: HORDE } : null)));
     }
     // A token that is a copy of something of somebody who is not here cannot be made.
     if (what === "copy") {
       const from = ids.filter((id) => game.cards[id]);
-      return from.length ? done([{ type: "create", of: from, n, ...((tapped && { tapped: true })), seat: PERSON }]) : null;
+      return from.length ? done([{ type: "create", of: from, n, ...((tapped && { tapped: true })), ...joins, seat: PERSON }]) : null;
     }
     if (what === "clone") {
       const [of] = ids,
@@ -1736,7 +1739,8 @@
           break;
         }
         if (what === "hand") {
-          leave(offer, i, ctx, each.says);
+          // They are attacking already.
+          if (!each.attacking || !offer.coming) leave(offer, i, ctx, each.says);
           continue;
         }
         if (what === "either") {

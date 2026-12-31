@@ -97,6 +97,7 @@ window.PlaySuggest = (() => {
     for (const id of now.seats[0].zones.stack) if (!were.includes(id)) cast.set(id, at);
     if (action.type !== "answer") chain = 0;
     if (action.type === "restart") offers = hand = [];
+    for (const { what, ids, attacking: by } of told) if (what === "create" && by) joined.push({ by, ids });
     if (now.options.suggest === false) return;
     PlayArrive.acted(before, now);
     add(found, at);
@@ -108,13 +109,15 @@ window.PlaySuggest = (() => {
     if (hand.some((each) => each.at === at)) T.draw(game(), { still: true });
   }
   /* What has to come before the blows of an attack that is about to be made: `sent` has who goes at
-   * whom ({ horde: ids } or { 0: ids }). It tells when all of it was answered, and with `false`
-   * that the game went elsewhere meanwhile. */
-  let before = null;
+   * whom ({ horde: ids } or { 0: ids }). It tells when all of it was answered, with the ones
+   * that came already attacking, and with `false` that the game went elsewhere meanwhile. */
+  let before = null,
+    joined = []; // { by, ids } of the ones that came already attacking
   function attacking(sent) {
     before?.(false);
     before = null;
-    if (!isOn()) return Promise.resolve(true);
+    joined = [];
+    if (!isOn()) return Promise.resolve(joined);
     add(watch.attacking(sent, game(), PlayUI.record.at), PlayUI.record.at);
     return new Promise((done) => {
       before = done;
@@ -126,7 +129,7 @@ window.PlaySuggest = (() => {
     if (!before || choosing || PlayChoose.isOn() || PlayPiles.isLooking() || PlayUI.isBusy() || ready().length || stack().length) return;
     const done = before;
     before = null;
-    done(true);
+    done(joined);
   }
   // A watch of its own, so that nothing is taken as already offered.
   function atEnd() {
@@ -199,18 +202,20 @@ window.PlaySuggest = (() => {
   /* What the slip can say in the language of the person. The rest it says as the card does. */
   const SAID = new Set(["draw", "mill", "exile", "gain", "lose", "hurt", "look", "player", "create", "incubate", "amass", "bolster", "helper", "tap", "untap", "proliferate", "send", "count", "hit", "treat", "explore"]),
     ON = ["self", "host", "each", "others"],
+    // The ones that come attacking are in the attack already, and that needs no words.
+    joining = (offer) => (each) => !(offer.coming && each.do === "hand" && each.attacking),
     isSaid = (offer) =>
       !offer.going &&
       !offer.modes &&
       !offer.unless &&
       !offer.unsure &&
       (!offer.says ||
-      offer.does.every(({ do: what, n, on, who, may, hang, if: asked, divide, by }) => SAID.has(what) && typeof n !== "object" && !who && !may && hang == null && !asked && !divide && !by && (on === undefined || ON.includes(on)))),
+      offer.does.filter(joining(offer)).every(({ do: what, n, on, who, may, hang, if: asked, divide, by }) => SAID.has(what) && typeof n !== "object" && !who && !may && hang == null && !asked && !divide && !by && (on === undefined || ON.includes(on)))),
     asksOf = (offer) => PlayOffers.asks?.(game(), offer) || [],
     needsMore = (offer) => !!offer.modes || asksOf(offer).length > 0;
   function labelOf(group) {
     if (!isSaid(group[0])) return group[0].says || "";
-    const does = left(group[0]),
+    const does = left(group[0]).filter(joining(group[0])),
       // Where the person looks at a card, each time is one of its own.
       once = does.some((each) => each.do === "look" || each.do === "explore"),
       times = once ? 1 : group.reduce((sum, { n }) => sum + n, 0),
@@ -275,7 +280,7 @@ window.PlaySuggest = (() => {
     if (offer.modes) return chooseMode(offer);
     const { n } = offer,
       chosen = {},
-      name = nameOf(offer),
+      name = offer.name || nameOf(offer),
       at = T.item(offer.id)?.place && P.around(T.item(offer.id).place),
       so = { ...offer, chosen };
     choosing = offer;
@@ -646,5 +651,5 @@ window.PlaySuggest = (() => {
   // One of a kind of token, as the slip would say it.
   const creating = (def) => wordsOf({ do: "create", n: 1, token: def.faces?.[0] || def }, 1, {});
 
-  return { creating, isTop, attacking, leave, run, waiting, done, acted, came, went, atEnd, isAsking, render, take, close, clear };
+  return { creating, artOf, isTop, attacking, leave, run, waiting, done, acted, came, went, atEnd, isAsking, render, take, close, clear };
 })();

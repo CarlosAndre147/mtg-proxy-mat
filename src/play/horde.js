@@ -466,16 +466,18 @@
       it.say("answer", { ids, kind: step.kind });
     },
     // Damage to it, from the creatures that attacked or from anything else.
-    hit(it, { ids: sent = [], n, attack }) {
-      const ids = sent.filter((id) => ready(it.game, id));
-      const force = Combat.force(it.game, ids, view),
+    hit(it, { ids: sent = [], also = [], n, attack }) {
+      const ids = sent.filter((id) => ready(it.game, id)),
+        // The ones that came already attacking, tapped as they are, which were not declared.
+        all = [...ids, ...also.filter((id) => it.game.seats[PERSON].zones.battlefield.includes(id))];
+      const force = Combat.force(it.game, all, view),
         many = Math.max(0, n ?? force.n),
         tired = ids.filter((id) => !can(it.game, id, "vigilance"));
       if (tired.length) it.do({ type: "tap", ids: tired, on: true });
       if (force.gain) it.do({ type: "life", by: force.gain, seat: PERSON });
       // Who dealt what, which is not known when the person wrote another number.
       const look = Combat.reader(it.game, view),
-        blows = ids.map(look).flatMap(({ id, fights, power, twice }) => (fights && power > 0 ? Array(twice ? 2 : 1).fill([id, power]) : []));
+        blows = all.map(look).flatMap(({ id, fights, power, twice }) => (fights && power > 0 ? Array(twice ? 2 : 1).fill([id, power]) : []));
       it.say("hit", { n: many, ids, hits: n == null || n === force.n ? blows : ids.length === 1 && many ? [[ids[0], many]] : [] });
       if (force.poison) it.do({ type: "player", kind: "poison", by: force.poison, seat: HORDE });
       if (many) it.do({ type: "mill", n: many, seat: HORDE });
