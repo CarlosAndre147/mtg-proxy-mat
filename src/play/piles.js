@@ -196,9 +196,12 @@ window.PlayPiles = (() => {
     PlayTable.setInset(0);
     if (inside && before?.isConnected) before.focus({ preventScroll: true });
     BackStep.closed(layer);
-    if (quiet) return;
+    if (quiet) return true;
     if (shuffles) PlayMoves.shuffle();
     else PlayTable.draw(now());
+    // What waited for the cards to be looked at.
+    PlaySuggest.render();
+    return true;
   }
   const layer = { close: () => void close(), isOpen: () => !!panel };
   root.addEventListener("click", (e) => {
@@ -219,6 +222,7 @@ window.PlayPiles = (() => {
     render,
     placeOf,
     isOpen: () => !!panel,
+    isLooking: () => !!(panel && seen),
     has: (x, y) => {
       if (!panel) return false;
       const { left, right, top, bottom } = panel.getBoundingClientRect();
