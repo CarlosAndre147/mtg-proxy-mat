@@ -1068,3 +1068,58 @@ test("one may have damage dealt to a player or to a planeswalker", () => {
   t.run(t.offer(middle), ["you"]);
   assert.equal(life(t), 18);
 });
+
+test("the first cards go one to each place, and what the person is asked says which place it is for", () => {
+  for (const [text, places] of [
+    ["Look at the top three cards of your library. Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may play the exiled card this turn.", (t, [one, two, three]) => t.game.seats[0].zones.exile.includes(two) && t.game.seats[0].zones.library.at(-1) === three],
+    ["Look at the top three cards of your library. Put one of those cards into your hand, one on top of your library, and one on the bottom of your library.", (t, [one, two, three]) => t.game.seats[0].zones.library[0] === two && t.game.seats[0].zones.library.at(-1) === three],
+    ["Look at the top three cards of your library. Put one of those cards into your hand, one into your graveyard, and one on the bottom of your library.", (t, [one, two, three]) => t.game.seats[0].zones.graveyard.includes(two) && t.game.seats[0].zones.library.at(-1) === three],
+  ]) {
+    const t = table(),
+      top = t.game.seats[0].zones.library.slice(0, 3),
+      size = t.game.seats[0].zones.library.length;
+    t.run(t.offer(text), ({ all, kind }) => (assert.deepEqual([all, kind.loose], [top, ["into your hand"]]), [top[0]]), ({ all }) => (assert.deepEqual(all, top.slice(1)), [top[1]]));
+    assert.ok(t.game.seats[0].zones.hand.includes(top[0]) && places(t, top), text);
+    assert.equal(t.game.seats[0].zones.library.length, size - (/one on top/.test(text) ? 1 : 2));
+  }
+});
+
+test("the piles are somebody else's to make, and the person takes one", () => {
+  const t = table(),
+    top = t.game.seats[0].zones.library.slice(0, 5);
+  t.run(t.offer("Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard."), top.slice(0, 2));
+  assert.deepEqual([t.undone[0].says, hand(t), t.names("graveyard").length], ["An opponent separates those cards into two piles.", 2, 3]);
+});
+
+test("a spell among the first cards is cast, and lands come down before the shuffle", () => {
+  const t = table();
+  t.put("Plains", "library", "top");
+  t.put("Bolt", "library", "top");
+  const [bolt] = t.game.seats[0].zones.library;
+  t.run(t.offer("Look at the top two cards of your library. You may cast a spell from among them without paying its mana cost. Put the rest on the bottom of your library in a random order."), ({ ids }) => (assert.deepEqual(ids, [bolt]), ids));
+  assert.deepEqual(t.names("stack"), ["Bolt"]);
+  const lands = table(),
+    before = lands.names().length;
+  let many = 0;
+  lands.run(lands.offer("Look at the top twenty cards of your library, put any number of land cards from among them onto the battlefield tapped, then shuffle."), ({ ids }) => ((many = ids.length), ids));
+  assert.ok(many > 3 && lands.names().length === before + many);
+});
+
+test("looking at the first cards waits for what has to be done before it", () => {
+  const text = "You may sacrifice a creature. If you do, look at the top X cards of your library, where X is that creature's mana value. You may put a creature card from among them onto the battlefield with a shield counter on it. Put the rest on the bottom of your library in a random order.",
+    list = does(text.replace(/^Y/, "y")),
+    t = table(),
+    giant = t.put("Giant");
+  const elf = t.put("Elf", "library", "top");
+  assert.equal(list.may, true);
+  t.run(t.offer(list.does), [giant], ({ all, ids }) => (assert.equal(all.length, 5), assert.ok(ids.includes(elf)), [elf]));
+  assert.equal(t.game.cards[elf].counters.shield, 1);
+  assert.ok(t.names("graveyard").includes("Giant"));
+  const plain = spell("You may look at the top four cards of your library. If you do, reveal up to one land card from among them, then put that card on top of your library and the rest on the bottom in a random order.");
+  assert.deepEqual([plain.length, plain[0].to, plain[0].rest], [1, "library", "bottom"]);
+  const lost = table();
+  lost.run(lost.offer("Look at the top five cards of your library. You may put any number of them into your hand and the rest into your graveyard. You lose 3 life for each card you put into your hand this way."), ({ ids }) => ids.slice(0, 2));
+  assert.equal(life(lost), 14);
+  // Of what was put somewhere else there is no count.
+  assert.equal(spell("Look at the top five cards of your library. Put one of them into your graveyard and the rest on the bottom of your library in any order. You lose 3 life for each card you put into your hand this way."), undefined);
+});
