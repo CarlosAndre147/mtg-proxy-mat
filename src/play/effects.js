@@ -43,7 +43,7 @@
  *   divide      `n` is shared among what is pointed at
  *   stays, turn whether it lasts, or only for the turn
  *   till        "next" until the next turn of the person, and "nextEnd" until the end of it
- *   final       of what is destroyed, that it cannot be regenerated
+ *   final       of what is destroyed or dealt damage, that it cannot be regenerated
  *   pick        the place of the `name` whose color or type it uses
  *
  * What is done besides drawing, destroying and the like
@@ -1590,6 +1590,8 @@
       if (!on || on.zone || on.choose || on.linked || isPlayer(on) || on.side?.same != null) return null;
       return found[1] === "goad" ? { do: "give", words: ["goaded"], on, till: "next" } : { do: "regenerate", on };
     }
+    // Of a player, what the table knows of it is the damage.
+    if (said === "you gain protection from everything until your next turn") return { do: "fog", to: ["you"], till: "next" };
     if (is("prevent all (combat |)damage (.+)")) return fogOf(found[2], !!found[1], about);
     return null;
   }
@@ -2394,7 +2396,7 @@
     COUNTERED =
       /^if (?:that|a) spell is countered this way, (exile it|put it (?:into its owner's hand|on (?:the )?(top|bottom) of its owner's library)) instead of (?:putting it )?into (?:its owner's|that player's|a) graveyard$/,
     // For who would regenerate instead.
-    BURIED = /^(?:it|they|that creature|those creatures|(?:a creature|creatures) destroyed this way|creatures that would be destroyed this way) can't be regenerated$/,
+    BURIED = /^(?:it|they|the creature|that creature|those creatures|(?:a creature|creatures) destroyed this way|creatures that would be destroyed this way) can't be regenerated$/,
     STILL = /^(?:it's|they're) still (?:an? )?(?:land|artifact|enchantment)s?$/,
     // What can be the price of the rest of a sentence, and is seen to be done or not.
     PRICE = /^(?:discard|sacrifice|exileIt|bounce|lose)$/;
@@ -2402,6 +2404,7 @@
    * of the card (`hand`), as long as the table has something else to do. */
   const TARGETED = "(?:(?:up to (?:one|two|three) )?(?:other |another )?target (?:[a-z]+ )*?(?:creatures?|permanents?|artifacts?|lands?)(?: (?:you control|an opponent controls|you don't control))?|it|they|that (?:creature|permanent|land|artifact)|those (?:creatures|permanents|lands)|~|this creature|enchanted creature|creatures your opponents control)",
     BY_HAND = [
+      /^only [^,;«»]+ can attack during that combat phase$/i,
       /^prevent (?:all|the next \S+) (?:combat |noncombat )?damage that would be dealt .*(?:this turn|this combat)(?: by .+)?$/,
       /^(?:damage|that damage|this damage|combat damage) can't be prevented(?: this turn)?$/,
       /^(?:spells you control|this spell|creature spells you control|the next spell you cast this turn|that spell|it) can't be countered(?: this turn)?$/,
@@ -3107,9 +3110,15 @@
         isPaid = PRICE.test(first.do) && !first.who && !isPlayer(first.on) && rest.some((each) => each.hang === 0 && !each.joint);
       all = [isPaid ? { ...first, must: true } : first, ...rest.map(({ hang, joint, ...each }) => (hang && !joint ? { ...each, hang } : joint || isPaid ? each : { ...each, hang }))];
     }
+    // "Creatures destroyed this way can't be regenerated", told after something else.
+    all.forEach((each, i) => each.do === "hand" && /\bcan't be regenerated\b/.test(each.says) && all.slice(0, i).forEach(buried));
     const does = named(all.map(({ joint, tail, shared, rider, ...each }) => each), about);
     if (once && !may && does.filter((each) => each.may).length !== 1) return null;
     return { does, ...(may && !does[0].may && { may: true }), ...(turn && { turn }), ...(once && { once }) };
+  }
+  function buried(each) {
+    if (each.do === "destroy" || each.do === "damage") each.final = true;
+    for (const { does } of each.list || []) does?.forEach(buried);
   }
   // The words that the person reads have the name of the card, and so have those of its token.
   // What was between quotes goes back to its place, and has the full stop of the sentence inside.
@@ -3463,6 +3472,8 @@
    *   owed       the words of a price that is not known here, for the person to pay
    *   storm, rebound          true
    *   so         { if, does, may, modes }: all that it does while a condition holds */
+  // A spell that is done goes there by itself, and nothing else would put it in a graveyard here.
+  const INSTEAD = /^If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead\.$/;
   function spellOf(text, name, type = "", mana = "") {
     if (!/\b(?:Instant|Sorcery)\b/.test(type)) return null;
     const quotes = [],
@@ -3473,7 +3484,7 @@
       spell = {};
     let asks = null;
     for (const whole of linesOf(text)) {
-      const line = lineOf(whole, name, quotes).replace(SAYS_NOTHING, "").replace(NAMES, "").replace(/\bif it was (?=kicked,)/i, "If this spell was ");
+      const line = lineOf(whole, name, quotes).replace(SAYS_NOTHING, "").replace(INSTEAD, "Shuffle ~ into its owner's library.").replace(NAMES, "").replace(/\bif it was (?=kicked,)/i, "If this spell was ");
       let found;
       const way = ASKS.find(([, how]) => (found = how.exec(line)));
       if (way) {

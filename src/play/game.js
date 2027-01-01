@@ -609,8 +609,9 @@
       if (isExtra && !--next.extra) delete next.extra;
       // What lasts for a turn goes with it, whoever had it.
       delete next.ahead;
-      delete next.fog;
       Object.assign(next, { active, turn: next.turn + (active ? 0 : 1) });
+      const fog = (next.fog || []).filter(({ till }) => till && !isOver(till, old, next.turn));
+      fog.length ? (next.fog = fog) : delete next.fog;
       Object.assign(next, { phase: "main", lands: 0, played: 0, spells: 0, mana: {}, past: null });
       // What waited for a moment of the turn that is over is not waiting any more.
       if (next.later) next.later = next.later.filter(({ at, turn }) => !/^(?:end|myEnd|combatEnd)$/.test(at) && !(/pkeep$/.test(at) && turn + 1 < next.turn));
@@ -682,9 +683,9 @@
      * only the damage of one. `to` has ids, or "you", "mine" and "walkers" for the person, their creatures
      * and their planeswalkers. `by` has the ids of who would deal it, or is "theirs" for whatever is not
      * of the person; `without`, `hue` and `except` are the types, the color and the ids that still deal it.
-     * With no `to` or no `by` it is anybody. */
+     * With no `to` or no `by` it is anybody. `till` is for one that lasts longer than the turn (LASTS). */
     fog(it, { rule }) {
-      it.next.fog = [...(it.next.fog || []), rule];
+      it.next.fog = [...(it.next.fog || []), { ...rule, ...(rule.till && { till: lasting(it.next, rule.till) }) }];
       it.say("fog", {});
     },
 

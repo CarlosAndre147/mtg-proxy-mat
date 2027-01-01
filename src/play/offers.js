@@ -1435,7 +1435,7 @@
   }
   /* Damage to a card. One creature it kills goes to the graveyard, and of the others nothing is
    * written: who plays has the damage of a turn in mind, as with real cards. */
-  function strike(game, ids, whole, from) {
+  function strike(game, ids, whole, from, final) {
     const dead = [],
       kept = [],
       acts = [],
@@ -1457,7 +1457,7 @@
       } else if (!card.down && Cards.has(type, "Battle")) count(id, "defense", n);
       if (!Game.isCreature(game, card) || words.has("indestructible") || dead.includes(id)) continue;
       const toughness = Aims.sizeOf(game, id, "toughness");
-      if (deadly || (toughness != null && n >= toughness)) (card.regen ? kept : dead).push(id);
+      if (deadly || (toughness != null && n >= toughness)) (card.regen && !final ? kept : dead).push(id);
     }
     return [...acts, ...saves(kept), ...bury(dead)];
   }
@@ -1540,11 +1540,11 @@
       const dealt = (to, many) => (Game.prevented(game, from, to) ? 0 : Instead.much(game, "damage", many, { from, to }));
       if (each.divide) {
         ctx.sums[i] = ids.length;
-        return done([...shares(ids).flatMap(([id, part]) => (isPlayer(id) ? [toPlayer(id, what, dealt(id, part))] : strike(game, [id], part, from))), ...gained(ids.length)], [...new Set(ids)]);
+        return done([...shares(ids).flatMap(([id, part]) => (isPlayer(id) ? [toPlayer(id, what, dealt(id, part))] : strike(game, [id], part, from, each.final))), ...gained(ids.length)], [...new Set(ids)]);
       }
       const whole = sum([...cards, ...all].map((id) => dealt(id, n)));
       ctx.sums[i] = whole;
-      return done([...all.map((player) => toPlayer(player, what, dealt(player, n))), ...strike(game, cards, n, from), ...gained(whole)], ids.length ? ids : all);
+      return done([...all.map((player) => toPlayer(player, what, dealt(player, n))), ...strike(game, cards, n, from, each.final), ...gained(whole)], ids.length ? ids : all);
     }
     if (what === "fight") {
       const [one] = onOf(game, offer, each, ctx, i),
@@ -1576,8 +1576,8 @@
     if (what === "regenerate") return done(some({ type: "regenerate", ids }));
     if (what === "fog") {
       if (on && !ids.length) return done([], []);
-      const { combat, way, by, to, without, hue, except } = each,
-        whole = { ...(combat && { combat }), ...(to && { to }), ...(by && { by }), ...(without && { without }), ...(hue && { hue }), ...(except && { except: [offer.id] }) },
+      const { combat, way, by, to, without, hue, except, till } = each,
+        whole = { ...(combat && { combat }), ...(to && { to }), ...(by && { by }), ...(without && { without }), ...(hue && { hue }), ...(except && { except: [offer.id] }), ...(till && { till }) },
         rules = !on ? [whole] : [...(way !== "by" ? [{ ...whole, to: [...ids] }] : []), ...(way !== "to" ? [{ ...whole, by: [...ids] }] : [])];
       return done(rules.map((rule) => ({ type: "fog", rule })));
     }

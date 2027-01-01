@@ -235,6 +235,15 @@ test("with a fog nobody is hurt in the combat of the horde, and it goes with the
   assert.equal(it.game.fog, undefined);
 });
 
+test("protection from everything until the next turn goes through the turn of the horde", () => {
+  const it = table({ library: ["Zombie"], field: ["Zombie"] });
+  it.do({ type: "fog", rule: { to: ["you"], till: "next" } });
+  act(it, { do: "wake" });
+  run(it, true);
+  assert.deepEqual([it.game.horde.on, life(it), it.game.fog], [false, 20, undefined]);
+  assert.deepEqual(spell("You gain protection from everything until your next turn."), [{ do: "fog", to: ["you"], till: "next" }]);
+});
+
 test("a fog has who deals the damage and who takes it", () => {
   const it = table({ mine: [bear("Spider", "1/1", "", "Creature — Spider"), bear()], field: ["Zombie"] }),
     [spider, one] = it.ids.mine,
@@ -319,4 +328,20 @@ test("what destroys spares the ones that regenerate, unless it says that it does
   it.do({ type: "regenerate", ids: [ogre] });
   assert.deepEqual(last("destroy all creatures."), [["regenerate", true, true], ["move", false, false]]);
   assert.deepEqual(last("destroy all creatures. They can't be regenerated."), [["move", true, false]]);
+});
+
+test("the ghost did not hit whoever had protection from everything until this turn", () => {
+  let hits = 0;
+  for (const safe of [false, true]) {
+    const it = alone({ type: "ghost", level: "hard" });
+    for (let i = 0; i < 40; i++) {
+      for (const { id, kind } of it.game.ghost.asks) {
+        if (kind === "attack") (assert.equal(safe, false), hits++);
+        it.do({ type: "answer", id, ok: false });
+      }
+      if (safe) it.do({ type: "fog", rule: { to: ["you"], till: "next" } });
+      it.do({ type: "turn" });
+    }
+  }
+  assert.ok(hits > 0);
 });
