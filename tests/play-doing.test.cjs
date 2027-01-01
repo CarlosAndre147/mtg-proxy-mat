@@ -1230,3 +1230,57 @@ test("looking for a card goes by the condition that is said before it", () => {
   t.run(t.offer(text));
   assert.equal(hand(t), 1);
 });
+
+test("energy paid is asked once, and what follows goes by how much it was", () => {
+  const text = "You get {E}{E}{E}, then you may pay one or more {E}. If you do, draw that many cards.",
+    energy = (t) => t.game.seats[0].counters.energy || 0,
+    t = table();
+  t.run(t.offer(text), ({ x, says }) => (assert.deepEqual([x, says], [true, "one or more {E}"]), 2));
+  assert.deepEqual([energy(t), hand(t)], [1, 2]);
+  const none = table();
+  none.run(none.offer(text), 0);
+  assert.deepEqual([energy(none), hand(none)], [3, 0]);
+  const more = table();
+  more.run(more.offer(text), 9);
+  assert.ok(energy(more) >= 0);
+});
+
+test("experience counters are counted, and some of the counters are moved", () => {
+  const t = table(),
+    [bear, elf] = [t.put("Bear"), t.put("Elf")];
+  t.run(t.offer("Draw a card for each experience counter you have."));
+  assert.equal(hand(t), 0);
+  t.act({ type: "player", kind: "experience", by: 2 });
+  t.run(t.offer("Draw a card for each experience counter you have."));
+  assert.equal(hand(t), 2);
+  t.act({ type: "count", ids: [bear], kind: "+1/+1", by: 3 });
+  const text = "Move any number of +1/+1 counters from target creature onto a second target creature.",
+    on = (id) => t.game.cards[id].counters["+1/+1"] || 0;
+  t.run(t.offer(text), 2, [bear], [elf]);
+  assert.deepEqual([on(bear), on(elf)], [1, 2]);
+  t.run(t.offer(text), 0, [bear], [elf]);
+  assert.deepEqual([on(bear), on(elf)], [1, 2]);
+});
+
+test("control that lasts while a permanent is there, every creature type, and attackers for each", () => {
+  assert.deepEqual(does("gain control of target creature for as long as this creature remains on the battlefield.").does, [{ do: "control", on: { target: { types: [["Creature"]] }, side: "any", n: 1 }, until: "leaves" }]);
+  assert.equal(does("gain control of target creature for as long as an Elf remains on the battlefield."), undefined);
+  const t = table();
+  t.put("Bear", "graveyard");
+  t.put("Elf", "graveyard");
+  t.run(t.offer(does("create a 2/2 green Wolf creature token that's tapped and attacking for each creature card in your graveyard.").does));
+  assert.equal(t.names().filter((name) => name === "Wolf").length, 2);
+});
+
+test("a number below none stays below it, except where something is taken from a number", () => {
+  const t = table(),
+    giant = t.put("Giant");
+  t.run(t.offer("Target creature gets -X/-X until end of turn."), 2, [giant]);
+  assert.equal(t.size(giant), "3/3");
+  const few = table();
+  few.run(few.offer("If you have fewer than three cards in hand, draw cards equal to the difference."));
+  assert.equal(hand(few), 3);
+  few.put("Bear", "hand");
+  few.run(few.offer("If you have fewer than three cards in hand, draw cards equal to the difference."));
+  assert.equal(hand(few), 4);
+});

@@ -1603,7 +1603,7 @@
         then = here ? game : ctx.was.get(from),
         has = then?.cards[from]?.counters || ctx.had?.[from]?.counters;
       if (!has) return null;
-      const lots = Object.entries(has).flatMap(([one, many]) => ((!kind || one === kind) && many > 0 ? [[one, Math.min(many, each.n || many)]] : []));
+      const lots = Object.entries(has).flatMap(([one, many]) => ((!kind || one === kind) && many > 0 && (each.n == null || n > 0) ? [[one, Math.min(many, each.n == null ? many : n)]] : []));
       // "A counter", of whichever kind: which of several is for the person to say.
       if (!kind && each.n && lots.length > 1) return null;
       if (!to || to === from) return done([], []);
