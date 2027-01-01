@@ -310,3 +310,11 @@ test("a door that opens is told by the person", () => {
   assert.deepEqual(answers, []);
   assert.deepEqual(fires.map(({ does }) => does[0].do), ["draw", "drain"]);
 });
+
+test("of what there is to choose in an upkeep, only what touches the library is late", () => {
+  const t = table([["Page", "Artifact", "At the beginning of your upkeep, choose one —\n• You gain 2 life.\n• Surveil 1."]]);
+  t.put(t.Page);
+  const does = ([offer]) => offer.modes.list.map((mode) => !!mode.does);
+  assert.deepEqual(does(t.act({ type: "turn" })), [true, false]);
+  assert.deepEqual(does(t.act({ type: "turn", hold: true })), [true, true]);
+});

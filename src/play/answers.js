@@ -960,7 +960,7 @@
         line = lineOf(whole.replace(/^• /, ""), name, quotes).replace(/^[A-Z][^—.:«]{1,40} — /, ""),
         read = Effects.read(line, { ...about, quotes, opens: true }),
         does = read && !read.turn && when.every((each) => isTold(each, read.does) || isUpkeep(each) || (isAttack(each) && !isTorn(read.does))) ? read.does : null;
-      return { says: whole.replace(/^• /, ""), does, ...(does && read.may && { may: true }) };
+      return { says: whole.replace(/^• /, ""), does, ...(does && read.may && { may: true }), ...(does && when.some((each) => isUpkeep(each) && !isTold(each, does)) && { early: true }) };
     });
     return list.some(({ does }) => does && Effects.isDone(does)) ? { ...choice, most: Math.min(choice.most, list.length), ...(wider && { wider: { if: wider, least: free ? 1 : 2, most: 2 } }), list } : null;
   }
@@ -1017,7 +1017,11 @@
     [/(from your hand onto the battlefield[^.]*\. )Return (?:that creature|it) to your hand /g, "$1Return it to its owner's hand "],
     [/\b((?:return|put) [^.]+? (?:on)?to the battlefield tapped) and attacking(?: that player| that opponent)?( with an? \S+ counter on it)?\./g, "$1$2 and it's attacking."],
   ];
-  const plainOf = (body) => SAME.reduce((said, [how, to]) => said.replace(how, to), body);
+  // Only what is not read with its own words is, as the person is asked with those.
+  function readEither(said, about) {
+    const same = SAME.reduce((left, [how, to]) => left.replace(how, to), said);
+    return readOf(said, about) || (same !== said ? readOf(same, about) : null);
+  }
   const FROM_GRAVE = /(?:\bthis card|~) from your graveyard\b/;
   /* The keywords that stand for something that happens later, in the words of the rules. A number
    * of them is N, and a cost is C. What is not understood of these is told to the person as any
@@ -1106,7 +1110,7 @@
         if (/^(?:if|and|or|then|instead) /.test(body)) return null;
         const said = who ? named(body) : body,
           modes = modesOf(said, choices, about.name, more, []),
-          does = modes ? { does: [], modes } : (who && unpaid(said, more)) || readOf(said, more);
+          does = modes ? { does: [], modes } : (who && unpaid(said, more)) || readEither(said, more);
         if (does) return { ...does, ...(who && { who }), ...(FROM_GRAVE.test(body) && { zone: "graveyard" }) };
       }
     }
@@ -1169,7 +1173,7 @@
         counted = typeof asked?.counters === "string" ? begun.replace(/^(you may )?remove (?:those counters|all of them|them all)(?: from it)?(?=,| and |\.)/, (_, may = "") => `${may}remove all ${asked.counters} counters from ~`) : begun,
         plain = came === "one" && when.every(({ what }) => what === "discard") ? counted.replace(/\bthat card from your graveyard\b/, "that card") : counted,
         // No spell and no card that left has counters: after some were put on this one, it is the one that has them.
-        body = plainOf(raisedWith(plain)).replace(/ Each opponent attacking that player does the same\.$/, "").replace(/(\bcounters? on (~|this [a-z]+)\. Then if )it has (?=[^,.]+ counters on it, )/, "$1$2 has "),
+        body = raisedWith(plain).replace(/ Each opponent attacking that player does the same\.$/, "").replace(/(\bcounters? on (~|this [a-z]+)\. Then if )it has (?=[^,.]+ counters on it, )/, "$1$2 has "),
         // What the card had when it left is told by who saw it (offers.js).
         left = when.some(({ what, self }) => self && /^(?:dies|leaves|sacrificed)$/.test(what)),
         // "That much life", where the moment has a number of its own.
@@ -1184,7 +1188,7 @@
         modes = modesOf(said, choices, name, about, when),
         does = modes
           ? { does: [], modes }
-          : !others && (when.every(({ what }) => what === "mana") && manaWith(said) || (player && unpaid(said, about)) || wholly(said, readOf(said, about))) || null;
+          : !others && (when.every(({ what }) => what === "mana") && manaWith(said) || (player && unpaid(said, about)) || wholly(said, readEither(said, about))) || null;
       const words = whole.trim(),
         // In the graveyard, when that is where it has to be to do it, or in the command zone.
         zone = asked?.yourself ? "command" : asked?.buried ? "graveyard" : FROM_GRAVE.test(body) && !left && !when.some(({ host }) => host) && !when.every(({ self }) => self) && "graveyard",

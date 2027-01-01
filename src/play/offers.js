@@ -693,7 +693,7 @@
       if (Conditions.unsure(game, asked, id)) return null;
       if (Conditions.holds(game, id, asked)) rest = { ...rest, ...more };
     }
-    const kept = list.map(({ does, may, ...mode }) => {
+    const kept = list.map(({ does, may, early, ...mode }) => {
       const known = does && settle(does),
         part = known && partOf(game, id, known, news);
       return { ...mode, does: part?.length ? part : null, ...(may && { may }) };
@@ -874,7 +874,7 @@
               .filter(hears)
               .filter(({ soon }) => (attack === "coming" ? soon : attack !== "told" || !soon))
               .filter(({ what }) => !(what === "dies" && bent.has("dies")))
-              .flatMap((each) => timesOf(state, id, each, eventsOf(id, each, news, game, before), LOOKS_BACK.test(each.what) ? before : game).map((event) => ({ ...event, own: event, back: LOOKS_BACK.test(each.what), sent: each.what === "attacks", cast: each.what === "cast", late: event.late || (!!each.soon && (each.what === "upkeep" ? !game.holding && event.who !== "horde" : !attack)) })));
+              .flatMap((each) => timesOf(state, id, each, eventsOf(id, each, news, game, before), LOOKS_BACK.test(each.what) ? before : game).map((event) => ({ ...event, own: event, back: LOOKS_BACK.test(each.what), sent: each.what === "attacks", cast: each.what === "cast", late: event.late || (!!each.soon && (each.what === "upkeep" ? !modes && !game.holding && event.who !== "horde" : !attack)), past: !!each.soon && each.what === "upkeep" && !game.holding && event.who !== "horde" })));
           if (!all.length || all.length > MOST) return;
           const judged = all.map((event) => [event, event.unsure ? null : met(asked, id, event, { game, before, gone: gone && !self, back: event.back, blurred: news.blurred })]).filter(([, is]) => is !== false);
           if (!judged.length) return;
@@ -899,7 +899,9 @@
               const that = newsOf(events.map(({ own }) => own)),
                 list = !modes && settle(events[0])(does),
                 part = modes ? [] : list && partOf(state, id, list, that),
-                choice = modes && chooses && modesFor(state, id, modes, that, settle(events[0]));
+                // Of several things to choose from, only the ones that touch the library had to come before.
+                open = modes && events[0].past ? { ...modes, list: modes.list.map((mode) => (mode.early ? { ...mode, does: null } : mode)) } : modes,
+                choice = modes && chooses && modesFor(state, id, open, that, settle(events[0]));
               if (!modes && part && !part.length) continue;
               if (gone && zone === "battlefield" && !self && part?.some((each) => each.do === "count" && each.on === "self")) continue;
               const things = choice ? choice.list.flatMap(({ does }) => does || []) : part;
