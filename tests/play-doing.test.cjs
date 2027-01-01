@@ -1314,3 +1314,9 @@ test("the size of an X/X token that comes attacking is of the token, and not of 
   t.run(t.offer(answer.does));
   assert.equal(t.size(t.game.seats[0].zones.battlefield.find((id) => Game.defOf(t.game, t.game.cards[id]).name === "Dinosaur")), "3/3");
 });
+
+test("the other target of an ability is not its own creature when what came before is of another kind", () => {
+  const others = (text) => does(text).does.map(({ on }) => [on.other, on.apart]).at(-1);
+  assert.deepEqual(others("attach up to one target Equipment to it. Then up to one other target creature gets +1/+0 until end of turn."), [true, undefined]);
+  assert.deepEqual(others("tap target creature. Another target creature gets +1/+0 until end of turn."), [undefined, 0]);
+});

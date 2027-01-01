@@ -518,7 +518,11 @@
         n = any ? 99 : many ? numberOf(many, about) : 1;
       // Other than the last one, which is not kept.
       // "Another target creature" after one that was pointed at is any but that one.
-      const apart = other ? about.prior.findLastIndex(({ on }) => on?.target && !isPlayer(on)) : -1;
+      const before = other ? about.prior.findLastIndex(({ on }) => on?.target && !isPlayer(on)) : -1,
+        // After an Equipment, "one other target creature" is any but the creature that says so.
+        first = about.prior[before]?.on.target.types?.flat() || [],
+        isOwn = !about.spell && !!first.length && first.every((kind) => /^(?:Artifact|Enchantment|Land|Equipment|Aura)$/.test(kind)) && !!thing?.kind.types?.every((kinds) => kinds.length === 1 && kinds[0] === "Creature"),
+        apart = isOwn ? -1 : before;
       if (!thing || !n || (other && apart < 0 && about.spell) || (thing.other && (other || about.spell || about.gone)) || (thing.card && !thing.zone) || thing.side?.target) return null;
       return { target: thing.kind, side: thing.side || "any", ...(thing.zone && { zone: thing.zone }), n, ...((upTo || any) && { upTo: true }), ...(thing.single && { single: true }), ...(other && apart >= 0 ? { apart } : (other || thing.other) && { other: true }) };
     }
