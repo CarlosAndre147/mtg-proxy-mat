@@ -67,7 +67,12 @@ window.PlayTheirs = (() => {
       to = ways(id, zone),
       mine = { text: t("horde.take"), act: take(ids) };
     if (zone !== "battlefield")
-      return [zone === "graveyard" && !PlayCards.isSpell(M.faceOf(id).type) && mine, ...to];
+      return [
+        ...(zone === "graveyard" && !PlayCards.isSpell(M.faceOf(id).type)
+          ? [mine, { text: t("horde.raise"), act: () => PlayUI.act({ type: "move", ids, zone: "battlefield", seat: H.HORDE }) }]
+          : []),
+        ...to,
+      ];
     const alive = ids.filter(isCreature);
     return [
       ...(alive.length ? holds(alive) : []),
