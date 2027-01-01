@@ -27,7 +27,8 @@ window.PlayPiles = (() => {
         .slice(0, seen.length)
         .filter((id) => seen.includes(id))
         .sort((a, b) => (b === sought) - (a === sought));
-    if (zone !== "library") return [...all].reverse();
+    // The ones that may be played from there come first.
+    if (zone !== "library") return [...all].reverse().sort((a, b) => !!now().cards[b].plays - !!now().cards[a].plays);
     // Its order is not to be learned by searching: by type, then by name.
     const sort = (id) => {
       const face = PlayGame.faceOf(now(), now().cards[id]);
@@ -136,8 +137,8 @@ window.PlayPiles = (() => {
     if (card.down) face.classList.add("is-back");
     // Far down the list the pictures wait to be near.
     else near.observe(button);
-    if (!seen) return button;
-    // The cards from the top usually go to one of two places.
+    const allowed = PlayWords.plays(now(), id);
+    if (!seen && !allowed.length) return button;
     const both = make("div", "play-looked"),
       send = (text, act) => {
         const el = make("button", "keycap", text);
@@ -145,6 +146,18 @@ window.PlayPiles = (() => {
         el.addEventListener("click", act);
         return el;
       };
+    if (!seen) {
+      const text = t(PlayCards.isSpell(def.faces[card.side].type) ? "play.cast" : "play.play"),
+        play = send(text, () => {
+          // On a phone the list would cover where it goes.
+          if (PlayTable.boxes().how !== "wide") close({ quiet: true });
+          PlayMoves.play(id);
+        });
+      play.setAttribute("aria-label", `${text} ${def.faces[card.side].name}`);
+      both.append(button, play, make("small", "play-until", allowed));
+      return both;
+    }
+    // The cards from the top usually go to one of two places.
     both.append(
       button,
       send(t("play.bottom"), () => PlayMoves.send(id, "library", "bottom")),
@@ -174,7 +187,12 @@ window.PlayPiles = (() => {
       at = held ? [...list.children].findIndex((el) => el.contains(document.activeElement)) : -1;
     for (const id of tiles.keys()) if (!ids.includes(id)) tiles.delete(id);
     const wanted = shown.map((id) => {
-      if (!tiles.has(id)) tiles.set(id, tile(id));
+      // Until when it may be played changes while the list is open.
+      const until = PlayWords.plays(now(), id);
+      if (!tiles.has(id) || (tiles.get(id).dataset.until || "") !== until) {
+        tiles.set(id, tile(id));
+        if (until) tiles.get(id).dataset.until = until;
+      }
       return tiles.get(id);
     });
     if (wanted.length !== list.children.length || wanted.some((el, i) => el !== list.children[i]))

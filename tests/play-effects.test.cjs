@@ -165,7 +165,7 @@ test("what would be done in another way, later or not at all is never read", () 
     "Exile target creature until this enchantment leaves the battlefield.",
     "Target creature gets +2/+2 until the start of the feast.",
     "Target creature gets +2/+2.",
-    "Prevent the next 3 damage that would be dealt to any target this turn.",
+    "Prevent the next 3 damage that would be dealt to target creature this turn instead.",
     "You gain life equal to the damage dealt this way.",
     "Target opponent takes an extra turn after this one.",
     // What is said of "it" may be of what the condition speaks of.
@@ -571,9 +571,9 @@ test("what leaves no trace on the table is told together with the rest", () => {
     { do: "pump", power: 1, toughness: 1, on: { target: CREATURE, side: "any", n: 1 } },
     { do: "hand", says: "Target creature attacks this turn if able." },
   ]);
-  assert.deepEqual(spell("Draw a card. Prevent the next X damage that would be dealt to you this turn, where X is the number of lands you control.").does[1], {
+  assert.deepEqual(spell("Draw a card. Prevent all damage that would be dealt this turn by red and green sources.").does[1], {
     do: "hand",
-    says: "Prevent the next X damage that would be dealt to you this turn, where X is the number of lands you control.",
+    says: "Prevent all damage that would be dealt this turn by red and green sources.",
   });
   // Something that is done does not go by as if it were only told.
   assert.equal(does("draw a card. Target opponent chooses a creature you control and sacrifices the rest."), undefined);

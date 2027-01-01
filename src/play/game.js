@@ -178,9 +178,10 @@
     return !due || (own && !isMore && PHASES.indexOf(own) < PHASES.indexOf(due)) ? own : due;
   }
   /* Whether the damage that one card deals is prevented, by what was done in the turn (`fog` in the
-   * actions). `to` is who takes it, or "you" for the person. */
-  function prevented(game, from, to, inCombat = false) {
-    if (!game.fog) return false;
+   * actions). `to` is who takes it, or "you" for the person. With `shields` it is instead the list of the
+   * ones that stop only some of it. */
+  function prevented(game, from, to, inCombat = false, shields = false) {
+    if (!game.fog) return shields ? [] : false;
     const own = game.seats[0].zones.battlefield,
       card = game.cards[from],
       typeOf = (id) => (game.cards[id].down ? "Creature" : faceOf(game, game.cards[id]).type),
@@ -189,8 +190,7 @@
         mine: () => own.includes(to) && isCreature(game, game.cards[to]),
         walkers: () => own.includes(to) && Cards.has(typeOf(to), "Planeswalker"),
       };
-    return game.fog.some(
-      ({ combat, to: those, by, without, hue, except }) =>
+    const stops = ({ combat, to: those, by, without, hue, except }) =>
         (!combat || inCombat) &&
         (!those || those.some((one) => (takes[one] ? takes[one]() : one === to))) &&
         (!by || (by === "theirs" ? !own.includes(from) : by.includes(from))) &&
@@ -199,7 +199,28 @@
         (!(without || hue) || !!card) &&
         !without?.some((kind) => Boosts.isOf(game, from, kind, Cards.has(typeOf(from), kind))) &&
         !(hue && !card.down && (defOf(game, card).colors || []).includes(hue)),
-    );
+      all = game.fog.filter(stops);
+    return shields ? all.filter(({ key }) => key) : all.some(({ key }) => !key);
+  }
+  /* What is left of `n` damage for `to`. What stops only so much, or only the next time (`fog` in the actions),
+   * is written in `spent` by its key: one of them may be asked about many blows before the table does
+   * any of it. The blows of one `time` are all at once. */
+  function through(game, from, to, n, spent, { inCombat = false, time = 0 } = {}) {
+    if (n <= 0 || !game.fog) return n;
+    if (prevented(game, from, to, inCombat)) return 0;
+    for (const { key, left } of prevented(game, from, to, inCombat, true)) {
+      const so = spent[key] || { n: 0, time },
+        takes = left != null ? Math.min(n, left - so.n) : so.time === time ? n : 0;
+      if (takes > 0) spent[key] = { n: so.n + takes, time: so.time };
+      n -= Math.max(0, takes);
+    }
+    return n;
+  }
+  // The actions for what was spent, with the life that some of it gives.
+  function spend(game, spent) {
+    const keys = Object.keys(spent),
+      gain = (game.fog || []).reduce((sum, { key, gain }) => sum + (gain && spent[key] ? spent[key].n : 0), 0);
+    return keys.length ? [{ type: "fog", spent: Object.fromEntries(keys.map((key) => [key, spent[key].n])) }, ...(gain ? [{ type: "life", by: gain }] : [])] : [];
   }
   // Where the table goes with the blows of an attack: to the main phase after it, or to another combat.
   const afterBlows = (game) => (game.phase === "combat" && game.ahead?.[0]) || "second";
@@ -295,7 +316,8 @@
    * turn of the person begins ("next") or until that one ends ("nextEnd"). These two are kept with the
    * number of that turn. The turns of the others have the number of the one before them. */
   const LASTS = { next: (turn) => ({ from: turn + 1 }), nextEnd: (turn) => ({ past: turn + 1 }) },
-    lasting = (game, brief) => LASTS[brief]?.(game.turn) ?? brief,
+    // The next end step is the one of this turn until the person comes to it.
+    lasting = (game, brief) => (brief === "endStep" ? (game.active || game.horde?.on || game.phase === "end" ? LASTS.nextEnd(game.turn) : true) : (LASTS[brief]?.(game.turn) ?? brief)),
     isOver = (brief, old, now) => brief === true || (!!brief && (brief.from != null ? now >= brief.from : old >= brief.past));
   // One of its two numbers, written (`to`) or added to (`by`), for good or for the turn. A
   // star has nothing to count from, and what was no creature gets both of them.
@@ -330,12 +352,21 @@
     const card = it.next.cards[id];
     if (!card.down) also(it, "entered", { id, def: card.copy || card.def, side: card.side, token: !!card.token });
   }
+  /* What an effect lets the person play from where it lies (`plays` of a card): { till, cast, free, cost,
+   * ends, lot, left }. `till` is as in `lasting`, or { while } for as long as that card is on the battlefield.
+   * With `cast` a land is not meant, `free` is without paying, `cost` is paid instead, `ends` is where the spell goes instead of the
+   * graveyard, and of the ones with the same `lot` only `left` more may be played. */
+  const isPlays = (card, from, zone, to, type) => !!card.plays && /^(?:exile|graveyard)$/.test(from) && (zone === "stack" || (zone === "battlefield" && !to && !Cards.isSpell(type)));
+  function playedOne(it, { lot, left }) {
+    if (!lot) return;
+    for (const { id, plays } of Object.values(it.next.cards)) if (plays?.lot === lot) it.card(id).plays = left > 1 ? { ...plays, left: left - 1 } : undefined;
+  }
   const PERMANENT = /\b(?:Artifact|Battle|Creature|Enchantment|Land|Planeswalker)\b/;
   /* `sacrifice` is told by whoever knows that it was one: a card that only goes to the graveyard
    * may as well have been destroyed. `cast: false` is for a card that something puts on the
    * battlefield from the hand, which is not casting it, and `half` is the part that was cast of
    * one that has two. */
-  function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null, sacrifice, cast, half, by }) {
+  function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null, sacrifice, cast, half, by, ends, played: isPlayed }) {
     const meant = zone,
       other = zone === "graveyard" && it.next.reads >= 6 && it.next.cards[id] && whereIs(it.next, id)?.zone !== zone ? Instead.goes(it.next, id) : null;
     // Something on the table may send it to another place (instead.js).
@@ -363,6 +394,7 @@
     // A permanent card put into the graveyard of the person, from anywhere: they descended.
     if (remembers(it) && zone === "graveyard" && !card.seat && !card.token && PERMANENT.test(it.next.defs[card.def].faces[0].type)) happened(it, "descended");
     if (left) for (const other of attachedTo(it.next, id)) it.card(other.id).on = null;
+    if (left) for (const other of Object.values(it.next.cards)) if (other.plays?.till?.while === id) it.card(other.id).plays = undefined;
     // A token out of the battlefield is no longer anywhere.
     if (left && card.token) {
       delete it.next.cards[id];
@@ -379,6 +411,10 @@
     // Which card exiled it, for the one that says "the exiled card".
     if (by && zone === "exile") card.by = by;
     else if (card.by) card.by = undefined;
+    const { plays } = card,
+      allowed = !card.token && cast !== false && isPlays(card, from.zone, zone, to, faceOf(it.next, card).type);
+    if (plays && from.zone !== zone) card.plays = undefined;
+    if (allowed) playedOne(it, plays);
     if (zone === "battlefield") {
       if (from.zone !== "battlefield" || from.seat !== to) card.came = it.next.turn;
       if (from.zone !== "battlefield") {
@@ -395,10 +431,11 @@
         played =
           zone === "stack"
             ? from.zone !== "stack" && from.zone !== "battlefield"
-            : zone === "battlefield" && !to && (from.zone === "hand" || from.zone === "command") && !Cards.isSpell(type);
+            : zone === "battlefield" && !to && (from.zone === "hand" || from.zone === "command" || allowed || isPlayed) && !Cards.isSpell(type),
+        instead = ends || (allowed && plays.ends);
       // A land that an effect brings is not one that was played.
-      if (played && Cards.has(type, "Land") && from.zone === "hand" && zone === "battlefield") it.next.played = (it.next.played || 0) + 1;
-      if (played && !Cards.has(type, "Land")) also(it, "cast", { id, def: card.copy || card.def, side: card.side, from: from.zone, ...(half != null && { half }) });
+      if (played && Cards.has(type, "Land") && (from.zone === "hand" || allowed || isPlayed) && zone === "battlefield") it.next.played = (it.next.played || 0) + 1;
+      if (played && !Cards.has(type, "Land")) also(it, "cast", { id, def: card.copy || card.def, side: card.side, from: from.zone, ...(half != null && { half }), ...(instead && { ends: instead }) });
     }
     if (playing && zone === "battlefield" && from.zone !== "battlefield" && !to && !card.down && Cards.has(faceOf(it.next, card).type, "Land"))
       more(it, "landed", 1);
@@ -446,6 +483,13 @@
     if (many < n) it.say("empty", {});
     return ids;
   }
+  // Whether it stays as it is in this untap step, which is one less of the ones it was told of.
+  function frozenNow(it, id, { n, by, tapped }) {
+    const from = by && it.next.cards[by],
+      holds = !by || (whereIs(it.next, by)?.zone === "battlefield" && (!tapped || from.tapped));
+    if (!by || !holds) it.card(id).frozen = n > 1 ? { n: n - 1 } : undefined;
+    return holds;
+  }
   function untap(it, seat, { all = false } = {}) {
     const ids = [];
     for (const id of it.seatOf(seat).zones.battlefield) {
@@ -455,7 +499,8 @@
         continue;
       }
       // Its own text, or that of another card, may keep it tapped through this step.
-      if (!now.tapped || (!all && (now.stay || Boosts.stays(it.next, id, tools)))) continue;
+      const held = !all && now.frozen && frozenNow(it, id, now.frozen);
+      if (!now.tapped || held || (!all && (now.stay || Boosts.stays(it.next, id, tools)))) continue;
       const card = it.card(id);
       // A stun counter goes instead.
       if (card.counters.stun && !all) count(it, id, "stun", -1);
@@ -534,7 +579,7 @@
     const { next } = it;
     Object.assign(next, { cards: {}, tokens: deck.tokens || [] });
     Object.assign(next, { options, step: "opening", turn: 0, phase: "main", active: 0, last: 0, lands: 0, played: 0, spells: 0, past: null });
-    for (const key of ["ahead", "extra", "fog"]) delete next[key];
+    for (const key of ["ahead", "extra", "fog", "fogs", "lots"]) delete next[key];
     next.mana = {};
     next.seed = next.luck; // what this one was shuffled with: the same one deals it again
     next.seats = [
@@ -615,7 +660,8 @@
       Object.assign(next, { phase: "main", lands: 0, played: 0, spells: 0, mana: {}, past: null });
       // What waited for a moment of the turn that is over is not waiting any more.
       if (next.later) next.later = next.later.filter(({ at, turn }) => !/^(?:end|myEnd|combatEnd)$/.test(at) && !(/pkeep$/.test(at) && turn + 1 < next.turn));
-      for (const { id, until, was, gains, as, used, real, lasts, regen } of Object.values(next.cards)) {
+      for (const { id, until, was, gains, as, used, real, lasts, regen, plays } of Object.values(next.cards)) {
+        if (plays && isOver(plays.till, old, next.turn)) it.card(id).plays = undefined;
         if (regen) it.card(id).regen = undefined;
         if (lasts) {
           const left = lasts.filter(({ till }) => !isOver(till, old, next.turn));
@@ -683,10 +729,39 @@
      * only the damage of one. `to` has ids, or "you", "mine" and "walkers" for the person, their creatures
      * and their planeswalkers. `by` has the ids of who would deal it, or is "theirs" for whatever is not
      * of the person; `without`, `hue` and `except` are the types, the color and the ids that still deal it.
-     * With no `to` or no `by` it is anybody. `till` is for one that lasts longer than the turn (LASTS). */
-    fog(it, { rule }) {
-      it.next.fog = [...(it.next.fog || []), { ...rule, ...(rule.till && { till: lasting(it.next, rule.till) }) }];
+     * With no `to` or no `by` it is anybody. `till` is for one that lasts longer than the turn (LASTS).
+     * With `left` only so much of it is prevented, with `once` only what is dealt the next time, and with `gain`
+     * the person gains as much life. `spent` takes from those what they already stopped. */
+    fog(it, { rule, spent }) {
+      if (spent) {
+        const now = it.next.fog.flatMap((one) => {
+          const n = spent[one.key] || 0;
+          return !n ? [one] : one.left > n ? [{ ...one, left: one.left - n }] : [];
+        });
+        now.length ? (it.next.fog = now) : delete it.next.fog;
+        return it.say("spared", { n: Object.values(spent).reduce((sum, n) => sum + n, 0) });
+      }
+      const key = (rule.left != null || rule.once) && (it.next.fogs = (it.next.fogs || 0) + 1);
+      it.next.fog = [...(it.next.fog || []), { ...rule, ...(key && { key }), ...(rule.till && { till: lasting(it.next, rule.till) }) }];
       it.say("fog", {});
+    },
+
+    // They do not untap in the next `n` untap steps of who has them, or while the card `by` is there.
+    freeze(it, { ids, n = 1, by, tapped }) {
+      const here = ids.filter((id) => whereIs(it.next, id)?.zone === "battlefield");
+      for (const id of here) it.card(id).frozen = by ? { by, ...(tapped && { tapped }) } : { n: Math.max(n, it.next.cards[id].frozen?.n || 0) };
+      if (here.length) it.say("freeze", { ids: here });
+    },
+
+    /* What the person may play from the exile or from the graveyard from now on (`plays` in put). With `n`
+     * only so many of them, and with `by` for as long as that card is on the battlefield. */
+    allow(it, { ids, till = false, n, by, cast, free, cost, ends }) {
+      const isLand = (id) => Cards.has(faceOf(it.next, it.next.cards[id]).type, "Land"),
+        here = ids.filter((id) => /^(?:exile|graveyard)$/.test(whereIs(it.next, id)?.zone) && !(cast && isLand(id)));
+      if (by && whereIs(it.next, by)?.zone !== "battlefield") return;
+      const many = n && n < here.length && { lot: (it.next.lots = (it.next.lots || 0) + 1), left: n };
+      for (const id of here) it.card(id).plays = { ...(cast && { cast }), ...(free && { free }), ...(cost && { cost }), ...(ends && { ends }), till: by ? { while: by } : lasting(it.next, till), ...many };
+      if (here.length) it.say("allow", { ids: here });
     },
 
     draw(it, { n = 1, seat, from, step }) {
@@ -797,6 +872,7 @@
       for (const id of all)
         for (const [key, value] of Object.entries({ turned, stay, out, note, row }))
           if (value !== undefined) it.card(id)[key] = value;
+      if (stay === false) for (const id of all) if (it.next.cards[id].frozen) it.card(id).frozen = undefined;
       it.say("set", { ids, stay, out, note });
     },
     // `wrote` is what the person wrote of each number: { to }, { by } or nothing to leave it.
@@ -1152,6 +1228,8 @@
     nextStop,
     afterBlows,
     prevented,
+    through,
+    spend,
     isCreature,
     sick,
     attachedTo,

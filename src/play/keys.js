@@ -265,7 +265,7 @@ window.PlayKeys = (() => {
     if (near && T.zoneOf(id) !== zone && !PlayMenu.isOpen()) focus(T.item(near) ? near : id);
   }
   function inList(el, [dx, dy]) {
-    const all = [...el.parentElement.querySelectorAll("[data-pick]")],
+    const all = [...(el.closest(".play-list") || el.parentElement).querySelectorAll("[data-pick]")],
       across = all.filter((each) => each.offsetTop === all[0].offsetTop).length;
     all[all.indexOf(el) + dx + dy * across]?.focus();
   }

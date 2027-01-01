@@ -52,6 +52,7 @@
     !card.gains &&
     !card.note &&
     !card.stay &&
+    !card.frozen &&
     !card.out &&
     !card.turned;
   // Lands and tokens that are the same lie in one short fan, whether turned or not.

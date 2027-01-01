@@ -394,6 +394,7 @@
         by = (out.gain || 0) - (out.life || 0);
       if (by) it.do({ type: "life", by, seat: PERSON });
       if (out.poison) it.do({ type: "player", kind: "poison", by: out.poison, seat: PERSON });
+      if (out.spent) for (const action of Game.spend(it.game, out.spent)) it.do(action);
       for (const [id, kinds] of Object.entries(out.counters || {}))
         for (const [kind, by] of Object.entries(kinds)) if (it.here(id)) it.do({ type: "count", ids: [id], kind, by });
       it.horde({ combat: null });

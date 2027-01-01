@@ -112,9 +112,10 @@
         return { press, can: met && !used && canPay(game, id, press.cost), ...(used && { used }), ...(less && { less }) };
       });
   }
-  const offered = (game, id, { does, modes }) => (modes ? modes.list.some((mode) => known(game, id, mode.does)) : !!does && known(game, id, does)?.length !== 0);
+  const offered = (game, id, { does, modes }) => (modes ? modes.list.some((mode) => !Offers.isPicked(game, id, modes, mode) && known(game, id, mode.does)) : !!does && known(game, id, does)?.length !== 0);
   // What the table cannot do in this game is still paid for here, and told with its words.
   const byHand = ({ says }) => [{ do: "hand", says: says.replace(/^[^:"]*: /, "") }];
+  const picks = (game, { modes }, places = []) => (modes ? Offers.picksOf(game, modes, places) : []);
   // Something on the card takes its abilities away.
   const isMute = (game, id) => Boosts.isPlain(game, id) || Game.attachedTo(game, id).some((on) => !on.down && !on.out && Game.faceOf(game, on).bends?.includes("host"));
   // `says.modes` are the places of the modes that were chosen, in the order of the card.
@@ -125,7 +126,7 @@
     const once = one.cost.loyalty != null || one.once || one.ever,
       use = once ? [{ do: "use", what: markOf(one), ...(!one.ever && { brief: true }) }] : [];
     const price = Effects.priceOf(one.cost).map((each) => (one.cycles && each.do === "discard" ? { ...each, cycled: true } : each));
-    return offerOf(game, id, Effects.joined([price, use, part]), {
+    return offerOf(game, id, Effects.joined([price, use, picks(game, one, says.modes), part]), {
       says: one.says,
       ...(zoneOf(game, id) !== "battlefield" && { gone: true }),
       ...(one.may && { may: true }),
@@ -165,7 +166,7 @@
         who = needsWho(all) ? [...(fire.who === "any" ? ["you"] : []), ...others] : [],
         does = (part) => part && fired(game, id, part, who[0])?.length;
       if (needsWho(all) && !who.length) return [];
-      if (!(fire.modes ? fire.modes.list.some((mode) => does(mode.does)) : does(fire.does))) return [];
+      if (!(fire.modes ? fire.modes.list.some((mode) => !Offers.isPicked(game, id, fire.modes, mode) && does(mode.does)) : does(fire.does))) return [];
       const used = fire.turn && fire.says in (card.used || {});
       return [{ fire, can: !used && (!fire.if || Conditions.holds(game, id, fire.if)), who }];
     });
@@ -175,7 +176,7 @@
     const part = fired(game, id, one.modes ? Effects.joined(modes.map((i) => one.modes.list[i].does || [])) : one.does, who);
     if (!part) return null;
     // Whoever says that it came has said yes to it.
-    return offerOf(game, id, Effects.joined([one.turn ? [{ do: "use", what: one.says, brief: true }] : [], part]), {
+    return offerOf(game, id, Effects.joined([one.turn ? [{ do: "use", what: one.says, brief: true }] : [], picks(game, one, modes), part]), {
       says: one.says,
       ...(zoneOf(game, id) !== "battlefield" && { gone: true }),
     });
@@ -304,11 +305,14 @@
       { ways = [] } = says,
       part = halfOf(game, id, says),
       { spell, way } = part || {},
-      from = castOf(game, id)?.from;
+      { from, ends: instead } = castOf(game, id) || {};
     if (part && part === faceOf(game, id) && !Cards.isSpell(part.type)) return { type: "move", ids: [id], zone: "battlefield" };
     const zone = card.commander
         ? "command"
         : fromGrave(game, id, says)?.ends || (way === "adventure" ? "exile" : ways.includes("buyback") && spell?.buyback ? "hand" : spell?.rebound && from === "hand" ? "exile" : "graveyard");
+    if (instead && zone === "graveyard") return { type: "move", ids: [id], ...(instead === "bottom" ? { zone: "library", place: "bottom" } : { zone: instead }) };
+    // The creature of an adventure may be cast from there.
+    if (way === "adventure" && zone === "exile") return { type: "move", ids: [id], zone, then: [{ type: "allow", ids: [id], cast: true }] };
     if (way === "omen" && zone !== "command") return { type: "move", ids: [id], zone: "library", then: [{ type: "shuffle" }] };
     return { type: "move", ids: [id], zone };
   }
