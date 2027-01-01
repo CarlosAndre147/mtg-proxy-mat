@@ -53,8 +53,8 @@
  *   ask { may, says }              what only the person knows, for the rest to hang from
  *   later { at, of, does }         waits for "end", "myEnd", "upkeep", "anyUpkeep", "combatEnd", or
  *                                  for this card ("leaves") or that one ("lost") to go away
- *   copy { on, n, as, tapped }  clone { on, onto }  again { on, n }    a token, the card itself that
- *                                  becomes another, and a spell that is done once more
+ *   copy { on, n, as, tapped }  clone { on, onto, as, own, named, card, turn }  again { on, n }    a
+ *                                  token, a card that becomes another, and a spell done once more
  *   become { on, types, pt, colors, set, turn }   `set` takes the place of what it was
  *                                  `more` adds the colors to the ones it has
  *   attach { what, on, role }      `what` is another card than the one that says it, and a Role
@@ -1881,18 +1881,61 @@
     if (is("(.+?) becomes? (an? |)(.+?)( until end of turn)?")) return becomesOf(found, about, self);
     return null;
   }
+  // Who becomes a copy. "Each other creature" is any but the copied one, which is never changed.
+  function copier(whom, about, self) {
+    const words = whom.replace(/ each$/, "").replace(/^each other /, "each ");
+    return self(words) ? "self" : aimOf(words, about, { plural: true });
+  }
+  /* "... becomes a copy of target creature until end of turn, except it has haste": `as` is what
+   * changes, `own` keeps the ability that says it, and `named` the name of the card. */
+  function clonedOf(onto, said, until, about, self) {
+    const [, whose, turned, but] = /^(.+?)( until end of turn)?(?:,? except (.+))?$/.exec(said),
+      turn = until || !!turned,
+      at = about.prior.length,
+      // The first of two targets is pointed at before the other.
+      first = onto.target ? [{ do: "point", on: onto }] : [],
+      words = first.length ? whose.replace(/^(?:another|a second) target /, "target ") : whose,
+      isList = /^(?:another )?target [a-z]+(?:, [a-z]+)+, or [a-z]+$/.test(whose),
+      of = / until |, /.test(whose) && !isList ? null : whomOf(words, { ...about, prior: [...about.prior, ...first] }),
+      as = but ? exceptionsOf(but, about, self) : {};
+    if (!of || typeof of !== "object" || !as || !(of.same != null || of.came || (of.target && of.n === 1)) || isPlayer(of)) return null;
+    if (of.same != null && !isAlone([...about.prior, ...first], of.same)) return null;
+    if (onto.target && of.target && !/^(?:another|a second) target /.test(whose)) return null;
+    return [
+      ...first,
+      {
+        do: "clone",
+        on: first.length && of.target ? { ...of, apart: at } : of,
+        onto: first.length ? { same: at } : onto,
+        ...as,
+        ...(/\bcard$/.test(whose) && { card: true }),
+        ...(turn && { turn: true }),
+      },
+    ];
+  }
+  function exceptionsOf(said, about, self) {
+    const found = {};
+    let left = said
+      .replace(/\b(?:he|she)(?='s| has| is)/g, "it")
+      .replace(/^(?:those creatures|they) aren't /, "it isn't ")
+      .replace(/^(?:its|his|her) name is (.+?)(?=$|,? and |, it)/, (whole, name) => (self(name) || about.itself(name) ? ((found.named = true), "") : whole))
+      .replace(/^(?:,? and |, )/, "");
+    if (/^it has this ability$/.test(left)) return { ...found, own: true };
+    left = left.replace(/,? and (?:(?:it )?has )?this ability$/, () => ((found.own = true), ""));
+    if (!left) return found;
+    const as = exceptOf(left);
+    // Other types instead of its own would need the rest of the card to go as well.
+    return as && !as.set ? { ...found, as } : null;
+  }
   /* "This land becomes a 3/3 red Dragon creature with flying until end of turn." What it was is
    * gone (`set`) unless the text says that it stays, here or right after. */
   function becomesOf([, whom, , what, until], about, self) {
     const turn = !!until || !!about.turn,
-      on = self(whom) ? "self" : aimOf(whom, about, { plural: true });
+      isCopy = /^cop(?:y|ies) of /.test(what),
+      on = isCopy ? copier(whom, about, self) : self(whom) ? "self" : aimOf(whom, about, { plural: true });
     if (!on || on.zone || on.choose || /^the /.test(what)) return null;
     let found = /^cop(?:y|ies) of (.+)$/.exec(what);
-    if (found) {
-      // There is no way back at the end of the turn.
-      const of = !turn && !/, /.test(found[1]) && whomOf(found[1], about);
-      return of && typeof of === "object" && !of.zone && (of.same != null || of.came || (of.target && of.n === 1)) && (on === "self" || on === "host") ? { do: "clone", on: of, onto: on } : null;
-    }
+    if (found) return clonedOf(on, found[1], turn, about, self);
     // "One or more target creatures become red until end of turn"
     if (COLORS[what] || what === "colorless") return { do: "become", on, types: [], colors: COLORS[what] ? [COLORS[what]] : [], ...(turn && { turn: true }) };
     // "a Dragon with base power and toughness 5/5 and flying"

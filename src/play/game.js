@@ -560,10 +560,11 @@
       Object.assign(next, { phase: "main", lands: 0, played: 0, spells: 0, mana: {}, past: null });
       // What waited for a moment of the turn that is over is not waiting any more.
       if (next.later) next.later = next.later.filter(({ at, turn }) => !/^(?:end|myEnd|combatEnd)$/.test(at) && !(/pkeep$/.test(at) && turn + 1 < next.turn));
-      for (const { id, until, was, gains, as, used } of Object.values(next.cards)) {
+      for (const { id, until, was, gains, as, used, real } of Object.values(next.cards)) {
         if (as?.brief) it.card(id).as = as.under || undefined;
         if (used) it.card(id).used = kept(used, (brief) => !brief);
         if (until) it.card(id).until = null;
+        if (real) Object.assign(it.card(id), { ...real, real: undefined });
         if (was) Object.assign(it.card(id), { pt: was[0], was: null });
         if (Object.values(gains || {}).includes(true)) it.card(id).gains = kept(gains, (brief) => !brief);
       }
@@ -823,10 +824,19 @@
       }
       it.say("strength", { ids });
     },
-    copy(it, { ids, of }) {
-      const from = of && it.next.cards[of];
-      for (const id of ids)
-        Object.assign(it.card(id), { copy: from ? from.copy || from.def : null, side: from?.side || 0 });
+    /* A card becomes a copy of another, or goes back to being itself with no `of`. `def` is what
+     * the other is with what the text changes in it (varied of cards.js). When it is only for the
+     * turn (`brief`), `real` keeps what there is to go back to. */
+    copy(it, { ids, of, def, side, brief = false }) {
+      const from = of && it.next.cards[of],
+        key = def ? def.key : from ? from.copy || from.def : null;
+      if (def) it.next.defs = { ...it.next.defs, [def.key]: def };
+      for (const id of ids) {
+        const card = it.card(id),
+          real = brief ? card.real || { copy: card.copy, side: card.side } : undefined;
+        Object.assign(card, { copy: key, side: side ?? (from?.side || 0) });
+        if (real || card.real) card.real = real;
+      }
       it.say("copy", { ids, of });
     },
     // Tokens, and copies of what is on the table. `def` comes along when the deck has none.
