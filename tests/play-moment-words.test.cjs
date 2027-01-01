@@ -98,6 +98,26 @@ test("a spell that is one thing or of some kind is heard once", () => {
   assert.deepEqual(split("Whenever you cast a noncreature or Dragon spell, draw a card.").answers[0].when, [{ what: "cast", without: ["Creature"] }, { what: "cast", types: [["Creature", "Dragon"]] }]);
 });
 
+test("spells of a kind that were cast this turn, with the one of now or without it", () => {
+  const kind = { types: [["Instant"], ["Sorcery"]] },
+    n = { past: "cast", kind };
+  assert.deepEqual(does("Whenever you cast an instant or sorcery spell, copy it for each other instant and sorcery spell you've cast before it this turn."), [{ do: "again", on: { came: "card" }, n: { ...n, plus: -1 } }]);
+  assert.deepEqual(does("At the beginning of combat on your turn, draw cards equal to one plus the number of instant and sorcery spells you've cast this turn.")?.[0].n, { ...n, plus: 1 });
+  // Where nothing is being cast, which one the others are other than is for the person to say.
+  assert.equal(does("When this creature enters, draw a card for each other spell you've cast this turn.")[0].n.x, true);
+});
+
+test("counters shared out by a number that is not written, and how far power is from toughness", () => {
+  const among = { target: CREATURE, side: "mine", n: 99, upTo: true };
+  assert.deepEqual(does("When this creature dies, distribute X +1/+1 counters among any number of target creatures you control, where X is the number of +1/+1 counters on this creature."), [{ do: "count", n: { of: "counters", on: "self", kind: "+1/+1" }, kind: "+1/+1", on: among, divide: true }]);
+  assert.deepEqual(does("Whenever a creature you control enters, target opponent loses life equal to the difference between that creature's power and its toughness.")[0].n, { of: "gap", on: { came: "card" } });
+});
+
+test("a copy that isn't legendary is made, and the rest is told if it was", () => {
+  const [copy, told] = does("Whenever you cast an artifact spell, you may copy it, except the copy isn't legendary.");
+  assert.deepEqual([copy.do, copy.may, told], ["again", true, { do: "hand", says: "The copy isn't legendary.", hang: 0 }]);
+});
+
 /* ---- At the table ---- */
 
 const card = (name, type, oracle_text = "", more = {}) => {
@@ -108,6 +128,7 @@ const LIST = [
   card("Herd", "Enchantment", "Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it."),
   card("Prism", "Artifact", "Whenever you cast a spell, put a charge counter on this artifact for each of that spell's colors."),
   card("Heirloom", "Artifact — Equipment", "Whenever equipped creature dies, reveal cards from the top of your library until you reveal a creature card that shares a creature type with it. Put that card into your hand and the rest on the bottom of your library in a random order."),
+  card("Storm", "Enchantment", "Whenever you cast an instant or sorcery spell, draw a card for each other instant and sorcery spell you've cast this turn."),
   card("Raider", "Creature — Goblin Warrior"),
   card("Goblin", "Creature — Goblin"),
   card("Elf", "Creature — Elf Warrior"),
@@ -172,4 +193,19 @@ test("what a token was is known when it is gone", () => {
   t.yes(t.act({ type: "move", ids: [token], zone: "graveyard" }));
   const [found] = t.it.game.seats[0].zones.hand;
   assert.ok(["Goblin", "Raider", "Blob"].includes(t.nameOf(found)));
+});
+
+test("the spells of the turn are counted by their kind, without the one that was just cast", () => {
+  const t = table();
+  t.put("Storm");
+  const [first, second] = t.it.game.seats[0].zones.library.filter((id) => t.nameOf(id) === "Charm"),
+    cast = (id) => (t.act({ type: "move", ids: [id], zone: "hand" }), t.act({ type: "move", ids: [id], zone: "stack" })),
+    size = () => t.it.game.seats[0].zones.hand.length;
+  assert.deepEqual(cast(first).filter(({ name }) => name === "Storm").flatMap(({ does }) => does).filter((each) => each.n > 0), []);
+  // A creature in between is no instant.
+  cast(t.find("Elf"));
+  const offers = cast(second),
+    before = size();
+  t.yes(offers);
+  assert.equal(size(), before + 1);
 });

@@ -920,7 +920,7 @@
                 open = modes && events[0].past ? { ...modes, list: modes.list.map((mode) => (mode.early ? { ...mode, does: null } : mode)) } : modes,
                 choice = modes && chooses && modesFor(state, id, open, that, settle(events[0]));
               // Nor is there anything to ask about +0/+0.
-              if (!modes && part?.every((each) => each.do === "pump" && each.power === 0 && each.toughness === 0)) continue;
+              if (!modes && part?.every((each) => each.do === "pump" && [each.power, each.toughness].every((n) => amount(state, n, { id }) === 0))) continue;
               if (gone && zone === "battlefield" && !self && part?.some((each) => each.do === "count" && each.on === "self")) continue;
               const things = choice ? choice.list.flatMap(({ does }) => does || []) : part;
               if ((modes && !choice) || !part || bent.has("all") || things.some((each) => bentBy(each, bent))) {

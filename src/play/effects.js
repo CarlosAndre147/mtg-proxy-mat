@@ -718,8 +718,12 @@
     if (/^cards you've discarded this turn$/.test(said)) return { past: "discarded" };
     if (/^basic land types? among lands you control$/.test(said)) return { domain: true };
     if (/^colors? among permanents you control$/.test(said)) return { hues: true };
-    const [, spells] = /^((?:\S+ )*)spells? you(?:'ve)? cast this turn$/.exec(said) || [];
-    if (spells === "") return { past: "cast" };
+    const [, another, spells] = /^(other )?((?:\S+ )*?)spells? you(?:'ve)? cast(?: before it)? this turn$/.exec(said) || [];
+    // The one that is being cast, or was just now, is there already.
+    if (spells != null && !(another && !about.spell && about.came !== "spell")) {
+      const thing = spells && thingOf(spells + "card", null, true);
+      if (!spells || (thing && Object.keys(thing.kind).join() === "types")) return { past: "cast", ...(thing && { kind: thing.kind }), ...(another && { plus: -1 }) };
+    }
     if (/^cards? you(?:'ve)? drawn this turn$/.test(said)) return { past: "drew" };
     const thing = seen(said, about, true);
     if (!thing?.side && thing?.kind.attacking && thing.kind.kin) return { count: thing.kind, side: "mine" };
@@ -769,6 +773,7 @@
     asking.said = said;
     return { x: true, says: said };
   }
+  const sized = (n) => (n?.of === "power" ? { ...n, of: "gap" } : null);
   // What comes after "equal to" and "where X is".
   function measureOf(said, about) {
     let found;
@@ -780,7 +785,12 @@
     if (is(/^twice (.+)$/) || is(/^two times (.+)$/)) return more(found[1], (n) => ({ times: 2 * (n.times || 1) }));
     if (is(new RegExp(`^(.+) minus ${MANY}$`))) return more(found[1], () => ({ plus: -countOf(found[2]) }));
     if (is(new RegExp(`^${MANY} minus (the number of .+)$`))) return more(found[2], (n) => ({ times: -(n.times || 1), plus: countOf(found[1]) }));
-    if (is(new RegExp(`^${MANY} plus (.+)$`))) return more(found[2], () => ({ plus: countOf(found[1]) }));
+    if (is(new RegExp(`^${MANY} plus (.+)$`))) {
+      // "2 plus the number of other spells you've cast this turn", which is one less than all of them.
+      const spells = measureOf(found[2], about);
+      if (spells?.past === "cast" && spells.plus) return { ...spells, plus: spells.plus + countOf(found[1]) };
+      return more(found[2], () => ({ plus: countOf(found[1]) }));
+    }
     if (is(new RegExp(`^(.+) plus ${MANY}$`))) return more(found[1], () => ({ plus: countOf(found[2]) }));
     if (is(/^half (.+), rounded (up|down)$/)) return more(found[1], () => ({ half: found[2] }));
     if (is(/^that (?:much|many)$/)) return numberOf(said, about);
@@ -812,6 +822,8 @@
       const i = about.prior.findLastIndex((each) => each.do === "roll");
       return i >= 0 ? { made: i, sum: true } : null;
     }
+    // "The difference between its power and toughness", whichever is greater.
+    if (is(/^the difference between (.+?) power and (?:its )?toughness$/)) return sized(measureOf(found[1] + " power", about));
     if (is(/^the number of (.+)$/)) return countable(found[1], about) || told(said, about);
     if (is(/^(its|.+?'s?) (power|toughness|mana value)$/)) {
       const whose = found[1] === "its" ? "it" : found[1].replace(/'s?$/, ""),
@@ -2287,11 +2299,13 @@
       return { do: "either", list: [{ says: `Put ${many} on it`, does: [{ do: "count", n, kind: "+1/+1", on }] }, { says: `Create a ${n}/${n} white Spirit creature token`, does: [{ do: "create", n: 1, token }] }] };
     }
     // What the copy does is what the spell does, with its own things to choose.
-    if (is("copy (.+?)( twice)?")) {
-      const [, what, twice] = found,
+    if (is("copy (.+?)( twice| for each (?:.+))?")) {
+      const [, what, more] = found,
+        twice = more === " twice",
+        each = more && !twice ? forEach(1, more.slice(" for each ".length), about) : 1,
         thing = /^target .*spell/.test(what) && waitingOf(what.slice("target ".length), about.x),
         on = /^target .*spell/.test(what) ? thing && { target: thing.kind, side: thing.side, zone: "stack", n: 1, other: true } : about.came === "spell" && aimOf(what, about, { off: true });
-      return on && (thing || on.came) ? { do: "again", on, n: twice ? 2 : 1 } : null;
+      return on && each && (thing || on.came) ? { do: "again", on, n: twice ? 2 : each } : null;
     }
     if (is("switch (.+?)(?:'s?)? power and toughness until end of turn")) {
       const on = self(found[1]) || found[1] === "its" ? backTo("it", { ...about, own: true }) : aimOf(found[1], about, { plural: true });
@@ -2369,10 +2383,11 @@
       if (!on || on.zone || on.choose || (!all && (!kind || typeof n !== "number"))) return null;
       return all ? { do: "clear", on, ...(kind && { kind }) } : { do: "count", n: -n, kind, on };
     }
-    if (is(`distribute ${MANY} ([+-]1/[+-]1) counters among (?:one or two|(one, two, or three)|(any number of)|up to (two|three|four|five)) (other )?(target .+)`)) {
-      const on = aimOf(found[7], about);
-      if (!on?.target || on.zone || (found[6] && about.spell)) return null;
-      return { do: "count", n: countOf(found[1]), kind: found[2], on: { ...on, n: found[4] ? 99 : found[3] ? 3 : countOf(found[5] || "two"), upTo: true, ...(found[6] && { other: true }) }, divide: true };
+    if (is(`distribute ${MUCH} ([+-]1/[+-]1) counters among (?:one or two|(one, two, or three)|(any number of)|up to (two|three|four|five)) (other )?(target .+)`)) {
+      const on = aimOf(found[7], about),
+        n = numberOf(found[1], about);
+      if (!n || !on?.target || on.zone || (found[6] && about.spell)) return null;
+      return { do: "count", n, kind: found[2], on: { ...on, n: found[4] ? 99 : found[3] ? 3 : countOf(found[5] || "two"), upTo: true, ...(found[6] && { other: true }) }, divide: true };
     }
     if (is("you get an emblem with ((?:«\\d+»(?:,? and |, )?)+)")) return { do: "create", n: 1, token: { name: "Emblem", emblem: true, text: found[1].match(/\d+/g).map((i, _, all) => (all.length > 1 ? stopped(about.quotes[i]) : about.quotes[i])).join("\n") } };
     // "Put a +1/+1 counter on equipped creature if it's red"
@@ -2653,6 +2668,7 @@
       /^only [^,;«»]+ can attack during that combat phase$/i,
       /^prevent (?:all|the next \S+) (?:combat |noncombat )?damage that would be dealt .*(?:this turn|this combat)(?: by .+)?$/,
       /^(?:damage|that damage|this damage|combat damage) can't be prevented(?: this turn)?$/,
+      /^the copy isn't legendary$/,
       /^(?:spells you control|this spell|creature spells you control|the next spell you cast this turn|that spell|it) can't be countered(?: this turn)?$/,
       /^regenerate (?:~|this creature|it|enchanted creature|(?:another )?target creature|each creature you control)$/,
       /^(?:you )?takes? an extra turn after this one$/,
@@ -3175,6 +3191,7 @@
     // What is told of something that was only chosen if they did goes with that choice.
     read?.does.forEach((each, i, all) => {
       const before = all[i - 1];
+      if (before?.do === "again" && before.may && each.says === "The copy isn't legendary.") each.hang = i - 1;
       if (each.do === "hand" && each.hang === undefined && before?.hang !== undefined && /^(?:Whenever that|That|Those|If that|It gains) /.test(each.says)) Object.assign(each, { hang: before.hang, ...(before.not && { not: true }) });
     });
     return read;

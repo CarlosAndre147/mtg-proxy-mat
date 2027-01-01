@@ -52,6 +52,10 @@
   function sizeOf(game, id, what) {
     const card = game.cards[id];
     if (what === "colors") return colorsOf(game, id).length;
+    if (what === "gap") {
+      const [power, toughness] = ["power", "toughness"].map((each) => sizeOf(game, id, each));
+      return power == null || toughness == null ? null : Math.abs(power - toughness);
+    }
     if (what === "mv") return card.down ? 0 : Game.defOf(game, card).cmc;
     return whole(strengthOf(game, id)?.[what === "power" ? 0 : 1]);
   }
@@ -205,6 +209,12 @@
     if (n.sorts) return new Set(game.seats.flatMap(({ zones }, seat) => (n.side === "any" || seat === PERSON ? zones[n.zone] : [])).flatMap((id) => Game.defOf(game, game.cards[id]).faces[0].type.split(" — ")[0].split(" ").filter((word) => ONTO[word] && !/^(?:Legendary|Basic|Snow)$/.test(word)))).size;
     if (n.devotion)
       return mine().reduce((sum, id) => sum + (Game.faceOf(game, game.cards[id]).cost.match(/\{[^}]+\}/g) || []).filter((pip) => n.devotion.some((color) => pip.includes(color))).length, 0);
+    // A spell that was cast may be gone by now: what it was is written there.
+    if (n.past === "cast" && n.kind)
+      return (game.past?.cast || []).filter(({ def, side = 0, spell }) => {
+        const type = (spell || Cards.faceOf(game.defs[def], side))?.type;
+        return !!type && n.kind.types.some((words) => words.every((word) => Cards.has(type, word)));
+      }).length;
     const past = game.past?.[n.past];
     return Array.isArray(past) ? past.length : past || 0;
   }
