@@ -33,6 +33,10 @@
  * another thing in the list (`twin`). A token with a "*" for its size has it in its own words. The
  * `n` of a target may be { foes, plus: 1 }, one of each player, and `apart` with { all }
  * leaves out what the same text made or pointed at.
+ * A kind may also be { or: [KIND] }, where each has its own colors or size, as in "artifact or creature
+ * with power 4 or greater", and ask for cards that are `worn`: "enchanted", "equipped" or "modified". A
+ * number with `also` has another one added to it before it is halved. "All" or "each" of the ones that only
+ * the person knows ("each creature that entered this turn") is a { choose } of as many as they say.
  *
  * Any item may also have
  *   may, says   the person is asked, with these words
@@ -65,6 +69,9 @@
  *   double { on, kind }  clear { on, kind }  pass { by, on, kind, n }   counters, all kinds without
  *                                  `kind`, and `pass` puts the ones of a card on another
  *   pump { twice }                 "power" or "both" doubled, or "switch"
+ *   repeat { since, n, may, if }   does again what there is from that place on, so many times, while
+ *                                  the person says yes or while the condition is met
+ *   raise { on, down }             onto the battlefield, and face down with `down`
  *   counter { on, unless, to }     a spell of this table, that somebody may pay for
  *   reveal { n }  dig { n, take, to, rest, mixed, reveal }  until { kind, to, rest, mixed }
  *   discover { n }  manifest  put { from, n, to, upTo }  tuck { on | zones }  poison  roll { sides }
@@ -3025,6 +3032,15 @@
   /* All that a text does: { does, may, turn }, or nothing. `prior` are the things of the lines
    * before it, that this one may speak of. */
   function doesOf(said, given) {
+    const read = anyOf(said, given);
+    // What is told of something that was only chosen if they did goes with that choice.
+    read?.does.forEach((each, i, all) => {
+      const before = all[i - 1];
+      if (each.do === "hand" && each.hang === undefined && before?.hang !== undefined && /^(?:Whenever that|That|Those|If that|It gains) /.test(each.says)) Object.assign(each, { hang: before.hang, ...(before.not && { not: true }) });
+    });
+    return read;
+  }
+  function anyOf(said, given) {
     // How much one may pay is good to know before it is paid.
     said = said.replace(/^(.*\byou may pay \{X\}\. .+\.) (X can't be greater than [^.]+\.)$/, "$2 $1");
     const read = textOf(said, given);
@@ -4265,7 +4281,7 @@
     // With nothing to do for the table, nor to pay, it is all for the person.
     if (!read || read.turn || read.once || (!isDone(read.does) && Object.keys(price).every((each) => each === "mana"))) return [];
     // From where it lies: "Return this card from your graveyard to your hand."
-    const lies = zone || read.zone || (/\bput this card from your graveyard into your library\b/i.test(left) && "graveyard") || (read.does.some(({ do: what, on }) => /^(?:raise|recall)$/.test(what) && on === "self") && !about.gone && "graveyard");
+    const lies = zone || (/only if this card is suspended/.test(limits.only) && "exile") || read.zone || (/\bput this card from your graveyard into your library\b/i.test(left) && "graveyard") || (read.does.some(({ do: what, on }) => /^(?:raise|recall)$/.test(what) && on === "self") && !about.gone && "graveyard");
     // What only makes mana needs nobody to answer it, and cards.js has it already (`makes`).
     if (!loyal && /\bAdd /.test(left) && read.does.some((each) => each.do === "mana") && !read.does.some(({ on }) => on?.target)) return [];
     const { zone: _, ...done } = read;

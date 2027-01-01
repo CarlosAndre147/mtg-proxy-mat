@@ -785,3 +785,14 @@ test("the words of a price that the table does not know are shown where it is ch
   // These say how much they paid in words that are not read.
   for (const text of ["Remove X +1/+1 counters from among creatures you control", "Sacrifice one or more artifacts"]) assert.equal(cost(text), undefined);
 });
+
+test("what only a suspended card does is done from exile", () => {
+  const t = table([BEAR, ["Slowpoke", "Creature — Beast", "Sacrifice an artifact, creature, or land: Remove a time counter from this card. Activate only if this card is suspended.", { size: "9/7" }, 2]]),
+    [away, here] = [t.put("Slowpoke", "exile"), t.put("Slowpoke")],
+    bear = t.put("Bear");
+  t.act({ type: "count", ids: [away], kind: "time", by: 3 });
+  assert.equal(t.presses(here).length, 0);
+  t.press(away, 0, undefined, () => [bear]);
+  assert.equal(t.game.cards[away].counters.time, 2);
+  assert.deepEqual(t.names(), ["Slowpoke"]);
+});

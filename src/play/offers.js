@@ -1082,6 +1082,8 @@
       if (what === "raise" && offer.later) return at === "exile" || at === "graveyard";
       if (what === "raise") return at && at !== "battlefield";
       if (what === "recall") return at === "graveyard" || at === "exile" || (at === "library" && (on.same != null || !!on.among || !!on.ids));
+      // "Exile it with three time counters on it", and what a suspended card takes from itself.
+      if (what === "count" && at === "exile") return on.same != null ? offer.does?.[on.same]?.do === "exileIt" : on === "self" && !!offer.gone && each.kind === "time";
       return at && (at === "battlefield" || ANYWHERE.test(what) || what === "discard" || (at === "stack" && what === "bounce"));
     });
   }

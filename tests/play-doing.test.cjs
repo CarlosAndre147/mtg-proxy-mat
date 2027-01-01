@@ -1497,3 +1497,16 @@ test("a card that is put away from the graveyard is used from there", () => {
   assert.equal(press.zone, "graveyard");
   assert.deepEqual(press.does, [{ do: "send", n: 1, to: 2, on: "self" }]);
 });
+
+test("what is told of a creature that was only chosen if they did goes with that choice", () => {
+  const list = does("you may discard a card. If you do, choose a creature. Whenever that creature deals combat damage to a player this turn, you draw two cards.").does;
+  assert.deepEqual(list.map((each) => [each.do, each.hang]), [["discard", undefined], ["point", 0], ["hand", 0]]);
+});
+
+test("what is exiled with counters has them there", () => {
+  const t = table();
+  t.put("Bear", "graveyard");
+  t.run(t.offer("Exile target card from your graveyard. Put a discovery counter on it."), t.find("Bear", "graveyard"));
+  const [bear] = t.find("Bear", "exile");
+  assert.deepEqual(t.game.cards[bear].counters, { discovery: 1 });
+});
