@@ -352,3 +352,9 @@ test("the top card of each library: the person's goes, and the others are told",
   assert.deepEqual(does.map((each) => each.do), ["exile", "hand", "hand"]);
   assert.deepEqual(one("When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order.").does.map((each) => each.do), ["look", "hand"]);
 });
+test("how many counters a card died with is not how many cards died", () => {
+  const text = "Whenever a creature you control with one or more counters on it dies, exile that many cards from the top of your library.";
+  assert.equal(one(text), undefined);
+  assert.equal(split(text).hand.length, 1);
+  assert.deepEqual(one("Whenever you attack with one or more creatures, you gain that much life.").does, [{ do: "gain", n: { that: true } }]);
+});

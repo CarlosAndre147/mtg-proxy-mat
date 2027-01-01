@@ -929,7 +929,7 @@
 
   /* ---- The whole card ---- */
 
-  const MEASURED = /\b(?:gains? life|loses? life|deals? (?:combat |noncombat )?damage|dealt (?:combat |noncombat )?damage|one or more)\b/;
+  const MEASURED = /\b(?:gains? life|loses? life|deals? (?:combat |noncombat )?damage|dealt (?:combat |noncombat )?damage|one or more(?! (?:\S+ )?counters? on it dies))\b/;
   const read = (text, name, type, cost) => split(text, name, type, cost).answers;
   const CHOICES = {
     "choose one": { least: 1, most: 1 },
@@ -1026,6 +1026,8 @@
   ];
   // Only what is not read with its own words is, as the person is asked with those.
   function readEither(said, about) {
+    // "That many" is a number only where the moment has one: of a card that died with counters it would be how many died.
+    if (!about.that && /\bthat many cards from the top\b/.test(said)) return readOf(said, about);
     const same = SAME.reduce((left, [how, to]) => left.replace(how, to), said);
     return readOf(said, about) || (same !== said ? readOf(same, about) : null);
   }
