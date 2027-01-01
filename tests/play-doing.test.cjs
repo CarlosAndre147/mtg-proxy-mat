@@ -1183,3 +1183,20 @@ test("two cards said to come back together come back one after the other", () =>
   t.run(t.offer("Exile up to one target creature you own, then search your library for a basic land card. Put both cards onto the battlefield under your control, then shuffle."), [bear], ({ ids }) => ids.slice(0, 1));
   assert.deepEqual([t.game.cards[bear].counters["+1/+1"] || 0, t.names().length], [0, 3]);
 });
+
+test("the X of what a permanent cost is asked when it enters, and so is the X that one pays", () => {
+  const t = table(),
+    x = (n) => (ask) => (assert.equal(ask.x, true), n);
+  t.run(t.offer(does("put X +1/+1 counters on it. Then draw half X cards, rounded down.").does), x(5));
+  assert.deepEqual([t.game.cards[t.source].counters["+1/+1"], hand(t)], [5, 2]);
+  const cast = Answers.read("When you cast this spell, you gain half X life and draw half X cards. Round down each time.", "Source", "Creature — Human")[0].does;
+  assert.deepEqual(cast, [{ do: "gain", n: { x: true, half: "down" } }, { do: "draw", n: { x: true, half: "down" } }]);
+  t.run(t.offer(does("create half X Food tokens, rounded up.").does), x(5));
+  assert.equal(t.names().filter((name) => name === "Food").length, 3);
+  const pay = does("you may pay {X}. If you do, draw X cards.");
+  assert.equal(pay.may, true);
+  assert.deepEqual(pay.does, [{ do: "pay", mana: "{X}" }, { do: "draw", n: { x: true }, hang: 0 }]);
+  // An X that is not of its own cost, or that has a limit, is not known.
+  for (const text of ["Whenever this creature attacks, draw X cards.", "When this creature enters or attacks, draw X cards.", "When this creature enters, you may pay {X}. If you do, draw X cards. X can't be greater than the amount of life you gained this turn."])
+    assert.deepEqual(Answers.read(text, "Source", "Creature — Human"), [], text);
+});

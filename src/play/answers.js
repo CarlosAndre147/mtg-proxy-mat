@@ -1131,7 +1131,9 @@
         // "That much life", where the moment has a number of its own.
         that = MEASURED.test(opening.slice(0, opening.length - rest.length)),
         // After "if you control a creature", "it" may be that creature.
-        about = { itself: (words) => words === "this ability" || itself(words), name, quotes, own: own && !(asked?.control || asked?.zone || asked?.host), left, sized: true, that, came, player },
+        // "When this creature enters, draw X cards": the X of what it cost, which the person knows.
+        paid = when.every(({ what, self }) => self && /^(?:enters|cast)$/.test(what)) && /\bX\b/.test(rest) && !/\{X\}|where X is/.test(rest) && { x: { x: true }, asking: { never: true } },
+        about = { ...paid, itself: (words) => words === "this ability" || itself(words), name, quotes, own: own && !(asked?.control || asked?.zone || asked?.host), left, sized: true, that, came, player },
         // "If enchanted creature is untapped, tap it" is about the one that wears it.
         worn = asked?.host && !itself(/\bthis \w+|~/.exec(body)?.[0]) ? body.replace(/\bit\b/g, "enchanted permanent") : body,
         said = player && came !== "many" ? named(worn) : worn,

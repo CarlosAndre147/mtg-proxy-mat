@@ -92,7 +92,7 @@
   const NUMBERS = ["", "a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"],
     MANY = "(an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|\\d+)",
     // The same, or a number that the text does not print.
-    MUCH = "(an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|\\d+|X|(?:twice|two times|three times|four times|five times) X|(?:twice )?that (?:many|much))";
+    MUCH = "(an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|\\d+|X|(?:twice|two times|three times|four times|five times|half-up|half-down) X|(?:twice )?that (?:many|much))";
   const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100 };
   const countOf = (word) =>
     /^\d+$/.test(word) ? Number(word) : TENS[word] || Math.max(0, NUMBERS.indexOf(word === "an" || word === "one" ? "a" : word));
@@ -559,6 +559,8 @@
   function numberOf(word, about) {
     const { x, that } = about;
     if (word === "X") return x ?? null;
+    const [, half] = /^half-(up|down) X$/.exec(word) || [];
+    if (half) return x && typeof x === "object" && !x.times && !x.half && !x.plus ? { ...x, half } : null;
     const [, times] = /^(\S+)(?: times)? X$/.exec(word) || [];
     if (times) return x == null ? null : typeof x === "number" ? x * (times === "twice" ? 2 : countOf(times)) : x.times || x.half || x.plus ? null : { ...x, times: times === "twice" ? 2 : countOf(times) };
     const [, twice, much] = /^(twice )?that (many|much)$/.exec(word) || [];
@@ -1712,7 +1714,7 @@
       at = about.prior.length;
     if (is("pay ((?:\\{[^}]+\\})+)")) {
       if (/^(?:\{E\})+$/.test(found[1])) return { do: "pay", energy: found[1].length / 3 };
-      return MANA.test(found[1]) && !/X/.test(found[1]) ? { do: "pay", mana: found[1] } : null;
+      return MANA.test(found[1]) && (!/X/.test(found[1]) || (found[1] === "{X}" && about.x?.x)) ? { do: "pay", mana: found[1] } : null;
     }
     if (is("pay (\\d+) life")) return { do: "pay", life: Number(found[1]) };
     if (is("pay ((?:\\{[^}]+\\})+) and (\\d+) life")) return MANA.test(found[1]) && !/X/.test(found[1]) ? { do: "pay", mana: found[1], life: Number(found[2]) } : null;
@@ -2708,7 +2710,12 @@
       .replace(/(earch your library for an? [^.,]+?) and (put it onto the battlefield)(?=\. Each opponent may search )/, "$1, $2, then shuffle")
       .replace(/ Then each player who searched a library this way shuffles\.$/, "")
       .replace(/(exile (?:up to one )?target creature you own), then search (your library for an? [^.,]+?)\. Put both cards (onto the battlefield) under your control, then shuffle\.$/i, "$1, then return that card $3 under your control. Search $2, put it $3, then shuffle.");
-    const about = { prior: [], asking: {}, ...given },
+    // "Half X cards, rounded down", or "round down each time" after all of them.
+    const [, each] = / Round (up|down) each time\.$/.exec(said) || [];
+    said = each ? said.replace(/ Round (?:up|down) each time\.$/, "").replace(/\bhalf X\b/g, `half-${each} X`) : said.replace(/\bhalf X ([^,.]+), rounded (up|down)\b,?/g, "half-$2 X $1");
+    // "You may pay {X}. If you do, draw X cards.": how much is asked, and there is no other X.
+    const pays = !given.x && /\bpay \{X\}/.test(said) && !/where X is/.test(said) && { x: { x: true }, asking: { never: true } };
+    const about = { prior: [], asking: {}, ...given, ...pays },
       { prior } = about,
       sentences = said.split(/(?<=\.)\s+/);
     let all = [],

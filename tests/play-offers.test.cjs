@@ -92,17 +92,17 @@ test("the other moments, and who they are about", () => {
 
 test("nothing is read when there is something to check, to pay or that is not known", () => {
   for (const effect of [
-    "draw X cards.",
+    "draw X cards, where X is the beast that was seen.",
     "draw a card unless each opponent pays 2 life.",
     "put up to two +1/+1 counters on this creature.",
     "create that many Treasure tokens.",
-    "create X 1/1 green Elf creature tokens.",
-    "create an X/X green Ooze creature token.",
     "choose one —",
   ])
     assert.deepEqual(read("When this creature enters, " + effect), [], effect);
   for (const ability of [
     "Whenever you scry for the first time each turn, draw a card.",
+    "Whenever this creature attacks, create X 1/1 green Elf creature tokens.",
+    "Whenever this creature attacks, create an X/X green Ooze creature token.",
     "{T}: Draw a card.",
     "I, II — Create a Treasure token.",
     'Equipped creature has "When this creature dies, draw a card."',
@@ -157,7 +157,7 @@ test("the sentences with one answer on the table are read", () => {
     assert.deepEqual(does("When this creature enters, " + text), [found], text);
   assert.deepEqual(does("When this creature enters, you draw two cards and you lose 2 life."), [{ do: "draw", n: 2 }, { do: "lose", n: 2 }]);
   assert.deepEqual(does("When this creature enters, scry 1, then draw a card."), [{ do: "look", how: "scry", n: 1 }, { do: "draw", n: 1 }]);
-  for (const text of ["venture into the dungeon.", "take an extra turn after this one.", "bolster X."])
+  for (const text of ["venture into the dungeon.", "take an extra turn after this one.", "bolster many."])
     assert.deepEqual(read("When this creature enters, " + text), [], text);
   // It is the other creature, and not the card.
   const other = (text) => does("Whenever another creature you control enters, " + text);

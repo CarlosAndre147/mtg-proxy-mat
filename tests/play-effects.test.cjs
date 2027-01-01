@@ -39,7 +39,9 @@ test("that much is of what happened, and X of what was paid", () => {
     { do: "lose", n: { that: true }, on: { target: "opponent", n: 1 } },
   ]);
   assert.equal(does("draw that many cards."), undefined);
-  assert.equal(does("draw X cards."), undefined);
+  // Of its own cost when it enters, and of nothing that is known when it attacks.
+  assert.deepEqual(does("draw X cards."), [{ do: "draw", n: { x: true } }]);
+  assert.deepEqual(Answers.read("Whenever this creature attacks, draw X cards.", "Tester"), []);
   assert.deepEqual(spell("Draw X cards.").does, [{ do: "draw", n: { x: true } }]);
   assert.deepEqual(presses("{X}, {T}: Target creature gets -X/+X until end of turn.")[0].does[0].power, { x: true, times: -1 });
   assert.deepEqual(presses("{2}, {T}: Draw X cards."), []);
@@ -150,7 +152,7 @@ test("if you do hangs from what was done before it", () => {
   const [ability] = Answers.read("When this creature enters, you may discard a card. If you do, draw a card.", "Tester");
   assert.deepEqual(ability.does, [{ do: "discard", n: 1, how: "choose", must: true }, { do: "draw", n: 1 }]);
   assert.equal(ability.may, true);
-  for (const text of ["you may pay {X}. If you do, draw X cards.", "you may pay {2}.", "you may win the game. If you do, draw a card."])
+  for (const text of ["you may pay {2}.", "you may win the game. If you do, draw a card."])
     assert.equal(does(text), undefined, text);
 });
 
