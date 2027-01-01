@@ -53,6 +53,8 @@
       token: !!(card.token || defOf(game, id).token),
       type: card.down ? "Creature" : Game.faceOf(game, card).type,
       cost: card.down ? "" : Game.faceOf(game, card).cost,
+      mana: defOf(game, id).cmc,
+      tapped: card.tapped,
       name: defOf(game, id).plain,
       counters: card.counters,
     };
@@ -74,6 +76,7 @@
           (sum, { cost }) => sum + (cost.match(/\{[^}]+\}/g) || []).filter((symbol) => symbol.includes(color)).length,
           0,
         ),
+      power: (id) => Number(strengthOf(game, game.cards[id])?.[0]) || 0,
     };
   }
 
@@ -94,9 +97,10 @@
   }
   function giftsTo(game, id) {
     const all = giversOf(game);
-    if (!all.length || !hordeOf(game).zones.battlefield.includes(id)) return [];
-    const one = oneOf(game, id, HORDE);
-    return all.filter((giver) => (giver.itself || giver.id !== id) && giver.who(one));
+    if (!all.length || !game.seats.some(({ zones }) => zones.battlefield.includes(id))) return [];
+    const seat = hordeOf(game).zones.battlefield.includes(id) ? HORDE : PERSON,
+      one = oneOf(game, id, seat);
+    return all.filter((giver) => (giver.all || one.mine) && (giver.itself || giver.id !== id) && giver.who(one));
   }
   // The power and toughness to show, counting what the cards of the horde do to each other. One
   // that the person took or copied still has its size.
@@ -192,6 +196,8 @@
           seat == null
             ? now.seats.some(({ zones }) => zones.battlefield.includes(id))
             : now.seats[seat].zones.battlefield.includes(id),
+        // In a zone of the horde.
+        isIn: (id, zone) => hordeOf(now).zones[zone].includes(id),
         counters: (id, kind) => now.cards[id]?.counters[kind] || 0,
         life: () => now.seats[PERSON].life,
         hand: () => hordeOf(now).zones.hand,
@@ -224,13 +230,25 @@
             ids.filter((id) => now.seats[PERSON].zones.hand.includes(id)),
             "graveyard",
           ),
-        // It also buries what dies. It is only called a sacrifice when one was asked for.
         sacrifice: (ids) =>
           it.move(
             ids.filter((id) => id && it.here(id)),
             "graveyard",
-            it.sacrificing && { sacrifice: true },
+            { sacrifice: true },
           ),
+        // What dies with nobody having sacrificed it.
+        fall: (ids) =>
+          it.move(
+            ids.filter((id) => it.here(id)),
+            "graveyard",
+          ),
+        /* Exploit: one of its tokens, if it has another, and whether there was one. Who exploits
+         * is asked first if it would do anything. */
+        exploit() {
+          const one = it.random(it.look.creatures().filter(({ id, token }) => token && id !== it.id));
+          if (one) it.sacrifice([one.id]);
+          return !!one;
+        },
         // With `final` nothing regenerates.
         destroy(ones, { final } = {}) {
           const open = ones.filter(({ id }) => !can(now, id, "indestructible")).map((one) => one.id),
@@ -238,7 +256,7 @@
             kept = open.filter((id) => !final && now.cards[id].regen && !shielded.includes(id));
           if (shielded.length) it.do({ type: "count", ids: shielded, kind: "shield", by: -1 });
           if (kept.length) it.do({ type: "regenerate", ids: kept, used: true });
-          it.sacrifice(open.filter((id) => !shielded.includes(id) && !kept.includes(id)));
+          it.fall(open.filter((id) => !shielded.includes(id) && !kept.includes(id)));
         },
         count(id, kind, by) {
           if (!it.here(id)) return;
@@ -249,6 +267,14 @@
         pump(id, power, tough) {
           if (it.here(id)) it.do({ type: "strength", ids: [id], until: [power, tough] });
         },
+        // An ability, until the end of the turn.
+        give: (ids, word) => ids.length && it.do({ type: "gain", ids, word, brief: true }),
+        // They are tapped and do not untap in their next untap step.
+        stun(ids) {
+          if (!ids.length) return;
+          it.do({ type: "tap", ids, on: true });
+          it.do({ type: "freeze", ids });
+        },
         shrink(all, n) {
           const ids = all.filter((id) => id && it.here(id));
           if (!ids.length) return;
@@ -257,7 +283,7 @@
         },
         // Those of the person with no toughness left. The ones of the horde go in `after`.
         bury: (ids) =>
-          it.sacrifice(
+          it.fall(
             ids.filter((id) => it.here(id, PERSON) && isCreature(now, id) && (toughness(now, id) ?? 1) <= 0),
           ),
         make(name, n, { tapped = false } = {}) {
@@ -325,6 +351,8 @@
           if (less) for (const id of ids) it.do({ type: "count", ids: [id], kind: MINUS, by: less });
           it.put({ spells });
         },
+        // One of its cards, from wherever it is. With `exile` the spell does not go to the graveyard.
+        cast: (id, { exile } = {}) => cast(it, id, exile),
         ask: (kind, n) => it.first({ do: "ask", kind, n, name: it.name, id: it.id }),
       };
     return it;
@@ -359,7 +387,7 @@
       Object.assign(it, { id, name });
       it.say("trigger", { id, name, when, n });
       const rule = RULES[name];
-      (rule[when] || rule.seen[when].does)(it, { id, n, ids });
+      (rule[when]?.does || rule[when] || rule.seen[when].does)(it, { id, n, ids });
     },
     // Undying, or with `less` persist.
     return(it, { id, less }) {
@@ -372,6 +400,10 @@
       // Those that the attack itself tapped, for the table to tell them from the others.
       it.horde({ combat: { attackers: ids, blocks: {} }, tired: ids });
       it.first({ do: "block" }, { do: "damage" });
+      // Those that see others attack, and then the ones that do.
+      for (const id of hordeOf(it.game).zones.battlefield)
+        if (ruleOf(it.game, id)?.seen?.attacks)
+          it.first({ do: "trigger", id, name: defOf(it.game, id).plain, when: "attacks", n: ids.length });
       it.first(...own(it.game, "attacks", ids));
       it.say("attack", { ids });
     },
@@ -402,7 +434,8 @@
       // Whoever plays may have said that one of them dies all the same.
       const kept = (out.saved || []).filter((id) => it.here(id) && !out.dies.includes(id) && !decayed.includes(id));
       if (kept.length) it.do({ type: "regenerate", ids: kept, used: true });
-      it.sacrifice([...new Set([...(out.dies || []), ...decayed])]);
+      it.fall(out.dies || []);
+      it.sacrifice(decayed);
       it.say("combat", { life: out.life || 0, dies: out.dies || [] });
     },
     // The end of its turn is the start of the person's.
@@ -413,10 +446,11 @@
     },
   };
   function cast(it, id, again = false) {
+    const { zone } = Game.whereIs(it.game, id);
     it.move([id], "stack", { seat: HORDE });
     if (again) it.horde({ again: id });
     it.first({ do: "resolve", id });
-    it.say("cast", { id });
+    it.say("cast", { id, zone });
   }
   const returns = (game, id) => Game.faceOf(game, game.cards[id]).abilities?.includes("flashback");
   const own = (game, when, ids) =>
@@ -467,7 +501,7 @@
       const [step, ...queue] = it.game.horde.queue;
       if (step?.do !== "ask") throw Error("Nothing was asked");
       it.horde({ queue });
-      Object.assign(it, { id: step.id, name: step.name, sacrificing: step.kind === "sacrifice" });
+      Object.assign(it, { id: step.id, name: step.name });
       RULES[step.name].answered(it, ids, step.kind);
       it.say("answer", { ids, kind: step.kind });
     },
@@ -662,8 +696,14 @@
         (one) => !are.has(one.id) && buried.has(one.id) && Cards.has(one.type, "Creature"),
       ),
       leaves: [...were.values()].filter((one) => !are.has(one.id)),
-      cast: told.flatMap((line) => (line.what === "cast" ? [oneOf(game, line.id, HORDE)] : [])),
+      // With the zone that each one was cast from.
+      cast: told.flatMap((line) => (line.what === "cast" ? [{ ...oneOf(game, line.id, HORDE), from: line.zone }] : [])),
+      sacrificed: told
+        .flatMap((line) => (line.what === "move" && line.sacrifice ? line.ids : []))
+        .flatMap((id) => (Cards.has(were.get(id)?.type || "", "Creature") ? [were.get(id)] : [])),
       wasted: on(game, PERSON, "graveyard").filter((one) => !before.seats[PERSON].zones.graveyard.includes(one.id)),
+      milled: on(game, HORDE, "graveyard").filter((one) => before.seats[HORDE]?.zones.library.includes(one.id)),
+      dug: on(before, HORDE, "graveyard").filter((one) => !game.seats[HORDE].zones.graveyard.includes(one.id)),
     };
   }
   function triggers(before, game, happened) {
@@ -682,6 +722,9 @@
       anyCast: [game, happened.anyCast],
       theirCast: [game, happened.theirCast],
       wasted: [game, happened.wasted],
+      milled: [game, happened.milled],
+      sacrificed: [before, happened.sacrificed],
+      dug: [before, happened.dug],
       dies: [before, happened.dies],
       leaves: [before, happened.leaves],
     };
@@ -696,6 +739,12 @@
         if (ones.length) steps.push({ do: "trigger", id, name: defOf(state, id).plain, when, n, ...ids });
       }
     }
+    // One that hears it from the graveyard.
+    if (happened.cast.length)
+      for (const id of hordeOf(game).zones.graveyard) {
+        const lies = ruleOf(game, id)?.lies;
+        if (lies && happened.cast.some(lies.who)) steps.push({ do: "trigger", id, name: defOf(game, id).plain, when: "lies" });
+      }
     for (const { id, mine, token } of happened.dies)
       if (!mine || token) continue;
       else if (can(before, id, "undying") && !before.cards[id].counters[PLUS]) steps.push({ do: "return", id });
@@ -707,10 +756,12 @@
   // Steps that only say what comes next, opened when their time comes.
   const OPENS = {
     hand: (game) => hordeOf(game).zones.hand.map((id) => ({ do: "cast", id, from: "hand" })),
-    graveyard: (game) =>
-      hordeOf(game).zones.graveyard.flatMap((id) =>
+    graveyard: (game) => [
+      ...hordeOf(game).zones.graveyard.flatMap((id) =>
         returns(game, id) || ruleOf(game, id)?.rises?.(lookAt(game)) ? [{ do: "cast", id, from: "graveyard" }] : [],
       ),
+      ...own(game, "digs", hordeOf(game).zones.battlefield),
+    ],
     reveal: (game, step) => (hordeOf(game).zones.library.length ? [step] : []),
     attack: (game, step) => (attackersOf(game).length ? [step] : []),
     block: (game, step) => (game.horde.combat?.attackers.length ? [step] : []),
