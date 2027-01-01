@@ -121,6 +121,11 @@ test("a replaced scan and a blurry one survive export, share link and saving", a
     assert.equal(later.custom.scanSoft, true);
   };
   check(portable);
+  // Dismissed once, the swap is not told again after the deck is saved and opened.
+  const told = C.validatePortable(
+    C.portableSession([{ title: "D", cards: [card({ scanSwap: { ...swap, seen: true } })] }]),
+  );
+  assert.deepEqual(told.decks[0].cards[0].scanSwap, { ...swap, seen: true });
   check(await S.decode(await S.encode(portable)));
   check(C.validatePortable(JSON.parse(JSON.stringify(portable))));
   const saved = S.snapshot(deck, new Map());
@@ -128,7 +133,7 @@ test("a replaced scan and a blurry one survive export, share link and saving", a
   assert.equal(saved.cards[0].prints[0].id, "sharp");
   assert.equal(saved.cards[1].scanSoft, true);
   assert.equal(saved.cards[1].scanSoftId, "sharp");
-  for (const bad of [{ scanSwap: "x" }, { scanSwap: {} }, { scanSoft: 1 }]) {
+  for (const bad of [{ scanSwap: "x" }, { scanSwap: {} }, { scanSwap: { ...swap, seen: 1 } }, { scanSoft: 1 }]) {
     const broken = structuredClone(portable);
     Object.assign(broken.decks[0].cards[0], bad);
     assert.throws(() => C.validatePortable(broken));

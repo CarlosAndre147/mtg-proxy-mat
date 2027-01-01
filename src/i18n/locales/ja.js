@@ -324,6 +324,7 @@
   "main.removed": "{name}を削除しました",
   "main.swapped": "同じカードのより鮮明な画像を使っています。",
   "main.swapUndo": "{edition}に戻す",
+  "main.swapSeen": "非表示にする",
   "main.original": "元の画像",
   "main.translated": "翻訳版",
   "main.inEnglish": "英語版",

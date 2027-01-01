@@ -351,6 +351,112 @@ body.is-opening #status {
   font-size: 10px;
   font-weight: 700;
 }
+/* The mark of an image swapped for a sharper one is pressed, so it stays where it is while the
+ * quantity is in view and the quantity leaves room for it (swap-note.js). */
+.tile-swap {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper-fill);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+  color: var(--ink);
+}
+.tile-swap:active:not(:disabled) {
+  transform: none;
+}
+.tile-swap::after {
+  content: "";
+  position: absolute;
+  inset: -3px -3px -6px -6px;
+}
+.tile-swap svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
+}
+.card-tile:has(.tile-swap) .card-marks {
+  left: 35px;
+}
+.card-tile:has(.tile-swap) .tile-stepper {
+  left: 35px;
+}
+.is-print-excluded .tile-swap {
+  opacity: 0.3;
+}
+@media (hover: hover) {
+  .tile-swap:hover:not(:disabled) {
+    background: light-dark(#e2e5e7, #515659);
+  }
+  .card-tile:is(:hover, :has(:focus-visible)) .tile-swap {
+    height: 32px;
+  }
+}
+@media (pointer: coarse) {
+  .tile-swap::after {
+    inset: -16px -12px -6px -6px;
+  }
+}
+.swap-note {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(270px, 100vw - 16px);
+  margin: 0;
+  padding: 11px 13px 13px;
+  overflow: visible;
+  border: 0;
+  border-radius: 4px;
+  background: var(--paper-fill);
+  box-shadow:
+    0 0 0 1px var(--field-edge),
+    0 4px 14px rgb(4 12 15 / 0.35);
+  color: var(--ink);
+}
+.swap-note p {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  line-height: 1.38;
+  text-wrap: pretty;
+}
+/* Its corner points at the mark. */
+.swap-note::before,
+.swap-note::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(var(--tail) - 6px);
+  width: 12px;
+  height: 7px;
+  background: var(--field-edge);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.swap-note::after {
+  margin-top: -1.5px;
+  background: var(--paper);
+}
+.swap-note[data-side="under"]::before,
+.swap-note[data-side="under"]::after {
+  top: auto;
+  bottom: 100%;
+  scale: 1 -1;
+}
+.swap-note[data-side="under"]::after {
+  margin: 0 0 -1.5px;
+}
+@media (pointer: coarse) {
+  .swap-note .keycap {
+    min-height: 44px;
+  }
+}
 .card-mark svg {
   width: 15px;
   height: 15px;

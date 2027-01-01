@@ -327,6 +327,7 @@
   "main.removed": "Hai tolto {name}",
   "main.swapped": "È in uso un'immagine più nitida della stessa carta.",
   "main.swapUndo": "Torna a {edition}",
+  "main.swapSeen": "Nascondi",
   "main.original": "Immagine originale",
   "main.translated": "Tradotta",
   "main.inEnglish": "In inglese",

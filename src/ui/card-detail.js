@@ -125,8 +125,8 @@ window.CardDetail = (() => {
     if (!markingBack) ownBack.checked = !!card.backPrint;
 
     $("card-low-note").hidden = !card.lowResScan && !card.scanSoft;
-    $("card-swap").hidden = !card.scanSwap;
-    if (card.scanSwap) {
+    $("card-swap").hidden = !SwapNote.isShown(card);
+    if (SwapNote.isShown(card)) {
       const from = card.prints.find((p) => p.id === card.scanSwap.from);
       $("card-swap-undo").textContent = from
         ? t("main.swapUndo", { edition: printingLabel(from) })
@@ -532,6 +532,13 @@ window.CardDetail = (() => {
     if (card !== here) return;
     markInUse();
     showImage();
+    dialog.focus({ preventScroll: true });
+  });
+
+  $("card-swap-seen").addEventListener("click", () => {
+    if (sessionBusy()) return;
+    SwapNote.dismiss(card);
+    render();
     dialog.focus({ preventScroll: true });
   });
 

@@ -937,8 +937,10 @@ function syncTile(tile, card) {
   fillFindNames(findNames, card);
   qty.textContent = card.qty;
   qty.hidden = card.qty < 2;
-  // Words over the picture would cover it: the open card says this one.
-  markBox.replaceChildren(...marks.filter((mark) => mark !== "low").map(markElement));
+  // Words over the picture would cover it: the open card says the low one. The swapped one
+  // is a button of its own.
+  markBox.replaceChildren(...marks.filter((mark) => mark !== "low" && mark !== "swapped").map(markElement));
+  window.SwapNote?.sync(tile, marks.includes("swapped"));
   tile.classList.toggle("is-print-excluded", off);
   if (off) tile.dataset.off = t("main.offPdf");
   else delete tile.dataset.off;

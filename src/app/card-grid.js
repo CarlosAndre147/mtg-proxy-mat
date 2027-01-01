@@ -12,7 +12,6 @@ const STATUS_MARKS = {
   english: "english",
 };
 const MARK_ICONS = {
-  swapped: '<path d="M6 8h12l-3.5-3.5M18 16H6l3.5 3.5"/>',
   translated:
     '<path d="M4 6.5h9M8.5 4.5v2c0 3.5-2 6-4.5 7.5M6 9.5c1 2 3 3.5 5.5 4.5M12 20l4-9.5 4 9.5M13.5 17h5"/>',
   failed: '<path d="M12 5v9M12 18.2v.3"/>',
@@ -25,7 +24,7 @@ function cardMarks(card) {
   const marks = [];
   if (card.customArt)
     marks.push(card.customArtState === "missing" ? "artMissing" : "art");
-  if (card.scanSwap) marks.push("swapped");
+  if (card.scanSwap && !card.scanSwap.seen) marks.push("swapped");
   if (card.lowResScan || card.scanSoft) marks.push("low");
   if (STATUS_MARKS[card.status]) marks.push(STATUS_MARKS[card.status]);
   return marks;
