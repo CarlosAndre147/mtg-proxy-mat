@@ -54,9 +54,12 @@ window.PlayWords = (() => {
     });
   const nameOf = (game, id) => PlayGame.faceOf(game, game.cards[id]).name;
 
+  // What lasts for a while and has no sign of its own is written over the card.
+  const UNSIGNED = ["goaded", "can't attack", "can't block"],
+    brief = (it) => [it.regen && t("play.word.regeneration"), ...UNSIGNED.filter((word) => word in (it.gains || {})).map(ability)].filter(Boolean);
   // What the person said of a card, in the order it is written over it.
   const said = (it) =>
-    [it.note, ...Object.keys(it.gains || {}).map(ability), it.stay && t("play.stay"), it.out && t("play.out")].filter(Boolean);
+    [it.note, it.regen && t("play.word.regeneration"), ...Object.keys(it.gains || {}).map(ability), it.stay && t("play.stay"), it.out && t("play.out")].filter(Boolean);
 
   function card(game, id, where) {
     const it = game.cards[id];
@@ -73,5 +76,5 @@ window.PlayWords = (() => {
     for (const [kind, n] of Object.entries(it.counters)) words.push(`${counter(kind)} ${n}`);
     return words.join(", ");
   }
-  return { COUNTERS, GIVEN, ability, given, said, counter, isSize, cardKind, player, playerKind, zone, number, color, pip, withPips, nameOf, card };
+  return { COUNTERS, GIVEN, ability, given, brief, said, counter, isSize, cardKind, player, playerKind, zone, number, color, pip, withPips, nameOf, card };
 })();

@@ -415,6 +415,7 @@
             it.theirs((one) => !zombie(one)),
             1,
           ),
+          { final: true },
         );
         const one = it.random(it.look.buried().filter(zombie));
         if (one) it.move([one.id], "hand");

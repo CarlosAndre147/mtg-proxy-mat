@@ -28,7 +28,8 @@
  *           "entered" | "dug", kind?, other?, from?, whose?, least?, most? }
  *   { yourTurn: true | false }   { commander: "yours" | "any" }
  *   { has: "monarch" | "initiative" | "blessing" }   { poison: "opponent", least?, most? }
- *   { phase: ["main", "second"] }   { chosen: a word that was chosen as the card entered }
+ *   { phase: ["main", "second"] }   { phase: "first" } for the first combat of the turn
+ *   { chosen: a word that was chosen as the card entered }
  *   { came: true, least?, most? }   how many cards came with the moment
  *   { it: CONDITION }      the same, asked of each card that came with the moment
  *   { host: CONDITION }    or of what the card is on      { here: true }  it is on the battlefield
@@ -213,6 +214,7 @@
     if (condition.here) return Game.whereIs(game, id)?.zone === "battlefield";
     if (condition.it) return came.length > 0 && came.every((one) => holds(game, one, condition.it));
     if (condition.came) return within(came.length, condition);
+    if (condition.phase === "first") return !game.horde?.on && !game.away && !game.past?.again;
     if (condition.phase) return !game.horde?.on && !game.away && condition.phase.includes(game.phase);
     if (condition.chosen) return game.cards[id]?.chosen?.word === condition.chosen;
     const person = game.seats[PERSON],
@@ -279,6 +281,8 @@
     if (condition.not) return false;
     if (condition.it) return came.length > 0 && came.every((one) => holds(game, one, condition.it) || unsure(game, condition.it, one));
     if (condition.told || condition.sent) return true;
+    // The blows of an attack bring the table to what comes after them, which may be another combat.
+    if (condition.phase === "first") return game.past?.again === 1 && game.phase === "combat" && !!(game.race || game.horde) && !game.horde?.on;
     if (condition.chosen) return !game.cards[id]?.chosen?.word;
     if (condition.self === "kicked") return SELF.cast(game, id, {});
     if (condition.more || condition.side === "theirs") return isElsewhere(game);

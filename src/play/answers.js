@@ -729,6 +729,7 @@
     [/^you attacked with creatures with total power (\d+) or greater this combat$/, ([, n], self) => !self("this ability") && { sent: Number(n) }],
     [/^you have a full party$/, () => ({ party: true, least: 4 })],
     [/^it's your main phase$/, () => ({ phase: ["main", "second"] })],
+    [/^it's the first combat phase of (?:the|your) turn$/, () => ({ phase: "first" })],
     [/^(.+?) is in the command zone or on the battlefield$/, ([, who], self) => (self(who) || /^(?:~|this \w+)$/.test(who)) && { yourself: true }],
     [/^(?:~|this card) is in your graveyard$/, () => ({ buried: true })],
     // Of the card that came with the moment, or of the card itself.

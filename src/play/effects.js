@@ -42,6 +42,8 @@
  *   by          who deals the damage, when it is not the card
  *   divide      `n` is shared among what is pointed at
  *   stays, turn whether it lasts, or only for the turn
+ *   till        "next" until the next turn of the person, and "nextEnd" until the end of it
+ *   final       of what is destroyed or dealt damage, that it cannot be regenerated
  *   pick        the place of the `name` whose color or type it uses
  *
  * What is done besides drawing, destroying and the like
@@ -67,6 +69,10 @@
  *   pump { twice }                 "power" or "both" doubled, or "switch"
  *   counter { on, unless, to }     a spell of this table, that somebody may pay for
  *   reveal { n }  dig { n, take, to, rest, mixed, reveal }  until { kind, to, rest, mixed }
+ *   turns { n, on }  combats { n, main }    more turns after this one, and more combats in it, each with a
+ *                                  main phase after it
+ *   regenerate { on }  fog { to, by, on, way, combat, without, hue, except, till }   what would be dealt is
+ *                                  prevented: `way` is whether the ones of `on` take it ("to"), deal it ("by") or "both"
  *   discover { n }  manifest  put { from, n, to, upTo }  tuck { on | zones }  poison  roll { sides }
  * The places of other items are in the keys of PLACED, which move with the list.
  *
@@ -664,7 +670,7 @@
       others = last && isTheirs(last) && /^(?:opponents? who (?:does|doesn't|can't|searches a library this way)$|.+ this way$)/.test(said),
       plain = others ? said.replace(/ this way$/, "") : said,
       known = others && / who (?:does|doesn't|can't|searches a library this way)$/.test(said);
-    if (!asking || asking.never || (!known && prior.some((each) => !/^(?:hand|point|name)$/.test(each.do) && !(others && isTheirs(each)))) || (about.x && !about.spell) || !(THEIRS.test(said) || (TOLD.test(plain) && !MOVES.test(plain))) || / for as long as | until /.test(said) || !/ /.test(said)) return null;
+    if (!asking || asking.never || (!known && prior.some((each) => !/^(?:hand|point|name|fog|regenerate|turns|combats)$/.test(each.do) && !(others && isTheirs(each)))) || (about.x && !about.spell) || !(THEIRS.test(said) || (TOLD.test(plain) && !MOVES.test(plain))) || / for as long as | until /.test(said) || !/ /.test(said)) return null;
     if (asking.said && asking.said !== said) return null;
     asking.said = said;
     return { x: true, says: said };
@@ -1171,6 +1177,12 @@
   /* "gets +2/+2 and gains trample until end of turn". Without the end of the turn it is only
    * read of an ability given to somebody named before: "It gains haste." (`stays`). */
   function growsOf(whole, about) {
+    // What lasts until the next turn of the person, or to the end of it, goes the same way.
+    const [, long] = / until (your next turn|the end of your next turn)(?=$| and )/.exec(whole) || [];
+    if (long) {
+      const list = about.till ? null : growsOf(whole.replace(" until " + long, ""), { ...about, turn: true, till: long === "your next turn" ? "next" : "nextEnd" });
+      return list && [list].flat().every((each) => /^(?:pump|give)$/.test(each.do) && !each.stays && !each.twice) ? [list].flat().map((each) => ({ ...each, till: long === "your next turn" ? "next" : "nextEnd" })) : null;
+    }
     let turn = about.turn;
     const said = whole.replace(/ until end of turn| this turn(?=$| and )/, () => ((turn = true), "")),
       bound = /^(.+?) (?:each )?(can't be blocked|can't block|can't attack or block|can't attack)$/.exec(said),
@@ -1563,12 +1575,86 @@
   /* One thing it does, or the few that one pattern has, or nothing. `about` has what the words
    * around it mean: whether "it" is the card (`own`), what came before in the list (`prior`), and
    * what X and "that many" are worth, if they are. */
+  const LONG = /^until (your next turn|the end of your next turn), (.+)$/;
+  /* What the table keeps for the rest of the turn, or for longer: more turns and combats, what
+   * regenerates, the damage that is prevented and who was goaded. */
+  function stateOf(said, about) {
+    let found;
+    const is = (how) => (found = new RegExp(`^${how}$`).exec(said)),
+      many = { an: 1, two: 2, three: 3 };
+    if (is("(?:(you|target player) )?takes? (an|two|three) extra turns? after this (?:one|turn)")) return { do: "turns", n: many[found[2]], ...(found[1] === "target player" && { on: { target: "player", n: 1 } }) };
+    if (/\bafter this (?:main |combat )?(?:phase|one)\b/.test(said) && is("(?:after this (main |combat )?phase, )?there(?:'s| is| are) (an|two) additional combat phases?(?: after this (?:phase|one))?(,? followed by an additional main phase)?"))
+      return { do: "combats", n: many[found[2]], ...(found[3] && { main: true }), ...(found[1] === "main " && { from: "main" }) };
+    if (is("(regenerate|goad) (.+)")) {
+      const on = aimOf(found[2], about, { plural: true });
+      if (!on || on.zone || on.choose || on.linked || isPlayer(on) || on.side?.same != null) return null;
+      return found[1] === "goad" ? { do: "give", words: ["goaded"], on, till: "next" } : { do: "regenerate", on };
+    }
+    // Of a player, what the table knows of it is the damage.
+    if (said === "you gain protection from everything until your next turn") return { do: "fog", to: ["you"], till: "next" };
+    if (is("prevent all (combat |)damage (.+)")) return fogOf(found[2], !!found[1], about);
+    return null;
+  }
+  /* "that would be dealt to you this turn", "target creature would deal this turn". Who deals it and who
+   * takes it are words of their own, and one that is not known leaves all of it out. */
+  const TAKES = {
+      you: ["you"],
+      players: ["you"],
+      "you and planeswalkers you control": ["you", "walkers"],
+      "you and creatures you control": ["you", "mine"],
+      "you and permanents you control": ["you", "mine", "walkers"],
+      "creatures you control": ["mine"],
+      "permanents you control": ["mine", "walkers"],
+    },
+    HUES = Object.entries(COLORS);
+  function fogOf(said, combat, about) {
+    const [turn] = / this (?:turn|combat)(?=$| by )/.exec(said) || / this (?:turn|combat)(?= to )/.exec(said) || [];
+    if (!turn) return null;
+    const left = said.replace(turn, ""),
+      item = { do: "fog", ...(combat && { combat }) },
+      // Cards that are named one by one, or "it".
+      those = (words, way) => {
+        const on = aimOf(words, about);
+        return on && !on.zone && !on.choose && !on.linked && !isPlayer(on) && typeof on.side !== "object" ? { on, way } : null;
+      },
+      by = (words) => {
+        // Only an attacker hits a player.
+        if (combat && (words === "creatures" || (words === "attacking creatures" && TAKES[second]?.join() === "you"))) return {};
+        if (/^(?:sources you don't control|creatures (?:your opponents|you don't) control)$/.test(words)) return { by: "theirs" };
+        const [, kinds] = /^creatures other than ([A-Z][a-z]+(?:,? and [A-Z][a-z]+)*)$/.exec(words) || [],
+          [, kind] = /^non-([A-Z][a-z]+) creatures$/.exec(words) || [],
+          hue = HUES.find(([word]) => words === `non${word} creatures`);
+        if (kinds || kind) return { without: (kind ? [kind] : kinds.split(/,? and /)).map(one) };
+        if (hue) return { hue: hue[1] };
+        if (words === "other creatures" && !about.spell && !about.gone) return { except: true };
+        return those(words, "by");
+      },
+      to = (words) => (TAKES[words] ? { to: TAKES[words] } : those(words, "to"));
+    const [, both] = /^that would be dealt to and dealt by (.+)$/.exec(left) || [];
+    if (both) {
+      const on = those(both, "both");
+      return on && { ...item, ...on };
+    }
+    const [, whom, who] = /^that would be dealt(?: to (.+?))?(?: by (.+))?$/.exec(left) || [],
+      [, deals, takes] = (!/^that would/.test(left) && /^(?:that )?(.+?) would deal(?: to (.+))?$/.exec(left)) || [],
+      first = deals || who,
+      second = takes || whom;
+    // To nobody in particular there has to be a combat.
+    if (!first && !second) return left === "that would be dealt" && combat ? item : null;
+    const a = first ? by(first) : {},
+      b = second ? to(second) : {};
+    return a && b && !(a.on && b.on) ? { ...item, ...a, ...b } : null;
+  }
   function clauseOf(said, about) {
     const { itself, own } = about,
       self = (words) => !about.gone && (itself(words) || (own && /^(it|him|her|them)$/.test(words) && backTo(words === "them" ? "it" : words, about) === "self"));
     let found;
     const is = (how) => (found = new RegExp(`^${how}$`).exec(said));
     for (const [which, how] of HELPERS) if (said === how) return { do: "helper", n: 1, which };
+    const state = stateOf(said, about);
+    if (state) return state;
+    const [, long, then] = LONG.exec(said) || [];
+    if (long) return growsOf(`${then} until ${long}`, about);
     // "You untap all lands you control": an order with who does it said.
     if (is("you ((?:untap|tap|return|put|exile|destroy|attach|proliferate|search|manifest|goad|recruit|investigate|scry|surveil)\\b.*)")) return clauseOf(found[1], about);
     // "You gain life equal to target creature's power" is the same as the power of target creature.
@@ -2309,8 +2395,8 @@
     DONCE = /^do this only once each turn$/,
     COUNTERED =
       /^if (?:that|a) spell is countered this way, (exile it|put it (?:into its owner's hand|on (?:the )?(top|bottom) of its owner's library)) instead of (?:putting it )?into (?:its owner's|that player's|a) graveyard$/,
-    // There is no regenerating at this table.
-    BURIED = /^(?:it|they|that creature|those creatures|(?:a creature|creatures) destroyed this way|creatures that would be destroyed this way) can't be regenerated$/,
+    // For who would regenerate instead.
+    BURIED = /^(?:it|they|the creature|that creature|those creatures|(?:a creature|creatures) destroyed this way|creatures that would be destroyed this way) can't be regenerated$/,
     STILL = /^(?:it's|they're) still (?:an? )?(?:land|artifact|enchantment)s?$/,
     // What can be the price of the rest of a sentence, and is seen to be done or not.
     PRICE = /^(?:discard|sacrifice|exileIt|bounce|lose)$/;
@@ -2318,6 +2404,7 @@
    * of the card (`hand`), as long as the table has something else to do. */
   const TARGETED = "(?:(?:up to (?:one|two|three) )?(?:other |another )?target (?:[a-z]+ )*?(?:creatures?|permanents?|artifacts?|lands?)(?: (?:you control|an opponent controls|you don't control))?|it|they|that (?:creature|permanent|land|artifact)|those (?:creatures|permanents|lands)|~|this creature|enchanted creature|creatures your opponents control)",
     BY_HAND = [
+      /^only [^,;«»]+ can attack during that combat phase$/i,
       /^prevent (?:all|the next \S+) (?:combat |noncombat )?damage that would be dealt .*(?:this turn|this combat)(?: by .+)?$/,
       /^(?:damage|that damage|this damage|combat damage) can't be prevented(?: this turn)?$/,
       /^(?:spells you control|this spell|creature spells you control|the next spell you cast this turn|that spell|it) can't be countered(?: this turn)?$/,
@@ -2642,7 +2729,8 @@
   function toldLast(said, about) {
     for (const { index, 0: cut } of said.matchAll(/,? and (?:then )?(?=goad |detain |regenerate |you |target |that player |prevent |it |it's attacking$|remove (?:it|this creature|that creature) from combat$|after this phase, there is |change |look |they |creatures |skip |all )|, then (?=goad |detain |look |target |that player |you |any number of target |its controller )/g)) {
       const first = listOf(said.slice(0, index), about),
-        rest = first && byHand(said.slice(index + cut.length), about);
+        kept = first && stateOf(said.slice(index + cut.length), { ...about, prior: [...about.prior, ...first] }),
+        rest = first && (kept ? [kept] : byHand(said.slice(index + cut.length), about));
       // It is so of the one that came, when it did.
       if (rest && first.length === 1 && first[0].may && /^(?:it's attacking|remove )/.test(said.slice(index + cut.length))) return [...first, ...hung(rest, about.prior.length)];
       if (rest) return [...first, ...rest];
@@ -2749,6 +2837,7 @@
     [/^your next end step$/, "myEnd"],
     [/^your next upkeep$/, "upkeep"],
     [/^the next turn's upkeep$/, "anyUpkeep"],
+    [/^that combat$/, "combat"],
   ];
   function laterOf(said, about) {
     const [, away, whose] = /^((?:for each opponent, )?exile .+?) until (.+) leaves the battlefield$/.exec(said) || [];
@@ -2766,11 +2855,11 @@
       const at = about.prior.findLastIndex((each) => each.do === "raise");
       return at >= 0 && about.itself(holder) ? [{ do: "later", at: "leaves", does: [{ do: "sacrifice", on: { same: at } }] }] : null;
     }
-    const [, first, then] = /^at the beginning of ((?:the|your) next [^,]+), (.+)$/.exec(said) || [],
+    const [, first, then] = /^at the beginning of ((?:the|your) next [^,]+|that combat), (.+)$/.exec(said) || [],
       [, does, step] = (!first && /^(.+?) (?:at the beginning of ((?:the|your) next .+)|at end of combat)$/.exec(said)) || [];
     if (!then && !does) return null;
     const at = then || step ? MOMENTS.find(([how]) => how.test(first || step))?.[1] : "combatEnd";
-    if (!at) return null;
+    if (!at || (at === "combat" && about.prior.at(-1)?.do !== "combats")) return null;
     // By then it was somewhere else, but it is still known which cards they were.
     const list = listOf(then || does, { ...about, waits: true });
     if (!list || list.some((each) => each.on?.target || each.who?.target)) return null;
@@ -2826,7 +2915,10 @@
       plain = plain.replace(/(^|[ ,])also (?=(?:gains?|gets?|has|have|loses?|discards?|draws?|deals?|creates?)\b)/, "$1").replace(/^(if (?:there are|it has) \S+ or more (\S+) counters on (it|~|this \w+), (?:you may )?)remove (?:those counters|all of them|them all|them)\b/, "$1remove all $2 counters from $3");
       const made = all.at(-1);
       if (made && /^(?:exile|exileIt|until)$/.test(made.do) && LEAVE.test(plain)) continue;
-      if (made?.do === "destroy" && BURIED.test(plain)) continue;
+      if (made?.do === "destroy" && BURIED.test(plain)) {
+        made.final = true;
+        continue;
+      }
       if (all.some((each) => /^(?:exile|exileIt|until)$/.test(each.do)) && (LEAVE.test(plain) || SOME_LEAVE.test(plain))) {
         all.push({ do: "hand", says: capital(plain) + "." });
         last = null;
@@ -3018,9 +3110,15 @@
         isPaid = PRICE.test(first.do) && !first.who && !isPlayer(first.on) && rest.some((each) => each.hang === 0 && !each.joint);
       all = [isPaid ? { ...first, must: true } : first, ...rest.map(({ hang, joint, ...each }) => (hang && !joint ? { ...each, hang } : joint || isPaid ? each : { ...each, hang }))];
     }
+    // "Creatures destroyed this way can't be regenerated", told after something else.
+    all.forEach((each, i) => each.do === "hand" && /\bcan't be regenerated\b/.test(each.says) && all.slice(0, i).forEach(buried));
     const does = named(all.map(({ joint, tail, shared, rider, ...each }) => each), about);
     if (once && !may && does.filter((each) => each.may).length !== 1) return null;
     return { does, ...(may && !does[0].may && { may: true }), ...(turn && { turn }), ...(once && { once }) };
+  }
+  function buried(each) {
+    if (each.do === "destroy" || each.do === "damage") each.final = true;
+    for (const { does } of each.list || []) does?.forEach(buried);
   }
   // The words that the person reads have the name of the card, and so have those of its token.
   // What was between quotes goes back to its place, and has the full stop of the sentence inside.
@@ -3374,6 +3472,8 @@
    *   owed       the words of a price that is not known here, for the person to pay
    *   storm, rebound          true
    *   so         { if, does, may, modes }: all that it does while a condition holds */
+  // A spell that is done goes there by itself, and nothing else would put it in a graveyard here.
+  const INSTEAD = /^If ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead\.$/;
   function spellOf(text, name, type = "", mana = "") {
     if (!/\b(?:Instant|Sorcery)\b/.test(type)) return null;
     const quotes = [],
@@ -3384,7 +3484,7 @@
       spell = {};
     let asks = null;
     for (const whole of linesOf(text)) {
-      const line = lineOf(whole, name, quotes).replace(SAYS_NOTHING, "").replace(NAMES, "").replace(/\bif it was (?=kicked,)/i, "If this spell was ");
+      const line = lineOf(whole, name, quotes).replace(SAYS_NOTHING, "").replace(INSTEAD, "Shuffle ~ into its owner's library.").replace(NAMES, "").replace(/\bif it was (?=kicked,)/i, "If this spell was ");
       let found;
       const way = ASKS.find(([, how]) => (found = how.exec(line)));
       if (way) {
