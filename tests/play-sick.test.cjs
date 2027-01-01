@@ -232,7 +232,7 @@ test("equal tokens lie apart while some of them are sick, and the sign is on the
   assert.deepEqual(lines[1].pile.map((id) => !!places.get(id).under), [true, true, false]);
   it.do({ type: "tap", ids: [lines[1].pile[2]] });
   const after = Layout.placeField(it.game, box).places;
-  assert.deepEqual(lines[1].pile.map((id) => !!after.get(id).under), [true, false, false]);
+  assert.deepEqual(lines[1].pile.map((id) => !!after.get(id).under), [true, false, true]);
   it.do({ type: "turn" });
   assert.deepEqual(piles(), [5]);
 });

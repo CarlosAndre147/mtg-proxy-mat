@@ -70,7 +70,7 @@ for (const [name, field] of Object.entries(SCREENS))
     }
   });
 
-test("turning a card moves none, and the ones still to turn stay on top", () => {
+test("the turned ones of a pile come out at its left, and the ones still to turn keep its end", () => {
   const it = start(),
     lands = named(it, "Forest").slice(0, 4);
   enter(it, [...lands, ...named(it, "Beast").slice(0, 4)]);
@@ -78,10 +78,31 @@ test("turning a card moves none, and the ones still to turn stay on top", () => 
   it.do({ type: "tap", ids: [lands[3]] });
   it.do({ type: "tap", ids: [named(it, "Beast")[1]] });
   const after = Layout.placeField(it.game, SCREENS.laptop).places;
-  for (const [id, place] of after)
-    assert.deepEqual([place.x, place.y, place.w], [before.get(id).x, before.get(id).y, before.get(id).w]);
-  assert.equal(after.get(lands[3]).r, 90);
-  assert.ok(after.get(lands[3]).z < after.get(lands[0]).z);
+  const xs = (places, ids) => ids.map((id) => places.get(id).x);
+  // Where the last one was there is the next to turn.
+  assert.deepEqual(xs(after, lands.slice(0, 3)), xs(before, lands.slice(1)));
+  const turned = after.get(lands[3]);
+  assert.equal(turned.r, 90);
+  assert.ok(turned.z < after.get(lands[0]).z);
+  assert.ok(turned.x < before.get(lands[0]).x - turned.w * 0.1);
+  for (const [id, { y, w }] of after) assert.ok(Math.abs(y - before.get(id).y) <= 0.5 && w === before.get(id).w);
+});
+
+test("turning a pile from left to right moves none of those still to turn", () => {
+  const it = start(),
+    lands = named(it, "Forest").slice(0, 5);
+  enter(it, lands);
+  for (const screen of Object.values(SCREENS)) {
+    it.do({ type: "tap", ids: lands, on: false });
+    const before = Layout.placeField(it.game, screen).places;
+    lands.forEach((id, i) => {
+      it.do({ type: "tap", ids: [id], on: true });
+      const { places } = Layout.placeField(it.game, screen);
+      for (const other of lands.slice(i + 1)) assert.equal(places.get(other).x, before.get(other).x);
+      // And what turned stays inside of the table.
+      assert.ok(places.get(id).x - (places.get(id).w * 88) / 126 >= screen.x - 1);
+    });
+  }
 });
 
 test("the size goes down when it has to and does not go back at once", () => {
