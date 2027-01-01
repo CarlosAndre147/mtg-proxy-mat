@@ -319,3 +319,122 @@ test("the cards shown until one is found are counted, and that one with them", (
   t.run(t.offer("Reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and the rest on the bottom of your library in a random order. Tester deals damage to you equal to the number of cards revealed this way."));
   assert.deepEqual([life(t), t.game.seats[0].zones.library.length], [20 - at - 1, before - 1]);
 });
+
+/* ---- What waits for the turn, and what is left of several ---- */
+
+test("what a creature was given for when it dies comes only if it dies in that turn", () => {
+  const text = 'Until end of turn, target creature gets +2/+0 and gains "When this creature dies, return it to the battlefield tapped under its owner\'s control."',
+    t = table(),
+    bear = t.put("Bear");
+  t.run(t.offer(text), [bear]);
+  assert.equal(t.size(bear), "4/2");
+  const [back] = t.act({ type: "move", ids: [bear], zone: "graveyard" });
+  t.run(back);
+  assert.ok(t.names().includes("Bear") && t.game.cards[bear].tapped);
+  // Put into exile it did not die.
+  const u = table(),
+    other = u.put("Bear");
+  u.run(u.offer(text), [other]);
+  assert.deepEqual(u.act({ type: "move", ids: [other], zone: "exile" }), []);
+  // And the next turn it is a creature like any other.
+  const v = table(),
+    last = v.put("Bear");
+  v.run(v.offer(text), [last]);
+  assert.equal(v.game.later.length, 1);
+  v.act({ type: "turn" });
+  assert.deepEqual([v.game.later, v.act({ type: "move", ids: [last], zone: "graveyard" })], [[], []]);
+});
+
+test("a token that dies pays what was said of it, as it never comes back itself", () => {
+  const t = table();
+  t.run(t.offer("Create a 1/1 green Elf creature token."));
+  const token = t.game.seats[0].zones.battlefield.at(-1);
+  t.run(t.offer("Target creature gains deathtouch until end of turn. When that creature dies this turn, draw a card."), [token]);
+  const [offer] = t.act({ type: "move", ids: [token], zone: "graveyard" });
+  t.run(offer);
+  assert.equal(hand(t), 1);
+});
+
+test("the exiled card comes to the hand when the token is gone, wherever it went", () => {
+  const t = table(),
+    [top] = t.game.seats[0].zones.library;
+  t.run(t.offer("Exile the top card of your library face down and look at it. Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand."));
+  const token = t.game.seats[0].zones.battlefield.at(-1);
+  assert.deepEqual(t.game.seats[0].zones.exile, [top]);
+  t.act({ type: "turn" });
+  const offers = t.act({ type: "move", ids: [token], zone: "exile" });
+  t.run(offers.find((each) => each.later));
+  assert.ok(t.game.seats[0].zones.hand.includes(top));
+});
+
+test("of what each player keeps, the rest of the person's goes and the others are told", () => {
+  const t = table(),
+    [bear, giant] = [t.put("Bear"), t.put("Giant")];
+  t.run(t.offer("Each player chooses a creature they control. Destroy the rest."), [giant]);
+  assert.deepEqual([t.names(), t.names("graveyard").sort()], [["Giant"], ["Bear", "Source"]]);
+  assert.match(spell("Each player chooses a creature they control. Destroy the rest.").at(-1).says, /^Each other player /);
+  const u = table();
+  u.put("Bear", "graveyard");
+  u.put("Giant", "graveyard");
+  u.run(u.offer("Each player chooses a creature type. Each player returns all creature cards of a type chosen this way from their graveyard to the battlefield."), ["Giant"]);
+  assert.deepEqual([u.names().sort(), u.names("graveyard")], [["Giant", "Source"], ["Bear"]]);
+});
+
+test("a flashback that is given lets the card be cast this turn, and then it is exiled", () => {
+  const t = table(),
+    bolt = t.put("Bolt", "graveyard");
+  t.run(t.offer("Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost."), [bolt]);
+  assert.equal(t.game.cards[bolt].plays?.ends, "exile");
+});
+
+test("cards one after another go to exile until one is taken", () => {
+  const text = "Exile the top card of your library. You may put that card into your hand unless it has the same name as another card exiled this way. Repeat this process until you put a card into your hand or you exile two cards with the same name, whichever comes first.",
+    t = table(),
+    [one, two, three] = t.game.seats[0].zones.library;
+  t.run(t.offer(text), [], ["yes"], [], ["yes"], ["yes"]);
+  assert.deepEqual([t.game.seats[0].zones.exile, t.game.seats[0].zones.hand], [[one, two], [three]]);
+});
+
+test("the cards of the hand that go to exile change places with the top", () => {
+  const t = table(),
+    [bear, giant] = [t.put("Bear", "hand"), t.put("Giant", "hand")],
+    [one, two] = t.game.seats[0].zones.library;
+  t.run(t.offer("Exile any number of cards from your hand face down. Put that many cards from the top of your library into your hand. Then look at the exiled cards and put them on top of your library in any order."), [bear, giant]);
+  assert.deepEqual([new Set(t.game.seats[0].zones.hand), new Set(t.game.seats[0].zones.library.slice(0, 2))], [new Set([one, two]), new Set([bear, giant])]);
+});
+
+test("two to the power of X cards are drawn", () => {
+  const t = table();
+  t.run(t.offer("Target player draws 2ˣ cards."), 3, ["you"]);
+  assert.equal(hand(t), 8);
+});
+
+test("what was not enough of ten comes as Treasures", () => {
+  const t = table();
+  t.run(t.offer("Discover 10. If the discovered card's mana value is less than 10, create a number of tapped Treasure tokens equal to the difference."), ["hand"]);
+  // A Bear, which costs two.
+  assert.deepEqual([t.names("hand"), t.names().filter((name) => name === "Treasure").length], [["Bear"], 8]);
+});
+
+test("X lands come from the hand and the graveyard, as many as X between the two", () => {
+  const t = table(),
+    [one, , two] = [t.put("Plains", "hand"), t.put("Plains", "hand"), t.put("Forest", "graveyard")];
+  t.run(t.offer("Tester deals X damage to any target. Put up to X land cards from your hand and/or graveyard onto the battlefield tapped."), 2, ["you"], [two], (ask) => (assert.equal(ask.n, 1), [one]));
+  assert.deepEqual([t.names().sort(), life(t)], [["Forest", "Plains", "Source"], 18]);
+});
+
+test("one and another are tapped or untapped, each in its way", () => {
+  const t = table(),
+    [bear, giant] = [t.put("Bear"), t.put("Giant")];
+  t.act({ type: "tap", ids: [giant], tapped: true });
+  t.run(t.offer("You may tap or untap target permanent, then you may tap or untap another target permanent."), [bear], (ask) => (assert.ok(!ask.ids.includes(bear)), [giant]), [0], [1]);
+  assert.deepEqual([!!t.game.cards[bear].tapped, !!t.game.cards[giant].tapped], [true, false]);
+});
+
+test("each creature changes places with one of the graveyard", () => {
+  const t = table(),
+    bear = t.put("Bear"),
+    elf = t.put("Elf", "graveyard");
+  t.run(t.offer("Choose target creature a player controls and target creature card in that player's graveyard. If both targets are still legal as this ability resolves, that player simultaneously sacrifices the creature and returns the creature card to the battlefield."), [bear], [elf]);
+  assert.deepEqual([t.names().sort(), t.names("graveyard")], [["Elf", "Source"], ["Bear"]]);
+});
