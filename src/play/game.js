@@ -553,7 +553,9 @@
       if (it.next.options.firstDraw) draw(it, 1, it.next.active);
     },
     // The next seat plays; the turns are counted by the first one.
-    turn(it) {
+    /* With `hold` the card of the turn is not drawn yet: something has to come before it, and the
+     * action "draw" with `step` ends the upkeep. */
+    turn(it, { hold } = {}) {
       const { next } = it,
         active = (next.active + 1) % next.seats.length;
       Object.assign(next, { active, turn: next.turn + (active ? 0 : 1) });
@@ -573,7 +575,9 @@
         untap(it, next.active);
         for (const seat of next.seats.keys()) if (seat !== next.active) wakeWith(it, seat);
       }
-      if (next.options.draw) draw(it, 1, next.active);
+      delete next.holding;
+      if (next.options.draw && hold) next.holding = true;
+      else if (next.options.draw) draw(it, 1, next.active);
     },
     phase(it, { to }) {
       if (!PHASES.includes(to)) return;
@@ -581,7 +585,11 @@
       it.next.mana = {};
     },
 
-    draw: (it, { n = 1, seat, from }) => void draw(it, n, seat, from),
+    draw(it, { n = 1, seat, from, step }) {
+      if (step && !it.next.holding) return;
+      if (step) delete it.next.holding;
+      draw(it, n, seat, from);
+    },
     shuffle(it, { seat }) {
       const { zones } = it.seatOf(seat);
       zones.library = it.shuffled(zones.library);
