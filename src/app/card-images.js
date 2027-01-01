@@ -30,6 +30,12 @@ const cardImageUrls = (card) =>
 const isLowRes = (print) =>
   !!print.image_status && print.image_status !== "highres_scan";
 
+// The place of a card takes the color of its frame.
+function tintFor(place, card) {
+  const face = card.english || card.card || {};
+  Slots.tint(place, face.colors || face.card_faces?.[0]?.colors, face.type_line);
+}
+
 // Native scan memory runtime. Keep the original print URL as the durable
 // face; cropping and JPEG encoding happen at PDF time.
 function canUseNativeFaces(entry) {

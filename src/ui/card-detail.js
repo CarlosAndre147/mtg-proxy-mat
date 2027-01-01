@@ -55,6 +55,7 @@ window.CardDetail = (() => {
   function showImage() {
     side = Math.min(side, card.faces.length - 1);
     face.classList.toggle("wide", !!card.rotated);
+    tintFor(dialog, card);
     $("card-face-name").textContent = nameOf(card);
     image.alt = twoSided() ? nameOnSide(card, side) : nameOf(card);
     showImageSource(image, cardPreviewUrl(card, side));

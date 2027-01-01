@@ -196,6 +196,7 @@ window.SheetsUI = (() => {
         place = el("button", "pdf-slot"),
         img = el("img");
       place.type = "button";
+      tintFor(place, slot.card);
       place.classList.toggle("turned", !!slot.rotated);
       place.style.left = ((g.marginX + (at % g.cols) * g.cw) / g.w) * 100 + "%";
       place.style.top =

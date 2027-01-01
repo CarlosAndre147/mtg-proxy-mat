@@ -51,7 +51,6 @@
   grid-area: art;
   aspect-ratio: 63 / 88;
   border-radius: 4.6% / 3.3%;
-  background: var(--slot);
   box-shadow: var(--contact);
 }
 .load-art img {

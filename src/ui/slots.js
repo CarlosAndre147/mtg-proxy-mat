@@ -144,5 +144,13 @@ window.Slots = (() => {
     if (isReady(img)) next.decode().then(put, put);
     else put();
   }
-  return { SOON, watch, show, change, wait, hold, end };
+  // The color of the frame of a card, for the place where it will be. A land has the one of
+  // the mana of its types.
+  const MANA = { Plains: "w", Island: "u", Swamp: "b", Mountain: "r", Forest: "g" };
+  function tint(place, colors, type) {
+    let all = [...(colors || [])].join("").toLowerCase();
+    if (!all) all = (type?.match(/\b(Plains|Island|Swamp|Mountain|Forest)\b/g) || []).map((one) => MANA[one]).join("");
+    place.dataset.frame = all.length > 1 ? "m" : all || (/\bLand\b/.test(type) ? "l" : "c");
+  }
+  return { SOON, tint, watch, show, change, wait, hold, end };
 })();

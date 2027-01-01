@@ -344,7 +344,7 @@ button.imp-x {
   position: relative;
   align-self: stretch;
   overflow: hidden;
-  background: var(--slot);
+  background: var(--slot-art);
   container-type: size;
 }
 .imp-art img {

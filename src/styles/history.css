@@ -141,7 +141,6 @@
   aspect-ratio: 63 / 88;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
-  background: var(--slot);
   box-shadow: var(--contact);
 }
 .history-face img {
