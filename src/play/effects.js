@@ -2751,6 +2751,14 @@
         const [, first, next] = /^(?!(?:Then )?(?:You may|If|When|Until|At|(?:Look at|Reveal|Exile) (?:the top|cards from)) )(.+?), then ((?:(?:reveal|exile) cards from|(?:look at|reveal) the top \S+ cards of) .+)$/i.exec(each) || [];
         return first ? [first + ".", capital(next).replace(/ the top of it\b/, " the top of your library")] : [each];
       });
+    // "Put it onto the battlefield tapped and attacking": it comes tapped, and that it attacks is told.
+    let arrives = null;
+    sentences.forEach((each, i) => {
+      const [, before, at = ""] = ARRIVES.exec(each) || [];
+      if (!before) return;
+      arrives = `${/(?<!\bamong )\bthem$|\bcards$/.test(before.replace(/ (?:onto|to) the battlefield.*$/, "")) ? "They enter" : "It enters"} tapped and attacking${at}.`;
+      sentences[i] = each.replace(ARRIVES, "$1 tapped");
+    });
     let all = [],
       turn = false,
       once = false,
@@ -2935,6 +2943,12 @@
         last = { from: list[0].do === "ask" && list.length > 1 ? from + 1 : from, ...(wish > 0 && list.slice(wish + 1).every((each) => each.hang === from + wish) && { may: from + wish }) };
       }
     }
+    if (arrives) {
+      const at = all.findLastIndex((each) => /^(?:raise|dig|until|search)$/.test(each.do));
+      if (at < 0) return null;
+      all[at] = { ...all[at], ...(all[at].says && { says: all[at].says.replace(/( the battlefield.*? tapped)/, "$1 and attacking") }), attacking: true };
+      all.push({ do: "hand", says: arrives, hang: prior.length + at, if: { on: { same: prior.length + at }, fits: {} }, rider: true });
+    }
     all = pointedFirst(all, prior.length);
     all = all && settled(all, prior.length);
     if (!all) return null;
@@ -2971,6 +2985,7 @@
   };
   const isDone = (does) => does.some((each) => !/^(?:hand|point|name|pay|roll|ask)$/.test(each.do));
   const REVEALED = /^target (?:opponent|player) reveals their hand(?: and you|\. you) (?:may )?choose [^.]+?(?: from it| from among them)?\. (?:that player discards (?:that card|those cards)|exile (?:that card|those cards))\.$/i;
+  const ARRIVES = /^(.+ (?:onto|to) the battlefield(?: under your control)?) tapped and attacking( (?:that player|that opponent|defending player)(?: or a planeswalker they control)?)?(?= and the rest | with an? [^ ]+ counter |, where X is |\.$)/;
   // The cards of the library, that take a sentence to look at and another to say where they go.
   function wideOf(sentences, about) {
     // The hand of somebody else is not here: who plays asks for all of it.

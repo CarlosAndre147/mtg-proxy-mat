@@ -1284,3 +1284,20 @@ test("a number below none stays below it, except where something is taken from a
   few.run(few.offer("If you have fewer than three cards in hand, draw cards equal to the difference."));
   assert.equal(hand(few), 4);
 });
+
+test("a card put onto the battlefield attacking comes tapped, and that it attacks is told", () => {
+  const read = (text) => Answers.read("Whenever this creature attacks, " + text, "Source", "Creature — Human")[0]?.does,
+    told = "It enters tapped and attacking that opponent.",
+    t = table(),
+    [bear] = [t.put("Bear", "hand"), t.put("Elf", "hand")],
+    does = read("you may put a creature card from your hand onto the battlefield tapped and attacking that opponent.");
+  t.run(t.offer(does), [bear]);
+  assert.ok(t.names().includes("Bear") && t.game.cards[bear].tapped);
+  assert.deepEqual(t.undone.map(({ says }) => says), [told]);
+  // With nothing put there is nothing to tell.
+  const none = table();
+  none.put("Bear", "library", "top");
+  none.run(none.offer(read("look at the top three cards of your library. You may put a creature card from among them onto the battlefield tapped and attacking. Put the rest on the bottom of your library in any order.")), []);
+  assert.deepEqual([none.names(), none.undone], [["Source"], []]);
+  assert.equal(read("exile it. Return it to the battlefield under your control tapped and attacking at the beginning of the declare attackers step on your next turn."), undefined);
+});
