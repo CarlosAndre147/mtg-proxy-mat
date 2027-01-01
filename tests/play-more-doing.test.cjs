@@ -121,3 +121,74 @@ test("damage goes to any target but the ones it leaves out", () => {
   t.run(t.offer("~ deals 5 damage to any target that isn't a Giant."), (ask) => (assert.deepEqual([ask.ids.includes(giant), ask.ids.includes(bear)], [false, true]), [bear]));
   assert.deepEqual(t.names("graveyard"), ["Bear"]);
 });
+
+/* ---- What was done, as a number ---- */
+
+const press = (text, name = "Source") => Effects.pressesOf(text, name, "Creature — Human")[0];
+
+test("the damage over what was enough is counted", () => {
+  const t = table();
+  const bear = t.put("Bear");
+  t.run(t.offer("~ deals 5 damage to target creature. You gain life equal to the excess damage dealt this way."), [bear]);
+  assert.deepEqual([t.names("graveyard"), life(t)], [["Bear"], 23]);
+  const giant = t.put("Giant");
+  t.run(t.offer("~ deals 5 damage to target creature. If excess damage was dealt this way, draw a card."), [giant]);
+  assert.equal(hand(t), 0);
+  t.run(t.offer("~ deals 3 damage to target creature. If excess damage was dealt this way, draw a card."), [t.put("Elf")]);
+  assert.equal(hand(t), 1);
+  // A player has nothing that is enough.
+  t.run(t.offer("~ deals 3 damage to any target. You gain life equal to the excess damage dealt this way."), ["you"]);
+  assert.equal(life(t), 20);
+});
+
+test("the sizes of what was discarded, exiled or destroyed are added or compared", () => {
+  const t = table(),
+    [bear, giant] = [t.put("Bear", "graveyard"), t.put("Giant", "graveyard")];
+  t.run(t.offer("Exile up to two target creature cards from your graveyard. You gain life equal to the total mana value of cards exiled this way."), [bear, giant]);
+  assert.equal(life(t), 27);
+  const all = spell("Destroy target artifact and target land. You gain life equal to the total mana value of permanents destroyed this way.");
+  if (all) assert.deepEqual(all.at(-1).n, { made: 1, size: "mv", also: { made: 0, size: "mv" } });
+  const u = table();
+  u.put("Bear");
+  u.run(u.offer("Destroy all creatures. Draw a card for each creature you controlled that was destroyed this way."));
+  assert.equal(hand(u), 2);
+});
+
+test("what was paid with is counted", () => {
+  const { cost, does: list } = press("Remove all charge counters from this creature: You gain 2 life for each charge counter removed this way.");
+  assert.deepEqual(cost, { clear: "charge" });
+  const t = table();
+  t.act({ type: "count", ids: [t.source], kind: "charge", by: 3 });
+  t.run(t.offer(Effects.joined([Effects.priceOf(cost), list])));
+  assert.deepEqual([life(t), t.game.cards[t.source].counters.charge || 0], [26, 0]);
+  const other = press("Exile any number of cards from your graveyard: You gain life equal to the number of cards exiled this way.");
+  const u = table(),
+    all = [u.put("Bear", "graveyard"), u.put("Elf", "graveyard")];
+  u.run(u.offer(Effects.joined([Effects.priceOf(other.cost), other.does])), all);
+  assert.equal(life(u), 22);
+  // Each of them would be paid for by itself.
+  assert.equal(spell("Remove all counters from target permanent. For each counter removed this way, you lose 1 life unless you pay {1}."), undefined);
+});
+
+test("what the others reveal is asked for, and nobody asks who plays alone", () => {
+  const text = "Parley — Each player reveals the top card of their library. For each nonland card revealed this way, you gain 1 life. Then each player draws a card.";
+  const t = table();
+  const top = t.game.seats[0].zones.library[0],
+    isLand = /Land/.test(Game.defOf(t.game, t.game.cards[top]).faces[0].type);
+  const offer = t.offer(text);
+  t.run({ ...offer, does: Offers.partOf(t.game, t.source, offer.does) });
+  assert.deepEqual([life(t), hand(t)], [isLand ? 20 : 21, 1]);
+  const u = table([], 2),
+    other = u.offer(text);
+  u.run({ ...other, does: Offers.partOf(u.game, u.source, other.does) }, 2);
+  assert.deepEqual([life(u), u.asked[0].says], [isLand ? 22 : 23, "nonland cards that the others reveal"]);
+});
+
+test("every card that was shown until the last goes to the same place", () => {
+  const t = table();
+  const before = t.game.seats[0].zones.library.length;
+  t.run(t.offer("Reveal cards from the top of your library until you reveal a creature card, then put all cards revealed this way into your hand."));
+  const found = t.names("hand");
+  assert.equal(found.length, before - t.game.seats[0].zones.library.length);
+  assert.ok(found.length && !/Plains|Forest|Bolt/.test(found.at(-1)));
+});

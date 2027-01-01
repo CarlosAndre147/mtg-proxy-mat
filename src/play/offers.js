@@ -651,6 +651,8 @@
           each = { ...rest, on: { target: "opponent", n: 1 } };
         }
       }
+      // Nobody else has a card to show.
+      if (!race && !horde && /"others":true/.test(said)) each = alone(each);
       if (isAgainst(each)) {
         if (!race && !horde) {
           drops();
@@ -681,6 +683,7 @@
     if (missed && some.every((each) => /^(?:point|name|hand|pay|roll|ask)$/.test(each.do))) return [];
     return some.length === does.length ? some : kept.map(([each, i], now) => moved(each, (at) => (at < 0 ? at : at > i || (at === i && each.does) ? now + at - i : place.get(at))));
   }
+  const alone = (value) => (Array.isArray(value) ? value.map(alone) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).flatMap(([key, each]) => (each?.others ? [] : [[key, alone(each)]]))) : value);
   // As often as the person wants has an end as well, for what nobody is asked about.
   const MOST_TIMES = 999;
   // The keys that hold the place of another thing of the list (effects.js).
@@ -1070,7 +1073,7 @@
     return found.length === 1 ? found[0][0] : null;
   }
   // What is known while an offer is done (aims.js).
-  const ctxOf = ({ id, x, news, chosen, had, met }) => ({ id, x, news, had, chosen: { ...chosen }, about: {}, was: new Map(), did: {}, sums: {}, done: {}, met: { ...met } });
+  const ctxOf = ({ id, x, news, chosen, had, met }) => ({ id, x, news, had, chosen: { ...chosen }, about: {}, was: new Map(), did: {}, sums: {}, over: {}, done: {}, met: { ...met } });
   const ANYWHERE = /^(?:raise|recall|exileIt|send|point|reveal|tuck|counter|copy|clone|again)$/,
     zoneOf = (game, id) => (game.cards[id] ? Game.whereIs(game, id)?.zone : null);
   // The cards it is about, where that is told by the table or was chosen.
@@ -1471,6 +1474,18 @@
     }
     return [...acts, ...saves(kept), ...bury(dead)];
   }
+  // What is over after what was enough for a card: its toughness, or the counters it lives by.
+  function excess(game, id, n, from) {
+    const card = game.cards[id],
+      deadly = game.cards[from] && Keywords.on(game, from, Game).has("deathtouch"),
+      { type } = Game.faceOf(game, card),
+      enough = [
+        ...(Game.isCreature(game, card) ? [deadly ? 1 : Aims.sizeOf(game, id, "toughness") ?? n] : []),
+        ...(!card.down && Cards.has(type, "Planeswalker") ? [card.counters.loyalty || 0] : []),
+        ...(!card.down && Cards.has(type, "Battle") ? [card.counters.defense || 0] : []),
+      ];
+    return Aims.isFrom(game, Aims.wordsOf(game, id), from, "protection") || card.counters.shield || !enough.length ? 0 : Math.max(0, n - Math.min(...enough));
+  }
   const bury = (ids) => (ids.length ? [{ type: "move", ids, zone: "graveyard" }] : []),
     // One that regenerates is tapped instead.
     saves = (ids) => (ids.length ? [{ type: "regenerate", ids, used: true }] : []);
@@ -1571,9 +1586,11 @@
       // What others on the table make of that number (instead.js), which `strike` counts by itself.
       const dealt = (to, many) => (Game.prevented(game, from, to) ? 0 : Instead.much(game, "damage", many, { from, to }));
       if (each.divide) {
+        ctx.over[i] = sum(shares(ids).map(([id, part]) => (isPlayer(id) ? 0 : excess(game, id, dealt(id, part), from))));
         ctx.sums[i] = ids.length;
         return done([...shares(ids).flatMap(([id, part]) => (isPlayer(id) ? [toPlayer(id, what, dealt(id, part))] : strike(game, [id], part, from, each.final))), ...gained(ids.length)], [...new Set(ids)]);
       }
+      if (JSON.stringify(offer.does).includes('"over":true')) ctx.over[i] = sum(cards.map((id) => excess(game, id, dealt(id, n), from)));
       const whole = sum([...cards, ...all].map((id) => dealt(id, n)));
       ctx.sums[i] = whole;
       return done([...all.map((player) => toPlayer(player, what, dealt(player, n))), ...strike(game, cards, n, from, each.final), ...gained(whole)], ids.length ? ids : all);
@@ -1635,10 +1652,12 @@
     }
     if (what === "tap" || what === "untap") return done(some({ type: "tap", ids, on: what === "tap" }));
     if (what === "proliferate") return done(Array(much(what, "you")).fill(growing(game)));
+    if (what === "count" && typeof n === "number") ctx.sums[i] = Math.abs(n) * ids.length;
     if (what === "count" && each.divide) return done(shares(ids).map(([id, part]) => ({ type: "count", ids: [id], kind, by: part })), [...new Set(ids)]);
     // One that has fewer than what is taken from it does not lose any.
     if (what === "count" && n < 0) {
       const able = ids.filter((id) => (game.cards[id].counters[kind] || 0) >= -n);
+      ctx.sums[i] = -n * able.length;
       return done(count(kind, able), able);
     }
     if (what === "count") return done(count(kind, ids));
@@ -1647,10 +1666,12 @@
       const lots = ids.map((id) => [id, Object.keys(game.cards[id].counters).filter((one) => game.cards[id].counters[one] >= n)]);
       if (lots.some(([, kinds]) => kinds.length > 1)) return null;
       const able = lots.filter(([, kinds]) => kinds.length);
+      ctx.sums[i] = n * able.length;
       return done(able.flatMap(([id, [one]]) => count(one, [id], -n)), able.map(([id]) => id));
     }
     if (what === "clear") {
       const kinds = (id) => (kind ? [kind] : Object.keys(game.cards[id].counters)).filter((each) => game.cards[id].counters[each] > 0);
+      ctx.sums[i] = sum(ids.flatMap((id) => kinds(id).map((each) => game.cards[id].counters[each])));
       return done(ids.flatMap((id) => kinds(id).map((each) => ({ type: "count", ids: [id], kind: each, by: -game.cards[id].counters[each] }))));
     }
     if (what === "double") return done(some({ type: "double", ids, kind }));
@@ -1751,6 +1772,7 @@
         most = each.n == null ? 1 : n,
         taken = fit.slice(0, Math.max(0, most)),
         over = (most <= 0 ? [] : fit.length < most ? library : library.slice(0, library.indexOf(taken.at(-1)))).filter((id) => !taken.includes(id));
+      ctx.sums[i] = taken.length + over.length;
       if (each.to === "exile" && each.rest === "exile") return done([{ type: "mill", n: over.length + taken.length, zone: "exile" }], taken);
       return done(sorting(game, taken, over, each), taken);
     }

@@ -162,13 +162,23 @@
       best = (at, used) => (at === roles.length ? 0 : Math.max(best(at + 1, used), ...able[at].filter((id) => !used.includes(id)).slice(0, roles.length).map((id) => 1 + best(at + 1, [...used, id]))));
     return best(0, []);
   }
+  // How many types there are among some cards, and the size of one as it is or as it was.
+  const sortsOf = (game, ids) => new Set(ids.flatMap((id) => Game.defOf(game, game.cards[id]).faces[0].type.split(" — ")[0].split(" ").filter((word) => ONTO[word] && !/^(?:Legendary|Basic|Snow)$/.test(word)))).size;
+  function sizeThen(game, id, what, ctx) {
+    const then = Game.whereIs(game, id)?.zone !== "battlefield" && ctx.was?.get(id);
+    return (then || game).cards[id] ? sizeOf(then || game, id, what) : null;
+  }
   // What is counted of the person and of nobody's cards in particular.
   function tally(game, n, ctx) {
     const mine = () => game.seats[PERSON].zones.battlefield.filter((id) => !game.cards[id].out && !game.cards[id].down);
     if (n.made != null) {
       if (n.sum) return ctx.sums?.[n.made] ?? 0;
-      const ids = ctx.did?.[n.made] || ctx.about?.[n.made] || [];
-      return ids.filter((id) => !isPlayer(id) && (!n.kind || ofKind(game, id, n.kind, ctx))).length;
+      if (n.over) return ctx.over?.[n.made] ?? 0;
+      const ids = (ctx.did?.[n.made] || ctx.about?.[n.made] || []).filter((id) => !isPlayer(id) && (!n.mine || Game.whereIs(ctx.was?.get(id) || game, id)?.seat === PERSON) && (!n.kind || ofKind(game, id, n.kind, ctx)));
+      if (n.sorts) return sortsOf(game, ids.filter((id) => game.cards[id]));
+      if (!n.size) return ids.length;
+      const sizes = ids.map((id) => sizeThen(game, id, n.size, ctx) ?? 0);
+      return n.most ? Math.max(0, ...sizes) : sizes.reduce((a, b) => a + b, 0);
     }
     if (n.foes) return foesOf(game).length || null;
     if (n.life) return game.seats[PERSON].life;
@@ -185,7 +195,7 @@
     if (n.domain) return LANDS.filter((kind) => mine().some((id) => Cards.has(Game.faceOf(game, game.cards[id]).type, kind))).length;
     if (n.hues) return new Set(mine().flatMap((id) => colorsOf(game, id))).size;
     if (n.party) return partyOf(game, mine());
-    if (n.sorts) return new Set(game.seats.flatMap(({ zones }, seat) => (n.side === "any" || seat === PERSON ? zones[n.zone] : [])).flatMap((id) => Game.defOf(game, game.cards[id]).faces[0].type.split(" — ")[0].split(" ").filter((word) => ONTO[word] && !/^(?:Legendary|Basic|Snow)$/.test(word)))).size;
+    if (n.sorts) return sortsOf(game, game.seats.flatMap(({ zones }, seat) => (n.side === "any" || seat === PERSON ? zones[n.zone] : [])));
     if (n.devotion)
       return mine().reduce((sum, id) => sum + (Game.faceOf(game, game.cards[id]).cost.match(/\{[^}]+\}/g) || []).filter((pip) => n.devotion.some((color) => pip.includes(color))).length, 0);
     const past = game.past?.[n.past];
