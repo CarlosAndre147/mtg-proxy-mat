@@ -33,11 +33,6 @@ window.PlayUI = (() => {
 
   /* ---- Coming in and going out ---- */
 
-  const kindsOf = (list) =>
-    [...list]
-      .map(({ def, n, zone }) => `${def} ${n} ${zone}`)
-      .sort()
-      .join("\n");
   // A card with another edition, or another picture, is still that card in a game already
   // started: the game goes on with what the table shows now.
   function dress(saved, now) {

@@ -315,7 +315,6 @@ window.PlayHordeUI = (() => {
     label();
   }
   const waking = (now) => (now.horde.turns || now.horde.on ? 0 : now.horde.set.prep + (now.horde.late || 0) - Math.max(1, now.turn) + 1);
-  const write = (el, text) => el.textContent !== text && (el.textContent = text);
   // While the turn is the person's the yellow button walks through it, and the small one passes
   // it. An attack with somebody in it is what comes next.
   const isMine = () => !ended && !game().horde.on && (!mode || mode === "attack");
