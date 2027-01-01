@@ -56,6 +56,13 @@
   }
   /* Whether a card is one of those. `ctx` is there for a number that is counted ("mana value X or
    * less"). */
+  const wears = (game, id, what, by) => Game.attachedTo(game, id).some((one) => !one.out && (!by || one.seat === by.seat) && Cards.has(Game.faceOf(game, one).type, what)),
+    STATES = {
+      equipped: (game, id) => wears(game, id, "Equipment"),
+      enchanted: (game, id) => wears(game, id, "Aura"),
+      // An aura of somebody else does not count.
+      modified: (game, id) => Object.values(game.cards[id].counters).some((n) => n > 0) || wears(game, id, "Equipment") || wears(game, id, "Aura", game.cards[id]),
+    };
   function suits(game, id, kind, ctx = {}) {
     const card = game.cards[id],
       face = Game.faceOf(game, card),
@@ -95,6 +102,7 @@
       if (suits(game, id, kind.not, ctx)) return false;
     }
     if (kind.counter && !(kind.counter === "any" ? Object.values(card.counters).some((n) => n > 0) : card.counters[kind.counter] > 0)) return false;
+    if (kind.state && !kind.state.some((how) => STATES[how](game, id))) return false;
     if (kind.hues && !within(colorsOf(game, id).length, kind.hues)) return false;
     // "A card named ~" is one named as the card that says it.
     const name = kind.name === "~" ? game.cards[ctx.id] && game.defs[game.cards[ctx.id].def].plain : kind.name;

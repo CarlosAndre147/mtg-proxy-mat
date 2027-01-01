@@ -1031,6 +1031,7 @@
     [/^exile up to one target creature you own, then search your library for a basic land card\. Put both cards onto the battlefield under your control, then shuffle\./, "exile up to one target creature you own, then return it to the battlefield under your control. Search your library for a basic land card, put it onto the battlefield, then shuffle."],
     [/\btokens and (?=X [A-Z][a-z]+ tokens\b)/g, "tokens. Create "],
     [/^manifest dread twice\./, "manifest dread. Manifest dread."],
+    [/\b(creatures?|permanents?) you control named ([A-Z][A-Za-z'-]*(?: (?:of |the )*[A-Z][A-Za-z'-]*)*)/g, "$1 named $2 you control"],
     [/\bproliferate, then proliferate again\./g, "proliferate twice."],
     [/\byou get (five|six|seven|eight|nine|ten) \{E\}(?=[.,]| and )/g, (_, n) => "you get " + "{E}".repeat(WORDED.indexOf(n))],
     [/\bto the battlefield (?:converted|flipped) under\b/g, "to the battlefield transformed under"],

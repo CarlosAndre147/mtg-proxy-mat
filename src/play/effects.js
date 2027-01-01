@@ -28,6 +28,7 @@
  *
  * A kind of what is pointed at may have `loose`: words that the table cannot check, as "that was
  * dealt damage this turn", and that whoever points at it goes by. `random` in `on` leaves it to luck.
+ * `state` is a list of which one has to be true: "equipped", "enchanted" or "modified".
  * What is searched for may have them too. `not` in a kind is what it cannot be: { chosen }, { counter }
  * or { types }. A kind may ask for the ones that came this turn (`entered`) or that have the name of
  * another thing in the list (`twin`). A token with a "*" for its size has it in its own words. The
@@ -148,7 +149,7 @@
       / with different (?:powers|mana values|controllers)$/,
       / attached to (?:an?|another|target) (?:creature|permanent|land|artifact)(?: you control| an opponent controls)?$/,
     ],
-    LOOSELY = /^(blocked|unblocked|modified|enchanted|equipped|face-down|suspected) /,
+    LOOSELY = /^(blocked|unblocked|face-down|suspected|enchanted(?= [a-z]+ or )) /,
     SIDES = [
       [/ you control$/, "mine"],
       [/ (?:an opponent controls|your opponents control|each opponent controls|you don't control)$/, "theirs"],
@@ -237,6 +238,7 @@
       else if ((cut = /^non-outlaw /.exec(left))) without.push("Assassin", "Mercenary", "Pirate", "Rogue", "Warlock");
       else if ((cut = /^non-?(land|creature|artifact|enchantment|planeswalker|basic|legendary|snow|[A-Z][a-z]+),? /.exec(left))) without.push(capital(cut[1]));
       else if ((cut = /^(un)?tapped /.exec(left))) kind.tapped = !cut[1];
+      else if ((cut = /^(modified|enchanted|equipped) (?=creatures?$|permanents?$)/.exec(left))) kind.state = [cut[1]];
       else if ((cut = /^attacking or blocking /.exec(left))) kind.attacking = kind.blocking = true;
       else if ((cut = /^(attacking|blocking) /.exec(left))) kind[cut[1]] = true;
       else if ((cut = new RegExp(`^(${COLOR}) or (${COLOR}) `).exec(left))) kind.color = [COLORS[cut[1]], COLORS[cut[2]]];
@@ -2506,7 +2508,7 @@
    * What would be is not a condition but something that takes the place of another, and what is
    * said of "it" after naming one more thing may be of that one. */
   const NO_FACT = /\b(?:would|able|instead|if|X)\b|(?:(?:^|~ |it |it's )(?:is |was )?|card (?:is |was ))(?:in|on|exiled|suspended)(?: your (?:graveyard|hand)| the (?:battlefield|stack)|$)|^(?:you|they|the player|that player|a player|no one|it) (?:do|does|don't|doesn't|can|can't)$|^(?:you|they) (?:do|don't|can't|pay|choose|put|didn't put|discard|sacrifice|reveal|exile|return|search) |\bkicked\b/,
-    NAMES_ONE = /\b(?:an?|another|one or more|two|three|target|the (?:sacrificed|discarded|exiled|milled|chosen)|enchanted|equipped) (?!half\b)[A-Za-z]/,
+    NAMES_ONE = /\b(?:an?|another|one or more|(?:two|three)(?! or (?!more cards exiled))|target|the (?:sacrificed|discarded|exiled|milled|chosen)|enchanted|equipped) (?!half\b)[A-Za-z]/,
     BACK = /\b(?:it|its|it's|they|them|their|they're|that (?!much|many)[a-z]+(?:'s)?|those)\b/,
     BACK_HERE = /^(?:it|its|it's|that|this|they|their|he|she|~|you|your|no|there|tribute)\b/;
   // How something was paid for is one of these too, in the middle of a text.
