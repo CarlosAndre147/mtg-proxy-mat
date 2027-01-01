@@ -1442,6 +1442,35 @@
   /* The ordinary actions of one thing it does, as if the person did them, in the game as it is by
    * then, and the cards it was about. `n` is how many, already counted, and `kindOf` gives the
    * kind of card of what comes to the table. Nothing comes back for what cannot be told. */
+  /* What becomes a copy of a card, which may be gone by then: it is copied as it last was, unless
+   * the words are of the card itself. Nothing when the table does not know what it was. */
+  function cloned(game, offer, { on, onto, as, own, named, card, turn, seen }, ctx, [of]) {
+    const done = (acts, about) => ({ acts, about });
+    // Nobody was pointed at, or the one of before is not there.
+    if (of == null) return on.upTo || (on.ids || (on.same != null && (ctx.about[on.same] || [])))?.length === 0 ? done([], []) : null;
+    const isHere = zoneOf(game, of) === "battlefield",
+      past = !isHere && !card && !on.zone ? seen || ctx.was.get(of)?.cards[of] : null,
+      from = past || (isHere || card || on.zone ? game.cards[of] : null),
+      ids = idsOf(game, onto, ctx).filter((id) => id !== of && zoneOf(game, id) === "battlefield");
+    if (!from || from.down || ids.some((id) => game.cards[id].down)) return null;
+    if (!ids.length) return done([], []);
+    const base = Game.defOf(game, from),
+      self = game.cards[offer.id],
+      ability = own && ownAbility(game, offer);
+    if ((own && !ability) || (named && !self)) return null;
+    const changes = as && (as.nonlegendary || as.types || as.power || as.colors),
+      def = changes || own || named ? Cards.varied(base, from.side, as, { own: ability, ...(named && { name: Cards.faceOf(game.defs[self.def]).name }) }) : past ? base : null,
+      brief = turn && { brief: true };
+    return done([{ type: "copy", ids, of, ...(def && { def, side: from.side }), ...brief }, ...(as?.words || []).map((word) => ({ type: "gain", ids, word, ...brief }))], ids);
+  }
+  // The ability that an offer is of, as its face has it, for a copy that keeps it.
+  function ownAbility(game, { def, side, says }) {
+    const face = Cards.faceOf(game.defs[def], side),
+      press = face.presses?.find((each) => each.says === says),
+      hand = face.hand?.find((each) => each.says === says),
+      at = face.says?.indexOf(says) ?? -1;
+    return press ? { press } : at >= 0 ? { answer: face.answers[at], says } : hand ? { hand } : null;
+  }
   function actionsOf(game, offer, each, i, ctx, n, kindOf) {
     const { do: what, on, kind, which, tapped, how } = each,
       ids = on?.choose ? takenOf(game, each, i, ctx, amount(game, on.n, ctx)) : onOf(game, offer, each, ctx, i),
@@ -1506,11 +1535,7 @@
       const from = ids.filter((id) => game.cards[id]);
       return from.length ? done([{ type: "create", of: from, n, ...((tapped && { tapped: true })), ...joins, seat: PERSON }]) : null;
     }
-    if (what === "clone") {
-      const [of] = ids,
-        onto = each.onto === "host" ? idsOf(game, "host", ctx) : [offer.id].filter((id) => zoneOf(game, id) === "battlefield");
-      return of && game.cards[of] ? done(onto.length ? [{ type: "copy", ids: onto, of }] : [], onto) : null;
-    }
+    if (what === "clone") return cloned(game, offer, each, ctx, ids);
     if (what === "incubate") return done([{ type: "create", def: kindOf(each, offer), counters: { "+1/+1": n } }]);
     if (what === "amass" && !ids.length) return done([{ type: "create", def: kindOf(each, offer), counters: { "+1/+1": n } }]);
     if (what === "amass" || what === "bolster") return done(count("+1/+1", ids));
@@ -1737,6 +1762,12 @@
     };
     return go(value);
   }
+  // What is copied after a question may have left before it: how it was goes along.
+  function lastSeen(now, { do: what, on }, ctx) {
+    const [id] = (what === "clone" && on.same != null && now.on.ids) || [],
+      was = id != null && ctx.was.get(id)?.cards[id];
+    return was ? { ...now, seen: { def: was.def, copy: was.copy, side: was.side, ...(was.down && { down: true }) } } : now;
+  }
   /* What is left of an offer from one of its things on. What hung from one that is over stays or
    * goes with how that one ended, and so does what goes by a condition that was looked at. */
   function from(game, offer, i, ctx) {
@@ -1749,7 +1780,7 @@
           isKnown = asked && (JSON.stringify(asked) in ctx.met || asked.on?.same < i || asked.on?.came);
         if (hang < i && (not ? ctx.done[hang] !== false : !ctx.done[hang])) return { ...own, off: true };
         const ready = now.who?.same < i ? { ...now, who: { players: ownersOf(game, ctx.about[now.who.same] || [], ctx) } } : now;
-        if (!isKnown) return back(game, offer, ready, i, ctx);
+        if (!isKnown) return lastSeen(back(game, offer, ready, i, ctx), ready, ctx);
         const { if: ___, ...free } = ready,
           is = allowed(game, offer, { if: now.if }, ctx);
         if (is === "unsure") return { do: "hand", says: offer.says };

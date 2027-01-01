@@ -26,7 +26,7 @@ window.PlayImages = (() => {
     return blobs.get(url);
   }
   function urlOf(def, side = 0, large = false) {
-    const card = cards.get(def.key),
+    const card = cards.get(def.look || def.key),
       art = def.faces[side]?.art || def.faces[0].art;
     const url = (card && short(cardPreviewUrl(card, side))) || art?.normal;
     return large && url ? url.replace("cards.scryfall.io/normal/", "cards.scryfall.io/large/") : url;

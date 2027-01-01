@@ -17,6 +17,7 @@
     ROOMY = 0.42, // enough for a turned card not to touch the next
     APART = 8, // px between two cards of the first place
     FAN = 0.17, // what shows of each card of a pile of equals
+    OUT = 0.24, // how far the turned ones of a pile come out from under the others
     // Over what: the mat, then the piles, the hand and what is on its way.
     OVER = { field: 100, stack: 700, piles: 1100, hand: 2000, raised: 2900, spread: 3000 };
 
@@ -153,7 +154,8 @@
       if (split && i === split && total < field.w) x += field.w - total;
       const left = x;
       x += widths[i] + gap;
-      return left;
+      // What is free at its left, past the corners of a turned card.
+      return { left, free: Math.max(0, (i ? gap - 0.05 * w : left - all.x) - EDGE * w) };
     });
   }
 
@@ -189,22 +191,27 @@
           over = OVER.field + (lines - n) * 60;
         n++;
         placeLine(line, w, field, row.length === 1 && lanes[lane].split < line.length ? lanes[lane].split : 0).forEach(
-          (left, i) => {
+          ({ left, free }, i) => {
             const pile = line[i],
-              step = fanStep(pile.length) * w;
-            pile.forEach((id, at) => {
+              step = fanStep(pile.length) * w,
+              isTurned = (id) => game.cards[id].tapped,
+              // The turned ones come first and a little out, so that they do not vanish under those
+              // still to turn. These keep the end of the pile: a second click there finds the next.
+              turned = pile.filter(isTurned),
+              fan = [...turned, ...pile.filter((id) => !isTurned(id))],
+              out = turned.length < pile.length ? Math.min(OUT * w, free) : 0;
+            fan.forEach((id, at) => {
               const card = game.cards[id];
               places.set(id, {
-                x: left + w / 2 + at * step,
+                x: left + w / 2 + at * step - (card.tapped ? out : 0),
                 y,
                 w,
                 r: (card.tapped ? 90 : 0) + (card.turned ? 180 : 0),
-                // A turned one goes under those still to turn: a second click in the same
-                // place reaches the next.
+                // And under the piles at its side.
                 z: over + (card.tapped ? 0 : 25) + Math.min(at, 24),
                 ...(pile.length > 4 && { n: at === pile.length - 1 ? pile.length : 0 }),
                 // What is told of all of them is written on the one that is seen whole.
-                ...(pile.slice(at + 1).some((other) => !game.cards[other].tapped) && { under: true }),
+                ...(fan.slice(at + 1).some((other) => !game.cards[other].tapped) && { under: true }),
               });
             });
             where.push({ lane, y, x: left, w: w + step * (pile.length - 1), pile });

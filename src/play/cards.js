@@ -474,6 +474,35 @@
   /* ---- Reading a kind of card ---- */
 
   const faceOf = (def, side = 0) => def.faces[side] || def.faces[0];
+  /* What a card is for the one that becomes a copy of it "except ...": `as` has the changes
+   * (exceptOf of effects.js), `name` the name that it keeps, and `own` the ability that goes along,
+   * as { press }, { answer, says } or { hand }. The picture is still the one of the copied card. */
+  function varied(def, side, { nonlegendary, types = [], power, toughness, colors } = {}, { name, own } = {}) {
+    const old = faceOf(def, side),
+      face = { ...old },
+      [front, ...rest] = old.type.split(" // "),
+      [kinds, after = ""] = front.split(" — "),
+      isFirst = (word) => /^(?:Legendary|Snow|Basic|Artifact|Battle|Creature|Enchantment|Land|Planeswalker)$/.test(word),
+      isSuper = (word) => /^(?:Legendary|Snow|Basic)$/.test(word),
+      line = [...new Set([...types.filter(isSuper), ...kinds.split(" "), ...types.filter((word) => isFirst(word) && !isSuper(word))])].filter((word) => !(nonlegendary && word === "Legendary")),
+      last = [...new Set([...after.split(" ").filter(Boolean), ...types.filter((word) => !isFirst(word))])];
+    face.type = [line.join(" ") + (last.length ? " — " + last.join(" ") : ""), ...rest].join(" // ");
+    if (power != null) Object.assign(face, { power: String(power), toughness: String(toughness) });
+    if (colors) face.tint = [...new Set([...(old.tint || (old.cost || "").match(/[WUBRG]/g) || []), ...colors])];
+    if (name) face.name = name;
+    const lacks = (list, says) => !(list || []).some((each) => (each.says ?? each) === says);
+    if (own?.press && lacks(old.presses, own.press.says)) face.presses = [...(old.presses || []), own.press];
+    if (own?.answer && lacks(old.says, own.says)) Object.assign(face, { answers: [...(old.answers || []), own.answer], says: [...(old.says || []), own.says] });
+    if (own?.hand && lacks(old.hand, own.hand.says)) face.hand = [...(old.hand || []), own.hand];
+    const at = def.faces[side] ? side : 0;
+    return {
+      ...def,
+      key: def.key + "~" + hash(JSON.stringify([at, nonlegendary, types, power, toughness, colors, name, own])),
+      look: def.look || def.key,
+      ...(name && { name, plain: name }),
+      faces: def.faces.map((each, i) => (i === at ? face : each)),
+    };
+  }
   const has = (type, word) => new RegExp(`\\b${word}\\b`).test(type.split("//")[0]);
   const isSpell = (type) => has(type, "Instant") || has(type, "Sorcery");
   // Where it goes on the battlefield: creatures, the others, lands.
@@ -487,5 +516,5 @@
     return {};
   }
 
-  return { define, fromDeck, keyOf, oracleOf, faceOf, has, isSpell, rowOf, startsWith, TWO_PICTURES };
+  return { define, varied, fromDeck, keyOf, oracleOf, faceOf, has, isSpell, rowOf, startsWith, TWO_PICTURES };
 });
