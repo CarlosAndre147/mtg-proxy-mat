@@ -1504,7 +1504,10 @@
       count = (kind, ids, by = n) => (ids.length ? [{ type: "count", ids, kind, by }] : []),
       some = (action) => (ids.length ? [{ ...action, ids }] : []),
       players = () => playersOf(game, each, i, ctx),
-      done = (acts, about = ids) => ({ acts: acts.filter(Boolean), about }),
+      // The ones that come attacking say who brought them, for the attack that waits for them.
+      joins = each.attacking && offer.coming && { attacking: offer.id },
+      joining = (act) => (joins && act.type === "move" && act.zone === "battlefield" ? { ...act, ...joins } : act),
+      done = (acts, about = ids) => ({ acts: acts.filter(Boolean).map(joining), about }),
       // What others on the table make of that number (instead.js).
       much = (what, to, many = n) => Instead.much(game, what, many, { from: offer.id, to });
     if (/^(?:draw|mill|gain|lose|poison)$/.test(what)) {
@@ -1551,8 +1554,6 @@
     if (what === "hurt") return done([{ type: "life", by: -much("damage", "you") }]);
     if (what === "player") return done([{ type: "player", kind, by: n }]);
     if (what === "pay") return done([each.life && { type: "life", by: -each.life }, each.energy && { type: "player", kind: "energy", by: -each.energy }], []);
-    // The ones that come attacking say who brought them, for the attack that waits for them.
-    const joins = each.attacking && offer.coming && { attacking: offer.id };
     if (what === "create") {
       const def = () => ({ type: "create", def: kindOf(each, offer), n, tapped: !!tapped, ...joins });
       return done(players().map((player) => (player === "you" ? def() : player === "horde" ? { ...def(), seat: HORDE } : null)));
@@ -1630,7 +1631,7 @@
         then = here ? game : ctx.was.get(from),
         has = then?.cards[from]?.counters || ctx.had?.[from]?.counters;
       if (!has) return null;
-      const lots = Object.entries(has).flatMap(([one, many]) => ((!kind || one === kind) && many > 0 ? [[one, Math.min(many, each.n || many)]] : []));
+      const lots = Object.entries(has).flatMap(([one, many]) => ((!kind || one === kind) && many > 0 && (each.n == null || n > 0) ? [[one, Math.min(many, each.n == null ? many : n)]] : []));
       // "A counter", of whichever kind: which of several is for the person to say.
       if (!kind && each.n && lots.length > 1) return null;
       if (!to || to === from) return done([], []);
@@ -1681,9 +1682,13 @@
       return done(sorting(game, taken, all.filter((id) => !taken.includes(id)), each), taken);
     }
     if (what === "until") {
-      const { over, found } = foundOf(game, (id) => Aims.suits(game, id, each.kind, ctx)),
-        taken = [found].filter(Boolean);
-      if (each.to === "exile") return done([{ type: "mill", n: over.length + taken.length, zone: "exile" }], taken);
+      // As many of them as it says, and all that were over the last one.
+      const { library } = game.seats[PERSON].zones,
+        fit = library.filter((id) => Aims.suits(game, id, each.kind, ctx)),
+        most = each.n == null ? 1 : n,
+        taken = fit.slice(0, Math.max(0, most)),
+        over = (most <= 0 ? [] : fit.length < most ? library : library.slice(0, library.indexOf(taken.at(-1)))).filter((id) => !taken.includes(id));
+      if (each.to === "exile" && each.rest === "exile") return done([{ type: "mill", n: over.length + taken.length, zone: "exile" }], taken);
       return done(sorting(game, taken, over, each), taken);
     }
     if (what === "discover") {
@@ -1697,12 +1702,13 @@
     }
     // One that is not the card itself: a Role that was just made, or an Equipment that was pointed at.
     if (what === "attach" && each.what) {
-      const [one] = idsOf(game, each.what, ctx),
-        [to] = ids.filter((id) => zoneOf(game, id) === "battlefield");
-      if (!one || !to || one === to || zoneOf(game, one) !== "battlefield") return done([], []);
+      const [to] = ids.filter((id) => zoneOf(game, id) === "battlefield"),
+        those = idsOf(game, each.what, ctx).filter((id) => id !== to && zoneOf(game, id) === "battlefield"),
+        [one] = those;
+      if (!one || !to) return done([], []);
       // Of two Roles of the same person on a creature only the new one stays.
       const old = each.role ? Game.attachedTo(game, to).filter((card) => card.id !== one && seatOf(game, card.id) === seatOf(game, one) && Cards.has(Game.faceOf(game, card).type, "Role")) : [];
-      return done([{ type: "attach", ids: [one], to }, ...bury(old.map(({ id }) => id))], [to]);
+      return done([{ type: "attach", ids: those, to }, ...bury(old.map(({ id }) => id))], [to]);
     }
     if (what === "total")
       return done(

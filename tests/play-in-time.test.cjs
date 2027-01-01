@@ -285,11 +285,12 @@ test("what comes back attacking is there, and the person is told so only if it c
     [bear] = t.find("Bear");
   t.put(t.Alesha);
   t.put(bear, "graveyard");
-  const offers = t.act({ type: "attack", foe: 0, ids: [t.Alesha], life: 3 });
+  // It is of this attack, which has not dealt its damage yet.
+  const offers = t.watch.attacking({ 0: [t.Alesha] }, t.game, t.record.at);
   assert.equal(offers[0].may, true);
-  assert.deepEqual(offers[0].does.at(-1), { do: "hand", says: "It's attacking.", hang: 0 });
-  t.take(offers, [bear]);
+  assert.deepEqual(t.take(offers, [bear]), []);
   assert.ok(t.zone("battlefield").includes(bear) && t.game.cards[bear].tapped);
+  assert.deepEqual(t.game.past.joined, [bear]);
 });
 
 test("a counter for each experience, and a creature that is blighted", () => {
@@ -350,7 +351,7 @@ test("what was put there is looked at for what comes of it", () => {
 test("the top card of each library: the person's goes, and the others are told", () => {
   const { does } = one("Whenever this creature attacks, exile the top card of each player's library, then you may cast any number of spells from among those cards without paying their mana costs.");
   assert.deepEqual(does.map((each) => each.do), ["exile", "hand", "hand"]);
-  assert.deepEqual(one("When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order.").does.map((each) => each.do), ["look", "hand"]);
+  assert.deepEqual(one("When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order.").does.map((each) => each.do), ["dig"]);
 });
 test("how many counters a card died with is not how many cards died", () => {
   const text = "Whenever a creature you control with one or more counters on it dies, exile that many cards from the top of your library.";

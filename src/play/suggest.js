@@ -101,7 +101,7 @@ window.PlaySuggest = (() => {
     if (action.type !== "answer") chain = 0;
     goesOn = true;
     if (action.type === "restart") offers = hand = [];
-    for (const { what, ids, attacking: by } of told) if (what === "create" && by) joined.push({ by, ids });
+    for (const { what, ids, attacking: by } of told) if (/^(?:create|move)$/.test(what) && by) joined.push({ by, ids });
     if (now.options.suggest === false) return;
     PlayArrive.acted(before, now);
     add(found, at);

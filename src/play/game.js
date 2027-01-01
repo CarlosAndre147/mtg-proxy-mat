@@ -596,7 +596,8 @@
       it.say("shuffle");
     },
     // To any zone. `tuck` shuffles the library afterwards.
-    move(it, { ids, zone, seat, place, tuck, ...how }) {
+    // `attacking` is who brought them to an attack, as in `create`.
+    move(it, { ids, zone, seat, place, tuck, attacking, ...how }) {
       const moved = [],
         // Each card goes into the library of its owner, and that is the one to shuffle.
         owners = new Set(ids.map((id) => seat ?? it.next.cards[id]?.seat ?? it.next.active));
@@ -617,7 +618,9 @@
       // Each place that they really went to is told by itself.
       for (const went of new Set(moved.map(({ went }) => went))) {
         const there = moved.filter((each) => each.went === went);
-        it.say("move", { ids: there.map(({ id }) => id), from: there[0].from, zone: went, seat, place, tuck, ...how });
+        const joins = attacking && went === "battlefield";
+        if (joins) for (const { id } of there) also(it, "joined", id);
+        it.say("move", { ids: there.map(({ id }) => id), from: there[0].from, zone: went, seat, place, tuck, ...how, ...(joins && { attacking }) });
       }
     },
     // From the top of the library to another zone.

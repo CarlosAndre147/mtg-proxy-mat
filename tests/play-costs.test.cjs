@@ -745,3 +745,43 @@ test("the same mode may be chosen more than once, and more of them when somethin
   t.put("Mage");
   assert.equal(Costs.questions(t.game, anor)[0].most, 2);
 });
+
+test("counters are paid from among several creatures, one at a time", () => {
+  const t = table([BEAR, GIANT, ["Initiate", "Creature — Human", "{2}, Remove two +1/+1 counters from among creatures you control: Draw a card.", { size: "1/1" }]]),
+    id = t.put("Initiate"),
+    [bear, giant] = [t.put("Bear"), t.put("Giant")],
+    plus = (id, by) => t.act({ type: "count", ids: [id], kind: "+1/+1", by });
+  plus(bear, 1);
+  assert.equal(t.presses(id)[0].can, false);
+  plus(giant, 1);
+  assert.equal(t.presses(id)[0].can, true);
+  assert.deepEqual(t.press(id), []);
+  assert.deepEqual([t.size(bear), t.size(giant), t.names("hand").length], ["2/2", "5/5", 1]);
+  // Both may come from the same one.
+  plus(giant, 2);
+  assert.deepEqual(t.press(id), []);
+  assert.deepEqual([t.size(giant), t.names("hand").length], ["5/5", 2]);
+});
+
+test("what an Aura is on pays for its ability", () => {
+  const t = table([BEAR, ["Lore", "Enchantment — Aura", "Enchant creature\nTap enchanted creature: You gain 2 life."], ["Fire", "Enchantment — Aura", "Enchant creature\nSacrifice enchanted creature: You gain 3 life."]]),
+    [bear, lore, fire] = [t.put("Bear"), t.put("Lore"), t.put("Fire")];
+  assert.deepEqual([t.presses(lore)[0].can, t.presses(fire)[0].can], [false, false]);
+  for (const id of [lore, fire]) t.act({ type: "attach", ids: [id], to: bear });
+  assert.deepEqual(t.press(lore), []);
+  assert.deepEqual([t.game.cards[bear].tapped, t.game.seats[0].life, t.presses(lore)[0].can], [true, t.game.seats[0].life, false]);
+  const { life } = t.game.seats[0];
+  assert.deepEqual(t.press(fire), []);
+  assert.deepEqual([t.names("graveyard").includes("Bear"), t.game.seats[0].life], [true, life + 3]);
+});
+
+test("the words of a price that the table does not know are shown where it is chosen", () => {
+  const cost = (text) => require("../src/play/effects.js").pressesOf(text + ": Draw a card.", "Tester", "Artifact")[0]?.cost;
+  assert.deepEqual(cost("Sacrifice three artifact tokens with different names").sacrifice.choose, { token: true, types: [["Artifact"]], loose: ["with different names"] });
+  assert.deepEqual(cost("Discard a land card or Shrine card").discard.choose, { types: [["Land"], ["Shrine"]] });
+  assert.deepEqual(cost("Sacrifice an artifact or another creature").sacrifice, { choose: { types: [["Artifact"], ["Creature"]] }, side: "mine", n: 1, other: true });
+  assert.deepEqual(cost("Pay half your life, rounded up"), { life: { life: true, half: "up" } });
+  assert.deepEqual(cost("Reveal X white cards from your hand"), { shown: true });
+  // These say how much they paid in words that are not read.
+  for (const text of ["Remove X +1/+1 counters from among creatures you control", "Sacrifice one or more artifacts"]) assert.equal(cost(text), undefined);
+});
