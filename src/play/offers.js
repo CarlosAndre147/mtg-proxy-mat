@@ -692,9 +692,7 @@
   }
 
   // Of each choice only what there is to do here. One with nothing left is for the person.
-  function modesFor(game, id, { fresh, list, wider, ...rest }, news, settle) {
-    // Which ones were chosen before is written nowhere.
-    if (fresh) return null;
+  function modesFor(game, id, { list, wider, ...rest }, news, settle) {
     // "If you control a commander, you may choose both instead."
     if (wider) {
       const { if: asked, ...more } = wider;
@@ -708,11 +706,17 @@
     });
     return kept.some(({ does }) => does) ? { ...rest, list: kept } : null;
   }
+  /* "Choose one that hasn't been chosen this turn": what the card remembers of each that was, among
+   * the abilities that it used (game.js). The turn of the horde is another one. */
+  const pickOf = (game, { fresh }, { says }) => "• " + says + (fresh === "turn" && game.horde?.on ? " (horde)" : ""),
+    isPicked = (game, id, modes, mode) => !!modes.fresh && pickOf(game, modes, mode) in (game.cards[id]?.used || {}),
+    // The same as something that it does, before the rest.
+    picksOf = (game, modes, places) => (modes.fresh ? places.map((i) => ({ do: "use", what: pickOf(game, modes, modes.list[i]), ...(modes.fresh === "turn" && { brief: true }) })) : []);
   /* The offer of what was chosen from its `modes`, by their places in the list: one after the other,
    * as they are written. */
-  function picked(offer, places) {
+  function picked(offer, places, game) {
     const { modes, ...rest } = offer,
-      does = [],
+      does = offer.gone ? [] : picksOf(game, modes, places),
       chosen = [...places].sort((a, b) => a - b).map((i) => modes.list[i]);
     for (const mode of chosen) {
       const from = does.length;
@@ -898,6 +902,8 @@
             // "Do this only once each turn" counts from when the person says yes (game.past.once).
             only = lone && [id, i, !!game.horde?.on].join(),
             once = (event) => !turn || first([id, i, event.turn ?? !!game.horde?.on].join(), game, at);
+          // All of them were chosen already.
+          if (modes?.list.every((mode) => isPicked(state, id, modes, mode))) return;
           // Nobody here to do it to.
           if (!does && !concerns(game, says)) return;
           if (only && game.past?.once?.includes(only)) return;
@@ -2161,5 +2167,5 @@
       ),
     );
 
-  return { watch, waits, toldBy, picked, is, saysOf, grouped, stands, partOf, changed, parts, asks, amount, onOf, tokenOf, tokenFor, helperFor, growing, answer };
+  return { watch, waits, toldBy, picked, picksOf, isPicked, is, saysOf, grouped, stands, partOf, changed, parts, asks, amount, onOf, tokenOf, tokenFor, helperFor, growing, answer };
 });

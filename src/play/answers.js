@@ -973,7 +973,7 @@
   function modesOf(body, lines, name, about, when) {
     const [, fewer, asked, free] = /^(choose one)\. If (.+?), (you may )?choose both(?: instead)?\.$/.exec(body) || [],
       wider = asked && conditionOf(asked, about),
-      choice = CHOICES[fewer || /^(.+?) —$/.exec(body)?.[1]];
+      choice = CHOICES[fewer || /^(.+?)(?: —|(?<=chosen this turn)\.)$/.exec(body)?.[1]];
     if (!choice || lines.length < 2 || (asked && (!wider || lines.length !== 2))) return null;
     const list = lines.map((whole) => {
       const quotes = [],

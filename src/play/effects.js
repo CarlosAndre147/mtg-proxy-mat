@@ -3864,6 +3864,9 @@
       "Choose up to one —": [0, 1],
       "Choose up to two —": [0, 2],
       "Choose up to three —": [0, 3],
+      // Only an ability can be used again.
+      "Choose one that hasn't been chosen —": [1, 1, "game"],
+      "Choose one that hasn't been chosen this turn —": [1, 1, "turn"],
       Spree: [1, Infinity],
       Tiered: [1, 1],
     },
@@ -4624,7 +4627,7 @@
     if (special === "Renew") limits.sorcery = true;
     if (special === "Forecast") Object.assign(limits, { once: true, only: "Activate only during your upkeep." });
     const { zone, ...price } = cost;
-    const way = left.replace(/^(Choose [a-z ]+)\.$/, "$1 —");
+    const way = left.replace(/^(Choose [a-z' ]+)\.$/, "$1 —");
     if (CHOOSE[way]) {
       const list = [];
       for (let i = at + 1; i < lines.length && /^• /.test(lines[i]); i++) {
@@ -4632,9 +4635,9 @@
           read = doesOf(lineOf(lines[i].slice(2), name, own).replace(/^[A-Z][^—.:]{1,40} — /, ""), { ...about, quotes: own });
         list.push({ says: lines[i].slice(2), does: read?.does || null, ...(read?.may && { may: true }) });
       }
-      const [least, most] = CHOOSE[way];
+      const [least, most, fresh] = CHOOSE[way];
       if (!list.some((mode) => mode.does && isDone(mode.does))) return [];
-      return [{ cost: price, does: [], modes: { least, most: Math.min(most, list.length), list }, ...limits, ...(zone && { zone }) }];
+      return [{ cost: price, does: [], modes: { least, most: Math.min(most, list.length), ...(fresh && { fresh }), list }, ...limits, ...(zone && { zone }) }];
     }
     const read = doesOf(left, about) || fromHand(left, about);
     // With nothing to do for the table, nor to pay, it is all for the person.

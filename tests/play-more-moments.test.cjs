@@ -6,6 +6,7 @@ const { test } = require("node:test"),
 const Answers = require("../src/play/answers.js"),
   Cards = require("../src/play/cards.js"),
   Conditions = require("../src/play/conditions.js"),
+  Costs = require("../src/play/costs.js"),
   Game = require("../src/play/game.js"),
   Offers = require("../src/play/offers.js"),
   Record = require("../src/play/record.js");
@@ -163,8 +164,8 @@ const LIST = [
   human("Jar", "When this creature dies, you gain 1 life for each counter on it."),
   human("Back", "Whenever another creature you control dies, return it to its owner's hand."),
 ];
-function table({ modes, unsure } = {}) {
-  const dealt = Cards.fromDeck({ cards: LIST }),
+function table({ modes, unsure, more = [] } = {}) {
+  const dealt = Cards.fromDeck({ cards: [...LIST, ...more] }),
     it = Record.start(dealt, { seed: 3, options: { hand: 0 } }),
     watch = Offers.watch({ modes, unsure });
   const act = (action) => {
@@ -440,9 +441,42 @@ test("what has choices is offered with them when asked for, and is left to the p
     [offer] = t.act({ type: "move", ids: t.find("Chooser"), zone: "battlefield" });
   assert.deepEqual([offer.does, offer.modes.list.map(({ does }) => !!does)], [[], [true, true, false]]);
   const life = t.life();
-  t.yes([Offers.picked(offer, [1, 0])]);
+  t.yes([Offers.picked(offer, [1, 0], t.it.game)]);
   assert.equal(t.life(), life + 3);
   assert.equal(t.it.game.seats[0].zones.hand.length, 1);
+});
+
+test("a choice that was made is not there again, in the turn or for as long as the card stays", () => {
+  const more = [
+      human("Turner", "Whenever you gain life, choose one that hasn't been chosen this turn —\n• Draw a card.\n• Win the clash."),
+      human("Bowls", "{1}: Choose one that hasn't been chosen —\n• Draw a card.\n• You gain 3 life."),
+    ],
+    t = table({ modes: true, more }),
+    [id] = t.put("Turner"),
+    used = ({ modes }) => modes.list.map((mode) => Offers.isPicked(t.it.game, id, modes, mode)),
+    gain = () => t.act({ type: "life", by: 1 });
+  let [offer] = gain();
+  assert.deepEqual(used(offer), [false, false]);
+  t.yes([Offers.picked(offer, [0], t.it.game)]);
+  [offer] = gain();
+  assert.deepEqual(used(offer), [true, false]);
+  // One that the table does not do was chosen as well, and then there is nothing left.
+  t.yes([Offers.picked(offer, [1], t.it.game)]);
+  assert.deepEqual([gain(), t.hand()], [[], []]);
+  t.act({ type: "turn" });
+  assert.deepEqual(used(gain()[0]), [false, false]);
+
+  const [bowls] = t.put("Bowls"),
+    press = () => Costs.presses(t.it.game, bowls)[0];
+  for (const i of [0, 1]) {
+    const { press: one } = press();
+    assert.deepEqual(one.modes.list.map((mode) => Offers.isPicked(t.it.game, bowls, one.modes, mode)), [i > 0, false]);
+    t.yes([Costs.press(t.it.game, bowls, one, { modes: [i] })]);
+    t.act({ type: "turn" });
+  }
+  assert.equal(press(), undefined);
+  for (const zone of ["exile", "battlefield"]) t.act({ type: "move", ids: [bowls], zone });
+  assert.ok(press());
 });
 
 test("nobody wrote whether it was kicked, so a spell that was cast is left to the person", () => {
