@@ -3,7 +3,7 @@
 /* The gestures that place a picture behind its frame, on a card (custom-art-ui.js) and on
  * the playmat (play/mat.js): one finger or the mouse moves it, two bring it closer, and so
  * do the wheel and the keys. Each one ends in `move` with { dx, dy, zoom, at }, in the
- * measures of the window. */
+ * measures of the window. `letGo` forgets the fingers still down, for a picture put away. */
 function artGestures(el, { ready, view, zoom, move, takes = () => true, over = () => {}, held = () => {} }) {
   const pointers = new Map();
   el.addEventListener("pointerdown", (e) => {
@@ -63,4 +63,5 @@ function artGestures(el, { ready, view, zoom, move, takes = () => true, over = (
     e.stopPropagation();
     move(step);
   });
+  return { letGo: () => pointers.clear() };
 }
