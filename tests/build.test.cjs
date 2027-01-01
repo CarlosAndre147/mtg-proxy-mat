@@ -67,7 +67,7 @@ test("each way of playing comes only when somebody asks for it", options, () => 
   assert.ok(!/play-(?:modes|horde|race)\.[0-9a-f]/.test(outside) && !outside.includes("img/modes/"));
   for (const [, name] of outside.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))"/g))
     for (const mark of [...Object.values(marks), "img/modes/"]) assert.ok(!read(name).includes(mark), `${mark} in ${name}`);
-  assert.equal(JSON.parse(read("data/horde-zombies.json")).length, 188);
+  assert.equal(JSON.parse(read("data/horde-zombies.json")).length, 258);
 });
 
 test("the ghost comes only when somebody turns it on", options, () => {

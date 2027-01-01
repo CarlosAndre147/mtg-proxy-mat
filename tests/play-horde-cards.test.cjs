@@ -957,6 +957,607 @@ card("Toll of the Invasion", () => {
   assert.deepEqual(names(plays(["Toll of the Invasion"], { hand: [entry("Woods", "Land")] }), 0, "hand"), ["Woods"]);
 });
 
+/* ---- The ones that came after those ---- */
+
+const elf = (name, pt = "2/2", text = "") => bear(name, pt, text, "Creature — Elf"),
+  relic = () => entry("Relic", "Artifact"),
+  tapped = (it, id) => it.game.cards[id].tapped,
+  // Exiled by hand, as an effect of the person does.
+  exile = (it, ...ids) => it.do({ type: "move", ids, zone: "exile" }),
+  // Who of the person could stop the first of the horde.
+  stoppers = (name, mine) => {
+    const it = wakes({ field: [name], mine, only: true }),
+      { ask } = upTo(it);
+    return ask.can[it.ids.field[0]].map((id) => Game.defOf(it.game, it.game.cards[id]).plain).sort();
+  };
+
+plain("Ghoultree", "10/10");
+plain("Necrosavant", "5/5");
+plain("Twisted Abomination", "5/3");
+plain("Overcharged Amalgam", "3/3", ["flash", "flying"]);
+plain("Ghastly Gloomhunter", "3/3", ["flying", "lifelink"]);
+plain("Naga Eternal", "3/2");
+
+card("Doomed Dissenter", () => assert.deepEqual(field(died("Doomed Dissenter")), ["Zombie"]));
+card("Xathrid Necromancer", () => {
+  const it = table({
+    field: ["Xathrid Necromancer", "Doomed Dissenter", "Zombie"],
+    mine: [bear("Guard", "2/2", "", "Creature — Human")],
+  });
+  kill(it, ...it.ids.field.slice(1), ...it.ids.mine);
+  run(it);
+  assert.equal(many(it, "Zombie"), 2, "the one of the Dissenter, and one for it");
+  kill(it, it.ids.field[0]);
+  run(it);
+  assert.equal(many(it, "Zombie"), 3, "and itself");
+  assert.equal(ones(it, "Zombie").filter((id) => tapped(it, id)).length, 2);
+});
+card("Rise from the Tides", () => {
+  const it = plays(["Rise from the Tides"], { buried: ["Syphon Flesh", "Victim of Night", "Black Cat", "Open the Graves"] });
+  assert.equal(many(it, "Zombie"), 2, "a sorcery and an instant, and not itself");
+  assert.ok(ones(it, "Zombie").every((id) => tapped(it, id)));
+});
+card("Ghoulcaller's Harvest", () => {
+  const it = wakes({ library: ["Ghoulcaller's Harvest"], buried: ["Black Cat", "Grave Titan", "Gravedigger"], only: true });
+  run(it, {}, ({ action }) => action?.do === "cast");
+  assert.deepEqual([many(it, "Zombie"), words(it, ones(it, "Zombie")[0])], [2, ["decayed"]], "half of three, rounded up");
+  upTo(it, "attack");
+  assert.deepEqual([many(it, "Zombie"), names(it, 1, "exile")], [4, ["Ghoulcaller's Harvest"]], "and again from there");
+});
+card("Necromancer's Covenant", () => {
+  const it = table({
+    library: ["Necromancer's Covenant"],
+    buried: ["Black Cat", "Syphon Flesh"],
+    mine: [bear("A"), bear("B"), relic()],
+    only: true,
+  });
+  kill(it, ...it.ids.mine);
+  act(it, { do: "wake" });
+  upTo(it, "attack");
+  assert.deepEqual([many(it, "Zombie"), names(it, 0, "graveyard"), names(it, 0, "exile")], [2, ["Relic"], ["A", "B"]]);
+  assert.deepEqual(names(it, 1, "graveyard"), ["Black Cat", "Syphon Flesh"], "one graveyard only");
+  assert.deepEqual(words(it, ones(it, "Zombie")[0]), ["lifelink"]);
+  const own = plays(["Necromancer's Covenant"], { buried: ["Black Cat", "Syphon Flesh"] });
+  assert.deepEqual([many(own, "Zombie"), names(own, 1, "graveyard")], [1, ["Syphon Flesh"]]);
+});
+card("Gravedig", () => {
+  const it = plays(["Gravedig"], { buried: ["Syphon Flesh", "Grave Titan"] });
+  assert.ok(field(it).includes("Grave Titan"), "returned to its hand, and cast");
+  assert.deepEqual(field(plays(["Gravedig"])), ["Zombie"]);
+});
+for (const name of ["Vile Rebirth", "Boneclad Necromancer"])
+  card(name, () => {
+    const it = table({ library: [name], buried: ["Black Cat"], mine: [bear(), relic()], only: true }),
+      self = name === "Vile Rebirth" ? [] : [name];
+    kill(it, ...it.ids.mine);
+    act(it, { do: "wake" });
+    upTo(it, "attack");
+    assert.deepEqual([field(it), names(it, 0, "graveyard")], [[...self, "Zombie"], ["Relic"]]);
+    const own = plays([name], { buried: ["Black Cat", "Syphon Flesh"] });
+    assert.deepEqual([many(own, "Zombie"), names(own, 1, "exile")], [1, ["Black Cat"]]);
+    assert.deepEqual(field(plays([name], { buried: ["Syphon Flesh"] })), self, "nobody to exile, no token");
+  });
+card("Rotten Reunion", () => {
+  const it = table({ library: ["Rotten Reunion"], mine: [bear("A"), bear("B"), bear("C")], only: true });
+  kill(it, ...it.ids.mine);
+  act(it, { do: "wake" });
+  upTo(it, "attack");
+  assert.deepEqual([many(it, "Zombie"), names(it, 0, "graveyard").length], [2, 1], "once, and again from there");
+  assert.ok(ones(it, "Zombie").every((id) => words(it, id).includes("decayed")));
+});
+card("Tormod, the Desecrator", () => {
+  const it = table({ field: ["Tormod, the Desecrator"], buried: ["Black Cat", "Syphon Flesh", "Grave Titan"] });
+  exile(it, ...it.ids.buried.slice(0, 2));
+  run(it);
+  assert.deepEqual([many(it, "Zombie"), tapped(it, ones(it, "Zombie")[0])], [1, true], "two at once are one time");
+  exile(it, it.ids.buried[2]);
+  run(it);
+  assert.equal(many(it, "Zombie"), 2);
+  const back = plays(["Rise from the Grave"], { buried: ["Tormod, the Desecrator"] });
+  assert.deepEqual(field(back), ["Tormod, the Desecrator"], "it was not there when it left");
+});
+card("Rakshasa Gravecaller", () => {
+  const it = plays(["Rakshasa Gravecaller"], { field: ["Zombie", "Black Cat"] });
+  assert.deepEqual([many(it, "Zombie"), many(it, "Black Cat")], [2, 1], "one token for two");
+  assert.equal(many(plays(["Rakshasa Gravecaller"], { field: ["Black Cat"] }), "Zombie"), 0, "with no token it exploits nobody");
+});
+card("God-Eternal Oketra", () => {
+  const scene = { field: ["God-Eternal Oketra"], library: ["Black Cat", "Syphon Flesh", "Zombie", "Zombie"], set: { plays: 2 } },
+    it = plays(scene.library, scene),
+    [made] = ones(it, "Zombie Warrior");
+  assert.equal(many(it, "Zombie Warrior"), 1, "a creature, and not the sorcery");
+  assert.deepEqual([size(it, made), words(it, made)], ["4/4", ["vigilance"]]);
+  assert.deepEqual(words(it, it.ids.field[0]), ["double strike"]);
+  assert.equal(many(plays(["God-Eternal Oketra"]), "Zombie Warrior"), 0, "not for itself");
+});
+// Third from the top when they die or are exiled, and not when they go to the hand.
+const thirdFromTop = (name) => {
+  for (const leave of [kill, exile]) {
+    const it = table({ field: [name], library: ["Black Cat", "Gravedigger", "Syphon Flesh"], only: true });
+    leave(it, it.ids.field[0]);
+    run(it);
+    assert.equal(it.game.seats[1].zones.library.indexOf(it.ids.field[0]), 2);
+  }
+  const hand = table({ field: [name], library: ["Black Cat"], only: true });
+  hand.do({ type: "move", ids: hand.ids.field, zone: "hand", seat: 1 });
+  run(hand);
+  assert.deepEqual(names(hand, 1, "hand"), [name]);
+};
+test("God-Eternal Oketra goes back to the library", () => thirdFromTop("God-Eternal Oketra"));
+card("God-Eternal Rhonas", () => {
+  const it = plays(["God-Eternal Rhonas"], { field: ["Zombie", "Grave Titan", "Graf Harvest"], life: 90 }),
+    [zombie, titan] = it.ids.field,
+    [god] = ones(it, "God-Eternal Rhonas");
+  assert.deepEqual([size(it, zombie), size(it, titan), size(it, god)], ["4/2", "12/6", "5/5"]);
+  assert.ok(words(it, zombie).includes("vigilance") && !words(it, god).includes("vigilance"));
+  upTo(it);
+  assert.deepEqual([tapped(it, zombie), tapped(it, god)], [false, true]);
+  run(it, true);
+  assert.deepEqual([size(it, zombie), words(it, zombie)], ["2/2", ["menace"]], "until the end of the turn");
+  thirdFromTop("God-Eternal Rhonas");
+});
+
+card("Sidisi, Brood Tyrant", () => {
+  const six = ["Black Cat", "Gravedigger", "Zombie", "Syphon Flesh", "Zombie", "Zombie"],
+    it = plays(["Sidisi, Brood Tyrant", ...six]);
+  assert.deepEqual([many(it, "Zombie"), names(it, 1, "library").length], [1, 3], "two creatures at once are one time");
+  upTo(it);
+  assert.deepEqual([many(it, "Zombie"), names(it, 1, "library").length], [1, 0], "no creature card among these");
+  const hurt = table({ field: ["Sidisi, Brood Tyrant"], library: ["Black Cat", "Syphon Flesh"], only: true });
+  act(hurt, { do: "hit", n: 1 });
+  run(hurt);
+  assert.equal(many(hurt, "Zombie"), 1, "damage to the horde throws them there too");
+  act(hurt, { do: "hit", n: 1 });
+  run(hurt);
+  assert.equal(many(hurt, "Zombie"), 1);
+});
+card("Gisa and Geralf", () => {
+  const it = plays(["Gisa and Geralf", ...Array(4).fill("Syphon Flesh")], { buried: ["Black Cat", "Grave Titan"] });
+  assert.deepEqual(field(it), ["Black Cat", "Gisa and Geralf"], "a Zombie, and the Titan is none");
+  assert.equal(names(it, 1, "graveyard").filter((name) => name === "Syphon Flesh").length, 4);
+  const more = plays([], { field: ["Gisa and Geralf"], buried: ["Black Cat", "Two-Headed Zombie", "Vengeful Dead"] });
+  assert.equal(more.game.seats[1].zones.graveyard.length, 2, "one in each turn");
+});
+card("Undead Butler", () => {
+  const it = plays(["Undead Butler", ...Array(5).fill("Zombie")]);
+  assert.equal(names(it, 1, "library").length, 2);
+  const dead = died("Undead Butler", { buried: ["Gravedigger", "Syphon Flesh"] });
+  assert.deepEqual([names(dead, 1, "hand"), names(dead, 1, "exile")], [["Gravedigger"], ["Undead Butler"]]);
+  assert.deepEqual(names(died("Undead Butler"), 1, "graveyard"), ["Undead Butler"], "with nobody to return it stays");
+});
+card("Crawl from the Cellar", () => {
+  const it = wakes({ library: ["Crawl from the Cellar"], buried: ["Grave Titan"], field: ["Zombie"], only: true });
+  run(it, {}, ({ action }) => action?.do === "cast");
+  assert.deepEqual([names(it, 1, "hand"), size(it, it.ids.field[0])], [["Grave Titan"], "3/3"]);
+  upTo(it, "attack");
+  assert.deepEqual([names(it, 1, "exile"), size(it, it.ids.field[0])], [["Crawl from the Cellar"], "3/3"], "with no target it does nothing");
+});
+card("Ghoulcaller's Chant", () => {
+  const cast = (buried) => {
+    const it = wakes({ library: ["Ghoulcaller's Chant"], buried, only: true });
+    run(it, {}, ({ action }) => action?.do === "cast");
+    return names(it, 1, "hand");
+  };
+  assert.deepEqual(cast(["Black Cat", "Gravedigger", "Grave Titan"]), ["Black Cat", "Gravedigger"]);
+  assert.deepEqual(cast(["Grave Titan", "Syphon Flesh"]), ["Grave Titan"]);
+});
+card("Baloth Null", () => {
+  const it = wakes({ library: ["Baloth Null"], buried: ["Grave Titan", "Black Cat", "Syphon Flesh"], only: true });
+  run(it, {}, ({ action }) => action?.do === "cast");
+  assert.deepEqual([names(it, 1, "hand"), names(it, 1, "graveyard")], [["Black Cat", "Grave Titan"], ["Syphon Flesh"]]);
+});
+card("Wailing Ghoul", () => {
+  assert.equal(names(plays(["Wailing Ghoul", ...Array(6).fill("Black Cat")]), 1, "graveyard").length, 2);
+});
+card("Sludge Titan", () => {
+  const five = ["Zombie", "Syphon Flesh", "Black Cat", "Gravedigger", "Zombie"],
+    it = wakes({ library: ["Sludge Titan", ...five, ...five], buried: ["Grave Titan"], only: true });
+  run(it, {}, ({ action }) => action?.do === "cast");
+  assert.equal(names(it, 1, "library").length, 5);
+  assert.equal(names(it, 1, "hand").length, 1);
+  assert.ok(names(it, 1, "graveyard").includes("Grave Titan"), "only from among those");
+  upTo(it);
+  assert.deepEqual([names(it, 1, "library").length, names(it, 1, "hand").length], [0, 1], "and as it attacks");
+  assert.deepEqual(words(it, ones(it, "Sludge Titan")[0]), ["trample"]);
+});
+card("Archghoul of Thraben", () => {
+  const library = ["Black Cat", "Gravedigger", "Syphon Flesh"],
+    it = table({ field: ["Archghoul of Thraben", "Zombie", "Grave Titan"], library, only: true });
+  kill(it, it.ids.field[2]);
+  run(it);
+  assert.deepEqual(names(it, 1, "hand"), [], "the Titan is a Giant");
+  kill(it, it.ids.field[1]);
+  run(it);
+  assert.deepEqual(names(it, 1, "hand"), ["Black Cat"]);
+  kill(it, it.ids.field[0]);
+  run(it);
+  assert.deepEqual([names(it, 1, "hand").length, names(it, 1, "library")], [2, ["Syphon Flesh"]], "and itself");
+  const sorcery = died("Archghoul of Thraben", { library: library.slice(2) });
+  assert.deepEqual(names(sorcery, 1, "library"), ["Syphon Flesh"]);
+});
+card("Poxwalkers", () => {
+  const it = plays(["Zombie", "Black Cat"], { buried: ["Poxwalkers"] }),
+    [id] = it.ids.buried;
+  assert.ok(field(it).includes("Poxwalkers") && tapped(it, id));
+  assert.deepEqual(words(it, id), ["deathtouch"]);
+  const hand = table({ library: ["Black Cat"], buried: ["Poxwalkers"], only: true });
+  hand.do({ type: "move", ids: hand.ids.library, zone: "hand", seat: 1 });
+  act(hand, { do: "wake" });
+  upTo(hand, "attack");
+  assert.deepEqual(field(hand), ["Black Cat"], "not for one from its hand");
+  assert.deepEqual(field(plays(["Zombie"], { buried: ["Poxwalkers"] })), ["Zombie"], "a token is not cast");
+  assert.ok(field(plays([], { buried: ["Poxwalkers", "Moan of the Unhallowed"] })).includes("Poxwalkers"));
+});
+card("Aphetto Vulture", () => {
+  const it = table({ field: ["Aphetto Vulture"], buried: ["Syphon Flesh", "Grave Titan"], library: ["Black Cat"], only: true });
+  assert.deepEqual(words(it, it.ids.field[0]), ["flying"]);
+  kill(it, it.ids.field[0]);
+  run(it);
+  assert.equal(it.game.seats[1].zones.library[0], it.ids.field[0], "the only Zombie there is itself");
+  const other = died("Aphetto Vulture", { buried: ["Gravedigger"] });
+  assert.equal(names(other, 1, "library").length, 1);
+});
+card("Sibsig Muckdraggers", () => {
+  const it = wakes({ library: ["Sibsig Muckdraggers"], buried: ["Grave Titan", "Syphon Flesh"], only: true });
+  run(it, {}, ({ action }) => action?.do === "cast");
+  assert.deepEqual([names(it, 1, "hand"), names(it, 1, "graveyard")], [["Grave Titan"], ["Syphon Flesh"]]);
+});
+card("Undead Hand Ninja", () => {
+  const it = table({ field: ["Undead Hand Ninja"], buried: ["Black Cat", "Grave Titan", "Syphon Flesh"] });
+  assert.deepEqual(words(it, it.ids.field[0]), ["deathtouch"]);
+  exile(it, ...it.ids.buried.slice(0, 2));
+  run(it);
+  assert.equal(life(it), 19, "two at once are one time");
+  exile(it, it.ids.buried[2]);
+  run(it);
+  assert.equal(life(it), 19, "a sorcery is no creature");
+});
+
+card("Spiteful Returned", () => {
+  const it = fights("Spiteful Returned", { mine: [bear()] });
+  assert.deepEqual([life(it), size(it, it.ids.field[0])], [18, "1/1"]);
+});
+card("Diregraf Scavenger", () => {
+  const comes = (mine, buried = []) => {
+    const it = table({ library: ["Diregraf Scavenger"], mine, buried, only: true });
+    if (mine.length) kill(it, ...it.ids.mine);
+    act(it, { do: "wake" });
+    upTo(it, "attack");
+    return [life(it), names(it, 0, "exile"), names(it, 1, "exile")];
+  };
+  assert.deepEqual(comes([bear(), relic()], ["Black Cat"]), [18, ["Bear"], []]);
+  assert.deepEqual(comes([relic()], ["Black Cat"]), [18, [], ["Black Cat"]]);
+  assert.deepEqual(comes([relic()]), [20, ["Relic"], []], "it was no creature");
+  assert.deepEqual(comes([]), [20, [], []]);
+  const it = plays(["Diregraf Scavenger"]);
+  assert.deepEqual(words(it, ones(it, "Diregraf Scavenger")[0]), ["deathtouch"]);
+});
+card("Calculating Lich", () => {
+  const it = wakes({ field: ["Calculating Lich", "Zombie", "Grave Titan"], only: true });
+  upTo(it);
+  assert.equal(life(it), 17, "one for each that attacks, itself too, and not for the two that came later");
+  assert.deepEqual(words(it, it.ids.field[0]), ["menace"]);
+});
+card("Escaped Null", () => {
+  const it = fights("Escaped Null", { mine: [bear("A", "1/6")] });
+  run(it);
+  assert.equal(size(it, it.ids.field[0]), "6/2");
+  run(it, true);
+  assert.deepEqual([names(it, 0, "graveyard"), size(it, it.ids.field[0])], [["A"], "1/2"]);
+  const free = fights("Escaped Null", { blocked: false });
+  run(free, true);
+  assert.equal(life(free), 19);
+});
+for (const [name, n] of [
+  ["Wildfire Eternal", 4],
+  ["Spellweaver Eternal", 2],
+])
+  card(name, () => {
+    const it = wakes({ field: [name], mine: [bear("Wall", "0/9")], only: true });
+    upTo(it);
+    const blocks = { [it.ids.field[0]]: it.ids.mine };
+    assert.equal(Horde.foresee(it.game, blocks).life, n);
+    act(it, { do: "block", blocks });
+    run(it);
+    assert.equal(life(it), 20 - n);
+    if (name === "Wildfire Eternal") return;
+    const cast = plays(["Syphon Flesh", "Black Cat"], { field: [name], set: { plays: 2 } });
+    assert.equal(size(cast, cast.ids.field[0]), "3/2", "a sorcery, and not the creature");
+    run(cast, true);
+    assert.equal(size(cast, cast.ids.field[0]), "2/1");
+  });
+card("Glissa, the Traitor", () => {
+  const it = table({
+    field: ["Glissa, the Traitor", "Zombie"],
+    buried: ["Cursecloth Wrappings", "Black Cat"],
+    mine: [bear("A"), bear("B")],
+  });
+  assert.deepEqual(words(it, it.ids.field[0]), ["deathtouch", "first strike"]);
+  kill(it, it.ids.field[1]);
+  run(it);
+  assert.deepEqual(names(it, 1, "hand"), [], "not for one of its own");
+  kill(it, ...it.ids.mine);
+  run(it);
+  assert.deepEqual([names(it, 1, "hand"), names(it, 1, "graveyard")], [["Cursecloth Wrappings"], ["Black Cat"]]);
+});
+card("Binding Mummy", () => {
+  const mine = [bear("A"), bear("B"), bear("C", "2/2", "Protection from white")],
+    it = plays(["Zombie", "Overseer of the Damned"], { field: ["Binding Mummy"], mine: [...mine, relic()] });
+  assert.equal(it.game.seats[0].zones.battlefield.filter((id) => tapped(it, id)).length, 1, "the Demon is no Zombie");
+  const more = plays(["Zombie", "Zombie", "Zombie", "Black Cat"], { field: ["Binding Mummy"], mine });
+  assert.deepEqual(more.ids.mine.map((id) => tapped(more, id)), [true, true, false]);
+  const own = plays(["Binding Mummy"], { mine });
+  assert.ok(own.ids.mine.every((id) => !tapped(own, id)), "not for itself");
+});
+card("Stitched Mangler", () => {
+  const it = plays(["Stitched Mangler"], { mine: [bear("A"), bear("B", "2/2", "Hexproof")] }),
+    [a, b] = it.ids.mine;
+  assert.deepEqual([a, b, ones(it, "Stitched Mangler")[0]].map((id) => tapped(it, id)), [true, false, true]);
+  run(it, true);
+  assert.equal(it.game.seats[1].zones.battlefield.length, 1);
+  assert.equal(tapped(it, a), true, "it does not untap in the next turn of the person");
+  act(it, { do: "wake" });
+  run(it, true);
+  assert.equal(tapped(it, a), false);
+});
+test("fear, intimidate and skulk keep away who cannot block", () => {
+  const mine = [
+    elf("Green", "1/1"),
+    bear("Dark", "1/1", "", "Creature — Rat"),
+    bear("Golem", "3/3", "", "Artifact Creature — Golem"),
+  ];
+  mine[0].english.mana_cost = "{G}";
+  // Green, and black only in what it costs to use it.
+  mine[0].english.color_identity = ["B", "G"];
+  mine[1].english.mana_cost = "{B}";
+  assert.deepEqual(stoppers("Severed Legion", mine), ["Dark", "Golem"]);
+  assert.deepEqual(stoppers("Rancid Rats", mine), ["Dark", "Green"]);
+  assert.deepEqual(stoppers("Zombie", mine), ["Dark", "Golem", "Green"]);
+});
+card("Severed Legion", () => {
+  assert.deepEqual(stoppers("Severed Legion", [bear()]), []);
+  const it = plays(["Severed Legion"]);
+  assert.deepEqual([size(it, ones(it, "Severed Legion")[0]), words(it, ones(it, "Severed Legion")[0])], ["2/2", ["fear"]]);
+});
+card("Rancid Rats", () => {
+  assert.deepEqual(stoppers("Rancid Rats", [bear("A", "2/2"), bear("B", "1/4")]), ["B"]);
+  const it = plays(["Rancid Rats"]);
+  assert.deepEqual(words(it, ones(it, "Rancid Rats")[0]), ["deathtouch", "skulk"]);
+});
+card("Woebearer", () => {
+  assert.deepEqual(stoppers("Woebearer", [bear()]), []);
+  const it = fights("Woebearer", { blocked: false, buried: ["Black Cat", "Syphon Flesh"] });
+  run(it, true);
+  assert.deepEqual([life(it), names(it, 1, "hand")], [18, ["Black Cat"]]);
+});
+card("Order of Yawgmoth", () => {
+  assert.deepEqual(stoppers("Order of Yawgmoth", [bear()]), []);
+  const it = fights("Order of Yawgmoth", { blocked: false, hand: [bear("A"), bear("B")] }),
+    { ask } = run(it, { damage: true });
+  assert.deepEqual([ask.kind, ask.n, life(it)], ["discard", 1, 18]);
+  act(it, { do: "answer", ids: [it.ids.hand[0]] });
+  assert.deepEqual(names(it, 0, "graveyard"), ["A"]);
+});
+
+card("Miasmic Mummy", () => {
+  const it = table({ library: ["Miasmic Mummy", "Black Cat"], hand: [bear("A"), bear("B")], only: true });
+  it.do({ type: "move", ids: [it.ids.library[1]], zone: "hand", seat: 1 });
+  act(it, { do: "wake" });
+  const { ask } = run(it);
+  assert.deepEqual([ask.kind, ask.n, ask.ids], ["discard", 1, it.ids.hand]);
+  act(it, { do: "answer", ids: [it.ids.hand[1]] });
+  assert.deepEqual([names(it, 0, "graveyard"), names(it, 1, "graveyard"), names(it, 1, "hand")], [["B"], ["Black Cat"], []]);
+});
+card("Haunted Cadaver", () => {
+  const hand = [bear("A"), bear("B"), bear("C"), bear("D")],
+    hits = (hand) => {
+      const it = fights("Haunted Cadaver", { blocked: false, hand });
+      run(it, { damage: true, discard: ({ ids }) => [ids[0]] }, ({ action }) => action?.do === "end");
+      return [names(it, 0, "hand").length, field(it)];
+    };
+  assert.deepEqual(hits(hand), [1, []]);
+  assert.deepEqual(hits(hand.slice(2)), [0, []]);
+  assert.deepEqual(hits(hand.slice(3)), [1, ["Haunted Cadaver"]], "it may, and for one card it does not");
+});
+card("Noxious Ghoul", () => {
+  const mine = [bear("A", "1/1"), bear("B", "4/4", "Hexproof"), ghoul()],
+    it = plays(["Noxious Ghoul"], { field: ["Grave Titan"], mine });
+  assert.deepEqual([names(it, 0, "graveyard"), size(it, it.ids.mine[1]), size(it, it.ids.field[0])], [["A"], "3/3", "5/5"]);
+  assert.deepEqual([size(it, it.ids.mine[2]), size(it, ones(it, "Noxious Ghoul")[0])], ["2/2", "3/3"]);
+  const more = plays(["Zombie", "Zombie", "Overseer of the Damned"], { field: ["Noxious Ghoul"], mine: [bear("B", "4/4", "Hexproof")] });
+  assert.equal(size(more, more.ids.mine[0]), "2/2", "one for each Zombie, and none for the Demon");
+});
+card("Plague Dogs", () => {
+  const it = died("Plague Dogs", { with: ["Engine Rat", "Zombie"], mine: [bear("A", "1/1"), bear("B", "3/3", "Hexproof")] });
+  assert.deepEqual([field(it), names(it, 0, "graveyard")], [["Zombie"], ["A"]]);
+  assert.deepEqual([size(it, it.ids.field[2]), size(it, it.ids.mine[1])], ["1/1", "2/2"]);
+});
+card("Feeding Frenzy", () => {
+  const it = plays(["Feeding Frenzy"], { field: ["Zombie", "Black Cat"], mine: [bear("A", "5/5")] });
+  assert.equal(size(it, it.ids.mine[0]), "3/3");
+  const both = plays(["Feeding Frenzy"], { field: ["Zombie"], mine: [ghoul()] });
+  assert.deepEqual(names(both, 0, "graveyard"), ["Ghoul"], "a Zombie of the person counts too");
+  assert.deepEqual(field(plays(["Feeding Frenzy"], { field: ["Engine Rat"] })), ["Engine Rat"]);
+});
+card("Deadly Plot", () => {
+  const walker = entry("Walker", "Legendary Planeswalker — Jace"),
+    it = plays(["Deadly Plot"], { mine: [walker, relic(), bear("A", "2/2", "Hexproof")] });
+  assert.deepEqual(names(it, 0, "graveyard"), ["Walker"]);
+  const back = plays(["Deadly Plot"], { buried: ["Black Cat", "Grave Titan"] });
+  assert.deepEqual([field(back), tapped(back, back.ids.buried[0])], [["Black Cat"], true]);
+  const seen = new Set();
+  for (let seed = 1; seed < 20; seed++) {
+    const one = plays(["Deadly Plot"], { seed, buried: ["Black Cat"], mine: [bear()] });
+    seen.add(names(one, 0, "graveyard").length + field(one).length);
+    seen.add(field(one).join() || "killed");
+  }
+  assert.deepEqual([...seen].sort(), [1, "Black Cat", "killed"], "one of the two, and never both");
+});
+card("Shambling Goblin", () => {
+  const it = died("Shambling Goblin", { mine: [bear()] });
+  assert.equal(size(it, it.ids.mine[0]), "1/1");
+  assert.deepEqual(field(died("Shambling Goblin", { with: ["Engine Rat"] })), ["Engine Rat"], "never one of its own");
+});
+card("Rot-Tide Gargantua", () => {
+  const it = wakes({ library: ["Rot-Tide Gargantua"], field: ["Zombie"], mine: [bear("A"), bear("B")], only: true }),
+    { ask } = run(it);
+  assert.deepEqual([ask.kind, ask.n, many(it, "Zombie")], ["sacrifice", 1, 0]);
+  act(it, { do: "answer", ids: [it.ids.mine[0]] });
+  assert.deepEqual(names(it, 0, "graveyard"), ["A"]);
+  assert.equal(many(plays(["Rot-Tide Gargantua"], { field: ["Zombie"] }), "Zombie"), 1, "with nobody to lose it exploits nobody");
+  const none = plays(["Rot-Tide Gargantua"], { field: ["Black Cat"], mine: [bear()] });
+  assert.deepEqual([many(none, "Black Cat"), names(none, 0, "battlefield")], [1, ["Bear"]]);
+});
+card("Silumgar Butcher", () => {
+  const it = plays(["Silumgar Butcher"], { field: ["Zombie"], mine: [bear("A", "5/5")] });
+  assert.deepEqual([size(it, it.ids.mine[0]), many(it, "Zombie")], ["2/2", 0]);
+  const safe = plays(["Silumgar Butcher"], { field: ["Zombie"], mine: [bear("A", "2/2", "Hexproof")] });
+  assert.equal(many(safe, "Zombie"), 1);
+});
+card("Ravenous Rotbelly", () => {
+  const scene = { library: ["Ravenous Rotbelly"], field: [...Array(4).fill("Zombie"), "Black Cat"], only: true },
+    lost = (n) => {
+      const it = wakes({ ...scene, mine: Array.from({ length: n }, (_, i) => bear("Bear " + i)) });
+      run(it, { sacrifice: ({ ids }) => [ids[0]] }, ({ action }) => action?.do === "attack");
+      return [many(it, "Zombie"), names(it, 0, "graveyard").length, many(it, "Black Cat")];
+    };
+  assert.deepEqual([lost(5), lost(2), lost(0)], [[1, 3, 1], [2, 2, 1], [4, 0, 1]]);
+});
+card("Agent of Erebos", () => {
+  const it = table({ library: ["Agent of Erebos"], buried: ["Black Cat"], mine: [bear(), relic()], only: true });
+  kill(it, ...it.ids.mine);
+  act(it, { do: "wake" });
+  upTo(it, "attack");
+  assert.deepEqual([names(it, 0, "graveyard"), names(it, 1, "graveyard")], [[], ["Black Cat"]]);
+  const comes = (library) => {
+    const more = table({ library, field: ["Agent of Erebos"], mine: [bear()], only: true });
+    kill(more, ...more.ids.mine);
+    run(more);
+    act(more, { do: "wake" });
+    upTo(more, "attack");
+    return names(more, 0, "graveyard").length;
+  };
+  assert.deepEqual([comes(["Graf Harvest"]), comes(["Gravedigger"])], [0, 1], "another enchantment, and nothing else");
+});
+card("Thraximundar", () => {
+  const it = wakes({ field: ["Thraximundar"], mine: [bear("A"), bear("B")], only: true }),
+    [id] = it.ids.field,
+    { ask } = run(it);
+  assert.deepEqual([ask.kind, ask.n, words(it, id)], ["sacrifice", 1, ["haste"]]);
+  act(it, { do: "answer", ids: [it.ids.mine[0]] });
+  upTo(it);
+  assert.deepEqual([size(it, id), names(it, 0, "graveyard")], ["7/7", ["A"]]);
+  run(it, true);
+  kill(it, it.ids.mine[1]);
+  run(it);
+  assert.equal(size(it, id), "7/7", "one that only dies was not sacrificed");
+  // One of the horde too: what is decayed is sacrificed after the attack.
+  const own = wakes({ field: ["Thraximundar"], library: ["Falcon Abomination"], only: true });
+  run(own, true);
+  assert.equal(size(own, own.ids.field[0]), "7/7");
+  const relics = table({ field: ["Thraximundar"], mine: [relic(), bear()] });
+  relics.do({ type: "move", ids: [relics.ids.mine[0]], zone: "graveyard", sacrifice: true });
+  run(relics);
+  assert.equal(size(relics, relics.ids.field[0]), "6/6", "no creature");
+  relics.do({ type: "move", ids: [relics.ids.mine[1]], zone: "graveyard", sacrifice: true });
+  run(relics);
+  assert.equal(size(relics, relics.ids.field[0]), "7/7", "whoever asked for it");
+});
+
+card("Lord of the Undead", () => {
+  const it = table({ field: ["Lord of the Undead", "Zombie", "Grave Titan"], mine: [ghoul(), bear()] }),
+    [lord, zombie, titan] = it.ids.field;
+  assert.deepEqual([size(it, lord), size(it, zombie), size(it, titan)], ["2/2", "3/3", "6/6"]);
+  assert.deepEqual(it.ids.mine.map((id) => size(it, id)), ["3/3", "2/2"], "the Zombies of everybody");
+  kill(it, lord);
+  assert.equal(size(it, it.ids.mine[0]), "2/2");
+});
+card("Narfi, Betrayer King", () => {
+  const it = table({ field: ["Narfi, Betrayer King", "Zombie", "Grave Titan", "Graf Harvest"], mine: [ghoul()] }),
+    [king, zombie, titan] = it.ids.field;
+  assert.deepEqual([size(it, king), size(it, zombie), size(it, titan), size(it, it.ids.mine[0])], ["4/3", "3/3", "6/6", "2/2"]);
+});
+for (const [name, own] of [
+  ["Jarad, Golgari Lich Lord", []],
+  ["Wight of the Reliquary", ["vigilance"]],
+])
+  card(name, () => {
+    const it = table({ field: [name], buried: ["Black Cat", "Grave Titan", "Syphon Flesh"], mine: [bear()] }),
+      [id] = it.ids.field;
+    kill(it, ...it.ids.mine);
+    assert.deepEqual([size(it, id), words(it, id)], ["4/4", own], "only its own graveyard");
+    exile(it, it.ids.buried[0]);
+    assert.equal(size(it, id), "3/3");
+  });
+card("Deathbringer Thoctar", () => {
+  const it = table({ field: ["Deathbringer Thoctar", "Zombie"], mine: [bear(), relic()] });
+  kill(it, it.ids.field[1], ...it.ids.mine);
+  run(it);
+  assert.equal(size(it, it.ids.field[0]), "5/5", "a creature of each side");
+});
+card("Drakestown Forgotten", () => {
+  const it = table({ library: ["Drakestown Forgotten"], buried: ["Black Cat", "Syphon Flesh"], mine: [bear("A"), bear("B")], only: true });
+  kill(it, ...it.ids.mine);
+  act(it, { do: "wake" });
+  upTo(it, "attack");
+  assert.equal(size(it, ones(it, "Drakestown Forgotten")[0]), "3/3");
+  assert.deepEqual(names(plays(["Drakestown Forgotten"]), 1, "graveyard"), ["Drakestown Forgotten"]);
+});
+card("In Oketra's Name", () => {
+  const it = plays(["In Oketra's Name"], { field: ["Zombie", "Grave Titan"], mine: [bear()] });
+  assert.deepEqual([...it.ids.field, ...it.ids.mine].map((id) => size(it, id)), ["4/3", "7/7", "2/2"]);
+  run(it, true);
+  assert.equal(size(it, it.ids.field[0]), "2/2");
+});
+card("Blind Creeper", () => {
+  const it = plays(["Black Cat"], { field: ["Blind Creeper"] });
+  assert.equal(size(it, it.ids.field[0]), "2/2");
+  run(it, true);
+  assert.equal(size(it, it.ids.field[0]), "3/3", "until the end of the turn");
+  const own = table({ field: ["Blind Creeper"], hand: [bear("A"), bear("B"), bear("C")] });
+  for (const id of own.ids.hand) {
+    own.do({ type: "move", ids: [id], zone: "battlefield" });
+    run(own);
+  }
+  assert.deepEqual(names(own, 1, "graveyard"), ["Blind Creeper"], "three spells of the person kill it");
+});
+
+card("Bladewing, Deathless Tyrant", () => {
+  const it = fights("Bladewing, Deathless Tyrant", { blocked: false, buried: ["Black Cat", "Grave Titan", "Syphon Flesh"] });
+  assert.deepEqual(words(it, it.ids.field[0]), ["flying", "haste"]);
+  run(it, true);
+  assert.deepEqual([life(it), many(it, "Zombie Knight")], [14, 2]);
+});
+card("Geralf, Visionary Stitcher", () => {
+  const it = table({ field: ["Geralf, Visionary Stitcher", "Zombie", "Grave Titan"] });
+  assert.deepEqual(it.ids.field.map((id) => words(it, id)), [[], ["flying"], ["deathtouch"]]);
+});
+card("Silumgar Scavenger", () => {
+  const it = plays(["Silumgar Scavenger"], { field: ["Zombie", "Black Cat"], mine: [bear()] }),
+    [bird] = ones(it, "Silumgar Scavenger");
+  assert.deepEqual([many(it, "Zombie"), words(it, bird)], [1, ["flying"]], "it may exploit, and does not");
+  kill(it, ...it.ids.field, ...it.ids.mine);
+  run(it, {}, ({ ask, action }) => ask || action.do === "attack");
+  assert.equal(size(it, bird), "4/5", "two of its own");
+});
+
+card("Invade the City", () => {
+  const it = plays(["Invade the City"], { buried: ["Syphon Flesh", "Victim of Night", "Black Cat"] });
+  assert.equal(size(it, ones(it, "Zombie Army")[0]), "2/2");
+  assert.deepEqual(field(plays(["Invade the City"])), [], "an Army of nothing is gone at once");
+});
+card("Dreadhorde Arcanist", () => {
+  const scene = { field: ["Dreadhorde Arcanist"], only: true },
+    it = wakes({ ...scene, buried: ["Vile Rebirth", "Black Cat", "Syphon Flesh"] });
+  upTo(it);
+  assert.deepEqual([many(it, "Zombie"), names(it, 1, "exile")], [1, ["Black Cat", "Vile Rebirth"]]);
+  assert.deepEqual(names(it, 1, "graveyard"), ["Syphon Flesh"], "that one costs more than its power");
+  assert.deepEqual(words(it, it.ids.field[0]), ["trample"]);
+  const none = wakes({ ...scene, buried: ["Syphon Flesh"] });
+  upTo(none);
+  assert.deepEqual(names(none, 1, "graveyard"), ["Syphon Flesh"]);
+});
+
 test("every card of the list has a rule, a test, and the numbers of Scryfall", () => {
   const { list, moods } = HORDES.zombies,
     isToken = ({ set, number }) =>
@@ -973,5 +1574,5 @@ test("every card of the list has a rule, a test, and the numbers of Scryfall", (
   assert.equal(new Set(cards.map(({ name }) => name)).size, cards.length);
   assert.equal(Object.keys(RULES).length, cards.length);
   assert.equal(tested.size, cards.length);
-  assert.deepEqual(Object.keys(DECK.made).sort(), ["Decayed", "Zombie", "Zombie Army", "Zombie Knight"]);
+  assert.deepEqual(Object.keys(DECK.made).sort(), ["Decayed", "Zombie", "Zombie Army", "Zombie Knight", "Zombie Warrior"]);
 });
