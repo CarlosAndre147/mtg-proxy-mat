@@ -272,6 +272,8 @@
       picked = ways.includes("entwine") ? base.modes?.list.map((_, i) => i) || [] : [...modes].sort((a, b) => a - b),
       lists = picked.map((i) => base.modes?.list[i]?.does);
     if (lists.some((does) => !does) || (base.modes && !picked.length)) return null;
+    // More than the spell gives to choose with.
+    if (base.modes?.worth && picked.reduce((sum, i) => sum + base.modes.list[i].worth, 0) > base.modes.worth) return null;
     const does = known(game, id, Effects.joined([base.does || [], ...lists]));
     if (!does) return null;
     const from = fromGrave(game, id, says),

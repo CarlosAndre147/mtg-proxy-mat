@@ -119,6 +119,8 @@
     if (kind.name && !(name && Game.defOf(game, card).plain.split(" // ").includes(name.split(" // ")[0]))) return false;
     // "Exiled with this artifact": the table keeps which card sent each one away.
     if (kind.sentBy && card.by !== ctx.id) return false;
+    // "Put into your graveyard this way", which a token never is.
+    if (kind.buried && !(Game.whereIs(game, id)?.zone === "graveyard" && (kind.buried !== "mine" || card.seat === PERSON))) return false;
     if (kind.parity && !(Math.abs(sizeOf(game, id, kind.parity.of) % 2) === (kind.parity.odd ? 1 : 0))) return false;
     if (kind.attacked && !game.past?.attacked?.includes(id)) return false;
     if (kind.entered && !game.past?.entered?.some((each) => each.id === id)) return false;
