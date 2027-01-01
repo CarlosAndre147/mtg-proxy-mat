@@ -1221,8 +1221,8 @@ test("several cards are looked for from the top, and the others go where it says
   assert.deepEqual([none.game.seats[0].zones.library.length, none.names()], [size, []]);
   const wait = table();
   const first = wait.game.seats[0].zones.library.find((id) => !/Land/.test(type(id)));
-  wait.run(wait.offer("Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order."));
-  assert.deepEqual([wait.game.seats[0].zones.exile, wait.undone[0].says], [[first], "You may cast that card without paying its mana cost."]);
+  wait.run(wait.offer("Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order."), []);
+  assert.deepEqual([wait.game.seats[0].zones.exile, wait.asked.at(-1).ids], [[first], [first]]);
 });
 
 test("looking for a card goes by the condition that is said before it", () => {

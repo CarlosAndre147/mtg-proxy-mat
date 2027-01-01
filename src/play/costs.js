@@ -304,11 +304,14 @@
       { ways = [] } = says,
       part = halfOf(game, id, says),
       { spell, way } = part || {},
-      from = castOf(game, id)?.from;
+      { from, ends: instead } = castOf(game, id) || {};
     if (part && part === faceOf(game, id) && !Cards.isSpell(part.type)) return { type: "move", ids: [id], zone: "battlefield" };
     const zone = card.commander
         ? "command"
         : fromGrave(game, id, says)?.ends || (way === "adventure" ? "exile" : ways.includes("buyback") && spell?.buyback ? "hand" : spell?.rebound && from === "hand" ? "exile" : "graveyard");
+    if (instead && zone === "graveyard") return { type: "move", ids: [id], ...(instead === "bottom" ? { zone: "library", place: "bottom" } : { zone: instead }) };
+    // The creature of an adventure may be cast from there.
+    if (way === "adventure" && zone === "exile") return { type: "move", ids: [id], zone, then: [{ type: "allow", ids: [id], cast: true }] };
     if (way === "omen" && zone !== "command") return { type: "move", ids: [id], zone: "library", then: [{ type: "shuffle" }] };
     return { type: "move", ids: [id], zone };
   }

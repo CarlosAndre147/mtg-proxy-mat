@@ -201,7 +201,7 @@
     const [top] = before.seats[PERSON].zones.library;
     return action.ids.flatMap((id) => {
       const from = zoneOf(before, id);
-      return game.cards[id] && (from === "hand" || from === "exile" || from === "graveyard" || id === top) ? [{ id, seat: PERSON, from, unsure: from !== "hand" }] : [];
+      return game.cards[id] && (from === "hand" || from === "exile" || from === "graveyard" || id === top) ? [{ id, seat: PERSON, from, unsure: from !== "hand" && !action.played && !before.cards[id].plays }] : [];
     });
   }
 
@@ -974,7 +974,7 @@
         if (!is || !(before.later || []).some((each) => each.key === key) || !first("later " + key, game, at)) return [];
         const part = partOf(game, id, one.does, one.news);
         if (!part?.length) return [];
-        const offer = { ...one, id, n: 1, does: part, gone: true, later: key };
+        const offer = { ...one, id, n: 1, does: part, gone: true, later: key, ...(moment === "leaves" && { back: true }) };
         WORDS.set(offer, says);
         return [offer];
       });
@@ -1070,7 +1070,7 @@
   }
   // What is known while an offer is done (aims.js).
   const ctxOf = ({ id, x, news, chosen, had, met }) => ({ id, x, news, had, chosen: { ...chosen }, about: {}, was: new Map(), did: {}, sums: {}, done: {}, met: { ...met } });
-  const ANYWHERE = /^(?:raise|recall|exileIt|send|point|reveal|tuck|counter|copy|clone|again)$/,
+  const ANYWHERE = /^(?:raise|recall|exileIt|send|point|reveal|tuck|counter|copy|clone|again|allow|cast)$/,
     zoneOf = (game, id) => (game.cards[id] ? Game.whereIs(game, id)?.zone : null);
   // The cards it is about, where that is told by the table or was chosen.
   function onOf(game, offer, each, ctx = ctxOf(offer), i = offer.does?.indexOf(each)) {
@@ -1085,6 +1085,7 @@
       if (isPlayer(id)) return true;
       const at = zoneOf(game, id);
       // By then it may have gone somewhere else.
+      if (what === "raise" && offer.back) return at === "exile";
       if (what === "raise" && offer.later) return at === "exile" || at === "graveyard";
       if (what === "raise") return at && at !== "battlefield";
       if (what === "recall") return at === "graveyard" || at === "exile" || (at === "library" && (on.same != null || !!on.among || !!on.ids));
@@ -1577,6 +1578,15 @@
       const over = game.phase === "second" && each.from !== "main" && !each.main && !/\bmain phase\b/.test(saysOf(offer) || offer.says || "");
       return done([{ type: "extra", combats: n, ...(each.main && { main: true }), ...(over && { over }) }]);
     }
+    if (what === "allow") return done(some({ type: "allow", ids, ...(each.till && { till: each.till }), ...(each.by && { by: offer.id }), ...(each.most && { n: each.most }), ...(each.cast && { cast: true }), ...(each.free && { free: true }), ...(each.ends && { ends: each.ends }) }));
+    // A land goes straight to its place, and the spells wait on the stack.
+    if (what === "cast") {
+      const { ends } = each,
+        isLand = (id) => Cards.has(Game.faceOf(game, game.cards[id]).type, "Land"),
+        lands = each.cast ? [] : ids.filter(isLand),
+        spells = ids.filter((id) => !isLand(id));
+      return done([spells.length && { type: "move", ids: spells, zone: "stack", ...(ends && { ends }) }, lands.length && { type: "move", ids: lands, zone: "battlefield", played: true }], each.cast ? spells : ids);
+    }
     if (what === "regenerate") return done(some({ type: "regenerate", ids }));
     if (what === "fog") {
       if (on && !ids.length) return done([], []);
@@ -1677,7 +1687,7 @@
     if (what === "bounce" || what === "recall") return done(some({ type: "move", ids, zone: "hand" }));
     if (what === "send") {
       const zone = /^(?:hand|graveyard)$/.test(each.to) ? { zone: each.to } : { zone: "library", place: each.to };
-      return done(some({ type: "move", ids, ...zone }));
+      return done(some({ type: "move", ids: each.mixed ? Random.shuffle(ids, Random.seed())[0] : ids, ...zone }));
     }
     if (what === "tuck") {
       if (each.zones && (each.who || on)) {
@@ -1812,7 +1822,7 @@
       const seat = owner ? game.cards[id].seat : PERSON;
       seats.set(seat, [...(seats.get(seat) || []), id]);
     }
-    return [...seats].map(([seat, ids]) => ({ type: "move", ids, zone: "battlefield", seat, ...(tapped && { tapped: true }), ...(down && { down: true }), ...(ids.some((id) => zoneOf(game, id) === "hand") && { cast: false }) }));
+    return [...seats].map(([seat, ids]) => ({ type: "move", ids, zone: "battlefield", seat, ...(tapped && { tapped: true }), ...(down && { down: true }), ...(ids.some((id) => zoneOf(game, id) === "hand" || game.cards[id].plays) && { cast: false }) }));
   }
   /* The same thing with what the ones before the i-th were about written down, as they are not in
    * the list any more, and the ones after them in their new places. */
@@ -2005,6 +2015,11 @@
           halves.add(after);
           left.unshift(after);
           break;
+        }
+        // What the other side has in its exile is not in reach here, and the person has the words.
+        if (what === "allow" && onOf(game, offer, each, ctx, i).some((id) => seatOf(game, id) !== PERSON && zoneOf(game, id) === "exile")) {
+          leave(offer, i, ctx, each.says);
+          continue;
         }
         if (what === "hand") {
           // They are attacking already.

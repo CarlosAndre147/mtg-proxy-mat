@@ -295,7 +295,8 @@
    * turn of the person begins ("next") or until that one ends ("nextEnd"). These two are kept with the
    * number of that turn. The turns of the others have the number of the one before them. */
   const LASTS = { next: (turn) => ({ from: turn + 1 }), nextEnd: (turn) => ({ past: turn + 1 }) },
-    lasting = (game, brief) => LASTS[brief]?.(game.turn) ?? brief,
+    // The next end step is the one of this turn until the person comes to it.
+    lasting = (game, brief) => (brief === "endStep" ? (game.active || game.horde?.on || game.phase === "end" ? LASTS.nextEnd(game.turn) : true) : (LASTS[brief]?.(game.turn) ?? brief)),
     isOver = (brief, old, now) => brief === true || (!!brief && (brief.from != null ? now >= brief.from : old >= brief.past));
   // One of its two numbers, written (`to`) or added to (`by`), for good or for the turn. A
   // star has nothing to count from, and what was no creature gets both of them.
@@ -330,12 +331,21 @@
     const card = it.next.cards[id];
     if (!card.down) also(it, "entered", { id, def: card.copy || card.def, side: card.side, token: !!card.token });
   }
+  /* What an effect lets the person play from where it lies (`plays` of a card): { till, cast, free, ends,
+   * lot, left }. `till` is as in `lasting`, or { while } for as long as that card is on the battlefield.
+   * With `cast` a land is not meant, `free` is without paying, `ends` is where the spell goes instead of the
+   * graveyard, and of the ones with the same `lot` only `left` more may be played. */
+  const isPlays = (card, from, zone, to, type) => !!card.plays && /^(?:exile|graveyard)$/.test(from) && (zone === "stack" || (zone === "battlefield" && !to && !Cards.isSpell(type)));
+  function playedOne(it, { lot, left }) {
+    if (!lot) return;
+    for (const { id, plays } of Object.values(it.next.cards)) if (plays?.lot === lot) it.card(id).plays = left > 1 ? { ...plays, left: left - 1 } : undefined;
+  }
   const PERMANENT = /\b(?:Artifact|Battle|Creature|Enchantment|Land|Planeswalker)\b/;
   /* `sacrifice` is told by whoever knows that it was one: a card that only goes to the graveyard
    * may as well have been destroyed. `cast: false` is for a card that something puts on the
    * battlefield from the hand, which is not casting it, and `half` is the part that was cast of
    * one that has two. */
-  function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null, sacrifice, cast, half, by }) {
+  function put(it, id, { zone, seat, place, down = false, tapped = false, row = null, at = null, on = null, sacrifice, cast, half, by, ends, played: isPlayed }) {
     const meant = zone,
       other = zone === "graveyard" && it.next.reads >= 6 && it.next.cards[id] && whereIs(it.next, id)?.zone !== zone ? Instead.goes(it.next, id) : null;
     // Something on the table may send it to another place (instead.js).
@@ -363,6 +373,7 @@
     // A permanent card put into the graveyard of the person, from anywhere: they descended.
     if (remembers(it) && zone === "graveyard" && !card.seat && !card.token && PERMANENT.test(it.next.defs[card.def].faces[0].type)) happened(it, "descended");
     if (left) for (const other of attachedTo(it.next, id)) it.card(other.id).on = null;
+    if (left) for (const other of Object.values(it.next.cards)) if (other.plays?.till?.while === id) it.card(other.id).plays = undefined;
     // A token out of the battlefield is no longer anywhere.
     if (left && card.token) {
       delete it.next.cards[id];
@@ -379,6 +390,10 @@
     // Which card exiled it, for the one that says "the exiled card".
     if (by && zone === "exile") card.by = by;
     else if (card.by) card.by = undefined;
+    const { plays } = card,
+      allowed = !card.token && cast !== false && isPlays(card, from.zone, zone, to, faceOf(it.next, card).type);
+    if (plays && from.zone !== zone) card.plays = undefined;
+    if (allowed) playedOne(it, plays);
     if (zone === "battlefield") {
       if (from.zone !== "battlefield" || from.seat !== to) card.came = it.next.turn;
       if (from.zone !== "battlefield") {
@@ -395,10 +410,11 @@
         played =
           zone === "stack"
             ? from.zone !== "stack" && from.zone !== "battlefield"
-            : zone === "battlefield" && !to && (from.zone === "hand" || from.zone === "command") && !Cards.isSpell(type);
+            : zone === "battlefield" && !to && (from.zone === "hand" || from.zone === "command" || allowed || isPlayed) && !Cards.isSpell(type),
+        instead = ends || (allowed && plays.ends);
       // A land that an effect brings is not one that was played.
-      if (played && Cards.has(type, "Land") && from.zone === "hand" && zone === "battlefield") it.next.played = (it.next.played || 0) + 1;
-      if (played && !Cards.has(type, "Land")) also(it, "cast", { id, def: card.copy || card.def, side: card.side, from: from.zone, ...(half != null && { half }) });
+      if (played && Cards.has(type, "Land") && (from.zone === "hand" || allowed || isPlayed) && zone === "battlefield") it.next.played = (it.next.played || 0) + 1;
+      if (played && !Cards.has(type, "Land")) also(it, "cast", { id, def: card.copy || card.def, side: card.side, from: from.zone, ...(half != null && { half }), ...(instead && { ends: instead }) });
     }
     if (playing && zone === "battlefield" && from.zone !== "battlefield" && !to && !card.down && Cards.has(faceOf(it.next, card).type, "Land"))
       more(it, "landed", 1);
@@ -534,7 +550,7 @@
     const { next } = it;
     Object.assign(next, { cards: {}, tokens: deck.tokens || [] });
     Object.assign(next, { options, step: "opening", turn: 0, phase: "main", active: 0, last: 0, lands: 0, played: 0, spells: 0, past: null });
-    for (const key of ["ahead", "extra", "fog"]) delete next[key];
+    for (const key of ["ahead", "extra", "fog", "lots"]) delete next[key];
     next.mana = {};
     next.seed = next.luck; // what this one was shuffled with: the same one deals it again
     next.seats = [
@@ -615,7 +631,8 @@
       Object.assign(next, { phase: "main", lands: 0, played: 0, spells: 0, mana: {}, past: null });
       // What waited for a moment of the turn that is over is not waiting any more.
       if (next.later) next.later = next.later.filter(({ at, turn }) => !/^(?:end|myEnd|combatEnd)$/.test(at) && !(/pkeep$/.test(at) && turn + 1 < next.turn));
-      for (const { id, until, was, gains, as, used, real, lasts, regen } of Object.values(next.cards)) {
+      for (const { id, until, was, gains, as, used, real, lasts, regen, plays } of Object.values(next.cards)) {
+        if (plays && isOver(plays.till, old, next.turn)) it.card(id).plays = undefined;
         if (regen) it.card(id).regen = undefined;
         if (lasts) {
           const left = lasts.filter(({ till }) => !isOver(till, old, next.turn));
@@ -687,6 +704,17 @@
     fog(it, { rule }) {
       it.next.fog = [...(it.next.fog || []), { ...rule, ...(rule.till && { till: lasting(it.next, rule.till) }) }];
       it.say("fog", {});
+    },
+
+    /* What the person may play from the exile or from the graveyard from now on (`plays` in put). With `n`
+     * only so many of them, and with `by` for as long as that card is on the battlefield. */
+    allow(it, { ids, till = false, n, by, cast, free, ends }) {
+      const isLand = (id) => Cards.has(faceOf(it.next, it.next.cards[id]).type, "Land"),
+        here = ids.filter((id) => /^(?:exile|graveyard)$/.test(whereIs(it.next, id)?.zone) && !(cast && isLand(id)));
+      if (by && whereIs(it.next, by)?.zone !== "battlefield") return;
+      const many = n && n < here.length && { lot: (it.next.lots = (it.next.lots || 0) + 1), left: n };
+      for (const id of here) it.card(id).plays = { ...(cast && { cast }), ...(free && { free }), ...(ends && { ends }), till: by ? { while: by } : lasting(it.next, till), ...many };
+      if (here.length) it.say("allow", { ids: here });
     },
 
     draw(it, { n = 1, seat, from, step }) {
