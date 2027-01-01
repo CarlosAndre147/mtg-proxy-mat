@@ -171,7 +171,7 @@
         told.push(...step.told);
       }
       // The combat is over with the blows, and what follows it is the second main.
-      const { game: after } = Game.apply(next, { type: "phase", to: "second" });
+      const { game: after } = Game.apply(next, { type: "phase", to: Game.afterBlows(next) });
       return { game: after, told };
     },
     // Out by something the numbers do not show: one opponent, or all of them.
@@ -198,8 +198,8 @@
         told: step.told,
       };
     }
-    // Each opponent draws in its turn.
-    if (record.type === "turn" && before.active === 0)
+    // Each opponent draws in its turn, and has none before one more of the person.
+    if (record.type === "turn" && before.active === 0 && !step.told.some(({ extra }) => extra))
       game = {
         ...game,
         race: {

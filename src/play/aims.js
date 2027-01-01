@@ -54,8 +54,23 @@
     if (what === "mv") return card.down ? 0 : Game.defOf(game, card).cmc;
     return whole(strengthOf(game, id)?.[what === "power" ? 0 : 1]);
   }
+  // Whether it is equipped or enchanted, or modified: one of them, or a counter, and the Aura has to
+  // be of who has the creature.
+  function isWorn(game, id, how) {
+    const on = Game.attachedTo(game, id).filter((card) => !card.out && !card.down),
+      some = (what) => on.some((card) => Cards.has(Game.faceOf(game, card).type, what) && (how !== "modified" || what === "Equipment" || Game.whereIs(game, card.id)?.seat === Game.whereIs(game, id)?.seat));
+    if (how === "modified") return Object.values(game.cards[id].counters).some((n) => n > 0) || some("Equipment") || some("Aura");
+    return some(how === "equipped" ? "Equipment" : "Aura");
+  }
   /* Whether a card is one of those. `ctx` is there for a number that is counted ("mana value X or
    * less"). */
+  const wears = (game, id, what, by) => Game.attachedTo(game, id).some((one) => !one.out && (!by || one.seat === by.seat) && Cards.has(Game.faceOf(game, one).type, what)),
+    STATES = {
+      equipped: (game, id) => wears(game, id, "Equipment"),
+      enchanted: (game, id) => wears(game, id, "Aura"),
+      // An aura of somebody else does not count.
+      modified: (game, id) => Object.values(game.cards[id].counters).some((n) => n > 0) || wears(game, id, "Equipment") || wears(game, id, "Aura", game.cards[id]),
+    };
   function suits(game, id, kind, ctx = {}) {
     const card = game.cards[id],
       face = Game.faceOf(game, card),
@@ -73,6 +88,8 @@
     if (onField && (card.out || (!card.down && !/\b(?:Creature|Artifact|Enchantment|Land|Planeswalker|Battle)\b/.test(type)))) return false;
     if (kind.token != null && kind.token !== !!(card.token || Game.defOf(game, card).token)) return false;
     if (kind.commander && !card.commander) return false;
+    if (kind.or && !kind.or.some((each) => suits(game, id, each, ctx))) return false;
+    if (kind.worn && !isWorn(game, id, kind.worn)) return false;
     if (kind.types && !kind.types.some((words) => words.every(has))) return false;
     if (kind.without?.some(has)) return false;
     if (kind.color || kind.notColor) {
@@ -95,6 +112,7 @@
       if (suits(game, id, kind.not, ctx)) return false;
     }
     if (kind.counter && !(kind.counter === "any" ? Object.values(card.counters).some((n) => n > 0) : card.counters[kind.counter] > 0)) return false;
+    if (kind.state && !kind.state.some((how) => STATES[how](game, id))) return false;
     if (kind.hues && !within(colorsOf(game, id).length, kind.hues)) return false;
     // "A card named ~" is one named as the card that says it.
     const name = kind.name === "~" ? game.cards[ctx.id] && game.defs[game.cards[ctx.id].def].plain : kind.name;
@@ -180,6 +198,8 @@
     return suits(game, id, kind, ctx) || !!(then && Game.whereIs(game, id)?.zone !== "battlefield" && suits(then, id, kind, ctx));
   }
 
+  // Without a kind it is all of them together.
+  const countersOf = ({ counters = {} }, kind) => (kind ? counters[kind] || 0 : Object.values(counters).reduce((a, b) => a + b, 0));
   /* A number that is counted, now. Nothing comes back for one that nobody can tell from here: X
    * before it is chosen, "that much" of something that was not seen, the power of a star. */
   function amount(game, n, ctx = {}) {
@@ -196,20 +216,26 @@
     else if (n.foes || n.life || n.theirs || n.held || n.domain || n.hues || n.devotion || n.party || n.sorts || n.past) value = tally(game, n, ctx);
     // Of an opponent of a race there is nothing here to count.
     else if (n.count) value = (n.side === "theirs" && !game.horde) || isAway(n.side, ctx) ? null : cards().length;
+    else if (n.worn) value = Game.attachedTo(game, ctx.id).filter((one) => !one.out && ofKind(game, one.id, n.worn, ctx)).length;
     else if (n.of) {
       const [id] = n.on === "self" ? [ctx.id] : idsOf(game, n.on, ctx),
         here = !!id && Game.whereIs(game, id)?.zone === "battlefield";
       // A thing that was done to nobody here has no size.
       if (!id) value = n.on.same != null || n.on.ids ? 0 : null;
-      else if (!here && !ctx.was?.has(id) && ctx.had?.[id]) value = n.of === "counters" ? ctx.had[id].counters[n.kind] || 0 : ctx.had[id][n.of];
+      else if (!here && !ctx.was?.has(id) && ctx.had?.[id]) value = n.of === "counters" ? countersOf(ctx.had[id], n.kind) : ctx.had[id][n.of];
       else {
         const then = here || !ctx.was?.has(id) ? game : ctx.was.get(id);
         if (!then.cards[id]) return null;
-        value = n.of === "counters" ? then.cards[id].counters[n.kind] || 0 : sizeOf(then, id, n.of);
+        value = n.of === "counters" ? countersOf(then.cards[id], n.kind) : sizeOf(then, id, n.of);
         if (value != null) value = Math.max(0, value);
       }
     }
     if (value == null) return null;
+    if (n.also) {
+      const more = amount(game, n.also, ctx);
+      if (more == null) return null;
+      value += more;
+    }
     value *= n.times ?? 1;
     if (n.half) value = Math[n.half === "up" ? "ceil" : "floor"](value / 2);
     // Only what something is taken from stops at none: -X/-X and a price are below it.

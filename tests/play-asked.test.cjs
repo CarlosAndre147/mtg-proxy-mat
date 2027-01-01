@@ -946,3 +946,53 @@ test("blocked by one or more of a kind is once, however many they are", () => {
     { what: "attacks", self: true, blocked: true, soon: true },
   ]);
 });
+
+test("what is enchanted, equipped or modified is looked up on the table", () => {
+  const t = table([
+      ["Forge", "Artifact", "At the beginning of your upkeep, put a +1/+1 counter on each modified creature you control.\nAt the beginning of your end step, you gain X life, where X is the number of equipped creatures you control."],
+      ["Blade", "Artifact — Equipment", "Equip {1}"],
+      ["Rancor", "Enchantment — Aura", "Enchant creature"],
+      ["Bear", "Creature — Bear", "", ["2", "2"]],
+    ]),
+    bears = ["Bear", "Bear", "Bear", "Bear"].map((name) => t.put(name)),
+    counters = () => bears.map((id) => t.game.cards[id].counters["+1/+1"] || 0);
+  t.put("Forge");
+  t.act({ type: "attach", ids: [t.put("Blade")], to: bears[0] });
+  t.act({ type: "attach", ids: [t.put("Rancor")], to: bears[1] });
+  t.act({ type: "count", ids: [bears[2]], kind: "+1/+1", by: 1 });
+  t.act({ type: "turn" });
+  t.run();
+  assert.deepEqual(counters(), [1, 1, 2, 0]);
+  t.act({ type: "phase", to: "end" });
+  t.run();
+  assert.equal(t.game.seats[0].life, 21);
+});
+
+test("a target that is enchanted, or is an enchantment itself, is left to who points at it", () => {
+  const [{ on }] = spell("Destroy target enchanted creature or enchantment creature.").does;
+  assert.deepEqual(on.target, { types: [["Creature"], ["Enchantment", "Creature"]], loose: ["enchanted"] });
+});
+
+test("how few cards a player holds is asked, and what the exiled cards turn over is not guessed", () => {
+  const [{ when, does: list }] = Answers.read("At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 2 damage to that player.", "Tester", "Creature — Human");
+  assert.deepEqual(when, [{ what: "upkeep", whose: "theirs" }]);
+  assert.deepEqual(list.map((item) => item.do), ["ask", "damage"]);
+  assert.equal(list[1].hang, 0);
+  // "It" is the card that says so, and not the creature that it just exiled.
+  const turned = spell("Exile target creature. Then if there are three or more cards exiled with Tester, transform it.");
+  assert.ok(!turned?.does.some((item) => item.do === "flip"));
+});
+
+test("how a spell was paid for and what its creature devoured are asked for as a number", () => {
+  const read = (text) => Answers.read(text, "Tester", "Creature — Human")[0].does[0].n;
+  assert.deepEqual(read("When this creature enters, you gain 2 life for each time it was kicked."), { x: true, says: "time it was kicked", times: 2 });
+  assert.deepEqual(read("When this creature enters, draw a card for each creature it devoured."), { x: true, says: "creature it devoured" });
+  assert.deepEqual(read("Whenever you cast a spell, you get an amount of {E} equal to the amount of mana spent to cast that spell."), { x: true, says: "the amount of mana spent to cast that spell" });
+});
+
+test("a card that was shown and a meal that was foraged are for the person to say", () => {
+  for (const text of ["you may reveal a Dinosaur card from your hand. If you do, you gain 2 life.", "you may forage. If you do, you gain 2 life."]) {
+    const [asked, gain] = does(text);
+    assert.deepEqual([asked.do, gain.do, gain.hang], ["ask", "gain", 0], text);
+  }
+});

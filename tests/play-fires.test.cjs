@@ -26,8 +26,8 @@ function table(name, text, { foes, type } = {}) {
     },
     act,
     fires: () => Costs.fires(game, id),
-    fire(says) {
-      const { action } = Offers.answer(game, [Costs.fire(game, id, Costs.fires(game, id)[0].fire, says)], () => null);
+    fire({ x, ...says } = {}) {
+      const { action } = Offers.answer(game, [{ ...Costs.fire(game, id, Costs.fires(game, id)[0].fire, says), ...(x && { x }) }], () => null);
       return act(action);
     },
   };
@@ -83,9 +83,33 @@ test("a condition that is not known is skipped whole, and nothing of what it doe
   assert.deepEqual(firesOf("Whenever an opponent whistles, whistle, then draw a card."), []);
 });
 
+test("how much it was is asked, when only the person saw it", () => {
+  const t = table("Echo", "Whenever an opponent whistles, put that many +1/+1 counters on this creature and you gain that much life.", { type: "Creature — Human" }),
+    { life } = t.game.seats[0];
+  assert.deepEqual(t.fires()[0].fire.does[0].n, { x: true, says: "that many +1/+1 counters" });
+  t.fire({ x: 3 });
+  assert.equal(t.game.cards[t.id].counters["+1/+1"], 3);
+  assert.equal(t.game.seats[0].life, life + 3);
+  // What a part of the same ability did is counted by the table.
+  assert.deepEqual(firesOf("Whenever an opponent whistles, discard up to two cards, then draw that many cards.")[0].does[1].n, { made: 0 });
+  // Who is left out of it was never told.
+  assert.deepEqual(firesOf("Whenever equipped creature whistles at a creature, this Equipment deals that much damage to each other creature defending player controls.", "Artifact — Equipment"), []);
+});
+
 test("what leans on a card or a number that came with the moment is for the person", () => {
-  for (const text of ["Whenever an opponent whistles a creature, exile it.", "Whenever an opponent whistles, you gain that much life.", "Whenever an opponent whistles a creature, that creature gets -1/-1 until end of turn."])
+  for (const text of ["Whenever an opponent whistles a creature, exile it.", "Whenever an opponent whistles a creature, that creature gets -1/-1 until end of turn."])
     assert.deepEqual(firesOf(text), [], text);
+});
+
+test("what it does may be one word", () => {
+  assert.deepEqual(firesOf("Whenever an opponent commits a crime, proliferate.")[0].does, [{ do: "proliferate", n: 1 }]);
+});
+
+test("the player that it enchants is pointed at too", () => {
+  const t = table("Curse", "Enchant player\nAt the beginning of enchanted player's upkeep, that player loses 2 life.", { foes: 2 });
+  assert.deepEqual(t.fires()[0].who, ["you", "foe:0", "foe:1"]);
+  t.fire({ who: "foe:0" });
+  assert.deepEqual(t.game.race.foes.map(({ life }) => life), [18, 20]);
 });
 
 test("the list of a moment is not taken for what it does", () => {

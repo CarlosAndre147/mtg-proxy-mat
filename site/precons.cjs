@@ -238,6 +238,9 @@ ${byYear(lang, items, 6)}
       printUrl = (v) => `${url(lang, "/")}#precon=${encodeURIComponent(v.fileName)}`,
       ids = printings(d),
       backs = new Set(Object.values(list).flatMap((l) => l.filter((c) => c[3]).map((c) => c[2])));
+    // The color of the frame of each card, for its place while the picture comes (`Slots.tint`).
+    const frame = (colors, type) => ` data-frame="${colors?.length > 1 ? "m" : colors ? colors.toLowerCase() : /land/i.test(type) ? "l" : "c"}"`,
+      frames = new Map(Object.entries(list).flatMap(([type, cards]) => cards.map(([name, , , , , , colors]) => [name, frame(colors, type)])));
     // The commanders open the list, as any other card of the deck.
     const entries = Object.entries(list).flatMap(([type, cards]) =>
         cards.map(([, qty, , , cost, value]) => ({ qty, type, cost, value })),
@@ -291,7 +294,7 @@ ${byYear(lang, items, 6)}
             c.back,
             // Our small copy comes first, often kept from the list, and holds the place of the sharp one.
             `<picture class="slot">${ownCover(c.id) ? `<img class="slot-first" src="${ownCover(c.id)}" width="292" height="407" alt=""${i ? "" : ' fetchpriority="high"'}>` : ""}<img src="${image(c.id)}"${ownCover(c.id) ? ` srcset="${ownCover(c.id)} 292w, ${image(c.id)} 488w" sizes="(max-width: 1000px) 189px, 271px"` : ""} width="488" height="680" alt="${esc(fill(T.deckArtAlt, { card: c.name, name: d.name }))}"></picture>`,
-            ` data-name="${esc(c.name)}"`,
+            ` data-name="${esc(c.name)}"${frame(c.colors, c.type)}`,
             d.versions.map((v) => v.commanders[i]?.id || c.id),
           ),
       )
@@ -330,7 +333,7 @@ ${
     ? `<section class="set deck-moves"><h2>${esc(T["precons.highlights"])}</h2><ul class="covers">${highlights
         .map(
           ([name, id]) =>
-            `<li>${cardButton(id, backs.has(id), `<picture class="slot"><img class="slot-first" src="${image(id, "small")}" width="146" height="204" loading="lazy" alt=""><img src="${image(id)}" width="146" height="204" loading="lazy" fetchpriority="low" decoding="async" alt=""></picture><b class="card-name">${esc(name)}</b>`, ' class="cover"', ids.first(name, id))}</li>`,
+            `<li>${cardButton(id, backs.has(id), `<picture class="slot"><img class="slot-first" src="${image(id, "small")}" width="146" height="204" loading="lazy" alt=""><img src="${image(id)}" width="146" height="204" loading="lazy" fetchpriority="low" decoding="async" alt=""></picture><b class="card-name">${esc(name)}</b>`, ` class="cover"${frames.get(name) || ""}`, ids.first(name, id))}</li>`,
         )
         .join("")}</ul><div data-more-facts></div></section>`
     : ""

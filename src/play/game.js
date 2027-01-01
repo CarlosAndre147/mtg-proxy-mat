@@ -60,7 +60,7 @@
     pt: null, // written by hand
     until: null, // until the end of the turn
     was: null, // [what `pt` was before a number written for the turn]
-    gains: null, // { an ability it was given: whether it is only for the turn }
+    gains: null, // { an ability it was given: whether it is only for the turn, or the turn it ends with (LASTS) }
     note: "",
     on: null, // what it is attached to
     row: null,
@@ -139,7 +139,7 @@
     given = (game, card, i) =>
       Object.entries(card.counters).reduce(
         (sum, [kind, n]) => sum + n * Number(SIZE.exec(kind)?.[i + 1] || 0),
-        (card.until?.[i] || 0) + Boosts.on(game, card.id, { faceOf, defOf, attachedTo, isCreature })[i],
+        (card.until?.[i] || 0) + (card.lasts || []).reduce((sum, { size }) => sum + size[i], 0) + Boosts.on(game, card.id, { faceOf, defOf, attachedTo, isCreature })[i],
       );
   // The power and toughness to show, counting what is on the card. A star stays a star.
   function strengthOf(game, card) {
@@ -165,7 +165,44 @@
   }
   const tools = { faceOf, defOf, attachedTo, isCreature };
   // The stop after a phase, or nothing when what comes next is the next turn.
-  const stopAfter = (phase) => STOPS.find((stop) => PHASES.indexOf(stop) > PHASES.indexOf(phase)) || null;
+  const stopAfter = (phase) => STOPS.find((stop) => PHASES.indexOf(stop) > PHASES.indexOf(phase)) || null,
+    // All of them, one after the other.
+    stopsAfter = (phase) => STOPS.filter((stop) => PHASES.indexOf(stop) > PHASES.indexOf(phase));
+  /* The stop that comes now in this game. With a combat more than the one of every turn, `ahead` has
+   * the ones that are left, and whoever went back to an earlier phase has that one's first. */
+  function nextStop(game, phase = game.phase) {
+    const own = stopAfter(phase),
+      due = game.ahead?.[0],
+      // An additional combat has after it only what came with it.
+      isMore = phase === "combat" && game.past?.again > 0;
+    return !due || (own && !isMore && PHASES.indexOf(own) < PHASES.indexOf(due)) ? own : due;
+  }
+  /* Whether the damage that one card deals is prevented, by what was done in the turn (`fog` in the
+   * actions). `to` is who takes it, or "you" for the person. */
+  function prevented(game, from, to, inCombat = false) {
+    if (!game.fog) return false;
+    const own = game.seats[0].zones.battlefield,
+      card = game.cards[from],
+      typeOf = (id) => (game.cards[id].down ? "Creature" : faceOf(game, game.cards[id]).type),
+      takes = {
+        you: () => to === "you",
+        mine: () => own.includes(to) && isCreature(game, game.cards[to]),
+        walkers: () => own.includes(to) && Cards.has(typeOf(to), "Planeswalker"),
+      };
+    return game.fog.some(
+      ({ combat, to: those, by, without, hue, except }) =>
+        (!combat || inCombat) &&
+        (!those || those.some((one) => (takes[one] ? takes[one]() : one === to))) &&
+        (!by || (by === "theirs" ? !own.includes(from) : by.includes(from))) &&
+        !except?.includes(from) &&
+        // What a card is, it has to be known for.
+        (!(without || hue) || !!card) &&
+        !without?.some((kind) => Boosts.isOf(game, from, kind, Cards.has(typeOf(from), kind))) &&
+        !(hue && !card.down && (defOf(game, card).colors || []).includes(hue)),
+    );
+  }
+  // Where the table goes with the blows of an attack: to the main phase after it, or to another combat.
+  const afterBlows = (game) => (game.phase === "combat" && game.ahead?.[0]) || "second";
 
   // One bestowed, or an equipment that was a creature, is none while it hangs from another. A
   // land that somebody gave a size to is one.
@@ -254,6 +291,12 @@
     const left = Object.entries(gains || {}).filter(([word, brief]) => stays(brief, word));
     return left.length ? Object.fromEntries(left) : null;
   }
+  /* Until when something lasts that was given: for good (false), for the turn (true), until the next
+   * turn of the person begins ("next") or until that one ends ("nextEnd"). These two are kept with the
+   * number of that turn. The turns of the others have the number of the one before them. */
+  const LASTS = { next: (turn) => ({ from: turn + 1 }), nextEnd: (turn) => ({ past: turn + 1 }) },
+    lasting = (game, brief) => LASTS[brief]?.(game.turn) ?? brief,
+    isOver = (brief, old, now) => brief === true || (!!brief && (brief.from != null ? now >= brief.from : old >= brief.past));
   // One of its two numbers, written (`to`) or added to (`by`), for good or for the turn. A
   // star has nothing to count from, and what was no creature gets both of them.
   function resize(it, card, i, { to, by, brief }) {
@@ -491,6 +534,7 @@
     const { next } = it;
     Object.assign(next, { cards: {}, tokens: deck.tokens || [] });
     Object.assign(next, { options, step: "opening", turn: 0, phase: "main", active: 0, last: 0, lands: 0, played: 0, spells: 0, past: null });
+    for (const key of ["ahead", "extra", "fog"]) delete next[key];
     next.mana = {};
     next.seed = next.luck; // what this one was shuffled with: the same one deals it again
     next.seats = [
@@ -555,22 +599,36 @@
     // The next seat plays; the turns are counted by the first one.
     /* With `hold` the card of the turn is not drawn yet: something has to come before it, and the
      * action "draw" with `step` ends the upkeep. */
-    turn(it, { hold } = {}) {
+    turn(it, { hold, usual } = {}) {
       const { next } = it,
-        active = (next.active + 1) % next.seats.length;
+        old = next.turn,
+        active = (next.active + 1) % next.seats.length,
+        // One more of the person, before anybody else has theirs. `usual` is the one that would have
+        // come anyway, after the turn of the other side.
+        isExtra = !active && !usual && next.extra > 0;
+      if (isExtra && !--next.extra) delete next.extra;
+      // What lasts for a turn goes with it, whoever had it.
+      delete next.ahead;
       Object.assign(next, { active, turn: next.turn + (active ? 0 : 1) });
+      const fog = (next.fog || []).filter(({ till }) => till && !isOver(till, old, next.turn));
+      fog.length ? (next.fog = fog) : delete next.fog;
       Object.assign(next, { phase: "main", lands: 0, played: 0, spells: 0, mana: {}, past: null });
       // What waited for a moment of the turn that is over is not waiting any more.
       if (next.later) next.later = next.later.filter(({ at, turn }) => !/^(?:end|myEnd|combatEnd)$/.test(at) && !(/pkeep$/.test(at) && turn + 1 < next.turn));
-      for (const { id, until, was, gains, as, used, real } of Object.values(next.cards)) {
+      for (const { id, until, was, gains, as, used, real, lasts, regen } of Object.values(next.cards)) {
+        if (regen) it.card(id).regen = undefined;
+        if (lasts) {
+          const left = lasts.filter(({ till }) => !isOver(till, old, next.turn));
+          it.card(id).lasts = left.length ? left : undefined;
+        }
         if (as?.brief) it.card(id).as = as.under || undefined;
         if (used) it.card(id).used = kept(used, (brief) => !brief);
         if (until) it.card(id).until = null;
         if (real) Object.assign(it.card(id), { ...real, real: undefined });
         if (was) Object.assign(it.card(id), { pt: was[0], was: null });
-        if (Object.values(gains || {}).includes(true)) it.card(id).gains = kept(gains, (brief) => !brief);
+        if (Object.values(gains || {}).some((brief) => isOver(brief, old, next.turn))) it.card(id).gains = kept(gains, (brief) => !isOver(brief, old, next.turn));
       }
-      it.say("turn", { n: next.turn });
+      it.say("turn", { n: next.turn, ...(isExtra && { extra: true }) });
       if (next.options.untap) {
         untap(it, next.active);
         for (const seat of next.seats.keys()) if (seat !== next.active) wakeWith(it, seat);
@@ -581,8 +639,54 @@
     },
     phase(it, { to }) {
       if (!PHASES.includes(to)) return;
+      if (it.next.ahead) {
+        // Whoever goes to one further on leaves the ones before it behind, and the end all of them.
+        const at = to === "end" || to !== nextStop(it.next) || to === it.next.ahead[0] ? it.next.ahead.indexOf(to) : -1,
+          left = to === "end" ? [] : it.next.ahead.slice(at + 1);
+        if (at >= 0 && to === "combat" && (it.next.phase === "combat" || it.next.phase === "second")) more(it, "again", 1);
+        left.length ? (it.next.ahead = left) : delete it.next.ahead;
+      }
       it.next.phase = to;
       it.next.mana = {};
+    },
+
+    /* What a card adds to the turns: `turns` of the person after this one, or combats in this one. Each
+     * of them may be followed by another main phase (`main`). `over` is when the combat it speaks of
+     * has dealt its blows, and the table is in the main phase after it. */
+    extra(it, { turns = 0, combats = 0, main = false, over = false }) {
+      const { next } = it;
+      if (turns > 0) {
+        next.extra = Math.min(MOST, (next.extra || 0) + turns);
+        it.say("extraTurn", { n: turns });
+      }
+      if (combats > 0) {
+        const left = next.ahead || stopsAfter(next.phase),
+          isLast = next.phase === "second" || next.phase === "end",
+          added = Array.from({ length: Math.min(combats, 20) }, () => (main ? ["combat", "second"] : ["combat"])).flat();
+        // With no main phase after it, the one in the last main phase is followed by the end.
+        next.ahead = [...added, ...(isLast && !main && (over || !left.length) ? [over ? "second" : "end"] : []), ...left];
+        it.say("extraCombat", { n: combats });
+      }
+    },
+    /* The next time that one of these would be destroyed in this turn, it is not. With `used` that
+     * time came: it is tapped, and leaves the combat (horde.js). */
+    regenerate(it, { ids, used = false }) {
+      const here = battle(it, ids).filter((id) => !used || it.next.cards[id].regen);
+      for (const id of here) {
+        const card = it.card(id);
+        card.regen = (card.regen || 0) + (used ? -1 : 1) || undefined;
+        if (used) card.tapped = true;
+      }
+      if (here.length) it.say(used ? "regenerated" : "regenerate", { ids: here });
+    },
+    /* Damage that is prevented for the turn: { combat, to, by, without, hue, except }. `combat` is for
+     * only the damage of one. `to` has ids, or "you", "mine" and "walkers" for the person, their creatures
+     * and their planeswalkers. `by` has the ids of who would deal it, or is "theirs" for whatever is not
+     * of the person; `without`, `hue` and `except` are the types, the color and the ids that still deal it.
+     * With no `to` or no `by` it is anybody. `till` is for one that lasts longer than the turn (LASTS). */
+    fog(it, { rule }) {
+      it.next.fog = [...(it.next.fog || []), { ...rule, ...(rule.till && { till: lasting(it.next, rule.till) }) }];
+      it.say("fog", {});
     },
 
     draw(it, { n = 1, seat, from, step }) {
@@ -751,7 +855,7 @@
     gain(it, { ids, word, on = true, brief = false }) {
       for (const id of ids) {
         const card = it.card(id);
-        card.gains = on ? { ...card.gains, [word]: brief } : kept(card.gains, (_, own) => own !== word);
+        card.gains = on ? { ...card.gains, [word]: lasting(it.next, brief) } : kept(card.gains, (_, own) => own !== word);
       }
       it.say("gain", { ids, word, on });
     },
@@ -825,12 +929,14 @@
       for (const id of ids) if (it.next.cards[id]) it.card(id).came = null;
       it.say("settle", { ids });
     },
-    strength(it, { ids, pt, size, until }) {
+    // `till` is for one that lasts longer than the turn ("next" and "nextEnd" of LASTS).
+    strength(it, { ids, pt, size, until, till }) {
       for (const id of ids) {
         const card = it.card(id);
         if (size) card.pt = size.map((n, i) => String(n - given(it.next, card, i)));
         if (pt !== undefined) card.pt = pt && pt.map(String);
-        if (until !== undefined)
+        if (till) card.lasts = [...(card.lasts || []), { size: until, till: lasting(it.next, till) }];
+        else if (until !== undefined)
           card.until = until && [(card.until?.[0] || 0) + until[0], (card.until?.[1] || 0) + until[1]];
       }
       it.say("strength", { ids });
@@ -1040,8 +1146,12 @@
     defOf,
     faceOf,
     strengthOf,
+    given,
     READS,
     stopAfter,
+    nextStop,
+    afterBlows,
+    prevented,
     isCreature,
     sick,
     attachedTo,

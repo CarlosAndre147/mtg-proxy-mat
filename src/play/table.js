@@ -376,6 +376,7 @@ window.PlayTable = (() => {
       if (card.token && !PlayGame.defOf(now, card).token) list.push(chip("play-chip is-said", t("play.isToken")));
       else if (card.copy) list.push(chip("play-chip is-said", t("play.isCopy")));
       if (card.note) list.push(chip("play-chip is-said", card.note));
+      for (const word of place.under ? [] : PlayWords.brief(card)) list.push(chip("play-chip is-said", word));
       const signs = !place.under && signsOf(now, card, face);
       if (signs) list.push(signs);
       if (strength && strength.join("/") !== printed) list.push(chip("play-chip is-corner", strength.join("/")));
