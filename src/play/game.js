@@ -331,9 +331,9 @@
     const card = it.next.cards[id];
     if (!card.down) also(it, "entered", { id, def: card.copy || card.def, side: card.side, token: !!card.token });
   }
-  /* What an effect lets the person play from where it lies (`plays` of a card): { till, cast, free, ends,
-   * lot, left }. `till` is as in `lasting`, or { while } for as long as that card is on the battlefield.
-   * With `cast` a land is not meant, `free` is without paying, `ends` is where the spell goes instead of the
+  /* What an effect lets the person play from where it lies (`plays` of a card): { till, cast, free, cost,
+   * ends, lot, left }. `till` is as in `lasting`, or { while } for as long as that card is on the battlefield.
+   * With `cast` a land is not meant, `free` is without paying, `cost` is paid instead, `ends` is where the spell goes instead of the
    * graveyard, and of the ones with the same `lot` only `left` more may be played. */
   const isPlays = (card, from, zone, to, type) => !!card.plays && /^(?:exile|graveyard)$/.test(from) && (zone === "stack" || (zone === "battlefield" && !to && !Cards.isSpell(type)));
   function playedOne(it, { lot, left }) {
@@ -708,12 +708,12 @@
 
     /* What the person may play from the exile or from the graveyard from now on (`plays` in put). With `n`
      * only so many of them, and with `by` for as long as that card is on the battlefield. */
-    allow(it, { ids, till = false, n, by, cast, free, ends }) {
+    allow(it, { ids, till = false, n, by, cast, free, cost, ends }) {
       const isLand = (id) => Cards.has(faceOf(it.next, it.next.cards[id]).type, "Land"),
         here = ids.filter((id) => /^(?:exile|graveyard)$/.test(whereIs(it.next, id)?.zone) && !(cast && isLand(id)));
       if (by && whereIs(it.next, by)?.zone !== "battlefield") return;
       const many = n && n < here.length && { lot: (it.next.lots = (it.next.lots || 0) + 1), left: n };
-      for (const id of here) it.card(id).plays = { ...(cast && { cast }), ...(free && { free }), ...(ends && { ends }), till: by ? { while: by } : lasting(it.next, till), ...many };
+      for (const id of here) it.card(id).plays = { ...(cast && { cast }), ...(free && { free }), ...(cost && { cost }), ...(ends && { ends }), till: by ? { while: by } : lasting(it.next, till), ...many };
       if (here.length) it.say("allow", { ids: here });
     },
 

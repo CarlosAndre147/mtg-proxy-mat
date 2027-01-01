@@ -213,3 +213,45 @@ test("the turn of the horde goes by, and an undo brings the permission back", ()
   const again = Record.open(JSON.parse(JSON.stringify(it.save())));
   assert.deepEqual(again.game.cards[id].plays, it.game.cards[id].plays);
 });
+
+test("one of them is chosen before it may be played", () => {
+  const t = table(),
+    [bear, bolt] = t.top("Bear", "Bolt");
+  t.says("Exile the top two cards of your library, then choose one of them. Until the end of your next turn, you may play that card.", () => [bolt]);
+  assert.deepEqual([t.plays(bear), !!t.plays(bolt)], [undefined, true]);
+});
+
+test("what comes when it is not cast, and what the table does not know of it is for the person", () => {
+  const text = "Reveal the top card of your library. You may cast it without paying its mana cost if its mana value is odd. If you don't cast it, draw a card.";
+  for (const yes of [true, false]) {
+    const t = table(),
+      [bolt] = t.top("Bolt"),
+      asked = [];
+    t.says(text, (ask) => (asked.push(ask), yes ? ask.ids : []));
+    assert.deepEqual([asked[0].ids, asked[0].kind.loose], [[bolt], ["its mana value is odd"]]);
+    assert.deepEqual([t.zone(bolt), t.undone], [yes ? "stack" : "hand", []]);
+  }
+  const t = table(),
+    [swamp, bear] = t.top("Swamp", "Bear");
+  t.says("Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost if the spell's mana value is 1 or less. If you don't, put that card into your hand.", (ask) => assert.fail(JSON.stringify(ask)));
+  assert.deepEqual([t.zone(swamp), t.zone(bear)], ["exile", "hand"]);
+});
+
+test("who a card is of may play it, for the price that is said", () => {
+  const t = table(),
+    bear = t.put("Bear");
+  t.says("Airbend target creature.", () => [bear]);
+  assert.deepEqual(t.plays(bear), { cast: true, cost: "{2}", till: false });
+  const it = Horde.table({ field: ["Zombie"], library: ["Zombie"] }),
+    [zombie] = it.ids.field;
+  const does = Effects.spellOf("Exile target creature. For as long as that card remains exiled, its owner may play it.", "Tester", "Instant").does,
+    did = Offers.answer(it.game, [{ id: null, side: 0, n: 1, does, chosen: { 0: [zombie] }, says: "words" }], () => null);
+  assert.deepEqual(did.action.then.map(({ type }) => type), ["move"]);
+});
+
+test("a copy of a card that was exiled is told, and the card is exiled", () => {
+  const t = table(),
+    bolt = t.put("Bolt", "graveyard");
+  t.says("Exile target instant or sorcery card from a graveyard and copy it. You may cast the copy without paying its mana cost.", () => [bolt]);
+  assert.deepEqual([t.zone(bolt), t.undone.map(({ says }) => says)], ["exile", ["Copy it. You may cast the copy without paying its mana cost."]]);
+});

@@ -63,13 +63,13 @@ window.PlayWords = (() => {
 
   // Until when a card of the exile or of the graveyard may be played, and whether it costs nothing.
   function plays(game, id) {
-    const { till, free } = game.cards[id]?.plays || {};
+    const { till, free, cost } = game.cards[id]?.plays || {};
     if (till == null) return "";
     const until = till.while
       ? t("play.until.while", { name: nameOf(game, till.while) })
       : t("play.until." + (till === false ? "exiled" : till.from ? "next" : till.past > game.turn ? "nextEnd" : "turn"));
-    if (!free) return until;
-    const last = t("play.until.free");
+    if (!free && !cost) return until;
+    const last = free ? t("play.until.free") : t("play.until.cost", { n: cost.replace(/[{}]/g, "") });
     return uiLang === "ja" ? until + "、" + last : until + ", " + last[0].toLocaleLowerCase() + last.slice(1);
   }
 

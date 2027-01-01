@@ -1578,7 +1578,11 @@
       const over = game.phase === "second" && each.from !== "main" && !each.main && !/\bmain phase\b/.test(saysOf(offer) || offer.says || "");
       return done([{ type: "extra", combats: n, ...(each.main && { main: true }), ...(over && { over }) }]);
     }
-    if (what === "allow") return done(some({ type: "allow", ids, ...(each.till && { till: each.till }), ...(each.by && { by: offer.id }), ...(each.most && { n: each.most }), ...(each.cast && { cast: true }), ...(each.free && { free: true }), ...(each.ends && { ends: each.ends }) }));
+    if (what === "allow") {
+      const mine = each.owner ? ids.filter((id) => seatOf(game, id) === PERSON) : ids;
+      if (!mine.length) return done([]);
+      return done([{ type: "allow", ids: mine, ...(each.cost && { cost: each.cost }), ...(each.till && { till: each.till }), ...(each.by && { by: offer.id }), ...(each.most && { n: each.most }), ...(each.cast && { cast: true }), ...(each.free && { free: true }), ...(each.ends && { ends: each.ends }) }]);
+    }
     // A land goes straight to its place, and the spells wait on the stack.
     if (what === "cast") {
       const { ends } = each,
@@ -2017,7 +2021,7 @@
           break;
         }
         // What the other side has in its exile is not in reach here, and the person has the words.
-        if (what === "allow" && onOf(game, offer, each, ctx, i).some((id) => seatOf(game, id) !== PERSON && zoneOf(game, id) === "exile")) {
+        if (what === "allow" && !each.owner && onOf(game, offer, each, ctx, i).some((id) => seatOf(game, id) !== PERSON && zoneOf(game, id) === "exile")) {
           leave(offer, i, ctx, each.says);
           continue;
         }

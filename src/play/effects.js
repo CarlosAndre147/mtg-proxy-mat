@@ -81,7 +81,7 @@
  *                                  main phase after it
  *   regenerate { on }  fog { to, by, on, way, combat, without, hue, except, till }   what would be dealt is
  *                                  prevented: `way` is whether the ones of `on` take it ("to"), deal it ("by") or "both"
- *   allow { on, till, by, most, cast, free, ends }   what may be played from the exile or from the graveyard:
+ *   allow { on, till, by, most, cast, free, cost, ends, owner }   what may be played from the exile or from the graveyard:
  *                                  `till` also "endStep", `by` for as long as the card is there, `most` so many of
  *                                  them, `cast` but no land, `ends` where the spell goes instead of the graveyard
  *   cast { on, cast, free, ends }  the same right now or not at all, from wherever it is
@@ -2082,7 +2082,7 @@
     if (is("airbend (.+)")) {
       const made = moveOf("exile " + found[1], about),
         one = made && made.do === "exileIt" && (typeof made.on === "string" || made.on.n === 1 || made.on.came === "card" || made.on.same != null);
-      return made && [made, { do: "hand", says: one ? "While it's exiled, its owner may cast it for {2} rather than its mana cost." : "While each one is exiled, its owner may cast it for {2} rather than its mana cost." }];
+      return made && [made, { do: "allow", on: { same: about.prior.length }, owner: true, cast: true, cost: "{2}", says: one ? "While it's exiled, its owner may cast it for {2} rather than its mana cost." : "While each one is exiled, its owner may cast it for {2} rather than its mana cost." }];
     }
     // The luck of the game says which.
     if (/ at random(?= from your graveyard)/.test(said)) {
@@ -2785,6 +2785,17 @@
       const next = playOf(then[2], { ...about, prior: [...about.prior, ...first] });
       return next && [...first, ...next];
     }
+    // One of them, before what may be done with it.
+    if (/^(?:then )?choose one of (?:them|those cards)$/.test(said)) {
+      const among = exiledBy("those cards", about);
+      return /^exile(?:It)?$/.test(about.prior[among?.same]?.do) ? [{ do: "point", on: { choose: {}, side: "any", zone: "among", among, n: 1 } }] : null;
+    }
+    // Who it is of, which the table knows of each one.
+    const [, which, does, theirs] = /^(?:for each of (those cards), |for as long as (?:that card|it) remains exiled, )its owner may (play|cast) it( until the end of their next turn| for as long as it remains exiled)?$/.exec(said) || [];
+    if (does) {
+      const on = exiledBy(which || "that card", about);
+      return on && [{ do: "allow", on, owner: true, ...(/until/.test(theirs || "") && { till: "nextEnd" }), ...(does === "cast" && { cast: true }), says: capital(said) + "." }];
+    }
     // "If it's an instant or sorcery card, you may cast it", and the same the other way around.
     const [, until = "", type, rest] = new RegExp(`^((?:${WHEN}), )?if (?:it|that card|the exiled card)(?:'s| is) an? (.+?) card, (you may .+)$`).exec(said) || [],
       [, whole, late] = (!type && /^(.*you may (?:play|cast) .+) if it's an? (.+?) (?:spell|card)$/.exec(said)) || [];
@@ -2801,7 +2812,8 @@
     let [, when = about.turn ? "until end of turn" : "", verb, what] = found;
     const cut = (how) => (found = how.exec(what)) && ((what = what.replace(how, "")), true);
     let free = false,
-      size = null;
+      size = null,
+      only = null; // what the table does not know of it
     for (let again = true; again; ) {
       again = false;
       if (!free && cut(/ without paying (?:its|their) mana costs?(?= if |$)/)) free = again = true;
@@ -2812,6 +2824,10 @@
         again = true;
       }
       if (!when && cut(new RegExp(` (${WHEN})$`))) ((when = found[1]), (again = true));
+    }
+    if (!when && verb === "cast" && cut(/ if ((?:it's a spell with|its mana value is|(?:that|the) spell's mana value is) [^.]+)$/)) {
+      only = found[1];
+      if (!free) free = cut(/ without paying (?:its|their) mana costs?$/);
     }
     const till = TILL[when] ?? false,
       [, held] = /^for as long as (?:you control (.+)|(.+) remains on the battlefield)$/.exec(when)?.filter((one, i) => !i || one) || [];
@@ -2824,13 +2840,14 @@
     if (size && when) return null;
     const some = someOf(what, verb, about);
     if (some) {
-      const { on, n, kind, all } = some;
+      const { on, n, kind, all, side = "any" } = some;
       if (kind.mv && size) return null;
       // The ones of the others are sent away by hand, and that is where the person reads of playing them.
       const others = on.same != null && about.prior.slice(on.same).find((each) => each.do === "hand" && /^Exile the top [^.]+ other player's library\.$/.test(each.says));
       if (others) others.says += " " + says.says;
       if (when && all && !Object.keys(kind).length) return [{ do: "allow", on, ...lasting, ...(n && { most: n }), ...how, ...says }];
-      const among = { side: "any", zone: "among", among: on };
+      const among = { side, zone: "among", among: on };
+      if (only) kind.loose = [only];
       if (when) return [{ do: "allow", on: { all: kindOf(kind), ...among }, ...lasting, ...(n && { most: n }), ...how, ...says }];
       return [{ do: "cast", on: { choose: kindOf(kind), ...among, n: n || 99, ...((n !== 1 || !all) && { upTo: true }) }, ...how, may: true, ...says }];
     }
@@ -2841,13 +2858,13 @@
       const aim = { ...on, ...(size && { target: { ...on.target, mv: size } }) };
       return when ? [{ do: "allow", on: aim, ...lasting, ...how, ...says }] : [{ do: "cast", on: aim, ...how, ...(!on.upTo && { may: true, ...says }) }];
     }
-    const [, mine, tail = ""] = (!when && !size && verb === "cast" && free && /^an? (.+) from your hand( with mana value .+)?$/.exec(what)) || [],
-      thing = mine && cardsOf(mine + tail, about);
-    return thing ? [{ do: "cast", on: { choose: kindOf(thing), side: "mine", zone: "hand", n: 1 }, ...how, may: true, ...says }] : null;
+    const [, mine, of, zone, tail = ""] = (!when && !size && verb === "cast" && /^an? (.+) from (your|a|an opponent's) (hand|graveyard)( with mana value .+)?$/.exec(what)) || [],
+      thing = mine && (zone === "graveyard" || (free && of === "your")) && cardsOf(mine + tail, about);
+    return thing ? [{ do: "cast", on: { choose: kindOf(thing), side: { your: "mine", a: "any" }[of] || "theirs", zone, n: 1 }, ...how, may: true, ...says }] : null;
   }
   // "Instant or sorcery spell with mana value 3 or less", as a kind of card.
   function cardsOf(words, about) {
-    const plain = words.replace(/ and\/or /g, " or ").replace(/^(?:((?:[A-Za-z'-]+ )*?))(?:spells?|cards?)(?= with |$)/, "$1card"),
+    const plain = words.replace(/ and\/or /g, " or ").replace(/^(?:((?:[A-Za-z',-]+ )*?))(?:spells?|cards?)(?= with |$)/, "$1card"),
       thing = /(?:^| )card(?: with |$)/.test(plain) && (thingOf(plain, about.x) || seen(plain, about));
     return thing && !thing.side && !thing.zone && !thing.other ? thing.kind : null;
   }
@@ -2858,6 +2875,13 @@
       [, few, those] = new RegExp(`^(one|up to two|two) of (${THOSE})$`).exec(what) || [],
       [, much, words = "", from] = new RegExp(`^(?:(an?|one|up to (?:one|two|three)|any number of) )?(.+?) from among (${THOSE}|those nonland cards|the nonland cards exiled this way|cards revealed this way)$`).exec(what) || [];
     const ref = one || those || from;
+    // What this card sent there, whenever it was.
+    const [, much1, words1 = "", from1, own, by] = (!ref && /^(?:(an?|any number of) )?(?:(.+?) from among )?((?:the )?cards?)( you own)? exiled with (.+)$/.exec(what)) || [];
+    if (by) {
+      const kind = about.itself(by) && (/^(?:|cards|spells|lands and cast spells)$/.test(words1) ? {} : verb === "cast" && cardsOf(words1, about));
+      if (!kind || (from1 === "card" && words1)) return null;
+      return { on: { linked: true }, kind, ...(own && { side: "mine" }), all: !own && !Object.keys(kind).length, ...(/^an?$/.test(much1 || "") && { n: 1 }) };
+    }
     if (!ref) return null;
     const on = exiledBy(ref.replace("nonland ", ""), about);
     if (!on) return null;
@@ -2879,12 +2903,31 @@
     const i = prior.findLastIndex((each) => !ASIDE.test(each.do) && each.do !== "hand");
     return /^(?:them|those cards|the exiled cards)$/.test(plain) && i >= 0 && prior[i].do === "exile" && prior.some((each, at) => at > i && each.do === "hand" && /^Exile the top /.test(each.says)) ? { same: i } : null;
   }
+  /* A copy of a card that is cast is not one the table can make: what it is of is in its place, and the
+   * rest is told, with whatever else is said of it. */
+  function copied(said, about) {
+    const last = about.prior.at(-1),
+      isCopy = /^Copy |^For each card exiled this way, copy /.test((last?.do === "hand" && last.says) || "");
+    if (isCopy && /^(?:you may cast (?:(?:the|any number of the) cop(?:y|ies)|the spell)\b|if you do, )/.test(said)) {
+      last.says += " " + capital(quotedIn(said, about)) + ".";
+      return [];
+    }
+    if (!about.prior.some((each) => /^(?:exile|exileIt|until|point)$/.test(each.do) || (each.do === "dig" && each.to === "exile"))) return null;
+    return /^(?:for each card exiled this way, |then )?copy (?:it|that card|those cards|the exiled cards?|each card exiled with .+)(?: (?:twice|three times))?(?:,? (?:then |and )?you may cast the cop(?:y|ies)(?: without paying (?:its|their) mana costs?)?)?$/.test(said)
+      ? [{ do: "hand", says: capital(quotedIn(said.replace(/^then /, ""), about)) + "." }]
+      : null;
+  }
   // What is said of the ones that were just played or not: "Put the rest on the bottom of your library."
   function afterPlay(said, about) {
     const at = about.prior.length - 1,
       last = about.prior[at];
     if (!/^(?:cast|allow)$/.test(last?.do)) return null;
     if (ANY_MANA.test(said)) return [];
+    // "If you don't cast it, draw a card": the card itself is in the next lines.
+    const [, other] = (last.do === "cast" && /^if you (?:don't|didn't)(?: cast (?:it|that card|the card|a spell)(?: this way)?)?, (.+)$/.exec(said)) || [],
+      [, low1] = /^put (?:it|that card) (into your hand|on the bottom of your library)$/.exec(other || "") || [];
+    if (low1 && last.on.among) return [{ do: "send", to: /hand$/.test(low1) ? "hand" : "bottom", on: { all: {}, side: "any", zone: "among", among: last.on.among, apart: at } }];
+    if (other) return hung(listOf(other, about), at, true);
     const [, kept, low] = /^if (?:that spell|(?:a|an instant or sorcery) spell cast this way|a spell cast from your graveyard this way|those spells|it) would be put into (?:your|a|their|its owner's) graveyards?, (?:(exile (?:it|them))|put it on the (bottom) of its owner's library) instead$/.exec(said) || [];
     if (kept || low) {
       last.ends = kept ? "exile" : "bottom";
@@ -3330,7 +3373,10 @@
       .replace(/(earch your library for an? [^.,]+?) and (put it onto the battlefield)(?=\. Each opponent may search )/, "$1, $2, then shuffle")
       .replace(/ Then each player who searched (?:a|their) library this way shuffles\.$/, "")
       .replace(/(?<=\. If [^.]+ damage to )the (land|creature|artifact|permanent)'s controller\b/, "that $1's controller")
-      .replace(/(exile (?:up to one )?target creature you own), then search (your library for an? [^.,]+?)\. Put both cards (onto the battlefield) under your control, then shuffle\.$/i, "$1, then return that card $3 under your control. Search $2, put it $3, then shuffle.");
+      .replace(/(exile (?:up to one )?target creature you own), then search (your library for an? [^.,]+?)\. Put both cards (onto the battlefield) under your control, then shuffle\.$/i, "$1, then return that card $3 under your control. Search $2, put it $3, then shuffle.")
+      .replace(/\b(an? [^.,]*?)( from your graveyard) at random\b/g, "$1 at random$2")
+      .replace(/\b(exile [^.]+?)(?:,? and|, then) copy (it|each card exiled with [^.]+)(?=\.)/gi, "$1. Copy $2")
+      .replace(/\b(exile [^.]+?), then choose one of them(?=\.)/gi, "$1. Choose one of them");
     // "Half X cards, rounded down", or "round down each time" after all of them.
     const [, each] = / Round (up|down) each time\.$/.exec(said) || [];
     said = each ? said.replace(/ Round (?:up|down) each time\.$/, "").replace(/\bhalf X\b/g, `half-${each} X`) : said.replace(/\bhalf X ([^,.]+), rounded (up|down)\b,?/g, "half-$2 X $1");
@@ -3400,7 +3446,7 @@
         last = null;
         continue;
       }
-      const so = afterPlay(plain, { ...about, prior: [...prior, ...all] });
+      const so = afterPlay(plain, { ...about, prior: [...prior, ...all] }) || copied(plain, { ...about, prior: [...prior, ...all] });
       if (so) {
         all.push(...so);
         continue;
