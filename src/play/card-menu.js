@@ -230,7 +230,7 @@ window.PlayCardMenu = (() => {
               act: () => PlayUI.act({ type: "copy", ids: ids.filter((each) => now().cards[each].copy) }),
             },
           ]),
-      { on: cards.every((card) => card.stay), text: t("play.stay"), sign: "stay", change: (stay) => set({ stay }) },
+      { on: cards.every((card) => card.stay || card.frozen), text: t("play.stay"), sign: "stay", change: (stay) => set({ stay }) },
       { on: cards.every((card) => card.out), text: t("play.out"), sign: "out", change: (out) => set({ out }) },
       marked && { text: t("play.proliferate"), act: () => PlayUI.act({ type: "proliferate", ids }) },
       marked && { text: t("play.double"), act: () => PlayUI.act({ type: "double", ids }) },
@@ -327,15 +327,19 @@ window.PlayCardMenu = (() => {
     if (isTheirs(id)) return PlayModes.cardRows(id, zone, { ways, counters, size, sized, goes });
     if (zone === "battlefield") return [PlaySuggest.waiting(id).length && { main: true, text: t("play.todo"), stay: true, act: () => openTodo(id) }, ...PlayResolve.rows(id), ...field(id)];
     const flip = zone !== "library" && now().cards[id] && PlayGame.defOf(now(), now().cards[id]).faces.length > 1;
-    const { companion } = now().cards[id];
+    const { companion, plays } = now().cards[id],
+      allowed = plays && { main: true, text: t(PlayCards.isSpell(M.faceOf(id).type) ? "play.cast" : "play.play"), key: "Enter", act: () => M.play(id) };
     const first = {
       sideboard: companion && { main: true, text: t("play.join"), key: "Enter", act: () => M.join(id) },
       hand: { main: true, text: t("play.play"), key: "Enter", act: () => M.play(id) },
       command: { main: true, text: t("play.cast"), key: "Enter", act: () => M.play(id) },
       stack: { main: true, text: t("play.resolve"), key: "Enter", act: () => M.resolve(id) },
+      exile: allowed,
+      graveyard: allowed,
     }[zone];
     return [
       first,
+      allowed && { node: PlayMenu.make("p", "play-says play-until", PlayWords.plays(now(), id)) },
       zone === "hand" &&
         PlayCards.isSpell(M.faceOf(id).type) && {
           text: PlayWords.zone("battlefield"),

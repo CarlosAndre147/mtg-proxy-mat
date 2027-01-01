@@ -64,6 +64,7 @@
     if (typeof cost.loyalty === "number" && -cost.loyalty > has("loyalty")) return false;
     if ((cost.mill || 0) > library.length || (cost.exileTop || 0) > library.length) return false;
     if (cost.detach && !card.on) return false;
+    if (cost.stow > hand.filter((each) => each !== id).length) return false;
     // What it is on, which has to be there to be paid with.
     if (Object.values(cost).includes("host") && !(card.on && (cost.tapOther !== "host" || !game.cards[card.on].tapped))) return false;
     if (cost.strip?.apart) {
@@ -82,7 +83,7 @@
         fits = (i, used) => i === lists.length || lists[i].some((each) => !used.includes(each) && fits(i + 1, [...used, each]));
       if (!fits(0, [])) return false;
     }
-    return ["sacrifice", "discard", "exile", "bounce", "tapOther", "untapOther", "crew"].every((what) => {
+    return ["sacrifice", "discard", "exile", "bounce", "tapOther", "untapOther", "crew", "release"].every((what) => {
       const on = cost[what];
       if (!on?.choose) return true;
       const ids = on.zone === "hand" && !Object.keys(on.choose).length ? hand.filter((each) => each !== id) : payable(game, id, on);
@@ -112,9 +113,10 @@
         return { press, can: met && !used && canPay(game, id, press.cost), ...(used && { used }), ...(less && { less }) };
       });
   }
-  const offered = (game, id, { does, modes }) => (modes ? modes.list.some((mode) => known(game, id, mode.does)) : !!does && known(game, id, does)?.length !== 0);
+  const offered = (game, id, { does, modes }) => (modes ? modes.list.some((mode) => !Offers.isPicked(game, id, modes, mode) && known(game, id, mode.does)) : !!does && known(game, id, does)?.length !== 0);
   // What the table cannot do in this game is still paid for here, and told with its words.
   const byHand = ({ says }) => [{ do: "hand", says: says.replace(/^[^:"]*: /, "") }];
+  const picks = (game, { modes }, places = []) => (modes ? Offers.picksOf(game, modes, places) : []);
   // Something on the card takes its abilities away.
   const isMute = (game, id) => Boosts.isPlain(game, id) || Game.attachedTo(game, id).some((on) => !on.down && !on.out && Game.faceOf(game, on).bends?.includes("host"));
   // `says.modes` are the places of the modes that were chosen, in the order of the card.
@@ -125,7 +127,7 @@
     const once = one.cost.loyalty != null || one.once || one.ever,
       use = once ? [{ do: "use", what: markOf(one), ...(!one.ever && { brief: true }) }] : [];
     const price = Effects.priceOf(one.cost).map((each) => (one.cycles && each.do === "discard" ? { ...each, cycled: true } : each));
-    return offerOf(game, id, Effects.joined([price, use, part]), {
+    return offerOf(game, id, Effects.joined([price, use, picks(game, one, says.modes), part]), {
       says: one.says,
       ...(zoneOf(game, id) !== "battlefield" && { gone: true }),
       ...(one.may && { may: true }),
@@ -165,7 +167,7 @@
         who = needsWho(all) ? [...(fire.who === "any" ? ["you"] : []), ...others] : [],
         does = (part) => part && fired(game, id, part, who[0])?.length;
       if (needsWho(all) && !who.length) return [];
-      if (!(fire.modes ? fire.modes.list.some((mode) => does(mode.does)) : does(fire.does))) return [];
+      if (!(fire.modes ? fire.modes.list.some((mode) => !Offers.isPicked(game, id, fire.modes, mode) && does(mode.does)) : does(fire.does))) return [];
       const used = fire.turn && fire.says in (card.used || {});
       return [{ fire, can: !used && (!fire.if || Conditions.holds(game, id, fire.if)), who }];
     });
@@ -175,7 +177,7 @@
     const part = fired(game, id, one.modes ? Effects.joined(modes.map((i) => one.modes.list[i].does || [])) : one.does, who);
     if (!part) return null;
     // Whoever says that it came has said yes to it.
-    return offerOf(game, id, Effects.joined([one.turn ? [{ do: "use", what: one.says, brief: true }] : [], part]), {
+    return offerOf(game, id, Effects.joined([one.turn ? [{ do: "use", what: one.says, brief: true }] : [], picks(game, one, modes), part]), {
       says: one.says,
       ...(zoneOf(game, id) !== "battlefield" && { gone: true }),
     });
@@ -219,7 +221,8 @@
    *   { what: "half", list: [{ says, half, known }] }          which part of a split card it is, before the rest
    *   { what: "price", list: [{ says, can }] }                 one of several prices
    *   { what: "ways", list: [{ way, says, can, many? }] }      what was paid for besides, any of them
-   *   { what: "modes", least, most, list: [{ says, known }] }  what it does; `most` counts a commander
+   *   { what: "modes", least, most, list: [{ says, known }] }  what it does; `most` counts a commander.
+   *          With `worth` each one has its own, and together they have no more than it
    *
    * The answer to all of them goes in one object: { half: 1, price: 0, ways: ["kicker"],
    * times: { replicate: 2 }, modes: [0, 2] }. Nothing is asked when there is nothing to choose. */
@@ -244,10 +247,10 @@
     if (list.length) asked.push({ what: "ways", list });
     const base = baseOf(game, id, says);
     if (base.modes && !says.ways?.includes("entwine")) {
-      const { least, most, list, led, more } = base.modes,
+      const { least, most, list, led, more, worth } = base.modes,
         // Whoever has a commander, or what else it asks for, may choose more.
         wider = led && Conditions.holds(game, id, { commander: "yours" }) ? led : more && Conditions.holds(game, id, more.if) ? more.most : most;
-      asked.push({ what: "modes", least, most: wider, list: list.map((mode) => ({ says: mode.says, known: !!known(game, id, mode.does), ...(mode.cost && { cost: mode.cost }) })) });
+      asked.push({ what: "modes", least, most: wider, ...(worth && { worth }), list: list.map((mode) => ({ says: mode.says, known: !!known(game, id, mode.does), ...(mode.cost && { cost: mode.cost }), ...(mode.worth && { worth: mode.worth }) })) });
     }
     return asked;
   }
@@ -271,6 +274,8 @@
       picked = ways.includes("entwine") ? base.modes?.list.map((_, i) => i) || [] : [...modes].sort((a, b) => a - b),
       lists = picked.map((i) => base.modes?.list[i]?.does);
     if (lists.some((does) => !does) || (base.modes && !picked.length)) return null;
+    // More than the spell gives to choose with.
+    if (base.modes?.worth && picked.reduce((sum, i) => sum + base.modes.list[i].worth, 0) > base.modes.worth) return null;
     const does = known(game, id, Effects.joined([base.does || [], ...lists]));
     if (!does) return null;
     const from = fromGrave(game, id, says),
@@ -304,11 +309,14 @@
       { ways = [] } = says,
       part = halfOf(game, id, says),
       { spell, way } = part || {},
-      from = castOf(game, id)?.from;
+      { from, ends: instead } = castOf(game, id) || {};
     if (part && part === faceOf(game, id) && !Cards.isSpell(part.type)) return { type: "move", ids: [id], zone: "battlefield" };
     const zone = card.commander
         ? "command"
         : fromGrave(game, id, says)?.ends || (way === "adventure" ? "exile" : ways.includes("buyback") && spell?.buyback ? "hand" : spell?.rebound && from === "hand" ? "exile" : "graveyard");
+    if (instead && zone === "graveyard") return { type: "move", ids: [id], ...(instead === "bottom" ? { zone: "library", place: "bottom" } : { zone: instead }) };
+    // The creature of an adventure may be cast from there.
+    if (way === "adventure" && zone === "exile") return { type: "move", ids: [id], zone, then: [{ type: "allow", ids: [id], cast: true }] };
     if (way === "omen" && zone !== "command") return { type: "move", ids: [id], zone: "library", then: [{ type: "shuffle" }] };
     return { type: "move", ids: [id], zone };
   }

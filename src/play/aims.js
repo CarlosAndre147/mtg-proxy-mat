@@ -51,6 +51,11 @@
   // Its power, its toughness or its mana value, or nothing for a star.
   function sizeOf(game, id, what) {
     const card = game.cards[id];
+    if (what === "colors") return colorsOf(game, id).length;
+    if (what === "gap") {
+      const [power, toughness] = ["power", "toughness"].map((each) => sizeOf(game, id, each));
+      return power == null || toughness == null ? null : Math.abs(power - toughness);
+    }
     if (what === "mv") return card.down ? 0 : Game.defOf(game, card).cmc;
     return whole(strengthOf(game, id)?.[what === "power" ? 0 : 1]);
   }
@@ -117,10 +122,16 @@
     // "A card named ~" is one named as the card that says it.
     const name = kind.name === "~" ? game.cards[ctx.id] && game.defs[game.cards[ctx.id].def].plain : kind.name;
     if (kind.name && !(name && Game.defOf(game, card).plain.split(" // ").includes(name.split(" // ")[0]))) return false;
+    // "Exiled with this artifact": the table keeps which card sent each one away.
+    if (kind.sentBy && card.by !== ctx.id) return false;
+    // "Put into your graveyard this way", which a token never is.
+    if (kind.buried && !(Game.whereIs(game, id)?.zone === "graveyard" && (kind.buried !== "mine" || card.seat === PERSON))) return false;
+    if (kind.parity && !(Math.abs(sizeOf(game, id, kind.parity.of) % 2) === (kind.parity.odd ? 1 : 0))) return false;
     if (kind.attacked && !game.past?.attacked?.includes(id)) return false;
     if (kind.entered && !game.past?.entered?.some((each) => each.id === id)) return false;
     // "With the same name as that creature": one face down has none.
     if (kind.twin && (card.down || !idsOf(game, kind.twin, ctx).some((each) => game.cards[each] && !game.cards[each].down && Game.defOf(game, game.cards[each]).plain === Game.defOf(game, card).plain))) return false;
+    if (kind.kin && !isKin(game, id, kind.kin, ctx)) return false;
     // "Of the chosen type": what was chosen for the card that says it, or by it in this same text.
     if (kind.chosen) {
       const { what, pick, value = pick != null ? ctx.about?.[pick]?.[0] : game.cards[ctx.id]?.chosen?.[what] } = kind.chosen;
@@ -133,6 +144,21 @@
       if (size == null || (least != null && size < least) || (most != null && size > most)) return false;
     }
     return true;
+  }
+  // Whether two cards share a type of creature, each with the ones that others give to it. What one
+  // of them has from others alone is among what the other has of its own, or both were given it.
+  const ownOf = (state, one) => (state.cards[one].down ? [] : Game.faceOf(state, state.cards[one]).type.split(/ — | /).filter((word) => /^[A-Z]/.test(word) && isCreatureType(word)));
+  // The ones of a token that is gone, as they were (`kinds`).
+  const kindsOf = (state, one) => (!state.cards[one].down && Game.faceOf(state, state.cards[one]).every ? ["every"] : ownOf(state, one));
+  function isKin(game, id, { on, other, kinds }, ctx) {
+    if (kinds) return [...(kinds.includes("every") ? ownOf(game, id) : kinds)].some((word) => suits(game, id, { types: [[word]] }));
+    const mates = idsOf(game, on, ctx);
+    if (other && mates.includes(id)) return false;
+    return mates.some((mate) => {
+      const state = game.cards[mate] ? game : ctx.was?.get(mate),
+        is = (at, one, word) => suits(at, one, { types: [[word]] });
+      return !!state && [...ownOf(game, id), ...ownOf(state, mate), "Shapeshifter"].some((word) => is(game, id, word) && is(state, mate, word));
+    });
   }
   // The cards of a kind, wherever they are looked for.
   function among(game, { kind, side = "any", zone = "battlefield", other, among: from }, ctx = {}) {
@@ -162,13 +188,25 @@
       best = (at, used) => (at === roles.length ? 0 : Math.max(best(at + 1, used), ...able[at].filter((id) => !used.includes(id)).slice(0, roles.length).map((id) => 1 + best(at + 1, [...used, id]))));
     return best(0, []);
   }
+  // How many types there are among some cards, and the size of one as it is or as it was.
+  const sortsOf = (game, ids) => new Set(ids.flatMap((id) => Game.defOf(game, game.cards[id]).faces[0].type.split(" — ")[0].split(" ").filter((word) => ONTO[word] && !/^(?:Legendary|Basic|Snow)$/.test(word)))).size;
+  function sizeThen(game, id, what, ctx) {
+    const then = Game.whereIs(game, id)?.zone !== "battlefield" && ctx.was?.get(id);
+    return (then || game).cards[id] ? sizeOf(then || game, id, what) : null;
+  }
   // What is counted of the person and of nobody's cards in particular.
   function tally(game, n, ctx) {
     const mine = () => game.seats[PERSON].zones.battlefield.filter((id) => !game.cards[id].out && !game.cards[id].down);
     if (n.made != null) {
+      // Of two dice, the one that was taken for it.
+      if (n.end) return Math[n.end === "high" ? "max" : "min"](...(ctx.rolls?.[n.made] || [0]));
       if (n.sum) return ctx.sums?.[n.made] ?? 0;
-      const ids = ctx.did?.[n.made] || ctx.about?.[n.made] || [];
-      return ids.filter((id) => !isPlayer(id) && (!n.kind || ofKind(game, id, n.kind, ctx))).length;
+      if (n.over) return ctx.over?.[n.made] ?? 0;
+      const ids = (ctx.did?.[n.made] || ctx.about?.[n.made] || []).filter((id) => !isPlayer(id) && (!n.mine || Game.whereIs(ctx.was?.get(id) || game, id)?.seat === PERSON) && (!n.kind || ofKind(game, id, n.kind, ctx)));
+      if (n.sorts) return sortsOf(game, ids.filter((id) => game.cards[id]));
+      if (!n.size) return ids.length;
+      const sizes = ids.map((id) => sizeThen(game, id, n.size, ctx) ?? 0);
+      return n.most ? Math.max(0, ...sizes) : sizes.reduce((a, b) => a + b, 0);
     }
     if (n.foes) return foesOf(game).length || null;
     if (n.life) return game.seats[PERSON].life;
@@ -185,9 +223,15 @@
     if (n.domain) return LANDS.filter((kind) => mine().some((id) => Cards.has(Game.faceOf(game, game.cards[id]).type, kind))).length;
     if (n.hues) return new Set(mine().flatMap((id) => colorsOf(game, id))).size;
     if (n.party) return partyOf(game, mine());
-    if (n.sorts) return new Set(game.seats.flatMap(({ zones }, seat) => (n.side === "any" || seat === PERSON ? zones[n.zone] : [])).flatMap((id) => Game.defOf(game, game.cards[id]).faces[0].type.split(" — ")[0].split(" ").filter((word) => ONTO[word] && !/^(?:Legendary|Basic|Snow)$/.test(word)))).size;
+    if (n.sorts) return sortsOf(game, game.seats.flatMap(({ zones }, seat) => (n.side === "any" || seat === PERSON ? zones[n.zone] : [])));
     if (n.devotion)
       return mine().reduce((sum, id) => sum + (Game.faceOf(game, game.cards[id]).cost.match(/\{[^}]+\}/g) || []).filter((pip) => n.devotion.some((color) => pip.includes(color))).length, 0);
+    // A spell that was cast may be gone by now: what it was is written there.
+    if (n.past === "cast" && n.kind)
+      return (game.past?.cast || []).filter(({ def, side = 0, spell }) => {
+        const type = (spell || Cards.faceOf(game.defs[def], side))?.type;
+        return !!type && n.kind.types.some((words) => words.every((word) => Cards.has(type, word)));
+      }).length;
     const past = game.past?.[n.past];
     return Array.isArray(past) ? past.length : past || 0;
   }
@@ -205,7 +249,8 @@
   function amount(game, n, ctx = {}) {
     if (n == null || typeof n === "number") return n ?? null;
     let value = null;
-    const cards = () => among(game, { ...n, kind: n.count }, ctx),
+    const sent = (id) => !n.count?.attacking || game.past?.attacked?.includes(id),
+      cards = () => among(game, { ...n, kind: n.count }, ctx).filter(sent),
       sizes = (what) => cards().map((id) => sizeOf(game, id, what) ?? 0);
     if (n.x) value = ctx.x ?? null;
     else if (n.hues === "commander") value = new Set(Object.values(game.cards).flatMap((card) => (card.commander && card.seat === PERSON ? game.defs[card.def].colors : []))).size;
@@ -313,8 +358,8 @@
       gone = (on.apart != null && (ctx.chosen?.[on.apart] || ctx.about?.[on.apart])) || [],
       players = (target === "opponent" ? foes : ["you", ...foes]).filter((id) => !gone.includes(id)),
       kinds = target === "any" ? [["Creature"], ["Planeswalker"], ["Battle"]] : on.walkers ? [["Planeswalker"]] : null;
-    return [...players, ...(kinds ? among(game, { kind: { types: kinds }, side: "any" }, ctx).filter(open) : [])];
+    return [...players, ...(kinds ? among(game, { kind: { types: kinds }, side: "any" }, ctx).filter((id) => open(id) && !(on.not && suits(game, id, on.not, ctx))) : [])];
   }
 
-  return { PERSON, HORDE, isPlayer, isCreatureType, colorsOf, strengthOf, wordsOf, sizeOf, suits, ofKind, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
+  return { PERSON, HORDE, isPlayer, isCreatureType, colorsOf, strengthOf, wordsOf, sizeOf, suits, kindsOf, ofKind, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
 });

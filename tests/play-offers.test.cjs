@@ -149,11 +149,10 @@ test("the sentences with one answer on the table are read", () => {
     ["each opponent gains 4 life.", { do: "treat", n: 4 }],
     ["it deals 2 damage to you.", { do: "hurt", n: 2 }],
     ["return it to its owner's hand.", { do: "send", n: 1, to: "hand" }],
-    ["exile the top card of your library. Until end of turn, you may play that card.", { do: "exile", n: 1 }],
-    ["exile the top two cards of your library. You may play those cards this turn.", { do: "exile", n: 2 }],
   ])
     assert.deepEqual(does("When this creature enters, " + text), [found], text);
   assert.deepEqual(does("When this creature enters, you draw two cards and you lose 2 life."), [{ do: "draw", n: 2 }, { do: "lose", n: 2 }]);
+  assert.deepEqual(does("When this creature enters, exile the top two cards of your library. You may play those cards this turn."), [{ do: "exile", n: 2 }, { do: "allow", on: { same: 0 }, till: true, says: "You may play those cards this turn." }]);
   assert.deepEqual(does("When this creature enters, scry 1, then draw a card."), [{ do: "look", how: "scry", n: 1 }, { do: "draw", n: 1 }]);
   for (const text of ["venture into the dungeon.", "target opponent takes an extra turn after this one.", "bolster many."])
     assert.deepEqual(read("When this creature enters, " + text), [], text);

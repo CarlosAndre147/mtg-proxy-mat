@@ -54,7 +54,8 @@ window.PlayResolve = (() => {
       });
     }
     pick({
-      options: open.list.map(({ says: text, cost }, i) => ({ text: text.replace(/^[•+]\s*/, "") + (cost?.mana ? ` ${cost.mana}` : ""), value: i })),
+      options: open.list.map(({ says: text, cost, worth }, i) => ({ text: text.replace(/^[•+]\s*/, "").replace(/^(?:\{P\})+/, worth) + (cost?.mana ? ` ${cost.mana}` : ""), value: i, worth })),
+      limit: open.worth,
       least: open.least,
       most: Math.min(open.most, open.list.length),
       then: (modes) => {
@@ -111,6 +112,8 @@ window.PlayResolve = (() => {
     const one = fireOf(id, says);
     if (one) begun(id, one);
   }
+  const modesOf = (id, modes) =>
+    modes.list.map((mode, i) => ({ text: mode.says.replace(/^[•+]\s*/, ""), value: i, off: !mode.does || PlayOffers.isPicked(now(), id, modes, mode) }));
   // Which opponent it was is asked where there are several, and then what is chosen of it.
   function begun(id, { fire: one, who }) {
     const title = t("play.chooseFor", { name: nameOf(id) }),
@@ -120,12 +123,12 @@ window.PlayResolve = (() => {
       },
       ways = (player) => {
         if (!one.modes) return go({ who: player });
-        const { least, most, list } = one.modes;
+        const { least, most } = one.modes;
         PlayChoose.pick({
           title,
-          options: list.map(({ says, does }, i) => ({ text: says.replace(/^[•+]\s*/, ""), value: i, off: !does })),
+          options: modesOf(id, one.modes),
           least,
-          most: Math.min(most, list.length),
+          most: Math.min(most, one.modes.list.length),
           at: boxOf(id),
           then: (modes) => go({ who: player, modes }),
         });
@@ -142,12 +145,12 @@ window.PlayResolve = (() => {
       if (offer) PlaySuggest.run(offer);
     };
     if (!press.modes) return go({});
-    const { least, most, list } = press.modes;
+    const { least, most } = press.modes;
     PlayChoose.pick({
       title: t("play.chooseFor", { name: nameOf(id) }),
-      options: list.map(({ says, does }, i) => ({ text: says.replace(/^[•+]\s*/, ""), value: i, off: !does })),
+      options: modesOf(id, press.modes),
       least,
-      most: Math.min(most, list.length),
+      most: Math.min(most, press.modes.list.length),
       at: boxOf(id),
       then: (modes) => go({ modes }),
     });

@@ -350,7 +350,8 @@ test("what was put there is looked at for what comes of it", () => {
 
 test("the top card of each library: the person's goes, and the others are told", () => {
   const { does } = one("Whenever this creature attacks, exile the top card of each player's library, then you may cast any number of spells from among those cards without paying their mana costs.");
-  assert.deepEqual(does.map((each) => each.do), ["exile", "hand", "hand"]);
+  assert.deepEqual(does.map((each) => each.do), ["exile", "hand", "cast"]);
+  assert.match(does[1].says, /^Exile the top card of each other player's library\. You may cast any number/);
   assert.deepEqual(one("When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order.").does.map((each) => each.do), ["dig"]);
 });
 test("how many counters a card died with is not how many cards died", () => {

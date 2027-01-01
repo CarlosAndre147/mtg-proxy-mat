@@ -240,9 +240,11 @@ window.PlayChoose = (() => {
       onClose: () => queueMicrotask(() => is || back?.()),
     };
   };
-  function pick({ title, says, options, least = 1, most = 1, at, then, back }) {
+  function pick({ title, says, options, least = 1, most = 1, limit, at, then, back }) {
     const end = settle(then, back),
       picked = new Set(),
+      // With a limit each of them takes as much of it as it is worth.
+      used = () => options.reduce((sum, { value, worth = 1 }) => sum + (picked.has(value) ? worth : 0), 0),
       one = least === 1 && most === 1,
       // What can be chosen more than once is in the list as many times, and shows once with its number.
       alike = Map.groupBy(options, ({ text }) => text);
@@ -254,7 +256,7 @@ window.PlayChoose = (() => {
           value: mine.length,
           change(by) {
             if (by < 0 && mine.length) picked.delete(mine.at(-1).value);
-            if (by > 0 && mine.length < all.length && picked.size < most) picked.add(all.find(({ value }) => !picked.has(value)).value);
+            if (by > 0 && mine.length < all.length && picked.size < most && !(limit < used() + all[0].worth)) picked.add(all.find(({ value }) => !picked.has(value)).value);
           },
         },
       };
@@ -265,14 +267,14 @@ window.PlayChoose = (() => {
       at,
       onClose: end.onClose,
       rows: () => [
-        { title },
+        { title: limit ? `${title} ${used()}/${limit}` : title },
         says && { node: make("p", "play-says", says) },
-        ...[...alike.values()].flatMap((all) => (one || all.length === 1 ? all : [{ all }])).map(({ all, text, value, off, main }) =>
+        ...[...alike.values()].flatMap((all) => (one || all.length === 1 ? all : [{ all }])).map(({ all, text, value, off, main, worth = 1 }) =>
           all
             ? many(all[0].text, all)
             : one
             ? { text, off, main, act: () => end.then([value]) }
-            : { text, off, on: picked.has(value), change: (on) => (on && picked.size < most ? picked.add(value) : picked.delete(value)) },
+            : { text, off: off || (!picked.has(value) && limit < used() + worth), on: picked.has(value), change: (on) => (on && picked.size < most ? picked.add(value) : picked.delete(value)) },
         ),
         !one && { main: true, text: t("play.swapDone"), off: picked.size < least, act: () => end.then([...picked]) },
       ],

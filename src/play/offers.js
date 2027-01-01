@@ -201,7 +201,7 @@
     const [top] = before.seats[PERSON].zones.library;
     return action.ids.flatMap((id) => {
       const from = zoneOf(before, id);
-      return game.cards[id] && (from === "hand" || from === "exile" || from === "graveyard" || id === top) ? [{ id, seat: PERSON, from, unsure: from !== "hand" }] : [];
+      return game.cards[id] && (from === "hand" || from === "exile" || from === "graveyard" || id === top) ? [{ id, seat: PERSON, from, unsure: from !== "hand" && !action.played && !before.cards[id].plays }] : [];
     });
   }
 
@@ -481,6 +481,9 @@
         if (ofPlayer(value)) return isOthers ? LOST : deep({ ...value, side: that === "horde" ? "theirs" : "mine" });
         // The ones that attack are known now, also when the attack is only about to be made.
         if (value.all?.attacking && event.sent) return { ids: idsOf(game, value, { id }), joining: value };
+        // A token that left is nowhere to be asked for what it was.
+        if (value.kin?.on.came && came && !game.cards[came]) return before.cards[came] ? { ...value, kin: { kinds: Aims.kindsOf(before, came) } } : LOST;
+        if (value.count?.attacking && event.sent) return amount(game, { ...value, count: deep(value.count) }, { id }) ?? LOST;
         if (/^cards?$/.test(value.came)) return event.ids?.length ? { ids: event.ids } : LOST;
         const entries = Object.entries(value).map(([key, each]) => [key, deep(each)]);
         return entries.some(([, each]) => each === LOST) ? LOST : Object.fromEntries(entries);
@@ -612,6 +615,7 @@
       if (n.some((one) => (one.that && news == null) || (one.side === "theirs" && !horde))) return null;
       // What the cards of the other side had is not known where there are none.
       if (n.some((one) => one.on?.same >= 0 && !place.has(one.on.same))) return null;
+      if ([each.by].flat().some((one) => one?.same >= 0 && !place.has(one.same))) return null;
       if (n.some((one) => one.made != null && !place.has(one.made))) {
         // Nobody lost life, and how many cards somebody else had is not known.
         if (!n.some((one) => one.sum)) return null;
@@ -650,6 +654,8 @@
           each = { ...rest, on: { target: "opponent", n: 1 } };
         }
       }
+      // Nobody else has a card to show.
+      if (!race && !horde && /"others":true/.test(said)) each = alone(each);
       if (isAgainst(each)) {
         if (!race && !horde) {
           drops();
@@ -680,6 +686,7 @@
     if (missed && some.every((each) => /^(?:point|name|hand|pay|roll|ask)$/.test(each.do))) return [];
     return some.length === does.length ? some : kept.map(([each, i], now) => moved(each, (at) => (at < 0 ? at : at > i || (at === i && each.does) ? now + at - i : place.get(at))));
   }
+  const alone = (value) => (Array.isArray(value) ? value.map(alone) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).flatMap(([key, each]) => (each?.others ? [] : [[key, alone(each)]]))) : value);
   // As often as the person wants has an end as well, for what nobody is asked about.
   const MOST_TIMES = 999;
   // The keys that hold the place of another thing of the list (effects.js).
@@ -692,9 +699,7 @@
   }
 
   // Of each choice only what there is to do here. One with nothing left is for the person.
-  function modesFor(game, id, { fresh, list, wider, ...rest }, news, settle) {
-    // Which ones were chosen before is written nowhere.
-    if (fresh) return null;
+  function modesFor(game, id, { list, wider, ...rest }, news, settle) {
     // "If you control a commander, you may choose both instead."
     if (wider) {
       const { if: asked, ...more } = wider;
@@ -704,15 +709,25 @@
     const kept = list.map(({ does, may, early, ...mode }) => {
       const known = does && settle(does),
         part = known && partOf(game, id, known, news);
-      return { ...mode, does: part?.length ? part : null, ...(may && { may }) };
+      // With what there is to remember of it, once it is chosen.
+      return { ...mode, does: part?.length ? part : null, ...(may && { may }), ...(rest.fresh && { pick: pickOf(game, rest, mode) }) };
     });
     return kept.some(({ does }) => does) ? { ...rest, list: kept } : null;
   }
+  /* "Choose one that hasn't been chosen this turn": the card remembers each that was among the
+   * abilities that it used (game.js). The turn of the horde is another one. */
+  const pickOf = (game, { fresh }, { says, pick }) => {
+      if (!fresh || pick) return pick;
+      const brief = fresh === "turn";
+      return { do: "use", what: "• " + says + (brief && game.horde?.on ? " (horde)" : ""), ...(brief && { brief }) };
+    },
+    isPicked = (game, id, modes, mode) => !!modes.fresh && pickOf(game, modes, mode).what in (game.cards[id]?.used || {}),
+    picksOf = (game, modes, places) => places.map((i) => pickOf(game, modes, modes.list[i])).filter(Boolean);
   /* The offer of what was chosen from its `modes`, by their places in the list: one after the other,
    * as they are written. */
   function picked(offer, places) {
     const { modes, ...rest } = offer,
-      does = [],
+      does = offer.gone ? [] : places.map((i) => modes.list[i].pick).filter(Boolean),
       chosen = [...places].sort((a, b) => a - b).map((i) => modes.list[i]);
     for (const mode of chosen) {
       const from = does.length;
@@ -898,6 +913,8 @@
             // "Do this only once each turn" counts from when the person says yes (game.past.once).
             only = lone && [id, i, !!game.horde?.on].join(),
             once = (event) => !turn || first([id, i, event.turn ?? !!game.horde?.on].join(), game, at);
+          // All of them were chosen already.
+          if (modes?.list.every((mode) => isPicked(state, id, modes, mode))) return;
           // Nobody here to do it to.
           if (!does && !concerns(game, says)) return;
           if (only && game.past?.once?.includes(only)) return;
@@ -916,7 +933,8 @@
                 // Of several things to choose from, only the ones that touch the library had to come before.
                 open = modes && events[0].past ? { ...modes, list: modes.list.map((mode) => (mode.early ? { ...mode, does: null } : mode)) } : modes,
                 choice = modes && chooses && modesFor(state, id, open, that, settle(events[0]));
-              if (!modes && part && !part.length) continue;
+              // Nor is there anything to ask about +0/+0.
+              if (!modes && part?.every((each) => each.do === "pump" && [each.power, each.toughness].every((n) => amount(state, n, { id }) === 0))) continue;
               if (gone && zone === "battlefield" && !self && part?.some((each) => each.do === "count" && each.on === "self")) continue;
               const things = choice ? choice.list.flatMap(({ does }) => does || []) : part;
               if ((modes && !choice) || !part || bent.has("all") || things.some((each) => bentBy(each, bent))) {
@@ -974,7 +992,7 @@
         if (!is || !(before.later || []).some((each) => each.key === key) || !first("later " + key, game, at)) return [];
         const part = partOf(game, id, one.does, one.news);
         if (!part?.length) return [];
-        const offer = { ...one, id, n: 1, does: part, gone: true, later: key };
+        const offer = { ...one, id, n: 1, does: part, gone: true, later: key, ...(moment === "leaves" && { back: true }) };
         WORDS.set(offer, says);
         return [offer];
       });
@@ -1069,8 +1087,8 @@
     return found.length === 1 ? found[0][0] : null;
   }
   // What is known while an offer is done (aims.js).
-  const ctxOf = ({ id, x, news, chosen, had, met }) => ({ id, x, news, had, chosen: { ...chosen }, about: {}, was: new Map(), did: {}, sums: {}, done: {}, met: { ...met } });
-  const ANYWHERE = /^(?:raise|recall|exileIt|send|point|reveal|tuck|counter|copy|clone|again)$/,
+  const ctxOf = ({ id, x, news, chosen, had, met }) => ({ id, x, news, had, chosen: { ...chosen }, about: {}, was: new Map(), did: {}, sums: {}, over: {}, done: {}, met: { ...met } });
+  const ANYWHERE = /^(?:raise|recall|exileIt|send|point|reveal|tuck|counter|copy|clone|again|allow|cast)$/,
     zoneOf = (game, id) => (game.cards[id] ? Game.whereIs(game, id)?.zone : null);
   // The cards it is about, where that is told by the table or was chosen.
   function onOf(game, offer, each, ctx = ctxOf(offer), i = offer.does?.indexOf(each)) {
@@ -1085,6 +1103,7 @@
       if (isPlayer(id)) return true;
       const at = zoneOf(game, id);
       // By then it may have gone somewhere else.
+      if (what === "raise" && offer.back) return at === "exile";
       if (what === "raise" && offer.later) return at === "exile" || at === "graveyard";
       if (what === "raise") return at && at !== "battlefield";
       if (what === "recall") return at === "graveyard" || at === "exile" || (at === "library" && (on.same != null || !!on.among || !!on.ids));
@@ -1174,13 +1193,15 @@
         const from = on?.choose ? choices(game, each, ctx).length : (what === "discard" && isOwn && !on) || what === "put" ? handOf(game).length : null;
         // "Any number" of them is as many as it takes (`total`), and none is not a price.
         if (must && on?.upTo && from === 0) return [];
-        if (must && from != null && !on?.upTo && from < (what === "discard" ? (amount(game, each.n, ctx) ?? 1) : on.n)) return [];
-        if (must && what === "lose" && game.seats[PERSON].life < each.n) return [];
+        if (must && from != null && !on?.upTo && from < (what === "discard" || what === "put" ? (amount(game, each.n, ctx) ?? 1) : on.n)) return [];
+        if (must && what === "lose" && game.seats[PERSON].life < (amount(game, each.n, ctx) ?? 0)) return [];
         if (from === 0) continue;
       }
-      if (first && (amount(game, each.n, ctx) === 0 || (on?.all && !ids.length))) continue;
+      if (first && (amount(game, each.n, ctx) === 0 || (on?.all && !on.all.sentBy && !ids.length))) continue;
       if (what === "tap" || what === "untap") {
-        if ((typeof on === "string" || on.all) && !ids.some((id) => game.cards[id].tapped === (what === "untap"))) continue;
+        // "Those creatures don't untap": they still matter to what comes after it.
+        const isMeant = ids.length && offer.does.slice(i + 1).some((each) => each.do === "freeze" && each.on?.same === i);
+        if ((typeof on === "string" || on.all) && !isMeant && !ids.some((id) => game.cards[id].tapped === (what === "untap"))) continue;
       } else if (what === "helper") {
         const own = ownOf(game, HELPERS[each.which]);
         if (own && (each.which !== "ring" || game.cards[own].counters[COUNTED] >= LAST)) continue;
@@ -1439,18 +1460,27 @@
   }
   /* Damage to a card. One creature it kills goes to the graveyard, and of the others nothing is
    * written: who plays has the damage of a turn in mind, as with real cards. */
-  function strike(game, ids, whole, from, final) {
+  function strike(game, ids, whole, from, final, spent = {}) {
+    return struck(game, ids, [[from, whole]], final, spent);
+  }
+  // The same of several that deal it at once: `hits` has who and how much of each of them.
+  function struck(game, ids, hits, final, spent = {}) {
     const dead = [],
       kept = [],
       acts = [],
-      count = (id, kind, n) => acts.push({ type: "count", ids: [id], kind, by: -Math.min(n, game.cards[id].counters[kind] || 0) }),
-      deadly = game.cards[from] && Keywords.on(game, from, Game).has("deathtouch");
+      count = (id, kind, n) => acts.push({ type: "count", ids: [id], kind, by: -Math.min(n, game.cards[id].counters[kind] || 0) });
     for (const id of ids) {
       const card = game.cards[id],
-        n = Instead.much(game, "damage", whole, { from, to: id }),
         words = Aims.wordsOf(game, id),
-        { type } = Game.faceOf(game, card);
-      if (Aims.isFrom(game, words, from, "protection") || Game.prevented(game, from, id)) continue;
+        { type } = Game.faceOf(game, card),
+        lots = hits.flatMap(([from, whole]) => {
+          if (Aims.isFrom(game, words, from, "protection") || Game.prevented(game, from, id)) return [];
+          const n = Game.through(game, from, id, Instead.much(game, "damage", whole, { from, to: id }), spent);
+          return !n && whole ? [] : [[from, n]];
+        }),
+        n = sum(lots.map(([, n]) => n)),
+        deadly = lots.some(([from, n]) => n > 0 && game.cards[from] && Keywords.on(game, from, Game).has("deathtouch"));
+      if (!lots.length) continue;
       if (card.counters.shield) {
         acts.push({ type: "count", ids: [id], kind: "shield", by: -1 });
         continue;
@@ -1464,6 +1494,18 @@
       if (deadly || (toughness != null && n >= toughness)) (card.regen && !final ? kept : dead).push(id);
     }
     return [...acts, ...saves(kept), ...bury(dead)];
+  }
+  // What is over after what was enough for a card: its toughness, or the counters it lives by.
+  function excess(game, id, n, from) {
+    const card = game.cards[id],
+      deadly = game.cards[from] && Keywords.on(game, from, Game).has("deathtouch"),
+      { type } = Game.faceOf(game, card),
+      enough = [
+        ...(Game.isCreature(game, card) ? [deadly ? 1 : Aims.sizeOf(game, id, "toughness") ?? n] : []),
+        ...(!card.down && Cards.has(type, "Planeswalker") ? [card.counters.loyalty || 0] : []),
+        ...(!card.down && Cards.has(type, "Battle") ? [card.counters.defense || 0] : []),
+      ];
+    return Aims.isFrom(game, Aims.wordsOf(game, id), from, "protection") || card.counters.shield || !enough.length ? 0 : Math.max(0, n - Math.min(...enough));
   }
   const bury = (ids) => (ids.length ? [{ type: "move", ids, zone: "graveyard" }] : []),
     // One that regenerates is tapped instead.
@@ -1531,7 +1573,34 @@
       return done(all.map((player, at) => (lots[at] ? toPlayer(player, what, much(what, player, lots[at])) : null)), all);
     }
     // What this card exiled may have been sent away by hand, and then only who plays knows it.
-    if (on?.linked && !ids.length) return null;
+    if ((on?.linked || (on?.choose || on?.all)?.sentBy) && !ids.length) return null;
+    // Each of several deals as much as its own power, all of it at once.
+    if (what === "damage" && each.gang) {
+      const from = [...new Set([each.by].flat().flatMap((by) => idsOf(game, by, ctx)))],
+        // One that the same text just killed deals it all the same, as it was.
+        then = from.map((id) => (zoneOf(game, id) === "battlefield" ? game : game.cards[id] && ctx.was.get(id)));
+      if (!then.every(Boolean)) return null;
+      const hits = from.map((id, at) => [id, Math.max(0, Aims.sizeOf(then[at], id, "power") ?? NaN), Aims.wordsOf(then[at], id)]);
+      if (hits.some(([, n, words]) => Number.isNaN(n) || words.has("infect") || words.has("wither"))) return null;
+      const isOwn = on === "dealer",
+        all = isOwn ? [] : on && !isAlone(on) ? ids.filter(isPlayer) : players(),
+        cards = isOwn ? [] : ids.filter((id) => !isPlayer(id)),
+        // Counted once for each of them, as what prevents only some of it is spent by then.
+        spent = {},
+        count = (to, took) => hits.map((hit) => (isOwn && hit[0] !== to) || Game.prevented(game, hit[0], to) ? 0 : Game.through(game, hit[0], to, Instead.much(game, "damage", hit[1], { from: hit[0], to }), took)),
+        faced = all.map((player) => count(player, spent)),
+        seen = structuredClone(spent),
+        parts = [...faced, ...(isOwn ? from : cards).map((id) => count(id, seen))],
+        whole = (hit) => sum(parts.map((part) => part[hits.indexOf(hit)])),
+        gained = sum(hits.filter(([id, , words]) => words.has("lifelink") && seatOf(game, id) === PERSON).map(whole)),
+        blows = isOwn ? hits.flatMap((hit) => struck(game, [hit[0]], [hit], false, spent)) : struck(game, cards, hits, false, spent),
+        dead = blows.flatMap((act) => (act.type === "move" ? act.ids : []));
+      ctx.sums[i] = sum(hits.map(whole));
+      return done(
+        [...all.map((player, at) => toPlayer(player, what, sum(faced[at]))), ...blows.filter((act) => act.type !== "move"), ...bury(dead), gained && { type: "life", by: gained }, ...Game.spend(game, spent)],
+        isOwn ? from : ids.length ? ids : all,
+      );
+    }
     if (what === "damage") {
       // Who deals it may be another one, with abilities of its own.
       const from = each.by ? (each.by === "self" ? offer.id : typeof each.by === "string" ? each.by : idsOf(game, each.by, ctx)[0]) : offer.id,
@@ -1541,14 +1610,19 @@
         cards = ids.filter((id) => !isPlayer(id)),
         gained = (sum) => (words.has("lifelink") && seatOf(game, from) === PERSON && sum ? [{ type: "life", by: sum }] : []);
       // What others on the table make of that number (instead.js), which `strike` counts by itself.
-      const dealt = (to, many) => (Game.prevented(game, from, to) ? 0 : Instead.much(game, "damage", many, { from, to }));
+      const spent = {},
+        dealt = (to, many, took = spent) => (Game.prevented(game, from, to) ? 0 : Game.through(game, from, to, Instead.much(game, "damage", many, { from, to }), took));
       if (each.divide) {
+        ctx.over[i] = sum(shares(ids).map(([id, part]) => (isPlayer(id) ? 0 : excess(game, id, dealt(id, part, {}), from))));
         ctx.sums[i] = ids.length;
-        return done([...shares(ids).flatMap(([id, part]) => (isPlayer(id) ? [toPlayer(id, what, dealt(id, part))] : strike(game, [id], part, from, each.final))), ...gained(ids.length)], [...new Set(ids)]);
+        return done([...shares(ids).flatMap(([id, part]) => (isPlayer(id) ? [toPlayer(id, what, dealt(id, part))] : strike(game, [id], part, from, each.final, spent))), ...gained(ids.length), ...Game.spend(game, spent)], [...new Set(ids)]);
       }
-      const whole = sum([...cards, ...all].map((id) => dealt(id, n)));
+      // Seen once before it is done, in the same order.
+      const seen = {},
+        whole = sum([...all, ...cards].map((id) => dealt(id, n, seen)));
+      if (JSON.stringify(offer.does).includes('"over":true')) ctx.over[i] = sum(cards.map((id) => excess(game, id, dealt(id, n, {}), from)));
       ctx.sums[i] = whole;
-      return done([...all.map((player) => toPlayer(player, what, dealt(player, n))), ...strike(game, cards, n, from, each.final), ...gained(whole)], ids.length ? ids : all);
+      return done([...all.map((player) => toPlayer(player, what, dealt(player, n))), ...strike(game, cards, n, from, each.final, spent), ...gained(whole), ...Game.spend(game, spent)], ids.length ? ids : all);
     }
     if (what === "fight") {
       const [one] = onOf(game, offer, each, ctx, i),
@@ -1558,14 +1632,19 @@
       const sizes = [one, other].map((id) => Aims.sizeOf(game, id, "power")),
         words = [one, other].map((id) => Aims.wordsOf(game, id));
       if (sizes.includes(null) || words.some((all) => all.has("infect") || all.has("wither"))) return null;
-      const hits = [strike(game, [other], Math.max(0, sizes[0]), one), strike(game, [one], Math.max(0, sizes[1]), other)],
+      const spent = {},
+        hits = [strike(game, [other], Math.max(0, sizes[0]), one, false, spent), strike(game, [one], Math.max(0, sizes[1]), other, false, spent)],
         // Both at the same time: whoever dies of it dies together.
         dead = hits.flat().flatMap((act) => (act.type === "move" ? act.ids : [])),
         won = [one, other].reduce((sum, id, at) => sum + (words[at].has("lifelink") && seatOf(game, id) === PERSON ? Math.max(0, sizes[at]) : 0), 0);
-      return done([...hits.flat().filter((act) => act.type !== "move"), ...bury([...new Set(dead)]), won && { type: "life", by: won }], [one, other]);
+      return done([...hits.flat().filter((act) => act.type !== "move"), ...bury([...new Set(dead)]), won && { type: "life", by: won }, ...Game.spend(game, spent)], [one, other]);
     }
     if (what === "exile") return done([{ type: "mill", n, zone: "exile" }]);
-    if (what === "hurt") return done(Game.prevented(game, offer.id, "you") ? [] : [{ type: "life", by: -much("damage", "you") }]);
+    if (what === "hurt") {
+      const spent = {},
+        by = Game.through(game, offer.id, "you", much("damage", "you"), spent);
+      return done([by ? { type: "life", by: -by } : null, ...Game.spend(game, spent)]);
+    }
     if (what === "turns") {
       // Of an opponent there is no turn here to add another to.
       const all = on ? players() : ["you"];
@@ -1577,12 +1656,27 @@
       const over = game.phase === "second" && each.from !== "main" && !each.main && !/\bmain phase\b/.test(saysOf(offer) || offer.says || "");
       return done([{ type: "extra", combats: n, ...(each.main && { main: true }), ...(over && { over }) }]);
     }
+    if (what === "allow") {
+      const mine = each.owner ? ids.filter((id) => seatOf(game, id) === PERSON) : ids;
+      if (!mine.length) return done([]);
+      return done([{ type: "allow", ids: mine, ...(each.cost && { cost: each.cost }), ...(each.till && { till: each.till }), ...(each.by && { by: offer.id }), ...(each.most && { n: each.most }), ...(each.cast && { cast: true }), ...(each.free && { free: true }), ...(each.ends && { ends: each.ends }) }]);
+    }
+    // A land goes straight to its place, and the spells wait on the stack.
+    if (what === "cast") {
+      const { ends } = each,
+        isLand = (id) => Cards.has(Game.faceOf(game, game.cards[id]).type, "Land"),
+        lands = each.cast ? [] : ids.filter(isLand),
+        spells = ids.filter((id) => !isLand(id));
+      return done([spells.length && { type: "move", ids: spells, zone: "stack", ...(ends && { ends }) }, lands.length && { type: "move", ids: lands, zone: "battlefield", played: true }], each.cast ? spells : ids);
+    }
     if (what === "regenerate") return done(some({ type: "regenerate", ids }));
+    if (what === "freeze") return done(some({ type: "freeze", ids, ...(each.n && { n: each.n }), ...(each.by && { by: offer.id }), ...(each.tapped && { tapped: true }) }));
     if (what === "fog") {
-      if (on && !ids.length) return done([], []);
-      const { combat, way, by, to, without, hue, except, till } = each,
-        whole = { ...(combat && { combat }), ...(to && { to }), ...(by && { by }), ...(without && { without }), ...(hue && { hue }), ...(except && { except: [offer.id] }), ...(till && { till }) },
-        rules = !on ? [whole] : [...(way !== "by" ? [{ ...whole, to: [...ids] }] : []), ...(way !== "to" ? [{ ...whole, by: [...ids] }] : [])];
+      // The source may be somewhere that is not on the table.
+      if (on && !ids.length) return on.choose ? null : done([], []);
+      const { combat, way, by, to, without, hue, except, till, once, gain } = each,
+        whole = { ...(combat && { combat }), ...(to && { to }), ...(by && { by }), ...(without && { without }), ...(hue && { hue }), ...(except && { except: [offer.id] }), ...(till && { till }), ...(each.n != null && { left: n }), ...(once && { once }), ...(gain && { gain }) },
+        rules = !on ? [whole] : [...(way !== "by" ? (whole.left != null ? ids.map((id) => ({ ...whole, to: [id] })) : [{ ...whole, to: [...ids] }]) : []), ...(way !== "to" ? [{ ...whole, by: [...ids] }] : [])];
       return done(rules.map((rule) => ({ type: "fog", rule })));
     }
     if (what === "player") return done([{ type: "player", kind, by: n }]);
@@ -1607,10 +1701,12 @@
     }
     if (what === "tap" || what === "untap") return done(some({ type: "tap", ids, on: what === "tap" }));
     if (what === "proliferate") return done(Array(much(what, "you")).fill(growing(game)));
+    if (what === "count" && typeof n === "number") ctx.sums[i] = Math.abs(n) * ids.length;
     if (what === "count" && each.divide) return done(shares(ids).map(([id, part]) => ({ type: "count", ids: [id], kind, by: part })), [...new Set(ids)]);
     // One that has fewer than what is taken from it does not lose any.
     if (what === "count" && n < 0) {
       const able = ids.filter((id) => (game.cards[id].counters[kind] || 0) >= -n);
+      ctx.sums[i] = -n * able.length;
       return done(count(kind, able), able);
     }
     if (what === "count") return done(count(kind, ids));
@@ -1619,10 +1715,12 @@
       const lots = ids.map((id) => [id, Object.keys(game.cards[id].counters).filter((one) => game.cards[id].counters[one] >= n)]);
       if (lots.some(([, kinds]) => kinds.length > 1)) return null;
       const able = lots.filter(([, kinds]) => kinds.length);
+      ctx.sums[i] = n * able.length;
       return done(able.flatMap(([id, [one]]) => count(one, [id], -n)), able.map(([id]) => id));
     }
     if (what === "clear") {
       const kinds = (id) => (kind ? [kind] : Object.keys(game.cards[id].counters)).filter((each) => game.cards[id].counters[each] > 0);
+      ctx.sums[i] = sum(ids.flatMap((id) => kinds(id).map((each) => game.cards[id].counters[each])));
       return done(ids.flatMap((id) => kinds(id).map((each) => ({ type: "count", ids: [id], kind: each, by: -game.cards[id].counters[each] }))));
     }
     if (what === "double") return done(some({ type: "double", ids, kind }));
@@ -1677,7 +1775,7 @@
     if (what === "bounce" || what === "recall") return done(some({ type: "move", ids, zone: "hand" }));
     if (what === "send") {
       const zone = /^(?:hand|graveyard)$/.test(each.to) ? { zone: each.to } : { zone: "library", place: each.to };
-      return done(some({ type: "move", ids, ...zone }));
+      return done(some({ type: "move", ids: each.mixed ? Random.shuffle(ids, Random.seed())[0] : ids, ...zone }));
     }
     if (what === "tuck") {
       if (each.zones && (each.who || on)) {
@@ -1723,6 +1821,7 @@
         most = each.n == null ? 1 : n,
         taken = fit.slice(0, Math.max(0, most)),
         over = (most <= 0 ? [] : fit.length < most ? library : library.slice(0, library.indexOf(taken.at(-1)))).filter((id) => !taken.includes(id));
+      ctx.sums[i] = taken.length + over.length;
       if (each.to === "exile" && each.rest === "exile") return done([{ type: "mill", n: over.length + taken.length, zone: "exile" }], taken);
       return done(sorting(game, taken, over, each), taken);
     }
@@ -1812,7 +1911,7 @@
       const seat = owner ? game.cards[id].seat : PERSON;
       seats.set(seat, [...(seats.get(seat) || []), id]);
     }
-    return [...seats].map(([seat, ids]) => ({ type: "move", ids, zone: "battlefield", seat, ...(tapped && { tapped: true }), ...(down && { down: true }), ...(ids.some((id) => zoneOf(game, id) === "hand") && { cast: false }) }));
+    return [...seats].map(([seat, ids]) => ({ type: "move", ids, zone: "battlefield", seat, ...(tapped && { tapped: true }), ...(down && { down: true }), ...(ids.some((id) => zoneOf(game, id) === "hand" || game.cards[id].plays) && { cast: false }) }));
   }
   /* The same thing with what the ones before the i-th were about written down, as they are not in
    * the list any more, and the ones after them in their new places. */
@@ -2006,6 +2105,11 @@
           left.unshift(after);
           break;
         }
+        // What the other side has in its exile is not in reach here, and the person has the words.
+        if (what === "allow" && !each.owner && onOf(game, offer, each, ctx, i).some((id) => seatOf(game, id) !== PERSON && zoneOf(game, id) === "exile")) {
+          leave(offer, i, ctx, each.says);
+          continue;
+        }
         if (what === "hand") {
           // They are attacking already.
           if (!each.attacking || !offer.coming) leave(offer, i, ctx, each.says);
@@ -2056,8 +2160,15 @@
           break;
         }
         if (what === "roll") {
-          const told = act({ type: "roll", sides: each.sides, n }, ctx);
-          ctx.sums[i] = sum(told.flatMap(({ results }) => results || []));
+          const add = each.add ? amount(game, each.add, ctx) : 0;
+          if (add == null) {
+            leave(offer, i, ctx);
+            break;
+          }
+          // One at a time, so that the page shows each of them.
+          const results = Array.from({ length: n }, () => act({ type: "roll", sides: each.sides, n: 1 }, ctx).flatMap(({ results: one }) => one || [])).flat();
+          ctx.rolls = { ...ctx.rolls, [i]: results };
+          ctx.sums[i] = sum(results) + add;
           ctx.done[i] = true;
         } else if (what === "look") look = n;
         else if (what === "explore") {
@@ -2129,5 +2240,5 @@
       ),
     );
 
-  return { watch, waits, toldBy, picked, is, saysOf, grouped, stands, partOf, changed, parts, asks, amount, onOf, tokenOf, tokenFor, helperFor, growing, answer };
+  return { watch, waits, toldBy, picked, picksOf, isPicked, is, saysOf, grouped, stands, partOf, changed, parts, asks, amount, onOf, tokenOf, tokenFor, helperFor, growing, answer };
 });

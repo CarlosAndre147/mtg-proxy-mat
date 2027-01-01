@@ -350,9 +350,9 @@ test("it is the card that the moment was about, and keeps what it had when it le
 test("what the table cannot do is said, and the rest is done", () => {
   const t = table(),
     bear = t.put("Bear");
-  t.run(t.offer("Tap target creature. It doesn't untap during its controller's next untap step. Draw a card."), [bear]);
+  t.run(t.offer("Tap target creature. Target creature attacks this turn if able. Draw a card."), [bear]);
   assert.deepEqual([t.game.cards[bear].tapped, hand(t)], [true, 1]);
-  assert.deepEqual(t.undone.map(({ says }) => says), ["It doesn't untap during its controller's next untap step."]);
+  assert.deepEqual(t.undone.map(({ says }) => says), ["Target creature attacks this turn if able."]);
 });
 
 test("one color is chosen, and once each turn is once", () => {
@@ -489,9 +489,9 @@ test("the hand of somebody else is for the person to ask for, and the rest is do
   assert.equal(t.undone[0].says, "Target player reveals their hand. You choose a nonland card from it. That player discards that card.");
 });
 
-test("a number that nothing reads, or that a row says something unknown of, is not for the table: the roll is not done", () => {
+test("a number that nothing reads, or whose rows are all unknown, is not for the table: the roll is not done", () => {
   assert.equal(spell("Roll a d20."), undefined);
-  assert.deepEqual(Effects.pressesOf("{4}, Sacrifice this artifact: Roll a d20.\n1 | Open the chest.", "Chest", "Artifact"), []);
+  assert.deepEqual(Effects.pressesOf("{4}: Roll a d20.\n1 | Open the chest.", "Chest", "Artifact"), []);
   const t = table();
   t.run(t.offer("Roll a d6. You gain life equal to the result."));
   assert.equal(life(t), 20 + t.game.rolled.results[0]);
@@ -1221,8 +1221,8 @@ test("several cards are looked for from the top, and the others go where it says
   assert.deepEqual([none.game.seats[0].zones.library.length, none.names()], [size, []]);
   const wait = table();
   const first = wait.game.seats[0].zones.library.find((id) => !/Land/.test(type(id)));
-  wait.run(wait.offer("Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order."));
-  assert.deepEqual([wait.game.seats[0].zones.exile, wait.undone[0].says], [[first], "You may cast that card without paying its mana cost."]);
+  wait.run(wait.offer("Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order."), []);
+  assert.deepEqual([wait.game.seats[0].zones.exile, wait.asked.at(-1).ids], [[first], [first]]);
 });
 
 test("looking for a card goes by the condition that is said before it", () => {

@@ -375,12 +375,15 @@ window.PlaySuggest = (() => {
    * do is left to the person, as any other. */
   function chooseMode(offer) {
     const { least, most, list } = offer.modes,
-      item = T.item(offer.id);
+      item = T.item(offer.id),
+      off = (mode) => PlayOffers.isPicked(game(), offer.id, offer.modes, mode);
+    // The ones of the same kind before it took what there was.
+    if (list.every(off)) return drop([offer]);
     choosing = offer;
     hide();
     PlayChoose.pick({
       title: t("play.chooseFor", { name: nameOf(offer) }),
-      options: list.map(({ says }, i) => ({ text: says.replace(/^[•+]\s*/, ""), value: i })),
+      options: list.map((mode, i) => ({ text: mode.says.replace(/^[•+]\s*/, ""), value: i, off: off(mode) })),
       least,
       most: Math.min(most, list.length),
       at: item?.place && P.around(item.place),

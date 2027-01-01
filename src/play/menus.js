@@ -204,7 +204,7 @@ window.PlayMenu = (() => {
         part.classList.add("is-first");
         // The words of an ability take the height of two.
         let tall = 0;
-        const near = [...part.children].filter((el) => el.matches("button, .menu-row, .play-steps")).filter((el) => tall < BESIDE && (tall += isPress(el) ? 2 : 1));
+        const near = [...part.children].filter((el) => el.matches("button, .menu-row, .play-steps, .play-until")).filter((el) => tall < BESIDE && (tall += isPress(el) ? 2 : 1));
         for (const el of near) el.classList.add("is-near");
         part.style.setProperty("--beside", Math.max(1, near.length));
         if (!isLow()) keys = keys.filter((key) => !near.includes(key));
