@@ -1200,3 +1200,33 @@ test("the X of what a permanent cost is asked when it enters, and so is the X th
   for (const text of ["Whenever this creature attacks, draw X cards.", "When this creature enters or attacks, draw X cards.", "When this creature enters, you may pay {X}. If you do, draw X cards. X can't be greater than the amount of life you gained this turn."])
     assert.deepEqual(Answers.read(text, "Source", "Creature — Human"), [], text);
 });
+
+test("several cards are looked for from the top, and the others go where it says", () => {
+  const t = table(),
+    { library } = t.game.seats[0].zones,
+    type = (id) => Game.defOf(t.game, t.game.cards[id]).faces[0].type,
+    lands = library.filter((id) => /Land/.test(type(id))).slice(0, 2),
+    over = library.slice(0, library.indexOf(lands[1])).filter((id) => id !== lands[0]);
+  t.run(t.offer("Reveal cards from the top of your library until you reveal two land cards. Put those land cards onto the battlefield tapped and the rest on the bottom of your library in any order."));
+  assert.ok(lands.every((id) => t.game.seats[0].zones.battlefield.includes(id) && t.game.cards[id].tapped));
+  assert.deepEqual(t.game.seats[0].zones.library.slice(t.game.seats[0].zones.library.length - over.length).sort(), [...over].sort());
+  const none = table(),
+    size = none.game.seats[0].zones.library.length;
+  none.act({ type: "move", ids: [none.source], zone: "hand" });
+  none.run(none.offer("Exile all creatures you control, then reveal cards from the top of your library until you reveal that many creature cards. Put all creature cards revealed this way onto the battlefield, then shuffle the rest of the revealed cards into your library."));
+  assert.deepEqual([none.game.seats[0].zones.library.length, none.names()], [size, []]);
+  const wait = table();
+  const first = wait.game.seats[0].zones.library.find((id) => !/Land/.test(type(id)));
+  wait.run(wait.offer("Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order."));
+  assert.deepEqual([wait.game.seats[0].zones.exile, wait.undone[0].says], [[first], "You may cast that card without paying its mana cost."]);
+});
+
+test("looking for a card goes by the condition that is said before it", () => {
+  const text = "If you control a Giant, reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order.",
+    t = table();
+  t.run(t.offer(text));
+  assert.equal(hand(t), 0);
+  t.put("Giant");
+  t.run(t.offer(text));
+  assert.equal(hand(t), 1);
+});

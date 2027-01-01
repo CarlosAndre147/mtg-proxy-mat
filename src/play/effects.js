@@ -415,7 +415,7 @@
   // Whether an item is about one card only.
   function isAlone(prior, i) {
     const { do: what, on, n, take } = prior[i];
-    if (what === "until") return true;
+    if (what === "until") return !n || n === 1;
     if (what === "dig") return take.n === 1;
     if (what === "copy") return n === 1 && isSingle(on, prior);
     if (/^(?:create|search|mill|exile|reveal|discard|manifest)$/.test(what)) return n === 1;
@@ -1280,7 +1280,7 @@
 
   /* ---- The first cards of the library ---- */
 
-  const REST = "(?:the rest|the others?|the other cards|all other cards revealed this way|the remaining cards|the cards you didn't put into your hand|all cards revealed this way that weren't put onto the battlefield|those cards that weren't put onto the battlefield|the revealed cards not (?:cast|put into your hand|put onto the battlefield) this way)",
+  const REST = "(?:the rest|the others?|the other cards|all other cards revealed this way|the remaining cards|the cards you didn't put into your hand|all cards revealed this way that weren't put onto the battlefield|those cards that weren't put onto the battlefield|the rest of the revealed cards|the revealed cards not (?:cast|put into your hand|put onto the battlefield) this way)",
     PLACE = "(on the bottom(?: of your library)?(?: in (?:a random|any) order)?|into your graveyard|into your hand|(?:back )?on (?:the )?top(?: of your library)?(?: in any order)?)",
     TAIL = new RegExp(`^(.+?)(?:\\. (?:then )?put |,? (?:and|then) (?:put )?)${REST} ${PLACE}$`, "i");
   const restOf = (place) => ({
@@ -1362,14 +1362,23 @@
   }
   // "Reveal cards from the top of your library until you reveal a creature card. ..."
   function untilOf(text, about) {
-    const [, way, , what, left] = /^(reveal|exile) cards from the top of your library until you (reveal|exile) (an? .+? card)\. (.+)\.$/i.exec(text) || [];
+    const [, way, many, what, left] = new RegExp(`^(reveal|exile) cards from the top of your library until you (?:reveal|exile) (an?|two|three|X|that many) ([^,.]+?(?:, [^,.]+?)? cards?(?: with [^,.]+?| of the chosen type| that shares? [^,.]+?)?)(?:\\. |, then (?=put ))(.+)\\.$`, "i").exec(text) || [];
     if (!left) return null;
-    const thing = thingOf(what.replace(/^an? /, ""), about.x);
-    if (!thing || thing.side || thing.zone || thing.other) return null;
-    if (way === "exile") return LEAVE.test(lower(left)) ? { do: "until", kind: thing.kind, to: "exile", rest: "exile" } : null;
-    const [, to, tapped, place] = new RegExp(`^put (?:that card|it) (into your hand|onto the battlefield)( tapped)?(?:\\. put |,? (?:and|then) (?:put )?)${REST} ${PLACE}$`, "i").exec(left) || [];
-    if (!to) return null;
-    return { do: "until", kind: thing.kind, to: /hand/.test(to) ? "hand" : "battlefield", ...(tapped && { tapped: true }), ...restOf(place) };
+    const thing = thingOf(what, about.x) || seen(what, about),
+      n = numberOf(many.toLowerCase().replace("x", "X"), about),
+      several = !/^an?$/i.test(many);
+    if (!thing?.card && !/ cards?\b/.test(what)) return null;
+    if (!thing || !n || thing.side || thing.zone || thing.other) return null;
+    const until = { do: "until", kind: thing.kind, ...(several && { n }) };
+    if (way === "exile" && LEAVE.test(lower(left))) return { ...until, to: "exile", rest: "exile" };
+    // One that may be cast waits in exile for it, and only the others go to the bottom.
+    const [, cast, last, low] = (way === "exile" && !several && /^(you may cast (?:that card|it|the exiled card) without paying its mana cost(?: if [^.]+)?)\. ((?:then )?put (?:the rest|(the exiled cards (?:that weren't|not) cast this way)) (on the bottom of your library(?: in (?:a random|any) order)?))$/i.exec(left)) || [];
+    if (cast) return [{ ...until, to: "exile", ...restOf(last) }, { do: "hand", says: capital(cast) + "." }, ...(low ? [{ do: "hand", says: "Put the exiled card on the bottom of your library if it wasn't cast this way." }] : [])];
+    const TAKEN = several ? "(?:those (?:[a-z]+ )?cards|(?:all |the )[a-z ]+ cards revealed this way)" : "(?:that card|it)",
+      [, to, tapped, place, lost, mixing] = new RegExp(`^put ${TAKEN} (into your hand|onto the battlefield|into your graveyard)( tapped)?(?:(?:\\. put |, then put |,? (?:and|then) (?:put )?)${REST} ${PLACE}|,? and (exile) ${REST}|,? (?:and|then) (shuffle) ${REST} into your library)$`, "i").exec(left) || [];
+    if (!to || way === "exile") return null;
+    const item = { ...until, to: /hand/.test(to) ? "hand" : /graveyard/.test(to) ? "graveyard" : "battlefield", ...(tapped && { tapped: true }), ...(lost ? { rest: "exile" } : mixing ? { rest: "top" } : restOf(place)) };
+    return mixing ? [item, { do: "shuffle" }] : item;
   }
   // The colors to choose from, each one as cards.js has it in `makes`: "CC" is two at once.
   function manaOf(said, about) {
@@ -2717,7 +2726,11 @@
     const pays = !given.x && /\bpay \{X\}/.test(said) && !/where X is/.test(said) && { x: { x: true }, asking: { never: true } };
     const about = { prior: [], asking: {}, ...given, ...pays },
       { prior } = about,
-      sentences = said.split(/(?<=\.)\s+/);
+      // What is done with the library after something else is a sentence of its own.
+      sentences = said.split(/(?<=\.)\s+/).flatMap((each) => {
+        const [, first, next] = /^(?!(?:Then )?(?:You may|If|When|Until|At|(?:Look at|Reveal|Exile) (?:the top|cards from)) )(.+?), then ((?:(?:reveal|exile) cards from|(?:look at|reveal) the top \S+ cards of) .+)$/i.exec(each) || [];
+        return first ? [first + ".", capital(next).replace(/ the top of it\b/, " the top of your library")] : [each];
+      });
     let all = [],
       turn = false,
       once = false,
@@ -2812,18 +2825,23 @@
       const now = { ...about, prior: [...prior, ...all] },
         from = now.prior.length;
       // Of the first cards of the library X comes before the words that say what is done with them.
-      const [wished] = /^(?:If|When) you do, (?=(?:look at|reveal) the top )/.exec(sentences[i]) || [""],
+      const [wished] = /^(?:(?:If|When) you do|(?:Then )?[Ii]f [^,.]+), (?=(?:look at|reveal) the top |(?:reveal|exile) cards from the top )/.exec(sentences[i]) || [""],
         begins = wished ? capital(sentences[i].slice(wished.length)) : sentences[i],
-        [, much, ofX, onward = ""] = (/^(?:Then,? )?(?:You may )?(?:look at the top|reveal the top|search your library) /i.test(begins) && /^(.*\bX\b.*?), where X is (.+?)(, (?:put|reveal|exile) .+)?\.$/.exec(begins)) || [],
+        [, much, ofX, onward = ""] = (/^(?:Then,? )?(?:You may )?(?:look at the top|reveal the top|(?:reveal|exile) cards from|search your library) /i.test(begins) && /^(.*\bX\b.*?), where X is (.+?)(, (?:put|reveal|exile) .+)?\.$/.exec(begins)) || [],
         counted = much && measureOf(ofX, now),
         rows = [counted ? `${much}${onward}.` : begins, ...sentences.slice(i + 1)];
       if (counted) now.x = counted;
       // What is told in more than one sentence.
       const wide = wideOf(rows, now),
-        // "If you do" before it hangs from the same as it would before anything else.
-        wish = wide && wished && knownOf("if you do, shuffle", now, last)?.[0]?.hang;
-      if (wide && (!wished || wish != null)) {
-        all.push(...(wished ? hung(wide.items, wish) : wide.items));
+        // "If you do" before it hangs from the same as it would before anything else, and so does
+        // a condition.
+        [first, ...others] = (wide && wished && sentenceOf(lower(wished.replace(/^Then /, "")) + "shuffle", now, last)) || [],
+        wish = first?.do === "ask" ? { hang: from, first } : first && !others.length && (first.hang != null || first.if) && { ...(first.hang != null && { hang: first.hang }), ...(first.not && { not: true }), ...(first.if && { if: first.if }) };
+      if (wide && (!wished || wish)) {
+        if (wish?.first) {
+          const again = wideOf(rows, { ...now, prior: [...now.prior, first] });
+          all.push({ ...first, says: sentences[i].replace(/^Then i/, "I") }, ...hung(again.items, from));
+        } else all.push(...(wish ? wide.items.map((each) => (each.hang != null ? each : { ...each, ...wish })) : wide.items));
         last = { from };
         i += wide.used - 1;
         continue;

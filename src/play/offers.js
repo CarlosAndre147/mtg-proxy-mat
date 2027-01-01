@@ -1654,9 +1654,13 @@
       return done(sorting(game, taken, all.filter((id) => !taken.includes(id)), each), taken);
     }
     if (what === "until") {
-      const { over, found } = foundOf(game, (id) => Aims.suits(game, id, each.kind, ctx)),
-        taken = [found].filter(Boolean);
-      if (each.to === "exile") return done([{ type: "mill", n: over.length + taken.length, zone: "exile" }], taken);
+      // As many of them as it says, and all that were over the last one.
+      const { library } = game.seats[PERSON].zones,
+        fit = library.filter((id) => Aims.suits(game, id, each.kind, ctx)),
+        most = each.n == null ? 1 : n,
+        taken = fit.slice(0, Math.max(0, most)),
+        over = (most <= 0 ? [] : fit.length < most ? library : library.slice(0, library.indexOf(taken.at(-1)))).filter((id) => !taken.includes(id));
+      if (each.to === "exile" && each.rest === "exile") return done([{ type: "mill", n: over.length + taken.length, zone: "exile" }], taken);
       return done(sorting(game, taken, over, each), taken);
     }
     if (what === "discover") {
