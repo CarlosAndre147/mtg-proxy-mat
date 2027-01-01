@@ -60,7 +60,7 @@
     pt: null, // written by hand
     until: null, // until the end of the turn
     was: null, // [what `pt` was before a number written for the turn]
-    gains: null, // { an ability it was given: whether it is only for the turn }
+    gains: null, // { an ability it was given: whether it is only for the turn, or the turn it ends with (LASTS) }
     note: "",
     on: null, // what it is attached to
     row: null,
@@ -172,8 +172,10 @@
    * the ones that are left, and whoever went back to an earlier phase has that one's first. */
   function nextStop(game, phase = game.phase) {
     const own = stopAfter(phase),
-      due = game.ahead?.[0];
-    return !due || (own && PHASES.indexOf(own) < PHASES.indexOf(due)) ? own : due;
+      due = game.ahead?.[0],
+      // An additional combat has after it only what came with it.
+      isMore = phase === "combat" && game.past?.again > 0;
+    return !due || (own && !isMore && PHASES.indexOf(own) < PHASES.indexOf(due)) ? own : due;
   }
   /* Whether the damage that one card deals is prevented, by what was done in the turn (`fog` in the
    * actions). `to` is who takes it, or "you" for the person. */

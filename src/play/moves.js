@@ -73,7 +73,7 @@ window.PlayMoves = (() => {
    * card that answers to it stops once more, however the turn was passed. */
   const phase = () => PlayUI.phase || now()?.phase,
     isEnding = () => phase() !== "end" && !PlayModes.away?.() && now()?.step === "play" && PlaySuggest.atEnd(),
-    nextStop = () => PlayGame.stopAfter(phase()) || (isEnding() ? "end" : null);
+    nextStop = () => PlayGame.nextStop(now(), phase()) || (isEnding() ? "end" : null);
   // The small button beside the yellow one, which passes the turn from wherever it is.
   function turn() {
     if (PlaySuggest.insists() || drawn()) return;

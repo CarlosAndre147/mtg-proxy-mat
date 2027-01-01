@@ -528,6 +528,7 @@ window.PlayStage = (() => {
       // A small card has room for one word, and the menu tells the other.
       if (isStill(now, card)) list.push(chip("play-chip is-said", capital(t("play.isTapped"))));
       if (card.note && place.w >= 70) list.push(chip("play-chip is-said", card.note));
+      for (const word of place.under || place.w < 70 ? [] : PlayWords.brief(card)) list.push(chip("play-chip is-said", word));
       const signs = !place.under && PlayTable.signsOf(now, card, face);
       if (signs) list.push(signs);
       item.el.classList.toggle("is-out", !!card.out);

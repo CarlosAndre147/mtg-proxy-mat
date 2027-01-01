@@ -752,6 +752,8 @@
       if (!gone.length) break;
       it.move(gone, "graveyard");
     }
+    // It waits for as many turns of the person as it was told, whatever more of them there are.
+    if (!it.game.horde.turns && step.told.some(({ what, extra }) => what === "turn" && extra)) it.horde({ late: (it.game.horde.late || 0) + 1 });
     const { horde, seats } = it.game;
     // One that was being cast again goes to exile wherever it was sent.
     if (horde.again && !seats[HORDE].zones.stack.includes(horde.again)) {
@@ -893,7 +895,7 @@
   function pass(game) {
     const { horde } = game;
     // One more turn of the person comes before the one of the horde.
-    return horde && !horde.on && !game.extra && game.turn >= horde.set.prep && !outcome(game) ? act({ do: "wake" }) : { type: "turn" };
+    return horde && !horde.on && !game.extra && game.turn >= horde.set.prep + (horde.late || 0) && !outcome(game) ? act({ do: "wake" }) : { type: "turn" };
   }
   // A creature of the person that can be sent at it. One that is tapped has already attacked,
   // or was used for something else.
