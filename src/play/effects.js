@@ -2943,7 +2943,7 @@
         const those = typeof asked.counters === "string" && `remove all ${asked.counters} counters from ~`;
         const rest = said.slice(index + 2).replace(/^(you may )?remove (?:those counters|all of them|them all)(?: from it)?(?=,| and |$)/, (all, may = "") => (those ? may + those : all)).replace(/^also (?=create |draw |destroy |put |return |exile |you |it |~ )/, ""),
           [, instead] = /^instead (.+)$|^(.+?) instead$/.exec(rest)?.filter(Boolean) || [];
-        return instead ? insteadOf(instead, asked, about, last) : when(sentenceOf(rest, about, last), asked);
+        return instead ? insteadOf(instead, asked, about, last, rest.startsWith("instead ")) : when(sentenceOf(rest, about, last), asked);
       }
     const [, one, two] = /^(.+? if it's an? [a-z]+) and ((?:an?|one|two) .+? if it's an? [a-z]+)$/.exec(said) || [];
     if (one) {
@@ -3014,7 +3014,7 @@
         const rest = said.slice(index + 2),
           [, instead] = /^instead (.+)$|^(.+?) instead$/.exec(rest)?.filter(Boolean) || [];
         if (!isFact(said.slice(3, index), instead || rest, about)) continue;
-        const items = instead ? insteadOf(instead, { ask: said }, about, last) : asking(said, rest, about);
+        const items = instead ? insteadOf(instead, { ask: said }, about, last, rest.startsWith("instead ")) : asking(said, rest, about);
         if (items) return items;
       }
     let found = /^(.+?)( instead)? if (?!able)(.+)$/.exec(said);
@@ -3060,10 +3060,11 @@
   const root = (prior, i) => prior[i]?.hang ?? i;
   /* "Draw a card. If you control an artifact, draw two cards instead." The one before is done
    * when what is asked for does not hold. */
-  function insteadOf(said, asked, about, last) {
-    if (!last || about.prior.length !== last.from + 1) return null;
+  function insteadOf(said, asked, about, last, whole = false) {
+    if (!last || about.prior.length <= last.from) return null;
     const before = about.prior[last.from];
-    if (before.may || before.if || before.hang != null) return null;
+    if (about.prior.length > last.from + 1 || before.may || before.hang != null) return allInstead(said, asked, about, last.from, whole);
+    if (before.if) return null;
     const [, many] = new RegExp(`^(?:it|~|this \\w+) deals ${MUCH} damage$|^that creature gets ([+-]\\d+/[+-]\\d+) until end of turn$`).exec(said) || [];
     let made;
     const at_ = last.from,
@@ -3093,6 +3094,20 @@
       own = made.map((each) => (each.on?.same === at && before.on ? { ...each, on: before.on } : each));
     if (JSON.stringify(own).includes(`"same":${at}`)) return null;
     return { instead: either([], own) };
+  }
+  /* The same of a sentence with more than one thing, or of what comes after a price: "You may pay
+   * {1}. If you do, draw a card. If ..., draw two cards instead." Of several things only an "instead"
+   * that comes first is surely in the place of all of them. */
+  function allInstead(said, asked, about, from, whole) {
+    const old = about.prior.slice(from),
+      [{ hang, may }] = old,
+      made = listOf(said, about),
+      isFree = ({ on, who, if: also, do: what }) => !on?.target && !who?.target && !also && !/^(?:ask|pay|point|later|either)$/.test(what);
+    if (!made || (old.length > 1 && (!whole || may)) || (asked.ask && (hang != null || may))) return null;
+    if (!old.every((each) => isFree(each) && each.hang === hang && !each.not && !each.may === !may) || !made.every((each) => isFree(each) && each.hang == null && !each.may === !may) || (may && made.length > 1)) return null;
+    if ([...old, ...made].some((each) => about.prior.some((_, i) => i >= from && speaksOf(each, i)) || each.n?.made >= from)) return null;
+    if (asked.ask) return { instead: [question(asked.ask, about), ...hung(shifted(old, from, 1), from, true), ...hung(shifted(made, from, 1), from)] };
+    return { instead: [...when(old, { not: asked }), ...when(made, asked).map((each) => (hang == null ? each : { ...each, hang }))] };
   }
   /* What waits for another moment of the game: "Return it to the battlefield at the beginning of
    * the next end step." The places in its own list go on from its own. */
@@ -3227,6 +3242,8 @@
       // "It also gets +2/+0", and "remove those counters", which are the ones that were just counted.
       if (about.spell && [...prior, ...all].some((each) => each.do === "damage" && !each.by)) plain = plain.replace(/(^|, )it also deals /, "$1~ deals ");
       plain = plain.replace(/(^|[ ,])also (?=(?:gains?|gets?|has|have|loses?|discards?|draws?|deals?|creates?)\b)/, "$1").replace(/^(if (?:there are|it has) \S+ or more (\S+) counters on (it|~|this \w+), (?:you may )?)remove (?:those counters|all of them|them all|them)\b/, "$1remove all $2 counters from $3");
+      // "Target creature becomes green and gains fear until end of turn": both only last until then.
+      plain = plain.replace(/^(.+? becomes? (?!the monarch|renowned|until )(?:(?!until end of turn).)+?) and (?=(?:gains?|gets?) [^,]+ until end of turn$)/, "$1 until end of turn and ");
       const made = all.at(-1);
       // "You may cast that card. If you don't, ...": only who plays knows whether they did.
       const [, unless] = (made && /^(?:exile|exileIt|until)$/.test(made.do) && /^you may cast (?:it|that card|the exiled card)(?: without paying its mana cost)?$/.test(plain) && /^If you don't(?: cast (?:it|that card|the exiled card)(?: this way)?)?, (.+)\.$/.exec(sentences[i + 1] || "")) || [];
