@@ -1575,7 +1575,9 @@
       at = about.prior.length;
     if (is("pay ((?:\\{[^}]+\\})+)")) {
       if (/^(?:\{E\})+$/.test(found[1])) return { do: "pay", energy: found[1].length / 3 };
-      return MANA.test(found[1]) && !/X/.test(found[1]) ? { do: "pay", mana: found[1] } : null;
+      // How much of it is for the person to say, and is what X is in the rest.
+      if (/X/.test(found[1])) return MANA.test(found[1]) && !about.spell && !about.x ? { do: "pay", mana: found[1], n: { x: true, says: found[1] } } : null;
+      return MANA.test(found[1]) ? { do: "pay", mana: found[1] } : null;
     }
     if (is("pay (\\d+) life")) return { do: "pay", life: Number(found[1]) };
     if (is("pay ((?:\\{[^}]+\\})+) and (\\d+) life")) return MANA.test(found[1]) && !/X/.test(found[1]) ? { do: "pay", mana: found[1], life: Number(found[2]) } : null;
@@ -2664,6 +2666,13 @@
         continue;
       }
       if (x && !now.x) return null;
+      // "Create half X Food tokens, rounded up", "Round down each time."
+      const [, way] = (now.x?.x && !now.x.half && /\bhalf X\b/.test(plain) && !/(?<!half )X\b/.test(plain) && (/, rounded (up|down)$/.exec(plain) || /^Round (up|down) each time\.$/.exec(sentences[i + 1] || ""))) || [];
+      if (way) {
+        if (!/, rounded \w+$/.test(plain)) i++;
+        now.x = { ...now.x, half: way };
+        plain = plain.replace(/\bhalf X\b/g, "X").replace(/, rounded \w+$/, "");
+      }
       // "... where X is the number of artifacts you control. You gain X life.": it is still that one.
       if (!x && !now.x && worth && /\bX\b/.test(plain)) now.x = worth;
       let list = sentenceOf(plain, now, last);
@@ -2679,6 +2688,7 @@
         last = null;
       } else {
         all.push(...list);
+        if (!about.x && list.some((each) => each.do === "pay" && each.n)) about.x = { x: true };
         // After "If ..., you may ..." it is about what may be done, and not about the condition.
         const wish = list.findLastIndex((each) => each.may && each.hang == null);
         last = { from: list[0].do === "ask" && list.length > 1 ? from + 1 : from, ...(wish > 0 && list.slice(wish + 1).every((each) => each.hang === from + wish) && { may: from + wish }) };
@@ -2740,8 +2750,8 @@
   }
   /* Whether a moment comes too late, or too soon, for what is done. A card that left has nowhere to
    * put a counter, and can only go somewhere from the graveyard. The table hears of an attack with
-   * its damage, too late for a counter, and of the upkeep with the card of the turn already drawn,
-   * too late for what is on top and for the hand as it was. */
+   * its damage, too late for a counter, and most times of the upkeep with the card of the turn already
+   * drawn, too late for what is on top and for the hand as it was. */
   function isLate(what, self, does, side) {
     const some = (how) => does.some((each) => how.test(each.do)),
       gone = self && (what === "dies" || what === "leaves" || what === "sacrificed");
@@ -2751,7 +2761,7 @@
     if (what === "leaves" && does.some(({ do: way, on, to }) => (way === "send" && !on && typeof to !== "number") || (on === "self" && /^(?:raise|recall|exileIt)$/.test(way)))) return true;
     // The attack of the others is told before its damage.
     if (what === "attacks" && side !== "theirs" && (does.some((each) => each.attacking) || some(/^(?:count|explore|bolster|amass|send|pump|give|become|double|phase|flip|proliferate)$/))) return true;
-    return (what === "upkeep" || what === "draw") && (some(/^(?:mill|look|exile|explore|search|discard|dig|until|reveal|discover|manifest|put)$/) || /"zone":"hand"/.test(JSON.stringify(does)));
+    return what === "upkeep" && (some(/^(?:mill|look|exile|explore|search|discard|dig|until|reveal|discover|manifest|put)$/) || /"zone":"hand"/.test(JSON.stringify(does)));
   }
   // The things several texts do, one after the other, each still pointing at its own, and at what
   // was paid with when the price came first.

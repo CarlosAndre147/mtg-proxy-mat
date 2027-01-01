@@ -150,7 +150,9 @@ test("if you do hangs from what was done before it", () => {
   const [ability] = Answers.read("When this creature enters, you may discard a card. If you do, draw a card.", "Tester");
   assert.deepEqual(ability.does, [{ do: "discard", n: 1, how: "choose", must: true }, { do: "draw", n: 1 }]);
   assert.equal(ability.may, true);
-  for (const text of ["you may pay {X}. If you do, draw X cards.", "you may pay {2}.", "you may win the game. If you do, draw a card."])
+  // How much X is the person says as it is paid, and the rest goes by it.
+  assert.deepEqual(does("you may pay {X}. If you do, draw X cards."), [{ do: "pay", mana: "{X}", n: { x: true, says: "{X}" } }, { do: "draw", n: { x: true }, hang: 0 }]);
+  for (const text of ["you may pay {2}.", "you may win the game. If you do, draw a card."])
     assert.equal(does(text), undefined, text);
 });
 

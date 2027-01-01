@@ -106,8 +106,6 @@ test("nothing is read when there is something to check, to pay or that is not kn
     "{T}: Draw a card.",
     "I, II — Create a Treasure token.",
     'Equipped creature has "When this creature dies, draw a card."',
-    // The table hears of the upkeep with the card drawn.
-    "At the beginning of your upkeep, mill a card.",
     "When this creature dies, put a +1/+1 counter on it.",
   ])
     assert.deepEqual(read(ability), [], ability);
@@ -215,7 +213,8 @@ test("a moment that comes too late for it is left out, and the others of the sam
   assert.deepEqual(read("Whenever this creature enters or attacks, put a +1/+1 counter on it.")[0].when, [{ what: "enters", self: true }, { what: "attacks", self: true, soon: true }]);
   assert.deepEqual(read("When this creature enters or dies, bolster 1.")[0].when.length, 2);
   assert.deepEqual(read("When this creature dies, it explores."), []);
-  assert.deepEqual(read("At the beginning of your upkeep, exile the top card of your library. You may play that card this turn."), []);
+  // The same of what an upkeep does before the card of the turn is drawn.
+  assert.deepEqual(read("At the beginning of your upkeep, exile the top card of your library. You may play that card this turn.")[0].when, [{ what: "upkeep", soon: true }]);
 });
 
 test("a name before the ability says nothing, unless the card tells what it means", () => {

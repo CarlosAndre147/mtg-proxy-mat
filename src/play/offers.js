@@ -125,7 +125,7 @@
         n: drawn,
         old: old.drew || 0,
         ids: told.flatMap(({ what, ids }) => (what === "draw" ? ids.filter((id) => game.cards[id]?.seat === PERSON) : [])),
-        turn: told.some(({ what }) => what === "turn"),
+        turn: told.some(({ what }) => what === "turn") || (!!before.holding && !game.holding),
         theirs: theirDraws(before, told),
         counts: old.theirs?.drew || {},
       },
@@ -755,7 +755,9 @@
       const step = [],
         their = [],
         said = (what) => told.some((line) => line.what === what);
-      if (game.turn > before.turn) step.push("upkeep", "draw", "main");
+      // The card of the turn may wait for what comes in the upkeep (`hold` in game.js).
+      if (game.turn > before.turn) step.push("upkeep", ...(game.holding ? [] : ["draw", "main"]));
+      else if (before.holding && !game.holding) step.push("draw", "main");
       else if (game.phase !== before.phase && !game.horde?.on && ["combat", "second", "end"].includes(game.phase)) step.push(game.phase);
       // The turn of the horde goes on at the table, and its end step is over when it is heard of.
       if (said("wake")) their.push({ what: "upkeep", who: "horde" }, { what: "draw", who: "horde" }, { what: "main", who: "horde" });
@@ -856,7 +858,7 @@
               .filter(hears)
               .filter(({ soon }) => (attack === "coming" ? soon : attack !== "told" || !soon))
               .filter(({ what }) => !(what === "dies" && bent.has("dies")))
-              .flatMap((each) => timesOf(state, id, each, eventsOf(id, each, news, game, before), LOOKS_BACK.test(each.what) ? before : game).map((event) => ({ ...event, own: event, back: LOOKS_BACK.test(each.what), sent: each.what === "attacks", cast: each.what === "cast", late: event.late || (!!each.soon && !attack) })));
+              .flatMap((each) => timesOf(state, id, each, eventsOf(id, each, news, game, before), LOOKS_BACK.test(each.what) ? before : game).map((event) => ({ ...event, own: event, back: LOOKS_BACK.test(each.what), sent: each.what === "attacks", cast: each.what === "cast", late: event.late || (!!each.soon && (each.what === "upkeep" ? !game.holding && event.who !== "horde" : !attack)) })));
           if (!all.length || all.length > MOST) return;
           const judged = all.map((event) => [event, event.unsure ? null : met(asked, id, event, { game, before, gone: gone && !self, back: event.back, blurred: news.blurred })]).filter(([, is]) => is !== false);
           if (!judged.length) return;
@@ -1233,7 +1235,7 @@
     if (each.may) {
       const cards = [...(on ? onOf(game, offer, each, ctx, i) : [])].filter((id) => !isPlayer(id));
       if (what === "pay" ? !canPay(game, each) : on && typeof on !== "string" && !cards.length) return null;
-      return { i, ask: "may", says: each.says, ids: cards, ...(each.mana && { mana: each.mana }) };
+      return { i, ask: "may", says: each.says, ids: cards, ...(each.mana && { mana: each.mana.replace(/\{X\}/g, `{${ctx.x ?? "X"}}`) }) };
     }
     if (what === "either") return { i, ask: "mode", n: 1, upTo: false, ids: each.list.map((_, at) => at), options: each.list.map(({ says }) => says), ways: each.list.map(({ does }) => does) };
     if (what === "name") return { i, ask: each.what };
@@ -1954,7 +1956,7 @@
           leave(offer, i, ctx);
           break;
         }
-        if (n === 0) continue;
+        if (n === 0 && what !== "pay") continue;
         if (what === "again") {
           // The copy resolves first of all, once this one is done.
           const [id] = onOf(game, offer, each, ctx, i),
@@ -2034,5 +2036,14 @@
     return { action: { type: "answer", by, then }, look, rest: left, undone };
   }
 
-  return { watch, toldBy, picked, is, saysOf, grouped, stands, partOf, changed, parts, asks, amount, onOf, tokenOf, tokenFor, helperFor, growing, answer };
+  /* Whether some card of the person has something for the upkeep that comes before the card of the
+   * turn, for whoever passes the turn to do it with `hold`. */
+  const waits = (game) =>
+    [...fieldOf(game, PERSON).filter((id) => speaks(game, id)), ...game.seats[PERSON].zones.graveyard].some((id) =>
+      [...(Game.faceOf(game, game.cards[id]).answers || []), ...Boosts.granted(game, id).answers].some(
+        ({ when, zone = "battlefield" }) => zone === zoneOf(game, id) && when.some(({ what, soon }) => what === "upkeep" && soon),
+      ),
+    );
+
+  return { watch, waits, toldBy, picked, is, saysOf, grouped, stands, partOf, changed, parts, asks, amount, onOf, tokenOf, tokenFor, helperFor, growing, answer };
 });

@@ -18,7 +18,8 @@
  * `does` as { came: "card" } and { came: "player" }.
  *
  * An attack has `soon` when what it does has to be done before the damage, which comes with the
- * attack itself: it is only offered to whoever tells of the attack before it is made (offers.js).
+ * attack itself: it is only offered to whoever tells of the attack before it is made (offers.js). So
+ * has an upkeep what comes before the card of the turn, for who passes the turn with `hold` (game.js).
  *
  * `bends` has what a card changes in what others do ("If one or more tokens would be
  * created..."). While one of those is on the table, nobody knows the number from here. */
@@ -921,7 +922,7 @@
   /* ---- The whole card ---- */
 
   const MEASURED = /\b(?:gains? life|loses? life|deals? (?:combat |noncombat )?damage|dealt (?:combat |noncombat )?damage|one or more)\b/;
-  const read = (text, name, type) => split(text, name, type).answers;
+  const read = (text, name, type, cost) => split(text, name, type, cost).answers;
   const CHOICES = {
     "choose one": { least: 1, most: 1 },
     "choose two": { least: 2, most: 2 },
@@ -939,6 +940,7 @@
   const isTold = ({ what, self, side }, does) => !Effects.isLate(what, self, does, side),
     isAttack = ({ what, side }) => what === "attacks" && side !== "theirs",
     // The attack taps, so what untaps an attacker comes after it and the rest of it before.
+    isUpkeep = ({ what }) => what === "upkeep",
     isTorn = (does) => does.some(({ do: what, on }) => what === "untap" && !(on?.target || on?.all)?.types?.every((words) => words.includes("Land")));
   function modesOf(body, lines, name, about, when) {
     const choice = CHOICES[/^(.+?) —$/.exec(body)?.[1]];
@@ -947,11 +949,19 @@
       const quotes = [],
         line = lineOf(whole.replace(/^• /, ""), name, quotes).replace(/^[A-Z][^—.:«]{1,40} — /, ""),
         read = Effects.read(line, { ...about, quotes, opens: true }),
-        does = read && !read.turn && when.every((each) => isTold(each, read.does) || (isAttack(each) && !isTorn(read.does))) ? read.does : null;
+        does = read && !read.turn && when.every((each) => isTold(each, read.does) || isUpkeep(each) || (isAttack(each) && !isTorn(read.does))) ? read.does : null;
       return { says: whole.replace(/^• /, ""), does, ...(does && read.may && { may: true }) };
     });
     return list.some(({ does }) => does && Effects.isDone(does)) ? { ...choice, most: Math.min(choice.most, list.length), list } : null;
   }
+  /* Whether X is a number that was paid, which the person knows: for the card, for what it was
+   * kicked or cycled with, or for the ability that made it monstrous or turned it up. */
+  const isPaidX = ({ self, what }, asked, cost, text) => {
+    const has = (word) => new RegExp("\\b" + word + "[^\\n.(]*\\{X\\}", "i").test(text);
+    if (!self) return false;
+    if (what === "enters" || what === "cast") return asked?.self === "kicked" ? has("kicker") : cost.includes("{X}") && !has("kicker");
+    return what === "cycled" ? has("cycling") : what === "up" ? has("(?:morph|disguise)") : what === "monstrous" && /\bMonstrosity X\b/.test(text);
+  };
   /* The mana that comes with what was tapped for mana: "add an additional {G}". The colors may be
    * the one that was chosen or the ones that came with the tapping. */
   function manaWith(body) {
@@ -1071,7 +1081,7 @@
   /* `answers` are the abilities that are understood whole. `says` has the words of each of them,
    * and `hand` the ones of which only the moment is: [{ when, turn, says }]. The table knows that
    * they came, and doing them is for the person. */
-  function split(text, name, type = "") {
+  function split(text, name, type = "", cost = "") {
     const found = [],
       says = [],
       hand = [],
@@ -1131,7 +1141,7 @@
         // "That much life", where the moment has a number of its own.
         that = MEASURED.test(opening.slice(0, opening.length - rest.length)),
         // After "if you control a creature", "it" may be that creature.
-        about = { itself: (words) => words === "this ability" || itself(words), name, quotes, own: own && !(asked?.control || asked?.zone || asked?.host), left, sized: true, that, came, player },
+        about = { itself: (words) => words === "this ability" || itself(words), name, quotes, ...(/\bX\b/.test(rest) && !/\bwhere X is\b/.test(rest) && when.every((each) => isPaidX(each, asked, cost, text)) && { x: { x: true } }), own: own && !(asked?.control || asked?.zone || asked?.host), left, sized: true, that, came, player },
         // "If enchanted creature is untapped, tap it" is about the one that wears it.
         worn = asked?.host && !itself(/\bthis \w+|~/.exec(body)?.[0]) ? body.replace(/\bit\b/g, "enchanted permanent") : body,
         said = player && came !== "many" ? named(worn) : worn,
@@ -1153,14 +1163,14 @@
         continue;
       }
       const all = [does.does, ...(modes?.list || []).map((mode) => mode.does || [])],
-        timed = (each) => (all.every((some) => isTold(each, some)) ? each : isAttack(each) && !all.some(isTorn) ? { ...each, soon: true } : null),
+        timed = (each) => (all.every((some) => isTold(each, some)) ? each : isUpkeep(each) || (isAttack(each) && !all.some(isTorn)) ? { ...each, soon: true } : null),
         kept = when.map(timed).filter(Boolean);
       if (kept.length) {
         found.push({ when: kept, ...does, ...more });
         says.push(words);
       }
       toHand(when.filter((each) => !timed(each)));
-      if (!moments.whole || kept.length < when.length) byHand();
+      if (!moments.whole || kept.length < when.length || kept.some((each) => isUpkeep(each) && each.soon)) byHand();
     }
     return all;
   }
@@ -1198,7 +1208,7 @@
 
   // What a face says, or nothing at all, so that most cards stay as small as they were.
   function of(face, type) {
-    const { answers, says, hand, fires } = split(face.oracle_text, face.name, type),
+    const { answers, says, hand, fires } = split(face.oracle_text, face.name, type, face.mana_cost),
       bent = bends(face.oracle_text, face.name),
       // How it may be cast, for the cards that wait for a spell of that kind.
       lines = (face.oracle_text || "").replace(/\s*\([^)]*\)/g, "").split("\n"),
