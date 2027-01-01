@@ -52,6 +52,9 @@
 .is-picking .card-tile :is(.tile-qty, .card-marks) {
   visibility: visible;
 }
+.is-picking .tile-swap {
+  pointer-events: none;
+}
 .is-picking .section-label {
   cursor: pointer;
 }

@@ -356,13 +356,13 @@
     ...(lang ? { lang } : {}),
   });
   // What the scan comparison (scan-quality.js) did to a card: the printing it
-  // replaced, only while the replacement `printId` is in use, and whether the
-  // image is blurry.
+  // replaced, only while the replacement `printId` is in use, whether the person
+  // dismissed what says so, and whether the image is blurry.
   function scanMarks(c, printId = c.scanSwap?.to) {
     const swap = c.scanSwap;
     return {
       ...(swap && swap.to === printId
-        ? { scanSwap: { from: swap.from, to: swap.to } }
+        ? { scanSwap: { from: swap.from, to: swap.to, ...(swap.seen ? { seen: true } : {}) } }
         : {}),
       ...(c.scanSoft ? { scanSoft: true } : {}),
     };
@@ -497,6 +497,7 @@
       if (typeof c.scanSwap !== "object" || Array.isArray(c.scanSwap)) fail();
       text(c.scanSwap.from, 100);
       text(c.scanSwap.to, 100);
+      if (c.scanSwap.seen != null && typeof c.scanSwap.seen !== "boolean") fail();
     };
     const back = (c) => {
       if (c.back == null) return;

@@ -327,6 +327,7 @@
   "main.removed": "{name} aus dem Deck entfernt",
   "main.swapped": "Es wird ein schärferes Bild derselben Karte verwendet.",
   "main.swapUndo": "Zurück zu {edition}",
+  "main.swapSeen": "Ausblenden",
   "main.original": "Originalbild",
   "main.translated": "Übersetzt",
   "main.inEnglish": "Auf Englisch",

@@ -353,6 +353,7 @@
   "main.removed": "Удалено из колоды: {name}",
   "main.swapped": "Используется более чёткое изображение той же карты.",
   "main.swapUndo": "Вернуть {edition}",
+  "main.swapSeen": "Скрыть",
   "main.original": "Оригинальное изображение",
   "main.translated": "С переводом",
   "main.inEnglish": "На английском",
