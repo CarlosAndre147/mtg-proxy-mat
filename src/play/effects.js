@@ -641,7 +641,17 @@
   const THEIRS = /^(?:the number of )?(?:cards? in (?:target (?:player|opponent)|that player)'s hand|tapped creatures? target opponent controls)$/;
   function told(said, about) {
     const { asking, prior } = about;
-    if (!asking || asking.never || prior.some((each) => !/^(?:hand|point|name)$/.test(each.do)) || (about.x && !about.spell) || !(THEIRS.test(said) || (TOLD.test(said) && !MOVES.test(said))) || / for as long as | until /.test(said) || !/ /.test(said)) return null;
+    // What all of them pay together is known before anything is done with it.
+    if (said === "the total amount of mana paid this way" && asking && !asking.never && prior.length === 1 && /any amount of mana\.$/.test(prior[0].says)) return { x: true, says: said };
+    /* What the others did of the sentence before, which the person sees. Who of them took an offer
+     * is known before the rest too, also when something of the person's was done in between. What is
+     * milled nobody knows before, and the horde does it at this table. */
+    const last = prior?.at(-1),
+      isTheirs = (each) => (each.do === "hand" ? /^(?:(?:Then,? )?[Ee]ach (?:other player|opponent)|(?:Any number of t|T)arget opponents?) /.test(each.says) : each.hang == null && each.do !== "mill" && (each.who === "opponents" || each.on?.target === "opponent")),
+      others = last && isTheirs(last) && /^(?:opponents? who (?:does|doesn't|can't|searches a library this way)$|.+ this way$)/.test(said),
+      plain = others ? said.replace(/ this way$/, "") : said,
+      known = others && / who (?:does|doesn't|can't|searches a library this way)$/.test(said);
+    if (!asking || asking.never || (!known && prior.some((each) => !/^(?:hand|point|name)$/.test(each.do) && !(others && isTheirs(each)))) || (about.x && !about.spell) || !(THEIRS.test(said) || (TOLD.test(plain) && !MOVES.test(plain))) || / for as long as | until /.test(said) || !/ /.test(said)) return null;
     if (asking.said && asking.said !== said) return null;
     asking.said = said;
     return { x: true, says: said };
@@ -1808,6 +1818,16 @@
     const role = roleOf(said, about);
     if (role) return role;
     // "For each land you control, create a Treasure token" is a Treasure for each land.
+    if (is("for each (opponent who (?:does|doesn't|can't)|[^,]+ this way), (?:you )?([^,]+?)(?:,? and (?:you )?([^,]+))?") && !/\b(?:that|it|its|them|their|those|equal|X|they)\b/.test(`${found[2]} ${found[3] || ""}`.replace(/ put it onto the battlefield$/, ""))) {
+      const [whole, each, ...parts] = found,
+        // One card each time is as many as times.
+        [, only] = /^for each [^,]+, search your library for an? (.+?) and put it onto the battlefield$/.exec(whole) || [],
+        times = only && told(each, about),
+        search = times && searchOf(`search your library for an ${only}, put it onto the battlefield, then shuffle`, about);
+      if (search?.do === "search") return { ...search, n: times, upTo: true };
+      const list = parts.filter(Boolean).map((does) => clauseOf(`${does} for each ${each}`, about));
+      return list.every((one) => one && typeof [one].flat()[0].n === "object") ? list.flat() : null;
+    }
     if (is("for each ([^,]+), (?:you )?((?:create|draw|gain|put) (?:an?|\\d+|two|three) [^,]+)") && !/\b(?:that|it|its|them|their|those|equal|X)\b/.test(found[2])) {
       const [, each, does] = found;
       return clauseOf(`${does} for each ${each}`, about);
@@ -2248,6 +2268,7 @@
       /^(?:spells you control|this spell|creature spells you control|the next spell you cast this turn|that spell|it) can't be countered(?: this turn)?$/,
       /^regenerate (?:~|this creature|it|enchanted creature|(?:another )?target creature|each creature you control)$/,
       /^(?:you )?takes? an extra turn after this one$/,
+      /^starting with you, each player may pay any amount of mana$/,
       /^after this (?:main |combat )?phase, there is an additional (?:combat|beginning) phase(?: followed by an additional main phase)?$/,
       new RegExp(`^${TARGETED} (?:doesn't|don't) untap during (?:its|their) controller(?:'s|s') (?:next untap step|untap step for as long as .+)$`),
       new RegExp(`^${TARGETED} attacks? (?:this turn|this combat) if able$`),
@@ -2682,6 +2703,11 @@
     // How many of the hand are shown is for the person to say.
     const [shown, color] = /^Reveal any number of (\w+) cards in your hand\. /.exec(said) || [];
     if (shown) said = said.slice(shown.length).replace(/for each card revealed this way/g, `for each ${color} card you reveal from your hand`).replace(/the number of cards revealed this way/g, `the number of ${color} cards you reveal from your hand`);
+    // A few that do in two halves what others say in one, with the same end.
+    said = said
+      .replace(/(earch your library for an? [^.,]+?) and (put it onto the battlefield)(?=\. Each opponent may search )/, "$1, $2, then shuffle")
+      .replace(/ Then each player who searched a library this way shuffles\.$/, "")
+      .replace(/(exile (?:up to one )?target creature you own), then search (your library for an? [^.,]+?)\. Put both cards (onto the battlefield) under your control, then shuffle\.$/i, "$1, then return that card $3 under your control. Search $2, put it $3, then shuffle.");
     const about = { prior: [], asking: {}, ...given },
       { prior } = about,
       sentences = said.split(/(?<=\.)\s+/);
@@ -2987,7 +3013,7 @@
   const SAYS_NOTHING =
     /^(Landfall|Alliance|Constellation|Eerie|Heroic|Enrage|Inspired|Magecraft|Raid|Morbid|Survival|Valiant|Rally|Flurry|Void|Celebration|Battalion|Pack tactics|Eminence|Lieutenant|Coven|Corrupted|Revolt|Delirium|Threshold|Metalcraft|Hellbent|Ferocious|Formidable|Repartee|Infusion|Opus|Disappear|Paradox|Vivid|Domain) — /,
     // The same before what a spell does, which always tells the condition as well.
-    NAMES = /^(?:Spell mastery|Fateful hour|Addendum|Adamant|Undergrowth|Converge|Fathomless descent|Descend \d+) — /;
+    NAMES = /^(?:Tempting [Oo]ffer|Join forces|Sweep|Strange new worlds|Spell mastery|Fateful hour|Addendum|Adamant|Undergrowth|Converge|Fathomless descent|Descend \d+) — /;
   const SIGNS = "((?:\\{[^}]+\\})+)";
   /* What only matters before it resolves: what it costs, when and from where it is cast. A price
    * that changes what the spell does is told by the spell itself, which is then not read. The

@@ -1155,3 +1155,31 @@ test("a token said to come attacking in a sentence of its own, and one that is s
   // Another one by that name did not just come.
   assert.equal(spell("Draw a card. Ragavan enters tapped and attacking."), undefined);
 });
+
+test("what the others did of the sentence before is asked with the words of the card", () => {
+  const t = table();
+  t.run(t.offer("Each other player discards a card. You draw a card for each card discarded this way."), ({ x, says }) => (assert.deepEqual([x, says], [true, "card discarded this way"]), 3));
+  assert.equal(hand(t), 3);
+  const tempt = table(),
+    plains = tempt.names().length;
+  tempt.run(
+    tempt.offer("Tempting offer — Search your library for a land card and put it onto the battlefield. Each opponent may search their library for a land card and put it onto the battlefield. For each opponent who searches a library this way, search your library for a land card and put it onto the battlefield. Then each player who searched a library this way shuffles."),
+    2,
+    ({ ids }) => ids.slice(0, 1),
+    ({ ids, n }) => (assert.equal(n, 2), ids.slice(0, 2)),
+  );
+  assert.equal(tempt.names().length, plains + 3);
+  // What everybody did, the person too, and what nobody knows before it is milled, are not asked.
+  for (const text of ["Each player discards a card. Draw a card for each card discarded this way.", "Each opponent mills three cards. You gain 1 life for each creature card milled this way.", "Draw a card. Each opponent discards a card. You gain 1 life for each card discarded this way."]) assert.equal(spell(text), undefined, text);
+  const join = table();
+  join.run(join.offer("Join forces — Starting with you, each player may pay any amount of mana. Each player draws X cards, where X is the total amount of mana paid this way."), 4);
+  assert.equal(hand(join), 4);
+});
+
+test("two cards said to come back together come back one after the other", () => {
+  const t = table(),
+    bear = t.put("Bear");
+  t.act({ type: "count", ids: [bear], kind: "+1/+1" });
+  t.run(t.offer("Exile up to one target creature you own, then search your library for a basic land card. Put both cards onto the battlefield under your control, then shuffle."), [bear], ({ ids }) => ids.slice(0, 1));
+  assert.deepEqual([t.game.cards[bear].counters["+1/+1"] || 0, t.names().length], [0, 3]);
+});
