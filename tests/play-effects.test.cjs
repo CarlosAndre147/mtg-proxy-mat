@@ -11,7 +11,7 @@ const Answers = require("../src/play/answers.js"),
 require("../src/play/race.js");
 
 const CREATURE = { types: [["Creature"]] },
-  does = (text, name = "Tester") => Answers.read("When this creature enters, " + text, name, "Creature — Human")[0]?.does,
+  does = (text, name = "Tester", cost = "") => Answers.read("When this creature enters, " + text, name, "Creature — Human", cost)[0]?.does,
   spell = (text, name = "Tester") => Effects.spellOf(text, name, "Instant"),
   presses = (text, name = "Tester", type = "Artifact") => Effects.pressesOf(text, name, type).map(({ says, ...rest }) => rest);
 
@@ -39,7 +39,10 @@ test("that much is of what happened, and X of what was paid", () => {
     { do: "lose", n: { that: true }, on: { target: "opponent", n: 1 } },
   ]);
   assert.equal(does("draw that many cards."), undefined);
+  // Of its own cost when it enters, and of nothing that is known when it attacks.
   assert.equal(does("draw X cards."), undefined);
+  assert.deepEqual(does("draw X cards.", "Tester", "{X}{G}"), [{ do: "draw", n: { x: true } }]);
+  assert.deepEqual(Answers.read("Whenever this creature attacks, draw X cards.", "Tester"), []);
   assert.deepEqual(spell("Draw X cards.").does, [{ do: "draw", n: { x: true } }]);
   assert.deepEqual(presses("{X}, {T}: Target creature gets -X/+X until end of turn.")[0].does[0].power, { x: true, times: -1 });
   assert.deepEqual(presses("{2}, {T}: Draw X cards."), []);
@@ -150,7 +153,9 @@ test("if you do hangs from what was done before it", () => {
   const [ability] = Answers.read("When this creature enters, you may discard a card. If you do, draw a card.", "Tester");
   assert.deepEqual(ability.does, [{ do: "discard", n: 1, how: "choose", must: true }, { do: "draw", n: 1 }]);
   assert.equal(ability.may, true);
-  for (const text of ["you may pay {X}. If you do, draw X cards.", "you may pay {2}.", "you may win the game. If you do, draw a card."])
+  // How much X is the person says as it is paid, and the rest goes by it.
+  assert.deepEqual(does("you may pay {X}. If you do, draw X cards."), [{ do: "pay", mana: "{X}", n: { x: true, says: "{X}" } }, { do: "draw", n: { x: true }, hang: 0 }]);
+  for (const text of ["you may pay {2}.", "you may win the game. If you do, draw a card."])
     assert.equal(does(text), undefined, text);
 });
 
@@ -246,7 +251,7 @@ test("a cost or a limit that is not known leaves the ability alone, and mana is 
     "Remove a counter from a creature: Draw a card.",
     "{1}: Regenerate this creature.",
     "Reveal the player you chose: Draw a card.",
-    "Pay half your life, rounded up: Draw a card.",
+    "Pay life equal to the sunrise: Draw a card.",
     'Equipped creature has "{T}: Draw a card."',
   ])
     assert.deepEqual(presses(text), [], text);

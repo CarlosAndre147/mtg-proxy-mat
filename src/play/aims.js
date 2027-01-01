@@ -154,6 +154,15 @@
     }
     if (n.foes) return foesOf(game).length || null;
     if (n.life) return game.seats[PERSON].life;
+    // What each of the others lost is of an opponent of a race, and of the person there is the life lost.
+    if (n.theirs === "lost" && ctx.player === "you") return game.past?.lostLife || 0;
+    if (n.theirs === "lost" || n.past === "theirLost") {
+      const lost = game.past?.theirs?.lost || {};
+      if (!game.race || !(game.reads >= 6)) return null;
+      // Before it is the turn of any of them, it is whether there is something to lose at all.
+      return n.theirs && ctx.player ? lost[ctx.player] || 0 : Object.values(lost).reduce((a, b) => a + b, 0);
+    }
+    if (n.held) return game.seats[PERSON].counters[n.held] || 0;
     if (n.theirs) return ctx.player === "you" ? game.seats[PERSON].life : (game.race?.foes[String(ctx.player).slice(4)]?.life ?? null);
     if (n.domain) return LANDS.filter((kind) => mine().some((id) => Cards.has(Game.faceOf(game, game.cards[id]).type, kind))).length;
     if (n.hues) return new Set(mine().flatMap((id) => colorsOf(game, id))).size;
@@ -184,7 +193,7 @@
     else if (n.made != null) value = tally(game, n, ctx);
     else if (n.most) value = Math.max(0, ...sizes(n.most));
     else if (n.sum) value = sizes(n.sum).reduce((a, b) => a + b, 0);
-    else if (n.foes || n.life || n.theirs || n.domain || n.hues || n.devotion || n.party || n.sorts || n.past) value = tally(game, n, ctx);
+    else if (n.foes || n.life || n.theirs || n.held || n.domain || n.hues || n.devotion || n.party || n.sorts || n.past) value = tally(game, n, ctx);
     // Of an opponent of a race there is nothing here to count.
     else if (n.count) value = (n.side === "theirs" && !game.horde) || isAway(n.side, ctx) ? null : cards().length;
     else if (n.of) {
@@ -203,7 +212,8 @@
     if (value == null) return null;
     value *= n.times ?? 1;
     if (n.half) value = Math[n.half === "up" ? "ceil" : "floor"](value / 2);
-    return n.plus < 0 || n.times < 0 ? Math.max(0, value + (n.plus || 0)) : value + (n.plus || 0);
+    // Only what something is taken from stops at none: -X/-X and a price are below it.
+    return n.plus < 0 || (n.times < 0 && n.plus != null) ? Math.max(0, value + (n.plus || 0)) : value + (n.plus || 0);
   }
 
   /* ---- Who it is about ---- */

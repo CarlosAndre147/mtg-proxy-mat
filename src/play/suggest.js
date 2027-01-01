@@ -99,8 +99,9 @@ window.PlaySuggest = (() => {
       were = before.seats[0].zones.stack;
     for (const id of now.seats[0].zones.stack) if (!were.includes(id)) cast.set(id, at);
     if (action.type !== "answer") chain = 0;
+    goesOn = true;
     if (action.type === "restart") offers = hand = [];
-    for (const { what, ids, attacking: by } of told) if (what === "create" && by) joined.push({ by, ids });
+    for (const { what, ids, attacking: by } of told) if (/^(?:create|move)$/.test(what) && by) joined.push({ by, ids });
     if (now.options.suggest === false) return;
     PlayArrive.acted(before, now);
     add(found, at);
@@ -115,7 +116,8 @@ window.PlaySuggest = (() => {
    * whom ({ horde: ids } or { 0: ids }). It tells when all of it was answered, with the ones
    * that came already attacking, and with `false` that the game went elsewhere meanwhile. */
   let before = null,
-    joined = []; // { by, ids } of the ones that came already attacking
+    joined = [], // { by, ids } of the ones that came already attacking
+    goesOn = false; // the last thing was done, and not undone
   function attacking(sent) {
     before?.(false);
     before = null;
@@ -143,6 +145,7 @@ window.PlaySuggest = (() => {
   const isAsking = () => (sift(), PlayPiles.isLooking() || all().length > 0 || hand.length > 0);
   function went() {
     choosing = null;
+    goesOn = false;
     before?.(false);
     before = null;
     // The spell that was asking may not be there now.
@@ -590,6 +593,9 @@ window.PlaySuggest = (() => {
     alone();
     settled();
     sift();
+    // The card of the turn comes once the upkeep has nothing more to do (`hold` in game.js). After an
+    // undo it waits for the person, or nobody could go back from it.
+    if (goesOn && game().holding && !(ready().length || stack().length || choosing || held || PlayPiles.isLooking() || PlayUI.isBusy())) return void PlayUI.act({ type: "draw", step: true });
     const groups = PlayOffers.grouped(ready()),
       left = isOn() ? hand.filter(({ gone }) => gone) : [],
       how = shape(),

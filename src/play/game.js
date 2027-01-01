@@ -553,7 +553,9 @@
       if (it.next.options.firstDraw) draw(it, 1, it.next.active);
     },
     // The next seat plays; the turns are counted by the first one.
-    turn(it) {
+    /* With `hold` the card of the turn is not drawn yet: something has to come before it, and the
+     * action "draw" with `step` ends the upkeep. */
+    turn(it, { hold } = {}) {
       const { next } = it,
         active = (next.active + 1) % next.seats.length;
       Object.assign(next, { active, turn: next.turn + (active ? 0 : 1) });
@@ -573,7 +575,9 @@
         untap(it, next.active);
         for (const seat of next.seats.keys()) if (seat !== next.active) wakeWith(it, seat);
       }
-      if (next.options.draw) draw(it, 1, next.active);
+      delete next.holding;
+      if (next.options.draw && hold) next.holding = true;
+      else if (next.options.draw) draw(it, 1, next.active);
     },
     phase(it, { to }) {
       if (!PHASES.includes(to)) return;
@@ -581,14 +585,19 @@
       it.next.mana = {};
     },
 
-    draw: (it, { n = 1, seat, from }) => void draw(it, n, seat, from),
+    draw(it, { n = 1, seat, from, step }) {
+      if (step && !it.next.holding) return;
+      if (step) delete it.next.holding;
+      draw(it, n, seat, from);
+    },
     shuffle(it, { seat }) {
       const { zones } = it.seatOf(seat);
       zones.library = it.shuffled(zones.library);
       it.say("shuffle");
     },
     // To any zone. `tuck` shuffles the library afterwards.
-    move(it, { ids, zone, seat, place, tuck, ...how }) {
+    // `attacking` is who brought them to an attack, as in `create`.
+    move(it, { ids, zone, seat, place, tuck, attacking, ...how }) {
       const moved = [],
         // Each card goes into the library of its owner, and that is the one to shuffle.
         owners = new Set(ids.map((id) => seat ?? it.next.cards[id]?.seat ?? it.next.active));
@@ -609,7 +618,9 @@
       // Each place that they really went to is told by itself.
       for (const went of new Set(moved.map(({ went }) => went))) {
         const there = moved.filter((each) => each.went === went);
-        it.say("move", { ids: there.map(({ id }) => id), from: there[0].from, zone: went, seat, place, tuck, ...how });
+        const joins = attacking && went === "battlefield";
+        if (joins) for (const { id } of there) also(it, "joined", id);
+        it.say("move", { ids: there.map(({ id }) => id), from: there[0].from, zone: went, seat, place, tuck, ...how, ...(joins && { attacking }) });
       }
     },
     // From the top of the library to another zone.

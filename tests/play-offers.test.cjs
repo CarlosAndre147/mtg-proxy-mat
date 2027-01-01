@@ -92,22 +92,20 @@ test("the other moments, and who they are about", () => {
 
 test("nothing is read when there is something to check, to pay or that is not known", () => {
   for (const effect of [
-    "draw X cards.",
+    "draw X cards, where X is the beast that was seen.",
     "draw a card unless each opponent pays 2 life.",
     "put up to two +1/+1 counters on this creature.",
     "create that many Treasure tokens.",
-    "create X 1/1 green Elf creature tokens.",
-    "create an X/X green Ooze creature token.",
     "choose one —",
   ])
     assert.deepEqual(read("When this creature enters, " + effect), [], effect);
   for (const ability of [
     "Whenever you scry for the first time each turn, draw a card.",
+    "Whenever this creature attacks, create X 1/1 green Elf creature tokens.",
+    "Whenever this creature attacks, create an X/X green Ooze creature token.",
     "{T}: Draw a card.",
     "I, II — Create a Treasure token.",
     'Equipped creature has "When this creature dies, draw a card."',
-    // The table hears of the upkeep with the card drawn.
-    "At the beginning of your upkeep, mill a card.",
     "When this creature dies, put a +1/+1 counter on it.",
   ])
     assert.deepEqual(read(ability), [], ability);
@@ -157,7 +155,7 @@ test("the sentences with one answer on the table are read", () => {
     assert.deepEqual(does("When this creature enters, " + text), [found], text);
   assert.deepEqual(does("When this creature enters, you draw two cards and you lose 2 life."), [{ do: "draw", n: 2 }, { do: "lose", n: 2 }]);
   assert.deepEqual(does("When this creature enters, scry 1, then draw a card."), [{ do: "look", how: "scry", n: 1 }, { do: "draw", n: 1 }]);
-  for (const text of ["venture into the dungeon.", "take an extra turn after this one.", "bolster X."])
+  for (const text of ["venture into the dungeon.", "take an extra turn after this one.", "bolster many."])
     assert.deepEqual(read("When this creature enters, " + text), [], text);
   // It is the other creature, and not the card.
   const other = (text) => does("Whenever another creature you control enters, " + text);
@@ -215,7 +213,8 @@ test("a moment that comes too late for it is left out, and the others of the sam
   assert.deepEqual(read("Whenever this creature enters or attacks, put a +1/+1 counter on it.")[0].when, [{ what: "enters", self: true }, { what: "attacks", self: true, soon: true }]);
   assert.deepEqual(read("When this creature enters or dies, bolster 1.")[0].when.length, 2);
   assert.deepEqual(read("When this creature dies, it explores."), []);
-  assert.deepEqual(read("At the beginning of your upkeep, exile the top card of your library. You may play that card this turn."), []);
+  // The same of what an upkeep does before the card of the turn is drawn.
+  assert.deepEqual(read("At the beginning of your upkeep, exile the top card of your library. You may play that card this turn.")[0].when, [{ what: "upkeep", soon: true }]);
 });
 
 test("a name before the ability says nothing, unless the card tells what it means", () => {
