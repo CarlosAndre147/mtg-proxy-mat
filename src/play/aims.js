@@ -54,6 +54,14 @@
     if (what === "mv") return card.down ? 0 : Game.defOf(game, card).cmc;
     return whole(strengthOf(game, id)?.[what === "power" ? 0 : 1]);
   }
+  // Whether it is equipped or enchanted, or modified: one of them, or a counter, and the Aura has to
+  // be of who has the creature.
+  function isWorn(game, id, how) {
+    const on = Game.attachedTo(game, id).filter((card) => !card.out && !card.down),
+      some = (what) => on.some((card) => Cards.has(Game.faceOf(game, card).type, what) && (how !== "modified" || what === "Equipment" || Game.whereIs(game, card.id)?.seat === Game.whereIs(game, id)?.seat));
+    if (how === "modified") return Object.values(game.cards[id].counters).some((n) => n > 0) || some("Equipment") || some("Aura");
+    return some(how === "equipped" ? "Equipment" : "Aura");
+  }
   /* Whether a card is one of those. `ctx` is there for a number that is counted ("mana value X or
    * less"). */
   const wears = (game, id, what, by) => Game.attachedTo(game, id).some((one) => !one.out && (!by || one.seat === by.seat) && Cards.has(Game.faceOf(game, one).type, what)),
@@ -80,6 +88,8 @@
     if (onField && (card.out || (!card.down && !/\b(?:Creature|Artifact|Enchantment|Land|Planeswalker|Battle)\b/.test(type)))) return false;
     if (kind.token != null && kind.token !== !!(card.token || Game.defOf(game, card).token)) return false;
     if (kind.commander && !card.commander) return false;
+    if (kind.or && !kind.or.some((each) => suits(game, id, each, ctx))) return false;
+    if (kind.worn && !isWorn(game, id, kind.worn)) return false;
     if (kind.types && !kind.types.some((words) => words.every(has))) return false;
     if (kind.without?.some(has)) return false;
     if (kind.color || kind.notColor) {
@@ -221,6 +231,11 @@
       }
     }
     if (value == null) return null;
+    if (n.also) {
+      const more = amount(game, n.also, ctx);
+      if (more == null) return null;
+      value += more;
+    }
     value *= n.times ?? 1;
     if (n.half) value = Math[n.half === "up" ? "ceil" : "floor"](value / 2);
     // Only what something is taken from stops at none: -X/-X and a price are below it.

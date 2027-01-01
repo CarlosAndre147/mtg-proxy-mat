@@ -680,8 +680,10 @@
     if (missed && some.every((each) => /^(?:point|name|hand|pay|roll|ask)$/.test(each.do))) return [];
     return some.length === does.length ? some : kept.map(([each, i], now) => moved(each, (at) => (at < 0 ? at : at > i || (at === i && each.does) ? now + at - i : place.get(at))));
   }
+  // As often as the person wants has an end as well, for what nobody is asked about.
+  const MOST_TIMES = 999;
   // The keys that hold the place of another thing of the list (effects.js).
-  const PLACED = ["same", "hang", "made", "pick", "apart"];
+  const PLACED = ["same", "hang", "made", "pick", "apart", "since"];
   // The same thing with what it points back to in another place of the list.
   function moved(value, to) {
     if (Array.isArray(value)) return value.map((each) => moved(each, to));
@@ -1086,6 +1088,8 @@
       if (what === "raise" && offer.later) return at === "exile" || at === "graveyard";
       if (what === "raise") return at && at !== "battlefield";
       if (what === "recall") return at === "graveyard" || at === "exile" || (at === "library" && (on.same != null || !!on.among || !!on.ids));
+      // "Exile it with three time counters on it", and what a suspended card takes from itself.
+      if (what === "count" && at === "exile") return on.same != null ? offer.does?.[on.same]?.do === "exileIt" : on === "self" && !!offer.gone && each.kind === "time";
       return at && (at === "battlefield" || ANYWHERE.test(what) || what === "discard" || (at === "stack" && what === "bounce"));
     });
   }
@@ -1695,6 +1699,8 @@
         to = each.to || "graveyard";
       return done(hit.length ? [{ type: "move", ids: hit, ...(/^(?:top|bottom)$/.test(to) ? { zone: "library", place: to } : { zone: to }) }] : [], hit);
     }
+    // The only opponent there is was not asked for.
+    if (what === "point" && isAlone(on)) return done([], players());
     if (what === "point" || what === "ask") return done([]);
     if (what === "raise") {
       const back = ids.filter((id) => game.cards[id]);
@@ -1908,6 +1914,9 @@
     const leave = (offer, i, ctx, says) => undone.push({ ...from(game, offer, i, ctx), ...(says && { says }) });
     while (left.length && !look) {
       let offer = left.shift();
+      // What may be done all over again keeps the whole of it, as it is before anything of it is done.
+      const again = !offer.whole && offer.does.find((each) => each.do === "repeat");
+      if (again) offer = { ...offer, whole: offer.does.slice(again.since).map((each) => moved(each, (at) => at - again.since)) };
       const ctx = ctxOf(offer),
         does = standing(game, offer, ctx);
       if (does.length && asks(game, offer, ctx).length) {
@@ -2039,6 +2048,12 @@
           ctx.about[i] = [id];
           ctx.done[i] = true;
           continue;
+        }
+        if (what === "repeat") {
+          const { chosen: _, met: __, whole, times = n ?? MOST_TIMES, ...rest } = offer;
+          if (times > 0) left.unshift({ ...rest, n: 1, does: whole, whole, times: times - 1 });
+          ctx.done[i] = true;
+          break;
         }
         if (what === "roll") {
           const told = act({ type: "roll", sides: each.sides, n }, ctx);
