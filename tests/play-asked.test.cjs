@@ -982,3 +982,17 @@ test("how few cards a player holds is asked, and what the exiled cards turn over
   const turned = spell("Exile target creature. Then if there are three or more cards exiled with Tester, transform it.");
   assert.ok(!turned?.does.some((item) => item.do === "flip"));
 });
+
+test("how a spell was paid for and what its creature devoured are asked for as a number", () => {
+  const read = (text) => Answers.read(text, "Tester", "Creature — Human")[0].does[0].n;
+  assert.deepEqual(read("When this creature enters, you gain 2 life for each time it was kicked."), { x: true, says: "time it was kicked", times: 2 });
+  assert.deepEqual(read("When this creature enters, draw a card for each creature it devoured."), { x: true, says: "creature it devoured" });
+  assert.deepEqual(read("Whenever you cast a spell, you get an amount of {E} equal to the amount of mana spent to cast that spell."), { x: true, says: "the amount of mana spent to cast that spell" });
+});
+
+test("a card that was shown and a meal that was foraged are for the person to say", () => {
+  for (const text of ["you may reveal a Dinosaur card from your hand. If you do, you gain 2 life.", "you may forage. If you do, you gain 2 life."]) {
+    const [asked, gain] = does(text);
+    assert.deepEqual([asked.do, gain.do, gain.hang], ["ask", "gain", 0], text);
+  }
+});

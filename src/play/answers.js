@@ -1032,6 +1032,10 @@
     [/\btokens and (?=X [A-Z][a-z]+ tokens\b)/g, "tokens. Create "],
     [/^manifest dread twice\./, "manifest dread. Manifest dread."],
     [/\b(creatures?|permanents?) you control named ([A-Z][A-Za-z'-]*(?: (?:of |the )*[A-Z][A-Za-z'-]*)*)/g, "$1 named $2 you control"],
+    [/\bcontrol with ([a-z]+|\+1\/\+1) counters on them\b/g, (_, kind) => `control with ${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind} counter on them`],
+    // Whether the card was shown, or the food eaten, is for the person to say, who does it by hand.
+    [/^you may reveal (an? [A-Z][a-z]+ card) from your hand\. (?:If|When) you do, /, "if you revealed $1 from your hand, "],
+    [/^you may forage\. (?:If|When) you do, /, "if you foraged, "],
     [/\bproliferate, then proliferate again\./g, "proliferate twice."],
     [/\byou get (five|six|seven|eight|nine|ten) \{E\}(?=[.,]| and )/g, (_, n) => "you get " + "{E}".repeat(WORDED.indexOf(n))],
     [/\bto the battlefield (?:converted|flipped) under\b/g, "to the battlefield transformed under"],
