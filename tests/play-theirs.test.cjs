@@ -197,3 +197,65 @@ test("chance chooses among the ones that are told, the same after an undo", () =
   const again = Record.open(JSON.parse(JSON.stringify(it.save())));
   assert.equal(JSON.stringify(again.game), JSON.stringify(it.game));
 });
+
+/* ---- What the horde has to choose ---- */
+
+const Costs = require("../src/play/costs.js"),
+  Offers = require("../src/play/offers.js");
+const general = (text, name = "General") => entry(name, "Legendary Planeswalker — Liliana", null, text, { loyalty: "6" });
+// Uses the ability at that place, with an answer for each question, and says what was left to the person.
+function use(it, id, at, ...said) {
+  let left = [Costs.press(it.game, id, Costs.presses(it.game, id)[at].press)];
+  const undone = [];
+  for (let turns = 0; left.length && turns < 9; turns++) {
+    const [ask] = Offers.asks(it.game, left[0]);
+    if (ask) {
+      left[0] = { ...left[0], chosen: { ...left[0].chosen, [ask.i]: said.shift() } };
+      continue;
+    }
+    const done = Offers.answer(it.game, left, () => null);
+    if (done.action.then.length) it.do(done.action);
+    undone.push(...done.undone);
+    left = done.rest;
+  }
+  return undone;
+}
+
+test("each player sacrifices: the horde by chance, and the person the ones they choose", () => {
+  const bears = ["One", "Two", "Three"].map((name) => entry(name, "Creature — Bear", "2/2")),
+    it = table({ mine: [general("−4: Each player sacrifices two creatures of their choice."), ...bears], field: ["Zombie", "Zombie", "Zombie"] }),
+    [walker, one, two, three] = it.ids.mine;
+  it.do({ type: "count", ids: [walker], kind: "loyalty", by: 6 });
+  const { loyalty } = it.game.cards[walker].counters;
+  assert.equal(Costs.presses(it.game, walker).length, 1, "the key is there");
+  assert.deepEqual(use(it, walker, 0, [one, three]), []);
+  assert.equal(it.game.cards[walker].counters.loyalty, loyalty - 4);
+  assert.deepEqual(it.game.seats[0].zones.battlefield.filter((id) => bears.length && id !== walker), [two]);
+  assert.equal(it.game.seats[Horde.HORDE].zones.battlefield.length, 1);
+  assert.deepEqual(Game.problems(it.game), []);
+});
+
+test("the horde sacrifices all it has when there is less than what is asked, and only of that kind", () => {
+  const it = table({ mine: [general("−2: Each opponent sacrifices two creatures.")], field: ["Zombie"] }),
+    [walker] = it.ids.mine;
+  it.do({ type: "count", ids: [walker], kind: "loyalty", by: 6 });
+  assert.deepEqual(use(it, walker, 0), []);
+  assert.deepEqual(it.game.seats[Horde.HORDE].zones.battlefield, []);
+  const other = table({ mine: [general("−2: Each opponent sacrifices an artifact.")], field: ["Zombie"] });
+  other.do({ type: "count", ids: other.ids.mine, kind: "loyalty", by: 6 });
+  use(other, other.ids.mine[0], 0);
+  assert.equal(other.game.seats[Horde.HORDE].zones.battlefield.length, 1);
+});
+
+test("what the table cannot do for the horde is paid for and told, and its key does not vanish", () => {
+  const it = table({ mine: [general("−2: Each player creates a 1/1 white Soldier creature token.")], field: ["Zombie"] }),
+    [walker] = it.ids.mine;
+  it.do({ type: "count", ids: [walker], kind: "loyalty", by: 6 });
+  const { loyalty } = it.game.cards[walker].counters,
+    [found] = Costs.presses(it.game, walker);
+  assert.ok(found, "the key is there");
+  const undone = use(it, walker, 0);
+  assert.match(undone[0].says || undone[0].does[0].says, /^Each player creates a 1/);
+  assert.equal(it.game.cards[walker].counters.loyalty, loyalty - 2);
+  assert.equal(it.game.seats[Horde.HORDE].zones.battlefield.length, 1);
+});

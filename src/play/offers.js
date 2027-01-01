@@ -565,6 +565,9 @@
     COUNTED_ON_THEM = /^(?:draw|mill|gain|lose|damage|poison|total)$/,
     pointsAt = ({ on, who }) => [on, who].find((each) => typeof each?.target === "string")?.target,
     isAgainst = (each) => FOES.includes(each.do) || each.who === "opponents" || (pointsAt(each) === "opponent" && !each.on?.walkers);
+  /* What the horde sacrifices is chosen by chance, as all that it chooses. Not when the rest goes by
+   * what was sacrificed, nor when it may decline. */
+  const isByChance = (does, i) => !!does[i].on?.choose && !does[i].may && !new RegExp(`"(?:same|made|hang|pick)":${i}\\b`).test(JSON.stringify(does.slice(i + 1)));
   /* What of it there is to do in this game: nothing at all when it is all about somebody who is
    * not here, and null when a part of it is not for the table, which leaves it to the person.
    * `news` is the number of what happened, when there is one. */
@@ -644,9 +647,11 @@
         // The horde has no life to lose, no hand and nothing to choose: only damage and milling
         // take cards from it. What the person gets besides still comes.
         if (horde && !/^(?:burn|damage|mill)$/.test(what)) {
-          if (what === "sacrifice" || what === "create") return null;
-          drops();
-          continue;
+          if (what === "create" || (what === "sacrifice" && !isByChance(does, i))) return null;
+          if (what !== "sacrifice") {
+            drops();
+            continue;
+          }
         }
         if (race && !alive(game).length) return [];
         if (race && !FOES.includes(what) && !COUNTED_ON_THEM.test(what)) {
@@ -654,7 +659,7 @@
           continue;
         }
       }
-      if (horde && each.who === "each" && /^(?:sacrifice|create)$/.test(what)) return null;
+      if (horde && each.who === "each" && (what === "create" || (what === "sacrifice" && !isByChance(does, i)))) return null;
       if (/^(?:burn|damage)$/.test(what) && !each.by && ["lifelink", "infect", "wither"].some((word) => words.has(word))) return null;
       place.set(i, kept.length);
       kept.push([each, i]);
@@ -1911,6 +1916,15 @@
         if (isForOne(each)) {
           const players = playersOf(game, each, i, ctx);
           ctx.about[i] = players;
+          if (what === "sacrifice" && players.includes("horde") && each.on?.choose) {
+            const open = among(game, { kind: each.on.choose, side: "theirs" }, ctx),
+              ids = [];
+            for (let left = Math.min(amount(game, each.on.n, ctx) ?? 1, open.length); left > 0; left--) {
+              const told = act({ type: "pick", ids: open.filter((id) => !ids.includes(id)) }, ctx);
+              ids.push(...told.find((one) => one.what === "pick").ids);
+            }
+            if (ids.length) act({ type: "move", ids, zone: "graveyard", sacrifice: true }, ctx);
+          }
           if (!players.includes("you")) continue;
           const after = from(game, offer, i, ctx),
             [first, ...later] = after.does,
