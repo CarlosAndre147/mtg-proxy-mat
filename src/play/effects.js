@@ -45,6 +45,8 @@
  *   if          a condition of conditions.js, { fits: KIND, on } for what some card is, { much: N, least, most } or
  *               { rolled, on } for how a coin fell, or a die between two numbers, or { not } with any of them
  *   by          who deals the damage, when it is not the card
+ *   gang        each of `by`, which may be a list, deals as much damage as its own power, to what is in
+ *               `on` or, with "dealer", to itself
  *   divide      `n` is shared among what is pointed at
  *   stays, turn whether it lasts, or only for the turn
  *   till        "next" until the next turn of the person, and "nextEnd" until the end of it
@@ -150,6 +152,7 @@
       / that (?:was|were) dealt damage (?:this turn|by ~ this turn|by this creature this turn)$/,
       / that (?:dealt|has dealt) (?:combat )?damage to (?:you|one of your opponents) this turn$/,
       / that blocked or was blocked by an? [a-z ]+ this turn$/,
+      / that(?:'s| is) attacking alone$/,
       / that(?:'s| is| are) attacking you(?: or a planeswalker you control)?$/,
       / that(?:'s| is| are)(?: attacking or| attacking,)? (?:blocking|enchanted|equipped|modified|enchanted or equipped)$/,
       / (?:blocking|blocked by|blocking or blocked by) (?:~|this creature|it|equipped creature|enchanted creature)$/,
@@ -197,6 +200,8 @@
    * value 3 or less from your graveyard". Returns { kind, side, zone, other }, and `side` is
    * missing when nobody was named. `x` is what X is worth there. "Artifacts and creatures" are both
    * kinds only where it is about all of them: one of each is another thing to ask. */
+  const ALSO = / that(?:'s|'re| is| are) (?:either )?((?:an? )?(?:token|artifact|enchantment|legendary|[A-Z][a-z]+)(?:(?:, or |, | or )(?:an? )?(?:token|artifact|enchantment|legendary|[A-Z][a-z]+))*)$/,
+    OUTLAWS = ["Assassin", "Mercenary", "Pirate", "Rogue", "Warlock"];
   const thingOf = (said, x, isAll = false) => plainOf(said, x, isAll) || eachOf(said, x, isAll);
   function plainOf(said, x, isAll) {
     const kind = {},
@@ -206,6 +211,7 @@
     const [, not, one0, two0] = /^non(creature|land) (artifact|enchantment|land|planeswalker) or non\1 (artifact|enchantment|land|planeswalker)$/.exec(said) || [];
     if (not) return { kind: { without: [capital(not)], types: [[capital(one0)], [capital(two0)]] } };
     let left = said,
+      also = null,
       cut;
     const take = (how) => (cut = how.exec(left)) && ((left = left.slice(0, cut.index)), true),
       keep = (how) => (cut = how.exec(left)) && ((left = cut[1]), true);
@@ -226,6 +232,8 @@
       if (!kind.not && take(/ that (?:isn't|aren't) (enchanted|equipped|modified)$/)) ((kind.not = { worn: cut[1] }), (again = true));
       if (!kind.not && !found.side && take(/ except for (commanders|tokens|lands and tokens|artifact creatures|legendary creatures)$/)) ((kind.not = cut[1] === "lands and tokens" ? { types: [["Land"], ["Token"]] } : plainOf(cut[1], x, true).kind), (again = true));
       if (!kind.not && take(/ that(?:'s| is|'re| are) not historic$/)) ((kind.not = { types: [["Artifact"], ["Legendary"], ["Saga"]] }), (again = true));
+      // "That's an artifact or a Human", of each of the ones before.
+      if (!also && take(ALSO)) ((also = cut[1].split(/, or |, | or /).map((word) => capital(word.replace(/^an? /, "")))), (again = true));
       if (!kind.without && take(/ that (?:isn't|aren't) (?:an? )?(legendary|[A-Z][a-z]+)$/)) ((kind.without = [capital(one(cut[1]))]), (again = true));
       if (!kind.without && take(/ except for ((?:[A-Z][a-z]+, )*(?:and )?[A-Z][a-z]+s)$/)) ((kind.without = cut[1].split(/, and |, | and /).map(one)), (again = true));
       if (!kind.name && keep(/^((?:.+ )?cards?|.+ tokens?|(?:.+ )?(?:creature|artifact|permanent)s?) named ([A-Z~](?:[^«",]|, (?![a-z]))*)$/)) ((kind.name = cut[2]), (again = true));
@@ -249,9 +257,6 @@
     if (cards !== ["graveyard", "hand"].includes(found.zone || "") && !(cards && !found.zone && !found.side)) return null;
     // With a space after it, "green card" has its color to be read as in "green creature card".
     if (cards) ((left = left.replace(/ ?cards?$/, "").replace(/.$/, "$& ")), (found.card = true));
-    // "that's an artifact or a Human", of each of the ones before.
-    let also = null;
-    if (take(/ that(?:'s|'re| is| are) (?:either )?((?:an? )?(?:token|artifact|enchantment|legendary|[A-Z][a-z]+)(?:(?:, |,? or )(?:an? )?(?:token|artifact|enchantment|legendary|[A-Z][a-z]+))*)$/)) also = cut[1].split(/, or |, | or /).map((word) => capital(word.replace(/^an? /, "")));
     const without = [];
     let narrow = false; // a word that would be of the first of several kinds, or of all of them
     for (;;) {
@@ -262,7 +267,7 @@
       else if ((cut = /^(mono|multi)colored /.exec(left))) kind.hues = cut[1] === "mono" ? { least: 1, most: 1 } : { least: 2 };
       else if ((cut = new RegExp(`^non(${COLOR}),? `).exec(left))) kind.notColor = [...(kind.notColor || []), COLORS[cut[1]]];
       else if (!kind.not && (cut = /^noncommander /.exec(left))) kind.not = { commander: true };
-      else if ((cut = /^non-outlaw /.exec(left))) without.push("Assassin", "Mercenary", "Pirate", "Rogue", "Warlock");
+      else if ((cut = /^non-outlaw /.exec(left))) without.push(...OUTLAWS);
       else if ((cut = /^non-?(land|creature|artifact|enchantment|planeswalker|basic|legendary|snow|[A-Z][a-z]+),? /.exec(left))) without.push(capital(cut[1]));
       else if ((cut = /^(un)?tapped /.exec(left))) kind.tapped = !cut[1];
       else if ((cut = /^(modified|enchanted|equipped) (?=creatures?$|permanents?$)/.exec(left))) kind.state = [cut[1]];
@@ -281,6 +286,12 @@
     if (left === "historic") {
       if (narrow) return null;
       kind.types = [["Artifact"], ["Legendary"], ["Saga"]];
+      return found;
+    }
+    // "Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws."
+    if (!also && /^outlaws?(?: creatures?)?$/.test(left)) {
+      kind.types = OUTLAWS.map((word) => [word, ...(/creature/.test(left) ? ["Creature"] : [])]);
+      if (without.length) kind.without = [...(kind.without || []), ...without];
       return found;
     }
     if (/^tokens?$| tokens?$/.test(left)) {
@@ -475,7 +486,7 @@
     // What came from there to the table is as any other on it.
     isAway = ({ do: what, to }) => AWAY.test(what) && to !== "battlefield",
     ASIDE = /^(?:draw|gain|lose|total|drain|treat|burn|hurt|look|player|shuffle|helper|repeat|mana|poison|pay|name|roll|later|proliferate|put|ask)$/,
-    SINGLE = /^(?:it|he|she|him|her|that (?:creature|permanent|artifact|enchantment|land|planeswalker|card|token|spell|Equipment|Aura|Vehicle)|the (?:token|creature|(?:exiled|milled|revealed|discarded) card))$/,
+    SINGLE = /^(?:it|he|she|him|her|that (?:creature|permanent|artifact|enchantment|land|planeswalker|card|token|spell|Equipment|Aura|Vehicle)|the (?:token|creature|artifact|permanent|(?:exiled|milled|revealed|discarded) card))$/,
     SEVERAL = /^(?:they|them|those (?:creatures|permanents|artifacts|lands|cards|tokens)|the (?:tokens|(?:exiled|milled|revealed|discarded) cards)|each of (?:them|those (?:creatures|permanents|tokens))|all those cards)$/;
   // Whether an item is about one card only.
   function isAlone(prior, i) {
@@ -1162,6 +1173,8 @@
    * one that deals it, `by` says which: "target creature you control deals damage equal to its
    * power to ...". */
   function damageOf(said, about) {
+    const gang = gangOf(said, about);
+    if (gang) return gang;
     const [, who, rest] = /^(.+?) deals? (.+)$/.exec(said) || [];
     if (!who) return null;
     // After the name of the card "its power" is of the card, whatever else set it off.
@@ -1180,6 +1193,26 @@
       }
     }
     return blowOf(rest, about);
+  }
+  /* "They each deal damage equal to their power to target creature an opponent controls": of several,
+   * each with its own. */
+  function gangOf(said, about) {
+    const [, who, to] = /^(.+?) each deal damage equal to their power to (.+)$/.exec(said) || /^(each .+?) deals damage equal to its power to (.+)$/.exec(said.replace(/ to itself equal to its power$/, " equal to its power to itself")) || [];
+    if (!who) return null;
+    const first = [],
+      by = [];
+    for (const [i, part] of who.split(/ and (?=(?:up to one )?(?:other |another )?target )/).entries()) {
+      const on = aimOf(part, { ...about, prior: [...about.prior, ...first] }, { choose: !i && /^(?:any number of|up to) /.test(part) });
+      if (!on || on === "self" || on === "host" || on.zone || on.choose) return null;
+      if (!on.target) by.push(on);
+      else if (first.push({ do: "point", on })) by.push({ same: about.prior.length + first.length - 1 });
+    }
+    const item = { do: "damage", gang: true, by: by.length > 1 ? by : by[0] };
+    if (to === "itself") return first.length ? null : { ...item, on: "dealer" };
+    const aimed = /\btarget\b/.test(to),
+      hit = hitOf(1, to, aimed ? { ...about, prior: [...about.prior, ...first] } : about);
+    if (!hit || Array.isArray(hit) || !/^(?:damage|burn)$/.test(hit.do)) return null;
+    return [...first, { ...item, ...(hit.do === "burn" ? { who: "opponents" } : { ...(hit.on && { on: hit.on }), ...(hit.who && { who: hit.who }) }) }];
   }
   function blowOf(rest, about) {
     let found;
@@ -1219,6 +1252,8 @@
         first = hitOf(n, whom, about);
       return all && [first, { do: "damage", n, on: { all: all.kind, side: first.do === "burn" ? "theirs" : { same: about.prior.length } } }];
     }
+    const [, never] = /^any target that isn't an? (commander|[A-Z][a-z]+)$/.exec(said) || [];
+    if (never) return { do: "damage", n, on: { target: "any", n: 1, not: thingOf(never).kind } };
     let found = new RegExp(`^(?:any (other )?target|each of (up to )?${MUCH} (other )?targets)$`).exec(said);
     if (found) {
       const [, one, upTo, many, others] = found,

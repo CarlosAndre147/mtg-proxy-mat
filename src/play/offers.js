@@ -612,6 +612,7 @@
       if (n.some((one) => (one.that && news == null) || (one.side === "theirs" && !horde))) return null;
       // What the cards of the other side had is not known where there are none.
       if (n.some((one) => one.on?.same >= 0 && !place.has(one.on.same))) return null;
+      if ([each.by].flat().some((one) => one?.same >= 0 && !place.has(one.same))) return null;
       if (n.some((one) => one.made != null && !place.has(one.made))) {
         // Nobody lost life, and how many cards somebody else had is not known.
         if (!n.some((one) => one.sum)) return null;
@@ -1440,17 +1441,22 @@
   /* Damage to a card. One creature it kills goes to the graveyard, and of the others nothing is
    * written: who plays has the damage of a turn in mind, as with real cards. */
   function strike(game, ids, whole, from, final) {
+    return struck(game, ids, [[from, whole]], final);
+  }
+  // The same of several that deal it at once: `hits` has who and how much of each of them.
+  function struck(game, ids, hits, final) {
     const dead = [],
       kept = [],
       acts = [],
-      count = (id, kind, n) => acts.push({ type: "count", ids: [id], kind, by: -Math.min(n, game.cards[id].counters[kind] || 0) }),
-      deadly = game.cards[from] && Keywords.on(game, from, Game).has("deathtouch");
+      count = (id, kind, n) => acts.push({ type: "count", ids: [id], kind, by: -Math.min(n, game.cards[id].counters[kind] || 0) });
     for (const id of ids) {
       const card = game.cards[id],
-        n = Instead.much(game, "damage", whole, { from, to: id }),
         words = Aims.wordsOf(game, id),
-        { type } = Game.faceOf(game, card);
-      if (Aims.isFrom(game, words, from, "protection") || Game.prevented(game, from, id)) continue;
+        { type } = Game.faceOf(game, card),
+        lots = hits.flatMap(([from, whole]) => (Aims.isFrom(game, words, from, "protection") || Game.prevented(game, from, id) ? [] : [[from, Instead.much(game, "damage", whole, { from, to: id })]])),
+        n = sum(lots.map(([, n]) => n)),
+        deadly = lots.some(([from, n]) => n > 0 && game.cards[from] && Keywords.on(game, from, Game).has("deathtouch"));
+      if (!lots.length) continue;
       if (card.counters.shield) {
         acts.push({ type: "count", ids: [id], kind: "shield", by: -1 });
         continue;
@@ -1532,6 +1538,28 @@
     }
     // What this card exiled may have been sent away by hand, and then only who plays knows it.
     if (on?.linked && !ids.length) return null;
+    // Each of several deals as much as its own power, all of it at once.
+    if (what === "damage" && each.gang) {
+      const from = [...new Set([each.by].flat().flatMap((by) => idsOf(game, by, ctx)))],
+        // One that the same text just killed deals it all the same, as it was.
+        then = from.map((id) => (zoneOf(game, id) === "battlefield" ? game : game.cards[id] && ctx.was.get(id)));
+      if (!then.every(Boolean)) return null;
+      const hits = from.map((id, at) => [id, Math.max(0, Aims.sizeOf(then[at], id, "power") ?? NaN), Aims.wordsOf(then[at], id)]);
+      if (hits.some(([, n, words]) => Number.isNaN(n) || words.has("infect") || words.has("wither"))) return null;
+      const isOwn = on === "dealer",
+        all = isOwn ? [] : on && !isAlone(on) ? ids.filter(isPlayer) : players(),
+        cards = isOwn ? [] : ids.filter((id) => !isPlayer(id)),
+        dealt = ([from, n], to) => (Game.prevented(game, from, to) ? 0 : Instead.much(game, "damage", n, { from, to })),
+        whole = (hit) => sum((isOwn ? [hit[0]] : [...all, ...cards]).map((to) => dealt(hit, to))),
+        gained = sum(hits.filter(([id, , words]) => words.has("lifelink") && seatOf(game, id) === PERSON).map(whole)),
+        blows = isOwn ? hits.flatMap((hit) => struck(game, [hit[0]], [hit])) : struck(game, cards, hits),
+        dead = blows.flatMap((act) => (act.type === "move" ? act.ids : []));
+      ctx.sums[i] = sum(hits.map(whole));
+      return done(
+        [...all.map((player) => toPlayer(player, what, sum(hits.map((hit) => dealt(hit, player))))), ...blows.filter((act) => act.type !== "move"), ...bury(dead), gained && { type: "life", by: gained }],
+        isOwn ? from : ids.length ? ids : all,
+      );
+    }
     if (what === "damage") {
       // Who deals it may be another one, with abilities of its own.
       const from = each.by ? (each.by === "self" ? offer.id : typeof each.by === "string" ? each.by : idsOf(game, each.by, ctx)[0]) : offer.id,

@@ -313,7 +313,7 @@
       gone = (on.apart != null && (ctx.chosen?.[on.apart] || ctx.about?.[on.apart])) || [],
       players = (target === "opponent" ? foes : ["you", ...foes]).filter((id) => !gone.includes(id)),
       kinds = target === "any" ? [["Creature"], ["Planeswalker"], ["Battle"]] : on.walkers ? [["Planeswalker"]] : null;
-    return [...players, ...(kinds ? among(game, { kind: { types: kinds }, side: "any" }, ctx).filter(open) : [])];
+    return [...players, ...(kinds ? among(game, { kind: { types: kinds }, side: "any" }, ctx).filter((id) => open(id) && !(on.not && suits(game, id, on.not, ctx))) : [])];
   }
 
   return { PERSON, HORDE, isPlayer, isCreatureType, colorsOf, strengthOf, wordsOf, sizeOf, suits, ofKind, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
