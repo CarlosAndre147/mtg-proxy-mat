@@ -161,3 +161,66 @@ test("the steps after the upkeep wait for the card of the turn, and so does who 
   t.act({ type: "move", ids: [t.Early], zone: "exile" });
   assert.equal(Offers.waits(t.game), false);
 });
+
+/* ---- Who it is about ---- */
+
+const AURA = "Enchantment — Aura",
+  ANIMATE =
+    'Enchant creature card in a graveyard\nWhen this Aura enters, if it\'s on the battlefield, it loses "enchant creature card in a graveyard" and gains "enchant creature put onto the battlefield with this Aura." Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature\'s controller sacrifices it.';
+
+test("an aura that brings a creature back stays on it, and takes it along when it leaves", () => {
+  const t = table([["Animator", AURA, ANIMATE]]),
+    [bear, other] = t.find("Bear", 2);
+  t.put([bear, other], "graveyard");
+  t.take(t.put(t.Animator), [bear]);
+  assert.ok(t.zone("battlefield").includes(bear));
+  assert.equal(t.game.cards[t.Animator].on, bear);
+  const offers = t.put(t.Animator, "graveyard");
+  assert.equal(offers.length, 1);
+  t.take(offers);
+  assert.ok(t.zone("graveyard").includes(bear));
+  // And when the creature is the one that left first, there is nobody to sacrifice.
+  t.take(t.put(t.Animator), [other]);
+  t.put(other, "graveyard");
+  assert.ok(!t.zone("battlefield").includes(other));
+  assert.deepEqual(t.take(t.put(t.Animator, "graveyard")), []);
+  assert.ok(one('When this enchantment enters, if it\'s on the battlefield, it becomes an Aura with "enchant creature put onto the battlefield with Tester." Put target creature card from a graveyard onto the battlefield under your control and attach this enchantment to it. When this enchantment leaves the battlefield, that creature\'s controller sacrifices it.'));
+});
+
+test("the damage of one goes to all the other opponents", () => {
+  const text = "Whenever this creature deals combat damage to an opponent, it deals that much damage to each other opponent.",
+    t = table([["Hydra", "Creature — Hydra", text, { power: "8", toughness: "8" }]], { foes: 3 });
+  t.put(t.Hydra);
+  const offers = t.act({ type: "attack", foe: 1, ids: [t.Hydra], ...Game.attackOf?.(t.game, [t.Hydra]), life: 8 });
+  t.take(offers);
+  assert.deepEqual(t.lives(), [12, 12, 12]);
+  // With only one of them there is nobody else.
+  const alone = table([["Hydra", "Creature — Hydra", text, { power: "8", toughness: "8" }]], { foes: 1 });
+  alone.put(alone.Hydra);
+  assert.deepEqual(alone.act({ type: "attack", foe: 0, ids: [alone.Hydra], life: 8 }), []);
+});
+
+test("the cards an opponent of a race mills are heard of, as many as they were", () => {
+  const t = table([["Tower", "Creature — Giant", "Whenever a card is put into an opponent's graveyard from anywhere, put a +1/+1 counter on this creature."], ["Memento", "Artifact", "Whenever a creature card is put into an opponent's graveyard from anywhere, you gain 1 life."]], { foes: 2 });
+  t.put([t.Tower, t.Memento]);
+  const offers = t.act({ type: "hit", foe: 0, mill: 3 });
+  assert.equal(offers.find(({ id }) => id === t.Tower).n, 3);
+  // Which cards they were nobody knows from here.
+  assert.equal(offers.find(({ id }) => id === t.Memento).unsure, true);
+  assert.deepEqual(t.put(t.find("Bear"), "graveyard"), []);
+});
+
+test("a curse asks whether it was that player who was attacked", () => {
+  const t = table([["Curse", AURA + " Curse", "Enchant player\nWhenever enchanted player is attacked, you draw a card. Each opponent attacking that player does the same."], ["Goblin", "Creature — Goblin", ""]], { foes: 2 });
+  t.put([t.Curse, t.Goblin]);
+  const [offer] = t.act({ type: "attack", foe: 0, ids: [t.Goblin], life: 2 });
+  assert.ok(offer.unsure && offer.may);
+  assert.deepEqual(offer.does, [{ do: "draw", n: 1 }]);
+});
+
+test("a moment with a list of its own ends where the list does", () => {
+  const { when, does } = one("Whenever an opponent attacks you with two or more creatures, draws their second card each turn, or casts their second spell each turn, you draw a card.");
+  assert.deepEqual(when.map(({ what }) => what), ["attacks", "drawn", "cast"]);
+  assert.deepEqual(does, [{ do: "draw", n: 1 }]);
+  assert.deepEqual(one("∞ — At the beginning of your end step, draw a card.").if, { told: true });
+});

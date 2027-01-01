@@ -1052,6 +1052,8 @@
     if (/^each /.test(said) && /\bthat player\b/.test(n.says || "")) return null;
     if (/^(?:each opponent|each of your opponents)$/.test(said)) return { do: "burn", n };
     if (said === "each player") return { do: "damage", n, who: "each" };
+    // All but the one that was hit, whom the moment tells (offers.js).
+    if (said === "each other opponent" && about.player && !about.prior.length) return { do: "damage", n, who: { came: "others" } };
     // "each opponent and each creature they control"
     const [, whom, whose] = /^(each opponent|target (?:player|opponent)(?: or planeswalker)?) and each (creature|planeswalker|creature and planeswalker) (?:they|that player|that player or that planeswalker's controller) controls?$/.exec(said) || [];
     if (whom) {
@@ -2499,6 +2501,12 @@
       // What was in a hand or a graveyard goes back there, which is another thing to do.
       if (!on || typeof on !== "object" || on.zone) return null;
       return [items[0], { do: "later", at: "leaves", does: [{ do: "raise", on: { same: about.prior.length }, owner: true }] }];
+    }
+    // "Return it and attach this Aura to it. When this Aura leaves the battlefield, ..."
+    const [, holder] = /^when (.+) leaves the battlefield, that creature's controller sacrifices it$/i.exec(said) || [];
+    if (holder) {
+      const at = about.prior.findLastIndex((each) => each.do === "raise");
+      return at >= 0 && about.itself(holder) ? [{ do: "later", at: "leaves", does: [{ do: "sacrifice", on: { same: at } }] }] : null;
     }
     const [, first, then] = /^at the beginning of ((?:the|your) next [^,]+), (.+)$/.exec(said) || [],
       [, does, step] = (!first && /^(.+?) (?:at the beginning of ((?:the|your) next .+)|at end of combat)$/.exec(said)) || [];

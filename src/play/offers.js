@@ -147,6 +147,7 @@
         ones: told.flatMap(({ what, ids, zone }) => (what === "mill" && zone === "graveyard" ? ids.map((id) => ({ id, seat: game.cards[id]?.seat })) : [])),
         // The library of an opponent of a race is a number.
         unseen: told.some(({ what, foe, mill, drew }) => what === "hit" && foe != null && mill > (drew || 0)),
+        theirs: told.flatMap(({ what, foe, mill, drew }) => (what === "hit" && foe != null && mill > (drew || 0) ? [{ who: "foe:" + foe, n: mill - (drew || 0) }] : [])),
       },
       mana: acts.flatMap(({ type, ids, mana }) => (type === "tapFor" ? ids.filter((id) => are.has(id) && !before.cards[id]?.tapped).map((id) => ({ ...are.get(id), mana })) : [])),
       cycled: told.flatMap(({ what, cycled, ids }) => (what === "move" && cycled ? ids : [])),
@@ -268,7 +269,7 @@
           const power = line.theirs ? 0 : sum(line.ones.map((one) => Aims.sizeOf(before, one.id, "power") || 0));
           if (fit.length < (when.least || 1) || (when.total && power < when.total) || (when.alone && line.ones.length !== 1) || (when.with && line.ones.filter((one) => !fit.includes(one) && (!when.among || is(before, one.id, when.among, id))).length < when.with)) return [];
           const ids = fit.map((one) => one.id);
-          return (when.you || when.once ? [{ ids }] : ids.map((one) => ({ ids: [one] }))).map((event) => ({ ...event, ...((when.blocked != null || when.most) && { unsure: true }), power, who: line.who || line.at.get(event.ids[0]) }));
+          return (when.you || when.once ? [{ ids }] : ids.map((one) => ({ ids: [one] }))).map((event) => ({ ...event, ...((when.blocked != null || when.most || when.cursed) && { unsure: true }), power, who: line.who || line.at.get(event.ids[0]) }));
         });
       return news.unseen && when.side === "theirs" && when.once ? [...found, { ids: [], unsure: true }] : found;
     },
@@ -400,6 +401,9 @@
           .map((one) => one.id),
         when.once,
       );
+      // How many cards an opponent of a race lost is known, and not which.
+      if (when.side === "theirs")
+        return [...found, ...milled.theirs.flatMap(({ who, n }) => Array(when.once || !plain(when) ? 1 : n).fill({ ids: [], who, ...(!plain(when) && { unsure: true }) }))];
       return milled.unseen && !when.self && !when.side ? [...found, { ids: [], unsure: true }] : found;
     },
     proliferated: (id, when, { proliferated }) => Array(proliferated).fill({}),
@@ -488,7 +492,7 @@
     const item = (one) => {
       const { on, who, by, colors, list, does: inner, ...rest } = one,
         // Who that player is, or the one that has that card.
-        player = on?.came === "player" || who?.came === "player" ? that : who?.came ? (event.spell ? event.who : ownerOf(before.cards[came] ? before : game, came)) : null;
+        player = on?.came === "player" || who?.came === "player" ? that : who?.came && who.came !== "others" ? (event.spell ? event.who : ownerOf(before.cards[came] ? before : game, came)) : null;
       // What died goes back to a hand from the graveyard, and not from the battlefield.
       if (one.do === "bounce" && on?.came && came && zoneOf(game, came) !== "battlefield") rest.do = "recall";
       if (on && ofPlayer(on) && isOthers) return { do: "none" };
@@ -509,6 +513,12 @@
       const later = inner && inner.map(item),
         lists = list && list.map((each) => ({ ...each, does: each.does.map(item) }));
       if ([later, ...(lists || []).map(({ does }) => does)].some((all) => all?.includes(LOST))) return LOST;
+      if (who?.came === "others") {
+        const rest = event.who?.startsWith("foe:") ? alive(game).map((n) => "foe:" + n).filter((each) => each !== event.who) : [];
+        if (!rest.length) return { do: "none" };
+        delete more.who;
+        more.on = { ids: rest };
+      }
       const known = deep({ ...rest, ...more, ...(by && (by.came ? { by: rest.do === "pass" ? { ids: [came] } : came } : { by })) });
       return known === LOST ? LOST : { ...known, ...(later && { does: later }), ...(lists && { list: lists }) };
     };
