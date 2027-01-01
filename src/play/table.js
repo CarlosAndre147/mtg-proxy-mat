@@ -329,7 +329,7 @@ window.PlayTable = (() => {
   function signsOf(now, card, face) {
     const own = new Set([...((!card.down && face.words?.own) || []), ...Object.keys(card.counters)]),
       given = [...PlayKeywords.on(now, card.id, PlayGame)].filter((word) => word in (card.gains || {}) || !own.has(word)),
-      signs = [...given, card.stay && "stay", card.out && "out"]
+      signs = [...given, (card.stay || card.frozen) && "stay", card.out && "out"]
         .filter(Boolean)
         .map((word) => PlaySigns.make(word))
         .filter(Boolean);

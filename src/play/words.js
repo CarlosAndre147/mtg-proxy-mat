@@ -58,7 +58,7 @@ window.PlayWords = (() => {
     brief = (it) => [...chosen(it), it.regen && t("play.word.regeneration"), ...BOUND.filter((word) => word in (it.gains || {})).map(ability)].filter(Boolean);
   // What the person said of a card, in the order it is written over it.
   const said = (it) =>
-    [it.note, ...chosen(it), it.regen && t("play.word.regeneration"), ...Object.keys(it.gains || {}).map(ability), it.stay && t("play.stay"), it.out && t("play.out")].filter(Boolean);
+    [it.note, ...chosen(it), it.regen && t("play.word.regeneration"), ...Object.keys(it.gains || {}).map(ability), (it.stay || it.frozen) && t("play.stay"), it.out && t("play.out")].filter(Boolean);
 
   // One of a kind of token, as the text of a card would say it. The size never goes to another line.
   const MADE = ["Treasure", "Food", "Clue", "Blood", "Map", "Gold", "Powerstone", "Junk"];
