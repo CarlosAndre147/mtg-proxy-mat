@@ -659,7 +659,7 @@
       fog.length ? (next.fog = fog) : delete next.fog;
       Object.assign(next, { phase: "main", lands: 0, played: 0, spells: 0, mana: {}, past: null });
       // What waited for a moment of the turn that is over is not waiting any more.
-      if (next.later) next.later = next.later.filter(({ at, turn }) => !/^(?:end|myEnd|combatEnd)$/.test(at) && !(/pkeep$/.test(at) && turn + 1 < next.turn));
+      if (next.later) next.later = next.later.filter(({ at, turn, brief }) => !brief && !/^(?:end|myEnd|combatEnd)$/.test(at) && !(/pkeep$/.test(at) && turn + 1 < next.turn));
       for (const { id, until, was, gains, as, used, real, lasts, regen, plays } of Object.values(next.cards)) {
         if (plays && isOver(plays.till, old, next.turn)) it.card(id).plays = undefined;
         if (regen) it.card(id).regen = undefined;
