@@ -93,7 +93,7 @@ window.PlayCardMenu = (() => {
     if (now().cards[id].down || !PlayUI.makesTokens(id)) return null;
     const made = PlayUI.madeBy(id, PlayUI.tokens() || []);
     return {
-      text: made.length === 1 ? PlaySuggest.creating(made[0]) : t("play.makeToken"),
+      text: made.length === 1 ? PlayWords.creating(made[0]) : t("play.makeToken"),
       key: "⇧K",
       act: () => PlaySideMenus.tokens(null, id),
     };
@@ -127,6 +127,7 @@ window.PlayCardMenu = (() => {
           : { text: t("play.attach"), key: "A", act: () => PlayPointer.aim(id) },
       { text: t("play.clone"), key: "K", act: () => M.clone(id) },
       alone && token(id),
+      optionsOf(id) && goes("choose", titleOf(id)),
       alone && { text: t("play.several"), key: "W", act: () => PlayGroup.toggle(id) },
       card.seat !== 0 && {
         text: t("horde.give"),
@@ -197,6 +198,40 @@ window.PlayCardMenu = (() => {
   const back = () => ({ text: t("play.back"), page: "back", stay: true, act: () => (page = null) });
   const goes = (name, text, key) => ({ text, key, page: "on", stay: true, act: () => (page = name) });
 
+  /* What its text asks to choose as it enters, which may count for the size of others: the kinds of
+   * creature of the deck, the most common first, a color, or one of the words printed on it. */
+  function kindsOfDeck() {
+    const many = new Map();
+    for (const { def } of Object.values(now().cards)) {
+      const [{ type }] = now().defs[def].faces;
+      if (PlayCards.has(type, "Creature"))
+        for (const kind of (type.split(" // ")[0].split(" — ")[1] || "").split(" ").filter(Boolean)) many.set(kind, (many.get(kind) || 0) + 1);
+    }
+    return [...many].sort(([a, n], [b, m]) => m - n || a.localeCompare(b)).map(([kind]) => kind);
+  }
+  const OPTIONS = {
+    type: kindsOfDeck,
+    color: ({ not }) => [..."WUBRG"].filter((color) => color !== not),
+    word: ({ options }) => options,
+    land: () => ["Plains", "Island", "Swamp", "Mountain", "Forest"],
+  };
+  const entryOf = (id) => (!now().cards[id].down && M.faceOf(id).enters) || {},
+    optionsOf = (id) => OPTIONS[entryOf(id).choose]?.(entryOf(id)),
+    titleOf = (id) => t("play.choose." + (["type", "color"].includes(entryOf(id).choose) ? entryOf(id).choose : "one"));
+  function choose(id) {
+    const what = entryOf(id).choose,
+      is = now().cards[id].chosen?.[what];
+    return [
+      back(),
+      { title: titleOf(id) },
+      ...(optionsOf(id) || []).map((value) => ({
+        text: what === "color" ? PlayWords.color(value) : value,
+        now: value === is,
+        act: () => PlayUI.act({ type: "choose", ids: PlayGroup.of(id), what, value }),
+      })),
+    ];
+  }
+
   // The abilities it was given, by a card or by a word of who plays.
   function gives(id) {
     const ids = PlayGroup.of(id);
@@ -204,7 +239,7 @@ window.PlayCardMenu = (() => {
       back(),
       turnOnly(),
       { rule: true },
-      ...PlayWords.GIVEN.map((word) => ({
+      ...[...PlayWords.GIVEN, ...PlayWords.BOUND].map((word) => ({
         on: ids.every((each) => word in (now().cards[each].gains || {})),
         text: PlayWords.ability(word),
         sign: word,
@@ -230,8 +265,16 @@ window.PlayCardMenu = (() => {
               act: () => PlayUI.act({ type: "copy", ids: ids.filter((each) => now().cards[each].copy) }),
             },
           ]),
-      { on: cards.every((card) => card.stay || card.frozen), text: t("play.stay"), sign: "stay", change: (stay) => set({ stay }) },
+      { on: cards.every((card) => card.stay), text: t("play.stay"), sign: "stay", change: (stay) => set({ stay }) },
       { on: cards.every((card) => card.out), text: t("play.out"), sign: "out", change: (out) => set({ out }) },
+      // What only counts where the table does the combat, or destroys by itself.
+      now().horde && {
+        on: cards.every((card) => [now().fog].flat().some((one) => one === true || one === card.id)),
+        text: t("play.spare"),
+        change: (on) => PlayUI.act({ type: "fog", ids, on }),
+      },
+      (now().horde || now().ghost) &&
+        !isTheirs(id) && { on: cards.every((card) => card.regen), text: t("play.word.regeneration"), change: (on) => PlayUI.act({ type: "regenerate", ids, on }) },
       marked && { text: t("play.proliferate"), act: () => PlayUI.act({ type: "proliferate", ids }) },
       marked && { text: t("play.double"), act: () => PlayUI.act({ type: "double", ids }) },
       { rule: true },
@@ -295,59 +338,38 @@ window.PlayCardMenu = (() => {
       { node: form },
     ];
   }
-  // What the card says and the table did not do.
-  function openTodo(id) {
-    const item = itemOf(id);
-    item?.el.classList.add("is-current");
-    PlayMenu.open({
-      name: PlayWords.nameOf(now(), id),
-      kind: "todo",
-      rows: () => {
-        const says = PlaySuggest.waiting(id);
-        if (!says.length) return null;
-        return [
-          { title: PlayWords.nameOf(now(), id) },
-          ...says.flatMap((text) => [
-            { node: PlayMenu.make("p", "play-says", text) },
-            // The table knows how, and only not whether it is so.
-            PlayResolve.canFire(id, text) && { main: true, text: t("play.resolve"), act: () => (PlaySuggest.done(id, text), PlayResolve.fire(id, text)) },
-          ]),
-          { main: !says.some((text) => PlayResolve.canFire(id, text)), first: true, text: t("play.swapDone"), act: () => PlaySuggest.done(id) },
-        ];
-      },
-      at: boxOf(id),
-      onClose: () => item?.el.classList.remove("is-current"),
-    });
-  }
   function rows(id, seen) {
     const zone = zoneOf(id);
     // It left while the menu was open: the menu goes with it.
     if (!zone || zone !== seen) return null;
-    if (page) return { kinds, gives, more, nth: counted }[page](id);
+    if (page) return { kinds, gives, more, choose, nth: counted }[page](id);
     if (isTheirs(id)) return PlayModes.cardRows(id, zone, { ways, counters, size, sized, goes });
-    if (zone === "battlefield") return [PlaySuggest.waiting(id).length && { main: true, text: t("play.todo"), stay: true, act: () => openTodo(id) }, ...PlayResolve.rows(id), ...field(id)];
+    if (zone === "battlefield") return field(id);
     const flip = zone !== "library" && now().cards[id] && PlayGame.defOf(now(), now().cards[id]).faces.length > 1;
-    const { companion, plays } = now().cards[id],
-      allowed = plays && { main: true, text: t(PlayCards.isSpell(M.faceOf(id).type) ? "play.cast" : "play.play"), key: "Enter", act: () => M.play(id) };
+    const { companion, cast } = now().cards[id],
+      { type, beside } = M.faceOf(id),
+      isSpell = PlayCards.isSpell(type),
+      // A card may let it be played from anywhere.
+      play = { text: t(isSpell ? "play.cast" : "play.play"), act: () => M.play(id) };
     const first = {
       sideboard: companion && { main: true, text: t("play.join"), key: "Enter", act: () => M.join(id) },
       hand: { main: true, text: t("play.play"), key: "Enter", act: () => M.play(id) },
       command: { main: true, text: t("play.cast"), key: "Enter", act: () => M.play(id) },
       stack: { main: true, text: t("play.resolve"), key: "Enter", act: () => M.resolve(id) },
-      exile: allowed,
-      graveyard: allowed,
+      exile: play,
+      graveyard: play,
+      library: play,
     }[zone];
     return [
       first,
-      allowed && { node: PlayMenu.make("p", "play-says play-until", PlayWords.plays(now(), id)) },
+      beside && zone !== "stack" && zone !== "sideboard" && { text: t("play.castName", { name: beside.name }), act: () => M.castBeside(id) },
       zone === "hand" &&
-        PlayCards.isSpell(M.faceOf(id).type) && {
+        isSpell && {
           text: PlayWords.zone("battlefield"),
           to: "battlefield",
           key: "B",
           act: () => M.send(id, "battlefield"),
         },
-      ...(["hand", "command", "graveyard", "exile"].includes(zone) ? PlayResolve.rows(id) : []),
       zone === "hand" && {
         text: t("play.playDown"),
         act: () => PlayUI.act({ type: "move", ids: [id], zone: "battlefield", down: true }),
@@ -361,7 +383,8 @@ window.PlayCardMenu = (() => {
         },
       },
       ["hand", "command", "stack", "graveyard", "exile"].includes(zone) &&
-        !PlayCards.isSpell(M.faceOf(id).type) && { text: t("play.clone"), act: () => M.clone(id) },
+        !isSpell && !cast?.beside && { text: t("play.clone"), act: () => M.clone(id) },
+      zone === "stack" && (isSpell || cast?.beside) && { text: t("play.copySpell"), act: () => M.clone(id) },
       // A spell makes them when it resolves, and some cards from the graveyard.
       ["stack", "graveyard"].includes(zone) && token(id),
       ...ways(id, zone),
@@ -412,5 +435,5 @@ window.PlayCardMenu = (() => {
     const { left: x, top: y, width: w, height: h } = el.getBoundingClientRect();
     return { x, y, w, h };
   }
-  return { open, openTodo, openSize, settle, tuck, boxOf };
+  return { open, openSize, settle, tuck, boxOf };
 })();

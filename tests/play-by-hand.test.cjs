@@ -1,57 +1,146 @@
 "use strict";
-// What a card asks for and the table does not know how to do is told to the person.
+// What the person does to a spell on the table: cast, copied and sent to where it goes, and what is
+// written of a card. The table does nothing by itself of what the text of a card says.
 const { test } = require("node:test"),
   assert = require("node:assert/strict");
-const Answers = require("../src/play/answers.js"),
-  Cards = require("../src/play/cards.js"),
+const fs = require("node:fs"),
+  path = require("node:path"),
+  vm = require("node:vm");
+const Cards = require("../src/play/cards.js"),
   Game = require("../src/play/game.js"),
-  Offers = require("../src/play/offers.js");
+  Record = require("../src/play/record.js");
 
-const SAGE = "When this creature enters, you may copy target artifact or enchantment.",
-  define = (name, text) => Cards.define({ card: { id: name, name, layout: "normal", type_line: "Creature — Elf", power: "1", toughness: "1", oracle_text: text } });
-function table(...cards) {
-  const defs = cards.map(([name, text]) => define(name, text)),
-    deck = { defs: Object.fromEntries(defs.map((def) => [def.key, def])), list: defs.map((def) => ({ def: def.key, n: 1, zone: "library" })), tokens: [] },
-    watch = Offers.watch();
-  let game = Game.apply(Game.start(deck, { seed: 1, options: { hand: 0 } }), { type: "keep" }).game;
-  const idOf = (name) => Object.values(game.cards).find((card) => Game.defOf(game, card).name === name).id;
-  return (name, zone) => {
-    const action = { type: "move", ids: [idOf(name)], zone },
-      { game: next, told } = Game.apply(game, action),
-      offers = watch.acted(game, next, told, action);
-    game = next;
-    return { offers, hand: watch.byHand().map(({ says, gone }) => [says, !!gone]) };
+const SOURCE = fs.readFileSync(path.join(__dirname, "../src/play/moves.js"), "utf8");
+const entry = (name, type_line, oracle_text = "", more = {}) => {
+  const english = { oracle_id: "o-" + name, id: "p-" + name, name, type_line, oracle_text, ...more };
+  return { name, qty: 1, section: "mainboard", english, prints: [english], printIndex: 0 };
+};
+const SPIRIT = { ...entry("Spirit", "Token Creature — Spirit", "", { power: "1", toughness: "1" }), section: "tokens" };
+// A game with these cards in the hand, and the moves over it as a click makes them.
+function table(cards, options = {}) {
+  const land = { ...entry("Waste", "Land"), qty: 20 },
+    it = Record.start(Cards.fromDeck({ cards: [...cards, SPIRIT, land] }), { seed: 4, options: { hand: 0, ...options } });
+  it.do({ type: "keep" });
+  const find = (name) => Object.keys(it.game.cards).find((id) => Game.defOf(it.game, it.game.cards[id]).name === name),
+    zoneOf = (id) => Game.whereIs(it.game, id)?.zone;
+  it.do({ type: "move", ids: cards.map(({ name }) => find(name)), zone: "hand" });
+  const context = {
+    PlayGame: Game,
+    PlayCards: Cards,
+    PlayModes: {},
+    PlayGroup: { of: (id) => [id] },
+    PlayTable: { zoneOf, unfold() {}, item: () => null },
+    PlayUI: { get game() { return it.game; }, act: (action) => it.do(action) },
   };
+  context.window = context;
+  vm.runInNewContext(SOURCE, context);
+  return { it, find, zoneOf, moves: context.PlayMoves, zone: (name) => it.game.seats[0].zones[name] };
 }
 
-test("an ability of which only the moment is known keeps its words", () => {
-  const { answers, hand } = Answers.split(`Flying\n${SAGE}\nWhen this creature dies, draw a card.`, "Sage", "Creature");
-  assert.equal(answers.length, 1);
-  assert.deepEqual(hand, [{ when: [{ what: "enters", self: true }], says: SAGE }]);
+test("a spell waits on the stack, and to resolve it only sends it to its place", () => {
+  const { it, find, zoneOf, moves } = table([
+      entry("Divination", "Sorcery", "Draw two cards."),
+      entry("Omen Seer", "Creature — Human", "When this creature enters, draw a card and create a 1/1 Spirit creature token.", { power: "1", toughness: "1" }),
+    ]),
+    spell = find("Divination"),
+    seer = find("Omen Seer"),
+    hand = it.game.seats[0].zones.hand.length;
+  moves.play(spell);
+  assert.equal(zoneOf(spell), "stack");
+  moves.resolve(spell);
+  assert.equal(zoneOf(spell), "graveyard");
+  moves.play(seer);
+  // Nobody drew, and nothing was created: that is done by hand.
+  assert.deepEqual([it.game.seats[0].zones.hand.length, it.game.seats[0].zones.battlefield], [hand - 2, [seer]]);
 });
-test("it is told when it comes, and only then", () => {
-  const move = table(["Sage", SAGE], ["Bear", "Trample"]);
-  assert.deepEqual(move("Bear", "battlefield").hand, []);
-  const { offers, hand } = move("Sage", "battlefield");
-  assert.deepEqual(offers, []);
-  assert.deepEqual(hand, [[SAGE, false]]);
-  assert.deepEqual(move("Bear", "graveyard").hand, []);
+
+test("the adventure of a creature goes to exile, from where it is cast, and an omen into the library", () => {
+  const faces = (name, type, other, otherType) => ({
+      layout: "adventure",
+      type_line: `${type} // ${otherType}`,
+      card_faces: [
+        { name, type_line: type, oracle_text: "", mana_cost: "{2}{G}", power: "4", toughness: "3" },
+        { name: other, type_line: otherType, oracle_text: "Draw a card.", mana_cost: "{1}{G}" },
+      ],
+    }),
+    giant = entry("Giant // Stomp", "Creature — Giant", "", faces("Giant", "Creature — Giant", "Stomp", "Instant — Adventure")),
+    dragon = entry("Dragon // Roar", "Creature — Dragon", "", faces("Dragon", "Creature — Dragon", "Roar", "Sorcery — Omen")),
+    { it, find, zoneOf, moves } = table([giant, dragon]),
+    [one, other] = [find("Giant // Stomp"), find("Dragon // Roar")];
+  assert.equal(moves.faceOf(one).beside.name, "Stomp");
+  moves.castBeside(one);
+  assert.deepEqual([zoneOf(one), it.game.cards[one].cast], ["stack", { from: "hand", beside: true }]);
+  moves.resolve(one);
+  assert.equal(zoneOf(one), "exile");
+  moves.play(one);
+  assert.deepEqual([zoneOf(one), it.game.cards[one].cast], ["battlefield", undefined]);
+  moves.castBeside(other);
+  moves.resolve(other);
+  assert.equal(zoneOf(other), "library");
 });
-test("one that left is told as gone", () => {
-  const says = "When this creature dies, copy target card from your graveyard.",
-    move = table(["Myr", says]);
-  move("Myr", "battlefield");
-  assert.deepEqual(move("Myr", "graveyard").hand, [[says, true]]);
+
+test("what was cast from the graveyard with flashback goes to exile, and the rest back to it", () => {
+  const { it, find, zoneOf, moves } = table([entry("Think Twice", "Instant", "Draw a card.\nFlashback {2}{U}"), entry("Opt", "Instant", "Scry 1. Draw a card.")]);
+  for (const [name, to] of [["Think Twice", "exile"], ["Opt", "graveyard"]]) {
+    const id = find(name);
+    moves.play(id);
+    moves.resolve(id);
+    assert.equal(zoneOf(id), "graveyard", "the first time");
+    moves.play(id);
+    moves.resolve(id);
+    assert.equal(zoneOf(id), to);
+  }
+  assert.deepEqual(Game.problems(it.game), []);
 });
-test("what another card changes is not done, and is told", () => {
-  const draws = "When this creature enters, draw a card.",
-    move = table(["Seer", draws], ["Thief", "If you would draw a card, exile the top card of your library instead."]);
-  move("Thief", "battlefield");
-  const { offers, hand } = move("Seer", "battlefield");
-  assert.deepEqual(offers, []);
-  assert.deepEqual(hand, [[draws, false]]);
+
+test("the copy of a spell is over it on the stack, and is gone once it resolves", () => {
+  const { it, find, zone, moves } = table([entry("Bolt", "Instant", "Bolt deals 3 damage to any target.")]),
+    bolt = find("Bolt");
+  moves.play(bolt);
+  moves.clone(bolt);
+  const [under, copy] = zone("stack");
+  assert.equal(under, bolt);
+  assert.equal(Game.faceOf(it.game, it.game.cards[copy]).name, "Bolt");
+  moves.resolve(copy);
+  assert.deepEqual([zone("stack"), it.game.cards[copy], zone("graveyard")], [[bolt], undefined, []]);
+  it.undo();
+  assert.deepEqual(zone("stack"), [bolt, copy]);
+  assert.deepEqual(Game.problems(it.game), []);
 });
-test("alone at the table, what is about an opponent asks for nothing", () => {
-  const move = table(["Bandit", "When this creature enters, target opponent discards a card."]);
-  assert.deepEqual(move("Bandit", "battlefield").hand, []);
+
+test("what was chosen for a card stays with it until it leaves", () => {
+  const { it, find, moves } = table([entry("Banner", "Artifact", "As this artifact enters, choose a creature type.")]),
+    banner = find("Banner");
+  moves.play(banner);
+  it.do({ type: "choose", ids: [banner], what: "type", value: "Elf" });
+  assert.deepEqual(it.game.cards[banner].chosen, { type: "Elf" });
+  it.do({ type: "move", ids: [banner], zone: "graveyard" });
+  assert.equal(it.game.cards[banner].chosen, undefined);
+});
+
+test("proliferate takes every counter that is wanted, and none that is not", () => {
+  const { it, find, moves } = table([entry("Walker", "Legendary Planeswalker — Jace", "", { loyalty: "3" }), entry("Bear", "Creature — Bear", "", { power: "2", toughness: "2" })]),
+    [walker, bear] = ["Walker", "Bear"].map(find);
+  [walker, bear].forEach(moves.play);
+  it.do({ type: "count", ids: [bear], kind: "stun", by: 1 });
+  it.do(moves.growth());
+  assert.deepEqual([it.game.cards[walker].counters.loyalty, it.game.cards[bear].counters.stun], [4, 1]);
+});
+
+/* ---- Games saved before this ---- */
+
+test("a game saved by the table that answered by itself goes on from where it was", () => {
+  const { it, find } = table([entry("Bear", "Creature — Bear", "", { power: "2", toughness: "2" })]),
+    bear = find("Bear");
+  it.do({ type: "move", ids: [bear], zone: "battlefield" });
+  const saved = { ...it.save(), version: 1 },
+    { library, hand } = saved.last.seats[0].zones;
+  // An action that no longer exists is not made again.
+  saved.records = [...saved.records, { type: "answer-all" }];
+  const open = Record.open(JSON.parse(JSON.stringify(saved)));
+  assert.deepEqual([open.length, open.game.seats[0].zones.battlefield], [0, [bear]]);
+  // The card of the turn that waited for the upkeep is drawn.
+  const waited = Record.open(JSON.parse(JSON.stringify({ ...saved, last: { ...saved.last, holding: true } })));
+  assert.deepEqual([waited.game.seats[0].zones.library.length, waited.game.seats[0].zones.hand.length], [library.length - 1, hand.length + 1]);
+  assert.equal("holding" in waited.game, false);
 });

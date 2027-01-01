@@ -27,8 +27,6 @@ function createQueries(db, { precons = {}, now = Date.now } = {}) {
       WHERE month BETWEEN ? AND ? AND set_code <> '' GROUP BY set_code HAVING SUM(decks) >= ? ORDER BY 2 DESC, 1 LIMIT ?`),
     cardPrints: db.prepare(`SELECT set_code, SUM(copies) AS copies, SUM(decks) AS decks FROM cards
       WHERE card = ? AND month BETWEEN ? AND ? GROUP BY set_code HAVING SUM(decks) >= ? ORDER BY 2 DESC, 1`),
-    plays: db.prepare(`SELECT card, SUM(games) AS games, SUM(times) AS times FROM plays
-      WHERE what = ? AND month BETWEEN ? AND ? GROUP BY card HAVING SUM(games) >= ? ORDER BY 2 DESC, 3 DESC, 1 LIMIT ?`),
     everything: db.prepare(`SELECT name, key, SUM(n) AS n, SUM(total) AS total FROM counts
       WHERE day BETWEEN ? AND ? GROUP BY name, key ORDER BY name, 3 DESC, key`),
     daily: db.prepare(`SELECT day, SUM(n) AS n, SUM(total) AS total FROM counts
@@ -96,9 +94,6 @@ function createQueries(db, { precons = {}, now = Date.now } = {}) {
   const topCards = fromCards(q.cards);
   const topCommanders = fromCards(q.commanders);
   const topSets = fromCards(q.sets);
-  // Of the games: `what` is "done", "no", "hand" or "undone" (usage.cjs).
-  const topPlays = (what, { limit = 50, min = 3, ...o } = {}) =>
-    q.plays.all(what, ...months(o), min, limit).map((r) => ({ ...r }));
   const cardPrints = (card, { min = 3, ...o } = {}) =>
     q.cardPrints.all(card, ...months({ days: 365, ...o }), min).map((r) => ({ ...r }));
 
@@ -143,7 +138,7 @@ function createQueries(db, { precons = {}, now = Date.now } = {}) {
   return {
     count, series, sum, average, everything, daily, latest, firstDay,
     topPrintedPrecons, topPlayedPrecons, topImportedPrecons, topViewedPrecons, themes,
-    topCards, topCommanders, topSets, topPlays, cardPrints,
+    topCards, topCommanders, topSets, cardPrints,
     colors, types, imports, speed,
   };
 }

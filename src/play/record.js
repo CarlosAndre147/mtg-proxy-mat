@@ -10,7 +10,7 @@
   "use strict";
   // Changes when an action starts to do something else: older records would then tell
   // another game, and only the last state of a saved one is used.
-  const VERSION = 1,
+  const VERSION = 2,
     NEAR = 200, // the last steps, all kept
     APART = 50; // further back, one of every so many
 
@@ -103,6 +103,10 @@
   // `then` has what is done to the first game before anybody sees it, which is not undone.
   const start = (deck, options, then = []) =>
     record(then.reduce((game, action) => Game.apply(game, action).game, Game.start(deck, options)));
+  // One that was saved while the card of the turn waited for the upkeep has it drawn.
+  function drawn({ holding, ...last }) {
+    return holding ? Game.apply(last, { type: "draw" }).game : last;
+  }
   // Returns null for something that is not a game.
   function open(saved) {
     try {
@@ -110,7 +114,8 @@
         const game = record(saved.first, saved);
         if (!Game.problems(game.game).length) return game;
       }
-      if (!Game.problems(saved.last).length) return record(saved.last);
+      const last = drawn(saved.last);
+      if (!Game.problems(last).length) return record(last);
     } catch (error) {
       console.error("Saved game:", error);
     }

@@ -1,14 +1,12 @@
 /* What the games tell usage.js: how many begin, in which way of playing, how far they go, how
- * they end, what the table did for the person and which tools were used. The game only announces
- * what happens ("playcount", from play-ui.js and suggest.js), and here it is added up, so that a
- * long game is a few numbers and not a list of moves.
- * The names of the cards the table worked on go on their own, never beside the number, and they
- * are the printed ones: a name the person gave to a card never leaves here. */
+ * they end and which tools were used. The game only announces what happens ("playcount", from
+ * play-ui.js), and here it is added up, so that a long game is a few numbers and not a list of
+ * moves. No card is named. */
 (() => {
   const U = Usage,
     TURNS = [1, 2, 3, 5, 7, 10, 15, 20, 30],
     IDLE = 120000, // more than this without a move is not playing
-    // What the person does by the menus and the keys. The cards do the same inside an "answer".
+    // What the person does by the menus and the keys.
     TOOLS = {
       roll: "roll",
       create: "token",
@@ -18,6 +16,10 @@
       double: "double",
       resize: "size",
       gain: "words",
+      choose: "choose",
+      regenerate: "regenerate",
+      fog: "fog",
+      extra: "extra",
       flip: "flip",
       down: "face_down",
       attach: "attach",
@@ -49,11 +51,7 @@
     turns: 0,
     played: 0,
     undos: 0,
-    work: {},
-    cards: new Map(), // "what|name" of what was not told yet
-    known: new Set(), // the ones of this game that were
     tools: new Set(),
-    undid: false,
   });
 
   function begin(how) {
@@ -68,7 +66,6 @@
       foes: game.race?.foes.length,
       ghost: game.ghost?.level || "none",
       format: game.options.format,
-      help: game.options.suggest === false ? "off" : game.options.alone ? "on" : "ask",
       guest: PlayUI.isGuest(),
     };
     PlayDecks.about(deck.id).then((row) => U.add("game", { ...told, ...U.origin(deck, row?.ask) }));
@@ -87,17 +84,6 @@
     one.tools.add(name);
     U.add("game_tool", { name });
   }
-  // `defs` are of the cards that did it. A token has no name of its own to tell.
-  function worked(what, defs) {
-    one.work[what] = (one.work[what] || 0) + defs.length;
-    const kind = { alone: "done", chosen: "done", yes: "done", cast: "done" }[what] || what;
-    for (const { plain, token } of defs) {
-      if (!plain || token) continue;
-      const key = kind + "|" + plain;
-      one.cards.set(key, (one.cards.get(key) || 0) + 1);
-    }
-  }
-  const defsOf = (list) => list.map(({ def }) => PlayUI.game.defs[def]).filter(Boolean);
 
   const HOW = {
     begin: () => begin("new"),
@@ -111,7 +97,6 @@
         now = performance.now();
       one.played += Math.min(now - one.at, IDLE);
       one.at = now;
-      one.undid = false;
       reach(game);
       if (Object.hasOwn(TOOLS, action.type)) tool(TOOLS[action.type]);
       const how = one.ended || outcome(before) ? null : outcome(game);
@@ -119,16 +104,12 @@
       one.ended = true;
       U.add("game_end", { way: one.way, level: one.level, how, turn: Math.min(game.turn, 999) });
     },
-    // Undone as soon as it was done, what the table did was not what the person wanted.
-    undo({ action }) {
+    undo() {
       one.undos++;
       tool("undo");
-      if (!one.undid && action?.type === "answer") worked("undone", defsOf(action.by || []));
-      one.undid = true;
     },
     redo: () => tool("redo"),
     log: () => tool("log"),
-    solved: ({ how, offers }) => worked(how, defsOf(offers)),
     leave() {
       tell();
       one = null;
@@ -137,21 +118,10 @@
   // What was added up since the last time.
   function tell() {
     if (!one) return;
-    const { way, turns, undos, work, cards, known } = one,
+    const { way, turns, undos } = one,
       seconds = Math.round(one.played / 1000);
-    if (seconds || turns || undos || Object.keys(work).length) U.add("game_work", { way, seconds, turns, undos, work });
-    if (cards.size)
-      U.plays(
-        [...cards]
-          .map(([key, times]) => {
-            const [what, name] = key.split("|"),
-              isFirst = !known.has(key);
-            known.add(key);
-            return [name, what, isFirst ? 1 : 0, times];
-          })
-          .sort(([a], [b]) => (a < b ? -1 : 1)),
-      );
-    Object.assign(one, { played: 0, turns: 0, undos: 0, work: {}, cards: new Map() });
+    if (seconds || turns || undos) U.add("game_work", { way, seconds, turns, undos });
+    Object.assign(one, { played: 0, turns: 0, undos: 0 });
   }
   document.addEventListener("playcount", ({ detail: { what, ...more } }) => {
     if (isOff() || (!one && !["begin", "resume"].includes(what))) return;

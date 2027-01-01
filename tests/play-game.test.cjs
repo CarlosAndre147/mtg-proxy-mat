@@ -355,7 +355,7 @@ test("a token leaves the game with the battlefield, and undo brings it back", ()
   it.do({ type: "create", key: it.game.tokens[0], n: 3 });
   const [one] = zone(it, "battlefield");
   const told = it.do({ type: "move", ids: [one], zone: "graveyard" });
-  assert.deepEqual(told[0], { what: "gone", id: one, zone: "graveyard", seat: 0 });
+  assert.deepEqual(told[0], { what: "gone", id: one, from: "battlefield", zone: "graveyard", seat: 0 });
   assert.equal(zone(it, "graveyard").length, 0);
   assert.equal(card(it, one), undefined);
   it.undo();
@@ -913,7 +913,7 @@ test("a token copy can be made of a card that is not on the battlefield", () => 
   assert.deepEqual(zone(it, "graveyard"), [id]);
 });
 
-test("a land is played from the hand, and one that an effect brings is not", () => {
+test("a land is played from the hand, and from anywhere else when the person says so", () => {
   const it = play();
   it.do({ type: "keep" });
   const { hand, library } = it.game.seats[0].zones,
@@ -921,10 +921,14 @@ test("a land is played from the hand, and one that an effect brings is not", () 
   it.do({ type: "move", ids: lands.slice(0, 3), zone: "hand" });
   it.do({ type: "move", ids: [lands[3]], zone: "library" });
   it.do({ type: "move", ids: [lands[3]], zone: "battlefield" });
-  it.do({ type: "move", ids: [lands[0]], zone: "battlefield", cast: false });
   assert.equal(it.game.played, 0);
   it.do({ type: "move", ids: [lands[1]], zone: "battlefield" });
   assert.equal(it.game.played, 1);
+  it.do({ type: "move", ids: [lands[0]], zone: "graveyard" });
+  it.do({ type: "move", ids: [lands[0]], zone: "battlefield", played: true });
+  assert.equal(it.game.played, 2);
+  it.undo();
+  it.undo();
   it.undo();
   assert.equal(it.game.played, 0);
   it.redo();

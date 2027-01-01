@@ -66,13 +66,10 @@
     ghost: { none: "Sem fantasma", easy: "Fantasma fácil", normal: "Fantasma normal", hard: "Fantasma difícil" },
     format: { commander: "Commander", brawl: "Brawl", oathbreaker: "Oathbreaker", pauper: "Pauper Commander", constructed: "Construído", limited: "Limitado" },
     end: { won: "Vitórias", lost: "Derrotas", gave_up: "Desistências" },
-    work: {
-      alone: "A mesa fez sozinha", chosen: "A mesa fez depois de uma escolha", yes: "Era opcional e a pessoa quis",
-      cast: "Mágica ou habilidade que a pessoa usou", no: "A pessoa pulou", hand: "Ficou para a pessoa fazer",
-    },
     gameTool: {
       roll: "Rolar dado ou moeda", token: "Criar ficha", copy: "Copiar carta", counters: "Pôr ou tirar marcador", proliferate: "Proliferar",
-      double: "Dobrar marcadores", size: "Mudar força e resistência", words: "Dar uma habilidade", flip: "Virar a carta", face_down: "Virar para baixo",
+      double: "Dobrar marcadores", size: "Mudar força e resistência", words: "Dar uma habilidade",
+      choose: "Anotar uma escolha da carta", regenerate: "Regenerar", fog: "Prevenir dano de combate", extra: "Turno ou combate extra", flip: "Virar a carta", face_down: "Virar para baixo",
       attach: "Anexar", mana: "Anotar mana", life: "Mudar a vida", commander_damage: "Dano de comandante", commander_tax: "Taxa do comandante",
       player_counters: "Marcadores do jogador", library_order: "Arrumar o topo do grimório", mill: "Triturar ou exilar do topo", sideboard: "Trocar com o sideboard",
       mulligan: "Mulligan", give_up: "Desistir da corrida", undo: "Desfazer", redo: "Refazer", log: "Voltar pelo histórico",
@@ -574,32 +571,6 @@
       list("País de quem joga", c["game.country"]?.rows, { name: country, total: c["game.country"]?.n }),
     ]);
   }
-  function solving({ counts: c, plays, range }) {
-    const kinds = Object.fromEntries((c["game.work"]?.rows || []).map((r) => [r.key, r.n])),
-      n = (...keys) => keys.reduce((sum, k) => sum + (kinds[k] || 0), 0),
-      done = n("alone", "chosen", "yes", "cast"),
-      asked = done + n("no", "hand"),
-      part = (a, b) => (b ? percent.format(a / b) : NONE);
-    if (!asked) empty.push("Efeitos das cartas");
-    const month = (day) => date(day, { month: "long", year: "numeric" }),
-      months = [...new Set([month(range.from), month(range.to)])].join(" a "),
-      cards = (title, what) => list(title, plays[what].map((r) => ({ key: r.card, n: r.games })), { share: false, limit: 12 });
-    return section("mesa-resolve", "O que a mesa resolve", [
-      asked > 0 && facts("Efeitos das cartas", [
-        ["Efeitos que apareceram", number.format(asked)],
-        ["Resolvidos pela mesa", part(done, asked)],
-        ["Deixados para a pessoa", part(n("hand"), asked)],
-        ["Desfeitos logo depois", part(n("undone"), done)],
-      ]),
-      list("O que houve com cada efeito", (c["game.work"]?.rows || []).filter((r) => r.key !== "undone"), { name: label("work") }),
-      list("Ajuda da mesa ao começar", c["game.help"]?.rows, { name: (k) => ({ on: "Faz sozinha o obrigatório", ask: "Pergunta antes de tudo", off: "Desligada" })[k] || k }),
-      cards("Cartas que ficaram para a pessoa, em partidas", "hand"),
-      cards("Cartas desfeitas logo depois, em partidas", "undone"),
-      cards("Cartas puladas, em partidas", "no"),
-      cards("Cartas que a mesa mais resolveu, em partidas", "done"),
-    ], `Uma carta que muita gente desfaz logo depois pode estar sendo resolvida errado. As cartas são contadas por mês (${months}) e só aparecem a partir de três partidas.`);
-  }
-
   function tools({ counts: c }) {
     const rows = c.tool?.rows || [],
       inGame = c["game.tool"]?.rows || [];
@@ -750,7 +721,7 @@
       ]),
     ]);
   }
-  const SECTIONS = [summary, arriving, pages, importing, pdfs, printing, games, solving, tools, health, visits, server];
+  const SECTIONS = [summary, arriving, pages, importing, pdfs, printing, games, tools, health, visits, server];
 
   /* ---- The page before its numbers ---- */
 
@@ -759,7 +730,7 @@
   const SHAPE = "proxy-mat-stats",
     USUAL = [
       ["chegadas", "De onde vêm"], ["paginas", "Páginas"], ["importacao", "Importação"], ["pdfs", "PDFs"], ["impressos", "O que imprimem"],
-      ["partidas", "Partidas"], ["mesa-resolve", "O que a mesa resolve"],
+      ["partidas", "Partidas"],
       ["ferramentas", "Ferramentas"], ["saude", "Erros e velocidade"], ["visitas", "Visitas de quem aceitou o aviso"], ["servidor", "Contas e servidor"],
     ].map(([id, title]) => ({ id, title, blocks: Array.from({ length: 6 }, () => ["", 250, false]) }));
   function keepShape(drawn) {

@@ -33,11 +33,6 @@ window.PlayUI = (() => {
 
   /* ---- Coming in and going out ---- */
 
-  const kindsOf = (list) =>
-    [...list]
-      .map(({ def, n, zone }) => `${def} ${n} ${zone}`)
-      .sort()
-      .join("\n");
   // A card with another edition, or another picture, is still that card in a game already
   // started: the game goes on with what the table shows now.
   function dress(saved, now) {
@@ -542,7 +537,7 @@ window.PlayUI = (() => {
     PlayMat.close();
     PlayLuck.clear();
     PlayGroup.clear();
-    PlaySuggest.clear();
+    PlayStack.clear();
     T.clear();
   }
   function shut() {
@@ -583,14 +578,11 @@ window.PlayUI = (() => {
     const before = record.game,
       ahead = browsing && record.ahead(),
       told = record.do(action),
-      { game, at } = record,
       mine = ++scene,
       said = (what) => told.find((each) => each.what === what);
     busy = false;
     refresh();
     PlayLog.note(record, told, before);
-    // Before the table is drawn, which shows on each card what is left to do.
-    PlaySuggest.acted(told, before, action, game, at);
     announce("act", { action, before });
     browsing = false;
     if (ahead?.turns) offerAhead(ahead);
@@ -619,7 +611,7 @@ window.PlayUI = (() => {
     const end = said("limit");
     if (end) PlayNote.show(t("play.limit." + end.kind, { n: end.n, who: end.from }), { stay: true, kind: "limit" });
     say(told, before);
-    PlaySuggest.render();
+    PlayStack.render();
   }
   const goneOf = (told) => new Map(told.filter((each) => each.what === "gone").map((each) => [each.id, each.zone]));
   // Cards seen in an open list leave from their place there.
@@ -662,14 +654,13 @@ window.PlayUI = (() => {
     PlayLog.render();
     PlayMenu.render();
     PlayModes.went?.();
-    PlaySuggest.went();
-    PlaySuggest.render();
+    PlayStack.render();
   }
   function undo() {
     if (!record?.canUndo) return;
     // The notice of a new game has nothing left to offer.
     Undo.hide();
-    announce("undo", { action: record.save().records[record.at - 1] });
+    announce("undo");
     go(PlayModes.undo?.(record) || record.undo);
   }
   const redo = () => record?.canRedo && (announce("redo"), go(record.redo));
@@ -818,7 +809,7 @@ window.PlayUI = (() => {
   function markLand({ played = 0, step }) {
     const button = $id("play-turn-now"),
       sign = button.firstElementChild,
-      now = !played || step !== "play" ? "" : PlayCosts.landsAllowed(record.game) > played ? "more" : "all",
+      now = !played || step !== "play" ? "" : PlayBoosts.landsAllowed(record.game) > played ? "more" : "all",
       isNew = now && now !== sign.dataset.land && live;
     if (now) sign.dataset.land = now;
     else delete sign.dataset.land;
@@ -843,8 +834,6 @@ window.PlayUI = (() => {
     fighting = on;
     if (!record) return;
     markPhases();
-    if (on) PlaySuggest.came("combat");
-    PlaySuggest.render();
   }
   /* What the yellow button does now. With nothing told it is the next step of the turn, by its
    * name; after the last one it passes the turn. `alone` is when the small one beside it has
@@ -1040,7 +1029,7 @@ window.PlayUI = (() => {
     T.look({ k: 1, x: 0, y: 0 });
     T.draw(record.game, { still: true });
     PlayModes.resized?.();
-    PlaySuggest.render();
+    PlayStack.render();
     clearTimeout(turning);
     turning = setTimeout(keep, 300);
   });
@@ -1050,7 +1039,7 @@ window.PlayUI = (() => {
     refresh();
     T.measure();
     T.draw(record.game, { still: true });
-    PlaySuggest.render();
+    PlayStack.render();
   });
 
   const it = {

@@ -26,7 +26,7 @@ To erase everything, use the option to delete the account in the menu with your 
 
 ## What we count
 
-We count pages opened, decks imported, PDFs downloaded, games played, tools used and errors. This shows what needs work and lets us publish numbers such as the most printed precons. They are totals per day, with nothing that identifies anyone. Printed cards go into a total per month, apart from the deck and from whoever printed them. So do the cards that the table handled during a game. The name and address of your decks and anything you type are not part of the count.
+We count pages opened, decks imported, PDFs downloaded, games played, tools used and errors. This shows what needs work and lets us publish numbers such as the most printed precons. They are totals per day, with nothing that identifies anyone. Printed cards go into a total per month, apart from the deck and from whoever printed them. The name and address of your decks and anything you type are not part of the count.
 
 When someone arrives at the site, the server also adds up the country, the site they came from, the language, the browser, the system and the kind of device, each in a separate total. All of these totals are kept with no end date.
 

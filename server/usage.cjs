@@ -35,7 +35,7 @@ function openUsage(dir, { maxDbPages = 65536, readOnly = false } = {}) {
         decks INTEGER NOT NULL, copies INTEGER NOT NULL, commander INTEGER NOT NULL,
         PRIMARY KEY (month, card, set_code)
       ) WITHOUT ROWID;
-      -- The cards that a game worked on, by month too: in how many games and how many times.
+      -- Nothing is written here any more. It stays for the rows that the older games left.
       CREATE TABLE IF NOT EXISTS plays (
         month TEXT NOT NULL, card TEXT NOT NULL, what TEXT NOT NULL,
         games INTEGER NOT NULL, times INTEGER NOT NULL, PRIMARY KEY (month, card, what)
@@ -92,12 +92,8 @@ const GHOSTS = ["none", "easy", "normal", "hard"];
 const FORMATS = ["commander", "brawl", "oathbreaker", "pauper", "constructed", "limited"];
 const REACHED = [1, 2, 3, 5, 7, 10, 15, 20, 30]; // the turns that are told
 const ENDS = ["won", "lost", "gave_up"];
-// What came of each thing that the cards asked for: done by the table alone, after a choice, after a
-// yes, as a spell or ability of the person, refused, left to the person, undone right after.
-const WORK = ["alone", "chosen", "yes", "cast", "no", "hand", "undone"];
-const PLAYED = ["done", "no", "hand", "undone"]; // the same by card, with the first four together
 const GAME_TOOLS = [
-  "roll", "token", "copy", "counters", "proliferate", "double", "size", "words", "flip", "face_down", "attach", "mana", "life",
+  "roll", "token", "copy", "counters", "proliferate", "double", "size", "words", "choose", "regenerate", "fog", "extra", "flip", "face_down", "attach", "mana", "life",
   "commander_damage", "commander_tax", "player_counters", "library_order", "mill", "sideboard", "mulligan", "give_up", "undo", "redo", "log",
 ];
 const VIEW_BY = ["deck", "type", "cost", "color", "rarity"];
@@ -120,7 +116,9 @@ const VITALS = {
 const yesNo = (v) => (v ? "yes" : "no");
 
 /* Each event: the fields it takes ("?" marks the optional ones) and what it adds up.
-   `anonymous` never goes into `events`, even after a yes; `consent` only counts with one. */
+   `anonymous` never goes into `events`, even after a yes; `consent` only counts with one.
+   `retired` are fields that a page opened before an update may still send: they are left out,
+   whatever they say, and the rest of the event counts. */
 const EVENTS = {
   page: {
     fields: (c) => ({ p: (v) => typeof v === "string" && c.pages.has(v) }),
@@ -232,6 +230,7 @@ const EVENTS = {
   },
   // A game that begins.
   game: {
+    retired: ["help"],
     fields: (c) => ({
       how: oneOf("new", "again"),
       way: oneOf(...WAYS),
@@ -239,7 +238,6 @@ const EVENTS = {
       "foes?": integer(1, 9),
       ghost: oneOf(...GHOSTS),
       format: oneOf(...FORMATS),
-      help: oneOf("on", "ask", "off"),
       guest: flag,
       from: oneOf(...SOURCES, "single"),
       "precon?": (v) => c.precons.has(v),
@@ -251,7 +249,6 @@ const EVENTS = {
       if (d.foes) bump("game.foes", String(d.foes));
       bump("game.ghost", d.ghost);
       bump("game.format", d.format);
-      bump("game.help", d.help);
       bump("game.deck", d.guest ? "only_played" : "table");
       bump("game.source", d.from);
       if (d.precon) bump("game.precon", d.precon);
@@ -284,19 +281,17 @@ const EVENTS = {
   // What was added up in a game since the last time it told.
   game_work: {
     anonymous: true,
+    retired: ["work"],
     fields: () => ({
       way: oneOf(...WAYS),
       seconds: integer(0, 86400),
       turns: integer(0, 999),
       undos: integer(0, 10000),
-      work: (v) =>
-        !!v && typeof v === "object" && !Array.isArray(v) && Object.entries(v).every(([k, n]) => WORK.includes(k) && integer(1, 10000)(n)),
     }),
     add(d, c, bump) {
       if (d.seconds) bump("game.minutes", d.way, 1, d.seconds / 60);
       if (d.turns) bump("game.turns", d.way, d.turns);
       if (d.undos) bump("game.undos", d.way, d.undos);
-      for (const [what, n] of Object.entries(d.work)) bump("game.work", what, n);
     },
   },
   // Once in each game.
@@ -362,7 +357,7 @@ function check(name, data, context) {
     clean[key] = data[key];
   }
   // A field nobody asked for drops the whole event.
-  if (Object.keys(data).some((k) => !(k in clean))) return null;
+  if (Object.keys(data).some((k) => !(k in clean) && !event.retired?.includes(k))) return null;
   return { event, clean };
 }
 
@@ -470,8 +465,6 @@ function createUsage({
     card: db.prepare(`INSERT INTO cards (month, card, set_code, decks, copies, commander)
       VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET decks = decks + excluded.decks,
         copies = copies + excluded.copies, commander = commander + excluded.commander`),
-    play: db.prepare(`INSERT INTO plays (month, card, what, games, times) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT DO UPDATE SET games = games + excluded.games, times = times + excluded.times`),
     read: db.prepare("SELECT value, at FROM kept WHERE key = ?"),
     keep: db.prepare("INSERT OR REPLACE INTO kept (key, value, at) VALUES (?, ?, ?)"),
   };
@@ -567,15 +560,15 @@ function createUsage({
     if (!body || typeof body !== "object" || body.v !== 1)
       throw new ApiError(400, "unsupported");
     if (optedOut(req) || isRobot(req) || ignores(req)) return reply();
-    const isPlayed = Array.isArray(body.plays),
-      named = isPlayed ? body.plays : body.cards;
-    if (Array.isArray(named)) {
+    if (Array.isArray(body.cards)) {
       // No identifier, by construction: a body with both is refused.
-      if (body.id || body.visit || body.events || (isPlayed && body.cards)) throw new ApiError(400, "unsupported");
-      const rows = named.slice(0, cardQuota.take(ip, Math.min(named.length, 3000)));
+      if (body.id || body.visit || body.events) throw new ApiError(400, "unsupported");
+      const rows = body.cards.slice(0, cardQuota.take(ip, Math.min(body.cards.length, 3000)));
       reply();
-      return (isPlayed ? addPlays : addCards)(rows.slice(0, siteQuota.take("site", rows.length)));
+      return addCards(rows.slice(0, siteQuota.take("site", rows.length)));
     }
+    // A page opened before an update still sends the cards of its games: nothing is kept.
+    if (Array.isArray(body.plays) && !body.events) return reply();
     if (!Array.isArray(body.events)) throw new ApiError(400, "unsupported");
     const consented =
       /^[\w-]{22}$/.test(body.id) && /^[\w-]{11}$/.test(body.visit);
@@ -661,31 +654,26 @@ function createUsage({
     if (!catalog) await fetching;
     return catalog;
   }
-  // `add` has each row, the catalog and the month.
-  async function addNamed(rows, add) {
+  async function addCards(rows) {
     if (!rows.length) return;
     const known = await currentCatalog();
     if (!known) return;
-    const month = dayOf(now()).slice(0, 7);
-    swallow(() => transaction(() => rows.filter(Array.isArray).forEach((row) => add(row, known, month))));
+    const month = dayOf(now()).slice(0, 7),
+      isCount = integer(1, 10000);
+    swallow(() =>
+      transaction(() => {
+        for (const [card, set, copies, decks, commander] of rows.filter(Array.isArray))
+          if (
+            known.names.has(card) &&
+            (set === "" || known.sets.has(set)) &&
+            isCount(copies) &&
+            isCount(decks) &&
+            integer(0, decks)(commander)
+          )
+            q.card.run(month, card, set, decks, copies, commander);
+      }),
+    );
   }
-  const isCount = integer(1, 10000);
-  const addPlays = (rows) =>
-    addNamed(rows, ([card, what, games, times], known, month) => {
-      if (known.names.has(card) && PLAYED.includes(what) && integer(0, 1)(games) && isCount(times))
-        q.play.run(month, card, what, games, times);
-    });
-  const addCards = (rows) =>
-    addNamed(rows, ([card, set, copies, decks, commander], known, month) => {
-      if (
-        known.names.has(card) &&
-        (set === "" || known.sets.has(set)) &&
-        isCount(copies) &&
-        isCount(decks) &&
-        integer(0, decks)(commander)
-      )
-        q.card.run(month, card, set, decks, copies, commander);
-    });
 
   /* ---- The end of the day ---- */
 
@@ -793,7 +781,6 @@ function createUsage({
     forget,
     maintain,
     addCards,
-    addPlays,
     close() {
       clearInterval(timer);
       db.close();
@@ -804,7 +791,7 @@ function createUsage({
 // uses the same rule.
 const tailMonth = (now) => dayOf(now - 365 * DAY).slice(0, 7);
 
-const GAME = { WAYS, LEVELS, GHOSTS, FORMATS, REACHED, ENDS, WORK, TOOLS: GAME_TOOLS };
+const GAME = { WAYS, LEVELS, GHOSTS, FORMATS, REACHED, ENDS, TOOLS: GAME_TOOLS };
 const VIEW = { by: VIEW_BY, sort: VIEW_SORT };
 
 module.exports = { createUsage, openUsage, familyOf, EVENTS, TOOLS, TYPES, VITALS, GAME, VIEW, tailMonth };

@@ -46,5 +46,5 @@ window.PlayOpening = (() => {
   }
   document.getElementById("play-mulligan").addEventListener("click", mulligan);
   keep.addEventListener("click", take);
-  return { render, choose, mulligan, take, owes: () => owed() > 0 };
+  return { render, choose, mulligan, take };
 })();

@@ -1775,7 +1775,7 @@
     visibility: hidden;
   }
   /* What is offered or asked waits where the piles come. */
-  .has-tray :is(.play-offer, .gh-slip) {
+  .has-tray :is(.play-cast, .gh-slip) {
     visibility: hidden;
   }
   .play.is-dragging {

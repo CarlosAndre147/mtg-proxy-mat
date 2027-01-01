@@ -259,7 +259,7 @@ test("the page has a name for everything the site counts", () => {
   assert.deepEqual(missing("type", TYPES), []);
   for (const [kind, keys] of Object.entries({
     way: GAME.WAYS, level: GAME.LEVELS, ghost: GAME.GHOSTS, format: GAME.FORMATS, end: GAME.ENDS, gameTool: GAME.TOOLS,
-    work: GAME.WORK.filter((k) => k !== "undone"), by: VIEW.by, sort: VIEW.sort,
+    by: VIEW.by, sort: VIEW.sort,
   })) {
     assert.deepEqual(missing(kind, keys), [], kind);
     assert.equal(Object.keys(labels[kind]).length, keys.length, kind);

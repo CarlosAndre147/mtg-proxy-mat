@@ -26,7 +26,7 @@ Um alles zu löschen, wähle im Menü mit deinem Namen das Löschen des Kontos. 
 
 ## Was wir zählen
 
-Wir zählen geöffnete Seiten, importierte Decks, heruntergeladene PDFs, gespielte Partien, benutzte Werkzeuge und Fehler. Das zeigt, was besser werden muss, und erlaubt uns, Zahlen wie die meistgedruckten Precons zu veröffentlichen. Es sind Summen pro Tag, ohne etwas, das jemanden identifiziert. Gedruckte Karten gehen in eine Summe pro Monat ein, getrennt vom Deck und von der Person, die sie gedruckt hat. Dasselbe gilt für Karten, die der Tisch während einer Partie abgehandelt hat. Name und Adresse deiner Decks und alles, was du eintippst, werden nicht mitgezählt.
+Wir zählen geöffnete Seiten, importierte Decks, heruntergeladene PDFs, gespielte Partien, benutzte Werkzeuge und Fehler. Das zeigt, was besser werden muss, und erlaubt uns, Zahlen wie die meistgedruckten Precons zu veröffentlichen. Es sind Summen pro Tag, ohne etwas, das jemanden identifiziert. Gedruckte Karten gehen in eine Summe pro Monat ein, getrennt vom Deck und von der Person, die sie gedruckt hat. Name und Adresse deiner Decks und alles, was du eintippst, werden nicht mitgezählt.
 
 Wenn jemand auf die Website kommt, zählt der Server auch das Land, die Website davor, die Sprache, den Browser, das System und die Art des Geräts, jeweils in einer eigenen Summe. All diese Summen werden unbefristet gespeichert.
 

@@ -26,7 +26,7 @@ Pour tout effacer, choisissez la suppression du compte dans le menu qui porte vo
 
 ## Ce que nous comptons
 
-Nous comptons les pages ouvertes, les decks importés, les PDF téléchargés, les parties jouées, les outils utilisés et les erreurs. Cela montre ce qu'il faut améliorer et permet de publier des chiffres comme les precons les plus imprimés. Ce sont des totaux par jour, sans rien qui identifie quelqu'un. Les cartes imprimées entrent dans un total par mois, à part du deck et de la personne qui les a imprimées. Il en va de même pour les cartes que la table a résolues pendant une partie. Le nom et l'adresse de vos decks et ce que vous tapez ne sont pas comptés.
+Nous comptons les pages ouvertes, les decks importés, les PDF téléchargés, les parties jouées, les outils utilisés et les erreurs. Cela montre ce qu'il faut améliorer et permet de publier des chiffres comme les precons les plus imprimés. Ce sont des totaux par jour, sans rien qui identifie quelqu'un. Les cartes imprimées entrent dans un total par mois, à part du deck et de la personne qui les a imprimées. Le nom et l'adresse de vos decks et ce que vous tapez ne sont pas comptés.
 
 Quand quelqu'un arrive sur le site, le serveur additionne aussi le pays, le site d'où vient la personne, la langue, le navigateur, le système et le type d'appareil, chacun dans un total séparé. Tous ces totaux sont gardés sans limite de durée.
 

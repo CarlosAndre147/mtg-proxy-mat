@@ -105,8 +105,8 @@ window.PlayTable = (() => {
       off = parseFloat(getComputedStyle(cloth).borderTopWidth) + (how === "wide" ? 10 : 7),
       mat = boxOf(cloth);
     // Spells on the stack are read, so they are large, to the right of the battlefield.
-    // On a phone they are over the strip that resolves them (suggest.js).
-    const room = field.h - (how === "upright" && W <= 760 ? 132 : 0),
+    // Under them there is room for the slip that resolves them (stack.js), which stays in its place.
+    const room = field.h - (how === "upright" && W <= 760 ? 132 : how === "lying" ? 0 : Math.min(84, field.h * 0.2)),
       tall = Math.min(room * 0.72, field.h * 0.62, how === "wide" ? 400 : 330),
       stack = Math.min(tall / L.TALL, field.w * 0.46);
     boxes.stack = { x: field.x, y: field.y, w: field.w - (how === "wide" ? 24 : 6), h: room, card: stack };
@@ -155,10 +155,7 @@ window.PlayTable = (() => {
         place.w *= view.k;
       }
     add("battlefield", field.places);
-    // What may be played from there is on top of the others.
-    const isNext = (id) => !!now.cards[id].plays,
-      upTo = (ids) => (ids.some(isNext) ? [...ids.filter((id) => !isNext(id)), ...ids.filter(isNext)] : ids);
-    for (const zone of PILES) add(zone, L.placePile(zone, upTo(all[zone]), boxes[zone]));
+    for (const zone of PILES) add(zone, L.placePile(zone, all[zone], boxes[zone]));
     // The companion is beside the commander, or beside the sideboard of a deck without one.
     const { first, ids } = firstPlace(now),
       row = L.placeRow(ids, boxes[first]);
@@ -332,7 +329,7 @@ window.PlayTable = (() => {
   function signsOf(now, card, face) {
     const own = new Set([...((!card.down && face.words?.own) || []), ...Object.keys(card.counters)]),
       given = [...PlayKeywords.on(now, card.id, PlayGame)].filter((word) => word in (card.gains || {}) || !own.has(word)),
-      signs = [...given, (card.stay || card.frozen) && "stay", card.out && "out"]
+      signs = [...given, card.stay && "stay", card.out && "out"]
         .filter(Boolean)
         .map((word) => PlaySigns.make(word))
         .filter(Boolean);
@@ -344,7 +341,7 @@ window.PlayTable = (() => {
   // The ones with a corner of their own stay there. The rest share the picture of the card, with
   // the counters over it and the signs at its foot.
   function shared(list) {
-    const free = list.filter((el) => !/is-corner|is-many|play-sick|play-todo/.test(el.className));
+    const free = list.filter((el) => !/is-corner|is-many|play-sick/.test(el.className));
     if (!free.length) return list;
     const over = chip("play-over", ""),
       counts = chip("play-counts", "");
@@ -386,9 +383,7 @@ window.PlayTable = (() => {
       if (place.n) list.push(chip("play-chip is-many", "\u00d7" + place.n));
       // One that is tapped can do nothing already.
       if (!card.tapped && !place.under && PlayGame.sick(now, item.id)) list.push(PlaySigns.make("sick", "play-sign play-sick"));
-      if (PlaySuggest.waiting(item.id).length) list.push(PlaySigns.make("todo", "play-sign play-todo"));
     }
-    if (card.plays) list.push(chip("play-chip is-said", t("play.canPlay")));
     if (zone === "command" && now.seats[0].tax[item.id])
       list.push(chip("play-chip is-many", "+" + now.seats[0].tax[item.id] * 2));
     // The card lies on its side and what is written over it does not.
@@ -401,7 +396,7 @@ window.PlayTable = (() => {
     item.el.classList.toggle("is-out", zone === "battlefield" && !!card.out);
     const text = list.map(keyOf).join("|");
     if (item.marked !== text) {
-      const old = new Set(item.marked && [...item.marks.querySelectorAll(".play-chip, .play-signs, .play-sick, .play-todo")].map(keyOf)),
+      const old = new Set(item.marked && [...item.marks.querySelectorAll(".play-chip, .play-signs, .play-sick")].map(keyOf)),
         here = item.marked !== undefined && item.el.dataset.in === zone;
       item.marked = text;
       item.marks.replaceChildren(...shared(list));

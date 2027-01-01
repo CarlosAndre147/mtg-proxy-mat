@@ -19,7 +19,7 @@ The notice does not show up by itself on the table, or for anyone using GPC or D
 
 The cookie `__Host-uncounted` holds only a `1`. The server sets it when the owner uses the site signed in, never for anyone else, and each visit makes it last another 400 days. It opens nothing. A browser where the owner has never signed in counts like any other.
 
-The cards of a PDF, and the ones a game worked on, go in requests of their own, which the server refuses if they carry an identifier. The outline of a deck (colors, types, average cost) never sits beside the number either, even after a yes.
+The cards of a PDF go in requests of their own, which the server refuses if they carry an identifier. The outline of a deck (colors, types, average cost) never sits beside the number either, even after a yes.
 
 ## What is collected
 
@@ -66,20 +66,16 @@ The game announces what happens in it, and `usage-play.js` adds it up. A game te
 | `game.way`, `game.start`, `game.back` | How many games begin in each way of playing, how many are started over, and how many are taken up again later? |
 | `game.level`, `game.foes`, `game.ghost`, `game.format` | Which levels, opponents and formats are played? |
 | `game.deck`, `game.source`, `game.precon` | Do people play the deck they print, and which precons are played? |
-| `game.help` | Does anybody turn off what the table does by itself? |
 | `game.turn` (the way of playing and turns 1, 2, 3, 5, 7, 10, 15, 20 and 30), `game.turns`, `game.minutes` | How far do games go? More than two minutes without a move are not counted as playing |
 | `game.end`, `game.level_end`, with the turn | Is a level too easy or too hard? A game played alone has no end |
-| `game.work` | Of what the cards ask for, how much does the table do alone, after a choice or a yes, how much is skipped, left to the person, or undone right after? |
 | `game.undos`, `game.tool` | How often is something undone, and which tools of the game are used? Each tool counts once per game |
 | `game.country`, `game.device`, `game.hour` (UTC) | Are the people who play different from the ones who print? |
-
-The `plays` table has the cards behind `game.work`, by month: in how many games each one was done by the table, skipped, left to the person or undone right after, and how many times. A card that many people undo may be read wrong, and one that is often left to the person is worth teaching to the table. The name is always the one in Scryfall's catalog, never one that the person gave to the card, and tokens stay out.
 
 ### Cards
 
 The `cards` table adds up, by month and not by day, in how many decks and with how many copies each card came out, in which set and whether it was the commander. Each deck counts once while the page is open. A name only gets in if it is in Scryfall's catalog, which the server downloads every week. Single cards, tokens and a PDF with only what changed do not count.
 
-After 12 months, a card that only one deck printed in that month is removed. This happens earlier if the file goes past 70% of its maximum size. The `plays` table follows the same rule, with games. The queries only show a card with three decks or games or more, because in a quiet month the raw table can still bring a list to mind. That is why the page, and any other to come, goes through `server/usage-queries.cjs`.
+After 12 months, a card that only one deck printed in that month is removed. This happens earlier if the file goes past 70% of its maximum size. The queries only show a card with three decks or more, because in a quiet month the raw table can still bring a list to mind. That is why the page, and any other to come, goes through `server/usage-queries.cjs`.
 
 ### Only from those who accepted
 
@@ -117,9 +113,9 @@ Maintenance runs by itself every hour. It closes the days that have passed, eras
 
 In a simulation of one year with 200 visits and 40 PDFs of 75 cards a day, the file reached 33 MB, 22 of which were cards. With 2,000 visits a day for 60 days, it reached 59 MB. The simulation draws cards and editions more spread out than real ones, so less is expected.
 
-Against junk, every event has its name and values on a closed list, and one extra field drops the event. A request takes 64 KB at most. There is a limit per address every 10 minutes and another for the whole site per day. Domains and campaigns, which have no list, stop at 200 different values per day.
+Against junk, every event has its name and values on a closed list, and one extra field drops the event. Fields that were retired are left out instead, because a page opened before an update may still send them. A request takes 64 KB at most. There is a limit per address every 10 minutes and another for the whole site per day. Domains and campaigns, which have no list, stop at 200 different values per day.
 
-The daily backup takes `counts`, `cards` and `plays` to Postgres (`usage_counts`, `usage_cards` and `usage_plays`) and only writes the rows that changed. The steps of those who accepted do not go, so that the 90-day limit and the request to erase actually hold.
+The daily backup takes `counts`, `cards` and `plays` to Postgres (`usage_counts`, `usage_cards` and `usage_plays`) and only writes the rows that changed. Nothing is added to `plays` any more, and only the rows that older games left are still there. The steps of those who accepted do not go, so that the 90-day limit and the request to erase actually hold.
 
 ## The ready-made questions
 
@@ -131,7 +127,7 @@ Q.topCommanders({ days: 90 });
 Q.imports({ days: 7 });
 ```
 
-There are also `topPlayedPrecons`, `topPlays`, `topImportedPrecons`, `topViewedPrecons`, `themes`, `topCards`, `topSets`, `cardPrints`, `colors`, `types`, `speed` and the general `count`, `series`, `sum`, `average`, `daily`, `latest` and `everything`. All of them take either `days` or `from` and `to`.
+There are also `topPlayedPrecons`, `topImportedPrecons`, `topViewedPrecons`, `themes`, `topCards`, `topSets`, `cardPrints`, `colors`, `types`, `speed` and the general `count`, `series`, `sum`, `average`, `daily`, `latest` and `everything`. All of them take either `days` or `from` and `to`.
 
 ## The page
 

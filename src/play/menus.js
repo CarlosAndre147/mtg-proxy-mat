@@ -202,9 +202,7 @@ window.PlayMenu = (() => {
       }
       if (card && part === first) {
         part.classList.add("is-first");
-        // The words of an ability take the height of two.
-        let tall = 0;
-        const near = [...part.children].filter((el) => el.matches("button, .menu-row, .play-steps, .play-until")).filter((el) => tall < BESIDE && (tall += isPress(el) ? 2 : 1));
+        const near = [...part.children].filter((el) => el.matches("button, .menu-row, .play-steps")).slice(0, BESIDE);
         for (const el of near) el.classList.add("is-near");
         part.style.setProperty("--beside", Math.max(1, near.length));
         if (!isLow()) keys = keys.filter((key) => !near.includes(key));
@@ -212,8 +210,7 @@ window.PlayMenu = (() => {
       pairUp(part, keys);
     }
   }
-  const isPress = (el) => !!el?.matches(".play-press");
-  // Two in a line of the same kind, and one that would be left alone takes all of it.
+  // Two in a line, and one that would be left alone takes all of it.
   function pairUp(part, keys) {
     let run = [];
     const end = () => {
@@ -221,7 +218,7 @@ window.PlayMenu = (() => {
       run = [];
     };
     for (const el of part.children) {
-      if (!keys.includes(el) || (run.length && isPress(run[0]) !== isPress(el))) end();
+      if (!keys.includes(el)) end();
       if (keys.includes(el)) run.push(el);
     }
     end();
@@ -343,7 +340,7 @@ window.PlayMenu = (() => {
 })();
 
 /* A strip of paper with what the person has to know. It is always possible to close it: with its
- * cross, that also does `shut` when there is one, or with its only button when `shut` is false. */
+ * cross, or with its only button when `shut` is false. */
 window.PlayNote = (() => {
   const root = document.getElementById("play-mat"),
     { make, icon } = PlayMenu;
@@ -355,24 +352,15 @@ window.PlayNote = (() => {
     strip?.remove();
     strip = null;
   }
-  function show(text, { button, act, needs = "", stay = false, kind = "", count = "", more = [], main = false, fine = "", shut: onShut } = {}) {
-    if (strip && strip.dataset.kind === kind && strip.firstChild.textContent === text + fine && !count && stay) return;
+  function show(text, { button, act, needs = "", stay = false, kind = "", shut = true } = {}) {
+    if (strip && strip.dataset.kind === kind && strip.firstChild.textContent === text && stay) return;
     close();
     strip = make("div", "play-note paper");
     strip.dataset.kind = kind;
-    strip.classList.toggle("has-more", more.length > 0);
     strip.setAttribute("role", "status");
     strip.append(make("span", "", text));
-    if (fine) strip.firstChild.append(make("small", "", fine));
-    if (count) strip.append(make("b", "", count));
-    for (const { text, act } of more) {
-      const one = make("button", "", text);
-      one.type = "button";
-      one.addEventListener("click", act);
-      strip.append(one);
-    }
     if (button) {
-      const go = make("button", main ? "is-main" : "", button);
+      const go = make("button", "", button);
       go.type = "button";
       go.addEventListener("click", () => {
         close();
@@ -383,16 +371,13 @@ window.PlayNote = (() => {
       go.dataset.needs = needs;
       if (needs) Reconnect.waits(go);
     }
-    if (onShut !== false) {
-      const shut = make("button", "icon-button");
-      shut.type = "button";
-      shut.setAttribute("aria-label", t(onShut ? "dlg.cancel" : "dlg.close"));
-      shut.innerHTML = icon("M6 6l12 12M18 6L6 18");
-      shut.addEventListener("click", () => {
-        close();
-        onShut?.();
-      });
-      strip.append(shut);
+    if (shut) {
+      const cross = make("button", "icon-button");
+      cross.type = "button";
+      cross.setAttribute("aria-label", t("dlg.close"));
+      cross.innerHTML = icon("M6 6l12 12M18 6L6 18");
+      cross.addEventListener("click", close);
+      strip.append(cross);
     }
     strip.popover = "manual";
     root.append(strip);
