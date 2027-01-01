@@ -547,7 +547,8 @@ test("a deck that was closed or taken down is not shown from the copy", needsDb,
 
 test("one visitor cannot take the whole line, and another site cannot use it", needsDb, async (t) => {
   const { get } = await start(t, () => new Promise(() => {}), {
-    browse: { holdMs: 60, waitingPerIp: 2, perMinute: 6 },
+    // Long enough for the third to find both still waiting on a busy computer.
+    browse: { holdMs: 400, waitingPerIp: 2, perMinute: 6 },
   });
   const both = [get("/api/decks?q=a"), get("/api/decks?q=b")];
   await new Promise((r) => setTimeout(r, 20));
