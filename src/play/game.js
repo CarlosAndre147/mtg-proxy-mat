@@ -1146,6 +1146,7 @@
     defOf,
     faceOf,
     strengthOf,
+    given,
     READS,
     stopAfter,
     nextStop,
