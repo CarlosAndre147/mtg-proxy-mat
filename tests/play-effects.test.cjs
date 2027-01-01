@@ -685,8 +685,12 @@ test("one of each opponent is as many targets as there are opponents", () => {
 
 test("what waits for something of the turn is told whole, besides what is done", () => {
   assert.deepEqual(spell("Create a Treasure token. Whenever a creature dies this turn, you gain 1 life.").does[1], { do: "hand", says: "Whenever a creature dies this turn, you gain 1 life." });
-  // It says "them" of the tokens that will come, which nobody has yet.
-  assert.equal(spell("Draw a card. Whenever you attack this turn, create a Treasure token. Sacrifice them at the beginning of the next end step."), null);
+  // It says "them" of the tokens that will come, which nobody has yet, and is told with them.
+  assert.deepEqual(spell("Draw a card. Whenever you attack this turn, create a Treasure token. Sacrifice them at the beginning of the next end step.").does, [
+    { do: "draw", n: 1 },
+    { do: "hand", says: "Whenever you attack this turn, create a Treasure token. Sacrifice them at the beginning of the next end step." },
+  ]);
+  assert.equal(spell("Draw a card. Whenever you attack this turn, you gain 1 life. Sacrifice them at the beginning of the next end step."), null);
   assert.deepEqual(spell("Counter target spell.\nAt the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game.").does[1], {
     do: "hand",
     says: "At the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game.",
@@ -749,4 +753,33 @@ test("'otherwise' after what the controller of a target may do is only of the co
     ).does,
     land = { fits: { types: [["Land"]] }, on: { same: 0 } };
   assert.deepEqual([first.if, second.if, second.hang], [land, { not: land }, undefined]);
+});
+
+/* ---- What the ninth round reads ---- */
+
+test("a spell or an ability may be countered, and only the spell is on the table", () => {
+  const [{ do: what, list }] = spell("Counter target spell, activated ability, or triggered ability.").does;
+  assert.deepEqual([what, list.map((each) => each.says), list[0].does[0].do, list[1].does[0].do], ["either", ["Spell", "Ability"], "counter", "hand"]);
+  // Of an ability alone there is nothing here to counter.
+  assert.equal(spell("Counter target activated or triggered ability."), null);
+});
+
+test("what one may be pointed at for stays one that may be left out", () => {
+  const list = spell("Draw a card. Up to one target land you control becomes a 3/3 Elemental creature with haste until your next turn. It's still a land.")?.does;
+  assert.ok(!list || !/one that land/.test(JSON.stringify(list)));
+});
+
+test("damage that is twice as much above a number is divided in its own way", () => {
+  const list = spell("Tester deals X damage divided as you choose among up to two target creatures and/or planeswalkers. If X is 6 or more, Tester deals twice X damage divided as you choose among them instead.").does;
+  assert.deepEqual(list.map(({ do: what, n, divide }) => [what, n, divide]), [["damage", { x: true }, true], ["damage", { x: true, times: 2 }, true]]);
+  assert.deepEqual(list[0].if, { not: list[1].if });
+});
+
+test("a whole graveyard that may be played this turn goes to exile after, and what else would go there is told", () => {
+  const [allow, told] = spell("Until end of turn, you may play lands and cast spells from your graveyard. If a card would be put into your graveyard from anywhere this turn, exile that card instead.").does;
+  assert.deepEqual([allow.do, allow.till, allow.ends, allow.on.zone, told.do], ["allow", true, "exile", "graveyard", "hand"]);
+});
+
+test("the spell that was paid for with its own price says what was spent", () => {
+  assert.deepEqual(spell("You gain 1 life for each {S} spent to cast this spell.").does, [{ do: "gain", n: { x: true, says: "{S} spent to cast this spell" } }]);
 });
