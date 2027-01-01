@@ -46,6 +46,7 @@
           face: card.down ? { type: "Creature" } : Game.faceOf(game, card),
           colors: card.down ? [] : Game.defOf(game, card).colors || [],
         };
+      it.hues = card.down ? [] : it.face.tint || (Game.defOf(game, card).token ? it.colors : (it.face.cost || "").match(/[WUBRG]/g) || []);
       // A star, an X and half a point are not numbers to count with.
       if (numbers) it.missing = [it.power == null && "power", it.toughness == null && "toughness"].filter(Boolean);
       it.first = words.has("first strike") || words.has("double strike");
@@ -85,6 +86,15 @@
       !keeperOf(game, id, view)
     );
   }
+  // Fear, intimidate and skulk: who is kept from stopping `other` by what it is.
+  function daunted(own, other) {
+    const isArtifact = Cards.has(own.face.type, "Artifact");
+    return (
+      (other.words.has("fear") && !isArtifact && !own.hues.includes("B")) ||
+      (other.words.has("intimidate") && !isArtifact && !own.hues.some((hue) => other.hues.includes(hue))) ||
+      (other.words.has("skulk") && own.power != null && other.power != null && own.power > other.power)
+    );
+  }
   // Any permanent with power and toughness can stop another: the person knows whether the
   // vehicle has its crew.
   function canBlock(game, id, attacker, view = plainView, look = reader(game, view)) {
@@ -92,7 +102,7 @@
       own = look(id),
       other = look(attacker);
     if (!own.fights || card.tapped || card.out || own.words.has("can't block")) return false;
-    if (other.words.has("unblockable") || guarded(other, own)) return false;
+    if (other.words.has("unblockable") || guarded(other, own) || daunted(own, other)) return false;
     if (other.words.has("shadow") !== own.words.has("shadow")) return false;
     if (own.words.has("blocks flying only") && !other.words.has("flying")) return false;
     return !other.words.has("flying") || own.words.has("flying") || own.words.has("reach");
