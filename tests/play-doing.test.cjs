@@ -1464,3 +1464,36 @@ test("three times as much is twice as much besides", () => {
   t.run(t.offer("Triple target creature's power and toughness until end of turn."), [bear]);
   assert.equal(t.size(bear), "6/6");
 });
+
+test("what is done again with a yes is asked for each time, and stops with a no", () => {
+  const { does: list, may } = does("you may put a land card from your hand onto the battlefield tapped. If you do, draw a card and repeat this process."),
+    t = table();
+  assert.equal(may, undefined);
+  const [plains, forest] = ["Plains", "Forest"].map((name) => t.put(name, "hand"));
+  t.put("Bear", "library", "top");
+  t.put("Elf", "library", "top");
+  t.run(t.offer(list), [plains], [forest]);
+  assert.deepEqual([t.names().sort(), t.names("hand").sort()], [["Forest", "Plains", "Source"], ["Bear", "Elf"]]);
+  const u = table();
+  u.put("Plains", "hand");
+  u.run(u.offer(list), []);
+  assert.deepEqual(u.names("hand"), ["Plains"]);
+  // What one may pay for to do it again is not what it asks for.
+  assert.equal(spell("Flip a coin. If you lose the flip, sacrifice a creature unless you pay {3} and repeat this process."), undefined);
+});
+
+test("what was only told of a creature leaves it as the one that is meant", () => {
+  const list = spell("Prevent all combat damage that would be dealt by target creature this turn. That creature gets +0/+X until end of turn, where X is its mana value.");
+  assert.deepEqual(list.map((each) => each.do), ["point", "hand", "pump"]);
+  assert.deepEqual(list[2].on, { same: 0 });
+});
+
+test("two targets go back together, each of its own side", () => {
+  assert.deepEqual(spell("Return target creature you control and target creature you don't control to their owners' hands.").map((each) => [each.do, each.on.side]), [["bounce", "mine"], ["bounce", "theirs"]]);
+});
+
+test("a card that is put away from the graveyard is used from there", () => {
+  const [press] = Effects.pressesOf("{2}{G}: Put this card from your graveyard into your library third from the top.", "Source", "Creature — Human");
+  assert.equal(press.zone, "graveyard");
+  assert.deepEqual(press.does, [{ do: "send", n: 1, to: 2, on: "self" }]);
+});

@@ -128,13 +128,14 @@
 
   /* ---- Which cards ---- */
 
-  const WITH = /^(.+?) (with|without) (flying|reach|defender|haste|first strike|double strike|deathtouch|lifelink|menace|trample|vigilance|indestructible|infect|shadow)$/,
+  const WITH = /^(.+?) (with|without) (flying|reach|defender|haste|first strike|double strike|deathtouch|lifelink|menace|trample|vigilance|indestructible|infect|shadow|horsemanship|hexproof|shroud|skulk)$/,
     SIZED = /^(.+?) with (power|toughness|mana value) (\d+|X)( or less| or greater)?$/,
     WORN = /^(.+?) with (?:an? (\S+) counter|(?:a |one or more )?counters?|(\+1\/\+1) counters) on (?:it|them)$/,
     // A side of the text that only the person can check, of something that they point at.
     LOOSE = [
       / that (?:was|were) dealt damage (?:this turn|by ~ this turn|by this creature this turn)$/,
       / that (?:dealt|has dealt) (?:combat )?damage to (?:you|one of your opponents) this turn$/,
+      / that blocked or was blocked by an? [a-z ]+ this turn$/,
       / that(?:'s| is| are) attacking you(?: or a planeswalker you control)?$/,
       / that(?:'s| is| are)(?: attacking or| attacking,)? (?:blocking|enchanted|equipped|modified|enchanted or equipped)$/,
       / (?:blocking|blocked by|blocking or blocked by) (?:~|this creature|it|equipped creature|enchanted creature)$/,
@@ -155,7 +156,7 @@
       / with different (?:powers|mana values|controllers)$/,
       / attached to (?:an?|another|target) (?:creature|permanent|land|artifact)(?: you control| an opponent controls)?$/,
     ],
-    LOOSELY = /^(blocked|unblocked|modified|enchanted|equipped|face-down|suspected) /,
+    LOOSELY = /^(nonattacking|blocked|unblocked|modified|enchanted|equipped|face-down|suspected) /,
     SIDES = [
       [/ you control$/, "mine"],
       [/ (?:an opponent controls|your opponents control|each opponent controls|you don't control)$/, "theirs"],
@@ -186,6 +187,7 @@
   function plainOf(said, x, isAll) {
     const kind = {},
       found = { kind };
+    said = said.replace(/^([^,]*?cards?) each (?=with )/, "$1 ");
     // "noncreature artifact or noncreature enchantment": what neither of them is is said of each.
     const [, not, one0, two0] = /^non(creature|land) (artifact|enchantment|land|planeswalker) or non\1 (artifact|enchantment|land|planeswalker)$/.exec(said) || [];
     if (not) return { kind: { without: [capital(not)], types: [[capital(one0)], [capital(two0)]] } };
@@ -245,6 +247,7 @@
       else if ((cut = /^(\d+)\/(\d+) (?=creatures?$)/.exec(left)) && !kind.power && !kind.toughness) for (const [at, what] of ["power", "toughness"].entries()) kind[what] = { least: Number(cut[at + 1]), most: Number(cut[at + 1]) };
       else if ((cut = /^(mono|multi)colored /.exec(left))) kind.hues = cut[1] === "mono" ? { least: 1, most: 1 } : { least: 2 };
       else if ((cut = new RegExp(`^non(${COLOR}),? `).exec(left))) kind.notColor = [...(kind.notColor || []), COLORS[cut[1]]];
+      else if (!kind.not && (cut = /^noncommander /.exec(left))) kind.not = { commander: true };
       else if ((cut = /^non-outlaw /.exec(left))) without.push("Assassin", "Mercenary", "Pirate", "Rogue", "Warlock");
       else if ((cut = /^non-?(land|creature|artifact|enchantment|planeswalker|basic|legendary|snow|[A-Z][a-z]+),? /.exec(left))) without.push(capital(cut[1]));
       else if ((cut = /^(un)?tapped /.exec(left))) kind.tapped = !cut[1];
@@ -331,7 +334,7 @@
     if (!isApart) {
       // "A blue or artifact card" is either, and "a red or nontoken creature" nobody knows.
       const isHue = heads.some((part) => COLORS[part]);
-      if (!heads.every((part) => /^(?:[A-Z][a-z'-]+|basic|token|[a-z]+)(?: cards?)?$/.test(part) && (isHue || !/^(?:non|legendary|snow|tapped|untapped|attacking|blocking|other|colorless|historic|multicolored)/.test(part))) || /^an? /.test(last)) return null;
+      if (!heads.every((part) => /^(?:[A-Z][a-z'-]+|basic|token|(?:land |artifact |enchantment )?[a-z]+)(?: cards?)?$/.test(part) && (isHue || !/^(?:non|legendary|snow|tapped|untapped|attacking|blocking|other|colorless|historic|multicolored)/.test(part))) || /^an? /.test(last)) return null;
       if (isHue && !(heads.length === 1 && /^[a-z]+ card$/.test(last))) return null;
       // A size is only of the creature, and any other thing that is said at the end may be of all.
       if (/ (?:with|without|that|named|other than|except|in|from|of) /.test(last) && (!/^[^,]*\bcreatures?(?: cards?)? with (?:power|toughness) \S+(?: or less| or greater)?$/.test(last) || heads.some((part) => /^(?:creature|permanent|Vehicle|token|card|[A-Z])/.test(part)))) return null;
@@ -491,6 +494,8 @@
     for (let i = prior.length - 1; i >= 0; i--) {
       const { do: what, on, who } = prior[i];
       if (ASIDE.test(what) || prior[i].rider || (what === "point" && isPlayer(on))) continue;
+      // What was only told of the one that was chosen leaves it as the one that is meant.
+      if (what === "hand" && i && prior[i - 1].do === "point" && /\bthat (?:creature|permanent|land|artifact|planeswalker)\b/i.test(prior[i].says) && !/\b(?:create|target|tokens?|cards?|another|other)\b/i.test(prior[i].says)) continue;
       // "Create a token, then mill two cards. Put a counter on the token"
       if (/^the tokens?$/.test(words) && !/^(?:create|copy)$/.test(what)) continue;
       if (what === "again" && !(off && words === "it")) return null;
@@ -1550,6 +1555,15 @@
       if (come?.do !== "raise" || !(come.on === "self" || come.on.n === 1)) return null;
       return [...first, come, { do: "attach", ...(come.on !== "self" && { what: { same: at } }), on: on.target ? { same: at - 1 } : on, hang: at }];
     }
+    // "Return target creature you control and target creature you don't control to their owners' hands."
+    if (is("return ((?:up to one )?target [^,]+?) and ((?:up to one (?:other )?)?target [^,]+?)( from your graveyard)? to (their owners' hands|your hand|the battlefield(?: tapped)?)")) {
+      const [, one, two, from = "", to] = found,
+        hand = / hands$/.test(to) ? "its owner's hand" : to,
+        first = moveOf(`return ${one}${from} to ${hand}`, about),
+        rest = first && !Array.isArray(first) && moveOf(`return ${two}${from} to ${hand}`, { ...about, prior: [...about.prior, first] });
+      return rest && !Array.isArray(rest) ? [first, rest] : null;
+    }
+    if (is("put this card from your graveyard into your library (second|third|fourth) from the top")) return { do: "send", n: 1, to: ["first", "second", "third", "fourth"].indexOf(found[1]), on: "self" };
     if (is("(destroy|exile) (.+)")) {
       const [, way, what] = found,
         graves = way === "exile" && /^(all graveyards|(?:all cards from )?all graveyards|each opponent's graveyard|all opponents' graveyards)$/.exec(what);
@@ -1819,6 +1833,33 @@
       if (at || typeof what !== "object" || on.zone || on.side !== "any" || what.loose) return null;
       return { do: found[1] === "destroy" ? "destroy" : "exileIt", on: { all: what, side: "any", apart: at } };
     }
+    if (is("return this card and (.+ from your graveyard) to (the battlefield(?: tapped)?|your hand)")) {
+      const own = clauseOf("return this card from your graveyard to " + found[2], about),
+        rest = own && !Array.isArray(own) && clauseOf(`return ${said.slice("return this card and ".length)}`, { ...about, prior: [...about.prior, own] });
+      return rest && !Array.isArray(rest) ? [own, rest] : null;
+    }
+    if (is("return (.+? from your graveyard) to the battlefield attached to (an? [^,;]+ you control)")) {
+      const came = clauseOf(`return ${found[1]} to the battlefield`, about),
+        on = aimOf(found[2], about, { choose: true });
+      return came && !Array.isArray(came) && came.on?.n === 1 && on?.choose ? [came, { do: "attach", what: { same: about.prior.length }, on }] : null;
+    }
+    if (is("copy target instant or sorcery spell, except that the copy is red")) return [clauseOf("copy target instant or sorcery spell", about), { do: "hand", says: "The copy is red." }];
+    // "..., except it enters with an additional +1/+1 counter on it", of the token that it makes.
+    if (is("(create .+ cop(?:y|ies) of .+?), except (?:it enters|they enter) with (an|two|three) additional (\\S+) counters? on (?:it|them)")) {
+      const made = clauseOf(found[1], about);
+      return made && !Array.isArray(made) && made.do === "copy" ? [made, { do: "count", n: countOf(found[2]), kind: found[3], on: { same: about.prior.length } }] : null;
+    }
+    // Who else gets it is for the others to see.
+    if (is("each player who (controls .+) (draws a card|gains \\d+ life|loses \\d+ life)")) {
+      const asked = conditionOf("you " + found[1].replace(/^controls/, "control"), {}),
+        mine = asked && clauseOf(found[2].replace(/^(draw|gain|lose)s/, "you $1"), about);
+      return mine && !Array.isArray(mine) ? [{ ...mine, if: asked }, { do: "hand", says: `Each other player who ${found[1]} ${found[2]}.` }] : null;
+    }
+    if (is("tap an untapped (.+ you control)")) {
+      const on = aimOf("an untapped " + found[1], about, { choose: true });
+      return on?.choose && !on.zone ? { do: "tap", n: 1, on } : null;
+    }
+    if (is("put the cards in your hand on the bottom of your library in any order")) return { do: "send", n: 1, to: "bottom", on: { all: {}, side: "mine", zone: "hand" } };
     // Three times as much is twice as much besides.
     if (is("triple (.+?)'s power( and toughness)?( until end of turn)?") && (found[3] || about.turn)) {
       const on = self(found[1]) ? "self" : aimOf(found[1], about),
@@ -2478,7 +2519,7 @@
     BURIED = /^(?:it|they|that creature|those creatures|(?:a creature|creatures) destroyed this way|creatures that would be destroyed this way) can't be regenerated$/,
     STILL = /^(?:it's|they're) still (?:an? )?(?:land|artifact|enchantment)s?$/,
     // What can be the price of the rest of a sentence, and is seen to be done or not.
-    PRICE = /^(?:discard|sacrifice|exileIt|bounce|lose)$/;
+    PRICE = /^(?:discard|sacrifice|exileIt|bounce|lose|tap)$/;
   /* What leaves nothing on the table. It is not done here, and the person is told with the words
    * of the card (`hand`), as long as the table has something else to do. */
   const TARGETED = "(?:(?:up to (?:one|two|three) )?(?:other |another )?target (?:[a-z]+ )*?(?:creatures?|permanents?|artifacts?|lands?)(?: (?:you control|an opponent controls|you don't control))?|it|they|that (?:creature|permanent|land|artifact)|those (?:creatures|permanents|lands)|~|this creature|enchanted creature|creatures your opponents control)",
@@ -2560,6 +2601,8 @@
       "(?:that player|target opponent|its controller) investigates",
       "if it's a creature, it can't be regenerated this turn, and if it would die this turn, exile it instead",
       "X can't be (?:0|greater than [^,;«»]+)",
+      "lock or unlock a door of target Room you control|you choose an? [a-z, ]*card from that player's graveyard or hand and exile it",
+      "(?:the|that) player puts that card onto the battlefield, then shuffles [^;«»]+",
       "end the turn|you control target (?:player|opponent) during that player's next turn",
       "(?:copy|counter) target (?:activated|triggered)(?: or triggered)? ability you (?:control|don't control)|counter target spell, activated ability, or triggered ability",
       "when you next cast an? [a-z ]*spell this turn, (?:copy (?:that spell|it)(?: [a-z ]+)?|that spell [^,;«»]+)",
@@ -2975,7 +3018,7 @@
     const at = then || step ? MOMENTS.find(([how]) => how.test(first || step))?.[1] : "combatEnd";
     if (!at) return null;
     // By then it was somewhere else, but it is still known which cards they were.
-    const list = listOf(then || does, { ...about, waits: true });
+    const list = listOf((then || does).replace(/^(return (?:it|that creature)) to your hand$/, (all, what) => (about.prior.some((each) => each.do === "raise" || (each.do === "search" && each.to === "battlefield")) ? what + " to its owner's hand" : all)), { ...about, waits: true });
     if (!list || list.some((each) => each.on?.target || each.who?.target)) return null;
     return [{ do: "later", at, does: list }];
   }
@@ -2992,7 +3035,7 @@
   /* "Target creature can't be regenerated this turn. It gets -2/-2.": what is said of it first is only
    * told, and then it has to be pointed at for the rest. */
   function chosenFirst(said) {
-    const [whole, noun] = /\btarget (?:(?:nonblack|attacking|blocking|tapped|untapped|artifact|legendary|white|blue|black|red|green) )*(creature|permanent|land|artifact|planeswalker)(?: (?:you control|an opponent controls|you don't control))?\b/i.exec(said) || [];
+    const [whole, noun] = /\btarget (?:(?:nonattacking|nonblack|attacking|blocking|tapped|untapped|artifact|legendary|white|blue|black|red|green) )*(creature|permanent|land|artifact|planeswalker)(?: with flying)?(?: (?:you control|an opponent controls|you don't control))?\b(?! (?:with|that|named|of)\b)/i.exec(said) || [];
     if (!whole || (said.match(/\btargets?\b/gi) || []).length !== 1 || /^(?:If|Choose|When|Until)\b/.test(said)) return null;
     const [first] = said.split(/(?<=\.)\s+/),
       rest = said.slice(first.length);
@@ -3010,11 +3053,27 @@
       .replace(/\. discard a card at random\./, ". Discard a card at random.")
       .replace(/, those (?:permanents|creatures) are (?=\d+\/\d+ creatures in addition)/g, ", they're ")
       .replace(/\bdraw another card\b/g, "draw a card")
+      // By then the first one is not there any more.
+      .replace(/^(Return an? ([^.,]+? cards?) from your graveyard to the battlefield), then return another (?=\2 from your graveyard to your hand\.$)/, "$1, then return a ")
+      .replace(/ that are still lands(?=\.)/, ". They're still lands")
+      .replace(/^Exile (cards from the top of your library until you) exile (an? [^.,]+? card)\. (?=Put that card onto the battlefield)/, "Reveal $1 reveal $2. ")
+      // "Scry X, where X is the greatest mana value among permanents you control, then draw three cards."
+      .replace(/^([^.]+?, where X is [^.,]+), then (?=[^.X]+\.$)/, (all, first) => first + ". Then ")
+      .replace(/\b(equal to|where X is) the (mana value|power|toughness) of the (sacrificed|discarded|exiled) (creature|permanent|artifact|land|card)\b/g, "$1 the $3 $4's $2")
+      .replace(/\b(any number of|an?|all|up to \w+) ((?:(?!from )[a-z] ?)*?cards?) (milled|exiled) this way (?=(?:into your hand|onto the battlefield)\b)/g, "$1 $2 from among them ")
+      // Those counters are put on it as it comes.
+      .replace(/(?<=^|\. |, )(it) enters with (an|two|three) additional (\S+) counters? on it(?= if |\.)/gi, (all, it, many, kind) => `${it === "It" ? "Put" : "put"} ${many === "an" ? "a" : many} ${kind} counter${many === "an" ? "" : "s"} on it`)
+      .replace(/(?<=^|\. )(If [^,.]+, )((?:(?!\b(?:unless|may)\b)[^.])+?) and (repeat this process\.)$/, "$1$2. $1$3")
+      .replace(/\. If a creature enters this way, put /, ". If it's a creature, put ")
+      .replace(/(?<=^Return [^.,]+?) with an? (\S+) counter and an? (\S+) counter on it\./, " with a $1 counter on it. Put a $2 counter on it.")
+      // What a token can do may be a sentence apart.
+      .replace(/^((?:.+ )?[Cc]reate (?:an?|two|three|X) [^.«]*?\btokens?( with [^.«]+)?)\. (?:It has|They have|Those tokens have) («\d+»)\.?$/, (all, first, has, quoted) => `${first}${has ? " and" : " with"} ${quoted}.`)
       .replace(/\bsearch(es)? (your|their) library for any card\b/gi, "search$1 $2 library for a card")
       .replace(/\bhalf ((?:the|their|your) [^,.]+?)(?= of their choice| of your choice|,|\.)([^.]*)\. Round (up|down) each time\./g, (all, _, __, way) => all.replace(/\. Round (?:up|down) each time\.$/, ".").replace(/\bhalf ((?:the|their|your) [^,.]+?)(?= of their choice|, then|\.)/g, `half $1, rounded ${way}`))
       .replace(/(, then |(?<=^|\. )(?:Then )?)you may pay (?=(?:any amount of|one or more) \{E\}\.)/gi, (_, before) => (/^,/.test(before) ? ". Pay " : "Pay "))
       .replace(/(earch your library for an? [^.,]+?) and (put it onto the battlefield)(?=\. Each opponent may search )/, "$1, $2, then shuffle")
-      .replace(/ Then each player who searched a library this way shuffles\.$/, "")
+      .replace(/ Then each player who searched (?:a|their) library this way shuffles\.$/, "")
+      .replace(/(?<=\. If [^.]+ damage to )the (land|creature|artifact|permanent)'s controller\b/, "that $1's controller")
       .replace(/(exile (?:up to one )?target creature you own), then search (your library for an? [^.,]+?)\. Put both cards (onto the battlefield) under your control, then shuffle\.$/i, "$1, then return that card $3 under your control. Search $2, put it $3, then shuffle.");
     // "Half X cards, rounded down", or "round down each time" after all of them.
     const [, each] = / Round (up|down) each time\.$/.exec(said) || [];
@@ -3066,11 +3125,18 @@
         continue;
       }
       // The whole of it once more, for as long as the person wants or as what it asks for holds.
-      const [, asked0, , often] = /^(if (.+), )?(?:you may )?repeat this process( any number of times| once| (?:X|two|three) (?:more )?times)?$/.exec(plain) || [];
+      const [, asked0, , often] = /^(if (.+), )?(?:you may )?repeat this process( any number of times| once| (?:X|two|three|four|five|six) (?:more )?times)?$/.exec(plain) || [],
+        // "You may put it onto the battlefield. If you do, repeat this process."
+        done = asked0 === "if you do, " && !often && i === sentences.length - 1 && !prior.length ? all.findLastIndex((each) => each.may && each.hang == null) : -1;
+      if (done >= 0) {
+        all.push({ do: "repeat", since: 0, hang: done });
+        last = null;
+        continue;
+      }
       if (/repeat this process/.test(plain) && (asked0 != null || often || /^(?:you may )?repeat this process$/.test(plain)) && !prior.length && all.length && !all.some((each) => each.do === "repeat")) {
         const asks = asked0 && askedIn(asked0.slice(3, -2), { ...about, prior: [...prior, ...all] }),
           wished = /^(?:if .+, )?you may /.test(plain),
-          [, many] = /^ (X|two|three|once)/.exec(often || "") || [],
+          [, many] = /^ (X|two|three|four|five|six|once)/.exec(often || "") || [],
           n = many === "once" ? 1 : many && numberOf(many, about);
         // With nothing to stop it, it would never end.
         if ((asked0 && !asks) || (many && !n) || (!asks && !wished && !n) || i < sentences.length - 1) return null;
@@ -3265,10 +3331,12 @@
     if (!all) return null;
     // Who casts it or pays for it has said yes already, but not to what the card asks for.
     const may = !prior.length && !about.lines && all[0].may && !(all[0].do === "ask" && (about.spell || about.begun));
-    if (may && all.every((each, i) => !i || (each.hang != null && !each.not))) {
+    // What may be done again is asked about each time.
+    if (may && !all.some((each) => each.do === "repeat") && all.every((each, i) => !i || (each.hang != null && !each.not))) {
       // What is optional is all of it, and one yes at the start is for the whole.
       const [{ may: _, says, ...first }, ...rest] = all,
-        isPaid = PRICE.test(first.do) && !first.who && !isPlayer(first.on) && rest.some((each) => each.hang === 0 && !each.joint);
+        // To tap the card itself was never written as a price.
+        isPaid = PRICE.test(first.do) && (first.do !== "tap" || !!first.on?.choose) && !first.who && !isPlayer(first.on) && rest.some((each) => each.hang === 0 && !each.joint);
       all = [isPaid ? { ...first, must: true } : first, ...rest.map(({ hang, joint, ...each }) => (hang && !joint ? { ...each, hang } : joint || isPaid ? each : { ...each, hang }))];
     }
     const does = named(all.map(({ joint, tail, shared, rider, ...each }) => each), about);
@@ -3398,6 +3466,7 @@
       /^As an additional cost to cast this spell, .+\.$/,
       /^(?:This spell|~) (?:can't be countered|can't be copied|costs .+ (?:less|more) to cast.*)\.$/,
       /^(?:You may cast (?:this spell|~) (?:as though it had flash|without paying its mana cost).*|If .+, you may cast this spell without paying its mana cost|(?:If .+, )?[Yy]ou may .+ rather than pay this spell's mana cost(?: if .+)?)\.$/,
+      /^(?:This spell|~) has flash as long as .+\.$/,
       /^(?:Cast this spell only .+|Spend only .+ mana on X)\.$/,
       /^(?:Convoke|Delve|Improvise|Undaunted|Assist|Devoid|Split second|Retrace|Jump-start|Flash|Aftermath|Ascend|Fuse|Compleated|Changeling|Cascade, cascade|Epic)$/,
       new RegExp(`^(?:Flashback|(?:[A-Za-z]+ )?[A-Za-z]*[Cc]ycling|Affinity for|Foretell|Madness|Miracle|Suspend|Plot|Emerge|Spectacle|Surge|Prowl|Freerunning|Evoke|Escape|Harmonize|Mayhem|Disturb|Transmute|Splice onto|Escalate|Dredge|Waterbend|Awaken|Forecast)${COST}$`),
@@ -3757,7 +3826,7 @@
       spell[asks.what] = { cost: asks.cost, says: asks.says, ...paid, ...(asks.gift && { gift: asks.gift, ...(given && { does: joined([given, paid.does]) }) }) };
     } else {
       // What is only told is still worth its price, when that is more than mana.
-      const owes = spell.price || (spell.instead && Object.keys(spell.instead.cost).some((key) => key !== "mana"));
+      const owes = spell.price || [spell.instead, spell.buyback].some((each) => each && Object.keys(each.cost).some((key) => key !== "mana"));
       plain = done(lines, { bare: !!owes });
       // Where the sentences could not be read each with its own condition, or something of them is
       // for the person, the whole of it is read twice: as it is and as it is when that holds.
@@ -3832,6 +3901,8 @@
   /* What is paid, or nothing when a part of it is not known. Cards are told as in `on`. */
   function costOf(said, about) {
     const cost = {};
+    // "Sacrifice Mount Doom and a legendary artifact"
+    said = said.replace(/([Ss]acrifice )([A-Z~][^,]*?)(?= and (?:an?|two|three) )/, (all, what, name) => (about.itself(name) ? what + "this permanent" : all));
     // "An artifact, creature, or land" has no more commas than one thing to pay.
     said = said.replace(/\b((?:an?|another|two|three) (?:untapped )?[A-Za-z]+)((?:, [A-Za-z]+)+), (?:and\/)?or ([A-Za-z]+)\b(?! card)/g, (all, first, more, last) => (/^(?:an?|another|two|three) (?:untapped )?(?:tap|sacrifice|discard|exile|pay)/i.test(first) ? all : `${first}${more.replace(/, /g, " or ")} or ${last}`));
     // "Sacrifice a Swamp and a Forest": the first is asked for as any other, and `also` has the rest.
@@ -4194,7 +4265,7 @@
     // With nothing to do for the table, nor to pay, it is all for the person.
     if (!read || read.turn || read.once || (!isDone(read.does) && Object.keys(price).every((each) => each === "mana"))) return [];
     // From where it lies: "Return this card from your graveyard to your hand."
-    const lies = zone || read.zone || (read.does.some(({ do: what, on }) => /^(?:raise|recall)$/.test(what) && on === "self") && !about.gone && "graveyard");
+    const lies = zone || read.zone || (/\bput this card from your graveyard into your library\b/i.test(left) && "graveyard") || (read.does.some(({ do: what, on }) => /^(?:raise|recall)$/.test(what) && on === "self") && !about.gone && "graveyard");
     // What only makes mana needs nobody to answer it, and cards.js has it already (`makes`).
     if (!loyal && /\bAdd /.test(left) && read.does.some((each) => each.do === "mana") && !read.does.some(({ on }) => on?.target)) return [];
     const { zone: _, ...done } = read;
