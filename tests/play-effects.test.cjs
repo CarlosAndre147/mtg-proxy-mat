@@ -246,7 +246,7 @@ test("a cost or a limit that is not known leaves the ability alone, and mana is 
     "Remove a counter from a creature: Draw a card.",
     "{1}: Regenerate this creature.",
     "Reveal the player you chose: Draw a card.",
-    "Pay half your life, rounded up: Draw a card.",
+    "Pay life equal to the sunrise: Draw a card.",
     'Equipped creature has "{T}: Draw a card."',
   ])
     assert.deepEqual(presses(text), [], text);

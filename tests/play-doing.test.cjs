@@ -943,3 +943,128 @@ test("a token that is a copy has what the words say it has besides", () => {
     assert.ok(["flying", "haste"].every((word) => require("../src/play/keywords.js").on(t.game, id, Game).has(word)));
   }
 });
+
+test("what each player does is done here for the person, and told for the others", () => {
+  const dead = "Each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield.";
+  const t = table();
+  t.put("Giant", "graveyard");
+  t.put("Bolt", "graveyard");
+  t.put("Bear");
+  t.run(t.offer(dead));
+  assert.deepEqual(t.names().sort(), ["Giant"]);
+  assert.deepEqual(t.names("graveyard").sort(), ["Bear", "Bolt", "Source"]);
+  assert.equal(t.undone.length, 1);
+  const show = table();
+  const bear = show.put("Bear", "hand");
+  show.put("Bolt", "hand");
+  show.run(show.offer("Each player may put an artifact, creature, enchantment, or land card from their hand onto the battlefield."), [bear]);
+  assert.ok(show.names().includes("Bear"));
+  assert.equal(show.undone[0].says, "Each other player may put an artifact, creature, enchantment, or land card from their hand onto the battlefield.");
+  // What is counted of everybody afterwards is not counted from the person alone.
+  assert.equal(spell("Each player puts a creature card from their graveyard onto the battlefield. Draw a card for each card returned this way."), undefined);
+});
+
+test("only who sacrificed has the rest, and it is another card that comes back", () => {
+  const text = "Each player sacrifices a creature of their choice. If you sacrificed a creature this way, you may return another permanent card from your graveyard to the battlefield.",
+    t = table([], 2),
+    bear = t.put("Bear");
+  t.put("Forest", "graveyard");
+  t.run(t.offer(text), [bear], ({ ids, kind }) => (assert.deepEqual(kind.loose, ["other than the one you sacrificed"]), ids.filter((id) => id !== bear).slice(0, 1)));
+  assert.ok(t.names().includes("Forest") && t.names("graveyard").includes("Bear"));
+  const none = table([], 2);
+  none.act({ type: "move", ids: [none.source], zone: "hand" });
+  none.put("Forest", "graveyard");
+  none.run(none.offer(text));
+  assert.ok(!none.names().includes("Forest"));
+});
+
+test("damage for what each player has is counted only for the person", () => {
+  const t = table();
+  t.put("Plains");
+  t.put("Forest");
+  t.run(t.offer("Tester deals damage to each player equal to twice the number of lands that player controls."));
+  assert.deepEqual([life(t), t.undone[0].says], [16, "Tester deals damage to each other player equal to twice the number of lands that player controls."]);
+});
+
+test("a spell or a permanent: the one of the table goes back, and the spell is told", () => {
+  const text = "Return target spell or nonland permanent to its owner's hand.",
+    t = table(),
+    bear = t.put("Bear");
+  t.run(t.offer(text), [0], [bear]);
+  assert.deepEqual([t.names("hand"), t.undone], [["Bear"], []]);
+  t.run(t.offer(text), [1]);
+  assert.equal(t.undone[0].says, "Return target spell to its owner's hand.");
+});
+
+test("cards that only the person can tell are as many as they say, with the place said first", () => {
+  const t = table();
+  const [bear, elf] = [t.put("Bear", "graveyard"), t.put("Elf", "graveyard")];
+  t.run(t.offer("Return to your hand all creature cards in your graveyard that were put there from the battlefield this turn."), ({ ids, upTo, kind }) => {
+    assert.deepEqual([ids.sort(), upTo, kind.loose], [[bear, elf].sort(), true, ["that were put there from the battlefield this turn"]]);
+    return [elf];
+  });
+  assert.deepEqual(t.names("hand"), ["Elf"]);
+  const [{ on }] = spell("Return from your graveyard to the battlefield any number of target creature cards that each have a different mana value X or less.");
+  assert.deepEqual([on.target, on.zone, on.n], [{ mv: { most: { x: true } }, types: [["Creature"]], loose: ["with different mana values"] }, "graveyard", 99]);
+});
+
+test("several cards on top of the library lie in the order that is asked for", () => {
+  const t = table(),
+    ids = [t.put("Bear", "graveyard"), t.put("Elf", "graveyard")],
+    last = t.run(t.offer("Put any number of target creature cards from your graveyard on top of your library."), ids);
+  assert.equal(last.look, 2);
+  assert.deepEqual(t.game.seats[0].zones.library.slice(0, 2).sort(), [...ids].sort());
+  const search = spell("Search your library for up to three creature cards, reveal them, then shuffle and put those cards on top in any order.");
+  assert.deepEqual(search[1], { do: "look", how: "order", n: { made: 0 } });
+});
+
+test("a card comes back attached to a creature, and an Equipment goes where it is sent", () => {
+  const t = table([["Boon", "Enchantment — Aura", "Enchant creature", {}], ["Sword", "Artifact — Equipment", "Equip {1}", {}]]),
+    bear = t.put("Bear"),
+    boon = t.put("Boon", "graveyard"),
+    sword = t.put("Sword");
+  const [{ does: list }] = Effects.pressesOf("{3}{W}: Return this card from your graveyard to the battlefield attached to target creature.", "Boon", "Enchantment — Aura");
+  t.run({ ...t.offer(list), id: boon, def: t.game.cards[boon].def }, [bear]);
+  assert.equal(t.game.cards[boon].on, bear);
+  t.run(t.offer(does("you may attach an Equipment you control to this creature.").does, { may: false }));
+  assert.equal(t.game.cards[sword].on, t.source);
+  t.run(t.offer(does("attach up to one target Equipment you control to target creature you control.").does), [sword], [bear]);
+  assert.equal(t.game.cards[sword].on, bear);
+  const both = Answers.read("Whenever another creature you control enters, attach up to one target Equipment you control to that creature.", "Source", "Creature — Human")[0].does;
+  assert.deepEqual(both[1].on, { came: "card" });
+});
+
+test("a token for each opponent comes attacking, and its words are of all of them", () => {
+  const list = Answers.read("Whenever this creature attacks, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.", "Source", "Creature — Human")[0].does;
+  assert.equal(list[0].attacking, true);
+  const t = table([], 3);
+  t.run(t.offer(list));
+  assert.equal(t.names().filter((name) => name === "Human").length, 3);
+});
+
+test("a creature gains one of a few words, and a commander comes to the hand from its zone", () => {
+  const t = table(),
+    bear = t.put("Bear");
+  t.run(t.offer("Target creature gains your choice of flying, vigilance, or haste until end of turn."), [bear], [2]);
+  const words = require("../src/play/keywords.js").on(t.game, bear, Game);
+  assert.deepEqual(["flying", "haste"].map((word) => words.has(word)), [false, true]);
+  const def = Cards.define({ card: { id: "Boss", name: "Boss", layout: "normal", type_line: "Legendary Creature — Cat", oracle_text: "", ...body(3) } }),
+    filler = Cards.define({ card: { id: "Plains", name: "Plains", layout: "normal", type_line: "Basic Land — Plains", oracle_text: "" } });
+  let { game } = Game.apply(Game.start({ defs: { [def.key]: def, [filler.key]: filler }, list: [{ def: def.key, n: 1, zone: "command" }, { def: filler.key, n: 20, zone: "library" }], tokens: [] }, { seed: 2, options: { hand: 0 } }), { type: "keep" });
+  const held = game.seats[0].zones.hand.length,
+    offer = { id: game.seats[0].zones.library[0], def: filler.key, side: 0, n: 1, gone: true, does: spell("Put your commander into your hand from the command zone.") };
+  for (const act of Offers.answer(game, [offer], () => null).action.then) game = Game.apply(game, act).game;
+  assert.deepEqual([game.seats[0].zones.command.length, game.seats[0].zones.hand.length - held], [0, 1]);
+});
+
+test("one may have damage dealt to a player or to a planeswalker", () => {
+  const list = does("you may have it deal 2 damage to target player or planeswalker."),
+    t = table([["Walker", "Legendary Planeswalker — Walker", "", { loyalty: "5" }]]),
+    walker = t.put("Walker");
+  assert.equal(list.may, true);
+  t.run(t.offer(list.does), [walker]);
+  assert.equal(t.game.cards[walker].counters.loyalty, 3);
+  const middle = spell("Draw a card. You may have Tester deal 2 damage to target player or planeswalker.");
+  t.run(t.offer(middle), ["you"]);
+  assert.equal(life(t), 18);
+});
