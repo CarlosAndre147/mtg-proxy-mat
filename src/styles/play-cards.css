@@ -26,7 +26,6 @@
   overflow: hidden;
   overflow: clip;
   border-radius: 4.6% / 3.3%;
-  background: var(--slot);
   color: var(--ink-2);
 }
 .play-card .play-face {
@@ -105,19 +104,31 @@
   translate: -50% -50%;
   rotate: 90deg;
 }
-/* Its name holds the place until the picture comes. */
+/* Its name is where the card has it, and the picture comes over it. */
+.play-face,
+.play-menu-card {
+  container-type: inline-size;
+}
 .play-name {
   position: absolute;
-  inset: 5% 7% auto;
+  inset: 4.8% 9% auto;
   overflow: hidden;
-  font-size: 17px;
+  color: #17191a;
+  font-size: 5.6cqi;
   font-weight: 600;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
+  line-height: 9.8cqi;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.play-pick .play-name,
-.play-menu-card .play-name {
-  font-size: 13px;
+/* A card left without a picture is told by its name alone, so it takes the place of the art,
+ * from the edge that shows in the hand. */
+.is-missing > .play-name {
+  inset: 14.5% 11% 47%;
+  color: #fbfaf4;
+  font-size: 10.5cqi;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .play-face.is-back {
   background: url(/img/card-back.svg?inline) center / 100% 100% var(--mat-deep);
@@ -426,7 +437,6 @@
   position: absolute;
   aspect-ratio: 63 / 88;
   border-radius: 4.6% / 3.3%;
-  background: var(--slot);
   box-shadow: 0 1px 2px rgb(8 18 22 / 0.5);
 }
 .play-outline.is-back {

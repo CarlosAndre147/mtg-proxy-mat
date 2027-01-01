@@ -106,9 +106,14 @@
   --sheet: #ffffff;
   --field: light-dark(#fbfcfa, #171b1d);
   --field-edge: light-dark(#6e767d, #868c8d);
-  /* A place waiting for its image, and the light that crosses it. */
+  /* What is still to come: a line of text, the art of a card, and a whole card, drawn in
+   * the color of its frame (slots.css). The light that crosses them is one. */
   --slot: light-dark(#d3d6d2, #343a3e);
-  --slot-shine: light-dark(rgb(255 255 255 / 0.6), rgb(214 224 232 / 0.13));
+  --slot-art: light-dark(#7d888b, #3a4347);
+  --slot-shine: light-dark(rgb(255 255 255 / 0.3), rgb(226 234 240 / 0.16));
+  --blank: url(/img/card-blank.svg?inline);
+  --blank-wide: url(/img/card-blank-wide.svg?inline);
+  --frame-c: light-dark(#87949a, #667278);
   --yellow: #f5c400;
   --yellow-edge: #8f7200;
   --yellow-ink: #14110a;
@@ -193,7 +198,9 @@
     --field: #fbfcfa;
     --field-edge: #6e767d;
     --slot: #d3d6d2;
-    --slot-shine: rgb(255 255 255 / 0.6);
+    --slot-art: #7d888b;
+    --slot-shine: rgb(255 255 255 / 0.3);
+    --frame-c: #87949a;
     --cut: #a52a15;
     --contact: 0 1px 1px rgb(22 30 38 / 0.36), 0 2px 5px rgb(22 30 38 / 0.2);
     --lifted: 0 2px 3px rgb(22 30 38 / 0.3), 0 14px 30px rgb(22 30 38 / 0.3);

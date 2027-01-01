@@ -64,7 +64,6 @@
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  background: var(--slot);
 }
 /* The black of the corners comes once the card covers the place. */
 .pdf-slot:has(img.is-loaded) {
@@ -75,7 +74,7 @@
   transition: none;
 }
 .pdf-slot:hover:not(:disabled) {
-  background: var(--slot);
+  background: var(--blank) center / 100% 100% var(--frame, var(--frame-c));
 }
 .pdf-slot:has(img.is-loaded):hover {
   background: #14110d;

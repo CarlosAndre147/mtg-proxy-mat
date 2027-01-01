@@ -109,6 +109,7 @@ window.CardViews = (() => {
     image.src = imageOf(one, size);
     // Without its picture the card keeps the name written under it.
     Reconnect.hideMissing(image);
+    Slots.tint(slot, one.colors, one.type);
     slot.append(image);
     return slot;
   }

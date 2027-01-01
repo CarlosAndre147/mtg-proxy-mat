@@ -1,5 +1,46 @@
 /* ---- Places ---- */
 
+/* Every place of a whole card, until its picture covers it: the card with nothing printed
+ * yet, in the color of its frame when that is known (`Slots.tint`). */
+.slot,
+.card-tile,
+.card-face,
+.thumb-img,
+.pdf-slot,
+.found-card-scan,
+.history-face,
+.load-art,
+.table-peek,
+.play-face,
+.play-menu-card,
+.play-outline {
+  background: var(--blank) center / 100% 100% var(--frame, var(--frame-c));
+}
+:is(.card-tile, .card-face).wide {
+  background-image: var(--blank-wide);
+}
+[data-frame="w"] {
+  --frame: light-dark(#bdb495, #948c72);
+}
+[data-frame="u"] {
+  --frame: light-dark(#5b88a8, #446a85);
+}
+[data-frame="b"] {
+  --frame: light-dark(#5a5456, #474244);
+}
+[data-frame="r"] {
+  --frame: light-dark(#b0654c, #8a4d39);
+}
+[data-frame="g"] {
+  --frame: light-dark(#5f8765, #48694e);
+}
+[data-frame="m"] {
+  --frame: light-dark(#b8994f, #90773b);
+}
+[data-frame="l"] {
+  --frame: light-dark(#8f8272, #6e6458);
+}
+
 /* The place of a card whose picture is on its way (slots.js). It has the size of
  * the card from the start, so nothing around it moves. While the wait lasts one
  * light crosses the window, and each place shows the stretch of it that passes
@@ -10,7 +51,6 @@
   overflow: hidden;
   overflow: clip;
   border-radius: 4.6% / 3.3%;
-  background: var(--slot);
 }
 .slot > img {
   display: block;
@@ -22,7 +62,7 @@
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: var(--slot);
+  background: inherit;
   pointer-events: none;
 }
 /* Those that arrive together are uncovered from the top left down. */
