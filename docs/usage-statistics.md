@@ -127,7 +127,7 @@ Q.topCommanders({ days: 90 });
 Q.imports({ days: 7 });
 ```
 
-There are also `topPlayedPrecons`, `topPlays`, `topImportedPrecons`, `topViewedPrecons`, `themes`, `topCards`, `topSets`, `cardPrints`, `colors`, `types`, `speed` and the general `count`, `series`, `sum`, `average`, `daily`, `latest` and `everything`. All of them take either `days` or `from` and `to`.
+There are also `topPlayedPrecons`, `topImportedPrecons`, `topViewedPrecons`, `themes`, `topCards`, `topSets`, `cardPrints`, `colors`, `types`, `speed` and the general `count`, `series`, `sum`, `average`, `daily`, `latest` and `everything`. All of them take either `days` or `from` and `to`.
 
 ## The page
 

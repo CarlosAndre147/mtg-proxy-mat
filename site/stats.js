@@ -730,7 +730,7 @@
   const SHAPE = "proxy-mat-stats",
     USUAL = [
       ["chegadas", "De onde vêm"], ["paginas", "Páginas"], ["importacao", "Importação"], ["pdfs", "PDFs"], ["impressos", "O que imprimem"],
-      ["partidas", "Partidas"], ["mesa-resolve", "O que a mesa resolve"],
+      ["partidas", "Partidas"],
       ["ferramentas", "Ferramentas"], ["saude", "Erros e velocidade"], ["visitas", "Visitas de quem aceitou o aviso"], ["servidor", "Contas e servidor"],
     ].map(([id, title]) => ({ id, title, blocks: Array.from({ length: 6 }, () => ["", 250, false]) }));
   function keepShape(drawn) {
