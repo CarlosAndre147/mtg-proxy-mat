@@ -918,3 +918,28 @@ test("a planeswalker that is pointed at stands for who has it", () => {
   assert.ok(t.names("graveyard").includes("Bear") && t.names().includes("Giant"));
   assert.equal(life(t), 20);
 });
+
+test("what a spell does from the hand or the graveyard does not keep the spell from being read", () => {
+  const read = (text) => Effects.spellOf(text, "Tester", "Sorcery");
+  for (const line of ["Basic landcycling {2}", "{U/R}{U/R}, Discard this card: Create a Treasure token.", "You may cast this card from your graveyard.", "When you cast this spell, copy it for each time you've cast your commander from the command zone this game. You may choose new targets for the copies."]) {
+    const { does, asides } = read("Draw two cards.\n" + line);
+    assert.deepEqual([does, asides], [[{ do: "draw", n: 2 }], [line]]);
+  }
+  assert.equal(Effects.pressesOf("Draw two cards.\n{1}, Discard this card: Create a Treasure token.", "Tester", "Sorcery").length, 1);
+});
+
+test("a token that is a copy has what the words say it has besides", () => {
+  const as = (text) => spell(`Create a token that's a copy of target permanent, except ${text}.`)?.[0].as;
+  assert.deepEqual(as("it's legendary"), { types: ["Legendary"] });
+  assert.deepEqual(as("it's an enchantment and loses all other card types"), { types: ["Enchantment"], set: true });
+  assert.deepEqual(as("it's 1/1 and can't block"), undefined);
+  const t = table();
+  t.put("Plains");
+  t.run(t.offer("Create two tokens that are copies of target noncreature permanent, except they're 4/4 Dragon creatures with flying in addition to their other types, and they have haste."), (ask) => ask.ids.slice(0, 1));
+  const made = t.find("Plains", "battlefield").filter((id) => t.game.cards[id].token);
+  assert.deepEqual(made.map(t.size), ["4/4", "4/4"]);
+  for (const id of made) {
+    assert.ok(Game.isCreature(t.game, t.game.cards[id]) && Cards.has(Game.faceOf(t.game, t.game.cards[id]).type, "Land"));
+    assert.ok(["flying", "haste"].every((word) => require("../src/play/keywords.js").on(t.game, id, Game).has(word)));
+  }
+});

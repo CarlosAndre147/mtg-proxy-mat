@@ -900,14 +900,20 @@
   // What a copy has that the card does not: "it isn't legendary and has haste".
   function exceptOf(said) {
     const as = {},
-      left = said.replace(/^(?:the tokens?|it|they|that token)(?='s|'re| )/, "").replace(/(,? and|,) (?:the tokens?|it|they)(?='s|'re| )/g, "$1");
+      left = said.replace(/^(?:the tokens?|it|they|that token)(?='s|'re| )/, "").replace(/(,? and|,) (?:the tokens?|it|they)(?='s|'re| )/g, "$1")
+        .replace(/ an (artifact|enchantment),? and loses all other card types$/, " only an $1");
     for (const each of left.split(/,? and (?=(?:has|have|is|are|isn't|aren't|not)\b|'s|'re)|, /)) {
       const plain = each.trim().replace(/^(?:'s|'re|is|are) /, "is ");
       let found;
       if (/^(?:is not|isn't|aren't) legendary$/.test(plain)) as.nonlegendary = true;
+      else if (plain === "is legendary") as.types = [...(as.types || []), "Legendary"];
+      else if ((found = /^is only an (artifact|enchantment)$/.exec(plain))) Object.assign(as, { types: [capital(found[1])], set: true });
       else if ((found = new RegExp(`^(?:has|have) (${GIVEN}(?:(?:, and |, | and )${GIVEN})*)$`).exec(plain))) as.words = [...(as.words || []), ...found[1].split(/, and |, | and /)];
-      else if ((found = /^is (?:an? )?(?:(\d+)\/(\d+)(?: |$))?(.*?)( in addition to its other (?:colors and )?(?:creature )?types)?$/.exec(plain))) {
-        const kinds = found[3] ? formOf(found[3].replace(/ creatures?$/, " creature")) : { types: [] };
+      else if ((found = /^is (?:an? )?(?:(\d+)\/(\d+)(?: |$))?(.*?)( in addition to (?:its|their) other (?:colors and )?(?:creature )?types)?$/.exec(plain))) {
+        // "a 4/4 Dragon creature with flying in addition to its other types"
+        const [, form, gives] = new RegExp(`^(.+?) with (${GIVEN}(?:(?:, and |, | and )${GIVEN})*)$`).exec(found[3]) || [];
+        if (gives) ((found[3] = form), (as.words = [...(as.words || []), ...gives.split(/, and |, | and /)]));
+        const kinds = found[3] ? formOf(found[3].replace(/(^| )creatures?$/, "$1creature")) : { types: [] };
         if (!kinds || (!found[1] && !found[4]) || (found[3] && !found[4] && !found[1])) return null;
         // Its types instead of the ones of the card would need the rest of the card to go as well.
         if (kinds.colors && !/colors and/.test(found[4] || "") && found[4]) return null;
@@ -2819,10 +2825,14 @@
       /^(?:You may cast (?:this spell|~) (?:as though it had flash|without paying its mana cost).*|If .+, you may cast this spell without paying its mana cost|(?:If .+, )?[Yy]ou may .+ rather than pay this spell's mana cost(?: if .+)?)\.$/,
       /^(?:Cast this spell only .+|Spend only .+ mana on X)\.$/,
       /^(?:Convoke|Delve|Improvise|Undaunted|Assist|Devoid|Split second|Retrace|Jump-start|Flash|Aftermath|Ascend|Fuse|Compleated|Changeling)$/,
-      new RegExp(`^(?:Flashback|(?:[A-Z][a-z]+ ?)*[Cc]ycling|Affinity for|Foretell|Madness|Miracle|Suspend|Plot|Emerge|Spectacle|Surge|Prowl|Freerunning|Evoke|Escape|Harmonize|Mayhem|Disturb|Transmute|Splice onto|Escalate|Dredge|Waterbend|Awaken|Forecast)${COST}$`),
+      new RegExp(`^(?:Flashback|(?:[A-Za-z]+ )?[A-Za-z]*[Cc]ycling|Affinity for|Foretell|Madness|Miracle|Suspend|Plot|Emerge|Spectacle|Surge|Prowl|Freerunning|Evoke|Escape|Harmonize|Mayhem|Disturb|Transmute|Splice onto|Escalate|Dredge|Waterbend|Awaken|Forecast)${COST}$`),
       /^When you cycle (?:this card|~), .+$/,
       /^Strive — This spell costs \{.+\} more to cast for each target beyond the first\.$/,
       /^A deck can have .+$/,
+      // What is done with the card itself, from the hand or from the graveyard, is an ability apart (`pressesOf`).
+      /^(?:[^:«•]+, )?(?:[Dd]iscard this card|[Ee]xile this card from your graveyard)(?:, [^:«•]+)?: .+$/,
+      /^You may cast (?:this card|~) from your graveyard(?: (?:as long as|if) .+)?\.$/,
+      /^When you cast this spell, copy it for each time you've cast your commander from the command zone this game\.(?: You may choose new targets for the copies\.)?$/,
       // Copies of it, or other spells, that come while it is being cast.
       new RegExp(`^(?:Cascade|Conspire|Demonstrate|Gravestorm|(?:Casualty|Ripple) .+|(?:Recover|Reinforce|Sneak|Beam me up|Surge)${COST})$`),
     ],
