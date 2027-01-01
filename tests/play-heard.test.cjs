@@ -193,6 +193,21 @@ test("what the dice gave comes with the roll", () => {
   assert.ok(n >= 1 && n <= 6);
 });
 
+test("as many as were milled, and life that becomes half of what the game began with", () => {
+  const t = table([
+      card("Moth", "Creature — Insect", "Whenever one or more nonland cards are milled, put a +1/+1 counter on each of up to X target creatures, where X is the number of nonland cards milled this way.", body),
+      card("Stone", "Artifact", "At the beginning of your end step, your life total becomes half your starting life total, rounded up."),
+    ]),
+    bears = t.find("Bear", 2);
+  t.put("Moth");
+  t.act({ type: "move", ids: [...bears, ...t.find("Forest")], zone: "library", place: "top" });
+  const [offer] = t.act({ type: "mill", n: 3 });
+  assert.deepEqual(offer.news, { n: 2, ids: [...bears].sort((a, b) => offer.news.ids.indexOf(a) - offer.news.ids.indexOf(b)) });
+  t.put("Stone");
+  t.yes(t.act({ type: "phase", to: "end" }));
+  assert.equal(t.life(), Math.ceil(t.it.game.options.life / 2));
+});
+
 test("every action of these is one the table knows", () => {
   assert.ok(Effects.isDone(does("When this creature enters, each player sacrifices half the creatures they control of their choice, rounded down.")));
 });

@@ -2381,6 +2381,7 @@
       const player = found[1] === "your" ? {} : playerOf(found[1].slice(0, -2), about);
       return player && { do: "total", n: Number(found[2]), ...player };
     }
+    if (is("your life total becomes (half your starting life total, rounded (?:up|down))")) return { do: "total", n: measureOf(found[1], about) };
     if (is("double your life total")) return { do: "gain", n: { life: true } };
     if (is("double target player's life total")) return { do: "gain", n: { theirs: true }, on: { target: "player", n: 1 } };
     // "Gains your choice of flying, vigilance, or haste until end of turn"
@@ -3019,6 +3020,10 @@
       "goad each creature that had counters put on it this way|an opponent of your choice returns a card from their graveyard to their hand",
       "if it entered under your control, put an? \\S+ counter on (?:~|[A-Z]\\w+)",
       "that creature is an? [^,;«»]+ in addition to its other colors and types",
+      "target player becomes the monarch|they gain decayed",
+      "if an Equipment is put onto the battlefield this way, you may attach it to a creature you control",
+      "when you put one or more Equipment onto the battlefield this way, you may attach one of them to [^,;«»]+",
+      "if the token isn't a creature, it becomes [^,;«»]+ in addition to its other types",
       "if that creature is legendary, those tokens are attacking",
       "if that spell is a permanent spell, the copy gains haste and «\\d+»",
       "until end of turn, (?:you don't lose unspent [a-z ]*mana as steps and phases end|your life total can't change)",
