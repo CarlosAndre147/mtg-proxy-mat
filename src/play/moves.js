@@ -76,17 +76,19 @@ window.PlayMoves = (() => {
     nextStop = () => PlayGame.stopAfter(phase()) || (isEnding() ? "end" : null);
   // The small button beside the yellow one, which passes the turn from wherever it is.
   function turn() {
-    if (PlaySuggest.insists()) return;
+    if (PlaySuggest.insists() || drawn()) return;
     if (isEnding()) {
       act({ type: "phase", to: "end" });
       // What was only for the table to do is done, and the turn goes on.
       if (PlaySuggest.isAsking()) return;
     }
-    PlayModes.turn?.() || act({ type: "turn" });
+    PlayModes.turn?.() || act({ type: "turn", ...(now().options.suggest !== false && PlayOffers.waits(now()) && { hold: true }) });
   }
+  // What is left of the upkeep is passed over with the card of the turn.
+  const drawn = () => !!now()?.holding && (act({ type: "draw", step: true }), true);
   // The yellow one: the next stop of the turn, and after the last of them the next turn.
   function step() {
-    if (PlaySuggest.insists()) return;
+    if (PlaySuggest.insists() || drawn()) return;
     if (PlayModes.step?.()) return;
     const to = nextStop();
     to ? act({ type: "phase", to }) : turn();
