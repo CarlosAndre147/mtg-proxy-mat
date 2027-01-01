@@ -100,6 +100,9 @@
     const name = kind.name === "~" ? game.cards[ctx.id] && game.defs[game.cards[ctx.id].def].plain : kind.name;
     if (kind.name && !(name && Game.defOf(game, card).plain.split(" // ").includes(name.split(" // ")[0]))) return false;
     if (kind.attacked && !game.past?.attacked?.includes(id)) return false;
+    if (kind.entered && !game.past?.entered?.some((each) => each.id === id)) return false;
+    // "With the same name as that creature": one face down has none.
+    if (kind.twin && (card.down || !idsOf(game, kind.twin, ctx).some((each) => game.cards[each] && !game.cards[each].down && Game.defOf(game, game.cards[each]).plain === Game.defOf(game, card).plain))) return false;
     // "Of the chosen type": what was chosen for the card that says it, or by it in this same text.
     if (kind.chosen) {
       const { what, pick, value = pick != null ? ctx.about?.[pick]?.[0] : game.cards[ctx.id]?.chosen?.[what] } = kind.chosen;
@@ -117,15 +120,18 @@
   function among(game, { kind, side = "any", zone = "battlefield", other, among: from }, ctx = {}) {
     // The cards that another thing milled, exiled or showed.
     if (from) return idsOf(game, from, ctx).filter((id) => game.cards[id] && suits(game, id, kind, ctx));
-    const of = typeof side === "object" ? seatsOf(side, ctx) : null;
+    const of = typeof side === "object" ? seatsOf(game, side, ctx) : null;
     return game.seats.flatMap(({ zones }, seat) =>
       (of ? of.includes(seat) : side === "any" || (side === "mine") === (seat === PERSON)) ? zones[zone].filter((id) => !(other && id === ctx.id) && suits(game, id, kind, ctx)) : [],
     );
   }
 
-  // The seats of the players that were pointed at. An opponent of a race has none.
-  const seatsOf = ({ ids, same, target }, ctx) =>
-    (ids || (same != null ? ctx.about?.[same] : target ? ctx.sided : null) || []).flatMap((id) => (id === "you" ? [PERSON] : id === "horde" ? [HORDE] : []));
+  // The seats of the players that were pointed at, or of who has the planeswalker that was. An
+  // opponent of a race has none.
+  const seatsOf = (game, { ids, same, target }, ctx) =>
+    (ids || (same != null ? ctx.about?.[same] : target ? ctx.sided : null) || []).flatMap((id) => (id === "you" ? [PERSON] : id === "horde" ? [HORDE] : game.cards[id] ? [ctx.had?.[id]?.seat ?? Game.whereIs(game, id)?.seat ?? PERSON] : []));
+
+  const isAway = (side, ctx) => typeof side === "object" && (side.ids || (side.same != null && ctx.about?.[side.same]) || []).some((id) => /^foe:/.test(id));
 
   /* ---- How much ---- */
 
@@ -179,7 +185,8 @@
     else if (n.most) value = Math.max(0, ...sizes(n.most));
     else if (n.sum) value = sizes(n.sum).reduce((a, b) => a + b, 0);
     else if (n.foes || n.life || n.theirs || n.domain || n.hues || n.devotion || n.party || n.sorts || n.past) value = tally(game, n, ctx);
-    else if (n.count) value = n.side === "theirs" && !game.horde ? null : cards().length;
+    // Of an opponent of a race there is nothing here to count.
+    else if (n.count) value = (n.side === "theirs" && !game.horde) || isAway(n.side, ctx) ? null : cards().length;
     else if (n.of) {
       const [id] = n.on === "self" ? [ctx.id] : idsOf(game, n.on, ctx),
         here = !!id && Game.whereIs(game, id)?.zone === "battlefield";

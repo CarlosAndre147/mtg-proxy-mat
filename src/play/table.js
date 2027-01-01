@@ -86,11 +86,14 @@ window.PlayTable = (() => {
     boxes.field = field;
     const card = narrow.matches ? 96 : hand.h * (how === "wide" ? 0.94 : how === "lying" ? 1.5 : 1.12),
       read =
-        how === "wide" ? between(210, H * 0.29, 380) : how === "lying" ? (H * 0.74) / L.TALL : Math.min(W * 0.56, 300);
+        how === "wide" ? L.snug(between(270, H * 0.4, 480)) : how === "lying" ? (H * 0.74) / L.TALL : Math.min(W * 0.56, 300);
     boxes.hand = {
       ...hand,
       card,
       read,
+      // How far over the hand the mouse goes on reading it. The card is taller than that, and
+      // what is behind the rest of it can still be reached.
+      hold: how === "wide" ? H * 0.3 : read * L.TALL,
       left: 8,
       right: W - 8,
       // Over the finger, or resting on the edge of the window.
@@ -569,6 +572,7 @@ window.PlayTable = (() => {
     if (id === raised || !game || open || game.step === "opening") return;
     raised = id;
     const { hand } = game.seats[0].zones;
+    if (id) PlayImages.sharpen(items.get(id)?.face, PlayGame.defOf(game, game.cards[id]), game.cards[id].side, boxes.hand.read);
     for (const [each, place] of L.placeHand(hand, boxes.hand, raised).places) {
       const item = items.get(each);
       if (!item || item.held || same(item.place, place)) continue;

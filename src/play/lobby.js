@@ -512,6 +512,10 @@ window.PlayLobby = (() => {
     wait,
     close,
     paint,
+    // It is the same deck, with the name it has on the table.
+    moved(now) {
+      if (on && deck) deck = now;
+    },
     choose: (way) => plan && set(P.toward(plan, way)),
     isOpen: () => on,
     get plan() {

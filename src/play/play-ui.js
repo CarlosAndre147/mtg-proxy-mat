@@ -100,7 +100,23 @@ window.PlayUI = (() => {
   // The deck in the address is one of the table, or one that was asked for only to be
   // played (play-decks.js). With none in it, it is the one open on the table.
   const { isPage, isAsked, addressOf } = PlayDoor;
-  const asked = () => isAsked() && new URLSearchParams(location.hash.slice(1)).get("deck");
+  // A deck that went to the table has another name there, and the steps of the history from
+  // before still say the old one.
+  const MOVED = "proxy-mat-play-moved";
+  let moved = {};
+  try {
+    moved = JSON.parse(sessionStorage.getItem(MOVED)) || {};
+  } catch {}
+  function wasAt(old, id) {
+    moved[old] = id;
+    try {
+      sessionStorage.setItem(MOVED, JSON.stringify(moved));
+    } catch {}
+  }
+  const asked = () => {
+    const id = isAsked() && new URLSearchParams(location.hash.slice(1)).get("deck");
+    return id && moved[id] && ofTable(moved[id]) ? moved[id] : id;
+  };
   const ofTable = (id) => SessionUI.decks().find((one) => one.id === id);
   // The address may also say who to play against: #play=horde&deck=ID. It is told once.
   function wanted() {
@@ -202,6 +218,7 @@ window.PlayUI = (() => {
     $id("play-title").textContent = deck.title;
     nameLeave();
     if (isGuest()) PlayDecks.touch(deck.id);
+    paintAdd();
     dealt = PlayCards.fromDeck(deck, { nameOf: CustomArt.nameOf, mark: CustomArt.mark });
     PlayImages.use(deck);
     tokens = side = saved = null;
@@ -283,6 +300,7 @@ window.PlayUI = (() => {
     await steady();
     if (visit !== mine) return;
     PlayLobby.close();
+    added = "";
     // With its deck in the address, a game opened again is the same one.
     if (!inGame()) history.pushState({ play: true, game: true }, "", isPage ? addressOf(deck.id) : location.href);
     // From here on, going back is leaving this game.
@@ -401,33 +419,89 @@ window.PlayUI = (() => {
     history.replaceState(null, "", location.pathname + location.search + view);
     dispatchEvent(new PopStateEvent("popstate"));
   }
-  // Its cards go to the table as if they had been asked for there, and the game with them.
-  async function toTable() {
-    const old = deck.id,
-      isSaved = deck.libraryId === old,
-      { ask, title } = (await PlayDecks.about(old)) || {};
-    if ((!ask && !isSaved) || deck?.id !== old) return;
-    const id = crypto.randomUUID(),
-      game = { ...record.save(), tokens, side };
-    // One of the library keeps its game wherever it is.
-    if (isSaved) {
-      keep();
-      if (!isPage) await goHome("#table");
-      await SessionUI.openSavedDeck(old);
-      if (isPage) await SessionUI.flush().then(() => goHome("#table"), trouble);
-      return;
+  // It is not on the table, by itself or as the one of the library it is.
+  const canAdd = () => isGuest() && !(deck.libraryId && SessionUI.decks().some((one) => one.libraryId === deck.libraryId));
+  let adding = null, // the deck on its way there
+    added = ""; // the one that got there while its game is chosen
+  function paintAdd() {
+    const isComing = !!adding && adding === deck,
+      first = $id("play-add-first"),
+      isDone = !!deck && added === deck.id;
+    for (const button of [$id("play-add"), first]) {
+      button.hidden = !isComing && !canAdd() && !(isDone && button === first);
+      button.disabled = isComing;
+      button.classList.toggle("is-coming", isComing);
     }
-    // The page of the table brings it, and finds the game it has.
-    if (isPage) {
-      await PlayStore.put({ id }, game).then(() => PlayDecks.remove(old), trouble);
+    // The line stays and opens the table, so that nothing moves under the hand that pressed it.
+    first.classList.toggle("is-done", isDone);
+    first.firstElementChild.dataset.i18n = isDone ? "play.onTable" : "play.toTable";
+    first.firstElementChild.textContent = t(first.firstElementChild.dataset.i18n);
+    root.classList.toggle("has-add", !$id("play-add").hidden);
+  }
+  // Its cards are asked for as if it had been from the table, behind the game.
+  function land(ask, title) {
+    const id = crypto.randomUUID();
+    return new Promise((done, fail) => {
+      const stop = Loads.watch((load, before) => {
+        if (load?.id === id && load.state === "failed") {
+          stop();
+          Loads.end(id);
+          fail(load.error);
+        } else if (!load && before?.id === id) {
+          stop();
+          before.state === "landed" ? done(id) : fail(null);
+        }
+      });
       Loads.add({ id, kind: "deck", ask, title });
-      // Its last look, written on the way out, is of the deck it is from now on.
-      deck = { ...deck, id };
-      return goHome("#table");
+    });
+  }
+  // The deck goes to the table, to be printed, and the game goes on where it is. From then on
+  // it is the game of the one that is there.
+  async function toTable() {
+    if (adding || !canAdd()) return;
+    const mine = (adding = deck),
+      isSaved = mine.libraryId === mine.id;
+    paintAdd();
+    try {
+      let id;
+      if (isSaved) {
+        await SessionUI.openSavedDeck(mine.id);
+        await SessionUI.flush();
+        id = SessionUI.decks().find((one) => one.libraryId === mine.id)?.id;
+      } else {
+        const { ask, title } = (await PlayDecks.about(mine.id)) || {};
+        if (ask) id = await land(ask, title);
+      }
+      if (!id) throw null;
+      const game = deck === mine ? null : await PlayStore.get(mine).catch(() => null);
+      const last = () => history.replaceState(history.state, "", addressOf(id));
+      wasAt(mine.id, id);
+      if (deck === mine) {
+        deck = { ...mine, id };
+        PlayLobby.moved(deck);
+        added = PlayLobby.isOpen() ? id : "";
+        if (asked() || isPage) last();
+        nameLeave();
+        // One of the library keeps its game wherever it is.
+        if (record) keep();
+        else if (saved) await PlayStore.put(deck, saved);
+      } else if (game) await PlayStore.put({ ...mine, id }, game);
+      if (!isSaved) await PlayDecks.remove(mine.id);
+      // Before a game the line on the paper of the deck says it.
+      if (html.dataset.play !== undefined && !added) {
+        PlayTable.measure();
+        PlayNote.show(t("play.onTable"), { button: t("imp.open"), act: () => goHome("#table") });
+      }
+    } catch (error) {
+      if (error) console.error("To the table:", error);
+      if (deck === mine) {
+        PlayTable.measure();
+        PlayNote.show(error?.text || t(error?.key || "err.unknown"), { button: t("main.tryAgain"), act: toTable, stay: true });
+      }
+    } finally {
+      adding = null;
+      if (deck) paintAdd();
     }
-    await goHome("#table");
-    if (!(await SessionUI.bring(ask, title, id))) return;
-    await PlayStore.put({ id }, game).then(() => PlayDecks.remove(old), trouble);
   }
   function leave() {
     if (html.dataset.play === undefined) return;
@@ -476,6 +550,7 @@ window.PlayUI = (() => {
     keep();
     putAway();
     PlayLobby.close();
+    added = "";
     holdGridPreviews(false);
     record = deck = dealt = saved = null;
     if (!isAsked()) kept = null;
@@ -700,6 +775,7 @@ window.PlayUI = (() => {
     if (write(life, PlayWords.number(seat.life))) lifeMoved(had, seat.life);
     $id("play-life-now").setAttribute("aria-label", `${t("play.life")} ${seat.life}`);
     write($id("play-turn-now").firstElementChild, t("play.turnN", { n: Math.max(1, game.turn) }));
+    markLand(game);
     markPhases();
     write($id("play-hand-open").lastElementChild, seat.zones.hand.length);
     write($id("play-tray-open").lastElementChild, seat.zones.library.length);
@@ -736,6 +812,19 @@ window.PlayUI = (() => {
       if (write(el.lastChild, game.mana[color]) && old.has(color)) T.beat(el.lastChild, 1.18);
       el.ariaLabel = `${t("play.spend", { color: PlayWords.color(color) })}, ${game.mana[color]}`;
     });
+  }
+
+  // A land was played in this turn: "all" when no other one may be, "more" while a card lets it.
+  function markLand({ played = 0, step }) {
+    const button = $id("play-turn-now"),
+      sign = button.firstElementChild,
+      now = !played || step !== "play" ? "" : PlayCosts.landsAllowed(record.game) > played ? "more" : "all",
+      isNew = now && now !== sign.dataset.land && live;
+    if (now) sign.dataset.land = now;
+    else delete sign.dataset.land;
+    button.title = now && t("play.landPlayed");
+    button.ariaDescription = now ? t("play.landPlayed") : null;
+    if (isNew && !T.isCalm()) sign.animate([{ scale: 1.3 }, { scale: 1 }], { duration: 200, easing: "ease-out", pseudoElement: "::after" });
   }
 
   const phaseNow = () => (fighting ? "combat" : record?.game.phase);
@@ -910,6 +999,9 @@ window.PlayUI = (() => {
   press("play-more", PlaySideMenus.more);
   press("play-life-now", PlaySideMenus.life);
   press("play-turn-now", PlaySideMenus.phases);
+  $id("play-add").addEventListener("click", toTable);
+  // The second press of a double click is not one to leave.
+  $id("play-add-first").addEventListener("click", (e) => (added ? e.detail < 2 && goHome("#table") : toTable()));
   press("play-hand-open", () => T.unfold(!T.isOpen));
   press("play-tray-open", () => T.lay(!T.hasTray));
   for (const button of root.querySelectorAll("[data-life]"))
@@ -973,6 +1065,7 @@ window.PlayUI = (() => {
       return deck;
     },
     isGuest,
+    canAdd,
     toTable,
     // The one the marks show, which in an attack is ahead of the game.
     get phase() {

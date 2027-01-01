@@ -2,7 +2,8 @@
  * edition, the translation and the picture the person gave it; without it, the printed
  * one. A picture that did not come is asked for again by itself. */
 window.PlayImages = (() => {
-  const AGAIN = [1000, 4000, 15000];
+  const AGAIN = [1000, 4000, 15000],
+    NORMAL = 488; // px of the picture a card has on the table
   const cards = new Map(), // key of the kind of card -> the card of the deck
     blobs = new Map(), // painted pictures, once each
     kept = new Map(), // pictures asked for ahead of time
@@ -41,7 +42,14 @@ window.PlayImages = (() => {
     place.replaceChildren(name);
     if (url) show(place, url, large && urlOf(def, side));
   }
-  function show(place, url, first) {
+  // A card that is read larger than its picture gets the large one, over the one it has.
+  function sharpen(place, def, side, width) {
+    const url = urlOf(def, side, true);
+    if (!place || place.matches(".is-back") || width * devicePixelRatio <= NORMAL || url === urlOf(def, side)) return;
+    if ([...place.querySelectorAll("img")].some((img) => img.src === url)) return;
+    show(place, url, null, true);
+  }
+  function show(place, url, first, isOver = false) {
     // The size already here holds the place of the large one.
     if (first && first !== url) show(place, first);
     const img = new Image();
@@ -75,7 +83,7 @@ window.PlayImages = (() => {
     img.src = url;
     place.append(img);
     if (img.complete && img.naturalWidth) img.onload();
-    else if (!first) Slots.wait(place);
+    else if (!first && !isOver) Slots.wait(place);
   }
   function retry() {
     const waiting = [...missing];
@@ -104,6 +112,7 @@ window.PlayImages = (() => {
   return {
     use,
     fill,
+    sharpen,
     urlOf,
     first,
     ahead,

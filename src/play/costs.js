@@ -5,12 +5,14 @@
  *
  *   presses(game, id)          the abilities of a card that can be used from where it is
  *   press(game, id, one, says) the offer of one of them, paid for
+ *   fires(game, id)            the abilities that the person can say the moment of
+ *   fire(game, id, one, says)  the offer of one of them
  *   questions(game, id)        what the person has to say of a spell before it resolves
  *   resolve(game, id, says)    the offers of the spell, with its price in the first of them
  *   ends(game, id, says)       where the card goes afterwards, as an action
  *   casts(game, id)            how a card can be cast from the graveyard
  *   makes(game, ids)           the mana that some cards give when they are tapped
- *   landsLeft, handLimit, priced   what the cards on the table change for the player
+ *   landsAllowed, handLimit, priced   what the cards on the table change for the player
  *
  * The mana is never asked for: the person counts it, and here it is only told how much it is. */
 (function (root, factory) {
@@ -120,6 +122,54 @@
       ...(zoneOf(game, id) !== "battlefield" && { gone: true }),
       ...(one.may && { may: true }),
       ...(says.x != null && { x: says.x }),
+    });
+  }
+
+  /* ---- Moments that the table does not see ---- */
+
+  const STEP = /^(?:upkeep|draw|main|combat|second|end)$/,
+    ANYBODY = /^(?:enters|dies|leaves|tapped|untapped)$/;
+  /* Whether a moment that the table knows can come without it being seen. The horde has its cards
+   * here. Of the other opponents there are none, and only a race has their turns and their life. */
+  function unseen(game, { what, self, host, side, whose }) {
+    if (game.horde || self || host) return false;
+    if (whose === "theirs" || whose === "each") return !game.race || !(STEP.test(what) || what === "lost");
+    return side === "theirs" || (!side && !whose && ANYBODY.test(what));
+  }
+  const needsWho = (does) => JSON.stringify(does).includes('"came":"player"');
+  /* The abilities that go off when the person says so, as { fire, can, who }: what an opponent does
+   * somewhere else, and the moments and conditions that are not read (answers.js). `who` has the
+   * players it may be about, when that changes what it does. */
+  function fires(game, id) {
+    const card = game.cards[id],
+      zone = zoneOf(game, id);
+    if (!card || card.down || card.out || card.seat !== PERSON || (zone === "battlefield" && isMute(game, id))) return [];
+    const { fires: own = [], answers = [], says = [] } = faceOf(game, id),
+      read = answers.flatMap((one, i) => {
+        if (!one.when.some((when) => unseen(game, when)) || own.some((each) => each.says === says[i])) return [];
+        const { when, if: _, once, ...rest } = one;
+        return [{ ...rest, ...(once && { turn: true }), says: says[i], who: "theirs" }];
+      });
+    return [...own, ...read].flatMap((fire) => {
+      if ((fire.zone || "battlefield") !== zone) return [];
+      const all = fire.modes ? fire.modes.list.flatMap(({ does }) => does || []) : fire.does,
+        others = game.horde ? ["horde"] : (game.race && !game.race.over ? game.race.foes : []).flatMap((foe, n) => (foe.out ? [] : ["foe:" + n])),
+        who = needsWho(all) ? [...(fire.who === "any" ? ["you"] : []), ...others] : [],
+        does = (part) => part && fired(game, id, part, who[0])?.length;
+      if (needsWho(all) && !who.length) return [];
+      if (!(fire.modes ? fire.modes.list.some((mode) => does(mode.does)) : does(fire.does))) return [];
+      const used = fire.turn && fire.says in (card.used || {});
+      return [{ fire, can: !used && (!fire.if || Conditions.holds(game, id, fire.if)), who }];
+    });
+  }
+  const fired = (game, id, does, who) => known(game, id, Offers.toldBy(game, id, does, who));
+  function fire(game, id, one, { modes = [], who } = {}) {
+    const part = fired(game, id, one.modes ? Effects.joined(modes.map((i) => one.modes.list[i].does || [])) : one.does, who);
+    if (!part) return null;
+    // Whoever says that it came has said yes to it.
+    return offerOf(game, id, Effects.joined([one.turn ? [{ do: "use", what: one.says, brief: true }] : [], part]), {
+      says: one.says,
+      ...(zoneOf(game, id) !== "battlefield" && { gone: true }),
     });
   }
 
@@ -321,8 +371,8 @@
       return rule == null ? [] : [{ id, rule }];
     });
   }
-  // How many lands may still be played in this turn.
-  const landsLeft = (game) => 1 + [...rules(game, "lands"), ...rules(game, "landsEach")].reduce((sum, { rule }) => sum + rule, 0) - game.lands;
+  // How many lands may be played in this turn, counting those that were.
+  const landsAllowed = (game) => 1 + [...rules(game, "lands"), ...rules(game, "landsEach")].reduce((sum, { rule }) => sum + rule, 0);
   // The most cards the hand keeps at the end of the turn, or Infinity. The last one to come counts.
   function handLimit(game) {
     if (rules(game, "noHandLimit").length) return Infinity;
@@ -350,5 +400,5 @@
     return !!type && Aims.suits(game, id, { types: [[type]] }, { id: from });
   }
 
-  return { canPay, presses, press, questions, resolve, ends, nameOf, casts, makes, pain, landsLeft, handLimit, priced };
+  return { canPay, presses, press, fires, fire, questions, resolve, ends, nameOf, casts, makes, pain, landsAllowed, handLimit, priced };
 });

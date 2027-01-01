@@ -202,22 +202,28 @@ window.PlayMenu = (() => {
       }
       if (card && part === first) {
         part.classList.add("is-first");
-        const near = [...part.children].filter((el) => el.matches("button, .menu-row, .play-steps")).slice(0, BESIDE);
+        // The words of an ability take the height of two.
+        let tall = 0;
+        const near = [...part.children].filter((el) => el.matches("button, .menu-row, .play-steps")).filter((el) => tall < BESIDE && (tall += isPress(el) ? 2 : 1));
         for (const el of near) el.classList.add("is-near");
         part.style.setProperty("--beside", Math.max(1, near.length));
-        if (!isLow()) keys = keys.slice(BESIDE);
+        if (!isLow()) keys = keys.filter((key) => !near.includes(key));
       }
       pairUp(part, keys);
     }
   }
-  // Two in a line, and one that would be left alone takes all of it.
+  const isPress = (el) => !!el?.matches(".play-press");
+  // Two in a line of the same kind, and one that would be left alone takes all of it.
   function pairUp(part, keys) {
     let run = [];
     const end = () => {
       if (run.length % 2) run.at(-1).classList.add("is-whole");
       run = [];
     };
-    for (const el of part.children) keys.includes(el) ? run.push(el) : end();
+    for (const el of part.children) {
+      if (!keys.includes(el) || (run.length && isPress(run[0]) !== isPress(el))) end();
+      if (keys.includes(el)) run.push(el);
+    }
     end();
   }
   /* On a large screen they are keys too: what is done to the card and where it can go beside its

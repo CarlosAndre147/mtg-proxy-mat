@@ -33,7 +33,7 @@ window.PlayPointer = (() => {
       const at = PlayLayout.handAt(hand, box, x);
       return at < 0 ? null : hand[at];
     }
-    if (up && Math.abs(x - up.x) <= up.w / 2 && y >= up.y - (up.w * PlayLayout.TALL) / 2) return T.raised;
+    if (up && Math.abs(x - up.x) <= up.w / 2 && y >= Math.max(box.bottom - box.hold, up.y - (up.w * PlayLayout.TALL) / 2)) return T.raised;
     return null;
   }
   function rests(el, { clientX, clientY }) {
@@ -44,12 +44,13 @@ window.PlayPointer = (() => {
   function cardAt(e) {
     const id = handCard(e.clientX, e.clientY);
     if (id) return id;
-    const under = document.elementFromPoint(e.clientX, e.clientY)?.closest(".play-card");
+    // Over the hand the mouse is on what is behind the card that was being read.
+    const isRead = (card) => !!card && !T.isOpen && PlayUI.game.step !== "opening" && T.zoneOf(card.dataset.card) === "hand",
+      here = document.elementsFromPoint(e.clientX, e.clientY).filter((el) => !isRead(el.closest(".play-card"))),
+      under = here[0]?.closest(".play-card");
     if (!under || rests(under, e)) return under?.dataset.card || null;
     // One on its way to somewhere else does not hide what it is passing over.
-    const still = document
-      .elementsFromPoint(e.clientX, e.clientY)
-      .find((el) => el.matches(".play-card") && rests(el, e));
+    const still = here.find((el) => el.matches(".play-card") && rests(el, e));
     return (still || under).dataset.card;
   }
   const placeAt = (e) => e.target.closest?.(".play-place, .play-field, .play-hand")?.dataset.zone || null;

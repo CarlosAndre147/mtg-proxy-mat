@@ -166,6 +166,20 @@ const lines = Object.entries(SIGNS).map(([name, className]) => {
   if (!d) throw Error("No " + className);
   return `  ${JSON.stringify(name)}: [${(className.circle || circleOf(pointsOf(d))).map((n) => Math.round(n * 10) / 10).join(", ")}, ${JSON.stringify(d.trim())}],`;
 });
+/* The land of the turn (play.css), as a mask: the sign of the lands, whole, and with a check cut
+ * out of its middle for when no other one can be played. */
+const LAND = glyphs.get("e622"),
+  all = pointsOf(LAND),
+  [low, high, foot, top] = [0, 1].flatMap((axis) => [Math.min(...all.map((p) => p[axis])), Math.max(...all.map((p) => p[axis]))]),
+  // Where the mountain is widest there is room for the check.
+  [cx, cy] = [(low + high) / 2 - 30, foot + (top - foot) * 0.33],
+  check = `M${cx - 215} ${cy + 20}L${cx - 60} ${cy - 135}L${cx + 235} ${cy + 175}`,
+  mask = (cut) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[low, -top, high - low, top - foot].map((n) => n.toFixed(1)).join(" ")}">${
+      cut ? `<mask id="m"><path fill="#fff" transform="scale(1 -1)" d="${LAND}"/><path fill="none" stroke="#000" stroke-width="118" transform="scale(1 -1)" d="${check}"/></mask><path fill="#000" mask="url(#m)" d="M${low} ${-top}H${high}V${-foot}H${low}z"/>` : `<path transform="scale(1 -1)" d="${LAND}"/>`
+    }</svg>\n`;
+fs.writeFileSync("img/play/land.svg", mask(false));
+fs.writeFileSync("img/play/land-played.svg", mask(true));
 fs.writeFileSync(
   "src/play/signs.js",
   `/* The signs of abilities and counters, as the digital games show them. Written by

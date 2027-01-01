@@ -410,9 +410,9 @@ test("what the cards change for the player is told", () => {
     ["Spire", "Artifact", "You have no maximum hand size."],
     ["Medal", "Artifact", "Creature spells you cast cost {1} less to cast."],
   ]);
-  assert.deepEqual([Costs.landsLeft(t.game), Costs.handLimit(t.game)], [1, 7]);
+  assert.deepEqual([Costs.landsAllowed(t.game), Costs.handLimit(t.game)], [1, 7]);
   for (const name of ["Oracle", "Spire", "Medal"]) t.put(name);
-  assert.deepEqual([Costs.landsLeft(t.game), Costs.handLimit(t.game)], [2, Infinity]);
+  assert.deepEqual([Costs.landsAllowed(t.game), Costs.handLimit(t.game)], [2, Infinity]);
   assert.deepEqual(Costs.priced(t.game, t.put("Bear", "hand")), { less: 1, more: 0 });
 });
 
@@ -619,7 +619,7 @@ test("a keyword that stands for something later does it, and one that is not und
   assert.match(read("Ingest").hand[0].says, /exiles the top card/);
   assert.match(read("Cumulative upkeep—Pay 1 life.").hand[0].says, /unless you pay 1 life for each/);
   assert.match(read("Trample\nAnnihilator 2").says[0], /sacrifices two permanents/);
-  assert.deepEqual(read("Flying, trample"), { answers: [], says: [], hand: [] });
+  assert.deepEqual(read("Flying, trample"), { answers: [], says: [], hand: [], fires: [] });
 });
 
 test("a counter of whichever kind is taken away as a cost, when there is only one kind", () => {
