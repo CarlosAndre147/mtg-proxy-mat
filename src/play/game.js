@@ -178,9 +178,10 @@
     return !due || (own && !isMore && PHASES.indexOf(own) < PHASES.indexOf(due)) ? own : due;
   }
   /* Whether the damage that one card deals is prevented, by what was done in the turn (`fog` in the
-   * actions). `to` is who takes it, or "you" for the person. */
-  function prevented(game, from, to, inCombat = false) {
-    if (!game.fog) return false;
+   * actions). `to` is who takes it, or "you" for the person. With `shields` it is instead the list of the
+   * ones that stop only some of it. */
+  function prevented(game, from, to, inCombat = false, shields = false) {
+    if (!game.fog) return shields ? [] : false;
     const own = game.seats[0].zones.battlefield,
       card = game.cards[from],
       typeOf = (id) => (game.cards[id].down ? "Creature" : faceOf(game, game.cards[id]).type),
@@ -189,8 +190,7 @@
         mine: () => own.includes(to) && isCreature(game, game.cards[to]),
         walkers: () => own.includes(to) && Cards.has(typeOf(to), "Planeswalker"),
       };
-    return game.fog.some(
-      ({ combat, to: those, by, without, hue, except }) =>
+    const stops = ({ combat, to: those, by, without, hue, except }) =>
         (!combat || inCombat) &&
         (!those || those.some((one) => (takes[one] ? takes[one]() : one === to))) &&
         (!by || (by === "theirs" ? !own.includes(from) : by.includes(from))) &&
@@ -199,7 +199,28 @@
         (!(without || hue) || !!card) &&
         !without?.some((kind) => Boosts.isOf(game, from, kind, Cards.has(typeOf(from), kind))) &&
         !(hue && !card.down && (defOf(game, card).colors || []).includes(hue)),
-    );
+      all = game.fog.filter(stops);
+    return shields ? all.filter(({ key }) => key) : all.some(({ key }) => !key);
+  }
+  /* What is left of `n` damage for `to`. What stops only so much, or only the next time (`fog` in the actions),
+   * is written in `spent` by its key: one of them may be asked about many blows before the table does
+   * any of it. The blows of one `time` are all at once. */
+  function through(game, from, to, n, spent, { inCombat = false, time = 0 } = {}) {
+    if (n <= 0 || !game.fog) return n;
+    if (prevented(game, from, to, inCombat)) return 0;
+    for (const { key, left } of prevented(game, from, to, inCombat, true)) {
+      const so = spent[key] || { n: 0, time },
+        takes = left != null ? Math.min(n, left - so.n) : so.time === time ? n : 0;
+      if (takes > 0) spent[key] = { n: so.n + takes, time: so.time };
+      n -= Math.max(0, takes);
+    }
+    return n;
+  }
+  // The actions for what was spent, with the life that some of it gives.
+  function spend(game, spent) {
+    const keys = Object.keys(spent),
+      gain = (game.fog || []).reduce((sum, { key, gain }) => sum + (gain && spent[key] ? spent[key].n : 0), 0);
+    return keys.length ? [{ type: "fog", spent: Object.fromEntries(keys.map((key) => [key, spent[key].n])) }, ...(gain ? [{ type: "life", by: gain }] : [])] : [];
   }
   // Where the table goes with the blows of an attack: to the main phase after it, or to another combat.
   const afterBlows = (game) => (game.phase === "combat" && game.ahead?.[0]) || "second";
@@ -550,7 +571,7 @@
     const { next } = it;
     Object.assign(next, { cards: {}, tokens: deck.tokens || [] });
     Object.assign(next, { options, step: "opening", turn: 0, phase: "main", active: 0, last: 0, lands: 0, played: 0, spells: 0, past: null });
-    for (const key of ["ahead", "extra", "fog", "lots"]) delete next[key];
+    for (const key of ["ahead", "extra", "fog", "fogs", "lots"]) delete next[key];
     next.mana = {};
     next.seed = next.luck; // what this one was shuffled with: the same one deals it again
     next.seats = [
@@ -700,9 +721,20 @@
      * only the damage of one. `to` has ids, or "you", "mine" and "walkers" for the person, their creatures
      * and their planeswalkers. `by` has the ids of who would deal it, or is "theirs" for whatever is not
      * of the person; `without`, `hue` and `except` are the types, the color and the ids that still deal it.
-     * With no `to` or no `by` it is anybody. `till` is for one that lasts longer than the turn (LASTS). */
-    fog(it, { rule }) {
-      it.next.fog = [...(it.next.fog || []), { ...rule, ...(rule.till && { till: lasting(it.next, rule.till) }) }];
+     * With no `to` or no `by` it is anybody. `till` is for one that lasts longer than the turn (LASTS).
+     * With `left` only so much of it is prevented, with `once` only what is dealt the next time, and with `gain`
+     * the person gains as much life. `spent` takes from those what they already stopped. */
+    fog(it, { rule, spent }) {
+      if (spent) {
+        const now = it.next.fog.flatMap((one) => {
+          const n = spent[one.key] || 0;
+          return !n ? [one] : one.left > n ? [{ ...one, left: one.left - n }] : [];
+        });
+        now.length ? (it.next.fog = now) : delete it.next.fog;
+        return it.say("spared", { n: Object.values(spent).reduce((sum, n) => sum + n, 0) });
+      }
+      const key = (rule.left != null || rule.once) && (it.next.fogs = (it.next.fogs || 0) + 1);
+      it.next.fog = [...(it.next.fog || []), { ...rule, ...(key && { key }), ...(rule.till && { till: lasting(it.next, rule.till) }) }];
       it.say("fog", {});
     },
 
@@ -1180,6 +1212,8 @@
     nextStop,
     afterBlows,
     prevented,
+    through,
+    spend,
     isCreature,
     sick,
     attachedTo,

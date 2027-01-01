@@ -79,8 +79,9 @@
  *   reveal { n }  dig { n, take, to, rest, mixed, reveal }  until { kind, to, rest, mixed }
  *   turns { n, on }  combats { n, main }    more turns after this one, and more combats in it, each with a
  *                                  main phase after it
- *   regenerate { on }  fog { to, by, on, way, combat, without, hue, except, till }   what would be dealt is
- *                                  prevented: `way` is whether the ones of `on` take it ("to"), deal it ("by") or "both"
+ *   regenerate { on }  fog { to, by, on, way, combat, without, hue, except, till, n, once, gain }   what would be dealt is
+ *                                  prevented: `way` is whether the ones of `on` take it ("to"), deal it ("by") or "both",
+ *                                  `n` how much of it, `once` only the next time, and `gain` the life for it
  *   allow { on, till, by, most, cast, free, cost, ends, owner }   what may be played from the exile or from the graveyard:
  *                                  `till` also "endStep", `by` for as long as the card is there, `most` so many of
  *                                  them, `cast` but no land, `ends` where the spell goes instead of the graveyard
@@ -1720,7 +1721,31 @@
     // Of a player, what the table knows of it is the damage.
     if (said === "you gain protection from everything until your next turn") return { do: "fog", to: ["you"], till: "next" };
     if (is("prevent all (combat |)damage (.+)")) return fogOf(found[2], !!found[1], about);
-    return null;
+    return shieldOf(said, about);
+  }
+  // "A red source of your choice": what is on the table, of the color or of the type that is said.
+  function sourceOf(words) {
+    const [, which = ""] = /^an? (?:(.+) )?source of your choice$/.exec(words) || [],
+      color = which.split(" or ").map((word) => COLORS[word]);
+    if (!/^an? (?:.+ )?source of your choice$/.test(words)) return null;
+    const kind = !which ? {} : color.every(Boolean) ? { color } : /^(?:artifact|land|creature)$/.test(which) ? { types: [[capital(which)]] } : null;
+    return kind && { on: { choose: kind, side: "any", n: 1 }, way: "by" };
+  }
+  // What stops only some damage: "the next 3 damage that would be dealt", or the one of the next time.
+  function shieldOf(said, about) {
+    const [, many, combat, sooner, whom, later] = /^prevent the next (\d+|X) (combat |)damage that would be dealt( this turn)? to (.+?)( this turn)?$/.exec(said) || [];
+    if (many && !sooner !== !later) {
+      const n = numberOf(many, about),
+        on = !TAKES[whom] && (whom === "any target" ? { target: "any", n: 1 } : whom === "target player" ? { target: "player", n: 1 } : aimOf(whom, about)),
+        item = { do: "fog", n, ...(combat && { combat: true }) };
+      if (!n || (!TAKES[whom] && (!on || on.zone || on.choose || on.linked || on.divide || typeof on.side === "object"))) return null;
+      return TAKES[whom] ? { ...item, to: TAKES[whom] } : { ...item, on, way: "to" };
+    }
+    const [, who, fight, to] = /^the next time (.+?) would deal (combat |)damage(?: to (.+?))? this turn, prevent that damage$/.exec(said) || [];
+    if (!who || (to && !TAKES[to])) return null;
+    const by = sourceOf(who) || { on: aimOf(who, about), way: "by" };
+    if (!by.on || by.on.zone || by.on.linked || isPlayer(by.on) || typeof by.on.side === "object") return null;
+    return { do: "fog", once: true, ...(fight && { combat: true }), ...(to && { to: TAKES[to] }), ...by };
   }
   /* "that would be dealt to you this turn", "target creature would deal this turn". Who deals it and who
    * takes it are words of their own, and one that is not known leaves all of it out. */
@@ -1754,6 +1779,8 @@
         if (kinds || kind) return { without: (kind ? [kind] : kinds.split(/,? and /)).map(one) };
         if (hue) return { hue: hue[1] };
         if (words === "other creatures" && !about.spell && !about.gone) return { except: true };
+        const source = sourceOf(words);
+        if (source) return source;
         return those(words, "by");
       },
       to = (words) => (TAKES[words] ? { to: TAKES[words] } : those(words, "to"));
@@ -3449,6 +3476,16 @@
       const so = afterPlay(plain, { ...about, prior: [...prior, ...all] }) || copied(plain, { ...about, prior: [...prior, ...all] });
       if (so) {
         all.push(...so);
+        continue;
+      }
+      if (made?.do === "fog" && (made.once || made.n) && plain === "you gain life equal to the damage prevented this way") {
+        made.gain = true;
+        continue;
+      }
+      // What is made of that number is for who counts it.
+      if (made?.do === "fog" && (made.once || made.n) && /^(?:if|when|whenever) damage (?:from [^,«»]+ )?is prevented this way(?: this turn)?, [^«»]+$/.test(plain)) {
+        all.push({ do: "hand", says: capital(plain) + "." });
+        last = null;
         continue;
       }
       if (made?.do === "destroy" && BURIED.test(plain)) {

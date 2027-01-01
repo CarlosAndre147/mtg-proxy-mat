@@ -284,12 +284,14 @@ test("damage that is prevented is read with who deals it and who takes it, and n
     ["Prevent all combat damage that would be dealt by nongreen creatures this turn.", { combat: true, hue: "G" }],
     ["Prevent all damage that would be dealt to you and creatures you control this turn.", { to: ["you", "mine"] }],
     ["Prevent all damage that would be dealt this turn by creatures your opponents control.", { by: "theirs" }],
+    ["Prevent all damage that would be dealt by a source of your choice this turn.", { on: { choose: {}, side: "any", n: 1 }, way: "by" }],
+    ["Prevent the next 3 damage that would be dealt to any target this turn.", { n: 3, on: { target: "any", n: 1 }, way: "to" }],
+    ["The next time a black or red source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way.", { once: true, gain: true, to: ["you"], on: { choose: { color: ["B", "R"] }, side: "any", n: 1 }, way: "by" }],
   ])
     assert.deepEqual(spell(text), [{ do: "fog", ...item }], text);
   for (const text of [
-    "Prevent all damage that would be dealt by a source of your choice this turn.",
     "Prevent all damage that red sources would deal to you this turn.",
-    "Prevent the next 3 damage that would be dealt to any target this turn.",
+    "The next time a source of the chosen kind would deal damage to you this turn, prevent that damage.",
     "Prevent all damage that would be dealt to target creature.",
   ])
     assert.ok(gone(text), text);
@@ -344,4 +346,50 @@ test("the ghost did not hit whoever had protection from everything until this tu
     }
   }
   assert.ok(hits > 0);
+});
+
+/* ---- Only some of the damage ---- */
+
+const fog = (it, rule) => it.do({ type: "fog", rule }),
+  powerOf = (it, ids = it.game.horde.combat.attackers) => ids.reduce((sum, id) => sum + Number(size(it, id).split("/")[0]), 0);
+test("the next 3 damage to the person is taken from the blows, and what is left of it stays", () => {
+  const it = attacked({ field: ["Zombie"], life: 20 }),
+    power = powerOf(it);
+  fog(it, { to: ["you"], left: power + 1 });
+  blows(it);
+  assert.equal(life(it), 20);
+  assert.deepEqual(it.game.fog.map(({ left }) => left), [1]);
+  it.undo();
+  assert.deepEqual(it.game.fog.map(({ left }) => left), [power + 1]);
+  const less = attacked({ field: ["Zombie", "Zombie"], life: 20 }),
+    all = powerOf(less);
+  fog(less, { to: ["you"], left: 1, gain: true });
+  blows(less);
+  // One less of the two blows, and one of life for it.
+  assert.deepEqual([life(less), less.game.fog], [20 - all + 2, undefined]);
+});
+
+test("the next time one of them deals damage is over with that blow, and the others hit", () => {
+  const it = attacked({ field: ["Zombie", "Zombie"], life: 20 }),
+    [one] = it.ids.field,
+    power = powerOf(it) - powerOf(it, [one]);
+  fog(it, { by: [one], to: ["you"], once: true });
+  blows(it);
+  assert.deepEqual([life(it), it.game.fog], [20 - power, undefined]);
+});
+
+test("a creature lives through what is prevented, in the combat and out of it", () => {
+  const it = attacked({ mine: [bear("Bear", "2/2")], field: ["Zombie"] }),
+    [mine] = it.ids.mine,
+    [foe] = it.ids.field;
+  fog(it, { to: [mine], left: 2 });
+  blows(it, { [foe]: [mine] });
+  assert.ok(has(it, mine));
+  const t = table({ mine: [bear("Bear", "2/2"), bear("Other", "2/2")] }),
+    [a, b] = t.ids.mine,
+    bolt = (ids, n) => Offers.answer(t.game, [{ id: null, side: 0, n: 1, does: [{ do: "damage", n, on: { target: "any", n: 2 } }], chosen: { 0: ids }, says: "words" }], () => null).action.then;
+  fog(t, { to: [a], left: 2 });
+  assert.deepEqual(bolt([a, b], 3), [{ type: "move", ids: [b], zone: "graveyard" }, { type: "fog", spent: { 1: 2 } }]);
+  assert.deepEqual(bolt([a], 4).map(({ type }) => type), ["move", "fog"]);
+  assert.deepEqual(bolt([b], 1), []);
 });

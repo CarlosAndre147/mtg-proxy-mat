@@ -81,6 +81,7 @@ window.PlayLog = (() => {
     extraTurn: ({ n }) => ({ say: () => plural("play.log.extraTurn", n, { n }), mark: "end" }),
     extraCombat: ({ n }) => ({ say: () => plural("play.log.extraCombat", n, { n }), mark: { sign: "first strike" } }),
     fog: () => says("fog", { mark: { sign: "shield" } }),
+    spared: ({ n }) => ({ say: () => plural("play.log.spared", n, { n }), mark: { sign: "shield" } }),
     allow: () => says("allow"),
     down: () => says("down"),
     up: () => says("up"),

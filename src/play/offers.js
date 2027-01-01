@@ -1440,7 +1440,7 @@
   }
   /* Damage to a card. One creature it kills goes to the graveyard, and of the others nothing is
    * written: who plays has the damage of a turn in mind, as with real cards. */
-  function strike(game, ids, whole, from, final) {
+  function strike(game, ids, whole, from, final, spent = {}) {
     const dead = [],
       kept = [],
       acts = [],
@@ -1448,10 +1448,11 @@
       deadly = game.cards[from] && Keywords.on(game, from, Game).has("deathtouch");
     for (const id of ids) {
       const card = game.cards[id],
-        n = Instead.much(game, "damage", whole, { from, to: id }),
         words = Aims.wordsOf(game, id),
         { type } = Game.faceOf(game, card);
       if (Aims.isFrom(game, words, from, "protection") || Game.prevented(game, from, id)) continue;
+      const n = Game.through(game, from, id, Instead.much(game, "damage", whole, { from, to: id }), spent);
+      if (!n && whole) continue;
       if (card.counters.shield) {
         acts.push({ type: "count", ids: [id], kind: "shield", by: -1 });
         continue;
@@ -1542,14 +1543,17 @@
         cards = ids.filter((id) => !isPlayer(id)),
         gained = (sum) => (words.has("lifelink") && seatOf(game, from) === PERSON && sum ? [{ type: "life", by: sum }] : []);
       // What others on the table make of that number (instead.js), which `strike` counts by itself.
-      const dealt = (to, many) => (Game.prevented(game, from, to) ? 0 : Instead.much(game, "damage", many, { from, to }));
+      const spent = {},
+        dealt = (to, many, took = spent) => (Game.prevented(game, from, to) ? 0 : Game.through(game, from, to, Instead.much(game, "damage", many, { from, to }), took));
       if (each.divide) {
         ctx.sums[i] = ids.length;
-        return done([...shares(ids).flatMap(([id, part]) => (isPlayer(id) ? [toPlayer(id, what, dealt(id, part))] : strike(game, [id], part, from, each.final))), ...gained(ids.length)], [...new Set(ids)]);
+        return done([...shares(ids).flatMap(([id, part]) => (isPlayer(id) ? [toPlayer(id, what, dealt(id, part))] : strike(game, [id], part, from, each.final, spent))), ...gained(ids.length), ...Game.spend(game, spent)], [...new Set(ids)]);
       }
-      const whole = sum([...cards, ...all].map((id) => dealt(id, n)));
+      // Seen once before it is done, in the same order.
+      const seen = {},
+        whole = sum([...all, ...cards].map((id) => dealt(id, n, seen)));
       ctx.sums[i] = whole;
-      return done([...all.map((player) => toPlayer(player, what, dealt(player, n))), ...strike(game, cards, n, from, each.final), ...gained(whole)], ids.length ? ids : all);
+      return done([...all.map((player) => toPlayer(player, what, dealt(player, n))), ...strike(game, cards, n, from, each.final, spent), ...gained(whole), ...Game.spend(game, spent)], ids.length ? ids : all);
     }
     if (what === "fight") {
       const [one] = onOf(game, offer, each, ctx, i),
@@ -1559,14 +1563,19 @@
       const sizes = [one, other].map((id) => Aims.sizeOf(game, id, "power")),
         words = [one, other].map((id) => Aims.wordsOf(game, id));
       if (sizes.includes(null) || words.some((all) => all.has("infect") || all.has("wither"))) return null;
-      const hits = [strike(game, [other], Math.max(0, sizes[0]), one), strike(game, [one], Math.max(0, sizes[1]), other)],
+      const spent = {},
+        hits = [strike(game, [other], Math.max(0, sizes[0]), one, false, spent), strike(game, [one], Math.max(0, sizes[1]), other, false, spent)],
         // Both at the same time: whoever dies of it dies together.
         dead = hits.flat().flatMap((act) => (act.type === "move" ? act.ids : [])),
         won = [one, other].reduce((sum, id, at) => sum + (words[at].has("lifelink") && seatOf(game, id) === PERSON ? Math.max(0, sizes[at]) : 0), 0);
-      return done([...hits.flat().filter((act) => act.type !== "move"), ...bury([...new Set(dead)]), won && { type: "life", by: won }], [one, other]);
+      return done([...hits.flat().filter((act) => act.type !== "move"), ...bury([...new Set(dead)]), won && { type: "life", by: won }, ...Game.spend(game, spent)], [one, other]);
     }
     if (what === "exile") return done([{ type: "mill", n, zone: "exile" }]);
-    if (what === "hurt") return done(Game.prevented(game, offer.id, "you") ? [] : [{ type: "life", by: -much("damage", "you") }]);
+    if (what === "hurt") {
+      const spent = {},
+        by = Game.through(game, offer.id, "you", much("damage", "you"), spent);
+      return done([by ? { type: "life", by: -by } : null, ...Game.spend(game, spent)]);
+    }
     if (what === "turns") {
       // Of an opponent there is no turn here to add another to.
       const all = on ? players() : ["you"];
@@ -1593,10 +1602,11 @@
     }
     if (what === "regenerate") return done(some({ type: "regenerate", ids }));
     if (what === "fog") {
-      if (on && !ids.length) return done([], []);
-      const { combat, way, by, to, without, hue, except, till } = each,
-        whole = { ...(combat && { combat }), ...(to && { to }), ...(by && { by }), ...(without && { without }), ...(hue && { hue }), ...(except && { except: [offer.id] }), ...(till && { till }) },
-        rules = !on ? [whole] : [...(way !== "by" ? [{ ...whole, to: [...ids] }] : []), ...(way !== "to" ? [{ ...whole, by: [...ids] }] : [])];
+      // The source may be somewhere that is not on the table.
+      if (on && !ids.length) return on.choose ? null : done([], []);
+      const { combat, way, by, to, without, hue, except, till, once, gain } = each,
+        whole = { ...(combat && { combat }), ...(to && { to }), ...(by && { by }), ...(without && { without }), ...(hue && { hue }), ...(except && { except: [offer.id] }), ...(till && { till }), ...(each.n != null && { left: n }), ...(once && { once }), ...(gain && { gain }) },
+        rules = !on ? [whole] : [...(way !== "by" ? (whole.left != null ? ids.map((id) => ({ ...whole, to: [id] })) : [{ ...whole, to: [...ids] }]) : []), ...(way !== "to" ? [{ ...whole, by: [...ids] }] : [])];
       return done(rules.map((rule) => ({ type: "fog", rule })));
     }
     if (what === "player") return done([{ type: "player", kind, by: n }]);
