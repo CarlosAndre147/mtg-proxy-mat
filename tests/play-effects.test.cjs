@@ -162,11 +162,11 @@ test("if you do hangs from what was done before it", () => {
 test("what would be done in another way, later or not at all is never read", () => {
   for (const text of [
     "Exile target creature until this enchantment leaves the battlefield.",
-    "Target creature gets +2/+2 until your next turn.",
+    "Target creature gets +2/+2 until the start of the feast.",
     "Target creature gets +2/+2.",
     "Prevent the next 3 damage that would be dealt to any target this turn.",
     "You gain life equal to the damage dealt this way.",
-    "Take an extra turn after this one.",
+    "Target opponent takes an extra turn after this one.",
     // What is said of "it" may be of what the condition speaks of.
     "Destroy target creature. If an opponent sacrificed a creature, exile it.",
     "Destroy target creature and target land. If you do, draw a card.",
@@ -249,7 +249,7 @@ test("a cost or a limit that is not known leaves the ability alone, and mana is 
     "{1}, {T}, Sacrifice this artifact: Add one mana of any color.",
     "Tap an untapped creature an opponent controls: Draw a card.",
     "Remove a counter from a creature: Draw a card.",
-    "{1}: Regenerate this creature.",
+    "{1}: Regenerate the chosen creature.",
     "Reveal the player you chose: Draw a card.",
     "Pay life equal to the sunrise: Draw a card.",
     'Equipped creature has "{T}: Draw a card."',
@@ -566,9 +566,9 @@ test("what a target has to be, and is written nowhere on the table, is kept in w
 });
 
 test("what leaves no trace on the table is told together with the rest", () => {
-  assert.deepEqual(does("target creature gets +1/+1 until end of turn. Goad target creature."), [
+  assert.deepEqual(does("target creature gets +1/+1 until end of turn. Target creature attacks this turn if able."), [
     { do: "pump", power: 1, toughness: 1, on: { target: CREATURE, side: "any", n: 1 } },
-    { do: "hand", says: "Goad target creature." },
+    { do: "hand", says: "Target creature attacks this turn if able." },
   ]);
   assert.deepEqual(spell("Draw a card. Prevent the next X damage that would be dealt to you this turn, where X is the number of lands you control.").does[1], {
     do: "hand",

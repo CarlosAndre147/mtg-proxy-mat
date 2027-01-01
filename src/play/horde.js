@@ -231,11 +231,14 @@
             "graveyard",
             it.sacrificing && { sacrifice: true },
           ),
-        destroy(ones) {
+        // With `final` nothing regenerates.
+        destroy(ones, { final } = {}) {
           const open = ones.filter(({ id }) => !can(now, id, "indestructible")).map((one) => one.id),
-            shielded = open.filter((id) => it.counters(id, "shield"));
+            shielded = open.filter((id) => it.counters(id, "shield")),
+            kept = open.filter((id) => !final && now.cards[id].regen && !shielded.includes(id));
           if (shielded.length) it.do({ type: "count", ids: shielded, kind: "shield", by: -1 });
-          it.sacrifice(open.filter((id) => !shielded.includes(id)));
+          if (kept.length) it.do({ type: "regenerate", ids: kept, used: true });
+          it.sacrifice(open.filter((id) => !shielded.includes(id) && !kept.includes(id)));
         },
         count(id, kind, by) {
           if (!it.here(id)) return;
@@ -305,9 +308,9 @@
         /* The turn of a seat starts. The engine goes from each seat to the next one, and here
          * `active` is always the person: whatever is done with no seat told is done by them,
          * even while the horde plays. */
-        turn(seat) {
+        turn(seat, how) {
           it.put({ active: (seat || now.seats.length) - 1 });
-          it.do({ type: "turn" });
+          it.do({ type: "turn", ...how });
           it.put({ active: PERSON });
         },
         // Together: what each one counts, it counts before any of them moves.
@@ -396,6 +399,9 @@
       it.horde({ combat: null });
       const hit = Object.keys(out.hits || {}).filter((id) => it.here(id, HORDE));
       it.first(...own(it.game, "hits", hit));
+      // Whoever plays may have said that one of them dies all the same.
+      const kept = (out.saved || []).filter((id) => it.here(id) && !out.dies.includes(id) && !decayed.includes(id));
+      if (kept.length) it.do({ type: "regenerate", ids: kept, used: true });
       it.sacrifice([...new Set([...(out.dies || []), ...decayed])]);
       it.say("combat", { life: out.life || 0, dies: out.dies || [], hits: out.hits || {} });
     },
@@ -403,7 +409,7 @@
     end(it) {
       it.horde({ on: false, combat: null });
       it.say("sleep");
-      it.turn(PERSON);
+      it.turn(PERSON, { usual: true });
     },
   };
   function cast(it, id, again = false) {
@@ -483,7 +489,7 @@
       if (many) it.do({ type: "mill", n: many, seat: HORDE });
       it.horde({ dealt: it.game.horde.dealt + many });
       // The combat is over with the blows, and what follows it is the second main.
-      if (attack) it.do({ type: "phase", to: "second" });
+      if (attack) it.do({ type: "phase", to: Game.afterBlows(it.game) });
     },
     // Creatures that the person says cannot attack, or can again. One that was attacking leaves
     // the combat; a card that only came then is too late for that, as its text is.
@@ -756,6 +762,10 @@
     const were = hordeOf(before)?.zones.battlefield || [],
       held = horde.held.filter((id) => it.here(id, HORDE) || !were.includes(id));
     if (held.length < horde.held.length) it.horde({ held });
+    // One that regenerates leaves the combat, and who it blocked stays blocked.
+    const left = horde.combat ? step.told.flatMap(({ what, ids }) => (what === "regenerated" ? ids : [])) : [];
+    if (left.length)
+      it.horde({ combat: { ...horde.combat, attackers: horde.combat.attackers.filter((id) => !left.includes(id)), away: [...(horde.combat.away || []), ...left] } });
     if (horde.combat) {
       const { combat } = it.game.horde,
         still = (id) => it.here(id),
@@ -764,6 +774,7 @@
       if (!combat.attackers.every(attacks) || !Object.values(combat.blocks).flat().every(still))
         it.horde({
           combat: {
+            ...combat,
             attackers: combat.attackers.filter(attacks),
             blocks: Object.fromEntries(Object.entries(combat.blocks).filter(([id]) => attacks(id))),
           },
@@ -843,7 +854,7 @@
     const out = Combat.predict(
         game,
         combat.attackers,
-        Object.fromEntries(made.map(([id, by]) => [id, by.filter(here)])),
+        Object.fromEntries(made.map(([id, by]) => [id, by.filter((one) => here(one) && !combat.away?.includes(one))])),
         view,
       ),
       // What blocking them costs is lost before the damage, and counts until it is.
@@ -881,7 +892,8 @@
   // What the button of the next turn does: the horde plays between two turns of the person.
   function pass(game) {
     const { horde } = game;
-    return horde && !horde.on && game.turn >= horde.set.prep && !outcome(game) ? act({ do: "wake" }) : { type: "turn" };
+    // One more turn of the person comes before the one of the horde.
+    return horde && !horde.on && !game.extra && game.turn >= horde.set.prep && !outcome(game) ? act({ do: "wake" }) : { type: "turn" };
   }
   // A creature of the person that can be sent at it. One that is tapped has already attacked,
   // or was used for something else.

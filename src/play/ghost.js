@@ -372,9 +372,13 @@
     if (shielded.length) step.do({ type: "count", ids: shielded, kind: "shield", by: -1 });
     const gone = here.filter((id) => !shielded.includes(id)),
       zone = card.away ? "exile" : TO[card.does] || "graveyard",
+      // One that regenerates stays, whether it was the damage or not.
+      saved = zone === "graveyard" && !card.final && /^(?:destroy|damage)$/.test(card.does) ? gone.filter((id) => step.game.cards[id].regen) : [],
+      left = gone.filter((id) => !saved.includes(id)),
       // A commander goes back to its zone, as nearly everybody chooses.
-      own = zone === "hand" ? [] : gone.filter((id) => step.game.cards[id].commander),
-      rest = gone.filter((id) => !own.includes(id));
+      own = zone === "hand" ? [] : left.filter((id) => step.game.cards[id].commander),
+      rest = left.filter((id) => !own.includes(id));
+    if (saved.length) step.do({ type: "regenerate", ids: saved, used: true });
     const how = card.does === "sacrifice" && { sacrifice: true };
     if (own.length) step.do({ type: "move", ids: own, zone: "command", ...how });
     if (rest.length) step.do({ type: "move", ids: rest, zone, ...(zone === "library" && { tuck: true }), ...how });
@@ -441,6 +445,8 @@
     }
     if (game.step !== "play" || (game.race?.over && record.type === "turn")) return step;
     const spells = cast(before, game, record);
+    // Nobody else plays before one more turn of the person, and what was asked is still answered.
+    const isExtra = step.told.some(({ what, extra }) => what === "turn" && extra);
     if (!spells.length && !(record.type === "turn" && before.active === 0)) return step;
     const it = steps(step),
       known = game.ghost.last;
@@ -451,7 +457,7 @@
       }
     const ghost = draft(it.game.ghost);
     if (spells.length) answered(ghost, it.game, spells);
-    else others(ghost, it.game, before.turn);
+    else if (!isExtra) others(ghost, it.game, before.turn);
     it.ghost(ghost.next);
     for (const each of ghost.next.asks) if (Number(each.id.slice(1)) > known) it.told.push({ what: "ask", ...each });
     return { game: it.game, told: it.told };

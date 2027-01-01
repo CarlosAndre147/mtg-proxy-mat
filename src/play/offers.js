@@ -187,7 +187,8 @@
   /* The cards the others draw: one in the turn of each, that comes with the turn of the person, and
    * the ones that a text told them to. */
   const theirDraws = (before, told) =>
-    told.flatMap(({ what, foe, drew }) => {
+    told.flatMap(({ what, foe, drew, extra }) => {
+      if (what === "turn" && extra) return [];
       if (what === "turn") return rivalsOf(before).map((who) => ({ who, n: 1, turn: who }));
       return what === "hit" && foe != null && drew > 0 ? [{ who: "foe:" + foe, n: drew }] : [];
     });
@@ -779,20 +780,24 @@
       // The card of the turn may wait for what comes in the upkeep (`hold` in game.js).
       if (game.turn > before.turn) step.push("upkeep", ...(game.holding ? [] : ["draw", "main"]));
       else if (before.holding && !game.holding) step.push("draw", "main");
-      else if (game.phase !== before.phase && !game.horde?.on && ["combat", "second", "end"].includes(game.phase)) step.push(game.phase);
+      // A combat may come right after another one.
+      else if ((game.phase !== before.phase || again(game) > again(before)) && !game.horde?.on && ["combat", "second", "end"].includes(game.phase)) step.push(game.phase);
       // The turn of the horde goes on at the table, and its end step is over when it is heard of.
       if (said("wake")) their.push({ what: "upkeep", who: "horde" }, { what: "draw", who: "horde" }, { what: "main", who: "horde" });
       if (said("attack") && game.horde?.on) their.push({ what: "combat", who: "horde" });
       if (said("sleep")) their.push({ what: "end", who: "horde", state: before });
       // The turns of the others are between two of the person, and come with the second of them.
       const then = { ...before, past: null, away: true };
-      if (game.turn > before.turn && before.turn)
+      if (game.turn > before.turn && before.turn && !told.some(({ extra }) => extra))
         for (const who of rivalsOf(before)) for (const what of ["upkeep", "draw", "main", "combat", "end"]) their.push({ what, who, turn: who, state: then });
       return {
-        step: step.filter((each) => first(each, game, at)),
+        // What comes with a combat more than the one of every turn is heard again.
+        step: step.filter((each) => first(each + (/^(?:combat|second)$/.test(each) ? again(game) || "" : ""), game, at)),
         their: their.filter(({ what, who }) => first(`their ${what} ${who}`, game, at)),
       };
     }
+    // How many combats there were in this turn besides the first one.
+    const again = (game) => game.past?.again || 0;
     function first(step, game, at) {
       if (seen.some(([name, turn]) => name === step && turn === game.turn)) return false;
       seen.push([step, game.turn, at]);
@@ -958,7 +963,8 @@
           myEnd: news.step.includes("end"),
           upkeep: news.step.includes("upkeep"),
           anyUpkeep: news.step.includes("upkeep") || news.their.includes("upkeep"),
-          combatEnd: news.step.includes("second") || news.step.includes("end") || news.their.includes("end"),
+          combat: news.step.includes("combat"),
+          combatEnd: news.step.includes("second") || news.step.includes("end") || (news.step.includes("combat") && again(game) > 0) || news.their.includes("end"),
         };
       return (game.later || []).flatMap(({ key, at: moment, of = [], id, says, turn, ...one }) => {
         const is = moment === "leaves" ? left.includes(id) : moment === "lost" ? of.some((each) => lost.includes(each)) : came[moment];
@@ -1010,7 +1016,7 @@
       // A step of the turn that comes with no action, as the combat while the attack is chosen.
       came(step, game, at = 0) {
         hand = [];
-        if (!playing(game) || !first(step, game, at)) return [];
+        if (!playing(game) || !first(step + (again(game) || ""), game, at)) return [];
         return find(game, game, [], happened(game, game, [], null, { step: [step] }), at);
       },
       byHand: () => hand,
@@ -1431,6 +1437,7 @@
    * written: who plays has the damage of a turn in mind, as with real cards. */
   function strike(game, ids, whole, from) {
     const dead = [],
+      kept = [],
       acts = [],
       count = (id, kind, n) => acts.push({ type: "count", ids: [id], kind, by: -Math.min(n, game.cards[id].counters[kind] || 0) }),
       deadly = game.cards[from] && Keywords.on(game, from, Game).has("deathtouch");
@@ -1439,7 +1446,7 @@
         n = Instead.much(game, "damage", whole, { from, to: id }),
         words = Aims.wordsOf(game, id),
         { type } = Game.faceOf(game, card);
-      if (Aims.isFrom(game, words, from, "protection")) continue;
+      if (Aims.isFrom(game, words, from, "protection") || Game.prevented(game, from, id)) continue;
       if (card.counters.shield) {
         acts.push({ type: "count", ids: [id], kind: "shield", by: -1 });
         continue;
@@ -1450,16 +1457,19 @@
       } else if (!card.down && Cards.has(type, "Battle")) count(id, "defense", n);
       if (!Game.isCreature(game, card) || words.has("indestructible") || dead.includes(id)) continue;
       const toughness = Aims.sizeOf(game, id, "toughness");
-      if (deadly || (toughness != null && n >= toughness)) dead.push(id);
+      if (deadly || (toughness != null && n >= toughness)) (card.regen ? kept : dead).push(id);
     }
-    return [...acts, ...bury(dead)];
+    return [...acts, ...saves(kept), ...bury(dead)];
   }
-  const bury = (ids) => (ids.length ? [{ type: "move", ids, zone: "graveyard" }] : []);
-  // A shield counter goes instead of the card that has it.
-  function destroy(game, ids) {
+  const bury = (ids) => (ids.length ? [{ type: "move", ids, zone: "graveyard" }] : []),
+    // One that regenerates is tapped instead.
+    saves = (ids) => (ids.length ? [{ type: "regenerate", ids, used: true }] : []);
+  // A shield counter goes instead of the card that has it. With `final` nothing regenerates.
+  function destroy(game, ids, final) {
     const soft = ids.filter((id) => !Aims.wordsOf(game, id).has("indestructible")),
-      safe = soft.filter((id) => game.cards[id].counters.shield);
-    return [...(safe.length ? [{ type: "count", ids: safe, kind: "shield", by: -1 }] : []), ...bury(soft.filter((id) => !safe.includes(id)))];
+      safe = soft.filter((id) => game.cards[id].counters.shield),
+      kept = soft.filter((id) => !final && game.cards[id].regen && !safe.includes(id));
+    return [...(safe.length ? [{ type: "count", ids: safe, kind: "shield", by: -1 }] : []), ...saves(kept), ...bury(soft.filter((id) => !safe.includes(id) && !kept.includes(id)))];
   }
   // The cards that were chosen, or all there are when there was nothing to choose.
   const takenOf = (game, each, i, ctx, n) => (ctx.chosen[i] || (each.on ? (each.on.random ? Random.shuffle(choices(game, each, ctx), Random.seed())[0] : choices(game, each, ctx)) : handOf(game))).slice(0, n);
@@ -1527,7 +1537,7 @@
         cards = ids.filter((id) => !isPlayer(id)),
         gained = (sum) => (words.has("lifelink") && seatOf(game, from) === PERSON && sum ? [{ type: "life", by: sum }] : []);
       // What others on the table make of that number (instead.js), which `strike` counts by itself.
-      const dealt = (to, many) => Instead.much(game, "damage", many, { from, to });
+      const dealt = (to, many) => (Game.prevented(game, from, to) ? 0 : Instead.much(game, "damage", many, { from, to }));
       if (each.divide) {
         ctx.sums[i] = ids.length;
         return done([...shares(ids).flatMap(([id, part]) => (isPlayer(id) ? [toPlayer(id, what, dealt(id, part))] : strike(game, [id], part, from))), ...gained(ids.length)], [...new Set(ids)]);
@@ -1551,7 +1561,26 @@
       return done([...hits.flat().filter((act) => act.type !== "move"), ...bury([...new Set(dead)]), won && { type: "life", by: won }], [one, other]);
     }
     if (what === "exile") return done([{ type: "mill", n, zone: "exile" }]);
-    if (what === "hurt") return done([{ type: "life", by: -much("damage", "you") }]);
+    if (what === "hurt") return done(Game.prevented(game, offer.id, "you") ? [] : [{ type: "life", by: -much("damage", "you") }]);
+    if (what === "turns") {
+      // Of an opponent there is no turn here to add another to.
+      const all = on ? players() : ["you"];
+      return all.includes("you") ? done([{ type: "extra", turns: n }], all) : null;
+    }
+    if (what === "combats") {
+      // Who speaks of it in the middle of a combat is heard once the blows are dealt, and the phase
+      // that it means is that combat, unless it can only be a main phase.
+      const over = game.phase === "second" && each.from !== "main" && !each.main && !/\bmain phase\b/.test(saysOf(offer) || offer.says || "");
+      return done([{ type: "extra", combats: n, ...(each.main && { main: true }), ...(over && { over }) }]);
+    }
+    if (what === "regenerate") return done(some({ type: "regenerate", ids }));
+    if (what === "fog") {
+      if (on && !ids.length) return done([], []);
+      const { combat, way, by, to, without, hue, except } = each,
+        whole = { ...(combat && { combat }), ...(to && { to }), ...(by && { by }), ...(without && { without }), ...(hue && { hue }), ...(except && { except: [offer.id] }) },
+        rules = !on ? [whole] : [...(way !== "by" ? [{ ...whole, to: [...ids] }] : []), ...(way !== "to" ? [{ ...whole, by: [...ids] }] : [])];
+      return done(rules.map((rule) => ({ type: "fog", rule })));
+    }
     if (what === "player") return done([{ type: "player", kind, by: n }]);
     if (what === "pay") return done([each.life && { type: "life", by: -each.life }, each.energy && { type: "player", kind: "energy", by: -each.energy }], []);
     if (what === "create") {
@@ -1601,12 +1630,12 @@
     }
     if (what === "pump") {
       const until = [each.power, each.toughness].map((size) => amount(game, size, ctx) || 0);
-      return done(until.some(Boolean) ? some({ type: "strength", ids, until }) : []);
+      return done(until.some(Boolean) ? some({ type: "strength", ids, until, ...(each.till && { till: each.till }) }) : []);
     }
     if (what === "give") {
       const picked = each.pick != null ? ctx.about[each.pick]?.[0] : each.value,
         words = "pick" in each || "value" in each ? each.words.map((word) => `${word} ${picked}`) : each.words;
-      return done(ids.length ? words.map((word) => ({ type: "gain", ids, word, brief: !each.stays })) : []);
+      return done(ids.length ? words.map((word) => ({ type: "gain", ids, word, brief: each.till || !each.stays })) : []);
     }
     if (what === "become") {
       const pt = each.pt?.map((size) => (typeof size === "object" ? amount(game, size, ctx) : size));
@@ -1637,7 +1666,7 @@
       if (!to || to === from) return done([], []);
       return done(lots.flatMap(([kind, by]) => [here && { type: "count", ids: [from], kind, by: -by }, { type: "count", ids: [to], kind, by }]), lots.length ? [to] : []);
     }
-    if (what === "destroy") return done(destroy(game, ids));
+    if (what === "destroy") return done(destroy(game, ids, each.final));
     if (what === "use") return done([{ type: "use", ids: [offer.id], what: each.what, ...(each.brief && { brief: true }) }]);
     if (what === "sacrifice") return done(some({ type: "move", ids, zone: "graveyard", sacrifice: true }));
     if (what === "exileIt") return done(some({ type: "move", ids, zone: "exile", ...(zoneOf(game, offer.id) === "battlefield" && !ids.includes(offer.id) && { by: offer.id }) }));

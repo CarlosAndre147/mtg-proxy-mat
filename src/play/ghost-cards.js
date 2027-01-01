@@ -5,7 +5,7 @@
  * a Blasphemous Act with creatures around. `hits` has a letter for each type it takes:
  * creature, artifact, enchantment, planeswalker (w), land, instant or sorcery (i), or * for
  * anything. `n` is the damage, the -N/-N or how many cards; `up` and `least`, limits of
- * mana value; `each`, that it reaches every opponent. `in` has the first letter of the
+ * mana value; `each`, that it reaches every opponent; `final`, that nothing it destroys regenerates. `in` has the first letter of the
  * formats of formats.js (IN, below); those of "limited" are common or uncommon, but for the sweepers. */
 (function (root, factory) {
   const api = factory();
@@ -21,8 +21,8 @@
     { name: "Generous Gift", id: "fc70e127-ffc8-45ed-9ca3-7f9f926ac4d5", cost: "{2}{W}", mana: 3, colors: "W", type: "Instant", kind: "spot", does: "destroy", hits: "caewl", in: "copsl" },
     { name: "Disenchant", id: "7ac43e16-8b14-46f2-877a-600ea918766b", cost: "{1}{W}", mana: 2, colors: "W", type: "Instant", kind: "spot", does: "destroy", hits: "ae", in: "cobpsl" },
     { name: "Fateful Absence", id: "eca8d6f8-c6f1-437c-99e2-4281eae14a6f", cost: "{1}{W}", mana: 2, colors: "W", type: "Instant", kind: "spot", does: "destroy", hits: "cw", in: "cobs" },
-    { name: "Rapid Hybridization", id: "ccda5bda-5afd-4548-bd48-12c780bfa68b", cost: "{U}", mana: 1, colors: "U", type: "Instant", kind: "spot", does: "destroy", hits: "c", in: "cobsl" },
-    { name: "Pongify", id: "4131fa63-5afc-4b63-a4b4-f47b4bced87f", cost: "{U}", mana: 1, colors: "U", type: "Instant", kind: "spot", does: "destroy", hits: "c", in: "cobsl" },
+    { name: "Rapid Hybridization", id: "ccda5bda-5afd-4548-bd48-12c780bfa68b", cost: "{U}", mana: 1, colors: "U", type: "Instant", kind: "spot", does: "destroy", hits: "c", final: true, in: "cobsl" },
+    { name: "Pongify", id: "4131fa63-5afc-4b63-a4b4-f47b4bced87f", cost: "{U}", mana: 1, colors: "U", type: "Instant", kind: "spot", does: "destroy", hits: "c", final: true, in: "cobsl" },
     { name: "Reality Shift", id: "920bb44e-aa7f-4ee9-ab19-30114f55ec9b", cost: "{1}{U}", mana: 2, colors: "U", type: "Instant", kind: "spot", does: "exile", hits: "c", in: "cosl" },
     { name: "Unsubstantiate", id: "2dc0bafd-debc-4b62-9fe0-56b4aad02484", cost: "{1}{U}", mana: 2, colors: "U", type: "Instant", kind: "spot", does: "bounce", hits: "c", in: "cobsl" },
     { name: "Resculpt", id: "5443f46d-03f9-468e-a78d-a059529b1151", cost: "{1}{U}", mana: 2, colors: "U", type: "Instant", kind: "spot", does: "exile", hits: "ca", in: "cobpsl" },
@@ -47,10 +47,10 @@
     { name: "Despark", id: "2c09f45f-54a5-47b5-afd7-9ac7c05438e7", cost: "{W}{B}", mana: 2, colors: "WB", type: "Instant", kind: "spot", does: "exile", hits: "caew", least: 4, in: "cobsl" },
     { name: "Vindicate", id: "683c4e13-525c-45c9-8832-bfe67965c34e", cost: "{1}{W}{B}", mana: 3, colors: "WB", type: "Sorcery", kind: "spot", does: "destroy", hits: "caewl", in: "cobs" },
     { name: "Mortify", id: "88e85619-3a7d-48c2-b9b0-20718c913696", cost: "{1}{W}{B}", mana: 3, colors: "WB", type: "Instant", kind: "spot", does: "destroy", hits: "ce", in: "cobsl" },
-    { name: "Terminate", id: "379ffc67-4142-4ead-a871-0f851523745e", cost: "{B}{R}", mana: 2, colors: "BR", type: "Instant", kind: "spot", does: "destroy", hits: "c", in: "cobpsl" },
+    { name: "Terminate", id: "379ffc67-4142-4ead-a871-0f851523745e", cost: "{B}{R}", mana: 2, colors: "BR", type: "Instant", kind: "spot", does: "destroy", hits: "c", final: true, in: "cobpsl" },
     { name: "Bedevil", id: "985b9779-b8f6-4d7e-9490-5d2b91ee8db2", cost: "{B}{B}{R}", mana: 3, colors: "BR", type: "Instant", kind: "spot", does: "destroy", hits: "caw", in: "cobs" },
     { name: "Assassin's Trophy", id: "aaf258fc-3ba4-4b83-bdbf-10a07e0b6c03", cost: "{B}{G}", mana: 2, colors: "BG", type: "Instant", kind: "spot", does: "destroy", hits: "caewl", in: "cobs" },
-    { name: "Putrefy", id: "ad6ed9f1-2014-49e2-91c6-2b55c8d60cdc", cost: "{1}{B}{G}", mana: 3, colors: "BG", type: "Instant", kind: "spot", does: "destroy", hits: "ca", in: "cobsl" },
+    { name: "Putrefy", id: "ad6ed9f1-2014-49e2-91c6-2b55c8d60cdc", cost: "{1}{B}{G}", mana: 3, colors: "BG", type: "Instant", kind: "spot", does: "destroy", hits: "ca", final: true, in: "cobsl" },
     { name: "Lightning Helix", id: "4101e3fe-b0e7-4f0f-b9ac-9b61a4d628b3", cost: "{R}{W}", mana: 2, colors: "WR", type: "Instant", kind: "spot", does: "damage", hits: "cw", n: 3, in: "cobsl" },
     { name: "Abrupt Decay", id: "a8e328c6-3a84-49cf-a1a3-1d1e5373d274", cost: "{B}{G}", mana: 2, colors: "BG", type: "Instant", kind: "spot", does: "destroy", hits: "caew", up: 3, in: "cobs" },
     { name: "Void Rend", id: "2daab74d-d66b-4164-aa19-24e8d5536f7d", cost: "{W}{U}{B}", mana: 3, colors: "WUB", type: "Instant", kind: "spot", does: "destroy", hits: "caew", in: "cobs" },
@@ -60,7 +60,7 @@
     { name: "Introduction to Annihilation", id: "b0bc4682-bcaf-4f51-be0b-9f2851a16e3b", cost: "{5}", mana: 5, colors: "", type: "Sorcery — Lesson", kind: "spot", does: "exile", hits: "caew", in: "cobpsl" },
 
     // Takes the whole table.
-    { name: "Wrath of God", id: "537d2b05-3f52-45d6-8fe3-26282085d0c6", cost: "{2}{W}{W}", mana: 4, colors: "W", type: "Sorcery", kind: "wipe", does: "destroy", hits: "c", in: "cobsl" },
+    { name: "Wrath of God", id: "537d2b05-3f52-45d6-8fe3-26282085d0c6", cost: "{2}{W}{W}", mana: 4, colors: "W", type: "Sorcery", kind: "wipe", does: "destroy", hits: "c", final: true, in: "cobsl" },
     { name: "Day of Judgment", id: "96e84bdc-8a9a-4c58-ba8b-9f052fd60069", cost: "{2}{W}{W}", mana: 4, colors: "W", type: "Sorcery", kind: "wipe", does: "destroy", hits: "c", in: "cobsl" },
     { name: "Supreme Verdict", id: "3892f1c5-937e-4ef4-b6f9-e0c0ded070d0", cost: "{1}{W}{W}{U}", mana: 4, colors: "WU", type: "Sorcery", kind: "wipe", does: "destroy", hits: "c", in: "cobsl" },
     { name: "Vanquish the Horde", id: "f392782b-7464-4617-b421-6b5d0e2880fc", cost: "{6}{W}{W}", mana: 4, colors: "W", type: "Sorcery", kind: "wipe", does: "destroy", hits: "c", in: "cobsl" },
@@ -68,7 +68,7 @@
     { name: "Farewell", id: "114d2180-093b-4838-97ad-badbc8ee50b0", cost: "{4}{W}{W}", mana: 6, colors: "W", type: "Sorcery", kind: "wipe", does: "exile", hits: "cae", grave: true, in: "cobsl" },
     { name: "Sunfall", id: "a560b9a7-4c00-4c0c-b63d-774d3f6b9aa9", cost: "{3}{W}{W}", mana: 5, colors: "W", type: "Sorcery", kind: "wipe", does: "exile", hits: "c", in: "cobsl" },
     { name: "Depopulate", id: "c53c1898-9107-4bf8-b249-d0502fb9596d", cost: "{2}{W}{W}", mana: 4, colors: "W", type: "Sorcery", kind: "wipe", does: "destroy", hits: "c", in: "cobsl" },
-    { name: "Damnation", id: "d3c0aac5-b9f1-4446-bfea-3e1dd1cf1f2f", cost: "{2}{B}{B}", mana: 4, colors: "B", type: "Sorcery", kind: "wipe", does: "destroy", hits: "c", in: "cobsl" },
+    { name: "Damnation", id: "d3c0aac5-b9f1-4446-bfea-3e1dd1cf1f2f", cost: "{2}{B}{B}", mana: 4, colors: "B", type: "Sorcery", kind: "wipe", does: "destroy", hits: "c", final: true, in: "cobsl" },
     { name: "Toxic Deluge", id: "de5afccc-8d42-4bd6-b068-b9ea2361655e", cost: "{2}{B}", mana: 3, colors: "B", type: "Sorcery", kind: "wipe", does: "shrink", hits: "c", n: 5, in: "cobsl" },
     { name: "Crux of Fate", id: "11721b88-2654-482c-b9d4-80e54efdbf63", cost: "{3}{B}{B}", mana: 5, colors: "B", type: "Sorcery", kind: "wipe", does: "destroy", hits: "c", not: "Dragon", in: "cobsl" },
     { name: "Languish", id: "e8701682-5b74-4855-adcf-7a1cf0c8cb41", cost: "{2}{B}{B}", mana: 4, colors: "B", type: "Sorcery", kind: "wipe", does: "shrink", hits: "c", n: 4, in: "cobsl" },

@@ -42,6 +42,7 @@
           power: numbers ? read(numbers[0]) : null,
           toughness: numbers ? read(numbers[1]) : null,
           fights: !!numbers,
+          regen: !!card.regen,
           face: card.down ? { type: "Creature" } : Game.faceOf(game, card),
           colors: card.down ? [] : Game.defOf(game, card).colors || [],
         };
@@ -126,6 +127,7 @@
    *   gain           what they win from lifelink
    *   hits           { attacker: damage to the player }
    *   dies           the creatures that die, on both sides
+   *   saved          the ones that regenerate instead, when there are any
    *   counters       { id: { kind: by } }
    *   unknown        numbers to ask for, and then nothing else is known
    *   doubts         creatures whose text may change this */
@@ -147,6 +149,7 @@
 
     const hurt = new Map(), // damage on each one
       dead = new Set(),
+      saved = new Set(), // of the dead, the ones that regenerate: they fight no more all the same
       shields = new Set(),
       count = (id, kind, by) => {
         const own = (out.counters[id] ||= {});
@@ -159,7 +162,7 @@
     // What `from` deals to `to`, all at once with the others of the same step.
     const pending = [];
     function deal(from, to, n) {
-      if (n <= 0 || guarded(to, from)) return;
+      if (n <= 0 || guarded(to, from) || Game.prevented(game, from.id, to.id, true)) return;
       pending.push(() => {
         if (shields.has(to.id)) return;
         // One shield counter stands for all the damage of a step.
@@ -173,6 +176,9 @@
         if (left(to) <= 0 || from.words.has("deathtouch")) {
           const gone = to.toughness - weaker(to) <= 0;
           if (gone || !to.words.has("indestructible")) dead.add(to.id);
+          // It is no use to one with no toughness left.
+          if (gone) saved.delete(to.id);
+          else if (to.regen && dead.has(to.id)) saved.add(to.id);
         }
       });
     }
@@ -202,7 +208,7 @@
         const facing = alive(by),
           rest = facing.length ? share(it, facing, it.power) : it.power,
           through = stopped && !it.words.has("trample") ? 0 : rest;
-        if (through <= 0) continue;
+        if (through <= 0 || Game.prevented(game, it.id, "you", true)) continue;
         if (it.words.has("infect")) out.poison += through;
         else out.life += through;
         out.hits[it.id] = (out.hits[it.id] || 0) + through;
@@ -219,7 +225,8 @@
       for (const land of pending.splice(0)) land();
       shields.clear();
     }
-    out.dies = [...dead];
+    out.dies = [...dead].filter((id) => !saved.has(id));
+    if (saved.size) out.saved = [...saved];
     return out;
   }
 
