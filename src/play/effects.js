@@ -587,6 +587,7 @@
     }
     if (/^opponents?(?: you have)?$/.test(said)) return { foes: true };
     if (/^experience counters? you have$/.test(said)) return { own: "experience" };
+    if (about.that && /^1 life you (?:gained|lost)$/.test(said)) return { that: true };
     if (/^(?:1 )?life your opponents (?:have )?lost this turn$/.test(said)) return { past: "theirLost" };
     if (/^creatures? in your party$/.test(said)) return { party: true };
     const [, piles] = /^card types? among cards in (your graveyard|all graveyards)$/.exec(said) || [];
@@ -1535,6 +1536,8 @@
     }
     if (is("investigate( twice)?")) return { do: "create", n: found[1] ? 2 : 1, token: { name: "Clue" } };
     if (is("shuffle(?: your library)?")) return { do: "shuffle" };
+    // Of the library of the others there is nothing here, and the person's is.
+    if (is("exile the top card of each player's library")) return [{ do: "exile", n: 1 }, { do: "hand", says: "Exile the top card of each other player's library." }];
     if (is(`exile the top (?:${MUCH} )?cards? of your library(?: face up)?`)) {
       const n = found[1] ? numberOf(found[1], about) : 1;
       return n && { do: "exile", n };
@@ -2187,6 +2190,10 @@
       `(?:remove|untap) ${NP} from combat`,
       // What came back in the middle of an attack.
       "it's attacking",
+      "choose two cards in your hand drawn this turn|for each of those cards, pay \\d+ life or put the card on top of your library",
+      "put (?:up to )?one of (?:them|those cards) on top of your library and the rest on the bottom of your library in (?:a random|any) order",
+      "if X is greater than or equal to the number of cards in your library, you win the game",
+      "for each opponent who (?:doesn't|can't|does), [^;«»]+",
       "(?:until end of turn, )?you may (?:play|cast) (?:that card|those cards)",
       `${NP} becomes? (?:blocked|unblocked)`,
       "it becomes (?:day|night)|venture into [a-z ]+|planeswalk|(?:you may )?planeswalk",
@@ -2241,6 +2248,13 @@
         thing = i >= 0 && thingOf(found[2], about.x);
       if (!thing || thing.side || thing.zone || thing.other) return null;
       return { fits: thing.kind, on: { same: i }, ...(/^(?:two|three)/.test(found[1]) && { least: countOf(found[1].split(" ")[0]) }) };
+    }
+    // "If you put a Cave onto the battlefield this way, you gain 4 life"
+    found = /^you put an? (.+?)(?: card)? (onto the battlefield|into your hand) this way$/.exec(said);
+    if (found) {
+      const i = about.prior.length - 1,
+        thing = about.prior[i]?.do === (/hand/.test(found[2]) ? "recall" : "raise") && about.prior[i].hang == null && thingOf(found[1], about.x);
+      return thing && !thing.side && !thing.zone && !thing.other ? { fits: thing.kind, on: { same: i } } : null;
     }
     found = /^you (win|won|lose|lost) the flip$/.exec(said);
     if (found) {
@@ -2400,7 +2414,7 @@
   /* "Create a 2/2 green Bear creature token and goad target creature": the last thing may be one that
    * leaves no trace. */
   function toldLast(said, about) {
-    for (const { index, 0: cut } of said.matchAll(/,? and (?:then )?(?=goad |detain |regenerate |you |target |that player |prevent |it |it's attacking$|remove (?:it|this creature|that creature) from combat$|change |look |they |creatures |skip |all )|, then (?=goad |detain |look |target |that player |you |any number of target |its controller )/g)) {
+    for (const { index, 0: cut } of said.matchAll(/,? and (?:then )?(?=goad |detain |regenerate |you |target |that player |prevent |it |it's attacking$|remove (?:it|this creature|that creature) from combat$|after this phase, there is |change |look |they |creatures |skip |all )|, then (?=goad |detain |look |target |that player |you |any number of target |its controller )/g)) {
       const first = listOf(said.slice(0, index), about),
         rest = first && byHand(said.slice(index + cut.length), about);
       // It is so of the one that came, when it did.
@@ -2703,6 +2717,9 @@
       if (!x && !now.x && worth && /\bX\b/.test(plain)) now.x = worth;
       let list = sentenceOf(plain, now, last);
       if (!list) return null;
+      // "If you do, each opponent may sacrifice one. For each opponent who doesn't, ...": of the same price.
+      const { do: told0, hang: under } = all.at(-1) || {};
+      if (told0 === "hand" && under != null && !all.at(-1).not && !list.instead && /^for each (?:of those|opponent who) /.test(plain)) list = list.map((each) => (each.do === "hand" && each.hang == null ? { ...each, hang: under } : each));
       worth = x && !list.instead && list.every((each) => /^(?:burn|drain|treat|hurt|gain|lose)$/.test(each.do)) ? now.x : null;
       // The color that is chosen only sometimes: what is said of it goes with it.
       const chosen = / the chosen (?:color|type)/.test(plain) && !list.instead && all.findLast((each) => each.do === "name")?.if;

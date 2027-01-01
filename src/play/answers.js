@@ -1003,6 +1003,13 @@
     );
   /* The same thing said in another way, as the sentences of effects.js have it. */
   const SAME = [
+    [/^(you may pay (?:\{[^}]+\})+\. If you do, |you may |)copy it(?=[.,])/, "$1copy that spell"],
+    [/\byou and target opponent each create ([^.]+)\./g, "create $1. Target opponent creates $1."],
+    [/\breturn this card from your graveyard to the battlefield attached to that creature\./g, "return this card from your graveyard to the battlefield. If you do, attach ~ to that creature."],
+    [/^exile up to one target creature you own, then search your library for a basic land card\. Put both cards onto the battlefield under your control, then shuffle\./, "exile up to one target creature you own, then return it to the battlefield under your control. Search your library for a basic land card, put it onto the battlefield, then shuffle."],
+    // Looked at as in a scry, and how many of them may stay on top is told.
+    [/\blook at the top (X|two|three|four|five|six|seven) cards of your library(, where X is [^.]+)?\. (?=Put (?:up to )?one of (?:them|those cards) on top of your library and the rest on the bottom )/g, (_, n, x = "") => `scry ${n === "X" ? n : WORDED.indexOf(n)}${x}. `],
+    [/\blook at the top X cards of your library(, where X is [^.]+)\. If you do, (?=put one of those cards on top of your library and the rest on the bottom )/g, "scry X$1. If you do, "],
     [/\bthe mana value of that (spell|card|creature|permanent)\b/g, "that $1's mana value"],
     [/\bfrom among the (?:milled cards|cards milled this way)\b/g, "from among them"],
     [/\byou gain life and draw cards equal to (its power|its toughness)\./g, "you gain life equal to $1 and draw cards equal to $1."],

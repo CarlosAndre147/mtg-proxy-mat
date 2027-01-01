@@ -318,3 +318,37 @@ test("of what there is to choose in an upkeep, only what touches the library is 
   assert.deepEqual(does(t.act({ type: "turn" })), [true, false]);
   assert.deepEqual(does(t.act({ type: "turn", hold: true })), [true, true]);
 });
+
+test("what is told of the price goes with the price", () => {
+  const { does } = one("At the beginning of your draw step, you may draw two additional cards. If you do, choose two cards in your hand drawn this turn. For each of those cards, pay 4 life or put the card on top of your library.");
+  assert.deepEqual(does.map((each) => [each.do, each.hang]), [["draw", undefined], ["hand", 0], ["hand", 0]]);
+});
+
+test("an aura comes back from the graveyard onto the creature that came", () => {
+  const t = table([["Breath", "Enchantment — Aura", "Enchant creature\nWhen a creature with mana value 6 or greater enters, you may return this card from your graveyard to the battlefield attached to that creature."], ["Giant", "Creature — Giant", "", { mana_cost: "{6}", cmc: 6 }]]);
+  t.put(t.Breath, "graveyard");
+  assert.deepEqual(t.put(t.find("Bear")), []);
+  const offers = t.put(t.Giant);
+  assert.equal(offers[0].may, true);
+  t.take(offers);
+  assert.equal(t.game.cards[t.Breath].on, t.Giant);
+  assert.ok(t.zone("battlefield").includes(t.Breath));
+});
+
+test("what was put there is looked at for what comes of it", () => {
+  const text = "When this enchantment enters, draw a card, then you may put a land card from your hand onto the battlefield. If you put a Cave onto the battlefield this way, you gain 4 life.";
+  for (const [type, life] of [["Land — Cave", 24], ["Land", 20]]) {
+    const t = table([["Spelunking", "Enchantment", text], ["Place", type, ""]], { foes: 1 });
+    t.put(t.Place, "hand");
+    const before = t.life();
+    t.take(t.put(t.Spelunking), [t.Place]);
+    assert.ok(t.zone("battlefield").includes(t.Place));
+    assert.equal(t.life() - before, life - 20);
+  }
+});
+
+test("the top card of each library: the person's goes, and the others are told", () => {
+  const { does } = one("Whenever this creature attacks, exile the top card of each player's library, then you may cast any number of spells from among those cards without paying their mana costs.");
+  assert.deepEqual(does.map((each) => each.do), ["exile", "hand", "hand"]);
+  assert.deepEqual(one("When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order.").does.map((each) => each.do), ["look", "hand"]);
+});
