@@ -41,6 +41,8 @@
  * with power 4 or greater", and ask for cards that are `worn`: "enchanted", "equipped" or "modified". A
  * number with `also` has another one added to it before it is halved. "All" or "each" of the ones that only
  * the person knows ("each creature that entered this turn") is a { choose } of as many as they say.
+ * `sentBy: "self"` asks for the cards that this one exiled, `buried`, among what an item sent away, for the
+ * ones that went to a graveyard ("mine" for the one of the person), and `parity` is { of, odd }.
  *
  * Any item may also have
  *   may, says   the person is asked, with these words
@@ -87,7 +89,9 @@
  *   reveal may have `parley`, when the others show theirs too, which are asked for as { x, says, others }
  *   regenerate { on }  fog { to, by, on, way, combat, without, hue, except, till }   what would be dealt is
  *                                  prevented: `way` is whether the ones of `on` take it ("to"), deal it ("by") or "both"
- *   discover { n }  manifest  put { from, n, to, upTo }  tuck { on | zones }  poison  roll { sides }
+ *   discover { n }  manifest  put { from, n, to, upTo }  tuck { on | zones }  poison
+ *   roll { n, sides, add }         { made, end: "high" | "low" } is one of the dice. A row of its table that is not
+ *                                  known is a `hand` with its numbers in `if`, and the other rows are still done
  * The places of other items are in the keys of PLACED, which move with the list.
  *
  *   spellOf    an instant or a sorcery, whole
@@ -95,12 +99,14 @@
  *   castsOf    the other places it can be cast from, as flashback and escape
  *
  * A cost is { tap, untap, mana, life, energy, sacrifice, discard, exile, tapOther, untapOther, crew, bounce,
- * also, counters, strip, exert, put, mill, exileTop, detach, loyalty, blight, shown }: `also` is what is sacrificed
- * besides the first, and `strip` the counters of any permanent. An ability may ask for something before it is
- * pressed: `if` is a condition (conditions.js), `once` is each turn, `ever` is once at all,
- * `only` are the words of a limit that nobody checks here, and `less` is what takes from its mana.
- * What was paid with is told by { paid: "sacrifice" }, until the price is in the same list
- * (`joined`). costs.js puts all of it together for a game. */
+ * also, counters, strip, exert, put, mill, exileTop, detach, loyalty, blight, shown, stow, release }: `stow` is
+ * how many cards of the hand go on top of the library, `release` how many that this one exiled go to a
+ * graveyard, `also` is what is sacrificed besides the first, and `strip` the counters of any permanent. An
+ * ability may ask for something before it is pressed: `if` is a condition (conditions.js), `once` is each turn,
+ * `ever` is once at all, `only` are the words of a limit that nobody checks here, and `less` is what takes from
+ * its mana. What was paid with is told by { paid: "sacrifice" }, until the price is in the same list
+ * (`joined`). Modes with `worth` cost what each of them says, and together no more than that. costs.js puts all
+ * of it together for a game. */
 (function (root, factory) {
   // What reads conditions asks this file too, so it is only looked for when it is needed.
   const node = typeof module === "object" && module.exports;

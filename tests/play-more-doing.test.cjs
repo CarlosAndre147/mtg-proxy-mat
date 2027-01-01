@@ -252,3 +252,54 @@ test("a card of the hand on top of the library is a price", () => {
   t.run(t.offer(Effects.joined([Effects.priceOf(cost), list])));
   assert.deepEqual([life(t), t.game.seats[0].zones.library[0]], [21, bear]);
 });
+
+test("modes that are worth something are chosen up to what there is", () => {
+  const text = "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — You gain 2 life.\n{P}{P} — Draw a card.\n{P}{P}{P} — Destroy target creature.",
+    { list, worth } = Effects.spellOf(text, "Tester", "Instant").modes,
+    t = table([["Season", "Sorcery", text, { mana_cost: "{G}", cmc: 1 }]]),
+    id = t.put("Season", "hand"),
+    at = (n) => list.findIndex((each) => each.worth === n);
+  assert.deepEqual([worth, list.filter((each) => each.worth === 1).length, list.filter((each) => each.worth === 2).length, list.filter((each) => each.worth === 3).length], [5, 5, 2, 1]);
+  const [offer] = Costs.resolve(t.game, id, { modes: [at(2), at(3)] });
+  assert.deepEqual(offer.does.map((each) => each.do), ["draw", "destroy"]);
+  assert.equal(Costs.resolve(t.game, id, { modes: [at(1), at(2), at(3)] }), null);
+});
+
+test("what was put into a graveyard this way is chosen among those, and only there", () => {
+  const t = table(),
+    [bear, giant] = [t.put("Bear"), t.put("Giant")];
+  t.put("Elf", "graveyard");
+  t.run(t.offer("Destroy all creatures. Then return a creature card put into your graveyard this way to the battlefield."), (ask) => {
+    assert.deepEqual(new Set(ask.ids || ask.from || [bear, giant, t.source]), new Set([bear, giant, t.source]));
+    return [giant];
+  });
+  assert.deepEqual([t.names(), t.names("graveyard").sort()], [["Giant"], ["Bear", "Elf", "Source"]]);
+});
+
+test("each part that hangs from the mana that was spent is asked by itself", () => {
+  const text = "You gain 2 life if {W} was spent to cast this spell and draw a card if {U} was spent to cast this spell.",
+    t = table();
+  t.run(t.offer(text), ["yes"], []);
+  assert.deepEqual([life(t), hand(t)], [22, 0]);
+});
+
+test("X tokens of size X have the size that was said", () => {
+  const t = table();
+  t.run(t.offer("Create X X/1 red Elemental creature tokens."), 3);
+  const made = t.game.seats[0].zones.battlefield.filter((id) => id !== t.source);
+  assert.deepEqual(made.map(t.size), ["3/1", "3/1", "3/1"]);
+});
+
+test("the cards that another person divides are told, and then looked for", () => {
+  const list = spell("Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle.");
+  assert.deepEqual(list.map((each) => [each.do, each.n, each.to]), [["hand", undefined, undefined], ["search", 2, "graveyard"], ["search", 2, "hand"]]);
+});
+
+test("the cards shown until one is found are counted, and that one with them", () => {
+  const t = table(),
+    before = t.game.seats[0].zones.library.length,
+    { zones } = t.game.seats[0],
+    at = zones.library.findIndex((id) => /Creature/.test(Game.defOf(t.game, t.game.cards[id]).faces?.[0]?.type || Game.faceOf(t.game, t.game.cards[id]).type));
+  t.run(t.offer("Reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and the rest on the bottom of your library in a random order. Tester deals damage to you equal to the number of cards revealed this way."));
+  assert.deepEqual([life(t), t.game.seats[0].zones.library.length], [20 - at - 1, before - 1]);
+});
