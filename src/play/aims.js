@@ -281,6 +281,7 @@
       if (more == null) return null;
       value += more;
     }
+    if (n.pow) value = n.pow ** value;
     value *= n.times ?? 1;
     if (n.half) value = Math[n.half === "up" ? "ceil" : "floor"](value / 2);
     // Only what something is taken from stops at none: -X/-X and a price are below it.

@@ -978,6 +978,7 @@
     function waited(before, game, news, at) {
       const left = news.leaves.ones.map(({ id }) => id),
         lost = left.filter((id) => ["graveyard", "exile"].includes(zoneOf(game, id))),
+        gone = { lost, left, dies: news.dies.ones.map(({ id }) => id) },
         came = {
           end: news.step.includes("end") || news.their.includes("end"),
           myEnd: news.step.includes("end"),
@@ -987,7 +988,7 @@
           combatEnd: news.step.includes("second") || news.step.includes("end") || (news.step.includes("combat") && again(game) > 0) || news.their.includes("end"),
         };
       return (game.later || []).flatMap(({ key, at: moment, of = [], id, says, turn, ...one }) => {
-        const is = moment === "leaves" ? left.includes(id) : moment === "lost" ? of.some((each) => lost.includes(each)) : came[moment];
+        const is = moment === "leaves" ? left.includes(id) : gone[moment] ? of.some((each) => gone[moment].includes(each)) : came[moment];
         // What was put away in this very action is not over yet.
         if (!is || !(before.later || []).some((each) => each.key === key) || !first("later " + key, game, at)) return [];
         const part = partOf(game, id, one.does, one.news);
@@ -1265,7 +1266,7 @@
       const ids = on ? choices(game, each, ctx) : handOf(game),
         n = amount(game, on ? on.n : each.n, ctx) ?? 1,
         upTo = !!(on?.upTo || each.upTo);
-      if (!ids.length || (yes && !upTo && ids.length < n)) return null;
+      if (!ids.length || n < 1 || (yes && !upTo && ids.length < n)) return null;
       return ids.length <= n && !upTo && !yes ? null : { i, n: Math.min(n, ids.length), upTo, ids: [...ids], kind: on?.choose || {}, ...(on?.total && { total: on.total }), ...yes };
     }
     if (what === "search") {
@@ -1812,6 +1813,7 @@
     if (what === "dig") {
       const { all, ids: fit } = dugOf(game, each, ctx),
         taken = each.take.all ? fit : (ctx.chosen[i] || fit.slice(0, each.take.upTo ? 0 : each.take.n)).filter((id) => fit.includes(id));
+      ctx.sums[i] = all.length - taken.length;
       return done(sorting(game, taken, all.filter((id) => !taken.includes(id)), each), taken);
     }
     if (what === "until") {
@@ -1868,7 +1870,7 @@
         { does } = back(game, offer, { does: each.does }, i, ctx);
       // Of what is only about cards that are not here there is nothing to wait for.
       if (does.every(({ on }) => on?.ids && !on.ids.length) || (each.at === "leaves" && zoneOf(game, offer.id) !== "battlefield")) return done([], []);
-      return done([{ type: "later", add: { ...laterBy(offer), at: each.at, does, ...(of && { of }) } }], []);
+      return done([{ type: "later", add: { ...laterBy(offer), at: each.at, does, ...(of && { of }), ...(each.brief && { brief: true }) } }], []);
     }
     if (what === "search") {
       const found = (ctx.chosen[i] || []).slice(0, n),
