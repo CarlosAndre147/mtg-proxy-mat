@@ -475,7 +475,7 @@
    * and `plural` the ones that are all of them with no word that says it: "creatures you control
    * get +1/+1". */
   const AMONG = "(?:them|those cards|the (?:milled|exiled|revealed|discarded) cards|the cards (?:milled|exiled|revealed|discarded) this way|cards (?:milled|exiled|revealed|discarded) this way)";
-  function aimOf(said, about, { choose = false, plural = false, off = false } = {}) {
+  function aimOf(said, about, { choose = false, plural = false, off = false, loose = false } = {}) {
     const words = said.replace(/^each of (?=up to |two |three |X |any number )/, "").replace(/^one or two target/, "up to two target");
     if (about.itself(words) || (about.own && words === "this card")) return about.gone ? null : "self";
     if (HOSTED.test(words)) return about.spell ? null : "host";
@@ -530,7 +530,7 @@
     if (!choose) return null;
     found = new RegExp(`^(?:(up to |any number of )?(?:(?<=^any number of )|${MUCH} )|(another) )(.+)$`).exec(words);
     if (!found) return null;
-    const thing = seen(found[4], about),
+    const thing = seen(found[4], about) || (loose && pointed(found[4], about)),
       n = found[3] ? 1 : !found[2] ? 99 : numberOf(found[2], about),
       other = !!(found[3] || thing?.other);
     if (!thing || !n || (other && about.spell) || thing.side === "theirs" || typeof thing.side === "object" || (thing.card && !thing.zone)) return null;
@@ -3233,14 +3233,18 @@
         rest = each.every(Boolean) && said !== all ? costOf(said.replace(all, "").replace(/^, |, $/g, "").replace(/, , /, ", "), about) : {};
       return each.every(Boolean) && rest && rest.sacrifice == null ? { ...rest, sacrifice: each[0], also: each.slice(1) } : null;
     }
-    for (const part of said.replace(/ and (sacrifice|exile) it$/, ", $1 this permanent").split(/, (?:and )?/)) {
+    for (const part of said.replace(/ and (sacrifice|exile) it$/, ", $1 this permanent").split(/, (?!rounded )(?:and )?/)) {
       let found;
       const add = (what, value) => cost[what] == null && value != null && value !== false && ((cost[what] = value), true),
         is = (how) => (found = how.exec(part)),
         many = (word) => (word === "X" ? about.x || null : countOf(word));
       const one = (what, words, zone) => {
         if (about.itself(words)) return add(what, "self");
-        const on = aimOf(words + (zone && !words.endsWith(zone) ? zone : ""), about, { choose: "any" });
+        if (!zone && HOSTED.test(words)) return add(what, "host");
+        // "A land card or Shrine card", and "an artifact or another creature", which is never this one.
+        const plain = zone ? words.replace(/^(an? \S+) card or (?:an? )?(\S+) card$/, "$1 or $2 card") : words.replace(/^an? (\S+) or another (\S+)$/, "another $1 or $2"),
+          // The words that the table cannot check are shown where it is chosen.
+          on = aimOf(plain + (zone && !plain.endsWith(zone) ? zone : ""), about, { choose: "any", loose: true });
         if (!on?.choose || (on.zone || "") !== (zone ? /hand/.test(zone) ? "hand" : "graveyard" : "")) return false;
         return add(what, { ...on, side: "mine" });
       };
@@ -3254,8 +3258,8 @@
               ? add("energy", found[1].length / 3)
               : is(/^[Pp]ay (\w+) \{E\}$/)
               ? add("energy", many(found[1]))
-              : is(/^[Pp]ay (?:(\d+|X) life|life equal to (.+))$/)
-                ? add("life", found[2] ? measureOf(found[2], about) || hues(found[2]) : found[1] === "X" ? about.x : Number(found[1]))
+              : is(/^[Pp]ay (?:(\d+|X) life|life equal to (.+)|(half your life, rounded up))$/)
+                ? add("life", found[3] ? { life: true, half: "up" } : found[2] ? measureOf(found[2], about) || hues(found[2]) : found[1] === "X" ? about.x : Number(found[1]))
                 : is(/^[Ss]acrifice (.+)$/)
                   ? one("sacrifice", found[1])
                   : is(new RegExp(`^[Dd]iscard ${MANY} cards? at random$`))
@@ -3280,7 +3284,7 @@
                                   ? one("exile", found[1], " from your hand")
                                   : is(/^[Ee]xile (.+)$/)
                                     ? one("exile", found[1])
-                                    : is(/^[Tt]ap (.+)$/) && / untapped |^untapped |^another untapped /.test(found[1]) && / you control$/.test(found[1])
+                                    : is(/^[Tt]ap (.+)$/) && / untapped |^untapped |^another untapped /.test(found[1]) && / you control\b/.test(found[1])
                                       ? one("tapOther", found[1])
                                       : is(/^[Uu]ntap (.+)$/) && /\btapped .+ you control$/.test(found[1])
                                       ? one("untapOther", found[1])
@@ -3300,7 +3304,16 @@
   /* What is less common to pay with: counters of any card, one that is exerted, one that is only
    * shown, and what is exiled until it adds up to something. */
   function more(part, about, is, many, add) {
-    const found = is(new RegExp(`^[Rr]emove (${MANY.slice(1, -1)}|X)(?: (\\S+))? counters? from (.+)$`));
+    const found = is(new RegExp(`^[Rr]emove (${MANY.slice(1, -1)}|X)(?: (\\S+))? counters? from (.+)$`)),
+      [, some] = /^among (.+ you control)$/.exec(found?.[3]) || [];
+    // From several of them, one counter at a time.
+    if (some) {
+      const n = many(found[1]),
+        kind = found[2] || "any",
+        thing = aimOf("one " + some.replace(/^other /, "another "), about, { choose: true });
+      if (!(typeof n === "number" && n <= 10) || !thing?.choose || thing.zone || thing.choose.counter) return false;
+      return add("strip", { kind, n, on: { ...thing, choose: { ...thing.choose, counter: kind } }, apart: true });
+    }
     if (found) {
       const isOwn = about.itself(found[3]),
         n = many(found[1]);
@@ -3310,7 +3323,11 @@
       if (!isOwn && (!thing?.choose || thing.zone || thing.n !== 1 || thing.upTo || thing.choose.counter || thing.side !== "mine")) return false;
       return add("strip", { kind, n, on: isOwn ? "self" : { ...thing, choose: { ...thing.choose, counter: kind }, side: "mine" } });
     }
+    const host = is(/^[Tt]ap (enchanted (?:creature|land))$/);
+    if (host) return add("tapOther", "host");
     if (is(/^[Ee]xert (.+)$/)) return about.itself(part.replace(/^[Ee]xert /, "")) && add("exert", true);
+    // What is only shown leaves no trace, and how many they are is asked as X.
+    if (is(/^[Rr]eveal (?:X|two) (?:[a-z]+ )?cards from your hand(?: that share a color)?$/)) return add("shown", true);
     if (is(/^[Rr]eveal this (?:card|creature) from your hand$/)) return add("shown", true) && add("zone", "hand");
     const sum = is(/^[Cc]ollect evidence (\d+)$/);
     if (sum) return add("exile", { choose: {}, side: "mine", zone: "graveyard", n: 99, upTo: true, total: { of: "mv", least: Number(sum[1]) } });
@@ -3327,9 +3344,10 @@
       go = (what, on) => on && (on.choose ? asked : paid).push({ do: what, on, must: true });
     if (tap) paid.push({ do: "tap", n: 1, on: "self" });
     if (untap) paid.push({ do: "untap", n: 1, on: "self" });
-    for (const on of [tapOther, crew]) if (on) asked.push({ do: "tap", n: 1, on, must: true });
+    for (const on of [tapOther, crew]) if (on) (on === "host" ? paid : asked).push({ do: "tap", n: 1, on, must: true });
     if (blight) asked.push({ do: "count", n: blight, kind: "-1/-1", on: { choose: { types: [["Creature"]] }, side: "mine", n: 1 }, must: true, price: true });
-    if (strip) (strip.on === "self" ? paid : asked).push({ do: strip.kind === "any" ? "strip" : "count", n: strip.kind === "any" ? strip.n : minus(strip.n), ...(strip.kind !== "any" && { kind: strip.kind }), on: strip.on, must: true, price: true });
+    if (strip?.apart) for (let i = 0; i < strip.n; i++) asked.push({ do: strip.kind === "any" ? "strip" : "count", n: strip.kind === "any" ? 1 : -1, ...(strip.kind !== "any" && { kind: strip.kind }), on: strip.on, must: true, price: true });
+    else if (strip) (strip.on === "self" ? paid : asked).push({ do: strip.kind === "any" ? "strip" : "count", n: strip.kind === "any" ? strip.n : minus(strip.n), ...(strip.kind !== "any" && { kind: strip.kind }), on: strip.on, must: true, price: true });
     if (exert) paid.push({ do: "hand", says: "It won't untap during your next untap step." });
     if (untapOther) asked.push({ do: "untap", n: 1, on: untapOther, must: true });
     if (life) paid.push({ do: "lose", n: life, must: true });

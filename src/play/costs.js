@@ -64,7 +64,13 @@
     if (typeof cost.loyalty === "number" && -cost.loyalty > has("loyalty")) return false;
     if ((cost.mill || 0) > library.length || (cost.exileTop || 0) > library.length) return false;
     if (cost.detach && !card.on) return false;
-    if (cost.strip) {
+    // What it is on, which has to be there to be paid with.
+    if (Object.values(cost).includes("host") && !(card.on && (cost.tapOther !== "host" || !game.cards[card.on].tapped))) return false;
+    if (cost.strip?.apart) {
+      const { kind, n, on } = cost.strip,
+        held = (each) => (kind === "any" ? Object.values(game.cards[each].counters).reduce((a, b) => a + Math.max(0, b), 0) : game.cards[each].counters[kind] || 0);
+      if (payable(game, id, on).reduce((sum, each) => sum + held(each), 0) < n) return false;
+    } else if (cost.strip) {
       const { kind, n, on } = cost.strip,
         able = (each) => (kind === "any" ? Object.values(game.cards[each].counters) : [game.cards[each].counters[kind] || 0]).some((many) => many >= Math.max(1, need(n)));
       if (!(on === "self" ? [id] : payable(game, id, on)).some(able)) return false;
