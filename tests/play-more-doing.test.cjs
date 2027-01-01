@@ -106,6 +106,22 @@ test("each of several creatures deals its own damage at once", () => {
   assert.deepEqual(u.names("graveyard"), []);
 });
 
+test("what prevents only some of the damage is spent once by all that deal it together", () => {
+  const text = "Up to two target creatures you control each deal damage equal to their power to another target creature.",
+    left = (n) => {
+      const t = table(),
+        [bear, other, giant] = [t.put("Bear"), t.put("Vampire"), t.put("Giant")];
+      t.act({ type: "fog", rule: { to: [giant], left: n } });
+      t.run(t.offer(text), [bear, other], [giant]);
+      return [t.names("graveyard"), life(t), t.game.fog?.[0].left];
+    };
+  // Two and three are five: with one of them stopped the 5/5 lives, and the lifelink has all of its own.
+  assert.deepEqual(left(1), [[], 23, undefined]);
+  // The two of the first, and two of the three of the other.
+  assert.deepEqual(left(4), [[], 21, undefined]);
+  assert.deepEqual(left(9), [[], 20, 4]);
+});
+
 test("each creature deals damage to itself, and one of two that are pointed at may be left out", () => {
   const t = table();
   t.put("Giant");

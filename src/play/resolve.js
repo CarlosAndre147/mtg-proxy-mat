@@ -54,7 +54,8 @@ window.PlayResolve = (() => {
       });
     }
     pick({
-      options: open.list.map(({ says: text, cost }, i) => ({ text: text.replace(/^[•+]\s*/, "") + (cost?.mana ? ` ${cost.mana}` : ""), value: i })),
+      options: open.list.map(({ says: text, cost, worth }, i) => ({ text: text.replace(/^[•+]\s*/, "").replace(/^(?:\{P\})+/, worth) + (cost?.mana ? ` ${cost.mana}` : ""), value: i, worth })),
+      limit: open.worth,
       least: open.least,
       most: Math.min(open.most, open.list.length),
       then: (modes) => {

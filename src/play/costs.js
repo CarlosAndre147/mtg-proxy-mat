@@ -221,7 +221,8 @@
    *   { what: "half", list: [{ says, half, known }] }          which part of a split card it is, before the rest
    *   { what: "price", list: [{ says, can }] }                 one of several prices
    *   { what: "ways", list: [{ way, says, can, many? }] }      what was paid for besides, any of them
-   *   { what: "modes", least, most, list: [{ says, known }] }  what it does; `most` counts a commander
+   *   { what: "modes", least, most, list: [{ says, known }] }  what it does; `most` counts a commander.
+   *          With `worth` each one has its own, and together they have no more than it
    *
    * The answer to all of them goes in one object: { half: 1, price: 0, ways: ["kicker"],
    * times: { replicate: 2 }, modes: [0, 2] }. Nothing is asked when there is nothing to choose. */
@@ -246,10 +247,10 @@
     if (list.length) asked.push({ what: "ways", list });
     const base = baseOf(game, id, says);
     if (base.modes && !says.ways?.includes("entwine")) {
-      const { least, most, list, led, more } = base.modes,
+      const { least, most, list, led, more, worth } = base.modes,
         // Whoever has a commander, or what else it asks for, may choose more.
         wider = led && Conditions.holds(game, id, { commander: "yours" }) ? led : more && Conditions.holds(game, id, more.if) ? more.most : most;
-      asked.push({ what: "modes", least, most: wider, list: list.map((mode) => ({ says: mode.says, known: !!known(game, id, mode.does), ...(mode.cost && { cost: mode.cost }) })) });
+      asked.push({ what: "modes", least, most: wider, ...(worth && { worth }), list: list.map((mode) => ({ says: mode.says, known: !!known(game, id, mode.does), ...(mode.cost && { cost: mode.cost }), ...(mode.worth && { worth: mode.worth }) })) });
     }
     return asked;
   }
