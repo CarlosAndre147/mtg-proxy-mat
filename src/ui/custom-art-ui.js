@@ -485,7 +485,7 @@ window.CustomArtUI = (() => {
       );
     return at >= 0 && at !== place() ? at : null;
   }
-  artGestures(canvas, {
+  const gestures = artGestures(canvas, {
     // A press may choose the other half, which has a picture; the rest needs one here.
     ready: (e) => !!work && (e.type === "pointerdown" || !!photoNow()),
     view,
@@ -751,7 +751,7 @@ window.CustomArtUI = (() => {
     clearTimeout(typing);
     releaseImage(work.frame);
     work = null;
-    pointers.clear();
+    gestures.letGo();
     form.hidden = true;
     stage.classList.remove("is-dragging");
     dialog.classList.remove("is-editing-art", "is-typing", "art-ready", "art-empty");
