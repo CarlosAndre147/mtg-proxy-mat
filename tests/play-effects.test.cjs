@@ -74,7 +74,8 @@ test("what is pointed at keeps every word that says what it may be", () => {
     side: "any",
     n: 1,
   });
-  assert.equal(on("destroy target artifact or creature with power 4 or greater."), undefined);
+  // The size is only of the creature, and the artifact may be of any.
+  assert.deepEqual(on("destroy target artifact or creature with power 4 or greater."), { target: { or: [{ types: [["Artifact"]] }, { power: { least: 4 }, ...CREATURE }] }, side: "any", n: 1 });
   assert.deepEqual(on("destroy target tapped creature."), { target: { tapped: true, ...CREATURE }, side: "any", n: 1 });
   assert.deepEqual(on("return target instant or sorcery card from your graveyard to your hand."), {
     target: { types: [["Instant"], ["Sorcery"]] },
