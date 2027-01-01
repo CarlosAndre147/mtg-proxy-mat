@@ -345,6 +345,11 @@
         continue;
       }
       // Its own text, or that of another card, may keep it tapped through this step.
+      // Held by a card for this one untap step.
+      if (now.frozen) {
+        it.card(id).frozen = undefined;
+        if (!all) continue;
+      }
       if (!now.tapped || (!all && (now.stay || Boosts.stays(it.next, id, tools)))) continue;
       const card = it.card(id);
       // A stun counter goes instead.
@@ -660,7 +665,14 @@
       for (const id of all)
         for (const [key, value] of Object.entries({ turned, stay, out, note, row }))
           if (value !== undefined) it.card(id)[key] = value;
+      if (stay === false) for (const id of all) it.card(id).frozen = undefined;
       it.say("set", { ids, stay, out, note });
+    },
+    // They do not untap in the next untap step of who has them.
+    freeze(it, { ids }) {
+      const here = ids.filter((id) => whereIs(it.next, id)?.zone === "battlefield");
+      for (const id of here) it.card(id).frozen = true;
+      if (here.length) it.say("freeze", { ids: here });
     },
     // `wrote` is what the person wrote of each number: { to }, { by } or nothing to leave it.
     resize(it, { ids, wrote, brief = false }) {

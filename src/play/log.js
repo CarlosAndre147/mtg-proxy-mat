@@ -74,6 +74,7 @@ window.PlayLog = (() => {
     double: () => says("double"),
     pick: () => says("pick"),
     flip: () => says("flip"),
+    freeze: () => ({ key: "freeze", say: (who) => t("play.log.mark", { who, word: t("play.stay") }) }),
     regenerate: () => says("regenerate"),
     regenerated: () => says("regenerated"),
     extraTurn: ({ n }) => ({ say: () => plural("play.log.extraTurn", n, { n }), mark: "end" }),
