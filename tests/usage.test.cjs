@@ -157,17 +157,18 @@ test("nothing outside the closed lists gets in", options, async () => {
   await s.close();
 });
 
-const GAME = { how: "new", way: "horde", level: "hard", ghost: "none", format: "commander", help: "on", guest: true, from: "precon", precon: "Aang_TLE" };
-test("a game is added up, and its cards go apart from everything", options, async () => {
+const GAME = { how: "new", way: "horde", level: "hard", ghost: "none", format: "commander", guest: true, from: "precon", precon: "Aang_TLE" };
+test("a game is added up", options, async () => {
   const s = await site();
-  const work = { way: "horde", seconds: 90, turns: 4, undos: 1, work: { alone: 6, hand: 2, undone: 1 } };
-  const events = [["game", GAME], ["game_turn", { way: "horde", turn: 3 }], ["game_end", { way: "horde", level: "hard", how: "won", turn: 9 }], ["game_work", work], ["game_tool", { name: "roll" }], ["game_back", { way: "race" }], ["view", { by: "cost" }]];
+  const work = { way: "horde", seconds: 90, turns: 4, undos: 1 };
+  const events = [["game", GAME], ["game_turn", { way: "horde", turn: 3 }], ["game_end", { way: "horde", level: "hard", how: "won", turn: 9 }], ["game_work", work], ["game_tool", { name: "extra" }], ["game_back", { way: "race" }], ["view", { by: "cost" }]];
   await s.tell(events, { id: ID, visit: VISIT });
   const rows = Object.fromEntries(s.db.prepare("SELECT name, key, n, total FROM counts").all().map((r) => [r.name + " " + r.key, [r.n, r.total]]));
   assert.deepEqual(rows["game.level_end hard:won"], [1, 9]);
   assert.deepEqual(rows["game.turn horde:3"], [1, 0]);
   assert.deepEqual(rows["game.minutes horde"], [1, 1.5]);
-  assert.deepEqual(rows["game.work alone"], [6, 0]);
+  assert.deepEqual(rows["game.undos horde"], [1, 0]);
+  assert.deepEqual(rows["game.tool extra"], [1, 0]);
   assert.deepEqual(rows["game.precon Aang_TLE"], [1, 0]);
   assert.deepEqual(rows["table.by cost"], [1, 0]);
   // What is added up in a game is not a step of the visit.
@@ -176,21 +177,31 @@ test("a game is added up, and its cards go apart from everything", options, asyn
   for (const [name, data] of [
     ["game", { ...GAME, way: "ghost" }], ["game", { ...GAME, title: "Mine" }], ["game", { ...GAME, precon: "Mine" }],
     ["game_turn", { way: "horde", turn: 4 }], ["game_end", { way: "alone", how: "won", turn: 2 }], ["game_tool", { name: "typed" }],
-    ["game_work", { ...work, work: { typed: 1 } }], ["game_work", { ...work, work: [1] }], ["view", { by: "price" }],
+    ["game_work", { ...work, typed: 1 }], ["game_work", { ...work, help: "on" }], ["view", { by: "price" }],
   ])
     await s.tell([[name, data]]);
   assert.equal(s.size("counts"), before);
+  await s.close();
+});
 
-  const plays = [["Sol Ring", "done", 1, 4], ["Sol Ring", "undone", 1, 1], ["My own card", "done", 1, 1], ["Sol Ring", "typed", 1, 1], ["Sol Ring", "done", 2, 1], null];
-  for (const who of [{ id: ID, visit: VISIT }, { visit: VISIT }, { events: [] }, { cards: [] }]) assert.equal(await s.send({ v: 1, ...who, plays }), 400);
-  for (let i = 0; i < 3; i++) assert.equal(await s.send({ v: 1, plays }), 204);
-  // The same game again, later.
-  await s.send({ v: 1, plays: [["Sol Ring", "done", 0, 2]] });
+test("a page opened before an update counts without the fields that were retired", options, async () => {
+  const s = await site(),
+    who = { id: ID, visit: VISIT };
+  const work = { way: "horde", seconds: 90, turns: 4, undos: 1 };
+  assert.equal(await s.tell([["game", { ...GAME, help: "on" }], ["game_work", { ...work, work: { alone: 6, hand: 2 } }]], who), 204);
+  const names = s.db.prepare("SELECT DISTINCT name FROM counts").all().map((r) => r.name);
+  for (const name of ["game.way", "game.format", "game.minutes", "game.turns", "game.undos"]) assert.ok(names.includes(name), name);
+  for (const name of ["game.help", "game.work"]) assert.ok(!names.includes(name), name);
+  assert.deepEqual(s.db.prepare("SELECT data FROM events").all().map((e) => JSON.parse(e.data)), [GAME]);
+  // Any other field still drops the event.
+  const before = s.size("counts");
+  await s.tell([["game", { ...GAME, help: "on", title: "Mine" }]]);
+  assert.equal(s.size("counts"), before);
+  assert.equal(s.db.prepare("SELECT n FROM counts WHERE name = 'game.way'").get().n, 1);
+  // The cards of its games are neither refused nor kept.
+  assert.equal(await s.send({ v: 1, plays: [["Sol Ring", "done", 1, 4]] }), 204);
   await new Promise((ok) => setTimeout(ok, 50));
-  assert.deepEqual(s.db.prepare("SELECT * FROM plays").all().map((r) => Object.values(r)), [["2026-12", "Sol Ring", "done", 3, 14], ["2026-12", "Sol Ring", "undone", 3, 3]]);
-  const Q = createQueries(s.db, { now: () => s.clock.now });
-  assert.deepEqual(Q.topPlays("done"), [{ card: "Sol Ring", games: 3, times: 14 }]);
-  assert.deepEqual(Q.topPlays("done", { min: 4 }), []);
+  assert.equal(s.size("plays"), 0);
   await s.close();
 });
 

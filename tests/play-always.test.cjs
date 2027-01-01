@@ -156,22 +156,13 @@ test("mana that others give is told, and nothing else of the card changes", () =
 
 test("facts of the player are kept on the face, and nothing else is guessed", () => {
   const rules = (text, name = "Tester", type = "Artifact") => Boosts.rulesOf(text, name, type);
-  assert.deepEqual(rules("You have no maximum hand size."), { noHandLimit: true });
   assert.deepEqual(rules("You may play two additional lands on each of your turns."), { lands: 2 });
   assert.deepEqual(rules("Lands you control are every basic land type in addition to their other types."), { everyLand: true });
-  assert.deepEqual(rules("Skip your draw step."), { skip: ["draw"] });
-  assert.deepEqual(rules("Artifact spells you cast cost {1} less to cast."), { cheaper: [{ kind: { types: [["Artifact"]] }, n: 1 }] });
-  assert.deepEqual(rules("Instant and sorcery spells you cast cost {1} less to cast."), {
-    cheaper: [{ kind: { types: [["Instant"], ["Sorcery"]] }, n: 1 }],
-  });
-  assert.deepEqual(rules("Spells your opponents cast cost {2} more to cast."), { dearer: [{ kind: {}, n: 2, who: "opponents" }] });
   for (const text of [
-    "Spells you cast cost {1} less to cast for each card your opponents have drawn this turn.",
-    "Creature spells with flying you cast cost {1} less to cast.",
-    "This spell costs {X} less to cast, where X is the greatest power among creatures you control.",
-    "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast.",
+    "You have no maximum hand size.",
+    "Skip your draw step.",
+    "Artifact spells you cast cost {1} less to cast.",
     "As long as this artifact is untapped, players can't untap more than one land during their untap steps.",
-    "During your turn, spells you cast cost {1} less to cast.",
     "You may play lands from your graveyard.",
   ])
     assert.equal(rules(text), null, text);
@@ -214,19 +205,15 @@ test("what the others do to a card that comes in", () => {
 
 const entering = (text, name = "Tester") => Cards.define({ english: { id: "x", oracle_id: "x", name, type_line: "Land", oracle_text: text } }).faces[0].enters;
 
-test("what is asked, chosen or counted as a card comes in", () => {
-  assert.deepEqual(entering("As this land enters, you may pay 2 life. If you don't, it enters tapped."), { pay: { life: 2 } });
-  assert.deepEqual(entering("As this land enters, you may reveal an Island or Swamp card from your hand. If you don't, this land enters tapped."), {
-    reveal: { types: [["Island"], ["Swamp"]] },
-  });
+test("what is chosen as a card comes in, and what is left to the person", () => {
   assert.deepEqual(entering("As this land enters, choose a color other than white."), { choose: "color", not: "W" });
   assert.deepEqual(entering("As this enchantment enters, choose Khans or Dragons."), { choose: "word", options: ["Khans", "Dragons"] });
-  assert.deepEqual(entering("This creature enters with X +1/+1 counters on it."), { counters: { "+1/+1": { x: true } } });
-  assert.deepEqual(entering("This creature enters with a +1/+1 counter on it for each creature card in your graveyard."), {
-    counters: { "+1/+1": { count: { types: [["Creature"]] }, side: "mine", zone: "graveyard" } },
-  });
   for (const text of [
+    "As this land enters, you may pay 2 life. If you don't, it enters tapped.",
+    "As this land enters, you may reveal an Island or Swamp card from your hand. If you don't, this land enters tapped.",
     "As this creature enters, choose a player.",
+    "This creature enters with X +1/+1 counters on it.",
+    "This creature enters with a +1/+1 counter on it for each creature card in your graveyard.",
     "This creature enters with X +1/+1 counters on it, where X is the total toughness of other creatures you control.",
     "This creature enters with a +1/+1 counter on it for each time it was kicked.",
     "This creature enters with X +1/+1 counters on it. If X is 5 or more, it enters with an additional X +1/+1 counters on it.",
@@ -249,32 +236,6 @@ test("the new conditions to come in untapped are checked, and only by the newer 
   put("Sea", "Town", "Hydra");
   assert.deepEqual([card("Sea").tapped, card("Town").tapped, card("Hydra").counters], [true, false, {}]);
   assert.equal(Game.apply(older, { type: "move", ids: [find("Sea")], zone: "battlefield" }).game.cards[find("Sea")].tapped, false);
-});
-
-test("mana that asks for more than tapping is told apart, and `makes` stays as it was", () => {
-  const face = (name, type, oracle_text) => Cards.define({ english: { id: "x", oracle_id: "x", name, type_line: type, oracle_text } }).faces[0];
-  const mine = face("Confluence", "Land", "{T}, Pay 1 life: Add one mana of any color.");
-  assert.deepEqual(mine.makesFor, [{ cost: { tap: true, life: 1 }, colors: ["W", "U", "B", "R", "G"] }]);
-  assert.equal(mine.makes, undefined);
-  const gate = face("Gate", "Land", "{W/U}, {T}: Add {W}{W}, {W}{U}, or {U}{U}.");
-  assert.deepEqual(gate.makesFor, [{ cost: { mana: "{W/U}", tap: true }, colors: ["WW", "WU", "UU"] }]);
-  const wastes = face("Wastes", "Land", "{T}: Add {C}.\n{T}: Add {B} or {G}. This land deals 1 damage to you.");
-  assert.deepEqual([wastes.makes, wastes.pain], [["C", "B", "G"], { n: 1, colors: ["B", "G"] }]);
-  assert.deepEqual(face("Orchard", "Land", "{T}: Add one mana of any color that a land an opponent controls could produce.").makesFor, [
-    { cost: { tap: true }, colors: [], like: { side: "theirs", of: "land" } },
-  ]);
-  assert.deepEqual(face("Coffers", "Land", "{2}, {T}: Add {B} for each Swamp you control.").makesFor[0].n, {
-    count: { types: [["Swamp"]] },
-    side: "mine",
-  });
-  for (const text of [
-    "{T}, Forage: Add two mana in any combination of colors.",
-    "{T}: Add {R}. If you control a Dragon, add {R}{R} instead.",
-    "{T}: Add one mana of any color. When you next cast a creature spell this turn, that creature enters with two additional +1/+1 counters on it.",
-    "{T}: Add X mana of any one color, where X is the greatest power among creatures you control.",
-    "{T}: Add {G} for each creature you control with defender.",
-  ])
-    assert.equal(face("Tester", "Creature — Elf", text).makesFor, undefined, text);
 });
 
 test("colors before a noun are of that noun, and a word that lost its end is not read", () => {

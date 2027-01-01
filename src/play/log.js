@@ -58,9 +58,6 @@ window.PlayLog = (() => {
   // A kind may have any name that somebody typed.
   const had = (from, kind) => (from && Object.hasOwn(from.counters, kind) ? from.counters[kind] : 0);
   const LINES = {
-    // Which card it was that did the rest of the line.
-    answers: ({ by }, who, { defs }) =>
-      says("answer", { cards: by.map(({ def, side }) => ({ name: short(defs[def].faces[side || 0].name), def: defs[def], side })) }),
     deal: () => ({ say: () => t("play.restarted"), mark: "cards" }),
     keep: ({ n }) => ({ say: () => plural("play.log.keep", n, { n }), mark: "cards" }),
     mulligan: plain("mulligan", "cards"),
@@ -73,6 +70,7 @@ window.PlayLog = (() => {
     untap: () => says("untap"),
     settle: () => says("settle"),
     create: () => says("create"),
+    copied: () => says("copied"),
     double: () => says("double"),
     pick: () => says("pick"),
     flip: () => says("flip"),
@@ -80,16 +78,14 @@ window.PlayLog = (() => {
     regenerated: () => says("regenerated"),
     extraTurn: ({ n }) => ({ say: () => plural("play.log.extraTurn", n, { n }), mark: "end" }),
     extraCombat: ({ n }) => ({ say: () => plural("play.log.extraCombat", n, { n }), mark: { sign: "first strike" } }),
-    fog: () => says("fog", { mark: { sign: "shield" } }),
-    spared: ({ n }) => ({ say: () => plural("play.log.spared", n, { n }), mark: { sign: "shield" } }),
-    allow: () => says("allow"),
-    freeze: () => ({ key: "freeze", say: (who) => t("play.log.mark", { who, word: t("play.stay") }) }),
+    fog: ({ ids }) => (ids ? says("spare") : says("fog", { mark: { sign: "shield" } })),
+    choose: ({ what, value }) => ({ say: (who) => t("play.log.mark", { who, word: what === "color" ? PlayWords.color(value) : value }) }),
     down: () => says("down"),
     up: () => says("up"),
     detach: () => says("detach"),
     move: (each, who, game, last, told) => says(wayOf(each, game, told)),
     mill: ({ zone }) => says(zone === "graveyard" ? "mill" : OUT[zone] || "nth"),
-    gone: ({ zone }, who, game, last, told) => says(wayOf({ from: "battlefield", zone }, game, told)),
+    gone: ({ from, zone }, who, game, last, told) => says(wayOf({ from, zone }, game, told)),
     attach: ({ to }, who) => ({ say: (what) => t("play.log.attach", { who: what, to: who([to]) }) }),
     copy: ({ of: other }, who) =>
       other ? { say: (what) => t("play.log.copy", { who: what, to: who([other]) }) } : says("uncopy"),
@@ -129,7 +125,6 @@ window.PlayLog = (() => {
       const now = PlayModes.zoneOf?.(ids[0]) === "battlefield" && PlayModes.strengthOf(game, game.cards[ids[0]]);
       return { say: (what) => t("play.log.size", { who: what, size: (now || size)?.join("/") ?? "" }) };
     },
-    become: () => says("become"),
     gain: ({ word, on = true }) => ({
       say: (who) => t(on ? "play.log.give" : "play.log.take", { who, word: PlayWords.ability(word) }),
     }),

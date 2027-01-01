@@ -458,8 +458,6 @@
     const ghost = draft(it.game.ghost);
     if (spells.length) answered(ghost, it.game, spells);
     else if (!isExtra) others(ghost, it.game, before.turn);
-    // Whoever had protection from everything until this turn was not hit in the ones before it.
-    if (before.fog?.some(({ to, by, till }) => till && !by && to?.includes("you"))) ghost.next.asks = ghost.next.asks.filter(({ id, kind }) => kind !== "attack" || Number(id.slice(1)) <= known);
     it.ghost(ghost.next);
     for (const each of ghost.next.asks) if (Number(each.id.slice(1)) > known) it.told.push({ what: "ask", ...each });
     return { game: it.game, told: it.told };

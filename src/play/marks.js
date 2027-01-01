@@ -66,7 +66,7 @@ window.PlayMarks = (() => {
       focus: matchMedia("(pointer: fine)").matches,
       rows() {
         const all = sides(),
-          grows = PlayOffers.growing(now());
+          grows = PlayMoves.growth();
         if (page != null && all[page]) return others(all[page], () => (page = null));
         return [
           ...all.flatMap((side, i) => [

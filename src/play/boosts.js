@@ -11,17 +11,17 @@
  * condition that whenTrue() checks, and `v` is the first `reads` of a game that counts it: the
  * games that began before have the entry and go on without it.
  *
- * `gives` is an ability in quotes, read as if the card had it: { answers, says, hand, presses,
- * boosts }. `base` is a size in place of the printed one, with `creature` when it also becomes
+ * `gives` is an ability in quotes, read as if the card had it: { boosts }. `base` is a size in place of the printed one, with `creature` when it also becomes
  * one, and `adds` the types that come besides its own: words, "chosen" or "every".
  *
- * The facts about the player (no maximum hand size, what does not untap...) are in `rules`. */
+ * What the card changes in the turn and in how others come in (more lands, what does not
+ * untap...) is in `rules`, and `mutes` tells that the one it is on loses its abilities. */
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
-  const api = factory(node ? require("./keywords.js") : root.PlayKeywords, node ? require("./answers.js") : root.PlayAnswers, node ? require("./effects.js") : root.PlayEffects);
+  const api = factory(node ? require("./keywords.js") : root.PlayKeywords);
   if (node) module.exports = api;
   else root.PlayBoosts = api;
-})(globalThis, function (Keywords, Answers, Effects) {
+})(globalThis, function (Keywords) {
   "use strict";
   const COLORS = { white: "W", blue: "U", black: "B", red: "R", green: "G" },
     // The words that are not a kind of creature, even with the capital of a sentence.
@@ -31,6 +31,27 @@
     ASKS =
       /^(?:(?:un)?tapped|attacking|blocking|equipped|enchanted|modified|historic|goaded|suspected|saddled|renowned|paired|transformed|target|that|those|another|noble|outlaws?|if|it|you|for|during|otherwise)$/i,
     LANDS = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+  // "Elves", "Allies", "Foxes", "creatures": the word for one of them.
+  const ONES = [
+      [/^(?:Plains|Mice|Cyclops|Aurochs|Thalakos|Astartes|Custodes|.*[su]s)$/, (word) => (word === "Mice" ? "Mouse" : word)],
+      [/^(?:Zombie|Faerie|Eye|Pixie|Cave|Slave)s$/, (word) => word.slice(0, -1)],
+      [/ves$/, (word) => word.slice(0, -3) + "f"],
+      [/ies$/, (word) => word.slice(0, -3) + "y"],
+      [/(?:x|ch|sh|ss|us|o)es$/, (word) => word.slice(0, -2)],
+      [/s$/, (word) => word.slice(0, -1)],
+    ],
+    oneOf = (word) => ONES.find(([how]) => how.test(word))?.[1](word) || word;
+  /* Where the part that only counts later begins: the levels of a class, of a leveler, of a
+   * station. `stageOf` says what a card has to have by then. */
+  const LATER = /^(?:\{[^:]*: Level \d|LEVEL \d|STATION \d|\d+\+)/;
+  function stageOf(line) {
+    let found;
+    const is = (how) => (found = how.exec(line)),
+      from = (counters, rest = "") => ({ stage: { counters, least: Number(found[1]) }, rest });
+    if (is(/^\{[^:]*: Level (\d)$/)) return from("level");
+    if (is(/^LEVEL (\d+)(?:-(\d+)|\+)$/)) return { stage: { ...from("level").stage, ...(found[2] && { most: Number(found[2]) }) }, rest: "" };
+    return is(/^(?:STATION )?(\d+)\+(?: \|)?(?: (.+))?$/) && from("charge", found[2]);
+  }
   // The text is read twice, and what is only found the second time is for the newer games.
   let newer = false;
 
@@ -47,7 +68,7 @@
     const kinds = lists.map((words) =>
       words.map((said) => {
         const [, not = "", bare] = /^(non-?)?(.+)$/i.exec(said) || [, "", ""],
-          word = Answers.one(bare),
+          word = oneOf(bare),
           plain = PLAIN.test(word);
         known &&= plain || (/^[A-Z][a-z'-]+$/.test(word) && !ASKS.test(word));
         return (not && "non-") + (plain ? word.toLowerCase() : word);
@@ -106,7 +127,7 @@
       (/^[A-Z]/.test(words) && !/^(?:The|A|An)$/.test(words) && (name.startsWith(words + " ") || name.startsWith(words + ",")));
     const found = [];
     for (const whole of text.replace(/\s*\([^)]*\)/g, "").replace(/"[^"]*"/g, "").split("\n")) {
-      if (Answers.LATER.test(whole)) break;
+      if (LATER.test(whole)) break;
       if (/^(?:When|Whenever|At the|As|\{|\[|•|[+−-]?\d)/.test(whole)) continue;
       for (const sentence of whole.trim().split(name).join("~").split(/(?<=\.)\s+/)) {
         const [, who, plus, power, more, tough, rest] = SIZE.exec(sentence.replace(/([^.])$/, "$1.").replace(NAMED, "")) || [];
@@ -269,15 +290,8 @@
     if (!newer) return null;
     // Two of them: "you control your commander and it's your turn".
     const two = said.split(/ and (?=(?:you |it's |it has |an opponent |there are ))/);
-    if (two.length === 2) {
-      const both = two.map((each) => conditionOf(each, itself, it));
-      return both.every(Boolean) ? { and: both } : null;
-    }
-    // The ones of the abilities are the same words (answers.js), of the card that says them.
-    if (/^(?:enchanted|equipped)\b/i.test(said) || (it && it !== "self" && /\b(?:it|its|it's)\b/i.test(said))) return null;
-    const so = Answers.conditionOf(said, { itself, own: it === "self" });
-    // An attack is one step here, so nobody knows it while it is being counted.
-    return so && !/"attacking"/.test(JSON.stringify(so)) ? { so } : null;
+    const both = two.length === 2 && two.map((each) => conditionOf(each, itself, it));
+    return both && both.every(Boolean) ? { and: both } : null;
   }
   // "the number of lands you control", "your devotion to green": an amount that is counted.
   function amountOf(said, itself) {
@@ -373,7 +387,7 @@
       types = what.split(/,? and |, | /).filter(Boolean).filter((word) => !/^(?:white|blue|black|red|green|colorless)$/.test(word)),
       isType = (word) => /^(?:creature|artifact|enchantment|land|legendary|Plains)s?$/.test(word) || (/^[A-Z][a-z'-]+$/.test(word) && !PLAIN.test(word));
     if (!types.length || !types.every(isType)) return null;
-    const words = types.map((word) => Answers.one(word)).map((word) => word[0].toUpperCase() + word.slice(1)),
+    const words = types.map((word) => oneOf(word)).map((word) => word[0].toUpperCase() + word.slice(1)),
       isCreature = words.includes("Creature");
     if (power && !isCreature && !/^[A-Z]/.test(types.at(-1))) return null;
     /* What it is told to be takes the place of its kinds of creature, unless it is told no kind
@@ -394,12 +408,8 @@
     const quote = said.replace(/[,.]?$/, ".");
     if (quote.includes("~") || quote.includes(giver)) return null;
     const type = /\bthis land\b/i.test(quote) ? "Land" : /\bthis artifact\b/i.test(quote) ? "Artifact" : "Creature",
-      name = "Whoever has it",
-      { answers, says, hand } = Answers.of({ oracle_text: quote, name }, type),
-      presses = Effects.pressesOf(quote, name, type),
-      boosts = answers || hand || presses.length ? [] : further(quote, name, type).filter((each) => !each.gives);
-    const given = { ...(answers && { answers, says }), ...(hand && { hand }), ...(presses.length && { presses }), ...(boosts.length && { boosts }) };
-    return Object.keys(given).length ? given : null;
+      boosts = further(quote, "Whoever has it", type).filter((each) => !each.gives);
+    return boosts.length ? { boosts } : null;
   }
   let giver = "";
   // "{T}: Add one mana of any color.", as a card gives it to others.
@@ -514,7 +524,7 @@
   function stagesOf(text) {
     const stages = [{ lines: [], if: null }];
     for (const line of text.split("\n")) {
-      const now = Effects.stageOf(line.trim());
+      const now = stageOf(line.trim());
       if (now) stages.push({ lines: now.rest ? [now.rest] : [], if: { counters: now.stage.counters, on: "self", least: now.stage.least, ...(now.stage.most != null && { most: now.stage.most }) } });
       else stages.at(-1).lines.push(line);
     }
@@ -543,7 +553,7 @@
   }
   function further(text, name, type) {
     if (!text || /\b(?:Instant|Sorcery|Room)\b/.test(type)) return [];
-    if (newer && Answers.LATER.test(text.split("\n").find((line) => Answers.LATER.test(line)) || "")) {
+    if (newer && LATER.test(text.split("\n").find((line) => LATER.test(line)) || "")) {
       const first = stagesOf(text)[0].lines.join("\n");
       return [...further(first, name, type), ...staged(text, name, type)];
     }
@@ -557,7 +567,7 @@
       // The full stop of a sentence that ends in a quote is inside of it.
       .replace(/» (?=[A-Z])/g, newer ? "». " : "» ")
       .split("\n")) {
-      if (Answers.LATER.test(whole)) break;
+      if (LATER.test(whole)) break;
       if (/^(?:When|Whenever|At the|As (?!long as)|\{|\[|•|\d|[+−-]\d)/.test(whole)) continue;
       for (const sentence of whole.trim().split(name).join("~").replace(NAMED, "").split(/(?<=\.»?)\s+/)) {
         const star = starOf(sentence, itself),
@@ -669,8 +679,9 @@
     }
     return found;
   }
-  // Whether it was made into a land of some basic type, which leaves it no other ability.
-  const isPlain = (game, id) => /^(?:land|all)$/.test(kin(game, id).only);
+  // Whether it was made into a land of some basic type, or something took its abilities.
+  const isMute = (game, id, tools = toolsNow()) =>
+    /^(?:land|all)$/.test(kin(game, id, tools).only) || isMutedBy(game, id, tools);
   /* Whether a card is of a kind, with what it was given to be. `own` is what its own line of types
    * says, which no longer counts for one that was made into something else. */
   function isOf(game, id, word, own, tools) {
@@ -746,16 +757,6 @@
     const at = seat ?? Math.max(0, seatOfCard(game, id), seatOfCard(game, id, "graveyard"));
     const holds = (asked) => {
       if (asked.and) return asked.and.every(holds);
-      // What only the person has written down for the turn, and never of itself by asking.
-      if (asked.so) {
-        if (at || asking.has(id)) return false;
-        asking.add(id);
-        try {
-          return conditions().holds(game, id, asked.so);
-        } finally {
-          asking.delete(id);
-        }
-      }
       if (asked.turn) return (game.active === at) === (asked.turn === "mine");
       if (asked.opponents) return within(opponents(game), asked.opponents);
       if (asked.turns) return within(game.turn, asked.turns);
@@ -785,8 +786,6 @@
     return holds(condition);
   }
 
-  const asking = new Set(),
-    conditions = () => (typeof module === "object" && module.exports ? require("./conditions.js") : globalThis.PlayConditions);
   // The kinds of creature that a card is, for "shares a creature type with it".
   function kindsIn(game, id, tools) {
     const card = game.cards[id],
@@ -844,7 +843,7 @@
           if (card.down || card.out) continue;
           const { boosts } = tools.faceOf(game, card);
           if (!boosts || (only && !boosts.some((each) => each[only]))) continue;
-          if (zone === "battlefield" && tools.attachedTo(game, from).some((on) => !on.down && !on.out && tools.faceOf(game, on).bends?.includes("host")))
+          if (zone === "battlefield" && isMutedBy(game, from, tools))
             continue;
           for (const each of boosts)
             if ((each.zone || "battlefield") === zone && (each.v || 4) <= game.reads && (!only || each[only])) {
@@ -865,6 +864,7 @@
     }
   }
   const handing = new Set();
+  const isMutedBy = (game, id, { faceOf, attachedTo }) => attachedTo(game, id).some((on) => !on.down && !on.out && faceOf(game, on).mutes);
   // Whether an entry reaches a card, with what it asks for.
   function touches(game, each, { id, home, from, seat }, tools) {
     if (each.to === "host" ? game.cards[from].on !== id : each.to === "self" ? from !== id : !reaches(game, each, { id, home, from, seat }, tools))
@@ -911,15 +911,6 @@
     // A land that is a Swamp besides makes what a Swamp makes.
     if (home >= 0) for (const word of kin(game, id, tools)) if (LANDS.includes(word)) colors.push("WUBRG"[LANDS.indexOf(word)]);
     return [...new Set(colors)];
-  }
-  // The abilities in quotes that others give to a card: { answers, says, hand, presses }.
-  function granted(game, id, tools = toolsNow()) {
-    const all = { answers: [], says: [], hand: [], presses: [] },
-      home = seatOfCard(game, id);
-    if (home < 0 || game.cards[id].down) return all;
-    for (const { each, from, seat } of speaking(game, tools, "gives"))
-      if (touches(game, each, { id, home, from, seat }, tools)) for (const what of Object.keys(all)) if (each.gives[what]) all[what].push(...each.gives[what]);
-    return all;
   }
   /* What something makes of a card: { base: [power, toughness] or null, creature: true, false or
    * null }. The last one to come counts, as the time stamps of the rules have it. */
@@ -978,50 +969,6 @@
 
   /* ---- Facts of the player and of how cards come in ---- */
 
-  const SPELLWORD = /^(?:Creature|Artifact|Enchantment|Instant|Sorcery|Planeswalker|Land|Legendary|Aura|Equipment|Vehicle|Saga)$/i;
-  // "Instant and sorcery", "black creature", "noncreature", "Aura and Equipment": the kind of a
-  // spell, in the words of the contract of the abilities.
-  function spellsOf(said) {
-    if (!said) return {};
-    let left = said,
-      color = null;
-    const without = [];
-    left = left.replace(/^(white|blue|black|red|green|colorless)(?: |$)/i, (_, word) => ((color = COLORS[word.toLowerCase()] || "C"), ""));
-    left = left.replace(/^non(creature|artifact|enchantment|land|legendary)(?: |$)/i, (_, word) => (without.push(word[0].toUpperCase() + word.slice(1)), ""));
-    const types = [];
-    for (const each of left ? left.split(/,? and |,? or |, /) : []) {
-      const words = each.split(" ").map((word) => (SPELLWORD.test(word) ? word[0].toUpperCase() + word.slice(1).toLowerCase() : /^[A-Z][a-z'-]+$/.test(word) && !ASKS.test(word) ? word : null));
-      // A color after "and" is another kind of spell, which the sentence is cut for before.
-      if (words.some((word) => !word || PLAIN_COLOR.test(word) || word === "Historic")) return null;
-      types.push(words);
-    }
-    return { ...(types.length && { types }), ...(color && { color }), ...(without.length && { without }) };
-  }
-  const PLAIN_COLOR = /^(?:white|blue|black|red|green|colorless|multicolored|kicked|modal)$/i;
-  function costOf(said) {
-    const [, chosen1, head, who, chosen2, rest, sign, n, way] =
-      /^(?:(chosen type) )?(.*?)(?: ?\bspells| ?\bSpells)(?: (you cast|your opponents cast))?( of the chosen type)?((?: with mana value \d+ or (?:greater|less))?|(?: from your graveyard)?)(?: (costs?) \{(\d+)\} (less|more) to cast(?: and can't be countered)?)$/.exec(said) || [];
-    if (!sign) return null;
-    const [, value, dir] = /with mana value (\d+) or (greater|less)/.exec(rest) || [],
-      from = /from your graveyard/.test(rest) && "graveyard";
-    // "Blue spells and red spells", "Merfolk spells and Wizard spells"
-    const parts = head.split(/ spells and /i);
-    const kinds = parts.map((part) => spellsOf(part.replace(/^spells$/i, "")));
-    if (kinds.some((kind) => !kind)) return null;
-    return {
-      [way === "less" ? "cheaper" : "dearer"]: kinds.map((kind) => ({
-        kind: {
-          ...kind,
-          ...((chosen1 || chosen2) && { chosen: "type" }),
-          ...(value && { mv: { [dir === "greater" ? "least" : "most"]: Number(value) } }),
-        },
-        n: Number(n),
-        ...(from && { from }),
-        ...(way === "more" && { who: who === "your opponents cast" ? "opponents" : "each" }),
-        ...(way === "less" && !who && { who: "each" }),
-      })),
-    };
-  }
   // What a card asks of others that come in: "Each other Angel you control enters with an
   // additional +1/+1 counter on it.", "Creatures your opponents control enter tapped."
   function comingOf(said, itself) {
@@ -1045,19 +992,16 @@
       rules = {},
       add = (key, value) => (rules[key] = [...(rules[key] || []), ...[value].flat()]);
     for (const whole of text.replace(/\s*\([^)]*\)/g, "").replace(/"[^"]*"/g, "«»").split("\n")) {
-      if (Answers.LATER.test(whole)) break;
+      if (LATER.test(whole)) break;
       if (/^(?:When|Whenever|At the|As (?!long as)|\{|\[|•|\d|[+−-]\d)/.test(whole)) continue;
       for (const raw of whole.trim().split(name).join("~").replace(NAMED, "").split(/(?<=\.)\s+/)) {
         const said = raw.replace(/\.$/, "");
         let found;
         const is = (how) => (found = new RegExp(`^${how}$`, "i").exec(said));
-        if (is("(You have|Players have) no maximum hand size")) rules.noHandLimit = found[1] === "You have" ? true : "each";
-        else if (is(`Your maximum hand size is ${N}`)) rules.handLimit = numberOf(found[1].toLowerCase());
-        else if (is("(You|Each player) may play (an|two|three) additional lands? on each of (?:your|their) turns"))
+        if (is("(You|Each player) may play (an|two|three) additional lands? on each of (?:your|their) turns"))
           rules[found[1] === "You" ? "lands" : "landsEach"] = numberOf(found[2].toLowerCase());
         else if (is("Lands you control are every basic land type in addition to their other types")) rules.everyLand = true;
         else if (is("Each land is a (Plains|Island|Swamp|Mountain|Forest) in addition to its other land types")) add("landsAre", found[1]);
-        else if (is("(?:You )?skip your (untap|upkeep|draw) step")) add("skip", found[1].toLowerCase());
         else if (is("(.+?) (?:doesn't|don't) untap during (?:your|its controller's|their controllers') untap steps?")) {
           const who = found[1];
           if (itself(who)) add("stays", "self");
@@ -1077,8 +1021,6 @@
         } else if (is("As long as your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))? is less than (five|seven), (.+?) isn't a creature") && itself(found[4]))
           rules.notCreature = { devotion: found.slice(1, 3).filter(Boolean).map((color) => COLORS[color.toLowerCase()]), most: numberOf(found[3].toLowerCase()) - 1 };
         else {
-          const cost = costOf(said);
-          if (cost) for (const [key, value] of Object.entries(cost)) add(key, value);
           const coming = comingOf(said, itself);
           if (coming) add("others", coming);
         }
@@ -1101,7 +1043,7 @@
         const card = game.cards[from];
         if (card.down || card.out) continue;
         const rule = tools.faceOf(game, card).rules?.[name];
-        if (!rule || tools.attachedTo(game, from).some((on) => !on.down && !on.out && tools.faceOf(game, on).bends?.includes("host"))) continue;
+        if (!rule || isMutedBy(game, from, tools)) continue;
         for (const one of [rule].flat()) yield { one, from, seat };
       }
     }
@@ -1135,13 +1077,25 @@
     return found;
   }
 
+  // How many lands the person may play in this turn, counting those that were.
+  function landsAllowed(game, tools = toolsNow()) {
+    let n = 1;
+    for (const { one, seat } of ruling(game, "lands", tools)) if (!seat) n += one;
+    for (const { one } of ruling(game, "landsEach", tools)) n += one;
+    return n;
+  }
+  // "Enchanted creature loses all abilities.", and what makes a land only a basic one.
+  const MUTES =
+    /^(?:Enchanted|Equipped) (?:.*(?:\bloses? all (?:other )?abilities|\b(?:has|have) no abilities)|[a-z]+ is an? (?:[a-z]+ )*(?:Plains|Island|Swamp|Mountain|Forest)(?: land)?\.$)/;
+  const mutes = (text) => (text || "").replace(/\s*\([^)]*\)/g, "").split("\n").some((line) => MUTES.test(line) && !/\btarget\b|[Uu]ntil end of turn/.test(line));
+
   // What a face says, or nothing at all, so that most cards stay as small as they were.
   function of(face, card) {
     const name = face.name || card.name,
       type = face.type_line || card.type_line,
       boosts = read(face.oracle_text, name, type),
       rules = rulesOf(face.oracle_text, name, type);
-    return { ...(boosts.length && { boosts }), ...(rules && { rules }) };
+    return { ...(boosts.length && { boosts }), ...(rules && { rules }), ...(mutes(face.oracle_text) && { mutes: true }) };
   }
-  return { read, on, of, given, granted, shaped, isOf, isPlain, madeBy, stars, whenTrue, conditionOf, kindsOf, rulesOf, stays, wakes, arriving, are: some };
+  return { read, on, of, given, shaped, isOf, isMute, madeBy, stars, whenTrue, conditionOf, kindsOf, rulesOf, landsAllowed, stays, wakes, arriving };
 });

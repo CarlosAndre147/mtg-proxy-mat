@@ -139,7 +139,6 @@ function createStats({ db, usage, root, dataDir, owner = "", now = Date.now }) {
       cards: Q.topCards({ ...range, limit: 100 }),
       commanders: Q.topCommanders({ ...range, limit: 100 }),
       sets: Q.topSets({ ...range, limit: 60 }),
-      plays: Object.fromEntries(["done", "no", "hand", "undone"].map((what) => [what, Q.topPlays(what, long)])),
       colors: Q.colors(range),
       types: Q.types(range),
       imports: Q.imports(range),

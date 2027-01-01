@@ -112,7 +112,7 @@
     const add = (words) => words?.forEach((word) => all.add(word)),
       face = faceOf(game, card);
     // What takes the abilities of a card takes the printed ones.
-    const isMute = game.reads >= 6 && Object.values(game.cards).some((other) => other.on === id && !other.down && !other.out && faceOf(game, other).bends?.includes("host"));
+    const isMute = game.reads >= 6 && Object.values(game.cards).some((other) => other.on === id && !other.down && !other.out && faceOf(game, other).mutes);
     if (!card.down && !isMute) add(wordsFor(game, face)?.own);
     // What the person said it has.
     add(Object.keys(card.gains || {}));

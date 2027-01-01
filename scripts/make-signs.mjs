@@ -57,15 +57,6 @@ function star({ points, inner, reach = 100 }) {
   });
   return { d: `M${line.join("L")}z`, circle: [0, 0, reach] };
 }
-/* Something is left for the person to do. A bar that gets narrower over a dot, worked out here. */
-function mark({ reach = 100, top = 92, foot = -22, wide = 19, narrow = 12, dot = 19, sides = 32 }) {
-  const n = (value) => (value + 0).toFixed(1),
-    round = Array.from({ length: sides }, (_, i) => {
-      const angle = (i * 2 * Math.PI) / sides;
-      return `${n(dot * Math.cos(angle))} ${n(dot - top + dot * Math.sin(angle))}`;
-    });
-  return { d: `M${n(-wide)} ${n(top)}L${n(wide)} ${n(top)}L${n(narrow)} ${n(foot)}L${n(-narrow)} ${n(foot)}zM${round.join("L")}z`, circle: [0, 0, reach] };
-}
 // What the game calls it, and its class in the font or its own outline.
 const SIGNS = {
   flying: "ability-flying",
@@ -86,7 +77,6 @@ const SIGNS = {
   shroud: "ability-shroud",
   stay: "ability-cannot-untap",
   sick: spiral({ turns: 1.6, from: 22, to: 30, start: 358 }),
-  todo: mark({}),
   kept: "ability-detain",
   charge: "counter-charge",
   time: "counter-time",

@@ -63,7 +63,7 @@ window.PlayKeys = (() => {
     r: () => PlayLuck.roll(),
     M: () => PlayMarks.open(),
     j: () => PlayLog.open(),
-    o: () => PlaySuggest.take(),
+    o: () => PlayStack.take(),
     "?": () => PlaySideMenus.keys(),
   };
   const boxOf = (zone) => T.boxes()[zone];
@@ -80,7 +80,7 @@ window.PlayKeys = (() => {
     ["+ \u2212", t("play.life")],
     ["R", t("play.again")],
     ["Shift M", t("play.marks")],
-    ["O", t("play.do.take")],
+    ["O", t("play.resolve")],
     ["J", t("play.log")],
     ["Ctrl Z", t("play.undo")],
     ["Ctrl Shift Z", t("play.redo")],
@@ -196,11 +196,10 @@ window.PlayKeys = (() => {
     if (e.key === "Escape") {
       // The names offered under a field go away before what the field is in.
       if (e.target.closest?.("form")?.querySelector(".found-cards:popover-open")) return e.preventDefault();
-      if (PlayChoose.isOn()) PlayChoose.stop();
-      else if (PlayPointer.isAiming()) PlayPointer.aim(null);
+      if (PlayPointer.isAiming()) PlayPointer.aim(null);
       else if (PlayPointer.isDragging()) PlayPointer.cancel();
       else if (!PlayBig.close() && !PlayMenu.close() && !PlaySwap.close() && !PlayPiles.close() && !PlayLog.close())
-        T.isOpen ? T.unfold(false) : PlaySuggest.close() || PlayGroup.clear();
+        T.isOpen ? T.unfold(false) : PlayGroup.clear();
       return e.preventDefault();
     }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || PlayUI.isBusy()) return;

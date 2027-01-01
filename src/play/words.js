@@ -19,8 +19,6 @@ window.PlayWords = (() => {
   const known = new Set([...COUNTERS, "level"]);
   const counter = (kind) =>
     isSize(kind) ? kind.replaceAll("-", "\u2212") : known.has(kind) || kind === "defense" ? t("play.counter." + kind) : kind;
-  // An ability that is a counter goes by the name of the ability.
-  const given = (kind) => (GIVEN.includes(kind) ? ability(kind) : counter(kind));
   // The kind that was typed for a card: "+1/0" is the one with +1/+0 on it.
   function cardKind(typed) {
     const [, a, p, b, n] = /^([+-]?)(\d{1,2})\s*\/\s*([+-]?)(\d{1,2})$/.exec(typed.replaceAll("\u2212", "-")) || [];
@@ -55,22 +53,24 @@ window.PlayWords = (() => {
   const nameOf = (game, id) => PlayGame.faceOf(game, game.cards[id]).name;
 
   // What lasts for a while and has no sign of its own is written over the card.
-  const UNSIGNED = ["goaded", "can't attack", "can't block"],
-    brief = (it) => [it.regen && t("play.word.regeneration"), ...UNSIGNED.filter((word) => word in (it.gains || {})).map(ability)].filter(Boolean);
+  const BOUND = ["can't attack", "can't block", "goaded"],
+    chosen = (it) => Object.entries(it.chosen || {}).map(([what, value]) => (what === "color" ? color(value) : value)),
+    brief = (it) => [...chosen(it), it.regen && t("play.word.regeneration"), ...BOUND.filter((word) => word in (it.gains || {})).map(ability)].filter(Boolean);
   // What the person said of a card, in the order it is written over it.
   const said = (it) =>
-    [it.note, it.regen && t("play.word.regeneration"), ...Object.keys(it.gains || {}).map(ability), (it.stay || it.frozen) && t("play.stay"), it.out && t("play.out")].filter(Boolean);
+    [it.note, ...chosen(it), it.regen && t("play.word.regeneration"), ...Object.keys(it.gains || {}).map(ability), it.stay && t("play.stay"), it.out && t("play.out")].filter(Boolean);
 
-  // Until when a card of the exile or of the graveyard may be played, and whether it costs nothing.
-  function plays(game, id) {
-    const { till, free, cost } = game.cards[id]?.plays || {};
-    if (till == null) return "";
-    const until = till.while
-      ? t("play.until.while", { name: nameOf(game, till.while) })
-      : t("play.until." + (till === false ? "exiled" : till.from ? "next" : till.past > game.turn ? "nextEnd" : "turn"));
-    if (!free && !cost) return until;
-    const last = free ? t("play.until.free") : t("play.until.cost", { n: cost.replace(/[{}]/g, "") });
-    return uiLang === "ja" ? until + "、" + last : until + ", " + last[0].toLocaleLowerCase() + last.slice(1);
+  // One of a kind of token, as the text of a card would say it. The size never goes to another line.
+  const MADE = ["Treasure", "Food", "Clue", "Blood", "Map", "Gold", "Powerstone", "Junk"];
+  function creating(def) {
+    const { name, power, toughness } = def.faces[0],
+      what =
+        power != null
+          ? t("play.token.sized", { name: "*", size: `${power}/${toughness}` }).replace(" ", "\u00a0").replace("*", name)
+          : MADE.includes(name) ? t("play.token." + name) : name;
+    // Only English has an article that goes with the next word.
+    const a = uiLang === "en" ? (/^([aeiou]|8|11\/|18\/)/i.test(what) ? "an " : "a ") : "";
+    return t("play.token.create", { what: a + what });
   }
 
   function card(game, id, where) {
@@ -81,13 +81,11 @@ window.PlayWords = (() => {
     else if (where === "battlefield" && it.copy) words.push(t("play.isCopy"));
     if (it.tapped) words.push(t("play.isTapped"));
     if (where === "battlefield" && PlayGame.sick(game, id)) words.push(t("play.isSick"));
-    if (where === "battlefield" && game === PlayUI.game && PlaySuggest.waiting(id).length) words.push(t("play.isTodo"));
     const strength = where === "battlefield" && PlayGame.strengthOf(game, it);
     if (strength) words.push(strength.join("/"));
     words.push(...said(it));
-    if (it.plays) words.push(t("play.canPlay"), plays(game, id));
     for (const [kind, n] of Object.entries(it.counters)) words.push(`${counter(kind)} ${n}`);
     return words.join(", ");
   }
-  return { COUNTERS, GIVEN, ability, given, brief, said, plays, counter, isSize, cardKind, player, playerKind, zone, number, color, pip, withPips, nameOf, card };
+  return { COUNTERS, GIVEN, BOUND, creating, ability, brief, said, counter, isSize, cardKind, player, playerKind, zone, number, color, pip, withPips, nameOf, card };
 })();

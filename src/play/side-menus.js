@@ -160,8 +160,8 @@ window.PlaySideMenus = (() => {
       at: under(button),
       under: true,
       focus: true,
-      rows: () =>
-        PlayGame.PHASES.map((to) => {
+      rows: () => [
+        ...PlayGame.PHASES.map((to) => {
           const b = document.createElement("button");
           b.type = "button";
           b.textContent = t("play.phase." + to);
@@ -172,11 +172,14 @@ window.PlaySideMenus = (() => {
           });
           return { node: b };
         }),
+        { rule: true },
+        { text: t("play.addTurn"), act: () => act({ type: "extra", turns: 1 }) },
+        { text: t("play.addCombat"), act: () => act({ type: "extra", combats: 1 }) },
+      ],
     });
   }
-  // `basic` is what it is while nobody said, which a game saved before it has for its own.
-  const option = (key, text, basic = false) => ({
-    on: now().options[key] ?? basic,
+  const option = (key, text) => ({
+    on: !!now().options[key],
     text,
     change: (on) => act({ type: "options", set: { [key]: on } }),
   });
@@ -230,8 +233,6 @@ window.PlaySideMenus = (() => {
         option("untap", t("play.autoUntap")),
         option("draw", t("play.autoDraw")),
         option("mana", t("play.countMana")),
-        option("suggest", t("play.suggest"), true),
-        (now().options.suggest ?? true) && option("alone", t("play.byItself")),
         aside && { rule: true },
         aside && {
           text: PlayWords.zone("sideboard"),

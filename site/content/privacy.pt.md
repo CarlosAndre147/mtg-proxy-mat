@@ -26,7 +26,7 @@ Para apagar tudo, use a opção de excluir a conta no menu com o seu nome. O nom
 
 ## O que contamos
 
-Contamos as páginas abertas, os decks importados, os PDFs baixados, as partidas jogadas, as ferramentas usadas e os erros. Isso mostra o que precisa melhorar e permite publicar números como os precons mais impressos. São totais por dia, sem nada que identifique alguém. As cartas impressas entram num total por mês, separadas do deck e de quem imprimiu. O mesmo vale para as cartas que a mesa resolveu durante uma partida. O nome e o endereço dos seus decks e o que você digita não entram na contagem.
+Contamos as páginas abertas, os decks importados, os PDFs baixados, as partidas jogadas, as ferramentas usadas e os erros. Isso mostra o que precisa melhorar e permite publicar números como os precons mais impressos. São totais por dia, sem nada que identifique alguém. As cartas impressas entram num total por mês, separadas do deck e de quem imprimiu. O nome e o endereço dos seus decks e o que você digita não entram na contagem.
 
 Quando alguém chega ao site, o servidor também soma o país, o site de onde a pessoa veio, a língua, o navegador, o sistema e o tipo de aparelho, cada um num total separado. Todos esses totais ficam guardados sem prazo.
 

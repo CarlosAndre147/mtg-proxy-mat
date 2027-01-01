@@ -26,7 +26,7 @@ Para borrarlo todo, usa la opción de eliminar la cuenta en el menú que lleva t
 
 ## Lo que contamos
 
-Contamos las páginas abiertas, los mazos importados, los PDF descargados, las partidas jugadas, las herramientas usadas y los errores. Eso muestra qué hay que mejorar y permite publicar cifras como los precons más impresos. Son totales por día, sin nada que identifique a nadie. Las cartas impresas entran en un total por mes, separadas del mazo y de quien las imprimió. Lo mismo vale para las cartas que la mesa resolvió durante una partida. El nombre y la dirección de tus mazos y lo que escribes no entran en la cuenta.
+Contamos las páginas abiertas, los mazos importados, los PDF descargados, las partidas jugadas, las herramientas usadas y los errores. Eso muestra qué hay que mejorar y permite publicar cifras como los precons más impresos. Son totales por día, sin nada que identifique a nadie. Las cartas impresas entran en un total por mes, separadas del mazo y de quien las imprimió. El nombre y la dirección de tus mazos y lo que escribes no entran en la cuenta.
 
 Cuando alguien llega al sitio, el servidor también suma el país, el sitio del que viene, el idioma, el navegador, el sistema y el tipo de dispositivo, cada uno en un total aparte. Todos esos totales se guardan sin plazo.
 

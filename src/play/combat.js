@@ -129,7 +129,6 @@
    *   dies           the creatures that die, on both sides
    *   saved          the ones that regenerate instead, when there are any
    *   counters       { id: { kind: by } }
-   *   spent          what was taken from the ones that stop only some of the damage (Game.through)
    *   unknown        numbers to ask for, and then nothing else is known
    *   doubts         creatures whose text may change this */
   function predict(game, attackers, blocks = {}, view = plainView) {
@@ -161,15 +160,11 @@
       needs = (from, to) => Math.max(0, from.words.has("deathtouch") ? Math.min(1, left(to)) : left(to));
 
     // What `from` deals to `to`, all at once with the others of the same step.
-    const pending = [],
-      spent = {}; // of what stops only some of the damage
-    let time = 0;
+    const pending = [];
     function deal(from, to, n) {
       if (n <= 0 || guarded(to, from)) return;
       pending.push(() => {
-        if (shields.has(to.id)) return;
-        n = Game.through(game, from.id, to.id, n, spent, { inCombat: true, time });
-        if (n <= 0) return;
+        if (shields.has(to.id) || Game.prevented(game, from.id, to.id)) return;
         // One shield counter stands for all the damage of a step.
         if ((game.cards[to.id].counters.shield || 0) + (out.counters[to.id]?.shield || 0) > 0) {
           shields.add(to.id);
@@ -206,14 +201,13 @@
     for (const { it, by } of all) for (const { id } of by) stopping.set(id, [...(stopping.get(id) || []), it]);
 
     for (const early of [true, false]) {
-      time = early ? 1 : 2;
       const strikes = (it) => !dead.has(it.id) && it.power > 0 && (early ? it.first : !it.first || it.twice),
         alive = (list) => list.filter((it) => !dead.has(it.id));
       for (const { it, by, stopped } of all) {
         if (!strikes(it)) continue;
         const facing = alive(by),
           rest = facing.length ? share(it, facing, it.power) : it.power,
-          through = Game.through(game, it.id, "you", stopped && !it.words.has("trample") ? 0 : rest, spent, { inCombat: true, time });
+          through = (stopped && !it.words.has("trample")) || Game.prevented(game, it.id, "you") ? 0 : rest;
         if (through <= 0) continue;
         if (it.words.has("infect")) out.poison += through;
         else out.life += through;
@@ -233,7 +227,6 @@
     }
     out.dies = [...dead].filter((id) => !saved.has(id));
     if (saved.size) out.saved = [...saved];
-    if (Object.keys(spent).length) out.spent = spent;
     return out;
   }
 
@@ -242,7 +235,7 @@
     const look = reader(game, view),
       out = { n: 0, gain: 0, poison: 0, unknown: [] };
     for (const it of ids.map(look)) {
-      if (!it.fights) continue;
+      if (!it.fights || Game.prevented(game, it.id)) continue;
       if (it.power == null) out.unknown.push({ id: it.id, which: "power" });
       const times = it.twice ? 2 : 1,
         n = Math.max(0, it.power || 0) * times,
