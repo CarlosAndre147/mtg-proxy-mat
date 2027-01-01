@@ -1306,3 +1306,11 @@ test("what a card has between quotes is told with its words, and one full stop",
   const list = does('each player may create a tapped land token named Sanctum with "{T}: Add one mana of any color."').does;
   assert.deepEqual(list.map(({ says }) => says), ['Create a tapped land token named Sanctum with "{T}: Add one mana of any color."', 'Each other player may create a tapped land token named Sanctum with "{T}: Add one mana of any color."']);
 });
+
+test("the size of an X/X token that comes attacking is of the token, and not of what is told before it", () => {
+  const t = table(),
+    [answer] = Answers.read("Whenever this creature attacks, create a tapped and attacking X/X green Dinosaur creature token with trample, where X is the number of creatures you control.", "Source", "Creature — Human");
+  t.put("Bear");
+  t.run(t.offer(answer.does));
+  assert.equal(t.size(t.game.seats[0].zones.battlefield.find((id) => Game.defOf(t.game, t.game.cards[id]).name === "Dinosaur")), "3/3");
+});

@@ -851,19 +851,22 @@
     const { quotes } = about;
     let found;
     const is = (how) => (found = new RegExp(`^${how}$`).exec(said));
+    // What is told goes before the token, which is then one place further for what is said of it.
+    const at = about.prior.length,
+      further = (each) => (each.on?.same === at ? { ...each, on: { ...each.on, same: at + 1 } } : each);
     // They join an attack that is still to be made (offers.js). In any other moment they come
     // tapped, and the rest is said.
     const [whole, , sent] = /^(.+?)( that(?:'s|'re| is| are) (?:tapped and )?attacking(?: (?:that player|that opponent|that player or a planeswalker they control))?| tapped and attacking)$/.exec(said) || [];
     if (whole) {
       const some = createOf(said.slice(0, -sent.length), about, player);
       // What is said of "them" next is of the tokens, which come last.
-      return some && [{ do: "hand", says: capital(said) + ".", attacking: true }, ...[some].flat().map((each) => ({ ...each, ...(/ tapped and /.test(sent) && { tapped: true }), attacking: true }))];
+      return some && [{ do: "hand", says: capital(said) + ".", attacking: true }, ...[some].flat().map((each) => (/^(?:create|copy)$/.test(each.do) ? { ...each, ...(/ tapped and /.test(sent) && { tapped: true }), attacking: true } : further(each)))];
     }
     // "Create a tapped and attacking token that's a copy of it"
     const [, many, onward] = new RegExp(`^create ${MUCH} tapped and attacking (.+)$`).exec(said) || [];
     if (many) {
       const some = createOf(`create ${many} tapped ${onward}`, about, player);
-      return some && [{ do: "hand", says: capital(said) + ".", attacking: true }, ...[some].flat().map((each) => (/^(?:create|copy)$/.test(each.do) ? { ...each, attacking: true } : each))];
+      return some && [{ do: "hand", says: capital(said) + ".", attacking: true }, ...[some].flat().map((each) => (/^(?:create|copy)$/.test(each.do) ? { ...each, attacking: true } : further(each)))];
     }
     const made = (n, tapped, what) => {
       const token = n && tokenOf(what, quotes);
@@ -1814,9 +1817,10 @@
     // "Gains your choice of flying, vigilance, or haste until end of turn"
     if (is("(.+?) gains? your choice of (.+?)( until end of turn)?") && (found[3] || about.turn)) {
       const on = self(found[1]) ? "self" : aimOf(found[1], about, { plural: true }),
-        words = found[2].split(/, or |, | or /).map((each) => wordsIn(each));
+        said = found[2].split(/, or |, | or /),
+        words = said.map((each) => wordsIn(each));
       if (!on || on.zone || on.choose || words.length < 2 || !words.every(Boolean)) return null;
-      return [...(on.target ? [{ do: "point", on }] : []), { do: "either", list: words.map((each) => ({ says: capital(each[0]), does: [{ do: "give", words: each, on: on.target ? { same: at } : on }] })) }];
+      return [...(on.target ? [{ do: "point", on }] : []), { do: "either", list: words.map((each, i) => ({ says: capital(said[i]), does: [{ do: "give", words: each, on: on.target ? { same: at } : on }] })) }];
     }
     // "Attach any number of target Equipment you control to it", and all of them.
     if (is("attach (any number of|all) (.+?) to (.+)")) {
