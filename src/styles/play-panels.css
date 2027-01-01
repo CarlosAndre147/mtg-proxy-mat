@@ -1782,6 +1782,24 @@
   margin-left: auto;
   white-space: nowrap;
 }
+/* And nothing of them shows on either side of it. */
+.play-offer[data-how="strip"] .play-waits .is-all::before,
+.play-offer[data-how="strip"] .play-waits .is-all::after {
+  --under: color-mix(in srgb, var(--paper), var(--ink) 9%);
+  content: "";
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  right: 100%;
+  width: 20px;
+  background: linear-gradient(to left, var(--under), transparent);
+  pointer-events: none;
+}
+.play-offer[data-how="strip"] .play-waits .is-all::after {
+  right: -8px;
+  width: 8px;
+  background: var(--under);
+}
 /* Between the cards and the spell that is read. */
 .play-offer.is-stack[data-how="beside"] {
   width: 272px;
