@@ -1,8 +1,13 @@
 // What the abilities that answer a moment say they do, in the words of the cards: each text with what
-// the table reads in it. What they do at the table is in play-moments and play-more-moments.
+// the table reads in it, and a few of them at the table.
 const { test } = require("node:test"),
   assert = require("node:assert/strict");
-const Answers = require("../src/play/answers.js");
+const Answers = require("../src/play/answers.js"),
+  Cards = require("../src/play/cards.js"),
+  Game = require("../src/play/game.js"),
+  Offers = require("../src/play/offers.js"),
+  Record = require("../src/play/record.js");
+require("../src/play/race.js");
 
 const split = (text, { name = "Tester", type = "Creature — Human", cost = "" } = {}) => Answers.split(text, name, type, cost),
   does = (text, more) => split(text, more).answers[0]?.does,
@@ -70,4 +75,101 @@ test("the numbers of the moment, in other words", () => {
 
 test("what something becomes lasts as long as what it gains with it", () => {
   assert.equal(does("Whenever you cast a noncreature spell, this Vehicle becomes an artifact creature and gets +1/+1 until end of turn.")[0].turn, true);
+});
+
+test("life is paid as much as something else says", () => {
+  const power = { of: "power", on: { came: "card" } };
+  assert.deepEqual(does("Whenever equipped creature dies, you may pay X life, where X is its power. If you do, draw X cards.", { type: "Artifact — Equipment" }), [{ do: "lose", n: power, must: true }, { do: "draw", n: power }]);
+  const any = { x: true, says: "any amount of life" };
+  assert.deepEqual(does("At the beginning of your end step, you may pay any amount of life. If you do, draw that many cards."), [{ do: "lose", n: any, must: true }, { do: "draw", n: any }]);
+});
+
+test("as many as were discarded are not as many as the damage was", () => {
+  const [, draw, mana] = does("Whenever this creature deals combat damage to a player, you may discard any number of cards. If you do, draw that many cards and add that much {R}.");
+  assert.deepEqual([draw.n, mana.n], [{ made: 0 }, { made: 0 }]);
+});
+
+test("the controller of who hit an opponent is the person, and of anybody else nobody knows", () => {
+  assert.deepEqual(does("Whenever a creature deals combat damage to one of your opponents, its controller may draw a card."), [{ do: "draw", n: 1 }]);
+  assert.equal(does("Whenever a creature deals combat damage to a player, its controller may draw a card."), undefined);
+});
+
+test("a spell that is one thing or of some kind is heard once", () => {
+  assert.deepEqual(split("Whenever you cast a noncreature or Dragon spell, draw a card.").answers[0].when, [{ what: "cast", without: ["Creature"] }, { what: "cast", types: [["Creature", "Dragon"]] }]);
+});
+
+/* ---- At the table ---- */
+
+const card = (name, type, oracle_text = "", more = {}) => {
+  const english = { oracle_id: "o-" + name, id: "p-" + name, name, type_line: type, oracle_text, mana_cost: "{1}", cmc: 2, ...(/Creature/.test(type) && { power: "2", toughness: "2" }), ...more };
+  return { name, qty: 2, section: "mainboard", english, prints: [english], printIndex: 0 };
+};
+const LIST = [
+  card("Herd", "Enchantment", "Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it."),
+  card("Prism", "Artifact", "Whenever you cast a spell, put a charge counter on this artifact for each of that spell's colors."),
+  card("Heirloom", "Artifact — Equipment", "Whenever equipped creature dies, reveal cards from the top of your library until you reveal a creature card that shares a creature type with it. Put that card into your hand and the rest on the bottom of your library in a random order."),
+  card("Raider", "Creature — Goblin Warrior"),
+  card("Goblin", "Creature — Goblin"),
+  card("Elf", "Creature — Elf Warrior"),
+  card("Ox", "Creature — Ox"),
+  card("Blob", "Creature — Shapeshifter", "Changeling"),
+  card("Charm", "Instant", "Draw a card.", { mana_cost: "{U}{R}{G}" }),
+];
+function table() {
+  const it = Record.start(Cards.fromDeck({ cards: LIST }), { seed: 3, options: { hand: 0 } }),
+    watch = Offers.watch(),
+    nameOf = (id) => Game.defOf(it.game, it.game.cards[id]).name,
+    find = (name, zone = "library") => it.game.seats[0].zones[zone].find((id) => nameOf(id) === name),
+    t = {
+      it,
+      watch,
+      find,
+      nameOf,
+      id: (name) => find(name, "battlefield"),
+      act(action) {
+        const before = it.game,
+          told = it.do(action);
+        return watch.acted(before, it.game, told, action, it.at);
+      },
+      put: (...names) => names.forEach((name) => t.act({ type: "move", ids: [find(name)], zone: "battlefield", cast: false })),
+      yes(offers) {
+        const { action, undone } = Offers.answer(it.game, offers);
+        assert.deepEqual(undone, []);
+        return t.act(action);
+      },
+    };
+  t.act({ type: "keep" });
+  return t;
+}
+
+test("the attackers that share a type of creature are counted before the damage, and the one itself is not", () => {
+  const t = table();
+  t.act({ type: "race", foes: 1, life: 20, at: 1 });
+  t.put("Herd", "Raider", "Goblin", "Elf", "Ox");
+  // One that stays home shares its type with nobody who attacks.
+  t.put("Blob");
+  const offers = t.watch.attacking({ 0: ["Raider", "Goblin", "Elf", "Ox"].map(t.id) }, t.it.game, t.it.at);
+  assert.deepEqual(offers.map(({ does: [{ power, on }] }) => [t.nameOf(on.ids[0]), power]), [["Raider", 2], ["Goblin", 1], ["Elf", 1]]);
+  const all = t.watch.attacking({ 0: ["Ox", "Blob"].map(t.id) }, t.it.game, t.it.at);
+  assert.deepEqual(all.map(({ does: [{ power }] }) => power), [1, 1]);
+});
+
+test("the colors of the spell are the ones of its cost", () => {
+  const t = table();
+  t.put("Prism");
+  const ids = [t.find("Charm")];
+  t.act({ type: "move", ids, zone: "hand" });
+  t.yes(t.act({ type: "move", ids, zone: "stack" }));
+  assert.equal(t.it.game.cards[t.id("Prism")].counters.charge, 3);
+});
+
+test("what a token was is known when it is gone", () => {
+  const t = table();
+  t.put("Heirloom", "Goblin");
+  t.act({ type: "create", of: t.id("Goblin") });
+  const token = t.it.game.seats[0].zones.battlefield.at(-1);
+  t.act({ type: "attach", ids: [t.id("Heirloom")], to: token });
+  t.yes(t.act({ type: "move", ids: [token], zone: "graveyard" }));
+  const [found] = t.it.game.seats[0].zones.hand;
+  assert.ok(["Goblin", "Raider", "Blob"].includes(t.nameOf(found)));
 });

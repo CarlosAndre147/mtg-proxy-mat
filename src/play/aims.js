@@ -51,6 +51,7 @@
   // Its power, its toughness or its mana value, or nothing for a star.
   function sizeOf(game, id, what) {
     const card = game.cards[id];
+    if (what === "colors") return colorsOf(game, id).length;
     if (what === "mv") return card.down ? 0 : Game.defOf(game, card).cmc;
     return whole(strengthOf(game, id)?.[what === "power" ? 0 : 1]);
   }
@@ -121,6 +122,7 @@
     if (kind.entered && !game.past?.entered?.some((each) => each.id === id)) return false;
     // "With the same name as that creature": one face down has none.
     if (kind.twin && (card.down || !idsOf(game, kind.twin, ctx).some((each) => game.cards[each] && !game.cards[each].down && Game.defOf(game, game.cards[each]).plain === Game.defOf(game, card).plain))) return false;
+    if (kind.kin && !isKin(game, id, kind.kin, ctx)) return false;
     // "Of the chosen type": what was chosen for the card that says it, or by it in this same text.
     if (kind.chosen) {
       const { what, pick, value = pick != null ? ctx.about?.[pick]?.[0] : game.cards[ctx.id]?.chosen?.[what] } = kind.chosen;
@@ -133,6 +135,21 @@
       if (size == null || (least != null && size < least) || (most != null && size > most)) return false;
     }
     return true;
+  }
+  // Whether two cards share a type of creature, each with the ones that others give to it. What one
+  // of them has from others alone is among what the other has of its own, or both were given it.
+  const ownOf = (state, one) => (state.cards[one].down ? [] : Game.faceOf(state, state.cards[one]).type.split(/ — | /).filter((word) => /^[A-Z]/.test(word) && isCreatureType(word)));
+  // The ones of a token that is gone, as they were (`kinds`).
+  const kindsOf = (state, one) => (!state.cards[one].down && Game.faceOf(state, state.cards[one]).every ? ["every"] : ownOf(state, one));
+  function isKin(game, id, { on, other, kinds }, ctx) {
+    if (kinds) return [...(kinds.includes("every") ? ownOf(game, id) : kinds)].some((word) => suits(game, id, { types: [[word]] }));
+    const mates = idsOf(game, on, ctx);
+    if (other && mates.includes(id)) return false;
+    return mates.some((mate) => {
+      const state = game.cards[mate] ? game : ctx.was?.get(mate),
+        is = (at, one, word) => suits(at, one, { types: [[word]] });
+      return !!state && [...ownOf(game, id), ...ownOf(state, mate), "Shapeshifter"].some((word) => is(game, id, word) && is(state, mate, word));
+    });
   }
   // The cards of a kind, wherever they are looked for.
   function among(game, { kind, side = "any", zone = "battlefield", other, among: from }, ctx = {}) {
@@ -205,7 +222,8 @@
   function amount(game, n, ctx = {}) {
     if (n == null || typeof n === "number") return n ?? null;
     let value = null;
-    const cards = () => among(game, { ...n, kind: n.count }, ctx),
+    const sent = (id) => !n.count?.attacking || game.past?.attacked?.includes(id),
+      cards = () => among(game, { ...n, kind: n.count }, ctx).filter(sent),
       sizes = (what) => cards().map((id) => sizeOf(game, id, what) ?? 0);
     if (n.x) value = ctx.x ?? null;
     else if (n.hues === "commander") value = new Set(Object.values(game.cards).flatMap((card) => (card.commander && card.seat === PERSON ? game.defs[card.def].colors : []))).size;
@@ -316,5 +334,5 @@
     return [...players, ...(kinds ? among(game, { kind: { types: kinds }, side: "any" }, ctx).filter(open) : [])];
   }
 
-  return { PERSON, HORDE, isPlayer, isCreatureType, colorsOf, strengthOf, wordsOf, sizeOf, suits, ofKind, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
+  return { PERSON, HORDE, isPlayer, isCreatureType, colorsOf, strengthOf, wordsOf, sizeOf, suits, kindsOf, ofKind, among, amount, creaturesOf, foesOf, idsOf, isShielded, isFrom, targetsOf };
 });

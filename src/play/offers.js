@@ -481,6 +481,9 @@
         if (ofPlayer(value)) return isOthers ? LOST : deep({ ...value, side: that === "horde" ? "theirs" : "mine" });
         // The ones that attack are known now, also when the attack is only about to be made.
         if (value.all?.attacking && event.sent) return { ids: idsOf(game, value, { id }), joining: value };
+        // A token that left is nowhere to be asked for what it was.
+        if (value.kin?.on.came && came && !game.cards[came]) return before.cards[came] ? { ...value, kin: { kinds: Aims.kindsOf(before, came) } } : LOST;
+        if (value.count?.attacking && event.sent) return amount(game, { ...value, count: deep(value.count) }, { id }) ?? LOST;
         if (/^cards?$/.test(value.came)) return event.ids?.length ? { ids: event.ids } : LOST;
         const entries = Object.entries(value).map(([key, each]) => [key, deep(each)]);
         return entries.some(([, each]) => each === LOST) ? LOST : Object.fromEntries(entries);
@@ -916,7 +919,8 @@
                 // Of several things to choose from, only the ones that touch the library had to come before.
                 open = modes && events[0].past ? { ...modes, list: modes.list.map((mode) => (mode.early ? { ...mode, does: null } : mode)) } : modes,
                 choice = modes && chooses && modesFor(state, id, open, that, settle(events[0]));
-              if (!modes && part && !part.length) continue;
+              // Nor is there anything to ask about +0/+0.
+              if (!modes && part?.every((each) => each.do === "pump" && each.power === 0 && each.toughness === 0)) continue;
               if (gone && zone === "battlefield" && !self && part?.some((each) => each.do === "count" && each.on === "self")) continue;
               const things = choice ? choice.list.flatMap(({ does }) => does || []) : part;
               if ((modes && !choice) || !part || bent.has("all") || things.some((each) => bentBy(each, bent))) {
@@ -1175,7 +1179,7 @@
         // "Any number" of them is as many as it takes (`total`), and none is not a price.
         if (must && on?.upTo && from === 0) return [];
         if (must && from != null && !on?.upTo && from < (what === "discard" ? (amount(game, each.n, ctx) ?? 1) : on.n)) return [];
-        if (must && what === "lose" && game.seats[PERSON].life < each.n) return [];
+        if (must && what === "lose" && game.seats[PERSON].life < (amount(game, each.n, ctx) ?? 0)) return [];
         if (from === 0) continue;
       }
       if (first && (amount(game, each.n, ctx) === 0 || (on?.all && !ids.length))) continue;

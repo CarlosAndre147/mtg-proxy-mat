@@ -358,6 +358,8 @@
     [/^you play a card$/, () => [{ what: "landed", types: [["Land"]] }, { what: "cast" }]],
     [/^you cast or cycle (.+)$/, ([, me], itself) => itself(me) && [{ what: "cast", self: true }, { what: "cycled", self: true }]],
     // Whether it was kicked is asked, of the ones that can be.
+    // Of the two halves only one is so of any spell.
+    [/^you cast a noncreature or ([A-Z][a-z]+) spell$/, ([, kind]) => [{ what: "cast", without: ["Creature"] }, { what: "cast", types: [["Creature", kind]] }]],
     [/^you cast a kicked spell$/, () => [{ what: "cast", kicked: true }]],
     /* An aura or an equipment that comes to a card or goes from it. Which of the two is told in
      * `against`, and then it is that one that came with the moment. */
@@ -1036,9 +1038,16 @@
     // "X if it has a counter on it. If it doesn't, Y."
     [/(^|\. )(?!If |When )([^.«]+?) if ([^.,«]+)\. (?:Otherwise|If it doesn't|If you don't control it), /g, (_, before, what, asked) => `${before}${before ? "If" : "if"} ${asked}, ${before ? lowered(what.replace(/^Then /, "")) : what}. Otherwise, `],
     [/(\bcounters? on (~|this [a-z]+)\. )If it has (?=[^,.]+ counters on it, )/g, "$1If $2 has "],
+    [/\bdraw that many cards and add that much (\{[WUBRGC]\})\./g, "draw that many cards. Add $1 for each card discarded this way."],
+    [/\bThe token created this way gains\b/g, "It gains"],
+    [/^choose ((?:[a-z]+(?: strike)?, )+or [a-z]+(?: strike)?)\. ([^.,]+?) (gains?) that ability until end of turn\./, "$2 $3 your choice of $1 until end of turn."],
+    [/^(create [^.,]+? tokens), then it deals (?=X damage )/, "$1. ~ deals "],
+    [/^it and ([^.,]+ you control) (gain [^.]+? until end of turn)\./, (_, others, what) => `it ${what.replace("gain", "gains")}. ${capital(others)} ${what}.`],
+    [/^(creatures you control) (gain [^.]+? until end of turn) and (can't be blocked by [^.]+)\./, (_, who, what, more) => `${who} ${what}. ${capital(who)} ${more}.`],
+    [/^(put an? \S+ counter on) (that creature) and (each other creature you control that shares [^.]+)\./, (_, put, one, others) => `${put} ${one}. ${capital(put)} ${others}.`],
     [/^you may pay \{X\}, where X is less than or equal to ([^.]+)\. (If you do, .+)$/, "X can't be greater than $1. You may pay {X}. $2"],
-    [/\badd that much (\{[WUBRGC]\})(?=[.,])/g, "add an amount of $1 equal to that damage"],
-    [/\badd twice that much (\{[WUBRGC]\})(?=[.,])/g, "add an amount of $1 equal to twice that much"],
+    [/^add that much (\{[WUBRGC]\})(?=[.,])/, "add an amount of $1 equal to that damage"],
+    [/^add twice that much (\{[WUBRGC]\})(?=[.,])/, "add an amount of $1 equal to twice that much"],
     [/\bdraw a card for each card you've discarded this turn\b/g, "draw cards equal to the number of cards you've discarded this turn"],
     [/\b([Dd])raw another card\b/g, "$1raw a card"],
     [/\b[Ii]nstead only you draw\b/g, "instead you draw"],
@@ -1277,6 +1286,7 @@
             ? body.replace(/\bit\b/g, "enchanted permanent")
             // "At the beginning of the upkeep of enchanted creature's controller, put a -1/-1 counter on that creature."
             : when.every(({ whose }) => whose === "host") ? body.replace(/\bthat (creature|land|permanent|artifact)\b/g, "enchanted $1")
+            : when.every(({ what, side }) => what === "hits" && side === "mine") ? body.replace(/^its controller may (?=draw )/, "you may ")
             : asked?.buried ? body.replace(/\breturn it (to your hand|to the battlefield)\b/, "return this card from your graveyard $1")
             // "If this permanent is an enchantment, it becomes a 2/2 Soldier creature."
             : /^if (?:this permanent|~|this \w+) is an? /.test(rest) && asked?.is ? body.replace(/^(?:it|he|she) /, "~ ")

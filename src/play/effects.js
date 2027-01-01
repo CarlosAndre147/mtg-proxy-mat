@@ -425,7 +425,19 @@
     thing.kind[key] = way === "lesser" ? { most: n } : { least: n };
     return thing;
   }
+  /* "Each other creature you control that shares a creature type with it": `kin` is that one, and
+   * "other" is said of it. */
+  const KIN = / that shares? (?:a|at least one) creature type with (.+)$/;
+  function kinOf([all, whom], said, about, isAll) {
+    const on = whomOf(whom, about),
+      thing = on && !on.paid && isOne(on, about) && seen(said.replace(all, ""), about, isAll);
+    if (!thing || thing.kind.chosen) return null;
+    const { other, ...rest } = thing;
+    return { ...rest, kind: { ...thing.kind, kin: { on, ...(other && { other }) } } };
+  }
   function seen(said, about, isAll = false) {
+    const kin = KIN.exec(said);
+    if (kin) return about ? kinOf(kin, said, about, isAll) : null;
     const lesser = LESSER.exec(said);
     if (lesser) return lesserOf(lesser, said, about, isAll);
     let [, start, what, how, than, tail] = COMPARED.exec(said) || [];
@@ -652,7 +664,7 @@
     }
     return countOf(word) || null;
   }
-  const VARIES = ({ n, on, how }) => typeof n === "object" || on?.n === 99 || typeof on?.n === "object" || !!on?.all || on?.upTo || how === "all";
+  const VARIES = ({ n, on, how }) => typeof n === "object" || n === 99 || on?.n === 99 || typeof on?.n === "object" || !!on?.all || on?.upTo || how === "all";
   const isSpent = (each) => each?.do === "player" && each.kind === "energy" && each.n.x && each.n.times < 0;
   /* "Discard any number of cards, then draw that many": as many as the last thing was done to.
    * With a number of the moment as well, only one that varies can be meant. */
@@ -661,7 +673,9 @@
       last = prior[i];
     if (!last || (that && !VARIES(last))) return null;
     if (last.who || isPlayer(last.on)) return null;
-    if (isSpent(last)) return { x: true, says: last.n.says };
+    if (isSpent(last) || (last.do === "lose" && last.n.x)) return { x: true, says: last.n.says };
+    // "You may pay life equal to its power. If you do, put that many counters on it."
+    if (last.do === "lose" && typeof last.n === "object") return { made: i, sum: true };
     if (much === "much") return /^(?:damage|gain|lose|drain|burn)$/.test(last.do) ? { made: i, sum: true } : null;
     return /^(?:discard|sacrifice|exileIt|destroy|bounce|recall|mill|put|tap|untap|send|tuck|put)$/.test(last.do) ? { made: i } : null;
   }
@@ -692,6 +706,9 @@
     if (/^opponents?(?: you have)?$/.test(said)) return { foes: true };
     if (about.that && /^1 life you (?:gained|lost)$/.test(said)) return { that: true };
     if (/^(?:1 )?life your opponents (?:have )?lost this turn$/.test(said)) return { past: "theirLost" };
+    const [, hued] = /^of (.+?)(?:'s|(?<=it)s) colors$/.exec(said) || /^colors? (.+) (?:is|was)$/.exec(said) || [],
+      tinted = hued && whomOf(hued, about);
+    if (hued) return tinted && isOne(tinted, about) ? { of: "colors", on: tinted } : null;
     const [, held] = /^(experience|poison|rad) counters? you have$/.exec(said) || [];
     if (held) return { held };
     if (/^(?:the amount of )?\{E\} paid this way$/.test(said)) return thatOf("many", { prior: about.prior.filter(isSpent) });
@@ -705,6 +722,7 @@
     if (spells === "") return { past: "cast" };
     if (/^cards? you(?:'ve)? drawn this turn$/.test(said)) return { past: "drew" };
     const thing = seen(said, about, true);
+    if (!thing?.side && thing?.kind.attacking && thing.kind.kin) return { count: thing.kind, side: "mine" };
     if (!thing?.side || thing.side?.target || thing.kind.attacking || thing.kind.blocking || (thing.other && about.spell)) return null;
     return { count: thing.kind, side: thing.side, ...(thing.zone && { zone: thing.zone }), ...(thing.other && { other: true }) };
   }
@@ -733,7 +751,7 @@
     MOVES = /\b(?:this way|revealed|the result|its?|it's|that (?:card|creature|spell|player|permanent|opponent|land|artifact|token|much|many|damage|attacked|deck)|those|them|they|their|the (?:sacrificed|discarded|exiled|milled|returned|chosen|copied|destroyed|difference)|chosen|target|X|enters|and(?!\/)|minus|plus|exiled|combat|dealt|prevented|enchanted|equipped|excess)\b/;
   /* The hand and the creatures of somebody that is still to be named are there before any of it, and
    * how a spell was paid for, or what its creature devoured, is over by then. */
-  const THEIRS = /^(?:(?:twice )?the (?:total )?(?:number|amount) of )?(?:the (?:total )?(?:amount of )?damage dealt to your opponents this turn|(?:creatures?|lands?|artifacts?|nonbasic lands?|permanents?) (?:they|that player|target opponent) controls?|cards? in their hand|(?:colors? of )?mana spent to cast (?:it|this spell|that spell)|times? it was kicked|[A-Za-z]+ it devoured|creatures? blocking (?:it|that [A-Za-z]+)|cards looked at while scrying this way|cards? in (?:target (?:player|opponent)|that player)'s hand|tapped creatures? target opponent controls)$/;
+  const THEIRS = /^(?:(?:twice )?the (?:total )?(?:number|amount) of )?(?:the (?:total )?(?:amount of )?damage dealt to your opponents this turn|opponents? (?:that|who) were dealt combat damage this turn|(?:creatures?|lands?|artifacts?|nonbasic lands?|permanents?) (?:they|that player|target opponent) controls?|cards? in their hand|(?:colors? of )?mana spent to cast (?:it|this spell|that spell)|times? it was kicked|[A-Za-z]+ it devoured|creatures? blocking (?:it|that [A-Za-z]+)|cards looked at while scrying this way|cards? in (?:target (?:player|opponent)|that player)'s hand|tapped creatures? target opponent controls)$/;
   function told(said, about) {
     const { asking, prior } = about;
     // What all of them pay together is known before anything is done with it.
@@ -2044,6 +2062,12 @@
       return MANA.test(found[1]) ? { do: "pay", mana: found[1] } : null;
     }
     if (is("pay (\\d+) life")) return { do: "pay", life: Number(found[1]) };
+    // As much life as something else says, which is lost like any other.
+    if (is("pay any amount of life")) return !about.x && !about.spell && !about.asking?.never ? { do: "lose", n: { x: true, says: "any amount of life" } } : null;
+    if (is("pay (X|that much) life") || is("pay life equal to (.+)")) {
+      const n = / equal to /.test(said) ? measureOf(found[1], about) : numberOf(found[1], about);
+      return n && { do: "lose", n };
+    }
     if (is("pay ((?:\\{[^}]+\\})+) and (\\d+) life")) return MANA.test(found[1]) && !/X/.test(found[1]) ? { do: "pay", mana: found[1], life: Number(found[2]) } : null;
     // It has menace and cannot block for as long as it is suspected.
     if (is("suspect (.+)")) {
@@ -3115,7 +3139,7 @@
     [/^the next end step$/, "end"],
     [/^your next end step$/, "myEnd"],
     [/^your next upkeep$/, "upkeep"],
-    [/^the next turn's upkeep$/, "anyUpkeep"],
+    [/^the next (?:turn's )?upkeep$/, "anyUpkeep"],
     [/^that combat$/, "combat"],
   ];
   function laterOf(said, about) {
