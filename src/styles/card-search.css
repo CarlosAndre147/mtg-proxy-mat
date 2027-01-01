@@ -37,7 +37,6 @@
   width: 40px;
   height: 56px;
   border-radius: 2px;
-  background: var(--slot);
 }
 .found-card-scan img {
   position: absolute;

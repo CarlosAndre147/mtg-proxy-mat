@@ -42,7 +42,6 @@
   aspect-ratio: 63 / 88;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
-  background: var(--slot);
   box-shadow: var(--contact);
   content-visibility: auto;
   contain-intrinsic-size: auto 126px auto 176px;
@@ -75,9 +74,9 @@
 }
 .tile-name {
   position: absolute;
-  inset: 3.5% 7% auto;
+  inset: 4% 8% auto;
   overflow: hidden;
-  color: var(--ink);
+  color: #17191a;
   font-size: 11.5px;
   font-weight: 600;
   text-align: left;
@@ -85,7 +84,22 @@
   white-space: nowrap;
   visibility: hidden;
 }
-/* Only a card without an image says its name. */
+/* A card without an image says its name, and one that waits has it where it is printed. */
+:is(.tile-open, .card-face).is-waiting {
+  container-type: inline-size;
+}
+:is(.tile-open, .card-face).is-waiting > .tile-name {
+  inset: 4.8% 9% auto;
+  font-size: 5.6cqi;
+  line-height: 9.8cqi;
+  visibility: visible;
+}
+.wide :is(.tile-open).is-waiting > .tile-name,
+.card-face.wide.is-waiting > .tile-name {
+  inset: 6.7% 7% auto;
+  font-size: 4cqi;
+  line-height: 7cqi;
+}
 :is(.tile-open, .card-face):has(> img.is-failed) > .tile-name {
   visibility: visible;
 }

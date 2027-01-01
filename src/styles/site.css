@@ -290,7 +290,7 @@ html.has-import .imp-options {
   width: auto;
   height: auto;
   overflow: hidden;
-  background: var(--slot);
+  background: var(--slot-art);
   container-type: size;
 }
 .home-decks .deck-stack i {

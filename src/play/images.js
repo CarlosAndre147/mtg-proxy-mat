@@ -39,6 +39,8 @@ window.PlayImages = (() => {
     name.className = "play-name";
     name.textContent = face.name;
     Slots.end(place);
+    Slots.tint(place, face.tint || (def.token ? def.colors : new Set((face.cost || "").match(/[WUBRG]/g))), face.type);
+    place.classList.remove("is-missing");
     place.replaceChildren(name);
     if (url) show(place, url, large && urlOf(def, side));
   }

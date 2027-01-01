@@ -891,6 +891,7 @@ function makeTile(card, index) {
   img.alt = "";
   img.decoding = "async";
   img.draggable = false;
+  tintFor(tile, card);
   open.append(name, img, marks, qty, names);
   tile.append(open);
   tileOf.set(card, tile);

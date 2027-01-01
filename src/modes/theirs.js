@@ -67,7 +67,12 @@ window.PlayTheirs = (() => {
       to = ways(id, zone),
       mine = { text: t("horde.take"), act: take(ids) };
     if (zone !== "battlefield")
-      return [zone === "graveyard" && !PlayCards.isSpell(M.faceOf(id).type) && mine, ...to];
+      return [
+        ...(zone === "graveyard" && !PlayCards.isSpell(M.faceOf(id).type)
+          ? [mine, { text: t("horde.raise"), act: () => PlayUI.act({ type: "move", ids, zone: "battlefield", seat: H.HORDE }) }]
+          : []),
+        ...to,
+      ];
     const alive = ids.filter(isCreature);
     return [
       ...(alive.length ? holds(alive) : []),
@@ -104,8 +109,8 @@ window.PlayTheirs = (() => {
     PlayCardMenu.open(id, at, focus);
     return true;
   }
-  // With the mouse a click makes the card large. A finger opens the menu, which shows it too.
-  const tap = (el, e) => /touch|pen/.test(e.pointerType) && open(el.dataset.horde);
+  // A click opens the menu, which shows the card large too: nothing else would say that there is one.
+  const tap = (el, e) => open(el.dataset.horde, e.pointerType === "mouse" ? { x: e.clientX, y: e.clientY } : undefined, !e.pointerType);
 
   // Where a dragged card would hang.
   function dropAt(id, x, y) {

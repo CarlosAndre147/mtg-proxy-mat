@@ -897,7 +897,7 @@
   height: 42px;
   overflow: hidden;
   border-radius: 3px;
-  background: var(--slot);
+  background: var(--slot-art);
 }
 .pl-other img {
   width: 100%;

@@ -36,7 +36,6 @@
   aspect-ratio: 63 / 88;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
-  background: var(--slot);
   box-shadow: var(--contact);
 }
 .card-face.wide {
@@ -45,6 +44,9 @@
 }
 .card-face .tile-name {
   font-size: 15px;
+}
+.card-face.is-print-excluded:has(img.is-loaded) {
+  background: var(--slot);
 }
 .card-face.is-print-excluded img.is-loaded {
   opacity: 0.45;
@@ -304,7 +306,6 @@
   margin-bottom: 6px;
   overflow: hidden;
   border-radius: 4.6% / 3.3%;
-  background: var(--slot);
 }
 .thumb-img img {
   position: relative;

@@ -106,13 +106,15 @@
         return { press, can: met && !used && canPay(game, id, press.cost), ...(used && { used }), ...(less && { less }) };
       });
   }
-  const offered = (game, id, { does, modes }) => (modes ? modes.list.some((mode) => known(game, id, mode.does)) : !!known(game, id, does)?.length);
+  const offered = (game, id, { does, modes }) => (modes ? modes.list.some((mode) => known(game, id, mode.does)) : !!does && known(game, id, does)?.length !== 0);
+  // What the table cannot do in this game is still paid for here, and told with its words.
+  const byHand = ({ says }) => [{ do: "hand", says: says.replace(/^[^:"]*: /, "") }];
   // Something on the card takes its abilities away.
   const isMute = (game, id) => Boosts.isPlain(game, id) || Game.attachedTo(game, id).some((on) => !on.down && !on.out && Game.faceOf(game, on).bends?.includes("host"));
   // `says.modes` are the places of the modes that were chosen, in the order of the card.
   function press(game, id, one, says = {}) {
     const does = one.modes ? Effects.joined((says.modes || []).map((i) => one.modes.list[i].does || [])) : one.does,
-      part = known(game, id, does);
+      part = known(game, id, does) || (does && !one.modes && byHand(one));
     if (!part) return null;
     const once = one.cost.loyalty != null || one.once || one.ever,
       use = once ? [{ do: "use", what: markOf(one), ...(!one.ever && { brief: true }) }] : [];
