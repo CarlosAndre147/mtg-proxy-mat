@@ -489,9 +489,9 @@ test("the hand of somebody else is for the person to ask for, and the rest is do
   assert.equal(t.undone[0].says, "Target player reveals their hand. You choose a nonland card from it. That player discards that card.");
 });
 
-test("a number that nothing reads, or that a row says something unknown of, is not for the table: the roll is not done", () => {
+test("a number that nothing reads, or whose rows are all unknown, is not for the table: the roll is not done", () => {
   assert.equal(spell("Roll a d20."), undefined);
-  assert.deepEqual(Effects.pressesOf("{4}, Sacrifice this artifact: Roll a d20.\n1 | Open the chest.", "Chest", "Artifact"), []);
+  assert.deepEqual(Effects.pressesOf("{4}: Roll a d20.\n1 | Open the chest.", "Chest", "Artifact"), []);
   const t = table();
   t.run(t.offer("Roll a d6. You gain life equal to the result."));
   assert.equal(life(t), 20 + t.game.rolled.results[0]);
