@@ -1436,3 +1436,31 @@ test("a cost with two ways is paid in either of them", () => {
   const presses = Effects.pressesOf?.("{3}, {T}, Sacrifice an artifact or discard a nonland card: Draw a card.", "Source", "Creature — Human") || [];
   assert.deepEqual(presses.map(({ cost }) => Object.keys(cost)), [["mana", "tap", "sacrifice"], ["mana", "tap", "discard"]]);
 });
+
+test("a spell that is only told still asks for its price, when that is more than mana", () => {
+  const read = (text) => Effects.spellOf(text, "Tester", "Instant"),
+    told = "Change the target of target spell with a single target.";
+  assert.equal(read(told), null);
+  assert.deepEqual(read("You may exile a blue card from your hand rather than pay this spell's mana cost.\n" + told).instead.cost, { exile: { choose: { color: ["U"] }, side: "mine", zone: "hand", n: 1 } });
+  assert.equal(read("You may pay {1}{B} rather than pay this spell's mana cost.\n" + told), null);
+});
+
+test("what comes otherwise hangs from a condition that only tells", () => {
+  const text = "If this spell was cast from your hand and you've cast another spell named Tester this game, you win the game. Otherwise, put Tester into its owner's library seventh from the top and you gain 7 life.",
+    t = table();
+  t.run(t.offer(text), []);
+  assert.equal(life(t), 27);
+  assert.equal(t.game.seats[0].zones.library.indexOf(t.source), 6);
+});
+
+test("one of each is not one of either", () => {
+  assert.equal(spell("You may put a creature card and/or a land card from your hand onto the battlefield."), undefined);
+  assert.deepEqual(spell("Sacrifice any number of artifacts and/or creatures.")[0].on.choose, { types: [["Artifact"], ["Creature"]] });
+});
+
+test("three times as much is twice as much besides", () => {
+  const t = table(),
+    bear = t.put("Bear");
+  t.run(t.offer("Triple target creature's power and toughness until end of turn."), [bear]);
+  assert.equal(t.size(bear), "6/6");
+});

@@ -562,8 +562,8 @@ test("what a target has to be, and is written nowhere on the table, is kept in w
   assert.deepEqual(on("destroy target creature blocking this creature."), { target: { loose: ["blocking this creature"], ...CREATURE }, side: "any", n: 1 });
   assert.deepEqual(on("exile target monocolored creature."), { target: { hues: { least: 1, most: 1 }, ...CREATURE }, side: "any", n: 1 });
   assert.deepEqual(on("tap target creature that's white or blue."), { target: { color: ["W", "U"], ...CREATURE }, side: "any", n: 1 });
-  // Nobody points at them, so nobody would look.
-  assert.equal(does("destroy all creatures that were dealt damage this turn."), undefined);
+  // Of all of them, the person says which ones those are.
+  assert.deepEqual(on("destroy all creatures that were dealt damage this turn."), { choose: { loose: ["that were dealt damage this turn"], ...CREATURE }, side: "any", n: 99, upTo: true });
 });
 
 test("what leaves no trace on the table is told together with the rest", () => {
