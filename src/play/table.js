@@ -155,7 +155,10 @@ window.PlayTable = (() => {
         place.w *= view.k;
       }
     add("battlefield", field.places);
-    for (const zone of PILES) add(zone, L.placePile(zone, all[zone], boxes[zone]));
+    // What may be played from there is on top of the others.
+    const isNext = (id) => !!now.cards[id].plays,
+      upTo = (ids) => (ids.some(isNext) ? [...ids.filter((id) => !isNext(id)), ...ids.filter(isNext)] : ids);
+    for (const zone of PILES) add(zone, L.placePile(zone, upTo(all[zone]), boxes[zone]));
     // The companion is beside the commander, or beside the sideboard of a deck without one.
     const { first, ids } = firstPlace(now),
       row = L.placeRow(ids, boxes[first]);
@@ -385,6 +388,7 @@ window.PlayTable = (() => {
       if (!card.tapped && !place.under && PlayGame.sick(now, item.id)) list.push(PlaySigns.make("sick", "play-sign play-sick"));
       if (PlaySuggest.waiting(item.id).length) list.push(PlaySigns.make("todo", "play-sign play-todo"));
     }
+    if (card.plays) list.push(chip("play-chip is-said", t("play.canPlay")));
     if (zone === "command" && now.seats[0].tax[item.id])
       list.push(chip("play-chip is-many", "+" + now.seats[0].tax[item.id] * 2));
     // The card lies on its side and what is written over it does not.

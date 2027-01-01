@@ -61,6 +61,18 @@ window.PlayWords = (() => {
   const said = (it) =>
     [it.note, it.regen && t("play.word.regeneration"), ...Object.keys(it.gains || {}).map(ability), it.stay && t("play.stay"), it.out && t("play.out")].filter(Boolean);
 
+  // Until when a card of the exile or of the graveyard may be played, and whether it costs nothing.
+  function plays(game, id) {
+    const { till, free } = game.cards[id]?.plays || {};
+    if (till == null) return "";
+    const until = till.while
+      ? t("play.until.while", { name: nameOf(game, till.while) })
+      : t("play.until." + (till === false ? "exiled" : till.from ? "next" : till.past > game.turn ? "nextEnd" : "turn"));
+    if (!free) return until;
+    const last = t("play.until.free");
+    return uiLang === "ja" ? until + "、" + last : until + ", " + last[0].toLocaleLowerCase() + last.slice(1);
+  }
+
   function card(game, id, where) {
     const it = game.cards[id];
     if (where === "library" && !game.seats[0].topOpen) return zone("library");
@@ -73,8 +85,9 @@ window.PlayWords = (() => {
     const strength = where === "battlefield" && PlayGame.strengthOf(game, it);
     if (strength) words.push(strength.join("/"));
     words.push(...said(it));
+    if (it.plays) words.push(t("play.canPlay"), plays(game, id));
     for (const [kind, n] of Object.entries(it.counters)) words.push(`${counter(kind)} ${n}`);
     return words.join(", ");
   }
-  return { COUNTERS, GIVEN, ability, given, brief, said, counter, isSize, cardKind, player, playerKind, zone, number, color, pip, withPips, nameOf, card };
+  return { COUNTERS, GIVEN, ability, given, brief, said, plays, counter, isSize, cardKind, player, playerKind, zone, number, color, pip, withPips, nameOf, card };
 })();
