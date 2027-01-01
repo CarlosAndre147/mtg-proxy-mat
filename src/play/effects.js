@@ -24,7 +24,7 @@
  * one graveyard, and a `side` may be a player: { same: i } or { target }.
  * More of `n`: { made: i } for how many the i-th was done to and, with `sum`, how much it came to,
  * { foes }, { domain }, { hues }, { devotion }, { past }, { life }, and { theirs } for the life of
- * each player that it is about, { party }, { worn: KIND } for what is attached to the card, and { sorts: "types", side, zone } for how many types there are.
+ * each player that it is about, { start } for the life the game began with, { party }, { worn: KIND } for what is attached to the card, and { sorts: "types", side, zone } for how many types there are.
  * Of what the i-th did, { made, over } is the damage over what was enough, { made, size, most } the size of
  * those cards, all together or the greatest, { made, sorts } how many types they are, and `mine` only the ones
  * that were of the person.
@@ -576,6 +576,7 @@
       if (on === "self" && /^that /.test(words) && !own) continue;
       // "You may sacrifice a Forest. If you do, that creature..." is the one that set it off.
       if (came && /creature/.test(words) && isNoCreature((on?.choose || on?.target)?.types)) continue;
+      if (came && words === "that land" && !JSON.stringify((on?.choose || on?.target)?.types || []).includes("Land")) continue;
       if (!HOLDS.test(what) || who || isPlayer(on) || (isAway(prior[i]) && !off)) return null;
       if (isAlone(prior, i) !== single || (what === "send" && !on)) return null;
       if (/^(?:copy|dig|until|mill|exile|reveal|discard)$/.test(what)) return { same: i };
@@ -634,6 +635,8 @@
         i = about.prior.findLastIndex(({ do: what, on }) => what === "point" && on.n === 1 && !on.upTo && on.side === (mine ? "mine" : "theirs"));
       return i >= 0 ? { same: i } : null;
     }
+    // One of the several that came with the moment.
+    if (about.came === "many" && about.prior.every((each) => each.do === "ask") && /^one of (?:them|those (?:creatures|cards|permanents))$/.test(words)) return { choose: {}, side: "any", zone: "among", among: { came: "cards" }, n: 1 };
     let found = off && new RegExp(`^(?:(all)|(up to )?${MUCH}|(any number of)) (.*?cards?|permanents?|creatures?) from among ${AMONG}$`).exec(words);
     if (found) {
       const [, all, upTo, many, any, what] = found,
@@ -952,6 +955,13 @@
     if (about.spell && !about.prior.length && about.asking && !about.asking.never && !about.asking.said && is(/^the revealed card's mana value$/)) {
       about.asking.said = said;
       return { x: true, says: said };
+    }
+    if (is(/^your starting life total$/)) return { start: true };
+    if (is(/^the number of cards exiled with (.+)$/) && (found[1] === "it" || about.itself(found[1]))) return about.spell || about.came ? null : { count: { sentBy: "self" }, side: "any", zone: "exile" };
+    // Of whichever kind they are.
+    if (is(/^the number of counters (?:(?:it|he|she) had )?on (.+)$/)) {
+      const on = !(about.dim && found[1] === "it") && whomOf(found[1], about);
+      return on && isOne(on, about) ? { of: "counters", on } : null;
     }
     // Everybody showed how many they had before it, and whoever plays has seen it.
     if (is(/^the greatest number of cards a player discarded this way$/)) {
@@ -1890,6 +1900,11 @@
       return n ? { do: "put", from: "hand", n, ...(n === 99 && { upTo: true }), to: found[3] } : null;
     }
     if (is("put (.+?) into their owners' hands")) return / exiled with /.test(found[1]) ? moveOf(`return ${found[1]} to their owners' hands`, about) : null;
+    if (is("(?:return|put) (all|each|all other|each other) cards? exiled with (.+?) (?:in)?to (?:its|their) (?:owner's|owners') graveyards?") && about.itself(found[2])) {
+      const i = about.prior.findLastIndex((each) => each.do === "exileIt");
+      if (/other/.test(found[1]) && i < 0) return null;
+      return { do: "send", n: 1, to: "graveyard", on: { all: { sentBy: "self" }, side: "any", zone: "exile", ...(/other/.test(found[1]) && { apart: i }) } };
+    }
     if (is("put (.+?) into (?:your|its owner's|their owner's|their owners') graveyards?")) {
       const on = aimOf(found[1], about, { choose: / exiled with /.test(found[1]), off: true });
       return shown(on) || on?.zone === "exile" ? { do: "send", n: 1, to: "graveyard", on } : null;
@@ -2427,6 +2442,7 @@
       const player = found[1] === "your" ? {} : playerOf(found[1].slice(0, -2), about);
       return player && { do: "total", n: Number(found[2]), ...player };
     }
+    if (is("your life total becomes (half your starting life total, rounded (?:up|down))")) return { do: "total", n: measureOf(found[1], about) };
     if (is("double your life total")) return { do: "gain", n: { life: true } };
     if (is("double target player's life total")) return { do: "gain", n: { theirs: true }, on: { target: "player", n: 1 } };
     // "Gains your choice of flying, vigilance, or haste until end of turn"
@@ -3177,6 +3193,23 @@
       "at the beginning of the next end step, if any of those cards remain exiled, [^;«»]+",
       "if (?:that spell|those spells) would be put into your graveyard(?: this turn)?, exile (?:it|them) instead",
       "(?:until end of turn, )?(?:you don't lose unspent [a-z ]*mana as steps and phases end|your life total can't change)",
+      "until end of combat, you don't lose this mana as steps (?:and phases )?end",
+      "if it's the first end step of the turn, there is an additional end step after this step",
+      "at the beginning of your next end step, [^;«»]+ for each of those cards that are still exiled",
+      "for as long as that (?:land|creature|permanent) has an? \\S+ counter on it, [^;]+",
+      "if a player is dealt damage this way, they can't gain life for the rest of the game",
+      "move any number of counters from among creatures you control onto that creature",
+      "each other player may (?:choose|put) [^;«»]+|destroy each permanent chosen this way|if a player does, creatures that player controls can't attack you [^;«»]+",
+      "each other player sacrifices half the [^;«»]+",
+      "goad each creature that had counters put on it this way|an opponent of your choice returns a card from their graveyard to their hand",
+      "if it entered under your control, put an? \\S+ counter on (?:~|[A-Z]\\w+)",
+      "that creature is an? [^,;«»]+ in addition to its other colors and types",
+      "target player becomes the monarch|they gain decayed",
+      "if an Equipment is put onto the battlefield this way, you may attach it to a creature you control",
+      "when you put one or more Equipment onto the battlefield this way, you may attach one of them to [^,;«»]+",
+      "if the token isn't a creature, it becomes [^,;«»]+ in addition to its other types",
+      "if that creature is legendary, those tokens are attacking",
+      "if that spell is a permanent spell, the copy gains haste and «\\d+»",
       "you can't cast (?:additional )?spells(?: [^,;«»]+)? this turn",
       "for as long as (?:it|that card) remains exiled, (?:you|its owner|that player) may (?:cast|play) it(?: (?:if|without) [^;«»]+)?",
       "(?:until end of turn|this turn), you may (?:play|cast) (?:one of )?(?:those|the exiled) cards(?: without paying their mana costs?)?",
@@ -3641,7 +3674,11 @@
         if (!asked || isPaidFor(asked)) continue;
         // "If it has three or more bore counters on it, remove those counters and transform it."
         const those = typeof asked.counters === "string" && `remove all ${asked.counters} counters from ~`;
-        const rest = said.slice(index + 2).replace(/^(you may )?remove (?:those counters|all of them|them all)(?: from it)?(?=,| and |$)/, (all, may = "") => (those ? may + those : all)).replace(/^also (?=create |draw |destroy |put |return |exile |you |it |~ )/, ""),
+        // "If this enchantment has three or more counters on it, transform it" is not the token made before.
+        const [, subject, place] = /^if (.+?) (?:has|have) |\b(?:counters? on|exiled with) (.+)$/.exec(said.slice(0, index)) || [],
+          isMine = !about.gone && !about.spell && [subject, place].some((words) => words && words !== "it" && about.itself(words)),
+          then = isMine ? said.slice(index + 2).replace(/^((?:you may )?(?:transform|convert|flip|sacrifice|exile|return|tap|untap)) it\b/, "$1 ~") : said.slice(index + 2);
+        const rest = then.replace(/^(you may )?remove (?:those counters|all of them|them all)(?: from it)?(?=,| and |$)/, (all, may = "") => (those ? may + those : all)).replace(/^also (?=create |draw |destroy |put |return |exile |you |it |~ )/, ""),
           [, instead] = /^instead (.+)$|^(.+?) instead$/.exec(rest)?.filter(Boolean) || [];
         return instead ? insteadOf(instead, asked, about, last, rest.startsWith("instead ")) : when(sentenceOf(rest, about, last), asked);
       }
@@ -3836,6 +3873,9 @@
       return [items[0], { do: "later", at: "leaves", does: [{ do: "raise", on: { same: about.prior.length }, owner: true }] }];
     }
     // "Return it and attach this Aura to it. When this Aura leaves the battlefield, ..."
+    const [, sent] = /^(exile .+?) until an opponent becomes the monarch$/.exec(said) || [],
+      gone = sent && listOf(sent, about);
+    if (gone) return gone.length === 1 && gone[0].do === "exileIt" && !gone[0].on.zone ? [...gone, { do: "hand", says: capital(said) + "." }] : null;
     const [, holder] = /^when (.+) leaves the battlefield, that creature's controller sacrifices it$/i.exec(said) || [];
     if (holder) {
       const at = about.prior.findLastIndex((each) => each.do === "raise");
@@ -4366,7 +4406,7 @@
   const wordsOf = (text, about) => (about.quotes?.length ? quotedIn(text, about).replace(/\."\.$/, '."') : text).split("~").join(about.name);
   // The things of a whole text, or nothing when a part of it makes no sense by itself.
   function settled(all, before) {
-    if (!all.length || !all.every(({ n, do: what }) => typeof n !== "number" || (what === "count" ? n && Math.abs(n) <= 100 : n > 0 && n <= 100))) return null;
+    if (!all.length || !all.every(({ n, do: what }) => typeof n !== "number" || (what === "count" ? n && Math.abs(n) <= 100 : n > 0 && n <= (what === "drain" ? 1000 : 100)))) return null;
     // What a table under it does with the number is not known here.
     if (all.some((each, i) => each.do === "roll" && !(all.length === 1 && !before && each.sides === 2) && !new RegExp(`"(?:made|same)":${before + i}\\b`).test(JSON.stringify(all)))) return null;
     // What is paid buys something.

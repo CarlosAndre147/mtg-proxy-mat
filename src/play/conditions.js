@@ -28,9 +28,10 @@
  *   { turn: "cast" | "attacked" | "drew" | "gained" | "lost" | "landed" | "left" | "died" |
  *           "diedMine" | "sacrificed" | "discarded" | "made" | "descended" |
  *           "entered" | "dug", kind?, other?, from?, whose?, least?, most? }
+ *   { kept: true, least?, most? }   cards that are exiled with the one that asks
  *   { yourTurn: true | false }   { commander: "yours" | "any" }
  *   { has: "monarch" | "initiative" | "blessing" }   { poison: "opponent", least?, most? }
- *   { phase: ["main", "second"] }   { phase: "first" } for the first combat of the turn
+ *   { phase: ["main", "second"] }   { phase: "first" } for the first combat of the turn, and "combat" for any
  *   { chosen: a word that was chosen as the card entered }
  *   { came: true, least?, most? }   how many cards came with the moment
  *   { it: CONDITION }      the same, asked of each card that came with the moment
@@ -90,7 +91,7 @@
     if (kind.counter && !(kind.counter === "any" ? Object.values(one.counters || {}).some((n) => n > 0) : one.counters?.[kind.counter] > 0)) return false;
     if (kind.state && !kind.state.some((how) => one.is?.(how))) return false;
     if (kind.commander && !one.commander) return false;
-    if (kind.stolen && !one.stolen) return false;
+    if (kind.stolen != null && kind.stolen !== !!one.stolen) return false;
     if (kind.hues && !kind.hues[kind.both ? "every" : "some"](colored)) return false;
     if (kind.adventure && !one.halves?.some(({ way }) => way === "adventure")) return false;
     if (kind.mark && !one.marks?.includes(kind.mark)) return false;
@@ -140,7 +141,7 @@
   }
   // The same of a card as it was written down: one that was cast or sacrificed may be gone. A
   // spell that has no card here comes with a face of its own.
-  function was(game, { def: key, side = 0, token, spell }, kind, from) {
+  function was(game, { def: key, side = 0, token, spell, id }, kind, from) {
     const def = spell || game.defs[key],
       face = spell || (def && Cards.faceOf(def, side));
     if (!face) return false;
@@ -155,6 +156,7 @@
         every: face.every,
         cost: face.cost,
         from: game.cards[from],
+        stolen: !!game.cards[id] && game.cards[id].seat !== PERSON && !token && !def.token,
         words: () => new Set(face.words?.own),
         creature: () => Cards.has(face.type, "Creature"),
         colors: () => colorsOf(def, face),
@@ -222,6 +224,8 @@
     if (condition.it) return came.length > 0 && came.every((one) => holds(game, one, condition.it));
     if (condition.came) return within(came.length, condition);
     if (condition.phase === "first") return !game.horde?.on && !game.away && !game.past?.again;
+    // The fight of the horde is a combat too.
+    if (condition.phase === "combat") return game.phase === "combat" || !!game.horde?.combat;
     if (condition.phase) return !game.horde?.on && !game.away && condition.phase.includes(game.phase);
     if (condition.chosen) return game.cards[id]?.chosen?.word === condition.chosen;
     const person = game.seats[PERSON],
@@ -256,6 +260,7 @@
     }
     if (condition.turn) return within(counted(game, condition, id), condition);
     if (condition.yourTurn != null) return condition.yourTurn === !(game.horde?.on || game.away || game.active !== PERSON);
+    if (condition.kept) return within(game.seats.reduce((n, { zones }) => n + zones.exile.filter((other) => game.cards[other].by === id).length, 0), condition);
     if (condition.commander)
       return fieldOf(game).some((other) => game.cards[other].commander && (condition.commander === "any" || game.cards[other].seat === PERSON));
     if (condition.has) return named(game, HELPERS[condition.has]);

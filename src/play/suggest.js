@@ -331,7 +331,9 @@ window.PlaySuggest = (() => {
   const saidWith = ({ says }, words) => (says || "").split(/\n|(?<=\.) /).find((each) => each.includes(words)) || words[0].toUpperCase() + words.slice(1);
   const COLORS = { White: "W", Blue: "U", Black: "B", Red: "R", Green: "G" };
   // One of a few ways to do it, in the language of the person when it is something the slip can say.
+  const NAMED = { You: "play.you", "Another player": "play.otherPlayer", Spell: "play.aSpell", Ability: "play.anAbility" };
   function wayOf(does, says, offer) {
+    if (Object.hasOwn(NAMED, says)) return t(NAMED[says]);
     const [each] = does;
     if (does.length > 1) return says;
     if (each.do === "count" && !/counter/.test(says)) return PlayWords.given(each.kind);

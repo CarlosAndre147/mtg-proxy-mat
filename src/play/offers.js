@@ -108,6 +108,7 @@
       ).flatMap(([id, others]) => mine([id]).map((one) => ({ ...one, others }))),
       tapped: turned(true),
       untapped: turned(false),
+      wakes: told.some(({ what }) => what === "turn"),
       up: { state: game, ones: stayed.filter(({ id }) => before.cards[id].down && !game.cards[id].down) },
       turned: { state: game, ones: stayed.filter(({ id }) => !before.cards[id].down && !game.cards[id].down && before.cards[id].side !== game.cards[id].side) },
       counters: grown,
@@ -154,7 +155,7 @@
       tempted: Math.max(0, temptations(game) - temptations(before)),
       proliferated: told.filter(({ what }) => what === "proliferate").length,
       // A coin is no die.
-      rolled: told.filter(({ what, sides }) => what === "roll" && sides > 2).length,
+      rolled: told.flatMap(({ what, sides, results }) => (what === "roll" && sides > 2 ? [sum(results || [])] : [])),
       flipped: told.flatMap(({ what, sides, results }) => (what === "roll" && sides === 2 ? results.filter((n) => n === 1) : [])).length,
       monstrous: { state: game, ones: told.flatMap(({ what, word, on, ids }) => (what === "gain" && word === "monstrous" && on ? ids.flatMap((id) => (are.has(id) && !(word in (before.cards[id]?.gains || {})) ? [are.get(id)] : [])) : [])) },
       step,
@@ -258,7 +259,7 @@
       ),
     attacks(id, when, news, game, before) {
       const fits = ({ theirs, ones }) =>
-          theirs ? (when.you || when.with ? [] : meant(id, when, game, ones)) : when.you ? ones.filter((one) => is(before, one.id, when, id)) : meant(id, when, before, ones),
+          theirs ? (when.you || when.with ? [] : meant(id, when, game, ones)) : when.you ? ones.filter((one) => (when.led ? one.id === id || before.cards[one.id]?.commander : is(before, one.id, when, id))) : meant(id, when, before, ones),
         lines = news.attacks.filter(({ theirs }) => !when.side || (when.side === "theirs") === !!theirs || when.self || when.host),
         whole = when.per ? lines : [false, true].map((theirs) => lines.filter((line) => !!line.theirs === theirs)).filter((some) => some.length).map((some) => ({
           theirs: some[0].theirs,
@@ -365,6 +366,11 @@
       const doubt = side && (game.race || game.ghost) && { unsure: true };
       return zoneOf(game, id) === "battlefield" && !has(game) && (has(before) || zoneOf(before, id) !== "battlefield") ? [{ ...doubt }] : [];
     },
+    // The same of the ones that are there at last.
+    gathered(id, { what, least, ...kind }, _, game, before) {
+      const many = (state) => (zoneOf(state, id) === "battlefield" ? state.seats[PERSON].zones.battlefield.filter((one) => !state.cards[one].out && is(state, one, kind, id)).length : 0);
+      return many(game) >= least && many(before) < least ? [{}] : [];
+    },
     emptied: (id, { kind }, _, game, before) => (zoneOf(game, id) === "battlefield" && before.cards[id]?.counters[kind] > 0 && !(game.cards[id].counters[kind] > 0) ? [{ ids: [id] }] : []),
     flipped: (id, when, { flipped }) => Array(flipped).fill({}),
     counters(id, when, { counters }, game) {
@@ -386,7 +392,10 @@
       const found = each(meant(id, when, game, milled.ones).map((one) => one.id), when.once);
       return milled.unseen && when.side !== "mine" ? [...found, { ids: [], unsure: true }] : found;
     },
-    mana: (id, when, { mana }, game) => meant(id, when, game, mana).filter((one) => !when.made || one.mana.includes(when.made)).map((one) => ({ ids: [one.id], mana: one.mana })),
+    mana: (id, when, { mana }, game) => meant(id, when, game, mana)
+        .filter((one) => !when.made || one.mana.includes(when.made === "chosen" ? game.cards[id]?.chosen?.color : when.made))
+        .filter((one) => !when.twin || game.seats.some(({ zones }) => zones.exile.some((other) => game.cards[other].by === id && Game.defOf(game, game.cards[other]).plain === Game.defOf(game, game.cards[one.id]).plain)))
+        .map((one) => ({ ids: [one.id], mana: one.mana })),
     cycled: (id, when, { cycled }) => each(cycled.filter((one) => !when.self || one === id)),
     tempted: (id, when, { tempted }, game) => (when.bearer && !creaturesOf(game).length ? [] : Array(tempted).fill({})),
     // A scry puts nothing into the graveyard.
@@ -408,7 +417,7 @@
       return milled.unseen && !when.self && !when.side ? [...found, { ids: [], unsure: true }] : found;
     },
     proliferated: (id, when, { proliferated }) => Array(proliferated).fill({}),
-    rolled: (id, when, { rolled }) => Array(rolled).fill({}),
+    rolled: (id, when, { rolled }) => rolled.map((n) => ({ n })),
   };
   // As many times as the others on the table make of it (instead.js).
   const timesOf = (state, id, { what }, events, then) => events.flatMap((one) => Array(1 + Instead.more(state, id, what, one.ids || [], then)).fill(one));
@@ -426,7 +435,7 @@
     if (now) {
       const found = meant(id, when, now.state, now.ones).filter(
         (one) =>
-          (!when.from || one.from === when.from) && (!when.to || PLACE_OF[when.to](one.to)) && (when.tapped == null || now.state.cards[one.id].tapped === when.tapped),
+          (!when.from || one.from === when.from) && (!when.step || news.wakes) && (!when.to || PLACE_OF[when.to](one.to)) && (when.tapped == null || now.state.cards[one.id].tapped === when.tapped),
       );
       // One that may be paid for enters before anybody says whether it was.
       const { pay, reveal } = (when.tapped != null && when.self && found.length && Game.faceOf(game, game.cards[id]).enters) || {};
