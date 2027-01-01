@@ -5,6 +5,7 @@ const { test } = require("node:test"),
   assert = require("node:assert/strict");
 const Answers = require("../src/play/answers.js"),
   Cards = require("../src/play/cards.js"),
+  Costs = require("../src/play/costs.js"),
   Effects = require("../src/play/effects.js"),
   Game = require("../src/play/game.js"),
   Offers = require("../src/play/offers.js"),
@@ -191,4 +192,63 @@ test("every card that was shown until the last goes to the same place", () => {
   const found = t.names("hand");
   assert.equal(found.length, before - t.game.seats[0].zones.library.length);
   assert.ok(found.length && !/Plains|Forest|Bolt/.test(found.at(-1)));
+});
+
+test("a card that this one exiled is chosen among those, and not among any other in exile", () => {
+  const t = table(),
+    [bear, giant] = [t.put("Bear"), t.put("Giant")];
+  t.put("Elf", "exile");
+  t.act({ type: "move", ids: [bear, giant], zone: "exile", by: t.source });
+  const { cost, does: list } = press("{2}: Put a creature card exiled with this creature onto the battlefield under your control with a finality counter on it.");
+  assert.deepEqual(cost, { mana: "{2}" });
+  t.run(t.offer(list), [giant]);
+  assert.deepEqual([t.names("exile").sort(), t.game.cards[giant].counters.finality], [["Bear", "Elf"], 1]);
+  const paid = press("Put a card exiled with this creature into its owner's graveyard: You gain 2 life.");
+  assert.ok(Costs.canPay(t.game, t.source, paid.cost));
+  t.run(t.offer(Effects.joined([Effects.priceOf(paid.cost), paid.does])));
+  assert.deepEqual([t.names("graveyard"), life(t)], [["Bear"], 22]);
+  assert.ok(!Costs.canPay(t.game, t.source, paid.cost));
+});
+
+test("one of two words is chosen, and the rest is read with it", () => {
+  const text = "Choose odd or even. Destroy each creature with mana value of the chosen quality.",
+    [{ list }] = spell(text);
+  assert.deepEqual(list.map(({ says }) => says), ["Odd", "Even"]);
+  const t = table();
+  t.put("Bear");
+  t.put("Giant");
+  t.run(t.offer(text), [0]);
+  assert.deepEqual(t.names("graveyard"), ["Giant"]);
+  assert.equal(spell("Choose odd or even. Destroy each creature with the chosen quality."), undefined);
+});
+
+test("each row of a die is read by itself, and the unknown ones are told", () => {
+  const rows = "Roll a d20.\n1—9 | Create a 1/1 green Elf Warrior creature token.\n10—19 | Create two of those tokens.\n20 | Something nobody knows. You gain 3 life.",
+    list = press("{1}, Sacrifice this creature: " + rows).does;
+  assert.deepEqual(list.map((each) => [each.do, each.n, each.if?.rolled]), [["roll", 1, undefined], ["create", 1, [1, 9]], ["create", 2, [10, 19]], ["hand", undefined, [20, 20]]]);
+  assert.equal(list[3].says, "Something nobody knows. You gain 3 life.");
+  const [roll] = spell("Roll a d20 and add the number of cards in your hand.\n1—14 | Draw a card.\n15+ | Draw two cards.");
+  assert.deepEqual(roll.add, { count: {}, side: "mine", zone: "hand" });
+});
+
+test("of two dice one is taken for each thing", () => {
+  const t = table();
+  t.run(t.offer("Roll two d4 and choose one result. You gain life equal to that result. Then you lose life equal to the other result."), [0]);
+  assert.ok(life(t) >= 20 && life(t) <= 23);
+  assert.equal(t.watch && t.undone.length, 0);
+});
+
+test("a price that may be paid besides is as a kicker", () => {
+  const read = Effects.spellOf("As an additional cost to cast this spell, you may blight 1.\nYou gain 2 life. If this spell's additional cost was paid, you gain 4 life instead.", "Tester", "Instant");
+  assert.deepEqual([read.does[0].n, read.kicker.does[0].n, read.kicker.cost], [2, 4, { blight: 1 }]);
+});
+
+test("a card of the hand on top of the library is a price", () => {
+  const { cost, does: list } = press("Put a card from your hand on top of your library: You gain 1 life."),
+    t = table();
+  assert.ok(!Costs.canPay(t.game, t.source, cost));
+  const bear = t.put("Bear", "hand");
+  assert.ok(Costs.canPay(t.game, t.source, cost));
+  t.run(t.offer(Effects.joined([Effects.priceOf(cost), list])));
+  assert.deepEqual([life(t), t.game.seats[0].zones.library[0]], [21, bear]);
 });

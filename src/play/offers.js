@@ -1178,11 +1178,11 @@
         const from = on?.choose ? choices(game, each, ctx).length : (what === "discard" && isOwn && !on) || what === "put" ? handOf(game).length : null;
         // "Any number" of them is as many as it takes (`total`), and none is not a price.
         if (must && on?.upTo && from === 0) return [];
-        if (must && from != null && !on?.upTo && from < (what === "discard" ? (amount(game, each.n, ctx) ?? 1) : on.n)) return [];
+        if (must && from != null && !on?.upTo && from < (what === "discard" || what === "put" ? (amount(game, each.n, ctx) ?? 1) : on.n)) return [];
         if (must && what === "lose" && game.seats[PERSON].life < each.n) return [];
         if (from === 0) continue;
       }
-      if (first && (amount(game, each.n, ctx) === 0 || (on?.all && !ids.length))) continue;
+      if (first && (amount(game, each.n, ctx) === 0 || (on?.all && !on.all.sentBy && !ids.length))) continue;
       if (what === "tap" || what === "untap") {
         if ((typeof on === "string" || on.all) && !ids.some((id) => game.cards[id].tapped === (what === "untap"))) continue;
       } else if (what === "helper") {
@@ -1552,7 +1552,7 @@
       return done(all.map((player, at) => (lots[at] ? toPlayer(player, what, much(what, player, lots[at])) : null)), all);
     }
     // What this card exiled may have been sent away by hand, and then only who plays knows it.
-    if (on?.linked && !ids.length) return null;
+    if ((on?.linked || (on?.choose || on?.all)?.sentBy) && !ids.length) return null;
     // Each of several deals as much as its own power, all of it at once.
     if (what === "damage" && each.gang) {
       const from = [...new Set([each.by].flat().flatMap((by) => idsOf(game, by, ctx)))],
@@ -2106,8 +2106,15 @@
           break;
         }
         if (what === "roll") {
-          const told = act({ type: "roll", sides: each.sides, n }, ctx);
-          ctx.sums[i] = sum(told.flatMap(({ results }) => results || []));
+          const add = each.add ? amount(game, each.add, ctx) : 0;
+          if (add == null) {
+            leave(offer, i, ctx);
+            break;
+          }
+          // One at a time, so that the page shows each of them.
+          const results = Array.from({ length: n }, () => act({ type: "roll", sides: each.sides, n: 1 }, ctx).flatMap(({ results: one }) => one || [])).flat();
+          ctx.rolls = { ...ctx.rolls, [i]: results };
+          ctx.sums[i] = sum(results) + add;
           ctx.done[i] = true;
         } else if (what === "look") look = n;
         else if (what === "explore") {

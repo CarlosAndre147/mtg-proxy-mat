@@ -117,6 +117,9 @@
     // "A card named ~" is one named as the card that says it.
     const name = kind.name === "~" ? game.cards[ctx.id] && game.defs[game.cards[ctx.id].def].plain : kind.name;
     if (kind.name && !(name && Game.defOf(game, card).plain.split(" // ").includes(name.split(" // ")[0]))) return false;
+    // "Exiled with this artifact": the table keeps which card sent each one away.
+    if (kind.sentBy && card.by !== ctx.id) return false;
+    if (kind.parity && !(Math.abs(sizeOf(game, id, kind.parity.of) % 2) === (kind.parity.odd ? 1 : 0))) return false;
     if (kind.attacked && !game.past?.attacked?.includes(id)) return false;
     if (kind.entered && !game.past?.entered?.some((each) => each.id === id)) return false;
     // "With the same name as that creature": one face down has none.
@@ -172,6 +175,8 @@
   function tally(game, n, ctx) {
     const mine = () => game.seats[PERSON].zones.battlefield.filter((id) => !game.cards[id].out && !game.cards[id].down);
     if (n.made != null) {
+      // Of two dice, the one that was taken for it.
+      if (n.end) return Math[n.end === "high" ? "max" : "min"](...(ctx.rolls?.[n.made] || [0]));
       if (n.sum) return ctx.sums?.[n.made] ?? 0;
       if (n.over) return ctx.over?.[n.made] ?? 0;
       const ids = (ctx.did?.[n.made] || ctx.about?.[n.made] || []).filter((id) => !isPlayer(id) && (!n.mine || Game.whereIs(ctx.was?.get(id) || game, id)?.seat === PERSON) && (!n.kind || ofKind(game, id, n.kind, ctx)));

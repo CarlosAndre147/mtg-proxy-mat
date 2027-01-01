@@ -64,6 +64,7 @@
     if (typeof cost.loyalty === "number" && -cost.loyalty > has("loyalty")) return false;
     if ((cost.mill || 0) > library.length || (cost.exileTop || 0) > library.length) return false;
     if (cost.detach && !card.on) return false;
+    if (cost.stow > hand.filter((each) => each !== id).length) return false;
     // What it is on, which has to be there to be paid with.
     if (Object.values(cost).includes("host") && !(card.on && (cost.tapOther !== "host" || !game.cards[card.on].tapped))) return false;
     if (cost.strip?.apart) {
@@ -82,7 +83,7 @@
         fits = (i, used) => i === lists.length || lists[i].some((each) => !used.includes(each) && fits(i + 1, [...used, each]));
       if (!fits(0, [])) return false;
     }
-    return ["sacrifice", "discard", "exile", "bounce", "tapOther", "untapOther", "crew"].every((what) => {
+    return ["sacrifice", "discard", "exile", "bounce", "tapOther", "untapOther", "crew", "release"].every((what) => {
       const on = cost[what];
       if (!on?.choose) return true;
       const ids = on.zone === "hand" && !Object.keys(on.choose).length ? hand.filter((each) => each !== id) : payable(game, id, on);
