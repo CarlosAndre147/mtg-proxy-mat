@@ -254,6 +254,7 @@
       sizes = (what) => cards().map((id) => sizeOf(game, id, what) ?? 0);
     if (n.x) value = ctx.x ?? null;
     else if (n.hues === "commander") value = new Set(Object.values(game.cards).flatMap((card) => (card.commander && card.seat === PERSON ? game.defs[card.def].colors : []))).size;
+    else if (n.start) value = game.options.life;
     else if (n.that) value = typeof ctx.news === "number" ? ctx.news : (ctx.news?.n ?? null);
     else if (n.made != null) value = tally(game, n, ctx);
     else if (n.most) value = Math.max(0, ...sizes(n.most));
