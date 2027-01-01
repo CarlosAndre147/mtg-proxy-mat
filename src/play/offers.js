@@ -702,21 +702,25 @@
     const kept = list.map(({ does, may, early, ...mode }) => {
       const known = does && settle(does),
         part = known && partOf(game, id, known, news);
-      return { ...mode, does: part?.length ? part : null, ...(may && { may }) };
+      // With what there is to remember of it, once it is chosen.
+      return { ...mode, does: part?.length ? part : null, ...(may && { may }), ...(rest.fresh && { pick: pickOf(game, rest, mode) }) };
     });
     return kept.some(({ does }) => does) ? { ...rest, list: kept } : null;
   }
-  /* "Choose one that hasn't been chosen this turn": what the card remembers of each that was, among
-   * the abilities that it used (game.js). The turn of the horde is another one. */
-  const pickOf = (game, { fresh }, { says }) => "• " + says + (fresh === "turn" && game.horde?.on ? " (horde)" : ""),
-    isPicked = (game, id, modes, mode) => !!modes.fresh && pickOf(game, modes, mode) in (game.cards[id]?.used || {}),
-    // The same as something that it does, before the rest.
-    picksOf = (game, modes, places) => (modes.fresh ? places.map((i) => ({ do: "use", what: pickOf(game, modes, modes.list[i]), ...(modes.fresh === "turn" && { brief: true }) })) : []);
+  /* "Choose one that hasn't been chosen this turn": the card remembers each that was among the
+   * abilities that it used (game.js). The turn of the horde is another one. */
+  const pickOf = (game, { fresh }, { says, pick }) => {
+      if (!fresh || pick) return pick;
+      const brief = fresh === "turn";
+      return { do: "use", what: "• " + says + (brief && game.horde?.on ? " (horde)" : ""), ...(brief && { brief }) };
+    },
+    isPicked = (game, id, modes, mode) => !!modes.fresh && pickOf(game, modes, mode).what in (game.cards[id]?.used || {}),
+    picksOf = (game, modes, places) => places.map((i) => pickOf(game, modes, modes.list[i])).filter(Boolean);
   /* The offer of what was chosen from its `modes`, by their places in the list: one after the other,
    * as they are written. */
-  function picked(offer, places, game) {
+  function picked(offer, places) {
     const { modes, ...rest } = offer,
-      does = offer.gone ? [] : picksOf(game, modes, places),
+      does = offer.gone ? [] : places.map((i) => modes.list[i].pick).filter(Boolean),
       chosen = [...places].sort((a, b) => a - b).map((i) => modes.list[i]);
     for (const mode of chosen) {
       const from = does.length;

@@ -441,7 +441,7 @@ test("what has choices is offered with them when asked for, and is left to the p
     [offer] = t.act({ type: "move", ids: t.find("Chooser"), zone: "battlefield" });
   assert.deepEqual([offer.does, offer.modes.list.map(({ does }) => !!does)], [[], [true, true, false]]);
   const life = t.life();
-  t.yes([Offers.picked(offer, [1, 0], t.it.game)]);
+  t.yes([Offers.picked(offer, [1, 0])]);
   assert.equal(t.life(), life + 3);
   assert.equal(t.it.game.seats[0].zones.hand.length, 1);
 });
@@ -457,11 +457,11 @@ test("a choice that was made is not there again, in the turn or for as long as t
     gain = () => t.act({ type: "life", by: 1 });
   let [offer] = gain();
   assert.deepEqual(used(offer), [false, false]);
-  t.yes([Offers.picked(offer, [0], t.it.game)]);
+  t.yes([Offers.picked(offer, [0])]);
   [offer] = gain();
   assert.deepEqual(used(offer), [true, false]);
   // One that the table does not do was chosen as well, and then there is nothing left.
-  t.yes([Offers.picked(offer, [1], t.it.game)]);
+  t.yes([Offers.picked(offer, [1])]);
   assert.deepEqual([gain(), t.hand()], [[], []]);
   t.act({ type: "turn" });
   assert.deepEqual(used(gain()[0]), [false, false]);

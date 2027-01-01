@@ -393,7 +393,7 @@ window.PlaySuggest = (() => {
         if (i < 0) return render();
         for (const { says } of places.map((place) => list[place]).filter(({ does }) => !does))
           toHand({ id: offer.id, def: offer.def, side: offer.side, says, gone: offer.gone, at: PlayUI.record.at, turn: game().turn });
-        const one = PlayOffers.picked(offer, places, game());
+        const one = PlayOffers.picked(offer, places);
         if (!one.does.length) return drop([offer]);
         offers[i] = { ...one, n: 1, says: offer.says };
         if (offer.n > 1) offers.splice(i + 1, 0, { ...offer, n: offer.n - 1, asked: false });
