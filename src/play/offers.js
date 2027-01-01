@@ -227,7 +227,7 @@
   // Which one of the turn, of some that came now after the ones there were.
   const nthOf = (when, had, now) => (when.nth > had && when.nth <= had + now.length ? [now[when.nth - had - 1]] : []);
   // The words of a kind, without the ones that say who and when.
-  const KIND = ["types", "token", "without", "color", "power", "toughness", "mv", "has", "lacks", "chosen", "inCost", "hues", "adventure", "mark"],
+  const KIND = ["types", "token", "without", "color", "power", "toughness", "mv", "has", "lacks", "chosen", "inCost", "hues", "adventure", "mark", "grown", "tall", "base"],
     plain = (when) => !KIND.some((key) => key in when) && !when.from;
 
   /* One card that fights another, as a moment of who is hit. The faster of the two may leave no

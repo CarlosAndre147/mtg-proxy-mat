@@ -59,6 +59,11 @@
     // What comes after the types, each with what it adds to the kind.
     TAILS = [
       [/ with (power|toughness|mana value) (\d+) or (greater|less)$/, ([, what, n, way]) => ({ [MEASURE[what]]: { [way === "less" ? "most" : "least"]: Number(n) } })],
+      [/ with (power|toughness|mana value) (\d+)$/, ([, what, n]) => ({ [MEASURE[what]]: { least: Number(n), most: Number(n) } })],
+      [/(?: each)? with power greater than its base power$/, () => ({ grown: true })],
+      [/(?: with| that each have) toughness greater than (?:its|their) power$/, () => ({ tall: true })],
+      [/ with base power (\d+)$/, ([, n]) => ({ base: [Number(n), null] })],
+      [/ with base power and toughness (\d+)\/(\d+)$/, ([, p, t]) => ({ base: [Number(p), Number(t)] })],
       [/ with mana value (\d+), (\d+), or (\d+)$/, ([, a, b, c]) => (Number(b) - a === 1 && c - b === 1 ? { mv: { least: Number(a), most: Number(c) } } : null)],
       [new RegExp(` with ${WORDS}$`), ([, word]) => ({ has: [word] })],
       [new RegExp(` without ${WORDS}$`), ([, word]) => ({ lacks: [word] })],
@@ -275,7 +280,7 @@
     ONES = { you: undefined, "a player": "each", "an opponent": "theirs", "another player": "theirs" },
     // Whose it is, as a moment has it.
     by = (who) => ONES[who] && { whose: ONES[who] },
-    SPELL_FROM = { "from anywhere other than your hand": "elsewhere", "from anywhere other than their hand": "elsewhere", "from your hand": "hand", "from their hand": "hand", "from your graveyard": "graveyard", "from a graveyard": "graveyard", "from exile": "exile" };
+    SPELL_FROM = { "from anywhere other than your hand": "elsewhere", "from anywhere other than their hand": "elsewhere", "from your hand": "hand", "from their hand": "hand", "from your graveyard": "graveyard", "from a graveyard": "graveyard", "from exile": "exile", "from your library": "library" };
   /* The moments that are not a card coming, going or attacking, each with how it is written. */
   const MOMENTS = [
     [/^you gain life$/, () => [{ what: "life" }]],
@@ -648,11 +653,11 @@
    * known only leaves less to tell, and `whole` says whether there was none of those. */
   function momentsOf(head, itself) {
     // "attacks while you control a creature with power 4 or greater"
-    const [, before, asked] = /^(When(?:ever)? .+) while (.+)$/.exec(head) || [];
+    const [, before, asked] = /^(When(?:ever)? .+) (?:while|during) ((?<=while ).+|the declare attackers step)$/.exec(head) || [];
     if (asked) {
       const moments = momentsOf(before, itself),
-        // Who saddles it is not told.
-        condition = moments?.whole && (asked === "saddled" ? { told: true } : conditionOf(asked, { itself, own: moments.when.every(({ self }) => self) }));
+        // Who saddles it is not told, and neither is the step that it is.
+        condition = moments?.whole && (/^(?:saddled|the declare attackers step)$/.test(asked) ? { told: true } : conditionOf(asked, { itself, own: moments.when.every(({ self }) => self) }));
       return condition ? { ...moments, asked: condition } : null;
     }
     // Which creature a card in exile haunts is not known to this table, so only the first half is heard.
@@ -1094,20 +1099,27 @@
     const one = MEANS.exploit + " When you do, " + lines[then].replace(/^.*? exploits a creature, /, "");
     return split(one, name, type).answers.length ? lines.flatMap((line, i) => (i === at ? [one] : i === then ? [] : [line])) : lines;
   }
+  // "That many" of a moment that only the person saw: it is them who say how many, as they say X.
+  function muchIn(read, said) {
+    const text = JSON.stringify(read),
+      [says] = /\bthat (?:much|many)(?: [^ ]+ counters| [a-z]+)?\b/.exec(said) || [];
+    // The others of a defending player leave out the one it was dealt to, which nobody told of.
+    return !read || !says || text.includes('"x":true') || / each other creature defending /.test(said) ? null : JSON.parse(text, (_, value) => (value?.that === true ? (({ that, ...rest }) => ({ x: true, says, ...rest }))(value) : value));
+  }
   /* What an ability does when the person says that its moment came: the table has no way to see an
    * opponent discard a card, or a condition that it cannot check, and what comes of it may still
    * be known. The words of the moment are not read, so nothing in the rest may lean on what came
-   * with it but the player, whom the person tells: `who` is "theirs" or "any". */
+   * with it but the player, whom the person tells, and how much it was: `who` is "theirs" or "any". */
   function firedBy(opening, known, choices, about) {
     if (!/^(?:When|Whenever|At the beginning) /.test(opening)) return null;
     // It begins after the first comma that is not of a list ("a white, blue, or black spell"),
     // or where the moment that is known ends. What is skipped could be a part of what it does.
-    const cut = known ?? [...opening.matchAll(/, /g)].map(({ index }) => index + 2).find((at, i, all) => !/^(?:[A-Za-z]+, )*(?:and\/or|and|or) /.test(opening.slice(at)) && !/^(?:[A-Za-z]+ )?[A-Za-z]+$/.test(opening.slice(at, (all[i + 1] || 0) - 2)));
+    const cut = known ?? [...opening.matchAll(/, /g)].map(({ index }) => index + 2).find((at, i, all) => !/^(?:[A-Za-z]+, )*(?:and\/or|and|or) /.test(opening.slice(at)) && !(all[i + 1] && /^(?:[A-Za-z]+ )?[A-Za-z]+$/.test(opening.slice(at, all[i + 1] - 2))));
     if (cut > 2) {
       const head = opening.slice(0, cut - 2),
         rest = opening.slice(cut);
       if (/\. |«|\bexiled$|\b(?:would|next)\b/.test(head)) return null;
-      const players = head.match(/\b(?:an opponent|another player|a player|each opponent\x27s|each other player\x27s|each player\x27s|one or more opponents)\b/g) || [],
+      const players = head.match(/\b(?:an opponent|another player|a player|each opponent\x27s|each other player\x27s|each player\x27s|one or more opponents|enchanted player|enchanted opponent|the chosen player)\b/g) || [],
         who = players.length === 1 && !/one or more opponents/.test(players[0]) ? (/opponent|other/.test(players[0]) ? "theirs" : "any") : null,
         // "It" is the card only where nothing else was named.
         own = about.itself(/^When(?:ever)? (.+?) (?:becomes|is|has|enters|leaves|attacks|blocks|dies|deals)\b/.exec(head)?.[1] || "") && !/\b(?:an?|another|one or more|target) /.test(head),
@@ -1119,7 +1131,7 @@
         if (/^(?:if|and|or|then|instead) /.test(body)) return null;
         const said = who ? named(body) : body,
           modes = modesOf(said, choices, about.name, more, []),
-          does = modes ? { does: [], modes } : (who && unpaid(said, more)) || readEither(said, more);
+          does = modes ? { does: [], modes } : (who && unpaid(said, more)) || readEither(said, more) || muchIn(readEither(said, { ...more, that: true }), said);
         if (does) return { ...does, ...(who && { who }), ...(FROM_GRAVE.test(body) && { zone: "graveyard" }) };
       }
     }

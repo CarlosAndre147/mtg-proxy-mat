@@ -1040,6 +1040,7 @@
     defOf,
     faceOf,
     strengthOf,
+    given,
     READS,
     stopAfter,
     isCreature,

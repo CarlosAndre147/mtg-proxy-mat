@@ -10,7 +10,9 @@
  * "modified"), `stolen` whose card it is not, and `chosen` what the card that asks chose, a
  * "type" or a "color". `inCost` is a sign of what it costs. `hues` are colors of which it has one,
  * or all with `both`, and `adventure` is a card with one of those on its other half.
- * `mark` is a word of how it may be cast ("convoke").
+ * `mark` is a word of how it may be cast ("convoke"). `grown` has more power than its base power,
+ * `tall` more toughness than power, and `base` is its [power, toughness] before anything was added,
+ * with null for one that was not told.
  *
  * A condition is one of the three words the game keeps for the turn ("left", "died", "gained"),
  * or one object. `least` is one when there is no `most`.
@@ -80,6 +82,9 @@
     if (power && !inRange(one.size(0), power)) return false;
     if (toughness && !inRange(one.size(1), toughness)) return false;
     if (mv && !inRange(down ? 0 : one.def.cmc, mv)) return false;
+    if (kind.grown && !one.grown?.()) return false;
+    if (kind.tall && !(one.size(1) > one.size(0))) return false;
+    if (kind.base?.some((n, i) => n != null && n !== one.size(i) - (one.given?.(i) || 0))) return false;
     if (kind.has?.some((word) => !one.words().has(word)) || kind.lacks?.some((word) => one.words().has(word))) return false;
     if (kind.counter && !(kind.counter === "any" ? Object.values(one.counters || {}).some((n) => n > 0) : one.counters?.[kind.counter] > 0)) return false;
     if (kind.state && !kind.state.some((how) => one.is?.(how))) return false;
@@ -124,6 +129,8 @@
         isOf: (word, own) => Boosts.isOf(game, id, word, own),
         colors: () => (card.down ? [] : colorsOf(def, face)),
         size: (i) => Number(aims().strengthOf(game, id)?.[i] ?? NaN),
+        given: (i) => Game.given(game, card, i),
+        grown: () => Game.given(game, card, 0) > 0,
         words: () => aims().wordsOf(game, id),
         is: (how) => SELF[how](game, id, {}),
       },

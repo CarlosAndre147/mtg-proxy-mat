@@ -42,6 +42,14 @@ test("the words around a kind are kept, all of them", () => {
     ["Whenever one or more creatures you control deal combat damage to one or more players, draw a card.", { what: "hits", ...CREATURE, side: "mine", once: true, joint: true }],
   ])
     assert.deepEqual(when(text), [found], text);
+  for (const [text, found] of [
+    ["Whenever a creature you control with power greater than its base power attacks, draw a card.", { what: "attacks", ...CREATURE, grown: true, side: "mine" }],
+    ["Whenever another creature you control with toughness greater than its power enters, draw a card.", { what: "enters", ...CREATURE, tall: true, side: "mine", other: true }],
+    ["Whenever a creature you control with base power 1 enters, draw a card.", { what: "enters", ...CREATURE, base: [1, null], side: "mine" }],
+    ["Whenever a creature you control with base power and toughness 2/2 dies, draw a card.", { what: "dies", ...CREATURE, base: [2, 2], side: "mine" }],
+    ["Whenever you cast a spell from your library, draw a card.", { what: "cast", from: "library" }],
+  ])
+    assert.deepEqual(when(text), [found], text);
   assert.deepEqual(when("Whenever this creature enters or attacks, draw a card."), [{ what: "enters", self: true }, { what: "attacks", self: true }]);
   for (const text of [
     "Whenever a creature you control with the greatest power enters, draw a card.",
@@ -145,6 +153,10 @@ const LIST = [
   human("Kingpin", "Whenever this creature attacks, put a +1/+1 counter on it, then create a number of 1/1 red Goblin creature tokens equal to this creature's power."),
   card("Tusker", "Creature — Beast", "When you cycle this card, you gain 2 life.", { ...body }, { qty: 2 }),
   card("Drake", "Creature — Drake", "Whenever you cycle or discard a card, you gain 1 life.", { ...body }, { qty: 2 }),
+  human("Gym", "Whenever another creature you control with power greater than its base power enters, draw a card."),
+  human("Base", "Whenever another creature you control with base power and toughness 2/2 enters, draw a card."),
+  card("Ox", "Creature — Ox", "", { power: "1", toughness: "4", cmc: 2 }, { qty: 2 }),
+  human("Wide", "At the beginning of your end step, if you control two or more creatures with toughness greater than their power, draw a card."),
   human("Back", "Whenever another creature you control dies, return it to its owner's hand."),
 ];
 function table({ modes, unsure } = {}) {
@@ -208,6 +220,26 @@ test("a creature is asked for its power as it is there, and not for the one it i
   assert.deepEqual(t.who(t.act({ type: "move", ids: t.find("Giant"), zone: "battlefield" })), [["Big", 1]]);
   assert.deepEqual(t.act({ type: "move", ids: t.find("Bear"), zone: "battlefield" }), []);
   assert.deepEqual(t.who(t.act({ type: "create", of: t.id("Bear"), counters: { "+1/+1": 2 } })), [["Big", 1]]);
+});
+
+test("what a creature is over its base power is what its counters and its effects gave it", () => {
+  const t = table(),
+    enters = (of, counters = {}) => t.who(t.act({ type: "create", of: t.id(of), counters }));
+  t.put("Gym", "Base", "Giant", "Bear");
+  assert.deepEqual(enters("Bear"), [["Base", 1]]);
+  assert.deepEqual(enters("Bear", { "+1/+1": 1 }), [["Gym", 1], ["Base", 1]]);
+  assert.deepEqual(enters("Giant", { "-1/-1": 3 }), []);
+  assert.deepEqual(enters("Giant", { "+1/+1": 3, "-1/-1": 1 }), [["Gym", 1]]);
+});
+
+test("the creatures that are taller than they are strong are counted", () => {
+  const t = table(),
+    end = () => t.who(t.act({ type: "phase", to: "end" }));
+  t.put("Wide", "Ox");
+  assert.deepEqual(end(), []);
+  t.act({ type: "create", of: t.id("Ox") });
+  t.act({ type: "turn" });
+  assert.deepEqual(end(), [["Wide", 1]]);
 });
 
 test("in a race each opponent draws and ends its turn, between two of the person", () => {
