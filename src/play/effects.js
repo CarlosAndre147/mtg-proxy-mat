@@ -2960,13 +2960,15 @@
         isPaid = PRICE.test(first.do) && !first.who && !isPlayer(first.on) && rest.some((each) => each.hang === 0 && !each.joint);
       all = [isPaid ? { ...first, must: true } : first, ...rest.map(({ hang, joint, ...each }) => (hang && !joint ? { ...each, hang } : joint || isPaid ? each : { ...each, hang }))];
     }
-    const does = named(all.map(({ joint, tail, shared, rider, ...each }) => each), about.name);
+    const does = named(all.map(({ joint, tail, shared, rider, ...each }) => each), about);
     if (once && !may && does.filter((each) => each.may).length !== 1) return null;
     return { does, ...(may && !does[0].may && { may: true }), ...(turn && { turn }), ...(once && { once }) };
   }
   // The words that the person reads have the name of the card, and so have those of its token.
-  const named = (value, name) =>
-    !name || !value || typeof value !== "object" ? value : Array.isArray(value) ? value.map((each) => named(each, name)) : Object.fromEntries(Object.entries(value).map(([key, each]) => [key, (key === "says" || key === "text") && typeof each === "string" ? each.split("~").join(name) : named(each, name)]));
+  // What was between quotes goes back to its place, and has the full stop of the sentence inside.
+  const named = (value, about) =>
+    !about.name || !value || typeof value !== "object" ? value : Array.isArray(value) ? value.map((each) => named(each, about)) : Object.fromEntries(Object.entries(value).map(([key, each]) => [key, (key === "says" || key === "text") && typeof each === "string" ? wordsOf(each, about) : named(each, about)]));
+  const wordsOf = (text, about) => (about.quotes?.length ? quotedIn(text, about).replace(/\."\.$/, '."') : text).split("~").join(about.name);
   // The things of a whole text, or nothing when a part of it makes no sense by itself.
   function settled(all, before) {
     if (!all.length || !all.every(({ n, do: what }) => typeof n !== "number" || (what === "count" ? n && Math.abs(n) <= 100 : n > 0 && n <= 100))) return null;

@@ -1301,3 +1301,8 @@ test("a card put onto the battlefield attacking comes tapped, and that it attack
   assert.deepEqual([none.names(), none.undone], [["Source"], []]);
   assert.equal(read("exile it. Return it to the battlefield under your control tapped and attacking at the beginning of the declare attackers step on your next turn."), undefined);
 });
+
+test("what a card has between quotes is told with its words, and one full stop", () => {
+  const list = does('each player may create a tapped land token named Sanctum with "{T}: Add one mana of any color."').does;
+  assert.deepEqual(list.map(({ says }) => says), ['Create a tapped land token named Sanctum with "{T}: Add one mana of any color."', 'Each other player may create a tapped land token named Sanctum with "{T}: Add one mana of any color."']);
+});
