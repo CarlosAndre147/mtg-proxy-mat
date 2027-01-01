@@ -17,6 +17,10 @@
  * turn it has to be, "mine" or "theirs". What the text says of that card or of that player goes in
  * `does` as { came: "card" } and { came: "player" }.
  *
+ * "gathered" is when there come to be `least` of a kind, `led` an attack of the card or of the
+ * commander, `step` what the untap step untapped, and mana may be of the "chosen" color (`made`) or of a
+ * land with the same name as the card that this one exiled (`twin`).
+ *
  * An attack has `soon` when what it does has to be done before the damage, which comes with the
  * attack itself: it is only offered to whoever tells of the attack before it is made (offers.js). So
  * has an upkeep what comes before the card of the turn, for who passes the turn with `hold` (game.js).

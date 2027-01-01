@@ -23,7 +23,7 @@
  * one graveyard, and a `side` may be a player: { same: i } or { target }.
  * More of `n`: { made: i } for how many the i-th was done to and, with `sum`, how much it came to,
  * { foes }, { domain }, { hues }, { devotion }, { past }, { life }, and { theirs } for the life of
- * each player that it is about, { party }, { worn: KIND } for what is attached to the card, and { sorts: "types", side, zone } for how many types there are.
+ * each player that it is about, { start } for the life the game began with, { party }, { worn: KIND } for what is attached to the card, and { sorts: "types", side, zone } for how many types there are.
  * Of what the i-th did, { made, over } is the damage over what was enough, { made, size, most } the size of
  * those cards, all together or the greatest, { made, sorts } how many types they are, and `mine` only the ones
  * that were of the person.
