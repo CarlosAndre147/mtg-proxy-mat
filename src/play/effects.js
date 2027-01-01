@@ -443,7 +443,7 @@
     if (!single && !SEVERAL.test(words)) return null;
     for (let i = prior.length - 1; i >= 0; i--) {
       const { do: what, on, who } = prior[i];
-      if (ASIDE.test(what)) continue;
+      if (ASIDE.test(what) || prior[i].rider) continue;
       if (what === "damage" && (who || isPlayer(on))) continue;
       // A token that was just made is no card.
       if (what === "create" && words === "that card") {
@@ -895,7 +895,7 @@
   function ownOf(i, about, at) {
     const words = about.quotes[i],
       [, away] = /^At the beginning of the end step, (sacrifice|exile) this (?:token|creature|permanent|artifact)\.$/.exec(words) || [];
-    return away ? [{ do: "later", at: "end", does: [{ do: away === "exile" ? "exileIt" : "sacrifice", on: { same: at } }] }] : [{ do: "hand", says: `It has "${words}"` }];
+    return away ? [{ do: "later", at: "end", does: [{ do: away === "exile" ? "exileIt" : "sacrifice", on: { same: at } }] }] : [{ do: "hand", says: `It has "${words}"`, rider: true }];
   }
   // The Roles, as they are printed: each is an Aura that goes on a creature.
   const ROLES = {
@@ -1782,6 +1782,20 @@
         words = found[2].split(/, or |, | or /).map((each) => wordsIn(each));
       if (!on || on.zone || on.choose || words.length < 2 || !words.every(Boolean)) return null;
       return [...(on.target ? [{ do: "point", on }] : []), { do: "either", list: words.map((each) => ({ says: capital(each[0]), does: [{ do: "give", words: each, on: on.target ? { same: at } : on }] })) }];
+    }
+    // "Attach any number of target Equipment you control to it", and all of them.
+    if (is("attach (any number of|all) (.+?) to (.+)")) {
+      // A player may have some of them too, and that is for the person.
+      if (/ or player$/.test(found[3])) {
+        const made = clauseOf(said.replace(/ or player$/, ""), about);
+        return made && { do: "either", list: [{ says: capital(found[3].replace(/^target | or player$/g, "")), does: made }, { says: "Player", does: [{ do: "hand", says: capital(said.replace(/target .+ or player$/, "target player")) + "." }] }] };
+      }
+      const all = found[1] === "all",
+        what = aimOf("all " + found[2].replace(/^target /, ""), about, { plural: true }),
+        first = !all && what?.all ? [{ do: "point", on: { [/^target /.test(found[2]) ? "target" : "choose"]: what.all, side: what.side, n: 99, upTo: true } }] : [],
+        on = self(found[3]) ? "self" : aimOf(found[3], /\btarget\b/.test(found[3]) ? { ...about, prior: [...about.prior, ...first] } : about);
+      if (!what?.all || what.zone || !on || on === "host" || on.zone || !(on.target ? on.n === 1 : isOne(on, about))) return null;
+      return [...first, { do: "attach", what: all ? what : { same: at }, on }];
     }
     if (is("attach ((?:target \\S+(?: or \\S+)? attached to an? \\w+(?: you control)?)|(?:up to one )?target .+?|an? (?:Equipment|Aura)(?: you control)?|it|that Equipment) to (.+)")) {
       const what = aimOf(found[1], about, { choose: true }),
@@ -2748,6 +2762,14 @@
         all.push({ do: "become", on: made.on === "self" ? "self" : made.on.same != null ? made.on : { same: prior.length + all.length - 1 }, types: [capital(only)], set: true });
         continue;
       }
+      // "Ragavan enters tapped and attacking.": the token that was just made.
+      const joins = /^(.+?) enters? tapped and attacking(?: (?:that player|that opponent))?$/.exec(plain),
+        token = joins && all.findLast((each) => !each.rider);
+      if (token && /^(?:create|copy)$/.test(token.do) && (/^(?:it|they|(?:the|that|those) tokens?)$/i.test(joins[1]) || token.token?.name.toLowerCase().startsWith(joins[1].toLowerCase()))) {
+        Object.assign(token, { tapped: true, attacking: true });
+        all.push({ do: "hand", says: capital(plain) + ".", attacking: true, rider: true, ...(token.hang != null && { hang: token.hang }) });
+        continue;
+      }
       // What the token just made has: "They have "Sacrifice this token: Add {C}.""
       const [, told] = (made?.do === "create" && made.token.power && /^(?:it has|they have) «(\d+)»$/.exec(plain)) || [];
       if (told) {
@@ -2853,7 +2875,7 @@
         isPaid = PRICE.test(first.do) && !first.who && !isPlayer(first.on) && rest.some((each) => each.hang === 0 && !each.joint);
       all = [isPaid ? { ...first, must: true } : first, ...rest.map(({ hang, joint, ...each }) => (hang && !joint ? { ...each, hang } : joint || isPaid ? each : { ...each, hang }))];
     }
-    const does = named(all.map(({ joint, tail, shared, ...each }) => each), about.name);
+    const does = named(all.map(({ joint, tail, shared, rider, ...each }) => each), about.name);
     if (once && !may && does.filter((each) => each.may).length !== 1) return null;
     return { does, ...(may && !does[0].may && { may: true }), ...(turn && { turn }), ...(once && { once }) };
   }

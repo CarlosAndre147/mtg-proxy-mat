@@ -1670,12 +1670,13 @@
     }
     // One that is not the card itself: a Role that was just made, or an Equipment that was pointed at.
     if (what === "attach" && each.what) {
-      const [one] = idsOf(game, each.what, ctx),
-        [to] = ids.filter((id) => zoneOf(game, id) === "battlefield");
-      if (!one || !to || one === to || zoneOf(game, one) !== "battlefield") return done([], []);
+      const [to] = ids.filter((id) => zoneOf(game, id) === "battlefield"),
+        those = idsOf(game, each.what, ctx).filter((id) => id !== to && zoneOf(game, id) === "battlefield"),
+        [one] = those;
+      if (!one || !to) return done([], []);
       // Of two Roles of the same person on a creature only the new one stays.
       const old = each.role ? Game.attachedTo(game, to).filter((card) => card.id !== one && seatOf(game, card.id) === seatOf(game, one) && Cards.has(Game.faceOf(game, card).type, "Role")) : [];
-      return done([{ type: "attach", ids: [one], to }, ...bury(old.map(({ id }) => id))], [to]);
+      return done([{ type: "attach", ids: those, to }, ...bury(old.map(({ id }) => id))], [to]);
     }
     if (what === "total")
       return done(

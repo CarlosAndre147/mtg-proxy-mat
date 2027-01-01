@@ -1123,3 +1123,35 @@ test("looking at the first cards waits for what has to be done before it", () =>
   // Of what was put somewhere else there is no count.
   assert.equal(spell("Look at the top five cards of your library. Put one of them into your graveyard and the rest on the bottom of your library in any order. You lose 3 life for each card you put into your hand this way."), undefined);
 });
+
+test("any number of Equipment goes where it is sent, and what a player would have is told", () => {
+  const more = [["Boon", "Enchantment — Aura", "Enchant creature", {}], ["Sword", "Artifact — Equipment", "Equip {1}", {}, 2]],
+    t = table(more),
+    bear = t.put("Bear"),
+    all = [t.put("Boon"), t.put("Sword"), t.put("Sword")],
+    on = () => all.map((id) => t.game.cards[id].on ?? null);
+  const attach = does("you may attach any number of Auras and Equipment you control to target permanent or player.");
+  assert.equal(attach.may, true);
+  t.run(t.offer(attach.does), [0], ({ ids, upTo }) => (assert.deepEqual([ids.length, upTo], [3, true]), all.slice(0, 2)), [bear]);
+  assert.deepEqual(on(), [bear, bear, null]);
+  t.run(t.offer(attach.does), [1]);
+  assert.deepEqual([on(), t.undone[0].says], [[bear, bear, null], "Attach any number of Auras and Equipment you control to target player."]);
+  t.run(t.offer(does("attach all Equipment you control to Source.").does));
+  assert.deepEqual(on(), [bear, t.source, t.source]);
+  // What is sent to itself stays as it was.
+  t.run(t.offer(does("attach any number of target Equipment you control to target permanent.").does), all.slice(1), [all[1]]);
+  assert.deepEqual(on(), [bear, t.source, all[1]]);
+});
+
+test("a token said to come attacking in a sentence of its own, and one that is still it after its words", () => {
+  const list = Answers.read("Whenever Kari attacks, create Ragavan, a legendary 2/1 red Monkey creature token. Ragavan enters tapped and attacking. Exile that token at end of combat.", "Kari", "Creature — Human")[0].does;
+  assert.deepEqual(list.map(({ do: what, tapped, attacking }) => [what, tapped, attacking]), [["create", true, true], ["hand", undefined, true], ["later", undefined, undefined]]);
+  const t = table(),
+    bear = t.put("Bear");
+  t.run(t.offer('Create a token that\'s a copy of target creature you control. It gains haste and "When this token dies, draw a card." Sacrifice it at the beginning of the next end step.'), [bear]);
+  assert.equal(t.names().filter((name) => name === "Bear").length, 2);
+  assert.equal(t.undone[0].says, 'It has "When this token dies, draw a card."');
+  assert.equal(t.game.later.length, 1);
+  // Another one by that name did not just come.
+  assert.equal(spell("Draw a card. Ragavan enters tapped and attacking."), undefined);
+});
