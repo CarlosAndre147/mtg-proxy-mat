@@ -157,6 +157,10 @@ const LIST = [
   human("Base", "Whenever another creature you control with base power and toughness 2/2 enters, draw a card."),
   card("Ox", "Creature — Ox", "", { power: "1", toughness: "4", cmc: 2 }, { qty: 2 }),
   human("Wide", "At the beginning of your end step, if you control two or more creatures with toughness greater than their power, draw a card."),
+  human("Squire", "Whenever another creature you control enters, you may tap two untapped creatures you control. If you do, draw a card."),
+  human("Bearer", "At the beginning of your upkeep, draw a card for each Equipment attached to it."),
+  card("Blade", "Artifact — Equipment", "Equip {1}", {}, { qty: 3 }),
+  human("Jar", "When this creature dies, you gain 1 life for each counter on it."),
   human("Back", "Whenever another creature you control dies, return it to its owner's hand."),
 ];
 function table({ modes, unsure } = {}) {
@@ -240,6 +244,57 @@ test("the creatures that are taller than they are strong are counted", () => {
   t.act({ type: "create", of: t.id("Ox") });
   t.act({ type: "turn" });
   assert.deepEqual(end(), [["Wide", 1]]);
+});
+
+test("blocked by a creature comes once for each of them, and only the person counts them", () => {
+  const text = "Whenever this creature becomes blocked by a creature, draw a card.",
+    { answers, hand, fires } = split(text);
+  assert.deepEqual([answers, hand.map(({ says }) => says), fires.map(({ does }) => does)], [[], [text], [[{ do: "draw", n: 1 }]]]);
+  assert.equal(one(text.replace("by a creature", "by one or more creatures")).does[0].do, "draw");
+});
+
+test("the untapped ones are a price, and with too few of them there is nothing to say yes to", () => {
+  const t = table();
+  t.put("Squire");
+  assert.deepEqual(t.who(t.act({ type: "move", ids: t.find("Bear"), zone: "battlefield" })), [["Squire", 1]]);
+  const [squire, bear] = [t.id("Squire"), t.id("Bear")],
+    [offer] = t.act({ type: "move", ids: t.find("Giant"), zone: "battlefield" });
+  t.yes([{ ...offer, chosen: { 0: [squire, bear] } }]);
+  assert.deepEqual([squire, bear, t.id("Giant")].map((id) => t.it.game.cards[id].tapped), [true, true, false]);
+  assert.equal(t.it.game.seats[0].zones.hand.length, 1);
+  const [other] = t.act({ type: "move", ids: t.find("Ox"), zone: "battlefield" });
+  t.act({ type: "tap", ids: [t.id("Ox")], on: true });
+  assert.deepEqual(Offers.parts(t.it.game, other), []);
+});
+
+test("what is attached to it is counted, and so are its counters of every kind", () => {
+  const t = table();
+  t.put("Bearer", "Jar");
+  const [one, two] = t.find("Blade", 2);
+  t.act({ type: "move", ids: [one, two], zone: "battlefield" });
+  t.act({ type: "attach", ids: [one, two], to: t.id("Bearer") });
+  const offers = t.act({ type: "turn" }).filter(({ def }) => t.it.game.defs[def].name === "Bearer"),
+    had = t.it.game.seats[0].zones.hand.length;
+  t.yes(offers);
+  assert.equal(t.it.game.seats[0].zones.hand.length, had + 2);
+  const jar = t.id("Jar"),
+    life = t.life();
+  t.act({ type: "count", ids: [jar], kind: "+1/+1", by: 2 });
+  t.act({ type: "count", ids: [jar], kind: "charge", by: 1 });
+  t.yes(t.act({ type: "move", ids: [jar], zone: "graveyard" }));
+  assert.equal(t.life(), life + 3);
+});
+
+test("that creature is the one it is on, in the upkeep of who controls it", () => {
+  assert.deepEqual(one("At the beginning of the upkeep of enchanted creature's controller, put a -1/-1 counter on that creature.", "Curse", "Enchantment — Aura").does, [{ do: "count", n: 1, kind: "-1/-1", on: "host" }]);
+  // "It" would be the one that it is on too, and what the card itself did says nothing of that.
+  assert.equal(one("At the beginning of the end step of enchanted creature's controller, destroy that creature if it didn't attack this turn.", "Curse", "Enchantment — Aura").does[0].do, "ask");
+});
+
+test("an enchantment that wakes up is itself what becomes a creature, and not the spell that woke it", () => {
+  const [found] = split("When an opponent casts a creature spell, if this permanent is an enchantment, it becomes a 2/2 Soldier creature.", "Opal", "Enchantment").answers;
+  assert.equal(found.does[0].on, "self");
+  assert.deepEqual(found.if, { is: { types: [["Enchantment"]] } });
 });
 
 test("in a race each opponent draws and ends its turn, between two of the person", () => {

@@ -23,7 +23,7 @@
  * one graveyard, and a `side` may be a player: { same: i } or { target }.
  * More of `n`: { made: i } for how many the i-th was done to and, with `sum`, how much it came to,
  * { foes }, { domain }, { hues }, { devotion }, { past }, { life }, and { theirs } for the life of
- * each player that it is about, { party }, and { sorts: "types", side, zone } for how many types there are.
+ * each player that it is about, { party }, { worn: KIND } for what is attached to the card, and { sorts: "types", side, zone } for how many types there are.
  * What nobody can count from here is asked for as X with its words: { x, says }.
  *
  * A kind of what is pointed at may have `loose`: words that the table cannot check, as "that was
@@ -596,11 +596,14 @@
     return prior[i]?.shared || (way === "put into your hand" && prior[i]?.to !== "hand") ? -1 : i;
   };
   function countable(said, about) {
-    const [, kind, where] = /^(\S+(?: strike)?) counters? on (.+)$/.exec(said) || [];
-    if (kind) {
+    const [, kind, where] = /^(?:(\S+(?: strike)?) )?counters? on (.+)$/.exec(said) || [];
+    if (where) {
       const on = !(about.dim && where === "it") && whomOf(where, about);
-      return on && isOne(on, about) ? { of: "counters", on, kind } : null;
+      return on && isOne(on, about) ? { of: "counters", on, ...(kind && { kind }) } : null;
     }
+    // Once it is gone nobody knows what it had on.
+    const [, worn, by] = /^(Auras?|Equipment|Auras? and(?:\/or)? Equipment) attached to (.+)$/.exec(said) || [];
+    if (worn) return !about.left && !about.gone && !about.spell && whomOf(by, about) === "self" ? { worn: { types: ["Aura", "Equipment"].filter((word) => worn.includes(word)).map((word) => [word]) } } : null;
     const [, what, way] = /^(.+?) (discarded|destroyed|exiled|sacrificed|milled|tapped|untapped|returned|put into your graveyard|(?<=^cards? (?:you )?)put into your hand) this way$/.exec(said.replace(/^(cards?) you put into your hand/, "$1 put into your hand")) || [];
     if (way) {
       const i = wayOf(way, about),
@@ -1711,7 +1714,8 @@
     if (more) return more;
     if (is("(tap|untap) (.+)")) {
       const [, do_, what] = found,
-        on = aimOf(what, about, { choose: do_ === "untap" && "any" });
+        // "Tap two untapped creatures you control": any of them, as it is for a cost.
+        on = aimOf(what, about, { choose: do_ === "untap" ? "any" : /\buntapped .+ you control$/.test(what) });
       if (on?.kind?.attacking && !on.all) return null;
       return on && !on.zone ? { do: do_, n: 1, on } : null;
     }
@@ -2313,7 +2317,9 @@
     BURIED = /^(?:it|they|that creature|those creatures|(?:a creature|creatures) destroyed this way|creatures that would be destroyed this way) can't be regenerated$/,
     STILL = /^(?:it's|they're) still (?:an? )?(?:land|artifact|enchantment)s?$/,
     // What can be the price of the rest of a sentence, and is seen to be done or not.
-    PRICE = /^(?:discard|sacrifice|exileIt|bounce|lose)$/;
+    PRICE = /^(?:discard|sacrifice|exileIt|bounce|lose)$/,
+    // And to tap what the person chooses of their own.
+    isPrice = ({ do: what, on }) => PRICE.test(what) || (what === "tap" && !!on?.choose);
   /* What leaves nothing on the table. It is not done here, and the person is told with the words
    * of the card (`hand`), as long as the table has something else to do. */
   const TARGETED = "(?:(?:up to (?:one|two|three) )?(?:other |another )?target (?:[a-z]+ )*?(?:creatures?|permanents?|artifacts?|lands?)(?: (?:you control|an opponent controls|you don't control))?|it|they|that (?:creature|permanent|land|artifact)|those (?:creatures|permanents|lands)|~|this creature|enchanted creature|creatures your opponents control)",
@@ -2592,7 +2598,7 @@
       const rest = sentenceOf(found[2], about);
       // "Otherwise" is also when the person did not want to, but not when it was of somebody else to want.
       if (first.if) return found[1] !== "otherwise" ? null : first.may && !first.who ? hung(rest, from, true) : when(rest, { not: first.if });
-      return first.may || PRICE.test(first.do) ? hung(rest, from, true) : null;
+      return first.may || isPrice(first) ? hung(rest, from, true) : null;
     }
     if (/^if /.test(said))
       for (const { index } of said.matchAll(/, /g)) {
@@ -2619,7 +2625,9 @@
     found = /^(.+?) unless you (.+)$/.exec(said);
     if (found) {
       const [price, more] = listOf(found[2], about) || [];
-      if (!price || more || price.may || price.who || !(price.do === "pay" || PRICE.test(price.do)) || isPlayer(price.on)) return null;
+      // A counter of the card itself, which is not taken where there is none.
+      const isTaken = price?.do === "count" && price.n === -1 && price.on === "self";
+      if (!price || more || price.may || price.who || !(price.do === "pay" || price.do === "mill" || isTaken || isPrice(price)) || isPlayer(price.on)) return null;
       const rest = listOf(found[1], about);
       return rest && [{ ...price, may: true, says: capital(found[2]) + "." }, ...hung(shifted(rest, at, 1), at, true)];
     }
@@ -3015,7 +3023,7 @@
     if (may && all.every((each, i) => !i || (each.hang != null && !each.not))) {
       // What is optional is all of it, and one yes at the start is for the whole.
       const [{ may: _, says, ...first }, ...rest] = all,
-        isPaid = PRICE.test(first.do) && !first.who && !isPlayer(first.on) && rest.some((each) => each.hang === 0 && !each.joint);
+        isPaid = isPrice(first) && !first.who && !isPlayer(first.on) && rest.some((each) => each.hang === 0 && !each.joint);
       all = [isPaid ? { ...first, must: true } : first, ...rest.map(({ hang, joint, ...each }) => (hang && !joint ? { ...each, hang } : joint || isPaid ? each : { ...each, hang }))];
     }
     const does = named(all.map(({ joint, tail, shared, rider, ...each }) => each), about);
