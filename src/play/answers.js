@@ -951,8 +951,10 @@
     isUpkeep = ({ what }) => what === "upkeep",
     isTorn = (does) => does.some(({ do: what, on }) => what === "untap" && !(on?.target || on?.all)?.types?.every((words) => words.includes("Land")));
   function modesOf(body, lines, name, about, when) {
-    const choice = CHOICES[/^(.+?) —$/.exec(body)?.[1]];
-    if (!choice || lines.length < 2) return null;
+    const [, fewer, asked, free] = /^(choose one)\. If (.+?), (you may )?choose both(?: instead)?\.$/.exec(body) || [],
+      wider = asked && conditionOf(asked, about),
+      choice = CHOICES[fewer || /^(.+?) —$/.exec(body)?.[1]];
+    if (!choice || lines.length < 2 || (asked && (!wider || lines.length !== 2))) return null;
     const list = lines.map((whole) => {
       const quotes = [],
         line = lineOf(whole.replace(/^• /, ""), name, quotes).replace(/^[A-Z][^—.:«]{1,40} — /, ""),
@@ -960,7 +962,7 @@
         does = read && !read.turn && when.every((each) => isTold(each, read.does) || isUpkeep(each) || (isAttack(each) && !isTorn(read.does))) ? read.does : null;
       return { says: whole.replace(/^• /, ""), does, ...(does && read.may && { may: true }) };
     });
-    return list.some(({ does }) => does && Effects.isDone(does)) ? { ...choice, most: Math.min(choice.most, list.length), list } : null;
+    return list.some(({ does }) => does && Effects.isDone(does)) ? { ...choice, most: Math.min(choice.most, list.length), ...(wider && { wider: { if: wider, least: free ? 1 : 2, most: 2 } }), list } : null;
   }
   /* Whether X is a number that was paid, which the person knows: for the card, for what it was
    * kicked or cycled with, or for the ability that made it monstrous or turned it up. */
@@ -999,6 +1001,23 @@
       /^it (?:loses «\d+» and gains «\d+»|(becomes an Aura) with «\d+»)\.? (?:Return enchanted creature card to|Put (?:enchanted|target) creature card(?: from a graveyard)? onto) the battlefield( tapped)? under your control and attach (?:~|this \w+) to it\. When (?:~|this \w+) leaves the battlefield, that creature's controller sacrifices it\.$/,
       (_, aura, tapped = "") => `return target creature card from a graveyard to the battlefield${tapped} under your control. Attach ~ to it.${aura ? " ~ becomes an Aura in addition to its other types." : ""} When ~ leaves the battlefield, that creature's controller sacrifices it.`,
     );
+  /* The same thing said in another way, as the sentences of effects.js have it. */
+  const SAME = [
+    [/\bthe mana value of that (spell|card|creature|permanent)\b/g, "that $1's mana value"],
+    [/\bfrom among the (?:milled cards|cards milled this way)\b/g, "from among them"],
+    [/\byou gain life and draw cards equal to (its power|its toughness)\./g, "you gain life equal to $1 and draw cards equal to $1."],
+    [/\bput a number of (\S+) counters equal to ([^,.]+?) on ([^,.]+)\./g, "put a number of $1 counters on $3 equal to $2."],
+    [/\bput X (\S+) counters on (target [^,.]+), where X is (that creature's (?:power|toughness|mana value))\./g, "put a number of $1 counters on $2 equal to $3."],
+    [/\bblight (\d)\b/g, (_, n) => (n === "1" ? "put a -1/-1 counter on a creature you control" : `put ${WORDED[n]} -1/-1 counters on a creature you control`)],
+    [/(\btokens?) and exile the top card of that player's library\./g, "$1. Exile the top card of that player's library."],
+    [/(^|, |\. )(?:then )?look at the top card of that player's library(?: and|, then) exile it face down\./gi, (_, before) => `${before === ", " ? ". " : before}Exile the top card of that player's library face down.`],
+    [/\bwhere X is the amount of damage (?:those creatures|this creature|~|it) dealt to that player\b/g, "where X is that much"],
+    [/\b(look at|reveal|exile) that many cards from the top of your library\./g, "$1 the top X cards of your library, where X is that much."],
+    // It is there when the attack is, and the person puts it among the ones that attack.
+    [/(from your hand onto the battlefield[^.]*\. )Return (?:that creature|it) to your hand /g, "$1Return it to its owner's hand "],
+    [/\b((?:return|put) [^.]+? (?:on)?to the battlefield tapped) and attacking(?: that player| that opponent)?( with an? \S+ counter on it)?\./g, "$1$2 and it's attacking."],
+  ];
+  const plainOf = (body) => SAME.reduce((said, [how, to]) => said.replace(how, to), body);
   const FROM_GRAVE = /(?:\bthis card|~) from your graveyard\b/;
   /* The keywords that stand for something that happens later, in the words of the rules. A number
    * of them is N, and a cost is C. What is not understood of these is told to the person as any
@@ -1110,8 +1129,8 @@
       itself = (words) => isOwn(words) || words === short || (/^[^\x00-\x7F]/.test(words) && name.startsWith(words + ",")),
       lines = exploiting(spelled(text), itself, name, type);
     if (!lines.some((line) => /\b(?:When|Whenever|At the beginning)\b/.test(line))) return all;
-    // Which half of a room is open is not known here.
-    if (/\bRoom\b/.test(type)) return all;
+    // Which half of a room is open is not known here: what it does is there for when the person says.
+    const isRoom = /\bRoom\b/.test(type);
     // The part of a class or of a spacecraft that counts from some number of its counters on.
     let stage = null;
     for (const [at, told] of lines.entries()) {
@@ -1135,7 +1154,7 @@
           const one = !/Instant|Sorcery/.test(type) && firedBy(opening, moments?.whole ? opening.length - rest.length : null, choices, { itself, name, quotes, sized: true });
           if (one) fires.push({ ...one, ...(/\bonly once each turn\.$/.test(whole.trim()) && { turn: true }), ...(stage && { if: stage }), says: whole.trim() });
         };
-      if (!when) {
+      if (!when || isRoom) {
         byHand();
         continue;
       }
@@ -1150,7 +1169,7 @@
         counted = typeof asked?.counters === "string" ? begun.replace(/^(you may )?remove (?:those counters|all of them|them all)(?: from it)?(?=,| and |\.)/, (_, may = "") => `${may}remove all ${asked.counters} counters from ~`) : begun,
         plain = came === "one" && when.every(({ what }) => what === "discard") ? counted.replace(/\bthat card from your graveyard\b/, "that card") : counted,
         // No spell and no card that left has counters: after some were put on this one, it is the one that has them.
-        body = raisedWith(plain).replace(/ Each opponent attacking that player does the same\.$/, "").replace(/(\bcounters? on (~|this [a-z]+)\. Then if )it has (?=[^,.]+ counters on it, )/, "$1$2 has "),
+        body = plainOf(raisedWith(plain)).replace(/ Each opponent attacking that player does the same\.$/, "").replace(/(\bcounters? on (~|this [a-z]+)\. Then if )it has (?=[^,.]+ counters on it, )/, "$1$2 has "),
         // What the card had when it left is told by who saw it (offers.js).
         left = when.some(({ what, self }) => self && /^(?:dies|leaves|sacrificed)$/.test(what)),
         // "That much life", where the moment has a number of its own.

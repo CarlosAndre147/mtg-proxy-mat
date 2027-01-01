@@ -684,9 +684,15 @@
   }
 
   // Of each choice only what there is to do here. One with nothing left is for the person.
-  function modesFor(game, id, { fresh, list, ...rest }, news, settle) {
+  function modesFor(game, id, { fresh, list, wider, ...rest }, news, settle) {
     // Which ones were chosen before is written nowhere.
     if (fresh) return null;
+    // "If you control a commander, you may choose both instead."
+    if (wider) {
+      const { if: asked, ...more } = wider;
+      if (Conditions.unsure(game, asked, id)) return null;
+      if (Conditions.holds(game, id, asked)) rest = { ...rest, ...more };
+    }
     const kept = list.map(({ does, may, ...mode }) => {
       const known = does && settle(does),
         part = known && partOf(game, id, known, news);

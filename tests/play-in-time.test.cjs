@@ -224,3 +224,89 @@ test("a moment with a list of its own ends where the list does", () => {
   assert.deepEqual(does, [{ do: "draw", n: 1 }]);
   assert.deepEqual(one("∞ — At the beginning of your end step, draw a card.").if, { told: true });
 });
+
+/* ---- How much, and of whom ---- */
+
+const WARRIOR = (text, size = 2) => [text.split("|")[0], "Creature — Warrior", text.split("|")[1] || "", { power: String(size), toughness: String(size) }];
+
+test("the counters of a creature that left go to who keeps them", () => {
+  const t = table([["Ozo", "Legendary Artifact", "Whenever a creature you control leaves the battlefield, if it had counters on it, put those counters on Ozo."]]),
+    [bear, plain] = t.find("Bear", 2);
+  t.put([t.Ozo, bear, plain]);
+  t.act({ type: "count", ids: [bear], kind: "+1/+1", by: 2 });
+  t.act({ type: "count", ids: [bear], kind: "flying", by: 1 });
+  t.take(t.put(bear, "graveyard"));
+  assert.deepEqual(t.game.cards[t.Ozo].counters, { "+1/+1": 2, flying: 1 });
+  // One without any has nothing to leave behind.
+  assert.deepEqual(t.put(plain, "exile"), []);
+});
+
+test("a creature is pointed at before its own power is measured", () => {
+  const t = table([["God", "Legendary Enchantment", "At the beginning of combat on your turn, another target creature you control gains haste and gets +X/+X until end of turn, where X is that creature's power."], ["Thicket", "Enchantment", "When this enchantment enters, put X +1/+1 counters on target creature, where X is that creature's power."]]),
+    [bear] = t.find("Bear");
+  t.put([t.God, bear]);
+  t.take(t.act({ type: "phase", to: "combat" }), [bear]);
+  assert.equal(t.size(bear), "4/4");
+  t.take(t.put(t.Thicket), [bear]);
+  assert.equal(t.game.cards[bear].counters["+1/+1"], 4);
+});
+
+test("what the opponents lost in the turn is counted, for all of them or for each", () => {
+  const t = table([["Neheb", "Creature — Minotaur", "At the beginning of each of your postcombat main phases, add {R} for each 1 life your opponents have lost this turn."], ["Echo", "Enchantment", "At the beginning of each end step, each opponent loses life equal to the life that player lost this turn."]], { foes: 3 });
+  t.put([t.Neheb, t.Echo]);
+  t.act({ type: "hit", foe: 0, life: 3 });
+  t.act({ type: "hit", foe: 2, life: 2 });
+  const [mana] = t.act({ type: "phase", to: "second" });
+  assert.equal(Offers.answer(t.game, [mana], (each) => Offers.tokenFor(Offers.tokenOf(each))).action.then.length > 0, true);
+  t.take(t.act({ type: "phase", to: "end" }));
+  assert.deepEqual(t.lives(), [14, 20, 16]);
+  // In the turns of the others nobody here saw them lose anything.
+  assert.ok(t.act({ type: "turn" }).every((offer) => !Offers.parts(t.game, offer).length));
+  // And alone at the table it asks for nothing.
+  const alone = table([["Echo", "Enchantment", "At the beginning of each end step, each opponent loses life equal to the life that player lost this turn."]]);
+  alone.put(alone.Echo);
+  assert.deepEqual(alone.act({ type: "phase", to: "end" }), []);
+});
+
+test("both of them may be chosen when what the card asks for is so", () => {
+  const t = table([["Program", "Enchantment", "At the beginning of combat on your turn, choose one. If you control three or more creatures, you may choose both instead.\n• You gain 2 life.\n• Draw a card."]]),
+    bears = t.find("Bear", 3);
+  t.put([t.Program, bears[0]]);
+  const [few] = t.act({ type: "phase", to: "combat" });
+  assert.deepEqual([few.modes.least, few.modes.most], [1, 1]);
+  t.put(bears.slice(1));
+  t.act({ type: "turn" });
+  const [many] = t.act({ type: "phase", to: "combat" });
+  assert.deepEqual([many.modes.least, many.modes.most], [1, 2]);
+});
+
+test("what comes back attacking is there, and the person is told so only if it came", () => {
+  const t = table([WARRIOR("Alesha|Whenever Alesha attacks, you may pay {W/B}{W/B}. If you do, return target creature card with power 2 or less from your graveyard to the battlefield tapped and attacking.", 3)], { foes: 1 }),
+    [bear] = t.find("Bear");
+  t.put(t.Alesha);
+  t.put(bear, "graveyard");
+  const offers = t.act({ type: "attack", foe: 0, ids: [t.Alesha], life: 3 });
+  assert.equal(offers[0].may, true);
+  assert.deepEqual(offers[0].does.at(-1), { do: "hand", says: "It's attacking.", hang: 0 });
+  t.take(offers, [bear]);
+  assert.ok(t.zone("battlefield").includes(bear) && t.game.cards[bear].tapped);
+});
+
+test("a counter for each experience, and a creature that is blighted", () => {
+  const t = table([["Master", "Creature — Ally", "At the beginning of your end step, create a 1/1 white Ally creature token for each experience counter you have."], ["Scrounger", "Creature — Goblin", "At the beginning of your first main phase, you may blight 1. If you do, create a Treasure token."]]);
+  t.put([t.Master, t.Scrounger]);
+  assert.ok(t.act({ type: "phase", to: "end" }).every((offer) => !Offers.parts(t.game, offer).length));
+  t.act({ type: "player", kind: "experience", by: 2 });
+  const offers = t.act({ type: "turn" });
+  t.take(offers, [t.Scrounger]);
+  assert.equal(t.game.cards[t.Scrounger].counters["-1/-1"], 1);
+  assert.equal(t.named("battlefield").filter((name) => name === "Treasure").length, 1);
+  t.take(t.act({ type: "phase", to: "end" }));
+  assert.equal(t.named("battlefield").filter((name) => name === "Ally").length, 2);
+});
+
+test("a door that opens is told by the person", () => {
+  const { answers, fires } = split("When you unlock this door, draw two cards.\nWhenever a creature you control dies, each opponent loses 1 life and you gain 1 life.", { type: "Enchantment — Room" });
+  assert.deepEqual(answers, []);
+  assert.deepEqual(fires.map(({ does }) => does[0].do), ["draw", "drain"]);
+});
