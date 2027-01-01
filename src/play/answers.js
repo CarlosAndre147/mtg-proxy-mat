@@ -56,7 +56,7 @@
   // or greater". A color is a letter, "C" for none and "M" for more than one.
   const STATES = { tapped: ["tapped", true], untapped: ["tapped", false], attacking: ["attacking", true] },
     HUES = { ...COLORS, colorless: "C", multicolored: "M" },
-    WORDS = "(flying|reach|defender|haste|first strike|double strike|deathtouch|lifelink|menace|trample|vigilance|indestructible|infect|decayed|shadow)",
+    WORDS = "(flying|reach|defender|haste|first strike|double strike|deathtouch|lifelink|menace|trample|vigilance|indestructible|infect|decayed|shadow|hexproof|shroud|skulk|fear|intimidate|horsemanship)",
     // What comes after the types, each with what it adds to the kind.
     TAILS = [
       [/ with (power|toughness|mana value) (\d+) or (greater|less)$/, ([, what, n, way]) => ({ [MEASURE[what]]: { [way === "less" ? "most" : "least"]: Number(n) } })],
@@ -358,6 +358,8 @@
     [/^you play a card$/, () => [{ what: "landed", types: [["Land"]] }, { what: "cast" }]],
     [/^you cast or cycle (.+)$/, ([, me], itself) => itself(me) && [{ what: "cast", self: true }, { what: "cycled", self: true }]],
     // Whether it was kicked is asked, of the ones that can be.
+    // Of the two halves only one is so of any spell.
+    [/^you cast a noncreature or ([A-Z][a-z]+) spell$/, ([, kind]) => [{ what: "cast", without: ["Creature"] }, { what: "cast", types: [["Creature", kind]] }]],
     [/^you cast a kicked spell$/, () => [{ what: "cast", kicked: true }]],
     /* An aura or an equipment that comes to a card or goes from it. Which of the two is told in
      * `against`, and then it is that one that came with the moment. */
@@ -896,7 +898,8 @@
   }
   // "if ..., draw a card": what it asks for, and what is left of the sentence.
   function askedOf(rest, about) {
-    if (rest.startsWith("if "))
+    // With something else for when it was not so, it comes either way.
+    if (rest.startsWith("if ") && !/^[^.]+\. Otherwise, /.test(rest))
       for (const { index } of rest.matchAll(/, /g)) {
         const asked = conditionOf(rest.slice(0, index), about);
         if (asked) return [asked, rest.slice(index + 2)];
@@ -986,8 +989,10 @@
   }
   /* Whether X is a number that was paid, which the person knows: for the card, for what it was
    * kicked or cycled with, or for the ability that made it monstrous or turned it up. */
-  const isPaidX = ({ self, what }, asked, cost, text) => {
+  const isPaidX = ({ self, what, inCost, whose }, asked, cost, text) => {
     const has = (word) => new RegExp("\\b" + word + "[^\\n.(]*\\{X\\}", "i").test(text);
+    // "Whenever you cast a spell with {X} in its cost": that X was paid by the person just now.
+    if (!self && what === "cast" && inCost === "{X}" && !whose) return true;
     if (!self) return false;
     if (what === "enters" || what === "cast") return asked?.self === "kicked" ? has("kicker") : cost.includes("{X}") && !has("kicker");
     return what === "cycled" ? has("cycling") : what === "up" ? has("(?:morph|disguise)") : what === "monstrous" && /\bMonstrosity X\b/.test(text);
@@ -1015,7 +1020,7 @@
   // "They" and "them", where the moment is about a player, said as the cards say it elsewhere.
   const named = (body) => body.replace(/^(you may have )?they (?=(?:lose|draw|mill|gain)s? )/, "$1that player ").replace(/ to them(?=[.,]| and )/g, " to that player").replace(/\b(?:the )?defending player\b/g, "that player")
       // Who is attacked is a player here: nobody on the other side has a planeswalker.
-      .replace(/\bthe player or planeswalker (?:it's|~ is) attacking\b/g, "that player");
+      .replace(/\bthe player or planeswalker (?:it's|~ is|that creature is) attacking\b/g, "that player");
   /* An aura that brings back what it is on: what it says of itself, to be able to stay there, is of
    * no use here, and the rest is said as the other cards say it. */
   const raisedWith = (body) =>
@@ -1024,7 +1029,31 @@
       (_, aura, tapped = "") => `return target creature card from a graveyard to the battlefield${tapped} under your control. Attach ~ to it.${aura ? " ~ becomes an Aura in addition to its other types." : ""} When ~ leaves the battlefield, that creature's controller sacrifices it.`,
     );
   /* The same thing said in another way, as the sentences of effects.js have it. */
+  const lowered = (said) => said.replace(/^[A-Z]/, (letter) => letter.toLowerCase());
   const SAME = [
+    // What was looked at is there to be seen, and whether it was shown is for the person to say.
+    [/^(?:you may )?look at the top card of your library\. If it shares a creature type with (~|this creature), you may reveal it\. If you do, /, "look at the top card of your library. If you revealed a card that shares a creature type with $1, "],
+    [/^look at the top card of your library\. You may reveal that card\. If (an? [^,.]+?) is revealed this way, /, "look at the top card of your library. If you revealed $1 this way, "],
+    [/^look at the top card of your library\. You may reveal it if it's (an? [a-z]+ card)\. ([^.]+?) if you revealed it this way\./, (_, which, what) => `look at the top card of your library. If you revealed ${which} this way, ${lowered(what)}.`],
+    // "X if it has a counter on it. If it doesn't, Y."
+    [/(^|\. )(?!If |When )([^.«]+?) if ([^.,«]+)\. (?:Otherwise|If it doesn't|If you don't control it), /g, (_, before, what, asked) => `${before}${before ? "If" : "if"} ${asked}, ${before ? lowered(what.replace(/^Then /, "")) : what}. Otherwise, `],
+    [/(\bcounters? on (~|this [a-z]+)\. )If it has (?=[^,.]+ counters on it, )/g, "$1If $2 has "],
+    [/\bdraw that many cards and add that much (\{[WUBRGC]\})\./g, "draw that many cards. Add $1 for each card discarded this way."],
+    [/\bThe token created this way gains\b/g, "It gains"],
+    [/\b(Exile|Sacrifice) that token (?=at the beginning of )/g, "$1 it "],
+    [/^((?:you may )?copy )it, except the copy isn't legendary\./, "$1that spell. The copy isn't legendary."],
+    [/^(copy )it (?=for each )/, "$1that spell "],
+    [/^choose ((?:[a-z]+(?: strike)?, )+or [a-z]+(?: strike)?)\. ([^.,]+?) (gains?) that ability until end of turn\./, "$2 $3 your choice of $1 until end of turn."],
+    [/^(create [^.,]+? tokens), then it deals (?=X damage )/, "$1. ~ deals "],
+    [/^it and ([^.,]+ you control) (gain [^.]+? until end of turn)\./, (_, others, what) => `it ${what.replace("gain", "gains")}. ${capital(others)} ${what}.`],
+    [/^(creatures you control) (gain [^.]+? until end of turn) and (can't be blocked by [^.]+)\./, (_, who, what, more) => `${who} ${what}. ${capital(who)} ${more}.`],
+    [/^(put an? \S+ counter on) (that creature) and (each other creature you control that shares [^.]+)\./, (_, put, one, others) => `${put} ${one}. ${capital(put)} ${others}.`],
+    [/^you may pay \{X\}, where X is less than or equal to ([^.]+)\. (If you do, .+)$/, "X can't be greater than $1. You may pay {X}. $2"],
+    [/^add that much (\{[WUBRGC]\})(?=[.,])/, "add an amount of $1 equal to that damage"],
+    [/^add twice that much (\{[WUBRGC]\})(?=[.,])/, "add an amount of $1 equal to twice that much"],
+    [/\bdraw a card for each card you've discarded this turn\b/g, "draw cards equal to the number of cards you've discarded this turn"],
+    [/\b([Dd])raw another card\b/g, "$1raw a card"],
+    [/\b[Ii]nstead only you draw\b/g, "instead you draw"],
     [/^(you may pay (?:\{[^}]+\})+\. If you do, |you may |)copy it(?=[.,])/, "$1copy that spell"],
     [/^((?:you may )?return this card from your graveyard to the battlefield), then attach it to that creature\./, "$1. If you do, attach ~ to that creature."],
     [/\byou and target opponent each create ([^.]+)\./g, "create $1. Target opponent creates $1."],
@@ -1069,8 +1098,18 @@
     [/(from your hand onto the battlefield[^.]*\. )Return (?:that creature|it) to your hand /g, "$1Return it to its owner's hand "],
     [/\b((?:return|put) [^.]+? (?:on)?to the battlefield tapped) and attacking(?: that player| that opponent)?( with an? \S+ counter on it)?\./g, "$1$2 and it's attacking."],
   ];
+  // "It gains flying until end of turn if you control a creature with flying. The same is true for
+  // first strike and haste.": one sentence for each of the words.
+  const SINGLE = new RegExp(`^${WORDS}$`);
+  function sameFor(said) {
+    const [, first, word, list] = /^([^.]+? gains? (.+?) until end of turn if (?:a creature you control has|you control a creature with) \2)\. The same is true for ([^.]+)\.$/.exec(said) || [],
+      words = list && [word, ...list.split(/, and |, | and /)],
+      one = first && first.replace(" if a creature you control has ", " if you control a creature with ");
+    return words?.every((each) => SINGLE.test(each)) ? words.map((each, i) => (i ? capital(one) : one).split(word).join(each) + ".").join(" ") : said;
+  }
   // Only what is not read with its own words is, as the person is asked with those.
   function readEither(said, about) {
+    said = sameFor(said);
     // "That many" is a number only where the moment has one: of a card that died with counters it would be how many died.
     if (!about.that && /\bthat many cards from the top\b/.test(said)) return readOf(said, about);
     const same = SAME.reduce((left, [how, to]) => left.replace(how, to), said);
@@ -1250,6 +1289,7 @@
             ? body.replace(/\bit\b/g, "enchanted permanent")
             // "At the beginning of the upkeep of enchanted creature's controller, put a -1/-1 counter on that creature."
             : when.every(({ whose }) => whose === "host") ? body.replace(/\bthat (creature|land|permanent|artifact)\b/g, "enchanted $1")
+            : when.every(({ what, side }) => what === "hits" && side === "mine") ? body.replace(/^its controller may (?=draw )/, "you may ")
             : asked?.buried ? body.replace(/\breturn it (to your hand|to the battlefield)\b/, "return this card from your graveyard $1")
             // "If this permanent is an enchantment, it becomes a 2/2 Soldier creature."
             : /^if (?:this permanent|~|this \w+) is an? /.test(rest) && asked?.is ? body.replace(/^(?:it|he|she) /, "~ ")
