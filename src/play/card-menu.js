@@ -230,7 +230,7 @@ window.PlayCardMenu = (() => {
               act: () => PlayUI.act({ type: "copy", ids: ids.filter((each) => now().cards[each].copy) }),
             },
           ]),
-      { on: cards.every((card) => card.stay), text: t("play.stay"), sign: "stay", change: (stay) => set({ stay }) },
+      { on: cards.every((card) => card.stay || card.frozen), text: t("play.stay"), sign: "stay", change: (stay) => set({ stay }) },
       { on: cards.every((card) => card.out), text: t("play.out"), sign: "out", change: (out) => set({ out }) },
       marked && { text: t("play.proliferate"), act: () => PlayUI.act({ type: "proliferate", ids }) },
       marked && { text: t("play.double"), act: () => PlayUI.act({ type: "double", ids }) },

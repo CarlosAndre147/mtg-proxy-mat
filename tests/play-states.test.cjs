@@ -393,3 +393,60 @@ test("a creature lives through what is prevented, in the combat and out of it", 
   assert.deepEqual(bolt([a], 4).map(({ type }) => type), ["move", "fog"]);
   assert.deepEqual(bolt([b], 1), []);
 });
+
+/* ---- What does not untap ---- */
+
+test("one that does not untap in the next step does in the one after, whoever has it", () => {
+  const it = table({ mine: [bear(), bear("Ogre", "3/3")], library: ["Zombie"], life: 500 }),
+    [one, two] = it.ids.mine,
+    tapped = () => [one, two].map((id) => it.game.cards[id].tapped);
+  it.do({ type: "tap", ids: [one, two] });
+  it.do({ type: "freeze", ids: [one] });
+  it.do({ type: "turn" });
+  assert.deepEqual(tapped(), [true, false]);
+  it.undo();
+  assert.deepEqual(it.game.cards[one].frozen, { n: 1 });
+  it.redo();
+  it.do({ type: "turn" });
+  assert.deepEqual(tapped(), [false, false]);
+  // The turn of the horde is not the one of its controller.
+  it.do({ type: "tap", ids: [one] });
+  it.do({ type: "freeze", ids: [one] });
+  act(it, { do: "wake" });
+  assert.deepEqual(it.game.cards[one].frozen, { n: 1 });
+  run(it, true);
+  assert.deepEqual([tapped()[0], it.game.cards[one].frozen], [true, undefined]);
+});
+
+test("one that stays tapped while another card is tapped untaps with it", () => {
+  const it = table({ mine: [bear(), bear("Gremlin", "1/1")] }),
+    [one, other] = it.ids.mine;
+  it.do({ type: "tap", ids: [one, other] });
+  it.do({ type: "set", ids: [other], stay: true });
+  it.do({ type: "freeze", ids: [one], by: other, tapped: true });
+  for (let i = 0; i < 2; i++) it.do({ type: "turn" });
+  assert.equal(it.game.cards[one].tapped, true);
+  it.do({ type: "tap", ids: [other] });
+  it.do({ type: "turn" });
+  assert.deepEqual([it.game.cards[one].tapped, it.game.cards[one].frozen], [false, undefined]);
+  it.do({ type: "freeze", ids: [one], by: other });
+  it.do({ type: "set", ids: [one], stay: false });
+  assert.equal(it.game.cards[one].frozen, undefined);
+});
+
+test("what does not untap is read, for its time or for as long as the card says", () => {
+  const sleep = spell("Tap all creatures target player controls. Those creatures don't untap during that player's next untap step.");
+  assert.deepEqual(sleep.at(-1), { do: "freeze", on: { same: 0 } });
+  const reads = (text) => Answers.read(text, "Tester", "Creature — Elf")[0].does.at(-1);
+  assert.deepEqual(reads("When this creature enters, tap target creature. It doesn't untap during its controller's untap step for as long as you control this creature."), { do: "freeze", on: { same: 0 }, by: "self" });
+  assert.deepEqual(reads("Whenever a land you control enters, tap target creature an opponent controls. If that land is an Island, that creature doesn't untap during its controller's next untap step."), {
+    do: "freeze",
+    on: { same: 0 },
+    if: { fits: { types: [["Island"]] }, on: { came: "card" } },
+  });
+  // All of them tapped already, they still stay so.
+  const it = table({ field: ["Zombie", "Zombie"] });
+  it.do({ type: "tap", ids: it.ids.field });
+  const then = Offers.answer(it.game, [{ id: null, side: 0, n: 1, does: sleep, chosen: { 0: ["horde"] }, says: "words" }], () => null).action.then;
+  assert.deepEqual(then.at(-1), { type: "freeze", ids: it.ids.field });
+});

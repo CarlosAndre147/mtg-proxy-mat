@@ -59,7 +59,7 @@ window.PlayWords = (() => {
     brief = (it) => [it.regen && t("play.word.regeneration"), ...UNSIGNED.filter((word) => word in (it.gains || {})).map(ability)].filter(Boolean);
   // What the person said of a card, in the order it is written over it.
   const said = (it) =>
-    [it.note, it.regen && t("play.word.regeneration"), ...Object.keys(it.gains || {}).map(ability), it.stay && t("play.stay"), it.out && t("play.out")].filter(Boolean);
+    [it.note, it.regen && t("play.word.regeneration"), ...Object.keys(it.gains || {}).map(ability), (it.stay || it.frozen) && t("play.stay"), it.out && t("play.out")].filter(Boolean);
 
   // Until when a card of the exile or of the graveyard may be played, and whether it costs nothing.
   function plays(game, id) {

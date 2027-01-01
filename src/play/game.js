@@ -483,6 +483,13 @@
     if (many < n) it.say("empty", {});
     return ids;
   }
+  // Whether it stays as it is in this untap step, which is one less of the ones it was told of.
+  function frozenNow(it, id, { n, by, tapped }) {
+    const from = by && it.next.cards[by],
+      holds = !by || (whereIs(it.next, by)?.zone === "battlefield" && (!tapped || from.tapped));
+    if (!by || !holds) it.card(id).frozen = n > 1 ? { n: n - 1 } : undefined;
+    return holds;
+  }
   function untap(it, seat, { all = false } = {}) {
     const ids = [];
     for (const id of it.seatOf(seat).zones.battlefield) {
@@ -492,7 +499,8 @@
         continue;
       }
       // Its own text, or that of another card, may keep it tapped through this step.
-      if (!now.tapped || (!all && (now.stay || Boosts.stays(it.next, id, tools)))) continue;
+      const held = !all && now.frozen && frozenNow(it, id, now.frozen);
+      if (!now.tapped || held || (!all && (now.stay || Boosts.stays(it.next, id, tools)))) continue;
       const card = it.card(id);
       // A stun counter goes instead.
       if (card.counters.stun && !all) count(it, id, "stun", -1);
@@ -738,6 +746,13 @@
       it.say("fog", {});
     },
 
+    // They do not untap in the next `n` untap steps of who has them, or while the card `by` is there.
+    freeze(it, { ids, n = 1, by, tapped }) {
+      const here = ids.filter((id) => whereIs(it.next, id)?.zone === "battlefield");
+      for (const id of here) it.card(id).frozen = by ? { by, ...(tapped && { tapped }) } : { n: Math.max(n, it.next.cards[id].frozen?.n || 0) };
+      if (here.length) it.say("freeze", { ids: here });
+    },
+
     /* What the person may play from the exile or from the graveyard from now on (`plays` in put). With `n`
      * only so many of them, and with `by` for as long as that card is on the battlefield. */
     allow(it, { ids, till = false, n, by, cast, free, cost, ends }) {
@@ -857,6 +872,7 @@
       for (const id of all)
         for (const [key, value] of Object.entries({ turned, stay, out, note, row }))
           if (value !== undefined) it.card(id)[key] = value;
+      if (stay === false) for (const id of all) if (it.next.cards[id].frozen) it.card(id).frozen = undefined;
       it.say("set", { ids, stay, out, note });
     },
     // `wrote` is what the person wrote of each number: { to }, { by } or nothing to leave it.

@@ -83,6 +83,7 @@ window.PlayLog = (() => {
     fog: () => says("fog", { mark: { sign: "shield" } }),
     spared: ({ n }) => ({ say: () => plural("play.log.spared", n, { n }), mark: { sign: "shield" } }),
     allow: () => says("allow"),
+    freeze: () => ({ key: "freeze", say: (who) => t("play.log.mark", { who, word: t("play.stay") }) }),
     down: () => says("down"),
     up: () => says("up"),
     detach: () => says("detach"),

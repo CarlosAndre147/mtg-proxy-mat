@@ -79,6 +79,8 @@
  *   reveal { n }  dig { n, take, to, rest, mixed, reveal }  until { kind, to, rest, mixed }
  *   turns { n, on }  combats { n, main }    more turns after this one, and more combats in it, each with a
  *                                  main phase after it
+ *   freeze { on, n, by, tapped }   they do not untap in the next step, or in `n` of them, or for as long as
+ *                                  this card is there (`by`), and `tapped`
  *   regenerate { on }  fog { to, by, on, way, combat, without, hue, except, till, n, once, gain }   what would be dealt is
  *                                  prevented: `way` is whether the ones of `on` take it ("to"), deal it ("by") or "both",
  *                                  `n` how much of it, `once` only the next time, and `gain` the life for it
@@ -474,7 +476,7 @@
 
   // The things an item can be said to be about later, as "it" or "those creatures".
   const HOLDS =
-      /^(?:destroy|exileIt|bounce|raise|recall|damage|pump|give|tap|untap|count|send|search|sacrifice|attach|create|copy|point|become|control|double|phase|fog|regenerate|flip|clear|fight|mill|exile|reveal|discard|dig|until|counter|tuck|manifest|again)$/,
+      /^(?:destroy|exileIt|bounce|raise|recall|damage|pump|give|tap|untap|count|send|search|sacrifice|attach|create|copy|point|become|control|double|phase|fog|regenerate|freeze|flip|clear|fight|mill|exile|reveal|discard|dig|until|counter|tuck|manifest|again)$/,
     // Of these it is a card that is not on the table, and only some things are said of one.
     AWAY = /^(?:mill|exile|reveal|discard|dig|until|counter|tuck)$/,
     // What came from there to the table is as any other on it.
@@ -1721,7 +1723,23 @@
     // Of a player, what the table knows of it is the damage.
     if (said === "you gain protection from everything until your next turn") return { do: "fog", to: ["you"], till: "next" };
     if (is("prevent all (combat |)damage (.+)")) return fogOf(found[2], !!found[1], about);
-    return shieldOf(said, about);
+    return frozenOf(said, about) || shieldOf(said, about);
+  }
+  // "That creature doesn't untap during its controller's next untap step", or for as long as this card is there.
+  function frozenOf(said, about) {
+    const [, who, , many, , held] = /^(.+?) (?:doesn't|don't|won't) untap during (your|its controller's|their controllers?'s?|that player's|the player's) (?:next (two )?)?(untap steps?)(?: for as long as (.+))?$/.exec(said) || [];
+    if (!who || / next /.test(said) === !!held) return null;
+    const on = aimOf(who, about, { plural: true }),
+      isOwn = (words) => about.itself(words) || (about.own && words === "it"),
+      parts = held ? held.replace(/^you control (.+) and \1 remains tapped$/, "$1 remains tapped").split(/ and (?=you control )/) : [];
+    if (!on || on.zone || on.choose || on.linked || isPlayer(on) || typeof on.side === "object") return null;
+    let tapped = false;
+    for (const part of parts) {
+      const [, mine, lies, how] = /^(?:you control (.+)|(.+) remains (tapped|on the battlefield))$/.exec(part) || [];
+      if (!isOwn(mine || lies || "")) return null;
+      if (how === "tapped") tapped = true;
+    }
+    return { do: "freeze", on, ...(many && { n: 2 }), ...(held && { by: "self" }), ...(tapped && { tapped }) };
   }
   // "A red source of your choice": what is on the table, of the color or of the type that is said.
   function sourceOf(words) {
@@ -3008,9 +3026,13 @@
     const sized = !found && /^(it|that (?:creature|permanent)|the (?:sacrificed|exiled|destroyed) creature) (?:has|had) (.+)$/.exec(said);
     if (sized) found = [, sized[1], null, "permanent with " + sized[2]];
     if (!found) return null;
-    const on = whomOf(found[1] === "the revealed card" ? "it" : found[1], about),
-      // "If that land was nonbasic": one word that says how it is.
-      plain = /^(?:nonbasic|legendary|nonlegendary|snow|colorless|multicolored|white|blue|black|red|green)$/.test(found[3]) ? found[3] + " permanent" : found[3],
+    let on = whomOf(found[1] === "the revealed card" ? "it" : found[1], about);
+    // "Whenever a land enters, tap target creature. If that land is an Island": not the creature.
+    const [, sort] = /^that (creature|artifact|land)$/.exec(found[1]) || [],
+      aimed = sort && about.prior[on?.same]?.on?.target?.types;
+    if (aimed && about.came && !aimed.some((kinds) => kinds.includes(capital(sort)))) on = { came: "card" };
+    // "If that land was nonbasic": one word that says how it is.
+    const plain = /^(?:nonbasic|legendary|nonlegendary|snow|colorless|multicolored|white|blue|black|red|green)$/.test(found[3]) ? found[3] + " permanent" : found[3],
       thing = on && thingOf(/ permanent card\b|^permanent card\b/.test(plain) ? plain : plain.replace(/ card(?= with |$)/, ""), about.x);
     if (!thing || !isOne(on, about) || thing.side || thing.zone || thing.other || thing.kind.attacking || thing.kind.blocking) return null;
     const is = { fits: thing.kind, on };
@@ -4387,7 +4409,7 @@
     if (blight) asked.push({ do: "count", n: blight, kind: "-1/-1", on: { choose: { types: [["Creature"]] }, side: "mine", n: 1 }, must: true, price: true });
     if (strip?.apart) for (let i = 0; i < strip.n; i++) asked.push({ do: strip.kind === "any" ? "strip" : "count", n: strip.kind === "any" ? 1 : -1, ...(strip.kind !== "any" && { kind: strip.kind }), on: strip.on, must: true, price: true });
     else if (strip) (strip.on === "self" ? paid : asked).push({ do: strip.kind === "any" ? "strip" : "count", n: strip.kind === "any" ? strip.n : minus(strip.n), ...(strip.kind !== "any" && { kind: strip.kind }), on: strip.on, must: true, price: true });
-    if (exert) paid.push({ do: "hand", says: "It won't untap during your next untap step." });
+    if (exert) paid.push({ do: "freeze", on: "self" });
     if (untapOther) asked.push({ do: "untap", n: 1, on: untapOther, must: true });
     if (life) paid.push({ do: "lose", n: life, must: true });
     if (energy) paid.push({ do: "player", kind: "energy", n: minus(energy) });

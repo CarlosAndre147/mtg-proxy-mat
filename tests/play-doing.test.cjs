@@ -350,9 +350,9 @@ test("it is the card that the moment was about, and keeps what it had when it le
 test("what the table cannot do is said, and the rest is done", () => {
   const t = table(),
     bear = t.put("Bear");
-  t.run(t.offer("Tap target creature. It doesn't untap during its controller's next untap step. Draw a card."), [bear]);
+  t.run(t.offer("Tap target creature. Target creature attacks this turn if able. Draw a card."), [bear]);
   assert.deepEqual([t.game.cards[bear].tapped, hand(t)], [true, 1]);
-  assert.deepEqual(t.undone.map(({ says }) => says), ["It doesn't untap during its controller's next untap step."]);
+  assert.deepEqual(t.undone.map(({ says }) => says), ["Target creature attacks this turn if able."]);
 });
 
 test("one color is chosen, and once each turn is once", () => {

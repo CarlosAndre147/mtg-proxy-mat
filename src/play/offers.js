@@ -1181,7 +1181,9 @@
       }
       if (first && (amount(game, each.n, ctx) === 0 || (on?.all && !ids.length))) continue;
       if (what === "tap" || what === "untap") {
-        if ((typeof on === "string" || on.all) && !ids.some((id) => game.cards[id].tapped === (what === "untap"))) continue;
+        // "Those creatures don't untap": they still matter to what comes after it.
+        const isMeant = ids.length && offer.does.slice(i + 1).some((each) => each.do === "freeze" && each.on?.same === i);
+        if ((typeof on === "string" || on.all) && !isMeant && !ids.some((id) => game.cards[id].tapped === (what === "untap"))) continue;
       } else if (what === "helper") {
         const own = ownOf(game, HELPERS[each.which]);
         if (own && (each.which !== "ring" || game.cards[own].counters[COUNTED] >= LAST)) continue;
@@ -1601,6 +1603,7 @@
       return done([spells.length && { type: "move", ids: spells, zone: "stack", ...(ends && { ends }) }, lands.length && { type: "move", ids: lands, zone: "battlefield", played: true }], each.cast ? spells : ids);
     }
     if (what === "regenerate") return done(some({ type: "regenerate", ids }));
+    if (what === "freeze") return done(some({ type: "freeze", ids, ...(each.n && { n: each.n }), ...(each.by && { by: offer.id }), ...(each.tapped && { tapped: true }) }));
     if (what === "fog") {
       // The source may be somewhere that is not on the table.
       if (on && !ids.length) return on.choose ? null : done([], []);
