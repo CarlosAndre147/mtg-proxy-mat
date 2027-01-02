@@ -8,6 +8,7 @@ const fs = require("node:fs"),
   zlib = require("node:zlib");
 const core = require("../src/core/core.js");
 const { createApp } = require("../server/app.cjs");
+const { createCards } = require("../server/cards.cjs");
 const { loadCards, nameKey } = require("../server/cards-loader.cjs");
 
 let sqlite = !!zlib.zstdCompressSync;
@@ -145,6 +146,17 @@ async function ready(t) {
   return { ...data, scryfall, dir, ...(await serve(t, dir)) };
 }
 const ids = (answer) => answer.data.map((c) => c.id);
+
+test("for the server itself: a card by its name and by the id of a printing", needsDb, async (t) => {
+  const s = await ready(t),
+    cards = createCards({ dataDir: s.dir });
+  t.after(cards.stop);
+  const bolt = cards.cardNamed("Lightning Bolt");
+  assert.equal(bolt.name, "Lightning Bolt");
+  assert.equal(cards.cardWithId(bolt.id).name, "Lightning Bolt");
+  assert.equal(cards.cardWithId("00000000-0000-4000-8000-000000000000"), null);
+  assert.equal(cards.cardWithId("not an id"), null);
+});
 
 test("collection answers by id, name, face and set with number, already slimmed", needsDb, async (t) => {
   const s = await ready(t);
