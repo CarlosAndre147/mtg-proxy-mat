@@ -267,6 +267,85 @@ test("partner and one more card: only the decks that are in both lists", needsDb
   assert.ok(asked.every(({ url }) => url.searchParams.get("commanderName") === "Tymna the Weaver"));
 });
 
+// Cards that lead, as our copy of them has them.
+const LEADERS = [
+  [
+    "Karlach, Fury of Avernus",
+    "Legendary Creature — Tiefling Barbarian",
+    "Choose a Background (You can have a Background as a second commander.)",
+  ],
+  [
+    "Lae'zel, Vlaakith's Champion",
+    "Legendary Creature — Gith Warrior",
+    "Choose a Background (You can have a Background as a second commander.)",
+  ],
+  ["Guild Artisan", "Legendary Enchantment — Background", ""],
+  ["Otharri, Suns' Glory", "Legendary Creature — Phoenix", "Flying, lifelink, haste"],
+  ["Kratos, God of War", "Legendary Creature — God Warrior", "Double strike"],
+  ["Azra Oddsmaker", "Creature — Azra Warrior", ""],
+].map(([name, type_line, oracle_text], i) => ({
+  id: `0000000${i}-9f0e-4a9b-9a1f-4c3f0a5a6b7c`,
+  name,
+  type_line,
+  oracle_text,
+  color_identity: ["R"],
+}));
+const leader = (name) => LEADERS.find((card) => card.name.startsWith(name));
+const face = (name) => `https://card-images.archidekt.com/art/front/c/f/${leader(name).id}.webp`;
+const ourCards = {
+  cardNamed: (name) => LEADERS.find((card) => card.name === name) || null,
+  cardWithId: (id) => LEADERS.find((card) => card.id === id) || null,
+};
+const opened = (one, ...leads) => ({
+  ...one,
+  categories: [{ name: "Commander", isPremier: true, includedInDeck: true }],
+  cards: ["Karlach", "Kratos", "Guild Artisan"].map((name) => ({
+    quantity: 1,
+    categories: [leads.includes(name) ? "Commander" : "Creature"],
+    card: { uid: leader(name).id, oracleCard: { name: leader(name).name, types: ["Creature"] } },
+  })),
+});
+
+test("by commander, a deck that only plays the card is not shown", needsDb, async (t) => {
+  const decks = [
+    deck(1, { featured: face("Karlach") }),
+    deck(2, { featured: face("Otharri") }),
+    deck(3, { featured: face("Guild Artisan"), customFeatured: face("Lae'zel") }), // two others
+    deck(4, { featured: face("Guild Artisan"), customFeatured: face("Karlach") }),
+    deck(5, { featured: face("Guild Artisan"), customFeatured: face("Azra") }),
+    deck(6, { featured: face("Guild Artisan") }),
+    deck(7, { featured: "" }),
+  ];
+  const { get } = await start(t, pages(decks), { browse: { ...ourCards, line: { perMinute: 1 } } });
+  const { body } = await get("/api/decks?commander=Karlach,%20Fury%20of%20Avernus");
+  assert.deepEqual(
+    body.decks.map((d) => d.id),
+    [1, 4, 5, 6, 7],
+  );
+  assert.ok(body.decks.every((d) => !("auto" in d)));
+  assert.equal(body.total, null, "how many are left is not known");
+});
+
+test("by commander, the cards of a deck that was read have the last word", needsDb, async (t) => {
+  const pair = deck(1, { featured: face("Kratos") }), // not a pair of the rules, but the author's
+    gone = deck(2, { featured: face("Guild Artisan") }); // Karlach is just one more card of it
+  const { get } = await start(
+    t,
+    (url) => {
+      if (/decks\/1\/$/.test(url.pathname)) return opened(pair, "Karlach", "Kratos");
+      if (/decks\/2\/$/.test(url.pathname)) return opened(gone, "Guild Artisan");
+      return pages([pair, gone])(url);
+    },
+    { browse: { ...ourCards, line: { perMinute: 50 } } },
+  );
+  const ask = async () =>
+    (await get("/api/decks?commander=Karlach,%20Fury%20of%20Avernus")).body.decks.map((d) => d.id);
+  assert.deepEqual(await ask(), [2]);
+  await get("/api/decks/1");
+  await get("/api/decks/2");
+  assert.deepEqual(await ask(), [1]);
+});
+
 test("eight requests a minute for the whole site, with whoever waits at a screen first", async () => {
   let time = 0;
   const left = [];
@@ -465,7 +544,12 @@ test("a deck is asked once for the page and for the table", needsDb, async (t) =
 });
 
 test("what the game reads of a deck comes along: its format and its companion", needsDb, async (t) => {
-  const cat = { quantity: 1, categories: [], companion: true, card: { oracleCard: { name: "Kaheera, the Orphanguard" } } },
+  const cat = {
+      quantity: 1,
+      categories: [],
+      companion: true,
+      card: { oracleCard: { name: "Kaheera, the Orphanguard" } },
+    },
     { get } = await start(t, () => whole({ deckFormat: 14 }, [cat]));
   const { body } = await get("/api/decks/7");
   assert.equal(body.deckFormat, 14);
@@ -700,7 +784,10 @@ test("a deck with no picture shows the one its author chose, or the card it is a
     /decks\/2\/$/.test(url.pathname)
       ? { ...deck(2, plain), cards: [card("Island", UUID, 18), card("Other", UUID, 2), card("Dandân", fish, 10)] }
       : pages([
-          deck(1, { ...plain, customFeatured: `https://storage.googleapis.com/archidekt-card-images/ons/${chosen}_art_crop.jpg` }),
+          deck(1, {
+            ...plain,
+            customFeatured: `https://storage.googleapis.com/archidekt-card-images/ons/${chosen}_art_crop.jpg`,
+          }),
           deck(2, plain),
           deck(3, { ...plain, customFeatured: `https://storage.googleapis.com/topdekt_storage_bucket/${chosen}.jpg` }),
         ])(url),

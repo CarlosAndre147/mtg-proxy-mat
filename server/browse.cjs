@@ -15,6 +15,7 @@ const { ApiError, sendJson, clientIp, createLimiter } = require("./http.cjs");
 const { FORMATS, OTHER_FORMATS, THEMES, COMPANIONS } = require("./deck-filters.cjs"),
   ArchidektDeck = require("../src/core/archidekt-deck.js"),
   DeckKin = require("./deck-kin.cjs"),
+  { slimLead, judge } = require("./deck-leads.cjs"),
   { isRude } = require("./rude.cjs");
 
 const MINUTE = 60000,
@@ -151,11 +152,12 @@ const authorOf = (owner) => {
   return name.includes("@") ? { by: name.split("@")[0] } : { by: name, author: true };
 };
 // The card in the picture of a deck: the one its author chose, or the one Archidekt did.
-const artOf = (deck) =>
-  [deck.customFeatured, deck.featured]
+const cardIn = (...addresses) =>
+  addresses
     .filter((address) => /archidekt-card-images\/|card-images\.archidekt\.com\//.test(address || ""))
     .map((address) => UUID.exec(address)?.[0].toLowerCase())
     .find(Boolean) || "";
+const artOf = (deck) => cardIn(deck.customFeatured, deck.featured);
 const tagIds = (tags) =>
   Array.isArray(tags)
     ? tags
@@ -190,6 +192,7 @@ function slimPage(data) {
       bracket: deck.edhBracket >= 1 && deck.edhBracket <= 5 ? whole(deck.edhBracket) : 0,
       colors: colorsOf(deck.colors),
       art: artOf(deck),
+      auto: cardIn(deck.featured), // only to know who leads it (deck-leads.cjs)
       views: whole(deck.viewCount),
       updated: Date.parse(deck.updatedAt) || 0,
       tags,
@@ -459,7 +462,9 @@ const KEPT = 30 * DAY;
 function createBrowse({
   archidekt,
   dataDir,
-  identityOf = () => null, // the colors of a card, when we have the cards
+  // The cards, when we have them.
+  cardNamed = () => null,
+  cardWithId = () => null,
   now = Date.now,
   searchFor = 12 * HOUR,
   latestFor = HOUR, // the latest decks are others soon
@@ -546,21 +551,56 @@ function createBrowse({
     return now() - Math.max(at, seen) < unseenFor;
   }
 
+  /* ---- Who leads a deck ---- */
+
+  const faces = new Map(); // id of a printing -> what it says of leading
+  function leadWithId(id) {
+    if (!id) return null;
+    if (!faces.has(id)) {
+      const card = cardWithId(id);
+      if (!card) return null;
+      faces.set(id, slimLead(card));
+      if (faces.size > 5000) faces.delete(faces.keys().next().value);
+    }
+    return faces.get(id);
+  }
+  // The test for the decks of a search by commander. With no cards of ours, or a name they
+  // do not have, the search is trusted.
+  function ledBy(...names) {
+    const cards = names.filter(Boolean).map((name) => cardNamed(name));
+    if (!cards.length || !cards.every(Boolean)) return () => true;
+    const wanted = cards.map(slimLead);
+    return (deck) => {
+      const address = deckPath(deck.id),
+        isKept = (store.deck(deck.id)?.have || 0) >= deck.updated;
+      const { fits, sure } = judge(wanted, {
+        auto: leadWithId(deck.auto),
+        chosen: leadWithId(deck.art),
+        kept: isKept ? store.get(address)?.value : null,
+      });
+      // Who looks next is told by the cards.
+      if (!sure && !isKept && archidekt.room() >= 5) renew(address, slimDeck, "warm").leave();
+      return fits;
+    };
+  }
+
   async function collect(filters, visit) {
     const partner = filters.partner && !filters.colors;
     const { lists, within, keep } = planOf(
       filters,
-      partner ? unionOf(identityOf(filters.commander), identityOf(filters.partner)) : null,
+      partner ? unionOf(...[filters.commander, filters.partner].map((name) => cardNamed(name)?.color_identity)) : null,
     );
     const at = filters.from || lists.map(() => 0);
     if (at.length !== lists.length) refuse();
+    if (filters.commander) keep.push(ledBy(filters.commander, filters.partner));
     const field = filters.sort === "views" ? "views" : "updated",
       decks = [],
       turn = filters.from ? "more" : "screen";
     const known = new Map();
     const read = (list, page) => {
       const address = pathOf(list, page);
-      if (!known.has(address)) known.set(address, answer(address, slimPage, { fresh: freshSearch(address), turn, visit }));
+      if (!known.has(address))
+        known.set(address, answer(address, slimPage, { fresh: freshSearch(address), turn, visit }));
       return known.get(address);
     };
     let budget = 4; // pages of theirs beyond the first of each list
@@ -617,15 +657,17 @@ function createBrowse({
     }
 
     let total = null;
-    if (!filters.from && !within && !keep.length) {
+    const exact = keep.length === (filters.commander ? 1 : 0);
+    if (!filters.from && !within && exact) {
       const firsts = lists.map((list) => store.get(pathOf(list, 1))?.value);
       // A thousand is where they stop counting.
       if (firsts.some((page) => page?.count >= 1000)) total = 1000;
-      else if (firsts.every(Boolean))
+      // Some of those found by commander have another one, and how many is not known.
+      else if (firsts.every(Boolean) && !filters.commander)
         total = firsts.reduce((n, page) => n + Math.max(0, page.count - (page.length - page.items.length)), 0);
     }
     return {
-      decks: decks.map(({ i, tags, ...deck }) => ({
+      decks: decks.map(({ i, auto, tags, ...deck }) => ({
         ...deck,
         art: deck.art || pictureOf(deck.id),
         tags: tags.filter((id) => KNOWN_TAGS.has(id)),
@@ -713,6 +755,7 @@ function createBrowse({
         { ...base, cardName: name, ...(kin.lead && colors) },
       ]);
       if (kin.lead) searches.unshift([{ commander: true }, { ...base, commanderName: kin.lead }]);
+      const isLed = ledBy(kin.lead);
       const read = async (wanted) => {
         const answers = await Promise.allSettled(
           wanted.map(([, list]) =>
@@ -723,7 +766,15 @@ function createBrowse({
         if (late) throw late.reason;
         if (answers.length && !answers.some(({ value }) => value)) throw new ApiError(502, "source_unavailable");
         return answers.flatMap(({ value }, i) =>
-          value ? [{ why: wanted[i][0], items: value.items.filter(isFit), count: value.count }] : [],
+          value
+            ? [
+                {
+                  why: wanted[i][0],
+                  items: value.items.filter((one) => isFit(one) && (!wanted[i][0].commander || isLed(one))),
+                  count: value.count,
+                },
+              ]
+            : [],
         );
       };
       const lists = await read(searches);
@@ -741,7 +792,7 @@ function createBrowse({
         for (const { item } of chosen.filter(({ item }) => !store.deck(item.id)?.have).slice(0, 3))
           renew(deckPath(item.id), slimDeck, "warm").leave();
       return {
-        decks: chosen.map(({ item: { i, tags, ...item }, commander, cards, tags: common }) => ({
+        decks: chosen.map(({ item: { i, auto, tags, ...item }, commander, cards, tags: common }) => ({
           ...item,
           art: item.art || pictureOf(item.id),
           tags: tags.filter((tag) => KNOWN_TAGS.has(tag)),
@@ -802,7 +853,9 @@ function createBrowse({
       const lists = FIRST.filter((filters) => filters.sort === "views")
         .flatMap((filters) => planOf(filters).lists)
         .map((one) => store.get(pathOf(one, 1))?.value.items.slice(0, PAGE) || []);
-      toWarm = [...new Set(Array.from({ length: PAGE }, (_, i) => lists.flatMap((items) => items[i]?.id || [])).flat())];
+      toWarm = [
+        ...new Set(Array.from({ length: PAGE }, (_, i) => lists.flatMap((items) => items[i]?.id || [])).flat()),
+      ];
     }
     const i = toWarm.findIndex((id) => {
       const { listed = 0, have = 0, since = 0 } = store.deck(id) || {};

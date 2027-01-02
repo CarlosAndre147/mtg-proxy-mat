@@ -61,7 +61,8 @@ function createApp({
     require("./browse.cjs").createBrowse({
       archidekt,
       dataDir,
-      identityOf: (name) => cards?.cardNamed(name)?.color_identity,
+      cardNamed: (name) => cards?.cardNamed(name),
+      cardWithId: (id) => cards?.cardWithId(id),
       ...browseOptions,
     }),
   );

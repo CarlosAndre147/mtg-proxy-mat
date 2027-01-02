@@ -415,6 +415,18 @@ function createCards({
     }
   }
 
+  // The same by the id of one of its printings.
+  function cardWithId(id) {
+    try {
+      return query((s) => {
+        const card = s.id.get(bytesOf(id));
+        return card ? JSON.parse(reader(s)(card)) : null;
+      });
+    } catch {
+      return null;
+    }
+  }
+
   async function named(req, res, params) {
     guard(req);
     const exact = params.get("exact"),
@@ -494,6 +506,7 @@ function createCards({
     named,
     search,
     cardNamed,
+    cardWithId,
     stop,
     ready: () => !!store,
   };
