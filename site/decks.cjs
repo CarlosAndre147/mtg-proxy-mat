@@ -39,7 +39,7 @@ module.exports = ({ url, FIRST_SCREEN, view, t: ui }) => {
       ),
       shared = Object.fromEntries(
         ["main.cards.one", "main.cards.few", "main.cards.many", "main.cards.other", "main.tryAgain", "main.section.sideboard",
-          "src.offline", "workbench.noSuggestions", "workbench.searchingCards"]
+          "src.offline", "err.net", "err.unknown", "workbench.noSuggestions", "workbench.searchingCards"]
           .map((k) => [k, ui(lang, k)])
           .filter(([, v]) => v !== undefined),
       );

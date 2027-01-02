@@ -3,6 +3,7 @@
  * own in src/app. */
 const DECK_WORDS = JSON.parse(document.getElementById("deck-words").textContent);
 const currentLang = DECK_WORDS.lang;
+const uiLang = currentLang; // here the cards are in the language of the page
 const t = (key, values = {}) => (DECK_WORDS.text[key] || key).replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
 const pluralRules = new Intl.PluralRules(DECK_WORDS.tag);
 const plural = (base, n, values) => {
@@ -11,7 +12,12 @@ const plural = (base, n, values) => {
 };
 // The list of cards says how many there are with a key of the import panel.
 DECK_WORDS.text["imp.cards.other"] ??= DECK_WORDS.text["main.cards.other"];
-const friendlyError = () => t("src.offline");
+// A mistake of ours is not told as a lost connection.
+function friendlyError(error) {
+  if (Reconnect.isLost(error)) return t("err.net");
+  console.error(error);
+  return t("err.unknown");
+}
 
 const SCRYFALL = "https://api.scryfall.com";
 let scryfallNext = 0;
@@ -42,6 +48,8 @@ async function ownCards(path, body) {
 }
 const ProxyCore = { slimScryfall: (card) => card };
 const resolvedNames = new Map();
+const hasGoodImage = (card) =>
+  /^(highres_scan|lowres)$/.test(card.image_status) && (card.image_uris || card.card_faces?.[0].image_uris);
 function rememberLookup(map, key, value, max) {
   map.set(key, value);
   if (map.size > max) map.delete(map.keys().next().value);
